@@ -31,7 +31,7 @@ Questi strumenti funzionano solo in un turno nato da un messaggio della persona,
 
 ## Memoria
 
-- **`remember`**: salva un fatto breve nella tua memoria, un fatto per chiamata. Per cambiarlo o toglierlo passa `old_text`.
+- **`remember`**: salva un fatto breve nella tua memoria, un fatto per chiamata: una riga che comincia con la data di oggi. Se aggiorna un fatto già salvato, sostituiscilo con `old_text` invece di aggiungerne un altro; `old_text` con contenuto vuoto lo toglie. Con `read_only` e `path` apri un documento senza cambiarlo, per esempio l'archivio `MEMORY-archivio.md`.
 - **`save_shared_memory`**: scrive la memoria comune dello spazio, che leggono tutti gli agenti. Sostituisce tutto il documento: rimetti anche quello che deve restare.
 - **Segnala i doppioni nella memoria.** Gli agenti non hanno uno strumento per cancellare un intero documento condiviso: la cancellazione richiede una decisione di una persona. Per esempio, se trovi due copie della stessa procedura, segnala quali sono e quale contiene le informazioni aggiornate.
 

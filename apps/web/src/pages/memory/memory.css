@@ -1182,6 +1182,13 @@ main:has(.memory-page.showing-map) [data-sidebar-swipe-edge] {
 .koala-memory-review-rule small {
   color: var(--memory-muted);
 }
+.koala-memory-review-document,
+.koala-memory-review-source small {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--memory-muted);
+  font-size: 12px;
+}
 .koala-memory-review-actions {
   display: flex;
   flex-wrap: wrap;

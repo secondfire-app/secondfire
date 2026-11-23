@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { KoalaKeeperRequestDto } from "@rakazo/contracts";
+import type { KoalaKeeperRequestDto, KoalaMemoryCleaningDto } from "@rakazo/contracts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
@@ -47,6 +47,7 @@ const contradiction: KoalaKeeperRequestDto = {
   kind: "contradiction",
   first: { path: "legale/contratto.md", revision: "r1", quote: "Dura 12 mesi." },
   second: { path: "amministrazione/fatture.md", revision: "r2", quote: "Dura 24 mesi." },
+  document: null,
   question: "Il contratto dura 12 o 24 mesi?",
   botId: null,
   botName: null,
@@ -67,12 +68,105 @@ const rule: KoalaKeeperRequestDto = {
   proposedRule: "Scrivi i collegamenti come [[cartella/foglio]].",
 };
 
-function keeper(requests: KoalaKeeperRequestDto[]) {
+function keeper(requests: KoalaKeeperRequestDto[], cleanings: KoalaMemoryCleaningDto[] = []) {
   return {
     requests: vi.fn(async () => ({ requests })),
     resolve: vi.fn(async () => ({ ok: true as const, checkId: null })),
+    cleanings: vi.fn(async () => ({ cleanings })),
+    undoCleaning: vi.fn(async () => ({
+      ok: true as const,
+      mode: "restored" as const,
+      linksLeft: 0,
+    })),
   };
 }
+
+const notesCleaning: KoalaMemoryCleaningDto = {
+  id: "cleaning-1",
+  target: "document",
+  path: "MEMORY.md",
+  document: { botName: "Luca", scope: "bot", name: "MEMORY.md", chatTitle: "Preventivi" },
+  original: null,
+  removedCount: 2,
+  rewrittenCount: 0,
+  bytesBefore: 400,
+  bytesAfter: 250,
+  removed: [
+    {
+      text: "Per Bianchi il pagamento è a 30 giorni.",
+      reason: "duplicate",
+      kept: "Bianchi paga a 30 giorni.",
+    },
+    {
+      text: "Il prezzo dell'ottone è 6,95 euro al chilo.",
+      reason: "superseded",
+      kept: "Il prezzo dell'ottone è 7,10 euro al chilo.",
+    },
+  ],
+  createdAt: "2026-11-23T03:10:00Z",
+};
+const sheetCleaning: KoalaMemoryCleaningDto = {
+  ...notesCleaning,
+  id: "cleaning-2",
+  target: "sheet",
+  path: "legale/copia.md",
+  document: null,
+  original: "legale/contratto.md",
+  removedCount: 1,
+  removed: [],
+};
+
+it("lists each cleaning with what went and why, and brings one back with a button", async () => {
+  const api = keeper(
+    [
+      {
+        ...contradiction,
+        id: "request-3",
+        first: { path: "MEMORY.md", revision: "4", quote: "Lo sconto è del 5%." },
+        second: { path: "MEMORY.md", revision: "4", quote: "Lo sconto è dell'8%." },
+        document: { botName: null, scope: "user", name: "clienti.md", chatTitle: null },
+        question: "Quale sconto vale?",
+      },
+    ],
+    [notesCleaning, sheetCleaning],
+  );
+  const opened = vi.fn();
+  const container = await render(
+    <KoalaMemoryReview
+      rpc={{ memoryKeeper: api } as unknown as RpcClient}
+      sheetPaths={new Set(["legale/contratto.md"])}
+      onOpenSheet={opened}
+    />,
+  );
+  expect(container.textContent).toContain("To review3");
+  await act(async () => button(container, "To review").click());
+  const items = [...container.querySelectorAll("li.koala-memory-review-item")] as HTMLElement[];
+  // A question about two notes names whose notes they are, never a stored path.
+  expect(items[0]!.textContent).toContain("Two notes disagree");
+  expect(items[0]!.textContent).toContain("Common memory · clienti.md");
+  expect(items[0]!.querySelectorAll("button")).toHaveLength(2);
+  expect(items[1]!.textContent).toContain("Cleaning: 2 entries removed");
+  expect(items[1]!.textContent).toContain("Notes of Luca, in chat «Preventivi»");
+  expect(items[1]!.textContent).toContain("Duplicate");
+  expect(items[1]!.textContent).toContain("Per Bianchi il pagamento è a 30 giorni.");
+  expect(items[1]!.textContent).toContain("Replaced by a newer value");
+  expect(items[1]!.textContent).toContain("Il prezzo dell'ottone è 7,10 euro al chilo.");
+  expect(items[2]!.textContent).toContain("legale/copia.md");
+  expect(items[2]!.textContent).toContain("Identical copy of");
+  await act(async () => button(items[2]!, "legale/contratto.md").click());
+  expect(opened).toHaveBeenCalledWith("legale/contratto.md");
+  await act(async () => button(items[1]!, "Bring back").click());
+  expect(api.undoCleaning).toHaveBeenCalledWith({ id: "cleaning-1" });
+  expect(container.textContent).not.toContain("Notes of Luca");
+  expect(container.textContent).toContain("To review2");
+  // A refused undo says so and keeps the cleaning on the screen.
+  api.undoCleaning.mockRejectedValueOnce(new Error("conflict"));
+  await act(async () =>
+    button(container.querySelector("[data-koala-memory-cleaning=sheet]")!, "Bring back").click(),
+  );
+  expect(container.textContent).toContain("Could not bring the cleaning back. Try again.");
+  expect(container.textContent).toContain("legale/copia.md");
+});
 
 it("shows each question with its two sources and changes no sheet", async () => {
   const api = keeper([contradiction, rule]);
