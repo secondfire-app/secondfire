@@ -76,7 +76,7 @@ Con il ricontrollo giornaliero attivo, un lavoro lasciato fermo per quattordici 
 L'agente ricorda quello che gli chiedi di ricordare. Basta dirlo: «Ricorda che il cliente Rossi vuole le fatture in PDF». Lo salva da solo, senza chiederti conferma.
 
 - La memoria di ogni agente tiene circa 16 KB di appunti. Quando è piena, l'agente unisce gli appunti simili e mette i più vecchi in un archivio: non perde niente.
-- La pagina «Memoria» nella barra mostra la memoria comune dello spazio, che leggono tutti gli agenti.
+- La pagina «Memoria» nella barra mostra la memoria comune dello spazio, che leggono tutti gli agenti. Da lì puoi anche fare una domanda a tutta la memoria: vedi il capitolo «Memoria».
 
 Se trovi due copie della stessa procedura, chiedi all'agente di segnalare il doppione e indicare quale contiene le informazioni aggiornate. Gli agenti non possono cancellare un intero documento condiviso. La pulizia dei doppioni sarà gestita dal custode in un aggiornamento separato.
 
