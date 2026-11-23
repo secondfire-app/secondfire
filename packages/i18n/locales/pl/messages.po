@@ -19090,3 +19090,69 @@ msgstr "Powiększ"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "Pomniejsz"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Agent notes"
+msgstr "Notatki agentów"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Ask the memory"
+msgstr "Zapytaj pamięć"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Close the answer"
+msgstr "Zamknij odpowiedź"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Could not ask the memory. Try again."
+msgstr "Nie udało się zapytać pamięci. Spróbuj ponownie."
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "No model is connected, so there is no written answer. These are the places found."
+msgstr "Żaden model nie jest podłączony, więc nie ma pisemnej odpowiedzi. Oto znalezione miejsca."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No sheet has this name. Press Enter to ask the memory."
+msgstr "Żaden arkusz nie ma tej nazwy. Naciśnij Enter, aby zapytać pamięć."
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Nothing found in the memory."
+msgstr "Nic nie znaleziono w pamięci."
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Open source"
+msgstr ""
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Project"
+msgstr "Projekt"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Search by words only: the service that reads the meaning is not answering."
+msgstr "Wyszukiwanie tylko po słowach: usługa odczytująca znaczenie nie odpowiada."
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Search memory"
+msgstr ""
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Searching the memory…"
+msgstr "Przeszukiwanie pamięci…"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Sheet"
+msgstr "Arkusz"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Sources"
+msgstr "Źródła"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Superseded"
+msgstr "Nieaktualne"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Superseded sources"
+msgstr "Nieaktualne źródła"

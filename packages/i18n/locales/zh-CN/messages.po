@@ -19090,3 +19090,69 @@ msgstr "放大"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "缩小"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Agent notes"
+msgstr "智能体笔记"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Ask the memory"
+msgstr "询问记忆"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Close the answer"
+msgstr "关闭回答"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Could not ask the memory. Try again."
+msgstr "无法询问记忆。请重试。"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "No model is connected, so there is no written answer. These are the places found."
+msgstr "未连接任何模型，因此没有书面回答。以下是找到的位置。"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No sheet has this name. Press Enter to ask the memory."
+msgstr "没有此名称的文档。按 Enter 键询问记忆。"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Nothing found in the memory."
+msgstr "记忆中未找到任何内容。"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Open source"
+msgstr ""
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Project"
+msgstr "项目"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Search by words only: the service that reads the meaning is not answering."
+msgstr "仅按词语搜索：读取含义的服务没有响应。"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Search memory"
+msgstr ""
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Searching the memory…"
+msgstr "正在搜索记忆…"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Sheet"
+msgstr "文档"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Sources"
+msgstr "来源"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Superseded"
+msgstr "已过时"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Superseded sources"
+msgstr "已过时的来源"

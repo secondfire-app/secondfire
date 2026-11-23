@@ -476,65 +476,65 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
     });
 
     it("agents: the two tools use the permissions of the person the turn is for", async () => {
-    const turn = (
-      person: KoalaPracticePerson | null,
-      options: { outside?: boolean; added?: boolean } = {},
-    ) => {
-      const finished: unknown[] = [];
-      const ctx = {
-        deps: { prisma: db.prisma },
-        run: {
-          id: randomUUID(),
-          spaceId: company.spaceId,
-          userId: company.people[person ?? "owner"],
-          botId: company.botId,
-          threadId: threads.sharedAB,
-        },
-        source: { myChatsAllowed: person !== null, koalaAddedAgent: options.added ?? false },
-        trust: { receivedOutsideMessage: async () => options.outside ?? false },
-        secrets: [],
-      };
-      const use = async (name: string, args: Record<string, unknown>) => {
-        await koalaMemoryToolHandlers[name]!(
-          ctx as never,
-          { name, args, finish: (result: unknown) => finished.push(result) } as never,
-        );
-        return finished.at(-1) as {
-          error?: string;
-          errore?: string;
-          trovati?: Array<{ fonte: string }>;
-          testo?: string;
+      const turn = (
+        person: KoalaPracticePerson | null,
+        options: { outside?: boolean; added?: boolean } = {},
+      ) => {
+        const finished: unknown[] = [];
+        const ctx = {
+          deps: { prisma: db.prisma },
+          run: {
+            id: randomUUID(),
+            spaceId: company.spaceId,
+            userId: company.people[person ?? "owner"],
+            botId: company.botId,
+            threadId: threads.sharedAB,
+          },
+          source: { myChatsAllowed: person !== null, koalaAddedAgent: options.added ?? false },
+          trust: { receivedOutsideMessage: async () => options.outside ?? false },
+          secrets: [],
         };
+        const use = async (name: string, args: Record<string, unknown>) => {
+          await koalaMemoryToolHandlers[name]!(
+            ctx as never,
+            { name, args, finish: (result: unknown) => finished.push(result) } as never,
+          );
+          return finished.at(-1) as {
+            error?: string;
+            errore?: string;
+            trovati?: Array<{ fonte: string }>;
+            testo?: string;
+          };
+        };
+        return use;
       };
-      return use;
-    };
-    const question = { domanda: "fornitore del rame elettrolitico" };
-    const key = `message:${messages.copper}`;
-    const a = await turn("memberA")("cerca_memoria", question);
-    expect(a.trovati?.map((hit) => hit.fonte)).toContain(key);
-    const b = await turn("memberB")("cerca_memoria", question);
-    expect(b.trovati?.map((hit) => hit.fonte)).not.toContain(key);
-    expect((await turn("memberA")("apri_fonte", { fonte: key })).testo).toContain("Rameria Alfa");
-    // Hidden and missing are the same answer for the agent too.
-    const hidden = await turn("memberB")("apri_fonte", { fonte: key });
-    const missing = await turn("memberB")("apri_fonte", { fonte: `message:${randomUUID()}` });
-    expect(hidden.errore).toBeTruthy();
-    expect(hidden).toEqual(missing);
-    // A turn nobody asked for directly, one that read outside text, an agent added for one
-    // request: no person's permissions to use, so nothing is searched.
-    for (const use of [
-      turn(null),
-      turn("memberA", { outside: true }),
-      turn("memberA", { added: true }),
-    ]) {
-      const refused = await use("cerca_memoria", question);
-      expect(refused.error).toMatch(/solo quando una persona/);
-      expect(refused.trovati).toBeUndefined();
-      expect((await use("apri_fonte", { fonte: key })).error).toMatch(/solo quando una persona/);
-    }
-  });
+      const question = { domanda: "fornitore del rame elettrolitico" };
+      const key = `message:${messages.copper}`;
+      const a = await turn("memberA")("cerca_memoria", question);
+      expect(a.trovati?.map((hit) => hit.fonte)).toContain(key);
+      const b = await turn("memberB")("cerca_memoria", question);
+      expect(b.trovati?.map((hit) => hit.fonte)).not.toContain(key);
+      expect((await turn("memberA")("apri_fonte", { fonte: key })).testo).toContain("Rameria Alfa");
+      // Hidden and missing are the same answer for the agent too.
+      const hidden = await turn("memberB")("apri_fonte", { fonte: key });
+      const missing = await turn("memberB")("apri_fonte", { fonte: `message:${randomUUID()}` });
+      expect(hidden.errore).toBeTruthy();
+      expect(hidden).toEqual(missing);
+      // A turn nobody asked for directly, one that read outside text, an agent added for one
+      // request: no person's permissions to use, so nothing is searched.
+      for (const use of [
+        turn(null),
+        turn("memberA", { outside: true }),
+        turn("memberA", { added: true }),
+      ]) {
+        const refused = await use("cerca_memoria", question);
+        expect(refused.error).toMatch(/solo quando una persona/);
+        expect(refused.trovati).toBeUndefined();
+        expect((await use("apri_fonte", { fonte: key })).error).toMatch(/solo quando una persona/);
+      }
+    });
 
-  it("forgets a piece when its source goes", async () => {
+    it("forgets a piece when its source goes", async () => {
       await runAsSystem("test: delete a message, a note line and a sheet", async () => {
         await db.prisma.message.delete({ where: { id: messages.leasing } });
         await db.prisma.memoryDocument.update({

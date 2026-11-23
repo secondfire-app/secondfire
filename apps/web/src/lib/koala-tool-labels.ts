@@ -23,6 +23,8 @@ const TOOL_LABELS: Record<BuiltinToolName, () => string> = {
     t({ context: "Koala tool name", message: "Johnny pass to direction" }),
   call_johnny: () => t({ context: "Koala tool name", message: "Call Johnny" }),
   read_news: () => t({ context: "Koala tool name", message: "Read news" }),
+  cerca_memoria: () => t({ context: "Koala tool name", message: "Search memory" }),
+  apri_fonte: () => t({ context: "Koala tool name", message: "Open source" }),
   create_shared_chat: () => t({ context: "Koala tool name", message: "Create shared chat" }),
   add_chat_agent: () => t({ context: "Koala tool name", message: "Add chat agent" }),
   remove_chat_agent: () => t({ context: "Koala tool name", message: "Remove chat agent" }),

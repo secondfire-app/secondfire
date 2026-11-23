@@ -1,14 +1,17 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import { KOALA_MEMORY_OPEN_TOOL, KOALA_MEMORY_SEARCH_TOOL } from "@rakazo/contracts";
 import { koalaRaiseRunLevel } from "@rakazo/db";
-import { koalaFingerprintServiceFromEnv, koalaMemoryFingerprints } from "./koala-fingerprint-service.js";
+import { redactConnectorPayload } from "./integrations/connector-safety.js";
+import {
+  koalaFingerprintServiceFromEnv,
+  koalaMemoryFingerprints,
+} from "./koala-fingerprint-service.js";
 import { koalaMemoryToolbox, koalaMemoryTools } from "./koala-memory-ask.js";
 import type { KoalaMemorySearchDeps } from "./koala-memory-search.js";
 import { koalaOpenMemorySource } from "./koala-memory-search.js";
 import { koalaGateway } from "./koala-model-gateway.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolHandlers } from "./runs/tools/run-tool-gate.js";
-import { redactConnectorPayload } from "./integrations/connector-safety.js";
 
 /**
  * Koala fork, memoria: ricerca unica (23/11/2026). The same two tools of «Chiedi alla memoria»
@@ -78,7 +81,10 @@ export const koalaMemoryToolHandlers: ToolHandlers = {
     const deps = searchDeps(ctx);
     const opened = await koalaMemoryToolbox(deps, actor).apri(call.args);
     if (!("errore" in opened)) {
-      const source = await koalaOpenMemorySource(deps, actor, opened.fonte, { before: 0, after: 0 });
+      const source = await koalaOpenMemorySource(deps, actor, opened.fonte, {
+        before: 0,
+        after: 0,
+      });
       if (source?.link.kind === "message") await raiseLevel(ctx, new Set([source.link.threadId]));
     }
     return call.finish(redactConnectorPayload(opened, ctx.secrets));

@@ -137,6 +137,131 @@
 .memory-search::placeholder {
   color: var(--memory-muted);
 }
+/* Koala fork, memoria: «Chiedi alla memoria» (MemoryAsk.tsx). */
+.memory-ask .memory-search {
+  padding-right: 40px;
+}
+.memory-ask-send {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--memory-ink);
+  color: var(--background);
+}
+.memory-ask-send:disabled {
+  opacity: 0.35;
+}
+.memory-answer {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--memory-border);
+  border-radius: 12px;
+  background: var(--background);
+  display: grid;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  min-width: 0;
+}
+.memory-answer-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.memory-answer-question {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.memory-answer-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--memory-muted);
+}
+.memory-answer-close:hover {
+  background: var(--accent);
+}
+.memory-answer-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.memory-answer-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--memory-muted);
+  margin-top: 4px;
+}
+.memory-sources {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.memory-source {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--memory-border);
+  border-radius: 10px;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+a.memory-source:hover,
+button.memory-source:hover {
+  background: var(--accent);
+}
+.memory-source-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.memory-source-deposit,
+.memory-source-old {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--memory-muted);
+}
+.memory-source-old {
+  background: transparent;
+  border: 1px solid var(--memory-border);
+}
+.memory-source-title {
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.memory-source-meta {
+  font-size: 12px;
+  color: var(--memory-muted);
+}
+.memory-source-snippet {
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .memory-folder {
   display: flex;
   align-items: center;

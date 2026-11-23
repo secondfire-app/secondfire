@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useKoalaAccessMemoryRefresh } from "../../components/koala-access-live";
 import { KoalaUseOrigin } from "../../components/koala-use-origin";
 import type { RpcClient } from "../../lib/query/rpc";
+import { MemoryAnswer, MemoryAskField, useMemoryAsk } from "./MemoryAsk";
 import { MemoryBottomSheet } from "./MemoryBottomSheet";
 import { MemoryMap } from "./MemoryMap";
 import { memoryNeighbors } from "./memory-graph";
@@ -69,6 +70,8 @@ export function MemoryPage({
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // Koala fork, memoria: «Chiedi alla memoria». Off where the installation has no search.
+  const memoryAsk = useMemoryAsk(rpc);
   const mounted = useRef(true);
   const initializedFolders = useRef(false);
   useKoalaAccessMemoryRefresh(rpc, draft?.path, (revoked) => {
@@ -172,7 +175,8 @@ export function MemoryPage({
     let cancelled = false;
     setSearchError(null);
     setResults([]);
-    if (!query.trim() || view === "map") return;
+    // A question is longer than a name to filter by: the sheets' own search takes 256 characters.
+    if (!query.trim() || view === "map" || query.length > 256) return;
     const timer = setTimeout(() => {
       void rpc.memorySheets
         .list({ query })
@@ -431,21 +435,44 @@ export function MemoryPage({
             />
           ) : (
             <aside className="memory-tree" aria-label={t`Sheets`}>
-              <div className="memory-search-field" data-koala-memory-search="">
-                <Search size={16} aria-hidden="true" />
-                <input
-                  className="memory-search"
-                  placeholder={t`Search sheets`}
-                  aria-label={t`Search sheets`}
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  maxLength={256}
-                />
-              </div>
+              {memoryAsk.enabled ? (
+                <>
+                  <MemoryAskField
+                    query={query}
+                    setQuery={setQuery}
+                    asking={memoryAsk.state.kind === "asking"}
+                    onAsk={memoryAsk.ask}
+                  />
+                  <MemoryAnswer
+                    state={memoryAsk.state}
+                    onClose={memoryAsk.clear}
+                    onOpenSheet={(path) => select(path)}
+                    navigate={receiptContext?.navigate}
+                  />
+                </>
+              ) : (
+                <div className="memory-search-field" data-koala-memory-search="">
+                  <Search size={16} aria-hidden="true" />
+                  <input
+                    className="memory-search"
+                    placeholder={t`Search sheets`}
+                    aria-label={t`Search sheets`}
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    maxLength={256}
+                  />
+                </div>
+              )}
               {searchError ? <p role="alert">{searchError}</p> : null}
               {query && !listed.length ? (
                 <p className="memory-muted">
-                  <Trans>No sheets found</Trans>
+                  {memoryAsk.enabled ? (
+                    memoryAsk.state.kind === "idle" ? (
+                      <Trans>No sheet has this name. Press Enter to ask the memory.</Trans>
+                    ) : null
+                  ) : (
+                    <Trans>No sheets found</Trans>
+                  )}
                 </p>
               ) : null}
               {groups.map((group) => (
