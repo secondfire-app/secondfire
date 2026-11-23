@@ -55,7 +55,8 @@ export function KoalaMemoryAnswerSettings() {
         <p className="pt-1 text-body-sm text-muted-foreground">
           <Trans>
             Above the places found, Koala also writes a short answer, after checking that the
-            sources speak of exactly what was asked. It can still be wrong: check the sources. It
+            sources speak of exactly what was asked. The check is strict: it often shows only the
+            sources even when the answer was there. It can still be wrong: check the sources. It
             uses the model of the person who asks, up to nine requests a question. Applies to the
             whole space.
           </Trans>

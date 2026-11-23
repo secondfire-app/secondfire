@@ -49,7 +49,7 @@ Che cosa puoi leggere:
 - **«Non ho trovato questo. Ho trovato una cosa vicina:»** e le fonti, quando parlano di una cosa simile ma non di quella chiesta. Esempio: chiedi la penale di un fornitore e nella memoria c'è solo quella di un altro.
 - **«Non ne abbiamo parlato.»** quando non c'è niente.
 
-Può ancora sbagliare: apri le fonti prima di fidarti. Una domanda usa il tuo modello, fino a nove richieste. Se non hai un modello collegato, o se qualcosa va storto, ricevi l'elenco dei posti, come a funzione spenta.
+Il controllo è severo: spesso vedi «Ho trovato una cosa vicina» e le fonti anche quando la risposta c'era. In quel caso la risposta la leggi nelle fonti. Può anche sbagliare: apri le fonti prima di fidarti. Una domanda usa il tuo modello, fino a nove richieste. Se non hai un modello collegato, o se qualcosa va storto, ricevi l'elenco dei posti, come a funzione spenta.
 
 ## Che cosa trovi e che cosa no
 
