@@ -19147,6 +19147,72 @@ msgstr ""
 msgid "Who is at this table"
 msgstr ""
 
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Agent notes"
+msgstr "Notities van agenten"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Ask the memory"
+msgstr "Vraag het geheugen"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Close the answer"
+msgstr "Antwoord sluiten"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Could not ask the memory. Try again."
+msgstr "Kon het geheugen niet vragen. Probeer het opnieuw."
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "These are the places found."
+msgstr "Dit zijn de gevonden plekken."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No sheet has this name. Press Enter to ask the memory."
+msgstr "Geen blad heeft deze naam. Druk op Enter om het geheugen te vragen."
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Nothing found in the memory."
+msgstr "Niets gevonden in het geheugen."
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Open source"
+msgstr ""
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Project"
+msgstr "Project"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Search by words only: the service that reads the meaning is not answering."
+msgstr "Alleen zoeken op woorden: de dienst die de betekenis leest, reageert niet."
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Search memory"
+msgstr ""
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Searching the memory…"
+msgstr "Het geheugen doorzoeken…"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Sheet"
+msgstr "Blad"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Sources"
+msgstr "Bronnen"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Superseded"
+msgstr "Achterhaald"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Superseded sources"
+msgstr "Achterhaalde bronnen"
+
 #: apps/web/src/pages/memory/koala-memory-review.tsx
 msgid ", in chat «{title}»"
 msgstr ", in chat «{title}»"

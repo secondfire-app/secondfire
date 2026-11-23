@@ -7,6 +7,7 @@ import {
   KOALA_TEAM_UPDATE_TOOL,
 } from "../koala-chat-agents.js";
 import { KOALA_JOHNNY_CALL_TOOL, KOALA_JOHNNY_TOOL_NAMES } from "../koala-johnny.js";
+import { KOALA_MEMORY_TOOL_NAMES } from "../koala-memory-search.js";
 import { KOALA_NEWS_READ_TOOL } from "../koala-news.js";
 import {
   KOALA_PROJECT_CREATE_TOOL,
@@ -43,6 +44,8 @@ export const BUILTIN_TOOL_NAMES = [
   KOALA_JOHNNY_CALL_TOOL,
   // Koala fork, bacheca «Novità» (21/11/2026): the full text of an entry, read only.
   KOALA_NEWS_READ_TOOL,
+  // Koala fork, memoria: ricerca unica (23/11/2026): search every deposit, open a source.
+  ...KOALA_MEMORY_TOOL_NAMES,
   KOALA_SHARED_CHAT_TOOL,
   KOALA_CHAT_AGENT_ADD_TOOL,
   KOALA_CHAT_AGENT_REMOVE_TOOL,

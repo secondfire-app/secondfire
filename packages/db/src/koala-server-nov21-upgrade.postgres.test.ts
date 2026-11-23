@@ -55,6 +55,9 @@ const added = [
   // Koala fork, «Officina» (23/11/2026): a new table and a function; rows are only added (who
   // had already written in a followed chat counts as told).
   "29990132000000_koala_officina",
+  // Koala fork, memoria: ricerca unica (23/11/2026): two new tables (the pieces of memory with
+  // their fingerprints, and where the index has arrived) and their policies; no row changes.
+  "29990133000000_koala_memory_pieces",
   // Koala fork, memoria pulita (23/11/2026): two new tables, one nullable column and two wider
   // checks on the keeper's register. No existing row changes.
   "29990134000000_koala_memory_cleaning",

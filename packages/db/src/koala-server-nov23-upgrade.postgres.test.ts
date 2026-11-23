@@ -17,8 +17,8 @@ import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
 const dbPackageDir = fileURLToPath(new URL("..", import.meta.url));
 const migrations = join(dbPackageDir, "prisma/migrations");
 // Exact migration history of the current remote Koala base, 343f801d9 (23/11/2026).
-// Only the seven incoming official migrations and the one of «Officina» are absent; existing
-// SQL must stay byte-identical.
+// Only the seven incoming official migrations, the one of «Officina» and the memory index
+// added the same day are absent; existing SQL must stay byte-identical.
 const added = [
   "20261231155000_speech_cost_organization",
   "20261231160000_drop_speech_allowances",
@@ -30,6 +30,9 @@ const added = [
   // Koala fork, «Officina» (23/11/2026): not in the base either. A new table and a function;
   // rows are only added (who had already written in a followed chat counts as told).
   "29990132000000_koala_officina",
+  // Koala fork, memoria: ricerca unica (23/11/2026): two new tables (the pieces of memory with
+  // their fingerprints, and where the index has arrived) and their policies; no row changes.
+  "29990133000000_koala_memory_pieces",
   // Koala fork, memoria pulita (23/11/2026): two new tables, one nullable column and two wider
   // checks on the keeper's register. No existing row changes.
   "29990134000000_koala_memory_cleaning",

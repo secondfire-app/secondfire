@@ -4,6 +4,7 @@ import {
   KOALA_CHAT_AGENT_ADD_TOOL,
   KOALA_JOHNNY_CALL_TOOL,
   KOALA_JOHNNY_TOOL_NAMES,
+  KOALA_MEMORY_TOOL_NAMES,
   KOALA_NEWS_READ_TOOL,
   KOALA_SHARED_CHAT_TOOL,
 } from "@rakazo/contracts";
@@ -36,6 +37,8 @@ export const CORE_BUILTIN_TOOL_NAMES: ReadonlySet<string> = new Set([
   KOALA_CHAT_AGENT_ADD_TOOL,
   // Koala fork, bacheca «Novità»: the context names it, so it is there without searching.
   KOALA_NEWS_READ_TOOL,
+  // Koala fork, memoria: ricerca unica: where an agent looks first for what the company knows.
+  ...KOALA_MEMORY_TOOL_NAMES,
   "shell",
   "user_computer_list",
   "user_computer_shell",

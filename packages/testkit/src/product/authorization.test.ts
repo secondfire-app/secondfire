@@ -653,6 +653,10 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["awaySummary/get"],
       ["awaySummary/acknowledge", { asOf: "2026-11-15T10:00:00Z" }],
       ["memoryReceipts/list", { path: "invented.md" }],
+      // Koala fork, memoria: ricerca unica e «Chiedi alla memoria» (23/11/2026).
+      ["koalaMemory/status"],
+      ["koalaMemory/search", { query: "invented" }],
+      ["koalaMemory/ask", { question: "invented" }],
       ["memorySheets/status"],
       ["memorySheets/list", {}],
       ["memorySheets/read", { path: "invented.md" }],
@@ -937,7 +941,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
     for (const { procedure, response } of results) {
       // The optional filesystem feature is deliberately absent in this harness.
       expect(response.status, procedure).toBe(
-        /^(memorySheets|memoryReceipts)\//.test(procedure) ? 404 : 401,
+        /^(memorySheets|memoryReceipts|koalaMemory)\//.test(procedure) ? 404 : 401,
       );
     }
   });

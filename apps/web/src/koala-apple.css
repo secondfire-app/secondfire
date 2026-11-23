@@ -3627,6 +3627,17 @@ button[data-koala-card-row]:focus-visible {
       inset 0 0 0 0.5px var(--koala-glass-border);
     font-size: 17px;
   }
+  /* Koala fork, memoria: «Chiedi alla memoria». The key that asks is round, inside the pill. */
+  [data-koala-memory] [data-koala-memory-ask] > input {
+    padding-inline-end: 52px;
+  }
+  [data-koala-memory] [data-koala-memory-ask] > .memory-ask-send {
+    right: auto;
+    inset-inline-end: 8px;
+    width: 34px;
+    height: 34px;
+    border-radius: 17px;
+  }
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     [data-koala-memory] [data-koala-memory-tabs],
     [data-koala-memory] [data-koala-memory-head] > [data-koala-glass="round"],

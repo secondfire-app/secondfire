@@ -6,6 +6,7 @@ import {
   koalaSearchHitKey,
   searchKoalaPracticeMemory,
 } from "@rakazo/db";
+import { KOALA_APPROVED_FINGERPRINT_MODELS } from "./koala-fingerprint-models.js";
 import type { KoalaModelGateway } from "./koala-model-gateway.js";
 import type { ModelProviderConnectionType } from "./model-provider-policy.js";
 
@@ -26,6 +27,8 @@ export type KoalaFingerprintModel = {
   model: string;
   method: ModelProviderConnectionType;
   endpoint?: string;
+  /** The installation's own service (KOALA_FINGERPRINT_URL): the Gateway admits it as such. */
+  operator?: boolean;
   fingerprint(texts: readonly string[]): Promise<number[][]>;
 };
 
@@ -43,11 +46,7 @@ export function koalaFakeFingerprintModel(endpoint: string): KoalaFingerprintMod
   };
 }
 
-/**
- * Fingerprint components the owner has approved, as «provider/model». Empty: the decision to
- * switch on search by meaning comes after a measure with real fingerprints (piano del 19/11).
- */
-export const KOALA_APPROVED_FINGERPRINT_MODELS: readonly string[] = [];
+export { KOALA_APPROVED_FINGERPRINT_MODELS };
 
 export type KoalaMeaningSearch = { model: KoalaFingerprintModel; use: "approved" | "measurement" };
 
@@ -98,6 +97,9 @@ export async function koalaFingerprints(
         method: search.model.method,
         endpoint: search.model.endpoint,
         purpose: KOALA_FINGERPRINT_PURPOSE,
+        ...(search.model.operator
+          ? { operation: "fingerprint" as const, operatorFingerprintEndpoint: true }
+          : {}),
       },
       () => search.model.fingerprint(batch),
     );

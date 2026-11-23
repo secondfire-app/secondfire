@@ -45,6 +45,9 @@ export const KOALA_BUILTIN_TOOL_CATEGORIES = {
   call_johnny: "draft",
   // Koala fork, bacheca «Novità»: reads the installation's news board, written by the operator.
   read_news: "read",
+  // Koala fork, memoria: ricerca unica: read with the permissions of the person the turn is for.
+  cerca_memoria: "read",
+  apri_fonte: "read",
   // Koala fork, chat condivisa: shares a chat with people; the tool checks who may be invited.
   create_shared_chat: "other",
   // Koala fork, agenti nella chat: the chat service checks who may join.

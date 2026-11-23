@@ -76,7 +76,7 @@ Con il ricontrollo giornaliero attivo, un lavoro lasciato fermo per quattordici 
 L'agente ricorda quello che gli chiedi di ricordare. Basta dirlo: «Ricorda che il cliente Rossi vuole le fatture in PDF». Lo salva da solo, senza chiederti conferma.
 
 - La memoria di ogni agente tiene circa 16 KB di appunti e resta pulita: i doppioni e le voci superate vengono tolti, e ogni pulizia si può riportare indietro.
-- La pagina «Memoria» nella barra mostra la memoria comune dello spazio, che leggono tutti gli agenti.
+- La pagina «Memoria» nella barra mostra la memoria comune dello spazio, che leggono tutti gli agenti. Da lì puoi anche fare una domanda a tutta la memoria: vedi il capitolo «Memoria».
 
 ### La memoria resta pulita
 

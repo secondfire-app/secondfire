@@ -18,11 +18,17 @@ const BUSYBOX_1 = "docker.io/library/busybox:1";
 const TAILSCALE =
   "docker.io/tailscale/tailscale:v1.94.2@sha256:95e528798bebe75f39b10e74e7051cf51188ee615934f232ba7ad06a3390ffa1";
 
+// Koala fork, memoria: ricerca unica (23/11/2026). The fingerprint service is the publisher's own
+// image, pinned by tag and digest like the others. It is never pulled (pull_policy: never): the
+// operator loads it on the host, and the service runs only with the `impronte` profile.
+const FINGERPRINTS =
+  "ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.4@sha256:2538ea1c9640d3763b15af668039d24172d063b42337b0c27796fc2be180c78d";
+
 const THIRD_PARTY_DEFAULTS: Record<string, string[]> = {
   "packages/core/src/deployment/compose-update.ts": [],
   "infra/compose/docker-compose.yml": ["docker.io/library/postgres:18", BUSYBOX_1, TAILSCALE],
   "infra/compose/docker-compose.images.yml": [POSTGRES_16, BUSYBOX_1, TAILSCALE],
-  "infra/compose/docker-compose.prod.yml": [POSTGRES_18, CADDY_2, TAILSCALE],
+  "infra/compose/docker-compose.prod.yml": [POSTGRES_18, CADDY_2, TAILSCALE, FINGERPRINTS],
   "infra/compose/docker-compose.prod.docker.yml": [BUSYBOX_1],
   "infra/compose/.env.images.example": [],
   ".env.example": [],
@@ -76,7 +82,11 @@ describe("Koala image defaults", () => {
         ...new Set(references.filter((ref) => !KOALA_LOCAL_IMAGE.test(ref))),
       ].sort();
       for (const reference of thirdParty)
-        expect(reference === TAILSCALE || /^docker\.io\/library\//.test(reference)).toBe(true);
+        expect(
+          reference === TAILSCALE ||
+            reference === FINGERPRINTS ||
+            /^docker\.io\/library\//.test(reference),
+        ).toBe(true);
       expect(thirdParty).toEqual([...expected].sort());
     },
   );

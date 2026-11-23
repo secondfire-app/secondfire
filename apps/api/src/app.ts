@@ -172,6 +172,7 @@ import {
   koalaMemoryKeeperSweep,
   startKoalaMemoryCleaningSweep,
 } from "./koala-memory-keeper.js";
+import { koalaMemorySearchSetup, startKoalaMemoryIndexSweep } from "./koala-memory-search-deps.js";
 import { koalaPracticeChatModelResolver } from "./koala-practice-chat-model.js";
 import { mountKoalaProjectExportRoute } from "./koala-project-export.js";
 import { mountKoalaUserDevicesOff } from "./koala-user-devices-off.js";
@@ -696,6 +697,20 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     (error) => getLogger().error("memory cleaning sweep failed", error),
   );
 
+  // Koala fork, memoria: ricerca unica (23/11/2026). The index of the memory is kept by a pass
+  // a minute; the search and «Chiedi alla memoria» read it with the person's own permissions.
+  const koalaMemory = koalaMemorySearchSetup({
+    prisma,
+    memorySheets: env.memorySheets,
+    ask: {
+      runtime: new PiAgentRuntime({ gateway: koalaGateway(prisma) }),
+      resolveModel: executor.resolveModel,
+    },
+  });
+  const stopKoalaMemoryIndex = koalaMemory
+    ? startKoalaMemoryIndexSweep(koalaMemory.index)
+    : undefined;
+
   const stopOrganizationDeletions = startHourlySweep(
     finishStalledOrganizationDeletions({ ...spaceDeletionDeps, billing }),
     (error) => getLogger().error("stalled organization deletion failed", error),
@@ -721,6 +736,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
 
   const router = createRouter({
     koalaChecks: createAppKoalaChecks({ prisma, secrets, runtime, memory, executor }),
+    memorySearch: koalaMemory?.search,
     // Koala: the practice chat's agent, with the writer's own model, through the Gateway only.
     practiceChatModel: koalaPracticeChatModelResolver({
       prisma,
@@ -1097,6 +1113,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         await stopOrganizationDeletions();
         await stopMemoryKeeper();
         await stopMemoryCleaning();
+        await stopKoalaMemoryIndex?.();
         await reconciler?.stop();
         await oauthTokenUpgrade;
         await mcpArgsMove;

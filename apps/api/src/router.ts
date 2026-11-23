@@ -72,6 +72,7 @@ import { koalaJohnnyReviewRoutes } from "./routes/koala-johnny-review.js";
 import { koalaJohnnyStatusRoutes } from "./routes/koala-johnny-status.js";
 import { memoryKeeperRoutes } from "./routes/koala-memory-keeper.js";
 import { memoryReceiptsRoutes } from "./routes/koala-memory-receipts.js";
+import { koalaMemorySearchRoutes } from "./routes/koala-memory-search.js";
 import { koalaNewsRoutes } from "./routes/koala-news.js";
 import { koalaOfficinaRoutes } from "./routes/koala-officina.js";
 import { personCallsRoutes } from "./routes/koala-person-calls.js";
@@ -188,6 +189,8 @@ export interface RouterDeps {
   practiceChatModel?: import("./koala-practice-chat-model.js").KoalaPracticeChatModelResolver;
   /** Koala fork, Johnny: cases passed to the direction, as they happen. */
   koalaJohnnyEvents?: import("@rakazo/db").KoalaJohnnyEvents;
+  /** Koala fork, memoria: ricerca unica e «Chiedi alla memoria»; absent turns the routes off. */
+  memorySearch?: import("./koala-memory-search-deps.js").KoalaMemorySearchSetup;
   env: {
     deploymentVoice?: NonNullable<VoiceDeps["env"]>["deploymentVoice"];
     /** Domain of bots' email addresses; unset when this server receives no email. */
@@ -273,6 +276,7 @@ export function createRouter(deps: RouterDeps) {
     ...koalaNewsRoutes(ctx),
     ...dataLevelRoutes(ctx),
     ...memoryReceiptsRoutes(ctx),
+    ...koalaMemorySearchRoutes(ctx),
     ...practicesRoutes(ctx),
     ...practiceMemoryRoutes(ctx),
     ...practiceChatRoutes(ctx),

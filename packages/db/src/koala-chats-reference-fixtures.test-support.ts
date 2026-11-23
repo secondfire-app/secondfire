@@ -109,6 +109,8 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
     },
     // Koala fork, livelli: the level a run reached through its tools.
     koala_run_levels: { level: "riservato" },
+    // Koala fork, memoria: ricerca unica: a piece of a chat message names its chat and its place.
+    koala_memory_pieces: { deposit: "chat", seq: 1 },
   };
   async function insert(table: string) {
     const columns = await owner.query<{ name: string; type: string; required: boolean }>(

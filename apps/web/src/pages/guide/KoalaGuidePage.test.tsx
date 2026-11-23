@@ -39,7 +39,7 @@ async function render(chapterId: string | undefined, navigate = vi.fn(), path = 
 it("lists the chapters for people and for agents, and opens one with a tap", async () => {
   const { page, navigate } = await render(undefined);
   const chapters = [...page.querySelectorAll('[data-testid="koala-guide-chapter"]')];
-  expect(chapters).toHaveLength(13);
+  expect(chapters).toHaveLength(14);
   expect(chapters[0]?.textContent).toContain("Primi passi");
   expect(page.textContent).toContain("For people");
   expect(page.textContent).toContain("For agents");
@@ -97,5 +97,5 @@ it("shows a chapter with an address for each part and the chapters it names", as
 it("falls back to the list of chapters for a chapter that does not exist", async () => {
   const { page } = await render("manca", vi.fn(), "/app/guide/manca");
   expect(page.querySelector('[role="alert"]')?.textContent).toContain("not in the guide");
-  expect(page.querySelectorAll('[data-testid="koala-guide-chapter"]')).toHaveLength(13);
+  expect(page.querySelectorAll('[data-testid="koala-guide-chapter"]')).toHaveLength(14);
 });

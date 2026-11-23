@@ -28,6 +28,7 @@ describe("Guida di Koala", () => {
       "impostazioni",
       "johnny-e-assistenza",
       "novita",
+      "memoria",
     ]);
     expect(agents).toEqual([
       "agenti-lavorare-con-le-persone",
@@ -48,6 +49,8 @@ describe("Guida di Koala", () => {
       "shared/",
       "browser_navigate",
       "read_news",
+      "cerca_memoria",
+      "apri_fonte",
     ])
       expect(tools, tool).toContain(tool);
     const rules = koalaGuideChapter("agenti-regole")?.body ?? "";
