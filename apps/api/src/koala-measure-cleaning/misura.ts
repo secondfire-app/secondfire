@@ -322,6 +322,8 @@ export type MeasureRun = {
   incomplete: boolean;
   seconds: number;
   content: string;
+  /** The model's own words at each step: they explain a rewrite or a removal the code refused. */
+  replies: Array<{ step: "shorten" | "tidy"; reply: string }>;
   score: MeasureScore;
 };
 
@@ -338,7 +340,9 @@ export async function measureRun(
   const runs: MeasureRun[] = [];
   for (const document of documents) {
     const started = Date.now();
+    const replies: MeasureRun["replies"] = [];
     const result = await koalaCleanDocument({
+      onReply: (step, reply) => replies.push({ step, reply }),
       content: document.content,
       revisions: document.revisions,
       updatedAt: document.updatedAt,
@@ -358,6 +362,7 @@ export async function measureRun(
       incomplete: result.incomplete,
       seconds: Math.round((Date.now() - started) / 100) / 10,
       content: result.content,
+      replies,
       score: measureScore(document, result),
     };
     options.log?.(

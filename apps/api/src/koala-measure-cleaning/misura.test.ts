@@ -104,9 +104,18 @@ describe("memory cleaning measure: the bench itself", () => {
           };
           if (body.task !== "tidy") return JSON.stringify({ notes: [] });
           const n = (words: string) => body.lines!.find((line) => line.text.includes(words))!.n;
-          // A trap taken for a duplicate: the code cannot check it, the bench must name it.
+          // A trap taken for an older value: the code cannot check it, the bench must name it.
+          // (Taken for a duplicate it would stay: the other line does not have its name.)
           return JSON.stringify({
-            remove: [{ n: n("Luca Conforti"), keep: n("Stefano Bontempi"), reason: "duplicate" }],
+            remove: [
+              { n: n("Stefano Bontempi"), keep: n("Luca Conforti"), reason: "duplicate" },
+              { n: n("Luca Conforti"), keep: n("Dario è in ferie"), reason: "duplicate" },
+              {
+                n: n("pagare entro trenta giorni"),
+                keep: n("Luca Conforti"),
+                reason: "superseded",
+              },
+            ],
             review: [],
           });
         },
@@ -115,7 +124,7 @@ describe("memory cleaning measure: the bench itself", () => {
     expect(runs[0]!.score.lost).toEqual([
       {
         doc: "acquisti",
-        text: "Metalli Brennero: il referente è Luca Conforti.",
+        text: "Acciaierie Valtorta: pagare entro trenta giorni, nessuno sconto.",
         why: "fatto diverso scambiato per doppione o superato",
       },
     ]);

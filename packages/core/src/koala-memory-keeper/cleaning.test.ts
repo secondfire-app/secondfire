@@ -320,4 +320,61 @@ describe("memory cleaning: one document", () => {
     });
     expect(failed).toMatchObject({ content: doc.content, incomplete: true });
   });
+
+  // Found by the trial run in the test copy (23/11/2026): the model called a paragraph a
+  // duplicate of a short line that held only its first fact, and two facts went with it.
+  it("never removes a paragraph, nor a line that says more than the other", async () => {
+    const paragraph =
+      "Oggi Dario mi ha chiamato dopo la riunione con la direzione e mi ha ripetuto che Metalli Brennero chiude per ferie dal 7 al 23 agosto e che gli ordini estivi vanno fatti entro il 20 luglio; poi ha aggiunto che la Cartotecnica Pieve consegna solo il martedì e che la referente nuova è Ornella Bassi.";
+    const doc = history("# Acquisti", [
+      [
+        3,
+        "Metalli Brennero chiude per ferie dal 7 al 23 agosto: ordini estivi entro il 20 luglio.",
+      ],
+      [5, paragraph],
+      [7, "La Cartotecnica Pieve consegna il martedì."],
+      [9, "Consegne di Pieve il martedì, referente Ornella Bassi."],
+      [11, "Le scatole arrivano il martedì."],
+      [12, "Il martedì arrivano le scatole, sempre al mattino presto, e vanno contate subito."],
+    ]);
+    const replies: Array<[string, string]> = [];
+    const model = scripted({
+      // The rewrite drops who is the new contact: refused, the paragraph stays whole.
+      shorten: { notes: [{ n: 2, lines: ["Metalli Brennero chiude dal 7 al 23 agosto."] }] },
+      tidy: {
+        remove: [
+          { n: 2, keep: 1, reason: "duplicate" },
+          { n: 2, keep: 1, reason: "superseded" },
+          { n: 4, keep: 3, reason: "duplicate" },
+          { n: 6, keep: 5, reason: "duplicate" },
+        ],
+        review: [],
+      },
+    });
+    const result = await koalaCleanDocument({
+      ...doc,
+      today: "2026-11-23",
+      complete: model.complete,
+      onReply: (step, reply) => replies.push([step, reply]),
+    });
+    // A paragraph is shortened or left: never removed. A name only the removed line has, or a
+    // line twice as long as the one that stays, is a detail that would be lost. Where all of the
+    // shorter line is in the longer one, the shorter is the duplicate and the longer stays.
+    expect(result.removed.map((item) => [item.text, item.kept])).toEqual([
+      [doc.content.split("\n")[2], paragraph],
+      [
+        "Le scatole arrivano il martedì.",
+        "Il martedì arrivano le scatole, sempre al mattino presto, e vanno contate subito.",
+      ],
+    ]);
+    expect(result.review).toEqual([]);
+    expect(result.rewritten).toEqual([]);
+    expect(result.content.split("\n").slice(2, -1)).toEqual([
+      `2026-11-05: ${paragraph}`,
+      "2026-11-07: La Cartotecnica Pieve consegna il martedì.",
+      "2026-11-09: Consegne di Pieve il martedì, referente Ornella Bassi.",
+      "2026-11-12: Il martedì arrivano le scatole, sempre al mattino presto, e vanno contate subito.",
+    ]);
+    expect(replies.map(([step]) => step)).toEqual(["shorten", "tidy"]);
+  });
 });
