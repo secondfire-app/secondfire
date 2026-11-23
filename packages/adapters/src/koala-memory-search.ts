@@ -90,11 +90,18 @@ export type KoalaMemorySearchResult = {
   mode: "significato" | "parole";
 };
 
+/** A message next to an opened one: itself a source, shown whole when it is short enough. */
+export type KoalaMemoryNeighbour = {
+  source: KoalaMemorySource;
+  text: string;
+  /** The whole message is in `text`: whoever read it has read the source. */
+  whole: boolean;
+};
 export type KoalaMemoryOpened = KoalaMemorySource & {
   text: string;
-  /** For a chat message: the messages around it, cut short, each with its own key. */
-  before?: Array<{ key: string; who: string | null; when: string | null; text: string }>;
-  after?: Array<{ key: string; who: string | null; when: string | null; text: string }>;
+  /** For a chat message: the messages around it, each a source of its own. */
+  before?: KoalaMemoryNeighbour[];
+  after?: KoalaMemoryNeighbour[];
   /** Messages of the chat after the last one shown. */
   moreAfter?: number;
 };
@@ -110,7 +117,8 @@ export type KoalaMemorySearchDeps = {
 
 export const KOALA_MEMORY_SEARCH_LIMIT = 10;
 const SNIPPET = 240;
-const NEIGHBOUR = 240;
+/** Characters of a neighbouring message that are shown; a longer one is cut and says so. */
+const NEIGHBOUR = 600;
 /** How long an index in memory is used before its size and last change are read again. */
 const SIGNATURE_EVERY_MS = 5_000;
 
@@ -621,9 +629,11 @@ async function searchAsPerson(
         },
       ];
     });
+    // «recenti» changes the order of the places found, never which places are found.
+    const kept = sources.slice(0, limit);
     if (input.order === "recenti")
-      sources.sort((a, b) => (b.when ?? "").localeCompare(a.when ?? "") || b.score - a.score);
-    return { sources: sources.slice(0, limit), mode };
+      kept.sort((a, b) => (b.when ?? "").localeCompare(a.when ?? "") || b.score - a.score);
+    return { sources: kept, mode };
   }
 }
 
@@ -636,7 +646,7 @@ export function koalaOpenMemorySource(
   deps: KoalaMemorySearchDeps,
   actor: KoalaMemoryActor,
   key: string,
-  options: { before?: number; after?: number } = {},
+  options: { before?: number; after?: number; neighbourChars?: number } = {},
 ): Promise<KoalaMemoryOpened | null> {
   return runAsTenant(actor, async () => {
     const index = await spaceIndex(deps.prisma, actor.spaceId);
@@ -649,7 +659,7 @@ async function openAsPerson(
   actor: KoalaMemoryActor,
   index: SpaceIndex,
   key: string,
-  options: { before?: number; after?: number },
+  options: { before?: number; after?: number; neighbourChars?: number },
 ): Promise<KoalaMemoryOpened | null> {
   {
     const visible = await visiblePlaces(deps, actor, index);
@@ -668,12 +678,19 @@ async function openAsPerson(
     const earlier = around.filter((other) => other.row.seq! < seq).slice(-before);
     const later = around.filter((other) => other.row.seq! > seq);
     const shown = await present(deps, actor, index, [...earlier, ...later.slice(0, after)]);
+    const chars = options.neighbourChars ?? NEIGHBOUR;
     const brief = (others: readonly Place[]) =>
-      others.flatMap((other) => {
+      others.flatMap((other): KoalaMemoryNeighbour[] => {
         const read = shown.get(other.key);
-        return read
-          ? [{ key: read.key, who: read.who, when: read.when, text: cut(read.text, NEIGHBOUR) }]
-          : [];
+        if (!read) return [];
+        const { text, ...rest } = read;
+        return [
+          {
+            source: { ...rest, snippet: cut(text, SNIPPET), score: 1 },
+            text: cut(text, chars),
+            whole: text.length <= chars,
+          },
+        ];
       });
     return {
       ...opened,

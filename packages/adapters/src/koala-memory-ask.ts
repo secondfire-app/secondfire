@@ -108,15 +108,19 @@ Regole:
   const answer = `La risposta finale è breve, in italiano, e finisce con una riga che comincia con «FONTI:» seguita dalle fonti aperte che la dimostrano, copiate identiche, separate da punto e virgola. Se non ne abbiamo parlato, la riga è «FONTI: nessuna».`;
   if (time === "prima") return `${base}\n\n${answer}`;
   return `${base}
+- Una fonte risponde solo se parla proprio della cosa chiesta: lo stesso materiale, la stessa persona, lo stesso contratto, la stessa cifra. Un dato vicino (un altro materiale, un altro fornitore, una voce più larga) non è una risposta: non darlo al posto di quello chiesto e non citarlo. In quel caso la risposta è esattamente «${KOALA_MEMORY_NOT_FOUND}» e la riga è «FONTI: nessuna».
 
-Quando la domanda riguarda il tempo (l'ultimo valore, «adesso», «alla fine», com'è finita, che cosa è cambiato):
-- Una cosa può essere stata detta e poi cambiata. Il primo posto trovato spesso è l'inizio della storia, non la fine.
-- Quando apri un messaggio di chat ricevi anche il seguito della chat («messaggi_dopo»): leggilo fino in fondo. Se dice che ce ne sono altri («altri_messaggi_dopo»), apri l'ultimo che vedi per andare avanti. La risposta su com'è finita sta di solito negli ultimi messaggi.
-- Prima di rispondere su un valore che può cambiare, fai una ricerca con ordine «recenti» e controlla se un posto più nuovo dice una cosa diversa.
-- Fra due fonti che dicono cose diverse vale quella con il giorno più recente, e rispondi con quella. La fonte più vecchia è superata: dillo in una frase («prima era …, dal … è …») e non usarla come risposta.
-- Un foglio può essere rimasto indietro rispetto a una chat più nuova: guarda i giorni.${today ? `\n- Oggi è il ${today}.` : ""}
+Come leggere una chat:
+- Quando apri un messaggio di chat ricevi anche i messaggi prima e il seguito della chat («messaggi_prima», «messaggi_dopo»), ognuno con la sua «fonte». Un vicino mostrato per intero l'hai letto: vale come fonte aperta. Uno segnato «tagliato» va aperto per valere.
+- Una cosa può essere stata detta e poi cambiata o decisa più avanti: il messaggio trovato è spesso l'inizio della storia. Leggi il seguito fino in fondo prima di rispondere. Se dice che ce ne sono altri («altri_messaggi_dopo»), apri l'ultimo che vedi per andare avanti.
+- Nella riga FONTI metti il messaggio che contiene la risposta, anche quando è uno dei vicini: copia la sua «fonte». Non mettere il messaggio da cui sei partito, se la risposta non è lì.
 
-${answer} Se hai aperto anche fonti superate, aggiungi dopo una riga che comincia con «SUPERATE:» con quelle fonti, copiate identiche; non metterle fra le FONTI.`;
+Quando contano il tempo o l'ultimo valore:
+- Fra due fonti che dicono cose diverse sulla stessa cosa vale quella con il giorno più recente: rispondi con quella. La più vecchia è superata: dillo in una frase («prima era …, dal … è …») e non usarla come risposta.
+- Un foglio può essere rimasto indietro rispetto a una chat più nuova: guarda i giorni.
+- Se non sei sicuro di avere l'ultimo valore, ripeti la ricerca con ordine «recenti»: stessi posti, i più nuovi per primi. Un posto più nuovo che parla d'altro non conta.${today ? `\n- Oggi è il ${today}.` : ""}
+
+${answer} Se hai letto anche fonti superate, aggiungi dopo una riga che comincia con «SUPERATE:» con quelle fonti, copiate identiche; non metterle fra le FONTI.`;
 }
 
 /** What the two tools give back to a model. Keys in Italian: they are read by the model. */
@@ -126,6 +130,8 @@ export function koalaMemoryToolbox(
   options: {
     time?: KoalaMemoryTimeMode;
     onSearch?: (result: KoalaMemorySearchResult) => void;
+    /** Every source the model has read whole: the opened one and, in the product mode, its short neighbours. */
+    onRead?: (source: KoalaMemorySource) => void;
   } = {},
 ) {
   const time = options.time ?? "dopo";
@@ -161,26 +167,35 @@ export function koalaMemoryToolbox(
         deps,
         actor,
         key,
-        time === "dopo" ? {} : { after: 2 },
+        // As the measure of 23/11 ran: two short neighbours on each side.
+        time === "dopo" ? {} : { after: 2, neighbourChars: 240 },
       );
       if (!opened) return { errore: "Fonte sconosciuta: copia il valore di «fonte» identico." };
-      const near = (list: NonNullable<typeof opened.before>) =>
-        list.map((other) => ({
-          fonte: other.key,
-          chi: other.who,
-          giorno: day(other.when),
-          inizio: other.text,
-        }));
+      const { text: whole, before, after, moreAfter, ...source } = opened;
+      options.onRead?.(source);
+      const near = (list: NonNullable<typeof before>) =>
+        list.map((other) => {
+          // In the product mode a neighbour shown whole has been read: it can be cited.
+          if (time === "dopo" && other.whole) options.onRead?.(other.source);
+          return {
+            fonte: other.source.key,
+            chi: other.source.who,
+            giorno: day(other.source.when),
+            ...(time === "dopo"
+              ? { testo: other.text, ...(other.whole ? {} : { tagliato: true }) }
+              : { inizio: other.text }),
+          };
+        });
       return {
-        fonte: opened.key,
-        deposito: opened.deposit,
-        titolo: opened.title,
-        chi: opened.who,
-        giorno: day(opened.when),
-        testo: opened.text,
-        ...(opened.before ? { messaggi_prima: near(opened.before) } : {}),
-        ...(opened.after ? { messaggi_dopo: near(opened.after) } : {}),
-        ...(time === "dopo" && opened.moreAfter ? { altri_messaggi_dopo: opened.moreAfter } : {}),
+        fonte: source.key,
+        deposito: source.deposit,
+        titolo: source.title,
+        chi: source.who,
+        giorno: day(source.when),
+        testo: whole,
+        ...(before ? { messaggi_prima: near(before) } : {}),
+        ...(after ? { messaggi_dopo: near(after) } : {}),
+        ...(time === "dopo" && moreAfter ? { altri_messaggi_dopo: moreAfter } : {}),
       };
     },
   };
@@ -211,7 +226,8 @@ export type KoalaMemoryAnswer = {
   error?: string;
 };
 
-const LINE = /^\s*(FONTI|SUPERATE)\s*:(.*)$/i;
+// The line of the sources, also when the model dresses it («**FONTI:**», «- FONTI:»).
+const LINE = /^[\s>*_#-]*(FONTI|SUPERATE)[\s*_]*:[\s*_]*(.*)$/i;
 
 /** Splits the model's last message into what the person reads and the keys it names. */
 export function koalaMemoryReadAnswer(raw: string, opened: readonly string[]) {
@@ -258,6 +274,9 @@ export async function koalaAskMemory(
     time,
     onSearch: (result) => {
       if (result.mode === "parole") mode = "parole";
+    },
+    onRead: (source) => {
+      if (!opened.has(source.key)) opened.set(source.key, source);
     },
   });
   const usage = {
@@ -311,18 +330,7 @@ export async function koalaAskMemory(
             searches.push(text(args.domanda));
             return toolbox.cerca(args);
           }
-          if (name === "apri_fonte") {
-            const key = text(args.fonte).trim();
-            const result = await toolbox.apri(args);
-            if (!("errore" in result)) {
-              const source = await koalaOpenMemorySource(deps, actor, key, { before: 0, after: 0 });
-              if (source) {
-                const { text: _text, before: _b, after: _a, moreAfter: _m, ...rest } = source;
-                opened.set(key, rest);
-              }
-            }
-            return result;
-          }
+          if (name === "apri_fonte") return toolbox.apri(args);
           return { errore: `Strumento sconosciuto: ${name}.` };
         },
       },

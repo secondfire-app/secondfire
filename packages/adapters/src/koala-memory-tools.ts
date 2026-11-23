@@ -8,7 +8,6 @@ import {
 } from "./koala-fingerprint-service.js";
 import { koalaMemoryToolbox, koalaMemoryTools } from "./koala-memory-ask.js";
 import type { KoalaMemorySearchDeps } from "./koala-memory-search.js";
-import { koalaOpenMemorySource } from "./koala-memory-search.js";
 import { koalaGateway } from "./koala-model-gateway.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolHandlers } from "./runs/tools/run-tool-gate.js";
@@ -79,14 +78,13 @@ export const koalaMemoryToolHandlers: ToolHandlers = {
     const actor = await person(ctx);
     if (!actor) return call.finish({ error: NOT_FOR_THIS_TURN });
     const deps = searchDeps(ctx);
-    const opened = await koalaMemoryToolbox(deps, actor).apri(call.args);
-    if (!("errore" in opened)) {
-      const source = await koalaOpenMemorySource(deps, actor, opened.fonte, {
-        before: 0,
-        after: 0,
-      });
-      if (source?.link.kind === "message") await raiseLevel(ctx, new Set([source.link.threadId]));
-    }
+    const threads = new Set<string>();
+    const opened = await koalaMemoryToolbox(deps, actor, {
+      onRead: (source) => {
+        if (source.link.kind === "message") threads.add(source.link.threadId);
+      },
+    }).apri(call.args);
+    await raiseLevel(ctx, threads);
     return call.finish(redactConnectorPayload(opened, ctx.secrets));
   },
 };

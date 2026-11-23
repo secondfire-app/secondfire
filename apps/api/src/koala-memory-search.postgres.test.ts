@@ -342,9 +342,13 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         `message:${messages.copper}`,
       );
       expect(opened?.text).toContain("Rameria Alfa");
-      expect(opened?.after?.map((message) => message.key)).toEqual([
+      expect(opened?.after?.map((message) => message.source.key)).toEqual([
         `message:${messages.copperReply}`,
       ]);
+      expect(opened?.after?.[0]).toMatchObject({
+        whole: true,
+        text: expect.stringContaining("dodici giorni"),
+      });
     });
 
     it("notes: an agent's notes follow the agent, a chat's memory follows the chat", async () => {
@@ -402,6 +406,19 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         { query: "sede a Lione" },
       );
       expect(elsewhere.sources.some((source) => source.deposit === "foglio")).toBe(false);
+    });
+
+    it("puts the newest first on request without changing which places are found", async () => {
+      const query = { query: "Rameria Alfa rame", limit: 5 };
+      const byRelevance = await koalaSearchMemory(deps(), actor("memberA"), query);
+      const newestFirst = await koalaSearchMemory(deps(), actor("memberA"), {
+        ...query,
+        order: "recenti",
+      });
+      const keys = (result: typeof byRelevance) => result.sources.map((source) => source.key);
+      expect([...keys(newestFirst)].sort()).toEqual([...keys(byRelevance)].sort());
+      const moments = newestFirst.sources.map((source) => source.when ?? "");
+      expect(moments).toEqual([...moments].sort().reverse());
     });
 
     it("never crosses a space", async () => {

@@ -66,6 +66,14 @@ describe("«Chiedi alla memoria»: how an answer is read", () => {
     expect(read.superseded).toEqual(["message:c"]);
   });
 
+  it("reads the line of the sources also when the model dresses it", () => {
+    for (const line of ["**FONTI:** message:a", "- FONTI: message:a", "**FONTI**: message:a"]) {
+      const read = koalaMemoryReadAnswer(`Costa 7,10.\n${line}`, ["message:a"]);
+      expect(read.body, line).toBe("Costa 7,10.");
+      expect(read.sources, line).toEqual(["message:a"]);
+    }
+  });
+
   it("counts no source that was not opened, and none for «FONTI: nessuna»", () => {
     expect(koalaMemoryReadAnswer("Costa 9.\nFONTI: message:x", ["message:a"]).sources).toEqual([]);
     expect(
@@ -148,6 +156,47 @@ describe("«Chiedi alla memoria»: the agent that searches", () => {
     expect(results.at(-1)).toEqual({ errore: expect.stringContaining("Passi finiti") });
   });
 
+  it("counts a neighbour it read whole as a source, and not one that was cut", async () => {
+    search.koalaSearchMemory.mockResolvedValue({
+      sources: [source("message:a", "2026-11-02T09:00:00.000Z")],
+      mode: "significato",
+    });
+    search.koalaOpenMemorySource.mockResolvedValue({
+      ...source("message:a", "2026-11-02T09:00:00.000Z"),
+      text: "Mi risulta una fattura di Carraro scaduta.",
+      before: [],
+      after: [
+        {
+          source: source("message:fine", "2026-11-16T09:00:00.000Z"),
+          text: "Bene. Il blocco delle consegne resta fino al saldo.",
+          whole: true,
+        },
+        {
+          source: source("message:lungo", "2026-11-16T09:05:00.000Z"),
+          text: "Un messaggio lungo…",
+          whole: false,
+        },
+      ],
+      moreAfter: 0,
+    });
+    const { runtime, results } = scripted(
+      [
+        ["cerca_memoria", { domanda: "blocco consegne Carraro" }],
+        ["apri_fonte", { fonte: "message:a" }],
+      ],
+      "No: il blocco resta fino al saldo.\n**FONTI:** message:fine; message:lungo",
+    );
+    const reply = await koalaAskMemory(deps(runtime), actor, "Il blocco a Carraro è stato tolto?");
+    expect(reply.sources.map((found) => found.key)).toEqual(["message:fine"]);
+    expect(reply.answer).toBe("No: il blocco resta fino al saldo.");
+    expect(results[1]).toMatchObject({
+      messaggi_dopo: [
+        { fonte: "message:fine", testo: expect.stringContaining("fino al saldo") },
+        { fonte: "message:lungo", tagliato: true },
+      ],
+    });
+  });
+
   it("stops a question that does not finish, so the person gets the list instead", async () => {
     const runtime = {
       describe: () => ({}) as never,
@@ -169,12 +218,14 @@ describe("«Chiedi alla memoria»: the agent that searches", () => {
 
   it("tells the agent to read a chat to its end and to name a replaced source, only in the product mode", () => {
     const after = koalaMemoryAskInstructions("dopo", "2026-11-23");
-    expect(after).toContain("leggilo fino in fondo");
+    expect(after).toContain("Leggi il seguito fino in fondo");
+    expect(after).toContain("anche quando è uno dei vicini");
     expect(after).toContain("SUPERATE:");
     expect(after).toContain("Oggi è il 2026-11-23");
     const before = koalaMemoryAskInstructions("prima");
     expect(before).not.toContain("SUPERATE:");
     expect(before).not.toContain("fino in fondo");
+    expect(before).not.toContain("vicini, ognuno");
     const order = (time: "prima" | "dopo") =>
       (koalaMemoryTools(time)[0]!.inputSchema as { properties: Record<string, unknown> }).properties
         .ordine;
