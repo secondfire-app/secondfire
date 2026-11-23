@@ -78,7 +78,7 @@ L'agente ricorda quello che gli chiedi di ricordare. Basta dirlo: «Ricorda che 
 - La memoria di ogni agente tiene circa 16 KB di appunti. Quando è piena, l'agente unisce gli appunti simili e mette i più vecchi in un archivio: non perde niente.
 - La pagina «Memoria» nella barra mostra la memoria comune dello spazio, che leggono tutti gli agenti.
 
-Puoi chiedere all'agente di eliminare un documento condiviso che non serve più, per esempio «Elimina dalla memoria condivisa il documento della vecchia procedura». L'agente può eliminare solo i documenti consentiti dai tuoi permessi. L'indice della memoria e le regole dello spazio restano protetti.
+Se trovi due copie della stessa procedura, chiedi all'agente di segnalare il doppione e indicare quale contiene le informazioni aggiornate. Gli agenti non possono cancellare un intero documento condiviso. La pulizia dei doppioni sarà gestita dal custode in un aggiornamento separato.
 
 ## Competenze
 
