@@ -62,7 +62,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
     ): KoalaMemorySearchDeps => ({
       prisma: db.prisma,
       fingerprints: options.fingerprints === false ? null : fake,
-      sheets: options.sheets === false ? null : { spaceId: company.spaceId, permitted: undefined },
+      sheets: options.sheets === false ? null : { spaceId: company.spaceId },
     });
     const actor = (person: KoalaPracticePerson, from = company) => ({
       spaceId: from.spaceId,
@@ -395,13 +395,13 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         query: "sede a Lione",
       });
       expect(without.sources.some((source) => source.deposit === "foglio")).toBe(false);
-      // The sheets' own reading rule, where the files are at hand, is applied on top.
-      const strict = await koalaSearchMemory(
-        { ...deps(), sheets: { spaceId: company.spaceId, permitted: async () => new Map() } },
+      // The sheets belong to one space: named for another one, nobody finds a sheet here.
+      const elsewhere = await koalaSearchMemory(
+        { ...deps(), sheets: { spaceId: other.spaceId } },
         actor("owner"),
         { query: "sede a Lione" },
       );
-      expect(strict.sources.some((source) => source.deposit === "foglio")).toBe(false);
+      expect(elsewhere.sources.some((source) => source.deposit === "foglio")).toBe(false);
     });
 
     it("never crosses a space", async () => {
@@ -532,6 +532,58 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         expect(refused.trovati).toBeUndefined();
         expect((await use("apri_fonte", { fonte: key })).error).toMatch(/solo quando una persona/);
       }
+    });
+
+    it("reads every message of a chat, in the order it was written, whatever its date says", async () => {
+      // A message that arrives with an older date than the ones already read (an import, a
+      // clock that was wrong) must not be skipped: the sweep follows the chat's own order.
+      const late = await runAsSystem("test: a message with a date in the past", async () => {
+        const created = await createThreadMessage(db.prisma, {
+          threadId: threads.sharedAB,
+          role: "bot",
+          botId: company.botId,
+          blocks: text("Il furgone nuovo arriva con la targa provvisoria."),
+        });
+        await db.prisma
+          .$executeRaw`UPDATE messages SET "createdAt" = ${new Date("2025-01-10T09:00:00.000Z")} WHERE id = ${created.id}`;
+        return created.id;
+      });
+      const pass = await index();
+      expect(pass.deposits.chat.written).toBe(1);
+      koalaForgetMemorySearchCache(db.prisma);
+      expect(await keysOf("memberB", "targa provvisoria del furgone")).toContain(`message:${late}`);
+      // And nothing is read twice.
+      expect((await index()).deposits.chat.written).toBe(0);
+    });
+
+    it("drops a message from the index the moment its words change, then reads it again", async () => {
+      const before = `message:${messages.copperReply}`;
+      expect(await keysOf("memberA", "consegna in dodici giorni")).toContain(before);
+      await runAsSystem("test: a message is corrected", () =>
+        db.prisma.message.update({
+          where: { id: messages.copperReply },
+          data: { blocks: text("Segnato: Rameria Alfa consegna il rame in venti giorni.") },
+        }),
+      );
+      // At once, before any sweep: the old words are not in the index any more.
+      const left = await runAsSystem(
+        "test: pieces of the corrected message",
+        () =>
+          db.prisma.$queryRaw<Array<{ count: number }>>`
+          SELECT count(*)::int AS count FROM koala_memory_pieces
+          WHERE "messageId" = ${messages.copperReply}`,
+      );
+      expect(left[0]!.count).toBe(0);
+      koalaForgetMemorySearchCache(db.prisma);
+      expect(await keysOf("memberA", "consegna in dodici giorni")).not.toContain(before);
+      // The next sweep reads the chat again from that message, and only that one is new.
+      expect((await index()).deposits.chat.written).toBe(1);
+      koalaForgetMemorySearchCache(db.prisma);
+      const found = (await find("memberA", "consegna in venti giorni")).find(
+        (source) => source.key === before,
+      );
+      expect(found?.snippet).toContain("venti giorni");
+      expect(found?.who).toBe("Assistant");
     });
 
     it("forgets a piece when its source goes", async () => {

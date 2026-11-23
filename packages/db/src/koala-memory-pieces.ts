@@ -45,6 +45,10 @@ export type KoalaMemoryPieceInput = KoalaMemoryPieceSource & {
   texts: readonly string[];
   /** What the place is called where it has a name of its own (a sheet's title). */
   title?: string | null;
+  /** Who said it, where the source says so in its own words (a sheet's «Detto da»). */
+  author?: string | null;
+  /** The person who wrote a chat message. An agent's message names the agent in `botId`. */
+  authorUserId?: string | null;
 };
 export type KoalaMemoryPieceRow = Required<Omit<KoalaMemoryPieceSource, "sourceVersion">> & {
   id: string;
@@ -53,13 +57,17 @@ export type KoalaMemoryPieceRow = Required<Omit<KoalaMemoryPieceSource, "sourceV
   sourceVersion: string;
   text: string;
   title: string | null;
+  author: string | null;
+  authorUserId: string | null;
   /** Base64 of 32-bit floats, or null until the model has read the piece. */
   fingerprint: string | null;
   model: string | null;
   indexedAt: Date;
 };
 
-type StoredRow = Omit<KoalaMemoryPieceRow, "text" | "title"> & { content: string };
+type StoredRow = Omit<KoalaMemoryPieceRow, "text" | "title" | "author" | "authorUserId"> & {
+  content: string;
+};
 
 const COLUMNS = Sql.raw(`p.id, p."spaceId", p.deposit, p."sourceKey", p.piece, p."sourceVersion",
   p."threadId", p."messageId", p.seq, p."botId", p."documentId", p.line, p."practiceId",
@@ -69,11 +77,18 @@ const COLUMNS = Sql.raw(`p.id, p."spaceId", p.deposit, p."sourceKey", p.piece, p
 async function open(db: unknown, row: StoredRow): Promise<KoalaMemoryPieceRow> {
   const text = koalaText(db, "koala_memory_pieces", row.id, row.spaceId);
   const { content, ...rest } = row;
-  const parsed = JSON.parse(await text.open("content", content)) as { t: string; n?: string };
+  const parsed = JSON.parse(await text.open("content", content)) as {
+    t: string;
+    n?: string;
+    w?: string;
+    u?: string;
+  };
   return {
     ...rest,
     text: parsed.t,
     title: parsed.n ?? null,
+    author: parsed.w ?? null,
+    authorUserId: parsed.u ?? null,
     fingerprint: row.fingerprint ? await text.open("fingerprint", row.fingerprint) : null,
   };
 }
@@ -131,13 +146,20 @@ export function koalaMemoryIndexedPlaces(db: Tx, spaceId: string, deposit: Koala
 }
 
 async function insertPlace(tx: Tx, spaceId: string, place: KoalaMemoryPieceInput) {
+  let inserted = 0;
   for (const [piece, text] of place.texts.entries()) {
     const id = randomUUID();
     const content = await koalaText(tx, "koala_memory_pieces", id, spaceId).seal(
       "content",
-      JSON.stringify({ t: text, ...(place.title ? { n: place.title } : {}) }),
+      JSON.stringify({
+        t: text,
+        ...(place.title ? { n: place.title } : {}),
+        ...(place.author ? { w: place.author } : {}),
+        ...(place.authorUserId ? { u: place.authorUserId } : {}),
+      }),
     );
-    await tx.$executeRaw`INSERT INTO koala_memory_pieces (id, "spaceId", deposit, "sourceKey", piece,
+    inserted +=
+      await tx.$executeRaw`INSERT INTO koala_memory_pieces (id, "spaceId", deposit, "sourceKey", piece,
         "sourceVersion", "threadId", "messageId", seq, "botId", "documentId", line, "practiceId",
         "factId", "episodeId", "passageId", path, folder, content, "createdAt")
       VALUES (${id}, ${spaceId}, ${place.deposit}, ${place.sourceKey}, ${piece},
@@ -148,11 +170,13 @@ async function insertPlace(tx: Tx, spaceId: string, place: KoalaMemoryPieceInput
         ${place.folder ?? null}, ${content}, ${place.createdAt})
       ON CONFLICT ("spaceId", "sourceKey", piece) DO NOTHING`;
   }
+  return inserted;
 }
 
 /**
- * Writes places: the pieces a place had are replaced by the ones given, in one transaction, so
- * a second run never leaves doubles. A place with no text is only removed.
+ * Writes places and says how many were new. With `replace` the pieces a place had are replaced
+ * by the ones given, in one transaction; without, a place already there is left as it is. A
+ * second run never leaves doubles.
  */
 export function koalaWriteMemoryPlaces(
   db: Db,
@@ -167,10 +191,7 @@ export function koalaWriteMemoryPlaces(
         await tx.$executeRaw`DELETE FROM koala_memory_pieces WHERE "spaceId" = ${spaceId}
           AND "sourceKey" IN (${Sql.join(places.map((place) => place.sourceKey))})`;
       let written = 0;
-      for (const place of places) {
-        await insertPlace(tx, spaceId, place);
-        written += place.texts.length;
-      }
+      for (const place of places) if (await insertPlace(tx, spaceId, place)) written++;
       return written;
     }),
   );
@@ -236,28 +257,45 @@ export function koalaForgetMemoryFingerprints(db: Tx, spaceId: string): Promise<
   );
 }
 
-export type KoalaMemoryChatCursor = { at: Date; id: string } | null;
-
-/** Where the sweep has arrived in a space's messages. */
-export function koalaMemoryChatCursor(db: Tx, spaceId: string): Promise<KoalaMemoryChatCursor> {
-  return runAsSystem("koala memory index: where the chat sweep has arrived", async () => {
-    const [row] = await db.$queryRaw<Array<{ at: Date | null; id: string | null }>>`
-      SELECT "chatCursorAt" AS at, "chatCursorId" AS id FROM koala_memory_index_state
-      WHERE "spaceId" = ${spaceId}`;
-    return row?.at && row.id ? { at: row.at, id: row.id } : null;
-  });
-}
-
-export function koalaSetMemoryChatCursor(
+/** Chats of a space with messages the sweep has not read yet, and the last one it read. */
+export function koalaMemoryChatsToIndex(
   db: Tx,
   spaceId: string,
-  cursor: NonNullable<KoalaMemoryChatCursor>,
-): Promise<void> {
-  return runAsSystem("koala memory index: move the chat sweep forward", async () => {
-    await db.$executeRaw`INSERT INTO koala_memory_index_state ("spaceId", "chatCursorAt", "chatCursorId")
-      VALUES (${spaceId}, ${cursor.at}, ${cursor.id})
-      ON CONFLICT ("spaceId") DO UPDATE SET "chatCursorAt" = EXCLUDED."chatCursorAt",
-        "chatCursorId" = EXCLUDED."chatCursorId", "updatedAt" = clock_timestamp()`;
+  limit: number,
+): Promise<Array<{ threadId: string; lastSeq: number }>> {
+  return runAsSystem(
+    "koala memory index: chats with messages still to read",
+    () =>
+      db.$queryRaw<Array<{ threadId: string; lastSeq: number }>>`
+      SELECT t.id AS "threadId", COALESCE(s."lastSeq", -1) AS "lastSeq"
+      FROM threads t LEFT JOIN koala_memory_index_chats s ON s."chatThreadId" = t.id
+      WHERE t."spaceId" = ${spaceId} AND t."helperBotId" IS NULL
+        AND EXISTS (SELECT 1 FROM messages m
+          WHERE m."threadId" = t.id AND m.seq > COALESCE(s."lastSeq", -1))
+      ORDER BY t.id LIMIT ${limit}`,
+  );
+}
+
+/**
+ * Moves a chat's sweep from the message it started at to the last one it read. If the mark
+ * moved in the meantime (a changed message sent it back), nothing is written and the next
+ * pass starts from where the mark is now.
+ */
+export function koalaSetMemoryChatSeq(
+  db: Tx,
+  spaceId: string,
+  threadId: string,
+  from: number,
+  to: number,
+): Promise<boolean> {
+  return runAsSystem("koala memory index: move a chat's sweep forward", async () => {
+    const moved =
+      await db.$executeRaw`INSERT INTO koala_memory_index_chats ("chatThreadId", "spaceId", "lastSeq")
+      VALUES (${threadId}, ${spaceId}, ${to})
+      ON CONFLICT ("chatThreadId") DO UPDATE SET "lastSeq" = EXCLUDED."lastSeq",
+        "updatedAt" = clock_timestamp()
+      WHERE koala_memory_index_chats."lastSeq" = ${from}`;
+    return moved > 0;
   });
 }
 
@@ -265,19 +303,64 @@ export function koalaSetMemoryChatCursor(
 export function koalaResetMemoryIndex(db: Db, spaceId: string): Promise<number> {
   return runAsSystem("koala memory index: rebuild a space's index from its sources", () =>
     db.$transaction(async (tx) => {
-      await tx.$executeRaw`DELETE FROM koala_memory_index_state WHERE "spaceId" = ${spaceId}`;
+      await tx.$executeRaw`DELETE FROM koala_memory_index_chats WHERE "spaceId" = ${spaceId}`;
       return tx.$executeRaw`DELETE FROM koala_memory_pieces WHERE "spaceId" = ${spaceId}`;
     }),
   );
 }
 
 /**
- * The pieces the caller may see, asked to the database in the caller's own context (run it
- * inside `runAsTenant`): row-level security answers with the same rules that guard the sources.
- * A piece of a source the person cannot read is not in the list, as if it did not exist.
+ * What the caller may read, asked to the database in the caller's own context (run it inside
+ * `runAsTenant`), as sets: the chats with the moment each is read from, the note documents, the
+ * practices whose memory is readable, the sheet folders. The same functions and row-level
+ * security that guard the sources answer. A search orders only pieces inside these sets.
  */
-export async function koalaVisibleMemoryPieceIds(db: Tx, spaceId: string): Promise<Set<string>> {
+export type KoalaMemoryVisibility = {
+  /** Chat → ISO moment it is read from; «-infinity» when the whole chat is. Absent: not readable. */
+  chats: Record<string, string>;
+  documents: Set<string>;
+  practices: Set<string>;
+  folders: Set<string>;
+};
+export async function koalaMemoryVisibility(
+  db: Tx,
+  spaceId: string,
+  folders: readonly string[],
+): Promise<KoalaMemoryVisibility> {
+  const [row] = await db.$queryRaw<
+    Array<{
+      chats: Record<string, string> | null;
+      documents: string[];
+      practices: string[];
+      folders: string[];
+    }>
+  >`SELECT (SELECT koala_chats_read_windows()) AS chats,
+      ARRAY(SELECT d.id FROM memory_documents d WHERE d."spaceId" = ${spaceId}) AS documents,
+      ARRAY(SELECT p.id FROM koala_practices p WHERE p."spaceId" = ${spaceId}
+        AND koala_memory_readable(p."spaceId", p.id)) AS practices,
+      ARRAY(SELECT f FROM unnest(${[...folders]}::text[]) AS f WHERE koala_can_see_memory_folder(
+        ${spaceId}, f, NULLIF(current_setting('app.user_id', true), ''))) AS folders`;
+  return {
+    chats: row?.chats ?? {},
+    documents: new Set(row?.documents ?? []),
+    practices: new Set(row?.practices ?? []),
+    folders: new Set(row?.folders ?? []),
+  };
+}
+
+/**
+ * The last word is the database's: of these pieces, the ones the caller may see (run it inside
+ * `runAsTenant`). Row-level security checks each row against its own source: the message, the
+ * document, the fact, the folder. A search returns a place only if all its pieces are here.
+ */
+export async function koalaVisibleMemoryPieceIds(
+  db: Tx,
+  spaceId: string,
+  ids?: readonly string[],
+): Promise<Set<string>> {
+  if (ids && !ids.length) return new Set();
   const rows = await db.$queryRaw<Array<{ id: string }>>`
-    SELECT id FROM koala_memory_pieces WHERE "spaceId" = ${spaceId}`;
+    SELECT id FROM koala_memory_pieces WHERE "spaceId" = ${spaceId}
+      ${ids ? Sql.sql`AND id = ANY(${[...ids]}::text[])` : Sql.empty}`;
   return new Set(rows.map((row) => row.id));
 }

@@ -9,13 +9,17 @@ import {
   koalaMemoryWordsRank,
   koalaNormalizeFingerprint,
 } from "@rakazo/core";
-import type { KoalaMemoryIndexSignature, KoalaMemoryPieceRow, PrismaClient } from "@rakazo/db";
+import type {
+  KoalaMemoryIndexSignature,
+  KoalaMemoryPieceRow,
+  KoalaMemoryVisibility,
+  PrismaClient,
+} from "@rakazo/db";
 import {
   GUEST_ROLE,
-  getKoalaPractice,
   koalaMemoryIndexPieces,
   koalaMemoryIndexSignature,
-  koalaPracticeMemoryItems,
+  koalaMemoryVisibility,
   koalaText,
   koalaVisibleMemoryPieceIds,
   runAsSystem,
@@ -23,7 +27,6 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { KoalaMemoryFingerprints } from "./koala-fingerprint-service.js";
-import { koalaMemoryMessageText } from "./koala-memory-index.js";
 
 /**
  * Koala fork, memoria: ricerca unica (23/11/2026). One point, on the server, that searches
@@ -31,13 +34,15 @@ import { koalaMemoryMessageText } from "./koala-memory-index.js";
  * back sources: deposit, title, who, when, a fragment, a direct link.
  *
  * Permissions do not widen. A search does three things in the caller's own database context:
- * 1. asks the database which pieces of the index the person may see (row-level security: the
- *    barriers of chats, agents, notes, practices and sheet folders);
- * 2. orders only those pieces;
- * 3. reads again, from the sources themselves, the places it is about to return. A place the
- *    person cannot read is dropped at 1 or at 3 and is never told apart from one that is not
- *    there.
- * The index of a space is kept in memory, read as the system and never shown as it is.
+ * 1. asks the database what the person may read, as sets (koalaMemoryVisibility): the chats
+ *    with the moment each is read from, the note documents, the practices, the sheet folders.
+ *    Only pieces inside those sets are ordered;
+ * 2. asks the database, row by row, whether the person may see the pieces of the places it is
+ *    about to return (koalaVisibleMemoryPieceIds): row-level security checks each against its
+ *    own source. A place with a piece that is not confirmed is dropped;
+ * 3. reads chat messages and notes again from the sources themselves, in the same context.
+ * A place the person cannot read is dropped at 1, 2 or 3 and is never told apart from one that
+ * is not there. The index of a space is kept in memory, read as the system, never shown as it is.
  */
 export type KoalaMemoryActor = { spaceId: string; userId: string; botId?: string };
 
@@ -94,25 +99,13 @@ export type KoalaMemoryOpened = KoalaMemorySource & {
   moreAfter?: number;
 };
 
-export type KoalaMemorySheetInfo = {
-  title: string;
-  saidBy: string | null;
-  saidAt: string | null;
-  updatedAt: string;
-};
-
 export type KoalaMemorySearchDeps = {
   prisma: PrismaClient;
   fingerprints?: KoalaMemoryFingerprints | null;
-  /**
-   * The sheets and their one space. `permitted` is the sheets' own reading rule for a person
-   * (koalaMemoryFiles): present where the files are at hand (the API). Without it the folder
-   * rule of the database decides alone.
-   */
-  sheets?: {
-    spaceId: string;
-    permitted?(actor: KoalaMemoryActor): Promise<Map<string, KoalaMemorySheetInfo>>;
-  } | null;
+  /** The one space the sheets of the «Memoria» page belong to; absent, no sheet is ever found. */
+  sheets?: { spaceId: string } | null;
+  /** Set by the search itself: the client outside the person's transaction, for system reads. */
+  system?: PrismaClient;
 };
 
 export const KOALA_MEMORY_SEARCH_LIMIT = 10;
@@ -137,6 +130,9 @@ type SpaceIndex = {
   signature: KoalaMemoryIndexSignature;
   checkedAt: number;
   places: Map<string, Place>;
+  /** The folders of the indexed sheets: the folder rule is asked for these. */
+  folders: string[];
+  names?: Names;
 };
 
 const sameSignature = (a: KoalaMemoryIndexSignature, b: KoalaMemoryIndexSignature) =>
@@ -179,7 +175,12 @@ function build(rows: readonly KoalaMemoryPieceRow[], signature: KoalaMemoryIndex
       }));
     }
   }
-  return { signature, checkedAt: Date.now(), places } satisfies SpaceIndex;
+  const folders = [
+    ...new Set(
+      [...places.values()].flatMap((place) => (place.row.folder ? [place.row.folder] : [])),
+    ),
+  ];
+  return { signature, checkedAt: Date.now(), places, folders } satisfies SpaceIndex;
 }
 
 const caches = new WeakMap<object, Map<string, Promise<SpaceIndex>>>();
@@ -217,6 +218,20 @@ async function spaceIndex(prisma: PrismaClient, spaceId: string): Promise<SpaceI
   return loading;
 }
 
+/**
+ * Everything a search reads as the person, in one transaction of the caller's context: one
+ * connection, the person's settings applied once, however many questions the search asks.
+ */
+function asPerson<T>(
+  deps: KoalaMemorySearchDeps,
+  work: (scoped: KoalaMemorySearchDeps) => Promise<T>,
+): Promise<T> {
+  return deps.prisma.$transaction(
+    (tx) => work({ ...deps, prisma: tx as unknown as PrismaClient, system: deps.prisma }),
+    { timeout: 30_000 },
+  );
+}
+
 /** For tests and the index command: forget what is held in memory. */
 export function koalaForgetMemorySearchCache(prisma: PrismaClient) {
   caches.delete(prisma);
@@ -232,48 +247,53 @@ async function sheetsOpen(deps: KoalaMemorySearchDeps, actor: KoalaMemoryActor) 
   return Boolean(member && member.role !== GUEST_ROLE && member.member.role !== GUEST_ROLE);
 }
 
-/** Chats the person reads only from a moment on: there a message is searched alone. */
-async function partialThreads(prisma: PrismaClient): Promise<Set<string> | "unknown"> {
-  try {
-    const [row] = await prisma.$queryRaw<Array<{ windows: Record<string, string> | null }>>`
-      SELECT koala_chats_read_windows() AS windows`;
-    return new Set(
-      Object.entries(row?.windows ?? {}).flatMap(([thread, since]) =>
-        since === "-infinity" ? [] : [thread],
-      ),
-    );
-  } catch (error) {
-    getLogger().warn("koala memory search: reading windows not available", { error });
-    return "unknown";
-  }
+type Visible = { index: SpaceIndex; places: Place[]; rights: KoalaMemoryVisibility };
+
+/** Whether the person reads the whole chat: only then a message is searched with its neighbours. */
+const wholeChat = (rights: KoalaMemoryVisibility, threadId: string | null) =>
+  Boolean(threadId && rights.chats[threadId] === "-infinity");
+
+function readableChatPiece(rights: KoalaMemoryVisibility, row: KoalaMemoryPieceRow) {
+  const since = row.threadId ? rights.chats[row.threadId] : undefined;
+  if (since === undefined) return false;
+  return since === "-infinity" || row.createdAt.getTime() >= Date.parse(`${since}Z`);
 }
 
-type Visible = {
-  index: SpaceIndex;
-  places: Place[];
-  partial: Set<string> | "unknown";
-  sheets: Map<string, KoalaMemorySheetInfo> | null;
-};
-
-/** Steps 1 of a search, inside the caller's context: the places whose every piece they may see. */
+/** Step 1 of a search, inside the caller's context: the places inside what the person may read. */
 async function visiblePlaces(
   deps: KoalaMemorySearchDeps,
   actor: KoalaMemoryActor,
+  index: SpaceIndex,
 ): Promise<Visible> {
-  const index = await spaceIndex(deps.prisma, actor.spaceId);
-  const [ids, partial, withSheets] = await Promise.all([
-    koalaVisibleMemoryPieceIds(deps.prisma, actor.spaceId),
-    partialThreads(deps.prisma),
-    sheetsOpen(deps, actor),
-  ]);
-  const sheets = withSheets && deps.sheets?.permitted ? await deps.sheets.permitted(actor) : null;
+  const withSheets = await sheetsOpen(deps, actor);
+  const rights = await koalaMemoryVisibility(
+    deps.prisma,
+    actor.spaceId,
+    withSheets ? index.folders : [],
+  );
   const places = [...index.places.values()].filter((place) => {
-    if (!place.pieceIds.every((id) => ids.has(id))) return false;
-    if (place.deposit !== "foglio") return true;
-    if (!withSheets) return false;
-    return sheets ? sheets.has(place.row.path ?? "") : true;
+    const row = place.row;
+    if (place.deposit === "chat") return readableChatPiece(rights, row);
+    if (place.deposit === "appunti") return rights.documents.has(row.documentId ?? "");
+    if (place.deposit === "pratica") return rights.practices.has(row.practiceId ?? "");
+    return withSheets && rights.folders.has(row.folder ?? "");
   });
-  return { index, places, partial, sheets };
+  return { index, places, rights };
+}
+
+/** Step 2: of these places, the ones whose every piece the database lets the person see. */
+async function confirmed(
+  deps: KoalaMemorySearchDeps,
+  actor: KoalaMemoryActor,
+  places: readonly Place[],
+): Promise<Place[]> {
+  if (!places.length) return [];
+  const seen = await koalaVisibleMemoryPieceIds(
+    deps.prisma,
+    actor.spaceId,
+    places.flatMap((place) => place.pieceIds),
+  );
+  return places.filter((place) => place.pieceIds.every((id) => seen.has(id)));
 }
 
 const day = (date: Date) => date.toISOString().slice(0, 10);
@@ -300,232 +320,204 @@ function fragment(place: Place, question: Float32Array | null, asked: ReadonlySe
 type Presented = Omit<KoalaMemorySource, "score" | "snippet"> & { text: string };
 
 /**
- * Step 3: the places about to be returned, read again from their sources in the caller's
- * context. What cannot be read there is left out. Titles and names come from here.
+ * Names shown next to a source: of chats, agents, people and practices. Read as the system,
+ * only for places the database has just confirmed to the person, and kept with the index in
+ * memory for a few minutes: a name is the same for everyone who may see the place.
+ */
+type Names = {
+  loadedAt: number;
+  users: Map<string, string>;
+  bots: Map<string, string>;
+  chats: Map<
+    string,
+    { botId: string | null; groupId: string | null; title: string | null; group: string | null }
+  >;
+  practices: Map<string, string>;
+};
+const NAMES_FOR_MS = 5 * 60_000;
+const emptyNames = (): Names => ({
+  loadedAt: Date.now(),
+  users: new Map(),
+  bots: new Map(),
+  chats: new Map(),
+  practices: new Map(),
+});
+
+async function names(
+  system: PrismaClient,
+  spaceId: string,
+  index: SpaceIndex,
+  places: readonly Place[],
+): Promise<Names> {
+  if (!index.names || Date.now() - index.names.loadedAt > NAMES_FOR_MS) index.names = emptyNames();
+  const held = index.names;
+  const missing = <Key>(known: Map<Key, unknown>, wanted: Array<Key | null | undefined>) => [
+    ...new Set(wanted.filter((id): id is Key => id != null && !known.has(id))),
+  ];
+  const threads = missing(
+    held.chats,
+    places.map((place) => place.row.threadId),
+  );
+  const practices = missing(
+    held.practices,
+    places.map((place) => place.row.practiceId),
+  );
+  const users = missing(
+    held.users,
+    places.map((place) => place.row.authorUserId),
+  );
+  if (threads.length || practices.length || users.length)
+    await runAsSystem(
+      "koala memory search: names of places the person was confirmed to see",
+      async () => {
+        if (threads.length) {
+          const rows = await system.$queryRaw<
+            Array<{
+              id: string;
+              botId: string | null;
+              groupId: string | null;
+              title: string | null;
+              group: string | null;
+            }>
+          >`SELECT t.id, t."botId", t."groupId", c.title, g.name AS "group"
+          FROM threads t LEFT JOIN koala_chats c ON c."threadId" = t.id
+          LEFT JOIN chat_groups g ON g.id = t."groupId"
+          WHERE t."spaceId" = ${spaceId} AND t.id = ANY(${threads}::text[])`;
+          for (const row of rows) {
+            const title = await koalaText(system, "koala_chats", row.id, spaceId).open(
+              "title",
+              row.title,
+            );
+            held.chats.set(row.id, { ...row, title: title?.trim() || null });
+          }
+        }
+        if (practices.length) {
+          const rows = await system.$queryRaw<Array<{ id: string; title: string }>>`
+          SELECT id, title FROM koala_practices
+          WHERE "spaceId" = ${spaceId} AND id = ANY(${practices}::text[])`;
+          for (const row of rows)
+            held.practices.set(
+              row.id,
+              await koalaText(system, "koala_practices", row.id, spaceId).open("title", row.title),
+            );
+        }
+        if (users.length)
+          for (const user of await system.user.findMany({
+            where: { id: { in: users } },
+            select: { id: true, name: true },
+          }))
+            held.users.set(user.id, user.name);
+      },
+    );
+  const bots = missing(held.bots, [
+    ...places.map((place) => place.row.botId),
+    ...places.map((place) => held.chats.get(place.row.threadId ?? "")?.botId),
+  ]);
+  if (bots.length)
+    for (const bot of await runAsSystem(
+      "koala memory search: names of the agents of confirmed places",
+      () =>
+        system.bot.findMany({
+          where: { id: { in: bots }, spaceId },
+          select: { id: true, name: true },
+        }),
+    ))
+      held.bots.set(bot.id, bot.name);
+  return held;
+}
+
+/**
+ * Step 2: the places about to be returned. The database confirms each of their pieces against
+ * its own source, in the caller's context; what it does not confirm is left out. The words
+ * come from the index, which follows its sources: a changed message leaves it at once (a
+ * trigger), a deleted source takes its pieces with it, the sweep reads the rest again.
  */
 async function present(
   deps: KoalaMemorySearchDeps,
   actor: KoalaMemoryActor,
-  visible: Visible,
-  places: readonly Place[],
+  index: SpaceIndex,
+  candidates: readonly Place[],
 ): Promise<Map<string, Presented>> {
-  const { prisma } = deps;
+  const places = await confirmed(deps, actor, candidates);
+  const held = await names(deps.system ?? deps.prisma, actor.spaceId, index, places);
   const out = new Map<string, Presented>();
-  const of = (deposit: KoalaMemoryDeposit) => places.filter((place) => place.deposit === deposit);
-
-  const chat = of("chat");
-  if (chat.length) {
-    const messages = await prisma.message.findMany({
-      where: {
-        id: { in: chat.map((place) => place.row.messageId!) },
-        thread: { spaceId: actor.spaceId },
-      },
-      select: {
-        id: true,
-        threadId: true,
-        seq: true,
-        role: true,
-        blocks: true,
-        botId: true,
-        authorUserId: true,
-        createdAt: true,
-        thread: { select: { botId: true, groupId: true } },
-      },
-    });
-    const names = await chatNames(prisma, actor, messages);
-    for (const message of messages) {
-      const text = koalaMemoryMessageText(message);
-      if (!text) continue;
-      const key = `message:${message.id}`;
-      out.set(key, {
-        key,
+  for (const place of places) {
+    const row = place.row;
+    const when = row.createdAt.toISOString();
+    if (place.deposit === "chat") {
+      const chat = held.chats.get(row.threadId!);
+      const withName = chat?.groupId ? chat.group : chat?.botId ? held.bots.get(chat.botId) : null;
+      out.set(place.key, {
+        key: place.key,
         deposit: "chat",
-        title: names.title(message.threadId, message.thread.botId, message.thread.groupId),
-        who: names.who(message),
-        when: message.createdAt.toISOString(),
+        title: chat?.title
+          ? withName
+            ? `${chat.title} (${withName})`
+            : chat.title
+          : withName
+            ? `Chat con ${withName}`
+            : "Chat",
+        who: row.authorUserId
+          ? (held.users.get(row.authorUserId) ?? null)
+          : (row.botId && held.bots.get(row.botId)) || "Agente",
+        when,
         link: {
           kind: "message",
-          threadId: message.threadId,
-          messageId: message.id,
-          seq: message.seq,
-          botId: message.thread.botId,
-          groupId: message.thread.groupId,
+          threadId: row.threadId!,
+          messageId: row.messageId!,
+          seq: row.seq!,
+          botId: chat?.botId ?? null,
+          groupId: chat?.groupId ?? null,
         },
-        text,
+        text: place.texts.join("\n"),
       });
-    }
-  }
-
-  const notes = of("appunti");
-  if (notes.length) {
-    const documents = await prisma.memoryDocument.findMany({
-      where: {
-        spaceId: actor.spaceId,
-        id: { in: [...new Set(notes.map((place) => place.row.documentId!))] },
-      },
-      select: { id: true, botId: true, path: true, content: true, updatedAt: true },
-    });
-    const byId = new Map(documents.map((document) => [document.id, document]));
-    const bots = await botNames(
-      prisma,
-      documents.flatMap((document) => (document.botId ? [document.botId] : [])),
-    );
-    for (const place of notes) {
-      const document = byId.get(place.row.documentId!);
-      const line = place.row.line!;
-      const text = document?.content
-        .split("\n")
-        [line - 1]?.replace(/^\s*[-*]\s+/, "")
-        .trim();
-      // A line that changed since the index read it is not shown with its old words.
-      if (!document || !text || (place.texts.length === 1 && text !== place.texts[0])) continue;
-      const agent = document.botId ? (bots.get(document.botId) ?? null) : null;
+    } else if (place.deposit === "appunti") {
+      const agent = row.botId ? (held.bots.get(row.botId) ?? null) : null;
       out.set(place.key, {
         key: place.key,
         deposit: "appunti",
-        title: agent ? `Appunti di ${agent}` : `Appunti: ${document.path}`,
+        title: agent ? `Appunti di ${agent}` : `Appunti: ${row.title ?? ""}`,
         who: agent,
-        when: document.updatedAt.toISOString(),
+        when,
         link: {
           kind: "note",
-          documentId: document.id,
-          botId: document.botId,
-          path: document.path,
-          line,
+          documentId: row.documentId!,
+          botId: row.botId,
+          path: row.title ?? "",
+          line: row.line!,
         },
-        text,
+        text: place.texts.join("\n"),
       });
-    }
-  }
-
-  for (const place of of("foglio")) {
-    const path = place.row.path!;
-    const info = visible.sheets?.get(path);
-    if (visible.sheets && !info) continue;
-    out.set(place.key, {
-      key: place.key,
-      deposit: "foglio",
-      title: info?.title ?? place.row.title ?? path,
-      who: info?.saidBy ?? null,
-      when: info?.updatedAt ?? place.row.createdAt.toISOString(),
-      link: { kind: "sheet", path },
-      text: place.texts.join("\n\n"),
-    });
-  }
-
-  const practice = of("pratica");
-  for (const practiceId of new Set(practice.map((place) => place.row.practiceId!))) {
-    const found = await getKoalaPractice(prisma, actor, practiceId);
-    if (!found) continue;
-    const items = new Map(
-      (await koalaPracticeMemoryItems(prisma, actor, { practiceId })).map((item) => [
-        `${item.kind}:${item.id}`,
-        item,
-      ]),
-    );
-    for (const place of practice) {
-      if (place.row.practiceId !== practiceId) continue;
-      const item = items.get(place.key);
-      if (!item) continue;
+    } else if (place.deposit === "foglio") {
+      out.set(place.key, {
+        key: place.key,
+        deposit: "foglio",
+        title: row.title ?? row.path!,
+        who: row.author,
+        when,
+        link: { kind: "sheet", path: row.path! },
+        text: place.texts.join("\n\n"),
+      });
+    } else {
+      const practice = held.practices.get(row.practiceId!);
+      if (practice === undefined) continue;
+      const [item, id] = row.factId
+        ? (["fact", row.factId] as const)
+        : row.passageId
+          ? (["passage", row.passageId] as const)
+          : (["episode", row.episodeId!] as const);
       out.set(place.key, {
         key: place.key,
         deposit: "pratica",
-        title:
-          item.kind === "passage"
-            ? `${found.title}: ${item.passage.sourceTitle}, ${item.passage.locator}`
-            : found.title,
-        who: item.kind === "passage" ? item.passage.broughtByName : null,
-        when: place.row.createdAt.toISOString(),
-        link: { kind: "practice", practiceId, item: item.kind, id: item.id },
-        text: item.text,
+        title: row.title ? `${practice}: ${row.title}` : practice,
+        who: null,
+        when,
+        link: { kind: "practice", practiceId: row.practiceId!, item, id },
+        text: place.texts.join("\n"),
       });
     }
   }
   return out;
-}
-
-async function botNames(prisma: PrismaClient, ids: readonly string[]) {
-  if (!ids.length) return new Map<string, string>();
-  const bots = await prisma.bot.findMany({
-    where: { id: { in: [...new Set(ids)] } },
-    select: { id: true, name: true },
-  });
-  return new Map(bots.map((bot) => [bot.id, bot.name]));
-}
-
-type ChatMessage = {
-  threadId: string;
-  role: string;
-  botId: string | null;
-  authorUserId: string | null;
-  thread: { botId: string | null; groupId: string | null };
-};
-
-/** Names of the chats, agents and people of messages the person has just been allowed to read. */
-async function chatNames(
-  prisma: PrismaClient,
-  actor: KoalaMemoryActor,
-  messages: readonly ChatMessage[],
-) {
-  const bots = await botNames(
-    prisma,
-    messages.flatMap((message) =>
-      [message.botId, message.thread.botId].flatMap((id) => (id ? [id] : [])),
-    ),
-  );
-  const groupIds = [
-    ...new Set(messages.flatMap((m) => (m.thread.groupId ? [m.thread.groupId] : []))),
-  ];
-  const groups = groupIds.length
-    ? new Map(
-        (
-          await prisma.chatGroup.findMany({
-            where: { id: { in: groupIds }, spaceId: actor.spaceId },
-            select: { id: true, name: true },
-          })
-        ).map((group) => [group.id, group.name]),
-      )
-    : new Map<string, string>();
-  const threadIds = [...new Set(messages.map((message) => message.threadId))];
-  const titles = new Map<string, string>();
-  const rows = await prisma.$queryRaw<Array<{ threadId: string; title: string | null }>>`
-    SELECT "threadId", title FROM koala_chats WHERE "spaceId" = ${actor.spaceId}
-      AND "threadId" = ANY(${threadIds}::text[])`;
-  for (const row of rows) {
-    const title = await koalaText(prisma, "koala_chats", row.threadId, actor.spaceId).open(
-      "title",
-      row.title,
-    );
-    if (title?.trim()) titles.set(row.threadId, title.trim());
-  }
-  const authorIds = [...new Set(messages.flatMap((m) => (m.authorUserId ? [m.authorUserId] : [])))];
-  const people = authorIds.length
-    ? new Map(
-        (
-          await runAsSystem(
-            "koala memory search: names of the authors of messages the person may read",
-            () =>
-              prisma.user.findMany({
-                where: { id: { in: authorIds } },
-                select: { id: true, name: true },
-              }),
-          )
-        ).map((user) => [user.id, user.name]),
-      )
-    : new Map<string, string>();
-  return {
-    title(threadId: string, botId: string | null, groupId: string | null) {
-      const named = titles.get(threadId);
-      const with_ = groupId ? groups.get(groupId) : botId ? bots.get(botId) : undefined;
-      if (named) return with_ ? `${named} (${with_})` : named;
-      return with_ ? `Chat con ${with_}` : "Chat";
-    },
-    who(message: ChatMessage) {
-      if (message.role === "user")
-        return (message.authorUserId && people.get(message.authorUserId)) || null;
-      return (message.botId && bots.get(message.botId)) || "Agente";
-    },
-  };
 }
 
 async function questionVector(
@@ -552,12 +544,30 @@ export function koalaSearchMemory(
   const query = input.query.trim().slice(0, 2_000);
   const limit = Math.min(Math.max(input.limit ?? KOALA_MEMORY_SEARCH_LIMIT, 1), 20);
   return runAsTenant(actor, async () => {
-    const [visible, question] = await Promise.all([
-      visiblePlaces(deps, actor),
+    const [index, question] = await Promise.all([
+      spaceIndex(deps.prisma, actor.spaceId),
       query ? questionVector(deps, actor, query) : Promise.resolve(null),
     ]);
     const mode = question ? ("significato" as const) : ("parole" as const);
     if (!query) return { sources: [], mode };
+    return asPerson(deps, (scoped) =>
+      searchAsPerson(scoped, actor, index, question, query, input, limit),
+    );
+  });
+}
+
+async function searchAsPerson(
+  deps: KoalaMemorySearchDeps,
+  actor: KoalaMemoryActor,
+  index: SpaceIndex,
+  question: Float32Array | null,
+  query: string,
+  input: KoalaMemorySearchInput,
+  limit: number,
+): Promise<KoalaMemorySearchResult> {
+  {
+    const mode = question ? ("significato" as const) : ("parole" as const);
+    const visible = await visiblePlaces(deps, actor, index);
     const places = visible.places.filter((place) => {
       if (input.deposit && place.deposit !== input.deposit) return false;
       const said = day(place.row.createdAt);
@@ -566,11 +576,9 @@ export function koalaSearchMemory(
     const byWords = koalaMemoryWordsRank(
       query,
       places.flatMap((place) =>
-        place.window &&
-        visible.partial !== "unknown" &&
-        !visible.partial.has(place.row.threadId ?? "")
-          ? place.window
-          : place.rank,
+        // With its neighbours only where the person reads the whole chat: a neighbour they
+        // cannot read never moves the order.
+        place.window && wholeChat(visible.rights, place.row.threadId) ? place.window : place.rank,
       ),
     );
     const ranked: KoalaMemoryRanked[] = question
@@ -586,7 +594,7 @@ export function koalaSearchMemory(
     const shown = await present(
       deps,
       actor,
-      visible,
+      index,
       found.map(({ place }) => place),
     );
     const asked = new Set(koalaItalianTerms(query));
@@ -616,7 +624,7 @@ export function koalaSearchMemory(
     if (input.order === "recenti")
       sources.sort((a, b) => (b.when ?? "").localeCompare(a.when ?? "") || b.score - a.score);
     return { sources: sources.slice(0, limit), mode };
-  });
+  }
 }
 
 /**
@@ -631,10 +639,23 @@ export function koalaOpenMemorySource(
   options: { before?: number; after?: number } = {},
 ): Promise<KoalaMemoryOpened | null> {
   return runAsTenant(actor, async () => {
-    const visible = await visiblePlaces(deps, actor);
+    const index = await spaceIndex(deps.prisma, actor.spaceId);
+    return asPerson(deps, (scoped) => openAsPerson(scoped, actor, index, key, options));
+  });
+}
+
+async function openAsPerson(
+  deps: KoalaMemorySearchDeps,
+  actor: KoalaMemoryActor,
+  index: SpaceIndex,
+  key: string,
+  options: { before?: number; after?: number },
+): Promise<KoalaMemoryOpened | null> {
+  {
+    const visible = await visiblePlaces(deps, actor, index);
     const place = visible.places.find((candidate) => candidate.key === key);
     if (!place) return null;
-    const source = (await present(deps, actor, visible, [place])).get(place.key);
+    const source = (await present(deps, actor, index, [place])).get(place.key);
     if (!source) return null;
     const opened: KoalaMemoryOpened = { ...source, snippet: cut(source.text, SNIPPET), score: 1 };
     if (place.deposit !== "chat") return opened;
@@ -646,7 +667,7 @@ export function koalaOpenMemorySource(
       .sort((a, b) => a.row.seq! - b.row.seq!);
     const earlier = around.filter((other) => other.row.seq! < seq).slice(-before);
     const later = around.filter((other) => other.row.seq! > seq);
-    const shown = await present(deps, actor, visible, [...earlier, ...later.slice(0, after)]);
+    const shown = await present(deps, actor, index, [...earlier, ...later.slice(0, after)]);
     const brief = (others: readonly Place[]) =>
       others.flatMap((other) => {
         const read = shown.get(other.key);
@@ -660,5 +681,5 @@ export function koalaOpenMemorySource(
       after: brief(later.slice(0, after)),
       moreAfter: Math.max(0, later.length - after),
     };
-  });
+  }
 }

@@ -3,12 +3,12 @@ import { koalaEncodeFingerprint, koalaMemoryNoteLines, koalaMemoryPieces } from 
 import type { KoalaMemoryPieceInput, PrismaClient } from "@rakazo/db";
 import {
   koalaDeleteMemoryPlaces,
-  koalaMemoryChatCursor,
+  koalaMemoryChatsToIndex,
   koalaMemoryIndexCounts,
   koalaMemoryIndexedPlaces,
   koalaPendingMemoryPieces,
   koalaPracticeMemoryItems,
-  koalaSetMemoryChatCursor,
+  koalaSetMemoryChatSeq,
   koalaStoreMemoryFingerprints,
   koalaWriteMemoryPlaces,
   runAsSystem,
@@ -22,7 +22,8 @@ import type { KoalaMemoryFingerprints } from "./koala-fingerprint-service.js";
  * the memory: it reads what was born or changed in each deposit, cuts it into pieces, writes
  * them (koala_memory_pieces) and asks the fingerprint service to read the ones it has not read.
  *
- * - Chats: messages of people and agents, in order of time, each read once (a cursor per space).
+ * - Chats: messages of people and agents, each read once, in the order they were written in
+ *   their chat (the number of the last message read is kept per chat).
  * - Agents' notes: every memory document, one place per line, read again when its revision changes.
  * - Sheets: the files of the «Memoria» page, read again when the file changes, forgotten when it goes.
  * - Practices: the facts, passages and episodes that are valid now; a superseded or revoked row
@@ -37,6 +38,8 @@ export type KoalaMemorySheetSource = {
   title: string;
   description: string;
   body: string;
+  /** Who said it, as the sheet says («Detto da»). */
+  saidBy?: string | null;
   /** What changes when the file changes (its last write). */
   version: string;
   updatedAt: Date;
@@ -80,6 +83,8 @@ export type KoalaMemoryIndexReport = {
 const MESSAGES_PER_PASS = 2_000;
 const FINGERPRINTS_PER_PASS = 512;
 const PAGE = 500;
+/** Chats with new messages read in one pass, at most. */
+const CHATS_PER_PASS = 2_000;
 
 const sheetFolder = (path: string) =>
   path
@@ -107,58 +112,67 @@ async function chatPlaces(
   spaceId: string,
   options: Required<Pick<KoalaMemoryIndexOptions, "apply" | "messages" | "settleMs" | "now">>,
 ) {
-  let cursor = await koalaMemoryChatCursor(deps.prisma, spaceId);
   const before = new Date(options.now.getTime() - options.settleMs);
   let written = 0;
   let read = 0;
   let more = false;
-  for (;;) {
-    const after = cursor;
-    const messages = await runAsSystem("koala memory index: read new chat messages", () =>
-      deps.prisma.message.findMany({
-        where: {
-          thread: { spaceId, helperBotId: null },
-          role: { in: ["user", "bot"] },
-          createdAt: { lt: before },
-          ...(after
-            ? {
-                OR: [
-                  { createdAt: { gt: after.at } },
-                  { createdAt: after.at, id: { gt: after.id } },
-                ],
-              }
-            : {}),
-        },
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        take: PAGE,
-        select: { id: true, threadId: true, seq: true, blocks: true, createdAt: true },
-      }),
-    );
-    if (!messages.length) break;
-    const places: KoalaMemoryPieceInput[] = messages.flatMap((message) => {
-      const text = koalaMemoryMessageText(message);
-      if (!text) return [];
-      return [
-        {
-          deposit: "chat" as const,
-          sourceKey: `message:${message.id}`,
-          threadId: message.threadId,
-          messageId: message.id,
-          seq: message.seq,
-          createdAt: message.createdAt,
-          texts: koalaMemoryPieces(text),
-        },
-      ];
-    });
-    written += places.length;
-    read += messages.length;
-    const last = messages.at(-1)!;
-    cursor = { at: last.createdAt, id: last.id };
-    if (options.apply) {
-      await koalaWriteMemoryPlaces(deps.prisma, spaceId, places);
-      await koalaSetMemoryChatCursor(deps.prisma, spaceId, cursor);
+  // Each chat is read in the order its messages were written (seq), from the last one read:
+  // a message that carries an older date than its neighbours is never skipped.
+  const chats = await koalaMemoryChatsToIndex(deps.prisma, spaceId, CHATS_PER_PASS);
+  if (chats.length === CHATS_PER_PASS) more = true;
+  for (const chat of chats) {
+    let lastSeq = chat.lastSeq;
+    for (;;) {
+      const after = lastSeq;
+      const messages = await runAsSystem("koala memory index: read new chat messages", () =>
+        deps.prisma.message.findMany({
+          where: { threadId: chat.threadId, seq: { gt: after }, createdAt: { lt: before } },
+          orderBy: { seq: "asc" },
+          take: PAGE,
+          select: {
+            id: true,
+            threadId: true,
+            seq: true,
+            role: true,
+            blocks: true,
+            botId: true,
+            authorUserId: true,
+            createdAt: true,
+          },
+        }),
+      );
+      if (!messages.length) break;
+      const places: KoalaMemoryPieceInput[] = messages.flatMap((message) => {
+        // People and agents only: system notes and tool traffic are not what was said.
+        if (message.role !== "user" && message.role !== "bot") return [];
+        const text = koalaMemoryMessageText(message);
+        if (!text) return [];
+        return [
+          {
+            deposit: "chat" as const,
+            sourceKey: `message:${message.id}`,
+            threadId: message.threadId,
+            messageId: message.id,
+            seq: message.seq,
+            // Who said it: the agent for an agent's message, the person for a person's.
+            botId: message.role === "bot" ? message.botId : null,
+            authorUserId: message.role === "user" ? message.authorUserId : null,
+            createdAt: message.createdAt,
+            texts: koalaMemoryPieces(text),
+          },
+        ];
+      });
+      read += messages.length;
+      lastSeq = messages.at(-1)!.seq;
+      if (!options.apply) written += places.length;
+      else {
+        written += await koalaWriteMemoryPlaces(deps.prisma, spaceId, places);
+        // The mark moved under this pass (a message changed): the next pass starts from it.
+        if (!(await koalaSetMemoryChatSeq(deps.prisma, spaceId, chat.threadId, after, lastSeq)))
+          break;
+      }
+      if (messages.length < PAGE) break;
     }
-    if (messages.length < PAGE) break;
     if (read >= options.messages) {
       more = true;
       break;
@@ -232,6 +246,7 @@ async function sheetPlaces(deps: KoalaMemoryIndexDeps, spaceId: string) {
       folder: sheetFolder(sheet.path),
       createdAt: sheet.updatedAt,
       title: sheet.title,
+      author: sheet.saidBy ?? null,
       texts: koalaMemoryPieces(`${sheet.title}\n${sheet.description}\n${sheet.body}`),
     }),
   );

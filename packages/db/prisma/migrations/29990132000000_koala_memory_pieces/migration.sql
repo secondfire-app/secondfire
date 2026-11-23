@@ -9,7 +9,8 @@
 -- - seen only by who sees the source: the chat and agent barriers (threadId, messageId, botId,
 --   and "createdAt", which carries the moment of the SOURCE so the chat reading window applies),
 --   the row of the note document, the practice memory rule, the folder rule of the sheets;
--- - deleted with the source (foreign keys), or by the index sweep for sheets, which are files.
+-- - deleted with the source (foreign keys), or by the index sweep for sheets, which are files;
+--   a message whose words change leaves the index at once (trigger at the end of this file).
 -- Tenants only read. The index is written by the system (the sweep), never by a person.
 --
 -- Additive: two new tables and their policies. No existing row changes; nothing is deleted.
@@ -101,16 +102,38 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON koala_memory_pieces TO rakazo_app;
 -- The table names a chat, a message and an agent: their restrictive barriers apply to it too.
 SELECT public.koala_refresh_barriers(ARRAY['koala_memory_pieces']);
 
--- Where the sweep has arrived in each space's chats: messages are read once, in order.
-CREATE TABLE IF NOT EXISTS koala_memory_index_state (
-  "spaceId" TEXT PRIMARY KEY REFERENCES spaces(id) ON DELETE CASCADE ON UPDATE CASCADE,
-  "chatCursorAt" TIMESTAMP(3),
-  "chatCursorId" TEXT,
+-- Where the sweep has arrived in each chat: the number of the last message it read. Messages
+-- are read once, in the order they were written in their chat (seq), whatever their date says.
+-- For the system only; the column is not named threadId because no person ever reads it.
+CREATE TABLE IF NOT EXISTS koala_memory_index_chats (
+  "chatThreadId" TEXT PRIMARY KEY REFERENCES threads(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  "spaceId" TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  "lastSeq" INTEGER NOT NULL,
   "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT clock_timestamp()
 );
-ALTER TABLE koala_memory_index_state ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS koala_memory_index_state_system ON koala_memory_index_state;
-CREATE POLICY koala_memory_index_state_system ON koala_memory_index_state USING ((SELECT app_rls_bypass()));
-GRANT SELECT, INSERT, UPDATE, DELETE ON koala_memory_index_state TO rakazo_app;
+CREATE INDEX IF NOT EXISTS koala_memory_index_chats_space_idx ON koala_memory_index_chats ("spaceId");
+ALTER TABLE koala_memory_index_chats ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS koala_memory_index_chats_system ON koala_memory_index_chats;
+CREATE POLICY koala_memory_index_chats_system ON koala_memory_index_chats USING ((SELECT app_rls_bypass()));
+GRANT SELECT, INSERT, UPDATE, DELETE ON koala_memory_index_chats TO rakazo_app;
+
+-- A message whose words change (a person corrects it, a card is answered) leaves the index at
+-- once, and its chat is read again from that message: the index never keeps words that the
+-- chat no longer shows.
+CREATE OR REPLACE FUNCTION koala_memory_message_changed() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  IF NEW.blocks IS DISTINCT FROM OLD.blocks THEN
+    DELETE FROM public.koala_memory_pieces WHERE "messageId" = NEW.id;
+    UPDATE public.koala_memory_index_chats
+      SET "lastSeq" = NEW.seq - 1, "updatedAt" = clock_timestamp()
+      WHERE "chatThreadId" = NEW."threadId" AND "lastSeq" >= NEW.seq;
+  END IF;
+  RETURN NULL;
+END $$;
+REVOKE ALL ON FUNCTION koala_memory_message_changed() FROM PUBLIC;
+DROP TRIGGER IF EXISTS koala_memory_message_changed ON messages;
+CREATE TRIGGER koala_memory_message_changed AFTER UPDATE OF blocks ON messages
+  FOR EACH ROW EXECUTE FUNCTION koala_memory_message_changed();
 
 COMMIT;

@@ -1,19 +1,12 @@
-import type {
-  KoalaMemoryActor,
-  KoalaMemorySheetInfo,
-  KoalaMemorySheetSource,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { koalaMemoryFiles } from "./koala-access-memory.js";
+import type { KoalaMemorySheetSource } from "@rakazo/adapters";
 import { MemoryFiles } from "./memory-files.js";
 
 /**
- * Koala fork, memoria: ricerca unica. The sheets of the «Memoria» page as the index and the
- * search need them. The files are read only here, in the API, where their folder is.
+ * Koala fork, memoria: ricerca unica. The sheets of the «Memoria» page as the index needs
+ * them. The files are read only here, in the API, where their folder is, and only by the
+ * index sweep: a search reads the index, and the folder rule of the database decides who
+ * finds a sheet.
  */
-
-/** Every sheet with its text, for the index sweep (the system's read, like the page's own list). */
 export async function koalaMemorySheetSources(
   directory: string,
 ): Promise<KoalaMemorySheetSource[]> {
@@ -26,28 +19,11 @@ export async function koalaMemorySheetSources(
       title: document.title,
       description: document.description,
       body: document.body,
+      saidBy: document.saidBy,
       // The moment of the last write: it changes when the file changes, and says nothing of it.
       version: document.updatedAt,
       updatedAt: new Date(document.updatedAt),
     });
   }
   return sources;
-}
-
-/** The sheets a person may read, by the sheets' own rule (koalaMemoryFiles), with who and when. */
-export function koalaMemorySheetsPermitted(prisma: PrismaClient, directory: string) {
-  return async (actor: KoalaMemoryActor): Promise<Map<string, KoalaMemorySheetInfo>> => {
-    const store = koalaMemoryFiles(prisma, actor as Actor, new MemoryFiles(directory));
-    return new Map(
-      (await store.list()).sheets.map((sheet) => [
-        sheet.path,
-        {
-          title: sheet.title,
-          saidBy: sheet.saidBy,
-          saidAt: sheet.saidAt,
-          updatedAt: sheet.updatedAt,
-        },
-      ]),
-    );
-  };
 }

@@ -8,10 +8,7 @@ import {
 } from "@rakazo/adapters";
 import type { PrismaClient } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import {
-  koalaMemorySheetSources,
-  koalaMemorySheetsPermitted,
-} from "./koala-memory-sheets-source.js";
+import { koalaMemorySheetSources } from "./koala-memory-sheets-source.js";
 
 /**
  * Koala fork, memoria: ricerca unica (23/11/2026). What the API hands to the search, to «Chiedi
@@ -53,12 +50,7 @@ export function koalaMemorySearchSetup(input: {
       deps: {
         prisma: input.prisma,
         fingerprints,
-        sheets: sheets
-          ? {
-              spaceId: sheets.spaceId,
-              permitted: koalaMemorySheetsPermitted(input.prisma, sheets.directory),
-            }
-          : null,
+        sheets: sheets ? { spaceId: sheets.spaceId } : null,
       },
       ...(input.ask ? { ask: input.ask } : {}),
     },
