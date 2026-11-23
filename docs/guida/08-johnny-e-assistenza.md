@@ -93,7 +93,7 @@ La prima volta che apri un tavolo compare un foglio: «In questo tavolo Johnny l
 
 - Koala lo chiede una volta sola per ogni tavolo. Vale anche se poi apri il tavolo da un altro telefono.
 - Finché non tocchi «Ho capito» puoi leggere il tavolo ma non scriverci: se tocchi la casella di scrittura torna il foglio.
-- Chi ha creato il tavolo non vede il foglio. Chi aveva già scritto in una chat seguita da Johnny prima del 23 novembre 2026 nemmeno.
+- Non vede il foglio chi ha creato il tavolo, né chi ha acceso «Johnny segue questa chat». Nemmeno chi aveva già scritto in una chat seguita da Johnny prima del 23 novembre 2026.
 
 ### Una chat diventa un tavolo, e torna una chat
 

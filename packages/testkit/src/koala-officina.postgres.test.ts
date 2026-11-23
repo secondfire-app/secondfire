@@ -369,6 +369,10 @@ type Chats = { chats: Array<{ threadId: string; table?: boolean; title: string }
     await idle(chat);
     await rpc<Follow>(owner, "koalaJohnnyFollow/set", { threadId: chat, enabled: true });
     expect(await flag()).toBe(true);
+    // Marta turned it on: she knows. Ada is asked at her first visit.
+    expect(await table(owner, chat)).toEqual({ table: true, acknowledged: true });
+    expect(await noticesOf(chat)).toEqual([{ userId: owner.actor.userId, source: "creator" }]);
+    expect(await table(member, chat)).toEqual({ table: true, acknowledged: false });
     expect((await overview(member)).tables.map((row) => row.threadId)).toContain(chat);
     expect(
       (

@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import type { MessageBlock } from "@rakazo/contracts";
 import {
+  acknowledgeKoalaOfficina,
   appendEventInTransaction,
   createThreadMessageInTransaction,
   KOALA_JOHNNY_FOLLOW_NOTE,
@@ -74,6 +75,18 @@ export function koalaJohnnyFollowRoutes({ authed, deps }: RouterContext) {
           });
         const actor = context.actor;
         const saved = await setKoalaJohnnyFollow(deps.prisma, scope(actor), input);
+        // Koala fork, Officina (23/11/2026): whoever makes a chat a table knows that Johnny reads
+        // it (the switch says so): they are not asked «Ho capito» for it. If this cannot be
+        // written the change stands, and the person is asked like everyone else.
+        if (input.enabled)
+          await acknowledgeKoalaOfficina(
+            deps.prisma,
+            scope(actor),
+            input.threadId,
+            "creator",
+          ).catch((error: unknown) =>
+            getLogger().error("koala officina: switch confirmation", error),
+          );
         if (saved.changed)
           await koalaJohnnyFollowNote(
             deps,
