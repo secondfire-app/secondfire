@@ -26,6 +26,17 @@ const definitionBytes = (tools: typeof ownerChat) =>
   );
 
 describe("built-in tool bridge", () => {
+  it("cannot discover shared memory deletion by its exact name or through the deferred index", () => {
+    const { listed, deferred } = partitionTools(ownerChat);
+    expect(findTools(deferred, { names: ["delete_shared_memory"] })).toMatchObject({
+      tools: [],
+      unknown: ["delete_shared_memory"],
+    });
+    expect(listed.find((tool) => tool.name === FIND_TOOL)!.description).not.toContain(
+      "delete_shared_memory",
+    );
+  });
+
   it("lists a pinned tool set within a byte budget on an owner chat run", () => {
     const { listed, deferred } = partitionTools(ownerChat);
     expect(listed.map((tool) => tool.name).sort()).toEqual([

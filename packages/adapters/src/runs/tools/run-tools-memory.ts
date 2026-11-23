@@ -2,7 +2,6 @@ import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
 import {
   HistoryReadInputSchema,
   HistorySearchInputSchema,
-  isDeletableMemoryDocument,
   MEMORY_INDEX_PATH,
 } from "@rakazo/contracts";
 import {
@@ -259,22 +258,12 @@ export const memoryTools: ToolHandlers = {
       throw error;
     }
   },
-  async delete_shared_memory(ctx, call) {
-    const { deps, context } = ctx;
-    const path = String(call.args.path ?? "").trim();
-    if (!path) return call.finish({ error: "path is required" });
-    if (!isDeletableMemoryDocument({ scope: "user", path })) {
-      return call.finish({ error: `${path} cannot be deleted; edit its content instead.` });
-    }
-    const doc = (await deps.memory.read({ scope: "user", path }, context)).documents[0];
-    if (!doc) return call.finish({ error: `No shared memory document named ${path}.` });
-    // The id pins the document just read, so a newer one saved at the same path stays.
-    const { removed } = await deps.memory.remove(
-      { id: doc.id, scope: "user", path: doc.path },
-      context,
-    );
-    if (!removed) return call.finish({ error: `${path} was already deleted.` });
-    return call.finish({ ok: true, path: doc.path });
+  async delete_shared_memory(_ctx, call) {
+    // Refuse even a forced or preassembled call, before reading any memory.
+    return call.finish({
+      error:
+        "La memoria di Koala si conserva. Segna i doppioni come «Superato»; la cancellazione spetta a una persona.",
+    });
   },
   async recall_memory(ctx, call) {
     const { bot, thread, context } = ctx;

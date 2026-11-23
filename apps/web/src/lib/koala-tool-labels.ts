@@ -69,7 +69,6 @@ const TOOL_LABELS: Record<BuiltinToolName, () => string> = {
   complete_reminder: () => t({ context: "Koala tool name", message: "Complete reminder" }),
   add_mcp_server: () => t({ context: "Koala tool name", message: "Add mcp server" }),
   remember: () => t({ context: "Koala tool name", message: "Remember" }),
-  delete_shared_memory: () => t({ context: "Koala tool name", message: "Delete shared memory" }),
   save_shared_memory: () => t({ context: "Koala tool name", message: "Save shared memory" }),
   web_search: () => t({ context: "Koala tool name", message: "Web search" }),
   web_fetch: () => t({ context: "Koala tool name", message: "Web fetch" }),

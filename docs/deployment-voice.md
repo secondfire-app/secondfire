@@ -74,18 +74,25 @@ recipient and current disclosure version in that Space before dispatch or allowa
 Web, Electron and mobile ask through their voice disclosure. Automatic messaging voice-note
 transcription leaves the attachment without a transcript when that consent is absent.
 
-## Allowance
+## Allowances and remaining policy
 
-Each organization may spend a fifth of its plan's monthly list price on included speech per
-billing period: the own-key tier's price, or the monthly credit amount on a credit plan. A trial
-gets the Standard tier's share; a cancelled trial and an organization without a live plan get none.
-Yearly plans renew monthly on the day their period began, as the computer allowance does. A
-deployment without model-credit billing does not limit speech.
+All paid plans are proposed for inclusion, but quotas, renewal rules and cancellation grace are
+undecided. No entitlement or free speech is inferred from the presence of a server key. Until
+those decisions are made, an operator explicitly grants an account allowance with the database
+owner connection. Missing, expired or exhausted grants do not advertise the included voice, preserving device speech and personal setup. Admission also checks the grant atomically before dispatch:
 
-Usage is every reservation and recorded cost from `speech_costs` for any of the organization's
-Spaces since the period began. Admission locks the organization, so concurrent requests on several
-API instances cannot overspend it. A spent allowance stops advertising included voice, which
-leaves device speech and personal setup in place.
+```sql
+INSERT INTO speech_allowances ("userId", "limitMicros", "expiresAt")
+VALUES ('fake-account-id', 1000000, '2099-01-01T00:00:00Z');
+```
+
+The example amount is a test grant. Operator automation must select eligible paid accounts from
+the authoritative subscription state and apply the approved quotas; this change deliberately adds
+no paid price, automatic renewal, or model-credit debit. To revoke, expire the grant. To extend,
+raise the cumulative limit and expiry. **Never reset usedMicros or delete/recreate an allowance**:
+it includes pending reservations, and later reconciliation must still adjust the same counter.
+New periods can add an approved amount to the cumulative limit. A period-specific quota system
+and automated billing lifecycle provisioning remain operator work once policy is agreed.
 
 ## Cost evidence and recovery
 
@@ -108,11 +115,20 @@ refund these: the provider may have billed it. Recover from the provider's usage
 using the provider request ID when present, request time and local operation ID. The internal
 `confirmSpeechCost` helper requires `runAsSystem` and accepts the operation ID plus
 `{ costMicros, source, reference }`. Supply a non-secret, unique evidence reference and provenance;
-zero requires evidence of no charge. The confirmed cost replaces the reservation in the allowance.
-Repeated identical confirmation is idempotent; a changed cost, source or reference is rejected. Tenant SQL cannot edit or delete cost evidence; scoped accounting operations use an explicit system context. Preserve
+zero requires evidence of no charge. It adjusts the allowance and confirms the row atomically.
+Repeated identical confirmation is idempotent; a changed cost, source or reference is rejected. Tenant SQL cannot edit grants or delete cost evidence; scoped accounting operations use an explicit system context. Preserve
 source exports in the operator's private financial system. No invoice API/reconciliation worker
 is installed here: the operator must schedule or perform this evidence import. Alert on old
 pending/unresolved rows; they intentionally reduce available allowance until resolved.
+
+Koala keeps the operator grants through the November 23 update. The official
+`20261231160000_drop_speech_allowances` migration keeps its identifier but executes only
+`SELECT 1`; it must not drop the table. Cost rows gain an organization identifier for
+accounting, without deriving any speech entitlement or quota from a subscription.
+The upgrade test preserves the grants, consumed amounts and pending costs.
+
+Enable hosted traffic only after provisioning an approved grant, checking the provider key
+and measuring the calibration cases below. This update does not enable speech on a server.
 
 A completed request whose settlement write fails still returns its audio or transcript. The error
 log identifies `speechCostId`, provider, operation and provider request ID (when available), so an

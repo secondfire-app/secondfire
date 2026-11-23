@@ -954,8 +954,19 @@ test.describe("«Salva immagine»", () => {
     await tap(page, session, await center(image));
     const large = page.getByRole("dialog", { name: "ricevuta-lucciola.png" });
     await expect(large).toBeVisible();
-    // The reason for the entry in the sheet: the large picture has only «close».
-    await expect(large.getByRole("button")).toHaveCount(1);
+    // Saving stays in the sheet. The gallery adds navigation, while its close action stays.
+    await expect(large.getByRole("button", { name: /salva|scarica/i })).toHaveCount(0);
+    await expect(
+      large.getByRole("button", { name: "Chiudi anteprima dell'immagine" }),
+    ).toBeVisible();
+    await large.getByRole("button", { name: "Immagine successiva" }).click();
+    const next = page.getByRole("dialog", { name: "grafico-novembre" });
+    await expect(next).toBeVisible();
+    await expect(next.getByRole("button", { name: /salva|scarica/i })).toHaveCount(0);
+    await next.getByRole("button", { name: "Immagine precedente" }).click();
+    await expect(large).toBeVisible();
+    await large.getByRole("button", { name: "Chiudi anteprima dell'immagine" }).click();
+    await expect(large).not.toBeVisible();
   });
 
   test("a long press on the picture of a message with text saves that picture", async ({

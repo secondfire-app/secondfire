@@ -314,16 +314,6 @@ export const conversationTools: ConnectorTool[] = [
       required: ["path", "content"],
     },
   },
-  {
-    name: "delete_shared_memory",
-    description:
-      "Delete a Space shared memory document when the user asks. MEMORY.md cannot be deleted; save it with new content instead.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        path: { type: "string", description: "Document name, for example team.md." },
-      },
-      required: ["path"],
-    },
-  },
+  // Koala keeps shared memory. Whole-document deletion is a person's decision,
+  // so delete_shared_memory is deliberately absent from the agent catalog.
 ];
