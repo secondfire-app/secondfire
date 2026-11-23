@@ -58,6 +58,7 @@ const NOT_PASSED: Record<string, string> = {
   KOALA_MISURA_IMPRONTE_STILE: "memory measure bench, run by hand in the test copy",
   KOALA_MISURA_IMPRONTE_URL: "memory measure bench, run by hand in the test copy",
   KOALA_MISURA_OUT: "memory measure bench, run by hand in the test copy",
+  KOALA_MISURA_TETTO: "memory measure bench, run by hand in the test copy",
   ANTHROPIC_OAUTH_TOKEN:
     "Claude subscription token: read only to refuse it; Koala never passes it to a process",
   EMAIL_EMULATOR: "ignored when NODE_ENV=production",

@@ -26,7 +26,11 @@ import type { LiveEntry } from "./agent-live.js";
 import { liveQuestions, liveScore } from "./agent-live.js";
 import { measureArmReport, runMeasureArm } from "./engine.js";
 import type { MeasureQuestion } from "./questions/index.js";
-import { measureNewTimeQuestions, measureQuestions } from "./questions/index.js";
+import {
+  measureBlindQuestions,
+  measureNewTimeQuestions,
+  measureQuestions,
+} from "./questions/index.js";
 import type { MeasureSearch } from "./search.js";
 import { seedMeasureCase } from "./seed.js";
 
@@ -50,9 +54,11 @@ import { seedMeasureCase } from "./seed.js";
  * agent's measure, and the 30 new ones about time), the cap (8 model responses a question, 140
  * questions in all), and the count (liveScore of agent-live.ts, unchanged).
  */
-export const PRODUCT_QUESTIONS = 140;
-type Run = "aperte" | "tenute-fuori" | "tempo-prima" | "tempo-dopo";
-const RUNS: readonly Run[] = ["aperte", "tenute-fuori", "tempo-prima", "tempo-dopo"];
+// The first measure (version of e5d11464e) asked 130 of its 140. The second version is measured
+// apart, in its own folder: 42 and 30 as checks, the 40 blind ones as the proof, 120 at most.
+export const PRODUCT_QUESTIONS = Number(process.env.KOALA_MISURA_TETTO ?? 140);
+type Run = "aperte" | "tenute-fuori" | "tempo-prima" | "tempo-dopo" | "cieche";
+const RUNS: readonly Run[] = ["aperte", "tenute-fuori", "tempo-prima", "tempo-dopo", "cieche"];
 const timeOf = (run: Run): KoalaMemoryTimeMode => (run === "tempo-prima" ? "prima" : "dopo");
 
 export type ProductSaved = {
@@ -298,8 +304,13 @@ async function main() {
     return;
   }
 
+  const blindQuestions = measureBlindQuestions(sources);
   const questionsOf = (run: Run): MeasureQuestion[] =>
-    run === "aperte" || run === "tenute-fuori" ? liveQuestions(everyQuestion, run) : timeQuestions;
+    run === "aperte" || run === "tenute-fuori"
+      ? liveQuestions(everyQuestion, run)
+      : run === "cieche"
+        ? blindQuestions
+        : timeQuestions;
   const entries = await lines<LiveEntry & { corsa: Run }>(entriesFile);
 
   if (flag("--agente")) {
@@ -342,7 +353,7 @@ async function main() {
           { time: timeOf(run), today: "2026-11-23" },
         );
         const entry: LiveEntry & { corsa: Run; superate: string[]; modo: string } = {
-          run: run === "tenute-fuori" ? "tenute-fuori" : "aperte",
+          run: run === "tenute-fuori" || run === "cieche" ? "tenute-fuori" : "aperte",
           corsa: run,
           id: question.id,
           type: question.type,
@@ -389,7 +400,38 @@ async function main() {
         entries.filter((entry) => entry.corsa === run).map((entry) => [entry.id, entry]),
       ).values(),
     ];
-    if (mine.length) report[run] = liveScore(questionsOf(run), mine);
+    if (!mine.length) continue;
+    report[run] = liveScore(questionsOf(run), mine);
+    if (run === "cieche") {
+      // The rule for installing the agent, set by the coordinator before the questions were
+      // asked: counted here in whole questions, not in shares.
+      const asked = new Map(questionsOf(run).map((question) => [question.id, question]));
+      const answerable = mine.filter((entry) => asked.get(entry.id)?.type !== "senza");
+      const none = mine.filter((entry) => asked.get(entry.id)?.type === "senza");
+      const right = answerable.filter((entry) =>
+        entry.cited.some((key) =>
+          asked.get(entry.id)!.expected.citations.map(refKey).includes(key),
+        ),
+      ).length;
+      const silent = none.filter((entry) => !entry.cited.length).length;
+      const wronglySilent = answerable.filter((entry) => !entry.cited.length).length;
+      const slow = mine
+        .filter((entry) => entry.ms > 90_000 || entry.error)
+        .map((entry) => entry.id);
+      report.regola = {
+        fonteGiusta: `${right} su ${answerable.length} (almeno 21 su 28)`,
+        nonNeAbbiamoParlato: `${silent} su ${none.length} (almeno 10 su 12)`,
+        tacePerErrore: `${wronglySilent} su ${answerable.length} (al massimo 3)`,
+        oltre90SecondiOFermate: slow,
+        passa:
+          answerable.length === 28 &&
+          none.length === 12 &&
+          right >= 21 &&
+          silent >= 10 &&
+          wronglySilent <= 3 &&
+          slow.length === 0,
+      };
+    }
   }
   await writeFile(join(out, "misura-prodotto.json"), `${JSON.stringify(report, null, 2)}\n`);
   say(JSON.stringify(report, null, 2));

@@ -1,5 +1,6 @@
 import type { MeasureSourceUnit } from "../case/index.js";
 import { measureSources } from "../case/index.js";
+import { CIECHE } from "./cieche.js";
 import { DIVERSE, ESATTE } from "./esatte-diverse.js";
 import { TEMPO_NUOVE } from "./tempo-nuove.js";
 import type { MeasureQuestion, MeasureQuestionDraft, MeasureQuestionType } from "./types.js";
@@ -99,6 +100,22 @@ export function measureNewTimeQuestions(sources = measureSources()): MeasureQues
     type: "tempo" as const,
     question: draft.question,
     holdout: false,
+    expected: {
+      answerIncludes: draft.answerIncludes,
+      citations: draft.sources.map((label) => measureResolveLabel(label, sources).ref),
+      superseded: draft.superseded.map((label) => measureResolveLabel(label, sources).ref),
+    },
+    labels: { sources: draft.sources, superseded: draft.superseded },
+  }));
+}
+
+/** The blind questions (cieche.ts), each with the type its writer gave it. Asked once. */
+export function measureBlindQuestions(sources = measureSources()): MeasureQuestion[] {
+  return CIECHE.map((draft) => ({
+    id: draft.id,
+    type: draft.type,
+    question: draft.question,
+    holdout: true,
     expected: {
       answerIncludes: draft.answerIncludes,
       citations: draft.sources.map((label) => measureResolveLabel(label, sources).ref),
