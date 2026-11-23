@@ -82,6 +82,7 @@ export * from "./koala-johnny-review-reads.js";
 export * from "./koala-johnny-status.js";
 export * from "./koala-lessons.js";
 export * from "./koala-memory-answer.js";
+export * from "./koala-memory-cleaning.js";
 export * from "./koala-memory-derivations.js";
 export * from "./koala-memory-episodes.js";
 export * from "./koala-memory-facts.js";

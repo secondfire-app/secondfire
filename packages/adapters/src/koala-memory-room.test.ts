@@ -19,14 +19,37 @@ describe("koalaMemoryEdit", () => {
     expect(BOT_MEMORY_MAX_BYTES).toBe(16 * 1024);
   });
 
-  it("saves a fact past the cap and asks the agent to merge by itself", () => {
+  it("does not save again a fact an entry already states, whatever its date, quotes or case", () => {
+    const existing = "# Luca\n\n2026-11-20: Il cliente «Bianchi» paga a 30 giorni.\n";
+    for (const fact of [
+      "il cliente Bianchi paga a 30 giorni",
+      '- 2026-11-23: Il cliente "Bianchi" paga a 30 giorni.',
+      "23/11/2026: Il cliente Bianchi paga a 30 giorni.",
+    ])
+      expect(koalaMemoryEdit(existing, fact)).toEqual({ content: existing });
+    // Another value is another fact: it is saved, and the agent replaces the old one with old_text.
+    expect(koalaMemoryEdit(existing, "2026-11-23: Il cliente Bianchi paga a 60 giorni.")).toEqual({
+      content: `${existing}2026-11-23: Il cliente Bianchi paga a 60 giorni.\n`,
+    });
+    expect(
+      koalaMemoryEdit(
+        existing,
+        "2026-11-23: Il cliente Bianchi paga a 60 giorni.",
+        "Bianchi» paga a 30 giorni",
+      ),
+    ).toEqual({ content: "# Luca\n\n2026-11-23: Il cliente Bianchi paga a 60 giorni.\n" });
+  });
+
+  it("saves a fact past the cap and asks the agent to remove duplicates by itself", () => {
     const full = `${"- vecchio fatto\n".repeat(Math.ceil(BOT_MEMORY_MAX_BYTES / 16))}`;
     const edit = koalaMemoryEdit(full, "- Matteo vuole un livello alla Apple.");
     expect(edit).toMatchObject({ content: expect.stringContaining("livello alla Apple") });
     expect("error" in edit).toBe(false);
     if ("error" in edit) return;
     expect(edit.archive).toBeUndefined();
-    expect(edit.consolidate).toContain("unisci");
+    // Memoria pulita: duplicates and superseded entries go, the rest becomes one dated fact a line.
+    expect(edit.consolidate).toContain("togli i doppioni e le voci superate");
+    expect(edit.consolidate).toContain("un fatto per riga, con la data");
     expect(edit.consolidate).not.toMatch(/chiedi|ask the/i);
   });
 

@@ -7717,10 +7717,6 @@ msgstr "Ogni messaggio che una persona scrive qui arriva a Johnny, anche senza @
 msgid "Every Monday"
 msgstr "Ogni lunedì"
 
-#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
-msgid "Every night it checks the sheets changed during the day, and all of them on Sunday. It fixes links, missing titles and identical copies on its own, and never deletes anything. For contradictions, outdated statements and sheets without links it asks a person in «To review» on the Memory page."
-msgstr "Ogni notte controlla i fogli cambiati durante il giorno, e la domenica tutti. Sistema da solo collegamenti, titoli mancanti e doppioni identici, e non cancella mai nulla. Per contraddizioni, affermazioni scadute e fogli senza collegamenti chiede a una persona in «Da rivedere» nella pagina Memoria."
-
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Every read of a web page"
 msgstr "Tutte le letture dei siti web"
@@ -19216,6 +19212,113 @@ msgstr "Superata"
 #: apps/web/src/pages/memory/MemoryAsk.tsx
 msgid "Superseded sources"
 msgstr "Fonti superate"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid ", in chat «{title}»"
+msgstr ", chat «{title}»"
+
+#. placeholder {0}: cleaning.removedCount
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "{0, plural, one {Cleaning: # entry removed} other {Cleaning: # entries removed}}"
+msgstr "{0, plural, one {Pulizia: # voce tolta} many {Pulizia: # voci tolte} other {Pulizia: # voci tolte}}"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Agent not visible to you"
+msgstr "Agente che non puoi vedere"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Bring back"
+msgstr "Riporta indietro"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Bytes after"
+msgstr "Byte dopo"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Bytes now"
+msgstr "Byte adesso"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Common memory"
+msgstr "Memoria comune"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Could not bring the cleaning back. Try again."
+msgstr "Non sono riuscito a riportare indietro la pulizia. Riprova."
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Could not start the preview. Try again."
+msgstr "Non sono riuscito ad avviare l'anteprima. Riprova."
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgctxt "Memory cleaning reason"
+msgid "Duplicate"
+msgstr "Doppione"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Entries"
+msgstr "Voci"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Every night it cleans the agents' notes and the sheets changed during the day, and all of them on Sunday. It removes duplicates and entries replaced by a newer value, rewrites long notes as short dated facts, fixes links and missing titles, and deletes identical copies of a sheet. Every cleaning can be brought back from «To review» on the Memory page. For contradictions, outdated statements and sheets without links it asks a person there."
+msgstr "Ogni notte pulisce gli appunti degli agenti e i fogli cambiati durante il giorno, e la domenica tutti. Toglie i doppioni e le voci sostituite da un valore più recente, riscrive gli appunti lunghi come fatti brevi con la data, sistema collegamenti e titoli mancanti ed elimina i doppioni identici di un foglio. Ogni pulizia si può riportare indietro da «Da rivedere» nella pagina Memoria. Per contraddizioni, affermazioni scadute e fogli senza collegamenti chiede lì a una persona."
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "identical copy deleted"
+msgstr "doppione identico eliminato"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Identical copy of"
+msgstr "Doppione identico di"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "It reads the notes like a cleaning would and counts what it would remove. It changes nothing."
+msgstr "Legge gli appunti come farebbe una pulizia e conta che cosa toglierebbe. Non cambia niente."
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Last preview: {when}"
+msgstr "Ultima anteprima: {when}"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "link moved to the sheet that stays"
+msgstr "collegamento portato sul foglio che resta"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "notes cleaned"
+msgstr "appunti puliti"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Notes of {name}"
+msgstr "Appunti di {name}"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Nothing to clean."
+msgstr "Niente da pulire."
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Preview in progress: it can take a few minutes."
+msgstr "Anteprima in corso: può volerci qualche minuto."
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Preview the cleaning"
+msgstr "Anteprima della pulizia"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Replaced by a newer value"
+msgstr "Sostituito da un valore più recente"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "To remove"
+msgstr "Da togliere"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Two notes disagree"
+msgstr "Due appunti non sono d'accordo"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "What stays"
+msgstr "Che cosa resta"
 
 #: apps/web/src/pages/memory/MemoryAsk.tsx
 msgid "Experimental answer: check the sources"

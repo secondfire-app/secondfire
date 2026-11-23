@@ -9,8 +9,10 @@ import {
   koalaUseExplicitMemoryPath,
   koalaUseOrigin,
   readHistory,
+  requestKoalaMemoryCleaning,
   searchHistory,
 } from "@rakazo/db";
+import { getLogger } from "@rakazo/logging";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
 import { koalaJohnnyTaughtContent } from "../../koala-johnny-teaching.js";
 import { koalaMemoryEdit } from "../../koala-memory-room.js";
@@ -211,7 +213,7 @@ export const memoryTools: ToolHandlers = {
       try {
         if (edit.archive?.added)
           await koalaArchiveMemory(ctx, scope, edit.archive.path, edit.archive.added);
-        await deps.memory.commit(
+        const saved = await deps.memory.commit(
           {
             scope,
             ...(scope === "bot" ? { botId: bot.id } : {}),
@@ -223,6 +225,17 @@ export const memoryTools: ToolHandlers = {
           },
           context,
         );
+        // Koala fork, memoria pulita: a document past its cap waits for the memory keeper, which
+        // cleans it as the person who turned it on, if that person may read it.
+        if (edit.consolidate)
+          await requestKoalaMemoryCleaning(deps.prisma, {
+            spaceId: ctx.run.spaceId,
+            documentId: saved.id,
+          }).catch((error) =>
+            getLogger().warn("memory cleaning not requested", {
+              reason: error instanceof Error ? error.name : "unknown",
+            }),
+          );
         return call.finish(edit.archive?.added ? { ...done, archived: edit.archive.path } : done);
       } catch (error) {
         if (!(error instanceof MemoryRevisionConflictError) || attempt >= 3) throw error;

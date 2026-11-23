@@ -1,4 +1,4 @@
-import { BOT_MEMORY_MAX_BYTES } from "@rakazo/contracts";
+import { BOT_MEMORY_MAX_BYTES, MEMORY_ARCHIVE_PATH } from "@rakazo/contracts";
 import { byteLength } from "@rakazo/core";
 import { editMemory } from "./memory/memory-tools.js";
 
@@ -10,13 +10,19 @@ import { editMemory } from "./memory/memory-tools.js";
  * Now a save never fails for room. Past the cap (BOT_MEMORY_MAX_BYTES, 16 KB) the fact is saved and
  * the result asks the agent to merge and shorten similar entries by itself, in the same turn,
  * without asking the person. Should the memory still grow past KOALA_MEMORY_HARD_BYTES, Koala moves
- * the oldest entries to an archive document of the same agent and chat, so nothing is lost and
- * the agent can read them again with remember read_only.
+ * the oldest entries to an archive document of the same agent and chat, and the agent can read
+ * them again with remember read_only.
+ *
+ * Memoria pulita (23/11/2026, the owner's rule: «la memoria va tenuta sempre pulita e se c'è un
+ * doppione va eliminato»): the archive no longer enters the agent's instructions; the agent is
+ * asked to remove duplicates and superseded entries, not only to shorten; the memory keeper, where
+ * it is on, cleans a document that went past its cap; and a fact that is already saved, whatever
+ * its date, quotes or case, is not saved twice.
  */
 export const KOALA_MEMORY_HARD_BYTES = BOT_MEMORY_MAX_BYTES + 4 * 1024;
-export const KOALA_MEMORY_ARCHIVE_PATH = "MEMORY-archivio.md";
+export const KOALA_MEMORY_ARCHIVE_PATH = MEMORY_ARCHIVE_PATH;
 
-export const KOALA_MEMORY_CONSOLIDATE = `Salvato. La memoria ha superato ${BOT_MEMORY_MAX_BYTES / 1024} KB: adesso, in questo turno e da solo, unisci le voci simili e accorcia le più vecchie con remember e old_text (copiato da entries), senza togliere decisioni o fatti utili. Non chiedere niente alla persona per questo.`;
+export const KOALA_MEMORY_CONSOLIDATE = `Salvato. La memoria ha superato ${BOT_MEMORY_MAX_BYTES / 1024} KB: adesso, in questo turno e da solo, togli i doppioni e le voci superate da un valore più recente, e accorcia le altre, con remember e old_text (copiato da entries): un fatto per riga, con la data. Non togliere decisioni o fatti ancora validi. Non chiedere niente alla persona per questo.`;
 
 export type KoalaMemoryEdit =
   | {
@@ -29,16 +35,29 @@ export type KoalaMemoryEdit =
     }
   | { error: string; entries: string[] };
 
-/** The same entry with other spaces, quotes, case or Johnny's note is still the same entry. */
+/**
+ * The same entry with other spaces, quotes, case, Johnny's note or the date in front is still the
+ * same entry.
+ */
 function comparable(text: string) {
   return text
     .normalize("NFKC")
     .replace(/\(insegnato da Johnny il [^)]*\)/giu, "")
     .replace(/[«»“”„"'‘’`*_]/gu, "")
     .replace(/^\s*[-•]\s*/u, "")
+    .replace(/^\s*(?:\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\s*[:—–-]?\s*/u, "")
+    .replace(/[\s.]+$/u, "")
     .replace(/\s+/gu, " ")
     .trim()
     .toLowerCase();
+}
+
+/** A new one-line fact that an entry already states, apart from date, quotes, case and spaces. */
+function alreadySaved(existing: string, fact: string) {
+  const next = fact.trim();
+  if (!next || next.includes("\n")) return false;
+  const target = comparable(next);
+  return Boolean(target) && linesOf(existing).some((line) => comparable(line) === target);
 }
 
 function linesOf(content: string) {
@@ -100,6 +119,8 @@ function archiveOldest(content: string, keep: string) {
 
 /** A remember edit that never fails for room and forgives small quoting differences. */
 export function koalaMemoryEdit(existing: string, fact: string, oldText = ""): KoalaMemoryEdit {
+  // Memoria pulita: the same fact is never saved a second time.
+  if (!oldText.trim() && alreadySaved(existing, fact)) return { content: existing };
   const strict = editMemory(existing, fact, oldText, Number.POSITIVE_INFINITY);
   let content: string;
   if ("error" in strict) {

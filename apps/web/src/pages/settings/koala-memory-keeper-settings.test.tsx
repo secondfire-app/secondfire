@@ -37,6 +37,7 @@ vi.mock("@rakazo/ui-web", () => ({
 const api = vi.hoisted(() => ({
   status: { data: undefined as KoalaKeeperStatus | undefined },
   setEnabled: vi.fn(),
+  startPreview: vi.fn(),
   setQueryData: vi.fn(),
 }));
 vi.mock("@tanstack/react-query", () => ({
@@ -49,7 +50,9 @@ vi.mock("../../lib/query/query", () => ({
   }),
 }));
 vi.mock("../../lib/query/space-rpc", () => ({
-  useSpaceRpc: () => ({ memoryKeeper: { setEnabled: api.setEnabled } }),
+  useSpaceRpc: () => ({
+    memoryKeeper: { setEnabled: api.setEnabled, startPreview: api.startPreview },
+  }),
 }));
 
 const { KoalaMemoryKeeperSettings } = await import("./koala-memory-keeper-settings");
@@ -74,6 +77,7 @@ const status = (changes: Partial<KoalaKeeperStatus> = {}): KoalaKeeperStatus => 
   enabled: false,
   canManage: true,
   lastRun: null,
+  lastPreview: null,
   ...changes,
 });
 
@@ -85,7 +89,12 @@ it("shows the switch only to the owner and administrators, where there is a memo
   api.status = { data: status() };
   const container = await render();
   expect(container.textContent).toContain("Memory keeper");
-  expect(container.textContent).toContain("never deletes anything");
+  // Memoria pulita: it says what it removes and that every cleaning can be brought back.
+  expect(container.textContent).toContain(
+    "removes duplicates and entries replaced by a newer value",
+  );
+  expect(container.textContent).toContain("Every cleaning can be brought back");
+  expect(container.textContent).not.toContain("never deletes anything");
   api.setEnabled.mockResolvedValueOnce(status({ enabled: true }));
   await act(async () => (container.querySelector("input") as HTMLInputElement).click());
   expect(api.setEnabled).toHaveBeenCalledWith({ enabled: true });
@@ -123,4 +132,80 @@ it("reads the register of the last run: what it looked at, fixed and asked", asy
   expect(text).toContain("1 question asked");
   expect(text).toContain("3 model calls through Koala Gateway");
   expect(text).toContain("link to a moved sheet: a.md → legale/limiti");
+});
+
+it("asks for a read-only preview and shows its counts for each agent, never a word", async () => {
+  api.status = { data: status({ enabled: true }) };
+  const container = await render();
+  const preview = {
+    id: "run-9",
+    reason: null,
+    modelCalls: 0,
+    model: null,
+    startedAt: "2026-11-23T10:00:00Z",
+    finishedAt: null,
+    rows: [],
+  };
+  const requested = status({ enabled: true, lastPreview: { ...preview, status: "requested" } });
+  api.startPreview.mockResolvedValueOnce(requested);
+  const start = [...container.querySelectorAll("button")].find((item) =>
+    item.textContent?.includes("Preview the cleaning"),
+  )!;
+  expect(container.textContent).toContain("It changes nothing.");
+  await act(async () => start.click());
+  expect(api.startPreview).toHaveBeenCalledTimes(1);
+  expect(api.setQueryData).toHaveBeenLastCalledWith(["status"], requested);
+  // While one waits or runs the button rests and the screen says so.
+  api.status = { data: requested };
+  const waiting = await render();
+  expect(waiting.textContent).toContain("Preview in progress");
+  expect(
+    [...waiting.querySelectorAll("button")].find((item) =>
+      item.textContent?.includes("Preview the cleaning"),
+    )!.disabled,
+  ).toBe(true);
+  api.status = {
+    data: status({
+      enabled: true,
+      lastPreview: {
+        ...preview,
+        status: "finished",
+        modelCalls: 4,
+        model: "local/custode",
+        finishedAt: "2026-11-23T10:03:00Z",
+        rows: [
+          {
+            botId: "bot-1",
+            botName: "Luca",
+            documents: 2,
+            bytes: 19800,
+            entries: 23,
+            removable: 7,
+            rewritable: 5,
+            bytesAfter: 9100,
+            incomplete: 0,
+          },
+          {
+            botId: null,
+            botName: null,
+            documents: 1,
+            bytes: 400,
+            entries: 3,
+            removable: 0,
+            rewritable: 0,
+            bytesAfter: 400,
+            incomplete: 0,
+          },
+        ],
+      },
+    }),
+  };
+  const done = await render();
+  const rows = [...done.querySelectorAll("tbody tr")].map((row) =>
+    [...row.querySelectorAll("td")].map((cell) => cell.textContent),
+  );
+  expect(rows).toEqual([
+    ["Luca", "2", "19,800", "9,100", "23", "7"],
+    ["Common memory", "1", "400", "400", "3", "0"],
+  ]);
 });

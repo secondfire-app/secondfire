@@ -223,12 +223,9 @@ export class MemoryFiles {
     return { sheets, skipped };
   }
 
-  async write(input: { path: string; content: string; expectedRevision: string | null }) {
-    if (!validMemoryPath(input.path)) badPath();
-    if (Buffer.byteLength(input.content, "utf8") > MEMORY_SHEET_MAX_BYTES) tooLarge();
-    const { root, target } = await this.location(input.path);
-    // The lock also serializes separate API processes; old empty locks are abandoned.
-    const lock = join(root, `.koala-memory-${digest(input.path)}.lock`);
+  /** The lock also serializes separate API processes; old empty locks are abandoned. */
+  private async acquire(root: string, path: string) {
+    const lock = join(root, `.koala-memory-${digest(path)}.lock`);
     try {
       await mkdir(lock, { mode: 0o700 });
     } catch (error) {
@@ -258,6 +255,32 @@ export class MemoryFiles {
         throw retryError;
       }
     }
+    return lock;
+  }
+
+  /**
+   * Koala fork, memoria pulita: deletes one sheet, only at the revision the caller read. The
+   * keeper uses it for an identical copy, after saving its text so a person can bring it back.
+   */
+  async remove(input: { path: string; expectedRevision: string }) {
+    const { root, target } = await this.location(input.path);
+    const lock = await this.acquire(root, input.path);
+    try {
+      if ((await this.read(input.path)).revision !== input.expectedRevision) conflict();
+      if ((await this.location(input.path)).target !== target) badPath();
+      await unlink(target);
+    } finally {
+      await rmdir(lock).catch((error) => {
+        if (!isMissing(error)) throw error;
+      });
+    }
+  }
+
+  async write(input: { path: string; content: string; expectedRevision: string | null }) {
+    if (!validMemoryPath(input.path)) badPath();
+    if (Buffer.byteLength(input.content, "utf8") > MEMORY_SHEET_MAX_BYTES) tooLarge();
+    const { root, target } = await this.location(input.path);
+    const lock = await this.acquire(root, input.path);
     const created: string[] = [];
     let published = false;
     const temporary = join(dirname(target), `.koala-memory-${randomUUID()}.tmp`);
