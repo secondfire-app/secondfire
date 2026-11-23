@@ -85,34 +85,35 @@ export function MemoryAskField({
 }) {
   const { t } = useLingui();
   return (
+    // The form is the search field itself (same marks as the old «Cerca nei fogli»): on a phone
+    // the page fixes it to the bottom and leaves room for it at the end of the list.
     <form
-      className="memory-ask"
+      className="memory-ask memory-search-field"
       data-koala-memory-ask=""
+      data-koala-memory-search=""
       onSubmit={(event) => {
         event.preventDefault();
         onAsk(query);
       }}
     >
-      <div className="memory-search-field" data-koala-memory-search="">
-        <Search size={16} aria-hidden="true" />
-        <input
-          className="memory-search"
-          placeholder={t`Ask the memory`}
-          aria-label={t`Ask the memory`}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          enterKeyHint="search"
-          maxLength={500}
-        />
-        <button
-          type="submit"
-          className="memory-ask-send"
-          aria-label={t`Ask`}
-          disabled={asking || !query.trim()}
-        >
-          <ArrowUp size={16} aria-hidden="true" />
-        </button>
-      </div>
+      <Search size={16} aria-hidden="true" />
+      <input
+        className="memory-search"
+        placeholder={t`Ask the memory`}
+        aria-label={t`Ask the memory`}
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        enterKeyHint="search"
+        maxLength={500}
+      />
+      <button
+        type="submit"
+        className="memory-ask-send"
+        aria-label={t`Ask`}
+        disabled={asking || !query.trim()}
+      >
+        <ArrowUp size={16} aria-hidden="true" />
+      </button>
     </form>
   );
 }
