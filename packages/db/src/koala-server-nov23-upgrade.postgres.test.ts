@@ -17,7 +17,8 @@ import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
 const dbPackageDir = fileURLToPath(new URL("..", import.meta.url));
 const migrations = join(dbPackageDir, "prisma/migrations");
 // Exact migration history of the current remote Koala base, 343f801d9 (23/11/2026).
-// Only the seven incoming official migrations are absent; existing SQL must stay byte-identical.
+// Only the seven incoming official migrations and the one of «Officina» are absent; existing
+// SQL must stay byte-identical.
 const added = [
   "20261231155000_speech_cost_organization",
   "20261231160000_drop_speech_allowances",
@@ -26,6 +27,9 @@ const added = [
   "20261231180000_routine_failure_paused_at",
   "20261231190000_account_chat_preferences",
   "20261231210000_routine_owner_computer",
+  // Koala fork, «Officina» (23/11/2026): not in the base either. A new table and a function;
+  // rows are only added (who had already written in a followed chat counts as told).
+  "29990132000000_koala_officina",
 ];
 const deferred = ["20261231160000_drop_speech_allowances"];
 
