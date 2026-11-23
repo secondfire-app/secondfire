@@ -58,6 +58,7 @@
     "@rakazo/core": "workspace:*",
     "@rakazo/db": "workspace:*",
     "@rakazo/logging": "workspace:*",
+    "@rakazo/memory": "workspace:*",
     "@rakazo/page-kit": "workspace:*",
     "@stripe/link-sdk": "0.15.0",
     "chat": "4.44.0",
@@ -84,7 +85,6 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@rakazo/memory": "workspace:*",
     "@chat-adapter/tests": "4.44.0",
     "@types/d3-dsv": "3.0.7",
     "@types/jsdom": "30.0.0",
