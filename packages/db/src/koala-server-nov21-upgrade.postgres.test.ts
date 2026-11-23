@@ -60,7 +60,7 @@ const added = [
   "29990133000000_koala_memory_pieces",
   // Koala fork, memoria: «Risposta scritta in Chiedi alla memoria» (23/11/2026): one new table
   // (the space switch, off by default) and its policies; no row changes.
-  "29990134000000_koala_memory_answer_setting",
+  "29990135000000_koala_memory_answer_setting",
 ];
 // Two upstream migrations are `-- deferred`: the first run after the install holds them back.
 // The 22/11 merge adds a third deferred migration, preserving the operator speech allowances.

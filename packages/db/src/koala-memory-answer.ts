@@ -4,7 +4,7 @@ import { runAsSystem } from "./database/row-security.js";
 
 /**
  * Koala fork, memoria: «Risposta scritta in Chiedi alla memoria» (23/11/2026), experimental. One
- * switch per space, off by default (migration 29990134000000). Off, «Chiedi alla memoria» shows
+ * switch per space, off by default (migration 29990135000000). Off, «Chiedi alla memoria» shows
  * the places found. On, it also writes a short answer, after a check of its own
  * (packages/adapters/src/koala-memory-check.ts). The database decides who changes it.
  */

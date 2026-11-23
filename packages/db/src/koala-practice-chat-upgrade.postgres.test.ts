@@ -65,7 +65,7 @@ const practiceChat = [
   "29990133000000_koala_memory_pieces",
   // Koala fork, memoria: «Risposta scritta in Chiedi alla memoria» (23/11/2026): one new table
   // (the space switch, off by default) and its policies; no row changes.
-  "29990134000000_koala_memory_answer_setting",
+  "29990135000000_koala_memory_answer_setting",
 ];
 
 function copyInstalledHistory(destination: string) {
