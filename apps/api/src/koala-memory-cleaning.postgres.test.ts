@@ -343,6 +343,17 @@ suite("Koala memory cleaning with invented notes on PostgreSQL", () => {
     });
     expect(again!.fixed).toEqual([]);
     expect((await document("doc-common")).content).toBe(COMMON);
+    // Read in full and left alone: the next Sunday does not ask the model about it again.
+    prompts.length = 0;
+    const third = await runKoalaMemoryKeeper(deps(), {
+      spaceId: space(),
+      kind: "weekly",
+      runDate: nextDate(),
+    });
+    expect(third).toMatchObject({ modelCalls: 0, model: null });
+    expect(prompts).toEqual([]);
+    // A row that only says «read» is the keeper's own: no person sees it as a cleaning.
+    expect((await api("N").memoryKeeper.cleanings()).cleanings).toEqual([]);
   });
 
   it("adds the removed entries back when the document changed after the cleaning", async () => {

@@ -102,16 +102,38 @@ export async function koalaCleanMemoryDocuments(
         !isSpaceRulesDocument(document) &&
         !PENDING_PUBLICATION.test(document.path) &&
         (input.only || input.since === null || document.updatedAt > input.since) &&
-        cleaned.get(document.id) !== String(document.revision) &&
         koalaCleaningEntries(document.content, [], document.updatedAt).length > 0,
     )
     // The fullest first: they cost the most context in every turn.
     .sort((a, b) => byteLength(b.content) - byteLength(a.content) || a.id.localeCompare(b.id));
 
   const done: KoalaCleanedDocument[] = [];
-  const model = documents.length ? await input.model() : null;
+  // A document still at the revision the keeper last read in full has nothing new to clean.
+  const fresh = (document: (typeof documents)[number]) =>
+    cleaned.get(document.id) !== String(document.revision);
+  const model = documents.some(fresh) ? await input.model() : null;
   for (const document of documents) {
     if (input.signal.aborted) break;
+    if (!fresh(document)) {
+      // A preview still counts it: it is part of what the agent carries.
+      if (input.dryRun) {
+        const bytes = byteLength(document.content);
+        done.push({
+          documentId: document.id,
+          botId: document.botId,
+          path: document.path,
+          bytesBefore: bytes,
+          bytesAfter: bytes,
+          entries: koalaCleaningEntries(document.content, [], document.updatedAt).length,
+          removed: 0,
+          rewritten: 0,
+          asked: 0,
+          incomplete: false,
+          written: false,
+        });
+      }
+      continue;
+    }
     const revisions = await prisma.memoryRevision.findMany({
       where: { documentId: document.id },
       orderBy: { revision: "asc" },
@@ -163,20 +185,20 @@ export async function koalaCleanMemoryDocuments(
                 },
                 context(scope, input.signal),
               );
-              if (result.removed.length || result.rewritten.length)
-                await recordKoalaMemoryCleaning(tx, scope, {
-                  target: "document",
-                  documentId: document.id,
-                  keeperRunId: input.runId,
-                  path: document.path,
-                  revisionBefore: String(document.revision),
-                  revisionAfter: String(saved.revision),
-                  removedCount: result.removed.length,
-                  rewrittenCount: result.rewritten.length,
-                  bytesBefore: row.bytesBefore,
-                  bytesAfter: row.bytesAfter,
-                  detail: { removed: result.removed, rewritten: result.rewritten },
-                });
+              // Recorded even with nothing removed (dates only): the revision the keeper read.
+              await recordKoalaMemoryCleaning(tx, scope, {
+                target: "document",
+                documentId: document.id,
+                keeperRunId: input.runId,
+                path: document.path,
+                revisionBefore: String(document.revision),
+                revisionAfter: String(saved.revision),
+                removedCount: result.removed.length,
+                rewrittenCount: result.rewritten.length,
+                bytesBefore: row.bytesBefore,
+                bytesAfter: row.bytesAfter,
+                detail: { removed: result.removed, rewritten: result.rewritten },
+              });
               return saved.revision;
             },
             { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
@@ -189,7 +211,22 @@ export async function koalaCleanMemoryDocuments(
         done.push({ ...row, removed: 0, rewritten: 0, bytesAfter: row.bytesBefore });
         continue;
       }
-    }
+    } else if (model && !result.incomplete)
+      // Read in full and left as it is: remembered, so Sunday does not ask the model again until
+      // someone changes the document. A person sees only cleanings that removed something.
+      await recordKoalaMemoryCleaning(prisma, scope, {
+        target: "document",
+        documentId: document.id,
+        keeperRunId: input.runId,
+        path: document.path,
+        revisionBefore: String(document.revision),
+        revisionAfter: String(document.revision),
+        removedCount: 0,
+        rewrittenCount: 0,
+        bytesBefore: row.bytesBefore,
+        bytesAfter: row.bytesBefore,
+        detail: { removed: [], rewritten: [] },
+      });
     // Two entries that disagree with no date to tell which holds: a person decides.
     for (const item of result.review) {
       const filed = await fileKoalaKeeperRequest(prisma, scope, {

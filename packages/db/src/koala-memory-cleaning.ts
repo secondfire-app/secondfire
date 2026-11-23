@@ -98,13 +98,17 @@ async function cleaningView(db: Db, row: CleaningRow): Promise<KoalaCleaningView
   return { ...rest, detail: JSON.parse(opened) as KoalaCleaningView["detail"] };
 }
 
-/** The cleanings a person can still bring back: those of the last days, newest first. */
+/**
+ * The cleanings a person can still bring back: those of the last days, newest first. A row with
+ * nothing removed only says «read at this revision»: it is the keeper's, not shown.
+ */
 export async function listKoalaMemoryCleanings(db: Db, scope: KoalaCleaningScope, days = 30) {
   const rows = await db.$queryRaw<CleaningRow[]>`
     SELECT id, "spaceId", target, "documentId", path, folder, "revisionBefore", "revisionAfter",
       "removedCount", "rewrittenCount", "bytesBefore", "bytesAfter", detail, status, "createdAt"
     FROM koala_memory_cleanings
     WHERE "spaceId" = ${scope.spaceId} AND status = 'applied'
+      AND ("removedCount" > 0 OR "rewrittenCount" > 0)
       AND "createdAt" > now() - make_interval(days => ${days})
     ORDER BY "createdAt" DESC, id DESC LIMIT 100`;
   return Promise.all(rows.map((row) => cleaningView(db, row)));

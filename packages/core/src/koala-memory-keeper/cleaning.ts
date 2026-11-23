@@ -69,15 +69,17 @@ const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})(?=[\s:.,;)\]—–-]|$)/;
 const IT_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?=[\s:.,;)\]—–-]|$)/;
 const JOHNNY_NOTE = /\(insegnato da Johnny il [^)]*\)/giu;
 
-const romeDay = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Europe/Rome",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
+let romeDay: Intl.DateTimeFormat | undefined;
 
 /** The Rome calendar day of an instant, as YYYY-MM-DD. */
 export function koalaCleaningDay(at: number | Date) {
+  // Made at the first use: importing this module must not need Intl (a screen may stub it).
+  romeDay ??= new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Rome",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
   return romeDay.format(at);
 }
 

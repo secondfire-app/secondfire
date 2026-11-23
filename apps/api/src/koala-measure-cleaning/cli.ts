@@ -36,6 +36,8 @@ const need = (name: string) => {
   if (!value) throw new Error(`Manca ${name}`);
   return value;
 };
+/** Read by name, like `need`: this command's settings are not settings of the API process. */
+const optional = (name: string) => process.env[name];
 const say = (line: string) => process.stdout.write(`${line}\n`);
 const arg = (name: string) => {
   const at = process.argv.indexOf(name);
@@ -88,7 +90,7 @@ async function liveModel() {
 }
 
 async function main() {
-  const out = process.env.KOALA_MISURA_OUT ?? "misura-pulizia";
+  const out = optional("KOALA_MISURA_OUT") ?? "misura-pulizia";
   await mkdir(out, { recursive: true });
   const today = new Date().toISOString().slice(0, 10);
   if (process.argv.includes("--collaudo")) {
