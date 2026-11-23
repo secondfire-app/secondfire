@@ -22,6 +22,10 @@ export const KoalaOfficinaOverviewSchema = z.object({
   enabled: z.boolean(),
   /** One line per table this person reads; titles and unread marks come with the chat list. */
   tables: z.array(KoalaOfficinaPreviewSchema),
+  /** A person of the company may make a table; a guest may not. */
+  canCreate: z.boolean(),
+  /** For «Nuovo tavolo»: the other people of the company. Johnny's accounts are always added. */
+  people: z.array(z.object({ id: Id, name: z.string(), johnny: z.boolean() })),
 });
 export type KoalaOfficinaOverview = z.infer<typeof KoalaOfficinaOverviewSchema>;
 

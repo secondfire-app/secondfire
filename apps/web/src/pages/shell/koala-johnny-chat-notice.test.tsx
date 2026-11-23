@@ -53,6 +53,12 @@ vi.mock("../../lib/query/query", () => ({
   }),
 }));
 
+vi.mock("./koala-officina-gate", () => ({
+  KoalaOfficinaGate: ({ threadId }: { threadId: string }) => (
+    <div data-testid="gate" data-thread={threadId} />
+  ),
+}));
+
 const { KoalaJohnnyChatNotice } = await import("./koala-johnny-chat-notice");
 
 const cleanups: (() => void)[] = [];
@@ -84,17 +90,13 @@ it("shows nothing when Johnny neither reads nor follows the chat", async () => {
   expect((await render()).textContent).toBe("");
 });
 
-it.each([
-  [true, true, "Johnny reads and follows this chat"],
-  [true, false, "Johnny reads this chat"],
-  [false, true, "Johnny follows this chat"],
-])("is one short line (reads %s, follows %s)", async (reads, follows, label) => {
-  api.review = { data: { enabled: reads } };
-  api.follow = { data: { follows } };
+it("is one short line where Johnny reads the chats to find errors", async () => {
+  api.review = { data: { enabled: true } };
+  api.follow = { data: { follows: false } };
   const container = await render();
   // One capsule, one row: the text never wraps and is cut inside the capsule if it must.
   expect(container.querySelectorAll("button")).toHaveLength(1);
-  expect(capsule(container).textContent).toBe(label);
+  expect(capsule(container).textContent).toBe("Johnny reads this chat");
   const text = capsule(container).querySelector("span") as HTMLElement;
   expect(text.className).toContain("whitespace-nowrap");
   expect(text.className).toContain("truncate");
@@ -106,9 +108,25 @@ it.each([
   expect(sheet(container)).toBeNull();
 });
 
-it("opens a small sheet with the full explanations, and only the sheet closes", async () => {
+// Officina (23/11/2026), rule of the owner: «dentro la chat nessuna riga fissa».
+it.each([true, false])(
+  "draws nothing fixed in a chat Johnny follows, only the «Ho capito» sheet (reads %s)",
+  async (reads) => {
+    api.review = { data: { enabled: reads } };
+    api.follow = { data: { follows: true } };
+    const container = await render();
+    expect(container.querySelector('[data-testid="koala-johnny-chat-notice"]')).toBeNull();
+    expect(container.querySelector("button")).toBeNull();
+    expect(container.querySelector('[data-testid="gate"]')?.getAttribute("data-thread")).toBe(
+      "chat-1",
+    );
+    expect(container.textContent).toBe("");
+  },
+);
+
+it("opens a small sheet with the full explanation, and only the sheet closes", async () => {
   api.review = { data: { enabled: true } };
-  api.follow = { data: { follows: true } };
+  api.follow = { data: { follows: false } };
   const container = await render();
   await act(async () => capsule(container).click());
   expect(sheet(container)?.textContent).toContain("Johnny in this chat");
@@ -116,25 +134,13 @@ it("opens a small sheet with the full explanations, and only the sheet closes", 
     "Johnny (technical support) reads this chat to find errors",
   );
   expect(sheet(container)?.textContent).toContain("private ones too, in read only");
-  expect(sheet(container)?.textContent).toContain(
-    "Johnny follows this chat: he answers even without being named",
-  );
-  expect(sheet(container)?.textContent).toContain("even without @Johnny");
+  expect(sheet(container)?.textContent).not.toContain("follows");
   await act(async () =>
     (container.querySelector('[data-testid="close-sheet"]') as HTMLButtonElement).click(),
   );
   expect(sheet(container)).toBeNull();
   // The notice itself stays: it has no way to be dismissed.
-  expect(capsule(container).textContent).toBe("Johnny reads and follows this chat");
-});
-
-it("explains only what applies", async () => {
-  api.review = { data: { enabled: false } };
-  api.follow = { data: { follows: true } };
-  const container = await render();
-  await act(async () => capsule(container).click());
-  expect(sheet(container)?.textContent).not.toContain("to find errors");
-  expect(sheet(container)?.textContent).toContain("he answers even without being named");
+  expect(capsule(container).textContent).toBe("Johnny reads this chat");
 });
 
 it("in a group, or with no chat, only says that Johnny reads", async () => {

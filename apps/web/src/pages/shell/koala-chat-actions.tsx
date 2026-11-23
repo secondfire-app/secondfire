@@ -14,6 +14,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { Bot, BotSection, KoalaChatSummary } from "@rakazo/contracts";
 import { BotAvatar, Button } from "@rakazo/ui-web";
 import { Archive, Download, FolderInput, Pencil, Pin, PinOff, Share, Trash2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { createContext, useContext, useState } from "react";
 import { KoalaAccessDialog, useKoalaAccessMutation } from "../../components/koala-access-ui";
 import {
@@ -298,11 +299,14 @@ export function KoalaChatItem({
   chat,
   who,
   placed = false,
+  lead,
 }: {
   chat: KoalaChatSummary;
   who?: string;
   /** Pinned at the top or moved into a section: drawn like an agent's row, with its koala. */
   placed?: boolean;
+  /** Officina (23/11/2026): a table's row has two koalas in the koala's place. */
+  lead?: ReactNode;
 }) {
   const { t } = useLingui();
   const state = useKoalaChatsContext();
@@ -332,13 +336,15 @@ export function KoalaChatItem({
   );
   const placedLine = (
     <>
-      <BotAvatar
-        avatarSet={bot?.avatarSet}
-        koalaAppearance={bot?.koalaAppearance}
-        color={bot?.color ?? FALLBACK_BOT_COLOR}
-        identity={chat.botId}
-        size={koalaSize}
-      />
+      {lead ?? (
+        <BotAvatar
+          avatarSet={bot?.avatarSet}
+          koalaAppearance={bot?.koalaAppearance}
+          color={bot?.color ?? FALLBACK_BOT_COLOR}
+          identity={chat.botId}
+          size={koalaSize}
+        />
+      )}
       <span data-koala-chat-item-lines="">
         <span data-koala-chat-item-first="">
           <span data-koala-chat-item-title="" dir="auto">

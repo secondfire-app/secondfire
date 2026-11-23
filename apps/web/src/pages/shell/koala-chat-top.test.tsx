@@ -146,6 +146,36 @@ describe("the capsule with the agent's name", () => {
     await press(document.querySelector('[data-koala-chat-choice="activity"]'));
     expect(select).toHaveBeenCalledWith(today);
   });
+  // Officina (23/11/2026): a chat Johnny follows is a table.
+  it("in a table shows two koalas and the table's title, and opens who is at the table", async () => {
+    const panel = vi.fn();
+    const setSheet = vi.fn();
+    const table = chat({
+      threadId: "table",
+      shared: true,
+      table: true,
+      title: "Problemi dell'app",
+    });
+    context.state = {
+      threadId: "table",
+      removed: false,
+      chat: table,
+      sheet: false,
+      setSheet,
+      list: { data: { agents: [{ id: "legal", name: "Legale", canCreate: true }], chats: [mine] } },
+    };
+    await act(async () => root.render(capsule(panel)));
+    const button = host.querySelector('[data-testid="capsule"]')!;
+    expect(button.querySelector("[data-koala-table-name]")?.textContent).toBe("Problemi dell'app");
+    expect(button.querySelector("[data-koala-duo] [data-koala-duo-johnny]")).not.toBeNull();
+    // Under the name, in the place of the role and of the «Condivisa» pill.
+    expect(host.querySelector("[data-koala-table-with]")?.textContent).toBe("Legale and Johnny");
+    expect(host.querySelector("[data-koala-chat-sharing]")).toBeNull();
+    await press(button);
+    expect(setSheet).toHaveBeenCalledWith(true);
+    expect(panel).not.toHaveBeenCalled();
+    expect(rows()).toEqual([]);
+  });
   it("offers neither a new chat nor the panel for an agent the person lost", async () => {
     context.state = {
       threadId: "mine",

@@ -5,6 +5,7 @@ import {
   KoalaSharedChatRefusedError,
   koalaOfficinaAvailable,
   koalaOfficinaChat,
+  koalaOfficinaPeople,
   koalaOfficinaPreviews,
 } from "@rakazo/db";
 import type { RouterContext } from "./context.js";
@@ -31,8 +32,12 @@ export function koalaOfficinaRoutes({ authed, deps }: RouterContext) {
       overview: api.overview.handler(async ({ context }) => {
         const actor = scope(context.actor);
         if (!on || !(await koalaOfficinaAvailable(deps.prisma, actor.spaceId)))
-          return { enabled: false, tables: [] };
-        return { enabled: true, tables: await koalaOfficinaPreviews(deps.prisma, actor) };
+          return { enabled: false, tables: [], canCreate: false, people: [] };
+        return {
+          enabled: true,
+          tables: await koalaOfficinaPreviews(deps.prisma, actor),
+          ...(await koalaOfficinaPeople(deps.prisma, actor)),
+        };
       }),
       chat: api.chat.handler(async ({ context, input }) => {
         if (!on) return NOT_A_TABLE;

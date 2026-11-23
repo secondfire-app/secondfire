@@ -74,7 +74,6 @@ export * from "./koala-data-levels.js";
 export * from "./koala-johnny.js";
 // Koala fork, «Johnny segue questa chat» (22/11/2026).
 export * from "./koala-johnny-follow.js";
-export * from "./koala-officina.js";
 export * from "./koala-johnny-review.js";
 export * from "./koala-johnny-review-checks.js";
 export * from "./koala-johnny-review-reads.js";
@@ -89,6 +88,7 @@ export * from "./koala-memory-search.js";
 export * from "./koala-memory-words.js";
 // Koala fork, bacheca «Novità» (21/11/2026).
 export * from "./koala-news.js";
+export * from "./koala-officina.js";
 export * from "./koala-outcomes.js";
 export * from "./koala-person-calls.js";
 export * from "./koala-practice-chat.js";

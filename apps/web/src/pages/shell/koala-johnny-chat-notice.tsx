@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { KoalaAccessDialog } from "../../components/koala-access-ui";
 import { useSpaceQueries } from "../../lib/query/query";
 import { useKoalaKeyboardOpen } from "./koala-chat-viewport";
+import { KoalaOfficinaGate } from "./koala-officina-gate";
 
 /** The switches can change while a chat is open: the notice follows them within a minute. */
 const REFRESH_MS = 60 * 1000;
@@ -24,6 +25,9 @@ const REFRESH_MS = 60 * 1000;
  * field is taken from the messages. The capsule then becomes an eye inside the field's row, at
  * the end of the text, with no row of its own; a tap opens the same sheet. Who writes still
  * sees that Johnny reads. With the keyboard down the capsule is as it was.
+ *
+ * Officina (23/11/2026): the capsule now speaks only of the experimental reading. A chat Johnny
+ * follows is a table and has no capsule and no eye: see below.
  */
 export function KoalaJohnnyChatNotice({ threadId }: { threadId: string | undefined }) {
   const { t } = useLingui();
@@ -59,13 +63,14 @@ export function KoalaJohnnyChatNotice({ threadId }: { threadId: string | undefin
   });
   const reads = review.data?.enabled === true;
   const follows = Boolean(threadId) && follow.data?.follows === true;
-  if (!reads && !follows) return null;
-  const label =
-    reads && follows
-      ? t`Johnny reads and follows this chat`
-      : reads
-        ? t`Johnny reads this chat`
-        : t`Johnny follows this chat`;
+  // Koala fork, Officina (23/11/2026), rule of the owner: «dentro la chat nessuna riga fissa».
+  // A chat Johnny follows is a table: it is told apart by its place in the sidebar and by its
+  // two koalas, and the person is told once that Johnny reads it («Ho capito»). So here there
+  // is no capsule and no eye, only that sheet. The notice of the experimental reading stays as
+  // it was in every other chat.
+  if (follows && threadId) return <KoalaOfficinaGate key={threadId} threadId={threadId} />;
+  if (!reads) return null;
+  const label = t`Johnny reads this chat`;
   const compact = sign?.isConnected ? sign : null;
   return (
     <div
@@ -105,33 +110,18 @@ export function KoalaJohnnyChatNotice({ threadId }: { threadId: string | undefin
       {open ? (
         <KoalaAccessDialog title={t`Johnny in this chat`} onClose={() => setOpen(false)}>
           <div className="space-y-4" data-testid="koala-johnny-chat-notice-sheet">
-            {reads ? (
-              <section className="space-y-1">
-                <h3 className="text-body font-medium">
-                  <Trans>Johnny (technical support) reads this chat to find errors</Trans>
-                </h3>
-                <p className="text-body-sm text-muted-foreground">
-                  <Trans>
-                    Johnny, Koala's technical support, reads every chat of this space, private ones
-                    too, in read only, and once a day looks for errors. While it is on, every chat
-                    says so.
-                  </Trans>
-                </p>
-              </section>
-            ) : null}
-            {follows ? (
-              <section className="space-y-1">
-                <h3 className="text-body font-medium">
-                  <Trans>Johnny follows this chat: he answers even without being named</Trans>
-                </h3>
-                <p className="text-body-sm text-muted-foreground">
-                  <Trans>
-                    Every message a person writes here reaches Johnny, even without @Johnny. The
-                    agent of the chat answers only when you name it with @.
-                  </Trans>
-                </p>
-              </section>
-            ) : null}
+            <section className="space-y-1">
+              <h3 className="text-body font-medium">
+                <Trans>Johnny (technical support) reads this chat to find errors</Trans>
+              </h3>
+              <p className="text-body-sm text-muted-foreground">
+                <Trans>
+                  Johnny, Koala's technical support, reads every chat of this space, private ones
+                  too, in read only, and once a day looks for errors. While it is on, every chat
+                  says so.
+                </Trans>
+              </p>
+            </section>
           </div>
         </KoalaAccessDialog>
       ) : null}

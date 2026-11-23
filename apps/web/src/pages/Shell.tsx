@@ -130,6 +130,8 @@ import { KoalaCheckProvider, useKoalaCheckScope } from "./shell/koala-check-scop
 import { usePersonComposerMentions as useComposerMentions } from "./shell/koala-composer-mentions";
 import { ComposerModelPicker } from "./shell/koala-composer-model";
 import { KoalaJohnnyChatNotice } from "./shell/koala-johnny-chat-notice";
+import { KoalaOfficina } from "./shell/koala-officina";
+import { koalaTableWith } from "./shell/koala-officina-parts";
 import { PersonCallsProvider, usePersonCallsData } from "./shell/koala-person-calls";
 import { KoalaRosterProvider } from "./shell/koala-roster";
 import { KoalaTeamsSidebar } from "./shell/koala-teams";
@@ -1219,6 +1221,12 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
           <>
             <Away.ShellAwaySummary card {...{ navigate, setMobileSidebarOpen }} />
             <ConsultantCompany card {...{ navigate, setMobileSidebarOpen }} />
+            {/* Koala fork, Officina (23/11/2026): the tables Johnny follows, above «Approvazioni». */}
+            {miniSidebar ? null : (
+              <KoalaChatPlacesContext.Provider value={koalaChatPlaces}>
+                <KoalaOfficina />
+              </KoalaChatPlacesContext.Provider>
+            )}
             <KoalaCollaboration card {...{ navigate, setMobileSidebarOpen }} />
           </>
         }
@@ -1517,7 +1525,14 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
                   />
                 ) : undefined
               }
-              activeName={inGroup ? (activeGroup?.name ?? activeSnapshot?.groupName) : active?.name}
+              // Koala fork, Officina (23/11/2026): in a table the field says «Scrivi a Mario e Johnny».
+              activeName={
+                inGroup
+                  ? (activeGroup?.name ?? activeSnapshot?.groupName)
+                  : koalaChats.chat?.table && active
+                    ? koalaTableWith(active.name)
+                    : active?.name
+              }
               running={composerRunning}
               disabled={Boolean(recordingSkill)}
               pendingAttachments={composer.activePendingAttachments}

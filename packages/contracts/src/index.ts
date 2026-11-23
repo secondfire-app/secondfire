@@ -75,7 +75,6 @@ export * from "./koala-data-levels.js";
 export * from "./koala-identity-text.js";
 export * from "./koala-johnny.js";
 export * from "./koala-johnny-follow.js";
-export * from "./koala-officina.js";
 export * from "./koala-johnny-review.js";
 export * from "./koala-johnny-status.js";
 export * from "./koala-johnny-switch.js";
@@ -84,6 +83,7 @@ export * from "./koala-memory-receipts.js";
 export * from "./koala-model-denial.js";
 // Koala fork, bacheca «Novità» (21/11/2026).
 export * from "./koala-news.js";
+export * from "./koala-officina.js";
 export * from "./koala-person-calls.js";
 export * from "./koala-practice-chat.js";
 export * from "./koala-practice-memory.js";

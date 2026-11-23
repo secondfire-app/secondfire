@@ -178,6 +178,33 @@ export function koalaOfficinaPreviews(
   });
 }
 
+export type KoalaOfficinaPerson = { id: string; name: string; johnny: boolean };
+
+/**
+ * Who a person of the company may put at a new table: the other people of the company, with
+ * the accounts that act as Johnny marked. Who has no part in the company (no company role)
+ * gets nobody and makes no table.
+ */
+export function koalaOfficinaPeople(
+  prisma: Reader,
+  scope: KoalaOfficinaScope,
+): Promise<{ canCreate: boolean; people: KoalaOfficinaPerson[] }> {
+  return runAsSystem("officina: the company's people, for a person of the company", async () => {
+    const [me] = await prisma.$queryRaw<Array<{ role: string | null }>>`
+      SELECT koala_company_role(${scope.spaceId}, ${scope.userId}) AS role`;
+    if (!me?.role) return { canCreate: false, people: [] };
+    const people = await prisma.$queryRaw<KoalaOfficinaPerson[]>`
+      SELECT m."userId" AS id, u.name,
+        EXISTS (SELECT 1 FROM koala_support_people p
+          WHERE p."spaceId" = m."spaceId" AND p."userId" = m."userId") AS johnny
+      FROM space_members m JOIN "user" u ON u.id = m."userId"
+      WHERE m."spaceId" = ${scope.spaceId} AND m."userId" <> ${scope.userId}
+        AND koala_company_role(m."spaceId", m."userId") IS NOT NULL
+      ORDER BY u.name, m."userId"`;
+    return { canCreate: true, people };
+  });
+}
+
 /**
  * «Nuovo tavolo»: a shared chat with an agent, Johnny among its people, followed from the
  * start. Johnny's accounts are always added; the person who makes the table knows what it is

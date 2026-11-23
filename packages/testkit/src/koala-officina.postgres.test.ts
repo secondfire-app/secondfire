@@ -30,6 +30,8 @@ type Case = {
 };
 type Table = { table: boolean; acknowledged: boolean };
 type Overview = {
+  canCreate: boolean;
+  people: Array<{ id: string; name: string; johnny: boolean }>;
   enabled: boolean;
   tables: Array<{
     threadId: string;
@@ -257,6 +259,19 @@ type Chats = { chats: Array<{ threadId: string; table?: boolean; title: string }
     expect(listed).toMatchObject({ table: true, title: "Problemi dell'app" });
   });
 
+  it("offers the company's people for a new table, with Johnny's account marked", async () => {
+    const seen = await overview(member);
+    expect(seen.enabled).toBe(true);
+    expect(seen.canCreate).toBe(true);
+    // Everyone of the company but the person herself; Johnny is told apart, the web adds him.
+    expect(seen.people).toEqual([
+      { id: outsider.actor.userId, name: "Bruno Inventato", johnny: false },
+      { id: johnny.actor.userId, name: "Johnny", johnny: true },
+      { id: owner.actor.userId, name: "Marta Inventata", johnny: false },
+    ]);
+    expect(seen.people.map((person) => person.id)).not.toContain(stranger.actor.userId);
+  });
+
   it("is not seen by a person who is not at the table, nor from another space", async () => {
     const made = await newTable(member, "Fatture inventate", [owner.actor.userId]);
     // Bruno is in the company and at no table.
@@ -284,7 +299,7 @@ type Chats = { chats: Array<{ threadId: string; table?: boolean; title: string }
         body: JSON.stringify({ json: input }),
       });
     const mine = (await (await hers("koalaOfficina/overview", {})).json()) as { json: Overview };
-    expect(mine.json).toEqual({ enabled: false, tables: [] });
+    expect(mine.json).toEqual({ enabled: false, tables: [], canCreate: false, people: [] });
     expect(
       (await hers("koalaOfficina/chat", { threadId: made.threadId })).status,
     ).toBeGreaterThanOrEqual(400);

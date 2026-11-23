@@ -56,25 +56,55 @@ Quando un agente chiama Johnny, nella chat compare la stessa riga: «Johnny ha r
 
 - Quando è accesa, Johnny legge tutte le chat dello spazio, anche quelle private, in sola lettura. Cerca gli errori degli agenti: turni falliti, strumenti rifiutati, richieste rimaste senza risposta.
 - Ogni chat lo dice con una riga sopra la casella di scrittura: «Johnny (assistenza tecnica) legge questa chat per trovare errori».
+- Fanno eccezione i tavoli di «Officina»: lì la riga non c'è, perché chi ci scrive ha già confermato «Ho capito».
 - Ogni mattina alle 7 Johnny manda un rapporto all'assistenza tecnica.
 - Per un controllo subito, un amministratore tocca «Fai controllare adesso a Johnny» nelle «Funzioni sperimentali». Oppure chiunque scrive in una chat «@Johnny controlla le chat». Al massimo un controllo ogni 15 minuti.
 - Per la revisione Johnny non scrive nelle chat, e per gli agenti non cambia nulla.
 
-## Johnny segue questa chat
+## Officina: i tavoli che Johnny segue
 
-In una chat condivisa dove Johnny è fra le persone, chi ha aperto la chat o un amministratore può accendere «Johnny segue questa chat»: tocca la pillola «Condivisa» e trovi l'interruttore sotto gli agenti. Esempio: la chat «Prodotto: proposte e decisioni», dove i soci parlano con Johnny.
+Un **tavolo** è una chat condivisa che Johnny segue: ogni messaggio gli arriva, anche senza «@Johnny». Esempio: il tavolo «Prodotto: proposte e decisioni», dove i soci parlano con Johnny.
 
-Con l'interruttore acceso:
+I tavoli stanno in cima alla barra, nella sezione «Officina», sopra «Approvazioni». Stanno solo lì: non compaiono sotto il loro agente né fra le chat condivise con te.
 
-- ogni messaggio di una persona arriva a Johnny, anche senza «@Johnny». Se scrivi più messaggi di seguito, entro circa 25 secondi, Johnny li riceve insieme;
-- l'agente della chat non risponde, a meno che lo nomini: «@Shifu che ne pensi?». Legge comunque tutto la volta dopo;
-- le risposte di Johnny non svegliano gli agenti;
-- sopra la casella di scrittura resta la riga «Johnny segue questa chat: risponde anche senza essere nominato», e nella chat una riga dice da quando;
-- dopo ogni tuo messaggio vedi a che punto è Johnny, come con «@Johnny» (parte «Capire a che punto è Johnny»).
+Un tavolo si riconosce dai due koala: quello dell'agente, grande, e quello di Johnny, piccolo e grigio, in basso a destra. Ogni riga mostra il titolo, l'ultimo messaggio, l'ora e il punto dei messaggi non letti.
 
-L'interruttore c'è solo dove Johnny è fra le persone della chat: nelle chat private di altri non compare. Lo vedono tutti quelli che leggono la chat.
+### Creare un tavolo
 
-Vale anche per un gruppo: apri il pannello del gruppo (il nome del gruppo in alto) e trovi lo stesso interruttore sotto gli agenti. Lo cambia chi ha creato il gruppo o un amministratore.
+Tocca il «+» accanto a «Officina». Scrivi il titolo, scegli l'agente (di partenza è il Coordinatore) e le persone. Johnny c'è sempre e segue il tavolo dall'inizio: da lì non si toglie.
+
+Può creare un tavolo ogni persona dell'azienda che può aprire una chat con un agente. Chi non ha tavoli e non può crearne non vede la sezione.
+
+### Dentro un tavolo
+
+- In alto ci sono i due koala e il titolo del tavolo; sotto, «Mario e Johnny» (il nome dell'agente e Johnny).
+- La casella di scrittura dice «Scrivi a Mario e Johnny».
+- Tocca il nome in alto per vedere chi c'è nel tavolo.
+- Ogni messaggio di una persona arriva a Johnny. Se scrivi più messaggi di seguito, entro circa 25 secondi, Johnny li riceve insieme.
+- L'agente del tavolo non risponde, a meno che lo nomini: «@Shifu che ne pensi?». Legge comunque tutto la volta dopo.
+- Le risposte di Johnny non svegliano gli agenti.
+- Dopo ogni tuo messaggio vedi a che punto è Johnny, come con «@Johnny» (parte «Capire a che punto è Johnny»).
+
+Dentro la chat non c'è nessuna riga fissa che dice che Johnny legge: ci sono solo i messaggi.
+
+### «Ho capito»
+
+La prima volta che apri un tavolo compare un foglio: «In questo tavolo Johnny legge ogni messaggio e risponde anche senza essere nominato». Tocca «Ho capito».
+
+- Koala lo chiede una volta sola per ogni tavolo. Vale anche se poi apri il tavolo da un altro telefono.
+- Finché non tocchi «Ho capito» puoi leggere il tavolo ma non scriverci: se tocchi la casella di scrittura torna il foglio.
+- Chi ha creato il tavolo non vede il foglio. Chi aveva già scritto in una chat seguita da Johnny prima del 23 novembre 2026 nemmeno.
+
+### Una chat diventa un tavolo, e torna una chat
+
+L'interruttore «Johnny segue questa chat» c'è ancora. In una chat condivisa dove Johnny è fra le persone, tocca la pillola «Condivisa»: lo trovi sotto gli agenti. Lo cambia chi ha aperto la chat o un amministratore.
+
+- Acceso: la chat diventa un tavolo e passa in «Officina».
+- Spento: torna una chat normale, sotto il suo agente.
+
+In un tavolo trovi lo stesso interruttore toccando il nome in alto.
+
+Vale anche per un gruppo: apri il pannello del gruppo (il nome del gruppo in alto) e trovi l'interruttore sotto gli agenti. Lo cambia chi ha creato il gruppo o un amministratore. Un gruppo seguito resta fra i gruppi e chiede «Ho capito» come un tavolo.
 
 ## Le risposte di Johnny nei gruppi
 

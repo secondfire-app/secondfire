@@ -1,7 +1,7 @@
 import type { Bot, KoalaChatSummary } from "@rakazo/contracts";
 import { BOT_COLORS } from "@rakazo/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { SpaceQueries } from "../../lib/query/query";
 import { queryClient } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
@@ -129,9 +129,24 @@ export function useKoalaChats(input: {
     }
   }, [removed]);
 
+  // Koala fork, Officina (23/11/2026): a chat Johnny follows is a table, and a table is shown in
+  // one place only, the section at the top of the sidebar. The list every other reader takes
+  // (an agent's chats and their count, «Condivise con me», the pinned ones, the sections) is
+  // split here, once: `list` without the tables, `tables` apart. An archived table stays in the
+  // archive with the other chats. What happens above (the open chat, the unread marks, the
+  // notice of a new shared chat) reads the whole list.
+  const tables = useMemo(() => (list.data?.chats ?? []).filter(koalaShownAsTable), [list.data]);
+  const others = useMemo(
+    () =>
+      list.data
+        ? { ...list.data, chats: list.data.chats.filter((chat) => !koalaShownAsTable(chat)) }
+        : undefined,
+    [list.data],
+  );
   return {
     ...input,
-    list,
+    list: { ...list, data: others } as typeof list,
+    tables,
     sharing,
     traces,
     chat,
@@ -158,6 +173,11 @@ export function useKoalaChats(input: {
     },
   };
 }
+/** A table has its own section; once archived it is in the archive, as any chat. */
+export function koalaShownAsTable(chat: KoalaChatSummary): boolean {
+  return chat.table === true && !chat.archived;
+}
+
 export type KoalaChatsState = ReturnType<typeof useKoalaChats>;
 export const KoalaChatsContext = createContext<KoalaChatsState | null>(null);
 export const useKoalaChatsContext = () => useContext(KoalaChatsContext);

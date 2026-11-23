@@ -30,12 +30,12 @@ import {
 import { koalaDataLevelsContract } from "../koala-data-levels.js";
 import { koalaJohnnyContract } from "../koala-johnny.js";
 import { koalaJohnnyFollowContract } from "../koala-johnny-follow.js";
-import { koalaOfficinaContract } from "../koala-officina.js";
 import { koalaJohnnyReviewContract } from "../koala-johnny-review.js";
 import { koalaJohnnyStatusContract } from "../koala-johnny-status.js";
 import { koalaMemoryKeeperContract } from "../koala-memory-keeper.js";
 import { memoryReceiptsContract } from "../koala-memory-receipts.js";
 import { koalaNewsContract } from "../koala-news.js";
+import { koalaOfficinaContract } from "../koala-officina.js";
 import { personCallsContract } from "../koala-person-calls.js";
 import { practiceChatContract } from "../koala-practice-chat.js";
 import {

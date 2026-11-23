@@ -32,13 +32,16 @@ import {
   Users,
   X,
 } from "lucide-react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { cloneElement, useEffect, useState } from "react";
 import { useKoalaAccessMutation } from "../../components/koala-access-ui";
+import { KoalaRoleTag } from "./koala-agent-role";
 import { koalaOpenCardHome } from "./koala-card-home";
 import { setKoalaModelAnchor, useKoalaModelDoor } from "./koala-chat-model-door";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { KoalaChatRename, useKoalaChatTitle } from "./koala-chats-ui";
+import type { KoalaDuoBot } from "./koala-officina-parts";
+import { KoalaDuo, koalaTableWith } from "./koala-officina-parts";
 import { formatRosterTime } from "./sidebar/sidebar-roster";
 
 /**
@@ -183,17 +186,48 @@ export function KoalaChatNameMenu({
   children,
 }: {
   inGroup: boolean;
-  bot: Pick<Bot, "id" | "name"> | undefined;
+  bot: (Pick<Bot, "id" | "name"> & KoalaDuoBot) | undefined;
   /** With the panel open the row only brings the card back to its home. */
   panelOpen?: boolean;
   onOpenPanel: () => void;
-  children: ReactElement<{ onClick?: unknown; "aria-expanded"?: unknown }>;
+  children: ReactElement<{ onClick?: unknown; "aria-expanded"?: unknown; children?: ReactNode }>;
 }) {
   const state = useKoalaChatsContext();
   const { t } = useLingui();
+  const chatTitle = useKoalaChatTitle();
   const mutation = useKoalaAccessMutation();
   const [open, setOpen] = useState(false);
   const agent = bot ? state?.list.data?.agents.find((entry) => entry.id === bot.id) : undefined;
+  // Koala fork, Officina (23/11/2026): in a table the capsule has the two koalas and the table's
+  // title; a tap opens the sheet with who is at the table. Under it, «Mario e Johnny».
+  const table = !inGroup && bot && state && !state.removed ? state.chat : undefined;
+  if (table?.table && bot && state)
+    return (
+      <>
+        {cloneElement(children, {
+          onClick: () => state.setSheet(true),
+          "aria-expanded": state.sheet,
+          children: (
+            <>
+              <KoalaDuo bot={bot} size={30} />
+              <span className="min-w-0">
+                <span
+                  data-koala-name=""
+                  data-koala-table-name=""
+                  className="block truncate text-body-lg font-medium text-foreground"
+                  dir="auto"
+                >
+                  {chatTitle(table)}
+                </span>
+              </span>
+            </>
+          ),
+        })}
+        <div data-koala-chat-tags="" data-koala-table-with="">
+          <KoalaRoleTag role={koalaTableWith(bot.name)} />
+        </div>
+      </>
+    );
   if (inGroup || !bot || !state || state.removed || !agent) return children;
   // Koala fork, team: in a team's chat the menu is the team's.
   const team = state.chat?.team ?? null;
