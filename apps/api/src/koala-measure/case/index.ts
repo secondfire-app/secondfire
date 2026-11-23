@@ -163,6 +163,8 @@ export type MeasureSourceUnit = {
   day: string | null;
   /** Who can read it: everybody in the space, or the people of a chat. */
   readers: readonly MeasurePerson[] | "tutti";
+  /** For a message: whether a person wrote it (true) or an agent (false). */
+  byPerson?: boolean;
 };
 
 const everyone = Object.keys(MEASURE_PEOPLE) as MeasurePerson[];
@@ -195,6 +197,7 @@ export function measureSources() {
         text: message.text,
         day: message.at.slice(0, 10),
         readers: measureChatReaders(chat),
+        byPerson: message.byPerson,
       };
       units.push(unit);
       if (message.label) name(message.label, unit);

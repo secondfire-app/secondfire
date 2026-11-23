@@ -55,6 +55,24 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   return (await response.json()) as T;
 }
 
+/**
+ * A model that is not running now: every fingerprint must already be in the saved file. Only
+ * one fingerprint service runs at a time on the test server, so the last run reads all three
+ * models from what the earlier runs saved.
+ */
+export function measureSavedFingerprintModel(model: string): KoalaFingerprintModel {
+  return {
+    provider: "local",
+    model,
+    method: "api-key",
+    fingerprint: async (texts) => {
+      throw new Error(
+        `${model}: ${texts.length} impronte non sono fra quelle salvate, e il servizio non è acceso.`,
+      );
+    },
+  };
+}
+
 /** A model served on the local machine, in the shape the product gives fingerprint models. */
 export function measureLocalFingerprintModel(local: MeasureLocalModel): KoalaFingerprintModel {
   if (!measureIsLocalAddress(local.url))
@@ -152,8 +170,17 @@ export async function measureFingerprints(
       return made;
     },
     ofQuestion: async (question) => {
+      // One call per question, as the product would make it. The measure keeps the answer, so
+      // a second run of the same question does not go back to the server.
       calls++;
-      return (await model.fingerprint([`${prefixes.query ?? ""}${question}`]))[0]!;
+      const text = `${prefixes.query ?? ""}${question}`;
+      const key = keyOf(model.model, text);
+      const known = saved.get(key);
+      if (known) return known;
+      const [vector] = await model.fingerprint([text]);
+      saved.set(key, vector!);
+      await appendFile(file, `${JSON.stringify({ key, vector })}\n`);
+      return vector!;
     },
     ofChunks: async (chunks: readonly MeasureChunk[]) => {
       const texts = chunks.map((chunk) => `${prefixes.passage ?? ""}${chunk.text}`);

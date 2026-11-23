@@ -20,6 +20,8 @@ export type MeasureUnit = {
   text: string;
   day: string | null;
   readers: readonly MeasurePerson[] | "tutti";
+  /** For a message: whether a person wrote it. */
+  byPerson?: boolean;
 };
 /** A piece of a place: long texts are cut, a short one is its only piece. */
 export type MeasureChunk = { id: string; unit: string; text: string };
@@ -100,6 +102,7 @@ export async function readMeasureCorpus(
       text,
       day: place?.day ?? null,
       readers: place?.readers ?? "tutti",
+      byPerson: place?.byPerson,
     });
   };
   await runAsSystem("misura: lettura dei depositi", async () => {

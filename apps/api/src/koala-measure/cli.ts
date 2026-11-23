@@ -19,9 +19,10 @@ import {
   measureFingerprintCoherence,
   measureFingerprints,
   measureLocalFingerprintModel,
-  measureLocalReranker,
+  measureSavedFingerprintModel,
 } from "./fingerprints.js";
 import { measureLexicon } from "./lexicon.js";
+import { MEASURE_CHOICES, MEASURE_MODELS, measureChosenArms, measureExplore } from "./part2.js";
 import { measureQuestions } from "./questions/index.js";
 import type { MeasureRecord } from "./score.js";
 import {
@@ -30,7 +31,6 @@ import {
   measureKeywordSearch,
   measureMeaningSearch,
   measureRankFusion,
-  measureReranked,
   measureWeightedFusion,
 } from "./search.js";
 import { seedMeasureCase } from "./seed.js";
@@ -56,8 +56,11 @@ import {
  * machine. It never downloads anything and never calls a paid model. A real fingerprint model
  * runs only if its local address and its name are given:
  *   KOALA_MISURA_IMPRONTE_URL, KOALA_MISURA_IMPRONTE_MODELLO,
- *   KOALA_MISURA_IMPRONTE_STILE (tei | openai), KOALA_MISURA_PREFISSO_DOMANDA,
- *   KOALA_MISURA_PREFISSO_TESTO, KOALA_MISURA_RIORDINO_URL, KOALA_MISURA_RIORDINO_MODELLO.
+ *   KOALA_MISURA_IMPRONTE_STILE (tei | openai), KOALA_MISURA_IMPRONTE_DIR (where
+ *   fingerprints are saved, once per piece and per question).
+ *
+ * Parte 2: `--esplora` tries the choices on the open questions for the model that is running
+ * (part2.ts); the last run reads the choices written there and the saved fingerprints.
  */
 const FAKE_ENDPOINT = "http://127.0.0.1:9/v1";
 const say = (line: string) => process.stdout.write(`${line}\n`);
@@ -79,15 +82,16 @@ function realModel(): MeasureLocalModel | null {
     url,
     model,
     style: process.env.KOALA_MISURA_IMPRONTE_STILE === "openai" ? "openai" : "tei",
-    queryPrefix: process.env.KOALA_MISURA_PREFISSO_DOMANDA,
-    passagePrefix: process.env.KOALA_MISURA_PREFISSO_TESTO,
   };
 }
 
 async function main() {
   const withHoldout = process.argv.includes("--tenute-fuori");
+  const explore = process.argv.includes("--esplora");
   const out = process.env.KOALA_MISURA_OUT ?? join(process.cwd(), "misura-memoria");
   await mkdir(out, { recursive: true });
+  // Fingerprints are saved once and read by every later run: their folder outlives a run's.
+  const prints = process.env.KOALA_MISURA_IMPRONTE_DIR ?? out;
   const appUrl = localDatabase("DATABASE_URL");
   const admin = createDb(localDatabase("DATABASE_MIGRATION_URL"), { encryptContent: false });
   const plain = createDb(appUrl, { encryptContent: false });
@@ -112,10 +116,50 @@ async function main() {
     return records;
   };
 
-  say(`misura: carico il caso (${label}), in chiaro e cifrato`);
+  say(`misura: carico il caso (${label})${explore ? "" : ", in chiaro e cifrato"}`);
   const seedPlain = await seedMeasureCase(plain.prisma, label);
-  const seedSealed = await seedMeasureCase(sealed.prisma, `${label}-cifrato`);
   const units = await readMeasureCorpus(plain.prisma, seedPlain);
+  const close = async (directories: string[]) => {
+    for (const directory of directories) await rm(directory, { recursive: true, force: true });
+    for (const db of [plain, sealed, admin]) {
+      await db.prisma.$disconnect();
+      await db.pool.end();
+    }
+  };
+  if (explore) {
+    // Parte 2, primo passo: le prove sulle sole domande aperte, per il modello che è acceso.
+    try {
+      const local = realModel();
+      if (!local) throw new Error("--esplora vuole l'indirizzo e il nome del modello acceso.");
+      const spec = MEASURE_MODELS.find((model) => model.model === local.model);
+      if (!spec) throw new Error(`${local.model} non è fra i modelli della misura.`);
+      const service = measureLocalFingerprintModel(local);
+      const coherence = await measureFingerprintCoherence(service);
+      say(`misura: ${spec.key}, coerenza ${coherence.toFixed(4)}`);
+      const result = await measureExplore({
+        units,
+        open: all.filter((question) => !question.holdout),
+        everyQuestion: all,
+        model: spec,
+        service,
+        directory: prints,
+        run: (arm, asked) => run(arm, asked as typeof questions),
+      });
+      await writeFile(
+        join(out, `esplorazione-${spec.key}.json`),
+        `${JSON.stringify({ coerenza: coherence, ...result }, null, 2)}\n`,
+      );
+      await writeFile(
+        join(out, `registro-esplorazione-${spec.key}.jsonl`),
+        `${log.map((record) => JSON.stringify(record)).join("\n")}\n`,
+      );
+      say(`misura: esplorazione di ${spec.key} scritta in ${out}`);
+    } finally {
+      await close([seedPlain.sheetsDirectory]);
+    }
+    return;
+  }
+  const seedSealed = await seedMeasureCase(sealed.prisma, `${label}-cifrato`);
   const unitsSealed = await readMeasureCorpus(sealed.prisma, seedSealed);
   const sameCorpus =
     units.length === unitsSealed.length &&
@@ -258,39 +302,28 @@ async function main() {
       search: measureAgentSearch(tool, index, measureScriptedAgent({ book: true })),
     });
 
-    // Parte 2: un modello vero, solo se il suo indirizzo locale e il suo nome sono dati.
-    const local = realModel();
-    if (local) {
-      const model = measureLocalFingerprintModel(local);
-      const coherence = await measureFingerprintCoherence(model);
-      say(`misura: ${local.model}, coerenza ${coherence.toFixed(4)}`);
-      const meaning = await measureMeaningSearch(
-        index,
-        await measureFingerprints(model, out, {
-          query: local.queryPrefix,
-          passage: local.passagePrefix,
-        }),
-      );
-      const fused = measureRankFusion(keyword, meaning);
-      await run({ name: `significato (${local.model})`, counts: true, search: meaning });
-      await run({ name: `fusione per ranghi (${local.model})`, counts: true, search: fused });
+    // Parte 2: i modelli veri, con le scelte fatte sulle domande aperte e le impronte salvate.
+    if (MEASURE_CHOICES) {
       await run({
-        name: `fusione pesata (${local.model})`,
+        name: "parole, tutti i depositi (pezzi scelti nella parte 2)",
         counts: true,
-        search: measureWeightedFusion(keyword, meaning),
+        search: measureKeywordSearch(measureIndex(units, MEASURE_CHOICES.words)),
       });
-      const rerankUrl = process.env.KOALA_MISURA_RIORDINO_URL;
-      const rerankModel = process.env.KOALA_MISURA_RIORDINO_MODELLO;
-      if (rerankUrl && rerankModel)
-        await run({
-          name: `fusione per ranghi + riordino (${rerankModel})`,
-          counts: true,
-          search: measureReranked(
-            fused,
-            index,
-            measureLocalReranker({ url: rerankUrl, model: rerankModel }),
-          ),
-        });
+      for (const model of MEASURE_MODELS) {
+        const running = realModel();
+        const service =
+          running?.model === model.model
+            ? measureLocalFingerprintModel(running)
+            : measureSavedFingerprintModel(model.model);
+        for (const arm of await measureChosenArms({
+          units,
+          model,
+          service,
+          directory: prints,
+          choice: MEASURE_CHOICES,
+        }))
+          await run(arm);
+      }
     }
 
     const messages = MEASURE_CASE.chats.flatMap((chat) => chat.messages);
@@ -332,12 +365,7 @@ async function main() {
     );
   } finally {
     await lexicon.drop();
-    for (const seed of [seedPlain, seedSealed])
-      await rm(seed.sheetsDirectory, { recursive: true, force: true });
-    for (const db of [plain, sealed, admin]) {
-      await db.prisma.$disconnect();
-      await db.pool.end();
-    }
+    await close([seedPlain.sheetsDirectory, seedSealed.sheetsDirectory]);
   }
 }
 

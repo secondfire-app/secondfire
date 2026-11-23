@@ -7,7 +7,8 @@ import {
   koalaKeywordScores,
 } from "@rakazo/core";
 import type { MeasureChunk, MeasureUnit } from "./corpus.js";
-import { measureChunksOf } from "./corpus.js";
+import type { MeasurePiecesOptions } from "./pieces.js";
+import { measurePieces } from "./pieces.js";
 
 /**
  * Koala fork, misura della memoria: the arms that search the single point. Each takes a
@@ -63,10 +64,10 @@ export type MeasureFactKey = { unit: string; text: string; superseded: boolean }
 
 export function measureIndex(
   units: readonly MeasureUnit[],
-  options: { cut?: boolean; factKeys?: readonly MeasureFactKey[] } = {},
+  options: MeasurePiecesOptions & { factKeys?: readonly MeasureFactKey[] } = {},
 ): MeasureIndex {
   const list = [
-    ...measureChunksOf(units, options.cut ?? true),
+    ...measurePieces(units, options),
     ...(options.factKeys ?? []).map((key, index) => ({
       id: `${key.unit}#chiave-${index}`,
       unit: key.unit,
@@ -157,14 +158,23 @@ export async function measureMeaningSearch(
 const byKey = (hits: readonly MeasureHit[]) => new Map(hits.map((hit) => [hit.key, hit]));
 
 /** Fusion by ranks (reciprocal rank fusion, k = 60): each list votes with the place's rank. */
-export function measureRankFusion(first: MeasureSearch, second: MeasureSearch): MeasureSearch {
+export function measureRankFusion(
+  first: MeasureSearch,
+  second: MeasureSearch,
+  /** Whose strength the joined list carries, for «non ne abbiamo parlato». */
+  sure: "first" | "second" = "first",
+): MeasureSearch {
   return async (question) => {
     const [a, b] = await Promise.all([first(question), second(question)]);
     const places = new Map([...byKey(a.hits), ...byKey(b.hits)]);
     const hits = koalaFuseRanks([a.hits.map((hit) => hit.key), b.hits.map((hit) => hit.key)])
       .slice(0, MEASURE_RESULTS)
       .map(({ id, score }) => ({ key: id, ref: places.get(id)!.ref, score }));
-    return { hits, confidence: a.confidence, modelCalls: a.modelCalls + b.modelCalls };
+    return {
+      hits,
+      confidence: sure === "second" ? b.confidence : a.confidence,
+      modelCalls: a.modelCalls + b.modelCalls,
+    };
   };
 }
 
@@ -176,6 +186,7 @@ export function measureWeightedFusion(
   first: MeasureSearch,
   second: MeasureSearch,
   weight = 0.5,
+  sure: "first" | "second" = "first",
 ): MeasureSearch {
   const normal = (hits: readonly MeasureHit[]) => {
     const top = hits[0]?.score ?? 0;
@@ -193,7 +204,11 @@ export function measureWeightedFusion(
       }))
       .sort((x, y) => y.score - x.score || x.key.localeCompare(y.key))
       .slice(0, MEASURE_RESULTS);
-    return { hits, confidence: a.confidence, modelCalls: a.modelCalls + b.modelCalls };
+    return {
+      hits,
+      confidence: sure === "second" ? b.confidence : a.confidence,
+      modelCalls: a.modelCalls + b.modelCalls,
+    };
   };
 }
 
@@ -225,5 +240,43 @@ export function measureReranked(
       hits: [...hits, ...found.hits.slice(depth)],
       modelCalls: found.modelCalls + 1,
     };
+  };
+}
+
+/**
+ * The newer place first, a little: among the places found, the score (brought to 0-1) is
+ * mixed with how recent the place is. Chats and sheets carry the day they were said or
+ * changed; practice memory is already the valid one, so it counts as today; a place without
+ * a day counts as half-way.
+ */
+export function measureWithRecency(
+  search: MeasureSearch,
+  index: MeasureIndex,
+  weight: number,
+): MeasureSearch {
+  const days = [...index.units.values()].flatMap((unit) =>
+    unit.day ? [Date.parse(unit.day)] : [],
+  );
+  const [oldest, newest] = [Math.min(...days), Math.max(...days)];
+  const recency = (key: string) => {
+    const unit = index.units.get(key)!;
+    if (unit.deposit === "pratica") return 1;
+    if (!unit.day || newest === oldest) return 0.5;
+    return (Date.parse(unit.day) - oldest) / (newest - oldest);
+  };
+  return async (question) => {
+    const found = await search(question);
+    if (!weight || !found.hits.length) return found;
+    const top = found.hits[0]!.score;
+    const low = found.hits.at(-1)!.score;
+    const hits = found.hits
+      .map((hit) => ({
+        ...hit,
+        score:
+          (1 - weight) * (top > low ? (hit.score - low) / (top - low) : 1) +
+          weight * recency(hit.key),
+      }))
+      .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+    return { ...found, hits };
   };
 }

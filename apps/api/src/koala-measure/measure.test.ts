@@ -14,7 +14,9 @@ import {
   measureFingerprints,
   measureIsLocalAddress,
   measureLocalFingerprintModel,
+  measureSavedFingerprintModel,
 } from "./fingerprints.js";
+import { MEASURE_MODELS } from "./part2.js";
 import { measureQuestions } from "./questions/index.js";
 import type { MeasureRecord } from "./score.js";
 import { measureFirstRank, measureThreshold, scoreMeasure } from "./score.js";
@@ -27,6 +29,7 @@ import {
   measureRankFusion,
   measureReranked,
   measureWeightedFusion,
+  measureWithRecency,
 } from "./search.js";
 import { measureOneWord } from "./today.js";
 
@@ -41,6 +44,7 @@ const units: MeasureUnit[] = measureSources().units.map((unit) => ({
   text: unit.text,
   day: unit.day,
   readers: unit.readers,
+  byPerson: unit.byPerson,
 }));
 const questions = measureQuestions();
 const byId = (id: string) => questions.find((question) => question.id === id)!;
@@ -410,5 +414,116 @@ describe("the count", () => {
     expect(measureTypo(question)).toBe(measureTypo(question));
     expect(measureOneWord(question)).toBe("compressore");
     expect(measureOneWord("Qual è il prezzo del bronzo?")).toBe("prezzo");
+  });
+});
+
+describe("parte 2: pieces of chats and sheets, prefixes, recency", () => {
+  const chatOf = (source: string) =>
+    units
+      .filter((unit) => unit.ref.source === source)
+      .sort((a, b) => Number(a.ref.locator.slice(1)) - Number(b.ref.locator.slice(1)));
+
+  it("indexes a message alone, with its question or answer, or with its neighbours", () => {
+    const chat = chatOf("chat:alluminio-sestante");
+    const price = chat.find((unit) => unit.text === "Prezzo?")!;
+    const answer = chat[chat.indexOf(price) + 1]!;
+    const textOf = (pieces: "singolo" | "coppia" | "finestra", key: string) =>
+      measureIndex(units, { chat: pieces })
+        .list.filter((chunk) => chunk.unit === key)
+        .map((chunk) => chunk.text)
+        .join("\n");
+    expect(textOf("singolo", price.key)).toBe("Prezzo?");
+    // The person's question goes with the agent's answer, and the answer with the question.
+    expect(textOf("coppia", price.key)).toBe(`Prezzo?\n${answer.text}`);
+    expect(textOf("coppia", answer.key)).toBe(`Prezzo?\n${answer.text}`);
+    expect(textOf("finestra", price.key)).toBe(
+      `${chat[chat.indexOf(price) - 1]!.text}\nPrezzo?\n${answer.text}`,
+    );
+    // Whatever the text that stands for it, the place returned is the message itself.
+    expect(measureIndex(units, { chat: "finestra" }).units.get(price.key)!.text).toBe("Prezzo?");
+  });
+
+  it("cuts a sheet at its headings, each piece under the sheet's title", () => {
+    const sheet = units.find((unit) =>
+      unit.key.startsWith("foglio:fornitori/metalli-brennero.md"),
+    )!;
+    const pieces = measureIndex(units, { sheets: "titoli" }).list.filter(
+      (chunk) => chunk.unit === sheet.key,
+    );
+    expect(pieces.length).toBe(5);
+    expect(
+      pieces[0]!.text.startsWith("Metalli Brennero\nIl fornitore delle barre di ottone."),
+    ).toBe(true);
+    for (const piece of pieces.slice(1)) expect(piece.text).toMatch(/^Metalli Brennero\n## /);
+  });
+
+  it("puts «query: » in front of a question and «passage: » in front of a text, as e5 wants", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "koala-misura-prova-"));
+    out.push(directory);
+    const seen: string[] = [];
+    const spy = {
+      ...koalaFakeFingerprintModel("http://127.0.0.1:9/v1"),
+      model: "spia",
+      fingerprint: async (texts: readonly string[]) => {
+        seen.push(...texts);
+        return texts.map(() => [1, 0, 0]);
+      },
+    };
+    const e5 = MEASURE_MODELS.find((model) => model.key === "e5-base")!;
+    expect([e5.queryPrefix, e5.passagePrefix]).toEqual(["query: ", "passage: "]);
+    const fingerprints = await measureFingerprints(spy, directory, {
+      query: e5.queryPrefix,
+      passage: e5.passagePrefix,
+    });
+    const index = measureIndex(units.slice(0, 20));
+    await (await measureMeaningSearch(index, fingerprints))("Quanto costa l'ottone?");
+    expect(seen.filter((text) => text.startsWith("query: "))).toEqual([
+      "query: Quanto costa l'ottone?",
+    ]);
+    expect(seen.filter((text) => text.startsWith("passage: ")).length).toBe(seen.length - 1);
+    // The two granite models take the text as it is.
+    for (const model of MEASURE_MODELS.filter((item) => item.key.startsWith("granite")))
+      expect([model.queryPrefix, model.passagePrefix]).toEqual([undefined, undefined]);
+  });
+
+  it("saves a question's fingerprint, and a model that is off can answer only from what was saved", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "koala-misura-prova-"));
+    out.push(directory);
+    const live = await measureFingerprints(
+      koalaFakeFingerprintModel("http://127.0.0.1:9/v1"),
+      directory,
+    );
+    const first = await live.ofQuestion("una domanda salvata");
+    const off = await measureFingerprints(
+      measureSavedFingerprintModel("koala-impronta-finta"),
+      directory,
+    );
+    expect(await off.ofQuestion("una domanda salvata")).toEqual(first);
+    expect(off.calls()).toBe(1);
+    await expect(off.ofQuestion("una domanda mai vista")).rejects.toThrow(
+      "non sono fra quelle salvate",
+    );
+  });
+
+  it("with recency, among the places found the newer one comes first; practice memory counts as today", async () => {
+    const index = measureIndex(units);
+    const old = units.find((unit) => unit.text.includes("passano da 6,80 a 7,35"))!;
+    const recent = units.find((unit) =>
+      unit.text.startsWith("Aggiornato. Dal 3 novembre il prezzo"),
+    )!;
+    const fact = units.find((unit) => unit.ref.source === "fatto:f-prezzo")!;
+    const fixed: MeasureSearch = async () => ({
+      hits: [old, recent, fact].map((unit, position) => ({
+        key: unit.key,
+        ref: unit.ref,
+        score: 3 - position,
+      })),
+      confidence: 1,
+      modelCalls: 0,
+    });
+    expect((await measureWithRecency(fixed, index, 0)("x")).hits[0]!.key).toBe(old.key);
+    const mixed = (await measureWithRecency(fixed, index, 0.9)("x")).hits.map((hit) => hit.key);
+    expect(mixed.indexOf(old.key)).toBe(2);
+    expect(mixed[0]).toBe(fact.key);
   });
 });
