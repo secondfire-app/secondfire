@@ -89,7 +89,7 @@ suite("operator speech costs (PostgreSQL)", () => {
     const remaining = await remainingSpeechAllowance(system, actor.userId);
     return limit - remaining!;
   }
-  it("refuses direct tenant writes to cost evidence", async () => {
+  it("refuses direct tenant writes to operator grants and cost evidence", async () => {
     const id = await admit();
     await runAsTenant(actor, async () => {
       expect(await db.prisma.$executeRaw`DELETE FROM speech_costs WHERE id = ${id}`).toBe(0);
@@ -278,7 +278,20 @@ suite("operator speech costs (PostgreSQL)", () => {
       await system.space.create({ data: { id: actor.spaceId, organizationId, name: "General" } });
     }
   });
-  it("counts observed overruns, expires the grant and refuses without an operator grant", async () => {
+  it("counts observed overruns and refuses expired, missing and other-account allowances", async () => {
+    await expect(
+      runAsTenant({ ...actor, userId: "another-account" }, () =>
+        admitSpeech(
+          db.prisma,
+          { ...actor, userId: "another-account" },
+          "test-provider",
+          "synthesize",
+          price,
+        ),
+      ),
+    ).rejects.toThrow();
+    expect(await used()).toBe(0n);
+    expect(await system.speechCost.count({ where: { spaceId: actor.spaceId } })).toBe(0);
     const id = await admit();
     await runAsTenant(actor, () =>
       settleSpeech(db.prisma, id, { model: price.model, unit: price.unit, units: 2_000_000 }),
