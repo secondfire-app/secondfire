@@ -19091,6 +19091,66 @@ msgstr "확대"
 msgid "Zoom out"
 msgstr "축소"
 
+#: apps/web/src/pages/shell/koala-officina-parts.tsx
+msgid "Officina"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-officina-parts.tsx
+msgid "{agentName} and Johnny"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-officina-parts.tsx
+msgid "In this table Johnny reads every message and answers even without being named."
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "New table"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "No tables yet. Create the first one."
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "Choose only people who can use this agent."
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "The table could not be created. Try again."
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "Create table"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "Table title"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "Always at the table"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "Johnny follows this table"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-officina-gate.tsx
+msgid "Could not save. Try again."
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-officina-gate.tsx
+msgid "Before you write"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-officina-gate.tsx
+msgid "I understand"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Who is at this table"
+msgstr ""
+
 #: apps/web/src/pages/memory/MemoryAsk.tsx
 msgid "Agent notes"
 msgstr "에이전트 메모"

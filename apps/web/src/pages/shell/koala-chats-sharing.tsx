@@ -21,6 +21,7 @@ import {
   useKoalaChatAgents,
 } from "./koala-chats-agents";
 import { KoalaJohnnyFollowSwitch } from "./koala-johnny-follow";
+import { KoalaTableSentence } from "./koala-officina-parts";
 
 const key = (row: { kind: string; id: string }) => `${row.kind}:${row.id}`;
 export function KoalaChatSharingSheet({
@@ -288,7 +289,13 @@ export function KoalaChatSharingSheet({
   return (
     <KoalaAccessDialog
       touchRows
-      title={view.chat.owned ? t`Share this chat` : t`Who can read this chat`}
+      title={
+        view.chat.table
+          ? t`Who is at this table`
+          : view.chat.owned
+            ? t`Share this chat`
+            : t`Who can read this chat`
+      }
       onClose={onClose}
       busy={mutation.busy}
       error={mutation.error}
@@ -384,6 +391,12 @@ export function KoalaChatSharingSheet({
         agents={agents}
         onPick={() => setPickingAgent(true)}
       />
+      {/* Koala fork, Officina (23/11/2026): the sheet of a table says what a table is. */}
+      {view.chat.table ? (
+        <p data-koala-table-sentence="" className={KOALA_ACCESS_NOTE}>
+          <KoalaTableSentence />
+        </p>
+      ) : null}
       {/* Koala fork, «Johnny segue questa chat» (22/11/2026): only where Johnny is in the chat. */}
       <KoalaJohnnyFollowSwitch threadId={view.chat.threadId} />
       <p className={KOALA_ACCESS_NOTE}>

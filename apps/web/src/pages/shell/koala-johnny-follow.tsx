@@ -52,12 +52,16 @@ export function KoalaJohnnyFollowSwitch({ threadId }: { threadId: string }) {
             setError(null);
             void rpc.koalaJohnnyFollow
               .set({ threadId, enabled: next })
-              .then((saved) =>
+              .then((saved) => {
                 client.setQueryData(
                   queries.koalaJohnnyFollow.get.queryKey({ input: { threadId } }),
                   saved,
-                ),
-              )
+                );
+                // Officina (23/11/2026): the chat becomes a table, or a chat again: the sidebar
+                // and the open chat read their lists again.
+                void client.invalidateQueries({ queryKey: queries.koalaChats.key() });
+                void client.invalidateQueries({ queryKey: queries.koalaOfficina.key() });
+              })
               .catch(() => setError(t`Could not change this setting. Try again.`))
               .finally(() => setPending(false));
           }}

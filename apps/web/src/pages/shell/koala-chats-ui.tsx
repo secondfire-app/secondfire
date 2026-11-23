@@ -242,6 +242,8 @@ export function KoalaChatHeading() {
   const state = useKoalaChatsContext();
   const chatTitle = useKoalaChatTitle();
   if (!state?.chat || state.removed) return null;
+  // Officina (23/11/2026): a table's title is in the capsule, not here a second time.
+  if (state.chat.table) return null;
   return (
     <div data-koala-chat-title>
       <span data-koala-chat-title-name>{chatTitle(state.chat)}</span>

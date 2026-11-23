@@ -450,6 +450,10 @@ type Case = {
     const chat = await open(johnny);
     await share(johnny, chat, [owner.actor.userId, member.actor.userId]);
     await rpc(johnny, "koalaJohnnyFollow/set", { threadId: chat, enabled: true });
+    // Koala fork, Officina (23/11/2026): a followed chat is a table; Marta and Ada confirm
+    // «Ho capito», as they would at their first visit.
+    for (const person of [owner, member])
+      await rpc(person, "koalaOfficina/acknowledge", { threadId: chat });
     // A followed chat: Marta's message is a case without «@Johnny», with its window to wait.
     await send(owner, chat, "Che ne dite di spostare il rilascio a lunedì?");
     const [first] = await cases(chat);

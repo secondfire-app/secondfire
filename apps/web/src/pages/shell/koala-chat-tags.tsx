@@ -6,6 +6,7 @@
 import { plural } from "@lingui/core/macro";
 import type { Bot } from "@rakazo/contracts";
 import { KoalaRoleTag, KoalaTeamTag, useKoalaAgentTeam } from "./koala-agent-role";
+import { useKoalaChatsContext } from "./koala-chats-data";
 
 export function KoalaChatTags({
   inGroup,
@@ -18,7 +19,10 @@ export function KoalaChatTags({
   teamMembers?: number;
 }) {
   const team = useKoalaAgentTeam(inGroup ? undefined : bot?.id);
+  const state = useKoalaChatsContext();
   if (inGroup || !bot) return null;
+  // Officina (23/11/2026): a table says «Mario e Johnny» in this place (KoalaChatNameMenu).
+  if (state?.chat?.table && !state.removed) return null;
   if (teamMembers)
     return (
       <div data-koala-chat-tags="">

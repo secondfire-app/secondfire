@@ -149,6 +149,10 @@ type Case = {
     expect(
       await rpc<Follow>(johnny, "koalaJohnnyFollow/set", { threadId: chat, enabled: true }),
     ).toEqual({ available: true, follows: true, canChange: true });
+    // Koala fork, Officina (23/11/2026): a followed chat is a table, and a person writes in it
+    // only after «Ho capito». Marta and Ada confirm, as they would at their first visit.
+    for (const person of [owner, member])
+      await rpc(person, "koalaOfficina/acknowledge", { threadId: chat });
     return chat;
   }
 
