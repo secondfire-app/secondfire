@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { INVITED_TRIAL_WEEKS } from "@rakazo/contracts";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { agentImportEmail } from "./agent-import-email.js";
 import {
   accountDeletionEmail,
@@ -14,6 +14,7 @@ import {
   signInCodeEmail,
   verificationEmail,
 } from "./email.js";
+import { writeEmailCopyDir } from "./email-copy/email-copy.test-support.js";
 import { homeDeletionEmail } from "./home-deletion-email.js";
 import { modelConnectionEmail } from "./model-connection-email.js";
 import {
@@ -28,6 +29,16 @@ import {
 } from "./plugin-submission-email.js";
 import { referralEmail } from "./referral-email.js";
 import { welcomeEmail } from "./welcome-email.js";
+
+const copyDir = writeEmailCopyDir({
+  welcome: true,
+  referral: true,
+  "model-connection": true,
+  "agent-import": true,
+});
+beforeEach(() => {
+  vi.stubEnv("EMAIL_COPY_DIR", copyDir);
+});
 
 describe("account email templates", () => {
   const url = "https://app.example.test/verify?token=fake-token&callbackURL=%2Fsign-in";
@@ -217,7 +228,7 @@ describe("email languages", () => {
       "Hola, Ana:",
     );
     const english = await welcomeEmail(user, "https://example.test/u", "en");
-    expect(english.subject).toBe("Welcome to Koala Manager");
+    expect(english.subject).toBe("Test subject");
     expect(english.text).toContain("Hi Ana,");
     expect(english.text).not.toContain("also has apps");
     expect(english.text).not.toContain("github.com");
@@ -288,14 +299,9 @@ it("asks for one thing in the model connection email: the connect step", async (
     { name: "Ana", email: "user@example.test" },
     { webOrigin: "https://app.example.test", unsubscribeUrl },
   );
-  expect(message.subject).toBe("Collega un modello per iniziare a usare Koala Manager");
+  expect(message.subject).toBe("Test subject");
   expect(message.text).toContain("Ciao Ana,");
-  expect(message.text.replace(/\s+/g, " ")).toContain(
-    "I tuoi agenti in Koala Manager possono rispondere dopo che hai collegato un modello.",
-  );
-  expect(message.text.replace(/\s+/g, " ")).toContain(
-    "Accedi con il tuo abbonamento ChatGPT o Claude oppure incolla una chiave API.",
-  );
+  expect(message.text).toContain("Test connect ChatGPT o Claude");
   const links = [...message.html!.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
   expect(links).toEqual([
     "https://app.example.test/sign-in?next=%2Fonboarding%2Fmodel",
@@ -307,9 +313,8 @@ it("asks for one thing in the model connection email: the connect step", async (
     { webOrigin: "https://app.example.test", unsubscribeUrl },
     "de",
   );
-  expect(german.subject).toBe("Verbinde ein Modell, um mit Koala Manager loszulegen");
-  expect(german.text).toContain("Your agents in Koala Manager can reply once you connect a model.");
-  expect(german.text).toContain("Abo von ChatGPT oder Claude");
+  expect(german.text).toContain("Hallo Ana,");
+  expect(german.text).toContain("Test connect ChatGPT oder Claude");
 });
 
 it("asks for one thing in the agent import email: opening the import", async () => {
@@ -318,9 +323,9 @@ it("asks for one thing in the agent import email: opening the import", async () 
     { name: "Ana", email: "user@example.test" },
     { webOrigin: "https://app.example.test", unsubscribeUrl },
   );
-  expect(message.subject).toBe("Porta il tuo assistente in Koala Manager");
+  expect(message.subject).toBe("Test subject");
   expect(message.text).toContain("Ciao Ana,");
-  expect(message.text).toContain("Hai già un assistente in Grok Bot, Hermes o OpenClaw?");
+  expect(message.text).toContain("Test intro Grok Bot, Hermes o OpenClaw");
   const links = [...message.html!.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
   expect(links).toEqual(["https://app.example.test/sign-in?next=%2Fapp%3Fimport", unsubscribeUrl]);
   expect(message.headers?.["List-Unsubscribe"]).toBe(`<${unsubscribeUrl}>`);

@@ -19,6 +19,8 @@ const migrations = join(dbPackageDir, "prisma/migrations");
 // company's koala, name and role, chats in the sidebar, news). The merge brings the 15 upstream
 // migrations of 21/11/2026, which sort before 2999, and the Koala barrier refresh that sorts
 // before 29990126: on the server they all run after the Koala migrations of the day.
+// The 22/11 merge adds three more upstream migrations. Keep the pinned server history
+// unchanged and exercise these migrations in the upgrade, including the deferred speech migration kept inert by Koala.
 const added = [
   "20261230130400_computer_size_allowance",
   "20261230130400_native_calendar",
@@ -35,6 +37,13 @@ const added = [
   "20261231140000_computer_size_per_computer",
   "20261231140100_drop_organization_computer_size",
   "20261231150000_usage_record_billing",
+  "20261231155000_speech_cost_organization",
+  "20261231160000_drop_speech_allowances",
+  "20261231160000_task_prompt_inert_plaintext",
+  "20261231170000_admin_deployment_model",
+  "20261231180000_routine_failure_paused_at",
+  "20261231190000_account_chat_preferences",
+  "20261231210000_routine_owner_computer",
   "29990125050000_koala_refresh_upstream_barriers",
   // Koala fork, 22/11/2026, after the server's history of 21/11: file dei risultati in chat and
   // «Johnny segue questa chat».
@@ -48,9 +57,11 @@ const added = [
   "29990132000000_koala_officina",
 ];
 // Two upstream migrations are `-- deferred`: the first run after the install holds them back.
+// The 22/11 merge adds a third deferred migration, preserving the operator speech allowances.
 const deferred = [
   "20261231130100_drop_push_registrations_unmirror",
   "20261231140100_drop_organization_computer_size",
+  "20261231160000_drop_speech_allowances",
 ];
 
 function copyServerHistory(destination: string) {
@@ -184,6 +195,7 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
           )
         ).rows.map((row) => row.migration_name);
       // The install's run: everything but the two deferred migrations, which wait one release.
+      // The additional speech drop from 22/11 waits with them.
       await deploy();
       expect(await appliedAfter()).toEqual(added.filter((name) => !deferred.includes(name)));
       expect(

@@ -314,6 +314,8 @@ export interface SandboxKindCapabilities {
   maxFileBytes?: number;
   /** The provider confirms machine size for size-based allowance accounting. */
   sizedUsage?: boolean;
+  /** On the desktop app's own server, the person may give bots the host machine instead. */
+  offersHostComputer?: boolean;
 }
 
 export interface SandboxCapabilities {
@@ -788,7 +790,11 @@ export interface AgentRunRequest {
    */
   yieldSignal?: AbortSignal;
   /** Human answer or takeover outcome for the pending interaction. Never secret input. */
-  resumeToolResult?: { content: Array<{ type: "text"; text: string }> };
+  resumeToolResult?: {
+    content: Array<{ type: "text"; text: string }>;
+    /** History rows fully represented by the restored turn and its human answer. */
+    historyMessageIds?: string[];
+  };
   script?: ScriptedTurn[];
   /**
    * FYI bot-message wakes and scheduled routines may finish with no text.
@@ -1186,6 +1192,7 @@ export type SecretCleanupKind =
   | "secret_tables"
   | "messaging_installation"
   | "deployment_computer_provider"
+  | "deployment_model"
   | "purchase_request"
   | "purchase_card"
   | "purchase_token"
@@ -1481,6 +1488,8 @@ export interface WebFetchResult {
   title: string;
   text: string;
   truncated: boolean;
+  /** The URL served a picture rather than a page: its raw bytes, with `text` left empty. */
+  image?: Uint8Array;
 }
 
 /** Page-level browser on the bot computer (DOM refs), not a hosted browser vendor. */
@@ -1862,6 +1871,14 @@ export interface BillingPlanPayment {
   createdAt: Date;
   /** Every payment on it refunded in full, or lost to a dispute. */
   reversed: boolean;
+}
+
+export interface BillingInvoiceRefund {
+  invoiceId: string;
+  amountMinor: number;
+  currency: string;
+  state: "refundable" | "pending" | "succeeded";
+  refundId?: string;
 }
 
 export interface BillingCreditCheckoutRequest {

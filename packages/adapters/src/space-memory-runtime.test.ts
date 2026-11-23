@@ -138,7 +138,7 @@ function fixture(
     botSection: empty(),
     vaultCredential: empty(),
     agentSkill: empty(),
-    scratchpadItem: empty(),
+    scratchpadItem: { ...empty(), count: async () => 0 },
     routine: empty(),
     steeringMessage: empty(),
     spaceSettingOverride: empty(),

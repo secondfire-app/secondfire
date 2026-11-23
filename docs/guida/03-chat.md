@@ -4,7 +4,7 @@ titolo: Chat
 pubblico: persone
 riassunto: Chat nuova, chat condivisa con i colleghi, agenti e team nella chat, rispondere a un messaggio, scrivere dal telefono, azioni sulle chat.
 stato: pronto
-aggiornato: 2026-11-22
+aggiornato: 2026-11-23
 ---
 
 Ogni agente ha la sua chat principale, «Attività dell'agente», e le chat nuove che apri con lui. Una chat è privata finché non la condividi.
@@ -81,6 +81,10 @@ Quando un agente finisce una risposta, Koala mette in chat da solo i file nuovi 
 
 Si spegne in Impostazioni → Spazio, con l'interruttore «Allega da solo i file dei risultati» (capitolo «Impostazioni»).
 
+## Guardare le immagini della chat
+
+Tocca un'immagine per vederla grande. Se la chat contiene più immagini, puoi passare alla precedente o alla successiva senza chiudere la finestra. Per esempio, confronta la foto di una ricevuta con quella della pagina successiva. Sul telefono restano il tocco lungo e «Salva immagine» nel menu del messaggio.
+
 ## Azioni su una chat
 
 - **Sull'agente nella barra** (tasto destro sul computer, tocco lungo sul telefono): **Fissa** in alto, **Segna come non letto**, **Rimanda** a più tardi, **Archivia**. Un agente archiviato si ritrova fra gli archiviati e si ripristina.
@@ -106,3 +110,11 @@ Se Koala non riesce a leggere i progetti o i team, per esempio perché la rete �
 Su ogni chat, con il tocco lungo sul telefono o il tasto «…», trovi: «Fissa in alto», «Rinomina», «Condividi», «Sposta», «Sposta in un progetto», «Esporta», «Archivia» ed «Elimina». Una chat eliminata resta 30 giorni in «Eliminati di recente», da dove si ripristina.
 
 Nel menu dell'agente, «Tutte le chat» apre l'elenco completo delle chat con lui.
+
+Nell’app per computer, fai clic con il tasto destro su un collegamento e scegli «Copia indirizzo del collegamento» per incollarlo altrove. Per esempio puoi copiare il collegamento a una pagina condivisa e inviarlo nella chat di gruppo.
+
+## Cercare nella chat
+
+Apri «Trova» per cercare una parola nella conversazione, per esempio «preventivo». Se i dettagli coprono la chat, Koala li chiude per mostrare la ricerca. Con il tasto Esc chiudi la ricerca anche quando il cursore è in un'altra parte della chat. Le date dei messaggi più vecchi mostrano anche l'anno.
+
+Se un collegamento a un'app è scaduto, nella chat può comparire una richiesta per accedere di nuovo. Segui quella richiesta per ricollegare l'app.

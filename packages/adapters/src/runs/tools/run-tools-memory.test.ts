@@ -173,3 +173,58 @@ describe("saving shared memory over a newer revision", () => {
     await expect(save(failure)).rejects.toBe(failure);
   });
 });
+
+describe("deleting a shared memory document", () => {
+  const del = (path: string, documents: Array<{ id: string; path: string }>, removed = true) => {
+    const memory = {
+      read: vi.fn(async () => ({ documents })),
+      remove: vi.fn(async () => ({ removed })),
+    };
+    const ctx = { context: { spaceId: "space-1" }, deps: { memory } };
+    const result = memoryTools.delete_shared_memory!(
+      ctx as never,
+      { args: { path }, finish: (value: unknown) => value } as never,
+    );
+    return { memory, result };
+  };
+
+  const refused = {
+    error:
+      "Gli agenti non possono cancellare un intero documento condiviso. La cancellazione richiede una decisione di una persona.",
+  };
+
+  it("refuses a whole shared document without reading or removing it", async () => {
+    const { memory, result } = del(" team.md ", [{ id: "doc-1", path: "team.md" }]);
+    await expect(result).resolves.toEqual(refused);
+    expect(memory.read).not.toHaveBeenCalled();
+    expect(memory.remove).not.toHaveBeenCalled();
+  });
+
+  it("keeps the index document without reading or deleting it", async () => {
+    const { memory, result } = del("MEMORY.md", [{ id: "doc-1", path: "MEMORY.md" }]);
+    await expect(result).resolves.toEqual(refused);
+    expect(memory.read).not.toHaveBeenCalled();
+    expect(memory.remove).not.toHaveBeenCalled();
+  });
+
+  it("keeps Koala space rules without reading or deleting their contents", async () => {
+    const { memory, result } = del("RULES.md", [{ id: "rules-1", path: "RULES.md" }]);
+    await expect(result).resolves.toEqual(refused);
+    expect(memory.read).not.toHaveBeenCalled();
+    expect(memory.remove).not.toHaveBeenCalled();
+  });
+
+  it("refuses a missing document without revealing whether its name exists", async () => {
+    const { memory, result } = del("gone.md", []);
+    await expect(result).resolves.toEqual(refused);
+    expect(memory.read).not.toHaveBeenCalled();
+    expect(memory.remove).not.toHaveBeenCalled();
+  });
+
+  it("does not race a person's deletion of the document", async () => {
+    const { memory, result } = del("team.md", [{ id: "doc-1", path: "team.md" }], false);
+    await expect(result).resolves.toEqual(refused);
+    expect(memory.read).not.toHaveBeenCalled();
+    expect(memory.remove).not.toHaveBeenCalled();
+  });
+});

@@ -1,9 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { configuredEmailProvider } from "./email.js";
+import { loadEnv } from "../env.js";
+import { apiEmail, configuredEmailProvider } from "./email.js";
 
 const smtp = { smtpUrl: "smtps://smtp.example.test", emailFrom: "hello@example.test" };
 
 describe("configuredEmailProvider", () => {
+  it.each([false, true])(
+    "leaves lifecycle mail off without configuration (single process: %s)",
+    (singleProcess) => {
+      const env = loadEnv({
+        NODE_ENV: "test",
+        DATABASE_URL: "postgresql://invented:invented@127.0.0.1:55453/invented",
+        BETTER_AUTH_SECRET: "invented-auth-secret-that-is-at-least-32-chars",
+      });
+      const configured = apiEmail(env, { singleProcess });
+      expect(configured.email).toBeUndefined();
+      expect(configured.botEmail).toBeUndefined();
+      expect(configured.localEmailEmulator).toBeUndefined();
+      expect(configured.lifecycleEmailKinds).toEqual([]);
+    },
+  );
   it("keeps email optional and existing SMTP configurations working", () => {
     expect(configuredEmailProvider({ smtpUrl: undefined, emailFrom: undefined })).toBeUndefined();
     expect(configuredEmailProvider(smtp)?.describe().id).toBe("smtp");

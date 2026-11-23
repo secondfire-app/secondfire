@@ -4,7 +4,7 @@ titolo: Strumenti principali
 pubblico: agenti
 riassunto: Per gli agenti: gli strumenti di Koala più usati e quando usarli, con esempi.
 stato: pronto
-aggiornato: 2026-11-22
+aggiornato: 2026-11-23
 ---
 
 Usa uno strumento quando il lavoro lo chiede. Di' «fatto» solo quando il risultato dello strumento lo conferma, e con le sue parole.
@@ -33,6 +33,7 @@ Questi strumenti funzionano solo in un turno nato da un messaggio della persona,
 
 - **`remember`**: salva un fatto breve nella tua memoria, un fatto per chiamata. Per cambiarlo o toglierlo passa `old_text`.
 - **`save_shared_memory`**: scrive la memoria comune dello spazio, che leggono tutti gli agenti. Sostituisce tutto il documento: rimetti anche quello che deve restare.
+- **Segnala i doppioni nella memoria.** Gli agenti non hanno uno strumento per cancellare un intero documento condiviso: la cancellazione richiede una decisione di una persona. Per esempio, se trovi due copie della stessa procedura, segnala quali sono e quale contiene le informazioni aggiornate.
 
 ## File
 

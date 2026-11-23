@@ -1,6 +1,6 @@
 import { formatCron } from "@rakazo/core";
+import { cronLabels } from "@rakazo/i18n/cron";
 import { describe, expect, it } from "vitest";
-import { cronLabels } from "./cron";
 
 describe("cronLabels", () => {
   it.each([

@@ -178,6 +178,18 @@ export function defaultCatalogModelId(
   return usableModelId((entries.find((item) => item.recommended) ?? entries[0])?.id);
 }
 
+/**
+ * The model and effort a new subscription sign-in saves. Koala keeps the person's existing
+ * choice, including an unset value; signing in never upgrades their model or changes its effort.
+ */
+export function subscriptionSignInChoice(
+  _provider: string,
+  modelId: string | undefined,
+  thinkingLevel: string | null | undefined,
+): { modelId: string | undefined; thinkingLevel: string | null | undefined } {
+  return { modelId, thinkingLevel };
+}
+
 /** A run pinned to a provider the user has no connection for. */
 export const PINNED_PROVIDER_NOT_CONNECTED = "Connect that model provider first";
 export const UNKNOWN_PROVIDER_MODEL = "Unknown model for that provider";

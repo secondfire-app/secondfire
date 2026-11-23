@@ -28,6 +28,7 @@ export const IT_MESSAGES: Record<string, string> = {
   Redo: "Ripeti",
   Cut: "Taglia",
   Copy: "Copia",
+  "Copy Link Address": "Copia indirizzo del collegamento",
   Paste: "Incolla",
   "Paste and Match Style": "Incolla e adatta lo stile",
   Delete: "Elimina",

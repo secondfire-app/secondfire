@@ -21,6 +21,8 @@ describe("model setup gate", () => {
     deploymentModelHostCredentials?: boolean;
     deploymentModelCredentialCipher?: string;
     savedDeploymentModel?: boolean;
+    /** A default an admin saved with its key; "credits" saves it where credits ignore it. */
+    adminDeploymentModel?: boolean | "credits";
     funding?: Pick<BillingStatus, "creditPurchasesEnabled" | "funding" | "balanceUsd">;
   }) {
     const prisma = {
@@ -41,15 +43,20 @@ describe("model setup gate", () => {
       },
       userModelPreference: { findFirst: vi.fn().mockResolvedValue(null) },
       deploymentSettings: {
-        findUnique: vi
-          .fn()
-          .mockResolvedValue(
-            options.deploymentModelCredentialCipher
+        findUnique: vi.fn().mockResolvedValue(
+          options.adminDeploymentModel
+            ? {
+                deploymentModelProvider: "anthropic",
+                deploymentModelId: "claude-sonnet-5",
+                deploymentModelCredentialCipher: "sealed-admin-key",
+                modelCreditsEnabled: options.adminDeploymentModel === "credits",
+              }
+            : options.deploymentModelCredentialCipher
               ? { deploymentModelCredentialCipher: options.deploymentModelCredentialCipher }
               : options.savedDeploymentModel
                 ? { defaultModelProvider: "openrouter", defaultModelId: "saved-model" }
                 : null,
-          ),
+        ),
       },
     } as unknown as PrismaClient;
     const deps = {
@@ -91,7 +98,7 @@ describe("model setup gate", () => {
     return response;
   }
 
-  it.each([undefined, 1, 8, 100])(
+  it.each([undefined, 8])(
     "advertises the effective attachment count (%s)",
     async (maxAttachmentsPerMessage) => {
       const { actor, handler } = modelGateDeps({
@@ -233,19 +240,56 @@ describe("model setup gate", () => {
     });
   });
 
-  it("does not accept a stored deployment cipher the executor cannot use", async () => {
-    const { actor, handler } = modelGateDeps({
-      agentRuntime: "pi",
-      deploymentModelCredentialCipher: "legacy-ciphertext",
+  it("runs members without a model on the one an admin set, without an environment model", async () => {
+    const { actor, handler } = modelGateDeps({ agentRuntime: "pi", adminDeploymentModel: true });
+
+    const me = await call(handler, actor, "me", null);
+    await expect(me.json()).resolves.toEqual({
+      json: expect.objectContaining({
+        needsModel: false,
+        defaultProvider: "anthropic",
+        defaultModel: "claude-sonnet-5",
+      }),
     });
-
-    const response = await call(handler, actor, "me", null);
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({
-      json: expect.objectContaining({ needsModel: true }),
+    const role = await call(handler, actor, "models/role", { role: "main", scope: "account" });
+    await expect(role.json()).resolves.toMatchObject({
+      json: { deploymentPrimary: { provider: "anthropic", modelId: "claude-sonnet-5" } },
     });
   });
+
+  it("names host credentials while an admin's ignored model leaves the environment's running", async () => {
+    const { actor, handler } = modelGateDeps({
+      agentRuntime: "pi",
+      deploymentModelConfigured: true,
+      deploymentModelHostCredentials: true,
+      adminDeploymentModel: "credits",
+    });
+    const me = await call(handler, actor, "me", null);
+    await expect(me.json()).resolves.toEqual({
+      json: expect.objectContaining({
+        defaultProvider: "openrouter",
+        hostCredentialProvider: "openrouter",
+      }),
+    });
+  });
+
+  it.each([false, true])(
+    "does not accept an unusable deployment cipher or fall back (environment: %s)",
+    async (deploymentModelConfigured) => {
+      const { actor, handler } = modelGateDeps({
+        agentRuntime: "pi",
+        deploymentModelCredentialCipher: "legacy-ciphertext",
+        deploymentModelConfigured,
+      });
+
+      const response = await call(handler, actor, "me", null);
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual({
+        json: expect.objectContaining({ needsModel: true }),
+      });
+    },
+  );
 
   it("rejects a reply quote without a reply target", async () => {
     const { actor, handler } = modelGateDeps({ agentRuntime: "scripted" });

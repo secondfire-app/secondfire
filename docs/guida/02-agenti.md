@@ -4,7 +4,7 @@ titolo: Agenti
 pubblico: persone
 riassunto: Creare un agente, il nome e il ruolo, la memoria, le competenze e il computer.
 stato: pronto
-aggiornato: 2026-11-22
+aggiornato: 2026-11-23
 ---
 
 Un agente è un assistente con un compito preciso: per esempio «Amministrazione», «Legale» o «Coordinatore sito web». Lavora nelle chat, ricorda quello che gli dici e, se ha un computer, apre siti e prepara file.
@@ -19,6 +19,10 @@ Un agente è un assistente con un compito preciso: per esempio «Amministrazione
 L'agente nasce con quel compito. Puoi correggerlo quando vuoi nella sua scheda.
 
 Puoi anche chiederlo a un agente che c'è già: «Crea un agente Legale che controlla i contratti». Lo crea solo se l'azienda glielo permette, e ti dice com'è andata.
+
+## Portare un assistente che usi già
+
+Nelle impostazioni dell'account, nella parte dedicata ai tuoi dati, trovi «Agente da un'altra app» e il pulsante «Importa». Puoi anche cercare «Importa un agente» nei comandi. Serve a portare istruzioni, ricordi, competenze e routine di un assistente che hai già preparato altrove. Segui i passaggi della finestra e controlla il contenuto prima di importarlo. Per esempio, puoi portare il tuo assistente che prepara i riepiloghi settimanali. Anche il primo agente può proporti questa scelta nella domanda iniziale. Il menu «+» conserva le tre scelte per creare un agente, una chat di gruppo o uno spazio privato.
 
 ## Nome e ruolo
 
@@ -61,12 +65,20 @@ Tocca il nome dell'agente in alto nella chat. Nella scheda trovi:
 - **Controlli:** le cose che l'agente ricontrolla ogni volta.
 - **Modello** e **Notifiche**.
 
+Quando scegli «Esegui ora» per una routine di gruppo, il lavoro parte nella sua chat di gruppo. Se chiudi l'editor con modifiche non salvate, Koala chiede se vuoi scartarle.
+
+Se una routine continua a fallire, viene sospesa e lo segnala nella chat. Controlla il motivo prima di riattivarla. Per esempio, se il collegamento alla posta è scaduto, ricollegalo e poi riprendi il lavoro programmato.
+
+Con il ricontrollo giornaliero attivo, un lavoro lasciato fermo per quattordici giorni viene messo da parte, senza cancellarlo. Un lavoro con un richiamo ancora previsto resta aperto. Per riprenderlo puoi scrivere all’agente: «Riprendi la preparazione del preventivo Rossi».
+
 ## Memoria
 
 L'agente ricorda quello che gli chiedi di ricordare. Basta dirlo: «Ricorda che il cliente Rossi vuole le fatture in PDF». Lo salva da solo, senza chiederti conferma.
 
 - La memoria di ogni agente tiene circa 16 KB di appunti. Quando è piena, l'agente unisce gli appunti simili e mette i più vecchi in un archivio: non perde niente.
 - La pagina «Memoria» nella barra mostra la memoria comune dello spazio, che leggono tutti gli agenti.
+
+Se trovi due copie della stessa procedura, chiedi all'agente di segnalare il doppione e indicare quale contiene le informazioni aggiornate. Gli agenti non possono cancellare un intero documento condiviso. La pulizia dei doppioni sarà gestita dal custode in un aggiornamento separato.
 
 ## Competenze
 

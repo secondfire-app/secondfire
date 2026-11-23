@@ -18,19 +18,29 @@ const include = [
   "apps/worker/src/**/*.test.ts",
 ];
 
-// Files that mock modules, stub globals, or change the environment keep a fresh module graph;
-// the rest share one per worker, which skips re-importing the same modules for every file.
+// Package scripts run from their own folder, so paths resolve from the repo root, not the cwd.
+const root = path.dirname(fileURLToPath(import.meta.url));
+// The slowest files start processes (shell scripts, CLIs, servers). CI runs them in their own job
+// beside the unit shards, so they never set a shard's finish time. List a new one in
+// vitest.processes.json when it takes more than a few seconds.
+const processes: string[] = JSON.parse(
+  readFileSync(path.join(root, "vitest.processes.json"), "utf8"),
+);
+
+// Koala keeps stateful tests isolated, including files importing protocol support mocks.
+// Module-level stubs belong to their file: do not reset them before its first test.
+// The shared graph is for files that neither mock nor change the environment.
 // Database runs give every file its own database, so they never share.
 const mutatesSharedState =
   /vi\.(mock|doMock|stubGlobal|stubEnv|resetModules|useFakeTimers|spyOn)\(|globalThis\.\w+ *=[^=]|(globalThis|global|window)\[[^\]]+\] *=[^=]|process\.env(\.\w+|\[[^\]]+\]) *=[^=]|delete process\.env|defineProperty\((globalThis|global|window|document|navigator|process)|process\.chdir|@vitest-environment/;
-// Package scripts run from their own folder, so paths resolve from the repo root, not the cwd.
-const root = path.dirname(fileURLToPath(import.meta.url));
 const isolated = include
   .flatMap((pattern) => globSync(pattern, { cwd: root }))
+  .filter((file) => !processes.includes(file))
   .filter(
     (file) =>
       process.env.COPY_TEST_DATABASE ||
-      mutatesSharedState.test(readFileSync(path.join(root, file), "utf8")),
+      mutatesSharedState.test(readFileSync(path.join(root, file), "utf8")) ||
+      readFileSync(path.join(root, file), "utf8").includes("pi-stream-protocol.test-support"),
   );
 
 export default defineConfig({
@@ -90,8 +100,12 @@ export default defineConfig({
     testTimeout: 30_000,
     hookTimeout: 60_000,
     projects: [
+      { extends: true, test: { name: "processes", include: processes } },
       { extends: true, test: { name: "isolated", include: isolated } },
-      { extends: true, test: { name: "shared", include, exclude: isolated, isolate: false } },
+      {
+        extends: true,
+        test: { name: "shared", include, exclude: [...processes, ...isolated], isolate: false },
+      },
     ],
   },
 });

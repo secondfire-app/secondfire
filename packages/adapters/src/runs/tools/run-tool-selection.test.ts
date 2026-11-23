@@ -1,7 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { BUILTIN_AGENT_TOOL_NAMES, unavailableBuiltinToolReasons } from "./run-tool-selection.js";
+import {
+  BUILTIN_AGENT_TOOL_NAMES,
+  selectBuiltinToolsForRun,
+  unavailableBuiltinToolReasons,
+} from "./run-tool-selection.js";
 
 const none: { name: string }[] = [];
+
+it.each(["user", "follow_up", "helper", "schedule", "tickets", "created"])(
+  "never offers shared memory deletion to a %s run, including groups and channels",
+  (trigger) => {
+    expect(BUILTIN_AGENT_TOOL_NAMES.has("delete_shared_memory")).toBe(false);
+    for (const groupId of [null, "invented-group"]) {
+      for (const messagingChannelRun of [false, true]) {
+        const tools = selectBuiltinToolsForRun({
+          trigger,
+          groupId,
+          messagingChannelRun,
+          graphicalToolsAllowed: true,
+          semanticMemoryEnabled: true,
+          semanticMemoryForgets: true,
+          semanticMemoryReflects: true,
+          historyRetrievalEnabled: true,
+          followUpFromUser: true,
+          disabledBuiltinTools: [],
+        });
+        expect(tools.map((tool) => tool.name)).not.toContain("delete_shared_memory");
+      }
+    }
+  },
+);
 
 describe("unavailableBuiltinToolReasons", () => {
   it("explains a group thread's missing message_bot and points to handoff_to_bot", () => {

@@ -95,6 +95,10 @@ for (const width of [393, 375, 360]) {
               main: rect(document.querySelector("main")!),
               header: rect(header),
               transcript: rect(transcript),
+              transcriptPaddingTop: Number.parseFloat(getComputedStyle(transcript).paddingTop),
+              transcriptScrollPaddingTop: Number.parseFloat(
+                getComputedStyle(transcript).scrollPaddingTop,
+              ),
               composer: rect(composer),
               bar: rect(document.querySelector('[data-testid="composer-bar"]')!),
               field: rect(document.querySelector('[data-testid="composer-field"]')!),
@@ -112,7 +116,15 @@ for (const width of [393, 375, 360]) {
           });
           expect(geometry.main.top).toBe(top);
           expect(geometry.header.top).toBeGreaterThanOrEqual(top);
-          expect(geometry.header.bottom).toBeLessThanOrEqual(geometry.transcript.top);
+          // Koala's November 22 layout keeps the header floating over the transcript.
+          // Its content and scroll targets still reserve enough room below the title.
+          expect(geometry.transcript.top).toBeLessThanOrEqual(geometry.header.top);
+          expect(geometry.transcript.top + geometry.transcriptPaddingTop).toBeGreaterThanOrEqual(
+            geometry.header.bottom,
+          );
+          expect(
+            geometry.transcript.top + geometry.transcriptScrollPaddingTop,
+          ).toBeGreaterThanOrEqual(geometry.header.bottom);
           expect(geometry.transcript.bottom).toBeLessThanOrEqual(geometry.composer.top);
           expect(geometry.composer.bottom).toBe(top + height);
           expect(geometry.field.width).toBeGreaterThanOrEqual(120);
@@ -157,7 +169,7 @@ for (const width of [393, 375, 360]) {
   }
 }
 
-test("the jump control reserves its own space, and a growing composer never overlaps messages", async ({
+test("the jump control floats inside the transcript, and a growing composer never overlaps messages", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 393, height: 852 });
@@ -173,7 +185,8 @@ test("the jump control reserves its own space, and a growing composer never over
   await expect(jump).toHaveAttribute("aria-hidden", "false");
   const scroll = await transcript.boundingBox();
   const button = await jump.boundingBox();
-  expect(button!.y).toBeGreaterThanOrEqual(scroll!.y + scroll!.height);
+  expect(button!.y).toBeGreaterThanOrEqual(scroll!.y);
+  expect(button!.y + button!.height).toBeLessThanOrEqual(scroll!.y + scroll!.height);
   expect(
     Math.abs(button!.x + button!.width / 2 - (scroll!.x + scroll!.width / 2)),
   ).toBeLessThanOrEqual(1);
@@ -187,6 +200,9 @@ test("the jump control reserves its own space, and a growing composer never over
   await expect(jump).toHaveAttribute("aria-hidden", "true");
   const before = await transcript.boundingBox();
   await page.getByRole("combobox").fill("Riga di prova\n".repeat(6));
+  await expect
+    .poll(async () => (await transcript.boundingBox())!.height)
+    .toBeLessThan(before!.height);
   const after = await transcript.boundingBox();
   const composer = await page.locator("fieldset[aria-label]").boundingBox();
   expect(after!.height).toBeLessThan(before!.height);

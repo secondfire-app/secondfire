@@ -7,7 +7,8 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { koalaUseSemanticReadAllowed } from "../../koala-use-semantic.js";
-import { loadAgentMemoryContext, loadRunMemoryContext } from "../../memory/memory-context.js";
+import { loadRunMemoryContext } from "../../memory/memory-context.js";
+import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
 import { PARTIAL_REPLY_NOTE } from "../../messaging/automated-messages.prompt.js";
 import {
   historyWindowSize,
@@ -131,11 +132,15 @@ async function loadTurnContextForOperation(
     messages,
     messagingChannelRun,
     nonOwnerChatRun,
+    ownerComputerRoutine,
     peerMessage,
     task,
     thread,
     ticketBoardEnabled,
   } = parts.records;
+  // Memory, the scratchpad and tickets hold text other runs and members wrote, which a routine
+  // with its owner's computer never reads.
+  const savedContextHidden = nonOwnerChatRun || ownerComputerRoutine;
   const { context, discoveredPromise, memoryScope, semanticMemory } = parts.connected;
   const { compactedHistory, threadContext } = parts.thread;
   let history = compactedHistory.history.map(
@@ -216,6 +221,7 @@ async function loadTurnContextForOperation(
   const compacted = thread.historyCompactedUpToSeq != null;
   const recallPromise =
     threadContext.includeSemanticRecall &&
+    !ownerComputerRoutine &&
     semanticMemory &&
     memoryScope &&
     capabilities?.recallOnRequestOnly !== true &&
@@ -237,8 +243,10 @@ async function loadTurnContextForOperation(
     await Promise.all([
       discoveredPromise,
       loadCurrentTurnImages(deps, turnBlocks, context),
-      loadRunMemoryContext(deps.memory, bot.id, context, !nonOwnerChatRun),
-      nonOwnerChatRun
+      ownerComputerRoutine
+        ? Promise.resolve(buildAgentMemoryPrompt([]))
+        : loadRunMemoryContext(deps.memory, bot.id, context, !nonOwnerChatRun),
+      savedContextHidden || nonOwnerChatRun
         ? Promise.resolve("")
         : loadAgentScratchpadContext(deps, {
             userId: run.userId,
@@ -246,7 +254,7 @@ async function loadTurnContextForOperation(
             spaceId: run.spaceId,
             botId: bot.id,
           }),
-      nonOwnerChatRun || !ticketBoardEnabled
+      savedContextHidden || !ticketBoardEnabled
         ? Promise.resolve(undefined)
         : loadAgentTicketContext(deps, {
             userId: run.userId,
@@ -256,7 +264,7 @@ async function loadTurnContextForOperation(
           }),
       recallPromise,
     ]);
-  const semanticMemoryEnabled = Boolean(semanticMemory) && !nonOwnerChatRun;
+  const semanticMemoryEnabled = Boolean(semanticMemory) && !savedContextHidden;
   let recalledMemory = "";
   let recallSucceeded = false;
   if (recalled) {

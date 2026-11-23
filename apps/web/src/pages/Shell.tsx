@@ -59,6 +59,7 @@ import {
   readBotsSidebarCollapsed,
   writeBotsSidebarCollapsed,
 } from "../lib/preferences/bots-sidebar-pref";
+import { chatPreferencesQuery, useChatPreferences } from "../lib/preferences/chat-preferences";
 import {
   lastChatKey,
   lastChatOf,
@@ -70,6 +71,7 @@ import type { RpcClient } from "../lib/query/rpc";
 import { createSpaceRpc, selectedSpaceId } from "../lib/query/rpc";
 import { SpaceRpcProvider } from "../lib/query/space-rpc";
 import { errorText } from "../lib/query/user-error";
+import { InboundOriginProvider } from "../lib/routines/inbound-url";
 import { routineNeedsOneShotArm } from "../lib/routines/routine-draft";
 import * as Away from "./away-summary/ShellAwaySummary";
 import { KoalaCollaboration, useKoalaCollaborationRoute } from "./collaboration/KoalaCollaboration";
@@ -139,7 +141,12 @@ import { rightPanelStorageKey } from "./shell/right-panel-state";
 import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import type { SettingsSection } from "./shell/shell-overlay-url";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
-import { cycleBotId, isApplePlatform, useShellShortcuts } from "./shell/shell-shortcuts";
+import {
+  cycleBotId,
+  findPanelAction,
+  isApplePlatform,
+  useShellShortcuts,
+} from "./shell/shell-shortcuts";
 import { ShellSidePanel } from "./shell/side-panel";
 import { ArchivedChats } from "./shell/sidebar/archived-chats";
 import { focusSidebarSearch, ShellSidebar } from "./shell/sidebar/shell-sidebar";
@@ -300,12 +307,16 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     setBotsSidebarCollapsed(readBotsSidebarCollapsed(userId));
   }
   const search = useSidebarSearch({ rpc, navigate });
-  const thread = useThreadState();
-  const { snapshot } = thread;
-  const showToolActivity = toolActivityPreference.use();
-  const botsSidebarDensity = botsSidebarDensityPreference.use();
+  const { data: me } = useQuery({
+    ...chatPreferencesQuery(queries, userId),
+    placeholderData: bootstrapMe && bootstrapMe.userId === userId ? bootstrapMe : undefined,
+  });
+  const chatPreferences = useChatPreferences(me?.chatPreferences);
   const enterToSend = composerEnterToSendPreference.use();
-  const showComposerModel = composerModelPickerPreference.use();
+  const showToolActivity = toolActivityPreference.use();
+  const thread = useThreadState(chatPreferences.streamReplies);
+  const { snapshot } = thread;
+  const botsSidebarDensity = botsSidebarDensityPreference.use();
   const rightPanel = useRightPanel({ searchParams, setSearchParams });
   const { panel, setPanel, modelFocusRequest, setModelFocusRequest } = rightPanel;
   const [peerConversation, setPeerConversation] = usePreloadRecoveryState<{
@@ -346,6 +357,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   const { mobileSidebarOpen, setMobileSidebarOpen, swipeHandlers } = useMobileSidebar();
   const isMobileSidebar = useIsMobile();
   const [panelCoversChat, setPanelCoversChat] = useState(false);
+  const [panelOverlays, setPanelOverlays] = useState(false);
   const pages = usePagesForChat();
   const miniSidebar = botsSidebarCollapsed && !isMobileSidebar;
   const [botMenu, setBotMenu] = useState<ChatMenuTarget | null>(null);
@@ -534,11 +546,16 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
           return quoteShortcutRef.current?.() ?? false;
         case "find":
           if (!active && !activeGroup) return false;
-          // On a narrow window the drawer makes the chat inert and a side panel covers it, so
-          // either would hide the bar. A panel holding a form keeps its input instead.
-          if (isMobileSidebar && panel) {
-            if (!chatPanelOpen) return false;
-            setPanel(null);
+          // The drawer makes the chat inert and a side panel can cover it, so either would hide
+          // the bar. A panel holding a form keeps its input instead.
+          {
+            const action = findPanelAction(
+              isMobileSidebar || panelOverlays,
+              !!panel,
+              chatPanelOpen,
+            );
+            if (action === "refuse") return false;
+            if (action === "close-panel") setPanel(null);
           }
           setMobileSidebarOpen(false);
           setFindOpen(true);
@@ -611,6 +628,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     snapshot,
     callBotId: call?.botId,
     activeBotId,
+    openVoiceSettings: () => openSettings("voice"),
   });
   const read = useChatRead({
     chatThreadId,
@@ -678,8 +696,10 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     active,
     activeBotId,
     timezone: bootstrapMe?.timezone,
+    inboundOrigin: bootstrapMe?.inboundOrigin,
     setBots,
     refreshThread,
+    openGroup: (id) => navigate(`/app/g/${id}`),
     setPanel,
     messageProviders: messagingProviders,
   });
@@ -708,7 +728,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   const recordingSkill = activeTaughtSkills.find((skill) => skill.status === "recording") ?? null;
   const modelShortcuts = useComposerModelShortcuts({
     botId: inGroup ? undefined : active?.id,
-    enabled: showComposerModel && !recordingSkill,
+    enabled: chatPreferences.composerModelPicker && !recordingSkill,
   });
 
   const sidebarSpaces = useMemo(
@@ -930,6 +950,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     refreshThread,
     refreshGroupThread: (id) => refreshGroupThreadRef.current(id),
     onUpgrade: () => openSettings("billing"),
+    onSendError: (message) => composer.setSendError(message),
   });
   const { computerBot, openComputer } = computerControls;
   const composer = useComposerActions({
@@ -1060,6 +1081,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     },
     [setPeerConversation],
   );
+  const openAgentImport = useCallback(() => setOverlayRef.current({ kind: "import" }), []);
   const openImportSetup = useCallback(
     (target: ImportSetupTarget) => {
       importSetupOpen.current = true;
@@ -1102,16 +1124,8 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   }
 
   const paletteActions = usePaletteActions({
-    settingsAvailable: {
-      messaging: messagingSurfaceEnabled,
-      wallet: Boolean(bootstrapMe?.paymentWalletProvider),
-      computer:
-        bootstrapMe?.computerSettingsEnabled === true &&
-        computersAreUnavailable(bootstrapMe?.sandboxProvider),
-      billing: bootstrapMe?.billingEnabled === true,
-      updates: Boolean(desktopBridge()?.update),
-      labs: Boolean(bootstrapMe?.labsAvailable.length),
-    },
+    me: bootstrapMe,
+    messagingEnabled: messagingSurfaceEnabled,
     onNewBot: () => dialogs.setCreateBotOpen(true),
     onNewGroup: () => setPanel("create-group"),
     onNewSpace: () => dialogs.setNewSpaceOpen(true),
@@ -1277,8 +1291,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               rosterDropAction={rosterDrop.rosterDropAction}
               applyRosterDrop={rosterDrop.applyRosterDrop}
               openSpaceChat={openSpaceChat}
-              spaceMenuAnchor={dialogs.spaceMenuAnchor}
-              setSpaceMenu={dialogs.setSpaceMenu}
+              openSpaceSettings={openSpaceSettings}
               setRenameSectionTarget={dialogs.setRenameSectionTarget}
               setDeleteSectionTarget={dialogs.setDeleteSectionTarget}
               toggleSidebarSection={toggleSidebarSection}
@@ -1341,6 +1354,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         openSettings={openSettings}
         openIntegrations={() => setOverlay({ kind: "integrations" })}
         openSkills={() => setOverlay({ kind: "skills" })}
+        openAgentImport={() => setOverlay({ kind: "import" })}
         openSpaceChat={openSpaceChat}
       />
 
@@ -1442,7 +1456,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               scrollRef={thread.messageScroll}
               scrollRequest={scrollRequest}
               onScrollRequestHandled={clearScrollRequest}
-              followRequest={composer.sentCount}
+              {...composer.transcriptProps}
               artifactTarget={transcriptArtifactTarget}
               markedUnreadMessageId={read.markedUnreadMessageId}
               transcript={transcript}
@@ -1489,6 +1503,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               onOpenComputer={computerControls.onOpenComputer}
               onReleaseComputer={computerControls.onReleaseComputer}
               onOpenImportSetup={openImportSetup}
+              onOpenAgentImport={openAgentImport}
               rpc={rpc}
             />
           )}
@@ -1517,7 +1532,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               enterToSend={enterToSend}
               sendColors={userBubble}
               modelPicker={
-                showComposerModel ? (
+                chatPreferences.composerModelPicker ? (
                   <ComposerModelPicker
                     target={transcriptArtifactTarget}
                     activeName={inGroup ? activeGroup?.name : active?.name}
@@ -1622,6 +1637,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         refreshGroupThread={refreshGroupThread}
         discardChatAttachments={composer.discardThreadAttachments}
         onCoversChat={setPanelCoversChat}
+        onOverlays={setPanelOverlays}
         computerOpen={!memory && !koalaChats.removed && computerOpen}
         computerPanel={
           active ? (
@@ -1723,7 +1739,6 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         <ShellDialogs
           dialogs={dialogs}
           rpc={rpc}
-          spaces={spaces}
           bots={bots}
           activeId={active?.id}
           activeGroupId={activeGroup?.id}
@@ -1731,8 +1746,6 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
           navigate={navigate}
           setPanel={setPanel}
           refreshBots={refreshBots}
-          removeSpace={removeSpace}
-          openSpaceSettings={openSpaceSettings}
           closeMobileSidebar={() => setMobileSidebarOpen(false)}
           createBot={createBot}
           botAvatarSet={bootstrapMe?.botAvatarSet ?? DEFAULT_NEW_BOT_AVATAR_SET}
@@ -1784,6 +1797,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
           setPeerConversation={setPeerConversation}
           active={active}
           peerBot={resolveTranscriptBot}
+          openNewSpace={() => dialogs.setNewSpaceOpen(true)}
         />
       </Suspense>
 
@@ -1794,7 +1808,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         dictation={
           Boolean(bootstrapMe?.phoneCallsEnabled) || voiceStatus?.dictationTranscribe === true
         }
-        modelPicker={showComposerModel}
+        modelPicker={chatPreferences.composerModelPicker}
       />
 
       {computerOpen && computerBot ? (
@@ -1835,11 +1849,13 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         {initialBotsLoaded ? <KoalaAccessNotices /> : null}
         {initialBotsLoaded || initialLoadFailed ? (
           <PersonCallsProvider value={personCalls}>
-            <PagesProvider value={pages}>
-              <KoalaCheckProvider value={koalaChecks}>
-                <KoalaRosterProvider value={bots}>{shell}</KoalaRosterProvider>
-              </KoalaCheckProvider>
-            </PagesProvider>
+            <InboundOriginProvider value={bootstrapMe?.inboundOrigin}>
+              <PagesProvider value={pages}>
+                <KoalaCheckProvider value={koalaChecks}>
+                  <KoalaRosterProvider value={bots}>{shell}</KoalaRosterProvider>
+                </KoalaCheckProvider>
+              </PagesProvider>
+            </InboundOriginProvider>
           </PersonCallsProvider>
         ) : (
           <PageLoading />

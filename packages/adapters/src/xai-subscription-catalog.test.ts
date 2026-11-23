@@ -20,6 +20,7 @@ const secret = (id: string, expires = Date.now() + 60_000) =>
 const row = (id: string) => ({ id, ciphertext: secret(id, 2_000_000_000_000) });
 const emptyRows = { findMany: async () => [] };
 const database = {
+  userModelCredential: emptyRows,
   userModelRoleChoice: emptyRows,
   spaceModelRoleChoice: emptyRows,
   userModelPreference: emptyRows,
@@ -225,8 +226,8 @@ describe("Grok subscription catalog", () => {
     const prisma = {
       ...database,
       userModelRoleChoice: {
-        findMany: async ({ where }: { where: { credential: { secretId: string } } }) =>
-          where.credential.secretId === "a" ? [{ provider: "xai", modelId: future }] : [],
+        findMany: async ({ where }: { where: { secretId: string } }) =>
+          where.secretId === "a" ? [{ provider: "xai", modelId: future }] : [],
       },
     };
     for (const id of ["a", "b"])

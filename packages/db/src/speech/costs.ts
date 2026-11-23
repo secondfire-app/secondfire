@@ -13,6 +13,18 @@ export interface SpeechPrice {
   version: string;
 }
 
+/** Remaining operator grant for this account; no grant or an expired grant allows no spending. */
+export async function remainingSpeechAllowance(
+  prisma: Pick<PrismaClient, "speechAllowance">,
+  userId: string,
+  now = new Date(),
+): Promise<bigint> {
+  const grant = await prisma.speechAllowance.findFirst({
+    where: { userId, expiresAt: { gt: now } },
+  });
+  return grant ? grant.limitMicros - grant.usedMicros : 0n;
+}
+
 /** A reservation survives a crash/cancel: only evidence of no charge may release it. */
 export async function admitSpeech(
   prisma: Pick<PrismaClient, "$transaction">,
@@ -38,9 +50,10 @@ export async function admitSpeech(
       if (count !== 1) throw new ClientError("TOO_MANY_REQUESTS", "Speech allowance unavailable.");
       await tx.$executeRaw`
       INSERT INTO speech_costs
-        (id, "userId", "spaceId", "callId", provider, operation, model, unit,
+        (id, "userId", "spaceId", "organizationId", "callId", provider, operation, model, unit,
          "reservedMicros", "accountedMicros", "pricingSource", "pricingVersion", "microsPerUnit")
-      VALUES (${id}, ${scope.userId}, ${scope.spaceId}, ${scope.callId ?? null}, ${provider},
+      VALUES (${id}, ${scope.userId}, ${scope.spaceId},
+        (SELECT "organizationId" FROM spaces WHERE id = ${scope.spaceId}), ${scope.callId ?? null}, ${provider},
         ${operation}, ${price.model}, ${price.unit}, ${BigInt(price.maxRequestMicros)},
         ${BigInt(price.maxRequestMicros)}, ${price.source}, ${price.version}, ${price.microsPerUnit})`;
     }),

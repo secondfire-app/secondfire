@@ -26,6 +26,17 @@ const definitionBytes = (tools: typeof ownerChat) =>
   );
 
 describe("built-in tool bridge", () => {
+  it("cannot discover shared memory deletion by its exact name or through the deferred index", () => {
+    const { listed, deferred } = partitionTools(ownerChat);
+    expect(findTools(deferred, { names: ["delete_shared_memory"] })).toMatchObject({
+      tools: [],
+      unknown: ["delete_shared_memory"],
+    });
+    expect(listed.find((tool) => tool.name === FIND_TOOL)!.description).not.toContain(
+      "delete_shared_memory",
+    );
+  });
+
   it("lists a pinned tool set within a byte budget on an owner chat run", () => {
     const { listed, deferred } = partitionTools(ownerChat);
     expect(listed.map((tool) => tool.name).sort()).toEqual([
@@ -82,8 +93,10 @@ describe("built-in tool bridge", () => {
     // 512, projects 54) add to it.
     // Koala fork, nome e ruolo (22/11/2026), asked by the owner: update_bot takes the role and
     // says when to change name and role, 245 bytes more (name 96, role 149).
+    // Upstream (22/11/2026): shared memory deletion adds 22 bytes to the original budget.
+    // Originale 23/11: budget 36,400 per routine e preferenze chat; maggiorazioni Koala invariate.
     expect(definitionBytes(listed)).toBeLessThanOrEqual(
-      36_154 + 651 + 806 + 580 + 102 + 1 + 512 + 54 + 245,
+      36_400 + 651 + 806 + 580 + 102 + 1 + 512 + 54 + 245,
     );
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["render_plot", "create_space", "generate_secret", "scratchpad_add"]),

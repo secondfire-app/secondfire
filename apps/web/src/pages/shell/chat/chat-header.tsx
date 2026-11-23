@@ -65,6 +65,7 @@ export function ChatHeader({
   const macChrome = windowChromeKind(desktopBridge()) === "darwin";
   return (
     <div
+      data-testid="chat-header"
       data-koala-chat-header
       className="pointer-events-none absolute inset-x-0 top-0 z-10 grid grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2 px-3 py-[13px] md:px-[22px] [&_button]:pointer-events-auto"
     >

@@ -38,6 +38,7 @@ describe("company roles at the executor boundary", () => {
       context: { signal: new AbortController().signal },
       tools: { disabled: new Set(), offered: [], connector: new Map() },
       state: {},
+      source: { ownerComputerRoutine: false },
       secrets: [],
     };
     for (const name of [

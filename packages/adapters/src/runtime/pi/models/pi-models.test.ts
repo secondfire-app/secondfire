@@ -236,7 +236,7 @@ describe("catalog provider authentication", () => {
 });
 
 describe("Pi model catalog", () => {
-  it("recommends one Luna or Haiku model per supported provider", () => {
+  it("recommends one model per supported provider", () => {
     expect(
       listPiCatalog()
         .filter((entry) => entry.recommended)
@@ -263,6 +263,8 @@ describe("Pi model catalog", () => {
     for (const entry of codex) {
       expect(entry).toMatchObject({
         providerName: "OpenAI Codex",
+        subscriptionName: "ChatGPT subscription",
+        subscriptionNameId: "XrwIDk",
         auth: "oauth",
         oauthLabel: "Sign in with ChatGPT",
         subscription: true,
@@ -333,6 +335,8 @@ describe("Pi model catalog", () => {
     const chatgpt = catalog.find((entry) => entry.provider === "openai-codex");
     expect(chatgpt?.signIn).toBe("device-code");
     expect(chatgpt?.billing).toMatch(/ChatGPT Plus or Pro/);
+    // Koala keeps its existing subscription sign-in instead of adopting the new setup step.
+    expect(chatgpt?.signInSetup).toBeUndefined();
     const copilot = catalog.find((entry) => entry.provider === "github-copilot");
     expect(copilot?.signIn).toBe("device-code");
     const grok = catalog.find((entry) => entry.provider === "xai");

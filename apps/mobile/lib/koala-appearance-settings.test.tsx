@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BotSettingsScreen from "../app/bot-settings";
 import { resetI18nForTests } from "./i18n/i18n";
+import { queryClient } from "./query/query";
 
 const mocks = vi.hoisted(() => ({
   instructions: "",
@@ -63,8 +64,8 @@ vi.mock("./api/api", () => ({
   currentApiBase: () => "https://api.example.test",
   selectedSpaceId: () => "space-a",
   captureApiRequestContext: async (spaceId: string | null = "space-a") => ({
-    apiBase: "http://api.test",
-    sessionGeneration: 1,
+    apiBase: "https://api.example.test",
+    sessionGeneration: 0,
     headers: spaceId ? { "x-rakazo-space-id": spaceId } : {},
   }),
   rpc: async (procedure: string, input?: unknown) => {
@@ -157,6 +158,7 @@ vi.mock("react-native", () => {
       children,
     );
   return {
+    I18nManager: { isRTL: false },
     Alert: { alert: mocks.alert, prompt: mocks.prompt },
     Share: { share: mocks.share },
     Platform: {
@@ -359,6 +361,7 @@ describe("Koala appearance on mobile", () => {
   let root: Root;
   let container: HTMLDivElement;
   beforeEach(() => {
+    queryClient.clear();
     mocks.crossSpaceCommunication = false;
     mocks.avatarSet = undefined;
     mocks.color = undefined;

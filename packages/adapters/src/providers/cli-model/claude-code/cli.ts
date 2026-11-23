@@ -6,7 +6,8 @@ import { withBrandName } from "@rakazo/contracts/brand";
 /**
  * Runs the official `claude` executable found on the server's PATH, exactly as installed. Rakazo
  * never signs it in, never reads its sign-in, and never passes it a key: the operator signs in
- * once with `claude auth login`, and every model request is the CLI's own.
+ * once with `claude auth login`, or opts in to the CLI's own headless token below, and every
+ * model request is the CLI's own.
  */
 export const CLAUDE_CODE_COMMAND = "claude";
 
@@ -82,7 +83,8 @@ const BRIDGE_ENV = {
 
 /**
  * The child's whole environment, built from an allowlist. API keys, OAuth tokens and every other
- * server secret stay out, so the CLI can only use the sign-in its operator made.
+ * server secret stay out. Koala keeps the upstream token opt-in disabled; the CLI can only use
+ * the sign-in its operator made.
  */
 export function claudeCodeEnv(
   source: NodeJS.ProcessEnv = process.env,

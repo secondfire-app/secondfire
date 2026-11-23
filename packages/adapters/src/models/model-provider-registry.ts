@@ -1,5 +1,10 @@
 import type { ModelUsageLookup } from "@rakazo/adapter-kit";
-import type { ModelOAuthSignInMode, ModelRoutingField } from "@rakazo/contracts";
+import type {
+  ModelCatalogEntry,
+  ModelOAuthSignInMode,
+  ModelRoutingField,
+  ThinkingLevel,
+} from "@rakazo/contracts";
 import { bestEffort } from "@rakazo/logging";
 import {
   CLAUDE_CODE_CREDENTIAL_SOURCE,
@@ -12,10 +17,16 @@ import { OpenRouterUsageLookup } from "./endpoints/openrouter-usage.js";
  * without an entry is used exactly as the registry describes it.
  */
 export interface ModelProviderDefinition {
+  preserveModelOrder?: true;
+  /** Display metadata only; the Koala subscription sign-in flow stays unchanged. */
+  subscriptionName?: string;
+  subscriptionNameId?: string;
   /** Kept where the registry renamed a provider, so existing names stay. */
   displayName?: string;
   /** The model a new connection preselects; only an exact catalog id. */
   recommendedModel?: string;
+  /** What a new subscription sign-in runs, where the plan covers a stronger model than a key. */
+  subscriptionModel?: { id: string; thinkingLevel: ThinkingLevel };
   /** Bundled or live-listed ids the provider refuses agent runs for every new account. */
   unservedModels?: readonly string[];
   /** A read-only authenticated endpoint that tells a rejected key from a valid one. */
@@ -24,6 +35,8 @@ export interface ModelProviderDefinition {
     headers(apiKey: string): Record<string, string>;
     rejected(response: Response): Promise<boolean>;
   };
+  /** A connection needs host configuration beyond an API key. */
+  requiresHostConfiguration?: true;
   /** A deployment-wide key operators set in the environment, and the model it runs. */
   deployment?: { keyEnv: string; defaultModel: string };
   /** Optional authenticated recovery of a dispatched request. */
@@ -54,8 +67,12 @@ const unauthorized = async (response: Response) =>
   response.status === 401 || response.status === 403;
 
 export const modelProviders = {
+  local: { requiresHostConfiguration: true },
+  "openai-compatible": { preserveModelOrder: true },
   "openai-codex": {
     displayName: "OpenAI Codex",
+    subscriptionName: "ChatGPT subscription",
+    subscriptionNameId: "XrwIDk",
     recommendedModel: "gpt-6-luna",
     signIn: {
       mode: "device-code",
@@ -78,6 +95,8 @@ export const modelProviders = {
     dataRetentionControl: true,
   },
   anthropic: {
+    subscriptionName: "Claude subscription",
+    subscriptionNameId: "oCbawp",
     recommendedModel: "claude-haiku-5-5",
     deployment: { keyEnv: "ANTHROPIC_API_KEY", defaultModel: "claude-sonnet-5" },
     signIn: {

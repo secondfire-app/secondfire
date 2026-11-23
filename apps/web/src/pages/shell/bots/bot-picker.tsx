@@ -16,6 +16,7 @@ export function BotCreatePicker({
 }: {
   bots: Bot[];
   onCreateBot: () => void;
+  onImportAgent?: () => void;
   onOpenBot: (botId: string) => void;
   onCreateGroup: () => void;
   onCreateSpace: () => void;

@@ -51,6 +51,7 @@ describe("helpers know who they are talking to", () => {
       context: { signal: new AbortController().signal },
       deps: { prisma: withKoalaFullAccessFixture({}) },
       state: {},
+      source: { ownerComputerRoutine: false },
       secrets: [],
       tools: { connector: new Map(), builtins: toolsFor("helper"), disabled: new Set() },
     } as unknown as RunContext;

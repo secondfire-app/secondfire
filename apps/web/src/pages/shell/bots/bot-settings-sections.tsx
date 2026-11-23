@@ -8,11 +8,11 @@ import {
   KOALA_JOHNNY_CALL_TOOL,
 } from "@rakazo/contracts";
 import type { ChatModelChoice } from "@rakazo/core";
+import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import { Button, OptionSelect, SectionHeading, Switch, Textarea, Toggle } from "@rakazo/ui-web";
 import { X } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { koalaToolLabel } from "../../../lib/koala-tool-labels";
-import { thinkingLevelLabel } from "../../../lib/models/model-catalog";
 import { ChatModelPicker } from "../chat/chat-model-picker";
 
 export function ComputerModePicker({

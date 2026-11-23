@@ -77,6 +77,7 @@ export * from "./email/email-emulator.js";
 export * from "./email/email-provider.js";
 export * from "./email/inbound-email.js";
 export * from "./email/lifecycle-email.js";
+export * from "./ingress/ingress-factory.js";
 export * from "./integrations/connection-cleanup.js";
 export * from "./integrations/connector-catalog.js";
 export * from "./integrations/connector-registry.js";
@@ -156,6 +157,7 @@ export * from "./models/endpoints/openai-compatible-url.js";
 export * from "./models/endpoints/openrouter-usage.js";
 export * from "./models/model-connect.js";
 export * from "./models/model-connect-check.js";
+export * from "./models/model-credential-list.js";
 export * from "./models/model-credential-refresh.js";
 export {
   assertModelProviderAllowed as assertUpstreamModelProviderAllowed,
@@ -229,6 +231,8 @@ export * from "./providers/web/parallel/parallel-web.js";
 export * from "./routines/release-watch.js";
 export { releaseRoutineBackoffs } from "./routines/routine-backoff.js";
 export * from "./routines/routine-notice.js";
+export * from "./routines/routine-owner-computer.js";
+export { routineGroupThreadId } from "./routines/routine-thread.js";
 export * from "./routines/routine-triggers.js";
 export * from "./routines/routine-watch.js";
 export * from "./routines/strategic-initiative.js";
@@ -322,6 +326,7 @@ export {
   vaultItemsUnderOlderKeys,
 } from "./secrets/vault/vault-values.js";
 export * from "./secrets/wrapped-env.js";
+export * from "./server/server-foundation.js";
 export { type SpaceMemoryConfig, spaceMemoryFromEnv } from "./space-memory-config.js";
 export { SpaceMemoryConnector } from "./space-memory-connector.js";
 export * from "./storage/artifact-store-factory.js";
@@ -344,7 +349,7 @@ export * from "./tools/fleet-tools.js";
 export * from "./tools/schedule-tools.js";
 export * from "./tools/skill-tools.js";
 export * from "./voice/voice-factory.js";
-export { VoiceProviderUnavailableError } from "./voice/voice-http.js";
+export { VoiceProviderRefusedError, VoiceProviderUnavailableError } from "./voice/voice-http.js";
 export * from "./voice/voice-model-connection.js";
 export * from "./voice/voice-providers.js";
 export * from "./web/favicon.js";

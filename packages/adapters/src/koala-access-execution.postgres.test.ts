@@ -125,6 +125,7 @@ suite("FARE for the requesting person on restricted PostgreSQL", () => {
         context: { signal: new AbortController().signal },
         tools: { disabled: new Set(), connector: new Map(), offered: [] },
         state: {},
+        source: { ownerComputerRoutine: false },
         secrets: [],
       };
       expect(await applyTool(ctx as never, name, {}, "forced")).toMatchObject({
@@ -244,6 +245,7 @@ suite("FARE for the requesting person on restricted PostgreSQL", () => {
           context: { signal: new AbortController().signal },
           tools: { disabled: new Set(), connector: new Map(), offered: [] },
           state: {},
+          source: { ownerComputerRoutine: false },
           secrets: [],
         };
         const args = {
@@ -452,6 +454,7 @@ suite("FARE for the requesting person on restricted PostgreSQL", () => {
         approvedReplays: createApprovedEffectReplayQueue([]),
       },
       state: {},
+      source: { ownerComputerRoutine: false },
       secrets: [],
     };
     expect(

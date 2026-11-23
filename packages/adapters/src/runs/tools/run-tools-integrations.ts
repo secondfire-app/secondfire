@@ -178,6 +178,7 @@ export const integrationTools: ToolHandlers = {
         context,
         args,
         await ctx.trust.needsEventApproval(),
+        ctx.computer.modelSeesImages,
       ),
     );
   },

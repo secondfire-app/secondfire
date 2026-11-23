@@ -89,6 +89,16 @@ async function render(onImported?: () => Promise<void>) {
   });
 }
 
+it("keeps agent import reachable from account settings", async () => {
+  const onImportAgent = vi.fn();
+  await act(async () => root.render(<AccountDataSettings onImportAgent={onImportAgent} />));
+  const entry = container.querySelector<HTMLButtonElement>('[data-testid="agent-import-open"]');
+  expect(entry).not.toBeNull();
+  expect(entry!.disabled).toBe(false);
+  await act(async () => entry!.click());
+  expect(onImportAgent).toHaveBeenCalledOnce();
+});
+
 function button(name: string) {
   const match = [...container.querySelectorAll("button")].find(
     (element) => element.textContent === name,

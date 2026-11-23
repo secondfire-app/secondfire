@@ -314,4 +314,6 @@ export const conversationTools: ConnectorTool[] = [
       required: ["path", "content"],
     },
   },
+  // Koala keeps shared memory. Whole-document deletion is a person's decision,
+  // so delete_shared_memory is deliberately absent from the agent catalog.
 ];

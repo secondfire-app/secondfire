@@ -56,9 +56,11 @@ model validation. Embedded URL credentials, blocked destinations and keyed publi
 rejected before speech is advertised. Private endpoints require `MCP_ALLOW_PRIVATE_ENDPOINT=true`
 at startup and dispatch. Fixed recognition models are validated by the provider descriptor.
 
-The adapter must declare usable metering for both configured models. Reported units must match
-pricing units; startup rejects mismatches. Models without reliable usage evidence, including
-compatible servers, require explicit `"allowUnmeteredUsage": true` in this JSON. Use that opt-in
+Speech priced per character is metered by the server, which counts the text it sends. The adapter
+must declare usable metering for the transcription model, and its unit must match the pricing
+unit; startup rejects mismatches. Other speech units and transcription models without reliable
+usage evidence, including compatible servers, require explicit `"allowUnmeteredUsage": true` in
+this JSON. Use that opt-in
 only with an operator process for importing cost evidence: every unmetered request retains its
 full reservation until reconciled and can exhaust the allowance after a few replies. Token-billed
 models also require that opt-in because this policy cannot price mixed token classes automatically.
@@ -66,9 +68,6 @@ models also require that opt-in because this policy cannot price mixed token cla
 Endpoint/private-network restrictions remain in force. Keep server keys
 out of account settings, client configuration, repository files and logs. Use a dedicated speech
 service key, separate from reasoning credentials. No provider purchase or key retrieval is automated.
-
-See the [adapter pricing and calibration notes](../packages/adapters/src/providers/voice/xai/HOSTED.md)
-for a concrete existing-provider configuration and official research sources.
 
 All operator-funded speech checks the member's recorded consent for the actual operation's
 recipient and current disclosure version in that Space before dispatch or allowance admission.
@@ -122,10 +121,14 @@ source exports in the operator's private financial system. No invoice API/reconc
 is installed here: the operator must schedule or perform this evidence import. Alert on old
 pending/unresolved rows; they intentionally reduce available allowance until resolved.
 
-No production configuration, purchases, paid calibration, browser E2E, or deployment is part of
-this change. Offline API, adapter, call-session and PostgreSQL concurrency/recovery tests cover
-the implementation. Enable hosted traffic only after setting the policy, provisioning grants,
-checking the provider key and measuring the calibration cases below.
+Koala keeps the operator grants through the November 23 update. The official
+`20261231160000_drop_speech_allowances` migration keeps its identifier but executes only
+`SELECT 1`; it must not drop the table. Cost rows gain an organization identifier for
+accounting, without deriving any speech entitlement or quota from a subscription.
+The upgrade test preserves the grants, consumed amounts and pending costs.
+
+Enable hosted traffic only after provisioning an approved grant, checking the provider key
+and measuring the calibration cases below. This update does not enable speech on a server.
 
 A completed request whose settlement write fails still returns its audio or transcript. The error
 log identifies `speechCostId`, provider, operation and provider request ID (when available), so an

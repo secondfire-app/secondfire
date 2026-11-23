@@ -74,6 +74,7 @@ import { modelAcceptsImageInput } from "../../models/model-vision.js";
 import { paymentWalletConnected } from "../../payments/payment-wallets.js";
 import { desktopGuardApplies } from "../../providers/computer/desktop/desktop-command-guard.js";
 import { backOffRoutineAfterAccountError } from "../../routines/routine-backoff.js";
+import { pauseRoutineAfterRepeatedFailures } from "../../routines/routine-failure-pause.js";
 import { filterStrategicInitiativeTools } from "../../routines/strategic-initiative.js";
 import {
   createEarlierFileQueue,
@@ -205,10 +206,14 @@ export async function startTurnModel(
       message,
       koalaModelFailureMessage(selectedProvider, selectedModelId, message),
     );
-    if (failed && accountFailure && run.trigger === "routine" && run.routineId) {
-      await backOffRoutineAfterAccountError(deps, {
-        routineId: run.routineId,
-        userId: run.userId,
+    if (failed && run.trigger === "routine" && run.routineId) {
+      const ref = { routineId: run.routineId, userId: run.userId };
+      if (accountFailure) await backOffRoutineAfterAccountError(deps, ref);
+      // The model setup the user chose cannot start, which only they can change.
+      await pauseRoutineAfterRepeatedFailures(deps, {
+        ...ref,
+        spaceId: run.spaceId,
+        botId: run.botId,
       });
     }
   };
@@ -246,6 +251,7 @@ export async function startTurnModel(
         id: selectedModelId,
         credential: selected.credential,
         connectionId: modelChoice.credentialId ?? selected.connectionId,
+        adminSettings: settings,
         unavailableReason: modelChoice.unavailableReason,
         thinkingLevel: selected.thinkingLevel,
       },
@@ -684,6 +690,7 @@ export async function resolveRunCapabilities(
     messagingChannelRun: nonOwnerChatRun,
     runUserId: run.userId,
     botUserId: bot.userId,
+    ownerComputerRoutine: parts.records.ownerComputerRoutine,
   });
   let userComputer: UserComputerState;
   let userComputerShell = false;
@@ -778,6 +785,7 @@ export async function selectRunTools(
     conversationThread,
     ticketBoardEnabled,
     unknownChannelSourceId,
+    ownerComputerRoutine,
   } = parts.records;
   const { connectedPlugins, semanticMemory } = parts.connected;
   const { discovered, groupReplyOptional, history, semanticMemoryEnabled } = parts.turnContext;
@@ -797,20 +805,22 @@ export async function selectRunTools(
     userComputerShell,
     voiceCall,
   } = parts.capabilities;
-  // In a group the members are the room's; a bot elsewhere messages the Space's other bots.
-  const teammates = conversationThread.groupId
-    ? []
-    : await deps.prisma.bot.findMany({
-        where: {
-          spaceId: run.spaceId,
-          archivedAt: null,
-          id: { not: bot.id },
-          thread: { isNot: null },
-        },
-        select: { id: true, name: true, description: true },
-        orderBy: { createdAt: "asc" },
-        take: BOT_DIRECTORY_LIMIT,
-      });
+  // In a group the members are the room's; a bot elsewhere messages the Space's other bots. A
+  // routine with its owner's computer messages none, nor reads their names and descriptions.
+  const teammates =
+    conversationThread.groupId || ownerComputerRoutine
+      ? []
+      : await deps.prisma.bot.findMany({
+          where: {
+            spaceId: run.spaceId,
+            archivedAt: null,
+            id: { not: bot.id },
+            thread: { isNot: null },
+          },
+          select: { id: true, name: true, description: true },
+          orderBy: { createdAt: "asc" },
+          take: BOT_DIRECTORY_LIMIT,
+        });
   // Another group the bot belongs to, which post_to_group can post into.
   const otherGroups = await deps.prisma.chatGroup.findMany({
     where: {
@@ -841,6 +851,7 @@ export async function selectRunTools(
           }),
         ),
       historyRetrievalEnabled: contextStrategy !== "current" && !unknownChannelSourceId,
+      ownPromptOnly: ownerComputerRoutine,
       meetingTranscriptsAvailable: parts.meetingTranscriptsAvailable,
       graphicalToolsAllowed,
       pageBrowserAllowed,
@@ -877,6 +888,7 @@ export async function selectRunTools(
     // creator's, and a connected agent's messages run as them, so only their runs may
     // open, approve or use one.
     ...(run.userId === bot.userId &&
+    !ownerComputerRoutine &&
     offersAgentConnectionTools({
       hasMessagingIdentity,
       crossSpaceCommunication: bot.crossSpaceCommunication === true,
@@ -889,11 +901,14 @@ export async function selectRunTools(
     trigger: run.trigger,
     clientNonce: run.clientNonce,
   });
-  const exposedConnectorTools = discovered.filter(
-    (tool) =>
-      !builtinAgentTools.some((builtin) => builtin.name === tool.name) &&
-      koalaRunConnectorAllowed(parts.capabilities.koalaAccess, tool),
-  );
+  // Owner-computer routines never expose external connector text.
+  const exposedConnectorTools = ownerComputerRoutine
+    ? []
+    : discovered.filter(
+        (tool) =>
+          !builtinAgentTools.some((builtin) => builtin.name === tool.name) &&
+          koalaRunConnectorAllowed(parts.capabilities.koalaAccess, tool),
+      );
   const strategicConnectorTools = filterStrategicInitiativeTools(exposedConnectorTools, {
     trigger: run.trigger,
     clientNonce: run.clientNonce,

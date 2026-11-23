@@ -9,6 +9,7 @@ import type {
 } from "@rakazo/contracts";
 import { BOT_NAME_MAX_LENGTH, isBuiltinToolName, resolveBotAvatarSet } from "@rakazo/contracts";
 import { botModelState, modelOptionKey } from "@rakazo/core";
+import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import {
   Button,
   DropdownMenu,
@@ -314,7 +315,7 @@ function BotManagementSettings({
     defaultThinkingLevel,
   } = botModelState({
     credentials,
-    catalog,
+    catalog: catalog.map(localizeModelEntry),
     me,
     modelKey,
     spaceDefaultLabel: t`Space default`,

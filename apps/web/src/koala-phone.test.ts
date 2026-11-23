@@ -72,7 +72,8 @@ it("says «Nessuna novità» in the bell's empty list, and keeps the runs' wordi
 });
 
 it("says «agente», not «bot», to the person reading Italian", () => {
-  const italian = catalog("it");
+  // Extraction marks retired billing copy obsolete; its retained translation must stay Italian too.
+  const italian = catalog("it").replace(/^#~ /gm, "");
   const said = (source: string) =>
     new RegExp(
       `\\nmsgid ${JSON.stringify(source).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\nmsgstr "(.*)"`,

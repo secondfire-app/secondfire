@@ -257,6 +257,7 @@ async function commitAnswerRunInput(
       checkpoint: true,
       trigger: true,
       clientNonce: true,
+      taskId: true,
       task: { select: { prompt: true } },
     },
   });
@@ -404,8 +405,8 @@ async function commitAnswerRunInput(
     }
   }
 
-  // Answering the creation intro's or a daily check-in's question resumes as the user's
-  // turn: with the conversation and every tool, to get going on that answer.
+  // A composer reply to the creation intro or a daily check-in starts the user's turn.
+  // Preserve its source so the resumed run can prove who started it.
   const answersOpener =
     run.trigger === "created" ||
     (run.trigger === "routine" &&
@@ -426,7 +427,12 @@ async function commitAnswerRunInput(
     },
     data: {
       status: "queued",
-      ...(resumedTrigger !== run.trigger ? { trigger: resumedTrigger } : {}),
+      ...(resumedTrigger !== run.trigger
+        ? {
+            trigger: resumedTrigger,
+            ...(input.answerMessageId ? { sourceMessageId: input.answerMessageId } : {}),
+          }
+        : {}),
       ...(choiceAsk ? { checkpoint: null } : {}),
     },
   });
@@ -557,11 +563,11 @@ async function commitAnswerRunInput(
       where: secretRequest,
       data: { status: "completed", result: DISMISSED_SECRET_RESULT },
     });
-    const task = await tx.task.updateMany({
-      where: { runs: { some: { id: input.runId } } },
+    await tx.task.update({
+      where: { id: run.taskId },
       data: { prompt: resumePrompt(run, pendingAsk.text, DISMISSED_SECRET_PROMPT) },
+      select: { id: true },
     });
-    if (task.count !== 1) throw new Error("Run task was not available to answer");
   } else if (secretAsk) {
     await runSecretWriter!.store({
       botId: run.botId,
@@ -594,8 +600,8 @@ async function commitAnswerRunInput(
     const locale = selectedChoice
       ? (await tx.user.findUnique({ where: { id: run.userId }, select: { locale: true } }))?.locale
       : undefined;
-    const task = await tx.task.updateMany({
-      where: { runs: { some: { id: input.runId } } },
+    await tx.task.update({
+      where: { id: run.taskId },
       data: {
         prompt: resumePrompt(
           { ...run, trigger: resumedTrigger },
@@ -603,8 +609,8 @@ async function commitAnswerRunInput(
           selectedChoice ? koalaChoiceAnswer(resumeLabel!, locale) : input.answer,
         ),
       },
+      select: { id: true },
     });
-    if (task.count !== 1) throw new Error("Run task was not available to answer");
   }
 
   // Only the answered block is replaced: entries a read drops, or that a later release stored,

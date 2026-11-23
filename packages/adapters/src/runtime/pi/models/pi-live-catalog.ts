@@ -424,11 +424,12 @@ export async function savedCatalogSelections(
   userId: string,
   secretId?: string,
 ): Promise<Set<string>> {
-  const credential = secretId ? { credential: { secretId } } : {};
-  const [preferences, bots, routines, accountRoles, spaceRoles, settings] = await Promise.all([
-    prisma.userModelPreference.findMany({
+  const credential = secretId ? { secretId } : {};
+  const [credentials, bots, routines, accountRoles, spaceRoles, settings] = await Promise.all([
+    // A concurrent disconnect can remove preferences while Prisma loads the relation.
+    prisma.userModelCredential.findMany({
       where: { userId, ...credential },
-      select: { modelId: true, credential: { select: { provider: true } } },
+      select: { provider: true, userPreferences: { select: { modelId: true } } },
     }),
     secretId
       ? []
@@ -462,7 +463,11 @@ export async function savedCatalogSelections(
         }),
   ]);
   return new Set([
-    ...preferences.map((p) => `${canonicalPiProviderId(p.credential.provider)}:${p.modelId}`),
+    ...credentials.flatMap(({ provider, userPreferences }) =>
+      userPreferences.flatMap(({ modelId }) =>
+        modelId ? [`${canonicalPiProviderId(provider)}:${modelId}`] : [],
+      ),
+    ),
     ...bots.map(
       (p) => `${p.modelProvider ? canonicalPiProviderId(p.modelProvider) : ""}:${p.modelId}`,
     ),

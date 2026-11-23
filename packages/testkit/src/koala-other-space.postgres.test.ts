@@ -66,6 +66,7 @@ const ROLE_REFUSALS = new Set([
   "consultant/removeComment",
   "marketplace/review",
   "meetings/join",
+  "models/deployment/update",
   "models/role",
   "models/setRole",
   "practiceChat/beginOAuth",
@@ -317,6 +318,12 @@ suite("Koala: nobody opens content of another space by changing an identifier", 
       .map((o) => `${o.path} ${o.mode} ${o.real.status}: ${o.found.join(", ")}`);
     expect(leaked).toEqual([]);
     expect(differing(sweep)).toEqual([]);
+    const deploymentUpdates = sweep.filter((o) => o.path === "models/deployment/update");
+    expect(deploymentUpdates.length).toBeGreaterThan(0);
+    for (const outcome of deploymentUpdates) {
+      expect(outcome.real.status).toBe(403);
+      expect(outcome.ghost.status).toBe(403);
+    }
     const forbidden = sweep
       .filter((o) => o.real.status === 403 && !ROLE_REFUSALS.has(o.path))
       .map((o) => `${o.path} ${o.mode}: ${o.real.text.slice(0, 160)}`);

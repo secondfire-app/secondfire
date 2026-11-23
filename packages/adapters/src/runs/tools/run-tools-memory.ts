@@ -258,6 +258,13 @@ export const memoryTools: ToolHandlers = {
       throw error;
     }
   },
+  async delete_shared_memory(_ctx, call) {
+    // Refuse even a forced or preassembled call, before reading any memory.
+    return call.finish({
+      error:
+        "Gli agenti non possono cancellare un intero documento condiviso. La cancellazione richiede una decisione di una persona.",
+    });
+  },
   async recall_memory(ctx, call) {
     const { bot, thread, context } = ctx;
     const { args } = call;

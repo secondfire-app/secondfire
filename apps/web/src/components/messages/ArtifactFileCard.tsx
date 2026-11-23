@@ -94,13 +94,13 @@ export function ArtifactFileCard(props: ArtifactFileCardProps) {
   return (
     <>
       <div className={FILE_CARD_WIDTH}>
-        <BuiCard className="flex w-full min-w-0 overflow-hidden text-left text-foreground">
+        <BuiCard className="flex w-full min-w-0 overflow-hidden text-start text-foreground">
           <button
             ref={previewButton}
             type="button"
             aria-label={previewable ? t`Preview ${props.name}` : t`Open ${props.name}`}
             onClick={() => setPreviewOpen(true)}
-            className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left hover:bg-accent"
+            className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-start hover:bg-accent"
           >
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-muted text-foreground">
               {kind === "html" ? (
@@ -123,7 +123,7 @@ export function ArtifactFileCard(props: ArtifactFileCardProps) {
               type="button"
               aria-label={t`Download ${props.name}`}
               onClick={() => void startDownload()}
-              className="grid w-14 shrink-0 place-items-center border-l border-border text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="grid w-14 shrink-0 place-items-center border-s border-border text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <Download size={19} strokeWidth={1.8} />
             </button>
@@ -501,7 +501,7 @@ export function VideoPreview({ bytes, name }: { bytes: Uint8Array; name: string 
 
 function DownloadError({ message }: { message: string }) {
   return (
-    <div role="alert" className="mt-2 text-left text-body-sm text-destructive">
+    <div role="alert" className="mt-2 text-start text-body-sm text-destructive">
       {message}
     </div>
   );

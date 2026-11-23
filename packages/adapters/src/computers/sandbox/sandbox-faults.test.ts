@@ -2,7 +2,7 @@ import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { PortableFile, SandboxProvider, StreamedPortableFile } from "@rakazo/adapter-kit";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   fakeBoatProvider as fakeBoat,
   routeFakeBoatDownloads,
@@ -14,10 +14,9 @@ import { startHostComputerServer } from "../host/host-computer-server.js";
 import { provisionPrepared } from "./sandbox-test-support.js";
 
 let restoreFetch: () => void;
-beforeAll(() => {
+beforeEach(() => {
   restoreFetch = routeFakeBoatDownloads();
 });
-afterAll(() => restoreFetch());
 
 const context = {
   operationId: "sandbox-fault-test",
@@ -31,6 +30,7 @@ const temporaryRoots: string[] = [];
 const hostServers: Array<Awaited<ReturnType<typeof startHostComputerServer>>> = [];
 
 afterEach(async () => {
+  restoreFetch();
   await Promise.all(hostServers.splice(0).map((server) => server.close()));
   await Promise.all(
     temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
