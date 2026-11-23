@@ -45,6 +45,16 @@ export const MEASURE_MODELS: readonly MeasureModel[] = [
   },
   { key: "granite-97m", model: "ibm-granite/granite-embedding-97m-multilingual-r2" },
   { key: "granite-311m", model: "ibm-granite/granite-embedding-311m-multilingual-r2" },
+  // The same two models with the weights reduced to 8 bits. The program has no switch for
+  // them: each is a folder on the server holding the publisher's own reduced file as
+  // `onnx/model.onnx` (`model_qint8_avx512_vnni.onnx`, `model_quint8_avx2.onnx`).
+  {
+    key: "e5-base-8bit",
+    model: "/data/e5-base-8bit",
+    queryPrefix: "query: ",
+    passagePrefix: "passage: ",
+  },
+  { key: "granite-311m-8bit", model: "/data/granite-311m-8bit" },
 ];
 
 export type MeasurePieces = { chat: MeasureChatPieces; sheets: MeasureSheetPieces };
@@ -185,7 +195,21 @@ export async function measureExplore(input: {
  * The choices, made by `--esplora` on the open questions and written here by hand afterwards,
  * so that the last run is fixed before a kept-apart question is asked.
  */
-export const MEASURE_CHOICES: MeasureChoice | null = null;
+export const MEASURE_CHOICES: MeasureChoice | null = {
+  // 23/11/2026, on the 105 open questions (the files `esplorazione-<modello>.json`).
+  words: { chat: "finestra", sheets: "paragrafi" },
+  models: {
+    "e5-base": { meaning: { chat: "singolo", sheets: "paragrafi" }, fusion: 0.3, recency: 0 },
+    "granite-97m": { meaning: { chat: "coppia", sheets: "titoli" }, fusion: 0.3, recency: 0.3 },
+    "granite-311m": { meaning: { chat: "singolo", sheets: "titoli" }, fusion: 0.3, recency: 0 },
+    "e5-base-8bit": { meaning: { chat: "singolo", sheets: "titoli" }, fusion: 0.3, recency: 0.3 },
+    "granite-311m-8bit": {
+      meaning: { chat: "singolo", sheets: "paragrafi" },
+      fusion: 0.3,
+      recency: 0.1,
+    },
+  },
+};
 
 /** The arms of the last run for one model, from the choices and the saved fingerprints. */
 export async function measureChosenArms(input: {

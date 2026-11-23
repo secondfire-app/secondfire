@@ -120,6 +120,13 @@ export function measureLocalReranker(
  * block of texts of the same length must give the same fingerprint. A known defect of one
  * engine gives wrong fingerprints exactly there (text-embeddings-inference, issue 882).
  */
+/**
+ * Under this the engine is refused. The defect gives about 0,14; full weights give 1,000;
+ * weights reduced to 8 bits give about 0,99, because their rounding depends a little on the
+ * other texts of the block.
+ */
+export const MEASURE_COHERENCE_MIN = 0.98;
+
 export async function measureFingerprintCoherence(model: KoalaFingerprintModel): Promise<number> {
   const sentence = "Il prezzo delle barre di ottone resta fermo fino a fine gennaio";
   // The same words in another order: texts of exactly the same length, as the defect needs.
@@ -132,7 +139,7 @@ export async function measureFingerprintCoherence(model: KoalaFingerprintModel):
   const [alone] = await model.fingerprint([sentence]);
   const block = await model.fingerprint(same);
   const cosine = koalaCosine(alone!, block[1]!);
-  if (cosine < 0.999)
+  if (cosine < MEASURE_COHERENCE_MIN)
     throw new Error(
       `${model.model}: la stessa frase da sola e in blocco dà impronte diverse (coseno ${cosine.toFixed(3)}). Non si misura con questo motore.`,
     );

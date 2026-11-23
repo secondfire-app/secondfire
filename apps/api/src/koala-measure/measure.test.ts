@@ -10,13 +10,14 @@ import type { MeasureUnit } from "./corpus.js";
 import { measureChunks, measureReadable, measureRefKey } from "./corpus.js";
 import { measureArmReport, measureBestOfGroup, measureTypo, runMeasureArm } from "./engine.js";
 import {
+  MEASURE_COHERENCE_MIN,
   measureFingerprintCoherence,
   measureFingerprints,
   measureIsLocalAddress,
   measureLocalFingerprintModel,
   measureSavedFingerprintModel,
 } from "./fingerprints.js";
-import { MEASURE_MODELS } from "./part2.js";
+import { MEASURE_CHOICES, MEASURE_MODELS, MEASURE_RECENCY, MEASURE_WEIGHTS } from "./part2.js";
 import { measureQuestions } from "./questions/index.js";
 import type { MeasureRecord } from "./score.js";
 import { measureFirstRank, measureThreshold, scoreMeasure } from "./score.js";
@@ -231,6 +232,16 @@ describe("fingerprints, fusion and reordering (prepared, run with the fake finge
         texts.map((_text, position) => (texts.length > 1 ? [position, 1, 0] : [0, 0, 1])),
     };
     await expect(measureFingerprintCoherence(broken)).rejects.toThrow("impronte diverse");
+    // Weights reduced to 8 bits round a little differently inside a block: accepted, and said.
+    const rounded = {
+      ...koalaFakeFingerprintModel("http://127.0.0.1:9/v1"),
+      model: "otto bit",
+      fingerprint: async (texts: readonly string[]) =>
+        texts.map(() => (texts.length > 1 ? [1, 0.1, 0] : [1, 0, 0])),
+    };
+    const cosine = await measureFingerprintCoherence(rounded);
+    expect(cosine).toBeGreaterThan(MEASURE_COHERENCE_MIN);
+    expect(cosine).toBeLessThan(0.999);
   });
 });
 
@@ -418,6 +429,19 @@ describe("the count", () => {
 });
 
 describe("parte 2: pieces of chats and sheets, prefixes, recency", () => {
+  it("has a choice written for every model, made of the ways that were tried", () => {
+    expect(MEASURE_CHOICES).not.toBeNull();
+    expect(Object.keys(MEASURE_CHOICES!.models).sort()).toEqual(
+      MEASURE_MODELS.map((model) => model.key).sort(),
+    );
+    for (const choice of Object.values(MEASURE_CHOICES!.models)) {
+      expect(choice.fusion === "ranghi" || MEASURE_WEIGHTS.includes(choice.fusion as 0.3)).toBe(
+        true,
+      );
+      expect(choice.recency === 0 || MEASURE_RECENCY.includes(choice.recency as 0.1)).toBe(true);
+    }
+  });
+
   const chatOf = (source: string) =>
     units
       .filter((unit) => unit.ref.source === source)
