@@ -26,6 +26,12 @@ import { koalaOpenMemorySource, koalaSearchMemory } from "./koala-memory-search.
 export const KOALA_MEMORY_ASK_PURPOSE = "chiedi alla memoria";
 /** A question has seven uses of a tool at most, then the answer: eight model responses at most. */
 export const KOALA_MEMORY_ASK_STEPS = 8;
+/**
+ * A question is given this long, then it is stopped: the person gets the list of the places
+ * found instead of waiting on a model that does not finish (seen once in the measure: one
+ * answer ran for ten minutes).
+ */
+export const KOALA_MEMORY_ASK_TIMEOUT_MS = 90_000;
 /** Sources shown under an answer, at most. */
 export const KOALA_MEMORY_ASK_SOURCES = 5;
 export const KOALA_MEMORY_NOT_FOUND = "Non ne abbiamo parlato.";
@@ -236,7 +242,12 @@ export async function koalaAskMemory(
   deps: KoalaMemorySearchDeps & { runtime: AgentRuntime; model: AgentRunRequest["model"] },
   actor: KoalaMemoryActor,
   question: string,
-  options: { time?: KoalaMemoryTimeMode; today?: string; signal?: AbortSignal } = {},
+  options: {
+    time?: KoalaMemoryTimeMode;
+    today?: string;
+    signal?: AbortSignal;
+    timeoutMs?: number;
+  } = {},
 ): Promise<KoalaMemoryAnswer> {
   const time = options.time ?? "dopo";
   const id = randomUUID();
@@ -266,6 +277,11 @@ export async function koalaAskMemory(
   const controller = new AbortController();
   const stop = () => controller.abort();
   options.signal?.addEventListener("abort", stop, { once: true });
+  let timedOut = false;
+  const deadline = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, options.timeoutMs ?? KOALA_MEMORY_ASK_TIMEOUT_MS);
   let raw = "";
   let outOfSteps = false;
   let calls = 0;
@@ -329,9 +345,11 @@ export async function koalaAskMemory(
   } catch (caught) {
     error = caught instanceof Error ? caught.message : String(caught);
   } finally {
+    clearTimeout(deadline);
     options.signal?.removeEventListener("abort", stop);
     await deps.runtime.abort(id);
   }
+  if (timedOut) error = "Tempo scaduto: la domanda è stata fermata.";
   const read = koalaMemoryReadAnswer(raw.trim(), [...opened.keys()]);
   const pick = (keys: readonly string[]) => keys.flatMap((key) => opened.get(key) ?? []);
   const sources = pick(read.sources).slice(0, KOALA_MEMORY_ASK_SOURCES);

@@ -933,7 +933,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
     for (const { procedure, response } of results) {
       // The optional filesystem feature is deliberately absent in this harness.
       expect(response.status, procedure).toBe(
-        /^(memorySheets|memoryReceipts)\//.test(procedure) ? 404 : 401,
+        /^(memorySheets|memoryReceipts|koalaMemory)\//.test(procedure) ? 404 : 401,
       );
     }
   });

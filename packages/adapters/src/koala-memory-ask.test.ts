@@ -148,6 +148,25 @@ describe("«Chiedi alla memoria»: the agent that searches", () => {
     expect(results.at(-1)).toEqual({ errore: expect.stringContaining("Passi finiti") });
   });
 
+  it("stops a question that does not finish, so the person gets the list instead", async () => {
+    const runtime = {
+      describe: () => ({}) as never,
+      abort: vi.fn(async () => {}),
+      async *run(
+        _request: unknown,
+        context?: { signal?: AbortSignal },
+      ): AsyncIterable<AgentRuntimeEvent> {
+        await new Promise<void>((resolve) =>
+          context?.signal?.addEventListener("abort", () => resolve()),
+        );
+        yield { type: "text", text: "troppo tardi" } as AgentRuntimeEvent;
+      },
+    } as unknown as AgentRuntime;
+    const reply = await koalaAskMemory(deps(runtime), actor, "domanda", { timeoutMs: 20 });
+    expect(reply.error).toMatch(/Tempo scaduto/);
+    expect(reply.notFound).toBe(true);
+  });
+
   it("tells the agent to read a chat to its end and to name a replaced source, only in the product mode", () => {
     const after = koalaMemoryAskInstructions("dopo", "2026-11-23");
     expect(after).toContain("leggilo fino in fondo");
