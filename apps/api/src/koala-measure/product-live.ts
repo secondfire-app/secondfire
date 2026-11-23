@@ -183,10 +183,9 @@ async function main() {
   await unwrapEnvFromKeyManager();
 
   if (flag("--prepara")) {
-    // The operator's connection: the case is loaded as the bench loads it.
-    const admin = createDb(need("DATABASE_MIGRATION_URL"), {
-      keyProvider: contentKeyProviderFromEnv(),
-    });
+    // The app's own login, as the bench loads the case: the fixtures name the system context
+    // themselves, and the content is sealed as the installation seals it.
+    const admin = createDb(need("DATABASE_URL"), { keyProvider: contentKeyProviderFromEnv() });
     try {
       const label = `prodotto-${randomUUID().slice(0, 8)}`;
       say(`prodotto: carico il caso (${label})`);

@@ -497,7 +497,7 @@ services:
   # Measured on the test server: 1,54 GB of memory with two processors.
   impronte:
     profiles: [impronte]
-    image: ${KOALA_FINGERPRINT_IMAGE:-ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.4}
+    image: ${KOALA_FINGERPRINT_IMAGE:-ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.4@sha256:2538ea1c9640d3763b15af668039d24172d063b42337b0c27796fc2be180c78d}
     pull_policy: never
     restart: unless-stopped
     command:
