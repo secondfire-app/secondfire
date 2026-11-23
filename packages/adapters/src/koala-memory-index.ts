@@ -68,7 +68,11 @@ export type KoalaMemoryIndexReport = {
   /** Per deposit: places written (or to write), places removed (or to remove). */
   deposits: Record<KoalaMemoryDeposit, { written: number; removed: number }>;
   /** Fingerprints computed in this pass, and pieces still waiting for one. */
-  fingerprints: { computed: number; waiting: number; service: "acceso" | "spento" | "non risponde" };
+  fingerprints: {
+    computed: number;
+    waiting: number;
+    service: "acceso" | "spento" | "non risponde";
+  };
   /** Whether more chat messages are waiting than this pass read. */
   more: boolean;
 };
@@ -90,7 +94,9 @@ export function koalaMemoryMessageText(message: { blocks: unknown }): string | n
   const blocks = storedMessageBlocks(message as Parameters<typeof storedMessageBlocks>[0]);
   if (blocks.some((block) => block.kind === "delivery")) return null;
   const text = blocks
-    .flatMap((block) => (block.kind === "text" && typeof block.text === "string" ? [block.text] : []))
+    .flatMap((block) =>
+      block.kind === "text" && typeof block.text === "string" ? [block.text] : [],
+    )
     .join("\n")
     .trim();
   return text || null;
@@ -277,8 +283,10 @@ async function practicePlaces(deps: KoalaMemoryIndexDeps, spaceId: string, userI
 
 /** Whose name a background fingerprint call carries in the Gateway's register: the space's owner. */
 async function indexActor(prisma: PrismaClient, spaceId: string) {
-  const [member] = await runAsSystem("koala memory index: the space's owner", () =>
-    prisma.$queryRaw<Array<{ userId: string }>>`
+  const [member] = await runAsSystem(
+    "koala memory index: the space's owner",
+    () =>
+      prisma.$queryRaw<Array<{ userId: string }>>`
       SELECT "userId" FROM space_members WHERE "spaceId" = ${spaceId}
       ORDER BY (role = 'owner') DESC, "createdAt", id LIMIT 1`,
   );
@@ -373,10 +381,7 @@ export async function koalaIndexSpaceMemory(
     report.fingerprints.service = pass.service;
   }
   const counts = await koalaMemoryIndexCounts(deps.prisma, spaceId);
-  report.fingerprints.waiting = counts.reduce(
-    (sum, row) => sum + row.pieces - row.fingerprints,
-    0,
-  );
+  report.fingerprints.waiting = counts.reduce((sum, row) => sum + row.pieces - row.fingerprints, 0);
   return report;
 }
 

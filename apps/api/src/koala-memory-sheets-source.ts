@@ -1,4 +1,8 @@
-import type { KoalaMemoryActor, KoalaMemorySheetInfo, KoalaMemorySheetSource } from "@rakazo/adapters";
+import type {
+  KoalaMemoryActor,
+  KoalaMemorySheetInfo,
+  KoalaMemorySheetSource,
+} from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { koalaMemoryFiles } from "./koala-access-memory.js";
@@ -10,7 +14,9 @@ import { MemoryFiles } from "./memory-files.js";
  */
 
 /** Every sheet with its text, for the index sweep (the system's read, like the page's own list). */
-export async function koalaMemorySheetSources(directory: string): Promise<KoalaMemorySheetSource[]> {
+export async function koalaMemorySheetSources(
+  directory: string,
+): Promise<KoalaMemorySheetSource[]> {
   const files = new MemoryFiles(directory);
   const sources: KoalaMemorySheetSource[] = [];
   for (const sheet of (await files.list()).sheets) {

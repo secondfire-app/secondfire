@@ -46,6 +46,10 @@ x-app-environment: &app-environment # Runtime
   KOALA_DISABLED_BUILTIN_TOOLS:
   KOALA_DEFAULT_TRANSCRIPTION_URL:
   KOALA_DEFAULT_TRANSCRIPTION_MODEL:
+  # Koala fork, memoria: ricerca unica. The installation's own fingerprint service (a local
+  # address, for instance http://impronte:80). Unset: the search of the memory is off.
+  KOALA_FINGERPRINT_URL:
+  KOALA_FINGERPRINT_MODEL:
   # Koala fork, Johnny: where the worker checks the API is ready (default http://api:3100/ready).
   KOALA_JOHNNY_API_READY_URL:
   # Koala fork: Johnny (cases, bridge, call_johnny) only with KOALA_JOHNNY_ENABLED=true.

@@ -65,6 +65,8 @@ export type KoalaMemorySource = {
   snippet: string;
   link: KoalaMemoryLink;
   score: number;
+  /** For a chat message: how many messages the person can read after it in the same chat. */
+  later?: number;
 };
 
 export type KoalaMemorySearchInput = {
@@ -264,8 +266,7 @@ async function visiblePlaces(
     partialThreads(deps.prisma),
     sheetsOpen(deps, actor),
   ]);
-  const sheets =
-    withSheets && deps.sheets?.permitted ? await deps.sheets.permitted(actor) : null;
+  const sheets = withSheets && deps.sheets?.permitted ? await deps.sheets.permitted(actor) : null;
   const places = [...index.places.values()].filter((place) => {
     if (!place.pieceIds.every((id) => ids.has(id))) return false;
     if (place.deposit !== "foglio") return true;
@@ -385,7 +386,13 @@ async function present(
         title: agent ? `Appunti di ${agent}` : `Appunti: ${document.path}`,
         who: agent,
         when: document.updatedAt.toISOString(),
-        link: { kind: "note", documentId: document.id, botId: document.botId, path: document.path, line },
+        link: {
+          kind: "note",
+          documentId: document.id,
+          botId: document.botId,
+          path: document.path,
+          line,
+        },
         text,
       });
     }
@@ -466,7 +473,9 @@ async function chatNames(
       [message.botId, message.thread.botId].flatMap((id) => (id ? [id] : [])),
     ),
   );
-  const groupIds = [...new Set(messages.flatMap((m) => (m.thread.groupId ? [m.thread.groupId] : [])))];
+  const groupIds = [
+    ...new Set(messages.flatMap((m) => (m.thread.groupId ? [m.thread.groupId] : []))),
+  ];
   const groups = groupIds.length
     ? new Map(
         (
@@ -586,7 +595,23 @@ export function koalaSearchMemory(
       if (!source) return [];
       const { text, ...rest } = source;
       const best = place.deposit === "chat" ? text : fragment(place, question, asked);
-      return [{ ...rest, snippet: cut(best, SNIPPET), score: hit.score }];
+      const later =
+        place.deposit === "chat"
+          ? visible.places.filter(
+              (other) =>
+                other.deposit === "chat" &&
+                other.row.threadId === place.row.threadId &&
+                other.row.seq! > place.row.seq!,
+            ).length
+          : undefined;
+      return [
+        {
+          ...rest,
+          snippet: cut(best, SNIPPET),
+          score: hit.score,
+          ...(later === undefined ? {} : { later }),
+        },
+      ];
     });
     if (input.order === "recenti")
       sources.sort((a, b) => (b.when ?? "").localeCompare(a.when ?? "") || b.score - a.score);

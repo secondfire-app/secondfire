@@ -23,11 +23,11 @@ Regola scritta nelle istruzioni: risponde solo con quello che ha letto in una fo
 
 Solo tre tipi: parole diverse dalla fonte, senza risposta, tempo e aggiornamenti. Per ogni tipo, nell'ordine dei codici:
 
-| Corsa | Parole diverse | Senza risposta | Tempo | In tutto |
-| --- | --- | --- | --- | --- |
-| Prova (le ultime aperte: non entrano nel conto) | 2 | 2 | 1 | 5 |
-| Misura (le prime aperte) | 18 | 12 | 12 | 42 |
-| Tenute fuori (tutte, una volta sola, alla fine) | 12 | 9 | 7 | 28 |
+| Corsa                                           | Parole diverse | Senza risposta | Tempo | In tutto |
+| ----------------------------------------------- | -------------- | -------------- | ----- | -------- |
+| Prova (le ultime aperte: non entrano nel conto) | 2              | 2              | 1     | 5        |
+| Misura (le prime aperte)                        | 18             | 12             | 12    | 42       |
+| Tenute fuori (tutte, una volta sola, alla fine) | 12             | 9              | 7     | 28       |
 
 In tutto 75 domande. Il tetto è 80: ne restano 5 per una corsa che si rompe.
 

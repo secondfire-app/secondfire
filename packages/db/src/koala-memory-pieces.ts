@@ -99,10 +99,12 @@ export function koalaMemoryIndexSignature(
 
 /** Counts per deposit, for the preview of the index command and the report: never contents. */
 export function koalaMemoryIndexCounts(db: Tx, spaceId: string) {
-  return runAsSystem("koala memory index: counts per deposit", () =>
-    db.$queryRaw<
-      Array<{ deposit: KoalaMemoryDeposit; places: number; pieces: number; fingerprints: number }>
-    >`SELECT deposit, count(DISTINCT "sourceKey")::int AS places, count(*)::int AS pieces,
+  return runAsSystem(
+    "koala memory index: counts per deposit",
+    () =>
+      db.$queryRaw<
+        Array<{ deposit: KoalaMemoryDeposit; places: number; pieces: number; fingerprints: number }>
+      >`SELECT deposit, count(DISTINCT "sourceKey")::int AS places, count(*)::int AS pieces,
         count(fingerprint)::int AS fingerprints
       FROM koala_memory_pieces WHERE "spaceId" = ${spaceId} GROUP BY deposit ORDER BY deposit`,
   );
@@ -119,8 +121,10 @@ export function koalaMemoryIndexPieces(db: Tx, spaceId: string): Promise<KoalaMe
 
 /** The places of a deposit that are indexed, with the version of the source they were read at. */
 export function koalaMemoryIndexedPlaces(db: Tx, spaceId: string, deposit: KoalaMemoryDeposit) {
-  return runAsSystem("koala memory index: which places are indexed", () =>
-    db.$queryRaw<Array<{ sourceKey: string; sourceVersion: string }>>`
+  return runAsSystem(
+    "koala memory index: which places are indexed",
+    () =>
+      db.$queryRaw<Array<{ sourceKey: string; sourceVersion: string }>>`
       SELECT DISTINCT "sourceKey", "sourceVersion" FROM koala_memory_pieces
       WHERE "spaceId" = ${spaceId} AND deposit = ${deposit}`,
   );
@@ -199,9 +203,7 @@ export function koalaPendingMemoryPieces(
     const rows = await db.$queryRaw<StoredRow[]>`SELECT ${COLUMNS} FROM koala_memory_pieces p
       WHERE p."spaceId" = ${spaceId} AND (p.fingerprint IS NULL OR p.model <> ${model})
       ORDER BY p."indexedAt", p.id LIMIT ${limit}`;
-    return Promise.all(
-      rows.map(async (row) => ({ id: row.id, text: (await open(db, row)).text })),
-    );
+    return Promise.all(rows.map(async (row) => ({ id: row.id, text: (await open(db, row)).text })));
   });
 }
 
@@ -226,8 +228,10 @@ export function koalaStoreMemoryFingerprints(
 
 /** Forgets the fingerprints of a space (not the texts): the next sweep computes them again. */
 export function koalaForgetMemoryFingerprints(db: Tx, spaceId: string): Promise<number> {
-  return runAsSystem("koala memory index: forget fingerprints to compute them again", () =>
-    db.$executeRaw`UPDATE koala_memory_pieces SET fingerprint = NULL, model = NULL,
+  return runAsSystem(
+    "koala memory index: forget fingerprints to compute them again",
+    () =>
+      db.$executeRaw`UPDATE koala_memory_pieces SET fingerprint = NULL, model = NULL,
       "indexedAt" = clock_timestamp() WHERE "spaceId" = ${spaceId} AND fingerprint IS NOT NULL`,
   );
 }

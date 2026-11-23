@@ -24,12 +24,13 @@ afterEach(() => {
   if (saved.url === undefined) delete process.env.RAKAZO_LOCAL_MODELS_URL;
 });
 
-describe("search by meaning, prepared and off", () => {
-  it("has no approved fingerprint component and stays off whatever the setting says", () => {
-    expect(KOALA_APPROVED_FINGERPRINT_MODELS).toEqual([]);
+describe("search by meaning: one approved component, nothing else", () => {
+  it("has exactly the fingerprint component the owner approved after the measure", () => {
+    // Approved on 23/11/2026 with the numbers of part 2. A second entry needs its own measure.
+    expect(KOALA_APPROVED_FINGERPRINT_MODELS).toEqual(["local/intfloat/multilingual-e5-base"]);
     expect(koalaMeaningSearchSetting()).toEqual({
-      enabled: false,
-      reason: "spenta: nessun componente di impronte è approvato",
+      enabled: true,
+      reason: "componente di impronte approvato",
     });
   });
 

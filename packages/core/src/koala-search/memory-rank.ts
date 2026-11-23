@@ -114,9 +114,7 @@ export function koalaMemoryFuse(
   const normal = (hits: readonly KoalaMemoryRanked[]) => {
     const top = hits[0]?.score ?? 0;
     const low = hits.at(-1)?.score ?? 0;
-    return new Map(
-      hits.map((hit) => [hit.place, top > low ? (hit.score - low) / (top - low) : 1]),
-    );
+    return new Map(hits.map((hit) => [hit.place, top > low ? (hit.score - low) / (top - low) : 1]));
   };
   const [left, right] = [normal(a), normal(b)];
   return [...new Set([...left.keys(), ...right.keys()])]

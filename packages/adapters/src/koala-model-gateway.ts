@@ -138,7 +138,8 @@ async function denial(
   if (!call.model || !call.provider) return "modello non verificabile";
   if (call.operation === "fingerprint") {
     // Only the operator's own service, and only a model the owner approved after a measure.
-    if (!call.operatorFingerprintEndpoint) return "servizio di impronte non configurato dal gestore";
+    if (!call.operatorFingerprintEndpoint)
+      return "servizio di impronte non configurato dal gestore";
     return koalaFingerprintModelApproved(call.provider, call.model)
       ? undefined
       : "modello di impronte non approvato";

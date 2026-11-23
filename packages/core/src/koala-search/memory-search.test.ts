@@ -33,12 +33,12 @@ describe("memory search: the pieces of a text", () => {
   });
 
   it("reads an agent's notes one line at a time, without headings and empty lines", () => {
-    expect(koalaMemoryNoteLines("# Appunti\n\n- Brennero: barre a 7,10.\n---\nSecondo turno.")).toEqual(
-      [
-        { line: 3, text: "Brennero: barre a 7,10." },
-        { line: 5, text: "Secondo turno." },
-      ],
-    );
+    expect(
+      koalaMemoryNoteLines("# Appunti\n\n- Brennero: barre a 7,10.\n---\nSecondo turno."),
+    ).toEqual([
+      { line: 3, text: "Brennero: barre a 7,10." },
+      { line: 5, text: "Secondo turno." },
+    ]);
   });
 });
 
@@ -52,10 +52,7 @@ describe("memory search: what the fingerprint model receives", () => {
 
   it("fails the check when a text reaches the model without its prefix", () => {
     expect(
-      koalaFingerprintInputsPrefixed([
-        koalaFingerprintQuestion("a"),
-        koalaFingerprintPassage("b"),
-      ]),
+      koalaFingerprintInputsPrefixed([koalaFingerprintQuestion("a"), koalaFingerprintPassage("b")]),
     ).toBe(true);
     expect(koalaFingerprintInputsPrefixed([koalaFingerprintPassage("b"), "senza prefisso"])).toBe(
       false,

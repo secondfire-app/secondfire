@@ -51,6 +51,13 @@ const NOT_PASSED: Record<string, string> = {
   PM2_HOME: "restart-supervisor detection for PM2 hosts; Compose restarts containers",
   INVOCATION_ID: "restart-supervisor detection for systemd hosts; Compose restarts containers",
   RAKAZO_ALLOW_DEV_SECRETS: "development-only escape hatch for placeholder secrets",
+  // Koala fork, misura della memoria: the bench is an operator's command, run by hand in the
+  // test copy with its own environment (apps/api/src/koala-measure); the api never reads these.
+  KOALA_MISURA_IMPRONTE_DIR: "memory measure bench, run by hand in the test copy",
+  KOALA_MISURA_IMPRONTE_MODELLO: "memory measure bench, run by hand in the test copy",
+  KOALA_MISURA_IMPRONTE_STILE: "memory measure bench, run by hand in the test copy",
+  KOALA_MISURA_IMPRONTE_URL: "memory measure bench, run by hand in the test copy",
+  KOALA_MISURA_OUT: "memory measure bench, run by hand in the test copy",
   ANTHROPIC_OAUTH_TOKEN:
     "Claude subscription token: read only to refuse it; Koala never passes it to a process",
   EMAIL_EMULATOR: "ignored when NODE_ENV=production",
