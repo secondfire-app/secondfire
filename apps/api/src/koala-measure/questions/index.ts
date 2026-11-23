@@ -1,6 +1,7 @@
 import type { MeasureSourceUnit } from "../case/index.js";
 import { measureSources } from "../case/index.js";
 import { DIVERSE, ESATTE } from "./esatte-diverse.js";
+import { TEMPO_NUOVE } from "./tempo-nuove.js";
 import type { MeasureQuestion, MeasureQuestionDraft, MeasureQuestionType } from "./types.js";
 import { SENZA, TEMPO, VAGHE } from "./vaghe-tempo-senza.js";
 
@@ -86,4 +87,23 @@ export function measureQuestions(sources = measureSources()): MeasureQuestion[] 
       labels: { sources: draft.sources, superseded: draft.superseded },
     }));
   });
+}
+
+/**
+ * The thirty new questions about time (23/11/2026). They stay out of the 150 and of their
+ * shuffle: the old numbers do not move. None is kept apart: they are the measure of one change.
+ */
+export function measureNewTimeQuestions(sources = measureSources()): MeasureQuestion[] {
+  return TEMPO_NUOVE.map((draft) => ({
+    id: draft.id,
+    type: "tempo" as const,
+    question: draft.question,
+    holdout: false,
+    expected: {
+      answerIncludes: draft.answerIncludes,
+      citations: draft.sources.map((label) => measureResolveLabel(label, sources).ref),
+      superseded: draft.superseded.map((label) => measureResolveLabel(label, sources).ref),
+    },
+    labels: { sources: draft.sources, superseded: draft.superseded },
+  }));
 }
