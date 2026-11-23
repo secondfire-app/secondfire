@@ -24,6 +24,7 @@ import {
   fileKoalaKeeperRequest,
   finishKoalaKeeperRun,
   finishKoalaMemoryCleaningDue,
+  forgetKoalaCleanedMemoryPlaces,
   getKoalaKeeperSettings,
   koalaKeeperMayManage,
   koalaKeeperPastFixes,
@@ -359,6 +360,8 @@ async function keep(
                 })),
               },
             });
+            // The deleted copy leaves the index of the search with its trace.
+            await forgetKoalaCleanedMemoryPlaces(tx, scope.spaceId, [`sheet:${copy.path}`]);
             // The trace is kept only if the file really went.
             await files.remove({ path: copy.path, expectedRevision: before.revision });
           });

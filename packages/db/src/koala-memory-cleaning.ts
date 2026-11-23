@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./database/client.js";
-import { runAsSystem } from "./database/row-security.js";
+import { Prisma as Sql } from "./database/client.js";
+import { runAsSystem, runAsSystemInTransaction } from "./database/row-security.js";
 import { koalaText } from "./encryption/koala-text.js";
 
 /**
@@ -218,5 +219,31 @@ export function finishKoalaMemoryCleaningDue(db: Db, documentIds: readonly strin
     "memoria pulita: documenti puliti",
     () => db.$executeRaw`DELETE FROM koala_memory_cleaning_due
       WHERE "documentId" = ANY(${[...documentIds]}::text[])`,
+  );
+}
+
+/**
+ * Memoria pulita and the search of the memory (23/11/2026): what a cleaning took away leaves the
+ * index of the search in the same transaction, so a removed entry is never found between the
+ * cleaning and the next pass of the index. Only places are forgotten here, by their keys; the
+ * index pass writes the document's lines again at its new revision. The index is the system's:
+ * the person's transaction borrows the system's hand for this one statement.
+ */
+export function forgetKoalaCleanedMemoryPlaces(
+  tx: Db,
+  spaceId: string,
+  sourceKeys: readonly string[],
+): Promise<number> {
+  if (!sourceKeys.length) return Promise.resolve(0);
+  return runAsSystemInTransaction(
+    tx,
+    "memoria pulita: le voci tolte escono dall'indice della ricerca",
+    async () => {
+      let removed = 0;
+      for (let start = 0; start < sourceKeys.length; start += 500)
+        removed += await tx.$executeRaw`DELETE FROM koala_memory_pieces WHERE "spaceId" = ${spaceId}
+          AND "sourceKey" IN (${Sql.join(sourceKeys.slice(start, start + 500))})`;
+      return removed;
+    },
   );
 }

@@ -5,7 +5,12 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createRouterClient } from "@orpc/server";
-import { koalaGateway, koalaKeeperModelResolver, PiAgentRuntime } from "@rakazo/adapters";
+import {
+  koalaGateway,
+  koalaIndexSpaceMemory,
+  koalaKeeperModelResolver,
+  PiAgentRuntime,
+} from "@rakazo/adapters";
 import { createDb, runAsSystem, runAsTenant } from "@rakazo/db";
 import type {
   KoalaPracticeCompany,
@@ -18,6 +23,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { KoalaKeeperDeps } from "./koala-memory-keeper.js";
 import { KOALA_KEEPER_PURPOSE, runKoalaMemoryKeeper } from "./koala-memory-keeper.js";
+import { koalaMemorySheetSources } from "./koala-memory-sheets-source.js";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
 
@@ -216,12 +222,39 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
           VALUES (${randomUUID()},${a.spaceId},'koalamanager/diario.md',${a.botId},'write')`,
       );
       const before = await tree(root);
+      // The index of the search has read the sheets, the copy too.
+      const index = () =>
+        koalaIndexSpaceMemory(
+          {
+            prisma: db.prisma,
+            sheets: { spaceId: a.spaceId, list: () => koalaMemorySheetSources(root) },
+          },
+          a.spaceId,
+        );
+      const indexedCopies = () =>
+        runAsSystem("test: le copie nell'indice della ricerca", () =>
+          db.prisma.$queryRaw<Array<{ sourceKey: string }>>`
+            SELECT DISTINCT "sourceKey" FROM koala_memory_pieces
+            WHERE "spaceId" = ${a.spaceId} AND "sourceKey" LIKE 'sheet:%copia-%'
+            ORDER BY "sourceKey"`.then((rows) => rows.map((row) => row.sourceKey)),
+        );
+      await index();
+      expect(await indexedCopies()).toEqual([
+        "sheet:koalamanager/copia-a.md",
+        "sheet:koalamanager/copia-b.md",
+        "sheet:legale/copia-c.md",
+      ]);
       const result = await runKoalaMemoryKeeper(deps(), {
         spaceId: a.spaceId,
         kind: "nightly",
         runDate: nextDate(),
       });
       expect(result).toMatchObject({ status: "finished", exit: "goal" });
+      // At once, before any pass of the index: the deleted copy is not in the search any more.
+      expect(await indexedCopies()).toEqual([
+        "sheet:koalamanager/copia-a.md",
+        "sheet:legale/copia-c.md",
+      ]);
       const after = await tree(root);
       // Only the identical copy of the same folder went; every other sheet is still there.
       expect(Object.keys(after).sort()).toEqual(
@@ -312,6 +345,9 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       expect(back["koalamanager/copia-b.md"]).toBe(before["koalamanager/copia-b.md"]);
       expect(back["koalamanager/rimandi.md"]).toBe(before["koalamanager/rimandi.md"]);
       expect((await rpc(a, "memberA").memoryKeeper.cleanings()).cleanings).toEqual([]);
+      // The next pass of the index finds the copy that is back.
+      await index();
+      expect(await indexedCopies()).toContain("sheet:koalamanager/copia-b.md");
       await expect(
         rpc(a, "memberA").memoryKeeper.undoCleaning({ id: cleaning!.id }),
       ).rejects.toThrow(/già stata riportata indietro/);

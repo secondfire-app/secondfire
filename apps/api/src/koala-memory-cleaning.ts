@@ -3,7 +3,13 @@ import { ORPCError } from "@orpc/server";
 import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
 import { isSpaceRulesDocument } from "@rakazo/contracts";
 import type { KoalaCleaningPrompt, KoalaKeeperBudget } from "@rakazo/core";
-import { byteLength, ClientError, koalaCleanDocument, koalaCleaningEntries } from "@rakazo/core";
+import {
+  byteLength,
+  ClientError,
+  koalaCleanDocument,
+  koalaCleaningEntries,
+  koalaMemoryNoteLines,
+} from "@rakazo/core";
 import type {
   KoalaCleaningDocumentDetail,
   KoalaCleaningSheetDetail,
@@ -12,6 +18,7 @@ import type {
 } from "@rakazo/db";
 import {
   fileKoalaKeeperRequest,
+  forgetKoalaCleanedMemoryPlaces,
   koalaCleanedRevisions,
   koalaFilterBotFacet,
   koalaUndoneCleanings,
@@ -185,6 +192,12 @@ export async function koalaCleanMemoryDocuments(
                 },
                 context(scope, input.signal),
               );
+              // The search never finds an entry this cleaning took away, not even for a minute.
+              await forgetKoalaCleanedMemoryPlaces(
+                tx,
+                scope.spaceId,
+                koalaStaleNotePlaces(document.id, document.content, result.content),
+              );
               // Recorded even with nothing removed (dates only): the revision the keeper read.
               await recordKoalaMemoryCleaning(tx, scope, {
                 target: "document",
@@ -293,6 +306,28 @@ export function koalaCleaningPreviewRows(documents: readonly KoalaCleanedDocumen
   return [...rows.values()].sort((a, b) => b.bytes - a.bytes);
 }
 
+const undated = (text: string) => text.replace(/^\d{4}-\d{2}-\d{2}:\s+/, "");
+
+/**
+ * The places of the search index («note:<document>:<line>») whose line is no longer in the
+ * document after a change. A line that stayed, with or without its date in front, keeps its
+ * place until the index pass reads the document again; a line said twice keeps one place for
+ * each time it is still there.
+ */
+export function koalaStaleNotePlaces(documentId: string, before: string, after: string): string[] {
+  const left = new Map<string, number>();
+  for (const { text } of koalaMemoryNoteLines(after))
+    left.set(undated(text), (left.get(undated(text)) ?? 0) + 1);
+  return koalaMemoryNoteLines(before).flatMap(({ line, text }) => {
+    const count = left.get(undated(text)) ?? 0;
+    if (count > 0) {
+      left.set(undated(text), count - 1);
+      return [];
+    }
+    return [`note:${documentId}:${line}`];
+  });
+}
+
 /**
  * Brings a cleaning of a memory document back. If nobody touched the document since, it returns
  * to the text it had before; if someone did, the removed entries are added again at the end, so
@@ -330,7 +365,7 @@ export async function undoKoalaDocumentCleaning(
             (missing.length
               ? `${document.content}${document.content.endsWith("\n") || !document.content ? "" : "\n"}${missing.join("\n")}\n`
               : document.content);
-          if (content !== document.content)
+          if (content !== document.content) {
             await commitMemoryInTransaction(
               tx,
               {
@@ -342,6 +377,13 @@ export async function undoKoalaDocumentCleaning(
               },
               context(scope, signal),
             );
+            // Lines the return changed leave the index now; the index pass reads the rest again.
+            await forgetKoalaCleanedMemoryPlaces(
+              tx,
+              scope.spaceId,
+              koalaStaleNotePlaces(document.id, document.content, content),
+            );
+          }
           await markKoalaMemoryCleaningUndone(tx, scope, cleaning.id);
           return before ? ("restored" as const) : ("readded" as const);
         },

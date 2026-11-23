@@ -1,6 +1,13 @@
 import { createRouterClient } from "@orpc/server";
+import type { KoalaMemoryFingerprints } from "@rakazo/adapters";
+import {
+  koalaForgetMemorySearchCache,
+  koalaIndexSpaceMemory,
+  koalaSearchMemory,
+} from "@rakazo/adapters";
 import { BOT_MEMORY_MAX_BYTES } from "@rakazo/contracts";
 import type { KoalaCleaningPrompt } from "@rakazo/core";
+import { koalaFakeFingerprint } from "@rakazo/core";
 import { requestKoalaMemoryCleaning, runAsSystem, runAsTenant } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -48,6 +55,19 @@ const PROCEDURE = [
   "| campo | valore |",
   "",
 ].join("\n");
+
+const INDEXED = [
+  "# Listino del rame",
+  "",
+  "Il rame costa 6,95 euro al chilo.",
+  "La sede del cliente Orsetti è a Valdifiore.",
+  "Il rame costa 7,10 euro al chilo.",
+].join("\n");
+const fingerprints: KoalaMemoryFingerprints = {
+  name: "local/intfloat/multilingual-e5-base",
+  ofQuestion: async (_actor, question) => koalaFakeFingerprint(question),
+  ofPassages: async (_actor, texts) => texts.map((text) => koalaFakeFingerprint(text)),
+};
 
 suite("Koala memory cleaning with invented notes on PostgreSQL", () => {
   let fixture: Awaited<ReturnType<typeof createKoalaUseFixture>>;
@@ -498,5 +518,85 @@ suite("Koala memory cleaning with invented notes on PostgreSQL", () => {
     );
     expect(runs[0]!.n).toBe(1);
     expect(again[0]!.n).toBe(1);
+  });
+
+  it("takes a removed entry out of the search at once, and a brought-back one is found again", async () => {
+    const id = fixture.id("doc-index");
+    await runAsSystem("seed: appunti da indicizzare", () =>
+      seed(
+        "doc-index",
+        { scope: "bot", botId: fixture.id("bot"), path: "note/listino.md" },
+        INDEXED,
+      ),
+    );
+    const pass = () =>
+      koalaIndexSpaceMemory({ prisma: fixture.db, fingerprints }, space(), {
+        settleMs: 0,
+        now: new Date(Date.now() + 60_000),
+      });
+    const places = () =>
+      runAsSystem(
+        "test: posti dell'indice di un documento",
+        () =>
+          fixture.db.$queryRaw<Array<{ sourceKey: string; sourceVersion: string }>>`
+          SELECT DISTINCT "sourceKey", "sourceVersion" FROM koala_memory_pieces
+          WHERE "documentId" = ${id} ORDER BY "sourceKey"`,
+      );
+    // The search of the person, with the index it holds in memory: never reset in this test.
+    const found = async (query: string) =>
+      (
+        await koalaSearchMemory(
+          { prisma: fixture.db, fingerprints },
+          { spaceId: space(), userId: fixture.id("N") },
+          { query, limit: 20 },
+        )
+      ).sources.filter((source) => source.key.startsWith(`note:${id}:`));
+    await pass();
+    const revision = String(INDEXED.split("\n").length);
+    expect(await places()).toEqual(
+      [3, 4, 5].map((line) => ({ sourceKey: `note:${id}:${line}`, sourceVersion: revision })),
+    );
+    expect((await found("rame 6,95 euro al chilo")).map((source) => source.key)).toContain(
+      `note:${id}:3`,
+    );
+
+    await runKoalaMemoryKeeper(deps(), { spaceId: space(), kind: "weekly", runDate: nextDate() });
+    const cleaned = await document("doc-index");
+    expect(cleaned.content).not.toContain("6,95");
+    // At once, before any pass of the index: the removed entry is gone, the others are still found.
+    expect((await places()).map((place) => place.sourceKey)).toEqual([
+      `note:${id}:4`,
+      `note:${id}:5`,
+    ]);
+    const after = await found("rame 6,95 euro al chilo");
+    expect(after.some((source) => source.snippet.includes("6,95"))).toBe(false);
+    expect(after.some((source) => source.snippet.includes("7,10"))).toBe(true);
+    expect((await found("sede del cliente Orsetti"))[0]?.snippet).toContain("Valdifiore");
+    // The next pass reads the cleaned document at its new revision: two entries, dated.
+    await pass();
+    expect(await places()).toEqual(
+      [3, 4].map((line) => ({
+        sourceKey: `note:${id}:${line}`,
+        sourceVersion: String(cleaned.revision),
+      })),
+    );
+
+    const cleaning = (await api("N").memoryKeeper.cleanings()).cleanings.find((item) =>
+      item.removed.some((entry) => entry.text.includes("6,95")),
+    );
+    expect(await api("N").memoryKeeper.undoCleaning({ id: cleaning!.id })).toMatchObject({
+      mode: "restored",
+    });
+    expect((await document("doc-index")).content).toBe(INDEXED);
+    // Nothing that is still in the document left the index; the pass adds the entry that is back.
+    expect(await places()).toHaveLength(2);
+    await pass();
+    expect((await places()).map((place) => place.sourceKey)).toEqual(
+      [3, 4, 5].map((line) => `note:${id}:${line}`),
+    );
+    // A search keeps its index in memory for five seconds: forgotten here, not waited for.
+    koalaForgetMemorySearchCache(fixture.db);
+    const back = await found("rame 6,95 euro al chilo");
+    expect(back.find((source) => source.key === `note:${id}:3`)?.snippet).toContain("6,95");
   });
 });
