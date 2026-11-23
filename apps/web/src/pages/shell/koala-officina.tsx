@@ -9,10 +9,10 @@ import { KoalaChatItem, KoalaChatPlacesContext } from "./koala-chat-actions";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { useKoalaAgentRow } from "./koala-menu";
 import {
-  KOALA_OFFICINA_NAME,
   KoalaDuo,
   KoalaJohnnyKoala,
   KoalaTableSentence,
+  koalaOfficinaName,
 } from "./koala-officina-parts";
 
 /** The tables this person reads, with the last message of each: follows the chat list. */
@@ -43,7 +43,7 @@ export function useKoalaOfficina() {
  * table or may make one; a person who can do neither does not see it.
  */
 export function KoalaOfficina() {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const { state, overview } = useKoalaOfficina();
   const { bots } = useContext(KoalaChatPlacesContext);
   const size = useKoalaAgentRow().avatar(false, false);
@@ -55,7 +55,7 @@ export function KoalaOfficina() {
   const mayCreate =
     overview.data.canCreate && Boolean(state.list.data?.agents.some((agent) => agent.canCreate));
   if (!tables.length && !mayCreate) return null;
-  const name = i18n._(KOALA_OFFICINA_NAME);
+  const name = koalaOfficinaName();
   const previews = new Map(overview.data.tables.map((row) => [row.threadId, row]));
   return (
     <section data-koala-officina="" data-koala-pinned-chats="" aria-label={name}>

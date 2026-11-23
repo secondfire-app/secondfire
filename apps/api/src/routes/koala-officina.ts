@@ -20,7 +20,9 @@ const NOT_A_TABLE = { table: false, acknowledged: true };
  */
 export function koalaOfficinaRoutes({ authed, deps }: RouterContext) {
   const api = authed.koalaOfficina;
-  const on = deps.env.koalaJohnnyEnabled === true;
+  // Read when a request comes, as the other Johnny routes do: some tests build the routes
+  // without the settings.
+  const on = () => deps.env.koalaJohnnyEnabled === true;
   const scope = (actor: { spaceId: string; userId: string }) => ({
     spaceId: actor.spaceId,
     userId: actor.userId,
@@ -31,7 +33,7 @@ export function koalaOfficinaRoutes({ authed, deps }: RouterContext) {
     koalaOfficina: {
       overview: api.overview.handler(async ({ context }) => {
         const actor = scope(context.actor);
-        if (!on || !(await koalaOfficinaAvailable(deps.prisma, actor.spaceId)))
+        if (!on() || !(await koalaOfficinaAvailable(deps.prisma, actor.spaceId)))
           return { enabled: false, tables: [], canCreate: false, people: [] };
         return {
           enabled: true,
@@ -40,15 +42,15 @@ export function koalaOfficinaRoutes({ authed, deps }: RouterContext) {
         };
       }),
       chat: api.chat.handler(async ({ context, input }) => {
-        if (!on) return NOT_A_TABLE;
+        if (!on()) return NOT_A_TABLE;
         return koalaOfficinaChat(deps.prisma, scope(context.actor), input.threadId);
       }),
       acknowledge: api.acknowledge.handler(async ({ context, input }) => {
-        if (!on) throw off();
+        if (!on()) throw off();
         return acknowledgeKoalaOfficina(deps.prisma, scope(context.actor), input.threadId);
       }),
       create: api.create.handler(async ({ context, input }) => {
-        if (!on) throw off();
+        if (!on()) throw off();
         const actor = scope(context.actor);
         try {
           const created = await createKoalaOfficinaTable(deps.prisma, actor, input);

@@ -15,7 +15,9 @@ import "./koala-officina.css";
  *
  * The section's name is written here and nowhere else, so that it can change.
  */
-export const KOALA_OFFICINA_NAME = msg`Officina`;
+export function koalaOfficinaName(): string {
+  return i18n._(msg`Officina`);
+}
 
 /**
  * Johnny's koala, the designer's proposal: slate grey (the palette's «Slate Silver», the
