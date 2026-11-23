@@ -35,6 +35,9 @@ const APPROVAL_EXEMPT_TOOLS = new Set([
   "organize_bot",
   // Koala fork, bacheca «Novità» (21/11/2026): reads the board the operator writes.
   "read_news",
+  // Koala fork, memoria: ricerca unica (23/11/2026): they only read, with the person's permissions.
+  "cerca_memoria",
+  "apri_fonte",
   // The wallet owner approves every purchase in the wallet itself; a card here would ask twice.
   "request_purchase",
 ]);
@@ -60,6 +63,10 @@ const OUTSIDE_RUN_SAFE_BUILTIN_TOOLS = new Set([
   "read_history",
   // Koala fork, bacheca «Novità» (21/11/2026): only looks at the board.
   "read_news",
+  // Koala fork, memoria: ricerca unica (23/11/2026): they only look, and refuse by themselves a
+  // turn no person asked for.
+  "cerca_memoria",
+  "apri_fonte",
   "recall_memory",
   "reflect_memory",
   "request_takeover",
@@ -298,6 +305,9 @@ const OWN_STATE_RESULT_TOOLS = new Set([
   "call_johnny",
   // Koala fork, bacheca «Novità»: the product's own board, written only by the operator.
   "read_news",
+  // Koala fork, memoria: ricerca unica: the product's own saved state, like history and memory.
+  "cerca_memoria",
+  "apri_fonte",
   // Koala fork, chat condivisa: only confirms the chat it created and who sees it.
   "create_shared_chat",
   // Koala fork, agenti nella chat: only confirms the agent it added or removed.

@@ -25,6 +25,9 @@ export function koalaChatToolFeatures(
       "delete_shared_memory",
       "remember",
       "forget_memory",
+      // Koala fork, memoria: ricerca unica: they read memory and other chats.
+      "cerca_memoria",
+      "apri_fonte",
     ].includes(name)
   )
     features.push("memory");
@@ -36,6 +39,8 @@ export function koalaChatToolFeatures(
       "board_tickets",
       "ticket_get",
       "schedule_list",
+      "cerca_memoria",
+      "apri_fonte",
     ].includes(name)
   )
     features.push("activity");

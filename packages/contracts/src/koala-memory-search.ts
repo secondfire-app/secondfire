@@ -6,6 +6,11 @@ import { z } from "zod";
  * every deposit gives back to a person: sources, each with its deposit, title, who, when, a
  * fragment and a direct link. A source the person cannot read is never in a result.
  */
+/** The two tools agents get in the chats, with the permissions of the person they work for. */
+export const KOALA_MEMORY_SEARCH_TOOL = "cerca_memoria";
+export const KOALA_MEMORY_OPEN_TOOL = "apri_fonte";
+export const KOALA_MEMORY_TOOL_NAMES = [KOALA_MEMORY_SEARCH_TOOL, KOALA_MEMORY_OPEN_TOOL] as const;
+
 export const KoalaMemoryDepositSchema = z.enum(["chat", "foglio", "appunti", "pratica"]);
 export const KoalaMemoryLinkSchema = z.discriminatedUnion("kind", [
   z.object({

@@ -4,10 +4,12 @@ import {
   FLEET_WRITE_TOOL_NAMES,
   isKoalaJohnnyTool,
   KOALA_JOHNNY_READ_TOOL_NAMES,
+  KOALA_MEMORY_TOOL_NAMES,
   KOALA_NEWS_READ_TOOL,
 } from "@rakazo/contracts";
 import { BACKGROUND_HELPER_TRIGGER, isBackgroundRunTrigger, isOwnerStartedRun } from "@rakazo/core";
 import { selectCloudAgentTools } from "../../cloud-agents/cloud-agent-tools-select.js";
+import { koalaMemorySearchOn } from "../../koala-memory-tools.js";
 import { koalaUseCompanyDefinitions } from "../../koala-use-definition.js";
 import { READ_MEETING_TRANSCRIPT } from "../../meetings/meeting-chat.tool-definition.js";
 import { selectMemoryTools } from "../../memory/memory-tools.js";
@@ -27,11 +29,15 @@ import {
 } from "./run-tool-selection.prompt.js";
 import { USER_COMPUTER_SCREEN_TOOLS, USER_COMPUTER_TOOLS } from "./run-tools-user-computer.js";
 
+const KOALA_MEMORY_NAMES: ReadonlySet<string> = new Set(KOALA_MEMORY_TOOL_NAMES);
+
 export const READ_ONLY_AGENT_TOOLS = new Set([
   // Koala fork: Johnny's diagnosis reads record no effect; they cannot change anything.
   ...KOALA_JOHNNY_READ_TOOL_NAMES,
   // Koala fork, bacheca «Novità» (21/11/2026): reads the board, changes nothing.
   KOALA_NEWS_READ_TOOL,
+  // Koala fork, memoria: ricerca unica (23/11/2026): search and open, nothing changes.
+  ...KOALA_MEMORY_TOOL_NAMES,
   "computer_observe",
   "list_files",
   "list_fleet",
@@ -267,6 +273,8 @@ export function selectBuiltinToolsForRun(options: {
           tool.name !== "call_user") &&
         (options.historyRetrievalEnabled ||
           !["search_history", "read_history"].includes(tool.name)) &&
+        // Koala fork, memoria: ricerca unica: only where the installation has its index.
+        (koalaMemorySearchOn() || !KOALA_MEMORY_NAMES.has(tool.name)) &&
         (!options.ownPromptOnly || OWN_PROMPT_ONLY_TOOLS.has(tool.name)) &&
         (options.meetingTranscriptsAvailable || tool.name !== READ_MEETING_TRANSCRIPT) &&
         (!options.messagingChannelRun ||

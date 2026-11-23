@@ -4,6 +4,7 @@ import { koalaEmailDraftDefinition } from "../koala-access-email-definition.js";
 import { koalaChatAgentDefinitions } from "../koala-chat-agents-tool.js";
 import { koalaJohnnyCallDefinition } from "../koala-johnny-call-tool.js";
 import { koalaJohnnyToolDefinitions } from "../koala-johnny-tools.js";
+import { koalaMemoryToolDefinitions } from "../koala-memory-tools.js";
 import { koalaNewsReadDefinition } from "../koala-news-tool.js";
 import { koalaProjectDefinitions } from "../koala-projects-tool.js";
 import { koalaSharedChatDefinition } from "../koala-shared-chat-tool.js";
@@ -36,6 +37,8 @@ export const builtinAgentTools: ConnectorTool[] = [
   koalaJohnnyCallDefinition,
   // Koala fork, bacheca «Novità» (21/11/2026): the full text of an entry (koala-news-tool.ts).
   koalaNewsReadDefinition,
+  // Koala fork, memoria: ricerca unica (23/11/2026): search and open (koala-memory-tools.ts).
+  ...koalaMemoryToolDefinitions,
   // Koala fork, chat condivisa: a chat shared with people (koala-shared-chat-tool.ts).
   koalaSharedChatDefinition,
   // Koala fork, agenti nella chat: another agent joins this chat (koala-chat-agents-tool.ts).
