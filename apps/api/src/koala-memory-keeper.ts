@@ -204,7 +204,7 @@ export async function runKoalaMemoryKeeper(
         ? new MemoryFiles(deps.memorySheets.directory)
         : null;
     const result = await runAsTenant(scope, () =>
-      keep(deps, files, limits, now, { ...input, runId, actor }),
+      keep(deps, files, limits, now, { ...input, runId, actor, cleaning: settings.cleaning }),
     );
     await finishKoalaKeeperRun(deps.prisma, runId, result);
     return { runId, ...result };
@@ -227,6 +227,8 @@ async function keep(
     runDate: string;
     runId: string;
     actor: string;
+    /** The cleaning's own switch: without it no entry and no sheet goes. */
+    cleaning: boolean;
     signal?: AbortSignal;
   },
 ) {
@@ -265,17 +267,20 @@ async function keep(
     () => now().getTime(),
   );
   const today = koalaKeeperRomeClock(started).date;
-  // 0. The memory documents first: they are what every turn of an agent carries.
-  const cleaned = await koalaCleanMemoryDocuments(deps, {
-    scope,
-    runId: input.runId,
-    today,
-    model: findModel,
-    budget,
-    signal,
-    since,
-    dryRun: false,
-  });
+  // 0. The memory documents first: they are what every turn of an agent carries. Only where a
+  // person turned the cleaning on: the keeper alone removes nothing.
+  const cleaned = input.cleaning
+    ? await koalaCleanMemoryDocuments(deps, {
+        scope,
+        runId: input.runId,
+        today,
+        model: findModel,
+        budget,
+        signal,
+        since,
+        dryRun: false,
+      })
+    : [];
   const model = focusPaths.length ? await findModel() : null;
   const queue = model ? [...focusPaths].sort() : [];
   const file = async (request: Parameters<typeof fileKoalaKeeperRequest>[2]) => {
@@ -285,9 +290,10 @@ async function keep(
   };
   const reviewed = new Set<string>();
   // A copy a person brought back stays, however identical it still is.
-  const broughtBack = files
-    ? (await koalaUndoneCleanings(deps.prisma, scope)).sheets
-    : new Set<string>();
+  const broughtBack =
+    files && input.cleaning
+      ? (await koalaUndoneCleanings(deps.prisma, scope)).sheets
+      : new Set<string>();
   fixed.push(...cleanedFixes(cleaned));
   for (const document of cleaned)
     for (let count = 0; count < document.asked; count++)
@@ -306,7 +312,12 @@ async function keep(
         pending++;
       };
       // 1. The mechanical fixes, written with the revision they were computed from.
-      const mechanical = koalaKeeperMechanical(sheets, focus, broughtBack);
+      // With the cleaning off every copy stays: the keeper alone deletes nothing.
+      const mechanical = koalaKeeperMechanical(
+        sheets,
+        focus,
+        input.cleaning ? broughtBack : new Set(sheets.map((sheet) => sheet.path)),
+      );
       const written = new Map<string, string>();
       for (const update of mechanical.updates) {
         const before = sheets.find((sheet) => sheet.path === update.path)!;

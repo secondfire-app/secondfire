@@ -87,6 +87,11 @@ export const KoalaKeeperPreviewRowSchema = z.object({
   bytes: Count,
   entries: Count,
   removable: Count,
+  /** Of the removable: entries said twice, and entries with a newer value. */
+  duplicates: Count,
+  superseded: Count,
+  /** Questions the cleaning would open in «Da rivedere». */
+  questions: Count,
   rewritable: Count,
   bytesAfter: Count,
   /** Documents the ceiling of model calls did not reach. */
@@ -128,6 +133,11 @@ export const KoalaKeeperStatusSchema = z.object({
   /** Every space has memory documents to keep clean; the sheets are kept where they exist. */
   available: z.boolean(),
   enabled: z.boolean(),
+  /**
+   * The cleaning's own switch: with it the keeper removes duplicates and superseded entries from
+   * the notes and deletes identical copies of sheets. Off until a person turns it on.
+   */
+  cleaning: z.boolean(),
   /** Owner or company administrator: may turn it on and read the register. */
   canManage: z.boolean(),
   /** The register's last run, for those who may read it. */
@@ -140,6 +150,8 @@ export type KoalaKeeperStatus = z.infer<typeof KoalaKeeperStatusSchema>;
 export const koalaMemoryKeeperContract = {
   status: oc.output(KoalaKeeperStatusSchema),
   setEnabled: oc.input(z.object({ enabled: z.boolean() })).output(KoalaKeeperStatusSchema),
+  /** Owner and administrators: turns the cleaning of notes and identical sheets on or off. */
+  setCleaning: oc.input(z.object({ enabled: z.boolean() })).output(KoalaKeeperStatusSchema),
   /** A light read for the sidebar: how many questions wait for a person. */
   summary: oc.output(z.object({ open: Count })),
   requests: oc.output(z.object({ requests: z.array(KoalaKeeperRequestSchema) })),

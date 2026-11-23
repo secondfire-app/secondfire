@@ -27,6 +27,7 @@ import {
   listKoalaMemoryCleanings,
   requestKoalaKeeperPreview,
   resolveKoalaKeeperRequest,
+  setKoalaKeeperCleaning,
   setKoalaKeeperEnabled,
 } from "@rakazo/db";
 import { koalaRequireMemoryPath } from "../koala-access-memory.js";
@@ -100,6 +101,9 @@ function previewDto(run: KoalaKeeperRunView, names: ReadonlyMap<string, string>)
         bytes: number(row.bytes),
         entries: number(row.entries),
         removable: number(row.removable),
+        duplicates: number(row.duplicates),
+        superseded: number(row.superseded),
+        questions: number(row.questions),
         rewritable: number(row.rewritable),
         bytesAfter: number(row.bytesAfter),
         incomplete: number(row.incomplete),
@@ -204,6 +208,7 @@ export function memoryKeeperRoutes({ authed, deps }: RouterContext) {
       // Memoria pulita: every space has memory documents, with or without sheets.
       available: true,
       enabled: settings.enabled,
+      cleaning: settings.cleaning,
       canManage,
       lastRun: last ? koalaKeeperRunDto(last) : null,
       lastPreview: preview ? previewDto(preview, names) : null,
@@ -218,6 +223,10 @@ export function memoryKeeperRoutes({ authed, deps }: RouterContext) {
       status: authed.memoryKeeper.status.handler(({ context }) => status(context.actor)),
       setEnabled: authed.memoryKeeper.setEnabled.handler(async ({ context, input }) => {
         await setKoalaKeeperEnabled(deps.prisma, scope(context.actor), input.enabled);
+        return status(context.actor);
+      }),
+      setCleaning: authed.memoryKeeper.setCleaning.handler(async ({ context, input }) => {
+        await setKoalaKeeperCleaning(deps.prisma, scope(context.actor), input.enabled);
         return status(context.actor);
       }),
       summary: authed.memoryKeeper.summary.handler(async ({ context }) => ({

@@ -37,6 +37,7 @@ vi.mock("@rakazo/ui-web", () => ({
 const api = vi.hoisted(() => ({
   status: { data: undefined as KoalaKeeperStatus | undefined },
   setEnabled: vi.fn(),
+  setCleaning: vi.fn(),
   startPreview: vi.fn(),
   setQueryData: vi.fn(),
 }));
@@ -51,7 +52,11 @@ vi.mock("../../lib/query/query", () => ({
 }));
 vi.mock("../../lib/query/space-rpc", () => ({
   useSpaceRpc: () => ({
-    memoryKeeper: { setEnabled: api.setEnabled, startPreview: api.startPreview },
+    memoryKeeper: {
+      setEnabled: api.setEnabled,
+      setCleaning: api.setCleaning,
+      startPreview: api.startPreview,
+    },
   }),
 }));
 
@@ -75,6 +80,7 @@ async function render() {
 const status = (changes: Partial<KoalaKeeperStatus> = {}): KoalaKeeperStatus => ({
   available: true,
   enabled: false,
+  cleaning: false,
   canManage: true,
   lastRun: null,
   lastPreview: null,
@@ -89,16 +95,29 @@ it("shows the switch only to the owner and administrators, where there is a memo
   api.status = { data: status() };
   const container = await render();
   expect(container.textContent).toContain("Memory keeper");
-  // Memoria pulita: it says what it removes and that every cleaning can be brought back.
+  expect(container.textContent).not.toContain("never deletes anything");
+  const [keeper, cleaning] = [...container.querySelectorAll("input")] as HTMLInputElement[];
+  api.setEnabled.mockResolvedValueOnce(status({ enabled: true }));
+  await act(async () => keeper!.click());
+  expect(api.setEnabled).toHaveBeenCalledWith({ enabled: true });
+  expect(api.setQueryData).toHaveBeenCalledWith(["status"], status({ enabled: true }));
+  // Memoria pulita: the cleaning has its own switch, off until a person turns it on. It says
+  // what it removes, that every cleaning can be brought back, and that nothing starts by itself.
+  expect(cleaning!.checked).toBe(false);
+  expect(container.textContent).toContain("Keep the memory clean");
   expect(container.textContent).toContain(
     "removes duplicates and entries replaced by a newer value",
   );
   expect(container.textContent).toContain("Every cleaning can be brought back");
-  expect(container.textContent).not.toContain("never deletes anything");
-  api.setEnabled.mockResolvedValueOnce(status({ enabled: true }));
-  await act(async () => (container.querySelector("input") as HTMLInputElement).click());
-  expect(api.setEnabled).toHaveBeenCalledWith({ enabled: true });
-  expect(api.setQueryData).toHaveBeenCalledWith(["status"], status({ enabled: true }));
+  expect(container.textContent).toContain("Nothing is cleaned until you turn this on");
+  api.setCleaning.mockResolvedValueOnce(status({ enabled: true, cleaning: true }));
+  await act(async () => cleaning!.click());
+  expect(api.setCleaning).toHaveBeenCalledWith({ enabled: true });
+  expect(api.setEnabled).toHaveBeenCalledTimes(1);
+  expect(api.setQueryData).toHaveBeenLastCalledWith(
+    ["status"],
+    status({ enabled: true, cleaning: true }),
+  );
 });
 
 it("reads the register of the last run: what it looked at, fixed and asked", async () => {
@@ -181,6 +200,9 @@ it("asks for a read-only preview and shows its counts for each agent, never a wo
             bytes: 19800,
             entries: 23,
             removable: 7,
+            duplicates: 4,
+            superseded: 3,
+            questions: 2,
             rewritable: 5,
             bytesAfter: 9100,
             incomplete: 0,
@@ -192,6 +214,9 @@ it("asks for a read-only preview and shows its counts for each agent, never a wo
             bytes: 400,
             entries: 3,
             removable: 0,
+            duplicates: 0,
+            superseded: 0,
+            questions: 0,
             rewritable: 0,
             bytesAfter: 400,
             incomplete: 0,
@@ -205,7 +230,7 @@ it("asks for a read-only preview and shows its counts for each agent, never a wo
     [...row.querySelectorAll("td")].map((cell) => cell.textContent),
   );
   expect(rows).toEqual([
-    ["Luca", "2", "19,800", "9,100", "23", "7"],
-    ["Common memory", "1", "400", "400", "3", "0"],
+    ["Luca", "2", "19,800", "9,100", "23", "7", "4", "3", "2"],
+    ["Common memory", "1", "400", "400", "3", "0", "0", "0", "0"],
   ]);
 });

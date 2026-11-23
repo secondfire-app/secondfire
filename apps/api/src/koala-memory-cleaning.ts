@@ -50,6 +50,9 @@ export type KoalaCleanedDocument = {
   bytesAfter: number;
   entries: number;
   removed: number;
+  /** Of the removed: the entries said twice, and the ones with a newer value. */
+  duplicates: number;
+  superseded: number;
   rewritten: number;
   asked: number;
   /** A model call was refused by the budget, failed, or gave an answer the code could not read. */
@@ -133,6 +136,8 @@ export async function koalaCleanMemoryDocuments(
           bytesAfter: bytes,
           entries: koalaCleaningEntries(document.content, [], document.updatedAt).length,
           removed: 0,
+          duplicates: 0,
+          superseded: 0,
           rewritten: 0,
           asked: 0,
           incomplete: false,
@@ -165,6 +170,8 @@ export async function koalaCleanMemoryDocuments(
       bytesAfter: byteLength(result.content),
       entries: result.entries,
       removed: result.removed.length,
+      duplicates: result.removed.filter((item) => item.reason === "duplicate").length,
+      superseded: result.removed.filter((item) => item.reason === "superseded").length,
       rewritten: result.rewritten.length,
       asked: 0,
       incomplete: result.incomplete,
@@ -221,7 +228,14 @@ export async function koalaCleanMemoryDocuments(
       } catch (error) {
         // Someone saved meanwhile: the next run starts from their version, nothing is lost.
         if (!(error instanceof MemoryRevisionConflictError)) throw error;
-        done.push({ ...row, removed: 0, rewritten: 0, bytesAfter: row.bytesBefore });
+        done.push({
+          ...row,
+          removed: 0,
+          duplicates: 0,
+          superseded: 0,
+          rewritten: 0,
+          bytesAfter: row.bytesBefore,
+        });
         continue;
       }
     } else if (model && !result.incomplete)
@@ -272,6 +286,11 @@ export type KoalaCleaningPreviewRow = {
   bytes: number;
   entries: number;
   removable: number;
+  /** Of the removable: entries said twice, and entries with a newer value. */
+  duplicates: number;
+  superseded: number;
+  /** Questions the cleaning would open in «Da rivedere». */
+  questions: number;
   rewritable: number;
   bytesAfter: number;
   /** Documents the budget did not reach, or whose model answer could not be read. */
@@ -288,6 +307,9 @@ export function koalaCleaningPreviewRows(documents: readonly KoalaCleanedDocumen
       bytes: 0,
       entries: 0,
       removable: 0,
+      duplicates: 0,
+      superseded: 0,
+      questions: 0,
       rewritable: 0,
       bytesAfter: 0,
       incomplete: 0,
@@ -298,6 +320,9 @@ export function koalaCleaningPreviewRows(documents: readonly KoalaCleanedDocumen
       bytes: row.bytes + document.bytesBefore,
       entries: row.entries + document.entries,
       removable: row.removable + document.removed,
+      duplicates: row.duplicates + document.duplicates,
+      superseded: row.superseded + document.superseded,
+      questions: row.questions + document.asked,
       rewritable: row.rewritable + document.rewritten,
       bytesAfter: row.bytesAfter + document.bytesAfter,
       incomplete: row.incomplete + Number(document.incomplete),

@@ -27,6 +27,12 @@ export async function koalaKeeperMayManage(db: Db, scope: KoalaKeeperScope) {
 
 export type KoalaKeeperSettings = {
   enabled: boolean;
+  /**
+   * Memoria pulita: the keeper also removes duplicates and superseded entries from the notes and
+   * deletes identical copies of sheets. Off until a person turns it on, also where the keeper
+   * was on before.
+   */
+  cleaning: boolean;
   actorUserId: string | null;
   updatedAt: Date | null;
 };
@@ -36,10 +42,10 @@ export async function getKoalaKeeperSettings(
   scope: KoalaKeeperScope,
 ): Promise<KoalaKeeperSettings> {
   const [row] = await db.$queryRaw<
-    Array<{ enabled: boolean; actorUserId: string | null; updatedAt: Date }>
-  >`SELECT enabled, "actorUserId", "updatedAt" FROM koala_memory_keeper_settings
+    Array<{ enabled: boolean; cleaning: boolean; actorUserId: string | null; updatedAt: Date }>
+  >`SELECT enabled, cleaning, "actorUserId", "updatedAt" FROM koala_memory_keeper_settings
     WHERE "spaceId" = ${scope.spaceId}`;
-  return row ?? { enabled: false, actorUserId: null, updatedAt: null };
+  return row ?? { enabled: false, cleaning: false, actorUserId: null, updatedAt: null };
 }
 
 /** Only the owner and the company administrators turn it on or off, by their own request. */
@@ -55,6 +61,24 @@ export async function setKoalaKeeperEnabled(db: Db, scope: KoalaKeeperScope, ena
     ON CONFLICT ("spaceId") DO UPDATE SET enabled = EXCLUDED.enabled,
       "actorUserId" = CASE WHEN EXCLUDED.enabled THEN EXCLUDED."actorUserId"
         ELSE koala_memory_keeper_settings."actorUserId" END,
+      "updatedByUserId" = EXCLUDED."updatedByUserId", "updatedAt" = now()`;
+  return getKoalaKeeperSettings(db, scope);
+}
+
+/**
+ * The cleaning's own switch. Only the owner and the company administrators, by their own request;
+ * it works where the keeper is on, with the identity of who turned the keeper on.
+ */
+export async function setKoalaKeeperCleaning(db: Db, scope: KoalaKeeperScope, cleaning: boolean) {
+  if (!(await koalaKeeperMayManage(db, scope)))
+    throw new ClientError(
+      "FORBIDDEN",
+      "Solo il proprietario e gli amministratori possono accendere o spegnere la pulizia.",
+    );
+  await db.$executeRaw`INSERT INTO koala_memory_keeper_settings
+      ("spaceId", enabled, cleaning, "updatedByUserId", "updatedAt")
+    VALUES (${scope.spaceId}, false, ${cleaning}, ${scope.userId}, now())
+    ON CONFLICT ("spaceId") DO UPDATE SET cleaning = EXCLUDED.cleaning,
       "updatedByUserId" = EXCLUDED."updatedByUserId", "updatedAt" = now()`;
   return getKoalaKeeperSettings(db, scope);
 }

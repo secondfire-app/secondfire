@@ -663,6 +663,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["memorySheets/write", { path: "invented.md", content: "invented", expectedRevision: null }],
       ["memoryKeeper/status"],
       ["memoryKeeper/setEnabled", { enabled: true }],
+      ["memoryKeeper/setCleaning", { enabled: true }],
       ["memoryKeeper/summary"],
       ["memoryKeeper/requests"],
       ["memoryKeeper/resolve", { id: "missing", answer: "kept" }],

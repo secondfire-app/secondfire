@@ -187,6 +187,39 @@ suite("Koala memory cleaning with invented notes on PostgreSQL", () => {
     await fixture?.cleanup();
   });
 
+  it("removes nothing where the keeper is on and nobody turned the cleaning on", async () => {
+    // The space had the keeper on before this update: the cleaning waits for a person.
+    expect(await api("T").memoryKeeper.status()).toMatchObject({ enabled: true, cleaning: false });
+    const before = await document("doc-common");
+    const night = await runKoalaMemoryKeeper(deps(), {
+      spaceId: space(),
+      kind: "weekly",
+      runDate: nextDate(),
+    });
+    expect(night).toMatchObject({ status: "finished", modelCalls: 0, fixed: [], asked: [] });
+    // Past its cap, a document waits too.
+    await requestKoalaMemoryCleaning(fixture.db, { spaceId: space(), documentId: before.id });
+    await koalaMemoryCleaningSweep(deps())(new AbortController().signal);
+    expect(await document("doc-common")).toMatchObject({
+      content: COMMON,
+      revision: before.revision,
+    });
+    expect(prompts).toEqual([]);
+    expect(await cleaningRows()).toEqual([]);
+    await runAsSystem(
+      "test: la coda dei documenti oltre il tetto torna vuota",
+      () => fixture.db.$executeRaw`DELETE FROM koala_memory_cleaning_due`,
+    );
+    // Only the owner and the administrators turn it on.
+    await expect(api("M").memoryKeeper.setCleaning({ enabled: true })).rejects.toThrow(
+      /Solo il proprietario e gli amministratori/,
+    );
+    expect(await api("T").memoryKeeper.setCleaning({ enabled: true })).toMatchObject({
+      enabled: true,
+      cleaning: true,
+    });
+  });
+
   it("previews with counts only, for the owner only, and changes nothing", async () => {
     await expect(api("M").memoryKeeper.startPreview()).rejects.toThrow(/Solo il proprietario/);
     const asked = await api("T").memoryKeeper.startPreview();
