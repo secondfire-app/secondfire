@@ -151,6 +151,9 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_result_file_settings",
   // Koala fork, «Johnny segue questa chat» (22/11/2026).
   "koala_johnny_follows",
+  // Koala fork, memoria: ricerca unica (23/11/2026): the pieces of memory and their index state.
+  "koala_memory_pieces",
+  "koala_memory_index_state",
   "koala_chats_exits",
   "koala_chats_reads",
   "koala_chats_changes",

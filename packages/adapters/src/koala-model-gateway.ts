@@ -11,6 +11,7 @@ import {
 } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { koalaLevelRuleForCall, koalaRunDataLevel, runAsSystem } from "@rakazo/db";
+import { koalaFingerprintModelApproved } from "./koala-fingerprint-models.js";
 import type { ModelProviderConnectionType } from "./model-provider-policy.js";
 import { koalaModelDenialMessage, koalaTargetDenial } from "./model-provider-policy.js";
 import { koalaLoopback, localBaseUrl } from "./runtime/pi/models/pi-local-provider-id.js";
@@ -25,11 +26,16 @@ export type KoalaGatewayTarget = {
   purpose: string;
   toolName?: string;
   endpoint?: string;
-  operation?: "transcription" | "synthesis" | "mcp" | "semantic";
+  operation?: "transcription" | "synthesis" | "mcp" | "semantic" | "fingerprint";
   memoryServer?: boolean;
   operatorMemoryEndpoint?: boolean;
   localProcess?: boolean;
   operatorVoiceEndpoint?: boolean;
+  /**
+   * Koala fork, memoria: ricerca unica. The call goes to the installation's own fingerprint
+   * service (KOALA_FINGERPRINT_URL, a local address without a way out to the internet).
+   */
+  operatorFingerprintEndpoint?: boolean;
   /**
    * Koala fork, memoria fase 5: the loop (koala_work_loops) this call belongs to. The gateway
    * lets it go only while the loop runs, inside its budget, with a round open, and counts its
@@ -94,6 +100,9 @@ export function koalaLevelDenialChatText(message: string): string | undefined {
 
 function destinationOf(call: KoalaGatewayCall): KoalaGatewayDestination {
   return call.localProcess ||
+    // The installation's own fingerprint service: its address is checked to be local when the
+    // service is read from the settings (koala-fingerprint-service.ts).
+    (call.operation === "fingerprint" && call.operatorFingerprintEndpoint) ||
     koalaLoopback(call.endpoint ?? (call.provider === "local" ? localBaseUrl() : undefined))
     ? "locale"
     : "esterno";
@@ -127,6 +136,13 @@ async function denial(
       : "destinatario o modello vocale non configurato dal gestore";
   }
   if (!call.model || !call.provider) return "modello non verificabile";
+  if (call.operation === "fingerprint") {
+    // Only the operator's own service, and only a model the owner approved after a measure.
+    if (!call.operatorFingerprintEndpoint) return "servizio di impronte non configurato dal gestore";
+    return koalaFingerprintModelApproved(call.provider, call.model)
+      ? undefined
+      : "modello di impronte non approvato";
+  }
   if (call.operation === "transcription") {
     return koalaLoopback(call.endpoint) || call.operatorVoiceEndpoint
       ? undefined
