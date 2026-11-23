@@ -170,14 +170,14 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         canManage: false,
         lastRun: null,
       });
-      // The second company has no memory of sheets: its owner can still turn the keeper on.
+      // The second company has no memory of sheets: the keeper still has its notes to clean.
       expect(await rpc(b, "owner").memoryKeeper.setEnabled({ enabled: true })).toMatchObject({
-        available: false,
+        available: true,
         enabled: true,
       });
     });
 
-    it("fixes mechanical links, titles and identical copies, and deletes nothing", async () => {
+    it("fixes mechanical links and titles, and deletes an identical copy with a way back", async () => {
       const old = new Date("2026-11-01T10:00:00Z");
       await sheet(root, "README.md", "# Indice\n\n[Progetto](koalamanager/progetto.md)\n", old);
       await sheet(root, "koalamanager/progetto.md", "# Progetto inventato\n\nUn progetto.\n", old);
@@ -199,6 +199,14 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       await sheet(root, "koalamanager/senza-titolo.md", "Testo senza titolo, vedi [[README]].\n");
       await sheet(root, "koalamanager/copia-a.md", "# Copia\n\nVedi [[README]].\n", old);
       await sheet(root, "koalamanager/copia-b.md", "# Copia\n\nVedi [[README]].\n");
+      // The same words in another folder are another enclosure: never compared, never deleted.
+      await sheet(root, "legale/copia-c.md", "# Copia\n\nVedi [[README]].\n");
+      await sheet(
+        root,
+        "koalamanager/rimandi.md",
+        "# Rimandi\n\nLa copia è [[koalamanager/copia-b|qui]] e [[koalamanager/copia-b#sopra]].\n",
+        old,
+      );
       // An agent wrote the diary: its receipts make the mistakes its own.
       await runAsSystem(
         "test: ricevute",
@@ -215,8 +223,17 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       });
       expect(result).toMatchObject({ status: "finished", exit: "goal" });
       const after = await tree(root);
-      // Nothing deleted, nothing added: the same sheets, every one still there.
-      expect(Object.keys(after).sort()).toEqual(Object.keys(before).sort());
+      // Only the identical copy of the same folder went; every other sheet is still there.
+      expect(Object.keys(after).sort()).toEqual(
+        Object.keys(before)
+          .filter((path) => path !== "koalamanager/copia-b.md")
+          .sort(),
+      );
+      expect(after["legale/copia-c.md"]).toBe(before["legale/copia-c.md"]);
+      // The links that pointed to the copy now point to the sheet that stays.
+      expect(after["koalamanager/rimandi.md"]).toBe(
+        "# Rimandi\n\nLa copia è [[koalamanager/copia-a|qui]] e [[koalamanager/copia-a#sopra]].\n",
+      );
       expect(after["koalamanager/diario.md"]).toContain("[[koalamanager/progetto|il progetto]]");
       expect(after["koalamanager/diario.md"]).toContain("e [[koalamanager/progetto]]");
       expect(after["koalamanager/diario.md"]).toContain(
@@ -227,18 +244,35 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       expect(after["koalamanager/senza-titolo.md"]).toBe(
         "# Senza titolo\n\nTesto senza titolo, vedi [[README]].\n",
       );
-      expect(after["koalamanager/copia-b.md"]).toMatch(
-        /^Superato il \d{4}-\d{2}-\d{2}: doppione identico di \[\[koalamanager\/copia-a\]\]\.\n\n# Copia\n\nVedi \[\[README\]\]\.\n$/,
-      );
       expect(after["koalamanager/copia-a.md"]).toBe(before["koalamanager/copia-a.md"]);
       expect(after["koalamanager/progetto.md"]).toBe(before["koalamanager/progetto.md"]);
       expect(result!.fixed.map((fix) => [fix.kind, fix.path]).sort()).toEqual([
-        ["duplicate_marked", "koalamanager/copia-b.md"],
+        ["duplicate_deleted", "koalamanager/copia-b.md"],
+        ["link_duplicate", "koalamanager/rimandi.md"],
+        ["link_duplicate", "koalamanager/rimandi.md"],
         ["link_form", "koalamanager/diario.md"],
         ["link_form", "koalamanager/diario.md"],
         ["link_moved", "koalamanager/diario.md"],
         ["title_added", "koalamanager/senza-titolo.md"],
       ]);
+      // The deletion left its trace: what went, and the sheet that stays.
+      const [cleaning] = (await rpc(a, "memberA").memoryKeeper.cleanings()).cleanings;
+      expect(cleaning).toMatchObject({
+        target: "sheet",
+        path: "koalamanager/copia-b.md",
+        original: "koalamanager/copia-a.md",
+        removedCount: 1,
+        document: null,
+      });
+      for (const person of ["guest", "consultant"] as const)
+        expect(
+          await rpc(a, person)
+            .memoryKeeper.cleanings()
+            .then(
+              (value) => value.cleanings,
+              () => [],
+            ),
+        ).toEqual([]);
       expect(result!.broken).toEqual([
         { path: "koalamanager/diario.md", target: "non-esiste-da-nessuna-parte" },
       ]);
@@ -268,6 +302,26 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       });
       expect(again!.fixed).toEqual([]);
       expect(await tree(root)).toEqual(after);
+      // «Riporta indietro»: the copy and its links return, and the keeper leaves them alone.
+      expect(await rpc(a, "memberA").memoryKeeper.undoCleaning({ id: cleaning!.id })).toEqual({
+        ok: true,
+        mode: "restored",
+        linksLeft: 0,
+      });
+      const back = await tree(root);
+      expect(back["koalamanager/copia-b.md"]).toBe(before["koalamanager/copia-b.md"]);
+      expect(back["koalamanager/rimandi.md"]).toBe(before["koalamanager/rimandi.md"]);
+      expect((await rpc(a, "memberA").memoryKeeper.cleanings()).cleanings).toEqual([]);
+      await expect(
+        rpc(a, "memberA").memoryKeeper.undoCleaning({ id: cleaning!.id }),
+      ).rejects.toThrow(/già stata riportata indietro/);
+      const kept = await runKoalaMemoryKeeper(deps(), {
+        spaceId: a.spaceId,
+        kind: "weekly",
+        runDate: nextDate(),
+      });
+      expect(kept!.fixed).toEqual([]);
+      expect(await tree(root)).toEqual(back);
     });
 
     it("asks about a contradiction with its two sources and does not touch either sheet", async () => {

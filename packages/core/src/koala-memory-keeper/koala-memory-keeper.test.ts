@@ -30,7 +30,7 @@ describe("memory keeper: mechanical fixes", () => {
   ];
 
   it("rewrites wrong forms, follows a moved sheet only when certain, and leaves the rest", () => {
-    const result = koalaKeeperMechanical(sheets, new Set(["koalamanager/diario.md"]), "2026-11-19");
+    const result = koalaKeeperMechanical(sheets, new Set(["koalamanager/diario.md"]));
     expect(result.updates).toHaveLength(1);
     const [update] = result.updates;
     expect(update!.content.split("\n").slice(4)).toEqual([
@@ -56,47 +56,97 @@ describe("memory keeper: mechanical fixes", () => {
       sheet("archivio/limiti-e-cautele.md", "# Vecchi limiti\n"),
       sheet("x/y.md", "# Y\n\n[[vecchio/limiti-e-cautele]]\n", 18),
     ];
-    const result = koalaKeeperMechanical(twins, new Set(["x/y.md"]), "2026-11-19");
+    const result = koalaKeeperMechanical(twins, new Set(["x/y.md"]));
     expect(result.updates).toEqual([]);
     expect(result.broken).toEqual([{ path: "x/y.md", target: "vecchio/limiti-e-cautele" }]);
   });
 
   it("adds a missing title after the provenance lines and keeps every word", () => {
     const content = "Detto da: Marta\nQuando: 2026-11-15\n\nTesto senza titolo.\n";
-    const result = koalaKeeperMechanical(
-      [sheet("legale/nota-del-cliente.md", content, 18)],
-      "all",
-      "2026-11-19",
-    );
+    const result = koalaKeeperMechanical([sheet("legale/nota-del-cliente.md", content, 18)], "all");
     expect(result.updates[0]!.content).toBe(
       "Detto da: Marta\nQuando: 2026-11-15\n\n# Nota del cliente\n\nTesto senza titolo.\n",
     );
     expect(koalaKeeperTitleFromPath("a/b_c--d.md")).toBe("B c d");
-    expect(
-      koalaKeeperMechanical([sheet("a/vuoto.md", "", 18)], "all", "2026-11-19").updates[0]!.content,
-    ).toBe("# Vuoto\n");
+    expect(koalaKeeperMechanical([sheet("a/vuoto.md", "", 18)], "all").updates[0]!.content).toBe(
+      "# Vuoto\n",
+    );
   });
 
-  it("marks the newer identical copy superseded, with the date, and deletes nothing", () => {
+  it("deletes the newer identical copy of the same folder and moves its links to the one that stays", () => {
     const copies = [
       sheet("a/originale.md", "# Uguale\n\n[[a/altro]]\n", 1),
-      sheet("a/altro.md", "# Altro\n\n[[a/originale]]\n", 1),
-      sheet("b/copia.md", "# Uguale\r\n\r\n[[a/altro]]\r\n", 18),
+      sheet(
+        "a/altro.md",
+        "# Altro\n\n[[a/originale]] e [[a/copia|la copia]], poi [[a/copia#uno]]\n",
+        1,
+      ),
+      sheet("a/copia.md", "# Uguale\r\n\r\n[[a/altro]]\r\n", 18),
+      // The same words in another folder are another enclosure: never compared.
+      sheet("b/copia.md", "# Uguale\n\n[[a/altro]]\n", 19),
     ];
-    const result = koalaKeeperMechanical(copies, new Set(["b/copia.md"]), "2026-11-19");
-    expect(result.updates).toEqual([
+    const result = koalaKeeperMechanical(copies, new Set(["a/copia.md", "b/copia.md"]));
+    expect(result.deletes).toEqual([
       {
-        path: "b/copia.md",
-        content:
-          "Superato il 2026-11-19: doppione identico di [[a/originale]].\r\n\r\n# Uguale\r\n\r\n[[a/altro]]\r\n",
-        fixes: [{ kind: "duplicate_marked", path: "b/copia.md", original: "a/originale.md" }],
+        path: "a/copia.md",
+        original: "a/originale.md",
+        content: "# Uguale\r\n\r\n[[a/altro]]\r\n",
       },
     ]);
-    // Once marked, the copy is no longer a copy: the next pass leaves it alone.
-    const next = copies.map((item) =>
-      item.path === "b/copia.md" ? { ...item, content: result.updates[0]!.content } : item,
-    );
-    expect(koalaKeeperMechanical(next, "all", "2026-11-20").updates).toEqual([]);
+    // The linking sheet is outside the focus: only its links to the deleted copy change.
+    expect(result.updates).toEqual([
+      {
+        path: "a/altro.md",
+        content: "# Altro\n\n[[a/originale]] e [[a/originale|la copia]], poi [[a/originale#uno]]\n",
+        fixes: [
+          {
+            kind: "link_duplicate",
+            path: "a/altro.md",
+            from: "[[a/copia|la copia]]",
+            to: "[[a/originale|la copia]]",
+            start: 27,
+            copy: "a/copia.md",
+          },
+          {
+            kind: "link_duplicate",
+            path: "a/altro.md",
+            from: "[[a/copia#uno]]",
+            to: "[[a/originale#uno]]",
+            start: 57,
+            copy: "a/copia.md",
+          },
+        ],
+      },
+    ]);
+    const update = result.updates[0]!;
+    for (const fix of update.fixes)
+      if (fix.kind === "link_duplicate")
+        expect(update.content.slice(fix.start, fix.start + fix.to.length)).toBe(fix.to);
+    // With the copy gone the next pass finds nothing.
+    const next = copies
+      .filter((item) => item.path !== "a/copia.md")
+      .map((item) => (item.path === update.path ? { ...item, content: update.content } : item));
+    expect(koalaKeeperMechanical(next, "all")).toMatchObject({ updates: [], deletes: [] });
+  });
+
+  it("deletes a copy marked «Superato» before the new rule, never the original, and spares a copy a Markdown link reaches", () => {
+    const marked = [
+      sheet("a/originale.md", "# Uguale\n\nTesto.\n", 20),
+      sheet(
+        "a/copia.md",
+        "Superato il 2026-11-19: doppione identico di [[a/originale]].\n\n# Uguale\n\nTesto.\n",
+        19,
+      ),
+    ];
+    expect(koalaKeeperMechanical(marked, "all").deletes.map((item) => item.path)).toEqual([
+      "a/copia.md",
+    ]);
+    const linked = [
+      sheet("a/originale.md", "# Uguale\n\nTesto.\n", 1),
+      sheet("a/copia.md", "# Uguale\n\nTesto.\n", 18),
+      sheet("a/indice.md", "# Indice\n\n[la copia](copia.md)\n", 1),
+    ];
+    expect(koalaKeeperMechanical(linked, "all")).toMatchObject({ updates: [], deletes: [] });
   });
 
   it("finds orphans, but never the index at the root", () => {
@@ -108,7 +158,6 @@ describe("memory keeper: mechanical fixes", () => {
         sheet("a/due.md", "# Due\n"),
       ],
       "all",
-      "2026-11-19",
     );
     expect(result.orphans).toEqual(["a/solo.md"]);
   });

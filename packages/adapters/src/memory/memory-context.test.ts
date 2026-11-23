@@ -166,6 +166,32 @@ describe("memory prompt budget", () => {
     );
   }
 
+  it("leaves an archive of older entries out of the prompt and says where it is", () => {
+    // Koala fork, memoria pulita (23/11/2026): archived entries cost context for nothing.
+    const { text, plan } = buildAgentMemoryPrompt([
+      doc("bot", "MEMORY.md", "2026-08-15: fatto attuale", 3, NEW),
+      doc("bot", "MEMORY-archivio.md", "# Memoria precedente\nfatto vecchio archiviato", 2, NEW),
+      {
+        ...doc("bot", "@chats/chat-1/MEMORY-archivio.md", "fatto vecchio di una chat", 1, OLD),
+        koalaUse: { label: "Chat: Preventivi", priority: 1, pending: false },
+      },
+    ]);
+    expect(text).toContain("fatto attuale");
+    expect(text).not.toContain("fatto vecchio");
+    expect(text).toContain(
+      "(Older entries are archived in MEMORY-archivio.md, @chats/chat-1/MEMORY-archivio.md and are not shown here. Open one with remember, read_only true, when you need it.)",
+    );
+    expect(text?.endsWith("</durable_memory>")).toBe(true);
+    // Not «left out for lack of room»: the archive is simply not part of the prompt.
+    expect(plan.documents.map((document) => document.path)).toEqual(["MEMORY.md"]);
+    expect(plan.omitted).toEqual([]);
+    expect(plan.usedBytes).toBe(Buffer.byteLength(text ?? ""));
+    // Without an archive nothing is added.
+    expect(
+      buildAgentMemoryPrompt([doc("bot", "MEMORY.md", "fatto attuale", 3, NEW)]).text,
+    ).not.toContain("archived");
+  });
+
   it("keeps newer shared documents when they fill the budget before private memory", () => {
     const private_ = doc("bot", "MEMORY.md", "the bot's standing rule", 3, OLD);
     const { text, plan } = buildAgentMemoryPrompt([private_, ...freshSharedCorpus(8)]);

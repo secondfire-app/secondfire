@@ -12,7 +12,7 @@ export function koalaUseCompanyDefinitions(tools: ConnectorTool[], shared = true
       const { content, old_text } = schema.properties;
       return {
         ...tool,
-        description: `Save one short new fact to your memory, one call per fact. To change or drop a fact, pass old_text from its entry with new or empty content. Holds ${BOT_MEMORY_MAX_BYTES / 1024} KB.`,
+        description: `Save one short fact to your memory, one call per fact: one line, today's date first. If it updates a fact already saved (a new price, a changed decision), replace that entry with old_text instead of adding another; old_text with empty content drops it. Holds ${BOT_MEMORY_MAX_BYTES / 1024} KB.`,
         inputSchema: { ...schema, properties: { content, old_text } },
       };
     });

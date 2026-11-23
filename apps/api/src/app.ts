@@ -167,7 +167,11 @@ import { SYSTEM_CONTEXT_PATHS } from "./http/system-context-routes.js";
 import { moveMcpArgsIntoSecrets } from "./integrations/mcp-args-migration.js";
 import { pluginSubmissionRoutes } from "./integrations/plugin-submissions.js";
 import { createAppKoalaChecks } from "./koala-checks.js";
-import { koalaMemoryKeeperSweep } from "./koala-memory-keeper.js";
+import {
+  koalaMemoryCleaningSweep,
+  koalaMemoryKeeperSweep,
+  startKoalaMemoryCleaningSweep,
+} from "./koala-memory-keeper.js";
 import { koalaPracticeChatModelResolver } from "./koala-practice-chat-model.js";
 import { mountKoalaProjectExportRoute } from "./koala-project-export.js";
 import { mountKoalaUserDevicesOff } from "./koala-user-devices-off.js";
@@ -686,6 +690,11 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     }),
     (error) => getLogger().error("memory keeper sweep failed", error),
   );
+  // Koala, memoria pulita: previews asked from Space settings and documents past their cap.
+  const stopMemoryCleaning = startKoalaMemoryCleaningSweep(
+    koalaMemoryCleaningSweep(keeper),
+    (error) => getLogger().error("memory cleaning sweep failed", error),
+  );
 
   const stopOrganizationDeletions = startHourlySweep(
     finishStalledOrganizationDeletions({ ...spaceDeletionDeps, billing }),
@@ -1087,6 +1096,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         await stopHomeRetention?.();
         await stopOrganizationDeletions();
         await stopMemoryKeeper();
+        await stopMemoryCleaning();
         await reconciler?.stop();
         await oauthTokenUpgrade;
         await mcpArgsMove;

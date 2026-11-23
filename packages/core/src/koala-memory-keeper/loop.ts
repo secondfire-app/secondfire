@@ -72,7 +72,7 @@ export const KOALA_KEEPER_RULES: Partial<
     situation: "Quando crei un foglio nuovo nella memoria.",
     rule: "Ogni foglio comincia con un titolo: una riga «# Titolo».",
   },
-  duplicate_marked: {
+  duplicate_deleted: {
     situation: "Quando vuoi salvare nella memoria qualcosa che forse c'è già.",
     rule: "Prima di creare un foglio cerca se ne esiste già uno uguale: se c'è, aggiorna quello.",
   },

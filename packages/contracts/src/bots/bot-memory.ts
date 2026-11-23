@@ -83,6 +83,16 @@ export function isSpaceRulesDocument(document: {
  * space rules (8 KB); past it the agent merges entries by itself (koala-memory-room.ts).
  */
 export const BOT_MEMORY_MAX_BYTES = 16 * 1024;
+/**
+ * Koala fork: where the oldest entries of a memory go when it grows past its hard cap. Memoria
+ * pulita (23/11/2026): the archive never enters an agent's instructions; the agent opens it on
+ * request with remember read_only.
+ */
+export const MEMORY_ARCHIVE_PATH = "MEMORY-archivio.md";
+/** True for the archive of any memory: an agent's, a chat's or a common one, by any handle. */
+export function isMemoryArchivePath(path: string): boolean {
+  return path.trim().replaceAll("\\", "/").split("/").at(-1) === MEMORY_ARCHIVE_PATH;
+}
 export function isDeletableMemoryDocument(document: {
   scope: string;
   botId?: string | null;

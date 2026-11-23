@@ -1,12 +1,15 @@
 import { createHash } from "node:crypto";
 import { ORPCError } from "@orpc/server";
 import { KOALA_KEEPER_GATEWAY_PURPOSE } from "@rakazo/adapters";
+import { BOT_MEMORY_MAX_BYTES } from "@rakazo/contracts";
 import type { KoalaKeeperFix, KoalaKeeperSheet } from "@rakazo/core";
 import {
+  byteLength,
   KOALA_KEEPER_RULE_AFTER,
   KOALA_KEEPER_RULES,
   KoalaKeeperBudget,
   KoalaKeeperLibrary,
+  koalaKeeperEnclosure,
   koalaKeeperFindingKey,
   koalaKeeperFindings,
   koalaKeeperLoop,
@@ -15,25 +18,39 @@ import {
 } from "@rakazo/core";
 import type { KoalaKeeperRegisterFix, KoalaKeeperRunKind, PrismaClient } from "@rakazo/db";
 import {
+  claimKoalaKeeperPreviews,
   claimKoalaKeeperRun,
+  claimKoalaMemoryCleaningDue,
   fileKoalaKeeperRequest,
   finishKoalaKeeperRun,
+  finishKoalaMemoryCleaningDue,
   getKoalaKeeperSettings,
   koalaKeeperMayManage,
   koalaKeeperPastFixes,
   koalaKeeperSheetAuthors,
+  koalaMemoryCleaningDue,
+  koalaUndoneCleanings,
   lastKoalaKeeperRunStart,
+  recordKoalaMemoryCleaning,
   runAsSystem,
   runAsTenant,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import type { KoalaCleanedDocument } from "./koala-memory-cleaning.js";
+import { koalaCleaningPreviewRows, koalaCleanMemoryDocuments } from "./koala-memory-cleaning.js";
 import { MemoryFiles } from "./memory-files.js";
 
 /**
- * Koala fork, custode della memoria. Every night it starts from the sheets changed since its last
- * run; on Sunday it reads them all. It fixes on its own only what is mechanical and certain, and
- * asks a person about content. It never deletes. It works as the person who turned it on, with no
- * practice in its scope, and every model call goes through Koala Gateway.
+ * Koala fork, custode della memoria. Every night it starts from what changed since its last run;
+ * on Sunday it reads everything. It works as the person who turned it on, with no practice in its
+ * scope, and every model call goes through Koala Gateway.
+ *
+ * Memoria pulita (23/11/2026, the owner's rule: «la memoria va tenuta sempre pulita e se c'è un
+ * doppione va eliminato»). It now cleans the memory documents too (an agent's notes, the notes of
+ * a chat, the common documents), one document at a time, and it deletes an identical copy of a
+ * sheet instead of marking it. Every cleaning leaves a trace a person can bring back from «Da
+ * rivedere». Two statements that disagree with no date to tell which holds are still a question
+ * for a person, never a removal.
  */
 export const KOALA_KEEPER_PURPOSE = KOALA_KEEPER_GATEWAY_PURPOSE;
 
@@ -50,6 +67,8 @@ export type KoalaKeeperLimits = {
   /** Sheets the model reviews in one round. */
   perRound: number;
   timeMs: number;
+  /** Calls for the documents that went past their cap during the day, in one pass. */
+  capCalls: number;
 };
 export const KOALA_KEEPER_LIMITS: KoalaKeeperLimits = {
   nightlyCalls: 40,
@@ -57,6 +76,7 @@ export const KOALA_KEEPER_LIMITS: KoalaKeeperLimits = {
   rounds: 6,
   perRound: 10,
   timeMs: 30 * 60_000,
+  capCalls: 10,
 };
 
 export type KoalaKeeperDeps = {
@@ -109,13 +129,49 @@ function finding(kind: string, path: string): Asked {
   return { kind, path };
 }
 
+const BASE = {
+  rounds: 0,
+  modelCalls: 0,
+  model: null,
+  looked: [],
+  fixed: [],
+  asked: [],
+  broken: [],
+};
+const NO_LONGER_MANAGER = {
+  status: "stopped" as const,
+  exit: null,
+  reason: "Chi ha acceso il custode non è più proprietario o amministratore dello spazio.",
+};
+const FAILED = {
+  status: "failed" as const,
+  exit: null,
+  reason: "Il giro si è interrotto per un errore: riprova al prossimo giro.",
+};
+
+/** The register names a cleaned document by its path and its agent, never by its words. */
+function cleanedFixes(documents: readonly KoalaCleanedDocument[]): KoalaKeeperRegisterFix[] {
+  return documents
+    .filter((document) => document.written && document.removed + document.rewritten > 0)
+    .map((document) => ({
+      kind: "memory_cleaned",
+      path: document.path,
+      ...(document.botId ? { botId: document.botId } : {}),
+    }));
+}
+
 /**
  * One run for one space. Returns null when the keeper is off, the run of that day is already
  * taken, or another instance is doing it.
  */
 export async function runKoalaMemoryKeeper(
   deps: KoalaKeeperDeps,
-  input: { spaceId: string; kind: KoalaKeeperRunKind; runDate: string; signal?: AbortSignal },
+  input: {
+    spaceId: string;
+    kind: Extract<KoalaKeeperRunKind, "nightly" | "weekly">;
+    runDate: string;
+    signal?: AbortSignal;
+  },
 ) {
   const limits = { ...KOALA_KEEPER_LIMITS, ...deps.limits };
   const now = deps.now ?? (() => new Date());
@@ -131,40 +187,21 @@ export async function runKoalaMemoryKeeper(
     runDate: input.runDate,
   });
   if (!runId) return null;
-  const base = {
-    rounds: 0,
-    modelCalls: 0,
-    model: null,
-    looked: [],
-    fixed: [],
-    asked: [],
-    broken: [],
-  };
+  const base = BASE;
   // Background work: an empty practice scope, so no practice of any client is visible.
   const scope = { spaceId: input.spaceId, userId: actor, workPractices: [] as string[] };
   try {
     const allowed = await runAsTenant(scope, () => koalaKeeperMayManage(deps.prisma, scope));
     if (!allowed) {
-      const result = {
-        ...base,
-        status: "stopped" as const,
-        exit: null,
-        reason: "Chi ha acceso il custode non è più proprietario o amministratore dello spazio.",
-      };
+      const result = { ...base, ...NO_LONGER_MANAGER };
       await finishKoalaKeeperRun(deps.prisma, runId, result);
       return { runId, ...result };
     }
-    if (deps.memorySheets?.spaceId !== input.spaceId) {
-      const result = {
-        ...base,
-        status: "finished" as const,
-        exit: "goal" as const,
-        reason: "Questo spazio non ha una memoria di fogli: non c'è nulla da custodire.",
-      };
-      await finishKoalaKeeperRun(deps.prisma, runId, result);
-      return { runId, ...result };
-    }
-    const files = new MemoryFiles(deps.memorySheets.directory);
+    // The sheets belong to one space of the installation; the memory documents to every space.
+    const files =
+      deps.memorySheets?.spaceId === input.spaceId
+        ? new MemoryFiles(deps.memorySheets.directory)
+        : null;
     const result = await runAsTenant(scope, () =>
       keep(deps, files, limits, now, { ...input, runId, actor }),
     );
@@ -172,12 +209,7 @@ export async function runKoalaMemoryKeeper(
     return { runId, ...result };
   } catch (error) {
     getLogger().error("memory keeper run failed", error);
-    const result = {
-      ...base,
-      status: "failed" as const,
-      exit: null,
-      reason: "Il giro si è interrotto per un errore: riprova al prossimo giro.",
-    };
+    const result = { ...base, ...FAILED };
     await finishKoalaKeeperRun(deps.prisma, runId, result).catch(() => undefined);
     return { runId, ...result };
   }
@@ -185,12 +217,12 @@ export async function runKoalaMemoryKeeper(
 
 async function keep(
   deps: KoalaKeeperDeps,
-  files: MemoryFiles,
+  files: MemoryFiles | null,
   limits: KoalaKeeperLimits,
   now: () => Date,
   input: {
     spaceId: string;
-    kind: KoalaKeeperRunKind;
+    kind: Extract<KoalaKeeperRunKind, "nightly" | "weekly">;
     runDate: string;
     runId: string;
     actor: string;
@@ -204,7 +236,7 @@ async function keep(
       Boolean(value),
     ),
   );
-  let sheets = await documents(files);
+  let sheets = files ? await documents(files) : [];
   const since =
     input.kind === "weekly"
       ? null
@@ -220,47 +252,129 @@ async function keep(
   const asked: Asked[] = [];
   const broken = new Map<string, { path: string; target: string }>();
   const authors = await koalaKeeperSheetAuthors(deps.prisma, input.spaceId, focusPaths);
-  const model = focusPaths.length ? await deps.model(scope) : null;
+  // The model is looked for only when there is something to ask it about.
+  let resolved: KoalaKeeperModel | null | undefined;
+  const findModel = async () => {
+    if (resolved === undefined) resolved = await deps.model(scope);
+    return resolved;
+  };
   const budget = new KoalaKeeperBudget(
-    model ? (input.kind === "weekly" ? limits.weeklyCalls : limits.nightlyCalls) : 0,
+    input.kind === "weekly" ? limits.weeklyCalls : limits.nightlyCalls,
     started.getTime() + limits.timeMs,
     () => now().getTime(),
   );
+  const today = koalaKeeperRomeClock(started).date;
+  // 0. The memory documents first: they are what every turn of an agent carries.
+  const cleaned = await koalaCleanMemoryDocuments(deps, {
+    scope,
+    runId: input.runId,
+    today,
+    model: findModel,
+    budget,
+    signal,
+    since,
+    dryRun: false,
+  });
+  const model = focusPaths.length ? await findModel() : null;
   const queue = model ? [...focusPaths].sort() : [];
   const file = async (request: Parameters<typeof fileKoalaKeeperRequest>[2]) => {
     const id = await fileKoalaKeeperRequest(deps.prisma, scope, request);
     if (id) asked.push(finding(request.kind, request.first.path));
     return Boolean(id);
   };
-  const today = koalaKeeperRomeClock(started).date;
   const reviewed = new Set<string>();
+  // A copy a person brought back stays, however identical it still is.
+  const broughtBack = files
+    ? (await koalaUndoneCleanings(deps.prisma, scope)).sheets
+    : new Set<string>();
+  fixed.push(...cleanedFixes(cleaned));
+  for (const document of cleaned)
+    for (let count = 0; count < document.asked; count++)
+      asked.push(finding("contradiction", document.path));
 
   const loop = await koalaKeeperLoop({
     maxRounds: limits.rounds,
     round: async () => {
       let progress = 0;
       let pending = 0;
+      if (!files) return { progress, remaining: 0, budgetLeft: budget.left() && !signal.aborted };
+      const busy = (error: unknown) => {
+        // Someone saved the sheet meanwhile: the next round starts from their version.
+        if (!(error instanceof ORPCError) || !["CONFLICT", "MEMORY_BUSY"].includes(error.code))
+          throw error;
+        pending++;
+      };
       // 1. The mechanical fixes, written with the revision they were computed from.
-      const mechanical = koalaKeeperMechanical(sheets, focus, today);
+      const mechanical = koalaKeeperMechanical(sheets, focus, broughtBack);
+      const written = new Map<string, string>();
       for (const update of mechanical.updates) {
         const before = sheets.find((sheet) => sheet.path === update.path)!;
         try {
-          await files.write({
+          const saved = await files.write({
             path: update.path,
             content: update.content,
             expectedRevision: before.revision,
           });
+          written.set(update.path, saved.revision);
           for (const fix of update.fixes) fixed.push(registerFix(fix, authors));
           progress += update.fixes.length;
         } catch (error) {
-          // Someone saved the sheet meanwhile: the next round starts from their version.
-          if (!(error instanceof ORPCError) || !["CONFLICT", "MEMORY_BUSY"].includes(error.code))
-            throw error;
+          busy(error);
+        }
+      }
+      // An identical copy goes only after every link to it has moved, and with its trace.
+      for (const copy of mechanical.deletes) {
+        const before = sheets.find((sheet) => sheet.path === copy.path)!;
+        const linking = mechanical.updates.filter((update) =>
+          update.fixes.some((fix) => fix.kind === "link_duplicate" && fix.copy === copy.path),
+        );
+        if (linking.some((update) => !written.has(update.path))) {
           pending++;
+          continue;
+        }
+        try {
+          await deps.prisma.$transaction(async (tx) => {
+            await recordKoalaMemoryCleaning(tx, scope, {
+              target: "sheet",
+              folder: koalaKeeperEnclosure(copy.path),
+              keeperRunId: input.runId,
+              path: copy.path,
+              revisionBefore: before.revision,
+              revisionAfter: null,
+              removedCount: 1,
+              rewrittenCount: 0,
+              bytesBefore: byteLength(copy.content),
+              bytesAfter: 0,
+              detail: {
+                original: copy.original,
+                content: copy.content,
+                links: linking.map((update) => ({
+                  path: update.path,
+                  revisionAfter: written.get(update.path)!,
+                  edits: update.fixes.flatMap((fix) =>
+                    fix.kind === "link_duplicate" && fix.copy === copy.path
+                      ? [{ start: fix.start, from: fix.from, to: fix.to }]
+                      : [],
+                  ),
+                })),
+              },
+            });
+            // The trace is kept only if the file really went.
+            await files.remove({ path: copy.path, expectedRevision: before.revision });
+          });
+          fixed.push(
+            registerFix(
+              { kind: "duplicate_deleted", path: copy.path, original: copy.original },
+              authors,
+            ),
+          );
+          progress++;
+        } catch (error) {
+          busy(error);
         }
       }
       for (const link of mechanical.broken) broken.set(`${link.path}\0${link.target}`, link);
-      if (mechanical.updates.length) sheets = await documents(files);
+      if (mechanical.updates.length || mechanical.deletes.length) sheets = await documents(files);
       const library = new KoalaKeeperLibrary(sheets);
       // 2. Orphans: linking or archiving them is a person's choice.
       for (const path of mechanical.orphans) {
@@ -351,17 +465,18 @@ async function keep(
     });
   }
 
+  // A document the budget did not reach is work left, whatever the sheets say.
+  const unfinished = cleaned.some((document) => document.incomplete);
   return {
     status: "finished" as const,
-    exit: loop.exit,
-    reason: model
-      ? null
-      : focusPaths.length
+    exit: loop.exit === "goal" && unfinished && !budget.left() ? ("budget" as const) : loop.exit,
+    reason:
+      resolved === null
         ? "Nessun modello ammesso e collegato: fatte solo le correzioni meccaniche."
         : null,
     rounds: loop.rounds,
     modelCalls: budget.calls,
-    model: model ? { provider: model.provider, id: model.id } : null,
+    model: resolved ? { provider: resolved.provider, id: resolved.id } : null,
     looked: [...looked].sort(),
     fixed,
     asked,
@@ -372,9 +487,9 @@ async function keep(
 function registerFix(fix: KoalaKeeperFix, authors: ReadonlyMap<string, string>) {
   const botId = authors.get(fix.path.toLowerCase());
   const target =
-    fix.kind === "link_form" || fix.kind === "link_moved"
+    fix.kind === "link_form" || fix.kind === "link_moved" || fix.kind === "link_duplicate"
       ? fix.to.replace(/^\[\[|\]\]$/g, "").split(/[#|]/, 1)[0]
-      : fix.kind === "duplicate_marked"
+      : fix.kind === "duplicate_deleted"
         ? fix.original
         : undefined;
   return {
@@ -404,5 +519,225 @@ export function koalaMemoryKeeperSweep(
         signal,
       });
     }
+  };
+}
+
+/**
+ * A read-only preview, asked from Space settings or by the operator: what a cleaning would remove
+ * for each agent, as counts. It reads the documents the person may read, asks the model like a
+ * real cleaning would, and writes nothing but its own register entry.
+ */
+export async function runKoalaMemoryPreview(
+  deps: KoalaKeeperDeps,
+  input: {
+    runId: string;
+    spaceId: string;
+    actorUserId: string | null;
+    maxModelCalls: number | null;
+    signal?: AbortSignal;
+  },
+) {
+  const limits = { ...KOALA_KEEPER_LIMITS, ...deps.limits };
+  const now = deps.now ?? (() => new Date());
+  const started = now();
+  if (!input.actorUserId) {
+    await finishKoalaKeeperRun(deps.prisma, input.runId, { ...BASE, ...NO_LONGER_MANAGER });
+    return null;
+  }
+  const scope = {
+    spaceId: input.spaceId,
+    userId: input.actorUserId,
+    workPractices: [] as string[],
+  };
+  try {
+    if (!(await runAsTenant(scope, () => koalaKeeperMayManage(deps.prisma, scope)))) {
+      await finishKoalaKeeperRun(deps.prisma, input.runId, { ...BASE, ...NO_LONGER_MANAGER });
+      return null;
+    }
+    const signal = AbortSignal.any(
+      [input.signal, AbortSignal.timeout(limits.timeMs)].filter((value): value is AbortSignal =>
+        Boolean(value),
+      ),
+    );
+    let resolved: KoalaKeeperModel | null | undefined;
+    const budget = new KoalaKeeperBudget(
+      Math.min(input.maxModelCalls ?? limits.weeklyCalls, limits.weeklyCalls),
+      started.getTime() + limits.timeMs,
+      () => now().getTime(),
+    );
+    const documents = await runAsTenant(scope, () =>
+      koalaCleanMemoryDocuments(deps, {
+        scope,
+        runId: null,
+        today: koalaKeeperRomeClock(started).date,
+        // With a ceiling of zero the preview counts without any model: identical lines only.
+        model: async () => (resolved = budget.maxCalls > 0 ? await deps.model(scope) : null),
+        budget,
+        signal,
+        since: null,
+        dryRun: true,
+      }),
+    );
+    const preview = koalaCleaningPreviewRows(documents);
+    const unfinished = documents.some((document) => document.incomplete);
+    const result = {
+      ...BASE,
+      status: "finished" as const,
+      exit: unfinished ? ("budget" as const) : ("goal" as const),
+      reason:
+        resolved === null
+          ? "Nessun modello: contati solo i doppioni identici."
+          : unfinished
+            ? "Il tetto delle chiamate non è bastato per tutti i documenti: i conteggi sono parziali."
+            : null,
+      rounds: 1,
+      modelCalls: budget.calls,
+      model: resolved ? { provider: resolved.provider, id: resolved.id } : null,
+      preview,
+    };
+    await finishKoalaKeeperRun(deps.prisma, input.runId, result);
+    return { runId: input.runId, ...result };
+  } catch (error) {
+    getLogger().error("memory keeper preview failed", error);
+    await finishKoalaKeeperRun(deps.prisma, input.runId, { ...BASE, ...FAILED }).catch(
+      () => undefined,
+    );
+    return null;
+  }
+}
+
+/**
+ * The documents a save pushed past their cap, cleaned without waiting for the night. One try a
+ * day for each document; the keeper sees a document only if the person who turned it on may.
+ */
+export async function runKoalaMemoryCapCleaning(
+  deps: KoalaKeeperDeps,
+  input: { spaceId: string; actorUserId: string; documentIds: string[]; signal?: AbortSignal },
+) {
+  const limits = { ...KOALA_KEEPER_LIMITS, ...deps.limits };
+  const now = deps.now ?? (() => new Date());
+  const started = now();
+  const due = await claimKoalaMemoryCleaningDue(deps.prisma, input.documentIds);
+  if (!due.length) return null;
+  const clock = koalaKeeperRomeClock(started);
+  const runId = await claimKoalaKeeperRun(deps.prisma, {
+    spaceId: input.spaceId,
+    actorUserId: input.actorUserId,
+    kind: "cap",
+    runDate: clock.date,
+  });
+  if (!runId) return null;
+  const scope = {
+    spaceId: input.spaceId,
+    userId: input.actorUserId,
+    workPractices: [] as string[],
+  };
+  try {
+    if (!(await runAsTenant(scope, () => koalaKeeperMayManage(deps.prisma, scope)))) {
+      const result = { ...BASE, ...NO_LONGER_MANAGER };
+      await finishKoalaKeeperRun(deps.prisma, runId, result);
+      return { runId, ...result };
+    }
+    const signal = AbortSignal.any(
+      [input.signal, AbortSignal.timeout(limits.timeMs)].filter((value): value is AbortSignal =>
+        Boolean(value),
+      ),
+    );
+    let resolved: KoalaKeeperModel | null | undefined;
+    const budget = new KoalaKeeperBudget(
+      Math.min(limits.capCalls, due.length * 2),
+      started.getTime() + limits.timeMs,
+      () => now().getTime(),
+    );
+    const documents = await runAsTenant(scope, () =>
+      koalaCleanMemoryDocuments(deps, {
+        scope,
+        runId,
+        today: clock.date,
+        model: async () => (resolved = await deps.model(scope)),
+        budget,
+        signal,
+        since: null,
+        only: new Set(due),
+        dryRun: false,
+      }),
+    );
+    // Back under the cap: it no longer waits. The others are tried again tomorrow.
+    await finishKoalaMemoryCleaningDue(
+      deps.prisma,
+      documents
+        .filter((document) => document.bytesAfter <= BOT_MEMORY_MAX_BYTES)
+        .map((document) => document.documentId),
+    );
+    const result = {
+      ...BASE,
+      status: "finished" as const,
+      exit: documents.some((document) => document.incomplete)
+        ? ("budget" as const)
+        : ("goal" as const),
+      reason:
+        resolved === null
+          ? "Nessun modello ammesso e collegato: tolti solo i doppioni identici."
+          : null,
+      rounds: 1,
+      modelCalls: budget.calls,
+      model: resolved ? { provider: resolved.provider, id: resolved.id } : null,
+      fixed: cleanedFixes(documents),
+      asked: documents.flatMap((document) =>
+        Array.from({ length: document.asked }, () => finding("contradiction", document.path)),
+      ),
+    };
+    await finishKoalaKeeperRun(deps.prisma, runId, result);
+    return { runId, ...result };
+  } catch (error) {
+    getLogger().error("memory keeper cap cleaning failed", error);
+    const result = { ...BASE, ...FAILED };
+    await finishKoalaKeeperRun(deps.prisma, runId, result).catch(() => undefined);
+    return { runId, ...result };
+  }
+}
+
+/** Previews that wait and documents past their cap: looked at every few minutes. */
+export function koalaMemoryCleaningSweep(deps: KoalaKeeperDeps) {
+  return async (signal: AbortSignal) => {
+    for (const preview of await claimKoalaKeeperPreviews(deps.prisma)) {
+      if (signal.aborted) return;
+      await runKoalaMemoryPreview(deps, { ...preview, runId: preview.id, signal });
+    }
+    const bySpace = new Map<string, { actorUserId: string; documentIds: string[] }>();
+    for (const row of await koalaMemoryCleaningDue(deps.prisma)) {
+      const entry = bySpace.get(row.spaceId) ?? { actorUserId: row.actorUserId, documentIds: [] };
+      bySpace.set(row.spaceId, { ...entry, documentIds: [...entry.documentIds, row.documentId] });
+    }
+    for (const [spaceId, entry] of bySpace) {
+      if (signal.aborted) return;
+      await runKoalaMemoryCapCleaning(deps, { spaceId, ...entry, signal });
+    }
+  };
+}
+
+export const KOALA_MEMORY_CLEANING_SWEEP_MS = 2 * 60_000;
+
+/** Like the hourly sweep, on a shorter beat: one pass at a time, stopped with the server. */
+export function startKoalaMemoryCleaningSweep(
+  sweep: (signal: AbortSignal) => Promise<void>,
+  onError: (error: unknown) => void,
+  everyMs = KOALA_MEMORY_CLEANING_SWEEP_MS,
+) {
+  const stopping = new AbortController();
+  let running: Promise<void> | undefined;
+  const tick = () => {
+    running ??= sweep(stopping.signal)
+      .catch(onError)
+      .finally(() => {
+        running = undefined;
+      });
+  };
+  const timer = setInterval(tick, everyMs);
+  timer.unref();
+  return async () => {
+    clearInterval(timer);
+    stopping.abort();
+    await running;
   };
 }
