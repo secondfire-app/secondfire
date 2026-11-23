@@ -30,6 +30,7 @@ import {
 import { koalaDataLevelsContract } from "../koala-data-levels.js";
 import { koalaJohnnyContract } from "../koala-johnny.js";
 import { koalaJohnnyFollowContract } from "../koala-johnny-follow.js";
+import { koalaOfficinaContract } from "../koala-officina.js";
 import { koalaJohnnyReviewContract } from "../koala-johnny-review.js";
 import { koalaJohnnyStatusContract } from "../koala-johnny-status.js";
 import { koalaMemoryKeeperContract } from "../koala-memory-keeper.js";
@@ -64,6 +65,7 @@ export const appContract = {
   koalaTeams: koalaTeamsContract,
   // Koala fork, koala dell'azienda (21/11/2026).
   koalaJohnnyFollow: koalaJohnnyFollowContract,
+  koalaOfficina: koalaOfficinaContract,
   // Koala fork, lo stato di Johnny si vede (22/11/2026).
   koalaJohnnyStatus: koalaJohnnyStatusContract,
   koalaResultFiles: koalaResultFilesContract,

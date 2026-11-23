@@ -57,6 +57,9 @@ const practiceChat = [
   // Koala fork, lo stato di Johnny si vede (22/11/2026): five nullable columns and a trigger; no
   // row changes.
   "29990131000000_koala_johnny_status",
+  // Koala fork, «Officina» (23/11/2026): a new table and a function; rows are only added (who
+  // had already written in a followed chat counts as told).
+  "29990132000000_koala_officina",
 ];
 
 function copyInstalledHistory(destination: string) {

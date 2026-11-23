@@ -70,6 +70,7 @@ import { koalaJohnnyStatusRoutes } from "./routes/koala-johnny-status.js";
 import { memoryKeeperRoutes } from "./routes/koala-memory-keeper.js";
 import { memoryReceiptsRoutes } from "./routes/koala-memory-receipts.js";
 import { koalaNewsRoutes } from "./routes/koala-news.js";
+import { koalaOfficinaRoutes } from "./routes/koala-officina.js";
 import { personCallsRoutes } from "./routes/koala-person-calls.js";
 import { practiceChatRoutes } from "./routes/koala-practice-chat.js";
 import { practiceMemoryRoutes } from "./routes/koala-practice-memory.js";
@@ -244,6 +245,7 @@ export function createRouter(deps: RouterDeps) {
     ...koalaTeamsRoutes(ctx),
     // Koala fork, koala dell'azienda (21/11/2026).
     ...koalaJohnnyFollowRoutes(ctx),
+    ...koalaOfficinaRoutes(ctx),
     ...koalaJohnnyStatusRoutes(ctx),
     ...koalaResultFilesRoutes(ctx),
     ...koalaSpaceLookRoutes(ctx),

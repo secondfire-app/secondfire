@@ -74,6 +74,7 @@ export * from "./koala-data-levels.js";
 export * from "./koala-johnny.js";
 // Koala fork, «Johnny segue questa chat» (22/11/2026).
 export * from "./koala-johnny-follow.js";
+export * from "./koala-officina.js";
 export * from "./koala-johnny-review.js";
 export * from "./koala-johnny-review-checks.js";
 export * from "./koala-johnny-review-reads.js";

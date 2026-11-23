@@ -342,6 +342,11 @@ describeWithDatabase("API authorization and resource isolation", () => {
       // Koala fork, «Johnny segue questa chat» (22/11/2026).
       ["koalaJohnnyFollow/get", { threadId: "missing" }],
       ["koalaJohnnyFollow/set", { threadId: "missing", enabled: true }],
+      // Koala fork, «Officina» (23/11/2026).
+      ["koalaOfficina/overview", {}],
+      ["koalaOfficina/chat", { threadId: "missing" }],
+      ["koalaOfficina/acknowledge", { threadId: "missing" }],
+      ["koalaOfficina/create", { title: "Invented table", botId: "missing", people: [] }],
       // Koala fork, lo stato di Johnny si vede (22/11/2026).
       ["koalaJohnnyStatus/get", { threadId: "missing" }],
       // Koala fork, file dei risultati in chat (22/11/2026).

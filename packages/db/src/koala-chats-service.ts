@@ -110,6 +110,8 @@ export function createKoalaChatsService(prisma: PrismaClient) {
         NOT a.full_history AS oversight,NOT a.writable AS "readOnly",(COALESCE(r.unread,false) AND a.full_history) AS unread,
         (a.full_history AND EXISTS(SELECT 1 FROM koala_use_origins o WHERE o."sourceThreadId"=c."threadId"
           AND o."chatScoped" AND o."removedAt" IS NULL)) AS "hasPrivateData",
+        -- Koala fork, Officina (23/11/2026): a chat Johnny follows is a table, listed apart.
+        koala_officina_table(c."threadId") AS "table",
         -- Koala fork, chat nella barra (21/11/2026): this person's place for the chat.
         p."pinnedAt",p."archivedAt" IS NOT NULL AS archived,p."sectionId",
         CASE WHEN COALESCE(r.unread,false) AND a.full_history THEN (SELECT count(*)::int FROM (

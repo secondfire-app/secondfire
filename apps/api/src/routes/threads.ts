@@ -29,6 +29,7 @@ import {
   IsolationError,
   isUniqueViolation,
   koalaJohnnyIsPerson,
+  koalaOfficinaMayWrite,
   koalaRequireChatClear,
   koalaRequireWritableThread,
   koalaUseRecordWakeSource,
@@ -182,6 +183,11 @@ export function threadsRoutes(ctx: RouterContext) {
     const follow = johnnyOn
       ? await koalaJohnnyFollowSend(deps.prisma, actor, target, input)
       : { followed: false, hold: false };
+    // Koala fork, Officina (23/11/2026): in a table a person writes only after «Ho capito».
+    if (follow.followed && !(await koalaOfficinaMayWrite(deps.prisma, actor, target.threadId)))
+      throw new ORPCError("FORBIDDEN", {
+        message: "Confirm that Johnny reads this table before writing in it.",
+      });
     // Koala fork, Johnny revisore: «@Johnny controlla le chat» asks Johnny for a check now.
     if (johnnyCalled && koalaJohnnyReviewAskedInChat(input.text)) {
       const kept = await koalaJohnnyReviewFromChat(deps, actor, target, input);

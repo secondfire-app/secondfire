@@ -14,6 +14,43 @@ import type { RouterContext } from "./context.js";
 const OFF = { available: false, follows: false, canChange: false };
 
 /**
+ * The line in the chat that says from when Johnny follows it, or no longer does: everyone who
+ * reads the chat finds it among the messages. Never fails the change that it tells.
+ */
+export async function koalaJohnnyFollowNote(
+  deps: RouterContext["deps"],
+  spaceId: string,
+  threadId: string,
+  botId: string | null,
+  enabled: boolean,
+): Promise<void> {
+  const blocks: MessageBlock[] = [
+    { kind: "meta", text: enabled ? KOALA_JOHNNY_FOLLOW_NOTE : KOALA_JOHNNY_FOLLOW_OFF_NOTE },
+  ];
+  try {
+    const eventSeq = await deps.prisma.$transaction(async (tx) => {
+      const message = await createThreadMessageInTransaction(tx, {
+        threadId,
+        role: "system",
+        blocks,
+        ...(botId ? { botId } : {}),
+      });
+      const event = await appendEventInTransaction(tx, {
+        spaceId,
+        threadId,
+        botId: botId ?? threadId,
+        type: "thread.message.created",
+        payload: { messageId: message.id, seq: message.seq, role: "system", blocks },
+      });
+      return event.seq;
+    });
+    await deps.events.notify(threadId, eventSeq).catch(() => undefined);
+  } catch (error) {
+    getLogger().error("koala johnny follow note", error);
+  }
+}
+
+/**
  * Koala fork, «Johnny segue questa chat» (22/11/2026): the option of one chat. Whoever reads the
  * chat sees it; whoever opened the chat, the owner or an administrator changes it. Only where
  * Johnny is turned on (KOALA_JOHNNY_ENABLED) and is among the people of the chat.
@@ -37,36 +74,14 @@ export function koalaJohnnyFollowRoutes({ authed, deps }: RouterContext) {
           });
         const actor = context.actor;
         const saved = await setKoalaJohnnyFollow(deps.prisma, scope(actor), input);
-        if (saved.changed) {
-          // A line in the chat says it, so everyone who reads it knows from when.
-          const blocks: MessageBlock[] = [
-            {
-              kind: "meta",
-              text: input.enabled ? KOALA_JOHNNY_FOLLOW_NOTE : KOALA_JOHNNY_FOLLOW_OFF_NOTE,
-            },
-          ];
-          try {
-            const eventSeq = await deps.prisma.$transaction(async (tx) => {
-              const message = await createThreadMessageInTransaction(tx, {
-                threadId: input.threadId,
-                role: "system",
-                blocks,
-                ...(saved.botId ? { botId: saved.botId } : {}),
-              });
-              const event = await appendEventInTransaction(tx, {
-                spaceId: actor.spaceId,
-                threadId: input.threadId,
-                botId: saved.botId ?? input.threadId,
-                type: "thread.message.created",
-                payload: { messageId: message.id, seq: message.seq, role: "system", blocks },
-              });
-              return event.seq;
-            });
-            await deps.events.notify(input.threadId, eventSeq).catch(() => undefined);
-          } catch (error) {
-            getLogger().error("koala johnny follow note", error);
-          }
-        }
+        if (saved.changed)
+          await koalaJohnnyFollowNote(
+            deps,
+            actor.spaceId,
+            input.threadId,
+            saved.botId,
+            input.enabled,
+          );
         return koalaJohnnyFollowView(deps.prisma, scope(actor), input.threadId);
       }),
     },

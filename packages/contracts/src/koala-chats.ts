@@ -46,6 +46,11 @@ export const KoalaChatSummarySchema = z.object({
   pinnedAt: IsoDate.nullable().optional(),
   archived: z.boolean().optional(),
   sectionId: Id.nullable().optional(),
+  /**
+   * Koala fork, Officina (23/11/2026): Johnny follows this chat, so it is a «tavolo». The
+   * sidebar lists it in «Officina» only, not under its agent nor among the shared chats.
+   */
+  table: z.boolean().optional(),
   /** Messages this person has not read yet (at most 99), for the number beside the title. */
   unreadCount: z.number().int().nonnegative().optional(),
   /** The person opened it or administers the company: «Elimina» deletes it for everyone. */
