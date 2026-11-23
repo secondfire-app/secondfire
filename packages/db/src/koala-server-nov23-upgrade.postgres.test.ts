@@ -33,6 +33,9 @@ const added = [
   // Koala fork, memoria: ricerca unica (23/11/2026): two new tables (the pieces of memory with
   // their fingerprints, and where the index has arrived) and their policies; no row changes.
   "29990133000000_koala_memory_pieces",
+  // Koala fork, memoria: «Risposta scritta in Chiedi alla memoria» (23/11/2026): one new table
+  // (the space switch, off by default) and its policies; no row changes.
+  "29990134000000_koala_memory_answer_setting",
 ];
 const deferred = ["20261231160000_drop_speech_allowances"];
 

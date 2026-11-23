@@ -33,15 +33,29 @@ Che cosa ricevi:
 - **I posti trovati**, fino a cinque, dal più pertinente. Ognuno dice dove sta (chat, foglio, appunti, progetto), chi l'ha detto, quando, e mostra un pezzo del testo. Lo tocchi e si apre nel punto giusto.
 - **«Nella memoria non ho trovato niente.»** quando nessun posto c'entra con la domanda.
 
-Koala per ora non scrive una risposta: ti porta ai posti in cui se ne è parlato, e la risposta la leggi lì. La risposta scritta da un agente è stata provata il 23/11/2026 e resta spenta: quando la risposta non c'era, una volta su tre dava un dato vicino invece di dire «Non ne abbiamo parlato.».
+Di serie Koala non scrive una risposta: ti porta ai posti in cui se ne è parlato, e la risposta la leggi lì. La risposta scritta è una funzione sperimentale: vedi più sotto.
 
 Mentre scrivi, il campo filtra ancora i fogli per nome, come faceva «Cerca nei fogli».
+
+## La risposta scritta (sperimentale)
+
+È una funzione sperimentale, spenta di serie. La accende o la spegne solo il titolare o un amministratore: Impostazioni, «Funzioni sperimentali», «Risposta scritta in Chiedi alla memoria». Vale per tutto lo spazio.
+
+Con la funzione accesa, sopra le fonti compare una risposta breve, con la dicitura «Risposta sperimentale: controlla le fonti». Prima di mostrarla Koala fa un controllo a parte: le fonti devono parlare proprio della cosa chiesta. Lo stesso fornitore, lo stesso prodotto, la stessa zona, lo stesso periodo.
+
+Che cosa puoi leggere:
+
+- **La risposta**, con da una a cinque fonti sotto. Se una cosa è cambiata nel tempo, le fonti più vecchie compaiono a parte, con il segno «Superata».
+- **«Non ho trovato questo. Ho trovato una cosa vicina:»** e le fonti, quando parlano di una cosa simile ma non di quella chiesta. Esempio: chiedi la penale di un fornitore e nella memoria c'è solo quella di un altro.
+- **«Non ne abbiamo parlato.»** quando non c'è niente.
+
+Può ancora sbagliare: apri le fonti prima di fidarti. Una domanda usa il tuo modello, fino a nove richieste. Se non hai un modello collegato, o se qualcosa va storto, ricevi l'elenco dei posti, come a funzione spenta.
 
 ## Che cosa trovi e che cosa no
 
 Trovi solo quello che puoi già leggere: le chat a cui partecipi, i fogli delle cartelle che vedi, gli appunti degli agenti che usi, i progetti a cui hai accesso. Una chat privata di un collega non compare, nemmeno come titolo. Per te è come se non ci fosse.
 
-La ricerca non usa il tuo modello: una domanda non ti costa niente.
+A funzione spenta la ricerca non usa il tuo modello: una domanda non ti costa niente.
 
 ## Se dice «Ricerca solo per parole»
 

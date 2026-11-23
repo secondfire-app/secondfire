@@ -23,6 +23,11 @@ export const MeSchema = z.object({
    * may let him read its chats (Settings → Labs). Absent otherwise.
    */
   koalaJohnnyReviewAvailable: z.boolean().optional(),
+  /**
+   * Koala fork, memoria (23/11/2026): the installation can write an answer in «Chiedi alla
+   * memoria», so a space may turn it on (Settings → Labs). Absent otherwise.
+   */
+  koalaMemoryAnswerAvailable: z.boolean().optional(),
   memorySheetsEnabled: z.boolean().optional(),
   meetingsEnabled: z.boolean().optional(),
   /** The public origin outside services post webhooks to, when the deployment publishes one. */

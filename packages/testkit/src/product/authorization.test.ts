@@ -657,6 +657,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["koalaMemory/status"],
       ["koalaMemory/search", { query: "invented" }],
       ["koalaMemory/ask", { question: "invented" }],
+      ["koalaMemory/answerSwitch"],
+      ["koalaMemory/setAnswerSwitch", { enabled: true }],
       ["memorySheets/status"],
       ["memorySheets/list", {}],
       ["memorySheets/read", { path: "invented.md" }],

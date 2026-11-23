@@ -24,7 +24,11 @@ import { koalaOpenMemorySource, koalaSearchMemory } from "./koala-memory-search.
  * 23/11 ran, kept only to measure the change (apps/api/src/koala-measure).
  */
 export const KOALA_MEMORY_ASK_PURPOSE = "chiedi alla memoria";
-/** A question has seven uses of a tool at most, then the answer: eight model responses at most. */
+/**
+ * A question has seven uses of a tool at most, then the answer: eight model responses at most.
+ * The seventh use says it is the last; an eighth use stops the question at once, so a ninth
+ * response is never asked (the measure of 23/11 saw nine in 3 questions out of 112).
+ */
 export const KOALA_MEMORY_ASK_STEPS = 8;
 /**
  * A question is given this long, then it is stopped: the person gets the list of the places
@@ -130,8 +134,11 @@ export function koalaMemoryToolbox(
   options: {
     time?: KoalaMemoryTimeMode;
     onSearch?: (result: KoalaMemorySearchResult) => void;
-    /** Every source the model has read whole: the opened one and, in the product mode, its short neighbours. */
-    onRead?: (source: KoalaMemorySource) => void;
+    /**
+     * Every source the model has read whole, with the text it read: the opened one and, in the
+     * product mode, its short neighbours.
+     */
+    onRead?: (source: KoalaMemorySource, text: string) => void;
   } = {},
 ) {
   const time = options.time ?? "dopo";
@@ -172,11 +179,11 @@ export function koalaMemoryToolbox(
       );
       if (!opened) return { errore: "Fonte sconosciuta: copia il valore di «fonte» identico." };
       const { text: whole, before, after, moreAfter, ...source } = opened;
-      options.onRead?.(source);
+      options.onRead?.(source, whole);
       const near = (list: NonNullable<typeof before>) =>
         list.map((other) => {
           // In the product mode a neighbour shown whole has been read: it can be cited.
-          if (time === "dopo" && other.whole) options.onRead?.(other.source);
+          if (time === "dopo" && other.whole) options.onRead?.(other.source, other.text);
           return {
             fonte: other.source.key,
             chi: other.source.who,
@@ -213,6 +220,8 @@ export type KoalaMemoryAnswer = {
   /** Opened places the answer names as replaced by a newer one. */
   superseded: KoalaMemorySource[];
   opened: string[];
+  /** What the agent read of each place it names (sources and replaced ones), by key. */
+  texts: Record<string, string>;
   searches: string[];
   /** `parole` when a search of this answer could not use the fingerprint service. */
   mode: "significato" | "parole";
@@ -268,6 +277,7 @@ export async function koalaAskMemory(
   const time = options.time ?? "dopo";
   const id = randomUUID();
   const opened = new Map<string, KoalaMemorySource>();
+  const texts = new Map<string, string>();
   const searches: string[] = [];
   let mode: "significato" | "parole" = "significato";
   const toolbox = koalaMemoryToolbox(deps, actor, {
@@ -275,8 +285,11 @@ export async function koalaAskMemory(
     onSearch: (result) => {
       if (result.mode === "parole") mode = "parole";
     },
-    onRead: (source) => {
+    onRead: (source, read) => {
       if (!opened.has(source.key)) opened.set(source.key, source);
+      // The opened place wins over the same place seen as a neighbour of another.
+      if (!texts.has(source.key) || read.length > (texts.get(source.key)?.length ?? 0))
+        texts.set(source.key, read);
     },
   });
   const usage = {
@@ -320,18 +333,27 @@ export async function koalaAskMemory(
         model: deps.model,
         onUsage,
         executeTool: async (name, args) => {
-          // Seven uses of a tool, then the eighth step must be the answer.
+          // Seven uses of a tool, then the eighth response must be the answer: an eighth use
+          // stops the question, so the model is never asked a ninth time.
           calls++;
           if (calls > KOALA_MEMORY_ASK_STEPS - 1) {
             outOfSteps = true;
-            return { errore: "Passi finiti: rispondi adesso con quello che hai aperto." };
+            controller.abort();
+            return { errore: "Passi finiti." };
           }
+          const last =
+            calls === KOALA_MEMORY_ASK_STEPS - 1
+              ? {
+                  avviso:
+                    "Questo era l'ultimo strumento: adesso rispondi con quello che hai aperto.",
+                }
+              : {};
           if (name === "cerca_memoria") {
             searches.push(text(args.domanda));
-            return toolbox.cerca(args);
+            return { ...(await toolbox.cerca(args)), ...last };
           }
-          if (name === "apri_fonte") return toolbox.apri(args);
-          return { errore: `Strumento sconosciuto: ${name}.` };
+          if (name === "apri_fonte") return { ...(await toolbox.apri(args)), ...last };
+          return { errore: `Strumento sconosciuto: ${name}.`, ...last };
         },
       },
       {
@@ -342,22 +364,26 @@ export async function koalaAskMemory(
         signal: controller.signal,
       },
     )) {
+      // Stopped (steps, time, the caller): nothing more is read, whatever the runtime still sends.
+      if (controller.signal.aborted) break;
       if (event.type === "usage" && !event.accounted) await onUsage(event);
       if (event.type === "turn") raw = "";
       if (event.type === "text") raw += event.text;
       if (event.type === "done" && event.text && !raw) raw = event.text;
-      // A model that keeps asking for tools after it was told the steps are over is stopped.
-      if (usage.requests > KOALA_MEMORY_ASK_STEPS || calls > KOALA_MEMORY_ASK_STEPS + 2)
-        controller.abort();
+      // Belt and braces: never more responses than the steps.
+      if (usage.requests > KOALA_MEMORY_ASK_STEPS) controller.abort();
     }
   } catch (caught) {
-    error = caught instanceof Error ? caught.message : String(caught);
+    // Stopped for the steps: not an error, the question simply has no answer.
+    if (!outOfSteps) error = caught instanceof Error ? caught.message : String(caught);
   } finally {
     clearTimeout(deadline);
     options.signal?.removeEventListener("abort", stop);
     await deps.runtime.abort(id);
   }
   if (timedOut) error = "Tempo scaduto: la domanda è stata fermata.";
+  // A question stopped for the steps has no answer: what the model had begun to write is dropped.
+  if (outOfSteps && controller.signal.aborted) raw = "";
   const read = koalaMemoryReadAnswer(raw.trim(), [...opened.keys()]);
   const pick = (keys: readonly string[]) => keys.flatMap((key) => opened.get(key) ?? []);
   const sources = pick(read.sources).slice(0, KOALA_MEMORY_ASK_SOURCES);
@@ -368,6 +394,11 @@ export async function koalaAskMemory(
     sources,
     superseded: pick(read.superseded),
     opened: [...opened.keys()],
+    texts: Object.fromEntries(
+      [...read.sources, ...read.superseded].flatMap((key) =>
+        texts.has(key) ? [[key, texts.get(key)!] as const] : [],
+      ),
+    ),
     searches,
     mode,
     ...usage,

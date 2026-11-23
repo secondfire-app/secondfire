@@ -136,6 +136,10 @@ it("asks a normal question and shows a short answer with who, when, a fragment a
   expect(ask).toHaveBeenCalledWith({ question: "Sappiamo quanto ci costano le materie prime?" });
   const panel = container.querySelector("[data-koala-memory-answer]")!;
   expect(panel.textContent).toContain("l'ottone costa 7,10 euro al chilo");
+  // A written answer is experimental, and says so above itself.
+  expect(panel.querySelector("[data-koala-memory-experimental]")?.textContent).toBe(
+    "Experimental answer: check the sources",
+  );
   const source = panel.querySelector<HTMLAnchorElement>("a.memory-source")!;
   expect(source.textContent).toContain("Chat");
   expect(source.textContent).toContain("Riassunto dei prezzi (Acquisti)");
@@ -159,6 +163,21 @@ it("says «Non ne abbiamo parlato.» with no source when the agent found nothing
   const panel = container.querySelector("[data-koala-memory-answer]")!;
   expect(panel.textContent).toContain("Non ne abbiamo parlato.");
   expect(panel.querySelector(".memory-source")).toBeNull();
+  expect(panel.querySelector("[data-koala-memory-experimental]")).toBeNull();
+});
+
+it("shows a nearby source as «something close», never as an answer", async () => {
+  const { container, type, submit } = await render({
+    enabled: true,
+    reply: answer({ kind: "vicina", answer: null, sources: [chatSource] }),
+  });
+  await type("Che penale paga Valtorta quando consegna in ritardo?");
+  await submit();
+  const panel = container.querySelector("[data-koala-memory-answer]")!;
+  expect(panel.textContent).toContain("I did not find this. I found something close:");
+  expect(panel.querySelector("[data-koala-memory-experimental]")).toBeNull();
+  expect(panel.textContent).not.toContain("These are the places found.");
+  expect(panel.querySelectorAll(".memory-source")).toHaveLength(1);
 });
 
 it("shows the list of the places found, and no error, when no model is connected", async () => {

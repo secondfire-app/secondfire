@@ -221,6 +221,7 @@ export function SettingsOverlays({
           labs={parseLabs(bootstrapMe?.labs)}
           labsAvailable={parseLabs(bootstrapMe?.labsAvailable)}
           koalaJohnnyReview={bootstrapMe?.koalaJohnnyReviewAvailable === true}
+          koalaMemoryAnswer={bootstrapMe?.koalaMemoryAnswerAvailable === true}
           onLabsChange={async (labs, client) => {
             const previous = parseLabs(bootstrapMe?.labs);
             const apply = (next: LabFeature[]) => {

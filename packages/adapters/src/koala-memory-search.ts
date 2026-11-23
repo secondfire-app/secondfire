@@ -400,14 +400,30 @@ async function names(
           }
         }
         if (practices.length) {
-          const rows = await system.$queryRaw<Array<{ id: string; title: string }>>`
-          SELECT id, title FROM koala_practices
-          WHERE "spaceId" = ${spaceId} AND id = ANY(${practices}::text[])`;
-          for (const row of rows)
-            held.practices.set(
-              row.id,
-              await koalaText(system, "koala_practices", row.id, spaceId).open("title", row.title),
+          // With the client's name, when the practice has one: a fact of a practice read alone
+          // does not say whose contract it is (seen in the measure of 23/11: the penalty of one
+          // supplier given as another's).
+          const rows = await system.$queryRaw<
+            Array<{ id: string; title: string; clientId: string | null; client: string | null }>
+          >`
+          SELECT p.id, p.title, p."clientId", c.name AS client
+          FROM koala_practices p
+          LEFT JOIN koala_clients c ON c.id = p."clientId" AND c."spaceId" = p."spaceId"
+          WHERE p."spaceId" = ${spaceId} AND p.id = ANY(${practices}::text[])`;
+          for (const row of rows) {
+            const title = await koalaText(system, "koala_practices", row.id, spaceId).open(
+              "title",
+              row.title,
             );
+            const client =
+              row.clientId && row.client !== null
+                ? await koalaText(system, "koala_clients", row.clientId, spaceId).open(
+                    "name",
+                    row.client,
+                  )
+                : null;
+            held.practices.set(row.id, client?.trim() ? `${client.trim()} · ${title}` : title);
+          }
         }
         if (users.length)
           for (const user of await system.user.findMany({
