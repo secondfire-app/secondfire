@@ -121,7 +121,7 @@ Conseguenza: «non ne abbiamo parlato» non può venire dal punteggio della rice
 
 ### Fatti aggiornati
 
-Sulle 18 domande aperte di tempo, la ricerca per parole mette una fonte superata davanti alla prima giusta in 3 casi (per esempio il foglio del fornitore rimasto a 7,35). Sulle 7 tenute fuori, in nessuno. La ricerca per parole non sa quale valore è l'ultimo: lo sa solo la memoria della pratica, che lascia fuori i fatti superati. È il motivo per preparare le «chiavi di fatti» con il segno «superato».
+Sulle 18 domande aperte di tempo, la ricerca per parole mette una fonte superata davanti alla prima giusta in 2 casi (3 contando tutte le 84 domande aperte con risposta; corretto il 23/11/2026: avevo scritto 3 su 18) (per esempio il foglio del fornitore rimasto a 7,35). Sulle 7 tenute fuori, in nessuno. La ricerca per parole non sa quale valore è l'ultimo: lo sa solo la memoria della pratica, che lascia fuori i fatti superati. È il motivo per preparare le «chiavi di fatti» con il segno «superato».
 
 ### Errori di battitura
 
