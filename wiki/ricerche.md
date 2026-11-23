@@ -8,6 +8,58 @@ tags:
 
 Scritte ogni mattina dall'automazione `koala-ricerche` seguendo la procedura «Ricerche quotidiane di un progetto» della skill Director (`references/ricerche-progetto.md`). Le ricerche propongono soltanto: niente qui è deciso.
 
+## 23/11/2026
+
+**Per l'owner**
+
+**Riepilogo:**
+
+- ChatGPT ora fa anche lavori da commercialista: controlla i movimenti, prepara le fatture e i conti di fine mese. È un concorrente diretto per gli studi a cui vogliamo vendere Koala.
+- Il programma da cui nasce Koala ha fatto una versione grande. Porta protezioni nuove contro i testi che ingannano gli agenti. Il nostro aggiornamento in corso la contiene già, ma tre punti vanno decisi prima di installarlo.
+- Una delle novità permette agli agenti di cancellare documenti della memoria comune. Tocca la sua regola di ieri sulla memoria pulita.
+- OpenAI fa pagare il 30-40% in meno i lavori che possono aspettare qualche ora. Può abbassare il costo dei lavori notturni di Koala.
+- Nessuna novità di questa settimana sulle regole per avvocati e commercialisti, sulla privacy o sulle condizioni degli abbonamenti.
+
+**Domande:**
+
+1. Gli agenti di Koala possono cancellare da soli un documento intero della memoria comune, o solo proporlo a una persona? Scelta fra due. **Consiglio: solo proporlo**, perché una cancellazione sbagliata fa perdere a tutti un pezzo di memoria; i doppioni li toglie già il custode.
+
+**Voci**
+
+1. **Rakazo v0.14.0: tre punti cambiano la strada dell'unione in corso**
+   - **Che cosa:** uscita il 22/11. Fra le novità: il controllo automatico riconosce destinatari e siti apparsi solo in testi letti dall'agente e chiede prima di mandare dati o pagare; il testo della memoria viene «neutralizzato» prima di entrare nel testo di sistema; gli agenti possono modificare o cancellare competenze e documenti di memoria condivisa; nuova variabile `RAKAZO_MODEL_PROVIDER_ALLOWLIST` per limitare i fornitori di modelli. Note di installazione: dopo l'aggiornamento va lanciato `content-encryption migrate` (e `decrypt` prima di tornare indietro); nove impostazioni, se illeggibili, fermano l'avvio.
+   - **Perché conta:** la testa dell'unione ripresa oggi (`9f99e71a0`) contiene già la v0.14.0 (104 commit dopo, verificato con il confronto di GitHub). La cancellazione dei documenti condivisi è proprio ciò che l'unione voleva lasciare fuori (`delete_shared_memory`). Le impostazioni che fermano l'avvio toccano il rifiuto all'avvio di Koala; l'elenco dei fornitori si sovrappone a «limita modelli» e a Koala Gateway.
+   - **Proposta:** aggiungere all'incarico della ripresa dell'unione: (a) `content-encryption migrate` nella procedura d'installazione del server di prova, con la via di ritorno; (b) controllo delle nove impostazioni sul `.env` del server prima di installare (solo i nomi); (c) cancellazione dei documenti condivisi spenta o solo come proposta, secondo la domanda all'owner.
+   - **Fonte:** [Rakazo v0.14.0](https://github.com/elie222/rakazo/releases/tag/v0.14.0), 22/11/2026.
+
+2. **ChatGPT: plugin Contabilità per riconciliazioni, fatture e chiusure di fine mese**
+   - **Che cosa:** dal 18/11 il plugin riconcilia i movimenti e prepara registrazioni di fatture e rapporti di fine mese. Serve l'app desktop per macOS o Windows con l'uso del computer, dove il piano lo permette; nelle aziende lo approva prima l'amministratore.
+   - **Perché conta:** è il lavoro quotidiano degli studi di commercialisti che Koala vuole servire, offerto a chi ha già ChatGPT. La differenza di Koala resta nei livelli di riservatezza, nel computer isolato per agente e nel fornitore europeo.
+   - **Proposta:** solo da sapere; da citare nella chat prodotto quando si parla del dipendente «Contabilità» o «Commercialista».
+   - **Fonte:** [ChatGPT release notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes), 18/11/2026.
+
+3. **OpenAI: lavori in sottofondo dal 30 al 40% più economici**
+   - **Che cosa:** dal 17/11, in beta pubblica, la Responses API accetta finestre di completamento di due o otto ore, con prezzi dei token circa il 30% e il 40% più bassi dello standard. Lo stesso giorno arrivano GPT-6.2 Astra e Sol in anteprima in Work e Codex, che Rakazo v0.14.0 offre già alle connessioni con account ChatGPT.
+   - **Perché conta:** il custode della memoria, il riordino e le misure notturne non hanno fretta. Oggi Koala Gateway usa l'abbonamento OpenAI, non l'API: lo sconto vale solo se un giorno passiamo all'API pagata.
+   - **Proposta:** solo da sapere; segnarlo fra i criteri del Gateway per i lavori senza fretta.
+   - **Fonti:** [OpenAI release notes](https://openai.com/products/release-notes/), 17/11/2026; [guida background](https://developers.openai.com/api/docs/guides/background).
+
+4. **Due modelli piccoli nuovi per i dati personali, uno addestrato anche in italiano**
+   - **Che cosa:** `coo-quack/mmBERT-pii-sentinel` (MIT, 308 milioni di parametri, aggiornato circa il 22/11) è addestrato e provato anche sull'italiano, con punteggi solo complessivi. `Tamarillo/pii-secrets-guard-small` (Apache-2.0, 141 milioni, aggiornato circa il 22/11) riconosce dati personali e segreti degli sviluppatori in più di 22 lingue, italiano non nominato.
+   - **Perché conta:** Koala Gateway copre i dati personali prima dell'invio, e la voce del 22/11 notava che questo non copre i segreti. Il secondo modello fa entrambe le cose in locale.
+   - **Proposta:** aggiungere i due modelli alla prova su documenti inventati proposta il 20/11 (codice fiscale, partita IVA, IBAN, nomi, più una finta credenziale), solo misura.
+   - **Fonti:** [mmBERT-pii-sentinel](https://huggingface.co/coo-quack/mmBERT-pii-sentinel) e [pii-secrets-guard-small](https://huggingface.co/Tamarillo/pii-secrets-guard-small), schede lette il 23/11/2026, date ricavate dall'elenco di Hugging Face.
+
+5. **blink-multilingual-64M: impronte minuscole per più di 100 lingue**
+   - **Che cosa:** modello statico di Minish (MIT, 64 milioni di parametri, 256 MB), aggiornato circa il 18/11; gira sul processore senza scheda grafica. L'italiano compare solo dentro una misura di 14 lingue, senza un punteggio a parte.
+   - **Perché conta:** la misura della memoria ha scelto `multilingual-e5-base` (1,54 GB sul server, 25 ms a domanda). Un modello statico può essere molto più leggero, utile con il server di prova al limite di memoria e disco.
+   - **Proposta:** un braccio in più nel banco della misura della memoria, con le stesse 150 domande; nessuna adozione senza numeri.
+   - **Fonte:** [scheda del modello](https://huggingface.co/minishlab/blink-multilingual-64M), letta il 23/11/2026.
+
+**Altro visto:** su X, OpenRouter scrive che le prove sui fornitori diventano controlli continui (22/11, da un post, non confermato); OpenAI, ricerca sulla distillazione che copia le capacità senza le protezioni e MedChemBench (20/11, da un post, non confermato); `@AnthropicAI` solo un video dei fondatori (20/11); Claude Desktop sceglie il canale degli aggiornamenti (17/11) e Claude per iOS cambia aspetto (20/11); ChatGPT Dettatura dal vivo senza limite di 10 minuti (18/11) e Salute su Android, desktop e dots solo negli Stati Uniti (19/11); Vercel: funzioni fino a 20 MiB (20/11), Vercel Board per persone e agenti (18/11), ricerca web Parallel gratis su AI Gateway fino al 31/1/2027 (18/11); Together: Tencent Hy4 a 0,83 e 2,50 $ per milione (19/11), Qwen3 TTS a 20 $ per milione di caratteri (20/11); Fireworks, Muse Glimmer 30B gratis fino al 30/11; Ollama sulla memoria dei prefissi per gli agenti lunghi (16/11); Garante, 25.500 € a Techpartner per le caselle di un ex dipendente tenute aperte e l'accesso ai dati in ritardo (17/11); EDPB, 11 milioni a Match per Tinder (17/11); AI Board, decima riunione (18/11, pubblicata il 20/11); Commissione, bando per fornitori europei di intelligenza artificiale (17/11). Nelle fonti lette, nessuna novità della settimana per inferenza protetta in Europa, linee guida sulla pseudonimizzazione, legge italiana sull'intelligenza artificiale, deontologia di avvocati e commercialisti, condizioni degli abbonamenti Claude e ChatGPT (ultime date: 12/11 per le regole d'uso di Anthropic), sicurezza di Electron, Expo e better-auth (ultime versioni già scritte), prezzi di DeepInfra e Groq.
+
+**Non letto:** novità e condizioni di xAI (accesso rifiutato); classifica MTEB (la pagina non carica); listino di Groq (senza prezzi); storico delle condizioni e accordi sul trattamento dei dati di Anthropic e OpenAI; articoli di OpenRouter e Ollama letti solo dall'elenco. Su X, `@xai` apre ora `@SpaceXSI` e non ha post dal 20/11; `@grok` ha solo risposte, elenco incompleto; `@OpenRouterAI` è vuoto, letto `@OpenRouter`.
+
 ## 22/11/2026
 
 ### Memoria degli agenti: Koala a confronto con Rakazo, ChatGPT, Grok e Claude (chiesta dall'owner)
