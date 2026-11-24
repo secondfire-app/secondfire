@@ -19284,3 +19284,83 @@ msgstr "Uitzoomen"
 msgctxt "Koala tool name"
 msgid "Note for memory"
 msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Single writer of the memory (experimental)"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Could not change the writer of the memory. Try again."
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Koala writes the memory by itself, reading each chat when it goes quiet. The agents no longer write it: they can only leave a note. What is said in a private chat stays in the notes of that chat. To read the chats, also the private ones of other people, it uses the model connected by the person who turns this on. Applies to the whole space."
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "It is using your model."
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Count what would change"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Could not ask for the count. Try again."
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Count"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Before turning it on: counts what a one-time tidy-up of today's memory would change. Numbers only, nothing is written."
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Counting… it can take a few minutes."
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Documents read"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Lines"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Lines that stay"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Duplicates merged"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Outdated lines removed"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Pairs to confirm"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Long paragraphs to split"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Size before and after"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Model calls"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Documents not finished"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "No model connected: only identical lines were counted."
+msgstr ""

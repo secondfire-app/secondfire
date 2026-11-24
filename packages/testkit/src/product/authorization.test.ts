@@ -678,6 +678,11 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["memoryKeeper/startPreview"],
       ["koalaWebReading/get"],
       ["koalaWebReading/set", { readAllSites: true }],
+      // Koala fork, memoria: lo scrittore unico, fase 1 (24/11/2026).
+      ["koalaMemoryWriter/get"],
+      ["koalaMemoryWriter/set", { enabled: true }],
+      ["koalaMemoryWriter/preview"],
+      ["koalaMemoryWriter/requestPreview"],
       ["koalaJohnnyReview/get"],
       ["koalaJohnnyReview/set", { enabled: true }],
       ["koalaJohnnyReview/check"],

@@ -325,6 +325,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_memory_writer_due",
   "koala_memory_writer_passes",
   "koala_memory_writer_notes",
+  "koala_memory_writer_previews",
   // Koala fork, bacheca «Novità» (21/11/2026): one board for the installation, own read marks.
   "koala_news",
   "koala_news_reads",

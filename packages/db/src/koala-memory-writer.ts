@@ -374,3 +374,111 @@ export async function readKoalaMemoryWriterNotes(
   await tx.$executeRaw`UPDATE koala_memory_writer_notes SET "readAt" = ${now}::timestamptz
     WHERE id = ANY(${[...ids]}::text[]) AND "readAt" IS NULL`;
 }
+
+/**
+ * What the one-time rewrite of a space's memory would change, as numbers only: never a word of a
+ * document. `merged` are identical or duplicate lines, `superseded` old values with a newer one,
+ * `toConfirm` pairs that disagree with nothing to say which holds.
+ */
+export type KoalaMemoryWriterPreviewCounts = {
+  documents: number;
+  /** By where they are kept: agents' notes, chats' notes, the company's memory. */
+  agentDocuments: number;
+  chatDocuments: number;
+  companyDocuments: number;
+  lines: number;
+  kept: number;
+  merged: number;
+  superseded: number;
+  toConfirm: number;
+  /** Long paragraphs the writer would split into facts. */
+  paragraphs: number;
+  bytesBefore: number;
+  bytesAfter: number;
+  /** Documents the model could not finish within the budget: counted without it. */
+  incomplete: number;
+  modelCalls: number;
+  model: string | null;
+};
+export type KoalaMemoryWriterPreview = {
+  id: string;
+  status: "requested" | "running" | "finished" | "failed";
+  counts: KoalaMemoryWriterPreviewCounts | null;
+  error: string | null;
+  createdAt: Date;
+  finishedAt: Date | null;
+};
+export const KOALA_WRITER_PREVIEW_CALLS = 30;
+/** A preview left running this long belongs to a server that went away. */
+export const KOALA_WRITER_PREVIEW_STALE_MINUTES = 30;
+
+/**
+ * Asks for the count, as the owner or an administrator. One waits or runs at a time in a space:
+ * asking again while it does returns that one. Run it inside the person's own tenant context.
+ */
+export async function requestKoalaMemoryWriterPreview(
+  db: Db,
+  scope: KoalaMemoryWriterScope,
+): Promise<string> {
+  if (!(await koalaMemoryWriterMayManage(db, scope)))
+    throw new ClientError(
+      "FORBIDDEN",
+      "Solo il proprietario e gli amministratori possono chiedere l'anteprima.",
+    );
+  const [open] = await db.$queryRaw<Array<{ id: string }>>`
+    SELECT id FROM koala_memory_writer_previews
+    WHERE "spaceId" = ${scope.spaceId} AND status IN ('requested', 'running') LIMIT 1`;
+  if (open) return open.id;
+  const id = randomUUID();
+  await db.$executeRaw`INSERT INTO koala_memory_writer_previews
+      (id, "spaceId", "requestedByUserId", "maxModelCalls")
+    VALUES (${id}, ${scope.spaceId}, ${scope.userId}, ${KOALA_WRITER_PREVIEW_CALLS})`;
+  return id;
+}
+
+/** The last count of the space, for who may read it: the database shows it to its managers only. */
+export async function latestKoalaMemoryWriterPreview(
+  db: Pick<PrismaClient, "$queryRaw">,
+  spaceId: string,
+): Promise<KoalaMemoryWriterPreview | null> {
+  const [row] = await db.$queryRaw<KoalaMemoryWriterPreview[]>`
+    SELECT id, status, counts, error, "createdAt", "finishedAt" FROM koala_memory_writer_previews
+    WHERE "spaceId" = ${spaceId} ORDER BY "createdAt" DESC, id LIMIT 1`;
+  return row ?? null;
+}
+
+/** The counts that wait, taken by the service; one left running by a lost server is closed. */
+export async function claimKoalaMemoryWriterPreviews(
+  prisma: Pick<PrismaClient, "$queryRaw" | "$executeRaw">,
+  now: Date = new Date(),
+): Promise<Array<{ id: string; spaceId: string; userId: string | null; maxModelCalls: number }>> {
+  return runAsSystem("koala memory writer: take the counts that wait", async () => {
+    await prisma.$executeRaw`
+      UPDATE koala_memory_writer_previews SET status = 'failed', "finishedAt" = ${now}::timestamptz,
+        error = 'Il conteggio non è finito: il server è ripartito. Chiedilo di nuovo.'
+      WHERE status = 'running' AND "startedAt" < ${now}::timestamptz
+        - (${KOALA_WRITER_PREVIEW_STALE_MINUTES} * interval '1 minute')`;
+    return prisma.$queryRaw`
+      UPDATE koala_memory_writer_previews SET status = 'running', "startedAt" = ${now}::timestamptz
+      WHERE status = 'requested'
+      RETURNING id, "spaceId", "requestedByUserId" AS "userId", "maxModelCalls"`;
+  });
+}
+
+export async function finishKoalaMemoryWriterPreview(
+  prisma: Pick<PrismaClient, "$executeRaw">,
+  id: string,
+  outcome: { counts: KoalaMemoryWriterPreviewCounts } | { error: string },
+  now: Date = new Date(),
+): Promise<void> {
+  const counts = "counts" in outcome ? JSON.stringify(outcome.counts) : null;
+  const error = "error" in outcome ? outcome.error.slice(0, 300) : null;
+  await runAsSystem(
+    "koala memory writer: record a count",
+    () =>
+      prisma.$executeRaw`
+      UPDATE koala_memory_writer_previews SET status = ${counts ? "finished" : "failed"},
+        counts = ${counts}::jsonb, error = ${error}, "finishedAt" = ${now}::timestamptz
+      WHERE id = ${id} AND status = 'running'`,
+  );
+}

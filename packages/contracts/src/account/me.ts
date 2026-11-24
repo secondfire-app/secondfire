@@ -28,6 +28,11 @@ export const MeSchema = z.object({
    * memoria», so a space may turn it on (Settings → Labs). Absent otherwise.
    */
   koalaMemoryAnswerAvailable: z.boolean().optional(),
+  /**
+   * Koala fork, memoria: lo scrittore unico (24/11/2026): this person may turn the space's writer
+   * of the memory on and off (Settings → Labs). Absent otherwise.
+   */
+  koalaMemoryWriterAvailable: z.boolean().optional(),
   memorySheetsEnabled: z.boolean().optional(),
   meetingsEnabled: z.boolean().optional(),
   /** The public origin outside services post webhooks to, when the deployment publishes one. */

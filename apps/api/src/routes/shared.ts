@@ -23,7 +23,12 @@ import {
   resolveBotAvatarSet,
   resolveLabs,
 } from "@rakazo/contracts";
-import { chatPreferencesSelect, GUEST_ROLE } from "@rakazo/db";
+import {
+  chatPreferencesSelect,
+  GUEST_ROLE,
+  koalaMemoryWriterMayManage,
+  runAsTenant,
+} from "@rakazo/db";
 import { isAdmin } from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
 import { koalaJohnnyReviewAvailable } from "../koala-johnny-review.js";
@@ -38,30 +43,33 @@ function hostCredentials(active: boolean, provider: string) {
 }
 
 export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
-  const [user, setup, admin, memoryMember, meetingsEnabled] = await Promise.all([
-    deps.prisma.user.findUniqueOrThrow({
-      where: { id: actor.userId },
-      select: {
-        email: true,
-        name: true,
-        timezone: true,
-        locale: true,
-        botAvatarSet: true,
-        ...chatPreferencesSelect,
-        labs: true,
-        signupSurvey: { select: { userId: true } },
-      },
-    }),
-    modelSetup(deps, actor),
-    isAdmin(deps, actor.userId),
-    deps.env.memorySheets?.spaceId === actor.spaceId
-      ? deps.prisma.spaceMember.findUnique({
-          where: { spaceId_userId: { spaceId: actor.spaceId, userId: actor.userId } },
-          select: { role: true, member: { select: { role: true } } },
-        })
-      : Promise.resolve(null),
-    deps.meetings?.visible(actor),
-  ]);
+  const [user, setup, admin, memoryMember, meetingsEnabled, koalaMemoryWriterManager] =
+    await Promise.all([
+      deps.prisma.user.findUniqueOrThrow({
+        where: { id: actor.userId },
+        select: {
+          email: true,
+          name: true,
+          timezone: true,
+          locale: true,
+          botAvatarSet: true,
+          ...chatPreferencesSelect,
+          labs: true,
+          signupSurvey: { select: { userId: true } },
+        },
+      }),
+      modelSetup(deps, actor),
+      isAdmin(deps, actor.userId),
+      deps.env.memorySheets?.spaceId === actor.spaceId
+        ? deps.prisma.spaceMember.findUnique({
+            where: { spaceId_userId: { spaceId: actor.spaceId, userId: actor.userId } },
+            select: { role: true, member: { select: { role: true } } },
+          })
+        : Promise.resolve(null),
+      deps.meetings?.visible(actor),
+      // Koala fork, memoria: lo scrittore unico: the same question the switch's own policies ask.
+      runAsTenant(actor, () => koalaMemoryWriterMayManage(deps.prisma, actor)).catch(() => false),
+    ]);
   // Where the deployment runs computers once an admin's choice in Settings applies.
   const sandboxProvider = effectiveSandboxProvider(setup.settings, deps.env.sandboxProvider);
   const deploymentLabs = deps.env.deploymentLabs ?? [];
@@ -87,6 +95,9 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     memoryMember.member.role !== GUEST_ROLE
       ? { koalaMemoryAnswerAvailable: true }
       : {}),
+    // Koala fork, memoria: lo scrittore unico (24/11/2026): Settings → Labs shows the switch and
+    // the count before the passage to the owner and the company administrators only.
+    ...(koalaMemoryWriterManager ? { koalaMemoryWriterAvailable: true } : {}),
     labs,
     labsAvailable: LAB_FEATURES.filter((feature) => !deploymentLabs.includes(feature)),
     ticketBoardEnabled: labs.includes("board"),

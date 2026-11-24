@@ -51,6 +51,24 @@ Che cosa puoi leggere:
 
 Il controllo è severo: spesso vedi «Ho trovato una cosa vicina» e le fonti anche quando la risposta c'era. In quel caso la risposta la leggi nelle fonti. Può anche sbagliare: apri le fonti prima di fidarti. Una domanda usa il tuo modello, fino a nove richieste. Se non hai un modello collegato, o se qualcosa va storto, ricevi l'elenco dei posti, come a funzione spenta.
 
+## Lo scrittore unico della memoria (sperimentale)
+
+È una funzione sperimentale, spenta di serie. La accende o la spegne solo il titolare o un amministratore: Impostazioni, «Funzioni sperimentali», «Scrittore unico della memoria». Vale per tutto lo spazio.
+
+Con la funzione spenta niente cambia: gli agenti salvano i ricordi da soli, come sempre.
+
+Con la funzione accesa la memoria la scrive Koala, da solo e senza farsi vedere:
+
+- **Quando**: dieci minuti dopo che una chat si è fermata. Subito, se scrivi «ricorda che…», «segnati…» o «prendi nota…».
+- **Dove**: quello che dici in una chat privata resta negli appunti di quella chat. Quello che si dice in una chat che leggono tutti va nella memoria dell'azienda. Esempio: in una chat condivisa con tutti scrivi «da dicembre i bonifici partono il 12 e il 27»; dieci minuti dopo ogni agente lo sa.
+- **Gli agenti** non scrivono più la memoria né i fogli. Possono lasciare una nota, che Koala legge insieme alla chat.
+- **Un dato trovato fuori** (un'email, un sito, un allegato) entra con i segni «trovato dall'agente» e «da confermare». Resta scritto nella memoria, ma gli agenti non lo leggono finché una persona non lo conferma in chat.
+- **Le tue modifiche vincono**: se cambi a mano un documento della memoria, Koala non lo annulla. La storia delle versioni e «Riporta indietro» restano.
+
+Da sapere prima di accenderla: per leggere le chat, anche quelle private delle altre persone, Koala usa il modello collegato da chi accende l'interruttore.
+
+Nella stessa schermata c'è «Conta che cosa cambierebbe». Conta che cosa cambierebbe un riordino unico della memoria di oggi: righe che restano, doppioni, righe superate. Mostra solo numeri e non scrive niente.
+
 ## Che cosa trovi e che cosa no
 
 Trovi solo quello che puoi già leggere: le chat a cui partecipi, i fogli delle cartelle che vedi, gli appunti degli agenti che usi, i progetti a cui hai accesso. Una chat privata di un collega non compare, nemmeno come titolo. Per te è come se non ci fosse.

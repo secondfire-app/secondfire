@@ -2,7 +2,7 @@
 -- The owner's rule: one writer of the memory, invisible; agents no longer write it. One switch
 -- per space, off by default: with it off nothing here is ever read and Koala behaves as before.
 --
--- Additive: four new tables and their policies. No existing row changes; nothing is deleted.
+-- Additive: five new tables and their policies. No existing row changes; nothing is deleted.
 --
 -- Who sees what:
 --   settings  every full person of the company reads the switch; only the owner and the company
@@ -13,6 +13,9 @@
 --             the memory: service only.
 --   notes     what an agent asked the writer to remember, until the writer reads it: service only.
 --             The text is sealed with the space key when content encryption is on.
+--   previews  a count of what the one-time rewrite of the memory would change, asked by the owner
+--             or an administrator before turning the writer on. Numbers only, never a word; read
+--             and asked only by them. Nothing is rewritten.
 -- The three service tables name a chat: the restrictive barriers of chats and agents apply too.
 BEGIN;
 
@@ -115,6 +118,38 @@ ALTER TABLE koala_memory_writer_passes ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS koala_memory_writer_passes_system ON koala_memory_writer_passes;
 CREATE POLICY koala_memory_writer_passes_system ON koala_memory_writer_passes
   USING ((SELECT app_rls_bypass()));
+
+-- The count before the passage: asked by a person, run by the service with that person's model,
+-- kept as numbers. One waits or runs at a time in a space.
+CREATE TABLE IF NOT EXISTS koala_memory_writer_previews (
+  id TEXT PRIMARY KEY,
+  "spaceId" TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  "requestedByUserId" TEXT REFERENCES "user"(id) ON DELETE SET NULL ON UPDATE CASCADE,
+  status TEXT NOT NULL DEFAULT 'requested'
+    CHECK (status IN ('requested', 'running', 'finished', 'failed')),
+  "maxModelCalls" INTEGER NOT NULL DEFAULT 30 CHECK ("maxModelCalls" BETWEEN 0 AND 200),
+  counts JSONB,
+  error TEXT CHECK (error IS NULL OR length(error) <= 300),
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "startedAt" TIMESTAMPTZ,
+  "finishedAt" TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS koala_memory_writer_previews_space_time
+  ON koala_memory_writer_previews ("spaceId", "createdAt" DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS koala_memory_writer_previews_one_open
+  ON koala_memory_writer_previews ("spaceId") WHERE status IN ('requested', 'running');
+ALTER TABLE koala_memory_writer_previews ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS koala_memory_writer_previews_system ON koala_memory_writer_previews;
+CREATE POLICY koala_memory_writer_previews_system ON koala_memory_writer_previews
+  USING ((SELECT app_rls_bypass()));
+DROP POLICY IF EXISTS koala_memory_writer_previews_read ON koala_memory_writer_previews;
+CREATE POLICY koala_memory_writer_previews_read ON koala_memory_writer_previews FOR SELECT
+  USING (koala_practice_space_manager("spaceId"));
+DROP POLICY IF EXISTS koala_memory_writer_previews_insert ON koala_memory_writer_previews;
+CREATE POLICY koala_memory_writer_previews_insert ON koala_memory_writer_previews FOR INSERT
+  WITH CHECK (koala_practice_space_manager("spaceId") AND koala_practice_person_request()
+    AND status = 'requested' AND counts IS NULL AND error IS NULL
+    AND "requestedByUserId" = NULLIF(current_setting('app.user_id', true), ''));
 
 -- With the switch on an agent no longer writes the memory: it leaves a line for the writer, which
 -- reads it with the chat and treats it as something the agent found, never as what a person said.

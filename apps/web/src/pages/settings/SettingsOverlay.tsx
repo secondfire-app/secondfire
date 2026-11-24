@@ -49,6 +49,7 @@ import {
 import { BillingSettingsPanel } from "./BillingSettingsPanel";
 import { KoalaJohnnyReviewSettings } from "./koala-johnny-review-settings";
 import { KoalaMemoryAnswerSettings } from "./koala-memory-answer-settings";
+import { KoalaMemoryWriterSettings } from "./koala-memory-writer-settings";
 import { KoalaWebReadingSettings } from "./koala-web-reading-settings";
 import { LabsSettingsPanel } from "./LabsSettingsPanel";
 import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
@@ -85,6 +86,7 @@ export function SettingsOverlay({
   onLabsChange,
   koalaJohnnyReview = false,
   koalaMemoryAnswer = false,
+  koalaMemoryWriter = false,
   billingEnabled = false,
   sandboxProvider,
   onSandboxProviderChange,
@@ -124,6 +126,8 @@ export function SettingsOverlay({
   koalaJohnnyReview?: boolean;
   /** Koala fork, memoria: the installation can write an answer in «Chiedi alla memoria». */
   koalaMemoryAnswer?: boolean;
+  /** Koala fork: this person may turn the space's writer of the memory on and off. */
+  koalaMemoryWriter?: boolean;
   billingEnabled?: boolean;
   sandboxProvider?: string | null;
   onSandboxProviderChange?: (sandboxProvider: string) => void;
@@ -171,7 +175,8 @@ export function SettingsOverlay({
     plainHttp;
   const showUpdates = Boolean(desktopBridge()?.update);
   // Koala fork, Johnny revisore: Labs also holds the space switch that lets Johnny read chats.
-  const showLabs = labsAvailable.length > 0 || koalaJohnnyReview || koalaMemoryAnswer;
+  const showLabs =
+    labsAvailable.length > 0 || koalaJohnnyReview || koalaMemoryAnswer || koalaMemoryWriter;
   // A section that isn't available yet (billing before its flag loads) shows General until it is.
   const section =
     (requestedSection === "computer" && !showComputer) ||
@@ -536,6 +541,7 @@ export function SettingsOverlay({
                       ) : null}
                       {koalaJohnnyReview ? <KoalaJohnnyReviewSettings /> : null}
                       {koalaMemoryAnswer ? <KoalaMemoryAnswerSettings /> : null}
+                      {koalaMemoryWriter ? <KoalaMemoryWriterSettings /> : null}
                     </div>
                   ) : null}
                   {section === "billing" && billingEnabled ? (

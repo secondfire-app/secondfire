@@ -35,6 +35,7 @@ import { koalaJohnnyStatusContract } from "../koala-johnny-status.js";
 import { koalaMemoryKeeperContract } from "../koala-memory-keeper.js";
 import { memoryReceiptsContract } from "../koala-memory-receipts.js";
 import { koalaMemoryContract } from "../koala-memory-search.js";
+import { koalaMemoryWriterContract } from "../koala-memory-writer.js";
 import { koalaNewsContract } from "../koala-news.js";
 import { koalaOfficinaContract } from "../koala-officina.js";
 import { personCallsContract } from "../koala-person-calls.js";
@@ -90,6 +91,8 @@ export const appContract = {
   memoryReceipts: memoryReceiptsContract,
   // Koala fork, memoria: ricerca unica e «Chiedi alla memoria» (23/11/2026).
   koalaMemory: koalaMemoryContract,
+  // Koala fork, memoria: lo scrittore unico, fase 1 (24/11/2026), experimental.
+  koalaMemoryWriter: koalaMemoryWriterContract,
   practices: practicesContract,
   practiceSources: practiceSourcesContract,
   practiceFacts: practiceFactsContract,

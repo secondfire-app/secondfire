@@ -62,9 +62,10 @@ const johnny = [
   // Koala fork, memoria: «Risposta scritta in Chiedi alla memoria» (23/11/2026): one new table
   // (the space switch, off by default) and its policies; no row changes.
   "29990135000000_koala_memory_answer_setting",
-  // Koala fork, memoria: lo scrittore unico, fase 1 (24/11/2026): four new tables (the space
+  // Koala fork, memoria: lo scrittore unico, fase 1 (24/11/2026): five new tables (the space
   // switch, off by default, the queue of the chats to read, the register of the passes, the
-  // agents' notes for the writer) and their policies; no row changes.
+  // agents' notes for the writer, the counts asked before the passage) and their policies; no
+  // row changes.
   "29990136000000_koala_memory_writer",
 ];
 

@@ -46,6 +46,9 @@ export const SECURITY_EVENT_TYPES = [
   // alla memoria».
   "koala.memory.answer.enabled",
   "koala.memory.answer.disabled",
+  // Koala fork, memoria: lo scrittore unico (24/11/2026): who changed the space switch.
+  "koala.memory.writer.enabled",
+  "koala.memory.writer.disabled",
 ] as const;
 
 export const SecurityEventTypeSchema = z.enum(SECURITY_EVENT_TYPES);

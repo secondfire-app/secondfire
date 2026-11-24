@@ -31,6 +31,7 @@ import { getLogger } from "@rakazo/logging";
 import { commitMemoryInTransaction } from "@rakazo/memory";
 import { koalaStaleNotePlaces } from "./koala-memory-cleaning.js";
 import type { KoalaKeeperModel } from "./koala-memory-keeper.js";
+import { runKoalaMemoryWriterPreviews } from "./koala-memory-writer-preview.js";
 
 /**
  * Koala fork, memoria: lo scrittore unico, fase 1 (24/11/2026), experimental. One pass over one
@@ -437,6 +438,8 @@ export const KOALA_MEMORY_WRITER_SWEEP_MS = 60_000;
 /** One beat: the chats whose hour has come, one at a time. */
 export function koalaMemoryWriterSweep(deps: KoalaMemoryWriterDeps) {
   return async (signal: AbortSignal) => {
+    // The counts asked from the app first: a person is waiting for them.
+    await runKoalaMemoryWriterPreviews(deps, signal);
     for (let taken = 0; taken < KOALA_MEMORY_WRITER_PER_SWEEP; taken++) {
       if (signal.aborted) return;
       const job = await claimKoalaMemoryWriter(deps.prisma, (deps.now ?? (() => new Date()))());

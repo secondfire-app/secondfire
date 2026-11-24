@@ -19284,3 +19284,83 @@ msgstr "Allontana"
 msgctxt "Koala tool name"
 msgid "Note for memory"
 msgstr "Nota per la memoria"
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Single writer of the memory (experimental)"
+msgstr "Scrittore unico della memoria (sperimentale)"
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Could not change the writer of the memory. Try again."
+msgstr "Non sono riuscito a cambiare lo scrittore della memoria. Riprova."
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Koala writes the memory by itself, reading each chat when it goes quiet. The agents no longer write it: they can only leave a note. What is said in a private chat stays in the notes of that chat. To read the chats, also the private ones of other people, it uses the model connected by the person who turns this on. Applies to the whole space."
+msgstr "Koala scrive la memoria da solo, leggendo ogni chat quando si ferma. Gli agenti non la scrivono più: possono solo lasciare una nota. Quello che si dice in una chat privata resta negli appunti di quella chat. Per leggere le chat, anche quelle private delle altre persone, usa il modello collegato da chi accende questo interruttore. Vale per tutto lo spazio."
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "It is using your model."
+msgstr "Sta usando il tuo modello."
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Count what would change"
+msgstr "Conta che cosa cambierebbe"
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Could not ask for the count. Try again."
+msgstr "Non sono riuscito a chiedere il conteggio. Riprova."
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Count"
+msgstr "Conta"
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Before turning it on: counts what a one-time tidy-up of today's memory would change. Numbers only, nothing is written."
+msgstr "Prima di accenderlo: conta che cosa cambierebbe un riordino unico della memoria di oggi. Solo numeri, non viene scritto niente."
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Counting… it can take a few minutes."
+msgstr "Sto contando… può volerci qualche minuto."
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Documents read"
+msgstr "Documenti letti"
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Lines"
+msgstr "Righe"
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Lines that stay"
+msgstr "Righe che restano"
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Duplicates merged"
+msgstr "Doppioni uniti"
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Outdated lines removed"
+msgstr "Righe superate tolte"
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Pairs to confirm"
+msgstr "Coppie da confermare"
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Long paragraphs to split"
+msgstr "Paragrafi lunghi da dividere"
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Size before and after"
+msgstr "Grandezza prima e dopo"
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Model calls"
+msgstr "Chiamate al modello"
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Documents not finished"
+msgstr "Documenti non finiti"
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "No model connected: only identical lines were counted."
+msgstr "Nessun modello collegato: contati solo i doppioni identici."
