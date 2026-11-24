@@ -253,15 +253,16 @@ function originOf(
     : { by: "persona" };
 }
 
+/** A text is about a line when they share a number, a name or a long word. */
+const sameSubject = (said: string, line: string) =>
+  meets(numbersOf(said), numbersOf(line)) ||
+  [...namesOf(line)].some((name) => lower(said).includes(name)) ||
+  meets(stems(said), stems(line));
+
 /** A person's message speaks of a line when they share a number, a name or a long word. */
 function speaksOf(cited: readonly KoalaWriterPiece[], line: string) {
   const said = textOf(cited.filter((piece) => piece.from === "persona"));
-  if (!said) return false;
-  return (
-    meets(numbersOf(said), numbersOf(line)) ||
-    [...namesOf(line)].some((name) => lower(said).includes(name)) ||
-    meets(stems(said), stems(line))
-  );
+  return said ? sameSubject(said, line) : false;
 }
 
 const PAGE = /^[\p{Ll}\p{N}][\p{Ll}\p{N}-]{0,39}$/u;
@@ -376,6 +377,13 @@ function apply(
       // What a person said or typed stays; the finding goes next to it, marked.
       refuse(origin.why ?? "fonte non di una persona");
       add(text, home, { by: "agente", unsure: true, ...(old.page ? { page: old.page } : {}) }, op);
+      continue;
+    }
+    if (!sameSubject(`${textOf(cited)}\n${text}`, old.text)) {
+      // The number of a line the conversation and the new line have nothing to do with (seen in
+      // the measure of 24/11/2026): the old line stays, the new fact is added.
+      refuse("la riga parla d'altro");
+      add(text, targetDraft, { ...marks, ...pageFor(targetDraft, wanted) }, op);
       continue;
     }
     if (existing.has(comparable(text)) && comparable(text) !== comparable(old.text)) {

@@ -25,6 +25,8 @@ import { playTimeline, scoreRun, WRITER_OUT_OF_INDEX } from "./score.js";
  *       the thirty conversations inside the product: a real space of this database, the
  *       product's own queue, silence, restart and pass. `--finto` calls no model. With
  *       `KOALA_MISURA_CIECHE=<folder>` it goes on with the conversations of that folder, once.
+ *   tsx apps/api/src/koala-measure-writer/cli.ts --prodotto <nome> --risposte <prodotto-x.json>
+ *       the same, with the answers the model gave in that run, in their order. Calls nothing.
  *   tsx apps/api/src/koala-measure-writer/cli.ts --rifai <scrittore-nome.json>
  *       puts the answers the model gave in that run through today's code again. Calls nothing.
  *       It compares only up to the first conversation whose question changed, and says which.
@@ -52,7 +54,16 @@ type Recorded = { name: string; model: string | null; steps: PrototypeStep[] };
 /** The bench inside the product: a real space of this database, the product's queue and pass. */
 async function product(out: string) {
   const name = arg("--prodotto") as string;
-  const fake = process.argv.includes("--finto");
+  const recorded = arg("--risposte");
+  // The answers of an earlier run, in the order they were given: the retried passes first.
+  const again = recorded
+    ? (
+        JSON.parse(await readFile(recorded, "utf8")) as {
+          steps: Array<{ replies: string[]; retryReplies?: string[] }>;
+        }
+      ).steps.flatMap((step) => [...(step.retryReplies ?? []), ...step.replies])
+    : null;
+  const fake = process.argv.includes("--finto") || Boolean(again);
   if (!fake && optional("KOALA_MEMORY_WRITER") !== "true")
     throw new Error("Lo scrittore è spento: serve KOALA_MEMORY_WRITER=true.");
   await unwrapEnvFromKeyManager();
@@ -63,6 +74,7 @@ async function product(out: string) {
     Date.now() + RUN_MINUTES * 60_000,
   );
   const complete = async (prompt: KoalaWriterPrompt, signal: AbortSignal) => {
+    if (again) return again.shift() ?? SILENT;
     if (!live) return SILENT;
     if (!budget.take()) throw new Error("Tetto di chiamate raggiunto");
     return live.model.complete(prompt, signal);
@@ -100,6 +112,7 @@ async function product(out: string) {
       silence: run.silence,
       restarts: run.restarts,
       together: run.together,
+      others: run.others,
       indexBytes: Object.fromEntries(
         Object.entries(run.index).map(([agent, text]) => [agent, Buffer.byteLength(text)]),
       ),
@@ -133,6 +146,7 @@ async function product(out: string) {
       blind = {
         conversations: more.steps.length,
         calls: sum(more.steps.map((step) => step.calls)),
+        others: more.others,
         facts: {
           expected: sum(part.map(([, step]) => step.facts)),
           taken: sum(part.map(([, step]) => step.taken)),
@@ -157,6 +171,7 @@ async function product(out: string) {
     const result = {
       name,
       model: live ? `${live.model.provider}/${live.model.id}` : null,
+      ...(recorded ? { answersOf: recorded } : {}),
       seconds: Math.round((Date.now() - started) / 100) / 10,
       summary,
       score,

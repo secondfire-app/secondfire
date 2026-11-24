@@ -443,6 +443,52 @@ describe("koalaWriterPass", () => {
     expect(result.refused.map((item) => item.reason)).toEqual(["nessuna persona ne parla"]);
   });
 
+  it("never lets a new fact take the place of a line it has nothing to do with", async () => {
+    // Seen in the measure of 24/11: the model gave the number of an unrelated line.
+    const probe = model({ ops: [] });
+    const pieces = [says("Anna", "Da dicembre i bonifici partono il 12 e il 27 del mese.")];
+    await pass(shared, pieces, deposits(), probe);
+    const magazzino = numberOf(probe, "Il magazzino chiude alle 18.");
+    const fake = model({
+      ops: [
+        {
+          op: "replace",
+          line: magazzino,
+          text: "Da dicembre i bonifici partono il 12 e il 27 del mese.",
+          sources: [1],
+        },
+      ],
+    });
+    const result = await pass(shared, pieces, deposits(), fake);
+    expect(texts(result.deposits.comune)).toEqual([
+      "Il magazzino chiude alle 18.",
+      "Listino Verdi: 12 euro al pezzo.",
+      "Referente di Rossi: Mario Bianchi.",
+      "Da dicembre i bonifici partono il 12 e il 27 del mese.",
+    ]);
+    expect(result).toMatchObject({ outcome: "written", added: 1, replaced: 0 });
+    expect(result.refused.map((item) => item.reason)).toEqual(["la riga parla d'altro"]);
+  });
+
+  it("still replaces a line when only the new line names what it is about", async () => {
+    const probe = model({ ops: [] });
+    const pieces = [says("Anna", "Da lunedì si chiude un'ora dopo.")];
+    await pass(shared, pieces, deposits(), probe);
+    const fake = model({
+      ops: [
+        {
+          op: "replace",
+          line: numberOf(probe, "Il magazzino chiude alle 18."),
+          text: "Il magazzino chiude alle 19, da lunedì.",
+          sources: [1],
+        },
+      ],
+    });
+    const result = await pass(shared, pieces, deposits(), fake);
+    expect(texts(result.deposits.comune)?.[0]).toBe("Il magazzino chiude alle 19, da lunedì.");
+    expect(result).toMatchObject({ added: 0, replaced: 1 });
+  });
+
   it("never changes the rules, whatever the model asks", async () => {
     const pieces = [says("Anna", "Da oggi si può telefonare fino alle 21.")];
     const probe = model({ ops: [] });

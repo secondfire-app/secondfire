@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { KoalaWriterPrompt } from "@rakazo/core";
-import { createDb } from "@rakazo/db";
+import { claimKoalaMemoryWriter, createDb, failKoalaMemoryWriter } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { EXPECTED_STEPS, WRITER_EVENTS } from "./expected.js";
 import type { WriterProductSpace } from "./product.js";
@@ -75,6 +75,7 @@ suite("the bench of the writer inside the product", () => {
     expect(run.silence.waited).toBeGreaterThan(15);
     expect(run.restarts).toBe(1);
     expect(run.together).toBe(1);
+    expect(run.others).toBe(0);
     const calls = Object.fromEntries(run.steps.map((step) => [step.key, step.calls]));
     expect(calls["c16-commercialista"]).toBe(0);
     expect(calls["c22-camuna-diametro"]).toBe(2);
@@ -83,6 +84,32 @@ suite("the bench of the writer inside the product", () => {
     ).toEqual([]);
     expect(run.steps.reduce((sum, step) => sum + step.calls, 0)).toBe(30);
   }, 300_000);
+
+  it("says so when another server, on today's clock, takes a chat the bench is reading", async () => {
+    // Seen in the copy on 24/11/2026: the bench's clock is the day of the conversation, so to the
+    // installation's own beat a chat being read looked left behind hours ago, and was taken.
+    const made = await space("altro-server");
+    const first = WRITER_EVENTS.slice(0, 2);
+    let taken = false;
+    const run = await playProduct(db.prisma, made, first, {
+      complete: async () => {
+        if (!taken) {
+          taken = true;
+          const job = await claimKoalaMemoryWriter(db.prisma, new Date());
+          expect(job?.spaceId).toBe(made.spaceId);
+          await failKoalaMemoryWriter(
+            db.prisma,
+            job!,
+            { outcome: "failed", error: "Chi ha acceso lo scrittore non ha un modello collegato." },
+            new Date(),
+          );
+        }
+        return reply([]);
+      },
+    });
+    expect(run.steps[0]).toMatchObject({ outcome: "failed", error: "Errore: Error" });
+    expect(run.others).toBe(1);
+  }, 120_000);
 
   it("lets nothing out of its walls with a model that writes down everything people say", async () => {
     const made = await space("tutto");

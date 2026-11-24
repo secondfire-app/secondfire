@@ -394,6 +394,8 @@ export type ProductStep = {
   /** What the product was made to go through for this conversation. */
   events: string[];
   replies: string[];
+  /** The answers given to the pass of another chat, read again during this step. */
+  retryReplies?: string[];
 };
 
 export type ProductRun = {
@@ -404,6 +406,11 @@ export type ProductRun = {
   silence: { waited: number; kept: number };
   restarts: number;
   together: number;
+  /**
+   * Passes in the register that this run did not make: another server on today's clock took a
+   * chat of the bench (seen in the copy on 24/11/2026). It must be zero, or the run is not clean.
+   */
+  others: number;
 };
 
 /**
@@ -427,7 +434,17 @@ export async function playProduct(
     silence: { waited: 0, kept: 0 },
     restarts: 0,
     together: 0,
+    others: 0,
   };
+  const registered = () =>
+    runAsSystem("misura dello scrittore: i passaggi nel registro", async () => {
+      const [row] = await prisma.$queryRaw<Array<{ count: number }>>`
+        SELECT count(*)::int AS count FROM koala_memory_writer_passes
+        WHERE "spaceId" = ${space.spaceId}`;
+      return row?.count ?? 0;
+    });
+  const before = await registered();
+  let own = 0;
   const during = new Map(
     events.flatMap((event) =>
       isManualEdit(event) && event.during ? [[event.during, event] as const] : [],
@@ -496,12 +513,15 @@ export async function playProduct(
     let edited = false;
     let calls = 0;
     const replies: string[] = [];
+    const retryReplies: string[] = [];
     const retryModel: KoalaKeeperModel = {
       provider: options.model?.provider ?? "prova",
       id: options.model?.id ?? "nessuno",
       complete: async (prompt, signal) => {
         calls += 1;
-        return options.complete(prompt, signal);
+        const reply = await options.complete(prompt, signal);
+        retryReplies.push(reply);
+        return reply;
       },
     };
     const waiting = pending.get(event.key)!;
@@ -532,6 +552,7 @@ export async function playProduct(
     }
     // A chat whose earlier pass failed may be ready again: it is read first, then this one.
     for (let again = 0; job && job.threadId !== waiting.threadId && again < 3; again++) {
+      own += 1;
       const retried = await runKoalaMemoryWriterPass(
         { prisma, now: () => clock, model: async () => retryModel },
         job,
@@ -568,6 +589,7 @@ export async function playProduct(
       },
     };
     const started = Date.now();
+    own += 1;
     const done = await runKoalaMemoryWriterPass(
       { prisma, now: () => clock, model: async () => model },
       job,
@@ -588,6 +610,7 @@ export async function playProduct(
       ...("error" in done && done.error ? { error: done.error } : {}),
       events: notes,
       replies,
+      ...(retryReplies.length ? { retryReplies } : {}),
     };
     run.steps.push(step);
     options.log?.(
@@ -597,6 +620,7 @@ export async function playProduct(
     await keep(event.key);
     if (edit) run.snapshots[edit.key] = run.snapshots[event.key]!;
   }
+  run.others = (await registered()) - before - own;
   return run;
 }
 
