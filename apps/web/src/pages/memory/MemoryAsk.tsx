@@ -7,7 +7,9 @@ import type { RpcClient } from "../../lib/query/rpc";
 /**
  * Koala fork, memoria: «Chiedi alla memoria» (23/11/2026). The field of the «Memoria» page: a
  * person writes a normal question and gets the places found, each with who, when and a piece of
- * the text, or, where the installation turned the agent on, a short answer with its sources. While they type, the field still filters the sheets, as the
+ * the text. Where the space turned on the written answer (experimental), a short answer comes
+ * above its sources, marked as experimental, or «I found something close» when the sources are
+ * about something of the same kind and not about the thing asked. While they type, the field still filters the sheets, as the
  * old «Cerca nei fogli» did. Book and map are untouched.
  */
 export type MemoryAskState =
@@ -222,7 +224,21 @@ export function MemoryAnswer({
           <Trans>Could not ask the memory. Try again.</Trans>
         </p>
       ) : null}
-      {reply?.kind === "risposta" ? <p className="memory-answer-text">{reply.answer}</p> : null}
+      {reply?.kind === "risposta" ? (
+        <>
+          {reply.notFound ? null : (
+            <p className="memory-muted" data-koala-memory-experimental="">
+              <Trans>Experimental answer: check the sources</Trans>
+            </p>
+          )}
+          <p className="memory-answer-text">{reply.answer}</p>
+        </>
+      ) : null}
+      {reply?.kind === "vicina" ? (
+        <p className="memory-answer-text">
+          <Trans>I did not find this. I found something close:</Trans>
+        </p>
+      ) : null}
       {reply?.kind === "elenco" && reply.sources.length ? (
         <p className="memory-muted">
           <Trans>These are the places found.</Trans>

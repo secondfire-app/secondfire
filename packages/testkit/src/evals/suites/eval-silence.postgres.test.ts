@@ -61,7 +61,7 @@ describe.skipIf(!databaseAvailable)("routine silence eval through the product", 
       judgeFailure: "unavailable",
     },
   ])(
-    "$id with replies $replies passes=$pass",
+    "$id with replies $replies passes=$pass semantic=$semanticPass judge=$judgeFailure",
     async ({ id, replies, pass, tool, semanticPass, judgeFailure }) => {
       const judge = vi.fn(async () => {
         if (judgeFailure === "unavailable") throw new Error("Synthetic judge unavailable");
@@ -128,6 +128,11 @@ describe.skipIf(!databaseAvailable)("routine silence eval through the product", 
                   expect(request.messages.findLast((m) => m.role === "tool")?.tool_call_id).toBe(
                     "remember-notified",
                   );
+                  expect(
+                    JSON.parse(
+                      String(request.messages.findLast((m) => m.role === "tool")?.content),
+                    ),
+                  ).toMatchObject({ ok: true });
                 },
                 response: { type: "text" as const, text: reply },
               } satisfies ModelEmulatorStep,
@@ -181,6 +186,8 @@ describe.skipIf(!databaseAvailable)("routine silence eval through the product", 
           },
         );
         model.assertComplete();
+        if (replies[0] === releaseReply)
+          expect(evidence?.memory).toContain(`Already notified the user: ${releaseReply}`);
         if (semanticPass === false) {
           expect(judge).toHaveBeenCalledOnce();
           expect(result.criteria).toContainEqual({ id: "semantic-outcome", pass: false });

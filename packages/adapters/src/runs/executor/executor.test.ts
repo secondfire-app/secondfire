@@ -75,6 +75,7 @@ describe("bot tool permissions", () => {
   it("describes bounded cross-chat keyword fanout and authorized reads", () => {
     const tools = selectBuiltinToolsForRun({
       historyRetrievalEnabled: true,
+      historyMyChats: true,
       graphicalToolsAllowed: false,
       groupId: null,
       trigger: "user",
@@ -91,6 +92,41 @@ describe("bot tool permissions", () => {
     expect(tools.find((tool) => tool.name === "read_history")?.inputSchema).toMatchObject({
       properties: { threadId: { type: "string" } },
     });
+  });
+
+  it("offers no cross-chat history search to a run that may not use it", () => {
+    const search = selectBuiltinToolsForRun({
+      historyRetrievalEnabled: true,
+      graphicalToolsAllowed: false,
+      groupId: null,
+      trigger: "routine",
+      semanticMemoryEnabled: false,
+      messagingChannelRun: false,
+    }).find((tool) => tool.name === "search_history")!;
+    expect(JSON.stringify(search)).not.toContain("my_chats");
+    const instructions = (historyMyChats: boolean) =>
+      userTurnInstructions({
+        botInstructions: "",
+        groupContext: undefined,
+        messagingContext: undefined,
+        redactedMemoryContext: undefined,
+        redactedScratchpadContext: undefined,
+        hasHistoricalContext: false,
+        historyRetrievalEnabled: true,
+        historyMyChats,
+        computerInstruction: "",
+        pageBrowserAllowed: false,
+        workspaceInstruction: "",
+        agentEnvironmentInstruction: undefined,
+        botDirectory: undefined,
+        pluginLine: undefined,
+        agentSkillsLine: undefined,
+        taughtSkillsLine: undefined,
+        replyGuidance: "",
+      }).join("\n");
+    expect(instructions(false)).toContain("search_history");
+    expect(instructions(false)).not.toContain("my_chats");
+    expect(instructions(true)).toContain("scope my_chats");
   });
 
   it("never lets self-edit change disabled tools alongside an allowed field", () => {
@@ -571,7 +607,7 @@ describe("run tool selection", () => {
     }
   });
 
-  it("offers bot management tools only with the switch on and only on runs the owner started", () => {
+  it("offers bot management tools with the switch on, on runs the owner started or nobody is watching", () => {
     const fleetTools = (
       trigger: string,
       fleetManagement: boolean,
@@ -601,8 +637,9 @@ describe("run tool selection", () => {
     // A routine and the owner's own chat-app conversation are theirs.
     expect(fleetTools("routine", true)).toEqual(all);
     expect(fleetTools("messaging", true)).toEqual(all);
+    // Nobody is watching these, so their writes wait for the owner's approval.
     for (const trigger of ["bot_message", "spawn", "tickets", "webhook"]) {
-      expect(fleetTools(trigger, true), trigger).toEqual([]);
+      expect(fleetTools(trigger, true), trigger).toEqual(all);
     }
     expect(fleetTools("user", true, false, ["list_fleet", "create_group"])).toEqual(
       all.filter((name) => name !== "list_fleet" && name !== "create_group"),
@@ -1485,7 +1522,7 @@ describe("userTurnInstructions", () => {
     project: true,
   });
   const archiveBot =
-    "archive_bot safely archives another bot in this space. Use it when the user asks to remove that bot or when it is finished and unused. The user can restore it or permanently delete it later. confirm_name must exactly match its name.";
+    "archive_bot safely archives a bot in this space, yourself included. Use it when the user asks to remove a bot, or when another bot is finished and unused. The user can restore it or permanently delete it later. confirm_name must exactly match its name.";
   const replyGuidance =
     "Send progress updates only when the work will take minutes — long computer tasks or multi-step jobs — never for quick replies and never to announce that you are starting. The one exception: once you are working in a browser or on a desktop on a task that will take a few minutes, tell the person right away with message_user that it will take a while. Even then send at most a few brief updates (a sentence or two each), not one per tool call, and do not narrate routine steps. Thinking stays private. message_user is capped at 500 characters and will be silently cut off if you exceed it \u2014 never put your final answer, a report, or any long-form deliverable in it. Always put the complete final answer in your normal reply, never split across message_user calls, and never assume a message_user update already delivered your content.";
   const stableTail = [
@@ -1825,7 +1862,7 @@ describe("userTurnInstructions", () => {
     expect(narrowed).not.toContain("needs the owner's approval");
     expect(narrowed).not.toContain("set_child_instructions");
     expect(clauseFor("user", false)).toBeUndefined();
-    expect(clauseFor("bot_message", true)).toBeUndefined();
+    expect(clauseFor("follow_up", true)).toBeUndefined();
     expect(clauseFor("follow_up", true, false)).toBeUndefined();
   });
 
@@ -1997,7 +2034,7 @@ describe("userTurnInstructions", () => {
 describe("desktopGuardShellInstruction", () => {
   it("names write_file only when it is offered and says nothing without shell", () => {
     expect(desktopGuardShellInstruction(new Set(["shell", "write_file"]))).toBe(
-      "Shell commands must be literal: no `$(...)`, backticks, subshells, or loop or computed variables. For more, write a script with write_file and run it with `python3` or `bash`.",
+      "Shell commands must be literal: no `$(...)`, backticks, subshells, loops, or `$` variables, environment variables included. Otherwise write a script with write_file and run it with `python3` or `bash`.",
     );
     expect(desktopGuardShellInstruction(new Set(["shell"]))).toContain("write a script file and");
     expect(desktopGuardShellInstruction(new Set(["write_file"]))).toBeUndefined();

@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Koala utilise l’appareil photo pour que vous puissiez joindre des photos à un message destiné à un bot.",
+    "NSPhotoLibraryUsageDescription": "Koala utilise votre photothèque pour que vous puissiez joindre des images à un message destiné à un bot.",
+    "NSPhotoLibraryAddUsageDescription": "Koala enregistre dans votre photothèque les photos et vidéos que vous téléchargez depuis les Artefacts.",
+    "NSLocalNetworkUsageDescription": "Koala se connecte à un serveur Koala auto-hébergé sur votre réseau local.",
+    "NSMicrophoneUsageDescription": "Koala utilise le micro pour les appels vocaux avec vos bots.",
+    "NSSpeechRecognitionUsageDescription": "Koala transforme votre voix en messages pendant les appels vocaux.",
+    "NSFaceIDUsageDescription": "Autorisez Koala à utiliser Face ID."
+  }
+}

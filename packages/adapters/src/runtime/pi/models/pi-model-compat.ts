@@ -40,6 +40,26 @@ export function applyPiModelCompatibility(models: MutableModels): MutableModels 
     const entries = [...provider.getModels(), hydrogen];
     models.setProvider({ ...provider, getModels: () => entries });
   }
+  // Pi's catalog maps some Gemini levels to efforts its Google request builder rejects
+  // ("Unsupported Google thinking level mapping"), so those levels clamp to a supported one.
+  for (const provider of models.getProviders?.() ?? []) {
+    const original = provider.getModels();
+    if (!original.some(hasUnsendableGoogleLevel)) continue;
+    const sendable = original.map((model) =>
+      hasUnsendableGoogleLevel(model)
+        ? {
+            ...model,
+            thinkingLevelMap: Object.fromEntries(
+              Object.entries(model.thinkingLevelMap ?? {}).map(([level, effort]) => [
+                level,
+                isSendableGoogleEffort(effort) ? effort : null,
+              ]),
+            ),
+          }
+        : model,
+    );
+    models.setProvider({ ...provider, getModels: () => sendable });
+  }
   const provider = models.getProvider?.("amazon-bedrock");
   if (provider) {
     const guardedId = "in.anthropic.claude-haiku-4-5-20251001-v1:0";
@@ -80,4 +100,18 @@ function defaultsToDeveloperRole(model: Model<Api>): boolean {
   if (model.api !== "openai-completions" || !model.reasoning) return false;
   const compat = model.compat as { supportsDeveloperRole?: boolean } | undefined;
   return compat?.supportsDeveloperRole === undefined;
+}
+
+const GOOGLE_APIS = new Set(["google-generative-ai", "google-vertex"]);
+const GOOGLE_EFFORTS = new Set(["minimal", "low", "medium", "high"]);
+
+function isSendableGoogleEffort(effort: string | null | undefined): boolean {
+  return typeof effort !== "string" || GOOGLE_EFFORTS.has(effort.toLowerCase());
+}
+
+function hasUnsendableGoogleLevel(model: Model<Api>): boolean {
+  return (
+    GOOGLE_APIS.has(model.api) &&
+    Object.values(model.thinkingLevelMap ?? {}).some((effort) => !isSendableGoogleEffort(effort))
+  );
 }

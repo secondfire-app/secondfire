@@ -48,6 +48,7 @@ import {
 } from "./AccountSettingsOverlay";
 import { BillingSettingsPanel } from "./BillingSettingsPanel";
 import { KoalaJohnnyReviewSettings } from "./koala-johnny-review-settings";
+import { KoalaMemoryAnswerSettings } from "./koala-memory-answer-settings";
 import { KoalaWebReadingSettings } from "./koala-web-reading-settings";
 import { LabsSettingsPanel } from "./LabsSettingsPanel";
 import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
@@ -83,6 +84,7 @@ export function SettingsOverlay({
   labsAvailable,
   onLabsChange,
   koalaJohnnyReview = false,
+  koalaMemoryAnswer = false,
   billingEnabled = false,
   sandboxProvider,
   onSandboxProviderChange,
@@ -120,6 +122,8 @@ export function SettingsOverlay({
   onLabsChange: (labs: LabFeature[], client: RpcClient) => Promise<void>;
   /** Koala fork, Johnny revisore: the installation has a Johnny who may read this space's chats. */
   koalaJohnnyReview?: boolean;
+  /** Koala fork, memoria: the installation can write an answer in «Chiedi alla memoria». */
+  koalaMemoryAnswer?: boolean;
   billingEnabled?: boolean;
   sandboxProvider?: string | null;
   onSandboxProviderChange?: (sandboxProvider: string) => void;
@@ -167,7 +171,7 @@ export function SettingsOverlay({
     plainHttp;
   const showUpdates = Boolean(desktopBridge()?.update);
   // Koala fork, Johnny revisore: Labs also holds the space switch that lets Johnny read chats.
-  const showLabs = labsAvailable.length > 0 || koalaJohnnyReview;
+  const showLabs = labsAvailable.length > 0 || koalaJohnnyReview || koalaMemoryAnswer;
   // A section that isn't available yet (billing before its flag loads) shows General until it is.
   const section =
     (requestedSection === "computer" && !showComputer) ||
@@ -177,10 +181,7 @@ export function SettingsOverlay({
     (requestedSection === "updates" && !showUpdates) ||
     (requestedSection === "labs" && !showLabs)
       ? "general"
-      : // A lone Space has no page of its own; Spaces shows what it has.
-        requestedSection === "space" && spaces.length <= 1
-        ? "spaces"
-        : requestedSection;
+      : requestedSection;
   // Only a space's own page binds to it; every other section, memory included, acts on the
   // space the app is showing.
   const spaceId = section === "space" ? (space?.id ?? null) : undefined;
@@ -461,19 +462,16 @@ export function SettingsOverlay({
                   ) : null}
                   {section === "spaces" ? (
                     <SpacesSettingsPanel
-                      space={space ?? null}
                       spaces={spaces}
                       onOpenSpace={(spaceId) => onOpenSpace?.(spaceId)}
                       onNewSpace={onNewSpace && (() => leaveSettings(onNewSpace))}
-                      onLeft={(spaceId, activeSpaceId) => onLeftSpace?.(spaceId, activeSpaceId)}
-                      onClose={requestClose}
-                      onBusyChange={setPanelBusy}
                     />
                   ) : null}
                   {section === "space" && space ? (
                     <SpaceSettingsPanel
                       key={space.id}
                       space={space}
+                      lone={spaces.length <= 1}
                       onRename={(name, client) =>
                         onRenameSpace?.(space.id, name, client) ?? Promise.resolve()
                       }
@@ -537,6 +535,7 @@ export function SettingsOverlay({
                         />
                       ) : null}
                       {koalaJohnnyReview ? <KoalaJohnnyReviewSettings /> : null}
+                      {koalaMemoryAnswer ? <KoalaMemoryAnswerSettings /> : null}
                     </div>
                   ) : null}
                   {section === "billing" && billingEnabled ? (

@@ -4,7 +4,7 @@ titolo: Agenti
 pubblico: persone
 riassunto: Creare un agente, il nome e il ruolo, la memoria, le competenze e il computer.
 stato: pronto
-aggiornato: 2026-11-23
+aggiornato: 2026-11-24
 ---
 
 Un agente è un assistente con un compito preciso: per esempio «Amministrazione», «Legale» o «Coordinatore sito web». Lavora nelle chat, ricorda quello che gli dici e, se ha un computer, apre siti e prepara file.
@@ -66,6 +66,8 @@ Tocca il nome dell'agente in alto nella chat. Nella scheda trovi:
 - **Modello** e **Notifiche**.
 
 Quando scegli «Esegui ora» per una routine di gruppo, il lavoro parte nella sua chat di gruppo. Se chiudi l'editor con modifiche non salvate, Koala chiede se vuoi scartarle.
+
+Quando copi una routine, resta il suo fuso orario. Per esempio, una routine prevista alle 9 dello spazio italiano mantiene quell'orario anche se la copi mentre viaggi.
 
 Se una routine continua a fallire, viene sospesa e lo segnala nella chat. Controlla il motivo prima di riattivarla. Per esempio, se il collegamento alla posta è scaduto, ricollegalo e poi riprendi il lavoro programmato.
 

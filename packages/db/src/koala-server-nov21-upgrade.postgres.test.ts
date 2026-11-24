@@ -44,6 +44,8 @@ const added = [
   "20261231180000_routine_failure_paused_at",
   "20261231190000_account_chat_preferences",
   "20261231210000_routine_owner_computer",
+  // Koala fork, 24/11/2026: test this additive table after the pinned server history.
+  "20261231220000_media_charges",
   "29990125050000_koala_refresh_upstream_barriers",
   // Koala fork, 22/11/2026, after the server's history of 21/11: file dei risultati in chat and
   // «Johnny segue questa chat».
@@ -61,6 +63,9 @@ const added = [
   // Koala fork, memoria pulita (23/11/2026): two new tables, one nullable column and two wider
   // checks on the keeper's register. No existing row changes.
   "29990134000000_koala_memory_cleaning",
+  // Koala fork, memoria: «Risposta scritta in Chiedi alla memoria» (23/11/2026): one new table
+  // (the space switch, off by default) and its policies; no row changes.
+  "29990135000000_koala_memory_answer_setting",
 ];
 // Two upstream migrations are `-- deferred`: the first run after the install holds them back.
 // The 22/11 merge adds a third deferred migration, preserving the operator speech allowances.

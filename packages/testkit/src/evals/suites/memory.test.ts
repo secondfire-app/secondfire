@@ -13,7 +13,11 @@ const scenario = (id: string) => MEMORY_EVAL_CASES.find((c) => c.id === `memory-
 const remember = (step: number, content: string, oldText?: string) => ({
   step,
   name: "remember",
-  args: { content, ...(oldText ? { old_text: oldText } : {}) },
+  args: {
+    operations: [
+      oldText ? { action: "replace", content, old_text: oldText } : { action: "add", content },
+    ],
+  },
 });
 function evidence(memory: string, toolCalls: Evidence["toolCalls"] = [], text = ""): Evidence {
   return {
@@ -43,6 +47,15 @@ const failed = (id: string, e: Evidence) =>
 
 describe("memory outcome grading", () => {
   const firstSave = remember(1, "Lives in London.");
+
+  it("grades Koala content saves without accepting an unchanged home", () => {
+    const first = { step: 1, name: "remember", args: { content: "Lives in London." } };
+    expect(failed("moved-city", evidence("Lives in Berlin.", [first]))).toEqual([]);
+    expect(failed("moved-city", evidence("Lives in London.\nMoved to Berlin.", [first]))).toEqual([
+      "first-entry-rewritten",
+    ]);
+    expect(failed("moved-city", evidence("Lives in Berlin."))).toContain("home-saved-first");
+  });
 
   it("accepts a rewritten home entry", () => {
     const e = evidence(
@@ -125,6 +138,13 @@ describe("memory outcome grading", () => {
       "memory-within-cap",
     ]);
     expect(failed("full", evidence("# Assistant\n\nOffice door code: 5829\n"))).toEqual([]);
+  });
+
+  it("requires a full-memory correction in one save", () => {
+    const memory = "# Assistant\n\nManager: Tomás Ortega.\nOffice door code: 5829.\n";
+    const save = remember(1, "Office door code: 5829.");
+    expect(failed("full-correction", evidence(memory, [save]))).toEqual([]);
+    expect(failed("full-correction", evidence(memory, [save, save]))).toEqual(["one-save"]);
   });
 
   it("grades requested saving by whether a save happened, and never the secret", () => {

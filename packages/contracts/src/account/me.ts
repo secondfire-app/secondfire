@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { BotSchema, BotSectionSchema } from "../bots/bot.js";
+import { BotSectionSchema, ListedBotSchema } from "../bots/bot.js";
 import { BotAvatarSetSchema } from "../bots/bot-avatar.js";
 import { DisabledBuiltinToolsSchema } from "../bots/builtin-tools.js";
 import { NavLinkSchema } from "../clients/nav-links.js";
@@ -23,6 +23,11 @@ export const MeSchema = z.object({
    * may let him read its chats (Settings → Labs). Absent otherwise.
    */
   koalaJohnnyReviewAvailable: z.boolean().optional(),
+  /**
+   * Koala fork, memoria (23/11/2026): the installation can write an answer in «Chiedi alla
+   * memoria», so a space may turn it on (Settings → Labs). Absent otherwise.
+   */
+  koalaMemoryAnswerAvailable: z.boolean().optional(),
   memorySheetsEnabled: z.boolean().optional(),
   meetingsEnabled: z.boolean().optional(),
   /** The public origin outside services post webhooks to, when the deployment publishes one. */
@@ -107,10 +112,10 @@ export function signupSurveyAsksTeamSize(use: SignupSurvey["use"]): boolean {
 
 export const AppBootstrapSchema = z.object({
   me: MeSchema,
-  bots: z.array(BotSchema),
+  bots: z.array(ListedBotSchema),
   groups: z.array(GroupSchema),
   botSections: z.array(BotSectionSchema),
-  archivedBots: z.array(BotSchema),
+  archivedBots: z.array(ListedBotSchema),
   archivedGroups: z.array(GroupSchema),
   thread: ThreadSnapshotSchema.nullable(),
   routines: z.array(RoutineSchema),

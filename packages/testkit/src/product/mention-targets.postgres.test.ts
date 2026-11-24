@@ -16,6 +16,7 @@ process.env.SANDBOX_PROVIDER = "fake";
 process.env.AGENT_RUNTIME = "scripted";
 
 const hasDb = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
+const testOrigin = "https://product.example.test";
 const describeWithDatabase = hasDb ? describe : describe.skip;
 
 describeWithDatabase("structured @ mention targets", () => {
@@ -28,6 +29,7 @@ describeWithDatabase("structured @ mention targets", () => {
   beforeAll(async () => {
     const { createApp } = await import("@rakazo/api/app");
     handles = await createApp({
+      webOrigin: testOrigin,
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,
       sandboxProvider: "fake",
@@ -563,7 +565,7 @@ async function signup(app: App, email: string, name: string) {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      origin: "http://127.0.0.1:5173",
+      origin: testOrigin,
     },
     body: JSON.stringify({ email, password: "password12", name }),
   });
@@ -579,7 +581,7 @@ async function raw(app: App, cookie: string, proc: string, body: unknown = {}) {
     headers: {
       "content-type": "application/json",
       cookie,
-      origin: "http://127.0.0.1:5173",
+      origin: testOrigin,
     },
     body: JSON.stringify({ json: body }),
   });

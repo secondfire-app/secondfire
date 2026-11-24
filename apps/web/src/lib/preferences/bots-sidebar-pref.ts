@@ -21,7 +21,7 @@ export function writeBotsSidebarCollapsed(
   if (storageKey) writeStoredString(storageKey, collapsed ? "1" : null);
 }
 
-export const BOTS_SIDEBAR_MINI_WIDTH = 72;
+export const BOTS_SIDEBAR_MINI_WIDTH = 92;
 export const BOTS_SIDEBAR_DEFAULT_WIDTH = 316;
 /**
  * Koala (comparison v4, point D): in the Mac app the traffic lights take room from the top of the

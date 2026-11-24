@@ -2,6 +2,8 @@
 
 Incarico `task_8ce322badaaf`. Ramo `matteoeusebi/koala-memoria-ricerca-20261123`, da `0b454ad6d`, con dentro la testa del ramo unico del server `d8bc619cd` (Officina). Chiesto dall'owner il 22 e il 23/11: «ci deve essere anche ricerca semantica e ricerca tramite un agente […] anche se non mi ricordo la parola esatta trova il ricordo comunque».
 
+> Dopo questo rapporto: l'interruttore dell'installazione `KOALA_MEMORY_ASK_AGENT` è stato tolto. La risposta scritta ora si accende per spazio, dalle funzioni sperimentali, e passa da un controllo: vedi `2026-11-23-risposta-verificata-rapporto.md`.
+
 ## In breve
 
 1. **La ricerca unica è nel prodotto e dà i numeri del banco: 68 e 69** (fonte giusta nei primi 5, domande aperte e tenute fuori), nella copia sul server, con il codice del prodotto. Una ricerca: metà 170 ms, 95% 214 ms.

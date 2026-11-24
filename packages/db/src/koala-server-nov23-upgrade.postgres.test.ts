@@ -27,6 +27,8 @@ const added = [
   "20261231180000_routine_failure_paused_at",
   "20261231190000_account_chat_preferences",
   "20261231210000_routine_owner_computer",
+  // Koala fork, 24/11/2026: test this additive table after the pinned server history.
+  "20261231220000_media_charges",
   // Koala fork, «Officina» (23/11/2026): not in the base either. A new table and a function;
   // rows are only added (who had already written in a followed chat counts as told).
   "29990132000000_koala_officina",
@@ -36,6 +38,9 @@ const added = [
   // Koala fork, memoria pulita (23/11/2026): two new tables, one nullable column and two wider
   // checks on the keeper's register. No existing row changes.
   "29990134000000_koala_memory_cleaning",
+  // Koala fork, memoria: «Risposta scritta in Chiedi alla memoria» (23/11/2026): one new table
+  // (the space switch, off by default) and its policies; no row changes.
+  "29990135000000_koala_memory_answer_setting",
 ];
 const deferred = ["20261231160000_drop_speech_allowances"];
 

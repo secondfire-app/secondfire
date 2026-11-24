@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Koala はボットへのメッセージに写真を添付するためにカメラを使用します。",
+    "NSPhotoLibraryUsageDescription": "Koala はボットへのメッセージに画像を添付するために写真ライブラリを使用します。",
+    "NSPhotoLibraryAddUsageDescription": "Koala は成果物からダウンロードした写真やビデオを写真ライブラリに保存します。",
+    "NSLocalNetworkUsageDescription": "Koala はローカルネットワーク上のセルフホストの Koala サーバーに接続します。",
+    "NSMicrophoneUsageDescription": "Koala はボットとの音声通話にマイクを使用します。",
+    "NSSpeechRecognitionUsageDescription": "Koala は音声通話中にあなたの話した内容をメッセージに変換します。",
+    "NSFaceIDUsageDescription": "Koala に Face ID の使用を許可します。"
+  }
+}

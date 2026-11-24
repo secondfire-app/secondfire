@@ -67,7 +67,9 @@ const ROLE_REFUSALS = new Set([
   "marketplace/review",
   "meetings/join",
   "models/deployment/update",
+  "models/media",
   "models/role",
+  "models/setMedia",
   "models/setRole",
   "practiceChat/beginOAuth",
   "practiceChat/cancelOAuth",
@@ -323,6 +325,18 @@ suite("Koala: nobody opens content of another space by changing an identifier", 
     for (const outcome of deploymentUpdates) {
       expect(outcome.real.status).toBe(403);
       expect(outcome.ghost.status).toBe(403);
+    }
+    // These new settings reject another account before looking up any media connection.
+    for (const path of ["models/media", "models/setMedia"]) {
+      const foreignSettings = sweep.filter(
+        (o) =>
+          o.path === path && o.mode === "foreign" && idPathsIn(o.input).includes("expectedUserId"),
+      );
+      expect(foreignSettings.length).toBeGreaterThan(0);
+      for (const outcome of foreignSettings) {
+        expect(outcome.real.status).toBe(403);
+        expect(outcome.ghost.status).toBe(403);
+      }
     }
     const forbidden = sweep
       .filter((o) => o.real.status === 403 && !ROLE_REFUSALS.has(o.path))

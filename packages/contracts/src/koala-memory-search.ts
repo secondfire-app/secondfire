@@ -53,10 +53,14 @@ export const KoalaMemorySearchModeSchema = z.enum(["significato", "parole"]);
 
 export const KoalaMemoryAnswerSchema = z.object({
   /**
-   * `risposta`: an agent searched, opened the sources and answered. `elenco`: no model is
-   * connected (or it could not answer), these are the results of the search.
+   * `elenco`: the places found by the search; what every space gets unless it turned on the
+   * written answer (experimental), and what is shown when no model is connected or it failed.
+   * `risposta`: an agent searched, opened the sources and answered, and a separate check found
+   * that the sources speak of exactly the thing asked. `vicina`: the check found that they speak
+   * of something of the same kind, not of the thing asked: the sources are shown, never as an
+   * answer.
    */
-  kind: z.enum(["risposta", "elenco"]),
+  kind: z.enum(["risposta", "vicina", "elenco"]),
   answer: z.string().nullable(),
   /** The agent searched and found nothing that answers: «Non ne abbiamo parlato.» */
   notFound: z.boolean(),
@@ -70,6 +74,18 @@ export type KoalaMemoryAnswerView = z.infer<typeof KoalaMemoryAnswerSchema>;
 
 const question = z.string().trim().min(1).max(2_000);
 
+/**
+ * The space switch «Risposta scritta in Chiedi alla memoria» (experimental, off by default).
+ * `available` is false where the installation cannot write an answer. Only the owner and the
+ * company administrators change it.
+ */
+export const KoalaMemoryAnswerSwitchSchema = z.object({
+  available: z.boolean(),
+  enabled: z.boolean(),
+  canManage: z.boolean(),
+});
+export type KoalaMemoryAnswerSwitchDto = z.infer<typeof KoalaMemoryAnswerSwitchSchema>;
+
 export const koalaMemoryContract = {
   /** Whether this installation has the search over every deposit; without it, only the sheets' own. */
   status: oc.output(z.object({ enabled: z.boolean() })),
@@ -79,4 +95,8 @@ export const koalaMemoryContract = {
       z.object({ sources: z.array(KoalaMemorySourceSchema), mode: KoalaMemorySearchModeSchema }),
     ),
   ask: oc.input(z.object({ question })).output(KoalaMemoryAnswerSchema),
+  answerSwitch: oc.output(KoalaMemoryAnswerSwitchSchema),
+  setAnswerSwitch: oc
+    .input(z.object({ enabled: z.boolean() }))
+    .output(KoalaMemoryAnswerSwitchSchema),
 };

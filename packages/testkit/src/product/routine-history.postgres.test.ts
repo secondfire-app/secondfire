@@ -14,6 +14,7 @@ process.env.SANDBOX_PROVIDER = "fake";
 process.env.AGENT_RUNTIME = "scripted";
 
 const hasDb = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
+const testOrigin = "https://product.example.test";
 const describeHistory = hasDb ? describe : describe.skip;
 
 describeHistory("routines.history late starts", () => {
@@ -26,6 +27,7 @@ describeHistory("routines.history late starts", () => {
   beforeAll(async () => {
     const { createApp } = await import("@rakazo/api/app");
     const handles = await createApp({
+      webOrigin: testOrigin,
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,
       sandboxProvider: "fake",
@@ -120,7 +122,7 @@ describeHistory("routines.history late starts", () => {
 async function signup(app: App, email: string, name: string) {
   const response = await app.request("/api/auth/sign-up/email", {
     method: "POST",
-    headers: { "content-type": "application/json", origin: "http://127.0.0.1:5173" },
+    headers: { "content-type": "application/json", origin: testOrigin },
     body: JSON.stringify({ email, password: "test-password-123", name }),
   });
   expect(response.status).toBeLessThan(400);
@@ -133,7 +135,7 @@ async function rpc<T>(app: App, cookie: string, proc: string, body: unknown = {}
     headers: {
       "content-type": "application/json",
       cookie,
-      origin: "http://127.0.0.1:5173",
+      origin: testOrigin,
     },
     body: JSON.stringify({ json: body }),
   });

@@ -66,6 +66,9 @@ const practiceChat = [
   // Koala fork, memoria pulita (23/11/2026): two new tables, one nullable column and two wider
   // checks on the keeper's register. No existing row changes.
   "29990134000000_koala_memory_cleaning",
+  // Koala fork, memoria: «Risposta scritta in Chiedi alla memoria» (23/11/2026): one new table
+  // (the space switch, off by default) and its policies; no row changes.
+  "29990135000000_koala_memory_answer_setting",
 ];
 
 function copyInstalledHistory(destination: string) {

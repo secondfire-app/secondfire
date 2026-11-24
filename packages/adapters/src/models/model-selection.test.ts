@@ -237,6 +237,24 @@ describe("routine model pin", () => {
 });
 
 describe("defaultCatalogModelId", () => {
+  it.each([
+    ["openai-codex", "gpt-6-luna"],
+    ["anthropic", "claude-haiku-5-5"],
+    ["xai", "grok-4.3"],
+  ])("preserves the Koala subscription default for %s", (provider, expected) => {
+    const oauth = JSON.stringify({
+      type: "oauth",
+      access: "invented-access",
+      refresh: "invented-refresh",
+      expires: Date.now() + 60_000,
+    });
+    expect(subscriptionSignInChoice(provider, undefined, undefined)).toEqual({
+      modelId: undefined,
+      thinkingLevel: undefined,
+    });
+    expect(defaultCatalogModelId(provider, oauth)).toBe(expected);
+  });
+
   it("skips Codex Spark as the default for ChatGPT subscription credentials", () => {
     const oauth = JSON.stringify({
       type: "oauth",

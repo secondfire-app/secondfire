@@ -7,7 +7,12 @@ import {
   KOALA_MEMORY_TOOL_NAMES,
   KOALA_NEWS_READ_TOOL,
 } from "@rakazo/contracts";
-import { BACKGROUND_HELPER_TRIGGER, isBackgroundRunTrigger, isOwnerStartedRun } from "@rakazo/core";
+import {
+  approvalCardExpires,
+  BACKGROUND_HELPER_TRIGGER,
+  isBackgroundRunTrigger,
+  isOwnerStartedRun,
+} from "@rakazo/core";
 import { selectCloudAgentTools } from "../../cloud-agents/cloud-agent-tools-select.js";
 import { koalaMemorySearchOn } from "../../koala-memory-tools.js";
 import { koalaUseCompanyDefinitions } from "../../koala-use-definition.js";
@@ -15,6 +20,7 @@ import { READ_MEETING_TRANSCRIPT } from "../../meetings/meeting-chat.tool-defini
 import { selectMemoryTools } from "../../memory/memory-tools.js";
 import { filterImageReturningComputerTools } from "../../models/model-vision.js";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
+import { searchHistoryThisChat } from "../../tools/builtin-memory.tool-definition.js";
 import {
   filterBuiltinToolsForRun,
   filterBuiltinToolsForThread,
@@ -157,6 +163,8 @@ export function selectBuiltinToolsForRun(options: {
   ticketBoardEnabled?: boolean;
   phoneCallsEnabled?: boolean;
   historyRetrievalEnabled?: boolean;
+  /** See historyMyChatsAllowed; otherwise search_history offers only this chat. */
+  historyMyChats?: boolean;
   /** A routine with its owner's computer: only OWN_PROMPT_ONLY_TOOLS. */
   ownPromptOnly?: boolean;
   meetingTranscriptsAvailable?: boolean;
@@ -215,13 +223,18 @@ export function selectBuiltinToolsForRun(options: {
     !options.groupId &&
     !options.messagingChannelRun;
   const emailMailbox = Boolean(options.emailInbox) || emailClaimOffered;
+  const builtins = options.historyMyChats
+    ? builtinAgentTools
+    : builtinAgentTools.map((tool) =>
+        tool.name === "search_history" ? searchHistoryThisChat : tool,
+      );
   return koalaUseCompanyDefinitions(
     selectCloudAgentTools(
       selectMemoryTools(
         filterBuiltinToolsForRun(
           filterBuiltinToolsForThread(
             filterPageBrowserTools(
-              filterImageReturningComputerTools(builtinAgentTools, options.graphicalToolsAllowed),
+              filterImageReturningComputerTools(builtins, options.graphicalToolsAllowed),
               options.pageBrowserAllowed ?? options.graphicalToolsAllowed,
             ),
             options.groupId,
@@ -241,7 +254,8 @@ export function selectBuiltinToolsForRun(options: {
         (options.trigger !== "created" || CREATED_RUN_TOOL_NAMES.has(tool.name)) &&
         (options.trigger !== BACKGROUND_HELPER_TRIGGER || !SUBAGENT_HIDDEN_TOOLS.has(tool.name)) &&
         (!FLEET_TOOL_NAMES_SET.has(tool.name) ||
-          (Boolean(options.fleetManagement) && ownerStartedRun)) &&
+          (Boolean(options.fleetManagement) &&
+            (ownerStartedRun || approvalCardExpires(options.trigger)))) &&
         (ownerStartedRun || (tool.name !== "update_preferences" && tool.name !== "feedback")) &&
         (options.paymentWalletEnabled || !PURCHASE_TOOL_NAMES.has(tool.name)) &&
         (options.mediaImagesEnabled || tool.name !== "generate_image") &&

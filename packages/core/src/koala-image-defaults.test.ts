@@ -57,6 +57,18 @@ function hasExplicitRegistryHost(reference: string): boolean {
 }
 
 describe("Koala image defaults", () => {
+  it("keeps cloud setup and downloaded Docker installers off", () => {
+    const read = (file: string) =>
+      readFileSync(new URL(`../../../${file}`, import.meta.url), "utf8");
+    const setup = read("infra/cloud-init/setup-server.sh");
+    expect(setup).toContain('readonly DOWNLOAD_BASE="${RAKAZO_DOWNLOAD_BASE:-}"');
+    expect(setup.indexOf('[[ -n "$DOWNLOAD_BASE" ]] || fail')).toBeLessThan(
+      setup.indexOf("curl -fsSL"),
+    );
+    expect(read("infra/cloud-init/user-data.yaml")).toMatch(/^runcmd: \[\]$/m);
+    expect(read("infra/compose/install-images.sh")).not.toContain("https://get.docker.com");
+  });
+
   it("keeps build images on the local registry namespace", () => {
     expect(OFFICIAL_SERVER_IMAGE).toBe("localhost/koala-local/app");
     expect(OFFICIAL_UPDATER_IMAGE).toBe("localhost/koala-local/updater");

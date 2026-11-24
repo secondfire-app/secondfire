@@ -176,7 +176,7 @@ async function koalaArchiveMemory(
 /** Memory documents, semantic memory and thread history. */
 export const memoryTools: ToolHandlers = {
   async remember(ctx, call) {
-    const { deps, runId, bot, thread, context } = ctx;
+    const { deps, runId, bot, thread, context, run } = ctx;
     const { args } = call;
     // One document per bot keeps the size cap meaningful.
     const path =

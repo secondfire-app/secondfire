@@ -4,7 +4,7 @@ titolo: Impostazioni
 pubblico: persone
 riassunto: Dove si trovano le impostazioni e che cosa c'è in ogni sezione.
 stato: pronto
-aggiornato: 2026-11-23
+aggiornato: 2026-11-24
 ---
 
 Le impostazioni si aprono dal menu dell'account, in fondo alla barra (sul telefono in alto a sinistra), voce «Impostazioni».
@@ -12,7 +12,7 @@ Le impostazioni si aprono dal menu dell'account, in fondo alla barra (sul telefo
 ## Le sezioni
 
 - **Generali:** il tuo nome, la lingua dell'app e il fuso orario. La lingua vale per te: gli agenti ti rispondono nella tua lingua.
-- **Organizzazione** e **Spazio:** il nome dell'azienda e dello spazio, le persone, i ruoli e chi può usare ogni agente. Le cambiano il titolare e gli amministratori.
+- **Organizzazione** e **Spazi:** il nome dell'azienda e dello spazio, le persone, i ruoli e chi può usare ogni agente. Le cambiano il titolare e gli amministratori. Anche quando lo spazio è uno solo, tocca il suo nome in «Spazi» per aprirne le impostazioni.
 - **Modelli:** i modelli che gli agenti possono usare.
 - **Memoria:** la memoria comune dello spazio e come la usano gli agenti.
 - **Voce:** la dettatura e la lettura ad alta voce.
@@ -40,6 +40,10 @@ Sempre dal menu dell'account:
 - **Competenze:** le ricette di lavoro degli agenti (capitolo «Agenti»).
 - **Collegamenti:** le app esterne collegate, come la posta o il calendario. Un agente usa un collegamento con i permessi della persona che gli scrive.
 
+Quando modifichi un collegamento, le impostazioni e gli agenti autorizzati si salvano insieme. Per esempio, puoi cambiare l'indirizzo del servizio e consentirlo soltanto all'agente che prepara i preventivi. Un agente archiviato nel frattempo non riceve l'accesso. Nell'app per telefono puoi aprire il collegamento dall'elenco e modificarlo; la memoria gestita dall'installazione resta separata.
+
+Se cerchi un collegamento in un elenco pubblico, controlla l'indirizzo mostrato prima di aggiungerlo: non è una verifica di Koala. Quando un servizio richiede i dati di un'applicazione per collegarti, chiedili a chi gestisce quel servizio.
+
 ## Come compaiono le risposte
 
 In «Generali» puoi scegliere se vedere il selettore del modello nella chat e se leggere una risposta mentre l'agente la scrive. Queste due scelte seguono il tuo account anche sugli altri dispositivi. Per esempio, puoi spegnere la comparsa progressiva del testo e leggere la risposta quando è completa.
@@ -47,6 +51,12 @@ In «Generali» puoi scegliere se vedere il selettore del modello nella chat e s
 ## Il modello predefinito dell'installazione
 
 Chi gestisce l'installazione può impostare da «Modelli» il modello predefinito per le persone che non ne hanno scelto uno. Si possono scegliere soltanto fornitori e modelli ammessi da Koala. Se un collegamento non è più utilizzabile, Koala chiede di sistemarlo: non passa di nascosto a un'altra chiave. Collegare un abbonamento conserva il modello e l'impegno scelti.
+
+Nelle impostazioni di un modello puoi scegliere anche l'impegno da usare quando una chat o una routine non ne indica uno. Per esempio, imposta un impegno medio come partenza e scegli un impegno maggiore soltanto per un lavoro complesso. Le scelte già salvate restano.
+
+## Immagini e video
+
+La generazione con le chiavi personali resta spenta finché chi gestisce l'installazione non la abilita. Quando è abilitata e il collegamento offre modelli ammessi, in «Modelli» trovi «Immagini e video». Puoi scegliere quale usare, per esempio per chiedere «Prepara un'immagine per il volantino». Il costo è del servizio collegato; Koala continua a controllare quali richieste possono uscire.
 
 ## Parole da riconoscere nella dettatura
 
