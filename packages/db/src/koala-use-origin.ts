@@ -80,6 +80,28 @@ export async function koalaUseOrigin(
   return koalaUseIsApprovedCommon(context.runId) ? { ...row, chatScoped: false } : row;
 }
 
+/**
+ * Koala fork, attività riservata (24/11/2026): the run's chat is common by the database rule (the
+ * agent's activity chat, or a chat shared with everyone), but some member of the space cannot see
+ * its agent. What is said there is read by few: handing it to the whole company needs a person.
+ */
+export async function koalaUseNarrowAudience(db: Database, context: KoalaUseContext) {
+  if (!context.runId) return false;
+  // Read again on every call: a grant given or taken while a person decides must count.
+  const [row] = await koalaUseMetadata(
+    db,
+    () => db.$queryRaw<Array<{ narrow: boolean }>>`
+    SELECT EXISTS (
+      SELECT 1 FROM runs r JOIN space_members m ON m."spaceId"=r."spaceId"
+      WHERE r.id=${context.runId} AND r."spaceId"=${context.spaceId} AND r."userId"=${context.userId}
+        AND NOT EXISTS (
+          SELECT 1 FROM koala_effective_bot_access_rows(m."userId",ARRAY[r."botId"],false) a
+          WHERE a.access->>'level'<>'hidden')
+    ) AS narrow`,
+  );
+  return row?.narrow === true;
+}
+
 /** Compaction runs without a Run row and must never export a private conversation summary. */
 export async function koalaUsePrivateThread(db: Database, threadId: string) {
   const [row] = await db.$queryRaw<

@@ -1,4 +1,9 @@
-import { koalaUseEditAudience, koalaUseExplicitMemoryPath } from "@rakazo/db";
+import {
+  koalaUseEditAudience,
+  koalaUseExplicitMemoryPath,
+  koalaUseNarrowAudience,
+  koalaUseOrigin,
+} from "@rakazo/db";
 import { editMemory } from "./memory/memory-tools.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolRequest } from "./runs/tools/run-tool-request.js";
@@ -32,7 +37,15 @@ export async function koalaUsePrepareMemoryEdit(ctx: RunContext, request: ToolRe
       : undefined;
   request.args = args;
   request.effectRequest = args;
-  if (!audience.requiresConsent && !replay) return;
+  // Koala fork, attività riservata (24/11/2026): the company's document, changed from a chat
+  // only who sees the agent reads. The audience rule calls that chat common and asks nothing.
+  const narrow =
+    scope === "user" &&
+    audience.common &&
+    !audience.requiresConsent &&
+    !(await koalaUseOrigin(ctx.deps.prisma, ctx.context))?.chatScoped &&
+    (await koalaUseNarrowAudience(ctx.deps.prisma, ctx.context));
+  if (!audience.requiresConsent && !replay && !narrow) return;
   const content =
     request.name === "remember"
       ? editMemory(doc.content, String(args.content ?? ""), String(args.old_text ?? ""))
