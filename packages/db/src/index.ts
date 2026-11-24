@@ -92,6 +92,7 @@ export * from "./koala-memory-pieces.js";
 export * from "./koala-memory-receipts.js";
 export * from "./koala-memory-search.js";
 export * from "./koala-memory-words.js";
+export * from "./koala-memory-writer-readers.js";
 // Koala fork, bacheca «Novità» (21/11/2026).
 export * from "./koala-news.js";
 export * from "./koala-officina.js";
