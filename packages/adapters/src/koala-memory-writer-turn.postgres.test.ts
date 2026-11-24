@@ -62,7 +62,7 @@ suite("Koala memory writer: the end of a turn queues the chat", () => {
       status: "waiting",
       urgent: false,
       queuedSeq: 1,
-      readSeq: 0,
+      readSeq: -1,
       minutes: 10,
     });
   });

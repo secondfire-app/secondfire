@@ -77,7 +77,8 @@ type Stored = {
   lines: KoalaWriterDocumentLine[];
 };
 
-const chatNotesPath = (threadId: string) =>
+/** Where the notes of one chat are kept: a document of the chat's agent, readable by who reads the chat. */
+export const koalaWriterChatNotesPath = (threadId: string) =>
   `koala-use/${Buffer.from(threadId).toString("base64url")}/${MEMORY_INDEX_PATH}`;
 const sameReaders = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((reader) => b.includes(reader));
@@ -93,7 +94,7 @@ async function documents(prisma: PrismaClient, chat: KoalaWriterChat): Promise<S
             readers: chat.readers,
             scope: "bot" as const,
             botId: chat.botId,
-            path: chatNotesPath(chat.threadId),
+            path: koalaWriterChatNotesPath(chat.threadId),
           },
         ]
       : []),

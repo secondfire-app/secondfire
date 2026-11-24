@@ -172,7 +172,7 @@ suite("Koala memory writer: the switch and the queue", () => {
       expect(await claim(at(17))).toBeNull();
       expect(await claim(at(18))).toMatchObject({
         threadId: id("private"),
-        readSeq: 0,
+        readSeq: -1,
         queuedSeq: 4,
       });
       await clear();
@@ -194,6 +194,12 @@ suite("Koala memory writer: the switch and the queue", () => {
       await queue("private", 3, at(2));
       expect((await row("private"))?.dueAt).toEqual(at(1));
       expect(await claim(at(2))).toMatchObject({ queuedSeq: 3 });
+      await clear();
+    });
+
+    it("reads a chat from its very first message, which is number 0", async () => {
+      expect(await queue("private", 0, T0)).toBe(true);
+      expect(await claim(at(10))).toMatchObject({ readSeq: -1, queuedSeq: 0 });
       await clear();
     });
 
@@ -231,8 +237,8 @@ suite("Koala memory writer: the switch and the queue", () => {
         'SELECT outcome,"fromSeq","throughSeq",added,"modelCalls" FROM koala_memory_writer_passes ORDER BY "createdAt"',
       );
       expect(passes.rows).toEqual([
-        { outcome: "written", fromSeq: 0, throughSeq: 1, added: 1, modelCalls: 1 },
-        { outcome: "written", fromSeq: 0, throughSeq: 1, added: 1, modelCalls: 1 },
+        { outcome: "written", fromSeq: -1, throughSeq: 1, added: 1, modelCalls: 1 },
+        { outcome: "written", fromSeq: -1, throughSeq: 1, added: 1, modelCalls: 1 },
       ]);
       await clear();
     });
@@ -261,7 +267,7 @@ suite("Koala memory writer: the switch and the queue", () => {
       const waits: number[] = [];
       for (;;) {
         const job = (await claim(now))!;
-        expect(job).toMatchObject({ readSeq: 0, queuedSeq: 3 });
+        expect(job).toMatchObject({ readSeq: -1, queuedSeq: 3 });
         const outcome = await failKoalaMemoryWriter(
           fixture.db,
           job,
@@ -278,7 +284,7 @@ suite("Koala memory writer: the switch and the queue", () => {
       expect(waits).toEqual([...KOALA_WRITER_RETRY_MINUTES]);
       expect(await row("private")).toMatchObject({
         status: "failed",
-        readSeq: 0,
+        readSeq: -1,
         attempts: 4,
         error: "Il modello non ha risposto",
         dueAt: null,
@@ -286,7 +292,7 @@ suite("Koala memory writer: the switch and the queue", () => {
       expect(await claim(at(10_000))).toBeNull();
       // The chat moves again: another round of tries, from the same message as before.
       await queue("private", 4, at(10_001), true);
-      expect(await claim(at(10_001))).toMatchObject({ readSeq: 0, queuedSeq: 4, attempts: 1 });
+      expect(await claim(at(10_001))).toMatchObject({ readSeq: -1, queuedSeq: 4, attempts: 1 });
       await clear();
     });
 
@@ -298,7 +304,7 @@ suite("Koala memory writer: the switch and the queue", () => {
       const again = (await claim(at(26)))!;
       expect(again).toMatchObject({
         threadId: lost.threadId,
-        readSeq: 0,
+        readSeq: -1,
         queuedSeq: 3,
         attempts: 2,
       });

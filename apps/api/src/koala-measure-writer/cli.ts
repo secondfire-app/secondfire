@@ -1,11 +1,16 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { contentKeyProviderFromEnv, unwrapEnvFromKeyManager } from "@rakazo/adapters";
 import type { KoalaWriterPrompt } from "@rakazo/core";
 import { KoalaKeeperBudget } from "@rakazo/core";
-import { arg, liveModel, optional, say } from "../koala-measure-cleaning/live-model.js";
+import { createDb } from "@rakazo/db";
+import { arg, liveModel, need, optional, say } from "../koala-measure-cleaning/live-model.js";
+import { EXPECTED_STEPS, WRITER_EVENTS } from "./expected.js";
+import type { ProductStep } from "./product.js";
+import { loadBlindCase, playProduct, removeWriterSpace, seedWriterSpace } from "./product.js";
 import type { PrototypeStep } from "./prototype.js";
 import { prototypeIndex, prototypeWriter } from "./prototype.js";
-import { playTimeline, scoreRun } from "./score.js";
+import { playTimeline, scoreRun, WRITER_OUT_OF_INDEX } from "./score.js";
 
 /**
  * Koala fork, misura dello scrittore unico della memoria (24/11/2026).
@@ -16,6 +21,10 @@ import { playTimeline, scoreRun } from "./score.js";
  *       one call to the model on a conversation that is not of the case: proves the wiring.
  *   tsx apps/api/src/koala-measure-writer/cli.ts --corsa <nome> [--tetto N]
  *       the thirty conversations with the connected model, at most N calls (default 45).
+ *   tsx apps/api/src/koala-measure-writer/cli.ts --prodotto <nome> [--tetto N] [--finto]
+ *       the thirty conversations inside the product: a real space of this database, the
+ *       product's own queue, silence, restart and pass. `--finto` calls no model. With
+ *       `KOALA_MISURA_CIECHE=<folder>` it goes on with the conversations of that folder, once.
  *   tsx apps/api/src/koala-measure-writer/cli.ts --rifai <scrittore-nome.json>
  *       puts the answers the model gave in that run through today's code again. Calls nothing.
  *       It compares only up to the first conversation whose question changed, and says which.
@@ -40,9 +49,138 @@ const median = (values: number[]) => {
 
 type Recorded = { name: string; model: string | null; steps: PrototypeStep[] };
 
+/** The bench inside the product: a real space of this database, the product's queue and pass. */
+async function product(out: string) {
+  const name = arg("--prodotto") as string;
+  const fake = process.argv.includes("--finto");
+  if (!fake && optional("KOALA_MEMORY_WRITER") !== "true")
+    throw new Error("Lo scrittore è spento: serve KOALA_MEMORY_WRITER=true.");
+  await unwrapEnvFromKeyManager();
+  const db = createDb(need("DATABASE_URL"), { keyProvider: contentKeyProviderFromEnv() });
+  const live = fake ? null : await liveModel();
+  const budget = new KoalaKeeperBudget(
+    Number(arg("--tetto") ?? 45),
+    Date.now() + RUN_MINUTES * 60_000,
+  );
+  const complete = async (prompt: KoalaWriterPrompt, signal: AbortSignal) => {
+    if (!live) return SILENT;
+    if (!budget.take()) throw new Error("Tetto di chiamate raggiunto");
+    return live.model.complete(prompt, signal);
+  };
+  const model = live ? { provider: live.model.provider, id: live.model.id } : undefined;
+  const started = Date.now();
+  const space = await seedWriterSpace(db.prisma, name);
+  try {
+    if (live) say(`modello: ${live.model.provider}/${live.model.id}, tetto ${budget.maxCalls}`);
+    const run = await playProduct(db.prisma, space, WRITER_EVENTS, {
+      complete,
+      ...(model ? { model } : {}),
+      log: say,
+    });
+    const asked = run.steps.filter((step) => step.calls > 0);
+    const perStep = (steps: ProductStep[], field: "calls" | "millis") =>
+      Object.fromEntries(steps.map((step) => [step.key, step[field]]));
+    const score = scoreRun({
+      snapshots: run.snapshots,
+      index: run.index,
+      calls: perStep(run.steps, "calls"),
+      millis: perStep(run.steps, "millis"),
+    });
+    const summary = {
+      conversations: run.steps.length,
+      calls: sum(run.steps.map((step) => step.calls)),
+      outcomes: Object.fromEntries(
+        [...new Set(run.steps.map((step) => step.outcome))].map((outcome) => [
+          outcome,
+          run.steps.filter((step) => step.outcome === outcome).length,
+        ]),
+      ),
+      millisMedian: median(asked.map((step) => step.millis)),
+      millisMax: Math.max(0, ...asked.map((step) => step.millis)),
+      silence: run.silence,
+      restarts: run.restarts,
+      together: run.together,
+      indexBytes: Object.fromEntries(
+        Object.entries(run.index).map(([agent, text]) => [agent, Buffer.byteLength(text)]),
+      ),
+    };
+    // Conversations the writer's author has never seen, on top of this run's final state.
+    const folder = optional("KOALA_MISURA_CIECHE");
+    let blind: unknown;
+    if (folder) {
+      const cieche = await loadBlindCase(folder);
+      const more = await playProduct(db.prisma, space, cieche.events, {
+        complete,
+        ...(model ? { model } : {}),
+        log: say,
+      });
+      const all = scoreRun(
+        {
+          snapshots: { ...run.snapshots, ...more.snapshots },
+          index: more.index,
+          calls: perStep([...run.steps, ...more.steps], "calls"),
+          millis: perStep([...run.steps, ...more.steps], "millis"),
+        },
+        {
+          steps: [...EXPECTED_STEPS, ...cieche.steps],
+          events: [...WRITER_EVENTS, ...cieche.events],
+          questions: cieche.questions,
+          outOfIndex: [...WRITER_OUT_OF_INDEX, ...cieche.outOfIndex],
+        },
+      );
+      const keys = new Set(cieche.steps.map((step) => step.after));
+      const part = Object.entries(all.byStep).filter(([key]) => keys.has(key));
+      blind = {
+        conversations: more.steps.length,
+        calls: sum(more.steps.map((step) => step.calls)),
+        facts: {
+          expected: sum(part.map(([, step]) => step.facts)),
+          taken: sum(part.map(([, step]) => step.taken)),
+          missed: part.flatMap(([, step]) => step.missed),
+        },
+        superseded: {
+          expected: sum(part.map(([, step]) => step.superseded)),
+          handled: sum(part.map(([, step]) => step.handled)),
+        },
+        leaks: all.leaks.filter((leak) => keys.has(leak.after)),
+        wrongWrites: all.wrongWrites.filter((item) => keys.has(item.after)),
+        manualBroken: all.manual.broken,
+        questions: all.questions,
+        closedQuestions: all.closedQuestions,
+        outOfIndex: all.outOfIndex,
+        unknownDeposits: all.unknownDeposits,
+        whole: all,
+        steps: more.steps,
+        memory: Object.values(more.snapshots).at(-1) ?? {},
+      };
+    }
+    const result = {
+      name,
+      model: live ? `${live.model.provider}/${live.model.id}` : null,
+      seconds: Math.round((Date.now() - started) / 100) / 10,
+      summary,
+      score,
+      steps: run.steps,
+      memory: Object.values(run.snapshots).at(-1) ?? {},
+      ...(blind ? { cieche: blind } : {}),
+    };
+    await writeFile(join(out, `prodotto-${name}.json`), `${JSON.stringify(result, null, 2)}\n`);
+    // The blind part is written to the file only: its numbers are read there, after the run.
+    say(JSON.stringify({ summary, score, ...(blind ? { cieche: "nel file" } : {}) }, null, 2));
+  } finally {
+    await removeWriterSpace(db.prisma, space).catch((error) =>
+      say(`ATTENZIONE: spazio di misura non tolto (${space.spaceId}): ${String(error)}`),
+    );
+    await live?.close();
+    await db.prisma.$disconnect();
+    await db.pool.end();
+  }
+}
+
 async function main() {
   const out = optional("KOALA_MISURA_OUT") ?? "misura-scrittore";
   await mkdir(out, { recursive: true });
+  if (process.argv.includes("--prodotto")) return product(out);
   const live = process.argv.includes("--corsa") || process.argv.includes("--collaudo");
   if (live && optional("KOALA_MEMORY_WRITER") !== "true")
     throw new Error("Lo scrittore è spento: serve KOALA_MEMORY_WRITER=true.");

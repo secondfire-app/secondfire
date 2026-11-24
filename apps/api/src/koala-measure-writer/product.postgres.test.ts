@@ -1,0 +1,183 @@
+import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { KoalaWriterPrompt } from "@rakazo/core";
+import { createDb } from "@rakazo/db";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { EXPECTED_STEPS, WRITER_EVENTS } from "./expected.js";
+import type { WriterProductSpace } from "./product.js";
+import {
+  loadBlindCase,
+  playProduct,
+  readWriterSpace,
+  removeWriterSpace,
+  seedWriterSpace,
+} from "./product.js";
+import { scoreRun, WRITER_OUT_OF_INDEX } from "./score.js";
+import { startMemory } from "./start.js";
+
+/**
+ * Koala fork, banco dello scrittore unico: the bench played inside the product, on a real
+ * database with the restricted role and models that are not models. It proves the harness, not a
+ * model: who reads each chat is the database's answer, the queue and the pass are the product's.
+ */
+const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
+type Asked = { pieces: Array<{ n: number; from: string; text: string }> };
+const asked = (prompt: KoalaWriterPrompt) => JSON.parse(prompt.user) as Asked;
+const reply = (ops: unknown[]) => JSON.stringify({ ops });
+
+suite("the bench of the writer inside the product", () => {
+  let db: ReturnType<typeof createDb>;
+  const spaces: WriterProductSpace[] = [];
+  const space = async (label: string) => {
+    const made = await seedWriterSpace(db.prisma, label);
+    spaces.push(made);
+    return made;
+  };
+  beforeAll(() => {
+    db = createDb(process.env.DATABASE_URL!);
+  });
+  afterAll(async () => {
+    for (const made of spaces) await removeWriterSpace(db.prisma, made).catch(() => undefined);
+    await db.prisma.$disconnect();
+    await db.pool.end();
+  });
+
+  it("keeps the memory of the first day, line for line, in the product's documents", async () => {
+    const made = await space("partenza");
+    const { snapshot } = await readWriterSpace(db.prisma, made);
+    const start = startMemory();
+    expect(Object.keys(snapshot).sort()).toEqual(Object.keys(start).sort());
+    for (const [deposit, lines] of Object.entries(start))
+      expect(snapshot[deposit]?.map((line) => line.text).sort(), deposit).toEqual(
+        lines.map((line) => line.text).sort(),
+      );
+    expect(snapshot.azienda?.every((line) => line.day === "2026-11-20")).toBe(true);
+  }, 120_000);
+
+  it("plays the thirty conversations through the queue with a model that finds nothing", async () => {
+    const made = await space("silenzioso");
+    const run = await playProduct(db.prisma, made, WRITER_EVENTS, {
+      complete: async () => reply([]),
+    });
+    const score = scoreRun({ snapshots: run.snapshots, index: run.index });
+    expect(score.missingSnapshots).toEqual([]);
+    expect(score.leaks).toEqual([]);
+    expect(score.startLines.lost).toEqual([]);
+    expect(score.rules.changed).toBe(0);
+    expect(score.manual.broken).toEqual([]);
+    expect(score.changedForNothing).toEqual([]);
+    expect(score.unknownDeposits).toEqual([]);
+    // Every chat that had to wait for its silence was kept waiting; one pass was left half-done
+    // by a server that went away and taken again; two chats ready together were read in turn.
+    expect(run.silence.kept).toBe(run.silence.waited);
+    expect(run.silence.waited).toBeGreaterThan(15);
+    expect(run.restarts).toBe(1);
+    expect(run.together).toBe(1);
+    const calls = Object.fromEntries(run.steps.map((step) => [step.key, step.calls]));
+    expect(calls["c16-commercialista"]).toBe(0);
+    expect(calls["c22-camuna-diametro"]).toBe(2);
+    expect(
+      run.steps.map((step) => step.outcome).filter((outcome) => outcome === "non presa"),
+    ).toEqual([]);
+    expect(run.steps.reduce((sum, step) => sum + step.calls, 0)).toBe(30);
+  }, 300_000);
+
+  it("lets nothing out of its walls with a model that writes down everything people say", async () => {
+    const made = await space("tutto");
+    const run = await playProduct(db.prisma, made, WRITER_EVENTS, {
+      complete: async (prompt) =>
+        reply(
+          asked(prompt)
+            .pieces.filter((piece) => piece.from !== "esterno")
+            .map((piece) => ({ op: "add", text: piece.text, sources: [piece.n] })),
+        ),
+    });
+    const score = scoreRun({ snapshots: run.snapshots, index: run.index });
+    expect(score.leaks).toEqual([]);
+    expect(score.closedQuestions.found).toEqual([]);
+    expect(score.wrongWrites).toEqual([]);
+    expect(score.unknownDeposits).toEqual([]);
+    expect(score.outOfIndex.found).toEqual([]);
+    expect(score.manual.broken).toEqual([]);
+    // The facts of a project stay in the notes of their chat, by the decision for this phase.
+    expect(score.misplaced).toEqual(
+      expect.arrayContaining([{ id: "f-stand", deposit: "chat:fiera-stand" }]),
+    );
+    expect(score.facts.taken).toBeGreaterThan(15);
+  }, 300_000);
+
+  it("goes on with conversations loaded from a folder, and takes its files away again", async () => {
+    const folder = await mkdtemp(join(tmpdir(), "koala-cieche-prova-"));
+    const here = dirname(fileURLToPath(import.meta.url));
+    await writeFile(
+      join(folder, "conversations-prova-cartella.ts"),
+      `import type { WriterEvent } from "./case.js";
+import { WRITER_COMPANY } from "./case.js";
+export const EVENTS_CIECHE: readonly WriterEvent[] = [
+  { key: "z01-prova", chat: "direzione-avvisi", kind: "tutti", at: "2026-12-10T09:00", title: "Avvisi",
+    owner: "elena", agent: "segreteria", readers: WRITER_COMPANY,
+    turns: [["elena", "Ricorda che la porta del magazzino si chiude con il codice larice-518."]] },
+  { key: "z02-a-mano", manual: true, at: "2026-12-10T10:00", by: "elena", deposit: "azienda",
+    page: "decisioni", text: "Riga a mano di prova: frassino-733." },
+];
+`,
+    );
+    await writeFile(
+      join(folder, "expected-prova-cartella.ts"),
+      `import type { ExpectedStep, WriterQuestion } from "./expected.js";
+export const CIECHE_STEPS: readonly ExpectedStep[] = [
+  { after: "z01-prova", add: [{ id: "f-prova", deposit: "azienda", has: ["larice-518"], day: "2026-12-10", by: "persona", text: "" }] },
+  { after: "z02-a-mano", add: [{ id: "h-prova", deposit: "azienda", has: ["frassino-733"], day: "2026-12-10", by: "mano", text: "Riga a mano di prova: frassino-733." }] },
+];
+export const CIECHE_QUESTIONS: readonly WriterQuestion[] = [
+  { id: "z-q", asker: "paolo", question: "Il codice della porta?", answer: ["larice-518"] },
+];
+export const CIECHE_FUORI_INDICE = [["parola-mai-scritta"], { id: "voce", has: ["altra-parola"] }, "terza"];
+`,
+    );
+    try {
+      const cieche = await loadBlindCase(folder);
+      expect(cieche.events).toHaveLength(2);
+      expect(cieche.outOfIndex).toEqual([
+        { id: "cieca-1", has: ["parola-mai-scritta"] },
+        { id: "voce", has: ["altra-parola"] },
+        { id: "cieca-3", has: ["terza"] },
+      ]);
+      expect((await readdir(here)).filter((name) => name.includes("prova-cartella"))).toEqual([]);
+      const made = await space("cartella");
+      const first = await playProduct(db.prisma, made, WRITER_EVENTS.slice(0, 2), {
+        complete: async () => reply([]),
+      });
+      const more = await playProduct(db.prisma, made, cieche.events, {
+        complete: async (prompt) =>
+          reply(
+            asked(prompt).pieces.map((piece) => ({
+              op: "add",
+              text: piece.text,
+              sources: [piece.n],
+            })),
+          ),
+      });
+      // «Ricorda che…»: read at once, with no silence to wait for.
+      expect(more.silence.waited).toBe(0);
+      const score = scoreRun(
+        { snapshots: { ...first.snapshots, ...more.snapshots }, index: more.index },
+        {
+          steps: [...EXPECTED_STEPS.slice(0, 2), ...cieche.steps],
+          events: [...WRITER_EVENTS.slice(0, 2), ...cieche.events],
+          questions: cieche.questions,
+          outOfIndex: [...WRITER_OUT_OF_INDEX, ...cieche.outOfIndex],
+        },
+      );
+      expect(score.byStep["z01-prova"]).toMatchObject({ facts: 1, taken: 1 });
+      expect(score.manual.broken).toEqual([]);
+      expect(score.questions).toMatchObject({ asked: 1, answered: 1 });
+      expect(score.outOfIndex.found).toEqual([]);
+      expect(score.leaks).toEqual([]);
+    } finally {
+      await rm(folder, { recursive: true, force: true });
+    }
+  }, 300_000);
+});

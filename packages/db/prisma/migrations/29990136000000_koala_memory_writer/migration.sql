@@ -65,8 +65,9 @@ CREATE POLICY koala_memory_writer_update ON koala_memory_writer_settings FOR UPD
 CREATE TABLE IF NOT EXISTS koala_memory_writer_due (
   "threadId" TEXT PRIMARY KEY REFERENCES threads(id) ON DELETE CASCADE ON UPDATE CASCADE,
   "spaceId" TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE ON UPDATE CASCADE,
-  -- The last message the writer has read; the next pass starts after it.
-  "readSeq" INTEGER NOT NULL DEFAULT 0 CHECK ("readSeq" >= 0),
+  -- The last message the writer has read; the next pass starts after it. The first message of a
+  -- chat is number 0: -1 means nothing was read yet.
+  "readSeq" INTEGER NOT NULL DEFAULT -1 CHECK ("readSeq" >= -1),
   -- The last message that was in the chat when it was queued.
   "queuedSeq" INTEGER NOT NULL DEFAULT 0 CHECK ("queuedSeq" >= 0),
   -- A person asked to remember, an agent left a note, or a routine ended: no waiting for silence.
