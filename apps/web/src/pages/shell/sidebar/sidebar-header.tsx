@@ -1,10 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
 import type { Bot } from "@rakazo/contracts";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@rakazo/ui-web";
-import { Bell, PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react";
+import { Bell, PanelLeft, PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react";
 import { IconTooltip } from "../../../components/IconTooltip";
 import { WindowChrome } from "../../../components/WindowChrome";
-import { desktopBridge } from "../../../lib/platform/desktop";
+import { desktopBridge, windowChromeKind } from "../../../lib/platform/desktop";
 import { KoalaNewsDot } from "../../news/koala-news-entry-points";
 import { useAppRail } from "../app-rail";
 import { BotCreatePicker } from "../bots/bot-picker";
@@ -12,7 +12,7 @@ import { KoalaProductMark } from "../koala-look";
 import type { Panel } from "../right-panel-state";
 
 // A size class, since the Button sizes any svg without one to 16px.
-const ICON = "size-4.5";
+const ICON = "size-4";
 const TOGGLE_ICON = `${ICON} rtl:rotate-180`;
 const STROKE = 1.75;
 
@@ -58,18 +58,20 @@ export function SidebarHeader({
   const labelSide = mini ? "inline-end" : undefined;
   // In the rail the buttons share the bot tiles' box, so hover shapes line up.
   const railTile = mini ? "size-12 rounded-xl" : "";
+  // Beside the macOS traffic lights the toggle keeps one spot in both modes, just past the rail.
+  const pinnedToggle = windowChromeKind(desktopBridge()) === "darwin" && !rail;
   const toggle = (
     <IconTooltip label={toggleLabel} side={labelSide}>
       <Button
         variant="ghost"
         size="icon"
-        className={`app-no-drag hidden text-muted-foreground md:inline-flex ${railTile}`}
+        className={`app-no-drag hidden text-muted-foreground md:inline-flex ${mini && pinnedToggle ? "fixed start-23 top-2.5 z-20" : railTile}`}
         aria-label={toggleLabel}
         data-testid={mini ? "restore-bots-sidebar" : "minimize-bots-sidebar"}
         onClick={() => setBotsSidebarCollapsedPref(!mini)}
       >
         {mini ? (
-          <PanelLeftOpen className={TOGGLE_ICON} strokeWidth={STROKE} aria-hidden="true" />
+          <PanelLeft className={TOGGLE_ICON} strokeWidth={STROKE} aria-hidden="true" />
         ) : (
           <PanelLeftClose className={TOGGLE_ICON} strokeWidth={STROKE} aria-hidden="true" />
         )}

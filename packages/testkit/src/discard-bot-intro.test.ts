@@ -30,6 +30,7 @@ describe("discardBotIntroRun", () => {
     });
     const harness = {
       app: { request },
+      webOrigin: "https://product.example.test",
       prisma: {
         bot: { findUnique: vi.fn(async () => ({ spaceId: "space-support" })) },
         run: { findMany },
@@ -48,6 +49,7 @@ describe("discardBotIntroRun", () => {
       expect.objectContaining({
         headers: expect.objectContaining({
           cookie: "session",
+          origin: "https://product.example.test",
           "x-rakazo-space-id": "space-support",
         }),
         body: JSON.stringify({ json: { botId: "bot-1" } }),

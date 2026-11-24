@@ -8,6 +8,7 @@ type App = { request: (input: string, init?: RequestInit) => Response | Promise<
 
 export type BotIntroHarness = {
   app: App;
+  webOrigin?: string;
   prisma: PrismaClient;
   jobs: { cancel(key: string): Promise<void> };
   runtime: { abort(runId: string): Promise<void> };
@@ -42,6 +43,7 @@ export async function discardBotIntroRun(
       "threads/stop",
       { botId, threadId: bot?.thread?.id },
       bot?.spaceId,
+      harness.webOrigin,
     );
     const runs = await prisma.run.findMany({
       where: { botId },
@@ -89,13 +91,14 @@ async function rpc(
   procedure: string,
   body: unknown,
   spaceId?: string,
+  webOrigin = "http://127.0.0.1:5173",
 ): Promise<void> {
   const response = await app.request(`/rpc/${procedure}`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       cookie,
-      origin: "http://127.0.0.1:5173",
+      origin: webOrigin,
       ...(spaceId ? { "x-rakazo-space-id": spaceId } : {}),
     },
     body: JSON.stringify({ json: body }),

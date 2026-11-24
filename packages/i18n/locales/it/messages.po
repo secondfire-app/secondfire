@@ -261,6 +261,12 @@ msgstr "{0} MB"
 msgid "{0} occurrences"
 msgstr "{0} occorrenze"
 
+#. placeholder {0}: usd(media.leftCents / 100)
+#. placeholder {1}: usd(media.limitCents / 100)
+#: apps/web/src/components/billing/PlanUsage.tsx
+msgid "{0} of {1} left"
+msgstr "Restano {0} su {1}"
+
 #. placeholder {0}: chat.openRequests
 #: apps/web/src/pages/practice-chat/ConsultantPractices.tsx
 msgid "{0} open requests"
@@ -363,6 +369,10 @@ msgstr "{agent} non è stato aggiunto: {who} può leggere questa chat ma non pu�
 #: apps/web/src/pages/shell/koala-space-pill.tsx
 msgid "{agentCount} agents"
 msgstr "{agentCount} agenti"
+
+#: apps/web/src/pages/shell/koala-officina-parts.tsx
+msgid "{agentName} and Johnny"
+msgstr "{agentName} e Johnny"
 
 #: apps/web/src/components/koala-ask.tsx
 msgid "{agentName} asks for your yes"
@@ -666,6 +676,10 @@ msgstr "{label}, sotto"
 #: apps/web/src/components/messages/markdown-copy.tsx
 msgid "{label}, empty"
 msgstr "{label}, vuoto"
+
+#: apps/mobile/app/(settings)/account.tsx
+msgid "{left} of {limit} left"
+msgstr "Restano {left} su {limit}"
 
 #. placeholder {0}: base.name
 #: apps/web/src/components/billing/CreditChoice.tsx
@@ -1288,6 +1302,10 @@ msgstr "1 strumento"
 #: apps/mobile/components/inbox/unread-jump-overlay.tsx
 msgid "1 unread"
 msgstr "1 non letto"
+
+#: apps/mobile/app/(settings)/model-connection.tsx
+#~ msgid "2. Get a sign-in code"
+#~ msgstr "2. Ottieni un codice di accesso"
 
 #: apps/mobile/lib/inbox/inbox-swipe.ts
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
@@ -1916,6 +1934,7 @@ msgstr "Amministratore"
 msgid "administrator"
 msgstr "amministratore"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
@@ -1936,6 +1955,7 @@ msgstr "Avanzate..."
 #: apps/mobile/components/thread/thread-list-controls.tsx
 #: apps/web/src/pages/shell/koala-chat-actions.tsx
 #: apps/web/src/pages/shell/koala-composer-mentions.ts
+#: apps/web/src/pages/shell/koala-officina.tsx
 msgid "Agent"
 msgstr "Agente"
 
@@ -1959,6 +1979,10 @@ msgstr "Agente da un'altra app"
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Agent messages"
 msgstr "Messaggi degli agenti"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Agent notes"
+msgstr "Appunti degli agenti"
 
 #: apps/web/src/pages/practice-chat/PracticeChat.tsx
 msgid "Agent of the practice"
@@ -2037,6 +2061,7 @@ msgstr "Tutti i {credit} vanno all'uso dei modelli."
 msgid "All {price} goes to model usage."
 msgstr "Tutti i {price} vanno all'uso dei modelli."
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/artifacts.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/integrations/agent-access.tsx
@@ -2213,6 +2238,10 @@ msgstr "Sempre consentito"
 msgid "Always ask"
 msgstr "Chiedi sempre"
 
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "Always at the table"
+msgstr "Sempre nel tavolo"
+
 #: apps/mobile/app/_layout.tsx
 #: apps/web/src/components/messages/markdown-link-prompt.tsx
 msgid "Always open {site}"
@@ -2246,6 +2275,10 @@ msgstr "un indirizzo email"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "An email sent"
 msgstr "Un’email inviata"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "An external memory service for storing and recalling context across chats."
+#~ msgstr "Un servizio di memoria esterno per salvare e ritrovare informazioni tra le chat."
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "An HTTPS endpoint"
@@ -2582,6 +2615,7 @@ msgstr "Risultati"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+#: apps/web/src/pages/memory/MemoryAsk.tsx
 #: apps/web/src/pages/practice-chat/practice-chat-panels.tsx
 msgid "Ask"
 msgstr "Chiedi"
@@ -2600,6 +2634,10 @@ msgstr "Chiedi una revisione all’agente"
 #: packages/i18n/src/vault.ts
 msgid "Ask first"
 msgstr "Chiedi prima"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Ask the memory"
+msgstr "Chiedi alla memoria"
 
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
@@ -2698,6 +2736,7 @@ msgstr "Chiave di autenticazione"
 msgid "Authorization code"
 msgstr "Codice di autorizzazione"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Authorization parameters (optional)"
 msgstr "Parametri di autorizzazione (facoltativi)"
@@ -2892,6 +2931,7 @@ msgstr "Autenticazione Basic ({username})"
 msgid "Bearer"
 msgstr "Bearer"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/integrations/add-custom-integration.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
@@ -2901,6 +2941,14 @@ msgstr "Bearer"
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "Bearer token"
 msgstr "Gettone Bearer"
+
+#: apps/mobile/app/(settings)/mcp-server.tsx
+msgid "Bearer token (optional)"
+msgstr "Gettone di accesso (facoltativo)"
+
+#: apps/web/src/pages/shell/koala-officina-gate.tsx
+msgid "Before you write"
+msgstr "Prima di scrivere"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -3064,6 +3112,7 @@ msgstr "Modello dell'agente"
 msgid "Both"
 msgstr "Entrambi"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemAccess.tsx
@@ -3296,6 +3345,7 @@ msgstr "Non legge le immagini"
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/app/(settings)/general.tsx
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/organization-members.tsx
@@ -3481,6 +3531,11 @@ msgstr "Cambia"
 msgid "Change “{0}” everywhere?"
 msgstr "Cambiare «{0}» ovunque?"
 
+#. placeholder {0}: titles[role]
+#: apps/web/src/pages/model-settings/media-model-settings.tsx
+msgid "Change {0}"
+msgstr "Cambia {0}"
+
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Change {name}"
 msgstr "Modifica {name}"
@@ -3555,6 +3610,7 @@ msgid "Chart failed to render: {error}"
 msgstr "Impossibile mostrare il grafico: {error}"
 
 #: apps/web/src/components/koala-use-files.tsx
+#: apps/web/src/pages/memory/MemoryAsk.tsx
 #: apps/web/src/pages/practice-chat/PracticeChat.tsx
 #: apps/web/src/pages/projects/koala-project-page.tsx
 #: apps/web/src/pages/projects/koala-projects-section.tsx
@@ -3729,6 +3785,7 @@ msgstr "Controllo della configurazione del computer…"
 msgid "Checking connection…"
 msgstr "Controllo del collegamento…"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/server.tsx
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
 #: apps/web/src/components/DesktopUpdates.tsx
@@ -3750,6 +3807,7 @@ msgid "Choose a bot shape, color, or upload an image"
 msgstr "Scegli forma e colore dell'agente, oppure carica un'immagine"
 
 #: apps/mobile/app/(settings)/models.tsx
+#: apps/mobile/components/models/media-model-settings.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Choose a model"
@@ -3807,6 +3865,10 @@ msgstr "Scegli cartella"
 msgid "Choose how to use Rakazo"
 msgstr "Scegli come usare Rakazo"
 
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "Choose only people who can use this agent."
+msgstr "Scegli solo persone che possono usare questo agente."
+
 #: apps/web/src/components/koala-access-agent.tsx
 msgid "Choose the boundaries first."
 msgstr "Scegli prima i confini."
@@ -3837,6 +3899,7 @@ msgstr "Scegliendo di partecipare, condividi le trascrizioni con questo spazio."
 msgid "Chosen bots"
 msgstr "Agenti scelti"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
 msgid "Chosen bots"
 msgstr "Agenti scelti"
@@ -4024,6 +4087,10 @@ msgstr "Chiudi competenze"
 #: apps/web/src/components/messages/markdown-copy.tsx
 msgid "Close table"
 msgstr "Chiudi tabella"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Close the answer"
+msgstr "Chiudi la risposta"
 
 #: apps/web/src/pages/shell/koala-sidebar-chats.tsx
 msgid "Close the chats with {name}"
@@ -4503,6 +4570,10 @@ msgstr "Collega server MCP “{name}”"
 msgid "Connect MCP server {name}"
 msgstr "Collega server MCP {name}"
 
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Connect memory provider"
+#~ msgstr "Collega un servizio di memoria"
+
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Connect my own"
 msgstr "Collega il mio"
@@ -4902,6 +4973,10 @@ msgstr "Impossibile archiviare l'agente"
 msgid "Could not ask Johnny for a check. Try again."
 msgstr "Non è stato possibile chiedere il controllo a Johnny. Riprova."
 
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Could not ask the memory. Try again."
+msgstr "Non sono riuscito a chiedere alla memoria. Riprova."
+
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
 msgstr "Impossibile allegare i file"
@@ -5054,6 +5129,11 @@ msgstr "Impossibile completare l'aggiornamento. Riprova."
 msgid "Could not connect"
 msgstr "Impossibile collegare"
 
+#. placeholder {0}: nameOf(failed.provider)
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Could not connect {0}"
+#~ msgstr "Impossibile collegare {0}"
+
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/use-model-settings.ts
 msgid "Could not connect this provider"
@@ -5096,6 +5176,10 @@ msgstr "Impossibile collegarsi allo schermo del computer"
 #: packages/i18n/src/user-error.ts
 msgid "Could not continue"
 msgstr "Impossibile continuare"
+
+#: apps/mobile/lib/auth/use-subscription-sign-in.ts
+#~ msgid "Could not copy the code. Try again."
+#~ msgstr "Impossibile copiare il codice. Riprova."
 
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/app/pages.tsx
@@ -5169,6 +5253,7 @@ msgstr "Impossibile eliminare l'agente"
 msgid "Could not delete group"
 msgstr "Impossibile eliminare il gruppo"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "Could not delete MCP server"
 msgstr "Impossibile eliminare il server MCP"
@@ -5239,6 +5324,10 @@ msgstr "Impossibile dettare"
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Could not disconnect"
 msgstr "Impossibile scollegare"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Could not disconnect memory provider"
+#~ msgstr "Impossibile scollegare il servizio di memoria"
 
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "Could not disconnect OAuth"
@@ -5455,6 +5544,7 @@ msgid "Could not load integrations"
 msgstr "Impossibile caricare i collegamenti"
 
 #: apps/mobile/app/(settings)/integrations.tsx
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Could not load MCP servers"
@@ -5661,9 +5751,17 @@ msgstr "Impossibile aprire il messaggio"
 msgid "Could not open message. Try again."
 msgstr "Non riesco ad aprire il messaggio. Riprova."
 
+#: apps/mobile/app/(settings)/model-connection.tsx
+#~ msgid "Could not open security settings. Try again."
+#~ msgstr "Impossibile aprire le impostazioni di sicurezza. Riprova."
+
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Could not open the bot"
 msgstr "Impossibile aprire l'agente"
+
+#: apps/mobile/lib/auth/use-subscription-sign-in.ts
+#~ msgid "Could not open the sign-in page. Try again."
+#~ msgstr "Impossibile aprire la pagina di accesso. Riprova."
 
 #: apps/mobile/app/meeting-transcript.tsx
 msgid "Could not open the transcript"
@@ -5863,6 +5961,7 @@ msgstr "Impossibile eseguire l'attività programmata"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/app/(settings)/labs.tsx
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -5878,6 +5977,11 @@ msgstr "Impossibile eseguire l'attività programmata"
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Could not save"
 msgstr "Impossibile salvare"
+
+#. placeholder {0}: nameOf(config?.provider)
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Could not save {0}"
+#~ msgstr "Impossibile salvare {0}"
 
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Could not save Auto Review"
@@ -5896,6 +6000,7 @@ msgstr "Impossibile salvare le impostazioni del computer"
 msgid "Could not save group"
 msgstr "Impossibile salvare il gruppo"
 
+#: apps/mobile/components/models/media-model-settings.tsx
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
 msgid "Could not save model"
 msgstr "Impossibile salvare il modello"
@@ -5996,6 +6101,10 @@ msgstr "Non ho salvato la conferma. Riprova."
 msgid "Could not save your sign-in on this device. Try again."
 msgstr "Impossibile salvare l'accesso su questo dispositivo. Riprova."
 
+#: apps/web/src/pages/shell/koala-officina-gate.tsx
+msgid "Could not save. Try again."
+msgstr "Non è stato possibile salvare. Riprova."
+
 #: apps/web/src/pages/plugins/domain-search.tsx
 msgid "Could not search catalog"
 msgstr "Impossibile cercare nel catalogo"
@@ -6095,6 +6204,10 @@ msgstr "Impossibile avviare l'accesso"
 msgid "Could not start teaching"
 msgstr "Impossibile avviare l'insegnamento"
 
+#: apps/mobile/lib/thread/thread-voice.ts
+msgid "Could not start the call"
+msgstr "Impossibile avviare la chiamata"
+
 #: apps/web/src/pages/projects/koala-project-new-chat.tsx
 msgid "Could not start the chat."
 msgstr "Non è stato possibile avviare la chat."
@@ -6141,6 +6254,7 @@ msgstr "Impossibile prendere il controllo"
 msgid "Could not take control of the computer"
 msgstr "Impossibile prendere il controllo del computer"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "Could not test MCP server"
 msgstr "Impossibile provare il server MCP"
@@ -6210,6 +6324,10 @@ msgstr "Impossibile aggiornare la reazione"
 #: apps/mobile/app/routines.tsx
 msgid "Could not update routine"
 msgstr "Impossibile aggiornare l'attività programmata"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Could not update the default memory scope"
+#~ msgstr "Impossibile aggiornare l’ambito predefinito della memoria"
 
 #: apps/web/src/pages/projects/koala-project-actions.tsx
 #: apps/web/src/pages/projects/koala-project-dialogs.tsx
@@ -6430,6 +6548,10 @@ msgstr "Creare uno spazio"
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Create space “{name}”?"
 msgstr "Creare lo spazio «{name}»?"
+
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "Create table"
+msgstr "Crea tavolo"
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
@@ -6685,6 +6807,11 @@ msgstr "Predefinito di Hermes"
 msgid "Default from OpenClaw"
 msgstr "Predefinito di OpenClaw"
 
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Default scope"
+#~ msgstr "Ambito predefinito"
+
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/organization.tsx
 #: apps/mobile/app/(settings)/profile.tsx
@@ -6775,6 +6902,7 @@ msgstr "Vuoi eliminare {name} e i suoi {count} agenti?"
 msgid "Delete {name} and its bot?"
 msgstr "Vuoi eliminare {name} e il suo agente?"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/(settings)/skill.tsx
@@ -6833,9 +6961,9 @@ msgid "Delete section"
 msgstr "Elimina sezione"
 
 #: apps/web/src/lib/koala-tool-labels.ts
-msgctxt "Koala tool name"
-msgid "Delete shared memory"
-msgstr "Eliminare dalla memoria condivisa"
+#~ msgctxt "Koala tool name"
+#~ msgid "Delete shared memory"
+#~ msgstr "Eliminare dalla memoria condivisa"
 
 #: apps/mobile/components/inbox/inbox-render-item.tsx
 #: apps/web/src/pages/settings/SpaceSettingsPanel.tsx
@@ -7164,6 +7292,10 @@ msgstr "Ignorato. Puoi ricollegarlo dalle impostazioni MCP."
 #: apps/mobile/components/integrations/add-custom-integration.tsx
 msgid "Display name"
 msgstr "Nome visualizzato"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+#~ msgid "Docs"
+#~ msgstr "Documentazione"
 
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 msgid "Document approved"
@@ -7530,6 +7662,10 @@ msgstr "Incorporato"
 msgid "Enable {0}"
 msgstr "Attiva {0}"
 
+#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
+#~ msgid "Enabled models"
+#~ msgstr "Modelli attivi"
+
 #: apps/mobile/lib/messages/routine-event-label.ts
 #: apps/web/src/pages/shell/chat/routine-event-row.tsx
 msgid "Enabled routine \"{name}\""
@@ -7556,6 +7692,10 @@ msgstr "Scade {0}"
 #: packages/i18n/src/billing.ts
 msgid "Ends {day}"
 msgstr "Termina {day}"
+
+#: apps/web/src/pages/shell/composer/github-star-prompt.tsx
+#~ msgid "Enjoying Rakazo?"
+#~ msgstr "Ti piace Koala?"
 
 #: packages/i18n/src/user-error.ts
 msgid "Enter a password"
@@ -7706,7 +7846,6 @@ msgstr "Ogni ora al minuto :{minute}"
 msgid "Every message"
 msgstr "Ogni messaggio"
 
-#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
 #: apps/web/src/pages/shell/koala-johnny-follow.tsx
 msgid "Every message a person writes here reaches Johnny, even without @Johnny. The agent of the chat answers only when you name it with @."
 msgstr "Ogni messaggio che una persona scrive qui arriva a Johnny, anche senza @Johnny. L'agente della chat risponde solo se lo nomini con @."
@@ -8341,6 +8480,10 @@ msgstr "Ricevi una notifica quando questo agente finisce o ha bisogno di te"
 msgid "Get permission to record and share the transcript with this Space."
 msgstr "Chiedi il permesso di registrare e condividere la trascrizione con questo spazio."
 
+#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+#~ msgid "Get the mobile app"
+#~ msgstr "Scarica l’app per il telefono"
+
 #: apps/mobile/components/computers/computer-update-progress.tsx
 #: apps/web/src/components/computers/ComputerUpdateProgress.tsx
 msgid "Getting ready"
@@ -8516,6 +8659,7 @@ msgstr "Vibrazione"
 msgid "Have Johnny check now"
 msgstr "Fai controllare adesso a Johnny"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Header"
 msgstr "Intestazione"
@@ -8528,6 +8672,7 @@ msgstr "Intestazione \"{header}\""
 msgid "Header {name}"
 msgstr "Intestazione {name}"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/integrations/header-rows-editor.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/models/ModelHeadersEditor.tsx
@@ -8537,6 +8682,7 @@ msgstr "Intestazione {name}"
 msgid "Header name"
 msgstr "Nome intestazione"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/integrations/header-rows-editor.tsx
 #: apps/web/src/components/models/ModelHeadersEditor.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
@@ -8741,6 +8887,10 @@ msgstr "https://example.com/mcp"
 msgid "https://example.com/openapi.json"
 msgstr "https://example.com/openapi.json"
 
+#: apps/web/src/pages/shell/koala-officina-gate.tsx
+msgid "I understand"
+msgstr "Ho capito"
+
 #: apps/mobile/app/computer.tsx
 #: apps/mobile/components/cards/ComputerCard.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -8782,10 +8932,20 @@ msgstr "Le immagini non sono configurate per questo modello."
 msgid "Image input is not configured for this model."
 msgstr "Le immagini non sono configurate per questo modello."
 
+#: apps/mobile/components/models/media-model-settings.tsx
+#: apps/web/src/pages/model-settings/media-model-settings.tsx
+msgid "Image model"
+msgstr "Modello per le immagini"
+
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Image upload area"
 msgstr "Area di caricamento immagini"
+
+#: apps/mobile/app/(settings)/account.tsx
+#: apps/web/src/components/billing/PlanUsage.tsx
+msgid "Images and video"
+msgstr "Immagini e video"
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/web/src/components/settings/AccountDataSettings.tsx
@@ -8796,7 +8956,6 @@ msgstr "Importa"
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 #: apps/web/src/pages/shell/bots/agent-import-dialog.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
-#: apps/web/src/pages/shell/bots/bot-picker.tsx
 #: apps/web/src/pages/shell/use-palette-actions.ts
 msgid "Import an agent"
 msgstr "Importa un agente"
@@ -8864,6 +9023,18 @@ msgstr "In questo agente"
 #: apps/web/src/pages/practice-chat/practice-chat-manage.tsx
 msgid "In this chat the agent reads only this practice, and only what the accountant may read too. Whoever asks pays with their own model."
 msgstr "In questa chat l'agente legge solo questa pratica, e solo ciò che può leggere anche il commercialista. Chi chiede paga con il proprio modello."
+
+#: apps/web/src/pages/shell/koala-officina-parts.tsx
+msgid "In this table Johnny reads every message and answers even without being named."
+msgstr "In questo tavolo Johnny legge ogni messaggio e risponde anche senza essere nominato."
+
+#: apps/mobile/app/(settings)/mcp-server.tsx
+msgid "In use"
+msgstr "In uso"
+
+#: apps/mobile/app/(settings)/model-connection.tsx
+#~ msgid "In your browser, sign in and paste this code when asked. Then return to Rakazo."
+#~ msgstr "Nel browser, accedi e incolla questo codice quando richiesto. Poi torna a Koala."
 
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
 msgid "Inactive"
@@ -9069,6 +9240,10 @@ msgstr "Invita il commercialista"
 msgid "Invited"
 msgstr "Invitato"
 
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Isolated"
+#~ msgstr "Separata"
+
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Isolated preview: no access to your account"
 msgstr "Anteprima isolata: nessun accesso al tuo account"
@@ -9153,14 +9328,17 @@ msgctxt "Koala tool name"
 msgid "Johnny computers"
 msgstr "Johnny: computer degli agenti"
 
-#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
 #: apps/web/src/pages/shell/koala-johnny-follow.tsx
 msgid "Johnny follows this chat"
 msgstr "Johnny segue questa chat"
 
 #: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
-msgid "Johnny follows this chat: he answers even without being named"
-msgstr "Johnny segue questa chat: risponde anche senza essere nominato"
+#~ msgid "Johnny follows this chat: he answers even without being named"
+#~ msgstr "Johnny segue questa chat: risponde anche senza essere nominato"
+
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "Johnny follows this table"
+msgstr "Johnny segue questo tavolo"
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
@@ -9197,8 +9375,8 @@ msgid "Johnny pass to direction"
 msgstr "Johnny: passare il caso alla regia"
 
 #: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
-msgid "Johnny reads and follows this chat"
-msgstr "Johnny legge e segue questa chat"
+#~ msgid "Johnny reads and follows this chat"
+#~ msgstr "Johnny legge e segue questa chat"
 
 #: apps/web/src/pages/settings/koala-johnny-review-settings.tsx
 msgid "Johnny reads the chats to find errors (experimental)"
@@ -9313,6 +9491,7 @@ msgstr "Mantieni nel messaggio"
 msgid "Keep memories"
 msgstr "Conserva le memorie"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Keep tool results whole"
 msgstr "Mantieni interi i risultati degli strumenti"
@@ -9707,6 +9886,10 @@ msgstr "Caricamento collegamenti…"
 msgid "Loading meetings…"
 msgstr "Caricamento delle riunioni…"
 
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Loading memory settings…"
+#~ msgstr "Caricamento delle impostazioni della memoria…"
+
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 msgid "Loading model catalog…"
 msgstr "Caricamento catalogo dei modelli…"
@@ -9757,6 +9940,7 @@ msgstr "Caricamento..."
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/bot-templates.tsx
 #: apps/mobile/app/(settings)/computers.tsx
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/memory.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
@@ -9935,7 +10119,6 @@ msgid "Make this ticket and comment common?"
 msgstr "Rendere comuni questo ticket e questo commento?"
 
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
-#: apps/web/src/pages/settings/SpacesSettingsPanel.tsx
 msgid "Manage"
 msgstr "Gestisci"
 
@@ -10580,6 +10763,7 @@ msgstr "Silenziato"
 msgid "My computers"
 msgstr "I miei computer"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/organization.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/group-settings.tsx
@@ -10735,6 +10919,10 @@ msgstr "Nuovo agente"
 msgid "New API key"
 msgstr "Nuova chiave API"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
+msgid "New bearer token"
+msgstr "Nuovo gettone di accesso"
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/inbox/inbox-render-item.tsx
 #: apps/mobile/lib/inbox/create-chooser.ts
@@ -10790,6 +10978,10 @@ msgstr "Nuovo gruppo"
 #: apps/web/src/pages/shell/use-palette-actions.ts
 msgid "New group chat"
 msgstr "Nuova chat di gruppo"
+
+#: apps/mobile/app/(settings)/mcp-server.tsx
+msgid "New header value"
+msgstr "Nuovo valore dell’intestazione"
 
 #: apps/mobile/app/(settings)/vault.tsx
 msgid "New item"
@@ -10878,6 +11070,10 @@ msgstr "Nuova competenza"
 #: apps/web/src/pages/shell/koala-space-pill.tsx
 msgid "New space"
 msgstr "Nuovo spazio"
+
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "New table"
+msgstr "Nuovo tavolo"
 
 #: apps/web/src/components/koala-access-teams.tsx
 #: apps/web/src/pages/shell/koala-teams.tsx
@@ -11249,6 +11445,10 @@ msgstr "Nessuna novità"
 msgid "No sections yet"
 msgstr "Ancora nessuna sezione"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No sheet has this name. Press Enter to ask the memory."
+msgstr "Nessun foglio ha questo nome. Premi Invio per chiedere alla memoria."
+
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "No sheets"
 msgstr "Nessun foglio"
@@ -11280,6 +11480,10 @@ msgstr "Nessun invio"
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "No subscription connected"
 msgstr "Nessun abbonamento collegato"
+
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "No tables yet. Create the first one."
+msgstr "Ancora nessun tavolo. Crea il primo."
 
 #: apps/web/src/components/koala-access-agent.tsx
 #: apps/web/src/components/koala-access-company.tsx
@@ -11447,6 +11651,10 @@ msgstr "Da leggere"
 msgid "Not respected"
 msgstr "Non rispettato"
 
+#: apps/web/src/pages/plugins/source-form.tsx
+msgid "Not reviewed by Rakazo. Only add it if you trust this address."
+msgstr "Non verificato da Koala. Aggiungilo solo se ti fidi di questo indirizzo."
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Not saved"
@@ -11494,6 +11702,10 @@ msgstr "Non al lavoro"
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Notes and rules"
 msgstr "Note e regole"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Nothing found in the memory."
+msgstr "Nella memoria non ho trovato niente."
 
 #: apps/web/src/pages/guide/KoalaGuidePage.tsx
 msgid "Nothing found. Try another word, such as «chat» or «team»."
@@ -11552,10 +11764,16 @@ msgstr "OAuth"
 msgid "OAuth authorization was cancelled."
 msgstr "Autorizzazione OAuth annullata."
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
+msgid "OAuth client"
+msgstr "Applicazione OAuth"
+
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "OAuth client ID (optional)"
 msgstr "ID client OAuth (facoltativo)"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "OAuth client secret (optional)"
 msgstr "Segreto client OAuth (facoltativo)"
@@ -11567,6 +11785,14 @@ msgstr "Collegamento OAuth non riuscito"
 #: apps/web/src/components/koala-use-origin.tsx
 msgid "Of this chat"
 msgstr "Di questa chat"
+
+#: packages/i18n/src/thinking-level.ts
+msgid "Off"
+msgstr "Disattivato"
+
+#: apps/web/src/pages/shell/koala-officina-parts.tsx
+msgid "Officina"
+msgstr "Officina"
 
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -11880,6 +12106,11 @@ msgstr "Apri le impostazioni"
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Open sheet"
 msgstr "Apri il foglio"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Open source"
+msgstr "Apri la fonte"
 
 #. placeholder {0}: chosen?.label ?? ""
 #: apps/web/src/pages/practice-chat/practice-chat-model.tsx
@@ -12337,6 +12568,7 @@ msgstr "In attesa"
 #: apps/web/src/components/koala-access-teams.tsx
 #: apps/web/src/pages/projects/koala-project-dialogs.tsx
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
+#: apps/web/src/pages/shell/koala-officina.tsx
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
 msgid "People"
 msgstr "Persone"
@@ -12699,6 +12931,10 @@ msgstr "Profilo"
 msgid "Program: {name}"
 msgstr "Programma: {name}"
 
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Project"
+msgstr "Progetto"
+
 #: apps/web/src/pages/projects/koala-project-actions.tsx
 msgid "Project archived"
 msgstr "Progetto archiviato"
@@ -12813,6 +13049,10 @@ msgstr "Pubblico"
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Public link"
 msgstr "Link pubblico"
+
+#: apps/web/src/pages/plugins/plugin-browse.tsx
+msgid "Public MCP directory"
+msgstr "Elenco pubblico dei collegamenti MCP"
 
 #: apps/mobile/lib/api/endpoint.ts
 msgid "Public servers need https://. HTTP only works on your local network."
@@ -13792,6 +14032,7 @@ msgstr "Riattiva notifiche"
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/app/(settings)/integrations.tsx
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/memory.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
@@ -14088,6 +14329,7 @@ msgstr "Ambiente isolato"
 msgid "Saturday"
 msgstr "Sabato"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/model-settings.tsx
@@ -14335,6 +14577,7 @@ msgstr "Attività programmate"
 msgid "Scheduled tasks"
 msgstr "Attività programmate"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Scopes (optional)"
 msgstr "Ambiti (facoltativi)"
@@ -14422,6 +14665,10 @@ msgstr "Cerca agenti, azioni e impostazioni"
 msgid "Search by domain"
 msgstr "Cerca per dominio"
 
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Search by words only: the service that reads the meaning is not answering."
+msgstr "Ricerca solo per parole: il servizio che legge il significato non risponde."
+
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
 msgid "Search history"
@@ -14438,6 +14685,11 @@ msgstr "Cerca su integrations.sh"
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #~ msgid "Search MCP servers for “{query}”"
 #~ msgstr "Cerca server MCP per “{query}”"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Search memory"
+msgstr "Cerca nella memoria"
 
 #: apps/web/src/components/models/FoundModelPicker.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -14505,6 +14757,10 @@ msgstr "Cerca nella cassaforte"
 #: apps/web/src/pages/space/ActivityList.tsx
 msgid "Search: {0}"
 msgstr "Cerca: {0}"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Searching the memory…"
+msgstr "Cerco nella memoria…"
 
 #: apps/mobile/app/search.tsx
 #: apps/web/src/pages/plugins/domain-search.tsx
@@ -14703,6 +14959,7 @@ msgid "Sent"
 msgstr "Inviato"
 
 #: apps/mobile/app/_layout.tsx
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/server.tsx
 msgid "Server"
 msgstr "Server"
@@ -14715,6 +14972,7 @@ msgstr "Collegamenti del server"
 msgid "Server name"
 msgstr "Nome del server"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
@@ -14884,6 +15142,10 @@ msgstr "Condividere i dati vocali con {name}?"
 msgid "Share with consultant"
 msgstr "Condividi con il consulente"
 
+#: apps/web/src/components/pages/SharePopover.tsx
+#~ msgid "Share, anyone with the link can view"
+#~ msgstr "Condividi: chi ha il collegamento può vedere"
+
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 #: packages/i18n/src/page-review.ts
 msgid "Shared"
@@ -14941,6 +15203,10 @@ msgstr "La condivisione o il tuo accesso sono cambiati. Se ti serve ancora, chie
 #: apps/web/src/pages/consultant/ConsultantCompany.tsx
 msgid "Sharing updated"
 msgstr "Condivisione aggiornata"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Sheet"
+msgstr "Foglio"
 
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Sheet text"
@@ -15117,6 +15383,10 @@ msgstr "Accedi comunque"
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Sign in at {host}"
 msgstr "Accedi su {host}"
+
+#: apps/mobile/app/(settings)/model-connection.tsx
+#~ msgid "Sign in at {host}, then paste the code it shows you here."
+#~ msgstr "Accedi su {host}, poi incolla qui il codice che compare."
 
 #. placeholder {0}: new URL(oauth.verificationUri).hostname
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -15478,6 +15748,10 @@ msgstr "Ordinato per {column}, decrescente"
 msgid "Sorts new email and drafts the replies"
 msgstr "Smista le nuove email e prepara le risposte"
 
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Sources"
+msgstr "Fonti"
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 #: packages/i18n/src/identity-display.ts
@@ -15537,6 +15811,11 @@ msgstr "Spazi"
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Spaces keep work apart. Bots, chats, memory and computers never cross between them."
 msgstr "Gli spazi tengono separati i lavori. Agenti, chat, memoria e computer restano nel proprio spazio."
+
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
+#~ msgid "Spaces only they use pass to you."
+#~ msgstr "Gli spazi usati solo da questa persona passano a te."
 
 #: apps/web/src/pages/shell/koala-space-pill.tsx
 msgid "Spaces: {name}"
@@ -15598,6 +15877,10 @@ msgstr "Normale"
 #: apps/web/src/components/billing/ComputerUsage.tsx
 msgid "Standard hours by computer"
 msgstr "Ore standard per computer"
+
+#: apps/web/src/pages/shell/composer/github-star-prompt.tsx
+#~ msgid "Star on GitHub"
+#~ msgstr "Metti una stella su GitHub"
 
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 msgid "Start"
@@ -15680,6 +15963,7 @@ msgstr "Stato della richiesta"
 msgid "State or region"
 msgstr "Stato o regione"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/cards/run-error-sheet.tsx
 #: apps/web/src/pages/projects/koala-project-stage.tsx
 #: apps/web/src/pages/space/ActivityList.tsx
@@ -15808,6 +16092,10 @@ msgstr "Abbonati ai crediti"
 msgid "Subscribe with your own AI"
 msgstr "Abbonati con la tua IA"
 
+#: apps/mobile/lib/auth/use-subscription-sign-in.ts
+#~ msgid "Subscription connected."
+#~ msgstr "Abbonamento collegato."
+
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Subscription required"
 msgstr "Abbonamento richiesto"
@@ -15836,6 +16124,14 @@ msgstr "Riepiloghi e fatti"
 msgid "Sunday"
 msgstr "Domenica"
 
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Superseded"
+msgstr "Superata"
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "Superseded sources"
+msgstr "Fonti superate"
+
 #: apps/mobile/lib/billing/self-hosted-support.ts
 msgid "Support for $25 / month"
 msgstr "Assistenza a 25 $ al mese"
@@ -15852,8 +16148,8 @@ msgstr "Supporta immagini"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
-msgid "Supports thinking"
-msgstr "Supporta ragionamento"
+#~ msgid "Supports thinking"
+#~ msgstr "Supporta ragionamento"
 
 #: apps/mobile/components/koala-appearance-picker.tsx
 #: apps/web/src/pages/shell/koala-appearance-picker.tsx
@@ -15924,6 +16220,10 @@ msgstr "Scheda"
 #: apps/web/src/pages/space/Board.tsx
 msgid "Table"
 msgstr "Tabella"
+
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "Table title"
+msgstr "Titolo del tavolo"
 
 #: apps/mobile/app/computer.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -16046,6 +16346,7 @@ msgstr "Prova"
 msgid "Test API key"
 msgstr "Prova chiave API"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/components/models/ModelConnectionPreflightNotice.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "Test connection"
@@ -16352,6 +16653,10 @@ msgstr "Lo schermo non ha risposto."
 msgid "The screen link expired."
 msgstr "Il link dello schermo è scaduto."
 
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "The selected memory provider is not available in this build."
+#~ msgstr "Il servizio di memoria scelto non è disponibile in questa versione."
+
 #: apps/mobile/lib/api/api.ts
 msgid "The server changed while starting the request"
 msgstr "Il server è cambiato durante l'avvio della richiesta"
@@ -16398,6 +16703,10 @@ msgstr "Il riepilogo si chiude e torna quando c’è altro di nuovo."
 msgid "The sunglasses always stay: they are the company's mark, agents never wear them."
 msgstr "Gli occhiali da sole restano sempre: sono il segno dell’azienda, gli agenti non li portano."
 
+#: apps/web/src/pages/shell/koala-officina.tsx
+msgid "The table could not be created. Try again."
+msgstr "Non è stato possibile creare il tavolo. Riprova."
+
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
 msgid "The transcript will be removed from Rakazo."
@@ -16431,6 +16740,10 @@ msgstr "Ce ne sono altri: li trovi in Attività"
 #: apps/web/src/pages/shell/koala-chats-agents.tsx
 msgid "There is no other agent you can use."
 msgstr "Non c'è un altro agente che puoi usare."
+
+#: apps/web/src/pages/memory/MemoryAsk.tsx
+msgid "These are the places found."
+msgstr "Questi sono i posti trovati."
 
 #. placeholder {0}: preset.uses
 #: apps/web/src/components/koala-access-boundaries.tsx
@@ -16474,10 +16787,12 @@ msgstr "Non vedono {agentName}"
 msgid "They get {weeks} weeks free."
 msgstr "Ricevono {weeks} settimane gratis."
 
+#: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/chat-model.tsx
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/web/src/components/call/CallCard.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
@@ -16612,6 +16927,11 @@ msgstr "Agente della chat"
 #: apps/web/src/pages/shell/koala-chats-agents.tsx
 msgid "This chat's team"
 msgstr "Team della chat"
+
+#: apps/mobile/lib/auth/use-subscription-sign-in.ts
+#: apps/web/src/lib/models/use-model-oauth-signin.ts
+#~ msgid "This code expired. Start again."
+#~ msgstr "Questo codice è scaduto. Ricomincia."
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "this computer"
@@ -17156,6 +17476,10 @@ msgstr "Indirizzo del server di trascrizione"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Transcription vocabulary"
 msgstr "Vocabolario per la trascrizione"
+
+#: apps/mobile/app/(settings)/mcp-server.tsx
+msgid "Transport"
+msgstr "Tipo di collegamento"
 
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
@@ -17901,6 +18225,11 @@ msgstr "versione {0}"
 msgid "Versions"
 msgstr "Versioni"
 
+#: apps/mobile/components/models/media-model-settings.tsx
+#: apps/web/src/pages/model-settings/media-model-settings.tsx
+msgid "Video model"
+msgstr "Modello per i video"
+
 #: apps/mobile/components/integrations/integration-plugins.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "View all"
@@ -18001,6 +18330,10 @@ msgstr "Aspetta te"
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Waiting for you to sign in"
 msgstr "In attesa del tuo accesso"
+
+#: apps/mobile/app/(settings)/model-connection.tsx
+#~ msgid "Waiting for you to sign in. The code expires in about {minutes} minutes."
+#~ msgstr "In attesa del tuo accesso. Il codice scade fra circa {minutes} minuti."
 
 #: apps/web/src/lib/chat/roster-status.ts
 msgid "Waiting in line…"
@@ -18412,6 +18745,10 @@ msgstr "Chi può vedere"
 #: apps/web/src/pages/projects/koala-project-new-chat.tsx
 msgid "Who do you want to talk to?"
 msgstr "Con chi vuoi parlare?"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Who is at this table"
+msgstr "Chi c'è nel tavolo"
 
 #. placeholder {0}: project.title
 #: apps/web/src/pages/projects/koala-project-dialogs.tsx
@@ -18982,237 +19319,3 @@ msgstr "Avvicina"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "Allontana"
-
-#: apps/mobile/app/(settings)/model-connection.tsx
-#~ msgid "2. Get a sign-in code"
-#~ msgstr "2. Ottieni un codice di accesso"
-
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "An external memory service for storing and recalling context across chats."
-#~ msgstr "Un servizio di memoria esterno per salvare e ritrovare informazioni tra le chat."
-
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Connect memory provider"
-#~ msgstr "Collega un servizio di memoria"
-
-#. placeholder {0}: nameOf(failed.provider)
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Could not connect {0}"
-#~ msgstr "Impossibile collegare {0}"
-
-#: apps/mobile/lib/auth/use-subscription-sign-in.ts
-#~ msgid "Could not copy the code. Try again."
-#~ msgstr "Impossibile copiare il codice. Riprova."
-
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Could not disconnect memory provider"
-#~ msgstr "Impossibile scollegare il servizio di memoria"
-
-#: apps/mobile/app/(settings)/model-connection.tsx
-#~ msgid "Could not open security settings. Try again."
-#~ msgstr "Impossibile aprire le impostazioni di sicurezza. Riprova."
-
-#: apps/mobile/lib/auth/use-subscription-sign-in.ts
-#~ msgid "Could not open the sign-in page. Try again."
-#~ msgstr "Impossibile aprire la pagina di accesso. Riprova."
-
-#. placeholder {0}: nameOf(config?.provider)
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Could not save {0}"
-#~ msgstr "Impossibile salvare {0}"
-
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Could not update the default memory scope"
-#~ msgstr "Impossibile aggiornare l’ambito predefinito della memoria"
-
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Default scope"
-#~ msgstr "Ambito predefinito"
-
-#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
-#~ msgid "Docs"
-#~ msgstr "Documentazione"
-
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#~ msgid "Enabled models"
-#~ msgstr "Modelli attivi"
-
-#: apps/web/src/pages/shell/composer/github-star-prompt.tsx
-#~ msgid "Enjoying Rakazo?"
-#~ msgstr "Ti piace Koala?"
-
-#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
-#~ msgid "Get the mobile app"
-#~ msgstr "Scarica l’app per il telefono"
-
-#: apps/mobile/app/(settings)/model-connection.tsx
-#~ msgid "In your browser, sign in and paste this code when asked. Then return to Rakazo."
-#~ msgstr "Nel browser, accedi e incolla questo codice quando richiesto. Poi torna a Koala."
-
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Isolated"
-#~ msgstr "Separata"
-
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Loading memory settings…"
-#~ msgstr "Caricamento delle impostazioni della memoria…"
-
-#: apps/web/src/components/pages/SharePopover.tsx
-#~ msgid "Share, anyone with the link can view"
-#~ msgstr "Condividi: chi ha il collegamento può vedere"
-
-#: apps/mobile/app/(settings)/model-connection.tsx
-#~ msgid "Sign in at {host}, then paste the code it shows you here."
-#~ msgstr "Accedi su {host}, poi incolla qui il codice che compare."
-
-#: apps/mobile/app/(settings)/organization-members.tsx
-#: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
-#~ msgid "Spaces only they use pass to you."
-#~ msgstr "Gli spazi usati solo da questa persona passano a te."
-
-#: apps/web/src/pages/shell/composer/github-star-prompt.tsx
-#~ msgid "Star on GitHub"
-#~ msgstr "Metti una stella su GitHub"
-
-#: apps/mobile/lib/auth/use-subscription-sign-in.ts
-#~ msgid "Subscription connected."
-#~ msgstr "Abbonamento collegato."
-
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "The selected memory provider is not available in this build."
-#~ msgstr "Il servizio di memoria scelto non è disponibile in questa versione."
-
-#: apps/mobile/lib/auth/use-subscription-sign-in.ts
-#: apps/web/src/lib/models/use-model-oauth-signin.ts
-#~ msgid "This code expired. Start again."
-#~ msgstr "Questo codice è scaduto. Ricomincia."
-
-#: apps/mobile/app/(settings)/model-connection.tsx
-#~ msgid "Waiting for you to sign in. The code expires in about {minutes} minutes."
-#~ msgstr "In attesa del tuo accesso. Il codice scade fra circa {minutes} minuti."
-
-#: apps/web/src/pages/shell/koala-officina-parts.tsx
-msgid "Officina"
-msgstr "Officina"
-
-#: apps/web/src/pages/shell/koala-officina-parts.tsx
-msgid "{agentName} and Johnny"
-msgstr "{agentName} e Johnny"
-
-#: apps/web/src/pages/shell/koala-officina-parts.tsx
-msgid "In this table Johnny reads every message and answers even without being named."
-msgstr "In questo tavolo Johnny legge ogni messaggio e risponde anche senza essere nominato."
-
-#: apps/web/src/pages/shell/koala-officina.tsx
-msgid "New table"
-msgstr "Nuovo tavolo"
-
-#: apps/web/src/pages/shell/koala-officina.tsx
-msgid "No tables yet. Create the first one."
-msgstr "Ancora nessun tavolo. Crea il primo."
-
-#: apps/web/src/pages/shell/koala-officina.tsx
-msgid "Choose only people who can use this agent."
-msgstr "Scegli solo persone che possono usare questo agente."
-
-#: apps/web/src/pages/shell/koala-officina.tsx
-msgid "The table could not be created. Try again."
-msgstr "Non è stato possibile creare il tavolo. Riprova."
-
-#: apps/web/src/pages/shell/koala-officina.tsx
-msgid "Create table"
-msgstr "Crea tavolo"
-
-#: apps/web/src/pages/shell/koala-officina.tsx
-msgid "Table title"
-msgstr "Titolo del tavolo"
-
-#: apps/web/src/pages/shell/koala-officina.tsx
-msgid "Always at the table"
-msgstr "Sempre nel tavolo"
-
-#: apps/web/src/pages/shell/koala-officina.tsx
-msgid "Johnny follows this table"
-msgstr "Johnny segue questo tavolo"
-
-#: apps/web/src/pages/shell/koala-officina-gate.tsx
-msgid "Could not save. Try again."
-msgstr "Non è stato possibile salvare. Riprova."
-
-#: apps/web/src/pages/shell/koala-officina-gate.tsx
-msgid "Before you write"
-msgstr "Prima di scrivere"
-
-#: apps/web/src/pages/shell/koala-officina-gate.tsx
-msgid "I understand"
-msgstr "Ho capito"
-
-#: apps/web/src/pages/shell/koala-chats-sharing.tsx
-msgid "Who is at this table"
-msgstr "Chi c'è nel tavolo"
-
-#: apps/web/src/pages/memory/MemoryAsk.tsx
-msgid "Agent notes"
-msgstr "Appunti degli agenti"
-
-#: apps/web/src/pages/memory/MemoryAsk.tsx
-msgid "Ask the memory"
-msgstr "Chiedi alla memoria"
-
-#: apps/web/src/pages/memory/MemoryAsk.tsx
-msgid "Close the answer"
-msgstr "Chiudi la risposta"
-
-#: apps/web/src/pages/memory/MemoryAsk.tsx
-msgid "Could not ask the memory. Try again."
-msgstr "Non sono riuscito a chiedere alla memoria. Riprova."
-
-#: apps/web/src/pages/memory/MemoryAsk.tsx
-msgid "These are the places found."
-msgstr "Questi sono i posti trovati."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "No sheet has this name. Press Enter to ask the memory."
-msgstr "Nessun foglio ha questo nome. Premi Invio per chiedere alla memoria."
-
-#: apps/web/src/pages/memory/MemoryAsk.tsx
-msgid "Nothing found in the memory."
-msgstr "Nella memoria non ho trovato niente."
-
-#: apps/web/src/lib/koala-tool-labels.ts
-msgctxt "Koala tool name"
-msgid "Open source"
-msgstr "Apri la fonte"
-
-#: apps/web/src/pages/memory/MemoryAsk.tsx
-msgid "Project"
-msgstr "Progetto"
-
-#: apps/web/src/pages/memory/MemoryAsk.tsx
-msgid "Search by words only: the service that reads the meaning is not answering."
-msgstr "Ricerca solo per parole: il servizio che legge il significato non risponde."
-
-#: apps/web/src/lib/koala-tool-labels.ts
-msgctxt "Koala tool name"
-msgid "Search memory"
-msgstr "Cerca nella memoria"
-
-#: apps/web/src/pages/memory/MemoryAsk.tsx
-msgid "Searching the memory…"
-msgstr "Cerco nella memoria…"
-
-#: apps/web/src/pages/memory/MemoryAsk.tsx
-msgid "Sheet"
-msgstr "Foglio"
-
-#: apps/web/src/pages/memory/MemoryAsk.tsx
-msgid "Sources"
-msgstr "Fonti"
-
-#: apps/web/src/pages/memory/MemoryAsk.tsx
-msgid "Superseded"
-msgstr "Superata"
-
-#: apps/web/src/pages/memory/MemoryAsk.tsx
-msgid "Superseded sources"
-msgstr "Fonti superate"

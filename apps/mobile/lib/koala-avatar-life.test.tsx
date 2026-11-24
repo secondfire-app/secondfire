@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { AVATAR_POKE_SECONDS, AVATAR_POKES, LOGO_AVATAR_LOOP_MS } from "@rakazo/core";
+import { AVATAR_POKE_SECONDS, AVATAR_POKES } from "@rakazo/core";
 import type { ReactNode } from "react";
 import { act, createElement, useRef } from "react";
 import type { Root } from "react-dom/client";
@@ -132,8 +132,9 @@ describe("Koala motion on mobile", () => {
   });
   const render = (node: ReactNode) => act(() => root.render(node));
   const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+  // The shared clock runs for a day; the avatar samples its looping tracks from that clock.
   const clockStarted = () =>
-    motion.timings.some(([, duration]) => duration === LOGO_AVATAR_LOOP_MS);
+    motion.timings.some(([, duration]) => duration === 24 * 60 * 60 * 1000);
   const workingDot = () => container.querySelector('[aria-label="Working"]');
 
   it("keeps a resting inbox avatar a still picture: no clock, no blink", () => {

@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useLife, usePoke } from "./bots/avatar-life";
 
 function LegacyMotionHarness() {
-  const life = useLife("working", "running", 38, "running");
+  const life = useLife("working", "running", 38, "running", "koala-clock-test");
   const poke = usePoke(life, true);
   useAnimatedStyle(() => {
     const frame = avatarFrame(

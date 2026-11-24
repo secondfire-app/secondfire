@@ -19,6 +19,7 @@ import { loadBotGroupDirectory } from "../../bots/group-handoff.js";
 import { parsePlaybook } from "../../bots/teaching-session.js";
 import { koalaJohnnyOpenCaseInstruction } from "../../koala-johnny-call.prompt.js";
 import { koalaNewsInstruction } from "../../koala-news-tool.js";
+import type { RunMediaSources } from "../../media/media-sources.js";
 import { lateRoutineRunInstruction } from "../../routines/routine-lateness.prompt.js";
 import { routineRunInstruction } from "../../routines/routine-run.prompt.js";
 import { formatCompactedSummary } from "../../runtime/context/history-compaction.prompt.js";
@@ -29,7 +30,6 @@ import { builtinAgentSkillRecords } from "../../tools/skill-tools.js";
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { buildApprovalContinuation } from "../lifecycle/run-effects.js";
 import { createReplyState } from "../lifecycle/run-progress.js";
-import { historyMyChatsAllowed } from "../tools/run-tools-memory.js";
 import { withLatestStepScreenshot, withRecentTurnImages } from "../turn/run-turn-images.js";
 import { missingTurnImagesInstruction } from "../turn/run-turn-images.prompt.js";
 import { checkpointAnswerHistory } from "./checkpoint-answer-history.js";
@@ -68,6 +68,7 @@ export async function createRunContext(
     tools: SelectedRunTools;
     computerInstructions: ComputerInstructions;
     meetingChat: boolean;
+    media: RunMediaSources;
   },
 ) {
   const { web, mediaGeneration, paidServices, browser } = services;
@@ -96,8 +97,6 @@ export async function createRunContext(
     task,
     thread,
     conversationThread,
-    conversationRun,
-    origin,
   } = parts.records;
   const { connectedPlugins, context, memoryScope, runAbortController, semanticMemory } =
     parts.connected;
@@ -128,7 +127,6 @@ export async function createRunContext(
     ownerStartedRun,
     pageBrowserAllowed,
     replyMode,
-    sourceMessage,
     userComputerOwnerId,
     voiceCall,
   } = parts.capabilities;
@@ -137,6 +135,7 @@ export async function createRunContext(
     connectorTools,
     initiallyTainted,
     koalaUploadsThisTurn,
+    myChatsAllowed,
     initialOutsideText,
     searchResultUrls,
     strategicBuiltins,
@@ -192,7 +191,7 @@ export async function createRunContext(
 
   const ctx: RunContext = {
     deps,
-    providers: { web, mediaGeneration, paidServices, browser, cloudAgent },
+    providers: { web, mediaGeneration, media: parts.media, paidServices, browser, cloudAgent },
     run,
     runId,
     workerId,
@@ -214,19 +213,7 @@ export async function createRunContext(
       historySearchBeforeSeq,
       conversationThreadId: conversationThread.id,
       koalaAddedAgent,
-      // Koala fork, agenti nella chat: an agent added to a person's chat reads that chat only.
-      myChatsAllowed:
-        !koalaAddedAgent &&
-        historyMyChatsAllowed(
-          conversationRun,
-          origin?.sourceMessage ?? sourceMessage,
-          nonOwnerChatRun ||
-            Boolean(
-              channelId ||
-                conversationThread.externalConversationId ||
-                (sourceMessage && mayBeChannelMessage(sourceMessage)),
-            ),
-        ),
+      myChatsAllowed,
       voiceCall,
       callEndRun,
       callClientNonce: callClientNonceForRun,
@@ -450,12 +437,11 @@ export async function buildTurnPrompt(
       ),
     });
   }
-  if (recalledMemory) {
-    historicalContext.push({
-      role: "user",
-      content: redactSecrets(recalledMemory, runSecrets),
-    });
-  }
+  // Recall changes with each run's request, so it goes after the kept history: placed before
+  // it, the history would no longer be a prefix the provider's prompt cache can reuse.
+  const recalledContext: AgentRunRequest["history"] = recalledMemory
+    ? [{ role: "user", content: redactSecrets(recalledMemory, runSecrets) }]
+    : [];
   const resumeHistory = turnCheckpoint
     ? await checkpointAnswerHistory(
         deps.prisma,
@@ -482,7 +468,7 @@ export async function buildTurnPrompt(
         context,
       )
     : replayHistory;
-  const runtimeHistory = [...historicalContext, ...historyWithImages];
+  const runtimeHistory = [...historicalContext, ...historyWithImages, ...recalledContext];
   const groupDirectory =
     conversationThread.groupId || ownerComputerRoutine
       ? undefined
@@ -524,7 +510,7 @@ export async function buildTurnPrompt(
     agentSkillsLine,
     taskPrompt,
     prompt,
-    historicalContext,
+    hasHistoricalContext: historicalContext.length + recalledContext.length > 0,
     runtimeHistory,
     resumeHistoryMessageIds: resumeHistory?.representedMessageIds,
     resumeAnswerReplyContexts: resumeHistory?.answerReplyContexts,

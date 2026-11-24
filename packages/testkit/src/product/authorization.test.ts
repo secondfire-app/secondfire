@@ -44,6 +44,7 @@ process.env.SANDBOX_PROVIDER = "fake";
 process.env.AGENT_RUNTIME = "scripted";
 
 const hasDb = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
+const testOrigin = "https://product.example.test";
 const describeWithDatabase = hasDb ? describe : describe.skip;
 let botIntroHarness: BotIntroHarness | undefined;
 
@@ -60,6 +61,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
   beforeAll(async () => {
     const { createApp } = await import("@rakazo/api/app");
     handles = await createApp({
+      webOrigin: testOrigin,
       databaseUrl: process.env.DATABASE_URL!,
       encryptionKey,
       dataDir,
@@ -72,7 +74,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
     pushTokens = new PrismaPushTokenStore(handles.prisma, encryptionKey);
     app = handles.app;
     db = asSystem(handles.prisma);
-    botIntroHarness = handles;
+    botIntroHarness = { ...handles, webOrigin: testOrigin };
   });
 
   afterAll(async () => {
@@ -459,6 +461,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["models/forRole"],
       ["models/role"],
       ["models/setRole"],
+      ["models/media"],
+      ["models/setMedia"],
       ["models/backups"],
       ["models/setBackups"],
       ["models/probeOpenAiCompatible"],
@@ -862,8 +866,10 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["marketplace/submissions"],
       ["mcp/servers/list"],
       ["mcp/servers/create"],
+      ["mcp/servers/createForBots"],
       ["mcp/servers/connect"],
       ["mcp/servers/update"],
+      ["mcp/servers/save"],
       ["mcp/servers/remove"],
       ["mcp/servers/test"],
       ["mcp/servers/agents"],
@@ -2256,7 +2262,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
         headers: {
           ...(route === "list" ? {} : { "content-type": "application/json" }),
           cookie,
-          origin: "http://127.0.0.1:5173",
+          origin: testOrigin,
         },
         body:
           route === "list"
@@ -2712,7 +2718,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
     const cookie = await signup(app, email, "Sessions");
     const second = await app.request("/api/auth/sign-in/email", {
       method: "POST",
-      headers: { "content-type": "application/json", origin: "http://127.0.0.1:5173" },
+      headers: { "content-type": "application/json", origin: testOrigin },
       body: JSON.stringify({ email, password: "password12" }),
     });
     const { token } = (await second.json()) as { token: string };
@@ -2732,7 +2738,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
 
     const deleted = await app.request("/api/auth/delete-user", {
       method: "POST",
-      headers: { "content-type": "application/json", cookie, origin: "http://127.0.0.1:5173" },
+      headers: { "content-type": "application/json", cookie, origin: testOrigin },
       body: JSON.stringify({}),
     });
     expect(deleted.status).toBe(400);
@@ -2867,7 +2873,7 @@ function connectionInput(displayName: string) {
 async function signup(app: App, email: string, name: string) {
   const response = await app.request("/api/auth/sign-up/email", {
     method: "POST",
-    headers: { "content-type": "application/json", origin: "http://127.0.0.1:5173" },
+    headers: { "content-type": "application/json", origin: testOrigin },
     body: JSON.stringify({ email, password: "password12", name }),
   });
   if (response.status >= 400) {
@@ -2907,7 +2913,7 @@ async function authPost(app: App, cookie: string, path: string, body: unknown = 
     headers: {
       "content-type": "application/json",
       ...(cookie ? { cookie } : {}),
-      origin: "http://127.0.0.1:5173",
+      origin: testOrigin,
     },
     body: JSON.stringify(body),
   });
@@ -2930,7 +2936,7 @@ async function raw(
       "content-type": "application/json",
       ...(cookie ? { cookie } : {}),
       ...(spaceId ? { "x-rakazo-space-id": spaceId } : {}),
-      origin: "http://127.0.0.1:5173",
+      origin: testOrigin,
     },
     body: JSON.stringify({ json: body ?? {} }),
   });

@@ -7,6 +7,7 @@ import {
   assertHeaderSafeApiKey,
   assertNoClaudeSubscriptionToken,
   canonicalPiProviderId,
+  MediaModelRoleSchema,
 } from "@rakazo/contracts";
 import { cancelResponseBody, readBoundedJsonResponse } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
@@ -434,13 +435,13 @@ export async function savedCatalogSelections(
     secretId
       ? []
       : prisma.bot.findMany({
-          where: { userId, ...credential },
+          where: { userId, ...credential, role: { notIn: MediaModelRoleSchema.options } },
           select: { modelProvider: true, modelId: true },
         }),
     secretId
       ? []
       : prisma.routine.findMany({
-          where: { userId, ...credential },
+          where: { userId, ...credential, role: { notIn: MediaModelRoleSchema.options } },
           select: { modelProvider: true, modelId: true },
         }),
     prisma.userModelRoleChoice.findMany({
@@ -452,6 +453,7 @@ export async function savedCatalogSelections(
       where: {
         userId,
         ...credential,
+        role: { notIn: MediaModelRoleSchema.options },
         spaceMember: { settingOverrides: { some: { setting: "models" } } },
       },
       select: { provider: true, modelId: true },

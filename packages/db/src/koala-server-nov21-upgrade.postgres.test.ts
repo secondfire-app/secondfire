@@ -44,6 +44,8 @@ const added = [
   "20261231180000_routine_failure_paused_at",
   "20261231190000_account_chat_preferences",
   "20261231210000_routine_owner_computer",
+  // Koala fork, 24/11/2026: test this additive table after the pinned server history.
+  "20261231220000_media_charges",
   "29990125050000_koala_refresh_upstream_barriers",
   // Koala fork, 22/11/2026, after the server's history of 21/11: file dei risultati in chat and
   // «Johnny segue questa chat».

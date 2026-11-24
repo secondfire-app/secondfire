@@ -15,6 +15,7 @@ type App = { request: (input: string, init?: RequestInit) => Response | Promise<
 type Created = { bot: Bot; created: boolean };
 
 const hasDb = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
+const testOrigin = "https://product.example.test";
 const describeIntegration = hasDb ? describe : describe.skip;
 
 const briefing = findBotTemplate("morning-briefing")!;
@@ -31,6 +32,7 @@ describeIntegration("bot templates", () => {
   beforeAll(async () => {
     const { createApp } = await import("@rakazo/api/app");
     const handles = await createApp({
+      webOrigin: testOrigin,
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,
       sandboxProvider: "fake",
@@ -231,7 +233,7 @@ describeIntegration("bot templates", () => {
 async function signup(app: App, email: string) {
   const response = await app.request("/api/auth/sign-up/email", {
     method: "POST",
-    headers: { "content-type": "application/json", origin: "http://127.0.0.1:5173" },
+    headers: { "content-type": "application/json", origin: testOrigin },
     body: JSON.stringify({ email, password: "test-password-123", name: "Template User" }),
   });
   expect(response.status).toBeLessThan(400);
@@ -251,7 +253,7 @@ async function rpc<T>(app: App, cookie: string, proc: string, body: unknown = {}
 async function raw(app: App, cookie: string, proc: string, body: unknown) {
   return app.request(`/rpc/${proc}`, {
     method: "POST",
-    headers: { "content-type": "application/json", cookie, origin: "http://127.0.0.1:5173" },
+    headers: { "content-type": "application/json", cookie, origin: testOrigin },
     body: JSON.stringify({ json: body }),
   });
 }

@@ -4,7 +4,7 @@ titolo: Conferme e Approvazioni
 pubblico: persone
 riassunto: Le schede di conferma con tre scelte, le regole «sempre», la lettura dei siti e la pagina Approvazioni.
 stato: pronto
-aggiornato: 2026-11-21
+aggiornato: 2026-11-24
 ---
 
 Prima di un'azione importante l'agente si ferma e ti chiede il permesso con una scheda di conferma, nella chat. Tu decidi; il lavoro riprende da dove si era fermato.
@@ -46,3 +46,5 @@ Nella stessa sezione il titolare e gli amministratori possono accendere «Consen
 - **Registro**: per il titolare e gli amministratori, tutto quello che è successo.
 
 Ogni decisione tiene il tuo nome, l'ora e dove hai risposto.
+
+Anche un lavoro programmato può proporre una modifica agli agenti, se ha il permesso di gestirli. La modifica aspetta la tua conferma: per esempio, un agente propone di archiviarne un altro diventato inutile, ma non lo archivia da solo. Le regole di accesso dello spazio continuano a valere.

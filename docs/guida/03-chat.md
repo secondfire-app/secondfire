@@ -4,7 +4,7 @@ titolo: Chat
 pubblico: persone
 riassunto: Chat nuova, chat condivisa con i colleghi, agenti e team nella chat, rispondere a un messaggio, scrivere dal telefono, azioni sulle chat.
 stato: pronto
-aggiornato: 2026-11-23
+aggiornato: 2026-11-24
 ---
 
 Ogni agente ha la sua chat principale, «Attività dell'agente», e le chat nuove che apri con lui. Una chat è privata finché non la condividi.
@@ -118,3 +118,7 @@ Nell’app per computer, fai clic con il tasto destro su un collegamento e scegl
 Apri «Trova» per cercare una parola nella conversazione, per esempio «preventivo». Se i dettagli coprono la chat, Koala li chiude per mostrare la ricerca. Con il tasto Esc chiudi la ricerca anche quando il cursore è in un'altra parte della chat. Le date dei messaggi più vecchi mostrano anche l'anno.
 
 Se un collegamento a un'app è scaduto, nella chat può comparire una richiesta per accedere di nuovo. Segui quella richiesta per ricollegare l'app.
+
+Una chat lenta a caricarsi può ora completare la lettura senza essere interrotta dopo pochi secondi. La ricerca nelle altre chat resta disponibile soltanto nei lavori che hanno il permesso di leggerle.
+
+Se la dettatura del browser non accetta la lingua scelta, Koala prova il servizio vocale dell'installazione, quando è disponibile. Nell'app per telefono, una chiamata che non parte mostra il motivo nella chat.

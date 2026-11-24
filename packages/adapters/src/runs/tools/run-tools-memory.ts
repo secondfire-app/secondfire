@@ -17,6 +17,7 @@ import { koalaMemoryEdit } from "../../koala-memory-room.js";
 import { koalaUseSemanticReadAllowed } from "../../koala-use-semantic.js";
 import { MAX_RECALLED_MEMORIES } from "../../runtime/context/history-compaction.prompt.js";
 import { sharedMemorySaveError } from "../../tools/builtin.tool-definition.js";
+import { RememberInputSchema } from "../../tools/builtin-conversation.tool-definition.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { markReadOutsideContent } from "../assembly/run-context.js";
 import { argsError } from "../turn/tool-args.js";
@@ -174,7 +175,7 @@ async function koalaArchiveMemory(
 /** Memory documents, semantic memory and thread history. */
 export const memoryTools: ToolHandlers = {
   async remember(ctx, call) {
-    const { deps, runId, bot, thread, context } = ctx;
+    const { deps, runId, bot, thread, context, run } = ctx;
     const { args } = call;
     // One document per bot keeps the size cap meaningful.
     const path =

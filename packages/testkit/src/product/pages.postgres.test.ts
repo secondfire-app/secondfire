@@ -29,6 +29,7 @@ process.env.SANDBOX_PROVIDER = "fake";
 process.env.AGENT_RUNTIME = "scripted";
 
 const hasDb = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
+const testOrigin = "https://product.example.test";
 const describePages = hasDb ? describe : describe.skip;
 let harness: BotIntroHarness | undefined;
 
@@ -57,6 +58,7 @@ describePages("pages", () => {
   beforeAll(async () => {
     const { createApp } = await import("@rakazo/api/app");
     const handles = await createApp({
+      webOrigin: testOrigin,
       databaseUrl: process.env.DATABASE_URL!,
       dataDir: mkdtempSync(path.join(tmpdir(), "rakazo-pages-")),
       sandboxProvider: "fake",
@@ -67,7 +69,7 @@ describePages("pages", () => {
     app = handles.app;
     stop = handles.stop;
     jobs = handles.jobs;
-    harness = handles;
+    harness = { ...handles, webOrigin: testOrigin };
   });
 
   afterAll(async () => {
@@ -405,7 +407,7 @@ describePages("pages", () => {
       headers: {
         "content-type": "application/json",
         cookie: original,
-        origin: "http://127.0.0.1:5173",
+        origin: testOrigin,
       },
       body: JSON.stringify({ password: "test-password-123" }),
     });
@@ -1387,7 +1389,7 @@ describePages("pages", () => {
       headers: {
         "content-type": "application/json",
         cookie: leaverCookie,
-        origin: "http://127.0.0.1:5173",
+        origin: testOrigin,
       },
       body: JSON.stringify({ password: "test-password-123" }),
     });
@@ -1591,7 +1593,7 @@ describePages("pages", () => {
     const pageId = (await lastResult(bot.id))!.pageId as string;
     const confirmed = await app.request("/api/auth/confirm-identity", {
       method: "POST",
-      headers: { "content-type": "application/json", cookie, origin: "http://127.0.0.1:5173" },
+      headers: { "content-type": "application/json", cookie, origin: testOrigin },
       body: JSON.stringify({ password: "test-password-123" }),
     });
     expect(confirmed.status).toBe(200);
@@ -1611,7 +1613,7 @@ describePages("pages", () => {
     });
     const imported = await app.request("/api/account/import", {
       method: "POST",
-      headers: { cookie, origin: "http://127.0.0.1:5173", "content-type": "application/zip" },
+      headers: { cookie, origin: testOrigin, "content-type": "application/zip" },
       body: await archive,
     });
     expect(imported.status).toBe(200);
@@ -1743,7 +1745,7 @@ async function me(app: App, cookie: string) {
 async function signup(app: App, email: string, name: string) {
   const response = await app.request("/api/auth/sign-up/email", {
     method: "POST",
-    headers: { "content-type": "application/json", origin: "http://127.0.0.1:5173" },
+    headers: { "content-type": "application/json", origin: testOrigin },
     body: JSON.stringify({ email, password: "test-password-123", name }),
   });
   expect(response.status).toBeLessThan(400);
@@ -1772,7 +1774,7 @@ async function raw(app: App, cookie: string, proc: string, body: unknown, spaceI
     headers: {
       "content-type": "application/json",
       cookie,
-      origin: "http://127.0.0.1:5173",
+      origin: testOrigin,
       ...(spaceId ? { "x-rakazo-space-id": spaceId } : {}),
     },
     body: JSON.stringify({ json: body }),

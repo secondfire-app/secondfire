@@ -14,6 +14,7 @@ process.env.SANDBOX_PROVIDER = "fake";
 process.env.AGENT_RUNTIME = "scripted";
 
 const hasDb = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
+const webOrigin = "https://computer-default.example.test";
 
 describe.skipIf(!hasDb)("COMPUTER_DEFAULT_MODE for new bots", () => {
   let app: App;
@@ -28,6 +29,7 @@ describe.skipIf(!hasDb)("COMPUTER_DEFAULT_MODE for new bots", () => {
       dataDir,
       sandboxProvider: "fake",
       agentRuntime: "scripted",
+      webOrigin,
     });
     app = handles.app;
     prisma = asSystem(handles.prisma);
@@ -102,7 +104,7 @@ describe.skipIf(!hasDb)("COMPUTER_DEFAULT_MODE for new bots", () => {
 async function signup(app: App, email: string) {
   const response = await app.request("/api/auth/sign-up/email", {
     method: "POST",
-    headers: { "content-type": "application/json", origin: "http://127.0.0.1:5173" },
+    headers: { "content-type": "application/json", origin: webOrigin },
     body: JSON.stringify({ email, password: "test-password-123", name: "Computer User" }),
   });
   expect(response.status).toBeLessThan(400);
@@ -112,7 +114,7 @@ async function signup(app: App, email: string) {
 async function rpc<T>(app: App, cookie: string, proc: string, body: unknown = {}): Promise<T> {
   const response = await app.request(`/rpc/${proc}`, {
     method: "POST",
-    headers: { "content-type": "application/json", cookie, origin: "http://127.0.0.1:5173" },
+    headers: { "content-type": "application/json", cookie, origin: webOrigin },
     body: JSON.stringify({ json: body }),
   });
   const parsed = JSON.parse(await response.text()) as { json?: T; error?: { message?: string } };

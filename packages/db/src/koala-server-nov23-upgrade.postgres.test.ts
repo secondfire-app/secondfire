@@ -27,6 +27,8 @@ const added = [
   "20261231180000_routine_failure_paused_at",
   "20261231190000_account_chat_preferences",
   "20261231210000_routine_owner_computer",
+  // Koala fork, 24/11/2026: test this additive table after the pinned server history.
+  "20261231220000_media_charges",
   // Koala fork, «Officina» (23/11/2026): not in the base either. A new table and a function;
   // rows are only added (who had already written in a followed chat counts as told).
   "29990132000000_koala_officina",

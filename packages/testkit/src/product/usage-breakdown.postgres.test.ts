@@ -1,7 +1,7 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { UsageBreakdown, UsageBreakdownInput } from "@rakazo/contracts";
+import type { UsageBreakdown, UsageBreakdownInput, UsageSummary } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "../index.js";
@@ -14,6 +14,7 @@ process.env.SANDBOX_PROVIDER = "fake";
 process.env.AGENT_RUNTIME = "scripted";
 
 const hasDb = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
+const testOrigin = "https://product.example.test";
 const describeBreakdown = hasDb ? describe : describe.skip;
 const DAY = 24 * 60 * 60 * 1000;
 const utcDay = (at: number) => new Date(at).toISOString().slice(0, 10);
@@ -28,6 +29,7 @@ describeBreakdown("usage.breakdown", () => {
   beforeAll(async () => {
     const { createApp } = await import("@rakazo/api/app");
     const handles = await createApp({
+      webOrigin: testOrigin,
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,
       sandboxProvider: "fake",
@@ -336,6 +338,53 @@ describeBreakdown("usage.breakdown", () => {
     );
   }, 150000);
 
+  it("counts own-key media in cost and models without making token totals unknown", async () => {
+    const cookie = await signup(app, `usage-media-${stamp}@rakazo.test`, "Media");
+    const bot = await rpc<{ id: string }>(app, cookie, "bots/create", {
+      name: "Painter",
+      title: "",
+      description: "",
+      instructions: "",
+      notifyOnFinish: false,
+    });
+    const thread = await prisma.thread.findFirstOrThrow({ where: { botId: bot.id } });
+    const row = (operationKind: string, model: string, costUsd: number, tokens: number | null) => ({
+      spaceId: thread.spaceId,
+      userId: thread.userId,
+      botId: bot.id,
+      provider: "p",
+      model,
+      operationKind,
+      billing: "api_key",
+      costUsd,
+      inputTokens: tokens,
+      outputTokens: tokens,
+      totalTokens: tokens === null ? null : tokens * 2,
+    });
+    await prisma.usageRecord.createMany({
+      data: [
+        row("answer", "lab/chat", 1, 500),
+        row("image", "lab/draw", 0.04, null),
+        row("video", "lab/clip", 0.2, null),
+      ],
+    });
+    const usage = await rpc<UsageBreakdown>(app, cookie, "usage/breakdown", { range: "all" });
+    expect(usage.totals).toMatchObject({ modelCalls: 3, totalTokens: 1000 });
+    expect(usage.totals.costUsd).toBeCloseTo(1.24, 10);
+    expect(usage.modelOptions.map((option) => option.model).sort()).toEqual([
+      "lab/chat",
+      "lab/clip",
+      "lab/draw",
+    ]);
+    const summary = await rpc<UsageSummary>(app, cookie, "usage/summary");
+    expect(summary).toMatchObject({ modelCalls: 3, totalTokens: 1000 });
+    expect(summary.costUsd).toBeCloseTo(1.24, 10);
+    expect(summary.models?.find((model) => model.model === "lab/draw")?.costUsd).toBeCloseTo(
+      0.04,
+      10,
+    );
+  });
+
   it.each([
     ["Pacific/Kiritimati", 14],
     ["Asia/Calcutta", 5.5],
@@ -417,7 +466,7 @@ describeBreakdown("usage.breakdown", () => {
 async function signup(app: App, email: string, name: string) {
   const response = await app.request("/api/auth/sign-up/email", {
     method: "POST",
-    headers: { "content-type": "application/json", origin: "http://127.0.0.1:5173" },
+    headers: { "content-type": "application/json", origin: testOrigin },
     body: JSON.stringify({ email, password: "test-password-123", name }),
   });
   expect(response.status).toBeLessThan(400);
@@ -430,7 +479,7 @@ async function rpc<T>(app: App, cookie: string, proc: string, body: unknown = {}
     headers: {
       "content-type": "application/json",
       cookie,
-      origin: "http://127.0.0.1:5173",
+      origin: testOrigin,
     },
     body: JSON.stringify({ json: body }),
   });

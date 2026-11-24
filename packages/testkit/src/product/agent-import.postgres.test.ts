@@ -16,6 +16,7 @@ import { asSystem } from "../system-db.js";
 type App = { request: (input: string, init?: RequestInit) => Response | Promise<Response> };
 
 const hasDb = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
+const testOrigin = "https://product.example.test";
 const describeIntegration = hasDb ? describe : describe.skip;
 
 const skill = (name: string, description: string) =>
@@ -118,6 +119,7 @@ describeIntegration("agent import", () => {
   beforeAll(async () => {
     const { createApp } = await import("@rakazo/api/app");
     const handles = await createApp({
+      webOrigin: testOrigin,
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,
       sandboxProvider: "fake",
@@ -1329,7 +1331,7 @@ describeIntegration("agent import", () => {
 async function signup(app: App, email: string, name: string) {
   const response = await app.request("/api/auth/sign-up/email", {
     method: "POST",
-    headers: { "content-type": "application/json", origin: "http://127.0.0.1:5173" },
+    headers: { "content-type": "application/json", origin: testOrigin },
     body: JSON.stringify({ email, password: "test-password-123", name }),
   });
   expect(response.status).toBeLessThan(400);
@@ -1359,7 +1361,7 @@ async function raw(app: App, cookie: string, proc: string, body: unknown, spaceI
     headers: {
       "content-type": "application/json",
       cookie,
-      origin: "http://127.0.0.1:5173",
+      origin: testOrigin,
       ...(spaceId ? { "x-rakazo-space-id": spaceId } : {}),
     },
     body: JSON.stringify({ json: body }),
