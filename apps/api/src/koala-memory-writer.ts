@@ -1,5 +1,6 @@
 import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
-import { MEMORY_INDEX_PATH } from "@rakazo/contracts";
+import { koalaWriterToolFromOutside } from "@rakazo/adapters";
+import { MEMORY_INDEX_PATH, ToolHistorySchema } from "@rakazo/contracts";
 import type {
   KoalaWriterDeposit,
   KoalaWriterDocumentLine,
@@ -18,8 +19,10 @@ import {
   failKoalaMemoryWriter,
   finishKoalaMemoryWriter,
   forgetKoalaCleanedMemoryPlaces,
+  koalaMemoryWriterNotes,
   koalaMemoryWriterSetting,
   koalaWriterChat,
+  readKoalaMemoryWriterNotes,
   runAsSystem,
   storedMessageBlocks,
   withTransactionRetry,
@@ -149,6 +152,27 @@ const deposits = (stored: readonly Stored[]): KoalaWriterDeposit[] =>
     lines: item.lines.map(({ line }) => line),
   }));
 
+/**
+ * Whether a reply's tools brought in text from outside. A step whose tool the history does not
+ * name any more counts as from outside, like every tool nobody has classified.
+ */
+function usedOutsideTool(
+  blocks: ReturnType<typeof storedMessageBlocks>,
+  stored: string | null,
+): boolean {
+  const steps = blocks.flatMap((block) => (block.kind === "steps" ? block.steps : []));
+  if (!steps.length) return false;
+  let tools: Array<string | null> = [];
+  try {
+    const parsed = stored ? ToolHistorySchema.safeParse(JSON.parse(stored)) : undefined;
+    if (!parsed?.success) return true;
+    tools = parsed.data.steps.map((step) => step?.tool ?? null);
+  } catch {
+    return true;
+  }
+  return tools.length < steps.length || tools.some((tool) => koalaWriterToolFromOutside(tool));
+}
+
 /** What people and agents said after the mark: text only, in the order it was written. */
 async function conversation(prisma: PrismaClient, job: KoalaMemoryWriterJob) {
   const messages = await prisma.message.findMany({
@@ -163,6 +187,8 @@ async function conversation(prisma: PrismaClient, job: KoalaMemoryWriterJob) {
       botId: true,
       authorUserId: true,
       createdAt: true,
+      // Only the names of the tools the agent used: never what they returned.
+      toolHistory: true,
     },
   });
   const users = await prisma.user.findMany({
@@ -201,13 +227,28 @@ async function conversation(prisma: PrismaClient, job: KoalaMemoryWriterJob) {
         from: "agente",
         name: (message.botId && botName.get(message.botId)) || "Agente",
         text,
-        // The agent used tools in this turn: what it says may rest on a text from outside.
-        ...(blocks.some((block) => block.kind === "steps") ? { external: true } : {}),
+        // The agent used, in this turn, a tool that brings text from outside: what it says may
+        // rest on an email, a web page, a file. Reading the company's own memory does not count.
+        ...(usedOutsideTool(blocks, message.toolHistory) ? { external: true } : {}),
       });
   }
+  // What an agent asked to keep: something the agent found, never what a person said.
+  const notes = await koalaMemoryWriterNotes(prisma, job);
+  const noteBots = await prisma.bot.findMany({
+    where: { id: { in: [...new Set(notes.flatMap((note) => note.botId ?? []))] } },
+    select: { id: true, name: true },
+  });
+  for (const note of notes)
+    pieces.push({
+      from: "agente",
+      name: noteBots.find((bot) => bot.id === note.botId)?.name ?? "Agente",
+      text: note.content.slice(0, KOALA_WRITER_PIECE_MAX_CHARS),
+      ...(note.outside ? { external: true } : {}),
+    });
   const last = messages.at(-1);
   return {
     pieces,
+    noteIds: notes.map((note) => note.id),
     throughSeq: last?.seq ?? job.queuedSeq,
     day: koalaCleaningDay(last?.createdAt ?? new Date()),
     agent: [...botName.values()][0] ?? "agente",
@@ -223,6 +264,7 @@ async function save(
   pass: Parameters<typeof finishKoalaMemoryWriter>[2],
   throughSeq: number,
   owner: string,
+  noteIds: readonly string[],
 ) {
   const now = (deps.now ?? (() => new Date()))();
   await withTransactionRetry(() =>
@@ -265,6 +307,7 @@ async function save(
             koalaStaleNotePlaces(item.id, item.content, content),
           );
       }
+      await readKoalaMemoryWriterNotes(tx, noteIds, now);
       await finishKoalaMemoryWriter(tx, job, pass, now, throughSeq);
     }),
   );
@@ -359,7 +402,16 @@ export async function runKoalaMemoryWriterPass(
           );
         try {
           await deps.beforeCommit?.();
-          await save(deps, job, stored, result, pass, said.throughSeq, setting.modelUserId);
+          await save(
+            deps,
+            job,
+            stored,
+            result,
+            pass,
+            said.throughSeq,
+            setting.modelUserId,
+            said.noteIds,
+          );
           return { ...pass, model: `${model.provider}/${model.id}` };
         } catch (error) {
           if (!(error instanceof MemoryRevisionConflictError)) throw error;

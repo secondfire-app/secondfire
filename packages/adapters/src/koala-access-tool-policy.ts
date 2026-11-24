@@ -48,6 +48,8 @@ export const KOALA_BUILTIN_TOOL_CATEGORIES = {
   // Koala fork, memoria: ricerca unica: read with the permissions of the person the turn is for.
   cerca_memoria: "read",
   apri_fonte: "read",
+  // Koala fork, memoria: lo scrittore unico: a note for the writer, as remember was.
+  nota_per_la_memoria: "other",
   // Koala fork, chat condivisa: shares a chat with people; the tool checks who may be invited.
   create_shared_chat: "other",
   // Koala fork, agenti nella chat: the chat service checks who may join.

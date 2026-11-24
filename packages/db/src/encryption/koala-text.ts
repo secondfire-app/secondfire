@@ -22,6 +22,7 @@ export type KoalaTextTable =
   | "koala_memory_keeper_requests"
   | "koala_memory_cleanings"
   | "koala_memory_pieces"
+  | "koala_memory_writer_notes"
   | "koala_practice_messages"
   | "koala_practice_requests";
 

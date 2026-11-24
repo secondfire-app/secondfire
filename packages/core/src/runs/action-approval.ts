@@ -38,6 +38,9 @@ const APPROVAL_EXEMPT_TOOLS = new Set([
   // Koala fork, memoria: ricerca unica (23/11/2026): they only read, with the person's permissions.
   "cerca_memoria",
   "apri_fonte",
+  // Koala fork, memoria: lo scrittore unico (24/11/2026): a note writes nothing in the memory; the
+  // writer reads it as something the agent found.
+  "nota_per_la_memoria",
   // The wallet owner approves every purchase in the wallet itself; a card here would ask twice.
   "request_purchase",
 ]);

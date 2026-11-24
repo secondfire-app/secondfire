@@ -8,6 +8,7 @@ import {
 } from "../koala-chat-agents.js";
 import { KOALA_JOHNNY_CALL_TOOL, KOALA_JOHNNY_TOOL_NAMES } from "../koala-johnny.js";
 import { KOALA_MEMORY_TOOL_NAMES } from "../koala-memory-search.js";
+import { KOALA_MEMORY_NOTE_TOOL } from "../koala-memory-writer.js";
 import { KOALA_NEWS_READ_TOOL } from "../koala-news.js";
 import {
   KOALA_PROJECT_CREATE_TOOL,
@@ -46,6 +47,8 @@ export const BUILTIN_TOOL_NAMES = [
   KOALA_NEWS_READ_TOOL,
   // Koala fork, memoria: ricerca unica (23/11/2026): search every deposit, open a source.
   ...KOALA_MEMORY_TOOL_NAMES,
+  // Koala fork, memoria: lo scrittore unico (24/11/2026): a note for the writer of the memory.
+  KOALA_MEMORY_NOTE_TOOL,
   KOALA_SHARED_CHAT_TOOL,
   KOALA_CHAT_AGENT_ADD_TOOL,
   KOALA_CHAT_AGENT_REMOVE_TOOL,

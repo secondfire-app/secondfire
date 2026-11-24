@@ -17,6 +17,7 @@ import { koalaChatAgentRefusal, koalaChatAgentTools } from "../../koala-chat-age
 import { koalaRecordChatTool } from "../../koala-chats-provenance.js";
 import { koalaJohnnyCallRefusal, koalaJohnnyCallTools } from "../../koala-johnny-call-tool.js";
 import { koalaJohnnyToolRefusal, koalaJohnnyTools } from "../../koala-johnny-tools.js";
+import { koalaMemoryNoteTools } from "../../koala-memory-note-tool.js";
 import { koalaMemoryToolHandlers } from "../../koala-memory-tools.js";
 import { koalaNewsTools } from "../../koala-news-tool.js";
 import { koalaBotHasNoComputer, koalaNoComputerToolRefused } from "../../koala-no-computer.js";
@@ -86,6 +87,8 @@ const TOOL_HANDLERS = new Map<string, ToolHandler>([
   ...Object.entries(koalaNewsTools),
   // Koala fork, memoria: ricerca unica (23/11/2026).
   ...Object.entries(koalaMemoryToolHandlers),
+  // Koala fork, memoria: lo scrittore unico (24/11/2026).
+  ...Object.entries(koalaMemoryNoteTools),
   ...Object.entries(koalaSharedChatTools),
   ...Object.entries(koalaChatAgentTools),
   ...Object.entries(koalaTeamTools),

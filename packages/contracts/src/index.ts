@@ -81,6 +81,7 @@ export * from "./koala-johnny-switch.js";
 export * from "./koala-memory-keeper.js";
 export * from "./koala-memory-receipts.js";
 export * from "./koala-memory-search.js";
+export * from "./koala-memory-writer.js";
 export * from "./koala-model-denial.js";
 // Koala fork, bacheca «Novità» (21/11/2026).
 export * from "./koala-news.js";

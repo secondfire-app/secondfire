@@ -4,6 +4,7 @@ import {
   FLEET_WRITE_TOOL_NAMES,
   isKoalaJohnnyTool,
   KOALA_JOHNNY_READ_TOOL_NAMES,
+  KOALA_MEMORY_NOTE_TOOL,
   KOALA_MEMORY_TOOL_NAMES,
   KOALA_NEWS_READ_TOOL,
 } from "@rakazo/contracts";
@@ -156,8 +157,21 @@ export function offersAgentConnectionTools(options: {
   );
 }
 
+/**
+ * Koala fork, memoria: lo scrittore unico, fase 1 (24/11/2026). In a space whose switch is on the
+ * writer alone writes the memory: an agent loses these and gets a note for the writer instead.
+ */
+const KOALA_WRITER_DROPPED_TOOLS: ReadonlySet<string> = new Set([
+  "remember",
+  "save_shared_memory",
+  "save_memory",
+  "forget_memory",
+]);
+
 export function selectBuiltinToolsForRun(options: {
   koalaUseSharedCompany?: boolean;
+  /** Koala fork: the space's memory has its writer (the switch of koala_memory_writer_settings). */
+  koalaMemoryWriter?: boolean;
   /** Koala fork: this agent is Johnny and the turn's person may use it (koalaJohnnyToolsAllowed). */
   koalaJohnny?: boolean;
   ticketBoardEnabled?: boolean;
@@ -289,6 +303,11 @@ export function selectBuiltinToolsForRun(options: {
           !["search_history", "read_history"].includes(tool.name)) &&
         // Koala fork, memoria: ricerca unica: only where the installation has its index.
         (koalaMemorySearchOn() || !KOALA_MEMORY_NAMES.has(tool.name)) &&
+        // Koala fork, memoria: lo scrittore unico: with the switch on agents stop writing the
+        // memory and may leave a note; with it off the note does not exist.
+        (options.koalaMemoryWriter
+          ? !KOALA_WRITER_DROPPED_TOOLS.has(tool.name)
+          : tool.name !== KOALA_MEMORY_NOTE_TOOL) &&
         (!options.ownPromptOnly || OWN_PROMPT_ONLY_TOOLS.has(tool.name)) &&
         (options.meetingTranscriptsAvailable || tool.name !== READ_MEETING_TRANSCRIPT) &&
         (!options.messagingChannelRun ||
@@ -296,6 +315,7 @@ export function selectBuiltinToolsForRun(options: {
             !SKILL_TOOL_NAMES.has(tool.name) &&
             ![
               "remember",
+              KOALA_MEMORY_NOTE_TOOL,
               "save_shared_memory",
               "delete_shared_memory",
               "remove_mcp_server",

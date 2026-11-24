@@ -1,6 +1,11 @@
-import { botMessageAllowsSilence, userTurnMessageForRun } from "@rakazo/core";
+import {
+  botMessageAllowsSilence,
+  koalaWriterDocumentForAgents,
+  userTurnMessageForRun,
+} from "@rakazo/core";
 import {
   isPartialReplyClientNonce,
+  koalaMemoryWriterEnabled,
   koalaRecordChatFeatures,
   koalaUseOperation,
   storedMessageBlocks,
@@ -245,7 +250,17 @@ async function loadTurnContextForOperation(
       loadCurrentTurnImages(deps, turnBlocks, context),
       ownerComputerRoutine
         ? Promise.resolve(buildAgentMemoryPrompt([]))
-        : loadRunMemoryContext(deps.memory, bot.id, context, !nonOwnerChatRun),
+        : loadRunMemoryContext(
+            deps.memory,
+            bot.id,
+            context,
+            !nonOwnerChatRun,
+            // Koala fork, memoria: lo scrittore unico: a finding from outside nobody confirmed
+            // stays on the page and out of what the agent reads.
+            (await koalaMemoryWriterEnabled(deps.prisma, run.spaceId))
+              ? (content) => koalaWriterDocumentForAgents(content, new Date())
+              : undefined,
+          ),
       savedContextHidden || nonOwnerChatRun
         ? Promise.resolve("")
         : loadAgentScratchpadContext(deps, {

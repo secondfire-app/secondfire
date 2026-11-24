@@ -74,13 +74,19 @@ export async function loadRunMemoryContext(
   botId: string,
   context: AdapterContext,
   includeMemory = true,
+  /** Koala fork, memoria: lo scrittore unico: what an agent reads of a document the writer keeps. */
+  forAgents?: (content: string) => string,
 ) {
   const documents = includeMemory
     ? await readAgentMemory(memory, botId, context)
     : (await memory.read({ scope: "user", path: SPACE_RULES_PATH }, context)).documents
         .filter((document) => document.path === SPACE_RULES_PATH)
         .map((document) => ({ ...document, scope: "user" as const }));
-  return buildAgentMemoryPrompt(documents);
+  return buildAgentMemoryPrompt(
+    forAgents
+      ? documents.map((document) => ({ ...document, content: forAgents(document.content) }))
+      : documents,
+  );
 }
 
 /**

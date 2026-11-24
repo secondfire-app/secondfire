@@ -28,6 +28,8 @@ export function koalaChatToolFeatures(
       // Koala fork, memoria: ricerca unica: they read memory and other chats.
       "cerca_memoria",
       "apri_fonte",
+      // Koala fork, memoria: lo scrittore unico: what the agent asks to keep.
+      "nota_per_la_memoria",
     ].includes(name)
   )
     features.push("memory");

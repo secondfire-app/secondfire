@@ -2,7 +2,12 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import type { AdapterContext, ConnectorCall, ConnectorTool } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
-import { koalaUseNarrowAudience, koalaUseOrigin, MEMORY_RECEIPT_WRITE_TOOLS } from "@rakazo/db";
+import {
+  koalaMemoryWriterEnabled,
+  koalaUseNarrowAudience,
+  koalaUseOrigin,
+  MEMORY_RECEIPT_WRITE_TOOLS,
+} from "@rakazo/db";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolCall } from "./runs/tools/run-tool-gate.js";
 import type { ToolRequest } from "./runs/tools/run-tool-request.js";
@@ -73,6 +78,9 @@ export async function koalaUseSheetWriteAllowed(
 ) {
   if (!context.runId || !koalaUseSheetMutation(call.route?.toolName ?? call.tool, readOnly))
     return true;
+  // Koala fork, memoria: lo scrittore unico (24/11/2026): where the memory has its writer no
+  // agent writes a sheet, whatever was approved and whoever asks.
+  if (await koalaMemoryWriterEnabled(db, context.spaceId)) return false;
   const origin = await koalaUseOrigin(db, context, true);
   if (!origin?.chatScoped && !(origin && (await koalaUseNarrowAudience(db, context)))) return true;
   if (!publicationDocuments(call.route?.toolName ?? call.tool, call.args)) return false;

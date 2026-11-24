@@ -17,6 +17,7 @@ import {
 } from "@rakazo/core";
 import {
   availableInSpace,
+  koalaMemoryWriterEnabled,
   koalaProjectInstruction,
   koalaProjectOfThread,
   koalaUseCommonLabel,
@@ -62,6 +63,7 @@ import {
   koalaNoComputerToolError,
 } from "../../koala-no-computer.js";
 import { koalaUseFileInstructions } from "../../koala-use-files.js";
+import { koalaUseSheetMutation } from "../../koala-use-sheets.js";
 import type { RunMediaSources } from "../../media/media-sources.js";
 import { approvedModelCreditOffering } from "../../model-credits/offerings.js";
 import { koalaModelFailureMessage } from "../../model-provider-policy.js";
@@ -833,9 +835,13 @@ export async function selectRunTools(
     select: { id: true },
     take: 1,
   });
+  // Koala fork, memoria: lo scrittore unico (24/11/2026): in a space whose switch is on the
+  // writer alone writes the memory. Off, nothing below changes.
+  const koalaMemoryWriter = await koalaMemoryWriterEnabled(deps.prisma, run.spaceId);
   const builtins = [
     ...selectBuiltinToolsForRun({
       koalaUseSharedCompany: Boolean(await koalaUseCommonLabel(deps.prisma, run)),
+      koalaMemoryWriter,
       koalaJohnny: await koalaJohnnyToolsAllowed(deps.prisma, run, bot.id),
       ticketBoardEnabled,
       // A call rings the bot's own person in its own app chat, and only once they set up a voice
@@ -908,7 +914,13 @@ export async function selectRunTools(
     : discovered.filter(
         (tool) =>
           !builtinAgentTools.some((builtin) => builtin.name === tool.name) &&
-          koalaRunConnectorAllowed(parts.capabilities.koalaAccess, tool),
+          koalaRunConnectorAllowed(parts.capabilities.koalaAccess, tool) &&
+          // Koala fork, memoria: lo scrittore unico: the sheets are read and searched, not written.
+          !(
+            koalaMemoryWriter &&
+            tool.koalaSharedMemory &&
+            koalaUseSheetMutation(tool.route?.toolName ?? tool.name, tool.readOnly)
+          ),
       );
   const strategicConnectorTools = filterStrategicInitiativeTools(exposedConnectorTools, {
     trigger: run.trigger,

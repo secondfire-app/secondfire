@@ -2,7 +2,7 @@
 -- The owner's rule: one writer of the memory, invisible; agents no longer write it. One switch
 -- per space, off by default: with it off nothing here is ever read and Koala behaves as before.
 --
--- Additive: three new tables and their policies. No existing row changes; nothing is deleted.
+-- Additive: four new tables and their policies. No existing row changes; nothing is deleted.
 --
 -- Who sees what:
 --   settings  every full person of the company reads the switch; only the owner and the company
@@ -11,7 +11,9 @@
 --   due       which chats wait for the writer, and up to which message it has read: service only.
 --   passes    one row for each pass of the writer, with counts and never a word of a chat or of
 --             the memory: service only.
--- The two service tables name a chat: the restrictive barriers of chats and agents apply too.
+--   notes     what an agent asked the writer to remember, until the writer reads it: service only.
+--             The text is sealed with the space key when content encryption is on.
+-- The three service tables name a chat: the restrictive barriers of chats and agents apply too.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS koala_memory_writer_settings (
@@ -114,6 +116,29 @@ DROP POLICY IF EXISTS koala_memory_writer_passes_system ON koala_memory_writer_p
 CREATE POLICY koala_memory_writer_passes_system ON koala_memory_writer_passes
   USING ((SELECT app_rls_bypass()));
 
-SELECT public.koala_refresh_barriers(ARRAY['koala_memory_writer_due', 'koala_memory_writer_passes']);
+-- With the switch on an agent no longer writes the memory: it leaves a line for the writer, which
+-- reads it with the chat and treats it as something the agent found, never as what a person said.
+CREATE TABLE IF NOT EXISTS koala_memory_writer_notes (
+  id TEXT PRIMARY KEY,
+  "spaceId" TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  "threadId" TEXT NOT NULL REFERENCES threads(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  "botId" TEXT REFERENCES bots(id) ON DELETE SET NULL ON UPDATE CASCADE,
+  "runId" TEXT REFERENCES runs(id) ON DELETE SET NULL ON UPDATE CASCADE,
+  content TEXT NOT NULL,
+  -- The turn had read a text from outside, or no person had started it: a finding to confirm.
+  outside BOOLEAN NOT NULL DEFAULT true,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- When the writer read it; a read note is never read again.
+  "readAt" TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS koala_memory_writer_notes_waiting
+  ON koala_memory_writer_notes ("threadId", "createdAt") WHERE "readAt" IS NULL;
+ALTER TABLE koala_memory_writer_notes ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS koala_memory_writer_notes_system ON koala_memory_writer_notes;
+CREATE POLICY koala_memory_writer_notes_system ON koala_memory_writer_notes
+  USING ((SELECT app_rls_bypass()));
+
+SELECT public.koala_refresh_barriers(ARRAY['koala_memory_writer_due', 'koala_memory_writer_passes',
+  'koala_memory_writer_notes']);
 
 COMMIT;

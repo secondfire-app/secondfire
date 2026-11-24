@@ -347,6 +347,7 @@ function toolUsageLine(parts: {
   pageBrowserAllowed: boolean;
   disabledBuiltinTools?: ReadonlySet<string>;
   followUpsOffered?: boolean;
+  koalaMemoryWriter?: boolean;
 }): string {
   const disabled = parts.disabledBuiltinTools;
   const clauses = [
@@ -356,9 +357,13 @@ function toolUsageLine(parts: {
     builtinOffered(disabled, "connect_app")
       ? "Use connect_app when an app needs connecting or the user asks to connect one, then wait for them."
       : undefined,
-    builtinOffered(disabled, "remember")
-      ? "Use remember for durable facts: one short dated line each, and when a saved fact changes replace its entry with old_text instead of adding another."
-      : undefined,
+    // Koala fork, memoria: lo scrittore unico: where the memory has its writer the agent keeps
+    // nothing by itself.
+    parts.koalaMemoryWriter
+      ? "The company's memory is kept for you from what is said in the chats: do not try to save facts yourself. When something is worth keeping and is not written in the chat, leave one line with nota_per_la_memoria."
+      : builtinOffered(disabled, "remember")
+        ? "Use remember for durable facts: one short dated line each, and when a saved fact changes replace its entry with old_text instead of adding another."
+        : undefined,
     scratchpadClause(disabled),
     parts.followUpsOffered ? FOLLOW_UP_INSTRUCTION : undefined,
     builtinOffered(disabled, "request_takeover")
@@ -457,6 +462,8 @@ export function userTurnInstructions(parts: {
   offeredFleetTools?: readonly string[];
   /** The run can set its own follow-ups (see followUpsOffered). */
   followUpsOffered?: boolean;
+  /** Koala fork: the space's memory has its writer, and this turn was offered the note for it. */
+  koalaMemoryWriter?: boolean;
   /** Whether this turn may start a background helper (only in the bot's own app chat). */
   backgroundHelpersAllowed?: boolean;
   userComputer?: UserComputerState;

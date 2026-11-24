@@ -51,6 +51,45 @@ describe("Koala memory boundary after upstream updates", () => {
     ]);
   });
 
+  // Koala fork, memoria: lo scrittore unico (24/11/2026): where the memory has its writer the
+  // agent is told not to save anything by itself; the one sentence above is not there at all.
+  it("tells the model to leave the memory to its writer where the space has one", () => {
+    const tools = (koalaMemoryWriter: boolean) =>
+      selectBuiltinToolsForRun({
+        graphicalToolsAllowed: false,
+        groupId: null,
+        trigger: "user",
+        semanticMemoryEnabled: false,
+        messagingChannelRun: false,
+        koalaMemoryWriter,
+      } as Parameters<typeof selectBuiltinToolsForRun>[0]).map((tool) => tool.name);
+    expect(tools(true)).not.toContain("remember");
+    expect(tools(true)).not.toContain("save_shared_memory");
+    expect(tools(true)).toContain("nota_per_la_memoria");
+    expect(tools(false)).toContain("remember");
+    expect(tools(false)).not.toContain("nota_per_la_memoria");
+    const prompt = userTurnInstructions({
+      botInstructions: "",
+      groupContext: undefined,
+      messagingContext: undefined,
+      redactedMemoryContext: undefined,
+      redactedScratchpadContext: undefined,
+      hasHistoricalContext: false,
+      computerInstruction: "",
+      pageBrowserAllowed: false,
+      workspaceInstruction: "",
+      agentEnvironmentInstruction: undefined,
+      botDirectory: undefined,
+      pluginLine: undefined,
+      agentSkillsLine: undefined,
+      taughtSkillsLine: undefined,
+      replyGuidance: "",
+      koalaMemoryWriter: true,
+    }).join("\n");
+    expect(prompt.match(/[^.\n]*\bremember\b[^.\n]*\./g)).toBeNull();
+    expect(prompt).toContain("leave one line with nota_per_la_memoria");
+  });
+
   it("keeps every Koala editMemory caller on the string overload", () => {
     const root = fileURLToPath(new URL("../../../", import.meta.url));
     const found: Record<string, string[]> = {};

@@ -1,6 +1,7 @@
 import type { KoalaWriterPrompt } from "@rakazo/core";
 import type { KoalaMemoryWriterJob } from "@rakazo/db";
 import {
+  addKoalaMemoryWriterNote,
   claimKoalaMemoryWriter,
   queueKoalaMemoryWriter,
   runAsSystem,
@@ -53,18 +54,16 @@ suite("Koala memory writer: a pass inside the product", () => {
   });
   const seqs = new Map<string, number>();
   /** A message as the product stores it: a person's, or the agent's (with tools when asked). */
-  async function message(thread: string, who: string, text: string, tools = false) {
+  async function message(thread: string, who: string, text: string, tool?: string) {
     const seq = (seqs.get(thread) ?? 10) + 1;
     seqs.set(thread, seq);
     const person = who !== "agente";
     const blocks = [
-      ...(tools
-        ? [{ kind: "steps", steps: [{ label: "Lettura di una pagina web", count: 1 }] }]
-        : []),
+      ...(tool ? [{ kind: "steps", steps: [{ label: "Un attrezzo", count: 1 }] }] : []),
       { kind: "text", text },
     ];
     await fixture.owner.query(
-      'INSERT INTO messages (id,"threadId",seq,role,blocks,"authorUserId","botId") VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7)',
+      'INSERT INTO messages (id,"threadId",seq,role,blocks,"authorUserId","botId","toolHistory") VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8)',
       [
         id(`w-${thread}-${seq}`),
         id(thread),
@@ -73,6 +72,8 @@ suite("Koala memory writer: a pass inside the product", () => {
         JSON.stringify(blocks),
         person ? id(who) : null,
         id(thread.endsWith("-all") ? "bot-all" : "bot"),
+        // What the product keeps beside a reply: the tools it called, here with no results.
+        tool ? JSON.stringify({ steps: [{ tool, calls: [{ arguments: "{}" }] }] }) : null,
       ],
     );
     return seq;
@@ -219,9 +220,14 @@ suite("Koala memory writer: a pass inside the product", () => {
     expect(await documentsOf("H")).toMatch(/user:MEMORY\.md/);
   });
 
-  it("marks to confirm what the agent says after using its tools", async () => {
+  it("marks to confirm what the agent says after a tool that brings text from outside", async () => {
     await message("primary-all", "N", "Guarda sul sito quanto costa il rame.");
-    const seq = await message("primary-all", "agente", "Sul sito il rame quota salice-9100.", true);
+    const seq = await message(
+      "primary-all",
+      "agente",
+      "Sul sito il rame quota salice-9100.",
+      "web_fetch",
+    );
     answer = (prompt) => {
       const found = asked(prompt).pieces.find((piece) => piece.from === "agente")!;
       return reply([
@@ -232,6 +238,59 @@ suite("Koala memory writer: a pass inside the product", () => {
     expect(await documentsOf("M")).toMatch(
       /Sul sito il rame quota salice-9100\. \(trovato dall'agente, da confermare\)/,
     );
+  });
+
+  it("does not send back to «da confermare» what the agent only read again from the memory", async () => {
+    await message("primary-all", "N", "Che cosa sappiamo del corriere?");
+    const seq = await message(
+      "primary-all",
+      "agente",
+      "Dalla memoria: il corriere passa il giovedì, codice sorbo-744.",
+      "cerca_memoria",
+    );
+    answer = (prompt) => {
+      const found = asked(prompt).pieces.find((piece) => piece.text.includes("sorbo-744"))!;
+      return reply([
+        { op: "add", text: "Il corriere passa il giovedì, codice sorbo-744.", sources: [found.n] },
+      ]);
+    };
+    await runKoalaMemoryWriterPass(deps(), await queued("primary-all", seq));
+    const all = await documentsOf("M");
+    expect(all).toMatch(/sorbo-744\. \(trovato dall'agente\)/);
+    expect(all).not.toMatch(/sorbo-744[^\n]*da confermare/);
+  });
+
+  it("reads the note an agent left, as something the agent found, once", async () => {
+    await message("private", "M", "Fammi il conto di quanto resta.");
+    expect(
+      await addKoalaMemoryWriterNote(fixture.db, {
+        spaceId: id("space"),
+        threadId: id("private"),
+        botId: id("bot"),
+        runId: fixture.runs.M.id,
+        content: "Restano da pagare 3 rate, codice ginepro-562.",
+        outside: false,
+        now: clock,
+      }),
+    ).toBe(true);
+    let seen = "";
+    answer = (prompt) => {
+      const note = asked(prompt).pieces.find((piece) => piece.text.includes("ginepro-562"))!;
+      seen = note.from;
+      return reply([
+        { op: "add", text: "Restano da pagare 3 rate, codice ginepro-562.", sources: [note.n] },
+      ]);
+    };
+    const job = (await claimKoalaMemoryWriter(fixture.db, clock)) as KoalaMemoryWriterJob;
+    expect(job).toMatchObject({ threadId: id("private") });
+    await runKoalaMemoryWriterPass(deps(), job);
+    expect(seen).toBe("agente");
+    expect(await documentsOf("M")).toMatch(/ginepro-562\. \(trovato dall'agente\)/);
+    expect(await documentsOf("N")).not.toContain("ginepro-562");
+    const left = await fixture.owner.query(
+      'SELECT count(*)::int AS n FROM koala_memory_writer_notes WHERE "readAt" IS NULL',
+    );
+    expect(left.rows[0].n).toBe(0);
   });
 
   it("reads again when a person saves the page while it works, and keeps the person's line", async () => {

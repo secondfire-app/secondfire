@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./database/client.js";
 import { runAsSystem } from "./database/row-security.js";
+import { koalaText } from "./encryption/koala-text.js";
 
 /**
  * Koala fork, memoria: lo scrittore unico, fase 1 (24/11/2026), experimental. One switch per
@@ -136,7 +137,8 @@ export async function queueKoalaMemoryWriter(
       error = CASE WHEN d.status = 'failed' THEN NULL ELSE d.error END,
       status = CASE WHEN d.status = 'running' THEN 'running' ELSE 'waiting' END,
       "updatedAt" = EXCLUDED."updatedAt"
-    WHERE EXCLUDED."queuedSeq" > d."readSeq"
+    -- Something new to read, or a note left for the writer with no new message yet.
+    WHERE EXCLUDED."queuedSeq" > d."readSeq" OR EXCLUDED.urgent
     RETURNING d."threadId"`,
   );
   return rows.length > 0;
@@ -281,4 +283,94 @@ export async function failKoalaMemoryWriter(
         ${now}::timestamptz)`;
   });
   return wait === undefined ? "failed" : "retry";
+}
+
+export type KoalaMemoryWriterNote = {
+  id: string;
+  botId: string | null;
+  content: string;
+  /** The turn had read a text from outside, or no person had started it. */
+  outside: boolean;
+};
+
+/**
+ * A line an agent leaves for the writer, in a space whose switch is on: it writes nothing in the
+ * memory, it puts the chat at the head of the queue. False when the space's switch is off.
+ */
+export async function addKoalaMemoryWriterNote(
+  prisma: Db,
+  input: {
+    spaceId: string;
+    threadId: string;
+    botId: string;
+    runId: string;
+    content: string;
+    outside: boolean;
+    now?: Date;
+  },
+): Promise<boolean> {
+  const id = randomUUID();
+  const sealed = await koalaText(prisma, "koala_memory_writer_notes", id, input.spaceId).seal(
+    "content",
+    input.content,
+  );
+  const written = await runAsSystem(
+    "koala memory writer: an agent's note",
+    () =>
+      prisma.$executeRaw`
+      INSERT INTO koala_memory_writer_notes (id, "spaceId", "threadId", "botId", "runId", content, outside)
+      SELECT ${id}, t."spaceId", t.id, ${input.botId}, ${input.runId}, ${sealed}, ${input.outside}
+      FROM threads t JOIN koala_memory_writer_settings s ON s."spaceId" = t."spaceId" AND s.enabled
+      WHERE t.id = ${input.threadId} AND t."spaceId" = ${input.spaceId}`,
+  );
+  if (written !== 1) return false;
+  await queueKoalaMemoryWriter(prisma, {
+    spaceId: input.spaceId,
+    threadId: input.threadId,
+    urgent: true,
+    ...(input.now ? { now: input.now } : {}),
+  });
+  return true;
+}
+
+/** How many notes a turn has left: the tool stops at a few. */
+export async function countKoalaMemoryWriterNotes(prisma: Db, runId: string): Promise<number> {
+  const [row] = await runAsSystem(
+    "koala memory writer: notes of one turn",
+    () =>
+      prisma.$queryRaw<Array<{ n: number }>>`
+      SELECT count(*)::int AS n FROM koala_memory_writer_notes WHERE "runId" = ${runId}`,
+  );
+  return row?.n ?? 0;
+}
+
+/** The notes of a chat the writer has not read yet, oldest first. Call it as the system. */
+export async function koalaMemoryWriterNotes(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  input: { spaceId: string; threadId: string },
+): Promise<KoalaMemoryWriterNote[]> {
+  const rows = await prisma.$queryRaw<KoalaMemoryWriterNote[]>`
+    SELECT id, "botId", content, outside FROM koala_memory_writer_notes
+    WHERE "threadId" = ${input.threadId} AND "spaceId" = ${input.spaceId} AND "readAt" IS NULL
+    ORDER BY "createdAt", id LIMIT 20`;
+  return Promise.all(
+    rows.map(async (row) => ({
+      ...row,
+      content: await koalaText(prisma, "koala_memory_writer_notes", row.id, input.spaceId).open(
+        "content",
+        row.content,
+      ),
+    })),
+  );
+}
+
+/** Marks the notes a pass read, in the transaction that saves what it wrote. */
+export async function readKoalaMemoryWriterNotes(
+  tx: Tx,
+  ids: readonly string[],
+  now: Date = new Date(),
+): Promise<void> {
+  if (!ids.length) return;
+  await tx.$executeRaw`UPDATE koala_memory_writer_notes SET "readAt" = ${now}::timestamptz
+    WHERE id = ANY(${[...ids]}::text[]) AND "readAt" IS NULL`;
 }
