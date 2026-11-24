@@ -26,7 +26,7 @@ async function personText(ctx: TurnContext) {
       select: { id: true, threadId: true, role: true, blocks: true, authorUserId: true },
     }),
   );
-  if (!message || message.role !== "user" || !message.authorUserId) return "";
+  if (message?.role !== "user" || !message.authorUserId) return "";
   return storedMessageBlocks(message)
     .flatMap((block) =>
       block.kind === "text" && typeof block.text === "string" ? [block.text] : [],
