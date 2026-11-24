@@ -1,6 +1,6 @@
 # Memoria pulita: i doppioni si eliminano — 23/11/2026
 
-Ramo `matteoeusebi/koala-memoria-pulita-20261123`, nato dal ramo unico a `d8bc619cd` e unito alla testa `c61c44827` (ricerca nella memoria). Tutte le prove e le misure usano dati inventati.
+Ramo `matteoeusebi/koala-memoria-pulita-20261123`, nato dal ramo unico a `d8bc619cd` e unito alla testa `c61c44827` (ricerca nella memoria). Tutte le prove e le misure usano dati inventati; sui dati veri c'è solo l'anteprima a conteggi della sezione 7.
 
 Regola dell'owner del 23/11: «Per me la memoria va tenuta sempre pulita e se c'è un doppione va eliminato altrimenti consumiamo contesto e spazio inutilmente». Sostituisce «la memoria non perde niente». Scelta della regia: la storia delle versioni di ogni documento resta, per annullare una pulizia sbagliata, e non entra mai nel testo di sistema.
 
@@ -15,6 +15,7 @@ Regola dell'owner del 23/11: «Per me la memoria va tenuta sempre pulita e se c'
 - Misura con il modello collegato nella copia del server, sul caso inventato «Valdifiore Raccordi» con l'elenco atteso scritto prima: **13 trappole su 13 lasciate, nessun fatto perso**, doppioni tolti 17 su 19, voci superate tolte 9 su 17, contraddizioni lasciate e chieste 4 su 4, paragrafi riscritti 7 su 7.
 - La misura ha trovato due rimozioni sbagliate, tutte e due corrette nel codice prima dell'installazione (sezione 6).
 - Punto debole: le voci superate. Quasi metà resta dov'è. Non è un danno, è pulizia che manca.
+- Installato sul server di prova il 24/11 (`06cb8c658`), con la pulizia spenta. L'anteprima sugli appunti veri dice: 13 voci da togliere su 28, 11 domande, 652 byte in meno su 17.764 (sezione 7).
 
 ## 1. Che cosa fa la pulizia degli appunti
 
@@ -211,7 +212,31 @@ Richiesta per la via dell'operatore (una riga `requested` in `koala_memory_keepe
 
 ## 7. Anteprima sui dati veri
 
-Da riempire dopo l'installazione.
+Installazione sul server di prova il 24/11 alle 07:34: da `c61c44827` a `06cb8c658` in 181 secondi. Dopo: servizi sani, le due migrazioni applicate, 1 spazio con il custode acceso e 0 con la pulizia accesa, nessuna pulizia scritta.
+
+Poi l'anteprima della pulizia sullo spazio con il custode acceso, chiesta per la via dell'operatore (una riga `requested` in `koala_memory_keeper_runs`, tetto 26 chiamate), con l'identità e il modello di chi ha acceso il custode. Ho letto solo i conteggi, mai i contenuti.
+
+| Voce                                           | Valore                                    |
+| ---------------------------------------------- | ----------------------------------------- |
+| Giro                                           | finito, «obiettivo raggiunto», 42 secondi |
+| Chiamate al modello                            | 11 su un tetto di 26                      |
+| Modello                                        | `anthropic/claude-haiku-5-5`              |
+| Documenti letti                                | 7: 6 di due agenti, 1 comune              |
+| Documenti non raggiunti o risposte illeggibili | 0                                         |
+| Byte prima                                     | 17.764                                    |
+| Voci                                           | 28                                        |
+| Da togliere                                    | 13: 10 doppioni e 3 voci superate         |
+| Domande che aprirebbe in «Da rivedere»         | 11                                        |
+| Paragrafi lunghi che riscriverebbe             | 18                                        |
+| Byte dopo, stimati                             | 17.112 (−652, −3,7%)                      |
+
+- Lo spazio ha 14 documenti di memoria. Fuori dall'anteprima: le regole dello spazio (1) e altri 6, che sono appunti di chat non leggibili per intero da chi ha acceso il custode oppure documenti senza voci. Non ho distinto i due casi.
+- Doppioni, voci superate e domande stanno tutti in un agente solo: 4 documenti, da 13.747 a 12.845 byte.
+- L'altro agente cresce, da 3.943 a 4.193 byte: nessun doppione, e la data davanti a ogni riga costa.
+- Dopo il giro: nessuna pulizia scritta, nessuna revisione nuova, nessuna domanda aperta, pulizia spenta.
+- La riga dell'anteprima resta: gli stessi numeri si leggono nell'app, in Impostazioni dello spazio → «Custode della memoria» → «Anteprima della pulizia».
+
+Che cosa dicono questi numeri: su questi appunti il risparmio di byte è piccolo e le domande sono molte, 11 su 28 voci. Nessuno ha controllato se le 13 voci indicate sono davvero doppioni o superate: per saperlo bisogna leggerle, e questo spetta all'owner.
 
 ## 8. Prove
 
@@ -251,7 +276,7 @@ Serie precedenti: `prove-1` (commit `4237df002`) aveva due rossi miei, corretti 
 - **Le voci superate alla cieca.** Vedi sopra.
 - **Una pulizia vera in un'installazione accesa.** La pulizia con il modello vero è misurata sul banco, che chiama lo stesso codice del custode ma non scrive nel database. La scrittura (revisione, traccia, indice, «Riporta indietro») è provata su PostgreSQL con un modello finto. Le due metà non sono mai girate insieme dal vivo.
 - **«Da rivedere» in un browser** con una pulizia vera e il tasto «Riporta indietro»: provati con le prove dei componenti e sulle chiamate dell'API, non a schermo.
-- **L'anteprima dal vivo con chiamate al modello**: quella nella copia ne ha fatte 0.
+- **Se l'anteprima sui dati veri conta giusto.** È girata con 11 chiamate, ma i contenuti non li ha letti nessuno: i 13 «da togliere» e le 11 domande non sono controllati.
 - **I gettoni**: stimati dai byte.
 - **Documenti grandi.** Il caso ha documenti da 0,4 a 2,1 KB. Un documento da 16 KB va al modello in una chiamata sola: non ho misurato come si comporta con 200 righe.
 
