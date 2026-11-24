@@ -19,7 +19,7 @@ describe("Koala memory store search", () => {
       // The store reaches code under a name with «memory» in it: `memory`, `deps.memory`, `memoryStore`.
       for (const match of code.matchAll(/\b\w*[mM]emory\w*\s*\??\.\s*search\s*\(/g)) {
         const call = code.slice(match.index, match.index + 400);
-        (calls[file] ??= []).push(/\bbotId\b/.test(call) ? "botId" : "no botId");
+        calls[file] = [...(calls[file] ?? []), /\bbotId\b/.test(call) ? "botId" : "no botId"];
       }
     }
     expect(calls).toEqual({});
