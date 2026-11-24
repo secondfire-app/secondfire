@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
 import { useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
+import { errorCode } from "../../lib/query/user-error";
 
 /**
  * Koala fork, memoria: lo scrittore unico, fase 1 (24/11/2026), experimental: the space switch
@@ -36,6 +37,21 @@ export function KoalaMemoryWriterSettings() {
   if (!status.data?.canManage) return null;
   const save = (saved: KoalaMemoryWriterSwitchDto) =>
     client.setQueryData(queries.koalaMemoryWriter.get.queryKey(), saved);
+  const change = (next: boolean) => {
+    setPending(true);
+    setError(null);
+    void rpc.koalaMemoryWriter
+      .set({ enabled: next })
+      .then(save)
+      .catch((refusal: unknown) =>
+        setError(
+          errorCode(refusal) === "KOALA_WRITER_NEEDS_MODEL"
+            ? t`To turn on the writer of the memory you need a connected model: the writer uses yours. Connect one in the settings, then try again.`
+            : t`Could not change the writer of the memory. Try again.`,
+        ),
+      )
+      .finally(() => setPending(false));
+  };
   const preview: KoalaMemoryWriterPreviewDto | null = count.data?.preview ?? null;
   const waiting = asking || WAITING.has(preview?.status ?? "");
   const number = (value: number) => new Intl.NumberFormat(i18n.locale).format(value);
@@ -75,15 +91,7 @@ export function KoalaMemoryWriterSettings() {
             data-testid="koala-memory-writer-toggle"
             checked={status.data.enabled}
             disabled={pending}
-            onCheckedChange={(next) => {
-              setPending(true);
-              setError(null);
-              void rpc.koalaMemoryWriter
-                .set({ enabled: next })
-                .then(save)
-                .catch(() => setError(t`Could not change the writer of the memory. Try again.`))
-                .finally(() => setPending(false));
-            }}
+            onCheckedChange={change}
           />
         }
       >
@@ -99,6 +107,36 @@ export function KoalaMemoryWriterSettings() {
           <p className="pt-1 text-body-sm text-muted-foreground">
             <Trans>It is using your model.</Trans>
           </p>
+        ) : null}
+        {status.data.stopped ? (
+          <div
+            role="alert"
+            className="pt-2 text-body-sm text-destructive"
+            data-testid="koala-memory-writer-stopped"
+          >
+            <p>
+              <Trans>
+                The writer is stopped: the model of the person who turned it on is missing.
+              </Trans>
+            </p>
+            <p className="pt-1 text-muted-foreground">
+              <Trans>
+                Until it starts again nobody writes the memory. If you have a model connected you
+                can lend yours.
+              </Trans>
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-2"
+              data-testid="koala-memory-writer-lend"
+              disabled={pending}
+              onClick={() => change(true)}
+            >
+              <Trans>Use my model</Trans>
+            </Button>
+          </div>
         ) : null}
         {error ? (
           <p role="alert" className="pt-2 text-body-sm text-destructive">

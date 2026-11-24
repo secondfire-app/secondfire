@@ -19364,3 +19364,19 @@ msgstr "Documents not finished"
 #: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
 msgid "No model connected: only identical lines were counted."
 msgstr "No model connected: only identical lines were counted."
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "To turn on the writer of the memory you need a connected model: the writer uses yours. Connect one in the settings, then try again."
+msgstr "To turn on the writer of the memory you need a connected model: the writer uses yours. Connect one in the settings, then try again."
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "The writer is stopped: the model of the person who turned it on is missing."
+msgstr "The writer is stopped: the model of the person who turned it on is missing."
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Until it starts again nobody writes the memory. If you have a model connected you can lend yours."
+msgstr "Until it starts again nobody writes the memory. If you have a model connected you can lend yours."
+
+#: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
+msgid "Use my model"
+msgstr "Use my model"

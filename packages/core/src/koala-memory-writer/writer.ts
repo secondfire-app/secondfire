@@ -114,6 +114,7 @@ const SYSTEM = [
   "Remember only what will still matter later: decisions, dates, prices, amounts, names, who does what, rules of work, and changes to any of these. Do not remember greetings, small talk, the weather, questions, thanks, what an agent merely repeats, or what is only being considered («forse», «stiamo valutando», «niente di deciso», a proposal still to discuss). Do not remember what the memory already says.",
   "Operations:",
   '- "add": a new fact. One fact per line, short, in Italian, understandable alone (name the subject). Copy numbers, amounts, dates, codes and names exactly as written in the pieces. When someone asks that it stay private or not be told yet, say so in the line.',
+  "Every line names the company, customer, supplier or project it is about, also when the line before already names it: each line is read alone, far from the others. Wrong: «Per i reclami e le urgenze il referente è Tina Lupi.» Right: «Officina Lupi: per i reclami e le urgenze il referente è Tina Lupi.»",
   '- "replace": the conversation makes a memory line outdated. Give the line number and the whole new line: keep everything of the old line that is still true and nobody denied (a duration, a name, a condition), change only what changed.',
   '- "remove": a memory line is no longer true and nothing takes its place, or its new value is already in another memory line.',
   "A value that starts on a future day does not replace today's value: add the future one and leave today's line. When a person corrects the agent, the person is right.",

@@ -64,10 +64,56 @@ export async function koalaMemoryWriterEnabled(
   return (await koalaMemoryWriterSetting(prisma, spaceId)).enabled;
 }
 
+/** What the register says when the writer cannot reach a model; the screen reads it back. */
+export const KOALA_WRITER_NO_LENDER =
+  "Nessuna connessione al modello: lo scrittore va riacceso da chi presta la sua.";
+export const KOALA_WRITER_NO_MODEL = "Chi ha acceso lo scrittore non ha un modello collegato.";
+/** The narrow code of the refusal to turn the switch on without a connected model. */
+export const KOALA_WRITER_NEEDS_MODEL = "KOALA_WRITER_NEEDS_MODEL";
+
+/** A person has a model connected: one connection of their own, of any provider. */
+export async function koalaMemoryWriterHasModel(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  userId: string,
+): Promise<boolean> {
+  const [row] = await runAsSystem(
+    "koala memory writer: whether a person has a model connected",
+    () =>
+      prisma.$queryRaw<Array<{ ok: boolean }>>`
+      SELECT EXISTS (SELECT 1 FROM user_model_credentials WHERE "userId" = ${userId}) AS ok`,
+  );
+  return row?.ok === true;
+}
+
+/**
+ * The switch is on and the writer cannot write: nobody lends a model, the lender's connection is
+ * gone, or the last pass since the switch was turned on found no model. The agents no longer
+ * write the memory meanwhile, so the people who manage the space must be told.
+ */
+export async function koalaMemoryWriterStopped(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  spaceId: string,
+): Promise<boolean> {
+  const setting = await koalaMemoryWriterSetting(prisma, spaceId);
+  if (!setting.enabled) return false;
+  if (!setting.modelUserId || !(await koalaMemoryWriterHasModel(prisma, setting.modelUserId)))
+    return true;
+  const [last] = await runAsSystem(
+    "koala memory writer: the last pass of a space",
+    () =>
+      prisma.$queryRaw<Array<{ error: string | null }>>`
+      SELECT error FROM koala_memory_writer_passes
+      WHERE "spaceId" = ${spaceId} AND "createdAt" >= ${setting.updatedAt}::timestamptz
+      ORDER BY "createdAt" DESC LIMIT 1`,
+  );
+  return last?.error === KOALA_WRITER_NO_LENDER || last?.error === KOALA_WRITER_NO_MODEL;
+}
+
 /**
  * Only the owner and the company administrators, by their own request. Who turns it on lends
  * their own model connection to the writer, and nobody can lend another person's; turning it
- * off lends nobody's, keeps the queue and reads nothing.
+ * off lends nobody's, keeps the queue and reads nothing. Nobody turns it on without a model
+ * connected: the agents would stop writing the memory and the writer would write nothing.
  */
 export async function setKoalaMemoryWriter(
   db: Db,
@@ -79,6 +125,12 @@ export async function setKoalaMemoryWriter(
       "FORBIDDEN",
       "Solo il proprietario e gli amministratori possono cambiare lo scrittore della memoria.",
     );
+  if (enabled && !(await koalaMemoryWriterHasModel(db, scope.userId)))
+    throw new ClientError(
+      "BAD_REQUEST",
+      "Per accendere lo scrittore della memoria devi avere un modello collegato: lo scrittore usa il tuo.",
+      KOALA_WRITER_NEEDS_MODEL,
+    );
   await db.$executeRaw`INSERT INTO koala_memory_writer_settings
       ("spaceId", enabled, "modelUserId", "updatedByUserId")
     VALUES (${scope.spaceId}, ${enabled}, ${enabled ? scope.userId : null}, ${scope.userId})
@@ -88,8 +140,8 @@ export async function setKoalaMemoryWriter(
 
 /**
  * Puts a chat in the queue, or moves its hour. Nothing happens in a space with the switch off.
- * `urgent` (a person said «ricorda che…», an agent left a note, a routine ended) starts the pass
- * at once; otherwise it starts after the silence, and never later than the latest hour counted
+ * `urgent` (a person said «ricorda che…», a routine ended) starts the pass at once; otherwise it
+ * starts after the silence, and never later than the latest hour counted
  * from the first message still to read. The hour lives in the database: a restart loses nothing.
  */
 export async function queueKoalaMemoryWriter(
@@ -100,11 +152,17 @@ export async function queueKoalaMemoryWriter(
     /** The last message of the chat; read from the chat itself when not given. */
     seq?: number;
     urgent?: boolean;
+    /**
+     * An agent left a note: the chat is queued also when every message was already read. A note
+     * is never urgent (decision of 24/11/2026): it waits for the silence like any turn.
+     */
+    note?: boolean;
     now?: Date;
   },
 ): Promise<boolean> {
   const now = input.now ?? new Date();
   const urgent = input.urgent === true;
+  const note = input.note === true;
   const rows = await runAsSystem(
     "koala memory writer: queue a chat",
     () =>
@@ -138,7 +196,7 @@ export async function queueKoalaMemoryWriter(
       status = CASE WHEN d.status = 'running' THEN 'running' ELSE 'waiting' END,
       "updatedAt" = EXCLUDED."updatedAt"
     -- Something new to read, or a note left for the writer with no new message yet.
-    WHERE EXCLUDED."queuedSeq" > d."readSeq" OR EXCLUDED.urgent
+    WHERE EXCLUDED."queuedSeq" > d."readSeq" OR EXCLUDED.urgent OR ${note}
     RETURNING d."threadId"`,
   );
   return rows.length > 0;
@@ -327,7 +385,7 @@ export async function addKoalaMemoryWriterNote(
   await queueKoalaMemoryWriter(prisma, {
     spaceId: input.spaceId,
     threadId: input.threadId,
-    urgent: true,
+    note: true,
     ...(input.now ? { now: input.now } : {}),
   });
   return true;

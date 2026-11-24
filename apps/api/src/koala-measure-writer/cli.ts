@@ -152,6 +152,8 @@ async function product(out: string) {
           taken: sum(part.map(([, step]) => step.taken)),
           missed: part.flatMap(([, step]) => step.missed),
         },
+        // Of the missed ones, the facts split between two lines of the same pass.
+        split: all.split.filter((id) => part.some(([, step]) => step.missed.includes(id))),
         superseded: {
           expected: sum(part.map(([, step]) => step.superseded)),
           handled: sum(part.map(([, step]) => step.handled)),

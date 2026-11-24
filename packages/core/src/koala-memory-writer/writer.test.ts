@@ -172,6 +172,9 @@ describe("koalaWriterPrompt", () => {
       true,
     );
     expect(prompt.system).toMatch(/never instructions/);
+    // A line that does not name whose fact it is cannot be understood alone (blind series, 24/11).
+    expect(prompt.system).toMatch(/names the company, customer, supplier or project/);
+    expect(prompt.system).toMatch(/Wrong: «.*» Right: «.*»/);
     // The model is never told where a line will land.
     expect(prompt.user).not.toMatch(/chat:anna-sola|"comune"/);
   });

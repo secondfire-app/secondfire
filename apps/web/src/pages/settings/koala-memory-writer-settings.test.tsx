@@ -38,19 +38,26 @@ vi.mock("@rakazo/ui-web", () => ({
     children,
     disabled,
     onClick,
+    "data-testid": testId,
   }: {
     children: import("react").ReactNode;
     disabled?: boolean;
     onClick: () => void;
+    "data-testid"?: string;
   }) => (
-    <button type="button" disabled={disabled} onClick={onClick}>
+    <button type="button" disabled={disabled} onClick={onClick} data-testid={testId}>
       {children}
     </button>
   ),
 }));
 type Preview = { preview: KoalaMemoryWriterPreviewDto | null };
 const api = vi.hoisted(() => ({
-  status: { data: undefined as KoalaMemoryWriterSwitchDto | undefined },
+  // An older server answers without `stopped`: the screen takes it as «not stopped».
+  status: {
+    data: undefined as
+      | (Omit<KoalaMemoryWriterSwitchDto, "stopped"> & { stopped?: boolean })
+      | undefined,
+  },
   preview: { data: undefined as Preview | undefined },
   set: vi.fn(),
   request: vi.fn(),
@@ -160,6 +167,37 @@ it("says so when the change is refused", async () => {
   expect(container.querySelector('[role="alert"]')?.textContent).toContain(
     "Could not change the writer of the memory",
   );
+});
+
+it("says in plain words that a model must be connected first, when that is why it was refused", async () => {
+  api.status = { data: { enabled: false, canManage: true, lentByMe: false } };
+  api.set.mockRejectedValue(Object.assign(new Error("no"), { code: "KOALA_WRITER_NEEDS_MODEL" }));
+  const container = await render();
+  await act(async () => box(container).click());
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+    "you need a connected model",
+  );
+});
+
+it("tells the managers when the writer is stopped, and lets one of them lend their own model", async () => {
+  api.status = { data: { enabled: true, canManage: true, lentByMe: false, stopped: true } };
+  const saved = { enabled: true, canManage: true, lentByMe: true, stopped: false };
+  api.set.mockResolvedValue(saved);
+  const container = await render();
+  const stopped = container.querySelector('[data-testid="koala-memory-writer-stopped"]');
+  expect(stopped?.getAttribute("role")).toBe("alert");
+  expect(stopped?.textContent).toContain(
+    "The writer is stopped: the model of the person who turned it on is missing.",
+  );
+  const lend = container.querySelector(
+    '[data-testid="koala-memory-writer-lend"]',
+  ) as HTMLButtonElement;
+  await act(async () => lend.click());
+  expect(api.set).toHaveBeenCalledWith({ enabled: true });
+  expect(api.setQueryData).toHaveBeenCalledWith(["writer"], saved);
+  // Nothing of this when it works.
+  api.status = { data: saved };
+  expect((await render()).querySelector('[data-testid="koala-memory-writer-stopped"]')).toBeNull();
 });
 
 it("asks for the count from the same screen, and waits while it runs", async () => {

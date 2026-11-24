@@ -46,6 +46,7 @@ const added = [
   // agents' notes for the writer, the counts asked before the passage) and their policies; no
   // row changes.
   "29990136000000_koala_memory_writer",
+  "29990137000000_koala_memory_writer_model",
 ];
 const deferred = ["20261231160000_drop_speech_allowances"];
 

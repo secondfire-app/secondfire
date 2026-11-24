@@ -162,3 +162,19 @@ export async function createKoalaUseFixture() {
     },
   };
 }
+
+/**
+ * Gives an invented person a model connection of their own, as the single writer of the memory
+ * asks of who turns its switch on. A row only: nothing can be reached through it.
+ */
+export async function connectKoalaTestModel(
+  owner: { query: (text: string, values?: unknown[]) => Promise<unknown> },
+  userId: string,
+) {
+  await owner.query(
+    `INSERT INTO user_model_credentials (id, "userId", provider, label, "secretId", "updatedAt")
+     VALUES ($1, $2, 'prova', 'Modello di prova', 'prova-nessun-segreto', now())
+     ON CONFLICT (id) DO NOTHING`,
+    [`prova-modello-${userId}`, userId],
+  );
+}

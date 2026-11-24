@@ -1,5 +1,5 @@
 import { runAsTenant, setKoalaMemoryWriter } from "@rakazo/db";
-import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
+import { connectKoalaTestModel, createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { koalaMemoryWriterAfterTurn } from "./koala-memory-writer-turn.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
@@ -42,6 +42,7 @@ suite("Koala memory writer: the end of a turn queues the chat", () => {
 
   beforeAll(async () => {
     fixture = await createKoalaUseFixture();
+    await connectKoalaTestModel(fixture.owner, fixture.id("T"));
   }, 120_000);
   afterAll(async () => {
     await fixture?.cleanup();

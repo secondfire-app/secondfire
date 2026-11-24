@@ -161,6 +161,18 @@ export async function seedWriterSpace(
       activity[agent] = primary.id;
     }
   });
+  // Who turns the switch on must have a model connected: a row only, the bench hands the model in.
+  await runAsSystem("misura dello scrittore: il modello di chi accende", () =>
+    prisma.userModelCredential.create({
+      data: {
+        id: `misura-modello-${spaceId}`,
+        userId: people[OWNER]!,
+        provider: "prova",
+        label: "Modello della misura",
+        secretId: "misura-nessun-segreto",
+      },
+    }),
+  );
   await runAsTenant({ spaceId, userId: people[OWNER]! }, () =>
     setKoalaMemoryWriter(prisma, { spaceId, userId: people[OWNER]! }, true),
   );

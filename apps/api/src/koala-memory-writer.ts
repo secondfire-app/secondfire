@@ -19,6 +19,8 @@ import {
   failKoalaMemoryWriter,
   finishKoalaMemoryWriter,
   forgetKoalaCleanedMemoryPlaces,
+  KOALA_WRITER_NO_LENDER,
+  KOALA_WRITER_NO_MODEL,
   koalaMemoryWriterNotes,
   koalaMemoryWriterSetting,
   koalaWriterChat,
@@ -353,12 +355,9 @@ export async function runKoalaMemoryWriterPass(
       if (!chat?.readers.length) return empty("closed");
       const said = await conversation(deps.prisma, job);
       if (!said.pieces.length) return empty("nothing", said.throughSeq);
-      if (!setting.modelUserId)
-        return failed(
-          "Nessuna connessione al modello: lo scrittore va riacceso da chi presta la sua.",
-        );
+      if (!setting.modelUserId) return failed(KOALA_WRITER_NO_LENDER);
       const model = await deps.model({ userId: setting.modelUserId, spaceId: job.spaceId });
-      if (!model) return failed("Chi ha acceso lo scrittore non ha un modello collegato.");
+      if (!model) return failed(KOALA_WRITER_NO_MODEL);
       let calls = 0;
       // A page saved by a person between the last reading and the save: read again, once.
       for (let attempt = 0; attempt < 2; attempt++) {

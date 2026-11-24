@@ -2,6 +2,7 @@ import type { KoalaMemoryWriterPreviewDto, KoalaMemoryWriterSwitchDto } from "@r
 import {
   koalaMemoryWriterMayManage,
   koalaMemoryWriterSetting,
+  koalaMemoryWriterStopped,
   latestKoalaMemoryWriterPreview,
   recordSecurityEvent,
   requestKoalaMemoryWriterPreview,
@@ -32,6 +33,8 @@ export function koalaMemoryWriterRoutes({ authed, deps }: RouterContext) {
       enabled: setting.enabled,
       canManage,
       lentByMe: setting.enabled && setting.modelUserId === own.userId,
+      // Told to the people who manage the space only, and never inside a chat.
+      stopped: canManage && (await koalaMemoryWriterStopped(deps.prisma, own.spaceId)),
     };
   };
   const preview = async (actor: {

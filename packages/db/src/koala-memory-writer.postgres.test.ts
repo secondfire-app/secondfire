@@ -5,13 +5,16 @@ import {
   claimKoalaMemoryWriter,
   failKoalaMemoryWriter,
   finishKoalaMemoryWriter,
+  KOALA_WRITER_NEEDS_MODEL,
+  KOALA_WRITER_NO_MODEL,
   KOALA_WRITER_RETRY_MINUTES,
   koalaMemoryWriterEnabled,
   koalaMemoryWriterSetting,
+  koalaMemoryWriterStopped,
   queueKoalaMemoryWriter,
   setKoalaMemoryWriter,
 } from "./koala-memory-writer.js";
-import { createKoalaUseFixture } from "./koala-use.test-support.js";
+import { connectKoalaTestModel, createKoalaUseFixture } from "./koala-use.test-support.js";
 
 /**
  * Koala fork, scrittore unico, fase 1: the space switch and the queue, on a real database with
@@ -66,6 +69,7 @@ suite("Koala memory writer: the switch and the queue", () => {
 
   beforeAll(async () => {
     fixture = await createKoalaUseFixture();
+    for (const person of ["T", "A"]) await connectKoalaTestModel(fixture.owner, fixture.id(person));
   }, 120_000);
   afterAll(async () => {
     await fixture?.cleanup();
@@ -95,6 +99,62 @@ suite("Koala memory writer: the switch and the queue", () => {
         ),
       ).rejects.toThrow();
       expect(await koalaMemoryWriterEnabled(fixture.db, id("space"))).toBe(false);
+    });
+
+    it("is refused to who has no model connected, by the app in plain words and by the database", async () => {
+      // Seen live on 24/11/2026: turned on without a model, the agents stopped writing the memory
+      // and the writer wrote nothing.
+      await fixture.owner.query('DELETE FROM user_model_credentials WHERE "userId"=$1', [id("A")]);
+      await expect(
+        as("A", () =>
+          setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("A") }, true),
+        ),
+      ).rejects.toMatchObject({
+        code: KOALA_WRITER_NEEDS_MODEL,
+        message: expect.stringContaining("modello collegato"),
+      });
+      await expect(
+        as(
+          "A",
+          () =>
+            fixture.db.$executeRaw`INSERT INTO koala_memory_writer_settings
+              ("spaceId", enabled, "modelUserId", "updatedByUserId")
+            VALUES (${id("space")}, true, ${id("A")}, ${id("A")})`,
+        ),
+      ).rejects.toThrow(/koala_memory_writer_needs_model/);
+      expect(await koalaMemoryWriterEnabled(fixture.db, id("space"))).toBe(false);
+      await connectKoalaTestModel(fixture.owner, id("A"));
+    });
+
+    it("says it is stopped when the model of who turned it on goes away, until another manager lends theirs", async () => {
+      await as("T", () =>
+        setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("T") }, true),
+      );
+      expect(await koalaMemoryWriterStopped(fixture.db, id("space"))).toBe(false);
+      await fixture.owner.query('DELETE FROM user_model_credentials WHERE "userId"=$1', [id("T")]);
+      expect(await koalaMemoryWriterStopped(fixture.db, id("space"))).toBe(true);
+      // The administrator has a model: turning it on again lends theirs.
+      await as("A", () =>
+        setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("A") }, true),
+      );
+      expect(await koalaMemoryWriterSetting(fixture.db, id("space"))).toMatchObject({
+        enabled: true,
+        modelUserId: id("A"),
+      });
+      expect(await koalaMemoryWriterStopped(fixture.db, id("space"))).toBe(false);
+      // A connection that is there but reaches no model: the last pass says so.
+      await fixture.owner.query(
+        `INSERT INTO koala_memory_writer_passes (id, "spaceId", "threadId", "fromSeq", "throughSeq", outcome, error)
+         VALUES ('prova-fermo', $1, $2, 0, 0, 'failed', $3)`,
+        [id("space"), id("private"), KOALA_WRITER_NO_MODEL],
+      );
+      expect(await koalaMemoryWriterStopped(fixture.db, id("space"))).toBe(true);
+      await fixture.owner.query("DELETE FROM koala_memory_writer_passes WHERE id='prova-fermo'");
+      await connectKoalaTestModel(fixture.owner, id("T"));
+      await as("A", () =>
+        setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("A") }, false),
+      );
+      expect(await koalaMemoryWriterStopped(fixture.db, id("space"))).toBe(false);
     });
 
     it("lets the owner and an administrator change it, and keeps whose connection it uses", async () => {
@@ -210,6 +270,29 @@ suite("Koala memory writer: the switch and the queue", () => {
       expect(await row("private")).toMatchObject({ status: "idle", readSeq: 5, dueAt: null });
       expect(await queue("private", 5, at(11))).toBe(false);
       expect(await claim(at(60))).toBeNull();
+      await clear();
+    });
+  });
+
+  describe("a note left by an agent", () => {
+    it("queues the chat also when every message was read, and waits for the silence like any turn", async () => {
+      await clear();
+      await queue("private", 4, T0);
+      await finish((await claim(at(10))) as KoalaMemoryWriterJob, at(10));
+      // No new message: a plain turn is ignored, a note is not.
+      expect(await queue("private", 4, at(20))).toBe(false);
+      expect(
+        await queueKoalaMemoryWriter(fixture.db, {
+          spaceId: id("space"),
+          threadId: id("private"),
+          seq: 4,
+          note: true,
+          now: at(20),
+        }),
+      ).toBe(true);
+      expect(await row("private")).toMatchObject({ status: "waiting", urgent: false });
+      expect(await claim(at(29))).toBeNull();
+      expect((await claim(at(30)))?.threadId).toBe(id("private"));
       await clear();
     });
   });

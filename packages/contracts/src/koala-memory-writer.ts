@@ -14,13 +14,17 @@ export const KOALA_MEMORY_NOTES_PER_TURN = 5;
 /**
  * The space switch «Scrittore unico della memoria» (experimental, off by default), in Settings →
  * Labs. Only the owner and the company administrators see and change it. `lentByMe`: the writer
- * reaches a model through the connection of the person who is asking.
+ * reaches a model through the connection of the person who is asking. `stopped`: the switch is
+ * on and the writer cannot write, because the model of who turned it on is missing.
  */
 export const KoalaMemoryWriterSwitchSchema = z.object({
   enabled: z.boolean(),
   canManage: z.boolean(),
   lentByMe: z.boolean(),
+  stopped: z.boolean().default(false),
 });
+/** The refusal to turn the switch on without a connected model. */
+export const KOALA_MEMORY_WRITER_NEEDS_MODEL = "KOALA_WRITER_NEEDS_MODEL";
 export type KoalaMemoryWriterSwitchDto = z.infer<typeof KoalaMemoryWriterSwitchSchema>;
 
 /** What the one-time rewrite of the memory would change: numbers only, never a word. */

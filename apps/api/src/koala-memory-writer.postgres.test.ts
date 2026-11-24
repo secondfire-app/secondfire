@@ -8,7 +8,7 @@ import {
   runAsTenant,
   setKoalaMemoryWriter,
 } from "@rakazo/db";
-import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
+import { connectKoalaTestModel, createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { KoalaMemoryWriterDeps } from "./koala-memory-writer.js";
 import { koalaMemoryWriterSweep, runKoalaMemoryWriterPass } from "./koala-memory-writer.js";
@@ -120,6 +120,7 @@ suite("Koala memory writer: a pass inside the product", () => {
 
   beforeAll(async () => {
     fixture = await createKoalaUseFixture();
+    await connectKoalaTestModel(fixture.owner, fixture.id("T"));
     const { owner } = fixture;
     await runAsTenant({ spaceId: id("space"), userId: id("T") }, () =>
       setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("T") }, true),
@@ -282,7 +283,10 @@ suite("Koala memory writer: a pass inside the product", () => {
         { op: "add", text: "Restano da pagare 3 rate, codice ginepro-562.", sources: [note.n] },
       ]);
     };
-    const job = (await claimKoalaMemoryWriter(fixture.db, clock)) as KoalaMemoryWriterJob;
+    // A note never starts the writer at once: it waits for the silence (decision of 24/11/2026).
+    expect(await claimKoalaMemoryWriter(fixture.db, clock)).toBeNull();
+    const quiet = new Date(clock.getTime() + 10 * 60_000);
+    const job = (await claimKoalaMemoryWriter(fixture.db, quiet)) as KoalaMemoryWriterJob;
     expect(job).toMatchObject({ threadId: id("private") });
     await runKoalaMemoryWriterPass(deps(), job);
     expect(seen).toBe("agente");

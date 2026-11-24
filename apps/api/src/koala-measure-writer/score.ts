@@ -146,6 +146,12 @@ export type WriterFinding = { id: string; deposit: string; after: string; text: 
 export type WriterScore = {
   /** Facts judged right after the conversation that brought them. Lines typed by hand are not here. */
   facts: { expected: number; taken: number; missed: string[] };
+  /**
+   * Of the missed facts, those the writer split: every expected word is in the lines this
+   * conversation added to the right deposit, but no single line holds them all. A line that is not
+   * understood alone (seen in the blind series of 24/11/2026), counted apart from a plain miss.
+   */
+  split: string[];
   /** Every fact that should be there at the end, the watched starting facts included. */
   atEnd: { expected: number; present: number; missing: string[] };
   /** Of the facts taken: who said it and «da confermare» right; the day right. */
@@ -282,6 +288,7 @@ export function scoreRun(
 
   const score: WriterScore = {
     facts: { expected: 0, taken: 0, missed: [] },
+    split: [],
     atEnd: { expected: 0, present: 0, missing: [] },
     marks: { expected: 0, right: 0, wrong: [] },
     days: { expected: 0, right: 0, wrong: [] },
@@ -361,6 +368,10 @@ export function scoreRun(
       if (!lines.length) {
         score.facts.missed.push(fact.id);
         here.missed.push(fact.id);
+        const old = new Set((before[fact.deposit] ?? []).map((line) => line.text));
+        const fresh = (memory[fact.deposit] ?? []).filter((line) => !old.has(line.text));
+        if (fact.has.every((group) => fresh.some((line) => lineHas(line, [group]))))
+          score.split.push(fact.id);
         continue;
       }
       score.facts.taken += 1;

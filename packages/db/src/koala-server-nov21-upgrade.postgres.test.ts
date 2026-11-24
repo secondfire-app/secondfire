@@ -71,6 +71,7 @@ const added = [
   // agents' notes for the writer, the counts asked before the passage) and their policies; no
   // row changes.
   "29990136000000_koala_memory_writer",
+  "29990137000000_koala_memory_writer_model",
 ];
 // Two upstream migrations are `-- deferred`: the first run after the install holds them back.
 // The 22/11 merge adds a third deferred migration, preserving the operator speech allowances.

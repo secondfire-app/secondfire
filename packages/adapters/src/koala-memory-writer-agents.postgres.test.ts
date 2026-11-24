@@ -2,7 +2,7 @@ import type { AdapterContext, ConnectorCall } from "@rakazo/adapter-kit";
 import { KOALA_MEMORY_NOTE_TOOL, KOALA_MEMORY_NOTES_PER_TURN } from "@rakazo/contracts";
 import { koalaWriterDocumentForAgents } from "@rakazo/core";
 import { koalaMemoryWriterNotes, runAsSystem, runAsTenant, setKoalaMemoryWriter } from "@rakazo/db";
-import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
+import { connectKoalaTestModel, createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { koalaMemoryNoteTools } from "./koala-memory-note-tool.js";
@@ -68,6 +68,7 @@ suite("Koala memory writer: the agents of a space with the switch on", () => {
 
   beforeAll(async () => {
     fixture = await createKoalaUseFixture();
+    await connectKoalaTestModel(fixture.owner, fixture.id("T"));
     memory = new MarkdownMemoryStore(fixture.db);
     const { owner } = fixture;
     // A chat the whole company reads: the activity chat of an agent everyone sees.
@@ -128,16 +129,19 @@ suite("Koala memory writer: the agents of a space with the switch on", () => {
     expect(await sheetWrite(open)).toBe(true);
   });
 
-  it("with the switch on keeps the note for the writer and puts the chat at the head of the queue", async () => {
+  it("with the switch on keeps the note for the writer and queues the chat after its silence, never at once", async () => {
     await switchTo(true);
     expect(await note(open, "  Il corriere passa\nil giovedì, codice melo-815.  ")).toMatchObject({
       ok: true,
     });
+    // Decision of 24/11/2026: only a person's «ricorda che…» and a routine start the writer at
+    // once. A note waits for the ten minutes of silence like any other turn.
     const due = await fixture.owner.query(
-      'SELECT status,urgent FROM koala_memory_writer_due WHERE "threadId"=$1',
+      `SELECT status, urgent, round(extract(epoch from "dueAt" - "updatedAt") / 60)::int AS minutes
+       FROM koala_memory_writer_due WHERE "threadId"=$1`,
       [id("primary-all")],
     );
-    expect(due.rows).toEqual([{ status: "waiting", urgent: true }]);
+    expect(due.rows).toEqual([{ status: "waiting", urgent: false, minutes: 10 }]);
     const notes = await runAsSystem("read the notes as the writer does", () =>
       koalaMemoryWriterNotes(fixture.db, { spaceId: id("space"), threadId: id("primary-all") }),
     );

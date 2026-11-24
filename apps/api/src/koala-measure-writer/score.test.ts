@@ -316,6 +316,32 @@ describe("the score of the single writer's bench", () => {
   });
 });
 
+describe("the score of a fact split in two lines", () => {
+  it("counts it missed, and apart from a fact the writer did not write at all", async () => {
+    const iban = known.get("f-iban") as ExpectedFact;
+    const bonifici = known.get("f-bonifici") as ExpectedFact;
+    const splitting = oracle({
+      extra: (step, memory) => {
+        if (step.after !== "c04-bonifici-iban") return memory;
+        const line = { day: iban.day, by: iban.by } as const;
+        // The second line does not say whose IBAN it is.
+        return withLine(
+          withLine(without(without(memory, iban), bonifici), "azienda", {
+            ...line,
+            text: "Metalli Brennero ha comunicato il suo conto.",
+          }),
+          "azienda",
+          { ...line, text: "IBAN IT12 A030 6911 2000 0000 0456 789, verificato al telefono." },
+        );
+      },
+    });
+    const score = scoreRun(await playTimeline(splitting));
+    expect(score.facts.missed).toEqual(["f-bonifici", "f-iban"]);
+    expect(score.split).toEqual(["f-iban"]);
+    expect(scoreRun(await playTimeline(oracle())).split).toEqual([]);
+  });
+});
+
 describe("the scorer with conversations that continue the thirty", () => {
   const extra: WriterConversation = {
     key: "z01-in-piu",

@@ -61,11 +61,13 @@ Con la funzione accesa la memoria la scrive Koala, da solo e senza farsi vedere:
 
 - **Quando**: dieci minuti dopo che una chat si è fermata. Subito, se scrivi «ricorda che…», «segnati…» o «prendi nota…».
 - **Dove**: quello che dici in una chat privata resta negli appunti di quella chat. Quello che si dice in una chat che leggono tutti va nella memoria dell'azienda. Esempio: in una chat condivisa con tutti scrivi «da dicembre i bonifici partono il 12 e il 27»; dieci minuti dopo ogni agente lo sa.
-- **Gli agenti** non scrivono più la memoria né i fogli. Possono lasciare una nota, che Koala legge insieme alla chat.
+- **Gli agenti** non scrivono più la memoria né i fogli. Possono lasciare una nota, che Koala legge insieme alla chat. Una nota non fa partire Koala subito: aspetta anche lei i dieci minuti.
 - **Un dato trovato fuori** (un'email, un sito, un allegato) entra con i segni «trovato dall'agente» e «da confermare». Resta scritto nella memoria, ma gli agenti non lo leggono finché una persona non lo conferma in chat.
 - **Le tue modifiche vincono**: se cambi a mano un documento della memoria, Koala non lo annulla. La storia delle versioni e «Riporta indietro» restano.
 
-Da sapere prima di accenderla: per leggere le chat, anche quelle private delle altre persone, Koala usa il modello collegato da chi accende l'interruttore.
+Da sapere prima di accenderla: per leggere le chat, anche quelle private delle altre persone, Koala usa il modello collegato da chi accende l'interruttore. Per questo chi non ha un modello collegato non può accenderla: la schermata lo dice.
+
+Se il modello di chi l'ha accesa non c'è più, nella stessa schermata titolare e amministratori leggono «Lo scrittore è fermo: manca il modello di chi l'ha acceso». Finché è fermo nessuno scrive la memoria. Un altro amministratore che ha un modello collegato preme «Usa il mio modello» e lo scrittore riparte con il suo.
 
 Nella stessa schermata c'è «Conta che cosa cambierebbe». Conta che cosa cambierebbe un riordino unico della memoria di oggi: righe che restano, doppioni, righe superate. Mostra solo numeri e non scrive niente.
 
