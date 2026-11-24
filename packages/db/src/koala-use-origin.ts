@@ -81,9 +81,12 @@ export async function koalaUseOrigin(
 }
 
 /**
- * Koala fork, attività riservata (24/11/2026): the run's chat is common by the database rule (the
- * agent's activity chat, or a chat shared with everyone), but some member of the space cannot see
- * its agent. What is said there is read by few: handing it to the whole company needs a person.
+ * Koala fork, attività riservata (24/11/2026): some member of the space cannot read the run's
+ * chat. The database may still call that chat common (the activity chat of an agent, whoever sees
+ * it): what is said there is read by few, and handing it to the whole company needs a person.
+ *
+ * A chat of Koala or an activity chat is read by who has its whole history
+ * (`koala_use_full_threads`); any other thread by who may see it (`koala_can_see_thread`).
  */
 export async function koalaUseNarrowAudience(db: Database, context: KoalaUseContext) {
   if (!context.runId) return false;
@@ -91,12 +94,15 @@ export async function koalaUseNarrowAudience(db: Database, context: KoalaUseCont
   const [row] = await koalaUseMetadata(
     db,
     () => db.$queryRaw<Array<{ narrow: boolean }>>`
-    SELECT EXISTS (
-      SELECT 1 FROM runs r JOIN space_members m ON m."spaceId"=r."spaceId"
+    WITH chat AS (
+      SELECT r."spaceId",t.id,
+        (t."isPrimary" OR EXISTS (SELECT 1 FROM koala_chats c WHERE c."threadId"=t.id)) AS managed
+      FROM runs r JOIN threads t ON t.id=r."threadId"
       WHERE r.id=${context.runId} AND r."spaceId"=${context.spaceId} AND r."userId"=${context.userId}
-        AND NOT EXISTS (
-          SELECT 1 FROM koala_effective_bot_access_rows(m."userId",ARRAY[r."botId"],false) a
-          WHERE a.access->>'level'<>'hidden')
+    ) SELECT EXISTS (
+      SELECT 1 FROM chat c JOIN space_members m ON m."spaceId"=c."spaceId"
+      WHERE CASE WHEN c.managed THEN c.id NOT IN (SELECT koala_use_full_threads(m."userId"))
+        ELSE NOT koala_can_see_thread(c.id,m."userId") END
     ) AS narrow`,
   );
   return row?.narrow === true;

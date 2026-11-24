@@ -25,6 +25,9 @@ import { MEMORY_CONFIG, memoryContext, memoryServer } from "./space-memory-test-
  * In the fixture M and N see the agent in full, H has it hidden and works with an agent of its
  * own. The database calls the activity chat common, whoever sees the agent. Before this fix the
  * agent could write the company's memory from there with nobody asked, and H received it.
+ *
+ * The rule counts who can read the chat the turn is in, not who sees the agent: when some member
+ * of the space cannot read it, writing for the whole company asks a person first.
  */
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 
@@ -36,6 +39,9 @@ suite("Koala memory written from the activity chat of an agent few people see", 
   let activity: Run;
   let open: Run;
   let hidden: Run;
+  let sharedFew: Run;
+  let sharedAll: Run;
+  let closedActivity: Run;
   const context = (run: Run): AdapterContext => ({
     spaceId: run.spaceId,
     userId: run.userId,
@@ -122,6 +128,37 @@ suite("Koala memory written from the activity chat of an agent few people see", 
     );
   }
 
+  /** A chat of M with one agent, shared with everyone in the company. */
+  async function sharedChat(key: string, bot: string) {
+    const { id, owner } = fixture;
+    await owner.query(
+      'INSERT INTO threads (id,"spaceId","botId","userId","isPrimary") VALUES ($1,$2,$3,$4,false)',
+      [id(key), id("space"), id(bot), id("M")],
+    );
+    await owner.query(
+      'INSERT INTO koala_chats ("threadId","spaceId","botId","ownerUserId","ownerName",kind,title) VALUES ($1,$2,$3,$4,\'M\',\'personal\',$5)',
+      [id(key), id("space"), id(bot), id("M"), `Chat ${key}`],
+    );
+    await owner.query(
+      'INSERT INTO koala_chats_shares (id,"spaceId","threadId",recipient) VALUES ($1,$2,$3,\'everyone\')',
+      [id(`share-${key}`), id("space"), id(key)],
+    );
+    return id(key);
+  }
+  /** As that person, with that person's own permissions: may they see the agent and the chat? */
+  async function sees(person: string, bot: string, thread: string) {
+    const { id } = fixture;
+    const [row] = await runAsTenant(
+      { spaceId: id("space"), userId: id(person) },
+      () =>
+        fixture.db.$queryRaw<Array<{ agent: boolean; chat: boolean; history: boolean }>>`
+        SELECT koala_can_see_bot(${id(bot)}) AS agent,
+          koala_can_see_thread(${id(thread)}) AS chat,
+          ${id(thread)} IN (SELECT koala_use_full_threads()) AS history`,
+    );
+    return row;
+  }
+
   beforeAll(async () => {
     fixture = await createKoalaUseFixture();
     memory = new MarkdownMemoryStore(fixture.db);
@@ -153,6 +190,44 @@ suite("Koala memory written from the activity chat of an agent few people see", 
       [id("primary-all"), id("space"), id("bot-all"), id("T")],
     );
     open = await personRun("run-open", "M", id("primary-all"), id("bot-all"));
+    // Two chats of M shared with everyone: one with the agent few see, one with the agent all see.
+    sharedFew = await personRun(
+      "run-shared-few",
+      "M",
+      await sharedChat("shared-few", "bot"),
+      id("bot"),
+    );
+    sharedAll = await personRun(
+      "run-shared-all",
+      "M",
+      await sharedChat("shared-all", "bot-all"),
+      id("bot-all"),
+    );
+    // An agent everyone sees, but whose activity only M may read: the others have it «limited»
+    // without the activity. The database itself files its activity chat as a chat of kind «primary».
+    await agent("bot-lim", "T", "Agent with closed activity");
+    const limits = JSON.stringify({
+      mode: "respond",
+      email: false,
+      files: false,
+      computer: false,
+      instructions: false,
+      memory: false,
+      activity: false,
+    });
+    await owner.query(
+      'INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,level,"ownBoundaries") VALUES ($1,$2,$3,\'everyone\',\'limited\',$4)',
+      [id("grant-lim-all"), id("space"), id("bot-lim"), limits],
+    );
+    await owner.query(
+      'INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,"userId",level,"ownBoundaries") VALUES ($1,$2,$3,\'user\',$4,\'full\',NULL)',
+      [id("grant-lim-m"), id("space"), id("bot-lim"), id("M")],
+    );
+    await owner.query(
+      'INSERT INTO threads (id,"spaceId","botId","userId","isPrimary") VALUES ($1,$2,$3,$4,true)',
+      [id("primary-lim"), id("space"), id("bot-lim"), id("T")],
+    );
+    closedActivity = await personRun("run-lim", "M", id("primary-lim"), id("bot-lim"));
   }, 120_000);
 
   afterAll(async () => {
@@ -286,6 +361,60 @@ suite("Koala memory written from the activity chat of an agent few people see", 
     const said = await agentCalls(open, "remember", { content: line, scope: "user" });
     expect(said.asked).toBe(false);
     expect(await prompt(hidden)).toContain(line);
+  });
+
+  it("asks nothing from a chat every member of the space reads", async () => {
+    expect(await sees("H", "bot-all", "shared-all")).toEqual({
+      agent: true,
+      chat: true,
+      history: true,
+    });
+    expect(await worker(() => koalaUseNarrowAudience(fixture.db, context(sharedAll)))).toBe(false);
+    const fact = "Invented shared fact: delivery day is linden-208.";
+    const done = await agentCalls(sharedAll, "save_shared_memory", {
+      path: "shared-all-fact.md",
+      content: fact,
+    });
+    expect(done.asked).toBe(false);
+    expect(await prompt(hidden)).toContain(fact);
+  });
+
+  it("asks a person from a chat shared with everyone that not everyone can open", async () => {
+    // Sharing with everyone does not open a chat to who has its agent hidden: H cannot read it.
+    expect(await sees("H", "bot", "shared-few")).toEqual({
+      agent: false,
+      chat: false,
+      history: false,
+    });
+    expect(await sees("N", "bot", "shared-few")).toEqual({
+      agent: true,
+      chat: true,
+      history: true,
+    });
+    const fact = "Invented shared-few fact: bonus of juniper-562.";
+    const waiting = await agentCalls(sharedFew, "save_shared_memory", {
+      path: "shared-few-fact.md",
+      content: fact,
+    });
+    expect(waiting.asked).toBe(true);
+    expect(await prompt(hidden)).not.toContain(fact);
+  });
+
+  it("counts who reads the chat, not who sees the agent", async () => {
+    // N sees this agent and its activity chat in the list, but may not read what is said there.
+    expect(await sees("N", "bot-lim", "primary-lim")).toEqual({
+      agent: true,
+      chat: true,
+      history: false,
+    });
+    expect(await sees("M", "bot-lim", "primary-lim")).toMatchObject({ history: true });
+    const fact = "Invented closed-activity fact: reserve of sequoia-195.";
+    const waiting = await agentCalls(closedActivity, "save_shared_memory", {
+      path: "closed-activity-fact.md",
+      content: fact,
+    });
+    expect(waiting.asked).toBe(true);
+    expect(await prompt(fixture.runs.N)).not.toContain(fact);
   });
 
   describe("the sheets of the space", () => {

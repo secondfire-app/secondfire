@@ -88,8 +88,8 @@ export async function koalaUsePrepareSheet(ctx: RunContext, request: ToolRequest
   )
     return undefined;
   const origin = await koalaUseOrigin(ctx.deps.prisma, ctx.context);
-  // Koala fork, attività riservata (24/11/2026): the activity chat of an agent some member of
-  // the space cannot see publishes a sheet like a private chat does: a person says yes first.
+  // Koala fork, attività riservata (24/11/2026): a chat some member of the space cannot read,
+  // such as the activity chat of an agent few see, publishes a sheet like a private chat does.
   if (
     !origin?.chatScoped &&
     !(origin && (await koalaUseNarrowAudience(ctx.deps.prisma, ctx.context)))

@@ -38,7 +38,7 @@ export async function koalaUsePrepareMemoryEdit(ctx: RunContext, request: ToolRe
   request.args = args;
   request.effectRequest = args;
   // Koala fork, attività riservata (24/11/2026): the company's document, changed from a chat
-  // only who sees the agent reads. The audience rule calls that chat common and asks nothing.
+  // some member of the space cannot read. The audience rule calls that chat common and asks nothing.
   const narrow =
     scope === "user" &&
     audience.common &&
