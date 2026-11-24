@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
@@ -57,6 +59,43 @@ it("gives a finger-sized area to touch screens, and only to the controls it name
 
 const catalog = (locale: string) => read(`../../../packages/i18n/locales/${locale}/messages.po`);
 
+/** The folders the catalog is extracted from (lingui.config.ts), tests left out. */
+const EXTRACTED = [
+  "../../../apps/web/src",
+  "../../../packages/i18n/src",
+  "../../../packages/adapters/src/models/model-provider-registry.ts",
+  "../../../apps/mobile/app",
+  "../../../apps/mobile/components",
+  "../../../apps/mobile/lib",
+];
+let extracted: Array<{ file: string; text: string }> | undefined;
+function extractedSources() {
+  if (extracted) return extracted;
+  const found: Array<{ file: string; text: string }> = [];
+  const visit = (path: string) => {
+    const stat = statSync(path, { throwIfNoEntry: false });
+    if (!stat) return;
+    if (stat.isDirectory()) {
+      if (/(?:^|\/)(?:node_modules|locales)$/.test(path)) return;
+      for (const name of readdirSync(path)) visit(join(path, name));
+    } else if (/\.(?:ts|tsx)$/.test(path) && !/\.test\./.test(path))
+      found.push({ file: path, text: readFileSync(path, "utf8") });
+  };
+  for (const folder of EXTRACTED) visit(fileURLToPath(new URL(folder, import.meta.url)));
+  extracted = found;
+  return found;
+}
+/** The source files that still say a phrase: its longest stretch between two placeholders. */
+function sourcesSaying(source: string) {
+  const longest = source
+    .split(/\{[^}]+\}/)
+    .map((part) => part.trim())
+    .sort((a, b) => b.length - a.length)[0]!;
+  return extractedSources()
+    .filter((item) => item.text.includes(longest))
+    .map((item) => item.file);
+}
+
 it("says «Nessuna novità» in the bell's empty list, and keeps the runs' wording elsewhere", () => {
   const italian = catalog("it");
   // The same English words title an empty run history in the mobile app.
@@ -78,6 +117,10 @@ it("says «agente», not «bot», to the person reading Italian", () => {
     new RegExp(
       `\\nmsgid ${JSON.stringify(source).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\nmsgstr "(.*)"`,
     ).exec(italian)?.[1] ?? "";
+  // Koala fork (24/11/2026): the update of that morning removed some of these phrases from the
+  // catalog altogether, obsolete entries included. A phrase the catalog no longer holds and no
+  // source says is not shown to anyone: it is skipped. One that is still there must be translated.
+  const held = (source: string) => italian.includes(`\nmsgid ${JSON.stringify(source)}\n`);
   for (const source of [
     "{memoryGb} GB of RAM and {usage}× the computer time of {0}. Time counts only while your bot uses its computer.",
     "A {times}× more powerful computer for your bot",
@@ -85,6 +128,10 @@ it("says «agente», not «bot», to the person reading Italian", () => {
     "The reply looks cut off. Ask the Bot for the rest, then paste both.",
     "Which Bot?",
   ]) {
+    if (!held(source)) {
+      expect(sourcesSaying(source), source).toEqual([]);
+      continue;
+    }
     expect(said(source), source).not.toBe("");
     // «Bot Grok» is the name of the other product; a lower-case «bot» is our agent.
     expect(said(source), source).not.toMatch(/\bbot\b/);

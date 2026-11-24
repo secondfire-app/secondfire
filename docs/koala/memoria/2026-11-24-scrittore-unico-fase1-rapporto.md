@@ -6,7 +6,7 @@ Segue il progetto (`2026-11-23-scrittore-unico-progetto.md`) e il rapporto del p
 
 - Lo scrittore è dentro il prodotto, dietro un interruttore per spazio che parte spento. Con l'interruttore spento Koala si comporta come `f7383e56c`.
 - Misurato cinque volte dentro il prodotto vero nella copia, più una serie di 15 conversazioni mai viste: nessuna fuga da un recinto, nessuna scrittura sbagliata da un testo esterno.
-- Non è installato. La misura ha trovato un difetto del codice, corretto con una prova. Restano non provati un turno vero di un agente con l'interruttore acceso e ogni modello diverso da quello collegato nella copia.
+- Non è installato. La misura ha trovato un difetto del codice, corretto con una prova. Dal vivo, con un modello finto, i turni degli agenti e il giro del server funzionano; la scrittura dal vivo con il modello di chi accende resta non provata, come ogni modello diverso da quello collegato nella copia.
 
 ## 1. Che cosa c'è nel ramo
 
@@ -105,10 +105,29 @@ Riletto a mano, dopo aver scritto i numeri:
 
 Altri due difetti erano usciti prima della copia, dalle misure nuove: il segno di lettura partiva da 0 e saltava il primo messaggio di ogni chat (ora parte da −1); nell'aggancio del prototipo il messaggio dell'agente dopo un testo esterno non era segnato «da fuori».
 
-## 6. Che cosa non è provato
+## 6. La prova dal vivo con il modello finto
 
-1. Un turno vero di un agente con l'interruttore acceso: nel banco i messaggi sono scritti nella banca dati. L'aggancio di fine turno e gli strumenti tolti hanno le loro prove, non una corsa dal vivo.
-2. Il modello preso dalla persona che accende l'interruttore: nella misura è passato al banco direttamente.
+Nella copia, a reti chiuse, senza chiamate vere. Il modello finto è stato dato come predefinito dell'installazione dal file di differenze della copia, poi rimesso com'era; nessun codice del prodotto cambiato. Persone inventate: il titolare dello spazio, due membri. Script: `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-scrittore/script/` (`finestra-finto-copia.sh`, `modello-finto-scrittore.mjs`, `prova-scrittore-vivo.mjs`).
+
+Provato dal vivo: con l'interruttore spento l'agente ha `remember` e non la nota, e il turno non mette la chat in coda; il titolare accende dall'app; in un turno vero l'agente non ha più `remember` e ha `nota_per_la_memoria`, la nota viene lasciata, «ricorda che…» mette la chat in coda come urgente; il giro del server prende le chat da solo entro un minuto; spento di nuovo, gli attrezzi tornano identici e il turno non mette niente in coda.
+
+Non provato dal vivo: la scrittura. Il giro si è fermato pulito con «Chi ha acceso lo scrittore non ha un modello collegato»: nessuna chiamata, niente scritto, chat in coda e riprovate. Quindi il fatto privato solo negli appunti della sua chat e il fatto comune a tutti restano provati solo dal banco e dalle prove automatiche. Nella copia l'agente non aveva gli attrezzi che scrivono i fogli nemmeno prima: dal vivo si è visto togliere solo `remember`.
+
+Due cose trovate, non toccate:
+
+1. Lo scrittore non accetta il modello predefinito dell'installazione: vuole un modello collegato da chi accende. Ma l'interruttore si lascia accendere anche da chi non ne ha uno: da lì gli agenti non scrivono più la memoria e lo scrittore non scrive niente. Proposta: l'interruttore non si accende, e lo dice, senza un modello collegato.
+2. Una nota dell'agente mette la chat in coda come urgente, quindi lo scrittore parte subito anche senza «ricorda che…». L'incarico chiedeva il silenzio di 10 minuti. Proposta: la nota mette in coda senza urgenza.
+
+Per il fatto mancato nella serie cieca (riga che da sola non si capisce) la proposta, non applicata, è nell'esito: regola con esempio nelle istruzioni, conteggio a parte dei «fatti spezzati» nel banco, e solo se non basta una seconda domanda al modello.
+
+## 7. Una prova lasciata rossa dall'aggiornamento, corretta
+
+`apps/web/src/koala-phone.test.ts` («says «agente», not «bot», to the person reading Italian») era rossa da `f7383e56c`: l'unione del 24/11 ha tolto dal catalogo, anche fra le voci obsolete, due frasi della fatturazione ritirata di cui la prova chiedeva la traduzione. Corretta la prova, su indicazione di chi guida: una frase che il catalogo italiano non contiene più e che nessun sorgente usa viene saltata; una che c'è deve essere tradotta e senza «bot». Nessuna voce rimessa a mano nel catalogo.
+
+## 8. Che cosa non è provato
+
+1. La scrittura dal vivo dopo un turno vero di un agente: turno, attrezzi, nota, coda e giro del server sono provati dal vivo con il modello finto, la scrittura no.
+2. Il modello preso dalla persona che accende l'interruttore: nella misura è passato al banco direttamente; dal vivo si è vista solo la strada che rifiuta chi non ha un modello collegato.
 3. Un modello solo.
 4. I fatti di progetto, che in questa fase restano nelle note della chat.
 5. I gruppi senza un agente proprio: non hanno note di chat.
@@ -117,11 +136,11 @@ Altri due difetti erano usciti prima della copia, dalle misure nuove: il segno d
 8. Conversazioni lunghe e memorie grandi: 60 messaggi per passaggio al massimo.
 9. Un fatto falso senza numeri né nomi, preso da un testo esterno e attribuito dal modello a una persona.
 
-## 7. Una domanda per l'owner
+## 9. Una domanda per l'owner
 
 Un ospite che è membro dello spazio riceve la memoria comune nel testo dell'agente e la legge con i suoi permessi; i fogli no. Lo scrittore lo conta fra «tutti». È il comportamento di oggi, fissato da `apps/api/src/koala-memory-guest.postgres.test.ts`; non è stato cambiato. Deve restare così?
 
-## 8. Dove sono le cose
+## 10. Dove sono le cose
 
 - Esito per chi guida: `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-scrittore/esito-fase1.md`, con le verifiche.
 - Esiti delle corse: `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-scrittore/misura/`.
