@@ -128,7 +128,25 @@ La ricerca unica con questa versione: ancora 68 e 69, 170 ms a metà.
 
 ## Prove
 
-@@PROVE@@
+Sul commit `7760bf46b` (questo ramo unito alla testa del ramo unico `06cb8c658`, cioè con la memoria pulita installata), il 24/11:
+
+- Tipi 24 su 24; stile senza errori.
+- Serie Vitest completa e mescolata (35.330 prove verdi): rosse solo le attese su questo Mac, `packages/testkit/src/infra/backup-scripts.test.ts` (35), `packages/testkit/src/infra/compose-installer-smoke.test.ts` (1) e `apt-security` dell'aggiornatore (1).
+- I sei controlli dell'installatore, lanciati con l'ingresso chiuso: tutti a posto.
+- Serie PostgreSQL completa: migrazioni applicate due volte; serie larga 321 file, 2.887 prove, 1 rossa; `postgres-db` 326 verdi; `postgres-app` 1.025 verdi. La rossa è `packages/testkit/src/koala-shared-chat.postgres.test.ts`, «shares a new chat with the agent with the people named, as the Share sheet does»: instabile, già vista (due identificativi casuali confrontati in ordine fisso), verde da sola 3 volte su 3.
+- Dopo quelle serie sono entrati solo due file di testo: il rapporto della memoria pulita (testa `f3f7913e1`) e questo rapporto. Le serie non sono state rifatte, d'accordo con chi guida.
+
+Prima, sul commit `2b36b18e5` (23/11): stessa serie PostgreSQL, 2.890 prove, 3 rosse: `packages/testkit/src/evals/suites/eval-memory.postgres.test.ts` «memory-full» (del ramo della memoria pulita: corretta lì, commit `13854d2c9`), la stessa di `koala-shared-chat` e la gara di `koala-chats` descritta sotto.
+
+Le due cose rimaste dal pezzo della ricerca:
+
+- Serie PostgreSQL rifatta da capo sul commit installato della ricerca (`c61c44827`): serie larga 319 file, 2.870 prove, 0 rosse. Nel passo `postgres-db` una rossa, la gara di `koala-chats` descritta sotto. Le due rosse instabili della prima corsa erano `messaging-inbound.postgres.test.ts` e `koala-shared-chat.postgres.test.ts`.
+- Gli strumenti in una chat vera: non provati (sotto).
+
+L'interruttore:
+
+- Con PostgreSQL (`apps/api/src/koala-memory-answer.postgres.test.ts`, 5 prove): spento di serie; lo cambiano titolare e amministratore; un membro, un ospite, un consulente e un'altra azienda sono rifiutati dal database.
+- Nella copia sul server, dal telefono (320, 393, 430, chiaro e scuro, tastiera aperta): 6 schermi, da 15 a 17 controlli l'uno, tutti a posto. Spento di serie; acceso davvero e confermato dal server; acceso senza modello dà l'elenco senza errore; le tre uscite stanno nello schermo. La frase «Il controllo è severo…» è stata aggiunta dopo: la coprono le prove automatiche, non le schermate.
 
 ## Non provato
 
@@ -146,4 +164,8 @@ La ricerca unica con questa versione: ancora 68 e 69, 170 ms a metà.
 
 ## Installazione
 
-@@INSTALLAZIONE@@
+Il commit installato, l'ora, la copia del database e i controlli dopo l'installazione stanno nel file di esito, fuori dal repository: `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-ricerca/esito-risposta.md`.
+
+- Viene dopo la memoria pulita, come deciso da chi guida. La migrazione della pulizia è `29990134000000_koala_memory_cleaning`, questa è `29990135000000_koala_memory_answer_setting`: una tabella vuota. Non torna indietro.
+- L'interruttore è spento di serie in ogni spazio: finché nessuno lo accende, «Chiedi alla memoria» resta l'elenco delle fonti.
+- Nessuna impostazione nuova sul server.
