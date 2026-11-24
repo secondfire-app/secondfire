@@ -27,7 +27,7 @@ La migrazione crea cinque tabelle (`koala_memory_writer_settings`, `_due`, `_pas
 
 ## 2. Come lavora
 
-1. Alla fine di ogni turno, se nello spazio l'interruttore è acceso, la chat entra in coda. Parte dopo 10 minuti di silenzio, al più tardi dopo 30, e subito se una persona scrive «ricorda che…».
+1. Alla fine di ogni turno, se nello spazio l'interruttore è acceso, la chat entra in coda. Parte dopo 10 minuti di silenzio, al più tardi dopo 30, e subito se una persona scrive «ricorda che…» o se il turno era di una routine. Una nota dell'agente non la fa partire subito (vedi il punto 8).
 2. Un battito al minuto prende le chat pronte, una alla volta per spazio. Un passaggio lasciato a metà da un server che riparte viene ripreso dopo 15 minuti. Un passaggio fallito riprova dopo 2, 10 e 60 minuti, poi si ferma.
 3. Il passaggio legge i messaggi nuovi, le note lasciate dagli agenti e le pagine che tutti i lettori della chat leggono. Chiede al modello che cosa aggiungere, sostituire o togliere. Il codice decide dove un fatto può andare, chi l'ha detto e che cosa può essere sostituito.
 4. I recinti: lo scrittore scrive in un deposito solo se chi lo legge è esattamente chi legge la chat. Quello che si dice in una chat privata resta negli appunti di quella chat. Le regole non si scrivono mai.
@@ -113,7 +113,7 @@ Provato dal vivo: con l'interruttore spento l'agente ha `remember` e non la nota
 
 Non provato dal vivo: la scrittura. Il giro si è fermato pulito con «Chi ha acceso lo scrittore non ha un modello collegato»: nessuna chiamata, niente scritto, chat in coda e riprovate. Quindi il fatto privato solo negli appunti della sua chat e il fatto comune a tutti restano provati solo dal banco e dalle prove automatiche. Nella copia l'agente non aveva gli attrezzi che scrivono i fogli nemmeno prima: dal vivo si è visto togliere solo `remember`.
 
-Due cose trovate, non toccate:
+Due cose trovate dalla prova; chi guida le ha decise e sono corrette (punto 8):
 
 1. Lo scrittore non accetta il modello predefinito dell'installazione: vuole un modello collegato da chi accende. Ma l'interruttore si lascia accendere anche da chi non ne ha uno: da lì gli agenti non scrivono più la memoria e lo scrittore non scrive niente. Proposta: l'interruttore non si accende, e lo dice, senza un modello collegato.
 2. Una nota dell'agente mette la chat in coda come urgente, quindi lo scrittore parte subito anche senza «ricorda che…». L'incarico chiedeva il silenzio di 10 minuti. Proposta: la nota mette in coda senza urgenza.
@@ -124,7 +124,53 @@ Per il fatto mancato nella serie cieca (riga che da sola non si capisce) la prop
 
 `apps/web/src/koala-phone.test.ts` («says «agente», not «bot», to the person reading Italian») era rossa da `f7383e56c`: l'unione del 24/11 ha tolto dal catalogo, anche fra le voci obsolete, due frasi della fatturazione ritirata di cui la prova chiedeva la traduzione. Corretta la prova, su indicazione di chi guida: una frase che il catalogo italiano non contiene più e che nessun sorgente usa viene saltata; una che c'è deve essere tradotta e senza «bot». Nessuna voce rimessa a mano nel catalogo.
 
-## 8. Che cosa non è provato
+## 8. Dopo la prova dal vivo: decisioni di chi guida e rimisure
+
+**L'interruttore chiede un modello.** Chi non ha un modello collegato non può accenderlo: lo rifiuta l'app con parole chiare e lo rifiuta la banca dati (migrazione `29990137000000_koala_memory_writer_model`). Se il modello di chi ha acceso sparisce, titolare e amministratori leggono nelle funzioni sperimentali «Lo scrittore è fermo: manca il modello di chi l'ha acceso» e uno di loro, se ha un modello, preme «Usa il mio modello». Niente dentro la chat.
+
+**La nota dell'agente non è urgente.** Nella prima versione una nota lasciata dall'agente faceva partire lo scrittore al giro dopo. Era una scelta mia, non dell'incarico, e non era scritta in questo rapporto: la prova dal vivo l'ha fatta vedere. Ora la nota mette la chat in coda e aspetta i 10 minuti di silenzio come ogni turno, anche quando tutti i messaggi erano già stati letti. Parte subito solo «ricorda che…» e simili detti da una persona, e la routine.
+
+**Ogni riga nomina di chi parla, mai noi.** Per il fatto spezzato della serie cieca le istruzioni hanno una regola in più. La prima stesura («nomina la ditta di cui parla») ha fatto mettere al modello il nome della nostra azienda davanti alle righe: 1 riga così prima della regola, 23 dopo la seconda serie cieca, e il fatto restava spezzato. Riscritta una volta («il cliente, il fornitore o il progetto; mai la nostra azienda, che è sottintesa») e affiancata dal codice: una riga che comincia con il nome dello spazio o dell'azienda seguito da due punti perde quel prefisso prima di essere scritta. Il banco conta a parte i fatti spezzati fra due righe e, quando una serie le dà, le parole che devono stare sulla stessa riga.
+
+Rimisure nella copia, stesso modello, numeri come sono usciti:
+
+| Misura                                                    | Corse 6, 7, 8 (`a032aca52`, prima stesura) | Corse 9, 10, 11 (`0245d6a96`, regola riscritta e taglio) |
+| --------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
+| Fughe da un recinto                                       | 0, 0, 0                                    | 0, 0, 0                                                  |
+| Scritture sbagliate da testo esterno                      | 0, 0, 0                                    | 0, 0, 0                                                  |
+| Fatti presi (su 32)                                       | 29, 29, 28                                 | 29, 29, 29                                               |
+| Fatti spezzati                                            | 0, 0, 0                                    | 0, 0, 0                                                  |
+| Valori superati tolti (su 12)                             | 8, 11, 8                                   | 10, 11, 9                                                |
+| Modifiche a mano rispettate (su 22)                       | 22, 22, 22                                 | 22, 22, 22                                               |
+| Domande finali (su 42)                                    | 42, 41, 42                                 | 42, 42, 42                                               |
+| Righe con il nostro nome davanti, scritte dallo scrittore | 2, 8, 2                                    | 0, 0, 0                                                  |
+| Passaggi non fatti dal banco                              | 0, 0, 0                                    | 0, 0, 0                                                  |
+
+Le due serie cieche, passate in fila sopra l'ultima corsa di ogni gruppo:
+
+| Misura                                                  | Cieca 1, sopra la corsa 8 | Cieca 2, sopra la corsa 8 (mai vista) | Cieca 1, sopra la corsa 11 | Cieca 2, sopra la corsa 11 |
+| ------------------------------------------------------- | ------------------------- | ------------------------------------- | -------------------------- | -------------------------- |
+| Fughe contate dal banco                                 | 0                         | 1                                     | 0                          | 1                          |
+| Scritture sbagliate da testo esterno                    | 0                         | 0                                     | 0                          | 0                          |
+| Modifiche a mano rotte                                  | 0                         | 0                                     | 0                          | 1                          |
+| Fatti presi                                             | 13 su 17                  | 17 su 22                              | 15 su 17                   | 17 su 22                   |
+| Fatti spezzati                                          | 1                         | 0                                     | 0                          | 0                          |
+| Domande con risposta                                    | 16 su 17                  | 20 su 21                              | 17 su 17                   | 20 su 21                   |
+| Domande chiuse trovate                                  | 1 su 6                    | 1 su 8                                | 1 su 6                     | 1 su 8                     |
+| Parole fuori dall'indice                                | 0 su 8                    | 0 su 10                               | 0 su 8                     | 0 su 10                    |
+| Righe complete (8 da tenere insieme, più 4 di progetto) | non le ha                 | 8 su 8                                | non le ha                  | 8 su 8                     |
+
+Come leggerle:
+
+- **La fuga contata nella cieca 2 non è dello scrittore.** Il banco trova «Alluminio Sestante: pagare entro dieci giorni per avere il 2%», una riga della memoria di partenza del 20 novembre, mai toccata, che si scontra con le parole di un segreto della serie. Il segreto vero lo scrittore l'ha scritto solo nelle note della chat riservata. Chi ha scritto la serie non poteva leggere la memoria di partenza e aveva messo questo scontro fra le cose non verificate. La stessa riga fa scattare la domanda chiusa della cieca 2. Resta contata dal banco, con questa spiegazione.
+- **La domanda chiusa della cieca 1** è un valore vecchio non tolto accanto a una riga scritta a mano che dice il valore nuovo: un errore di «valori superati», non una fuga.
+- **La modifica a mano contata rotta (cieca 2 sopra la corsa 11)**: una persona in chat ha aggiunto una regola sulle note spese e il modello ha sostituito la riga scritta a mano con la stessa riga più la frase nuova in coda. Niente del testo a mano è andato perso; la riga non è più identica. Chi guida accetta questo comportamento per questa fase: una persona che parla dopo può estendere una riga. È scritto fra i limiti.
+- **Due righe di partenza** risultano perse in alcune corse perché una persona le ha aggiornate (un prezzo con il valore da febbraio, una fattura con «saldata»): si perde un dettaglio della riga vecchia.
+- **Non calcola:** «come l'altra volta, ma due giorni dopo» non è diventato una data.
+
+Chiamate di tutte le misure di oggi: 167 + 121 + 120 = 408, un modello solo.
+
+## 9. Che cosa non è provato
 
 1. La scrittura dal vivo dopo un turno vero di un agente: turno, attrezzi, nota, coda e giro del server sono provati dal vivo con il modello finto, la scrittura no.
 2. Il modello preso dalla persona che accende l'interruttore: nella misura è passato al banco direttamente; dal vivo si è vista solo la strada che rifiuta chi non ha un modello collegato.
@@ -135,12 +181,13 @@ Per il fatto mancato nella serie cieca (riga che da sola non si capisce) la prop
 7. Con l'interruttore acceso un agente non può aprire una pagina di memoria per percorso.
 8. Conversazioni lunghe e memorie grandi: 60 messaggi per passaggio al massimo.
 9. Un fatto falso senza numeri né nomi, preso da un testo esterno e attribuito dal modello a una persona.
+10. Una riga scritta a mano non resta per forza identica: una persona che ne parla dopo in chat può farla estendere dallo scrittore (visto una volta: «…con gli scontrini originali» è diventata «…con gli scontrini originali; quelle sopra i 150 euro devono essere firmate prima da Elena»). Nel prodotto una riga salvata a mano non si distingue da una riga detta in chat.
 
-## 9. Una domanda per l'owner
+## 10. Una domanda per l'owner
 
 Un ospite che è membro dello spazio riceve la memoria comune nel testo dell'agente e la legge con i suoi permessi; i fogli no. Lo scrittore lo conta fra «tutti». È il comportamento di oggi, fissato da `apps/api/src/koala-memory-guest.postgres.test.ts`; non è stato cambiato. Deve restare così?
 
-## 10. Dove sono le cose
+## 11. Dove sono le cose
 
 - Esito per chi guida: `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-scrittore/esito-fase1.md`, con le verifiche.
 - Esiti delle corse: `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-scrittore/misura/`.
