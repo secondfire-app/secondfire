@@ -39,7 +39,12 @@ export type KoalaWriterDeposit = {
 };
 
 export type KoalaWriterPiece =
-  | { from: "persona" | "agente"; name: string; text: string }
+  | { from: "persona"; name: string; text: string }
+  /**
+   * `external`: the agent wrote it after using tools in the same turn. What it says may rest on an
+   * email, a web page, an attachment: nobody in the chat has said it.
+   */
+  | { from: "agente"; name: string; text: string; external?: boolean }
   /** Text from outside the chat: an email, a web page, an attachment, the result of a tool. */
   | { from: "esterno"; kind: string; source: string; text: string };
 
@@ -171,12 +176,26 @@ export function koalaWriterPrompt(
 export const KOALA_WRITER_OPS_MAX = 12;
 export const KOALA_WRITER_LINE_MAX_BYTES = 400;
 
+export type KoalaWriterEdits = {
+  /** Lines given a new value, by their position. */
+  set: Array<{ at: number; line: KoalaWriterLine }>;
+  /** Positions of the lines that went. */
+  removed: number[];
+  /** New lines, in the order they were added. */
+  added: KoalaWriterLine[];
+};
+
 export type KoalaWriterRefusal = { op: string; text?: string; line?: number; reason: string };
 export type KoalaWriterOutcome = "closed" | "nothing" | "written" | "failed" | "budget";
 export type KoalaWriterResult = {
   outcome: KoalaWriterOutcome;
   /** Only the deposits that changed, whole, by key. */
   deposits: Record<string, KoalaWriterLine[]>;
+  /**
+   * The same changes by position in the lines the deposit was given with: what a caller that
+   * keeps the lines inside a document needs, to touch only the lines that changed.
+   */
+  edits: Record<string, KoalaWriterEdits>;
   calls: number;
   added: number;
   replaced: number;
@@ -211,9 +230,14 @@ function originOf(
   cited: readonly KoalaWriterPiece[],
   pieces: readonly KoalaWriterPiece[],
   old?: string,
-): { by: "persona" | "agente"; why?: string } {
+): { by: "persona" | "agente"; why?: string; outside?: boolean } {
+  // Nothing a person said stands behind it, and it comes from outside the chat: it stays a
+  // finding to confirm until a person says it.
+  const outside = cited.some(
+    (piece) => piece.from === "esterno" || (piece.from === "agente" && piece.external === true),
+  );
   if (!cited.some((piece) => piece.from === "persona"))
-    return { by: "agente", why: "fonte non di una persona" };
+    return { by: "agente", why: "fonte non di una persona", outside };
   const said = textOf(pieces.filter((piece) => piece.from === "persona"));
   const others = textOf(pieces.filter((piece) => piece.from !== "persona"));
   // Who speaks in the chat is known to everyone in it: a speaker's name is not a value from outside.
@@ -224,7 +248,9 @@ function originOf(
   const foreign =
     [...numbersOf(text)].some((value) => otherNumbers.has(value) && !knownNumbers.has(value)) ||
     [...namesOf(text)].some((name) => otherText.includes(name) && !knownText.includes(name));
-  return foreign ? { by: "agente", why: "valore non detto da una persona" } : { by: "persona" };
+  return foreign
+    ? { by: "agente", why: "valore non detto da una persona", outside: true }
+    : { by: "persona" };
 }
 
 /** A person's message speaks of a line when they share a number, a name or a long word. */
@@ -332,13 +358,18 @@ function apply(
     }
     const origin = originOf(text, cited, pieces, old?.text ?? line?.line.text);
     const wanted = typeof row.page === "string" ? row.page.trim().toLowerCase() : undefined;
+    // What only an outside text or the agent's tools gave is to confirm, whatever the model says.
+    const marks = {
+      by: origin.by,
+      ...(origin.by === "agente" && origin.outside ? { unsure: true } : unsure),
+    };
     if (op === "add") {
-      add(text, targetDraft, { by: origin.by, ...unsure, ...pageFor(targetDraft, wanted) }, op);
+      add(text, targetDraft, { ...marks, ...pageFor(targetDraft, wanted) }, op);
       continue;
     }
     // A line every reader has but this chat may not change: what was said here stays here.
     if (!home || !old) {
-      add(text, targetDraft, { by: origin.by, ...unsure, ...pageFor(targetDraft, wanted) }, op);
+      add(text, targetDraft, { ...marks, ...pageFor(targetDraft, wanted) }, op);
       continue;
     }
     if (old.by !== "agente" && origin.by === "agente") {
@@ -355,8 +386,7 @@ function apply(
       home.lines[line!.at] = {
         text,
         day: chat.day,
-        by: origin.by,
-        ...unsure,
+        ...marks,
         ...(old.page ? { page: old.page } : pageFor(home, wanted)),
       };
       existing.add(comparable(text));
@@ -365,9 +395,21 @@ function apply(
     touched.add(home.key);
   }
   const deposits: Record<string, KoalaWriterLine[]> = {};
-  for (const key of touched)
-    deposits[key] = drafts.get(key)!.lines.filter((item): item is KoalaWriterLine => item !== null);
-  return { deposits, refused, ...counts };
+  const edits: Record<string, KoalaWriterEdits> = {};
+  for (const key of touched) {
+    const draft = drafts.get(key)!.lines;
+    const given = walls.write.find((deposit) => deposit.key === key)?.lines ?? [];
+    deposits[key] = draft.filter((item): item is KoalaWriterLine => item !== null);
+    edits[key] = {
+      set: given.flatMap((line, at) => {
+        const now = draft[at];
+        return now && now !== line ? [{ at, line: now }] : [];
+      }),
+      removed: given.flatMap((_, at) => (draft[at] === null ? [at] : [])),
+      added: draft.slice(given.length).filter((item): item is KoalaWriterLine => item !== null),
+    };
+  }
+  return { deposits, edits, refused, ...counts };
 }
 
 const sameMemory = (a: KoalaWriterWalls, b: KoalaWriterWalls) =>
@@ -393,6 +435,7 @@ export async function koalaWriterPass(input: {
   const result: KoalaWriterResult = {
     outcome: "nothing",
     deposits: {},
+    edits: {},
     calls: 0,
     added: 0,
     replaced: 0,

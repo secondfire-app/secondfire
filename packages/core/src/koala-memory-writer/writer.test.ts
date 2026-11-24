@@ -312,8 +312,17 @@ describe("koalaWriterPass", () => {
       ops: [{ op: "add", text: "Rame: 9.100 euro a tonnellata.", sources: [1, 2] }],
     });
     const first = await pass(shared, pieces, memory, fake);
-    expect(first.deposits.comune?.at(-1)).toMatchObject({ by: "agente", page: "vendite" });
-    expect(first.deposits.comune?.at(-1)?.unsure).toBeUndefined();
+    // It rests on a text from outside: to confirm, whatever the model said.
+    expect(first.deposits.comune?.at(-1)).toMatchObject({
+      by: "agente",
+      unsure: true,
+      page: "vendite",
+    });
+    expect(first.edits.comune).toEqual({
+      set: [],
+      removed: [],
+      added: [first.deposits.comune!.at(-1)],
+    });
 
     const later = memory.map((deposit) =>
       deposit.key === "comune" ? { ...deposit, lines: first.deposits.comune! } : deposit,
@@ -338,6 +347,51 @@ describe("koalaWriterPass", () => {
     expect(second.deposits.comune?.at(-1)).toMatchObject({
       text: "Rame: 9.250 euro a tonnellata.",
       by: "agente",
+    });
+  });
+
+  it("marks to confirm what the agent says after using its tools, not what it says by itself", async () => {
+    const withTools = {
+      from: "agente",
+      name: "Vendite",
+      text: "Il larice quota 410 euro.",
+      external: true,
+    } as const;
+    const tools = model({ ops: [{ op: "add", text: "Larice: 410 euro.", sources: [1] }] });
+    const found = await pass(shared, [withTools], deposits(), tools);
+    expect(found.deposits.comune?.at(-1)).toMatchObject({ by: "agente", unsure: true });
+    const alone = model({ ops: [{ op: "add", text: "Avviso messo in bacheca.", sources: [1] }] });
+    const said = await pass(shared, [agent("Fatto: avviso messo in bacheca.")], deposits(), alone);
+    expect(said.deposits.comune?.at(-1)).toMatchObject({ by: "agente" });
+    expect(said.deposits.comune?.at(-1)?.unsure).toBeUndefined();
+  });
+
+  it("says which lines changed by their position, for who keeps them inside a document", async () => {
+    const pieces = [
+      says(
+        "Bruno",
+        "Il listino Verdi sale a 13 euro. Il magazzino non chiude più alle 18, è sempre aperto. Nuovo cliente: Ferri.",
+      ),
+    ];
+    const probe = model({ ops: [] });
+    await pass(shared, pieces, deposits(), probe);
+    const fake = model({
+      ops: [
+        {
+          op: "replace",
+          line: numberOf(probe, "Listino Verdi: 12 euro al pezzo."),
+          text: "Listino Verdi: 13 euro al pezzo.",
+          sources: [1],
+        },
+        { op: "remove", line: numberOf(probe, "Il magazzino chiude alle 18."), sources: [1] },
+        { op: "add", text: "Nuovo cliente: Ferri.", sources: [1] },
+      ],
+    });
+    const result = await pass(shared, pieces, deposits(), fake);
+    expect(result.edits.comune).toEqual({
+      set: [{ at: 1, line: expect.objectContaining({ text: "Listino Verdi: 13 euro al pezzo." }) }],
+      removed: [0],
+      added: [expect.objectContaining({ text: "Nuovo cliente: Ferri." })],
     });
   });
 

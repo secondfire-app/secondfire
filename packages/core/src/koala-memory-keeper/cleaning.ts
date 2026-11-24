@@ -618,4 +618,4 @@ export async function koalaCleanDocument(input: {
 }
 
 /** The same reading of numbers, names and a model's JSON answer, for the writer of the memory. */
-export const koalaMemoryText = { numbersOf, namesOf, jsonObject };
+export const koalaMemoryText = { numbersOf, namesOf, jsonObject, bare, bulletOf };

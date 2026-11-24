@@ -215,15 +215,20 @@ export async function finishKoalaMemoryWriter(
   job: KoalaMemoryWriterJob,
   pass: KoalaMemoryWriterPass,
   now: Date = new Date(),
+  /** The last message this pass read, when a long conversation is read a part at a time. */
+  throughSeq: number = job.queuedSeq,
 ): Promise<void> {
-  const row = passRow(job, job.queuedSeq, pass);
+  const through = Math.min(Math.max(throughSeq, job.readSeq), job.queuedSeq);
+  const row = passRow(job, through, pass);
+  // The rest of a conversation read in parts follows at once; new words wait for the silence.
+  const wait = through < job.queuedSeq ? 0 : KOALA_WRITER_SILENCE_MINUTES;
   const updated = await tx.$executeRaw`
-    UPDATE koala_memory_writer_due SET "readSeq" = ${job.queuedSeq}, attempts = 0, error = NULL,
+    UPDATE koala_memory_writer_due SET "readSeq" = ${through}, attempts = 0, error = NULL,
       "startedAt" = NULL, urgent = false,
-      status = CASE WHEN "queuedSeq" > ${job.queuedSeq} THEN 'waiting' ELSE 'idle' END,
-      "firstAt" = CASE WHEN "queuedSeq" > ${job.queuedSeq} THEN ${now}::timestamptz END,
-      "dueAt" = CASE WHEN "queuedSeq" > ${job.queuedSeq}
-        THEN ${now}::timestamptz + (${KOALA_WRITER_SILENCE_MINUTES} * interval '1 minute') END,
+      status = CASE WHEN "queuedSeq" > ${through} THEN 'waiting' ELSE 'idle' END,
+      "firstAt" = CASE WHEN "queuedSeq" > ${through} THEN ${now}::timestamptz END,
+      "dueAt" = CASE WHEN "queuedSeq" > ${through}
+        THEN ${now}::timestamptz + (${wait} * interval '1 minute') END,
       "updatedAt" = ${now}::timestamptz
     WHERE "threadId" = ${job.threadId} AND status = 'running' AND "readSeq" = ${job.readSeq}`;
   // The row was taken back as stale and another pass owns it now: this one must not write.
