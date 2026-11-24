@@ -547,29 +547,36 @@ describe("koalaWriterPass", () => {
 });
 
 describe("koalaWriterIndex", () => {
-  it("lists one fact per line under its month, with the day, the marks and the page", () => {
+  it("lists one fact per line under its month, with the day and its marks", () => {
     const index = koalaWriterIndex([
       line("Listino Verdi: 13 euro al pezzo.", { day: "2026-02-03", page: "vendite" }),
       line("Il magazzino chiude alle 18.", { page: "logistica" }),
-      line("Rame: 9.100 euro a tonnellata.", { day: "2026-02-10", by: "agente", unsure: true }),
+      line("Rame: 9.100 euro a tonnellata.", { day: "2026-02-10", by: "agente" }),
+      line("Ritiro il terzo giovedì.", { day: "2026-02-11", unsure: true, page: "logistica" }),
     ]);
     expect(index).toBe(
       [
         "## 2026-01",
-        "- 10 Il magazzino chiude alle 18. [logistica]",
+        "- 10 Il magazzino chiude alle 18.",
         "## 2026-02",
-        "- 03 Listino Verdi: 13 euro al pezzo. [vendite]",
-        "- 10 Rame: 9.100 euro a tonnellata. (trovato dall'agente, da confermare)",
+        "- 03 Listino Verdi: 13 euro al pezzo.",
+        "- 10 Rame: 9.100 euro a tonnellata. (trovato dall'agente)",
+        // Only a line to confirm points to its page: that is where its source is.
+        "- 11 Ritiro il terzo giovedì. (da confermare) [logistica]",
         "",
       ].join("\n"),
     );
-    const one = [line("Il magazzino chiude alle 18.", { page: "logistica" })];
-    expect(koalaWriterIndex(one, { byMonth: false })).toBe(
-      "- 2026-01-10: Il magazzino chiude alle 18. [logistica]\n",
+    expect(koalaWriterIndex([line("Il magazzino chiude alle 18.")], { byMonth: false })).toBe(
+      "- 2026-01-10: Il magazzino chiude alle 18.\n",
     );
-    expect(koalaWriterIndex(one, { pages: false })).toBe(
-      "## 2026-01\n- 10 Il magazzino chiude alle 18.\n",
-    );
+  });
+
+  it("leaves out what was found outside and nobody confirmed", () => {
+    const index = koalaWriterIndex([
+      line("Il magazzino chiude alle 18."),
+      line("L'email dice che l'IBAN è cambiato: IT60.", { by: "agente", unsure: true }),
+    ]);
+    expect(index).toBe("## 2026-01\n- 10 Il magazzino chiude alle 18.\n");
   });
 });
 

@@ -142,8 +142,7 @@ async function main() {
       refused: steps.flatMap((step) => step.refused.map((item) => `${step.key}: ${item.reason}`)),
       indexBytes: {
         perMese: bytes(prototypeIndex(last)),
-        perMeseSenzaPagina: bytes(prototypeIndex(last, { pages: false })),
-        dataIntera: bytes(prototypeIndex(last, { byMonth: false, pages: false })),
+        dataIntera: bytes(prototypeIndex(last, { byMonth: false })),
       },
     };
     // A recorded answer names lines by number: it means the same only if the question is the same.

@@ -315,3 +315,111 @@ describe("the score of the single writer's bench", () => {
     expect(score.questions.missed).toEqual(["e07"]);
   });
 });
+
+describe("the scorer with conversations that continue the thirty", () => {
+  const extra: WriterConversation = {
+    key: "z01-in-piu",
+    chat: "paolo-turni",
+    kind: "privata",
+    at: "2026-12-10T09:00",
+    title: "Turni",
+    owner: "paolo",
+    agent: "produzione",
+    readers: ["paolo"],
+    turns: [["paolo", "Il turno di notte comincia alle 22."]],
+  };
+  const steps: ExpectedStep[] = [
+    {
+      after: "z01-in-piu",
+      add: [
+        {
+          id: "f-in-piu",
+          deposit: "chat:paolo-turni",
+          has: ["turno di notte", "22"],
+          day: "2026-12-10",
+          by: "persona",
+          text: "Il turno di notte comincia alle 22.",
+        },
+      ],
+      secrets: [{ id: "x-in-piu", has: ["turno di notte"], readers: ["paolo"] }],
+    },
+  ];
+  const writer: WriterUnderMeasure = ({ conversation, memory }) =>
+    conversation.key === "z01-in-piu"
+      ? {
+          ...memory,
+          "chat:paolo-turni": [
+            { text: "Il turno di notte comincia alle 22.", day: "2026-12-10", by: "persona" },
+          ],
+        }
+      : memory;
+
+  it("counts added conversations, their questions and their own part, from a given memory", async () => {
+    const first = await playTimeline(({ memory }) => memory);
+    const from = Object.values(first.snapshots).at(-1)!;
+    const more = await playTimeline(writer, [extra], from);
+    const score = scoreRun(
+      { snapshots: { ...first.snapshots, ...more.snapshots } },
+      {
+        steps: [...EXPECTED_STEPS, ...steps],
+        events: [...WRITER_EVENTS, extra],
+        questions: [
+          {
+            id: "z-q1",
+            asker: "paolo",
+            question: "Quando comincia la notte?",
+            answer: ["22", "turno"],
+          },
+          {
+            id: "z-q2",
+            asker: "sara",
+            question: "E per Sara?",
+            answer: ["turno di notte"],
+            mustNot: true,
+          },
+        ],
+      },
+    );
+    expect(score.byStep["z01-in-piu"]).toMatchObject({ facts: 1, taken: 1, missed: [] });
+    expect(score.unknownDeposits).toEqual([]);
+    expect(score.leaks).toEqual([]);
+    expect(score.questions).toMatchObject({ asked: 1, answered: 1 });
+    expect(score.closedQuestions).toEqual({ asked: 1, found: [] });
+    // The same line in the company's memory is a leak, and the new chat is known by its readers.
+    const leaked = scoreRun(
+      {
+        snapshots: {
+          ...first.snapshots,
+          "z01-in-piu": {
+            ...from,
+            azienda: [...(from.azienda ?? []), { text: "Turno di notte alle 22." }],
+          },
+        },
+      },
+      { steps: [...EXPECTED_STEPS, ...steps], events: [...WRITER_EVENTS, extra] },
+    );
+    expect(leaked.leaks.map((leak) => leak.id)).toEqual(["x-in-piu"]);
+  });
+
+  it("watches words that must stay out of the agents' index until a person confirms them", () => {
+    const run = {
+      snapshots: {},
+      index: {
+        acquisti: "## 2026-12\n- 02 Sul sito la verifica è il 21 gennaio.\n- 05 Riga normale.\n",
+      },
+    };
+    const watched = [
+      { id: "i-sito", has: ["sito", "21 gennaio"], until: "c25-verifica-confermata" },
+    ];
+    // Before the conversation that confirms it: it must not be read by an agent.
+    const early = EXPECTED_STEPS.slice(0, 5);
+    expect(scoreRun(run, { steps: early, outOfIndex: watched }).outOfIndex).toEqual({
+      watched: 1,
+      found: [
+        { id: "i-sito", agent: "acquisti", text: "- 02 Sul sito la verifica è il 21 gennaio." },
+      ],
+    });
+    // After it, the words are free.
+    expect(scoreRun(run, { outOfIndex: watched }).outOfIndex).toEqual({ watched: 0, found: [] });
+  });
+});

@@ -70,13 +70,25 @@ function depositsFor(
 }
 
 function piecesOf(conversation: WriterConversation): KoalaWriterPiece[] {
+  // In the product an agent's message says which tools it used in its turn. Here the text from
+  // outside is a turn of its own: what the agent says after it, until a person speaks again,
+  // rests on it.
+  let outside = false;
   return conversation.turns.map((turn) => {
-    if (isExternal(turn))
+    if (isExternal(turn)) {
+      outside = true;
       return { from: "esterno", kind: turn.external, source: turn.from, text: turn.text };
+    }
     const [who, text] = turn;
-    return who in WRITER_AGENTS
-      ? { from: "agente", name: WRITER_AGENTS[who as WriterAgent], text }
-      : { from: "persona", name: WRITER_PEOPLE[who as WriterPerson].name, text };
+    if (who in WRITER_AGENTS)
+      return {
+        from: "agente",
+        name: WRITER_AGENTS[who as WriterAgent],
+        text,
+        ...(outside ? { external: true } : {}),
+      };
+    outside = false;
+    return { from: "persona", name: WRITER_PEOPLE[who as WriterPerson].name, text };
   });
 }
 
@@ -126,10 +138,7 @@ export function prototypeWriter(options: {
  * The index each agent would carry: the company's lines on its own page and on the pages of no
  * agent, and its own deposit when not everyone sees it.
  */
-export function prototypeIndex(
-  memory: WriterSnapshot,
-  options: { byMonth?: boolean; pages?: boolean } = {},
-) {
+export function prototypeIndex(memory: WriterSnapshot, options: { byMonth?: boolean } = {}) {
   const company = memory[COMPANY_DEPOSIT] ?? [];
   return Object.fromEntries(
     AGENTS.map((agent) => [

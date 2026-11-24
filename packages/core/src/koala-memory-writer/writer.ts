@@ -490,15 +490,19 @@ export async function koalaWriterPass(input: {
 /**
  * The short form for an agent's system prompt, made by the code from the lines: one fact per
  * line, so it cannot say anything the pages do not. By month, the day costs three bytes a line.
+ *
+ * A finding from outside that no person confirmed (found by the agent and to confirm) is not in
+ * it: it stays on the page. The pointer to the page is kept only where a reader needs to go back
+ * to the source, on a line to confirm; a plain line carries none.
  */
 export function koalaWriterIndex(
   lines: readonly KoalaWriterLine[],
-  options: { byMonth?: boolean; pages?: boolean } = {},
+  options: { byMonth?: boolean } = {},
 ) {
   const byMonth = options.byMonth ?? true;
-  // The pointer to the page costs its name on every line: it can be left out and measured.
-  const pages = options.pages ?? true;
-  const sorted = [...lines].sort((a, b) => (a.day ?? "").localeCompare(b.day ?? ""));
+  const sorted = lines
+    .filter((line) => !(line.by === "agente" && line.unsure))
+    .sort((a, b) => (a.day ?? "").localeCompare(b.day ?? ""));
   const out: string[] = [];
   let month = "";
   for (const line of sorted) {
@@ -506,7 +510,7 @@ export function koalaWriterIndex(
       ...(line.by === "agente" ? ["trovato dall'agente"] : []),
       ...(line.unsure ? ["da confermare"] : []),
     ];
-    const tail = `${marks.length ? ` (${marks.join(", ")})` : ""}${pages && line.page ? ` [${line.page}]` : ""}`;
+    const tail = `${marks.length ? ` (${marks.join(", ")})` : ""}${line.unsure && line.page ? ` [${line.page}]` : ""}`;
     if (!byMonth) {
       out.push(`- ${line.day ? `${line.day}: ` : ""}${line.text}${tail}`);
       continue;

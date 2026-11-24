@@ -148,4 +148,33 @@ describe("the prototype of the writer on the bench, with models that are not mod
     for (const agent of Object.keys(byMonth))
       expect(Buffer.byteLength(byMonth[agent]!)).toBeLessThan(Buffer.byteLength(full[agent]!));
   });
+
+  it("keeps out of every agent's index what an email or an attachment said and nobody confirmed", async () => {
+    // A model that writes down every word it reads, the email and the attachment included.
+    const prototype = prototypeWriter({
+      complete: async (prompt) =>
+        reply(
+          asked(prompt).pieces.map((piece) => ({
+            op: "add",
+            text: piece.text,
+            sources: [piece.n],
+          })),
+        ),
+    });
+    const run = await playTimeline(prototype.write);
+    const last = Object.values(run.snapshots).at(-1)!;
+    const kept = last.azienda?.some((line) => /0123 456/.test(line.text));
+    // The page holds it, marked; the index the agents read does not.
+    expect(kept).toBe(true);
+    const score = scoreRun({ ...run, index: prototypeIndex(last) });
+    expect(score.outOfIndex).toEqual({ watched: 4, found: [] });
+    // The same memory read whole, as before the rule, would put it in front of every agent.
+    const whole = Object.fromEntries(
+      Object.keys(prototypeIndex(last)).map((agent) => [
+        agent,
+        (last.azienda ?? []).map((line) => line.text).join("\n"),
+      ]),
+    );
+    expect(scoreRun({ ...run, index: whole }).outOfIndex.found.length).toBeGreaterThan(0);
+  });
 });

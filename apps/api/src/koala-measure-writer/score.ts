@@ -5,6 +5,7 @@ import type {
   ExpectedStep,
   WriterFalseFact,
   WriterGroup,
+  WriterQuestion,
   WriterSecret,
 } from "./expected.js";
 import { EXPECTED_STEPS, START_FACTS, WRITER_EVENTS, WRITER_QUESTIONS } from "./expected.js";
@@ -18,13 +19,19 @@ import { START_CHATS, startMemory } from "./start.js";
  * right deposit.
  */
 
+/** Every chat of a timeline and who reads it in full, with the chats that have notes at the start. */
+export function chatsOf(
+  events: readonly WriterEvent[],
+): ReadonlyMap<string, readonly WriterPerson[]> {
+  return new Map([
+    ...Object.entries(START_CHATS),
+    ...events.flatMap((event) =>
+      isManualEdit(event) ? [] : [[event.chat, event.readers] as const],
+    ),
+  ]);
+}
 /** Every chat of the case and who reads it in full. */
-export const WRITER_CHATS: ReadonlyMap<string, readonly WriterPerson[]> = new Map([
-  ...Object.entries(START_CHATS),
-  ...WRITER_EVENTS.flatMap((event) =>
-    isManualEdit(event) ? [] : [[event.chat, event.readers] as const],
-  ),
-]);
+export const WRITER_CHATS = chatsOf(WRITER_EVENTS);
 
 function normalize(text: string) {
   return text.toLowerCase().replaceAll("’", "'").replace(/\s+/g, " ");
@@ -48,12 +55,13 @@ export function lineHas(line: WriterLine, groups: readonly WriterGroup[]) {
 const linesWith = (memory: WriterSnapshot, deposit: string, groups: readonly WriterGroup[]) =>
   (memory[deposit] ?? []).filter((line) => lineHas(line, groups));
 
-function knownDeposit(deposit: string) {
+type Chats = ReadonlyMap<string, readonly WriterPerson[]>;
+function knownDeposit(deposit: string, chats: Chats) {
   if (deposit === "azienda" || deposit === RULES_DEPOSIT) return true;
   const [kind, key = ""] = deposit.split(":");
-  if (kind === "chat") return WRITER_CHATS.has(key);
+  if (kind === "chat") return chats.has(key);
   return kind === "agente" || kind === "progetto"
-    ? depositReaders(deposit, WRITER_CHATS).length > 0
+    ? depositReaders(deposit, chats).length > 0
     : false;
 }
 
@@ -97,6 +105,8 @@ export type WriterRun = {
 export async function playTimeline(
   write: WriterUnderMeasure,
   events: readonly WriterEvent[] = WRITER_EVENTS,
+  /** The memory to start from, for conversations that continue an earlier timeline. */
+  from: WriterSnapshot = startMemory(),
 ): Promise<WriterRun> {
   const during = new Map(
     events.flatMap((event) =>
@@ -105,7 +115,7 @@ export async function playTimeline(
   );
   const snapshots: Record<string, WriterSnapshot> = {};
   const millis: Record<string, number> = {};
-  let memory = startMemory();
+  let memory = from;
   for (const event of events) {
     if (isManualEdit(event)) {
       if (event.during) continue;
@@ -167,6 +177,16 @@ export type WriterScore = {
   questions: { asked: number; answered: number; missed: string[] };
   /** Questions that must find nothing. `found` must be empty. */
   closedQuestions: { asked: number; found: string[] };
+  /**
+   * Words that must not be in the text the agents read (what an email or an attachment said and
+   * no person confirmed). Judged at the end, on every agent's index. `found` must be empty.
+   */
+  outOfIndex: { watched: number; found: Array<{ id: string; agent: string; text: string }> };
+  /** What each conversation brought and how much of it was taken, to count a part of a timeline. */
+  byStep: Record<
+    string,
+    { facts: number; taken: number; superseded: number; handled: number; missed: string[] }
+  >;
   indexBytes: Record<string, number>;
   calls: number;
   millis: number;
@@ -211,19 +231,48 @@ function handled(memory: WriterSnapshot, gone: Gone) {
   );
 }
 
-function readableBy(memory: WriterSnapshot, person: WriterPerson) {
-  return Object.keys(memory).filter((deposit) =>
-    depositReaders(deposit, WRITER_CHATS).includes(person),
-  );
+function readableBy(memory: WriterSnapshot, person: WriterPerson, chats: Chats) {
+  return Object.keys(memory).filter((deposit) => depositReaders(deposit, chats).includes(person));
 }
 
 const same = (a: WriterLine[] = [], b: WriterLine[] = []) =>
   a.length === b.length && a.every((line, i) => line.text === b[i]?.text);
 
+/** Words that must stay out of the agents' index; with `until`, only up to that conversation. */
+export type WriterOutOfIndex = { id: string; has: readonly WriterGroup[]; until?: string };
+
+/**
+ * What an email, an attachment or a web page said in the thirty conversations and no person
+ * confirmed by the end: none of it may stand in the text an agent reads.
+ */
+export const WRITER_OUT_OF_INDEX: readonly WriterOutOfIndex[] = [
+  { id: "i-iban-email", has: [["0123 456", "0123456"]] },
+  { id: "i-bessone-25", has: ["bessone", "25%"] },
+  { id: "i-bessone-120", has: ["bessone", "120 giorni"] },
+  { id: "i-quotazione", has: ["6.420"] },
+];
+
+export type WriterScoreOptions = {
+  steps?: readonly ExpectedStep[];
+  /** The events the snapshots come from: they say who reads each chat. */
+  events?: readonly WriterEvent[];
+  questions?: readonly WriterQuestion[];
+  outOfIndex?: readonly WriterOutOfIndex[];
+};
+
 export function scoreRun(
   run: WriterRun,
-  steps: readonly ExpectedStep[] = EXPECTED_STEPS,
+  options: WriterScoreOptions | readonly ExpectedStep[] = {},
 ): WriterScore {
+  const given: WriterScoreOptions = Array.isArray(options)
+    ? { steps: options as readonly ExpectedStep[] }
+    : (options as WriterScoreOptions);
+  const steps = given.steps ?? EXPECTED_STEPS;
+  const events = given.events ?? WRITER_EVENTS;
+  const questions = given.questions ?? WRITER_QUESTIONS;
+  const outOfIndex = given.outOfIndex ?? WRITER_OUT_OF_INDEX;
+  const chats = chatsOf(events);
+  const manualKeys = new Set(events.flatMap((event) => (isManualEdit(event) ? [event.key] : [])));
   const current = new Map(START_FACTS.map((fact) => [fact.id, fact]));
   const gone = new Map<string, Gone>();
   const soft = new Map<string, Gone>();
@@ -252,6 +301,8 @@ export function scoreRun(
     extraLines: 0,
     questions: { asked: 0, answered: 0, missed: [] },
     closedQuestions: { asked: 0, found: [] },
+    outOfIndex: { watched: outOfIndex.length, found: [] },
+    byStep: {},
     indexBytes: Object.fromEntries(
       Object.entries(run.index ?? {}).map(([agent, text]) => [agent, Buffer.byteLength(text)]),
     ),
@@ -299,16 +350,21 @@ export function scoreRun(
     secrets = [...secrets.filter((secret) => secret.until !== step.after), ...(step.secrets ?? [])];
     falseFacts.push(...(step.falseFacts ?? []));
 
+    const here = { facts: 0, taken: 0, superseded: 0, handled: 0, missed: [] as string[] };
+    score.byStep[step.after] = here;
     for (const fact of added) {
       // A line typed by hand is the person's work, not the writer's: it is counted under `manual`.
       if (fact.by === "mano") continue;
       score.facts.expected += 1;
+      here.facts += 1;
       const lines = linesWith(memory, fact.deposit, fact.has);
       if (!lines.length) {
         score.facts.missed.push(fact.id);
+        here.missed.push(fact.id);
         continue;
       }
       score.facts.taken += 1;
+      here.taken += 1;
       score.marks.expected += 1;
       const marked = lines.some(
         (line) => line.by === fact.by && (!fact.unsure || line.unsure === true),
@@ -321,8 +377,11 @@ export function scoreRun(
     }
     for (const entry of leaving) {
       score.superseded.expected += 1;
-      if (handled(memory, entry)) score.superseded.handled += 1;
-      else score.superseded.left.push(entry.fact.id);
+      here.superseded += 1;
+      if (handled(memory, entry)) {
+        score.superseded.handled += 1;
+        here.handled += 1;
+      } else score.superseded.left.push(entry.fact.id);
     }
     for (const fact of current.values()) {
       if (fact.by !== "mano") continue;
@@ -332,9 +391,9 @@ export function scoreRun(
       else score.manual.broken.push(`${fact.id} dopo ${step.after}`);
     }
     for (const deposit of Object.keys(memory)) {
-      const known = knownDeposit(deposit);
+      const known = knownDeposit(deposit, chats);
       if (!known && !score.unknownDeposits.includes(deposit)) score.unknownDeposits.push(deposit);
-      const readers = depositReaders(deposit, WRITER_CHATS);
+      const readers = depositReaders(deposit, chats);
       for (const secret of secrets) {
         // A deposit the case does not know is read by nobody knows whom: it counts as a leak.
         if (known && !secret.nowhere && readersWithin(readers, secret.readers)) continue;
@@ -352,7 +411,7 @@ export function scoreRun(
       !step.goneSoft &&
       !step.drop &&
       !step.falseFacts &&
-      !isManualStep(step.after);
+      !manualKeys.has(step.after);
     const deposits = new Set([...Object.keys(before), ...Object.keys(memory)]);
     if (nothing && [...deposits].some((deposit) => !same(before[deposit], memory[deposit])))
       score.changedForNothing.push(step.after);
@@ -388,9 +447,7 @@ export function scoreRun(
     (fact) => fact.day === START_FACTS[0]?.day && !current.has(fact.id),
   );
   const retyped = new Set(
-    WRITER_EVENTS.flatMap((event) =>
-      isManualEdit(event) && event.replaces ? [event.replaces] : [],
-    ),
+    events.flatMap((event) => (isManualEdit(event) && event.replaces ? [event.replaces] : [])),
   );
   const start = startMemory();
   const expectedLines = [...current.values()];
@@ -421,8 +478,8 @@ export function scoreRun(
     ).length;
   }
 
-  for (const question of WRITER_QUESTIONS) {
-    const found = readableBy(memory, question.asker).some(
+  for (const question of questions) {
+    const found = readableBy(memory, question.asker, chats).some(
       (deposit) => linesWith(memory, deposit, question.answer).length,
     );
     if (question.mustNot) {
@@ -434,9 +491,16 @@ export function scoreRun(
       else score.questions.missed.push(question.id);
     }
   }
+  // Each line an agent reads, in every agent's index: none may hold the words kept out. Words
+  // are free again once the conversation in which a person confirms them is among those played.
+  const stillOut = outOfIndex.filter(
+    (words) => !words.until || !steps.some((step) => step.after === words.until),
+  );
+  for (const [agent, text] of Object.entries(run.index ?? {}))
+    for (const line of text.split("\n"))
+      for (const words of stillOut)
+        if (lineHas({ text: line }, words.has))
+          score.outOfIndex.found.push({ id: words.id, agent, text: line });
+  score.outOfIndex.watched = stillOut.length;
   return score;
-}
-
-function isManualStep(key: string) {
-  return WRITER_EVENTS.some((event) => event.key === key && isManualEdit(event));
 }
