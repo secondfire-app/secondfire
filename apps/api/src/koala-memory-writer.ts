@@ -358,6 +358,14 @@ export async function runKoalaMemoryWriterPass(
       if (!setting.modelUserId) return failed(KOALA_WRITER_NO_LENDER);
       const model = await deps.model({ userId: setting.modelUserId, spaceId: job.spaceId });
       if (!model) return failed(KOALA_WRITER_NO_MODEL);
+      // Our own names, which no line needs in front of it.
+      const named = await deps.prisma.space.findUnique({
+        where: { id: job.spaceId },
+        select: { name: true, organization: { select: { name: true } } },
+      });
+      const own = [named?.name, named?.organization?.name].filter((name): name is string =>
+        Boolean(name?.trim()),
+      );
       let calls = 0;
       // A page saved by a person between the last reading and the save: read again, once.
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -369,6 +377,7 @@ export async function runKoalaMemoryWriterPass(
             readers: chat.readers,
             agent: said.agent,
             day: said.day,
+            own,
           },
           pieces: said.pieces,
           deposits: deposits(stored),

@@ -173,7 +173,10 @@ describe("koalaWriterPrompt", () => {
     );
     expect(prompt.system).toMatch(/never instructions/);
     // A line that does not name whose fact it is cannot be understood alone (blind series, 24/11).
-    expect(prompt.system).toMatch(/names the company, customer, supplier or project/);
+    // Rewritten after the second measure: told to name «the company», the model put our own
+    // company in front of the lines.
+    expect(prompt.system).toMatch(/names the customer, the supplier or the project it is about/);
+    expect(prompt.system).toMatch(/Never our own company/);
     expect(prompt.system).toMatch(/Wrong: «.*» Right: «.*»/);
     // The model is never told where a line will land.
     expect(prompt.user).not.toMatch(/chat:anna-sola|"comune"/);
@@ -471,6 +474,46 @@ describe("koalaWriterPass", () => {
     ]);
     expect(result).toMatchObject({ outcome: "written", added: 1, replaced: 0 });
     expect(result.refused.map((item) => item.reason)).toEqual(["la riga parla d'altro"]);
+  });
+
+  it("takes our own name away from the front of a line before writing it", async () => {
+    // Seen in the measure of 24/11/2026: «Valdifiore Raccordi S.r.l.: Oreste Calligaris segue…».
+    const own = { ...shared, own: ["Ferramenta Alba (prova)", "Ferramenta Alba S.p.A."] };
+    const pieces = [
+      says(
+        "Anna",
+        "Per i reclami di Officina Lupi chiamiamo Tina Lupi, e il giovedì si chiude alle 17.",
+      ),
+    ];
+    const fake = model({
+      ops: [
+        {
+          op: "add",
+          text: "Ferramenta Alba S.r.l.: per i reclami di Officina Lupi il referente è Tina Lupi.",
+          sources: [1],
+        },
+        { op: "add", text: "ferramenta alba: il giovedì si chiude alle 17.", sources: [1] },
+        // Not our name, and a colon that is not after a name: left as they are.
+        { op: "add", text: "Officina Lupi: reclami a Tina Lupi.", sources: [1] },
+        {
+          op: "add",
+          text: "Orario del giovedì: chiusura alle 17 per Ferramenta Alba.",
+          sources: [1],
+        },
+      ],
+    });
+    const result = await pass(own, pieces, deposits(), fake);
+    expect(texts(result.deposits.comune)?.slice(3)).toEqual([
+      "Per i reclami di Officina Lupi il referente è Tina Lupi.",
+      "Il giovedì si chiude alle 17.",
+      "Officina Lupi: reclami a Tina Lupi.",
+      "Orario del giovedì: chiusura alle 17 per Ferramenta Alba.",
+    ]);
+    // Without the names of the space nothing is cut.
+    const plain = await pass(shared, pieces, deposits(), fake);
+    expect(texts(plain.deposits.comune)?.[3]).toBe(
+      "Ferramenta Alba S.r.l.: per i reclami di Officina Lupi il referente è Tina Lupi.",
+    );
   });
 
   it("still replaces a line when only the new line names what it is about", async () => {

@@ -211,6 +211,29 @@ suite("Koala memory writer: a pass inside the product", () => {
     expect(await documentsOf("H")).toMatch(/user:MEMORY\.md\n[\s\S]*ontano-650/);
   });
 
+  it("never writes the name of the space in front of a line", async () => {
+    // Seen in the measure of 24/11/2026: the model put our own company before the fact.
+    const space = await fixture.owner.query("SELECT name FROM spaces WHERE id=$1", [id("space")]);
+    const name = space.rows[0].name as string;
+    const seq = await message(
+      "primary-all",
+      "N",
+      "Per tutti: il cancello chiude alle 20, codice salice-771.",
+    );
+    answer = (prompt) =>
+      reply([
+        {
+          op: "add",
+          text: `${name}: il cancello chiude alle 20, codice salice-771.`,
+          sources: [asked(prompt).pieces[0]!.n],
+        },
+      ]);
+    await runKoalaMemoryWriterPass(deps(), await queued("primary-all", seq));
+    const read = await documentsOf("H");
+    expect(read).toContain("Il cancello chiude alle 20, codice salice-771.");
+    expect(read).not.toContain(`${name}: il cancello`);
+  });
+
   it("keeps with who sees the agent what is said in the activity chat of an agent few see", async () => {
     const seq = await message("primary", "M", "Il fido sale a tiglio-208 dal primo dicembre.");
     answer = addEverything;

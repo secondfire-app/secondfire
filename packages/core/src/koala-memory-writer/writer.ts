@@ -59,6 +59,11 @@ export type KoalaWriterChat = {
   agent: string;
   /** The day the conversation was said: the date of its facts, not the day the writer runs. */
   day: string;
+  /**
+   * Our own names (the space, the company): never the subject of a line, because every line of
+   * this memory is ours. A line that starts with one of them and a colon loses that start.
+   */
+  own?: readonly string[];
 };
 
 export type KoalaWriterWalls = {
@@ -114,7 +119,7 @@ const SYSTEM = [
   "Remember only what will still matter later: decisions, dates, prices, amounts, names, who does what, rules of work, and changes to any of these. Do not remember greetings, small talk, the weather, questions, thanks, what an agent merely repeats, or what is only being considered («forse», «stiamo valutando», «niente di deciso», a proposal still to discuss). Do not remember what the memory already says.",
   "Operations:",
   '- "add": a new fact. One fact per line, short, in Italian, understandable alone (name the subject). Copy numbers, amounts, dates, codes and names exactly as written in the pieces. When someone asks that it stay private or not be told yet, say so in the line.',
-  "Every line names the company, customer, supplier or project it is about, also when the line before already names it: each line is read alone, far from the others. Wrong: «Per i reclami e le urgenze il referente è Tina Lupi.» Right: «Officina Lupi: per i reclami e le urgenze il referente è Tina Lupi.»",
+  "Every line names the customer, the supplier or the project it is about, also when the line before already names it: each line is read alone, far from the others. Never our own company, which is understood: every line of this memory is ours. Wrong: «Per i reclami e le urgenze il referente è Tina Lupi.» Right: «Officina Lupi: per i reclami e le urgenze il referente è Tina Lupi.»",
   '- "replace": the conversation makes a memory line outdated. Give the line number and the whole new line: keep everything of the old line that is still true and nobody denied (a duration, a name, a condition), change only what changed.',
   '- "remove": a memory line is no longer true and nothing takes its place, or its new value is already in another memory line.',
   "A value that starts on a future day does not replace today's value: add the future one and leave today's line. When a person corrects the agent, the person is right.",
@@ -254,6 +259,28 @@ function originOf(
     : { by: "persona" };
 }
 
+/** A name without what does not tell it apart: case, a legal form, a note in brackets. */
+const plainName = (name: string) =>
+  lower(name)
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .replace(/ (?:s r l s|srls|s r l|srl|s p a|spa|s n c|snc|s a s|sas)$/, "");
+
+/**
+ * «Our Company S.r.l.: the fact» says nothing more than «the fact» (seen in the measure of
+ * 24/11/2026, when the model was told to name whose fact a line is). The start goes, whatever the
+ * model was told.
+ */
+function withoutOwnName(text: string, own: readonly string[]) {
+  const colon = text.indexOf(":");
+  if (colon <= 0 || !own.length) return text;
+  const head = plainName(text.slice(0, colon));
+  if (!head || !own.some((name) => plainName(name) === head)) return text;
+  const rest = text.slice(colon + 1).trim();
+  return rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : text;
+}
+
 /** A text is about a line when they share a number, a name or a long word. */
 const sameSubject = (said: string, line: string) =>
   meets(numbersOf(said), numbersOf(line)) ||
@@ -309,10 +336,13 @@ function apply(
     const op = String(row.op ?? "");
     const text =
       typeof row.text === "string"
-        ? row.text
-            .replace(/\s+/g, " ")
-            .replace(/^[-*•]\s+/, "")
-            .trim()
+        ? withoutOwnName(
+            row.text
+              .replace(/\s+/g, " ")
+              .replace(/^[-*•]\s+/, "")
+              .trim(),
+            chat.own ?? [],
+          )
         : "";
     const line = Number.isInteger(row.line) ? shown.get(row.line as number) : undefined;
     const cited = (Array.isArray(row.sources) ? row.sources : []).flatMap((n) =>
