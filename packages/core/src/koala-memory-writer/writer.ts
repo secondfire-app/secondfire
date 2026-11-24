@@ -518,3 +518,14 @@ export function koalaWriterIndex(
   }
   return out.length ? `${out.join("\n")}\n` : "";
 }
+
+const REMEMBER =
+  /(?<![\p{L}\p{N}])(?:ricorda(?:ti|tevi|telo|melo)?|ricordatelo|memorizza(?:lo)?|tieni(?:lo)? a mente|prendi nota|segna(?:ti|telo)?)(?![\p{L}\p{N}])/iu;
+
+/**
+ * A person asks to remember something («ricorda che…», «segnati…», «prendi nota…»): the writer
+ * reads the chat at once instead of waiting for the silence. A wrong guess costs one early pass.
+ */
+export function koalaWriterAsksToRemember(text: string) {
+  return REMEMBER.test(text);
+}

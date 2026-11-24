@@ -15,6 +15,7 @@ import { koalaUseOrigin } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { koalaChatFilesAfterTurn } from "../../koala-chat-files.js";
 import { koalaJohnnyAfterAgentReply } from "../../koala-johnny-agent-mention.js";
+import { koalaMemoryWriterAfterTurn } from "../../koala-memory-writer-turn.js";
 import { koalaResultFilesAfterReply, koalaResultFilesAfterTurn } from "../../koala-result-files.js";
 import { koalaUseWriteFile } from "../../koala-use-files.js";
 import {
@@ -169,6 +170,9 @@ export async function completeRun(ctx: RunContext) {
   await koalaJohnnyAfterAgentReply(ctx, text);
   // Koala fork, file dei risultati in chat (22/11/2026): reminded, and still no file.
   await koalaResultFilesAfterReply(ctx);
+  // Koala fork, memoria: lo scrittore unico (24/11/2026): the chat waits for the writer of the
+  // memory, in a space whose switch is on. Never fatal.
+  await koalaMemoryWriterAfterTurn(ctx);
   if (run.trigger === "routine" && run.routineId) {
     await clearRoutineBackoff(deps, { routineId: run.routineId, userId: run.userId });
     await deleteSpentOneShotRoutine(deps, {

@@ -174,6 +174,7 @@ import {
   startKoalaMemoryCleaningSweep,
 } from "./koala-memory-keeper.js";
 import { koalaMemorySearchSetup, startKoalaMemoryIndexSweep } from "./koala-memory-search-deps.js";
+import { KOALA_MEMORY_WRITER_SWEEP_MS, koalaMemoryWriterSweep } from "./koala-memory-writer.js";
 import { koalaPracticeChatModelResolver } from "./koala-practice-chat-model.js";
 import { mountKoalaProjectExportRoute } from "./koala-project-export.js";
 import { mountKoalaUserDevicesOff } from "./koala-user-devices-off.js";
@@ -702,6 +703,26 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     koalaMemoryCleaningSweep(keeper),
     (error) => getLogger().error("memory cleaning sweep failed", error),
   );
+  // Koala fork, memoria: lo scrittore unico, fase 1 (24/11/2026), experimental. A beat a minute
+  // takes the chats whose hour has come, in the spaces whose switch is on; with every switch off
+  // it reads one empty queue and stops. The model is the one of the person who turned it on.
+  const stopMemoryWriter = startKoalaMemoryCleaningSweep(
+    koalaMemoryWriterSweep({
+      prisma,
+      model: async (scope) => {
+        const main = await executor.resolveModel(scope).catch(() => null);
+        if (!main) return null;
+        return koalaKeeperModelResolver({
+          prisma,
+          runtime: new PiAgentRuntime({ gateway: koalaGateway(prisma) }),
+          resolveConnectedModel: executor.resolveConnectedModel,
+          candidates: () => [{ provider: main.provider, id: main.id }],
+        })(scope);
+      },
+    }),
+    (error) => getLogger().error("memory writer sweep failed", error),
+    KOALA_MEMORY_WRITER_SWEEP_MS,
+  );
 
   // Koala fork, memoria: ricerca unica (23/11/2026). The index of the memory is kept by a pass
   // a minute; the search and «Chiedi alla memoria» read it with the person's own permissions.
@@ -1119,6 +1140,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         await stopOrganizationDeletions();
         await stopMemoryKeeper();
         await stopMemoryCleaning();
+        await stopMemoryWriter();
         await stopKoalaMemoryIndex?.();
         await reconciler?.stop();
         await oauthTokenUpgrade;

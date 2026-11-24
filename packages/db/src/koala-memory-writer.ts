@@ -93,7 +93,14 @@ export async function setKoalaMemoryWriter(
  */
 export async function queueKoalaMemoryWriter(
   prisma: Db,
-  input: { spaceId: string; threadId: string; seq: number; urgent?: boolean; now?: Date },
+  input: {
+    spaceId: string;
+    threadId: string;
+    /** The last message of the chat; read from the chat itself when not given. */
+    seq?: number;
+    urgent?: boolean;
+    now?: Date;
+  },
 ): Promise<boolean> {
   const now = input.now ?? new Date();
   const urgent = input.urgent === true;
@@ -103,7 +110,10 @@ export async function queueKoalaMemoryWriter(
       prisma.$queryRaw<Array<{ threadId: string }>>`
     INSERT INTO koala_memory_writer_due AS d
       ("threadId", "spaceId", "queuedSeq", urgent, "firstAt", "dueAt", status, "updatedAt")
-    SELECT t.id, t."spaceId", ${input.seq}, ${urgent}, ${now}::timestamptz,
+    SELECT t.id, t."spaceId",
+      COALESCE(${input.seq ?? null}::int,
+        (SELECT COALESCE(max(m.seq), 0) FROM messages m WHERE m."threadId" = t.id)),
+      ${urgent}, ${now}::timestamptz,
       CASE WHEN ${urgent} THEN ${now}::timestamptz
         ELSE ${now}::timestamptz + (${KOALA_WRITER_SILENCE_MINUTES} * interval '1 minute') END,
       'waiting', ${now}::timestamptz

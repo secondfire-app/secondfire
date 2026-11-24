@@ -6,6 +6,7 @@ import type {
   KoalaWriterPiece,
 } from "./writer.js";
 import {
+  koalaWriterAsksToRemember,
   koalaWriterIndex,
   koalaWriterPass,
   koalaWriterPrompt,
@@ -569,5 +570,25 @@ describe("koalaWriterIndex", () => {
     expect(koalaWriterIndex(one, { pages: false })).toBe(
       "## 2026-01\n- 10 Il magazzino chiude alle 18.\n",
     );
+  });
+});
+
+describe("koalaWriterAsksToRemember", () => {
+  it("hears a person who asks to remember, in the words people use", () => {
+    for (const text of [
+      "Ricorda che la riunione passa al martedì.",
+      "ricordati: il codice è 4471",
+      "Segnati che Verdi paga a 60 giorni",
+      "Prendi nota: consegna il 9 dicembre.",
+      "Tienilo a mente per la prossima volta",
+      "Memorizza il nuovo IBAN",
+    ])
+      expect(koalaWriterAsksToRemember(text), text).toBe(true);
+    for (const text of [
+      "Buongiorno, com'è messo il tornio 4?",
+      "Che ricordo hai di ieri?",
+      "Ok grazie",
+    ])
+      expect(koalaWriterAsksToRemember(text), text).toBe(false);
   });
 });
