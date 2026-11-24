@@ -108,7 +108,7 @@ suite("the bench of the writer inside the product", () => {
     expect(score.facts.taken).toBeGreaterThan(15);
   }, 300_000);
 
-  it("goes on with conversations loaded from a folder, and takes its files away again", async () => {
+  it("goes on with conversations loaded from a folder, and writes nothing next to the bench", async () => {
     const folder = await mkdtemp(join(tmpdir(), "koala-cieche-prova-"));
     const here = dirname(fileURLToPath(import.meta.url));
     await writeFile(

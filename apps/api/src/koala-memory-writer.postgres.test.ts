@@ -183,15 +183,16 @@ suite("Koala memory writer: a pass inside the product", () => {
       error: null,
     });
     // The line carries the day it was said and is the writer's own revision of the document.
-    const [revision] = (
-      await fixture.owner.query(
-        `SELECT r."sourceThreadId",r."sourceRunId",d.path,d.content FROM memory_revisions r
-         JOIN memory_documents d ON d.id=r."documentId" WHERE d.content LIKE '%nocciolo-417%'`,
-      )
-    ).rows;
-    expect(revision).toMatchObject({ sourceThreadId: id("private"), sourceRunId: null });
-    expect(revision.path).toMatch(/^koala-use\//);
-    expect(revision.content).toMatch(
+    // Read through the product's own client: with content encryption on, SQL sees no words.
+    const revision = await runAsSystem("read the writer's revision", () =>
+      fixture.db.memoryRevision.findFirst({
+        where: { sourceThreadId: id("private"), document: { path: { startsWith: "koala-use/" } } },
+        select: { sourceRunId: true, content: true, document: { select: { path: true } } },
+      }),
+    );
+    expect(revision).toMatchObject({ sourceRunId: null });
+    expect(revision?.document.path).toMatch(/^koala-use\//);
+    expect(revision?.content).toMatch(
       /^- \d{4}-\d{2}-\d{2}: Ricorda che il codice del cancello è nocciolo-417\.\n$/,
     );
   });
@@ -331,11 +332,19 @@ suite("Koala memory writer: a pass inside the product", () => {
     let touched = 0;
     const touch = async () => {
       if (touched++) return;
-      await fixture.owner.query(
-        `UPDATE memory_documents SET content=content||'- 2026-11-21: Aggiunta a mano: castagno-112.' || chr(10), revision=revision+1
-         WHERE "spaceId"=$1 AND scope='user' AND "botId" IS NULL AND path='MEMORY.md'`,
-        [id("space")],
-      );
+      // A person's save, through the product's own client.
+      await runAsSystem("a person saves the page at the last moment", async () => {
+        const doc = await fixture.db.memoryDocument.findFirst({
+          where: { spaceId: id("space"), scope: "user", botId: null, path: "MEMORY.md" },
+        });
+        await fixture.db.memoryDocument.update({
+          where: { id: doc!.id },
+          data: {
+            content: `${doc!.content}- 2026-11-21: Aggiunta a mano: castagno-112.\n`,
+            revision: doc!.revision + 1,
+          },
+        });
+      });
     };
     const done = await runKoalaMemoryWriterPass(
       deps({ beforeCommit: touch }),

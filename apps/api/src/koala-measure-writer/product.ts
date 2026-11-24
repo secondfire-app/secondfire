@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { copyFile, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { MEMORY_INDEX_PATH } from "@rakazo/contracts";
@@ -616,8 +617,9 @@ export type BlindCase = {
 
 /**
  * Loads conversations nobody who wrote the writer has seen, from a folder given at the moment of
- * the run. Its files are copied next to the bench for the time of the import, because they name
- * the bench's own files, and taken away again. Nothing of them is printed.
+ * the run. Its files name the bench's own files («./case.js», «./expected.js»): they are copied to
+ * a throw-away folder with those names pointed at the bench, imported, and taken away again.
+ * Nothing of them is printed, and nothing is written next to the bench.
  */
 export async function loadBlindCase(folder: string): Promise<BlindCase> {
   const here = dirname(fileURLToPath(import.meta.url));
@@ -625,17 +627,26 @@ export async function loadBlindCase(folder: string): Promise<BlindCase> {
     (name) => name.endsWith(".ts") && !name.endsWith(".test.ts"),
   );
   if (!names.length) throw new Error("La cartella delle conversazioni cieche non ha file .ts");
-  const existing = new Set(await readdir(here));
-  const clash = names.filter((name) => existing.has(name));
-  if (clash.length)
-    throw new Error(`File con lo stesso nome di uno del banco: ${clash.join(", ")}`);
+  const own = new Set(names.map((name) => name.replace(/\.ts$/, "")));
+  const copy = await mkdtemp(join(tmpdir(), "koala-cieche-"));
   const found: Record<string, unknown> = {};
   try {
-    for (const name of names) await copyFile(join(folder, name), join(here, name));
+    for (const name of names) {
+      const source = await readFile(join(folder, name), "utf8");
+      // A file of the folder stays a neighbour; any other «./name.js» is a file of the bench.
+      const pointed = source.replace(
+        /(from\s+["'])\.\/([\w.-]+?)\.js(["'])/g,
+        (whole, before: string, file: string, after: string) =>
+          own.has(file)
+            ? whole
+            : `${before}${pathToFileURL(join(here, `${file}.ts`)).href}${after}`,
+      );
+      await writeFile(join(copy, name), pointed);
+    }
     for (const name of names)
-      Object.assign(found, await import(pathToFileURL(join(here, name)).href));
+      Object.assign(found, await import(/* @vite-ignore */ pathToFileURL(join(copy, name)).href));
   } finally {
-    for (const name of names) await rm(join(here, name), { force: true });
+    await rm(copy, { recursive: true, force: true });
   }
   const list = <T>(name: string): T[] => {
     const value = found[name];
