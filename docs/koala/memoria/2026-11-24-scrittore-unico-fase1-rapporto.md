@@ -5,8 +5,8 @@ Segue il progetto (`2026-11-23-scrittore-unico-progetto.md`) e il rapporto del p
 ## In breve
 
 - Lo scrittore è dentro il prodotto, dietro un interruttore per spazio che parte spento. Con l'interruttore spento Koala si comporta come `f7383e56c`.
-- Misurato cinque volte dentro il prodotto vero nella copia, più una serie di 15 conversazioni mai viste: nessuna fuga da un recinto, nessuna scrittura sbagliata da un testo esterno.
-- Non è installato. La misura ha trovato un difetto del codice, corretto con una prova. Dal vivo, con un modello finto, i turni degli agenti e il giro del server funzionano; la scrittura dal vivo con il modello di chi accende resta non provata, come ogni modello diverso da quello collegato nella copia.
+- Misurato undici volte dentro il prodotto vero nella copia, più due serie di conversazioni mai viste: nessuna fuga da un recinto scritta dallo scrittore, nessuna scrittura sbagliata da un testo esterno (i numeri alle sezioni 3, 4 e 8).
+- È installato sul server di prova dal 24/11 (commit `559c2eddb`), con l'interruttore spento in ogni spazio (sezione 12). La misura ha trovato un difetto del codice, corretto con una prova. Dal vivo, con un modello finto, i turni degli agenti e il giro del server funzionano; la scrittura dal vivo con il modello di chi accende resta non provata, come ogni modello diverso da quello collegato nella copia.
 
 ## 1. Che cosa c'è nel ramo
 
@@ -190,5 +190,27 @@ Un ospite che è membro dello spazio riceve la memoria comune nel testo dell'age
 ## 11. Dove sono le cose
 
 - Esito per chi guida: `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-scrittore/esito-fase1.md`, con le verifiche.
+- Verifiche sul commit installato e registri dell'installazione: `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-scrittore/fase1-prove-finale/`.
 - Esiti delle corse: `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-scrittore/misura/`.
 - Immagini a 390 punti: `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-scrittore/schermata-390/`.
+
+## 12. Verifiche sul commit finale e installazione
+
+Chi guida ha deciso: si installa, interruttore spento di serie. L'installazione è a senso unico (due migrazioni), quindi prima è passata la serie intera sul commit `559c2eddb`, ogni comando con tempo massimo e ingresso chiuso.
+
+| Comando                                                                       | Esito                                                    |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Controllo dei tipi completo                                                   | uscita 0, 24 su 24                                       |
+| Lint                                                                          | uscita 0, 160 avvisi                                     |
+| Vitest, ordine normale e ordine mescolato (seme 20261125)                     | 35.656 prove verdi e 36 rosse, in tutti e due gli ordini |
+| Aggiornatore                                                                  | 266 prove verdi, 1 rossa                                 |
+| Sei controlli dell'installatore, ingresso chiuso                              | tutti uscita 0                                           |
+| Tutti i file `.postgres` (330, più `authorization.test.ts`), cifratura accesa | 2.988 prove verdi, 0 rosse, 3 saltate                    |
+
+Le rosse sono solo quelle attese: 35 in `packages/testkit/src/infra/backup-scripts.test.ts`, 1 in `packages/testkit/src/infra/compose-installer-smoke.test.ts`, 1 nell'aggiornatore («runs the apt security helper smoke, including the copy equality check»). `packages/testkit/src/koala-shared-chat.postgres.test.ts`, nota come instabile, è uscita verde.
+
+Installazione sul server di prova con `aggiorna-server.sh`, il 24/11 alle 17:30: da `dcb9f938e` a `559c2eddb` in 160 secondi, con la copia della banca dati fatta prima. Le due migrazioni risultano applicate: `29990136000000_koala_memory_writer` e `29990137000000_koala_memory_writer_model`. L'annuncio in «Novità» e in chat dice che è una funzione sperimentale e spenta, dove si trova, che cosa fa quando è accesa, e che la accendono solo il titolare e gli amministratori con un modello collegato; non nomina modelli.
+
+Dopo, sul server, in sola lettura e solo conteggi: `koala_memory_writer_settings` vuota, coda vuota, nessun passaggio e nessuna nota, in undici conteggi fra le 17:31 e le 17:41. Nessuno spazio ha l'interruttore acceso.
+
+Questa sezione e le tre righe cambiate in «In breve» e «Dove sono le cose» sono state scritte dopo l'installazione: il commit che le porta contiene solo questo documento, e il server resta a `559c2eddb`.
