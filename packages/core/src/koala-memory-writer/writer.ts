@@ -216,7 +216,9 @@ function originOf(
     return { by: "agente", why: "fonte non di una persona" };
   const said = textOf(pieces.filter((piece) => piece.from === "persona"));
   const others = textOf(pieces.filter((piece) => piece.from !== "persona"));
-  const known = `${said}\n${old ?? ""}`;
+  // Who speaks in the chat is known to everyone in it: a speaker's name is not a value from outside.
+  const speakers = pieces.flatMap((piece) => (piece.from === "esterno" ? [] : [piece.name]));
+  const known = `${said}\n${old ?? ""}\n${speakers.join("\n")}`;
   const [knownNumbers, otherNumbers] = [numbersOf(known), numbersOf(others)];
   const [knownText, otherText] = [lower(known), lower(others)];
   const foreign =

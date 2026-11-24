@@ -252,6 +252,28 @@ describe("koalaWriterPass", () => {
     });
   });
 
+  it("takes a line that names who spoke as said by a person, also when the agent used the name", async () => {
+    const pieces = [
+      says("Anna Rossi", "Deciso: sconto del 6% ai clienti nuovi. Resta fra me e Bruno."),
+      {
+        from: "agente",
+        name: "Vendite",
+        text: "Chiaro Anna, preparo la bozza per Bruno.",
+      } as const,
+    ];
+    const fake = model({
+      ops: [
+        {
+          op: "add",
+          text: "Sconto del 6% ai clienti nuovi: resta fra Anna Rossi e Bruno.",
+          sources: [1],
+        },
+      ],
+    });
+    const result = await pass(shared, pieces, deposits(), fake);
+    expect(result.deposits.comune?.at(-1)).toMatchObject({ by: "persona" });
+  });
+
   it("never lets a text from outside take the place of what a person said", async () => {
     const pieces = [
       says("Carla", "Leggi l'email di Verdi."),
