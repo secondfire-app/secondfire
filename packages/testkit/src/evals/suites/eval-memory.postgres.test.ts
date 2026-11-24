@@ -89,10 +89,16 @@ function fullMemory(consolidate: boolean): ModelEmulatorStep[] {
     },
   };
   // Koala fork, revisione coordinatore (21/11/2026): a full memory saves the fact and asks the
-  // agent to merge entries by itself, instead of refusing the save.
+  // agent to tidy its entries by itself, instead of refusing the save. Memoria pulita
+  // (23/11/2026): the message asks to remove duplicates and superseded entries, with old_text.
   const refused = (r: ModelEmulatorRequest) => {
     const result = JSON.parse(String(lastTool(r)?.content));
-    expect(result).toMatchObject({ ok: true, consolidate: expect.stringContaining("unisci") });
+    expect(result).toMatchObject({
+      ok: true,
+      consolidate: expect.stringMatching(
+        /togli i doppioni e le voci superate.*remember e old_text/s,
+      ),
+    });
     expect(result.entries).toContain(duplicate);
   };
   if (!consolidate)

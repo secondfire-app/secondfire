@@ -168,7 +168,11 @@ import { SYSTEM_CONTEXT_PATHS } from "./http/system-context-routes.js";
 import { moveMcpArgsIntoSecrets } from "./integrations/mcp-args-migration.js";
 import { pluginSubmissionRoutes } from "./integrations/plugin-submissions.js";
 import { createAppKoalaChecks } from "./koala-checks.js";
-import { koalaMemoryKeeperSweep } from "./koala-memory-keeper.js";
+import {
+  koalaMemoryCleaningSweep,
+  koalaMemoryKeeperSweep,
+  startKoalaMemoryCleaningSweep,
+} from "./koala-memory-keeper.js";
 import { koalaMemorySearchSetup, startKoalaMemoryIndexSweep } from "./koala-memory-search-deps.js";
 import { koalaPracticeChatModelResolver } from "./koala-practice-chat-model.js";
 import { mountKoalaProjectExportRoute } from "./koala-project-export.js";
@@ -693,6 +697,11 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     }),
     (error) => getLogger().error("memory keeper sweep failed", error),
   );
+  // Koala, memoria pulita: previews asked from Space settings and documents past their cap.
+  const stopMemoryCleaning = startKoalaMemoryCleaningSweep(
+    koalaMemoryCleaningSweep(keeper),
+    (error) => getLogger().error("memory cleaning sweep failed", error),
+  );
 
   // Koala fork, memoria: ricerca unica (23/11/2026). The index of the memory is kept by a pass
   // a minute; the search and «Chiedi alla memoria» read it with the person's own permissions.
@@ -1109,6 +1118,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         await stopHomeRetention?.();
         await stopOrganizationDeletions();
         await stopMemoryKeeper();
+        await stopMemoryCleaning();
         await stopKoalaMemoryIndex?.();
         await reconciler?.stop();
         await oauthTokenUpgrade;

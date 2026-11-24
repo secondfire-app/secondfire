@@ -301,7 +301,8 @@ export const conversationTools: ConnectorTool[] = [
   },
   {
     name: "remember",
-    description: `Save fact (${BOT_MEMORY_MAX_BYTES / 1024} KB). old_text edits/deletes; read_only opens path (content=""). Default chat/bot; make_common asks.`,
+    // Koala fork, memoria pulita (23/11/2026): the tool asks for clean entries.
+    description: `Save one short dated fact per line (${BOT_MEMORY_MAX_BYTES / 1024} KB). A changed fact replaces its entry: old_text with the new content, not a second line; old_text with content="" deletes. read_only opens path. Default chat/bot; make_common asks.`,
     inputSchema: {
       type: "object",
       properties: {

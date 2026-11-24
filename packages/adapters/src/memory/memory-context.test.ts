@@ -1,5 +1,5 @@
 import type { AdapterContext, MemorySnapshot, MemoryStore } from "@rakazo/adapter-kit";
-import { BOT_MEMORY_MAX_BYTES } from "@rakazo/contracts";
+import { BOT_MEMORY_MAX_BYTES, MEMORY_ARCHIVE_PATH } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { loadAgentMemoryContext } from "./memory-context.js";
 import { AGENT_MEMORY_MAX_BYTES, buildAgentMemoryPrompt } from "./memory-context.prompt.js";
@@ -118,9 +118,9 @@ describe("agent memory context", () => {
       "Plumbing goes to Flowright. (saved 2026-03-01)\nNo visits to flat 3. (saved 2026-03-05, ends 2026-03-19)\nNo calls before 10. (saved 2026-03-05, ends 2026-03-20)\nQuote 7 days. (saved 2026-03-05, ends when the backlog clears)\n";
     const documents = {
       "MEMORY.md": document("index", "MEMORY.md", memory, 4, "2026-03-05T12:00:00.000Z"),
-      "ARCHIVE.md": document(
+      [MEMORY_ARCHIVE_PATH]: document(
         "archive",
-        "ARCHIVE.md",
+        MEMORY_ARCHIVE_PATH,
         "Old rule. (saved 2026-01-01, ends 2026-01-02)\n",
         2,
         "2026-01-03T12:00:00.000Z",
@@ -152,7 +152,7 @@ describe("agent memory context", () => {
     expect(store.commit).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({
-        path: "ARCHIVE.md",
+        path: MEMORY_ARCHIVE_PATH,
         content:
           "Old rule. (saved 2026-01-01, ends 2026-01-02)\nNo visits to flat 3. (saved 2026-03-05, ends 2026-03-19)\nAway until the 12th. (saved 2026-03-01, ends 2026-03-12)\n",
         expectedRevision: 2,
@@ -225,6 +225,32 @@ describe("memory prompt budget", () => {
       ),
     );
   }
+
+  it("leaves an archive of older entries out of the prompt and says where it is", () => {
+    // Koala fork, memoria pulita (23/11/2026): archived entries cost context for nothing.
+    const { text, plan } = buildAgentMemoryPrompt([
+      doc("bot", "MEMORY.md", "2026-08-15: fatto attuale", 3, NEW),
+      doc("bot", "MEMORY-archivio.md", "# Memoria precedente\nfatto vecchio archiviato", 2, NEW),
+      {
+        ...doc("bot", "@chats/chat-1/MEMORY-archivio.md", "fatto vecchio di una chat", 1, OLD),
+        koalaUse: { label: "Chat: Preventivi", priority: 1, pending: false },
+      },
+    ]);
+    expect(text).toContain("fatto attuale");
+    expect(text).not.toContain("fatto vecchio");
+    expect(text).toContain(
+      "(Older entries are archived in MEMORY-archivio.md, @chats/chat-1/MEMORY-archivio.md and are not shown here. Open one with remember, read_only true, when you need it.)",
+    );
+    expect(text?.endsWith("</durable_memory>")).toBe(true);
+    // Not «left out for lack of room»: the archive is simply not part of the prompt.
+    expect(plan.documents.map((document) => document.path)).toEqual(["MEMORY.md"]);
+    expect(plan.omitted).toEqual([]);
+    expect(plan.usedBytes).toBe(Buffer.byteLength(text ?? ""));
+    // Without an archive nothing is added.
+    expect(
+      buildAgentMemoryPrompt([doc("bot", "MEMORY.md", "fatto attuale", 3, NEW)]).text,
+    ).not.toContain("archived");
+  });
 
   it("keeps newer shared documents when they fill the budget before private memory", () => {
     const private_ = doc("bot", "MEMORY.md", "the bot's standing rule", 3, OLD);

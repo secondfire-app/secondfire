@@ -7,7 +7,7 @@ import {
   contentKeyProviderFromEnv,
   createSecretStore,
   KOALA_MEMORY_ASK_STEPS,
-  koalaAskMemory,
+  koalaAnswerMemory,
   koalaFingerprintCoherence,
   koalaFingerprintServiceFromEnv,
   koalaGateway,
@@ -30,6 +30,7 @@ import {
   measureBlindQuestions,
   measureNewTimeQuestions,
   measureQuestions,
+  measureSecondBlindQuestions,
 } from "./questions/index.js";
 import type { MeasureSearch } from "./search.js";
 import { seedMeasureCase } from "./seed.js";
@@ -57,8 +58,31 @@ import { seedMeasureCase } from "./seed.js";
 // The first measure (version of e5d11464e) asked 130 of its 140. The second version is measured
 // apart, in its own folder: 42 and 30 as checks, the 40 blind ones as the proof, 120 at most.
 export const PRODUCT_QUESTIONS = Number(process.env.KOALA_MISURA_TETTO ?? 140);
-type Run = "aperte" | "tenute-fuori" | "tempo-prima" | "tempo-dopo" | "cieche";
-const RUNS: readonly Run[] = ["aperte", "tenute-fuori", "tempo-prima", "tempo-dopo", "cieche"];
+type Run = "aperte" | "tenute-fuori" | "tempo-prima" | "tempo-dopo" | "cieche" | "cieche-2";
+const RUNS: readonly Run[] = [
+  "aperte",
+  "tenute-fuori",
+  "tempo-prima",
+  "tempo-dopo",
+  "cieche",
+  "cieche-2",
+];
+/**
+ * What an answer of the product adds to the bench's record. `cited` holds the sources of a
+ * WRITTEN answer only: when the check stops it (`esito` vicina or niente) the person reads no
+ * answer, so nothing counts as cited. `proposte` are the sources the agent named before the
+ * check, kept to count the right answers the check blocks.
+ */
+type ProductEntry = LiveEntry & {
+  corsa: Run;
+  superate: string[];
+  modo: string;
+  esito?: "risposta" | "vicina" | "niente";
+  proposte?: string[];
+  vicine?: string[];
+  controllo?: string;
+  controlloMs?: number;
+};
 const timeOf = (run: Run): KoalaMemoryTimeMode => (run === "tempo-prima" ? "prima" : "dopo");
 
 export type ProductSaved = {
@@ -305,13 +329,16 @@ async function main() {
   }
 
   const blindQuestions = measureBlindQuestions(sources);
+  const secondBlindQuestions = measureSecondBlindQuestions(sources);
   const questionsOf = (run: Run): MeasureQuestion[] =>
     run === "aperte" || run === "tenute-fuori"
       ? liveQuestions(everyQuestion, run)
       : run === "cieche"
         ? blindQuestions
-        : timeQuestions;
-  const entries = await lines<LiveEntry & { corsa: Run }>(entriesFile);
+        : run === "cieche-2"
+          ? secondBlindQuestions
+          : timeQuestions;
+  const entries = await lines<ProductEntry>(entriesFile);
 
   if (flag("--agente")) {
     const run = option("--agente") as Run;
@@ -345,23 +372,32 @@ async function main() {
           ledgerFile,
           `${JSON.stringify({ id: question.id, run, at: new Date().toISOString() })}\n`,
         );
-        const reply = await koalaAskMemory(
+        // The product's way: the agent proposes, the check decides what the person reads.
+        const reply = await koalaAnswerMemory(
           { ...deps, runtime: live.runtime, model: live.model },
           actor,
           question.question,
           // The day of the case: its last message is of 19 November 2026.
           { time: timeOf(run), today: "2026-11-23" },
         );
-        const entry: LiveEntry & { corsa: Run; superate: string[]; modo: string } = {
-          run: run === "tenute-fuori" || run === "cieche" ? "tenute-fuori" : "aperte",
+        const written = reply.outcome === "risposta";
+        const entry: ProductEntry = {
+          run:
+            run === "tenute-fuori" || run === "cieche" || run === "cieche-2"
+              ? "tenute-fuori"
+              : "aperte",
           corsa: run,
           id: question.id,
           type: question.type,
           holdout: question.holdout,
           question: question.question,
           answer: reply.raw,
-          cited: map(reply.sources.map((source) => source.key)),
-          superate: map(reply.superseded.map((source) => source.key)),
+          cited: written ? map(reply.sources.map((source) => source.key)) : [],
+          superate: written ? map(reply.superseded.map((source) => source.key)) : [],
+          esito: reply.outcome,
+          proposte: map(reply.proposed.map((source) => source.key)),
+          vicine: reply.outcome === "vicina" ? map(reply.sources.map((source) => source.key)) : [],
+          ...(reply.check ? { controllo: reply.check.raw, controlloMs: reply.check.ms } : {}),
           opened: map(reply.opened),
           searches: reply.searches,
           requests: reply.requests,
@@ -378,7 +414,7 @@ async function main() {
         entries.push(entry);
         await appendFile(entriesFile, `${JSON.stringify(entry)}\n`);
         say(
-          `prodotto: ${question.id} ${reply.requests} richieste, ${reply.inputTokens}+${reply.cacheReadTokens} in ingresso, ${reply.outputTokens} in uscita, ${Math.round(reply.ms / 1000)} s, aperte ${reply.opened.length}, citate ${entry.cited.length}${reply.error ? `, ERRORE ${reply.error.slice(0, 160)}` : ""}`,
+          `prodotto: ${question.id} ${reply.requests} richieste, ${reply.inputTokens}+${reply.cacheReadTokens} in ingresso, ${reply.outputTokens} in uscita, ${Math.round(reply.ms / 1000)} s, aperte ${reply.opened.length}, esito ${reply.outcome}, citate ${entry.cited.length}${reply.error ? `, ERRORE ${reply.error.slice(0, 160)}` : ""}`,
         );
       }
     } finally {
@@ -390,7 +426,8 @@ async function main() {
 
   const report: Record<string, unknown> = {
     quando: new Date().toISOString(),
-    tetti: { passi: KOALA_MEMORY_ASK_STEPS, domande: PRODUCT_QUESTIONS },
+    // Eight for the agent and one for the check.
+    tetti: { richieste: KOALA_MEMORY_ASK_STEPS + 1, domande: PRODUCT_QUESTIONS },
     domandeFatteAlModello: (await lines(ledgerFile)).length,
   };
   for (const run of RUNS) {
@@ -402,33 +439,70 @@ async function main() {
     ];
     if (!mine.length) continue;
     report[run] = liveScore(questionsOf(run), mine);
-    if (run === "cieche") {
-      // The rule for installing the agent, set by the coordinator before the questions were
-      // asked: counted here in whole questions, not in shares.
-      const asked = new Map(questionsOf(run).map((question) => [question.id, question]));
-      const answerable = mine.filter((entry) => asked.get(entry.id)?.type !== "senza");
-      const none = mine.filter((entry) => asked.get(entry.id)?.type === "senza");
-      const right = answerable.filter((entry) =>
-        entry.cited.some((key) =>
-          asked.get(entry.id)!.expected.citations.map(refKey).includes(key),
+    // What the check did, in whole questions: every run of the product has it.
+    const asked = new Map(questionsOf(run).map((question) => [question.id, question]));
+    const expected = (entry: ProductEntry) =>
+      asked.get(entry.id)?.expected.citations.map(refKey) ?? [];
+    const answerable = mine.filter((entry) => asked.get(entry.id)?.type !== "senza");
+    const none = mine.filter((entry) => asked.get(entry.id)?.type === "senza");
+    const right = answerable.filter((entry) =>
+      entry.cited.some((key) => expected(entry).includes(key)),
+    );
+    const wronglySilent = answerable.filter((entry) => !entry.cited.length);
+    // The cost of the check: the agent had named the right source and the check stopped it.
+    const blocked = wronglySilent.filter((entry) =>
+      (entry.proposte ?? []).some((key) => expected(entry).includes(key)),
+    );
+    const neighbour = none.filter((entry) => entry.cited.length > 0);
+    const checkMs = mine.flatMap((entry) => (entry.controlloMs ? [entry.controlloMs] : []));
+    const slow = mine.filter((entry) => entry.ms > 90_000 || entry.error).map((entry) => entry.id);
+    const ids = (list: readonly ProductEntry[]) => list.map((entry) => entry.id);
+    const count = (esito: ProductEntry["esito"], list: readonly ProductEntry[]) =>
+      list.filter((entry) => entry.esito === esito).length;
+    report[`${run}: controllo`] = {
+      conRisposta: {
+        domande: answerable.length,
+        rispostaScrittaConLaFonteGiusta: right.length,
+        rispostaScrittaConUnAltraFonte: ids(
+          answerable.filter((entry) => entry.cited.length && !right.includes(entry)),
         ),
-      ).length;
-      const silent = none.filter((entry) => !entry.cited.length).length;
-      const wronglySilent = answerable.filter((entry) => !entry.cited.length).length;
-      const slow = mine
-        .filter((entry) => entry.ms > 90_000 || entry.error)
-        .map((entry) => entry.id);
+        senzaRispostaScritta: ids(wronglySilent),
+        diCuiCosaVicina: count("vicina", answerable),
+        diCuiBloccateDalControlloConLaFonteGiusta: ids(blocked),
+      },
+      senzaRisposta: {
+        domande: none.length,
+        nessunaRispostaScritta: none.length - neighbour.length,
+        diCuiNonNeAbbiamoParlato: count("niente", none),
+        diCuiCosaVicina: count("vicina", none),
+        rispostaConIlDatoDiUnVicino: ids(neighbour),
+      },
+      controllo: {
+        fatti: checkMs.length,
+        secondiMeta: checkMs.length ? Math.round(percentile(checkMs, 0.5) / 100) / 10 : null,
+        secondi95: checkMs.length ? Math.round(percentile(checkMs, 0.95) / 100) / 10 : null,
+      },
+      richiesteMassime: Math.max(...mine.map((entry) => entry.requests)),
+      oltre90SecondiOFermate: slow,
+    };
+    if (run === "cieche-2") {
+      // The rule for taking «sperimentale» away, set by the coordinator before the questions
+      // were written. A question without an answer is right when the person reads no written
+      // answer: «Non ne abbiamo parlato.» or «Ho trovato una cosa vicina» (the sources, never
+      // as an answer). A written answer there is «il dato di un vicino».
       report.regola = {
-        fonteGiusta: `${right} su ${answerable.length} (almeno 21 su 28)`,
-        nonNeAbbiamoParlato: `${silent} su ${none.length} (almeno 10 su 12)`,
-        tacePerErrore: `${wronglySilent} su ${answerable.length} (al massimo 3)`,
+        nonNeAbbiamoParlato: `${none.length - neighbour.length} su ${none.length} (almeno 11 su 12)`,
+        rispostaConIlDatoDiUnVicino: `${neighbour.length} (zero)`,
+        fonteGiusta: `${right.length} su ${answerable.length} (almeno 21 su 28)`,
+        tacePerErrore: `${wronglySilent.length} su ${answerable.length} (al massimo 4)`,
         oltre90SecondiOFermate: slow,
         passa:
           answerable.length === 28 &&
           none.length === 12 &&
-          right >= 21 &&
-          silent >= 10 &&
-          wronglySilent <= 3 &&
+          none.length - neighbour.length >= 11 &&
+          neighbour.length === 0 &&
+          right.length >= 21 &&
+          wronglySilent.length <= 4 &&
           slow.length === 0,
       };
     }

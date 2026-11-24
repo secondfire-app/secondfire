@@ -283,6 +283,9 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_memory_keeper_settings",
   "koala_memory_keeper_runs",
   "koala_memory_keeper_requests",
+  // Koala fork, memoria pulita: the trace of each cleaning and the documents past their cap.
+  "koala_memory_cleanings",
+  "koala_memory_cleaning_due",
   "koala_memory_search_terms",
   // Koala fork, memoria fase 5: named approvals and the pending ids work waits on.
   "koala_pending_approvals",
@@ -314,6 +317,8 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_johnny_review_settings",
   "koala_johnny_reviews",
   "koala_johnny_review_checks",
+  // Koala fork, memoria: «Risposta scritta in Chiedi alla memoria» (23/11/2026).
+  "koala_memory_answer_settings",
   // Koala fork, bacheca «Novità» (21/11/2026): one board for the installation, own read marks.
   "koala_news",
   "koala_news_reads",

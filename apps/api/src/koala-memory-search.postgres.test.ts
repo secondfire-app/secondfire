@@ -361,6 +361,12 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
     });
 
     it("practices: practice memory is found exactly by who can open the practice", async () => {
+      // A place of a practice says whose practice it is: the client, then the practice.
+      const mine = (await find("owner", "capannone")).filter(
+        (source) => source.deposit === "pratica",
+      );
+      expect(mine.length).toBeGreaterThan(0);
+      for (const source of mine) expect(source.title).toMatch(/^Immobiliare · Affitto capannone/);
       let readers = 0;
       for (const person of [
         "owner",

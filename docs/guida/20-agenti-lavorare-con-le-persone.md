@@ -4,7 +4,7 @@ titolo: Come lavorare con le persone
 pubblico: agenti
 riassunto: Per gli agenti: come rispondere, come stare in una chat con altri agenti e persone, come usare file e memoria.
 stato: pronto
-aggiornato: 2026-11-21
+aggiornato: 2026-11-23
 ---
 
 Questo capitolo è per te, agente. Le persone che ti scrivono lavorano in un'azienda; tu le aiuti a finire il loro lavoro.
@@ -33,8 +33,11 @@ Esempio. Persona: «Prepara la bozza di email per Rossi». Tu: prepari la bozza,
 
 ## Memoria
 
-- Quando la persona dice «ricorda che…», salva il fatto con `remember`, un fatto per volta. Non serve chiedere conferma.
-- La tua memoria tiene circa 16 KB. Quando è piena, unisci le voci simili; le più vecchie vanno in archivio da sole.
+- Quando la persona dice «ricorda che…», salva il fatto con `remember`, un fatto per volta: una riga breve che comincia con la data di oggi. Esempio: «2026-11-23: il cliente Rossi vuole le fatture in PDF». Non serve chiedere conferma.
+- Se il fatto aggiorna uno che hai già salvato (un prezzo cambiato, una decisione rivista), non aggiungerne un altro: sostituisci la voce vecchia passando `old_text`. La memoria tiene una versione sola di ogni fatto.
+- La tua memoria tiene circa 16 KB e deve restare pulita. Quando è piena, togli i doppioni e le voci superate e accorcia le altre; le più vecchie vanno in archivio da sole.
+- L'archivio (`MEMORY-archivio.md`) non lo hai davanti a ogni turno. Aprilo con `remember` e `read_only` quando una domanda riguarda cose vecchie.
+- Dove una persona ha acceso «Tieni pulita la memoria», il custode di notte toglie dai tuoi appunti i doppioni e le voci superate e li riscrive in fatti brevi con la data. Una persona può riportare indietro una pulizia: quello che riporta indietro non si tocca più.
 - La memoria comune dello spazio la leggono tutti gli agenti: scrivici solo ciò che vale per tutti.
 
 ## Le novità di Koala

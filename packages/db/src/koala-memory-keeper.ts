@@ -15,7 +15,8 @@ export type KoalaKeeperScope = { spaceId: string; userId: string };
 export const KOALA_KEEPER_REQUEST_KINDS = ["contradiction", "stale", "orphan", "rule"] as const;
 export type KoalaKeeperRequestKind = (typeof KOALA_KEEPER_REQUEST_KINDS)[number];
 export type KoalaKeeperRequestStatus = "open" | "done" | "kept" | "confirmed";
-export type KoalaKeeperRunKind = "nightly" | "weekly";
+/** `preview` reads and counts, never writes; `cap` cleans the documents that went past their cap. */
+export type KoalaKeeperRunKind = "nightly" | "weekly" | "preview" | "cap";
 export type KoalaKeeperRunExit = "goal" | "budget" | "no_progress";
 
 const MANAGERS = new Set(["owner", "companyAdmin"]);
@@ -26,6 +27,12 @@ export async function koalaKeeperMayManage(db: Db, scope: KoalaKeeperScope) {
 
 export type KoalaKeeperSettings = {
   enabled: boolean;
+  /**
+   * Memoria pulita: the keeper also removes duplicates and superseded entries from the notes and
+   * deletes identical copies of sheets. Off until a person turns it on, also where the keeper
+   * was on before.
+   */
+  cleaning: boolean;
   actorUserId: string | null;
   updatedAt: Date | null;
 };
@@ -35,10 +42,10 @@ export async function getKoalaKeeperSettings(
   scope: KoalaKeeperScope,
 ): Promise<KoalaKeeperSettings> {
   const [row] = await db.$queryRaw<
-    Array<{ enabled: boolean; actorUserId: string | null; updatedAt: Date }>
-  >`SELECT enabled, "actorUserId", "updatedAt" FROM koala_memory_keeper_settings
+    Array<{ enabled: boolean; cleaning: boolean; actorUserId: string | null; updatedAt: Date }>
+  >`SELECT enabled, cleaning, "actorUserId", "updatedAt" FROM koala_memory_keeper_settings
     WHERE "spaceId" = ${scope.spaceId}`;
-  return row ?? { enabled: false, actorUserId: null, updatedAt: null };
+  return row ?? { enabled: false, cleaning: false, actorUserId: null, updatedAt: null };
 }
 
 /** Only the owner and the company administrators turn it on or off, by their own request. */
@@ -58,6 +65,24 @@ export async function setKoalaKeeperEnabled(db: Db, scope: KoalaKeeperScope, ena
   return getKoalaKeeperSettings(db, scope);
 }
 
+/**
+ * The cleaning's own switch. Only the owner and the company administrators, by their own request;
+ * it works where the keeper is on, with the identity of who turned the keeper on.
+ */
+export async function setKoalaKeeperCleaning(db: Db, scope: KoalaKeeperScope, cleaning: boolean) {
+  if (!(await koalaKeeperMayManage(db, scope)))
+    throw new ClientError(
+      "FORBIDDEN",
+      "Solo il proprietario e gli amministratori possono accendere o spegnere la pulizia.",
+    );
+  await db.$executeRaw`INSERT INTO koala_memory_keeper_settings
+      ("spaceId", enabled, cleaning, "updatedByUserId", "updatedAt")
+    VALUES (${scope.spaceId}, false, ${cleaning}, ${scope.userId}, now())
+    ON CONFLICT ("spaceId") DO UPDATE SET cleaning = EXCLUDED.cleaning,
+      "updatedByUserId" = EXCLUDED."updatedByUserId", "updatedAt" = now()`;
+  return getKoalaKeeperSettings(db, scope);
+}
+
 /** The spaces where the keeper is on, for the scheduler. */
 export function listKoalaKeeperSpaces(db: Db) {
   return runAsSystem(
@@ -68,7 +93,10 @@ export function listKoalaKeeperSpaces(db: Db) {
   );
 }
 
-/** One run of each kind per space and day: a second instance finds it taken and stops. */
+/**
+ * One nightly and one weekly run per space and day: a second instance finds it taken and stops.
+ * A run for documents past their cap is not tied to the day.
+ */
 export function claimKoalaKeeperRun(
   db: Db,
   input: { spaceId: string; actorUserId: string | null; kind: KoalaKeeperRunKind; runDate: string },
@@ -78,7 +106,8 @@ export function claimKoalaKeeperRun(
     const rows = await db.$queryRaw<Array<{ id: string }>>`
       INSERT INTO koala_memory_keeper_runs (id, "spaceId", "actorUserId", kind, "runDate")
       VALUES (${id}, ${input.spaceId}, ${input.actorUserId}, ${input.kind}, ${input.runDate}::date)
-      ON CONFLICT ("spaceId", kind, "runDate") DO NOTHING RETURNING id`;
+      ON CONFLICT ("spaceId", kind, "runDate") WHERE kind IN ('nightly', 'weekly')
+      DO NOTHING RETURNING id`;
     return rows[0]?.id ?? null;
   });
 }
@@ -90,6 +119,7 @@ export async function lastKoalaKeeperRunStart(db: Db, spaceId: string, before: s
     () => db.$queryRaw<Array<{ startedAt: Date }>>`
       SELECT "startedAt" FROM koala_memory_keeper_runs
       WHERE "spaceId" = ${spaceId} AND id <> ${before} AND status = 'finished'
+        AND kind IN ('nightly', 'weekly')
       ORDER BY "startedAt" DESC LIMIT 1`,
   );
   return row?.startedAt ?? null;
@@ -112,6 +142,8 @@ export type KoalaKeeperRunResult = {
   fixed: KoalaKeeperRegisterFix[];
   asked: unknown[];
   broken: unknown[];
+  /** A preview's counts for each agent. */
+  preview?: unknown[];
 };
 
 /** The register entry: what it looked at, fixed and asked, and the Gateway's rows. */
@@ -136,6 +168,7 @@ export function finishKoalaKeeperRun(db: Db, runId: string, result: KoalaKeeperR
         looked = ${JSON.stringify(result.looked)}::jsonb, fixed = ${JSON.stringify(result.fixed)}::jsonb,
         asked = ${JSON.stringify(result.asked)}::jsonb, broken = ${JSON.stringify(result.broken)}::jsonb,
         "gatewayDecisions" = ${JSON.stringify(decisions.map((row) => row.id))}::jsonb,
+        preview = ${result.preview ? JSON.stringify(result.preview) : null}::jsonb,
         "finishedAt" = now()
       WHERE id = ${runId}`;
   });
@@ -148,7 +181,7 @@ export async function koalaKeeperPastFixes(db: Db, spaceId: string, sinceDays: n
     () => db.$queryRaw<Array<{ fixed: KoalaKeeperRegisterFix[] }>>`
       SELECT fixed FROM koala_memory_keeper_runs
       WHERE "spaceId" = ${spaceId} AND "startedAt" > now() - make_interval(days => ${sinceDays})
-        AND status = 'finished'`,
+        AND status = 'finished' AND kind <> 'preview'`,
   );
   return rows.flatMap((row) => (Array.isArray(row.fixed) ? row.fixed : []));
 }
@@ -169,6 +202,7 @@ export type KoalaKeeperRunView = {
   asked: unknown[];
   broken: unknown[];
   gatewayDecisions: string[];
+  preview?: unknown[] | null;
   startedAt: Date;
   finishedAt: Date | null;
 };
@@ -179,8 +213,54 @@ export function listKoalaKeeperRuns(db: Db, scope: KoalaKeeperScope, limit = 5) 
     SELECT id, kind, to_char("runDate", 'YYYY-MM-DD') AS "runDate", status, "exit", reason, rounds,
       "modelCalls", "modelProvider", "modelId", looked, fixed, asked, broken, "gatewayDecisions",
       "startedAt", "finishedAt"
-    FROM koala_memory_keeper_runs WHERE "spaceId" = ${scope.spaceId}
+    FROM koala_memory_keeper_runs WHERE "spaceId" = ${scope.spaceId} AND kind <> 'preview'
     ORDER BY "startedAt" DESC, id DESC LIMIT ${Math.max(1, Math.min(limit, 20))}`;
+}
+
+/**
+ * Asks for a read-only preview of the cleaning, as this person. The service runs it; while one
+ * waits or runs in the space a second request returns null.
+ */
+export function requestKoalaKeeperPreview(db: Db, scope: KoalaKeeperScope, maxModelCalls?: number) {
+  return runAsSystem("custode della memoria: richiesta di anteprima", async () => {
+    const id = randomUUID();
+    const rows = await db.$queryRaw<Array<{ id: string }>>`
+      INSERT INTO koala_memory_keeper_runs (id, "spaceId", "actorUserId", kind, "runDate", status,
+        "maxModelCalls")
+      VALUES (${id}, ${scope.spaceId}, ${scope.userId}, 'preview', CURRENT_DATE, 'requested',
+        ${maxModelCalls ?? null})
+      ON CONFLICT ("spaceId") WHERE kind = 'preview' AND status IN ('requested', 'running')
+      DO NOTHING RETURNING id`;
+    return rows[0]?.id ?? null;
+  });
+}
+
+/** Takes the previews that wait: each is handed to one instance only. */
+export function claimKoalaKeeperPreviews(db: Db) {
+  return runAsSystem(
+    "custode della memoria: anteprime in attesa",
+    () => db.$queryRaw<
+      Array<{
+        id: string;
+        spaceId: string;
+        actorUserId: string | null;
+        maxModelCalls: number | null;
+      }>
+    >`UPDATE koala_memory_keeper_runs SET status = 'running', "startedAt" = now()
+      WHERE kind = 'preview' AND status = 'requested'
+      RETURNING id, "spaceId", "actorUserId", "maxModelCalls"`,
+  );
+}
+
+/** The last preview of the space; the database shows it only to the owner and administrators. */
+export async function lastKoalaKeeperPreview(db: Db, scope: KoalaKeeperScope) {
+  const [row] = await db.$queryRaw<KoalaKeeperRunView[]>`
+    SELECT id, kind, to_char("runDate", 'YYYY-MM-DD') AS "runDate", status, "exit", reason, rounds,
+      "modelCalls", "modelProvider", "modelId", looked, fixed, asked, broken, "gatewayDecisions",
+      preview, "startedAt", "finishedAt"
+    FROM koala_memory_keeper_runs WHERE "spaceId" = ${scope.spaceId} AND kind = 'preview'
+    ORDER BY "startedAt" DESC, id DESC LIMIT 1`;
+  return row ?? null;
 }
 
 /** The agent that last wrote each sheet, from the memory receipts; null when a person did. */
@@ -201,6 +281,8 @@ export type KoalaKeeperRequestInput = {
   second: { path: string; revision: string | null; quote: string | null } | null;
   question: string;
   rule?: { botId: string; kind: string; situation: string; rule: string };
+  /** A question about a memory document: only who may read the document sees it. */
+  documentId?: string;
 };
 
 /** Files one question for a person; the same open question is never filed twice. */
@@ -214,14 +296,15 @@ export async function fileKoalaKeeperRequest(
   const rows = await db.$queryRaw<Array<{ id: string }>>`
     INSERT INTO koala_memory_keeper_requests (id, "spaceId", "keeperRunId", kind, fingerprint,
       "firstPath", "firstRevision", "firstQuote", "secondPath", "secondRevision", "secondQuote",
-      question, "botId", "ruleKind", situation, "proposedRule", "createdByUserId")
+      question, "botId", "ruleKind", situation, "proposedRule", "createdByUserId", "documentId")
     VALUES (${id}, ${scope.spaceId}, ${input.keeperRunId}, ${input.kind}, ${input.fingerprint},
       ${input.first.path}, ${input.first.revision}, ${await fields.seal("firstQuote", input.first.quote)},
       ${input.second?.path ?? null}, ${input.second?.revision ?? null},
       ${await fields.seal("secondQuote", input.second?.quote ?? null)},
       ${await fields.seal("question", input.question)}, ${input.rule?.botId ?? null},
       ${input.rule?.kind ?? null}, ${await fields.seal("situation", input.rule?.situation ?? null)},
-      ${await fields.seal("proposedRule", input.rule?.rule ?? null)}, ${scope.userId})
+      ${await fields.seal("proposedRule", input.rule?.rule ?? null)}, ${scope.userId},
+      ${input.documentId ?? null})
     ON CONFLICT ("spaceId", fingerprint) WHERE status = 'open' DO NOTHING RETURNING id`;
   return rows[0]?.id ?? null;
 }
@@ -237,6 +320,8 @@ export type KoalaKeeperRequestView = {
   situation: string | null;
   proposedRule: string | null;
   checkId: string | null;
+  /** Set when the two passages are entries of one memory document. */
+  documentId: string | null;
   createdAt: Date;
   resolvedAt: Date | null;
 };
@@ -257,6 +342,7 @@ type RequestRow = {
   situation: string | null;
   proposedRule: string | null;
   checkId: string | null;
+  documentId: string | null;
   createdAt: Date;
   resolvedAt: Date | null;
 };
@@ -284,6 +370,7 @@ async function requestView(db: Db, row: RequestRow): Promise<KoalaKeeperRequestV
     situation: await fields.open("situation", row.situation),
     proposedRule: await fields.open("proposedRule", row.proposedRule),
     checkId: row.checkId,
+    documentId: row.documentId,
     createdAt: row.createdAt,
     resolvedAt: row.resolvedAt,
   };
@@ -293,7 +380,7 @@ export async function listKoalaKeeperRequests(db: Db, scope: KoalaKeeperScope) {
   const rows = await db.$queryRaw<RequestRow[]>`
     SELECT id, "spaceId", kind, status, "firstPath", "firstRevision", "firstQuote", "secondPath",
       "secondRevision", "secondQuote", question, "botId", situation, "proposedRule", "checkId",
-      "createdAt", "resolvedAt"
+      "documentId", "createdAt", "resolvedAt"
     FROM koala_memory_keeper_requests
     WHERE "spaceId" = ${scope.spaceId} AND status = 'open'
     ORDER BY "createdAt" DESC, id DESC LIMIT 200`;
@@ -311,7 +398,7 @@ export async function getKoalaKeeperRequest(db: Db, scope: KoalaKeeperScope, id:
   const [row] = await db.$queryRaw<RequestRow[]>`
     SELECT id, "spaceId", kind, status, "firstPath", "firstRevision", "firstQuote", "secondPath",
       "secondRevision", "secondQuote", question, "botId", situation, "proposedRule", "checkId",
-      "createdAt", "resolvedAt"
+      "documentId", "createdAt", "resolvedAt"
     FROM koala_memory_keeper_requests WHERE "spaceId" = ${scope.spaceId} AND id = ${id}`;
   if (!row) throw new ClientError("NOT_FOUND", "Richiesta di revisione non trovata.");
   return requestView(db, row);

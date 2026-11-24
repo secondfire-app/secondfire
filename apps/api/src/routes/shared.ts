@@ -78,6 +78,15 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     ...(deps.env.koalaJohnnyEnabled === true ? { koalaJohnnyEnabled: true } : {}),
     // Koala fork, Johnny revisore (21/11/2026): Settings → Labs shows the switch only here.
     ...(koalaJohnnyReviewAvailable(deps.env) ? { koalaJohnnyReviewAvailable: true } : {}),
+    // Koala fork, memoria (23/11/2026): Settings → Labs shows the switch of the written answer
+    // only in the space of the memory, to its full members, where the installation has the
+    // search and the agent that answers. Who may change it is decided by the switch's own route.
+    ...(deps.memorySearch?.ask &&
+    memoryMember &&
+    memoryMember.role !== GUEST_ROLE &&
+    memoryMember.member.role !== GUEST_ROLE
+      ? { koalaMemoryAnswerAvailable: true }
+      : {}),
     labs,
     labsAvailable: LAB_FEATURES.filter((feature) => !deploymentLabs.includes(feature)),
     ticketBoardEnabled: labs.includes("board"),

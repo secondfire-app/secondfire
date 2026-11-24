@@ -1,6 +1,8 @@
 import type { MeasureSourceUnit } from "../case/index.js";
 import { measureSources } from "../case/index.js";
+import type { MeasureBlindDraft } from "./cieche.js";
 import { CIECHE } from "./cieche.js";
+import { CIECHE_2 } from "./cieche-2.js";
 import { DIVERSE, ESATTE } from "./esatte-diverse.js";
 import { TEMPO_NUOVE } from "./tempo-nuove.js";
 import type { MeasureQuestion, MeasureQuestionDraft, MeasureQuestionType } from "./types.js";
@@ -109,9 +111,12 @@ export function measureNewTimeQuestions(sources = measureSources()): MeasureQues
   }));
 }
 
-/** The blind questions (cieche.ts), each with the type its writer gave it. Asked once. */
-export function measureBlindQuestions(sources = measureSources()): MeasureQuestion[] {
-  return CIECHE.map((draft) => ({
+/** The blind questions, each with the type its writer gave it. Asked once. */
+function blind(
+  drafts: readonly MeasureBlindDraft[],
+  sources: ReturnType<typeof measureSources>,
+): MeasureQuestion[] {
+  return drafts.map((draft) => ({
     id: draft.id,
     type: draft.type,
     question: draft.question,
@@ -123,4 +128,14 @@ export function measureBlindQuestions(sources = measureSources()): MeasureQuesti
     },
     labels: { sources: draft.sources, superseded: draft.superseded },
   }));
+}
+
+/** The first blind set (cieche.ts): the proof of the agent without a check, now a control. */
+export function measureBlindQuestions(sources = measureSources()): MeasureQuestion[] {
+  return blind(CIECHE, sources);
+}
+
+/** The second blind set (cieche-2.ts): the proof of the written answer with its check. */
+export function measureSecondBlindQuestions(sources = measureSources()): MeasureQuestion[] {
+  return blind(CIECHE_2, sources);
 }

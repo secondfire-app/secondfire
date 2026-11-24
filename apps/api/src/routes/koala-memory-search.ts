@@ -1,14 +1,13 @@
 import { ORPCError } from "@orpc/server";
-import type { KoalaMemorySource } from "@rakazo/adapters";
+import { koalaSearchMemory } from "@rakazo/adapters";
 import {
-  KOALA_MEMORY_ASK_SOURCES,
-  KOALA_MEMORY_NOT_FOUND,
-  koalaAskMemory,
-  koalaSearchMemory,
-} from "@rakazo/adapters";
-import type { KoalaMemorySourceView } from "@rakazo/contracts";
-import { GUEST_ROLE } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+  GUEST_ROLE,
+  koalaMemoryAnswerEnabled,
+  koalaMemoryAnswerMayManage,
+  recordSecurityEvent,
+  setKoalaMemoryAnswer,
+} from "@rakazo/db";
+import { koalaMemoryAskReply, koalaMemorySourceView } from "../koala-memory-ask-reply.js";
 import type { RouterContext } from "./context.js";
 import { asTenant } from "./context.js";
 
@@ -17,11 +16,7 @@ import { asTenant } from "./context.js";
  * same door as the «Memoria» page: a human session, the space of the memory, never a guest.
  * What is found is decided by the search itself, with the person's own permissions.
  */
-const view = ({
-  score: _score,
-  later: _later,
-  ...source
-}: KoalaMemorySource): KoalaMemorySourceView => source;
+const view = koalaMemorySourceView;
 
 export function koalaMemorySearchRoutes({ deps, os }: RouterContext) {
   const door = os.use(async ({ context, next }) => {
@@ -46,6 +41,11 @@ export function koalaMemorySearchRoutes({ deps, os }: RouterContext) {
     if (!search) throw new ORPCError("NOT_FOUND", { message: "Memoria non trovata." });
     return next({ context: { ...context, search } });
   });
+  const answerSwitch = async (actor: { spaceId: string; userId: string }, available: boolean) => ({
+    available,
+    enabled: available ? await koalaMemoryAnswerEnabled(deps.prisma, actor.spaceId) : false,
+    canManage: available ? await koalaMemoryAnswerMayManage(deps.prisma, actor) : false,
+  });
   return {
     koalaMemory: {
       status: door.koalaMemory.status.handler(() => ({ enabled: Boolean(deps.memorySearch) })),
@@ -56,54 +56,37 @@ export function koalaMemorySearchRoutes({ deps, os }: RouterContext) {
         });
         return { sources: result.sources.map(view), mode: result.mode };
       }),
-      ask: memory.koalaMemory.ask.handler(async ({ context, input, signal }) => {
-        const { deps: searchDeps, ask } = context.search;
+      ask: memory.koalaMemory.ask.handler(({ context, input, signal }) =>
+        koalaMemoryAskReply({
+          search: context.search,
+          actor: context.actor,
+          question: input.question,
+          enabled: () => koalaMemoryAnswerEnabled(deps.prisma, context.actor.spaceId),
+          signal,
+        }),
+      ),
+      answerSwitch: memory.koalaMemory.answerSwitch.handler(({ context }) =>
+        answerSwitch(context.actor, Boolean(context.search.ask)),
+      ),
+      setAnswerSwitch: memory.koalaMemory.setAnswerSwitch.handler(async ({ context, input }) => {
         const actor = context.actor;
-        // The agent is off unless the installation turned it on (koalaMemoryAskAgentOn): then
-        // `ask` is absent and the reply is the list. On, it uses the person's own model, as in
-        // their chats; none connected: the list, never an error.
-        const model = ask
-          ? await ask
-              .resolveModel({ userId: actor.userId, spaceId: actor.spaceId })
-              .catch((error: unknown) => {
-                getLogger().info("chiedi alla memoria: no model for this person, list only", {
-                  error,
-                });
-                return null;
-              })
-          : null;
-        if (ask && model) {
-          const reply = await koalaAskMemory(
-            { ...searchDeps, runtime: ask.runtime, model },
-            actor,
-            input.question,
-            { today: new Date().toISOString().slice(0, 10), signal },
-          );
-          if (!reply.error)
-            return {
-              kind: "risposta" as const,
-              answer: reply.notFound ? KOALA_MEMORY_NOT_FOUND : reply.answer,
-              notFound: reply.notFound,
-              sources: reply.sources.map(view),
-              superseded: reply.superseded.map(view),
-              mode: reply.mode,
-            };
-          getLogger().warn("chiedi alla memoria: the agent could not answer, list instead", {
-            error: reply.error,
+        if (!context.search.ask)
+          throw new ORPCError("NOT_FOUND", { message: "Not available in this installation" });
+        if (!(await koalaMemoryAnswerMayManage(deps.prisma, actor)))
+          throw new ORPCError("FORBIDDEN", {
+            message:
+              "Solo il proprietario e gli amministratori possono cambiare la risposta scritta.",
           });
-        }
-        const list = await koalaSearchMemory(searchDeps, actor, {
-          query: input.question,
-          limit: KOALA_MEMORY_ASK_SOURCES,
-        });
-        return {
-          kind: "elenco" as const,
-          answer: null,
-          notFound: false,
-          sources: list.sources.map(view),
-          superseded: [],
-          mode: list.mode,
-        };
+        const before = await koalaMemoryAnswerEnabled(deps.prisma, actor.spaceId);
+        await setKoalaMemoryAnswer(deps.prisma, actor, input.enabled);
+        if (before !== input.enabled)
+          await recordSecurityEvent({
+            type: input.enabled ? "koala.memory.answer.enabled" : "koala.memory.answer.disabled",
+            userId: actor.userId,
+            spaceId: actor.spaceId,
+            metadata: { kind: "space" },
+          });
+        return answerSwitch(actor, true);
       }),
     },
   };

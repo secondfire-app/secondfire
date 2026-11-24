@@ -77,10 +77,33 @@ Con il ricontrollo giornaliero attivo, un lavoro lasciato fermo per quattordici 
 
 L'agente ricorda quello che gli chiedi di ricordare. Basta dirlo: «Ricorda che il cliente Rossi vuole le fatture in PDF». Lo salva da solo, senza chiederti conferma.
 
-- La memoria di ogni agente tiene circa 16 KB di appunti. Quando è piena, l'agente unisce gli appunti simili e mette i più vecchi in un archivio: non perde niente.
+- La memoria di ogni agente tiene circa 16 KB di appunti e si può tenere pulita: i doppioni e le voci superate vengono tolti, e ogni pulizia si può riportare indietro.
 - La pagina «Memoria» nella barra mostra la memoria comune dello spazio, che leggono tutti gli agenti. Da lì puoi anche fare una domanda a tutta la memoria: vedi il capitolo «Memoria».
 
-Se trovi due copie della stessa procedura, chiedi all'agente di segnalare il doppione e indicare quale contiene le informazioni aggiornate. Gli agenti non possono cancellare un intero documento condiviso. La pulizia dei doppioni sarà gestita dal custode in un aggiornamento separato.
+### La memoria resta pulita
+
+La memoria tiene un fatto una volta sola. Un doppione consuma spazio e fa leggere all'agente due volte la stessa cosa a ogni risposta.
+
+Chi salva scrive già pulito: un fatto per riga, breve, con la data. Se il fatto aggiorna uno che c'è già, l'agente sostituisce la voce vecchia invece di aggiungerne un'altra.
+
+La pulizia non parte da sola. La accende il proprietario o un amministratore in Impostazioni dello spazio, «Custode della memoria»: servono accesi il custode e, sotto, «Tieni pulita la memoria». Da quel momento ogni notte Koala pulisce gli appunti degli agenti e i fogli. Lo fa anche durante il giorno, quando gli appunti di un agente superano il loro spazio.
+
+- Toglie i **doppioni**: lo stesso fatto scritto due volte, anche con parole diverse.
+- Toglie le **voci superate**: se un appunto dice «ottone a 6,95 euro al chilo» e uno più recente dice «ottone a 7,10 euro al chilo», resta il più recente.
+- Riscrive gli appunti lunghi in fatti brevi, uno per riga, con la data.
+- Elimina il foglio che è la copia identica di un altro nella stessa cartella, e porta i collegamenti su quello che resta.
+
+Due appunti che si contraddicono, senza una data che dica quale vale, non vengono toccati. Li trovi come domanda in «Da rivedere», nella pagina «Memoria»: decidi tu.
+
+Ogni pulizia si può riportare indietro. In «Da rivedere» leggi per esempio «Pulizia: 3 voci tolte», con che cosa è stato tolto e perché. Il tasto «Riporta indietro» rimette gli appunti com'erano. Quello che riporti indietro non viene più tolto.
+
+La pulizia lavora su un documento alla volta. Gli appunti di una chat privata non vengono mai confrontati né uniti con la memoria comune o con la chat di un'altra persona, e la pulizia di una chat privata la vede solo chi può leggere quella chat.
+
+Quando gli appunti di un agente crescono troppo, le voci più vecchie passano in un archivio. L'archivio non pesa sul lavoro di ogni giorno: l'agente lo apre solo quando serve. Puoi chiederglielo: «Guarda nell'archivio della tua memoria che cosa avevamo deciso a marzo».
+
+Prima di accenderla puoi premere «Anteprima della pulizia» nella stessa schermata. Conta, agente per agente, quanti doppioni e quante voci superate verrebbero tolti e quante domande finirebbero in «Da rivedere». Non cambia niente.
+
+Gli agenti non possono cancellare un intero documento condiviso: se trovi due copie della stessa procedura con parole diverse, chiedi all'agente di segnalare il doppione e di indicare quale contiene le informazioni aggiornate.
 
 ## Competenze
 

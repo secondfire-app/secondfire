@@ -99,6 +99,7 @@ export * from "./koala-fingerprint-service.js";
 export * from "./koala-johnny-model.js";
 export * from "./koala-lessons.js";
 export * from "./koala-memory-ask.js";
+export * from "./koala-memory-check.js";
 export * from "./koala-memory-index.js";
 export * from "./koala-memory-keeper-model.js";
 export * from "./koala-memory-meaning.js";

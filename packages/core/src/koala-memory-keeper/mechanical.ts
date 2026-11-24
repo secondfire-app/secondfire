@@ -9,8 +9,12 @@ import {
 /**
  * Koala fork, custode della memoria: the fixes it makes on its own. Only what is certain from the
  * sheets themselves: a wiki link in the wrong form, a link to a sheet that moved when exactly one
- * sheet has that name, a missing title, an identical copy. Nothing is ever deleted: a copy is
- * marked superseded, with the date, and keeps its text.
+ * sheet has that name, a missing title, an identical copy.
+ *
+ * Memoria pulita (23/11/2026, the owner's rule: «se c'è un doppione va eliminato»): an identical
+ * copy in the same folder is deleted, and the `[[…]]` links that pointed to it now point to the
+ * sheet that stays. The caller keeps the deleted text, so a person can bring the copy back. A copy
+ * in another folder belongs to another enclosure and is left alone.
  */
 export type KoalaKeeperSheet = { path: string; content: string; updatedAt: string };
 
@@ -18,12 +22,17 @@ export type KoalaKeeperFix =
   | { kind: "link_form"; path: string; from: string; to: string }
   | { kind: "link_moved"; path: string; from: string; to: string }
   | { kind: "title_added"; path: string; title: string }
-  | { kind: "duplicate_marked"; path: string; original: string };
+  /** `copy` is the deleted sheet the link pointed to; `start` is where `to` begins afterwards. */
+  | { kind: "link_duplicate"; path: string; from: string; to: string; start: number; copy: string }
+  | { kind: "duplicate_deleted"; path: string; original: string };
 export type KoalaKeeperFixKind = KoalaKeeperFix["kind"];
 
 export type KoalaKeeperUpdate = { path: string; content: string; fixes: KoalaKeeperFix[] };
+/** An identical copy to delete: its text is what a person gets back with «Riporta indietro». */
+export type KoalaKeeperDelete = { path: string; original: string; content: string };
 export type KoalaKeeperMechanical = {
   updates: KoalaKeeperUpdate[];
+  deletes: KoalaKeeperDelete[];
   /** Links to a sheet that does not exist and has no certain new path: counted, left as they are. */
   broken: { path: string; target: string }[];
   /** Sheets nothing links to and that link nowhere: a person decides to link or archive them. */
@@ -69,13 +78,22 @@ function withTitle(content: string, title: string) {
   ].join(newline);
 }
 
-function markDuplicate(content: string, original: string, today: string) {
-  const newline = eol(content);
-  return `Superato il ${today}: doppione identico di [[${koalaKeeperLinkPath(original)}]].${newline}${newline}${content}`;
-}
-
 function normalized(content: string) {
   return content.replace(/\r\n?/g, "\n").trim();
+}
+
+/** The text of a copy without the «Superato il …» line the keeper used to put on top. */
+function withoutMark(content: string) {
+  const text = normalized(content);
+  return SUPERSEDED.test(text.split("\n", 1)[0] ?? "")
+    ? text.split("\n").slice(1).join("\n").trim()
+    : text;
+}
+
+/** The enclosure of a sheet: its top folder; sheets at the root are common to the space. */
+export function koalaKeeperEnclosure(path: string) {
+  const parts = path.split("/");
+  return parts.length > 1 ? parts[0]!.normalize("NFC").toLowerCase() : "";
 }
 
 type Index = {
@@ -109,14 +127,26 @@ function linkTarget(index: Index, from: string, target: string) {
   return { kind: "broken" as const, path: candidates[0]! };
 }
 
-function fixLinks(index: Index, sheet: KoalaKeeperSheet) {
+function fixLinks(
+  index: Index,
+  sheet: KoalaKeeperSheet,
+  deleted: ReadonlyMap<string, string>,
+  only: "all" | "duplicates",
+) {
   const fixes: KoalaKeeperFix[] = [];
   const broken: string[] = [];
   let content = sheet.content;
   // From the end, so earlier offsets stay valid.
   for (const link of memoryWikiLinks(sheet.content).reverse()) {
     const raw = sheet.content.slice(link.start, link.end);
-    const target = linkTarget(index, sheet.path, link.target);
+    const found = linkTarget(index, sheet.path, link.target);
+    // A link to a copy that is going away follows it to the sheet that stays.
+    const stays = found.kind === "none" ? undefined : deleted.get(found.path);
+    const target =
+      found.kind !== "none" && stays !== undefined
+        ? { kind: "link_duplicate" as const, path: stays, copy: found.path }
+        : found;
+    if (only === "duplicates" && target.kind !== "link_duplicate") continue;
     if (target.kind === "none") continue;
     if (target.kind === "broken") {
       broken.unshift(link.target);
@@ -127,24 +157,51 @@ function fixLinks(index: Index, sheet: KoalaKeeperSheet) {
     const wanted = `[[${koalaKeeperLinkPath(target.path)}${link.section === null ? "" : `#${link.section}`}${link.label === null ? "" : `${pipe}${link.label}`}]]`;
     if (wanted === raw) continue;
     content = content.slice(0, link.start) + wanted + content.slice(link.end);
-    fixes.unshift({ kind: target.kind, path: sheet.path, from: raw, to: wanted });
+    fixes.unshift(
+      target.kind === "link_duplicate"
+        ? {
+            kind: target.kind,
+            path: sheet.path,
+            from: raw,
+            to: wanted,
+            start: link.start,
+            copy: target.copy,
+          }
+        : { kind: target.kind, path: sheet.path, from: raw, to: wanted },
+    );
+  }
+  // Earlier rewrites in the same sheet moved the later ones: say where each one is now.
+  let shift = 0;
+  for (const fix of fixes) {
+    if (fix.kind === "link_duplicate") fix.start += shift;
+    if ("from" in fix) shift += fix.to.length - fix.from.length;
   }
   return { content, fixes, broken };
 }
 
-/** Identical copies, oldest first: the first stays, the others are marked. */
+/**
+ * Identical copies inside one enclosure, oldest first: the first stays, the others go. A copy the
+ * keeper marked «Superato» before this rule counts by the text under its mark.
+ */
 function duplicateGroups(sheets: readonly KoalaKeeperSheet[]) {
   const groups = new Map<string, KoalaKeeperSheet[]>();
   for (const sheet of sheets) {
-    const text = normalized(sheet.content);
-    if (!text || SUPERSEDED.test(text)) continue;
-    groups.set(text, [...(groups.get(text) ?? []), sheet]);
+    const text = withoutMark(sheet.content);
+    if (!text) continue;
+    const key = `${koalaKeeperEnclosure(sheet.path)}\0${text}`;
+    groups.set(key, [...(groups.get(key) ?? []), sheet]);
   }
   const originals = new Map<string, string>();
   for (const group of groups.values()) {
     if (group.length < 2) continue;
+    // A sheet already marked as a copy is never the one that stays.
+    const marked = (sheet: KoalaKeeperSheet) =>
+      Number(SUPERSEDED.test(normalized(sheet.content).split("\n", 1)[0] ?? ""));
     const ordered = [...group].sort(
-      (a, b) => a.updatedAt.localeCompare(b.updatedAt) || a.path.localeCompare(b.path),
+      (a, b) =>
+        marked(a) - marked(b) ||
+        a.updatedAt.localeCompare(b.updatedAt) ||
+        a.path.localeCompare(b.path),
     );
     for (const copy of ordered.slice(1)) originals.set(copy.path, ordered[0]!.path);
   }
@@ -174,40 +231,67 @@ export function koalaKeeperOrphans(
     .sort();
 }
 
+/** Sheets that reach `target` with a Markdown link: the keeper does not rewrite those. */
+function markdownLinked(sheets: readonly KoalaKeeperSheet[], existing: ReadonlySet<string>) {
+  const linked = new Set<string>();
+  for (const sheet of sheets) {
+    let content = sheet.content;
+    for (const link of memoryWikiLinks(sheet.content).reverse())
+      content =
+        content.slice(0, link.start) + " ".repeat(link.end - link.start) + content.slice(link.end);
+    const { references } = parseMemorySheet(sheet.path, content);
+    for (const path of resolveMemoryReferences(sheet.path, references, existing).links)
+      if (path !== sheet.path) linked.add(path);
+  }
+  return linked;
+}
+
 /**
  * The mechanical pass over the sheets in focus. Links are checked against every sheet, and an
- * identical copy is found anywhere in the memory, but only sheets in focus are changed.
+ * identical copy is found anywhere in its folder, but only sheets in focus are changed or deleted.
+ * The one exception keeps links whole: a `[[…]]` link to a deleted copy is moved in every sheet.
  */
 export function koalaKeeperMechanical(
   sheets: readonly KoalaKeeperSheet[],
   focus: ReadonlySet<string> | "all",
-  today: string,
+  /** Copies a person brought back after a cleaning: they are never deleted again. */
+  keep: ReadonlySet<string> = new Set(),
 ): KoalaKeeperMechanical {
   const index = indexPaths(sheets.map((sheet) => sheet.path));
   const copies = duplicateGroups(sheets);
+  const byMarkdown = copies.size ? markdownLinked(sheets, index.existing) : new Set<string>();
+  // A copy a Markdown link still points to stays: deleting it would break that link.
+  const deleted = new Map(
+    [...copies].filter(
+      ([path]) => (focus === "all" || focus.has(path)) && !byMarkdown.has(path) && !keep.has(path),
+    ),
+  );
   const updates: KoalaKeeperUpdate[] = [];
+  const deletes: KoalaKeeperDelete[] = [];
   const broken: KoalaKeeperMechanical["broken"] = [];
   const after = new Map(sheets.map((sheet) => [sheet.path, sheet] as const));
   for (const sheet of [...sheets].sort((a, b) => a.path.localeCompare(b.path))) {
-    if (focus !== "all" && !focus.has(sheet.path)) continue;
-    const links = fixLinks(index, sheet);
+    const original = deleted.get(sheet.path);
+    if (original) {
+      deletes.push({ path: sheet.path, original, content: sheet.content });
+      after.delete(sheet.path);
+      continue;
+    }
+    const inFocus = focus === "all" || focus.has(sheet.path);
+    if (!inFocus && !deleted.size) continue;
+    const links = fixLinks(index, sheet, deleted, inFocus ? "all" : "duplicates");
     let content = links.content;
     const fixes = [...links.fixes];
     for (const target of links.broken) broken.push({ path: sheet.path, target });
-    if (!memorySheetHasTitle(content)) {
+    if (inFocus && !memorySheetHasTitle(content)) {
       const title = koalaKeeperTitleFromPath(sheet.path);
       content = withTitle(content, title);
       fixes.push({ kind: "title_added", path: sheet.path, title });
-    }
-    const original = copies.get(sheet.path);
-    if (original) {
-      content = markDuplicate(content, original, today);
-      fixes.push({ kind: "duplicate_marked", path: sheet.path, original });
     }
     if (fixes.length) {
       updates.push({ path: sheet.path, content, fixes });
       after.set(sheet.path, { ...sheet, content });
     }
   }
-  return { updates, broken, orphans: koalaKeeperOrphans([...after.values()], focus) };
+  return { updates, deletes, broken, orphans: koalaKeeperOrphans([...after.values()], focus) };
 }

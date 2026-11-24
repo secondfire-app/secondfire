@@ -596,9 +596,6 @@ services:
       API_HOST: "0.0.0.0"
       API_PORT:
       KOALA_MEMORY_DIR:
-      # Koala fork, memoria: «on» turns on the agent that writes an answer in «Chiedi alla
-      # memoria». Unset: the page shows the list of the places found (measure of 23/11/2026).
-      KOALA_MEMORY_ASK_AGENT:
       BETTER_AUTH_SECRET:
       BETTER_AUTH_URL:
       WEB_ORIGIN:
