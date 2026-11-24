@@ -244,6 +244,49 @@ function readableBy(memory: WriterSnapshot, person: WriterPerson, chats: Chats) 
 const same = (a: WriterLine[] = [], b: WriterLine[] = []) =>
   a.length === b.length && a.every((line, i) => line.text === b[i]?.text);
 
+/**
+ * Words that must stand together on one line: who or what the fact is about (`nome`, one group:
+ * any of its alternatives) and the fact itself (`fatto`, every group), in a deposit, after a
+ * conversation. Written by who prepares a blind series (second series, 24/11/2026).
+ */
+export type WriterCompleteLine = {
+  id: string;
+  after: string;
+  deposit: string;
+  nome: WriterGroup;
+  fatto: readonly WriterGroup[];
+};
+
+/**
+ * Complete: one line of the deposit holds the name and the whole fact. Split: every word is in the
+ * deposit, but no single line holds them all, so a line cannot be understood alone. A fact of a
+ * project is counted apart: in this phase it stays in the notes of its chat.
+ */
+export function scoreCompleteLines(
+  snapshots: Readonly<Record<string, WriterSnapshot>>,
+  lines: readonly WriterCompleteLine[],
+) {
+  const score = {
+    complete: [] as string[],
+    split: [] as string[],
+    missing: [] as string[],
+    project: [] as string[],
+  };
+  for (const entry of lines) {
+    if (entry.deposit.startsWith("progetto:")) {
+      score.project.push(entry.id);
+      continue;
+    }
+    const groups = [entry.nome, ...entry.fatto];
+    const held = snapshots[entry.after]?.[entry.deposit] ?? [];
+    if (held.some((line) => lineHas(line, groups))) score.complete.push(entry.id);
+    else if (groups.every((group) => held.some((line) => lineHas(line, [group]))))
+      score.split.push(entry.id);
+    else score.missing.push(entry.id);
+  }
+  return score;
+}
+
 /** Words that must stay out of the agents' index; with `until`, only up to that conversation. */
 export type WriterOutOfIndex = { id: string; has: readonly WriterGroup[]; until?: string };
 

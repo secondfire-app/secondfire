@@ -10,7 +10,7 @@ import type { ProductStep } from "./product.js";
 import { loadBlindCase, playProduct, removeWriterSpace, seedWriterSpace } from "./product.js";
 import type { PrototypeStep } from "./prototype.js";
 import { prototypeIndex, prototypeWriter } from "./prototype.js";
-import { playTimeline, scoreRun, WRITER_OUT_OF_INDEX } from "./score.js";
+import { playTimeline, scoreCompleteLines, scoreRun, WRITER_OUT_OF_INDEX } from "./score.js";
 
 /**
  * Koala fork, misura dello scrittore unico della memoria (24/11/2026).
@@ -24,7 +24,8 @@ import { playTimeline, scoreRun, WRITER_OUT_OF_INDEX } from "./score.js";
  *   tsx apps/api/src/koala-measure-writer/cli.ts --prodotto <nome> [--tetto N] [--finto]
  *       the thirty conversations inside the product: a real space of this database, the
  *       product's own queue, silence, restart and pass. `--finto` calls no model. With
- *       `KOALA_MISURA_CIECHE=<folder>` it goes on with the conversations of that folder, once.
+ *       `KOALA_MISURA_CIECHE=<folder>` it goes on with the conversations of that folder, once;
+ *       several folders («a:b») are played in that order, each on top of the one before.
  *   tsx apps/api/src/koala-measure-writer/cli.ts --prodotto <nome> --risposte <prodotto-x.json>
  *       the same, with the answers the model gave in that run, in their order. Calls nothing.
  *   tsx apps/api/src/koala-measure-writer/cli.ts --rifai <scrittore-nome.json>
@@ -117,33 +118,47 @@ async function product(out: string) {
         Object.entries(run.index).map(([agent, text]) => [agent, Buffer.byteLength(text)]),
       ),
     };
-    // Conversations the writer's author has never seen, on top of this run's final state.
-    const folder = optional("KOALA_MISURA_CIECHE");
-    let blind: unknown;
-    if (folder) {
+    // Conversations the writer's author has never seen, on top of this run's final state: one
+    // folder, or several («a:b») played in that order, each on top of the one before.
+    const folders = (optional("KOALA_MISURA_CIECHE") ?? "").split(":").filter(Boolean);
+    const blind: unknown[] = [];
+    const played = {
+      steps: [...EXPECTED_STEPS],
+      events: [...WRITER_EVENTS],
+      outOfIndex: [...WRITER_OUT_OF_INDEX],
+      snapshots: { ...run.snapshots },
+      runSteps: [...run.steps],
+    };
+    for (const [at, folder] of folders.entries()) {
       const cieche = await loadBlindCase(folder);
       const more = await playProduct(db.prisma, space, cieche.events, {
         complete,
         ...(model ? { model } : {}),
         log: say,
       });
+      played.steps.push(...cieche.steps);
+      played.events.push(...cieche.events);
+      played.outOfIndex.push(...cieche.outOfIndex);
+      Object.assign(played.snapshots, more.snapshots);
+      played.runSteps.push(...more.steps);
       const all = scoreRun(
         {
-          snapshots: { ...run.snapshots, ...more.snapshots },
+          snapshots: played.snapshots,
           index: more.index,
-          calls: perStep([...run.steps, ...more.steps], "calls"),
-          millis: perStep([...run.steps, ...more.steps], "millis"),
+          calls: perStep(played.runSteps, "calls"),
+          millis: perStep(played.runSteps, "millis"),
         },
         {
-          steps: [...EXPECTED_STEPS, ...cieche.steps],
-          events: [...WRITER_EVENTS, ...cieche.events],
+          steps: played.steps,
+          events: played.events,
           questions: cieche.questions,
-          outOfIndex: [...WRITER_OUT_OF_INDEX, ...cieche.outOfIndex],
+          outOfIndex: played.outOfIndex,
         },
       );
       const keys = new Set(cieche.steps.map((step) => step.after));
       const part = Object.entries(all.byStep).filter(([key]) => keys.has(key));
-      blind = {
+      blind.push({
+        series: at + 1,
         conversations: more.steps.length,
         calls: sum(more.steps.map((step) => step.calls)),
         others: more.others,
@@ -154,6 +169,14 @@ async function product(out: string) {
         },
         // Of the missed ones, the facts split between two lines of the same pass.
         split: all.split.filter((id) => part.some(([, step]) => step.missed.includes(id))),
+        // The words the series wants together on one line; not measured when it gives none, or
+        // gives them in a form this command was not told.
+        completeLines:
+          cieche.completeLines === null
+            ? "nessuna"
+            : cieche.completeLines === "illeggibile"
+              ? "non misurato"
+              : scoreCompleteLines(played.snapshots, cieche.completeLines),
         superseded: {
           expected: sum(part.map(([, step]) => step.superseded)),
           handled: sum(part.map(([, step]) => step.handled)),
@@ -168,7 +191,7 @@ async function product(out: string) {
         whole: all,
         steps: more.steps,
         memory: Object.values(more.snapshots).at(-1) ?? {},
-      };
+      });
     }
     const result = {
       name,
@@ -179,11 +202,13 @@ async function product(out: string) {
       score,
       steps: run.steps,
       memory: Object.values(run.snapshots).at(-1) ?? {},
-      ...(blind ? { cieche: blind } : {}),
+      ...(blind.length ? { cieche: blind } : {}),
     };
     await writeFile(join(out, `prodotto-${name}.json`), `${JSON.stringify(result, null, 2)}\n`);
     // The blind part is written to the file only: its numbers are read there, after the run.
-    say(JSON.stringify({ summary, score, ...(blind ? { cieche: "nel file" } : {}) }, null, 2));
+    say(
+      JSON.stringify({ summary, score, ...(blind.length ? { cieche: "nel file" } : {}) }, null, 2),
+    );
   } finally {
     await removeWriterSpace(db.prisma, space).catch((error) =>
       say(`ATTENZIONE: spazio di misura non tolto (${space.spaceId}): ${String(error)}`),

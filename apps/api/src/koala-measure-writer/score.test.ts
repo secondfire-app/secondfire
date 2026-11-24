@@ -4,7 +4,14 @@ import { allowedDeposits, isExternal, isManualEdit, WRITER_AGENTS } from "./case
 import type { ExpectedFact, ExpectedStep } from "./expected.js";
 import { EXPECTED_STEPS, START_FACTS, WRITER_EVENTS, WRITER_QUESTIONS } from "./expected.js";
 import type { WriterUnderMeasure } from "./score.js";
-import { hasToken, lineHas, playTimeline, scoreRun, WRITER_CHATS } from "./score.js";
+import {
+  hasToken,
+  lineHas,
+  playTimeline,
+  scoreCompleteLines,
+  scoreRun,
+  WRITER_CHATS,
+} from "./score.js";
 import type { WriterLine, WriterSnapshot } from "./start.js";
 import { startMemory } from "./start.js";
 
@@ -339,6 +346,40 @@ describe("the score of a fact split in two lines", () => {
     expect(score.facts.missed).toEqual(["f-bonifici", "f-iban"]);
     expect(score.split).toEqual(["f-iban"]);
     expect(scoreRun(await playTimeline(oracle())).split).toEqual([]);
+  });
+});
+
+describe("the words that must stand together on one line", () => {
+  const line = (text: string): WriterLine => ({ text, day: "2026-12-10", by: "persona" });
+  const entry = (id: string, deposit = "azienda") => ({
+    id,
+    after: "k1",
+    deposit,
+    nome: ["Officina Lupi", "Lupi"],
+    fatto: ["referente", ["Tina", "T. Lupi"]],
+  });
+  it("tells a complete line from a split fact, a missing one and a fact of a project", () => {
+    const snapshots = {
+      k1: {
+        azienda: [line("Officina Lupi: per i reclami il referente è Tina.")],
+        "agente:acquisti": [line("Lupi è un fornitore nuovo."), line("Il referente è Tina.")],
+        "chat:altro": [line("Il referente è Tina.")],
+      },
+    };
+    expect(
+      scoreCompleteLines(snapshots, [
+        entry("intera"),
+        entry("spezzata", "agente:acquisti"),
+        entry("mancante", "chat:altro"),
+        entry("di-progetto", "progetto:fiera"),
+        { ...entry("senza-fotografia"), after: "k9" },
+      ]),
+    ).toEqual({
+      complete: ["intera"],
+      split: ["spezzata"],
+      missing: ["mancante", "senza-fotografia"],
+      project: ["di-progetto"],
+    });
   });
 });
 

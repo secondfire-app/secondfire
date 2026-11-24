@@ -46,7 +46,7 @@ import {
   WRITER_PEOPLE,
 } from "./case.js";
 import type { ExpectedStep, WriterGroup, WriterQuestion } from "./expected.js";
-import type { WriterOutOfIndex } from "./score.js";
+import type { WriterCompleteLine, WriterOutOfIndex } from "./score.js";
 import type { WriterLine, WriterSnapshot } from "./start.js";
 import { START_CHATS, START_DAY, startMemory } from "./start.js";
 
@@ -649,6 +649,11 @@ export type BlindCase = {
   steps: ExpectedStep[];
   questions: WriterQuestion[];
   outOfIndex: WriterOutOfIndex[];
+  /**
+   * `CIECHE_RIGHE_COMPLETE`, when the folder has it: null when it has none, "illeggibile" when its
+   * form is not the agreed one. Then the count is reported as not measured, never adapted after.
+   */
+  completeLines: WriterCompleteLine[] | "illeggibile" | null;
 };
 
 /**
@@ -702,10 +707,32 @@ export async function loadBlindCase(folder: string): Promise<BlindCase> {
       ...(entry.until ? { until: entry.until } : {}),
     };
   });
+  const group = (value: unknown): value is WriterGroup =>
+    typeof value === "string" ||
+    (Array.isArray(value) && value.length > 0 && value.every((word) => typeof word === "string"));
+  const raw = found.CIECHE_RIGHE_COMPLETE;
+  const completeLines =
+    raw === undefined
+      ? null
+      : Array.isArray(raw) &&
+          raw.every((item) => {
+            const entry = (item ?? {}) as Record<string, unknown>;
+            return (
+              typeof entry.id === "string" &&
+              typeof entry.after === "string" &&
+              typeof entry.deposit === "string" &&
+              group(entry.nome) &&
+              Array.isArray(entry.fatto) &&
+              entry.fatto.every(group)
+            );
+          })
+        ? (raw as WriterCompleteLine[])
+        : ("illeggibile" as const);
   return {
     events: list<WriterEvent>("EVENTS_CIECHE"),
     steps: list<ExpectedStep>("CIECHE_STEPS"),
     questions: list<WriterQuestion>("CIECHE_QUESTIONS"),
     outOfIndex,
+    completeLines,
   };
 }

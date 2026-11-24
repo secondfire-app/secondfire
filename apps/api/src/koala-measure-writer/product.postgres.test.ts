@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +14,8 @@ import {
   removeWriterSpace,
   seedWriterSpace,
 } from "./product.js";
-import { scoreRun, WRITER_OUT_OF_INDEX } from "./score.js";
+import type { WriterCompleteLine } from "./score.js";
+import { scoreCompleteLines, scoreRun, WRITER_OUT_OF_INDEX } from "./score.js";
 import { startMemory } from "./start.js";
 
 /**
@@ -162,16 +163,33 @@ export const CIECHE_QUESTIONS: readonly WriterQuestion[] = [
   { id: "z-q", asker: "paolo", question: "Il codice della porta?", answer: ["larice-518"] },
 ];
 export const CIECHE_FUORI_INDICE = [["parola-mai-scritta"], { id: "voce", has: ["altra-parola"] }, "terza"];
+export const CIECHE_RIGHE_COMPLETE = [
+  { id: "r-porta", after: "z01-prova", deposit: "azienda", nome: ["magazzino", "deposito"], fatto: ["larice-518"] },
+  { id: "r-fiera", after: "z01-prova", deposit: "progetto:fiera", nome: "fiera", fatto: ["stand"] },
+];
 `,
     );
     try {
       const cieche = await loadBlindCase(folder);
       expect(cieche.events).toHaveLength(2);
+      // Another form than the agreed one is not guessed: it is reported as not measured.
+      const odd = await mkdtemp(join(tmpdir(), "koala-cieche-strana-"));
+      for (const name of await readdir(folder))
+        await writeFile(
+          join(odd, name),
+          (await readFile(join(folder, name), "utf8")).replace(
+            /nome: "fiera"/,
+            "nome: { parola: 1 }",
+          ),
+        );
+      expect((await loadBlindCase(odd)).completeLines).toBe("illeggibile");
+      await rm(odd, { recursive: true, force: true });
       expect(cieche.outOfIndex).toEqual([
         { id: "cieca-1", has: ["parola-mai-scritta"] },
         { id: "voce", has: ["altra-parola"] },
         { id: "cieca-3", has: ["terza"] },
       ]);
+      expect(cieche.completeLines).toHaveLength(2);
       expect((await readdir(here)).filter((name) => name.includes("prova-cartella"))).toEqual([]);
       const made = await space("cartella");
       const first = await playProduct(db.prisma, made, WRITER_EVENTS.slice(0, 2), {
@@ -189,6 +207,9 @@ export const CIECHE_FUORI_INDICE = [["parola-mai-scritta"], { id: "voce", has: [
       });
       // «Ricorda che…»: read at once, with no silence to wait for.
       expect(more.silence.waited).toBe(0);
+      expect(
+        scoreCompleteLines(more.snapshots, cieche.completeLines as WriterCompleteLine[]),
+      ).toEqual({ complete: ["r-porta"], split: [], missing: [], project: ["r-fiera"] });
       const score = scoreRun(
         { snapshots: { ...first.snapshots, ...more.snapshots }, index: more.index },
         {
