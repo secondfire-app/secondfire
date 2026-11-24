@@ -319,6 +319,11 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_johnny_review_checks",
   // Koala fork, memoria: «Risposta scritta in Chiedi alla memoria» (23/11/2026).
   "koala_memory_answer_settings",
+  // Koala fork, memoria: lo scrittore unico, fase 1 (24/11/2026): the space switch, the queue of
+  // the chats to read and the register of the passes.
+  "koala_memory_writer_settings",
+  "koala_memory_writer_due",
+  "koala_memory_writer_passes",
   // Koala fork, bacheca «Novità» (21/11/2026): one board for the installation, own read marks.
   "koala_news",
   "koala_news_reads",

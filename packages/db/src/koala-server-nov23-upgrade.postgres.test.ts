@@ -41,6 +41,10 @@ const added = [
   // Koala fork, memoria: «Risposta scritta in Chiedi alla memoria» (23/11/2026): one new table
   // (the space switch, off by default) and its policies; no row changes.
   "29990135000000_koala_memory_answer_setting",
+  // Koala fork, memoria: lo scrittore unico, fase 1 (24/11/2026): three new tables (the space
+  // switch, off by default, the queue of the chats to read, the register of the passes) and
+  // their policies; no row changes.
+  "29990136000000_koala_memory_writer",
 ];
 const deferred = ["20261231160000_drop_speech_allowances"];
 

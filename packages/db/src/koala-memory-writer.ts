@@ -1,0 +1,269 @@
+import { randomUUID } from "node:crypto";
+import { ClientError } from "@rakazo/core";
+import type { Prisma, PrismaClient } from "./database/client.js";
+import { runAsSystem } from "./database/row-security.js";
+
+/**
+ * Koala fork, memoria: lo scrittore unico, fase 1 (24/11/2026), experimental. One switch per
+ * space, off by default (migration 29990136000000), and the queue of the chats the writer has to
+ * read. With the switch off nothing is queued and nothing is read.
+ *
+ * Project: `docs/koala/memoria/2026-11-23-scrittore-unico-progetto.md`.
+ */
+type Db = Pick<PrismaClient, "$queryRaw" | "$executeRaw">;
+type Tx = Pick<Prisma.TransactionClient, "$queryRaw" | "$executeRaw">;
+export type KoalaMemoryWriterScope = { spaceId: string; userId: string };
+
+/** A chat goes quiet for this long before the writer reads it. */
+export const KOALA_WRITER_SILENCE_MINUTES = 10;
+/** A chat that never goes quiet is read this long after its first unread message. */
+export const KOALA_WRITER_LATEST_MINUTES = 30;
+/** A pass that started this long ago and never finished belongs to a server that went away. */
+export const KOALA_WRITER_STALE_MINUTES = 15;
+/** Minutes to wait before each new try after a failed pass; after the last one the row stays failed. */
+export const KOALA_WRITER_RETRY_MINUTES = [2, 10, 60] as const;
+
+/** The same question the table's policies ask, so the app never offers what the database refuses. */
+export async function koalaMemoryWriterMayManage(
+  db: Db,
+  scope: KoalaMemoryWriterScope,
+): Promise<boolean> {
+  const [row] = await db.$queryRaw<Array<{ ok: boolean | null }>>`
+    SELECT (koala_practice_space_manager(${scope.spaceId}) AND koala_practice_person_request())
+      AS ok`;
+  return row?.ok === true;
+}
+
+export type KoalaMemoryWriterSetting = {
+  enabled: boolean;
+  /** Whose model connection the writer uses: the person who turned it on. */
+  modelUserId: string | null;
+  updatedAt: Date | null;
+};
+
+/** Read as the system: what the agents of a space may do must not depend on who asks. */
+export async function koalaMemoryWriterSetting(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  spaceId: string,
+): Promise<KoalaMemoryWriterSetting> {
+  const [row] = await runAsSystem(
+    "koala memory writer: the space's switch",
+    () =>
+      prisma.$queryRaw<KoalaMemoryWriterSetting[]>`
+      SELECT enabled, "modelUserId", "updatedAt" FROM koala_memory_writer_settings
+      WHERE "spaceId" = ${spaceId}`,
+  );
+  return row ?? { enabled: false, modelUserId: null, updatedAt: null };
+}
+
+export async function koalaMemoryWriterEnabled(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  spaceId: string,
+) {
+  return (await koalaMemoryWriterSetting(prisma, spaceId)).enabled;
+}
+
+/**
+ * Only the owner and the company administrators, by their own request. Who turns it on lends
+ * their own model connection to the writer, and nobody can lend another person's; turning it
+ * off lends nobody's, keeps the queue and reads nothing.
+ */
+export async function setKoalaMemoryWriter(
+  db: Db,
+  scope: KoalaMemoryWriterScope,
+  enabled: boolean,
+): Promise<void> {
+  if (!(await koalaMemoryWriterMayManage(db, scope)))
+    throw new ClientError(
+      "FORBIDDEN",
+      "Solo il proprietario e gli amministratori possono cambiare lo scrittore della memoria.",
+    );
+  await db.$executeRaw`INSERT INTO koala_memory_writer_settings
+      ("spaceId", enabled, "modelUserId", "updatedByUserId")
+    VALUES (${scope.spaceId}, ${enabled}, ${enabled ? scope.userId : null}, ${scope.userId})
+    ON CONFLICT ("spaceId") DO UPDATE SET enabled = EXCLUDED.enabled,
+      "modelUserId" = EXCLUDED."modelUserId", "updatedByUserId" = EXCLUDED."updatedByUserId"`;
+}
+
+/**
+ * Puts a chat in the queue, or moves its hour. Nothing happens in a space with the switch off.
+ * `urgent` (a person said «ricorda che…», an agent left a note, a routine ended) starts the pass
+ * at once; otherwise it starts after the silence, and never later than the latest hour counted
+ * from the first message still to read. The hour lives in the database: a restart loses nothing.
+ */
+export async function queueKoalaMemoryWriter(
+  prisma: Db,
+  input: { spaceId: string; threadId: string; seq: number; urgent?: boolean; now?: Date },
+): Promise<boolean> {
+  const now = input.now ?? new Date();
+  const urgent = input.urgent === true;
+  const rows = await runAsSystem(
+    "koala memory writer: queue a chat",
+    () =>
+      prisma.$queryRaw<Array<{ threadId: string }>>`
+    INSERT INTO koala_memory_writer_due AS d
+      ("threadId", "spaceId", "queuedSeq", urgent, "firstAt", "dueAt", status, "updatedAt")
+    SELECT t.id, t."spaceId", ${input.seq}, ${urgent}, ${now}::timestamptz,
+      CASE WHEN ${urgent} THEN ${now}::timestamptz
+        ELSE ${now}::timestamptz + (${KOALA_WRITER_SILENCE_MINUTES} * interval '1 minute') END,
+      'waiting', ${now}::timestamptz
+    FROM threads t JOIN koala_memory_writer_settings s ON s."spaceId" = t."spaceId" AND s.enabled
+    WHERE t.id = ${input.threadId} AND t."spaceId" = ${input.spaceId}
+    ON CONFLICT ("threadId") DO UPDATE SET
+      "queuedSeq" = GREATEST(d."queuedSeq", EXCLUDED."queuedSeq"),
+      urgent = d.urgent OR EXCLUDED.urgent,
+      "firstAt" = CASE WHEN d.status IN ('waiting', 'running') THEN COALESCE(d."firstAt", EXCLUDED."firstAt")
+        ELSE EXCLUDED."firstAt" END,
+      "dueAt" = CASE
+        -- A pass is reading now: what arrived meanwhile is queued when it ends.
+        WHEN d.status = 'running' THEN NULL
+        WHEN d.urgent OR EXCLUDED.urgent THEN LEAST(COALESCE(d."dueAt", EXCLUDED."firstAt"), EXCLUDED."firstAt")
+        WHEN d.status = 'waiting' THEN LEAST(EXCLUDED."dueAt",
+          COALESCE(d."firstAt", EXCLUDED."firstAt") + (${KOALA_WRITER_LATEST_MINUTES} * interval '1 minute'))
+        ELSE EXCLUDED."dueAt" END,
+      -- New words in a chat whose pass had failed for good give it another round of tries.
+      attempts = CASE WHEN d.status = 'failed' THEN 0 ELSE d.attempts END,
+      error = CASE WHEN d.status = 'failed' THEN NULL ELSE d.error END,
+      status = CASE WHEN d.status = 'running' THEN 'running' ELSE 'waiting' END,
+      "updatedAt" = EXCLUDED."updatedAt"
+    WHERE EXCLUDED."queuedSeq" > d."readSeq"
+    RETURNING d."threadId"`,
+  );
+  return rows.length > 0;
+}
+
+export type KoalaMemoryWriterJob = {
+  threadId: string;
+  spaceId: string;
+  /** The pass reads the messages after this one… */
+  readSeq: number;
+  /** …up to this one. */
+  queuedSeq: number;
+  attempts: number;
+};
+
+/**
+ * Takes the chat that has waited longest, in a space where no pass is running. A pass left
+ * running by a server that went away goes back to waiting first. One writer at a time in a space:
+ * the unique index refuses a second one, so two servers asking together cannot both win.
+ */
+export async function claimKoalaMemoryWriter(
+  prisma: Pick<PrismaClient, "$queryRaw" | "$executeRaw">,
+  now: Date = new Date(),
+): Promise<KoalaMemoryWriterJob | null> {
+  return runAsSystem("koala memory writer: take the next chat", async () => {
+    await prisma.$executeRaw`
+      UPDATE koala_memory_writer_due SET status = 'waiting', "startedAt" = NULL,
+        "dueAt" = ${now}::timestamptz, "updatedAt" = ${now}::timestamptz
+      WHERE status = 'running'
+        AND "startedAt" < ${now}::timestamptz - (${KOALA_WRITER_STALE_MINUTES} * interval '1 minute')`;
+    try {
+      const [job] = await prisma.$queryRaw<KoalaMemoryWriterJob[]>`
+        UPDATE koala_memory_writer_due d SET status = 'running', "startedAt" = ${now}::timestamptz,
+          "dueAt" = NULL, attempts = d.attempts + 1, "updatedAt" = ${now}::timestamptz
+        WHERE d."threadId" = (
+          SELECT w."threadId" FROM koala_memory_writer_due w
+          JOIN koala_memory_writer_settings s ON s."spaceId" = w."spaceId" AND s.enabled
+          WHERE w.status = 'waiting' AND w."dueAt" <= ${now}::timestamptz
+            AND NOT EXISTS (SELECT 1 FROM koala_memory_writer_due r
+              WHERE r."spaceId" = w."spaceId" AND r.status = 'running')
+          ORDER BY w."dueAt", w."threadId" LIMIT 1 FOR UPDATE OF w SKIP LOCKED)
+        RETURNING d."threadId", d."spaceId", d."readSeq", d."queuedSeq", d.attempts`;
+      return job ?? null;
+    } catch (error) {
+      // Another server took a chat of the same space in the same instant.
+      if (/koala_memory_writer_due_one_running/.test(String((error as Error)?.message ?? error)))
+        return null;
+      throw error;
+    }
+  });
+}
+
+export type KoalaMemoryWriterPass = {
+  outcome: "written" | "nothing" | "closed" | "failed" | "budget";
+  added?: number;
+  replaced?: number;
+  removed?: number;
+  refused?: number;
+  modelCalls?: number;
+  millis?: number;
+  error?: string;
+};
+
+function passRow(job: KoalaMemoryWriterJob, throughSeq: number, pass: KoalaMemoryWriterPass) {
+  return {
+    id: randomUUID(),
+    fromSeq: job.readSeq,
+    throughSeq,
+    added: pass.added ?? 0,
+    replaced: pass.replaced ?? 0,
+    removed: pass.removed ?? 0,
+    refused: pass.refused ?? 0,
+    modelCalls: pass.modelCalls ?? 0,
+    millis: Math.max(0, Math.round(pass.millis ?? 0)),
+    error: pass.error ? pass.error.slice(0, 300) : null,
+  };
+}
+
+/**
+ * The end of a pass that read the chat: the mark moves to the last message read. Call it in the
+ * same transaction that saves what the pass wrote, so that both happen or neither does. What
+ * arrived in the chat meanwhile waits for the silence again.
+ */
+export async function finishKoalaMemoryWriter(
+  tx: Tx,
+  job: KoalaMemoryWriterJob,
+  pass: KoalaMemoryWriterPass,
+  now: Date = new Date(),
+): Promise<void> {
+  const row = passRow(job, job.queuedSeq, pass);
+  const updated = await tx.$executeRaw`
+    UPDATE koala_memory_writer_due SET "readSeq" = ${job.queuedSeq}, attempts = 0, error = NULL,
+      "startedAt" = NULL, urgent = false,
+      status = CASE WHEN "queuedSeq" > ${job.queuedSeq} THEN 'waiting' ELSE 'idle' END,
+      "firstAt" = CASE WHEN "queuedSeq" > ${job.queuedSeq} THEN ${now}::timestamptz END,
+      "dueAt" = CASE WHEN "queuedSeq" > ${job.queuedSeq}
+        THEN ${now}::timestamptz + (${KOALA_WRITER_SILENCE_MINUTES} * interval '1 minute') END,
+      "updatedAt" = ${now}::timestamptz
+    WHERE "threadId" = ${job.threadId} AND status = 'running' AND "readSeq" = ${job.readSeq}`;
+  // The row was taken back as stale and another pass owns it now: this one must not write.
+  if (updated !== 1) throw new Error("Koala memory writer: this pass no longer owns the chat");
+  await tx.$executeRaw`
+    INSERT INTO koala_memory_writer_passes (id, "spaceId", "threadId", "fromSeq", "throughSeq",
+      outcome, added, replaced, removed, refused, "modelCalls", millis, error, "createdAt")
+    VALUES (${row.id}, ${job.spaceId}, ${job.threadId}, ${row.fromSeq}, ${row.throughSeq},
+      ${pass.outcome}, ${row.added}, ${row.replaced}, ${row.removed}, ${row.refused},
+      ${row.modelCalls}, ${row.millis}, ${row.error}, ${now}::timestamptz)`;
+}
+
+/**
+ * The end of a pass that could not read the chat (the model did not answer, the budget was
+ * over). Nothing was written and the mark stays where it was: the next try starts from the same
+ * message. After the last try the row stays failed, with the reason, until the chat moves again.
+ */
+export async function failKoalaMemoryWriter(
+  prisma: Pick<PrismaClient, "$queryRaw" | "$executeRaw">,
+  job: KoalaMemoryWriterJob,
+  pass: KoalaMemoryWriterPass,
+  now: Date = new Date(),
+): Promise<"retry" | "failed"> {
+  const wait = KOALA_WRITER_RETRY_MINUTES[job.attempts - 1];
+  const row = passRow(job, job.readSeq, pass);
+  const reason = row.error ?? "Lo scrittore non ha finito il passaggio.";
+  await runAsSystem("koala memory writer: record a failed pass", async () => {
+    await prisma.$executeRaw`
+      UPDATE koala_memory_writer_due SET "startedAt" = NULL, error = ${reason},
+        status = ${wait === undefined ? "failed" : "waiting"},
+        "dueAt" = CASE WHEN ${wait === undefined} THEN NULL
+          ELSE ${now}::timestamptz + (${wait ?? 0} * interval '1 minute') END,
+        "updatedAt" = ${now}::timestamptz
+      WHERE "threadId" = ${job.threadId} AND status = 'running'`;
+    await prisma.$executeRaw`
+      INSERT INTO koala_memory_writer_passes (id, "spaceId", "threadId", "fromSeq", "throughSeq",
+        outcome, refused, "modelCalls", millis, error, "createdAt")
+      VALUES (${row.id}, ${job.spaceId}, ${job.threadId}, ${row.fromSeq}, ${row.throughSeq},
+        ${pass.outcome}, ${row.refused}, ${row.modelCalls}, ${row.millis}, ${reason},
+        ${now}::timestamptz)`;
+  });
+  return wait === undefined ? "failed" : "retry";
+}
