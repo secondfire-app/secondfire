@@ -80,6 +80,34 @@ export async function koalaUseOrigin(
   return koalaUseIsApprovedCommon(context.runId) ? { ...row, chatScoped: false } : row;
 }
 
+/**
+ * Koala fork, attività riservata (24/11/2026): some member of the space cannot read the run's
+ * chat. The database may still call that chat common (the activity chat of an agent, whoever sees
+ * it): what is said there is read by few, and handing it to the whole company needs a person.
+ *
+ * A chat of Koala or an activity chat is read by who has its whole history
+ * (`koala_use_full_threads`); any other thread by who may see it (`koala_can_see_thread`).
+ */
+export async function koalaUseNarrowAudience(db: Database, context: KoalaUseContext) {
+  if (!context.runId) return false;
+  // Read again on every call: a grant given or taken while a person decides must count.
+  const [row] = await koalaUseMetadata(
+    db,
+    () => db.$queryRaw<Array<{ narrow: boolean }>>`
+    WITH chat AS (
+      SELECT r."spaceId",t.id,
+        (t."isPrimary" OR EXISTS (SELECT 1 FROM koala_chats c WHERE c."threadId"=t.id)) AS managed
+      FROM runs r JOIN threads t ON t.id=r."threadId"
+      WHERE r.id=${context.runId} AND r."spaceId"=${context.spaceId} AND r."userId"=${context.userId}
+    ) SELECT EXISTS (
+      SELECT 1 FROM chat c JOIN space_members m ON m."spaceId"=c."spaceId"
+      WHERE CASE WHEN c.managed THEN c.id NOT IN (SELECT koala_use_full_threads(m."userId"))
+        ELSE NOT koala_can_see_thread(c.id,m."userId") END
+    ) AS narrow`,
+  );
+  return row?.narrow === true;
+}
+
 /** Compaction runs without a Run row and must never export a private conversation summary. */
 export async function koalaUsePrivateThread(db: Database, threadId: string) {
   const [row] = await db.$queryRaw<

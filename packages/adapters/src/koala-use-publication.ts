@@ -3,6 +3,7 @@ import {
   koalaUseApprovedCommon,
   koalaUseExplicitMemoryPath,
   koalaUseMemoryDraftPath,
+  koalaUseNarrowAudience,
   koalaUseOrigin,
 } from "@rakazo/db";
 import { editMemory } from "./memory/memory-tools.js";
@@ -18,6 +19,9 @@ type MemoryPublication = {
   content: string;
   expectedRevision: number;
 };
+
+const NEEDS_A_PERSON =
+  "Not everyone in the company can read this chat: saving to the company's shared memory from here needs a person's approval, and no person started this turn. Keep it in this agent's own notes with remember. Nothing changed.";
 
 /** Only resolved, persisted approval replay arguments may carry a prepared publication. */
 function replayPublication(request: ToolRequest): MemoryPublication | undefined {
@@ -45,23 +49,33 @@ export async function koalaUsePreparePublication(ctx: RunContext, request: ToolR
   )
     return undefined;
   const origin = await koalaUseOrigin(ctx.deps.prisma, ctx.context);
-  if (!origin?.chatScoped && request.args.make_common !== true) return undefined;
-  if (!origin?.personal) return { error: "Resource not found" };
+  // Koala fork, attività riservata (24/11/2026): a chat the database calls common, such as the
+  // agent's activity chat, may still be closed to some member of the space. Writing the
+  // company's memory from there asks a person, as from a private chat.
+  const toCompany = request.name === "save_shared_memory" || request.args.scope === "user";
+  const narrow =
+    Boolean(origin) &&
+    !origin?.chatScoped &&
+    toCompany &&
+    (await koalaUseNarrowAudience(ctx.deps.prisma, ctx.context));
+  if (!origin?.chatScoped && request.args.make_common !== true && !narrow) return undefined;
+  if (!origin?.personal) return { error: narrow ? NEEDS_A_PERSON : "Resource not found" };
   const replay = replayPublication(request);
   const { koalaPublication: _untrusted, ...args } = request.args;
-  if (!replay && request.name !== "save_shared_memory" && args.make_common !== true) {
+  if (!replay && request.name !== "save_shared_memory" && args.make_common !== true && !narrow) {
     request.args = args;
     request.effectRequest = args;
     return undefined;
   }
   let publication = replay;
   if (!publication) {
-    const scope = request.name === "save_shared_memory" ? "user" : "bot";
-    if (scope === "user") {
+    const whole = request.name === "save_shared_memory";
+    const scope = whole || narrow ? "user" : "bot";
+    if (whole) {
       const invalid = sharedMemorySaveError(args);
       if (invalid) return { error: invalid };
     }
-    const path = scope === "user" ? String(args.path).trim() : MEMORY_INDEX_PATH;
+    const path = whole ? String(args.path).trim() : MEMORY_INDEX_PATH;
     const common = await koalaUseApprovedCommon(ctx.runId, () =>
       ctx.deps.memory.read(
         { scope, ...(scope === "bot" ? { botId: ctx.bot.id } : {}), path },
@@ -69,14 +83,13 @@ export async function koalaUsePreparePublication(ctx: RunContext, request: ToolR
       ),
     );
     const existing = common.documents[0];
-    const proposed =
-      scope === "user"
-        ? { content: String(args.content ?? "") }
-        : editMemory(
-            existing?.content ?? "",
-            String(args.content ?? ""),
-            String(args.old_text ?? ""),
-          );
+    const proposed = whole
+      ? { content: String(args.content ?? "") }
+      : editMemory(
+          existing?.content ?? "",
+          String(args.content ?? ""),
+          String(args.old_text ?? ""),
+        );
     if ("error" in proposed) return proposed;
     publication = {
       kind: "memory",

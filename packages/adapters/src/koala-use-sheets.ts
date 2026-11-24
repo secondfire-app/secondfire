@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import type { AdapterContext, ConnectorCall, ConnectorTool } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
-import { koalaUseOrigin, MEMORY_RECEIPT_WRITE_TOOLS } from "@rakazo/db";
+import { koalaUseNarrowAudience, koalaUseOrigin, MEMORY_RECEIPT_WRITE_TOOLS } from "@rakazo/db";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolCall } from "./runs/tools/run-tool-gate.js";
 import type { ToolRequest } from "./runs/tools/run-tool-request.js";
@@ -74,7 +74,7 @@ export async function koalaUseSheetWriteAllowed(
   if (!context.runId || !koalaUseSheetMutation(call.route?.toolName ?? call.tool, readOnly))
     return true;
   const origin = await koalaUseOrigin(db, context, true);
-  if (!origin?.chatScoped) return true;
+  if (!origin?.chatScoped && !(origin && (await koalaUseNarrowAudience(db, context)))) return true;
   if (!publicationDocuments(call.route?.toolName ?? call.tool, call.args)) return false;
   const grant = approval.getStore();
   return grant?.runId === context.runId && grant.digest === digest(call);
@@ -88,7 +88,13 @@ export async function koalaUsePrepareSheet(ctx: RunContext, request: ToolRequest
   )
     return undefined;
   const origin = await koalaUseOrigin(ctx.deps.prisma, ctx.context);
-  if (!origin?.chatScoped) return undefined;
+  // Koala fork, attività riservata (24/11/2026): a chat some member of the space cannot read,
+  // such as the activity chat of an agent few see, publishes a sheet like a private chat does.
+  if (
+    !origin?.chatScoped &&
+    !(origin && (await koalaUseNarrowAudience(ctx.deps.prisma, ctx.context)))
+  )
+    return undefined;
   const documents = publicationDocuments(tool.route?.toolName ?? tool.name, request.args);
   if (!documents) return { error: PREVIEW_REQUIRED };
   request.heldForApproval = true;
