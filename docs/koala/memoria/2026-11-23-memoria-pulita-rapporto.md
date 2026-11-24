@@ -7,6 +7,7 @@ Regola dell'owner del 23/11: «Per me la memoria va tenuta sempre pulita e se c'
 ## In breve
 
 - Il custode ora pulisce anche gli appunti degli agenti: toglie i doppioni e le voci superate, riscrive i paragrafi in fatti brevi con la data. Un documento alla volta.
+- **La pulizia non parte da sola.** Ha un interruttore suo, «Tieni pulita la memoria», spento di partenza anche dove il custode era già acceso. Lo accendono il proprietario o un amministratore dall'app.
 - Ogni pulizia è una revisione nuova con la sua traccia. In «Da rivedere» si legge «Pulizia: N voci tolte» e il tasto «Riporta indietro» la annulla.
 - L'archivio non entra più nel testo di sistema.
 - Chi salva un ricordo scrive un fatto per riga con la data e sostituisce il fatto che cambia.
@@ -21,7 +22,8 @@ Regola dell'owner del 23/11: «Per me la memoria va tenuta sempre pulita e se c'
 
 - **Di notte**, nel giro del custode che c'era già (dopo le 03:00 di Roma): i documenti cambiati dall'ultimo giro; la domenica tutti. Un documento già letto per intero senza niente da togliere non viene riletto finché qualcuno non lo cambia.
 - **Quando un documento supera il suo tetto** (16 KB): il salvataggio che lo porta oltre lo mette in coda (`koala_memory_cleaning_due`), e un giro breve dell'API, ogni due minuti, lo pulisce. Un tentativo al giorno per documento.
-- Solo dove il custode è acceso, con l'identità e il modello di chi l'ha acceso.
+- Solo dove il custode è acceso **e** una persona ha acceso «Tieni pulita la memoria» (Impostazioni dello spazio, sotto il custode). Lavora con l'identità e il modello di chi ha acceso il custode.
+- Con l'interruttore spento non va via nessuna voce e nessun foglio: né di notte, né per i documenti oltre il tetto. Il custode continua a fare quello che faceva: collegamenti, titoli, domande.
 
 ### Su che cosa
 
@@ -117,6 +119,7 @@ Un esempio per intero, l'agente degli acquisti, nell'ordine in cui entra:
 - Prima si spostano i collegamenti `[[…]]` che puntavano alla copia, in tutti i fogli; poi la copia va via, con la traccia (il testo intero, il foglio che resta, i collegamenti spostati).
 - «Riporta indietro» rimette la copia e i collegamenti nei fogli che non sono cambiati nel frattempo.
 - Una copia identica in un'altra cartella è un altro recinto: non si tocca.
+- Anche questo solo con «Tieni pulita la memoria» acceso. Il custode di prima segnava la copia come «Superato»; ora, a interruttore spento, non la segna e non la tocca.
 
 ## 5. La pulizia e la ricerca nella memoria
 
@@ -212,30 +215,36 @@ Da riempire dopo l'installazione.
 
 ## 8. Prove
 
-Sul Mac, commit `ca8f77e00`. Esiti in `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-pulita/prove-3/`.
+Sul Mac. Serie completa sul commit `c2a6de0ca` (esiti in `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-pulita/prove-4/`); serie PostgreSQL larga sul commit `13854d2c9`, che rispetto a `c2a6de0ca` cambia una sola prova (esiti in `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-pulita/prove-db-larga/`).
 
-| Comando                                  | Esito                                      |
-| ---------------------------------------- | ------------------------------------------ |
-| Installazione delle dipendenze           | 0                                          |
-| Controllo dei tipi (24 pacchetti)        | 0                                          |
-| Lint                                     | 0                                          |
-| Vitest, ordine normale                   | 35.300 verdi, 36 rosse in 2 file attesi    |
-| Vitest, ordine mescolato (seme 20261123) | 35.300 verdi, 36 rosse negli stessi 2 file |
-| Aggiornatore                             | 266 verdi, 1 rossa attesa                  |
-| Sei controlli dell'installatore          | 0                                          |
+| Comando                                          | Esito                                     |
+| ------------------------------------------------ | ----------------------------------------- |
+| Installazione delle dipendenze                   | 0                                         |
+| Controllo dei tipi (24 pacchetti)                | 0                                         |
+| Lint                                             | 0                                         |
+| Vitest, ordine normale                           | 35.301 verdi, 36 rosse in 2 file attesi   |
+| Vitest, ordine mescolato (seme 20261123)         | come sopra, più 1 rossa instabile (sotto) |
+| Aggiornatore                                     | 266 verdi, 1 rossa attesa                 |
+| Sei controlli dell'installatore                  | 0                                         |
+| PostgreSQL, tutti i file (320), cifratura accesa | **2.880 verdi, 0 rosse**, 3 saltate       |
 
 Rossi attesi su questo Mac, e solo questi: `packages/testkit/src/infra/backup-scripts.test.ts`, `packages/testkit/src/infra/compose-installer-smoke.test.ts`, e nell'aggiornatore «runs the apt security helper smoke».
 
-PostgreSQL, contenitore di prova di questo ramo, cifratura accesa: 29 file, **213 verdi**, 1 saltata. Dentro ci sono le prove di aggiornamento da installazioni vecchie, la sicurezza per riga, le barriere, le chiamate protette, la ricerca nella memoria, il custode e la pulizia.
+Rossa instabile, solo nel giro mescolato: `packages/testkit/src/koala-johnny-ponte-consegna.test.ts`, «confirms to the server after the direction's terminal took the case». Dipende dai tempi; da sola è verde 3 volte su 3; il file non è toccato da questo ramo.
+
+Due cose andate storte nelle prove, e come sono finite:
+
+- **Una prova rossa mia, trovata da chi guida prima dell'installazione.** `packages/testkit/src/evals/suites/eval-memory.postgres.test.ts` aspettava la parola «unisci» nel messaggio che l'agente riceve oltre i 16 KB, e io quel messaggio l'ho cambiato. Non l'avevo vista perché facevo girare solo 29 file PostgreSQL scelti, non tutti. Corretta in `13854d2c9`: ora controlla che il messaggio chieda di togliere doppioni e voci superate con `remember` e `old_text`. Da lì la serie PostgreSQL gira su tutti i file.
+- **Una serie ferma per 13 ore.** Il controllo dell'installatore `install-images-egress.smoke.sh` usa un docker finto che legge l'ingresso; lanciato in background, l'ingresso restava aperto e il controllo non finiva. Non dipende dal codice. Rifatto con l'ingresso chiuso: 0, e 0 anche l'ultimo controllo che mancava.
 
 Prove nuove di questo ramo:
 
 - `packages/core/src/koala-memory-keeper/cleaning.test.ts`: 11 prove sulla pulizia di un documento. Due nascono dalle rimozioni sbagliate trovate dalla misura.
-- `apps/api/src/koala-memory-cleaning.postgres.test.ts`: 8 prove. Anteprima con soli conteggi; un documento alla volta; mai una chat che il proprietario non può leggere; traccia visibile solo a chi legge gli appunti; «Riporta indietro» nei due modi; documento oltre il tetto; indice della ricerca.
-- `apps/api/src/koala-memory-keeper.postgres.test.ts`: foglio doppione eliminato, collegamenti spostati, ritorno indietro, indice della ricerca.
+- `apps/api/src/koala-memory-cleaning.postgres.test.ts`: 9 prove. Niente viene tolto dove il custode è acceso e la pulizia no; anteprima con soli conteggi; un documento alla volta; mai una chat che il proprietario non può leggere; traccia visibile solo a chi legge gli appunti; «Riporta indietro» nei due modi; documento oltre il tetto; indice della ricerca.
+- `apps/api/src/koala-memory-keeper.postgres.test.ts`: a pulizia spenta nessun foglio eliminato; poi foglio doppione eliminato, collegamenti spostati, ritorno indietro, indice della ricerca.
 - `apps/api/src/koala-measure-cleaning/misura.test.ts`: 4 prove sul banco stesso.
 
-La prima serie completa (`prove-1`, commit `4237df002`) aveva due rossi miei, corretti in `05f394094`. La seconda (`prove-2`) l'ho fermata io: stavo cambiando il codice mentre girava.
+Serie precedenti: `prove-1` (commit `4237df002`) aveva due rossi miei, corretti in `05f394094`; `prove-2` l'ho fermata io, stavo cambiando il codice mentre girava; `prove-3` (commit `ca8f77e00`) aveva gli stessi esiti di `prove-4`, prima dell'interruttore.
 
 ## 9. Che cosa non è provato
 
@@ -251,9 +260,10 @@ La prima serie completa (`prove-1`, commit `4237df002`) aveva due rossi miei, co
 1. **La data davanti a ogni riga costa 12 byte.** L'incarico chiede «un fatto per riga con la data». Su appunti brevi il costo delle date pareggia il risparmio dei doppioni tolti.
 2. **La data di una voce senza data è il giorno del primo salvataggio**, letto dalla storia delle versioni.
 3. **Gli appunti di una chat privata li pulisce solo il custode di chi può leggerla per intero.** Se il custode l'ha acceso un'altra persona, quegli appunti non vengono puliti da nessuno.
-4. **Un foglio doppione raggiunto da un collegamento Markdown `[testo](percorso)` non viene eliminato**: il custode sposta solo i collegamenti `[[…]]`.
-5. **Fogli identici in due cartelle diverse restano tutti e due.**
-6. **Il tasto «Anteprima della pulizia» c'è sempre** per proprietario e amministratori, anche a custode spento.
-7. **Prima gli appunti, poi i fogli**: se le chiamate della notte finiscono, restano indietro i fogli.
-8. **Una voce superata che dice di più diventa una domanda**, non viene tolta: meglio una domanda in più che un fatto perso.
-9. **La riga che dice di più resta**: se il modello indica di togliere la riga più ricca, il codice toglie l'altra, quando sta tutta dentro la prima.
+4. **A interruttore spento il custode non segna più i fogli doppioni come «Superato».** Quelli già segnati restano segnati.
+5. **Un foglio doppione raggiunto da un collegamento Markdown `[testo](percorso)` non viene eliminato**: il custode sposta solo i collegamenti `[[…]]`.
+6. **Fogli identici in due cartelle diverse restano tutti e due.**
+7. **La pulizia ha un interruttore suo, spento di partenza.** Sul Koala vero il custode era già acceso: senza questo interruttore la pulizia sarebbe partita da sola la notte dopo l'installazione. Il tasto «Anteprima della pulizia» c'è sempre per proprietario e amministratori.
+8. **Prima gli appunti, poi i fogli**: se le chiamate della notte finiscono, restano indietro i fogli.
+9. **Una voce superata che dice di più diventa una domanda**, non viene tolta: meglio una domanda in più che un fatto perso.
+10. **La riga che dice di più resta**: se il modello indica di togliere la riga più ricca, il codice toglie l'altra, quando sta tutta dentro la prima.
