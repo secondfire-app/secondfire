@@ -21,6 +21,8 @@ Scritte ogni mattina dall'automazione `koala-ricerche` seguendo la procedura «R
 
 **Domande:** Nessuna domanda oggi.
 
+**Che cosa serve da te:** niente. I controlli delle voci qui sotto li fa la chat del progetto prima della prossima installazione; tu ricevi solo l'esito.
+
 **Voci**
 
 1. **Rakazo v0.16.0 è già dentro l'unione del 25/11: quattro punti da controllare prima di installare**
