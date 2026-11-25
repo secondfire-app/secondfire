@@ -193,9 +193,11 @@ export function createKoalaChatsService(prisma: PrismaClient) {
       privacy: { policy, readers: readers.map((row) => row.name) },
     };
   };
+  const lockCreation = (tx: Tx, scope: KoalaAccessScope, botId: string) =>
+    tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`koala-chats:create:${scope.spaceId}:${scope.userId}:${botId}`},0))`;
   const create = async (tx: Tx, scope: KoalaAccessScope, botId: string, nonce: string) => {
     await requireKoalaBotAccess(tx, scope, botId);
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`koala-chats:create:${scope.spaceId}:${scope.userId}:${botId}`},0))`;
+    await lockCreation(tx, scope, botId);
     const [existing] = await tx.$queryRaw<Array<{ threadId: string; botId: string }>>`
       SELECT "threadId","botId" FROM koala_chats WHERE "spaceId"=${scope.spaceId} AND "ownerUserId"=${scope.userId} AND "creationNonce"=${nonce}`;
     if (existing) {
@@ -540,6 +542,11 @@ export function createKoalaChatsService(prisma: PrismaClient) {
       transaction(scope, async (tx) => {
         const found = await existingTarget(tx, scope, botId);
         if (found) return found;
+        // Koala fork: another first open may commit between these reads. Recheck under the
+        // creation lock before deciding whether a previous legacy chat needs a replacement.
+        await lockCreation(tx, scope, botId);
+        const created = await existingTarget(tx, scope, botId);
+        if (created) return created;
         // Koala fork, chat nella barra: once the first chat is archived or deleted, a tap on the
         // agent opens a new one instead of bringing that one back.
         const [first] = await tx.$queryRaw<Array<{ threadId: string }>>`
