@@ -129,6 +129,7 @@ Un agente può avere un computer suo, oppure usare il computer di squadra dello 
 
 - Il computer si accende da solo quando serve. Puoi accenderlo anche a mano dalla scheda dell'agente: lo può fare il titolare e ogni persona a cui l'agente è condiviso.
 - Il browser tiene aperte poche schede alla volta, così il computer non si blocca: le più vecchie si chiudono da sole.
+- L’agente può usare comandi più liberi per preparare i file, per esempio ripetere lo stesso lavoro su più documenti. Restano bloccati i comandi che fermano il browser o lo schermo condiviso con gli altri agenti.
 - Tu puoi guardare lo schermo del computer dalla scheda e, se serve, prendere il controllo.
 
 ## Lavori programmati con una fine
