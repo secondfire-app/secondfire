@@ -1,5 +1,10 @@
 import type { ConnectorTool, ToolBatch } from "@rakazo/adapter-kit";
-import type { AskReceipt, KoalaUseConsent, MessageBlock } from "@rakazo/contracts";
+import type {
+  AskReceipt,
+  KoalaUseConsent,
+  MessageBlock,
+  RoutineUpdateApproval,
+} from "@rakazo/contracts";
 import {
   BOT_INSTRUCTIONS_MAX_LENGTH,
   draftBatchEntry,
@@ -42,6 +47,8 @@ export type FleetCardSummary = {
   completeDetail?: boolean;
   useConsent?: KoalaUseConsent;
   receipt?: AskReceipt;
+  /** The routine preview's values, with secrets already redacted. */
+  routineUpdate?: RoutineUpdateApproval;
 };
 
 /**
@@ -112,15 +119,32 @@ export function buildApprovalAskBlock(
   }
   if (options?.summary) {
     // Built from what was resolved before the effect was recorded, not from what the model typed.
+    // The review reason leads, so the approver still sees why the call was held. It is redacted
+    // like every other card text, bounded like the title, and draws on the same length budget
+    // as the lines: a reason on top of a near-limit summary cuts the lines' tail only as far as
+    // the reason is long, never more, and no reason can push the detail past the limit.
+    const { routineUpdate } = options.summary;
+    const reason =
+      routineUpdate && options.reviewReason?.trim()
+        ? truncate(redactSecrets(options.reviewReason.trim(), secrets), MAX_APPROVAL_SUMMARY_LENGTH)
+        : undefined;
+    const lines = truncate(
+      redactSecrets(options.summary.lines.join("\n"), secrets),
+      options.summary.completeDetail
+        ? Number.MAX_SAFE_INTEGER
+        : reason
+          ? Math.max(0, approvalDetailLength(toolName) - reason.length - 2)
+          : approvalDetailLength(toolName),
+    );
     return {
       kind: "ask",
       approvalEffectId: effectId,
       text: truncate(redactSecrets(options.summary.title, secrets), MAX_APPROVAL_SUMMARY_LENGTH),
-      detail: truncate(
-        redactSecrets(options.summary.lines.join("\n"), secrets),
-        options.summary.completeDetail ? Number.MAX_SAFE_INTEGER : approvalDetailLength(toolName),
-      ),
+      detail: reason ? `${reason}\n${lines}` : lines,
       detailFormat: toolName === "set_child_instructions" ? "code" : "text",
+      ...(routineUpdate
+        ? { routineUpdate: { changes: routineUpdate.changes, ...(reason ? { reason } : {}) } }
+        : {}),
       ...(options.summary.useConsent
         ? { useConsent: redactLeaves(options.summary.useConsent, secrets) as KoalaUseConsent }
         : {}),

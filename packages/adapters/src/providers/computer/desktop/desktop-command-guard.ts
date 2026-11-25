@@ -1,6 +1,9 @@
 import { parse as parseShellCommand } from "shell-quote";
 import { sandboxKindCapabilities } from "../../../computers/sandbox/sandbox-kind-capabilities.js";
 import { desktopGuardRefusalMessage } from "./desktop-command-guard.prompt.js";
+
+export { desktopGuardRefusalMessage } from "./desktop-command-guard.prompt.js";
+
 import {
   braceExpansionHazard,
   executesWrittenHeredoc,

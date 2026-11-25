@@ -37,6 +37,7 @@ import {
   signInNext,
 } from "./lib/auth/sign-in-next";
 import { syncLogOutFailure } from "./lib/auth/sign-out";
+import { releaseSsoAutoStart } from "./lib/auth/sso-auto-start";
 import { completeSsoCallback, SSO_CALLBACK_PATH } from "./lib/auth/sso-flow";
 import { getLabs, getMemorySheetsEnabled, subscribeLabs } from "./lib/bootstrap";
 import { syncWebLogoAvatarIdentity } from "./lib/bots/logo-avatar-activity";
@@ -143,6 +144,7 @@ function SessionApp() {
   const { pathname, search } = useLocation();
   const screen = analyticsScreen(pathname);
   const analyticsUserId = session.data?.user.id;
+  const sessionCreatedAt = session.data?.session?.createdAt;
   const lastScreen = useRef<string | undefined>(undefined);
   useEffect(() => {
     // A pending session is not a sign-out; startup already tagged the signed-in user.
@@ -172,8 +174,11 @@ function SessionApp() {
     syncWebLogoAvatarIdentity(analyticsUserId ?? null);
     syncCallIdentity(analyticsUserId ?? null);
     syncLogOutFailure(gate === "authenticated");
-    if (gate === "authenticated") rememberSignedIn();
-  }, [gate, analyticsUserId]);
+    if (gate === "authenticated") {
+      rememberSignedIn();
+      if (sessionCreatedAt) releaseSsoAutoStart(new Date(sessionCreatedAt));
+    }
+  }, [gate, analyticsUserId, sessionCreatedAt]);
   const [holdingUnreachable, setHoldingUnreachable] = useState(false);
   const nextHolding = holdUnreachableGate(gate, holdingUnreachable);
   if (nextHolding !== holdingUnreachable) setHoldingUnreachable(nextHolding);

@@ -20,6 +20,34 @@ async function post(server: Awaited<ReturnType<typeof startModelEmulator>>, over
 }
 
 describe("model HTTP emulator contract", () => {
+  it("serves catalog probes without consuming a scripted model response", async () => {
+    const server = await startModelEmulator({
+      steps: [{ expect() {}, response: { type: "text", text: "fixture" } }],
+    });
+    servers.push(server);
+    const response = await fetch(`${server.baseUrl}/models`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      object: "list",
+      data: [{ id: server.model.id, object: "model" }],
+    });
+    expect(server.requests).toHaveLength(0);
+    expect(() => server.assertComplete()).toThrow(/Not all model fixture steps/);
+    expect((await post(server)).status).toBe(200);
+    server.assertComplete();
+  });
+
+  it("retains a catalog authentication failure even when the caller ignores it", async () => {
+    const server = await startModelEmulator({ steps: [], apiKey: "fixture-key" });
+    servers.push(server);
+    const response = await fetch(`${server.baseUrl}/models`, {
+      headers: { authorization: "Bearer wrong-key" },
+    });
+    expect(response.status).toBe(400);
+    expect(server.requests).toHaveLength(0);
+    expect(() => server.assertComplete()).toThrow();
+  });
+
   it("fails locally when a request assertion fails, even if the caller ignores the HTTP error", async () => {
     const server = await startModelEmulator({
       steps: [

@@ -49,15 +49,22 @@ function setup(
     spaceSettingOverride: { findUnique: async () => (spaceOverride ? { enabled: true } : null) },
     userActionAutoReviewPreference: table(initial),
     actionAutoReviewPreference: table(spaceInitial),
+    userActionApprovalRule: { findMany: async () => [] },
+    actionApprovalRule: { findMany: async () => [] },
     userModelRoleChoice: { findMany: async () => [] },
     spaceModelRoleChoice: { findMany: async () => [] },
     $queryRaw: async () => [{ locked: 1 }],
     $transaction: async (work: (tx: unknown) => unknown) => work(prisma),
   };
-  return createRouterClient(
-    createRouter({ prisma, env: { defaultApprovalMode: mode } } as unknown as RouterDeps),
+  const api = createRouterClient(
+    createRouter({
+      prisma,
+      events: {},
+      env: { defaultApprovalMode: mode },
+    } as unknown as RouterDeps),
     { context: { actor } as never },
-  ).autoReview;
+  );
+  return { get: api.autoReview.get, set: api.autoReview.set, rules: api.approvalRules };
 }
 describe("Koala approval default in settings", () => {
   it.each([undefined, "auto", "ask"] as const)("validates API startup mode %s", (mode) => {
@@ -84,6 +91,29 @@ describe("Koala approval default in settings", () => {
     await expect(api.set({ mode })).resolves.toHaveProperty("mode", mode);
     await expect(api.get({})).resolves.toHaveProperty("mode", mode);
   });
+  it.each([undefined, "auto", "ask"] as const)(
+    "uses the same deployment default %s for integration tool permissions",
+    async (mode) => {
+      await expect(setup(mode).rules.effective({})).resolves.toMatchObject({
+        mode: mode ?? "auto",
+        rules: [],
+        target: { scope: "account", spaceId: actor.spaceId },
+      });
+    },
+  );
+  it.each([false, true])(
+    "keeps the effective saved mode for tool permissions (space override: %s)",
+    async (spaceOverride) => {
+      await expect(
+        setup(
+          "ask",
+          { enabled: false, skipApprovals: true },
+          { enabled: true, skipApprovals: false },
+          spaceOverride,
+        ).rules.effective({}),
+      ).resolves.toHaveProperty("mode", spaceOverride ? "auto" : "never");
+    },
+  );
   it("uses Ask for omitted fields on the first legacy partial save", async () => {
     await expect(setup("ask").set({ skipApprovals: false })).resolves.toHaveProperty("mode", "ask");
   });

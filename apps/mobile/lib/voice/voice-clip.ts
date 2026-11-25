@@ -163,11 +163,13 @@ export async function transcribeClip(
   requestContext: ApiRequestContext,
   purpose: "call" | "dictation" = "call",
   currentCallId?: string,
+  autoLanguage = false,
 ): Promise<string> {
   await ensureVoiceConsent(requestContext);
   const { apiBase, headers } = requestContext;
-  // Without a language the provider guesses one, and a short clip can come back in another.
-  const language = recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
+  const language = autoLanguage
+    ? undefined
+    : recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
   const res = await fetchServer(
     `${apiBase}/api/voice/transcribe`,
     {

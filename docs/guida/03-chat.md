@@ -4,7 +4,7 @@ titolo: Chat
 pubblico: persone
 riassunto: Chat nuova, chat condivisa con i colleghi, agenti e team nella chat, rispondere a un messaggio, scrivere dal telefono, azioni sulle chat.
 stato: pronto
-aggiornato: 2026-11-24
+aggiornato: 2026-11-25
 ---
 
 Ogni agente ha la sua chat principale, «Attività dell'agente», e le chat nuove che apri con lui. Una chat è privata finché non la condividi.
@@ -122,3 +122,13 @@ Se un collegamento a un'app è scaduto, nella chat può comparire una richiesta 
 Una chat lenta a caricarsi può ora completare la lettura senza essere interrotta dopo pochi secondi. La ricerca nelle altre chat resta disponibile soltanto nei lavori che hanno il permesso di leggerle.
 
 Se la dettatura del browser non accetta la lingua scelta, Koala prova il servizio vocale dell'installazione, quando è disponibile. Nell'app per telefono, una chiamata che non parte mostra il motivo nella chat.
+
+## Riprovare una risposta interrotta
+
+Se un errore permette un nuovo tentativo, nella chat compare «Riprova». Il tentativo usa il messaggio che avevi già inviato. Compare solo per chi ha scritto quel messaggio, se nessuno ha scritto una richiesta successiva e l'agente è libero. Per esempio, dopo un'interruzione del servizio puoi riprovare il riepilogo senza riscrivere la domanda.
+
+## Trascinare un allegato
+
+Dal computer puoi trascinare un file in qualsiasi punto della chat: finisce tra gli allegati del messaggio da inviare. Le immagini troppo grandi vengono ridotte quando sono preparate per il modello. Il file originale nella chat resta disponibile.
+
+Nell'app per iPad puoi usare una tastiera fisica: Invio manda il messaggio, Maiusc+Invio va a capo. Durante la scelta di una menzione, Invio sceglie la voce.

@@ -97,8 +97,10 @@ describe("built-in tool bridge", () => {
     // Originale 23/11: budget 36,400 per routine e preferenze chat; maggiorazioni Koala invariate.
     // Koala fork, memoria pulita (23/11/2026), the owner's rule: remember asks for one short dated
     // fact per line and for replacing a changed fact instead of adding another, 107 bytes more.
+    // Originale 25/11: budget 37,791 for routine end dates, screen recovery and tool descriptions;
+    // keep the existing Koala allowances on top of the new upstream budget.
     expect(definitionBytes(listed)).toBeLessThanOrEqual(
-      36_400 + 651 + 806 + 580 + 102 + 1 + 512 + 54 + 245 + 107,
+      37_791 + 651 + 806 + 580 + 102 + 1 + 512 + 54 + 245 + 107,
     );
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["render_plot", "create_space", "generate_secret", "scratchpad_add"]),

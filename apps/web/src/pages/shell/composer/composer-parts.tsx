@@ -84,8 +84,14 @@ export function MentionPicker({
   // Koala, comparison v3 point C: a koala of 28 on a phone and 20 on a wide screen.
   const iconSize = useIsMobile() ? 28 : 20;
   // Options sharing a name (a bot and a group, say) are told apart by their visible subtitle.
+  // Options sharing a name are told apart by their kind and visible subtitle. Bot and group
+  // subtitles already name their kind; routine and connector subtitles do not.
   const nameCounts = new Map<string, number>();
   for (const { name } of options) nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+  const kindLabels: Partial<Record<ComposerMention["kind"], string>> = {
+    routine: t`Routine`,
+    connector: t`Connector`,
+  };
   return (
     <PersonMentionList
       hasPeople={options.some((mention) => mention.kind === "user")}
@@ -101,8 +107,10 @@ export function MentionPicker({
       {options.map((mention, index) => {
         const optionId = `${listboxId}-option-${index}`;
         const highlighted = index === activeIndex;
-        const labelWithSubtitle =
-          Boolean(mention.subtitle) && (nameCounts.get(mention.name) ?? 0) > 1;
+        const details =
+          (nameCounts.get(mention.name) ?? 0) > 1
+            ? [kindLabels[mention.kind], mention.subtitle].filter(Boolean).join(", ")
+            : "";
         return (
           <button
             id={optionId}
@@ -110,9 +118,7 @@ export function MentionPicker({
             type="button"
             role="option"
             aria-selected={highlighted}
-            aria-label={
-              labelWithSubtitle ? t`@${mention.name}, ${mention.subtitle}` : t`@${mention.name}`
-            }
+            aria-label={details ? t`@${mention.name}, ${details}` : t`@${mention.name}`}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onPick(mention)}
             // Opening the list under a stationary pointer must not steal the keyboard highlight.

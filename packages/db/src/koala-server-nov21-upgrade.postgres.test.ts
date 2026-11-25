@@ -46,6 +46,8 @@ const added = [
   "20261231210000_routine_owner_computer",
   // Koala fork, 24/11/2026: test this additive table after the pinned server history.
   "20261231220000_media_charges",
+  // Koala fork, 25/11/2026: apply routine end dates after the pinned server history.
+  "20261231230000_routine_ends_at",
   "29990125050000_koala_refresh_upstream_barriers",
   // Koala fork, 22/11/2026, after the server's history of 21/11: file dei risultati in chat and
   // «Johnny segue questa chat».

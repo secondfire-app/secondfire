@@ -13,6 +13,7 @@ const packageJson = JSON.parse(
     dmg?: { background?: string };
     win?: { icon?: string };
     linux?: { icon?: string };
+    protocols?: { name: string; schemes: string[] }[];
     mac?: {
       icon?: string;
       extendInfo?: Record<string, string>;
@@ -48,6 +49,13 @@ describe("desktop package metadata", () => {
     for (const text of Object.values(packageJson.build?.mac?.extendInfo ?? {})) {
       expect(text).toMatch(/^Koala Manager /);
     }
+  });
+
+  it("registers the rakazo:// protocol scheme for packaged installers", () => {
+    expect(packageJson.build?.protocols).toContainEqual({
+      name: "Koala Manager",
+      schemes: ["rakazo"],
+    });
   });
 
   it("ships the macOS server bundle's address only when a release build wrote one", () => {

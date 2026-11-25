@@ -4,7 +4,7 @@ titolo: Agenti
 pubblico: persone
 riassunto: Creare un agente, il nome e il ruolo, la memoria, le competenze e il computer.
 stato: pronto
-aggiornato: 2026-11-24
+aggiornato: 2026-11-25
 ---
 
 Un agente è un assistente con un compito preciso: per esempio «Amministrazione», «Legale» o «Coordinatore sito web». Lavora nelle chat, ricorda quello che gli dici e, se ha un computer, apre siti e prepara file.
@@ -130,3 +130,11 @@ Un agente può avere un computer suo, oppure usare il computer di squadra dello 
 - Il computer si accende da solo quando serve. Puoi accenderlo anche a mano dalla scheda dell'agente: lo può fare il titolare e ogni persona a cui l'agente è condiviso.
 - Il browser tiene aperte poche schede alla volta, così il computer non si blocca: le più vecchie si chiudono da sole.
 - Tu puoi guardare lo schermo del computer dalla scheda e, se serve, prendere il controllo.
+
+## Lavori programmati con una fine
+
+Una routine può avere una «Data di fine». Per esempio: «Controlla le scadenze ogni mattina alle 9 fino al 30 novembre». Alla scadenza una routine attiva viene rimossa quando non ha più un lavoro in corso; le conversazioni e i risultati già prodotti restano. Anche un agente che programma un lavoro per un altro agente può indicare la fine.
+
+Una routine periodica aspetta che il suo lavoro precedente sia finito prima di ripartire. Se aspetta una tua risposta, apri la chat indicata nella richiesta. Una routine avviata da un segnale esterno può non scrivere nulla quando non c'è niente da segnalare.
+
+Nell'app per telefono, dal menu della scheda dell'agente puoi scegliere «Duplica» per prepararne una copia.

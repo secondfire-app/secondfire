@@ -47,7 +47,10 @@ import {
 } from "../koala-approvals.js";
 import { koalaUseDenyMemoryPublication } from "../koala-use-memory-drafts.js";
 import { deleteRunSecretsInTransaction } from "../runs/run-secrets.js";
-import { RUN_TURN_CHECKPOINT_KIND } from "../runs/run-turn-checkpoint.js";
+import {
+  RUN_TURN_CHECKPOINT_KIND,
+  retireIntroTurnCheckpoint,
+} from "../runs/run-turn-checkpoint.js";
 import { publishSpaceChange } from "../spaces/space-changes.js";
 import { notifyCommittedEvent, notifyRealtime } from "./event-stream.js";
 import type { FinalizeRunResult } from "./events.js";
@@ -437,6 +440,11 @@ async function commitAnswerRunInput(
     },
   });
   if (queued.count !== 1) return null;
+  // The answer starts the user's task. Replaying the intro would keep its hidden
+  // instruction to greet the user and ask what they want as the model's request.
+  if (run.trigger === "created" && resumedTrigger === "user") {
+    await retireIntroTurnCheckpoint(tx, { id: input.runId, spaceId: input.spaceId });
+  }
 
   const recordedAnswer = secretAsk ? "" : (selectedChoice?.id ?? approvalAnswer);
   const callId = callIdFromClientNonce(input.clientNonce);

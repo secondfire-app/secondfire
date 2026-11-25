@@ -563,7 +563,7 @@ function BotManagementSettings({
       <DropdownMenuTrigger
         render={
           <Button
-            variant="ghost"
+            variant="floating"
             size="icon"
             className="text-muted-foreground"
             data-koala-glass="round"

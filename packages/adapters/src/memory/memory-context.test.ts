@@ -364,6 +364,13 @@ describe("memory prompt budget", () => {
     );
   });
 
+  it("reports the Koala memory capacity without the upstream batch-save instruction", () => {
+    const { text } = buildAgentMemoryPrompt([doc("bot", "MEMORY.md", "x".repeat(3700), 1, OLD)]);
+
+    expect(text).toContain(`(revision 1, 3700 of ${BOT_MEMORY_MAX_BYTES} bytes)`);
+    expect(text).not.toContain("any add must remove or shorten entries in the same remember call");
+  });
+
   it("renders empty private memory as a heading and reports it accurately", () => {
     const { text, plan } = buildAgentMemoryPrompt([
       doc("bot", "MEMORY.md", "", 1, OLD),

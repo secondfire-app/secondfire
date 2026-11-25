@@ -13,6 +13,7 @@
   "{title}, {label}": "Segnaposto, unità o notazione invariata",
   "{title}, {status}": "Composizione di due segnaposto: non contiene parole da tradurre",
   "@{0}": "Segnaposto, unità o notazione invariata",
+  "@{0}, {details}": "Menzione e descrizione composte da due segnaposto: nessuna parola da tradurre.",
   "@{name}": "Segnaposto, unità o notazione invariata",
   "Account": "Parola corrente nell’interfaccia italiana, condivisa con l’inglese",
   "Bearer": "Nome del protocollo, schema o formato tecnico da riconoscere nella configurazione",

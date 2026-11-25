@@ -58,6 +58,7 @@ import { ChangeUndo, isUndoableChange } from "../cards/change-undo";
 import { ImportSetupCard } from "../cards/ImportSetupCard";
 import { McpApprovalCard } from "../cards/McpApprovalCard";
 import { OutgoingDraftCard } from "../cards/OutgoingDraftCard";
+import { RoutineApprovalDetail } from "../cards/routine-approval-detail";
 import { ToolQuestionCard } from "../cards/ToolQuestionCard";
 import { AudioAttachment } from "../media/audio-attachment";
 import type { ImageArtifactPreviewTarget } from "../media/image-artifact-viewer";
@@ -503,7 +504,9 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                   {koalaApprovalSummaryText(askBlock.approvalSummary)}
                 </Text>
               ) : null}
-              {askBlock.receipt ? (
+              {askBlock.routineUpdate ? (
+                <RoutineApprovalDetail review={askBlock.routineUpdate} />
+              ) : askBlock.receipt ? (
                 <AskReceiptView receipt={askBlock.receipt} />
               ) : askBlock.detail ? (
                 <Text
@@ -567,6 +570,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                   site={askBlock.site}
                   approval={isApprovalAskBlock(askBlock)}
                   instructions={askBlock.instructionUpdate?.after}
+                  routineUpdate={Boolean(askBlock.routineUpdate)}
                   accessibilityActions={actionProps.accessibilityActions}
                   onAccessibilityAction={actionProps.onAccessibilityAction}
                   onAnswer={(answer) => onAnswer(message, answer)}

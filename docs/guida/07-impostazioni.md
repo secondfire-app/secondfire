@@ -4,7 +4,7 @@ titolo: Impostazioni
 pubblico: persone
 riassunto: Dove si trovano le impostazioni e che cosa c'è in ogni sezione.
 stato: pronto
-aggiornato: 2026-11-24
+aggiornato: 2026-11-25
 ---
 
 Le impostazioni si aprono dal menu dell'account, in fondo alla barra (sul telefono in alto a sinistra), voce «Impostazioni».
@@ -61,3 +61,15 @@ La generazione con le chiavi personali resta spenta finché chi gestisce l'insta
 ## Parole da riconoscere nella dettatura
 
 Nelle impostazioni di un collegamento vocale che lo supporta trovi il vocabolario della trascrizione. Inserisci parole che la dettatura riconosce male, per esempio «Ferramenta Lucciola» o il nome di un prodotto. La disponibilità dipende dal servizio vocale collegato. Le quote della voce restano quelle concesse dal gestore.
+
+## Prima di scollegare un modello
+
+Prima di scollegare un servizio, Koala avvisa se lo usano il modello principale, altri modelli salvati, agenti o routine. Ricollegarlo non ripristina automaticamente le scelte cancellate: controllale di nuovo. Per esempio, prima di togliere il collegamento usato da Amministrazione scegli con quale servizio dovrà continuare.
+
+In «Utilizzo» puoi vedere anche il consumo delle singole routine, separato da chat e altri lavori.
+
+## Lingua delle chiamate
+
+In «Voce» puoi accendere «Riconosci automaticamente la lingua delle chiamate». Serve un servizio vocale capace di trascrivere. Per esempio, puoi passare dall'italiano all'inglese durante una chiamata senza cambiare la lingua nelle impostazioni. Se il servizio non lo permette, Koala chiede di collegarne uno adatto o di spegnere questa scelta.
+
+Quando il servizio lo supporta, «Voce» propone i collegamenti ai modelli già salvati e l'accesso con l'abbonamento disponibile. Scegli il collegamento da usare: non viene attivato un servizio nuovo senza una tua scelta.
