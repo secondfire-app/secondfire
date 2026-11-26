@@ -6,7 +6,7 @@ tags:
 ---
 # Prova a due utenti con agenti condivisi e memoria
 
-Richiesta dell'owner del 14/11/2026, con le sue parole nel [diario](../log.md): lui e il socio in una chat condivisa che resta salvata, più agenti ognuno con identità e addestramento propri, ognuno con il proprio abbonamento, memoria degli agenti con OpenKnowledge. Stato di oggi: [Stato](2026-11-20-stato-fino-al-20-11.md).
+Richiesta dell'owner del 14/11/2026, con le sue parole nel [diario](../log.md): lui e il socio in una chat condivisa che resta salvata, più agenti ognuno con identità e addestramento propri, ognuno con il proprio abbonamento, memoria degli agenti con OpenKnowledge. Stato di oggi: [Stato](../STATO.md).
 
 ## Che cosa c'era già nel prodotto
 
@@ -38,7 +38,7 @@ A prova finita, su richiesta dell'owner, la chat di prova, la nota interna dell'
 
 - Provato dopo, con l'abbonamento dell'owner collegato per pochi minuti all'account del secondo utente e poi scollegato: il secondo utente dà una regola all'agente creato dal primo; l'agente la scrive nella pagina delle lezioni della memoria con il suo server (impostato su «tutti gli agenti», che vale anche per gli agenti degli altri: `packages/adapters/src/mcp-connector.ts`, `authorizedTools`); a chat svuotata il primo utente chiede una lettera di sollecito e l'agente applica la regola (10 giorni, firma indicata). Modello e sforzo scelti dalla persona si salvano per persona (`user_model_role_choices`) e l'esecuzione usa il modello scelto. Per assegnare un server a un solo agente invece serve che l'agente sia di chi assegna (`apps/api/src/routes/mcp.ts:339-359`).
 - Il secondo utente deve collegare un abbonamento suo per poter scrivere: è un passo suo. Requisito dell'owner: ogni persona collega i propri abbonamenti (Claude, Grok, ChatGPT) e sceglie da sé modello e sforzo.
-- Server MCP, skill e connessioni sono della persona e non dell'azienda: una memoria comune per tutti richiede una modifica al prodotto.
+- Server MCP, skill e connessioni sono della persona e non dell'azienda: il 15/11 è entrata nel fork anche la memoria condivisa dello spazio.
 - Ogni strumento della memoria chiede un'approvazione la prima volta, a ogni persona.
 - Il prodotto ricorda l'ultimo spazio usato: dopo la prova un accesso nuovo del secondo utente entra nello spazio comune (verificato). Il suo spazio personale vuoto esiste ancora.
 - Senza l'immagine del computer (`SANDBOX_PROVIDER=none`) gli agenti non hanno una cartella propria.
@@ -49,7 +49,7 @@ A prova finita, su richiesta dell'owner, la chat di prova, la nota interna dell'
 
 Richiesta dell'owner: lasciare solo gli abbonamenti. Un costruttore Codex `gpt-6-astra` ha fatto la variabile `KOALA_MODEL_PROVIDERS`. Chiuso il 14/11 nel ramo del fork a `3ecdc7bd4`, dopo cinque consegne (`474f4c944`, `70fb47332`, `92f94b7e8`, `efe87a37f` respinto, `3ecdc7bd4`), ognuna con prove rifatte da chi guida e una rilettura nuova. Prove finali: `check` 0, `lint` 0, Vitest 21.759 passate in ordine normale e mescolato, sei controlli dell'installatore a 0, aggiornatore 181 su 182 (`apt-security`, manca `dpkg` su macOS).
 
-La variabile non impostata lascia il prodotto com'era. È supportata per installazioni dove le persone usano solo connessioni personali; con un modello predefinito del server o con i crediti accesi restano limiti noti, scritti in `docs/self-host-models.md`: un agente il cui modello è sul fornitore del server non si rinomina a crediti spenti; modello delle approvazioni, modelli di riserva e modalità computer rifiutano una connessione personale non ammessa invece di ignorarla; due ricerche non filtrate (`ai-consent.ts`, `thread-image-admission.ts`).
+Nella versione del 14/11 lasciare vuota `KOALA_MODEL_PROVIDERS` manteneva il comportamento precedente. Oggi una lista vuota blocca le chiamate ai modelli remoti, anche se i selettori possono mostrare i modelli. È supportata per installazioni dove le persone usano solo connessioni personali; con un modello predefinito del server o con i crediti accesi restano limiti noti, scritti in `docs/self-host-models.md`: un agente il cui modello è sul fornitore del server non si rinomina a crediti spenti; modello delle approvazioni, modelli di riserva e modalità computer rifiutano una connessione personale non ammessa invece di ignorarla; due ricerche non filtrate (`ai-consent.ts`, `thread-image-admission.ts`).
 
 Il commit `efe87a37f` è stato respinto: nel tentativo di unificare la regola fra salvataggio ed esecuzione permetteva a qualunque membro, a crediti spenti, di usare la chiave del server su qualunque modello a catalogo. Non è mai entrato nel ramo pubblicato né nella copia dell'owner.
 

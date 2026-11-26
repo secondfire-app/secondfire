@@ -7,13 +7,13 @@ tags:
 ---
 # Coda in autonomia del 15 novembre
 
-L'owner ha dato autonomia piena sulla coda, con le parole riportate nel [diario](../log.md). Dove siamo adesso: [Stato](2026-11-20-stato-fino-al-20-11.md). Procedura degli aggiornamenti: [Aggiornamenti dal Rakazo ufficiale](../aggiornamenti-rakazo.md).
+L'owner ha dato autonomia piena sulla coda, con le parole riportate nel [diario](../log.md). Dove siamo adesso: [Stato](../STATO.md). Procedura degli aggiornamenti: [Aggiornamenti dal Rakazo ufficiale](../aggiornamenti-rakazo.md).
 
 ## Che cosa è entrato nel prodotto
 
 | Lavoro | Commit nel fork | Come è stato verificato |
 | --- | --- | --- |
-| Primo aggiornamento da Rakazo (265 commit, 67 conflitti) | `f8ff341ee` | Serie completa, rilettura indipendente, copia dell'owner aggiornata con copia di sicurezza |
+| [Primo aggiornamento da Rakazo](../aggiornamenti-rakazo.md#registro) | `f8ff341ee` | Serie completa, rilettura indipendente, copia dell'owner aggiornata con copia di sicurezza |
 | Koala unica figura e schermata «Aspetto» | fino a `71b74305a` | Tre giri di correzione, tre riletture, prova dal vivo, confronto di Leonardo |
 | Pagina «Memoria», fogli e mappa (web) | fino a `e67e6d1c6` | Quattro giri di correzione, due riletture, prova dal vivo, tre confronti di Leonardo |
 | Dettatura con il microfono per tutti | fino a `fad0ee0a2` | Tre giri di correzione, due riletture, dettatura vera con una frase inventata |
