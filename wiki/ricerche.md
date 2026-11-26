@@ -8,6 +8,45 @@ tags:
 
 Scritte ogni mattina dall'automazione `koala-ricerche` seguendo la procedura «Ricerche quotidiane di un progetto» della skill Director (`references/ricerche-progetto.md`). Le ricerche propongono soltanto: niente qui è deciso.
 
+## 26/11/2026
+
+**Per l'owner**
+
+**Riepilogo:**
+
+- Anthropic ha rifatto da capo il programma che risponde a tutti i suoi clienti, scritto quasi tutto dai suoi agenti. Il lavoro difficile non era scrivere, era controllare che il nuovo facesse le stesse cose del vecchio. Koala ha lo stesso problema ogni volta che prende un aggiornamento dall'originale: c'è un modo semplice per controllare meglio.
+- Claude ora lavora nei programmi del computer anche per le aziende, e ChatGPT fa pagine condivise che si aggiornano da sole. I due concorrenti grandi si avvicinano a ciò che Koala vuole fare per gli uffici.
+- Un riconoscitore nuovo dei dati personali, gratuito e anche in italiano, entra fra i candidati da provare. I numeri che dichiara sono probabilmente più alti del vero.
+- Nessuna novità di questa settimana su privacy, regole europee e italiane, regole di avvocati e commercialisti, condizioni degli abbonamenti, prezzi dei fornitori. Nessuna versione nuova del programma da cui nasce Koala.
+
+**Domande:** Nessuna domanda oggi.
+
+**Che cosa serve da te:** niente. Le proposte qui sotto vanno alla chat del progetto.
+
+**Voci**
+
+1. **Anthropic porta l'API Messages da Python a Rust: il lavoro vero è verificare, non scrivere**
+   - **Che cosa:** Claude ha scritto la prima versione in circa una settimana. A 98% di prove verdi, solo un quarto delle richieste vere dava lo stesso testo per il modello. Per verificare hanno confrontato vecchio e nuovo sul traffico vero, passo per passo (accetta, impostazioni, costruzione del testo), registrando solo dove e di quanto differivano, mai il testo dei clienti. Ogni differenza nuova va a un agente, che prova le ipotesi in un recinto e propone la correzione; un ingegnere la approva. Ogni correzione di un revisore diventa tre cose: una regola letta dai prossimi agenti, una ricerca dello stesso errore altrove, una prova. Esito dichiarato: circa il 70% di processore in meno per richiesta e il 20% di attesa in meno per la prima parola.
+   - **Perché conta:** è il problema delle unioni dall'originale. Il 21/11 unioni senza conflitti hanno rotto codice e regole, e oggi la verifica è la serie di prove. Nel fork, `promptVersionParts()` in `packages/adapters/src/runs/assembly/prompt-version.ts` (a `a0d7b632f`) costruisce già il testo di sistema da dati fissi, senza dati delle persone; `promptVersion()` ne dà solo l'impronta, che dice se il testo è cambiato ma non che cosa.
+   - **Proposta:** nella procedura di aggiornamento dall'originale, salvare il testo di `promptVersionParts()` della versione installata e di quella unita, e mettere la differenza nell'esito, letta dalla regia prima di installare. Quando la regia corregge un costruttore, scrivere insieme la regola, la ricerca dello stesso errore e la prova.
+   - **Fonte:** [Anthropic, Migrating our Messages API to Rust](https://www.anthropic.com/research/migrating-api-to-rust), 25/11/2026.
+
+2. **Concorrenti: Claude usa il computer per Team ed Enterprise; ChatGPT Space arriva a Plus**
+   - **Che cosa:** dal 20/11, in beta e a poco a poco, Claude vede lo schermo della persona e lavora nei programmi che lei permette, anche per Team ed Enterprise, da Claude Desktop, dal web e dal telefono. Lo stesso giorno ChatGPT Space arriva agli abbonati Plus: pagine e presentazioni condivise, che si aggiornano da sole con le fonti collegate (anche Slack), dove si può invitare il proprio dot a lavorare.
+   - **Perché conta:** l'app Koala per computer fa la prima cosa con «Let bots use this computer» (`docs/computer.md` nel fork), ma non l'abbiamo ancora provata noi. Le pagine che si aggiornano da sole sono vicine alla memoria comune di Koala, senza livelli di riservatezza.
+   - **Proposta:** solo da sapere. Nella chat prodotto rafforza la prova dell'app Koala sul Mac dell'owner, già in attesa del suo sì.
+   - **Fonti:** [note di versione di Claude](https://support.claude.com/en/articles/12138966-release-notes), 20/11/2026; [ChatGPT release notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes), 20/11/2026.
+
+3. **Dati personali: `Project-Bastion/multilingual-pii-detector`, anche in italiano, gira nel browser**
+   - **Che cosa:** pubblicato il 25/11, Apache-2.0, basato su XLM-RoBERTa base, sette lingue fra cui l'italiano, 281 MB in int8 (ONNX, anche transformers.js). F1 dichiarato: 0,940 su Nemotron-PII, 0,920 su Gretel inglese, 0,871 su Gretel finanza in sette lingue. Etichette: nomi, email, telefoni, indirizzi, carte, conti, numeri di documento generici, segreti.
+   - **Perché conta:** è addestrato sullo stesso insieme Gretel finanza su cui dà 0,871, quindi quel numero è probabilmente alto. Non c'è un numero solo italiano e non c'è un'etichetta per codice fiscale o partita IVA.
+   - **Proposta:** aggiungerlo alla prova su documenti inventati solo come candidato in più, accanto al riferimento `openai/privacy-filter`, con la stessa misura della quota di documenti con almeno un dato scoperto. Solo misura.
+   - **Fonte:** [scheda del modello](https://huggingface.co/Project-Bastion/multilingual-pii-detector), 25/11/2026.
+
+**Altro visto:** Inkling 2 Mini su Vercel AI Gateway (24/11, verificato: 26,4 miliardi di parametri, 3,4 attivi); OpenAI prova Private Inference con i primi clienti aziendali (25/11, da una notizia di The Decoder ripresa da Venture Atlas, non confermata su una pagina di OpenAI); Electron 44.11.6 e 43.8.13 (24/11, rami vecchi); `nomeda-pii-suite` per arabo e inglese (26/11, non utile). Su X, da post non confermati: OpenRouter scrive che Inkling 2 Small ha superato DeepSeek Flash nel traffico nuovo dell'Auto Router, annuncia un router per la programmazione (Auto Code) e crediti per la gara Halo (25/11). Nelle fonti lette, nessuna novità della settimana non già scritta per ChatGPT (ultima voce 23/11), xAI e Grok, Rakazo (ultima v0.16.0), better-auth (1.7.28), Electron 45 (45.5.0), Expo (58.0.26), avvisi di sicurezza (better-auth ultimo 3/11, Electron 22/10), EDPB (ultima 19/11), pseudonimizzazione, Ufficio IA e AI Act, Garante, Consiglio forense (centenario il 26/11, niente sull'IA), commercialisti, decreti della legge 132/2025, condizioni degli abbonamenti (Anthropic termini 8/10/2025 e privacy 10/9/2026; OpenAI termini 1/1/2026 e privacy 6/2/2026), Ollama (ultima 16/11), annunci di OpenRouter (ultimo 23/11), impronte locali (nessun modello nuovo utile).
+
+**Non letto:** novità e condizioni di xAI (accesso rifiutato); Gazzetta e Normattiva; classifica MTEB; listini di DeepInfra e Groq scaricati ma senza data, quindi non confrontati; Together, Fireworks, Surplus e The Grid non aperti; Privatemode, Tinfoil, NEAR AI, Mistral, Scaleway e OVHcloud solo cercati sul web; pagina di OpenAI su Private Inference (404). Su X, `@xai` senza post (risulta rinominato); `@grok` solo risposte; `@OpenRouterAI` non esiste, letto `@OpenRouter`; `@AnthropicAI` tre post fra il 24 e il 25/11; `@OpenAI` 14 post fra il 23 e il 25/11.
+
 ## 25/11/2026
 
 **Per l'owner**
