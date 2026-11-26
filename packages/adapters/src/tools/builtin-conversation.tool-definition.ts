@@ -33,13 +33,7 @@ export const RememberInputSchema = z.object({
   path: z
     .string()
     .optional()
-    .describe(`Another existing memory document to edit. Defaults to ${MEMORY_INDEX_PATH}.`),
-  shared: z
-    .boolean()
-    .optional()
-    .describe(
-      "Edit the Space's shared memory, read by every bot here: rules, decisions and facts about the user or team that all bots should follow. Your own role and how you work stay in yours.",
-    ),
+    .describe(`Another of your memory documents to edit. Defaults to ${MEMORY_INDEX_PATH}.`),
 });
 
 // The owner flag can land in process.env after static imports run (loadRootEnv
@@ -239,7 +233,7 @@ export const conversationTools: ConnectorTool[] = [
   },
   {
     name: "save_page",
-    description: `Save a page the user opens from the chat: a dashboard, report, tracker or comparison. Pass the page as JSX source written against the ${BRAND_NAME} page kit; call with {"help": true} first for the kit guide. Problems come back with line numbers and nothing is saved. To change a page, pass its pageId with edits (applied together, or not at all) or full source; pass only pageId to read its current source. A result with sharedByLink is a page the user shared: anyone with its link sees each save at once. A read also returns readerState: what the user set on the page controls that save.`,
+    description: `Save a dashboard, report, tracker or comparison the user opens from chat. Use JSX from the ${BRAND_NAME} page kit; call {"help": true} first for its guide. Errors include line numbers; nothing is saved. Update with pageId and atomic edits or full source; pageId alone reads source and readerState (the user's saved control values). If sharedByLink is true, anyone with the link sees every save immediately.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -259,7 +253,7 @@ export const conversationTools: ConnectorTool[] = [
         images: {
           type: "object",
           description:
-            'Pictures to keep with the page, each shown in the source as "image:<name>". Map each name to an http(s) address, a chat file\'s artifactId or a path on your computer. Later saves keep the ones the source still shows.',
+            'Map image names to a chat artifactId, a computer path or HTTP(S) URL (if enabled). Use "image:<name>" in JSX. Later saves retain only images still referenced.',
           additionalProperties: { type: "string" },
         },
       },

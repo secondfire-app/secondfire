@@ -1,5 +1,6 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { describe, expect, it } from "vitest";
+import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 import {
   historyReplaysOutsideContent,
   historyToolResults,
@@ -83,6 +84,7 @@ async function conversation(turns: Array<{ ask: string; steps: Step[] }>) {
   for (const [turn, { ask, steps }] of turns.entries()) {
     const sent: Body[] = [];
     const runtime = new PiAgentRuntime({
+      gateway: protocolFixtureGateway,
       modelFetch: async (_input, init) => {
         sent.push(JSON.parse(String(init?.body)));
         return reply(steps[sent.length - 1]!);
