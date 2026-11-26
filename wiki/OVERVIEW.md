@@ -12,17 +12,17 @@ Koala Manager è l'app per PMI con un manager AI e agenti per area: legale e sol
 
 ## Rapporto con Koala Gateway
 
-Koala Manager usa Koala Gateway come servizio HTTP OpenAI-compatibile. Il gateway copre i dati personali, spezza la richiesta per livello e compra inferenza a sconto, con OpenRouter come fornitore di riserva.
+Nel fork, il gateway è un modulo interno che controlla il fornitore, il tipo di collegamento e il livello dei dati. Il progetto separato Koala Gateway prevede la copertura dei dati, la divisione per livello e l’acquisto a sconto con OpenRouter di riserva.
 
-Il nucleo vive nel repository [koala-manager/koala-gateway](https://github.com/koala-manager/koala-gateway). Il Manager non tocca le chiavi dei venditori né i dati coperti e non vede mai la mappa di copertura: queste responsabilità restano nel gateway. Koala Gateway e Koala Manager sono due prodotti in due repository, sotto una marca.
+Il nucleo vive nel repository [koala-manager/koala-gateway](https://github.com/koala-manager/koala-gateway). Nel disegno previsto per il servizio HTTP compatibile con OpenAI, il Manager non tocca le chiavi dei venditori né i dati coperti e non vede mai la mappa di copertura: queste responsabilità restano nel gateway. Koala Gateway e Koala Manager sono due prodotti in due repository, sotto una marca.
 
 ## Stato attuale
 
-Dal 13 novembre 2026 il prodotto si costruisce adattando una copia di Rakazo (Apache-2.0). Il codice vive nel ramo `matteoeusebi/koala-manager-fork` del repository `koala-manager/koala-manager`; il ramo `main` contiene impianto, wiki, design e piano. Dove siamo oggi: [Stato](./STATO.md) (storia fino al 20/11 in [archivio](compiti/2026-11-20-stato-fino-al-20-11.md)). Che cosa abbiamo imparato: [Lezioni](./lezioni.md). Che cosa è stato deciso e chiuso: [Diario](./log.md). Lavoro in corso: [Koala sul fork di Rakazo](./compiti/2026-11-13-koala-sul-fork.md).
+Dal 13 novembre 2026 il prodotto si costruisce adattando una copia di Rakazo (Apache-2.0). Il codice vive nel ramo `matteoeusebi/koala-manager-fork` del repository `koala-manager/koala-manager`; il ramo `main` contiene impianto, wiki, design e piano. Dove siamo oggi: [Stato](./STATO.md) (storia fino al 20/11 in [archivio](compiti/2026-11-20-stato-fino-al-20-11.md)). Che cosa abbiamo imparato: [Lezioni](./lezioni.md). Che cosa è stato deciso e chiuso: [Diario](./log.md). Primi passi del 13 e 14 novembre: [Koala sul fork di Rakazo](./compiti/2026-11-13-koala-sul-fork.md).
 
-Come si avvia e come si prova: dal ramo del fork, con Node 24 e `corepack pnpm`; i comandi esatti sono in [Stato](compiti/2026-11-20-stato-fino-al-20-11.md), sezione «Come si accende il prodotto in locale». Prove: `corepack pnpm check --concurrency=2`, `corepack pnpm lint` e la serie Vitest scritta nei rapporti in `docs/koala/` del ramo.
+Come si avvia e come si prova: dal ramo del fork, con Node 24 e `corepack pnpm`; per avviare il sorgente già aperto sul fork, vedere `README.md` del ramo `matteoeusebi/koala-manager-fork`, sezione «Local development». Prove: `corepack pnpm check --concurrency=2`, `corepack pnpm lint` e la serie Vitest scritta nei rapporti in `docs/koala/` del ramo.
 
-Storia: al 2026-11-05 l'impianto del repository è su `main` (PR #1, merge `78d7c4948293700389e052d7130c55a3eb29f129`). L'esplorazione grafica del 4 novembre è archiviata in `designs/`: 57 file, 7 sorgenti FigCraft, nessun PNG. Dettagli nella [scheda dell'impianto](compiti/2026-11-05-impianto.md). Il 12 e 13 novembre un primo tentativo su una base propria è arrivato a quattro passi ed è stato fermato: resta nel ramo `matteoeusebi/koala-manager-fase0-fondamenta`.
+Storia: al 2026-11-05 l'impianto del repository è su `main` (PR #1, merge `78d7c4948293700389e052d7130c55a3eb29f129`). L'esplorazione grafica del 4 novembre è archiviata in `designs/`. I conteggi sono nella [scheda dell'impianto](compiti/2026-11-05-impianto.md). Il 12 e 13 novembre un primo tentativo su una base propria è arrivato a quattro passi ed è stato fermato: resta nel ramo `matteoeusebi/koala-manager-fase0-fondamenta`.
 
 ## Design
 
