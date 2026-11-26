@@ -43,6 +43,8 @@ const KUBERNETES_SANDBOX =
 /** Read by code but never passed to the api or worker containers, with the reason. */
 const LOCAL_VM = "Mac VM computers, which only the desktop app's native stack runs";
 const NOT_PASSED: Record<string, string> = {
+  // Koala fork: the upstream promotional-credit service stays disconnected in Compose.
+  CREDIT_CODES: "upstream commercial credit codes are not enabled in Koala deployments",
   VITEST: "set by the test runner",
   OWNER_EMAIL: "bootstrap-owner CLI input, passed on its own command line",
   OWNER_PASSWORD: "bootstrap-owner CLI input, passed on its own command line",
@@ -250,6 +252,22 @@ function stackEnvironment(files: string[], service: string): Record<string, unkn
 }
 
 describe("api and worker environment allowlists", () => {
+  it.each(
+    [...STACKS, ["docker-compose.standalone.yml"]].map(
+      (files) => [files.join(" + "), files] as const,
+    ),
+  )(
+    "%s keeps remote page images off by default and upstream credit codes disconnected",
+    (_name, files) => {
+      for (const service of ["api", "worker"]) {
+        const environment = stackEnvironment(files, service);
+        expect(environment.KOALA_PAGE_REMOTE_IMAGES_ENABLED).toBe(
+          `\${KOALA_PAGE_REMOTE_IMAGES_ENABLED:-false}`,
+        );
+        expect(environment).not.toHaveProperty("CREDIT_CODES");
+      }
+    },
+  );
   it("finds the reads it is meant to find", () => {
     const api = expectedKeys("api");
     const worker = expectedKeys("worker");
