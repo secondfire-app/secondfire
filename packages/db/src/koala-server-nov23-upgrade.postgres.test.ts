@@ -31,6 +31,11 @@ const added = [
   "20261231220000_media_charges",
   // Koala fork, 25/11/2026: apply routine end dates after the pinned server history.
   "20261231230000_routine_ends_at",
+  // Koala fork, 26/11/2026: apply pages, sounds and credit codes after the pinned history.
+  "20270101000100_page_images",
+  "20270101000200_notification_sounds",
+  "20270101000200_page_reader_states",
+  "20270101000300_access_grant_codes",
   // Koala fork, «Officina» (23/11/2026): not in the base either. A new table and a function;
   // rows are only added (who had already written in a followed chat counts as told).
   "29990132000000_koala_officina",
