@@ -330,8 +330,10 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_news",
   "koala_news_reads",
   "koala_news_people",
+  "PageImage",
   "PageGrant",
   "PageComment",
+  "PageReaderState",
   "PageRevisionRequest",
 ]);
 

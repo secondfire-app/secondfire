@@ -14,7 +14,17 @@ import { canReactToThreadMessage, MESSAGE_REACTIONS } from "@rakazo/contracts";
 import { canMarkMessageUnread, copyableMessageText } from "@rakazo/core";
 import { Sheet, SheetContent, SheetTitle } from "@rakazo/ui-web";
 import type { LucideIcon } from "lucide-react";
-import { Check, Copy, ImageDown, MessageSquareDot, Pencil, Reply, TextCursor } from "lucide-react";
+import {
+  Check,
+  Copy,
+  ImageDown,
+  MessageSquareDot,
+  Pencil,
+  Reply,
+  Square,
+  TextCursor,
+  Volume2,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useKoalaCheckCorrect } from "../koala-check-scope";
@@ -63,6 +73,7 @@ function SheetRow({
 }: {
   icon: LucideIcon;
   onClick: () => void;
+  disabled?: boolean;
   children: ReactNode;
   "data-testid"?: string;
 }) {
@@ -88,6 +99,7 @@ export function KoalaMessageSheet({
   onCopy,
   onSelectText,
   onSaveImage,
+  speech,
 }: {
   open: boolean;
   message: ThreadMessage;
@@ -107,6 +119,7 @@ export function KoalaMessageSheet({
   onSelectText: () => void;
   /** Saves the pressed picture, or the message's first; absent where none is drawn. */
   onSaveImage?: () => void;
+  speech?: { speaking: boolean; disabled: boolean; onSpeak: () => void };
 }) {
   const { t } = useLingui();
   const correct = useKoalaCheckCorrect(message);
@@ -226,6 +239,15 @@ export function KoalaMessageSheet({
             {entries.selectText ? (
               <SheetRow icon={TextCursor} onClick={() => choose(onSelectText, "stay")}>
                 <Trans>Select text</Trans>
+              </SheetRow>
+            ) : null}
+            {speech ? (
+              <SheetRow
+                icon={speech.speaking ? Square : Volume2}
+                disabled={speech.disabled}
+                onClick={() => choose(speech.onSpeak)}
+              >
+                {speech.speaking ? <Trans>Stop reading aloud</Trans> : <Trans>Read aloud</Trans>}
               </SheetRow>
             ) : null}
             {entries.saveImage && onSaveImage ? (

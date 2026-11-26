@@ -14,7 +14,16 @@ import {
   PopoverTrigger,
   useCopyText,
 } from "@rakazo/ui-web";
-import { Check, Copy, MessageSquareDot, MoreHorizontal, Reply, Smile } from "lucide-react";
+import {
+  Check,
+  Copy,
+  MessageSquareDot,
+  MoreHorizontal,
+  Reply,
+  Smile,
+  Square,
+  Volume2,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { MessageHoverMetadata } from "../../../components/messages/MessageHoverMetadata";
@@ -57,6 +66,7 @@ export function MessageHoverActions({
   onQuote,
   ownReactions,
   selectableText,
+  speech,
 }: {
   message: ThreadMessage;
   side: "start" | "end";
@@ -72,6 +82,7 @@ export function MessageHoverActions({
   ownReactions?: ReadonlySet<MessageReaction>;
   /** The message's text drawn as its bubble draws it, for the phone's «Seleziona testo». */
   selectableText?: () => ReactNode;
+  speech?: { speaking: boolean; disabled: boolean; onSpeak: () => void };
 }) {
   const { t } = useLingui();
   const [copiedNow, copy, copyFailed, resetCopy, copyFailedText] = useCopyText();
@@ -135,7 +146,7 @@ export function MessageHoverActions({
     "grid h-11 w-11 place-items-center text-muted-foreground transition-colors hover:text-foreground [@media(hover:hover)_and_(pointer:fine)]:h-7 [@media(hover:hover)_and_(pointer:fine)]:w-7";
 
   const rail = (
-    <MessageHoverMetadata pinned={shown} side={side}>
+    <MessageHoverMetadata pinned={shown || Boolean(speech?.speaking)} side={side}>
       {/* biome-ignore lint/a11y/useSemanticElements: Chat actions are a control group, not form fields. */}
       <div
         ref={press.ref}
@@ -173,6 +184,16 @@ export function MessageHoverActions({
               ))}
             </PopoverContent>
           </Popover>
+        ) : null}
+        {speech?.speaking ? (
+          <button
+            type="button"
+            aria-label={t`Stop reading aloud`}
+            onClick={speech.onSpeak}
+            className={iconButtonClass}
+          >
+            <Square size={13} strokeWidth={1.7} />
+          </button>
         ) : null}
         <button
           type="button"
@@ -227,6 +248,18 @@ export function MessageHoverActions({
                 press.close();
               }}
             />
+            {speech && !speech.speaking ? (
+              <DropdownMenuItem
+                disabled={speech.disabled}
+                onClick={() => {
+                  setMoreOpen(false);
+                  speech.onSpeak();
+                }}
+              >
+                <Volume2 size={14} strokeWidth={1.7} />
+                <Trans>Read aloud</Trans>
+              </DropdownMenuItem>
+            ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
         <span role="status" className="sr-only">
@@ -259,6 +292,7 @@ export function MessageHoverActions({
             label={groupLabel}
             anchor={press.area}
             ownReactions={ownReactions}
+            speech={speech}
             markedUnread={markedUnread}
             onClose={press.close}
             onReply={() => onReply(message)}

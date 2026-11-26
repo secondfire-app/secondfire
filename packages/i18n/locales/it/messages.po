@@ -84,6 +84,11 @@ msgstr "{0, plural, one {# mese gratis guadagnato} many {# mesi gratis guadagnat
 msgid "{0, plural, one {# free month} other {# free months}}"
 msgstr "{0, plural, one {# mese gratis} many {# mesi gratis} other {# mesi gratis}}"
 
+#. placeholder {0}: images.length
+#: apps/mobile/components/media/image-attachment-deck.tsx
+msgid "{0, plural, one {# image} other {# images}}"
+msgstr "{0, plural, one {# immagine} many {# immagini} other {# immagini}}"
+
 #. placeholder {0}: run.modelCalls
 #: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
 msgid "{0, plural, one {# model call through Koala Gateway} other {# model calls through Koala Gateway}}"
@@ -140,6 +145,11 @@ msgstr "{0, plural, one {# strumento} many {# strumenti} other {# strumenti}}"
 #: apps/web/src/pages/memory/koala-memory-review.tsx
 msgid "{0, plural, one {Cleaning: # entry removed} other {Cleaning: # entries removed}}"
 msgstr "{0, plural, one {Pulizia: # voce tolta} many {Pulizia: # voci tolte} other {Pulizia: # voci tolte}}"
+
+#. placeholder {0}: images.length
+#: apps/web/src/pages/shell/chat/image-gallery.tsx
+msgid "{0, plural, one {Show all # picture} other {Show all # pictures}}"
+msgstr "{0, plural, one {Mostra # immagine} many {Mostra tutte le # immagini} other {Mostra tutte le # immagini}}"
 
 #. placeholder {0}: Math.ceil(oauth.expiresInSeconds / 60)
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
@@ -219,6 +229,11 @@ msgstr "{0} GB"
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 msgid "{0} handling"
 msgstr "{0} in gestione"
+
+#. placeholder {0}: formatBillingAmount(added, "USD", i18n.locale)
+#: apps/web/src/pages/auth/Redeem.tsx
+msgid "{0} in credits added"
+msgstr "Aggiunti {0} di credito"
 
 #. placeholder {0}: preview.data.name
 #: apps/web/src/pages/consultant/ConsultantInvite.tsx
@@ -1493,7 +1508,7 @@ msgstr "Gettone di accesso (facoltativo)"
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/paywall.tsx
 #: apps/mobile/components/inbox/inbox-header.tsx
-#: apps/mobile/lib/inbox/use-inbox-header.ts
+#: apps/mobile/components/inbox/inbox-toolbar.tsx
 #: apps/web/src/components/account/AccountMenu.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Account"
@@ -4183,6 +4198,7 @@ msgstr "Computer nel cloud"
 #: apps/mobile/components/vault/confirm-identity.tsx
 #: apps/web/src/components/account/ConfirmIdentityDialog.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
+#: apps/web/src/pages/auth/Redeem.tsx
 msgid "Code"
 msgstr "Codice"
 
@@ -5789,7 +5805,7 @@ msgid "Could not open computer"
 msgstr "Impossibile aprire il computer"
 
 #: apps/mobile/app/peer-chat.tsx
-#: apps/mobile/components/thread/message-bubble.tsx
+#: apps/mobile/components/media/attachment-file.tsx
 msgid "Could not open file"
 msgstr "Impossibile aprire il file"
 
@@ -5875,6 +5891,10 @@ msgstr "Impossibile raggiungere questo server dei modelli"
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "Could not read these files"
 msgstr "Impossibile leggere questi file"
+
+#: apps/web/src/pages/auth/Redeem.tsx
+msgid "Could not redeem the code"
+msgstr "Non riesco a riscattare il codice"
 
 #: apps/mobile/lib/board/board.ts
 msgid "Could not refresh the board. {detail}"
@@ -8177,6 +8197,7 @@ msgstr "Inviare una segnalazione"
 msgid "Fields to compare (optional)"
 msgstr "Campi da confrontare (facoltativi)"
 
+#: apps/mobile/components/media/attachment-file.tsx
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 #: apps/web/src/pages/integrations/McpServerForm.tsx
@@ -9233,6 +9254,7 @@ msgstr "Dominio del collegamento"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
+#: apps/mobile/components/inbox/inbox-toolbar.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 msgid "Integrations"
 msgstr "Collegamenti"
@@ -9988,6 +10010,7 @@ msgid "Loading company settings…"
 msgstr "Caricamento delle impostazioni aziendali…"
 
 #: apps/mobile/components/media/image-artifact-viewer.tsx
+#: apps/mobile/components/media/image-attachment-deck.tsx
 #: apps/mobile/components/media/inline-image-attachment.tsx
 msgid "Loading image…"
 msgstr "Caricamento immagine…"
@@ -11248,6 +11271,10 @@ msgstr "Agente successivo o precedente"
 msgid "Next page"
 msgstr "Pagina successiva"
 
+#: apps/mobile/components/media/image-artifact-viewer.tsx
+msgid "Next picture"
+msgstr "Immagine successiva"
+
 #: apps/mobile/app/routine.tsx
 #: packages/i18n/src/routine-approval.ts
 msgid "Next run"
@@ -11880,6 +11907,7 @@ msgstr "Impostazioni delle notifiche"
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/koala-card.tsx
 msgid "Notifications"
 msgstr "Notifiche"
@@ -12241,9 +12269,16 @@ msgctxt "Koala tool name"
 msgid "Open path"
 msgstr "Aprire un file o una cartella"
 
+#. placeholder {0}: index + 1
+#. placeholder {1}: images.length
+#: apps/mobile/components/media/image-attachment-deck.tsx
+msgid "Open photo {0} of {1}"
+msgstr "Apri la foto {0} di {1}"
+
 #: apps/web/src/components/pages/PublicPageShell.tsx
 #: apps/web/src/pages/auth/Invite.tsx
 #: apps/web/src/pages/auth/JoinOrganization.tsx
+#: apps/web/src/pages/auth/Redeem.tsx
 #: apps/web/src/pages/SharedPage.tsx
 msgid "Open Rakazo"
 msgstr "Apri Rakazo"
@@ -13035,6 +13070,10 @@ msgstr "Risultato precedente"
 msgid "Previous page"
 msgstr "Pagina precedente"
 
+#: apps/mobile/components/media/image-artifact-viewer.tsx
+msgid "Previous picture"
+msgstr "Immagine precedente"
+
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 msgid "Previous settings sections"
 msgstr "Sezioni precedenti delle impostazioni"
@@ -13339,6 +13378,11 @@ msgstr "Reagisci"
 msgid "Reactions"
 msgstr "Reazioni"
 
+#: apps/web/src/pages/shell/chat/koala-message-sheet.tsx
+#: apps/web/src/pages/shell/chat/message-hover-actions.tsx
+msgid "Read aloud"
+msgstr "Leggi ad alta voce"
+
 #: apps/mobile/lib/personal-calendar/device-calendar.ts
 msgid "Read calendar events?"
 msgstr "Leggere gli eventi del calendario?"
@@ -13581,6 +13625,14 @@ msgstr "Rosso"
 msgctxt "Koala company color"
 msgid "Red"
 msgstr "Rosso"
+
+#: apps/web/src/pages/auth/Redeem.tsx
+msgid "Redeem"
+msgstr "Riscatta"
+
+#: apps/web/src/pages/auth/Redeem.tsx
+msgid "Redeem a code"
+msgstr "Riscatta un codice"
 
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Redirect URI"
@@ -15986,6 +16038,11 @@ msgstr "Ordinato per {column}, decrescente"
 msgid "Sorts new email and drafts the replies"
 msgstr "Smista le nuove email e prepara le risposte"
 
+#: apps/mobile/app/(settings)/general.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+msgid "Sound for alerts that need attention"
+msgstr "Suono per gli avvisi che richiedono attenzione"
+
 #: apps/web/src/pages/memory/MemoryAsk.tsx
 msgid "Sources"
 msgstr "Fonti"
@@ -16060,16 +16117,16 @@ msgid "Spawn bot"
 msgstr "Creare un agente"
 
 #: apps/web/src/pages/shell/chat/message-view.tsx
-msgid "Speak"
-msgstr "Parla"
+#~ msgid "Speak"
+#~ msgstr "Parla"
 
 #: apps/mobile/components/thread/message-row.tsx
 msgid "Speak message"
 msgstr "Leggi messaggio"
 
 #: apps/web/src/pages/shell/chat/message-view.tsx
-msgid "Speak this reply"
-msgstr "Leggi questa risposta"
+#~ msgid "Speak this reply"
+#~ msgstr "Leggi questa risposta"
 
 #: apps/web/src/components/call/CallCard.tsx
 msgid "Speaking"
@@ -16210,7 +16267,6 @@ msgstr "Sto ancora trascrivendo, riprova fra poco."
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
-#: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 #: apps/web/src/pages/shell/koala-check-tab.tsx
@@ -16226,9 +16282,14 @@ msgstr "Ferma dettatura"
 msgid "Stop joining this series"
 msgstr "Non partecipare più a questa serie"
 
+#: apps/web/src/pages/shell/chat/koala-message-sheet.tsx
+#: apps/web/src/pages/shell/chat/message-hover-actions.tsx
+msgid "Stop reading aloud"
+msgstr "Interrompi la lettura"
+
 #: apps/web/src/pages/shell/chat/message-view.tsx
-msgid "Stop speaking"
-msgstr "Ferma lettura"
+#~ msgid "Stop speaking"
+#~ msgstr "Ferma lettura"
 
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "Stop teaching"
@@ -17790,6 +17851,7 @@ msgstr "Riprova"
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/components/bots/bot-profile-menu.tsx
 #: apps/mobile/components/inbox/organization-menu.tsx
+#: apps/mobile/components/media/attachment-file.tsx
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/image-artifact-viewer.tsx
 #: apps/mobile/components/thread/message-bubble.tsx
@@ -19400,6 +19462,13 @@ msgstr "Oggi verrà addebitata sulla carta la differenza proporzionale."
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Your card was not charged"
 msgstr "La tua carta non è stata addebitata"
+
+#: apps/mobile/app/page-review.tsx
+#: apps/mobile/app/page.tsx
+#: apps/web/src/components/pages/PageReviewHost.tsx
+#: apps/web/src/components/pages/PageViewHost.tsx
+msgid "Your changes aren't saved. Check your connection."
+msgstr "Le modifiche non sono salvate. Controlla la connessione."
 
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "Your comment was not sent. Try again."

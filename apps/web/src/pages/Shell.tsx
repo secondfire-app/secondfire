@@ -22,6 +22,7 @@ import { Button } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
+import type { RefCallback } from "react";
 import {
   Suspense,
   useCallback,
@@ -157,6 +158,7 @@ import { countUnreadChats, sidebarGroupsForSpaces } from "./shell/sidebar/space-
 import { useChatSnooze } from "./shell/sidebar/use-chat-snooze";
 import { useMobileSidebar } from "./shell/sidebar/use-mobile-sidebar";
 import { useSidebarExpansion } from "./shell/sidebar/use-sidebar-expansion";
+import { useSidebarScroll } from "./shell/sidebar/use-sidebar-scroll";
 import { useSidebarSearch } from "./shell/sidebar/use-sidebar-search";
 import { useSnoozeClock } from "./shell/sidebar/use-snooze-clock";
 import { useRosterDrop, useSpaceBootstrap, useSpaceRoster } from "./shell/sidebar/use-space-roster";
@@ -177,10 +179,22 @@ const NO_PROVIDERS: string[] = [];
 export function ShellPage({ memory = false, awaySummary = false }: Away.ShellRoute) {
   // A new key per space switch, so nothing from the previous space survives it.
   const spaceEpoch = useSpaceEpoch();
-  return <SpaceShell key={spaceEpoch} memory={memory} awaySummary={awaySummary} />;
+  const sidebarScrollRef = useSidebarScroll();
+  return (
+    <SpaceShell
+      key={spaceEpoch}
+      memory={memory}
+      awaySummary={awaySummary}
+      sidebarScrollRef={sidebarScrollRef}
+    />
+  );
 }
 
-function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRoute>) {
+function SpaceShell({
+  memory: memoryRoute,
+  awaySummary,
+  sidebarScrollRef,
+}: Required<Away.ShellRoute> & { sidebarScrollRef: RefCallback<HTMLDivElement> }) {
   const consultantRoute = useConsultantRoute();
   const practicesRoute = useKoalaPracticesRoute();
   const collaborationRoute = useKoalaCollaborationRoute();
@@ -614,6 +628,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
       rpc,
       activeBotId,
       activeGroupId,
+      notificationSounds: me?.chatPreferences?.notificationSounds,
       openChat: (alert) => {
         setMobileSidebarOpen(false);
         navigate(alert.groupId ? `/app/g/${alert.groupId}` : `/app/${alert.botId}`);
@@ -1226,6 +1241,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         />
       ) : null}
       <ShellSidebar
+        scrollRef={sidebarScrollRef}
         memoryEnabled={bootstrapMe?.memorySheetsEnabled === true}
         memoryActive={memoryRoute}
         memoryBadge={

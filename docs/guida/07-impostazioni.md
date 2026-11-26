@@ -4,7 +4,7 @@ titolo: Impostazioni
 pubblico: persone
 riassunto: Dove si trovano le impostazioni e che cosa c'è in ogni sezione.
 stato: pronto
-aggiornato: 2026-11-25
+aggiornato: 2026-11-26
 ---
 
 Le impostazioni si aprono dal menu dell'account, in fondo alla barra (sul telefono in alto a sinistra), voce «Impostazioni».
@@ -73,3 +73,7 @@ In «Utilizzo» puoi vedere anche il consumo delle singole routine, separato da 
 In «Voce» puoi accendere «Riconosci automaticamente la lingua delle chiamate». Serve un servizio vocale capace di trascrivere. Per esempio, puoi passare dall'italiano all'inglese durante una chiamata senza cambiare la lingua nelle impostazioni. Se il servizio non lo permette, Koala chiede di collegarne uno adatto o di spegnere questa scelta.
 
 Quando il servizio lo supporta, «Voce» propone i collegamenti ai modelli già salvati e l'accesso con l'abbonamento disponibile. Scegli il collegamento da usare: non viene attivato un servizio nuovo senza una tua scelta.
+
+## Suono degli avvisi
+
+Nell’app per computer e nell’app per telefono, in «Generali», puoi accendere «Suono per gli avvisi che richiedono attenzione». Parte spento e la scelta segue il tuo account. Per esempio, puoi sentire quando un agente chiede il tuo intervento; un lavoro semplicemente concluso resta silenzioso.

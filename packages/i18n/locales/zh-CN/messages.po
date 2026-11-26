@@ -84,6 +84,11 @@ msgstr "{0, plural, one {已获得 # 个月免费} other {已获得 # 个月免�
 msgid "{0, plural, one {# free month} other {# free months}}"
 msgstr "{0, plural, other {# 个月免费使用期}}"
 
+#. placeholder {0}: images.length
+#: apps/mobile/components/media/image-attachment-deck.tsx
+msgid "{0, plural, one {# image} other {# images}}"
+msgstr ""
+
 #. placeholder {0}: run.modelCalls
 #: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
 msgid "{0, plural, one {# model call through Koala Gateway} other {# model calls through Koala Gateway}}"
@@ -140,6 +145,11 @@ msgstr "{0, plural, other {# 个工具}}"
 #: apps/web/src/pages/memory/koala-memory-review.tsx
 msgid "{0, plural, one {Cleaning: # entry removed} other {Cleaning: # entries removed}}"
 msgstr "{0, plural, other {清理：已移除 # 条}}"
+
+#. placeholder {0}: images.length
+#: apps/web/src/pages/shell/chat/image-gallery.tsx
+msgid "{0, plural, one {Show all # picture} other {Show all # pictures}}"
+msgstr ""
 
 #. placeholder {0}: Math.ceil(oauth.expiresInSeconds / 60)
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
@@ -219,6 +229,11 @@ msgstr "{0} GB"
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 msgid "{0} handling"
 msgstr "如何处理 {0}"
+
+#. placeholder {0}: formatBillingAmount(added, "USD", i18n.locale)
+#: apps/web/src/pages/auth/Redeem.tsx
+msgid "{0} in credits added"
+msgstr ""
 
 #. placeholder {0}: preview.data.name
 #: apps/web/src/pages/consultant/ConsultantInvite.tsx
@@ -1493,7 +1508,7 @@ msgstr "访问令牌（可选）"
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/paywall.tsx
 #: apps/mobile/components/inbox/inbox-header.tsx
-#: apps/mobile/lib/inbox/use-inbox-header.ts
+#: apps/mobile/components/inbox/inbox-toolbar.tsx
 #: apps/web/src/components/account/AccountMenu.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Account"
@@ -4183,6 +4198,7 @@ msgstr "云电脑"
 #: apps/mobile/components/vault/confirm-identity.tsx
 #: apps/web/src/components/account/ConfirmIdentityDialog.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
+#: apps/web/src/pages/auth/Redeem.tsx
 msgid "Code"
 msgstr "代码"
 
@@ -5789,7 +5805,7 @@ msgid "Could not open computer"
 msgstr "无法打开电脑"
 
 #: apps/mobile/app/peer-chat.tsx
-#: apps/mobile/components/thread/message-bubble.tsx
+#: apps/mobile/components/media/attachment-file.tsx
 msgid "Could not open file"
 msgstr "无法打开文件"
 
@@ -5875,6 +5891,10 @@ msgstr "无法连接到此模型服务器"
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "Could not read these files"
 msgstr "无法读取这些文件"
+
+#: apps/web/src/pages/auth/Redeem.tsx
+msgid "Could not redeem the code"
+msgstr ""
 
 #: apps/mobile/lib/board/board.ts
 msgid "Could not refresh the board. {detail}"
@@ -8177,6 +8197,7 @@ msgstr "Feedback"
 msgid "Fields to compare (optional)"
 msgstr "要比较的字段（可选）"
 
+#: apps/mobile/components/media/attachment-file.tsx
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 #: apps/web/src/pages/integrations/McpServerForm.tsx
@@ -9233,6 +9254,7 @@ msgstr "集成域名"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
+#: apps/mobile/components/inbox/inbox-toolbar.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 msgid "Integrations"
 msgstr "集成"
@@ -9988,6 +10010,7 @@ msgid "Loading company settings…"
 msgstr "Loading company settings…"
 
 #: apps/mobile/components/media/image-artifact-viewer.tsx
+#: apps/mobile/components/media/image-attachment-deck.tsx
 #: apps/mobile/components/media/inline-image-attachment.tsx
 msgid "Loading image…"
 msgstr "正在加载图片…"
@@ -11248,6 +11271,10 @@ msgstr "下一个或上一个 Bot"
 msgid "Next page"
 msgstr "下一页"
 
+#: apps/mobile/components/media/image-artifact-viewer.tsx
+msgid "Next picture"
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 #: packages/i18n/src/routine-approval.ts
 msgid "Next run"
@@ -11880,6 +11907,7 @@ msgstr "通知设置"
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/koala-card.tsx
 msgid "Notifications"
 msgstr "通知"
@@ -12241,9 +12269,16 @@ msgctxt "Koala tool name"
 msgid "Open path"
 msgstr "Open path"
 
+#. placeholder {0}: index + 1
+#. placeholder {1}: images.length
+#: apps/mobile/components/media/image-attachment-deck.tsx
+msgid "Open photo {0} of {1}"
+msgstr ""
+
 #: apps/web/src/components/pages/PublicPageShell.tsx
 #: apps/web/src/pages/auth/Invite.tsx
 #: apps/web/src/pages/auth/JoinOrganization.tsx
+#: apps/web/src/pages/auth/Redeem.tsx
 #: apps/web/src/pages/SharedPage.tsx
 msgid "Open Rakazo"
 msgstr "打开 Rakazo"
@@ -13035,6 +13070,10 @@ msgstr "上一个匹配项"
 msgid "Previous page"
 msgstr "上一页"
 
+#: apps/mobile/components/media/image-artifact-viewer.tsx
+msgid "Previous picture"
+msgstr ""
+
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 msgid "Previous settings sections"
 msgstr "上一组设置项"
@@ -13339,6 +13378,11 @@ msgstr "回应"
 msgid "Reactions"
 msgstr "表情回应"
 
+#: apps/web/src/pages/shell/chat/koala-message-sheet.tsx
+#: apps/web/src/pages/shell/chat/message-hover-actions.tsx
+msgid "Read aloud"
+msgstr ""
+
 #: apps/mobile/lib/personal-calendar/device-calendar.ts
 msgid "Read calendar events?"
 msgstr "读取日历事件？"
@@ -13580,6 +13624,14 @@ msgstr "红色"
 #: apps/web/src/pages/settings/koala-company-look.tsx
 msgctxt "Koala company color"
 msgid "Red"
+msgstr ""
+
+#: apps/web/src/pages/auth/Redeem.tsx
+msgid "Redeem"
+msgstr ""
+
+#: apps/web/src/pages/auth/Redeem.tsx
+msgid "Redeem a code"
 msgstr ""
 
 #: apps/web/src/pages/integrations/McpServerForm.tsx
@@ -15986,6 +16038,11 @@ msgstr "按 {column} 排序，降序"
 msgid "Sorts new email and drafts the replies"
 msgstr "分拣新邮件并起草回复"
 
+#: apps/mobile/app/(settings)/general.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+msgid "Sound for alerts that need attention"
+msgstr ""
+
 #: apps/web/src/pages/memory/MemoryAsk.tsx
 msgid "Sources"
 msgstr "来源"
@@ -16059,17 +16116,15 @@ msgctxt "Koala tool name"
 msgid "Spawn bot"
 msgstr "Spawn bot"
 
-#: apps/web/src/pages/shell/chat/message-view.tsx
-msgid "Speak"
-msgstr "朗读"
+#~ msgid "Speak"
+#~ msgstr "朗读"
 
 #: apps/mobile/components/thread/message-row.tsx
 msgid "Speak message"
 msgstr "朗读消息"
 
-#: apps/web/src/pages/shell/chat/message-view.tsx
-msgid "Speak this reply"
-msgstr "朗读这条回复"
+#~ msgid "Speak this reply"
+#~ msgstr "朗读这条回复"
 
 #: apps/web/src/components/call/CallCard.tsx
 msgid "Speaking"
@@ -16210,7 +16265,6 @@ msgstr "仍在转录，请稍后重试。"
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
-#: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 #: apps/web/src/pages/shell/koala-check-tab.tsx
@@ -16226,9 +16280,13 @@ msgstr "停止听写"
 msgid "Stop joining this series"
 msgstr "停止加入此系列"
 
-#: apps/web/src/pages/shell/chat/message-view.tsx
-msgid "Stop speaking"
-msgstr "停止朗读"
+#: apps/web/src/pages/shell/chat/koala-message-sheet.tsx
+#: apps/web/src/pages/shell/chat/message-hover-actions.tsx
+msgid "Stop reading aloud"
+msgstr ""
+
+#~ msgid "Stop speaking"
+#~ msgstr "停止朗读"
 
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "Stop teaching"
@@ -17790,6 +17848,7 @@ msgstr "重试"
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/components/bots/bot-profile-menu.tsx
 #: apps/mobile/components/inbox/organization-menu.tsx
+#: apps/mobile/components/media/attachment-file.tsx
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/image-artifact-viewer.tsx
 #: apps/mobile/components/thread/message-bubble.tsx
@@ -19400,6 +19459,13 @@ msgstr "今天将从你的卡中扣除按比例计算的差额。"
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Your card was not charged"
 msgstr "你的银行卡未被扣款"
+
+#: apps/mobile/app/page-review.tsx
+#: apps/mobile/app/page.tsx
+#: apps/web/src/components/pages/PageReviewHost.tsx
+#: apps/web/src/components/pages/PageViewHost.tsx
+msgid "Your changes aren't saved. Check your connection."
+msgstr ""
 
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "Your comment was not sent. Try again."

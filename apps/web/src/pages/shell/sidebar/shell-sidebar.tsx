@@ -11,8 +11,8 @@ import {
   Sidebar,
 } from "@rakazo/ui-web";
 import { Library, Search, SlidersHorizontal } from "lucide-react";
-import type { ReactNode, UIEvent } from "react";
-import { useRef, useState } from "react";
+import type { ReactNode, RefCallback, UIEvent } from "react";
+import { useCallback, useRef, useState } from "react";
 import { PasskeyOffer } from "../../../components/account/PasskeyOffer";
 import { useUsageHint } from "../../../components/billing/PlanUsage";
 import { useBilling } from "../../../components/billing/SubscriptionGate";
@@ -68,6 +68,7 @@ type User = { name?: string | null; email?: string; image?: string | null };
 
 /** The bots sidebar: a drawer on phones, collapsible to icons elsewhere. */
 export function ShellSidebar({
+  scrollRef,
   isMobile,
   mobileOpen,
   setMobileOpen,
@@ -103,6 +104,7 @@ export function ShellSidebar({
   awaySummaryCard,
   listLead,
 }: {
+  scrollRef: RefCallback<HTMLDivElement>;
   isMobile: boolean;
   mobileOpen: boolean;
   setMobileOpen: (open: boolean) => void;
@@ -149,6 +151,17 @@ export function ShellSidebar({
   const rail = useAppRail();
   // Koala fork, barra dell'owner: the list, for the key that says it goes on under its edge.
   const koalaListRef = useRef<HTMLDivElement>(null);
+  const listRef = useCallback(
+    (list: HTMLDivElement | null) => {
+      koalaListRef.current = list;
+      const dispose = scrollRef(list);
+      return () => {
+        if (typeof dispose === "function") dispose();
+        koalaListRef.current = null;
+      };
+    },
+    [scrollRef],
+  );
   const {
     query,
     setQuery,
@@ -310,7 +323,7 @@ export function ShellSidebar({
           </InputGroup>
         )}
         <div
-          ref={koalaListRef}
+          ref={listRef}
           onScroll={resetFadeWhenUnscrollable}
           data-koala-menu-list
           className="rk-scroll scroll-fade-y scroll-fade-12 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pb-2.5"

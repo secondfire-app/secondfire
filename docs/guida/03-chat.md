@@ -4,7 +4,7 @@ titolo: Chat
 pubblico: persone
 riassunto: Chat nuova, chat condivisa con i colleghi, agenti e team nella chat, rispondere a un messaggio, scrivere dal telefono, azioni sulle chat.
 stato: pronto
-aggiornato: 2026-11-25
+aggiornato: 2026-11-26
 ---
 
 Ogni agente ha la sua chat principale, «Attività dell'agente», e le chat nuove che apri con lui. Una chat è privata finché non la condividi.
@@ -83,7 +83,7 @@ Si spegne in Impostazioni → Spazio, con l'interruttore «Allega da solo i file
 
 ## Guardare le immagini della chat
 
-Tocca un'immagine per vederla grande. Se la chat contiene più immagini, puoi passare alla precedente o alla successiva senza chiudere la finestra. Per esempio, confronta la foto di una ricevuta con quella della pagina successiva. Sul telefono restano il tocco lungo e «Salva immagine» nel menu del messaggio.
+Le immagini dello stesso messaggio compaiono insieme. Se sono più di tre, l’ultima anteprima indica quante ne restano. Tocca un’immagine per vederla grande. Se la chat contiene più immagini, puoi passare alla precedente o alla successiva senza chiudere la finestra. Per esempio, confronta la foto di una ricevuta con quella della pagina successiva. Sul telefono restano il tocco lungo e «Salva immagine» nel menu del messaggio.
 
 ## Azioni su una chat
 
@@ -127,8 +127,22 @@ Se la dettatura del browser non accetta la lingua scelta, Koala prova il servizi
 
 Se un errore permette un nuovo tentativo, nella chat compare «Riprova». Il tentativo usa il messaggio che avevi già inviato. Compare solo per chi ha scritto quel messaggio, se nessuno ha scritto una richiesta successiva e l'agente è libero. Per esempio, dopo un'interruzione del servizio puoi riprovare il riepilogo senza riscrivere la domanda.
 
-## Trascinare un allegato
+## Allegare file e trascinarli
+
+Puoi allegare fino a dieci file a un messaggio, salvo un limite diverso scelto da chi gestisce l’installazione. Per esempio, manda insieme le foto delle dieci pagine di una ricevuta.
 
 Dal computer puoi trascinare un file in qualsiasi punto della chat: finisce tra gli allegati del messaggio da inviare. Le immagini troppo grandi vengono ridotte quando sono preparate per il modello. Il file originale nella chat resta disponibile.
 
 Nell'app per iPad puoi usare una tastiera fisica: Invio manda il messaggio, Maiusc+Invio va a capo. Durante la scelta di una menzione, Invio sceglie la voce.
+
+## Ascoltare una risposta
+
+Apri il menu «…» di una risposta dell’agente e scegli «Leggi ad alta voce». Sul telefono tieni premuto il messaggio e scegli la stessa voce. Durante la lettura puoi fermarla con «Interrompi la lettura». Serve una voce già configurata; per esempio puoi ascoltare il riepilogo di un preventivo mentre rileggi le cifre.
+
+## Pagine con immagini e scelte salvate
+
+Un agente può preparare una pagina con le immagini allegate alla chat o presenti nei file che può leggere. Per esempio: «Prepara una pagina di confronto con queste tre foto dei prodotti». Le immagini prese direttamente da un indirizzo web restano spente di serie.
+
+Se la pagina è preparata per salvare le scelte, ritrovi i campi e i filtri quando la riapri con il tuo account. Per esempio: «Crea una pagina per confrontare i preventivi e ricorda il fornitore che seleziono». Le tue scelte restano separate da quelle degli altri lettori; chi apre un collegamento pubblico senza accedere non le salva. Se la connessione manca, la pagina avvisa che le modifiche non sono salvate.
+
+Quando apri una chat di un altro spazio, l’elenco degli agenti conserva il punto a cui eri arrivato scorrendo.

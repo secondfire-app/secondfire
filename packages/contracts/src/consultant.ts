@@ -75,7 +75,8 @@ export const consultantContract = {
   ),
   companies: oc.output(z.array(z.strictObject({ spaceId: Id, name: z.string() }))),
   documents: oc.input(z.object({ spaceId: Id })).output(z.array(ConsultantDocumentSchema)),
-  document: oc.input(ConsultantDocumentRef).output(SharedPageSchema),
+  // The consultant keeps the existing compiled-document contract; page image identifiers stay private.
+  document: oc.input(ConsultantDocumentRef).output(SharedPageSchema.omit({ images: true })),
   comments: oc.input(ConsultantDocumentRef).output(ConsultantCommentsSchema),
   comment: oc.input(ConsultantDocumentRef.extend({ text: ConsultantCommentText })).output(done),
   removeComment: oc.input(ConsultantDocumentRef.extend({ commentId: Id })).output(done),

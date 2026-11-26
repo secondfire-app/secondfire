@@ -108,6 +108,7 @@ export const IT_MESSAGES: Record<string, string> = {
   "Almost ready…": "Quasi pronto…",
   "Rakazo is ready.": "Rakazo è pronto.",
   "{size} downloaded": "{size} scaricati",
+  "{done} of {total}": "{done} di {total}",
   "Connecting…": "Collegamento…",
   "Checking…": "Controllo…",
   "Rakazo answered at {url}.": "Rakazo ha risposto su {url}.",

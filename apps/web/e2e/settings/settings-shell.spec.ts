@@ -225,3 +225,28 @@ for (const viewport of [
     expect(requests).toEqual([]);
   });
 }
+
+test("desktop notification sound starts off and saves the account choice", async ({
+  page,
+}, testInfo) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "rakazoDesktop", { value: { platform: "darwin" } });
+  });
+  await signup(
+    page,
+    `notification-sound-${Date.now()}@rakazo.test`,
+    "password12",
+    "Settings Tester",
+  );
+  await completeOnboarding(page);
+  const settings = await openUserSettings(page);
+  const sound = settings.getByRole("switch", { name: "Sound for alerts that need attention" });
+  await expect(sound).toBeEnabled();
+  await expect(sound).not.toBeChecked();
+  await sound.scrollIntoViewIfNeeded();
+  await captureScreenshot(page, testInfo, "desktop-notification-sound");
+  await sound.click();
+  await expect(sound).toBeChecked();
+  await page.reload();
+  await expect(sound).toBeChecked();
+});

@@ -263,7 +263,18 @@ function ConsultantOpenDocument({
     ...consultantDocumentRefresh,
     retry: false,
   });
-  const viewer = usePageDocument(page.isError ? undefined : page.data?.code, "background");
+  const viewer = usePageDocument(
+    page.isError || !page.data
+      ? undefined
+      : {
+          code: page.data.code,
+          images: {},
+          readImage: () => {
+            throw new Error("Le immagini separate non sono disponibili per il commercialista.");
+          },
+        },
+    "background",
+  );
   const [height, setHeight] = useState(600);
   useEffect(() => {
     if (!comments.data || !page.data || comments.isError || page.isError) return;

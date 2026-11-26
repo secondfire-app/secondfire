@@ -80,7 +80,6 @@ export function OnboardingPage() {
     void createFirstBot();
   }, [step]);
 
-  // Loading, and creating the first bot, both wait on one spinner until the chat opens.
   if (step === "loading" || (step === "bot" && !error)) return <PageLoading />;
 
   return (
