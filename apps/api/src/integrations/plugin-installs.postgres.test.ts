@@ -10,7 +10,10 @@ import type { Actor } from "@rakazo/contracts";
 import { buildSkillMd } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { createDb, runAsSystem, runAsTenant } from "@rakazo/db";
-import { seedKoalaCompanyMember } from "@rakazo/db/koala-access-fixtures-test-support";
+import {
+  seedKoalaAgentGrant,
+  seedKoalaCompanyMember,
+} from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAgentSkillsService } from "../bots/agent-skills.js";
 import type { RouterDeps } from "../router.js";
@@ -296,10 +299,11 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
         organization: true,
       });
       const server = await prisma.mcpServer.findFirstOrThrow({ where: { installId: install.id } });
-      const card = await runAsTenant(teammate, async () => {
+      const card = await runAsSystem("organization connector approval fixture", async () => {
         const bot = await prisma.bot.create({
           data: { ...actorScope(teammate), name: "Approval bot", color: "blue" },
         });
+        await seedKoalaAgentGrant(prisma, { ...actorScope(teammate), botId: bot.id });
         const thread = await prisma.thread.create({
           data: { ...actorScope(teammate), botId: bot.id },
         });
@@ -333,7 +337,9 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
         });
       } finally {
         await rpc.capabilities.remove({ id: install.id });
-        await runAsTenant(teammate, () => prisma.bot.delete({ where: { id: card.bot.id } }));
+        await runAsSystem("organization connector approval cleanup", () =>
+          prisma.bot.delete({ where: { id: card.bot.id } }),
+        );
       }
     }),
   );

@@ -144,4 +144,8 @@ Nell'app per telefono, dal menu della scheda dell'agente puoi scegliere «Duplic
 
 Quando importi un file compatibile che contiene più agenti, Koala ti mostra quelli che ha trovato e puoi scegliere quali aggiungere. Per esempio, seleziona soltanto «Vendite» e «Amministrazione» se gli altri non servono nello spazio.
 
-Gli amministratori possono condividere competenze e raccolte di strumenti con l'organizzazione. La condivisione è una scelta esplicita: per esempio, una competenza «Prepara un preventivo» può essere resa disponibile ai colleghi senza installarla separatamente per ciascuno.
+## Competenze condivise
+
+Gli amministratori possono condividere raccolte di strumenti e le competenze che contengono con l'organizzazione. La condivisione è una scelta esplicita: una raccolta installata dall'amministratore può essere resa disponibile ai colleghi senza installarla separatamente per ciascuno.
+
+**In arrivo.** La condivisione fra tutti gli spazi di una competenza creata a mano, per esempio «Prepara un preventivo», non è ancora pronta in Koala. Le competenze personali restano disponibili.

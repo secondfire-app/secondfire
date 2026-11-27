@@ -13,12 +13,25 @@ describe("connectedPluginsInstruction", () => {
         { displayName: "Code", connectorId: "apps", provider: "code" },
       ]),
     ).toBe(
-      "Connected plugins: Mail (apps:mail), Code (apps:code). Find and run their actions with each plugin's own tools; a connector search only covers the sources it lists. Prefer those plugin tools over the computer browser or web search when reading app data (repos, releases, mail, calendar, and similar).",
+      "Connected plugins: Code (apps:code), Mail (apps:mail). Find and run their actions with each plugin's own tools; a connector search only covers the sources it lists. Prefer those plugin tools over the computer browser or web search when reading app data (repos, releases, mail, calendar, and similar).",
     );
   });
 
   it("says so when nothing is connected", () => {
     expect(connectedPluginsInstruction([])).toBe("No plugins are connected yet.");
+  });
+
+  it("keeps the prompt stable when the database returns connections in a different order", () => {
+    const plugins = [
+      { displayName: "Mail", connectorId: "apps", provider: "mail" },
+      { displayName: "Mail", connectorId: "shared", provider: "mail" },
+      { displayName: "Code", connectorId: "apps", provider: "code" },
+    ];
+    const originalOrder = [...plugins];
+    expect(connectedPluginsInstruction(plugins)).toBe(
+      connectedPluginsInstruction([...plugins].reverse()),
+    );
+    expect(plugins).toEqual(originalOrder);
   });
 });
 

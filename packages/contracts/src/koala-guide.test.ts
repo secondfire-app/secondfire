@@ -74,8 +74,15 @@ describe("Guida di Koala", () => {
     // Projects were installed on 21/11/2026: the chapter no longer says «In arrivo».
     expect(koalaGuideChapter("progetti")?.status).toBe("pronto");
     // Name and role arrived on 21/11/2026 too: nothing of the guide is «In arrivo» today.
-    expect(koalaGuideChapter("agenti")?.body).not.toContain("**In arrivo.**");
-    expect(koalaGuideChapter("agenti")?.body).toContain("«Proponi un altro nome»");
+    // Since 27/11/2026, shared standalone skills are pending; name and role remain ready.
+    const agents = koalaGuideChapter("agenti")?.body ?? "";
+    const nameAndRole = agents.split("## Nome e ruolo\n")[1]?.split("\n## ")[0];
+    expect(nameAndRole).toBeDefined();
+    expect(nameAndRole).not.toContain("**In arrivo.**");
+    expect(nameAndRole).toContain("«Proponi un altro nome»");
+    expect(agents.split("## Competenze condivise\n")[1]).toContain(
+      "**In arrivo.** La condivisione fra tutti gli spazi di una competenza creata a mano",
+    );
   });
 
   it("refers only to chapters that exist", () => {
