@@ -14,10 +14,10 @@ export class ApiError extends Error {
 /** The key is a bearer credential, so it only travels over HTTPS, or to this machine. */
 export function assertSecureUrl(url: string): void {
   const parsed = URL.parse(url);
-  if (!parsed) throw new Error(`Not a URL: ${url}`);
+  if (!parsed) throw new Error(`Indirizzo non valido: ${url}`);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
   if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && local))
-    throw new Error("Use an https:// address; only this machine may use http://");
+    throw new Error("Usa un indirizzo https://; http:// è ammesso solo su questo computer");
 }
 
 type Model = { id: string; name: string; owned_by: string };
@@ -79,7 +79,10 @@ export function createClient(config: CliConfig, fetchImpl: typeof fetch = fetch)
           const { error } = JSON.parse(event.data) as {
             error?: { status?: number; message?: string };
           };
-          throw new ApiError(error?.status ?? 500, error?.message ?? "The stream stopped");
+          throw new ApiError(
+            error?.status ?? 500,
+            error?.message ?? "La trasmissione si è interrotta",
+          );
         }
       }
     },
@@ -98,13 +101,17 @@ export function createClient(config: CliConfig, fetchImpl: typeof fetch = fetch)
           choices?: Array<{ delta?: { content?: string }; finish_reason?: string | null }>;
           error?: { message?: string };
         };
-        if (chunk.error) throw new ApiError(500, chunk.error.message ?? "The stream stopped");
+        if (chunk.error)
+          throw new ApiError(500, chunk.error.message ?? "La trasmissione si è interrotta");
         const content = chunk.choices?.[0]?.delta?.content;
         if (content) yield content;
         if (chunk.choices?.[0]?.finish_reason === "length")
-          throw new ApiError(504, "The bot is still working; follow the task for the rest");
+          throw new ApiError(
+            504,
+            "L’agente sta ancora lavorando; segui il lavoro per leggere il resto",
+          );
       }
-      throw new ApiError(502, "The reply stopped before it finished");
+      throw new ApiError(502, "La risposta si è interrotta prima di finire");
     },
   };
 }

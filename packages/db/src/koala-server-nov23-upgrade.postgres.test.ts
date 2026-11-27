@@ -36,6 +36,17 @@ const added = [
   "20270101000200_notification_sounds",
   "20270101000200_page_reader_states",
   "20270101000300_access_grant_codes",
+  // Koala fork, 27/11/2026: organization sharing and agent API access are not in this history.
+  "20270101000400_free_byok_tiers",
+  "20270101100000_bot_access",
+  "20270102120000_organization_mcp_servers",
+  "20270102130000_organization_app_connections",
+  "20270102140000_multiple_organization_app_accounts",
+  "20270102140000_organization_model_connections",
+  "20270102140000_organization_vault",
+  "20270102150000_organization_login_session",
+  "20270102150000_organization_model_selection",
+  "20270103120000_organization_skills_plugins",
   // Koala fork, «Officina» (23/11/2026): not in the base either. A new table and a function;
   // rows are only added (who had already written in a followed chat counts as told).
   "29990132000000_koala_officina",
@@ -54,6 +65,7 @@ const added = [
   // row changes.
   "29990136000000_koala_memory_writer",
   "29990137000000_koala_memory_writer_model",
+  "29990138000000_koala_refresh_organization_barriers",
 ];
 const deferred = ["20261231160000_drop_speech_allowances"];
 

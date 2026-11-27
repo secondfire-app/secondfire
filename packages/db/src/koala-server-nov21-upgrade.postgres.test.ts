@@ -53,6 +53,17 @@ const added = [
   "20270101000200_notification_sounds",
   "20270101000200_page_reader_states",
   "20270101000300_access_grant_codes",
+  // Koala fork, 27/11/2026: organization sharing and agent API access are not in this history.
+  "20270101000400_free_byok_tiers",
+  "20270101100000_bot_access",
+  "20270102120000_organization_mcp_servers",
+  "20270102130000_organization_app_connections",
+  "20270102140000_multiple_organization_app_accounts",
+  "20270102140000_organization_model_connections",
+  "20270102140000_organization_vault",
+  "20270102150000_organization_login_session",
+  "20270102150000_organization_model_selection",
+  "20270103120000_organization_skills_plugins",
   "29990125050000_koala_refresh_upstream_barriers",
   // Koala fork, 22/11/2026, after the server's history of 21/11: file dei risultati in chat and
   // «Johnny segue questa chat».
@@ -79,6 +90,7 @@ const added = [
   // row changes.
   "29990136000000_koala_memory_writer",
   "29990137000000_koala_memory_writer_model",
+  "29990138000000_koala_refresh_organization_barriers",
 ];
 // Two upstream migrations are `-- deferred`: the first run after the install holds them back.
 // The 22/11 merge adds a third deferred migration, preserving the operator speech allowances.

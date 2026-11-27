@@ -68,6 +68,8 @@ const johnny = [
   // row changes.
   "29990136000000_koala_memory_writer",
   "29990137000000_koala_memory_writer_model",
+  // Koala fork, 27/11/2026: protect the new organization login grants after the installed scans.
+  "29990138000000_koala_refresh_organization_barriers",
 ];
 
 function copyInstalledHistory(destination: string) {

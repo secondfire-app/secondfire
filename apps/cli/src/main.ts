@@ -7,17 +7,17 @@ import type { Client } from "./client.js";
 import { ApiError, createClient } from "./client.js";
 import { loadConfig, saveConfig } from "./config.js";
 
-const USAGE = `Usage: koala <command>
+const USAGE = `Uso: koala <comando>
 
-  login [--url <server>] [--key <api key>]   Save the server and API key
-  bots                                       List the bots you can use
-  chat <bot> <message>                       Send a message and print the reply as it arrives
-  task create <bot> <message> [--wait] [--callback <https url>]
-  task get <task id>
-  task wait <task id>                        Wait until the task finishes or asks something
-  task send <task id> <message> [--wait]
+  login [--url <server>] [--key <chiave>]   Salva il server e la chiave API
+  bots                                    Elenca gli agenti che puoi usare
+  chat <agente> <messaggio>                Invia un messaggio e mostra la risposta mentre arriva
+  task create <agente> <messaggio> [--wait] [--callback <indirizzo https>]
+  task get <id lavoro>
+  task wait <id lavoro>                   Aspetta la fine del lavoro o una domanda
+  task send <id lavoro> <messaggio> [--wait]
 
-<bot> is a bot's id or exact name. RAKAZO_URL and RAKAZO_API_KEY override saved login.
+<agente> è l'id o il nome esatto dell'agente. RAKAZO_URL e RAKAZO_API_KEY sostituiscono l'accesso salvato.
 `;
 
 function printTask(task: PublicTask & { callback_secret?: string }, json: boolean) {
@@ -45,13 +45,13 @@ async function waitFor(client: Client, task: PublicTask): Promise<PublicTask> {
     } catch (error) {
       if (error instanceof ApiError) throw error;
       process.stderr.write(
-        `Reconnecting: ${error instanceof Error ? error.message : String(error)}\n`,
+        `Riconnessione: ${error instanceof Error ? error.message : String(error)}\n`,
       );
     }
     const quick = Date.now() - openedAt < 30_000 && last.updated_at === before;
     quickDrops = quick ? quickDrops + 1 : 0;
     if (last.status === "working" && quickDrops >= 3)
-      throw new Error(`Lost the connection while task ${task.id} was still working`);
+      throw new Error(`Collegamento perso mentre il lavoro ${task.id} era ancora in corso`);
   }
   return last;
 }
@@ -93,20 +93,20 @@ export async function main(argv: string[]): Promise<number> {
   }
 
   if (command === "login") {
-    const url = values.url ?? (await ask(`${BRAND_NAME} URL: `));
-    const key = values.key ?? (await ask("API key: ", true));
-    if (!url || !key) throw new Error("Both a URL and an API key are needed");
+    const url = values.url ?? (await ask(`Indirizzo di ${BRAND_NAME}: `));
+    const key = values.key ?? (await ask("Chiave API: ", true));
+    if (!url || !key) throw new Error("Servono sia un indirizzo sia una chiave API");
     const config = { url: url.replace(/\/+$/, ""), key };
     const bots = await createClient(config).bots();
     const file = await saveConfig(config);
     stdout.write(
-      `Saved to ${file}. ${bots.length} bot${bots.length === 1 ? "" : "s"} available.\n`,
+      `Salvato in ${file}. ${bots.length} ${bots.length === 1 ? "agente disponibile" : "agenti disponibili"}.\n`,
     );
     return 0;
   }
 
   const config = await loadConfig();
-  if (!config) throw new Error("Run `koala login` or set RAKAZO_URL and RAKAZO_API_KEY");
+  if (!config) throw new Error("Esegui `koala login` o imposta RAKAZO_URL e RAKAZO_API_KEY");
   const client = createClient(config);
   const [sub, first, ...words] = rest;
 
@@ -118,7 +118,7 @@ export async function main(argv: string[]): Promise<number> {
   }
   if (command === "chat") {
     const [bot, ...message] = rest;
-    if (!bot || message.length === 0) throw new Error("Usage: koala chat <bot> <message>");
+    if (!bot || message.length === 0) throw new Error("Uso: koala chat <agente> <messaggio>");
     let reply = "";
     for await (const text of client.chat(bot, message.join(" "))) {
       // JSON output waits for the whole reply, so a script reads one object.
@@ -137,7 +137,7 @@ export async function main(argv: string[]): Promise<number> {
       });
       const { callback_secret: secret } = created;
       // The secret is only ever sent now, so it is printed whatever else is asked for.
-      if (secret && !values.json) stdout.write(`Callback secret: ${secret}\n`);
+      if (secret && !values.json) stdout.write(`Segreto per le notifiche del lavoro: ${secret}\n`);
       const task = values.wait ? await waitFor(client, created) : created;
       printTask(secret ? { ...task, callback_secret: secret } : task, values.json);
       return ended(task) ? 1 : 0;

@@ -70,7 +70,7 @@ describe("createClient", () => {
       (async () => {
         for await (const part of client.chat("Scout", "hi")) parts.push(part);
       })(),
-    ).rejects.toThrow("stopped before it finished");
+    ).rejects.toThrow("si è interrotta prima di finire");
     expect(parts).toEqual(["Hel"]);
   });
 
