@@ -28,6 +28,8 @@ function setup() {
     secrets: { load: vi.fn(async () => "synthetic-key") },
     prisma: {
       $executeRaw: vi.fn(async () => 1),
+      spaceMember: { findUnique: vi.fn(async () => null) },
+      organizationModelConnection: { findFirst: vi.fn(async () => null) },
       userModelPreference: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
       spaceSettingOverride: { findUnique: vi.fn(async () => null) },
       userModelRoleChoice: { findMany: vi.fn(async () => []) },
@@ -68,6 +70,66 @@ describe("consent grants", () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it("requires fresh consent when the selected organization endpoint changes", async () => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
+    vi.stubEnv("RAKAZO_LOCAL_MODELS", "fixture-model");
+    const { deps, actor } = setup();
+    deps.env.agentRuntime = "pi";
+    vi.mocked(deps.prisma.spaceMember.findUnique).mockResolvedValue({
+      organizationModelConnectionId: "shared-model",
+      organizationModelProvider: "local",
+      organizationModelId: "fixture-model",
+    } as never);
+    vi.mocked(deps.prisma.organizationModelConnection.findFirst).mockResolvedValue({
+      secretId: "fixture-secret",
+      ciphertext: "fixture-cipher",
+    } as never);
+    const load = vi.fn();
+    deps.secrets = { load } as never;
+    const disclosure = async (path: string) => {
+      vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", `http://127.0.0.1:11434/${path}/v1`);
+      load.mockResolvedValue(
+        JSON.stringify({
+          kind: "openai_compatible",
+          baseUrl: `http://127.0.0.1:11434/${path}/v1`,
+          apiKey: "fixture-model-key",
+        }),
+      );
+      const status = await aiConsentStatus(deps, actor, { uses: ["model"] });
+      return status.recipients[0]!;
+    };
+    const first = await disclosure("first");
+    vi.mocked(deps.prisma.aiDataConsent.findMany).mockResolvedValue([
+      { recipientKey: first.key },
+    ] as never);
+    const moved = await disclosure("second");
+    expect(first.name).toContain("(http://127.0.0.1:11434)");
+    expect(moved.name).toBe(first.name);
+    expect(moved.key).not.toBe(first.key);
+    expect(moved.allowed).toBe(false);
+  });
+
+  it("omits a shared model the Gateway refuses when its key cannot be read", async () => {
+    const { deps, actor } = setup();
+    deps.env.agentRuntime = "pi";
+    vi.mocked(deps.prisma.spaceMember.findUnique).mockResolvedValue({
+      organizationModelConnectionId: "shared-model",
+      organizationModelProvider: "openai-compatible",
+      organizationModelId: "fixture-model",
+    } as never);
+    vi.mocked(deps.prisma.organizationModelConnection.findFirst).mockResolvedValue({
+      secretId: "fixture-secret",
+      ciphertext: "fixture-cipher",
+    } as never);
+    deps.secrets = {
+      load: vi.fn().mockRejectedValue(new Error("Fixture secret unavailable")),
+    } as never;
+
+    const status = await aiConsentStatus(deps, actor, { uses: ["model"] });
+
+    expect(status.recipients).toEqual([]);
   });
 
   it("includes reachable helper models and cloud services for a targeted send", async () => {

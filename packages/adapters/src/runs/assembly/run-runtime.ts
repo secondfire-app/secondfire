@@ -80,6 +80,7 @@ import { webOriginFromEnv } from "../../server/server-foundation.js";
 import { spaceMemoryFromEnv } from "../../space-memory-config.js";
 import { SpaceMemoryConnector } from "../../space-memory-connector.js";
 import { workspaceSaveLimits } from "../../storage/workspace-save-policy.js";
+import { taskCallbackRootKey } from "../../tasks/task-callbacks.js";
 import { createWebProvider } from "../../web/web-provider-factory.js";
 import { auditLogConfig, createAuditLogReconciler } from "../../webhooks/audit-forwarding.js";
 import { createRunExecutor } from "../executor/executor.js";
@@ -431,6 +432,7 @@ export function createRunRuntime(
     lifecycleEmail,
     meetingWork,
     meetingCalendarSync,
+    taskCallbackRootKey: taskCallbackRootKey(env.encryptionKey),
   });
   return { runtime, executor, jobHandlers, messagingDelivery, teamChat, pageRevisions };
 }

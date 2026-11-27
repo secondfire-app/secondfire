@@ -6,6 +6,7 @@ import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRo
 import { SpaceMembersSettings } from "../../components/spaces/SpaceMembersSettings";
 import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
+import { errorText } from "../../lib/query/user-error";
 import type { SettingsSpace } from "../shell/create-delete-dialogs";
 import { DeleteSpaceDialog } from "../shell/create-delete-dialogs";
 import { KoalaCompanyLookSettings } from "./koala-company-look";
@@ -107,7 +108,7 @@ function SpaceSettingsProfile({
           >
             {rename.error ? (
               <p role="alert" className="pt-2 text-body-sm text-destructive">
-                {rename.error.message.trim() || t`Could not rename space`}
+                {errorText(rename.error, t`Could not rename space`)}
               </p>
             ) : null}
           </SettingsRow>

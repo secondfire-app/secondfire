@@ -201,6 +201,8 @@ vi.mock("../api/api", () => ({
           personalConnectionAllowed: saved.managedPersonalAllowed,
         },
       ];
+    if (procedure === "models/organizationConnections/available")
+      return { connections: [], canManage: false, selectedId: null };
     if (procedure === "models/credentials")
       return [
         ...saved.extraCredentials,

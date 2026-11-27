@@ -81,6 +81,7 @@ import {
   throwIfAborted,
 } from "../models/model-credentials.js";
 import type { RouterContext } from "./context.js";
+import { organizationModelConnectionRoutes } from "./organization-model-connections.js";
 
 export function assertAllowedConnection(provider: string, type: "oauth" | "api-key") {
   try {
@@ -176,6 +177,7 @@ export function modelsRoutes(ctx: RouterContext) {
   const saveSignIn = koalaModelSignInSaver(ctx);
   return {
     models: {
+      organizationConnections: organizationModelConnectionRoutes(ctx),
       list: authed.models.list.handler(async ({ context }) => modelRoleCatalog(context.actor)),
       credentials: authed.models.credentials.handler(async ({ context }) => {
         try {

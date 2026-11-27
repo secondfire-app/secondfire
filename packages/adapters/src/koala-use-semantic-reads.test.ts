@@ -62,7 +62,9 @@ it.each(["hindsight", "supermemory"])(
         : new SupermemoryMemoryProvider({ baseUrl: "http://localhost:6767", apiKey: "invented" });
     expect((await provider.recall(request(question), context)).ok).toBe(true);
     if (provider instanceof HindsightMemoryProvider)
-      expect((await provider.reflect({ query: question, botId: "agent" }, context)).ok).toBe(true);
+      expect(
+        (await provider.reflect({ query: question, botId: "agent", scope: "shared" }, context)).ok,
+      ).toBe(true);
     expect(
       await provider.recall(request("Tell me about the acquisition"), { ...context, userId: "N" }),
     ).toEqual({ ok: true, value: [] });

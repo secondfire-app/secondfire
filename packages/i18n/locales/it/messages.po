@@ -146,6 +146,11 @@ msgstr "{0, plural, one {# strumento} many {# strumenti} other {# strumenti}}"
 msgid "{0, plural, one {Cleaning: # entry removed} other {Cleaning: # entries removed}}"
 msgstr "{0, plural, one {Pulizia: # voce tolta} many {Pulizia: # voci tolte} other {Pulizia: # voci tolte}}"
 
+#. placeholder {0}: picked.length
+#: apps/web/src/pages/shell/bots/grok-bot-picker.tsx
+msgid "{0, plural, one {Import # Bot} other {Import # Bots}}"
+msgstr "{0, plural, one {Importa # agente} other {Importa # agenti}}"
+
 #. placeholder {0}: images.length
 #: apps/web/src/pages/shell/chat/image-gallery.tsx
 msgid "{0, plural, one {Show all # picture} other {Show all # pictures}}"
@@ -1623,7 +1628,6 @@ msgstr "Attività"
 msgid "Activity log"
 msgstr "Registro attività"
 
-#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/lib/personal-calendar/device-calendar.ts
@@ -1647,7 +1651,6 @@ msgstr "Aggiungi {0} al gruppo"
 msgid "Add {label}"
 msgstr "Aggiungi {label}"
 
-#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "Add {name}"
 msgstr "Aggiungi {name}"
@@ -1781,6 +1784,10 @@ msgstr "Aggiungi intestazione"
 msgid "Add item"
 msgstr "Aggiungi elemento"
 
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Add login"
+msgstr "Aggiungi accesso"
+
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
 msgid "Add mcp server"
@@ -1800,6 +1807,11 @@ msgstr "Aggiungi modello"
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Add open work"
 msgstr "Aggiungi lavoro in corso"
+
+#: apps/mobile/components/models/organization-model-settings.tsx
+#: apps/web/src/pages/model-settings/organization-model-settings.tsx
+msgid "Add organization model"
+msgstr "Aggiungi modello dell’organizzazione"
 
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
@@ -2174,6 +2186,10 @@ msgstr "Consenti il riconoscimento vocale nelle impostazioni, oppure collega un 
 msgid "Allow writing"
 msgstr "Consenti scrittura"
 
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Allowed agents"
+msgstr "Agenti autorizzati"
+
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Allowed in this space"
@@ -2408,9 +2424,14 @@ msgstr "Chiunque può vedere. Rimuove le persone che hai aggiunto."
 msgid "Anyone with the link"
 msgstr "Chiunque abbia il link"
 
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
+msgid "Anything using this key stops working."
+msgstr "Tutto ciò che usa questa chiave smetterà di funzionare."
+
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/mobile/components/integrations/add-custom-integration.tsx
+#: apps/mobile/components/models/organization-model-settings.tsx
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/mobile/lib/vault/vault.ts
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
@@ -2421,6 +2442,7 @@ msgstr "Chiunque abbia il link"
 #: apps/web/src/pages/model-settings/compatible-key-field.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/deployment-model-settings.tsx
+#: apps/web/src/pages/model-settings/organization-model-settings.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "API key"
@@ -2439,6 +2461,7 @@ msgstr "Intestazione della chiave API"
 msgid "API key header name"
 msgstr "Nome dell'intestazione della chiave API"
 
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "API keys"
 msgstr "Chiavi API"
@@ -2450,6 +2473,13 @@ msgstr "Gettone API"
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "API URL"
 msgstr "Indirizzo API"
+
+#: apps/mobile/app/(settings)/_layout.tsx
+#: apps/mobile/app/(settings)/app-icon.tsx
+#: apps/mobile/app/(settings)/general.tsx
+#: apps/web/src/pages/settings/AppIconPicker.tsx
+msgid "App icon"
+msgstr "Icona dell’app"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -2816,6 +2846,12 @@ msgstr "Crediti disponibili"
 msgid "Available in"
 msgstr "Disponibile in"
 
+#: apps/mobile/components/integrations/connection-owner-picker.tsx
+#: apps/web/src/components/integrations/connection-owner-picker.tsx
+#: apps/web/src/pages/integrations/McpServerForm.tsx
+msgid "Available to"
+msgstr "Disponibile per"
+
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Available to shell commands as {commandVariable}"
 msgstr "Disponibile nei comandi come {commandVariable}"
@@ -2854,6 +2890,7 @@ msgstr "Attivo"
 #: apps/web/src/pages/projects/koala-project-page.tsx
 #: apps/web/src/pages/projects/koala-projects-archive.tsx
 #: apps/web/src/pages/routines/RoutineEditor.tsx
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/koala-card.tsx
@@ -2931,7 +2968,9 @@ msgstr "Tornati alla v{0}: ora è la versione attiva."
 msgid "Back under the agent"
 msgstr "Torna sotto l'agente"
 
+#: apps/mobile/components/models/organization-model-settings.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
+#: apps/web/src/pages/model-settings/organization-model-settings.tsx
 msgid "Base URL"
 msgstr "Indirizzo di base"
 
@@ -2953,6 +2992,10 @@ msgstr "Autenticazione Basic"
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Basic auth ({username})"
 msgstr "Autenticazione Basic ({username})"
+
+#: packages/i18n/src/app-icon.ts
+msgid "Beanie"
+msgstr "Berretto"
 
 #: apps/mobile/components/integrations/add-custom-integration.tsx
 msgid "Bearer"
@@ -3199,6 +3242,10 @@ msgstr "Confini per {recipientName}"
 msgid "Boundary name"
 msgstr "Nome dei confini"
 
+#: packages/i18n/src/app-icon.ts
+msgid "Bow tie"
+msgstr "Papillon"
+
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Brain label"
 msgstr "Etichetta del ragionamento"
@@ -3404,6 +3451,7 @@ msgstr "Non legge le immagini"
 #: apps/mobile/app/(settings)/skill.tsx
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
+#: apps/mobile/app/(settings)/tool-source.tsx
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/app/(settings)/wallet.tsx
 #: apps/mobile/app/artifact.tsx
@@ -3428,6 +3476,7 @@ msgstr "Non legge le immagini"
 #: apps/mobile/components/integrations/add-custom-integration.tsx
 #: apps/mobile/components/messages/message-action-menu.tsx
 #: apps/mobile/components/models/model-providers.tsx
+#: apps/mobile/components/models/organization-model-settings.tsx
 #: apps/mobile/components/settings/account-deletion.tsx
 #: apps/mobile/components/settings/space-bots-model.tsx
 #: apps/mobile/components/thread/failed-send-bubble.tsx
@@ -3456,17 +3505,20 @@ msgstr "Non legge le immagini"
 #: apps/web/src/components/koala-access-ui.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/markdown-link-prompt.tsx
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 #: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
+#: apps/web/src/pages/model-settings/organization-model-settings.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/practice-chat/practice-chat-manage.tsx
 #: apps/web/src/pages/practice-chat/practice-chat-model.tsx
 #: apps/web/src/pages/projects/koala-project-dialogs.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
@@ -3541,6 +3593,10 @@ msgstr "Annullato"
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Cancelled trials have no computer hours."
 msgstr "Le prove annullate non includono ore di computer."
+
+#: packages/i18n/src/app-icon.ts
+msgid "Cap"
+msgstr "Cappellino"
 
 #: apps/mobile/lib/vault/secret-destination.ts
 #: apps/mobile/lib/vault/vault.ts
@@ -3861,9 +3917,15 @@ msgstr "Scegli"
 msgid "Choose a bot shape, color, or upload an image"
 msgstr "Scegli forma e colore dell'agente, oppure carica un'immagine"
 
+#: apps/mobile/components/models/organization-model-settings.tsx
+msgid "Choose a connection"
+msgstr "Scegli un collegamento"
+
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/mobile/components/models/media-model-settings.tsx
+#: apps/mobile/lib/composer/composer-model.ts
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+#: apps/web/src/pages/shell/chat/chat-model-picker.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Choose a model"
 msgstr "Scegli un modello"
@@ -3880,6 +3942,7 @@ msgstr "Scegli una nuova password"
 msgid "Choose a plan"
 msgstr "Scegli un piano"
 
+#: apps/mobile/components/models/organization-model-settings.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Choose a provider"
 msgstr "Scegli un fornitore"
@@ -4520,12 +4583,14 @@ msgstr "Controlla che l'indirizzo sia raggiungibile da questo browser, poi ripro
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/mobile/components/integrations/connected-apps.tsx
 #: apps/mobile/components/integrations/integration-catalog-search.tsx
+#: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/mobile/components/models/model-picker-list.tsx
 #: apps/mobile/lib/cards/app-connect.ts
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
+#: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/plugins/parts.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -4553,6 +4618,7 @@ msgstr "Collega {app}"
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/add-custom-integration.tsx
 #: apps/mobile/components/integrations/integration-catalog-search.tsx
+#: apps/mobile/components/integrations/integration-detail.tsx
 msgid "Connect {name}"
 msgstr "Collega {name}"
 
@@ -4714,6 +4780,11 @@ msgstr "Collegamento…"
 msgid "Connection"
 msgstr "Collegamento"
 
+#: apps/mobile/components/models/organization-model-settings.tsx
+#: apps/web/src/pages/model-settings/organization-model-settings.tsx
+msgid "Connection name"
+msgstr "Nome del collegamento"
+
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: packages/i18n/src/koala-rpc-error.ts
 msgid "Connection not found"
@@ -4871,6 +4942,7 @@ msgstr "Conversazioni, nomi, ricordi, ricerche e identificativi di agenti e spaz
 #: apps/web/src/components/pages/PagePeople.tsx
 #: apps/web/src/components/pages/PublicPageShell.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
 #: apps/web/src/components/spaces/InviteDialog.tsx
 #: apps/web/src/components/vault/BotEmailAddresses.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
@@ -4942,7 +5014,12 @@ msgstr "Copia sorgente del diagramma"
 msgid "Copy invite link"
 msgstr "Copia link d'invito"
 
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
+msgid "Copy it now. It won't be shown again."
+msgstr "Copiala ora. Non verrà mostrata di nuovo."
+
 #: apps/mobile/components/thread/routine-event-row.tsx
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Copy key"
 msgstr "Copia chiave"
 
@@ -5236,6 +5313,7 @@ msgstr "Impossibile collegarsi allo schermo del computer"
 #: apps/web/src/components/account/PasskeySettings.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
 #: apps/web/src/components/settings/AccountDataSettings.tsx
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
 #: apps/web/src/components/settings/TrustedLinkSitesSettings.tsx
 #: apps/web/src/lib/auth/account-security.ts
 #: apps/web/src/lib/auth/sso-flow.ts
@@ -5260,6 +5338,10 @@ msgstr "Copia non riuscita. Seleziona il testo della bozza e copialo."
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
 msgid "Could not create bot"
 msgstr "Impossibile creare l'agente"
+
+#: apps/web/src/pages/shell/bots/agent-import.tsx
+msgid "Could not create bots"
+msgstr "Non è stato possibile creare gli agenti"
 
 #: apps/mobile/app/new-group.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
@@ -5602,6 +5684,7 @@ msgid "Could not load installed skill packs."
 msgstr "Impossibile caricare i pacchetti di competenze installati."
 
 #: apps/mobile/app/(settings)/integrations.tsx
+#: apps/mobile/app/(settings)/tool-source.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Could not load integrations"
@@ -5938,7 +6021,7 @@ msgstr "Impossibile rimuovere la regola"
 msgid "Could not remove skills"
 msgstr "Impossibile rimuovere le competenze"
 
-#: apps/mobile/components/integrations/use-custom-source-form.ts
+#: apps/mobile/app/(settings)/tool-source.tsx
 msgid "Could not remove source"
 msgstr "Impossibile rimuovere la fonte"
 
@@ -6072,6 +6155,11 @@ msgstr "Impossibile salvare il modello"
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Could not save model settings"
 msgstr "Impossibile salvare le impostazioni del modello"
+
+#: apps/mobile/components/models/organization-model-settings.tsx
+#: apps/web/src/pages/model-settings/organization-model-settings.tsx
+msgid "Could not save organization model"
+msgstr "Non è stato possibile salvare il modello dell’organizzazione"
 
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
@@ -6427,6 +6515,11 @@ msgstr "Impossibile verificare la configurazione del computer ({failureMessage})
 msgid "Could not verify your account."
 msgstr "Non è stato possibile verificare l’account."
 
+#: apps/mobile/app/(settings)/app-icon.tsx
+#: apps/web/src/pages/settings/AppIconPicker.tsx
+msgid "Couldn't change the app icon"
+msgstr "Non è stato possibile cambiare l’icona dell’app"
+
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Couldn't copy. Select the link and copy it."
 msgstr "Copia non riuscita. Seleziona il link e copialo."
@@ -6516,6 +6609,7 @@ msgstr "Paese"
 #: apps/mobile/components/inbox/inbox-header.tsx
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 #: apps/mobile/lib/inbox/use-inbox-header.ts
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
 #: apps/web/src/components/spaces/CreateOrganizationDialog.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
@@ -6582,6 +6676,10 @@ msgstr "Creare il gruppo «{name}»?"
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 msgid "Create invitation link"
 msgstr "Crea il link di invito"
+
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
+msgid "Create key"
+msgstr "Crea chiave"
 
 #: apps/mobile/app/new-organization.tsx
 #: apps/web/src/components/spaces/CreateOrganizationDialog.tsx
@@ -6869,17 +6967,16 @@ msgstr "Predefinito"
 
 #. placeholder {0}: thinkingLevelLabel(defaultThinkingLevel)
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
-#: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
 msgid "Default ({0})"
 msgstr "Predefinito ({0})"
 
 #: apps/web/src/pages/shell/composer/composer-model-picker.tsx
-msgid "Default ({defaultLabel})"
-msgstr "Predefinito ({defaultLabel})"
+#~ msgid "Default ({defaultLabel})"
+#~ msgstr "Predefinito ({defaultLabel})"
 
 #: apps/mobile/app/chat-model.tsx
-msgid "Default ({level})"
-msgstr "Predefinito ({level})"
+#~ msgid "Default ({level})"
+#~ msgstr "Predefinito ({level})"
 
 #: apps/web/src/pages/model-settings/deployment-model-settings.tsx
 msgid "Default for everyone"
@@ -6916,6 +7013,7 @@ msgstr "Predefinito di OpenClaw"
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
 #: apps/web/src/components/pages/PagesList.tsx
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/projects/koala-project-actions.tsx
 #: apps/web/src/pages/projects/koala-project-dialogs.tsx
@@ -6933,9 +7031,11 @@ msgstr "Predefinito di OpenClaw"
 msgid "Delete"
 msgstr "Elimina"
 
+#. placeholder {0}: deleting.name
 #. placeholder {0}: passkeyLabel(deleting, t`Passkey`)
 #. placeholder {0}: pendingDelete.name
 #: apps/web/src/components/account/PasskeySettings.tsx
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Delete \"{0}\"?"
 msgstr "Vuoi eliminare \"{0}\"?"
@@ -6956,6 +7056,8 @@ msgid "Delete «{title}»?"
 msgstr "Eliminare «{title}»?"
 
 #. placeholder {0}: artifact.name
+#. placeholder {0}: key.name
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Delete {0}"
 msgstr "Elimina {0}"
@@ -7020,6 +7122,10 @@ msgstr "Eliminare un’email"
 msgid "Delete group"
 msgstr "Elimina gruppo"
 
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Delete login"
+msgstr "Elimina accesso"
+
 #: apps/mobile/lib/bots/bot-lifecycle.ts
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Delete memories too"
@@ -7069,6 +7175,10 @@ msgstr "Vuoi eliminare questa attività programmata?"
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Delete this shared item?"
 msgstr "Eliminare questo elemento condiviso?"
+
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Delete this shared login and its session?"
+msgstr "Vuoi eliminare questo accesso condiviso e la sua sessione?"
 
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
@@ -7123,6 +7233,7 @@ msgid "Deleted routine \"{name}\""
 msgstr "Eliminata l’attività programmata «{name}»"
 
 #: apps/web/src/components/account/PasskeySettings.tsx
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -7506,6 +7617,7 @@ msgstr "fatto"
 #: apps/web/src/pages/projects/koala-project-dialogs.tsx
 #: apps/web/src/pages/projects/koala-project-stage.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/bots/grok-bot-picker.tsx
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/space/ticket-status.ts
@@ -8193,6 +8305,10 @@ msgctxt "Koala tool name"
 msgid "Feedback"
 msgstr "Inviare una segnalazione"
 
+#: packages/i18n/src/app-icon.ts
+msgid "Feet"
+msgstr "Piedi"
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Fields to compare (optional)"
 msgstr "Campi da confrontare (facoltativi)"
@@ -8290,6 +8406,10 @@ msgstr "Ricerca…"
 msgid "Finish connecting in the browser, then refresh this page."
 msgstr "Completa il collegamento nel browser, poi aggiorna questa pagina."
 
+#: apps/mobile/components/integrations/use-connection-actions.ts
+msgid "Finish connecting in the browser. If the connection stays pending, select Reconnect."
+msgstr "Completa il collegamento nel browser. Se resta in attesa, scegli Ricollega."
+
 #: apps/mobile/components/cards/McpApprovalCard.tsx
 msgid "Finish MCP authorization in the web app."
 msgstr "Completa l'autorizzazione MCP nell'app web."
@@ -8302,6 +8422,11 @@ msgstr "Completa la configurazione"
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "Finish signing in in your browser:"
 msgstr "Completa l'accesso nel browser:"
+
+#. placeholder {0}: item.name
+#: apps/web/src/pages/plugins/use-plugin-connections.ts
+msgid "Finish signing in to {0} in the browser. If the connection stays pending, select Reconnect."
+msgstr "Completa l’accesso a {0} nel browser. Se il collegamento resta in attesa, scegli Ricollega."
 
 #: apps/web/src/lib/models/model-connection-preflight.ts
 msgid "Finish subscription sign-in, then test again."
@@ -8329,6 +8454,10 @@ msgstr "Completamento del collegamento MCP…"
 #: apps/web/src/pages/consultant/ConsultantProfile.tsx
 msgid "Firm"
 msgstr "Studio"
+
+#: packages/i18n/src/app-icon.ts
+msgid "Flower"
+msgstr "Fiore"
 
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Focus message"
@@ -8798,6 +8927,14 @@ msgstr "Valore intestazione"
 msgid "Headers"
 msgstr "Intestazioni"
 
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Heading after sign-in"
+msgstr "Titolo dopo l’accesso"
+
+#: packages/i18n/src/app-icon.ts
+msgid "Headphones"
+msgstr "Cuffie"
+
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Hear a sample"
@@ -9090,9 +9227,17 @@ msgstr "Importa dati"
 msgid "Important outcomes"
 msgstr "Esiti importanti"
 
+#: apps/web/src/pages/shell/bots/grok-bot-picker.tsx
+msgid "Imported"
+msgstr "Importato"
+
 #: apps/web/src/components/koala-use-archive-title.ts
 msgid "Imported private archive"
 msgstr "Archivio privato importato"
+
+#: apps/web/src/pages/shell/bots/grok-bot-picker.tsx
+msgid "Importing…"
+msgstr "Importazione…"
 
 #: apps/web/src/pages/projects/koala-project-page.tsx
 msgid "in {days} days"
@@ -9190,6 +9335,11 @@ msgstr "Ingresso"
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "Inputs"
 msgstr "Dati in ingresso"
+
+#: apps/mobile/app/(settings)/plugin.tsx
+#: apps/web/src/components/integrations/plugin-marketplace.tsx
+msgid "Install for organization"
+msgstr "Installa per l’organizzazione"
 
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Install update"
@@ -9581,6 +9731,12 @@ msgstr "Vai agli ultimi messaggi, ci sono novità"
 msgid "Jump to replied message: {excerpt}"
 msgstr "Vai al messaggio citato: {excerpt}"
 
+#: apps/mobile/components/integrations/connection-owner-picker.tsx
+#: apps/web/src/components/integrations/connection-owner-picker.tsx
+#: apps/web/src/pages/integrations/McpServerForm.tsx
+msgid "Just me"
+msgstr "Solo io"
+
 #: packages/i18n/src/activity.ts
 msgid "just now"
 msgstr "ora"
@@ -9612,6 +9768,10 @@ msgstr "Tieni pulita la memoria"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Keep tool results whole"
 msgstr "Mantieni interi i risultati degli strumenti"
+
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
+msgid "Key name"
+msgstr "Nome della chiave"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Key options"
@@ -10081,6 +10241,7 @@ msgstr "Caricamento..."
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/skill.tsx
 #: apps/mobile/app/(settings)/skills.tsx
+#: apps/mobile/app/(settings)/tool-source.tsx
 #: apps/mobile/app/paywall.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/integrations/integration-plugins.tsx
@@ -10107,6 +10268,7 @@ msgstr "Caricamento..."
 #: apps/web/src/pages/practice-chat/PracticeChat.tsx
 #: apps/web/src/pages/projects/koala-project-page.tsx
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 #: apps/web/src/pages/settings/PeerMessagesOverlay.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
@@ -10266,6 +10428,10 @@ msgstr "Gestisci"
 msgid "Manage {0}"
 msgstr "Gestisci {0}"
 
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Manage access"
+msgstr "Gestisci accesso"
+
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/app/paywall.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -10282,6 +10448,10 @@ msgstr "Gestisci server MCP"
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Manage model"
 msgstr "Gestisci modello"
+
+#: apps/web/src/pages/model-settings/organization-model-settings.tsx
+msgid "Manage organization models"
+msgstr "Gestisci i modelli dell’organizzazione"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
@@ -10729,6 +10899,11 @@ msgstr "Le credenziali del modello sono cambiate. Riprova."
 msgid "Model id"
 msgstr "ID modello"
 
+#: apps/mobile/components/models/organization-model-settings.tsx
+#: apps/web/src/pages/model-settings/organization-model-settings.tsx
+msgid "Model ID"
+msgstr "Identificativo del modello"
+
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "Model name unavailable"
 msgstr "Nome del modello non disponibile"
@@ -10935,6 +11110,7 @@ msgstr "I miei computer"
 #: apps/web/src/pages/routines/RoutineEditor.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 #: apps/web/src/pages/settings/SpaceSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
@@ -11021,6 +11197,10 @@ msgstr "Serve il tuo intervento"
 msgid "Needs sign-in"
 msgstr "Accesso richiesto"
 
+#: apps/mobile/components/cards/AppConnectCard.tsx
+#: apps/mobile/components/integrations/integration-detail.tsx
+#: apps/web/src/pages/plugins/connector-detail.tsx
+#: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/koala-composer-mentions.ts
 msgid "Needs sign-in"
 msgstr "Serve l'accesso"
@@ -11048,6 +11228,10 @@ msgstr "Non chiedere mai"
 #: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "Never tried"
 msgstr "Mai provato"
+
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
+msgid "Never used"
+msgstr "Mai usata"
 
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "new"
@@ -11602,6 +11786,10 @@ msgstr "Nessuna novità"
 #: apps/web/src/pages/shell/koala-chat-actions.tsx
 msgid "No sections yet"
 msgstr "Ancora nessuna sezione"
+
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "No session"
+msgstr "Nessuna sessione"
 
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "No sheet has this name. Press Enter to ask the memory."
@@ -12396,8 +12584,23 @@ msgstr "Arancio"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
+#: apps/mobile/app/(settings)/integrations.tsx
+#: apps/mobile/app/(settings)/plugin.tsx
+#: apps/mobile/app/(settings)/skill.tsx
+#: apps/mobile/app/(settings)/skills.tsx
+#: apps/mobile/components/cards/AppConnectCard.tsx
+#: apps/mobile/components/integrations/connected-apps.tsx
+#: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
+#: apps/web/src/components/integrations/plugin-marketplace.tsx
+#: apps/web/src/components/integrations/skills-dialog.tsx
+#: apps/web/src/pages/integrations/McpServersOverlay.tsx
+#: apps/web/src/pages/plugins/connector-detail.tsx
+#: apps/web/src/pages/plugins/manage-view.tsx
+#: apps/web/src/pages/plugins/parts.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
+#: apps/web/src/pages/shell/chat/message-cards.tsx
+#: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Organization"
 msgstr "Organizzazione"
 
@@ -12408,6 +12611,11 @@ msgstr "Chiave API dell'organizzazione"
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 msgid "Organization options"
 msgstr "Opzioni dell’azienda"
+
+#: apps/mobile/components/models/organization-model-settings.tsx
+#: apps/web/src/pages/model-settings/organization-model-settings.tsx
+msgid "Organization override for this Space"
+msgstr "Modello dell’organizzazione per questo spazio"
 
 #: apps/mobile/components/inbox/organization-menu.tsx
 msgid "Organization settings"
@@ -12421,6 +12629,7 @@ msgstr "Spostare un agente in un gruppo"
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
+#: packages/i18n/src/app-icon.ts
 msgid "Original"
 msgstr "Originale"
 
@@ -12664,12 +12873,17 @@ msgstr "Passkey"
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/consultant/ConsultantInvite.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Password"
 msgstr "Password"
 
 #: apps/web/src/pages/consultant/ConsultantSecurity.tsx
 msgid "Password changed"
 msgstr "Password cambiata"
+
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Password field label"
+msgstr "Etichetta del campo password"
 
 #: packages/i18n/src/user-error.ts
 msgid "Password must be {max} characters or fewer"
@@ -13250,13 +13464,19 @@ msgstr "Regola proposta per {name}"
 msgid "Protected input"
 msgstr "Campo protetto"
 
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Protected sign-in is unavailable."
+msgstr "L’accesso protetto non è disponibile."
+
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Protocol"
 msgstr "Protocollo"
 
 #: apps/mobile/app/(settings)/voice.tsx
+#: apps/mobile/components/models/organization-model-settings.tsx
 #: apps/web/src/pages/model-settings/deployment-model-settings.tsx
+#: apps/web/src/pages/model-settings/organization-model-settings.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/practice-chat/practice-chat-model.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
@@ -13514,9 +13734,13 @@ msgstr "Consigliato"
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/voice.tsx
+#: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/connected-apps.tsx
+#: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
+#: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+#: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Reconnect"
 msgstr "Ricollega"
 
@@ -13723,12 +13947,13 @@ msgstr "Rimozione"
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
+#: apps/mobile/app/(settings)/tool-source.tsx
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/app/server.tsx
 #: apps/mobile/app/space-members.tsx
-#: apps/mobile/components/integrations/connected-apps.tsx
 #: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/mobile/components/models/model-role-settings.tsx
+#: apps/mobile/components/models/organization-model-settings.tsx
 #: apps/mobile/components/vault/login-fields-editor.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/web/src/components/billing/SpendingLimitSettings.tsx
@@ -13742,6 +13967,7 @@ msgstr "Rimozione"
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
+#: apps/web/src/pages/model-settings/organization-model-settings.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/plugins/manage-view.tsx
 #: apps/web/src/pages/shell/koala-chats-agents.tsx
@@ -13760,11 +13986,19 @@ msgstr "Togli"
 #. placeholder {0}: device.name
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/components/koala-access-teams.tsx
+#: apps/web/src/pages/model-settings/organization-model-settings.tsx
 #: apps/web/src/pages/projects/koala-project-dialogs.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "Remove {0}"
 msgstr "Rimuovi {0}"
+
+#. placeholder {0}: connection.label
+#. placeholder {0}: removing.label
+#: apps/mobile/components/models/organization-model-settings.tsx
+#: apps/web/src/pages/model-settings/organization-model-settings.tsx
+msgid "Remove {0} for everyone in the organization?"
+msgstr "Vuoi rimuovere {0} per tutte le persone dell’organizzazione?"
 
 #. placeholder {0}: person.name
 #. placeholder {1}: team.name
@@ -13815,6 +14049,7 @@ msgstr "Rimuovi {name}"
 
 #: apps/mobile/app/(settings)/organization-members.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
+#: apps/mobile/app/(settings)/tool-source.tsx
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/app/space-members.tsx
 msgid "Remove {name}?"
@@ -13865,6 +14100,7 @@ msgid "Remove end date"
 msgstr "Togli la data di fine"
 
 #: apps/mobile/app/(settings)/plugin.tsx
+#: apps/mobile/app/(settings)/tool-source.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/plugins/manage-view.tsx
@@ -13894,6 +14130,10 @@ msgstr "Rimuovi il server MCP"
 msgid "Remove message trigger"
 msgstr "Rimuovi avvio su messaggio"
 
+#: apps/mobile/components/models/organization-model-settings.tsx
+msgid "Remove organization model"
+msgstr "Rimuovi modello dell’organizzazione"
+
 #: apps/mobile/app/bot-settings.tsx
 msgid "Remove photo"
 msgstr "Rimuovi foto"
@@ -13922,6 +14162,10 @@ msgstr "Rimuovi competenze"
 msgid "Remove this chat from {0}?"
 msgstr "Togliere la chat a {0}?"
 
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Remove this saved session?"
+msgstr "Vuoi rimuovere questa sessione salvata?"
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Remove webhook"
 msgstr "Rimuovi webhook"
@@ -13936,7 +14180,6 @@ msgid "Removes everyone you added"
 msgstr "Rimuove tutte le persone che hai aggiunto"
 
 #: apps/mobile/app/(settings)/plugin.tsx
-#: apps/mobile/components/integrations/connected-apps.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/plugins/manage-view.tsx
@@ -14370,6 +14613,11 @@ msgstr "Torna alla posta in arrivo"
 msgid "Return to Rakazo"
 msgstr "Torna a Rakazo"
 
+#. placeholder {0}: bot.name
+#: apps/web/src/pages/shell/bots/grok-bot-picker.tsx
+msgid "Review {0}"
+msgstr "Controlla {0}"
+
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Review before {action}"
 msgstr "Controlla prima: {action}"
@@ -14419,6 +14667,10 @@ msgstr "Revisione {version}"
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Revoke"
 msgstr "Revoca"
+
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Revoke session"
+msgstr "Revoca sessione"
 
 #: apps/web/src/pages/auth/AdminAccessPage.tsx
 msgid "Revoked"
@@ -14672,6 +14924,10 @@ msgstr "Sabato"
 msgid "Save"
 msgstr "Salva"
 
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Save access"
+msgstr "Salva accesso"
+
 #: apps/mobile/components/integrations/add-custom-integration.tsx
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "Save and sign in"
@@ -14702,6 +14958,10 @@ msgstr "Salva la schermata"
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 msgid "Save section name"
 msgstr "Salva nome della sezione"
+
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Save session"
+msgstr "Salva sessione"
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
@@ -14812,6 +15072,10 @@ msgstr "Salvataggio…"
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Say yes or no, or answer in a sentence."
 msgstr "Di' sì o no, oppure rispondi con una frase."
+
+#: packages/i18n/src/app-icon.ts
+msgid "Scarf"
+msgstr "Sciarpa"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Schedule"
@@ -15135,6 +15399,10 @@ msgstr "Foglio scelto"
 msgid "Self-hosted"
 msgstr "Su server proprio"
 
+#: apps/mobile/app/paywall.tsx
+msgid "Self-hosting guide"
+msgstr "Guida all’installazione autonoma"
+
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/composer/thread-composer.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
@@ -15287,6 +15555,10 @@ msgstr "Cercare un servizio"
 msgid "Session"
 msgstr "Sessione"
 
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Session saved"
+msgstr "Sessione salvata"
+
 #: apps/web/src/components/billing/SpendingLimitSettings.tsx
 msgid "Set"
 msgstr "Imposta"
@@ -15432,6 +15704,11 @@ msgstr "Condividere i dati vocali con {name}?"
 msgid "Share with consultant"
 msgstr "Condividi con il consulente"
 
+#: apps/mobile/app/(settings)/skill.tsx
+#: apps/web/src/pages/space/KnowledgeSection.tsx
+msgid "Share with organization"
+msgstr "Condividi con l’organizzazione"
+
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 #: packages/i18n/src/page-review.ts
 msgid "Shared"
@@ -15449,6 +15726,11 @@ msgstr "Condiviso da"
 #: apps/web/src/pages/consultant/ConsultantShell.tsx
 msgid "Shared documents"
 msgstr "Documenti condivisi"
+
+#: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Shared logins"
+msgstr "Accessi condivisi"
 
 #: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
@@ -15583,9 +15865,11 @@ msgstr "Mostra elenco"
 #: apps/mobile/app/shared-pages.tsx
 #: apps/mobile/components/bots/bot-context-cards.tsx
 #: apps/mobile/components/integrations/integration-plugins.tsx
+#: apps/mobile/components/models/model-picker-list.tsx
 #: apps/web/src/components/pages/PageReviewHost.tsx
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
+#: apps/web/src/pages/shell/chat/chat-model-picker.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Show more"
@@ -15641,6 +15925,7 @@ msgstr "Spaziatura"
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
 #: apps/web/src/pages/plugins/manage-view.tsx
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Sign in"
 msgstr "Accedi"
 
@@ -15737,6 +16022,10 @@ msgstr "Registrati"
 msgid "Sign up for Rakazo"
 msgstr "Registrati a Rakazo"
 
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Sign-in button label"
+msgstr "Etichetta del pulsante di accesso"
+
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 msgid "Sign-in cancelled. Retry in Manage MCP servers."
 msgstr "Accesso annullato. Riprova in Gestisci server MCP."
@@ -15750,6 +16039,10 @@ msgstr "Accesso annullato. Riprova."
 #: apps/mobile/lib/auth/sso.ts
 msgid "Sign-in did not return a session"
 msgstr "L'accesso non ha restituito una sessione"
+
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Sign-in page"
+msgstr "Pagina di accesso"
 
 #: apps/mobile/lib/auth/api-auth.ts
 msgid "Sign-up did not return a session"
@@ -16061,12 +16354,8 @@ msgstr "Azioni dello spazio {name}"
 msgid "Space created"
 msgstr "Spazio creato"
 
-#: apps/mobile/app/chat-model.tsx
-#: apps/mobile/lib/composer/composer-model.ts
-#: apps/mobile/lib/models/chat-model.ts
 #: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
-#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Space default"
 msgstr "Predefinito dello spazio"
 
@@ -16149,6 +16438,10 @@ msgstr "Modello vocale"
 #: apps/web/src/components/billing/SpendingLimitSettings.tsx
 msgid "Spending limit"
 msgstr "Limite di spesa"
+
+#: packages/i18n/src/app-icon.ts
+msgid "Sprout"
+msgstr "Germoglio"
 
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/web/src/components/account/AccountAccess.tsx
@@ -16403,6 +16696,10 @@ msgstr "Riepiloghi e fatti"
 msgid "Sunday"
 msgstr "Domenica"
 
+#: packages/i18n/src/app-icon.ts
+msgid "Sunglasses"
+msgstr "Occhiali da sole"
+
 #: apps/web/src/pages/memory/MemoryAsk.tsx
 msgid "Superseded"
 msgstr "Superata"
@@ -16637,6 +16934,14 @@ msgstr "Prova in corso…"
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Text: {text}"
 msgstr "Testo: {text}"
+
+#: apps/web/src/components/billing/CreditChoice.tsx
+msgid "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
+msgstr "Grazie per aver usato Koala fin dall’inizio. Il servizio online ha dei costi, quindi ora è a pagamento. Resta gratuito se lo <0>installi sui tuoi sistemi</0>."
+
+#: apps/mobile/app/paywall.tsx
+msgid "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host."
+msgstr "Grazie per aver usato Koala fin dall’inizio. Il servizio online ha dei costi, quindi ora è a pagamento. Resta gratuito se lo installi sui tuoi sistemi."
 
 #: apps/mobile/components/bots/bot-email.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
@@ -17532,6 +17837,10 @@ msgstr "Modificare una scheda della bacheca"
 msgid "Tickets"
 msgstr "Ticket"
 
+#: packages/i18n/src/app-icon.ts
+msgid "Tie"
+msgstr "Cravatta"
+
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
 msgid "Time of day"
@@ -17949,6 +18258,11 @@ msgstr "Non assegnato"
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Unavailable"
 msgstr "Non raggiungibile"
+
+#: apps/mobile/components/models/organization-model-settings.tsx
+#: apps/web/src/pages/model-settings/organization-model-settings.tsx
+msgid "Unavailable organization model"
+msgstr "Modello dell’organizzazione non disponibile"
 
 #: apps/web/src/pages/shell/koala-card.tsx
 #: apps/web/src/pages/shell/koala-chat-top.tsx
@@ -18368,6 +18682,11 @@ msgstr "Usa Campo protetto per le password."
 msgid "Use Rakazo credits"
 msgstr "Usa crediti Rakazo"
 
+#: apps/mobile/components/models/organization-model-settings.tsx
+#: apps/web/src/pages/model-settings/organization-model-settings.tsx
+msgid "Use saved main model"
+msgstr "Usa il modello principale salvato"
+
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Use space default"
 msgstr "Usa predefinito dello spazio"
@@ -18380,9 +18699,18 @@ msgstr "Usare il computer"
 msgid "Use up to 512 letters, digits, _ or -."
 msgstr "Usa al massimo 512 lettere, cifre, _ o -."
 
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
+msgid "Use your bots from scripts and other agents"
+msgstr "Usa i tuoi agenti da programmi e altri agenti"
+
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "Use your own key"
 msgstr "Usa la tua chiave"
+
+#. placeholder {0}: formatRelativeTime(key.lastUsedAt)
+#: apps/web/src/components/settings/ApiKeysSettings.tsx
+msgid "Used {0}"
+msgstr "Usata {0}"
 
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemActivity.tsx
@@ -18419,8 +18747,13 @@ msgstr "Collega utente"
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Username"
 msgstr "Nome utente"
+
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Username field label"
+msgstr "Etichetta del campo nome utente"
 
 #: apps/mobile/lib/cards/import-setup.ts
 #: apps/web/src/pages/shell/bots/import-status.ts
@@ -18755,6 +19088,10 @@ msgstr "App per web, computer e telefono"
 msgid "Webhook"
 msgstr "Webhook"
 
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+msgid "Website"
+msgstr "Sito web"
+
 #: packages/i18n/src/cron.ts
 msgid "Wednesday"
 msgstr "Mercoledì"
@@ -18990,8 +19327,8 @@ msgid "Which access takes priority?"
 msgstr "Quale accesso vince?"
 
 #: apps/web/src/pages/shell/bots/agent-import.tsx
-msgid "Which Bot?"
-msgstr "Quale agente?"
+#~ msgid "Which Bot?"
+#~ msgstr "Quale agente?"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Which LLMs your bots use."

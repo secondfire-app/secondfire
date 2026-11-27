@@ -8,9 +8,11 @@ import {
   KoalaModelDeniedError,
   koalaCredentialTarget,
   koalaGateway,
+  ORGANIZATION_MODEL_CONNECTION_PREFIX,
   parseModelSecret,
   resolveMemberMainModel,
   selectConfiguredModel,
+  selectedOrganizationModelConnection,
   toStringRecord,
 } from "@rakazo/adapters";
 import type {
@@ -208,7 +210,12 @@ export async function aiConsentStatus(
         selected
           .filter((model) => model.provider)
           .map((model) => [
-            JSON.stringify([model.provider, model.id, model.credential?.secretId]),
+            JSON.stringify([
+              model.provider,
+              model.id,
+              model.credential?.secretId,
+              model.connectionId,
+            ]),
             model,
           ]),
       ).values(),
@@ -240,10 +247,26 @@ export async function aiConsentStatus(
     );
     const gateway = koalaGateway(deps.prisma);
     for (const model of models) {
-      const target = koalaCredentialTarget(
-        model.credential ? credentials.get(model.credential.secretId) : undefined,
-        !!model.credential,
-      );
+      let credential = model.credential ? credentials.get(model.credential.secretId) : undefined;
+      let hasCredential = !!model.credential;
+      if (model.id && model.connectionId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)) {
+        const row = await selectedOrganizationModelConnection(
+          deps.prisma,
+          actor,
+          model.connectionId,
+          model.provider!,
+          model.id,
+        );
+        if (!row) continue;
+        hasCredential = true;
+        try {
+          credential = parseModelSecret(await deps.secrets.load(row.ciphertext, row.secretId));
+        } catch {
+          // Unreadable credentials still disclose by provider; the base URL is unknown.
+          credential = undefined;
+        }
+      }
+      const target = koalaCredentialTarget(credential, hasCredential);
       try {
         await gateway.check({
           ...actor,

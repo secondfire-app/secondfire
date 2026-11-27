@@ -10,14 +10,17 @@ import {
   knownModelImageInput,
   koalaCredentialTarget,
   koalaGateway,
+  memberOrganizationMainModel,
   modelAcceptsImageInput,
   modelProviderAllowed,
   modelProviderAllowlist,
+  ORGANIZATION_MODEL_CONNECTION_PREFIX,
   parseModelSecret,
   resolveMemberMainModel,
   runModelChoice,
   runtimeModelAcceptsImages,
   selectConfiguredModel,
+  selectedOrganizationModelConnection,
 } from "@rakazo/adapters";
 import type { Actor, MessageBlock } from "@rakazo/contracts";
 import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
@@ -101,16 +104,38 @@ export async function assertThreadImageInput(
   const provider = running ? run.modelProvider : selected.provider;
   const id = running ? run.modelId : selected.id;
 
-  const credential = running ? overrideCredential : selected.credential;
-  const secret =
-    configuration && credential
-      ? await loadModelSecret(prisma, configuration.secrets, actor, credential)
+  const organizationConnection =
+    provider &&
+    id &&
+    selected.provider === provider &&
+    selected.id === id &&
+    selected.connectionId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)
+      ? await selectedOrganizationModelConnection(
+          prisma,
+          actor,
+          selected.connectionId,
+          provider,
+          id,
+        )
       : undefined;
+  const credential =
+    organizationConnection !== undefined
+      ? null
+      : running
+        ? overrideCredential
+        : selected.credential;
+  const secret = configuration
+    ? organizationConnection
+      ? await readModelSecret(configuration.secrets, organizationConnection)
+      : credential
+        ? await loadModelSecret(prisma, configuration.secrets, actor, credential)
+        : undefined
+    : undefined;
   try {
     await gateway.check({
       ...actor,
       botId,
-      ...koalaCredentialTarget(secret, !!credential),
+      ...koalaCredentialTarget(secret, !!credential || !!organizationConnection),
       provider: provider ?? "",
       model: id ?? "",
       purpose: "verifica immagine",
@@ -124,6 +149,14 @@ export async function assertThreadImageInput(
   // A refused provider's run fails with the allowlist's own refusal, so it is not probed here.
   if (!modelProviderAllowed(modelProviderAllowlist(), provider)) return;
   let supportsImages = knownModelImageInput(provider, id);
+  if (organizationConnection && supportsImages === undefined) {
+    supportsImages = secret
+      ? connectionModelSettings(secret, provider, id, {
+          defaultModel: id,
+          supportsImages: organizationConnection.supportsImages,
+        }).images
+      : (organizationConnection.supportsImages ?? undefined);
+  }
   if (supportsImages === undefined && configuration && credential) {
     // A model the catalog cannot describe reads images when its settings say so; without
     // one its capability is unknown, so the user is asked to configure it.
@@ -146,7 +179,9 @@ export async function assertThreadImageInput(
       : undefined;
     if (live?.supportsImages !== undefined) supportsImages = live.supportsImages;
   }
-  const unknownInput = supportsImages === undefined && !runtimeModelAcceptsImages(provider, id);
+  const unknownInput =
+    organizationConnection === null ||
+    (supportsImages === undefined && !runtimeModelAcceptsImages(provider, id));
   if (supportsImages === false || unknownInput)
     throw new ORPCError("CONFLICT", {
       message: unknownInput ? MODEL_IMAGE_INPUT_UNKNOWN : MODEL_IMAGE_INPUT_ERROR,
@@ -164,9 +199,17 @@ async function loadModelSecret(
   const row = await prisma.secret.findFirst({
     where: { id: credential.secretId, userId: actor.userId, spaceId: null },
   });
-  if (!row) return undefined;
+  return row
+    ? readModelSecret(secrets, { ciphertext: row.ciphertext, secretId: row.id })
+    : undefined;
+}
+
+async function readModelSecret(
+  secrets: Pick<SecretStore, "load">,
+  row: { ciphertext: string; secretId: string },
+) {
   try {
-    return parseModelSecret(await secrets.load(row.ciphertext, row.id));
+    return parseModelSecret(await secrets.load(row.ciphertext, row.secretId));
   } catch {
     return undefined;
   }
@@ -184,12 +227,16 @@ async function legacyImageInput(prisma: PrismaClient, actor: Actor, credentialId
 
 /** The main model as resolveMemberMainModel picks it, without reading secrets. */
 async function mainModelWithoutSecrets(prisma: PrismaClient, actor: Actor) {
+  const organization = await memberOrganizationMainModel(prisma, actor);
+  if (organization) return organization;
   const { primary } = await appliedModelRole(prisma, actor, "main");
   if (!primary) return null;
   return {
     ...primary,
-    credential: primary.credentialId
-      ? await findModelCredentialById(prisma, actor, primary.credentialId, primary.provider)
-      : await findModelCredential(prisma, actor, primary.provider, primary.modelId),
+    credential: primary.creditOfferingId
+      ? null
+      : primary.credentialId
+        ? await findModelCredentialById(prisma, actor, primary.credentialId, primary.provider)
+        : await findModelCredential(prisma, actor, primary.provider, primary.modelId),
   };
 }

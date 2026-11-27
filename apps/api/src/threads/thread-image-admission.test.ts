@@ -1,6 +1,8 @@
-import type { Actor } from "@rakazo/contracts";
+import type { Actor, MessageBlock } from "@rakazo/contracts";
+import { MODEL_IMAGE_INPUT_UNKNOWN } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { assertThreadImageInput } from "./thread-image-admission.js";
 import type { ThreadTarget } from "./thread-target.js";
 import { sendThreadMessage } from "./thread-target.js";
 
@@ -20,6 +22,7 @@ function fixture(group = false) {
   const tx = {
     chatModelPreference: { findFirst: vi.fn(async () => null) },
     space: { findUnique: vi.fn(async () => null) },
+    spaceMember: { findUnique: vi.fn(async () => null) },
     user: { findMany: vi.fn().mockResolvedValue([]) },
     secret: { findFirst: vi.fn().mockResolvedValue({ id: "secret-1", ciphertext: "synthetic" }) },
     $executeRaw: vi.fn(async () => 0),
@@ -620,4 +623,73 @@ vi.mock("../../../../packages/db/src/koala-chats-guards.js", async (original) =>
       return module.koalaRequireWritableThread(...args);
     },
   };
+});
+
+const actor = { userId: "member", spaceId: "space" } as Actor;
+const image = [{ kind: "image" }] as MessageBlock[];
+
+function organizationModel(supportsImages: boolean | null) {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
+  vi.stubEnv("RAKAZO_LOCAL_MODELS", "fixture-vision-model");
+  vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", "http://127.0.0.1:11434/v1");
+  return {
+    $executeRaw: vi.fn(async () => 1),
+    chatModelPreference: { findFirst: vi.fn(async () => null) },
+    bot: {
+      findFirst: async () => ({ modelProvider: null, modelId: null, thinkingLevel: null }),
+    },
+    spaceMember: {
+      findUnique: async () => ({
+        organizationModelConnectionId: "shared",
+        organizationModelProvider: "local",
+        organizationModelId: "fixture-vision-model",
+      }),
+    },
+    organizationModelConnection: {
+      findFirst: vi.fn(async () => ({ secretId: "fixture", ciphertext: "sealed", supportsImages })),
+    },
+    deploymentSettings: { findUnique: async () => null },
+  };
+}
+
+it("refuses a shared image model when runtime configuration cannot read its key", async () => {
+  const prisma = organizationModel(true);
+  await expect(
+    assertThreadImageInput(prisma as unknown as PrismaClient, actor, "bot", image),
+  ).rejects.toMatchObject({
+    code: "BAD_REQUEST",
+    message: expect.stringContaining("credenziale non disponibile"),
+  });
+  expect(prisma.organizationModelConnection.findFirst).toHaveBeenCalledOnce();
+});
+
+it("uses the selected connection's per-model image setting when secrets are available", async () => {
+  const prisma = organizationModel(true);
+  await expect(
+    assertThreadImageInput(prisma as unknown as PrismaClient, actor, "bot", image, undefined, {
+      deployment: null,
+      secrets: {
+        load: async () =>
+          JSON.stringify({
+            kind: "openai_compatible",
+            baseUrl: "http://127.0.0.1:11434/v1",
+            apiKey: "fixture-key",
+            models: { "fixture-vision-model": { images: false } },
+          }),
+      },
+    }),
+  ).rejects.toMatchObject({ code: "CONFLICT" });
+});
+
+it("refuses the shared model before image checks when its key cannot be read", async () => {
+  const prisma = organizationModel(null);
+  await expect(
+    assertThreadImageInput(prisma as unknown as PrismaClient, actor, "bot", image, undefined, {
+      deployment: null,
+      secrets: { load: vi.fn().mockRejectedValue(new Error("fixture key unavailable")) },
+    }),
+  ).rejects.toMatchObject({
+    code: "BAD_REQUEST",
+    message: expect.stringContaining("credenziale non disponibile"),
+  });
 });

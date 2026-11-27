@@ -313,7 +313,7 @@ export const memoryTools: ToolHandlers = {
           "This provider cannot safely reflect on a private question. Use the chat's local memories.",
       };
     const response = await ctx.memory.semantic.reflect(
-      { query: String(args.query ?? ""), botId: bot.id },
+      { query: String(args.query ?? ""), botId: bot.id, scope: ctx.memory.scope! },
       context,
     );
     if (!response.ok) return response;

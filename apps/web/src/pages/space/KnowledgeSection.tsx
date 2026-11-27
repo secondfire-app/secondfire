@@ -7,12 +7,22 @@ import {
   isSpaceRulesDocument,
   SPACE_RULES_MAX_BYTES,
 } from "@rakazo/contracts";
+import { activeOrganizationForSpace, canShareWithOrganization } from "@rakazo/core";
 import { fetchFresh, writeSaved } from "@rakazo/core/query";
-import { Badge, Button, SectionHeading, Skeleton, Textarea } from "@rakazo/ui-web";
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Field,
+  FieldLabel,
+  SectionHeading,
+  Skeleton,
+  Textarea,
+} from "@rakazo/ui-web";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@rakazo/ui-web/components/ui/tooltip";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   AvailabilityControl,
   AvailabilityLabel,
@@ -23,6 +33,7 @@ import { useKoalaCatalogDescription } from "../../lib/koala-catalog-it";
 import { downloadArtifactBytes } from "../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
+import { useOrganizations } from "../../lib/spaces/organizations";
 
 const NO_DOCS: MemoryDocument[] = [];
 const NO_SKILLS: AgentSkillCatalogEntry[] = [];
@@ -359,6 +370,11 @@ Steps the agent should follow.
 
 /** Your own skills in this space, plus the built-in ones; plugin skills are listed by plugin. */
 export function AgentSkills() {
+  const organizationList = useOrganizations();
+  const canShare = canShareWithOrganization(activeOrganizationForSpace(organizationList));
+  const organizationScopeId = useId();
+  const [forOrganization, setForOrganization] = useState(false);
+
   const rpc = useSpaceRpc();
   const { t } = useLingui();
   // Koala fork, collaudo 21/11/2026: the built-in skills' descriptions in Italian.
@@ -415,7 +431,10 @@ export function AgentSkills() {
     setError(null);
     try {
       if (creating) {
-        await rpc.agentSkills.create({ content: draft });
+        await rpc.agentSkills.create({
+          content: draft,
+          ...(forOrganization ? { organization: true } : {}),
+        });
       } else if (open) {
         await rpc.agentSkills.update({ skillId: open.id, content: draft });
       }
@@ -487,7 +506,11 @@ export function AgentSkills() {
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
                   <AvailabilityLabel availability={entry.availability} />
-                  <SkillSourceBadge source={entry.source} />
+                  {entry.organization ? (
+                    <Trans>Organization</Trans>
+                  ) : (
+                    <SkillSourceBadge source={entry.source} />
+                  )}
                 </span>
               </span>
               <span className="mt-0.5 block truncate text-body-sm text-muted-foreground" dir="auto">
@@ -496,6 +519,19 @@ export function AgentSkills() {
             </Button>
           ))
         : null}
+      {creating && (canShare || forOrganization) ? (
+        <Field orientation="horizontal" className="mb-3">
+          <Checkbox
+            id={organizationScopeId}
+            checked={forOrganization}
+            onCheckedChange={setForOrganization}
+            disabled={busy}
+          />
+          <FieldLabel htmlFor={organizationScopeId}>
+            <Trans>Share with organization</Trans>
+          </FieldLabel>
+        </Field>
+      ) : null}
       {editorOpen ? (
         <div className="pb-2">
           {open ? (
@@ -503,8 +539,12 @@ export function AgentSkills() {
               <div className="min-w-0 truncate text-body font-normal text-foreground" dir="auto">
                 {open.name}
               </div>
-              <SkillSourceBadge source={open.source} />
-              {open.source === "user" ? (
+              {open.organization ? (
+                <Trans>Organization</Trans>
+              ) : (
+                <SkillSourceBadge source={open.source} />
+              )}
+              {open.source === "user" && !open.organization ? (
                 <div className="ms-auto">
                   <AvailabilityControl
                     kind="skill"
@@ -596,6 +636,7 @@ export function AgentSkills() {
           onClick={() => {
             selection.current += 1;
             setOpen(null);
+            setForOrganization(false);
             setCreating(true);
             setConfirmingDelete(false);
             setDraft(NEW_SKILL_TEMPLATE);

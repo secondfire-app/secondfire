@@ -188,8 +188,15 @@ describe("installation dictation through the real self-hosted adapter", () => {
 
   function appFor(dependencies = deps(), authenticated: boolean | Actor = true) {
     const app = new Hono();
-    mountVoiceHttpRoutes(app, dependencies, async () =>
-      authenticated === true ? actor : authenticated || null,
+    mountVoiceHttpRoutes(
+      app,
+      dependencies,
+      async () => (authenticated === true ? actor : authenticated || null),
+      {
+        webOrigin: "http://localhost:55543",
+        apiUrl: "http://localhost:55542",
+        authUrl: "http://localhost:55542",
+      },
     );
     return app;
   }

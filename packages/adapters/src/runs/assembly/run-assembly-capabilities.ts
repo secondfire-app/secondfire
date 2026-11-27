@@ -68,7 +68,10 @@ import type { RunMediaSources } from "../../media/media-sources.js";
 import { approvedModelCreditOffering } from "../../model-credits/offerings.js";
 import { koalaModelFailureMessage } from "../../model-provider-policy.js";
 import { resolveDeploymentModel } from "../../models/deployment-model.js";
-import { selectConfiguredModel } from "../../models/model-roles.js";
+import {
+  ORGANIZATION_MODEL_CONNECTION_PREFIX,
+  selectConfiguredModel,
+} from "../../models/model-roles.js";
 import {
   findConnectedModelCredential,
   PINNED_PROVIDER_NOT_CONNECTED,
@@ -224,6 +227,9 @@ export async function startTurnModel(
     { settings, deployment: runDeployment },
     scripted,
     registerRunSecrets,
+    (pinnedComputerModels?.main.connectionId ?? selected.connectionId)?.startsWith(
+      ORGANIZATION_MODEL_CONNECTION_PREFIX,
+    ),
   );
   const started = await asModelOwner(run, modelOwner, () =>
     startRunModel(
