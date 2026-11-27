@@ -8,6 +8,39 @@ tags:
 
 Scritte ogni mattina dall'automazione `koala-ricerche` seguendo la procedura «Ricerche quotidiane di un progetto» della skill Director (`references/ricerche-progetto.md`). Le ricerche propongono soltanto: niente qui è deciso.
 
+## 27/11/2026
+
+**Per l'owner**
+
+**Riepilogo:**
+
+- Il programma da cui nasce Koala ieri ha aggiunto la condivisione per tutta l'azienda: un amministratore sceglie se un collegamento, uno strumento o una procedura vale «solo per me» o per tutti. È la stessa strada dei livelli di accesso che hai chiesto oggi: conviene costruirli sopra questa base, non accanto.
+- L'aggiornamento preparato stanotte contiene già queste novità, spente. Si è fermato proprio sulle procedure condivise, perché in Koala ogni procedura oggi appartiene a un solo spazio. È la stessa domanda del tuo disegno a livelli: si risolvono insieme.
+- Arriva anche una porta nuova: altri programmi e altri agenti possono dare lavoro agli agenti Koala con una chiave personale. È spenta finché qualcuno non crea la chiave.
+- Nessuna novità di questa settimana su concorrenti, privacy, regole europee e italiane, regole di avvocati e commercialisti, condizioni degli abbonamenti, prezzi dei fornitori e calcolo protetto in Europa.
+
+**Domande:**
+
+1. La porta che permette ad altri programmi di dare lavoro agli agenti Koala resta chiusa per i clienti finché non serve a Koala Code? Sì o no. **Consiglio: sì**, perché apre un accesso da fuori e oggi nessun cliente ne ha bisogno.
+
+**Voci**
+
+1. **Rakazo condivide per organizzazione: è la base già pronta per i livelli di accesso**
+   - **Che cosa:** sul ramo principale, il 26/11 (non ancora in una versione), titolari e amministratori scelgono «Available to: Just me» oppure l'organizzazione per servizi MCP, collegamenti alle app (anche più account della stessa app), competenze e plugin, modelli e accessi ai siti. Le voci condivise sono in sola lettura per i membri. Gli accessi ai siti si concedono a singoli agenti. Una competenza personale vale più di una condivisa con lo stesso nome. La PR dei servizi MCP dice che seguiranno altre parti con la stessa scelta.
+   - **Perché conta:** è ciò che l'owner ha chiesto oggi: ambiti personale e comune, un amministratore che concede a persone e agenti. L'unione di stanotte (`matteoeusebi/auto-koala-aggiornamento-rakazo-run-12-20261127T0230`, `b4325efbb`) contiene già queste parti, spente, ed è consegnata FERMO. Le competenze dell'organizzazione hanno `spaceId` nullo, mentre `koala_procedure_versions` lo vuole `NOT NULL` (migrazione `29990122010000_koala_procedure_versions`, verificato nel ramo). Rakazo non ha però un livello «team» fra persona e organizzazione: il più vicino è lo spazio.
+   - **Proposta:** scrivere la proposta del disegno a livelli partendo dai nomi e dalle tabelle dell'originale: «ufficio» uguale organizzazione, «team» uguale spazio. Usare la stessa proposta per sciogliere il FERMO: una procedura dell'ufficio ha la sua storia delle versioni e le sue approvazioni senza uno spazio. Così le prossime unioni restano piccole.
+   - **Fonti:** [MCP per l'organizzazione #6827](https://github.com/elie222/rakazo/pull/6827), [collegamenti condivisi #6835](https://github.com/elie222/rakazo/pull/6835), [accessi ai siti e concessioni agli agenti #6854](https://github.com/elie222/rakazo/pull/6854), [competenze e plugin #6855](https://github.com/elie222/rakazo/pull/6855), [modelli dell'organizzazione #6856](https://github.com/elie222/rakazo/pull/6856), tutte unite il 26/11/2026.
+
+2. **Rakazo: altri programmi e agenti guidano i bot con chiavi, server MCP e riga di comando**
+   - **Che cosa:** unita il 26/11. Una persona crea una chiave nelle impostazioni, dopo aver confermato chi è. La chiave è salvata come impronta, si vede una volta sola e si revoca. Vale 60 richieste al minuto. Con la chiave si usano i bot come «modello» con le librerie di OpenAI. Si possono anche affidare lavori lunghi, con un avviso a un indirizzo esterno alla fine. Ci sono un server MCP e il comando `rakazo`. La chiave vede solo i bot che vede la sua persona.
+   - **Perché conta:** è il ponte che servirebbe a Koala Code per parlare con gli agenti dell'ufficio. È anche un accesso nuovo da fuori, con risposte verso indirizzi esterni (migrazione `20270101100000_bot_access`). Nel rapporto di stanotte la funzione risulta spenta in partenza, senza chiavi create.
+   - **Proposta:** tenerla spenta sul server di prova fino al sì dell'owner. Prima di accenderla, una prova che gli avvisi esterni non portino fuori testo dei documenti Riservati e che la chiave non superi le barriere Koala.
+   - **Fonte:** [Rakazo #6707](https://github.com/elie222/rakazo/pull/6707), 26/11/2026.
+
+**Altro visto:** OpenRouter, «Is Jevons Paradox holding?» (26/11, verificato): nel 2026 i token sono cresciuti 44 volte, il prezzo per token è sceso dell'83%, la spesa è cresciuta 7,6 volte ma rallenta da ottobre. Expo 58.1.0 (26/11, verificata): correzioni di `expo/fetch` sui corpi letti a metà; il fork è a 58.0.26; da prendere al prossimo giro delle librerie, nessuna falla dichiarata. Electron 46.0.0-alpha.14 (26/11, ramo di prova). Hindsight condiviso legge anche la memoria dello spazio (#6840, 26/11), spento in Koala. `LoyalAI/pii-30M-coreml-ane-v1.2` (24/11): dati personali sul Neural Engine del Mac in 33 MB, ma licenza non commerciale e senza numeri sull'italiano. Grecia, 100.000 € a Teleperformance (EDPB, 25/11). Su X, da post non confermati: `@SpaceXSI` rilancia Innovaccer con Grok Voice (25/11); OpenRouter, credito di 500 $ con Stripe Atlas e crediti per la gara Halo (25/11). Nelle fonti lette, nessuna novità della settimana non già scritta per ChatGPT (ultima voce 23/11), Claude (24/11), xAI (ultima nota API 19/11), better-auth (1.7.28), Electron 45 (45.5.0), avvisi di sicurezza (better-auth 3/11, Electron 22/10, Expo e Rakazo nessuno), EDPB sulla pseudonimizzazione, Ufficio IA e AI Act, Garante (ultima 24/11, già vista), Consiglio forense (centenario), commercialisti, condizioni degli abbonamenti (Anthropic 12/11), Vercel Private Inference, Mistral e altri fornitori protetti in Europa, Surplus e The Grid, Ollama (16/11), impronte locali (nessun modello nuovo utile).
+
+**Non letto:** novità e condizioni di xAI (accesso rifiutato, 403); Gazzetta e Normattiva; classifica MTEB (aggiornata il 26/11, non aperta); listini di DeepInfra, Together, Fireworks e Groq scaricati ma senza data, quindi non confrontati; Privatemode, Tinfoil, NEAR AI, Scaleway e OVHcloud solo cercati sul web. Su X, `@xai` è `@SpaceXSI`; `@grok` solo risposte; `@OpenRouterAI` non esiste, letto `@OpenRouter`; `@AnthropicAI` e `@OpenAI` un post ciascuno il 25/11.
+
 ## 26/11/2026
 
 **Per l'owner**
