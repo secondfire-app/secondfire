@@ -149,7 +149,7 @@ msgstr "{0, plural, one {Pulizia: # voce tolta} many {Pulizia: # voci tolte} oth
 #. placeholder {0}: picked.length
 #: apps/web/src/pages/shell/bots/grok-bot-picker.tsx
 msgid "{0, plural, one {Import # Bot} other {Import # Bots}}"
-msgstr "{0, plural, one {Importa # agente} other {Importa # agenti}}"
+msgstr "{0, plural, one {Importa # agente} many {Importa # agenti} other {Importa # agenti}}"
 
 #. placeholder {0}: images.length
 #: apps/web/src/pages/shell/chat/image-gallery.tsx

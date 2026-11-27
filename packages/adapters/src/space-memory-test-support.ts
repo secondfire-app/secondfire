@@ -108,6 +108,7 @@ export type PersonalMemoryServer = {
   assignments?: Array<{ botId: string; spaceId: string; userId: string }>;
 };
 type ServerFilter = {
+  organization?: unknown;
   userId?: string;
   spaceId?: string;
   enabled?: boolean;
@@ -130,6 +131,8 @@ function matchesServer(row: PersonalMemoryServer, where: ServerFilter): boolean 
         (!target.userId || a.userId === target.userId),
     );
   return (
+    // This fixture contains personal servers only, never organization-owned servers.
+    !where.organization &&
     (!where.availableIn ||
       (row.availableIn ?? []).some((s) => s.spaceId === where.availableIn!.some.spaceId)) &&
     (where.userId === undefined || row.userId === where.userId) &&

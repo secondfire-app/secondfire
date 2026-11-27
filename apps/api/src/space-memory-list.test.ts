@@ -18,6 +18,7 @@ function client(spaceId: string, enabled = true, member = true) {
   const fake = memoryServer();
   const prisma = {
     ...memoryPrisma(),
+    space: { findUnique: async () => null },
     deploymentSettings: { findUnique: async () => null },
     spaceMember: {
       findUnique: async () =>

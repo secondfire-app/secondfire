@@ -523,7 +523,8 @@ export class McpConnector implements ConnectorProvider {
           ...usable,
           allBots: true,
           assignments: {
-            none: { botId: context.botId, spaceId: context.spaceId, userId: context.userId },
+            // Koala: an assignment outside this caller must not become unrestricted access.
+            none: { botId: context.botId },
           },
         },
       }),

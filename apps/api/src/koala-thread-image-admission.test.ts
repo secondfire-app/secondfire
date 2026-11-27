@@ -53,6 +53,7 @@ it.each([
         findMany: vi.fn(async () => [credential]),
       },
       userModelPreference: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
+      spaceMember: { findUnique: vi.fn(async () => null) },
       userModelRoleChoice: { findMany: vi.fn(async () => []) },
       spaceSettingOverride: { findUnique: vi.fn(async () => null) },
       spaceModelRoleChoice: { findMany: vi.fn(async () => []) },

@@ -4,7 +4,7 @@ titolo: Agenti
 pubblico: persone
 riassunto: Creare un agente, il nome e il ruolo, la memoria, le competenze e il computer.
 stato: pronto
-aggiornato: 2026-11-25
+aggiornato: 2026-11-27
 ---
 
 Un agente è un assistente con un compito preciso: per esempio «Amministrazione», «Legale» o «Coordinatore sito web». Lavora nelle chat, ricorda quello che gli dici e, se ha un computer, apre siti e prepara file.
@@ -139,3 +139,9 @@ Una routine può avere una «Data di fine». Per esempio: «Controlla le scadenz
 Una routine periodica aspetta che il suo lavoro precedente sia finito prima di ripartire. Se aspetta una tua risposta, apri la chat indicata nella richiesta. Una routine avviata da un segnale esterno può non scrivere nulla quando non c'è niente da segnalare.
 
 Nell'app per telefono, dal menu della scheda dell'agente puoi scegliere «Duplica» per prepararne una copia.
+
+## Importare più agenti insieme
+
+Quando importi un file compatibile che contiene più agenti, Koala ti mostra quelli che ha trovato e puoi scegliere quali aggiungere. Per esempio, seleziona soltanto «Vendite» e «Amministrazione» se gli altri non servono nello spazio.
+
+Gli amministratori possono condividere competenze e raccolte di strumenti con l'organizzazione. La condivisione è una scelta esplicita: per esempio, una competenza «Prepara un preventivo» può essere resa disponibile ai colleghi senza installarla separatamente per ciascuno.

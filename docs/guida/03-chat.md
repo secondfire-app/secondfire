@@ -4,7 +4,7 @@ titolo: Chat
 pubblico: persone
 riassunto: Chat nuova, chat condivisa con i colleghi, agenti e team nella chat, rispondere a un messaggio, scrivere dal telefono, azioni sulle chat.
 stato: pronto
-aggiornato: 2026-11-26
+aggiornato: 2026-11-27
 ---
 
 Ogni agente ha la sua chat principale, «Attività dell'agente», e le chat nuove che apri con lui. Una chat è privata finché non la condividi.
@@ -146,3 +146,11 @@ Un agente può preparare una pagina con le immagini allegate alla chat o present
 Se la pagina è preparata per salvare le scelte, ritrovi i campi e i filtri quando la riapri con il tuo account. Per esempio: «Crea una pagina per confrontare i preventivi e ricorda il fornitore che seleziono». Le tue scelte restano separate da quelle degli altri lettori; chi apre un collegamento pubblico senza accedere non le salva. Se la connessione manca, la pagina avvisa che le modifiche non sono salvate.
 
 Quando apri una chat di un altro spazio, l’elenco degli agenti conserva il punto a cui eri arrivato scorrendo.
+
+## Scegliere una risposta e leggere il testo
+
+Quando serve una decisione, l'agente può mostrare alcune scelte da toccare. Per esempio, a «Quale versione preparo?» puoi scegliere «Breve» senza riscriverlo. Gli a capo delle risposte restano visibili anche sul computer.
+
+Nel menu del modello vedi il nome del modello in uso e i livelli di impegno che offre. Un modello salvato non più disponibile resta indicato, così puoi cambiarlo consapevolmente.
+
+Un messaggio scritto da una persona ha precedenza sui lavori programmati che aspettano il computer dell'agente. Per esempio, la tua domanda può partire prima del prossimo controllo periodico in attesa.

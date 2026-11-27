@@ -4,7 +4,7 @@ titolo: Impostazioni
 pubblico: persone
 riassunto: Dove si trovano le impostazioni e che cosa c'è in ogni sezione.
 stato: pronto
-aggiornato: 2026-11-26
+aggiornato: 2026-11-27
 ---
 
 Le impostazioni si aprono dal menu dell'account, in fondo alla barra (sul telefono in alto a sinistra), voce «Impostazioni».
@@ -77,3 +77,21 @@ Quando il servizio lo supporta, «Voce» propone i collegamenti ai modelli già 
 ## Suono degli avvisi
 
 Nell’app per computer e nell’app per telefono, in «Generali», puoi accendere «Suono per gli avvisi che richiedono attenzione». Parte spento e la scelta segue il tuo account. Per esempio, puoi sentire quando un agente chiede il tuo intervento; un lavoro semplicemente concluso resta silenzioso.
+
+## Collegamenti condivisi dall'organizzazione
+
+Un amministratore può scegliere di condividere con l'organizzazione una connessione alle app o un servizio aggiuntivo. Per una stessa app può collegare più account, con nomi diversi: per esempio «Posta vendite» e «Posta acquisti». La condivisione non collega nulla da sola.
+
+In «Modelli» puoi scegliere un modello condiviso dall'organizzazione per lo spazio in cui stai lavorando, se un amministratore lo ha aggiunto. Restano i controlli di Koala sui modelli e sui destinatari ammessi. Se il collegamento manca o non è leggibile, Koala lo segnala invece di usare un'altra chiave.
+
+## Accessi condivisi ai siti
+
+In «Organizzazione», gli amministratori trovano «Accessi condivisi». Possono preparare un accesso a un sito e scegliere quali agenti possono usarlo. Per esempio, l'accesso al portale ordini può essere concesso soltanto all'agente Acquisti.
+
+Salvare una sessione richiede che il gestore abbia configurato il browser protetto. La persona completa l'accesso, conferma il salvataggio e può poi revocare la sessione. Non scrivere password o codici nella chat.
+
+## Usare gli agenti da un altro programma
+
+Nelle impostazioni dell'account, «Chiavi API» permette di creare una chiave personale per un programma che deve usare i tuoi agenti. Per esempio, un programma interno può mandare un testo all'agente Preventivi e leggere quando il lavoro finisce. Il programma agisce con i tuoi permessi.
+
+Dai un nome riconoscibile alla chiave, copiala quando viene mostrata e conservala nel posto protetto previsto dal programma. Puoi revocarla dalla stessa sezione. Nessuna chiave viene creata automaticamente.
