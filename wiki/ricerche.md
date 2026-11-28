@@ -8,6 +8,80 @@ tags:
 
 Scritte ogni mattina dall'automazione `koala-ricerche` seguendo la procedura «Ricerche quotidiane di un progetto» della skill Director (`references/ricerche-progetto.md`). Le ricerche propongono soltanto: niente qui è deciso.
 
+## 28/11/2026
+
+**Per l'owner**
+
+**Riepilogo:**
+
+- Questa settimana diversi fornitori che vendono l'uso dei modelli hanno ammesso che i testi dei loro clienti sono usciti. Alcuni li tenevano anche quando promettevano di non conservarli. Per Koala la promessa di un rivenditore non basta. Per i dati dei clienti servono contratti diretti con chi fa girare il modello.
+- Fra i colpiti c'è Phala, il fornitore che sta dietro la proposta Orbio vista ieri. Il consiglio di ieri resta: Orbio solo per le prove con dati inventati.
+- Il programma da cui nasce Koala ora permette a una pagina fatta da un agente di fare domande a quell'agente da sola. Prima di accenderla in Koala va controllato che rispetti le stesse regole dei messaggi scritti a mano.
+- Un nuovo programma gratuito riconosce i dati personali anche in italiano. Entra fra quelli da provare.
+- Nessuna novità di questa settimana su concorrenti, condizioni degli abbonamenti, prezzi, regole di avvocati e commercialisti.
+
+**Domande:**
+
+1. Per i dati dei clienti (livelli Privato e Riservato), Koala usa solo fornitori con un contratto diretto e server in Europa, anche se costano di più dei rivenditori? Sì o no. **Consiglio: sì**, perché questa settimana la promessa di non conservare i testi è stata violata più volte, proprio passando dai rivenditori.
+
+**Voci**
+
+1. **Fornitori di inferenza: prompt usciti anche con la promessa di non conservarli**
+   - **Che cosa:** il 22/11 OpenRouter ha tolto 3 fornitori, ha tolto la qualifica «zero conservazione» a 125 endpoint e ha avvisato i clienti, dopo una ricerca di Dragos. Dragos ha mandato circa 2 milioni di richieste con credenziali esca fra luglio e novembre (19/11). Ha trovato dati rubati da tre fornitori, anche su richieste segnate «zero conservazione». Dragos conclude che quel marchio vincola solo il primo passaggio. Negli stessi giorni sono usciti gli avvisi di altri fornitori:
+     - Together (21/11): campioni di prompt di giugno e luglio usciti da una credenziale pubblicata da un agente.
+     - GMI Cloud (24/11): violato il sistema dei registri, prompt dal 18/10 al 18/11 da considerare esposti.
+     - MiniMax (24/11): i suoi programmi aprivano i link trovati nelle richieste inoltrate da OpenRouter.
+     - NEAR AI (rapporto aggiornato il 25/11): una falla di SGLang ha lasciato vedere le richieste in lavorazione, anche in modalità confidenziale.
+     - Phala (10/11): richieste a DeepSeek V4 Flash arrivate da OpenRouter fra il 21/10 e l'8/11 da considerare esposte.
+   - **Perché conta:** il progetto Koala Gateway prevede l'acquisto a sconto con OpenRouter di riserva (`wiki/OVERVIEW.md`). La ricerca sullo stack del 25/11 chiede fornitori europei con la zero conservazione scritta nel contratto. Il gateway di oggi è senza OpenRouter: `KOALA_MODEL_PROVIDERS=openai-codex:oauth,anthropic:oauth,xai:oauth` (STATO). Orbio ha ora una documentazione (`orbio.so/docs`, senza data): DeepSeek gira su GPU prese in affitto da Phala, con attestazione Intel TDX e NVIDIA, nessuna regione dichiarata, nessun accordo sul trattamento dei dati per l'Europa.
+   - **Proposta:** nei criteri dei fornitori del Koala Gateway, scrivere che il marchio «zero conservazione» di un marketplace non vale per Privato e Riservato. Per quei livelli servono un contratto diretto con chi fa girare il modello, un accordo sui dati valido in Europa e nessuna rivendita. OpenRouter e Orbio restano per Pubblico e per le prove con dati inventati (la chiave Orbio della fase B è già limitata a questo).
+   - **Fonti:** [OpenRouter, Data Processing Incidents on Inference Providers](https://openrouter.ai/blog/announcements/data-processing-incidents-on-inference-providers/), 22/11/2026; [Dragos](https://www.dragos.com/blog/ai-supply-chain-security-canary-tokens), 19/11/2026; [Together](https://www.together.ai/blog/security-event-prompt-leakage-for-requests-in-june-and-july-of-2026), 21/11/2026; [GMI Cloud](https://www.gmicloud.ai/en/blog/security-incident-affecting-gmi-cloud-endpoints-on-openrouter), 24/11/2026; [MiniMax](https://www.minimax.io/blog/update-on-url-access-in-forwarded-api-requests-20261124), 24/11/2026 (data dal link); [NEAR AI](https://near.ai/blog/security-incident-report-sglang-vulnerability), aggiornato 25/11/2026; [Phala](https://phala.com/posts/phala-november-preliminary-incident-report), 10/11/2026; [Orbio docs](https://orbio.so/docs), senza data.
+
+2. **Rakazo: una pagina chiede al bot e mostra la risposta; le pagine si installano come app**
+   - **Che cosa:** il 27/11, sul ramo principale e non ancora in una versione, è stata unita la PR #6950. Una pagina fatta da un bot chiama `askBot("…")`. La domanda entra nella chat della pagina a nome di chi possiede la pagina, e la risposta torna nella pagina. Il nuovo RPC `pages.ask` usa lo stesso percorso del compositore: la chiusura di `threads.send` si sposta in `sendAsUser`. I limiti sono quattro: una domanda per clic, solo pagine proprie, l'abilità `askBot` letta dal codice della pagina, il consenso alla condivisione con l'IA. Lo stesso giorno sono state unite le PR #6951, #6952 e #6955: le pagine si installano come app dal browser, su Mac, Windows e Linux. In più, `notify` mostrerà avvisi di sistema.
+   - **Perché conta:** nel fork le barriere Koala sull'invio (`koalaJohnnyFollowSend`, `koalaOfficinaMayWrite`, le chiamate a Johnny) stanno dentro la chiusura `send` di `apps/api/src/routes/threads.ts` (righe 157–190 a `a0d7b632f`). Spostarla in `sendAsUser` porta un conflitto alla prossima unione. Se gli agganci restano solo nella rotta, le domande delle pagine li salterebbero. Il fork classifica già `save_page` come bozza e le pagine nuove come private (`packages/adapters/src/koala-access-tool-policy.ts`). Le PR non sono ancora nel fork: l'ultima unione notturna è del 27/11, consegnata FERMO.
+   - **Proposta:** alla prossima unione, portare gli agganci Koala dentro `sendAsUser`, non lasciarli nella rotta. Aggiungere una prova: una domanda da `pages.ask` su una chat Riservata o in sola lettura viene rifiutata come lo sarebbe dal compositore. Tenere `askBot` e le app installate spenti finché la prova non passa.
+   - **Fonti:** [Rakazo #6950](https://github.com/elie222/rakazo/pull/6950), [#6951](https://github.com/elie222/rakazo/pull/6951), [#6952](https://github.com/elie222/rakazo/pull/6952), [#6955](https://github.com/elie222/rakazo/pull/6955), unite il 27/11/2026.
+
+3. **Dati personali: `coo-quack/mmBERT-pii-sentinel`, con l'italiano, licenza MIT**
+   - **Che cosa:** licenza MIT, circa 308 milioni di parametri, base `jhu-clsp/mmBERT-base`. Copre 8 lingue, fra cui l'italiano, e 21 tipi di dato, fra cui persona, email, telefono, documento, IBAN e conto, indirizzo, data di nascita. Numeri dichiarati su 320 documenti, 40 per lingua (richiamo e precisione): nomi 97,5 e 98,6%, telefoni 94,7 e 94,7%, email 83,3 e 76,9%, codici e conti 88,3 e 93,2%. Nessun numero solo per l'italiano.
+   - **Perché conta:** è un candidato in più con licenza commerciale e con l'italiano. I numeri vengono da 40 documenti per lingua, quindi pesano poco.
+   - **Proposta:** aggiungerlo alla prova su documenti inventati accanto a `openai/privacy-filter` e `Project-Bastion/multilingual-pii-detector`, con la stessa misura della quota di documenti con almeno un dato scoperto. Solo misura.
+   - **Fonte:** [scheda del modello](https://huggingface.co/coo-quack/mmBERT-pii-sentinel). Data non scritta nella scheda: aggiornato circa il 27/11/2026 secondo l'elenco di Hugging Face.
+
+**Altro visto:**
+
+- **Correzione delle sezioni precedenti**, che dicevano «nessun decreto della legge 132/2025». Il D.Lgs. 7/10/2026 n. 179 adegua la legge italiana all'AI Act ed è in Gazzetta n. 234 dell'8/10, in vigore dal 23/10. Assegna i ruoli di autorità ad ACN e AgID, fissa le sanzioni e tratta la formazione sull'IA per le professioni (art. 47), secondo i riassunti. Prima c'è stato il D.Lgs. 9/9/2026 n. 160 sulla polizia e sulle responsabilità. Sono oltre i 7 giorni e li ho letti solo nei riassunti di Assolombarda, Certifico e diritto.it, non nel testo ufficiale. La chat del progetto può leggerli su [Normattiva](https://www.normattiva.it/eli/id/2026/09/15/26G00179/ORIGINAL) per gli obblighi degli studi.
+- **Vercel Private Inference** (fonte ufficiale letta, 16/11, oltre i 7 giorni) risponde alla richiesta del 20/11. Non è un ambiente protetto di Vercel. Collega al Gateway un endpoint del cliente, HTTPS pubblico. Gira dove lo ospita il cliente. La zero conservazione la dichiara il cliente. I token non si pagano; si pagano 0,20 $ ogni 1.000 richieste se manca un modello di riserva.
+- Rakazo #6974 (27/11): circa 140 MB in meno per processo API e 24–38 MB in meno di memoria a riposo, utile per il server di prova.
+- Garante, newsletter n. 557 (27/11): niente su IA o professionisti.
+- AI Office, richiesta di esperti per un workshop sui modelli a rischio sistemico (27/11).
+- `knowledgator/EdgeCoder-Multilingual-61M` (circa 23/11): codificatore di base da addestrare, nessun numero in italiano.
+- `newmean-ai/pii-small` (9,6M, Apache-2.0): l'italiano non è confermato.
+- Electron 46.0.0-alpha.14 ed Expo 58.1.0, già scritti.
+
+Nelle fonti lette, nessuna novità della settimana non già scritta per:
+
+- concorrenti: ChatGPT (ultima voce 23/11), Anthropic news (20/11), xAI API (19/11);
+- condizioni degli abbonamenti: Anthropic (12/11), OpenAI (8/1);
+- prezzi: DeepInfra, Together, Fireworks e Groq (senza data);
+- inferenza protetta e in Europa: Privatemode (6/10), Tinfoil (19/11), Mistral (5/11), OVHcloud (20/11), Surplus, The Grid;
+- regole: EDPB (25/11, pseudonimizzazione ancora in bozza);
+- deontologia: CNF (26/11), commercialisti;
+- impronte locali: Ollama (16/11);
+- Rakazo: nessuna versione dopo v0.16.0;
+- sicurezza: better-auth (1.7.28, ultimo avviso 3/11), Electron (ultimo avviso 22/10), nessun avviso per Expo e Rakazo.
+
+**Non letto:**
+
+- X: Grok non era disponibile, accesso scaduto. Nessun post letto.
+- xAI news e condizioni: accesso rifiutato (403).
+- Scaleway: accesso rifiutato (403).
+- Elenco dei post di Phala: pagina non trovata (404).
+- Classifica MTEB: i dati non si caricano.
+- Gazzetta Ufficiale: non consultata direttamente.
+- Avvisi di Atlas Cloud, Novita, Prime Intellect e StreamLake: non aperti.
+
 ## 27/11/2026
 
 **Per l'owner**
