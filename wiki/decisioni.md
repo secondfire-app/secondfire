@@ -103,11 +103,11 @@ La prima colonna indica le righe di STATO del 29/11/2026, prima del taglio. Le c
 | 42 | L'eccezione per i 24 controlli strutturali riguarda il server di prova e quei difetti già presenti. La regia verifica il candidato finale. |
 | 42, 44 | Conservare le protezioni sui comandi che fermano servizi condivisi e il passaggio protetto dei codici di accesso con intervento della persona. |
 | 44, 51 | Uno scrittore invisibile per spazio. Gli agenti leggono e segnalano. Le persone autorizzate possono modificare, aggiungere ed eliminare. |
-| 44, 45, 51 | Il pubblico della chat limita dove scrivere. Il testo esterno senza conferma resta fuori dall'indice. Un turno senza persona in una chat ristretta non pubblica nella memoria comune. |
+| 44, 45, 51 | Il pubblico della chat limita dove scrivere: conta chi può aprire la chat d'origine, non chi vede l'agente. Il testo esterno senza conferma resta fuori dall'indice. Un turno senza persona in una chat ristretta non scrive nella memoria comune; la scrittura comune chiede conferma, e dopo il no non si scrive niente. |
 | 44, 51, 88 | Le modifiche umane hanno precedenza. Conservare storia e ritorno indietro fuori dal testo passato al modello. |
 | 44, 45 | Scrittore, pulizia e risposta scritta sono sperimentali. L'interruttore parte spento. Lo scrittore usa il collegamento di chi lo accende. |
 | 44 | Pulire la cache di costruzione del server dopo ogni due installazioni: ognuna aggiunge circa 10 GB. Nella pulizia del 24/11 sono rimaste le ultime quattro versioni e nessun volume è stato toccato. |
-| 57, 60 | Per la risposta automatica conservare le soglie del banco e le domande cieche nuove. Per il controllo scritto sono richiesti almeno 11 casi senza risposta su 12 e zero dati del vicino. |
+| 57, 60 | Per installare la risposta automatica valgono le soglie sulle 40 domande cieche nuove: fonte giusta in almeno 21 su 28, «non ne abbiamo parlato» in almeno 10 su 12, tace per errore al massimo 3 su 28, nessuna risposta oltre 90 secondi; se non passa, si installa solo la ricerca unica con l'elenco delle fonti. Per il controllo scritto sono richiesti almeno 11 casi senza risposta su 12 e zero dati del vicino. |
 | 63 | Per la prima pulizia dei dati veri si presentano prima i soli conteggi all'owner. |
 | 78 | Prima di unire `koala-misura-agente` serve il controllo completo dei tipi. |
 | 81, 272 | Gli abbonamenti sono per la prova. Nel prodotto definitivo per i clienti non si usano abbonamenti personali. |
