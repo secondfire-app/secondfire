@@ -7,7 +7,7 @@ tags:
 ---
 # Decisioni
 
-La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le decisioni fino al 29/11/2026 stanno in [Stato](./STATO.md), «Decisioni recenti», nell'[archivio dello stato](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
+La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le decisioni fino al 29/11/2026 stanno in [Stato](compiti/2026-11-29-stato-fino-al-29-11.md), «Decisioni recenti», nell'[archivio dello stato](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
 ## 29/11/2026 — Koala Coordinator guida Koala e la wiki la scrive Curator
 - Parole: «Si»
@@ -20,10 +20,10 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Parole: «Aggiungo che il report non ha accesso al nostro progetto quindi non sa che noi vogliamo dare una vera identità agli agenti quindi usa la nostra verità»
 - Fonte: chat di Koala Coordinator, 29/11/2026, aggiunta alla richiesta del sito; segnalazione `183bce8e`.
 - Cambia: per il sito nuovo vale la verità del progetto, non il documento di Grok, che è uno spunto e non conosce il progetto. Al centro va la vera identità degli agenti.
-- Applicata in: le tre proposte del sito del 29/11/2026 (vedi [Stato](./STATO.md), «In corso»).
+- Applicata in: le tre proposte del sito del 29/11/2026 (vedi [Stato](compiti/2026-11-29-stato-fino-al-29-11.md), «In corso»).
 
 ## 29/11/2026 — Il sito si rifà da capo, con tre proposte complete
 - Parole: «Voglio che rifai completamente il sito con una proposta molto più accurata ho fatto fare una ricerca ti allego un documento da cui puoi prendere spunto analizzalo poi mettici del tuo e presentami 3 proposte complete della prima versione. Dobbiamo andare a fondo di quello che è koala e di cosa possiamo fare: dobbiamo dimostrare di essere migliori della concorrenza e fare capire alle pmi quanto guadagnano e quanto si possono evolvere adottando koala secondo me vanno anche fatti vedere parti del prodotto vero e proprio https://koalamanager-com-analisi-critica-di-d4bq.pages.grok.bot/»
 - Fonte: chat di Koala Coordinator, 29/11/2026; segnalazione `91d24ce5`.
 - Cambia: l'owner boccia il sito v3 e chiede a Koala Coordinator di rifarlo da capo: analisi del documento allegato, poi tre proposte complete della prima versione. Devono spiegare a fondo che cos'è Koala, mostrare perché è meglio della concorrenza, far capire alle PMI quanto guadagnano e come crescono, e far vedere parti del prodotto vero. Lettura di Koala Coordinator: l'ordine vale solo per questo lavoro, con le proposte in anteprima e nulla pubblicato; il sito online resta la v3 finché l'owner non sceglie.
-- Applicata in: tre proposte pronte il 29/11/2026, A «La squadra», B «Una giornata» e C «I conti», che aspettano la scelta dell'owner (vedi [Stato](./STATO.md)). Il documento allegato non è stato letto, perché chiede l'accesso a Grok (segnalazione `e2752ac0`).
+- Applicata in: tre proposte pronte il 29/11/2026, A «La squadra», B «Una giornata» e C «I conti», che aspettano la scelta dell'owner (vedi [Stato](compiti/2026-11-29-stato-fino-al-29-11.md)). Il documento allegato non è stato letto, perché chiede l'accesso a Grok (segnalazione `e2752ac0`).

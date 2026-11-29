@@ -7,7 +7,7 @@ tags:
 ---
 # Coda in autonomia del 15 novembre
 
-L'owner ha dato autonomia piena sulla coda, con le parole riportate nel [diario](../log.md). Dove siamo adesso: [Stato](../STATO.md). Procedura degli aggiornamenti: [Aggiornamenti dal Rakazo ufficiale](../aggiornamenti-rakazo.md).
+L'owner ha dato autonomia piena sulla coda, con le parole riportate nel [diario](../log.md). Dove siamo adesso: [Stato](2026-11-29-stato-fino-al-29-11.md). Procedura degli aggiornamenti: [Aggiornamenti dal Rakazo ufficiale](../aggiornamenti-rakazo.md).
 
 ## Che cosa è entrato nel prodotto
 
