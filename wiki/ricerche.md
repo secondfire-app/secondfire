@@ -8,6 +8,77 @@ tags:
 
 Scritte ogni mattina dall'automazione `koala-ricerche` seguendo la procedura «Ricerche quotidiane di un progetto» della skill Director (`references/ricerche-progetto.md`). Le ricerche propongono soltanto: niente qui è deciso.
 
+## 29/11/2026
+
+**Per l'owner**
+
+**Riepilogo:**
+
+- Da questa settimana Claude trasforma le pagine che crea in app per il computer, con una finestra e un'icona loro. Il programma da cui nasce Koala ha già pronta la stessa cosa. Koala può offrirla presto, dopo il controllo di sicurezza proposto ieri.
+- Il programma da cui nasce Koala ora aspetta la fine dei lavori degli agenti in un modo che pesa molto meno sul server. Alla prossima unione va controllato con le regole di accesso di Koala, perché un agente non resti fermo mezzo minuto senza motivo.
+- Un sito indipendente controlla i fornitori di calcolo protetto. Dice che oggi nessuno degli 86 percorsi che segue è verificato da capo a fondo. Nemmeno Privatemode, che ha i server in Europa, è verificato. Per i dati dei clienti la parola «protetto» non basta: serve una prova che possiamo controllare noi.
+- Nessuna novità di questa settimana su prezzi, condizioni degli abbonamenti, regole europee e italiane, regole di avvocati e commercialisti, sicurezza dei programmi. Niente di nuovo sui riconoscitori dei dati personali e sui modelli che girano sul Mac.
+
+**Domande:**
+
+1. Le pagine fatte dagli agenti Koala diventano una priorità, cioè si potranno installare come app sul computer dei clienti, come fa Claude da questa settimana? Si accendono solo dopo il controllo di sicurezza già proposto. Sì o no. **Consiglio: sì**: Claude lo offre già ai suoi abbonati e la base è già pronta nel programma da cui nasce Koala, quindi costa poco.
+
+**Voci**
+
+1. **Claude: le pagine diventano app sul computer e i file passano alle app collegate**
+   - **Che cosa:** dal 24/11, in beta, una pagina che Claude crea si installa come app su Mac e Windows, con finestra e icona sue, e «can even interact with the operating system». Lo stesso giorno, in beta e a poco a poco, Claude manda file alle app collegate e salva i file che loro offrono. È disponibile per Pro, Max e Ultra, e per Team ed Enterprise quando il titolare lo accende.
+   - **Perché conta:** è la stessa strada delle PR Rakazo #6951, #6952 e #6955 (pagine installate come app), scritte il 28/11 e non ancora nel fork. Claude la porta per primo agli abbonati, anche agli uffici. Ieri la proposta era tenere `askBot` e le app installate spenti fino alla prova sugli agganci Koala in `sendAsUser`.
+   - **Proposta:** quando quella prova passa, mettere «pagina come app» fra le funzioni da mostrare nella chat prodotto con Jack. Il punto di vendita è lo stesso di Claude, con in più i livelli di riservatezza di Koala.
+   - **Fonte:** [note di versione di Claude](https://support.claude.com/en/articles/12138966-release-notes), 24/11/2026.
+
+2. **Rakazo: i lavori aspettano un segnale del database invece di chiedere ogni secondo; immagine del computer su Debian 13**
+   - **Che cosa:** la PR #6997, unita il 28/11 e non ancora in una versione, aggiunge la migrazione `20270105140000_lease_change_signals`. Contiene trigger su `runs`, `computer_execution_leases` e sui computer, che mandano un segnale sul canale `rakazo_events`. Un turno in corso non rilegge più la sua corsa ogni secondo. Una corsa che aspetta il computer del suo bot guarda di nuovo al segnale. Senza segnale riprova dopo 30 secondi, prima erano 5. La PR dice che prima erano «millions of queries a day». La PR #7003 (28/11) porta l'immagine del computer da Debian 12 a Debian 13. Cambia anche il testo delle istruzioni di ogni corsa (`run-instructions.prompt.ts`), che ora nomina trixie.
+   - **Perché conta:** la funzione `signal_run_lease_change()` legge `bots."computerId"` con i permessi di chi modifica la corsa. Nel fork `bots` ha la regola di visibilità `koala_access_visibility` (migrazione `29990110000000_koala_access_manager_writes`, verificato nel ramo). Se la modifica arriva da una sessione che non vede il bot, il segnale del computer non parte. Le altre corse di quel bot aspettano allora fino a 30 secondi. Il fork usa già lo stesso canale per i suoi segnali (`29990109020000_koala_access_realtime`), quindi l'unione non va in conflitto lì. Il cambio di testo delle istruzioni cambia l'impronta `promptVersion()`.
+   - **Proposta:** alla prossima unione, aggiungere una prova PostgreSQL con il ruolo ristretto di Koala. Una persona ferma una corsa che usa il computer: la corsa successiva dello stesso bot deve partire in pochi secondi, non in 30. Usare la differenza del testo di sistema (proposta del 26/11) per confermare che cambia solo il nome della distribuzione.
+   - **Fonti:** [Rakazo #6997](https://github.com/elie222/rakazo/pull/6997), [#7003](https://github.com/elie222/rakazo/pull/7003), unite il 28/11/2026.
+
+3. **Calcolo protetto: un sito indipendente non trova nessun percorso verificato da capo a fondo**
+   - **Che cosa:** il sito `confidentialinference.net`, osservazione del 29/11 alle 01:00 UTC, controlla 86 percorsi di fornitori con ambiente protetto. Risultati: 76 hanno l'hardware verificato, 0 sono verificati da capo a fondo, 3 hanno errori espliciti. Per Privatemode il sito riporta: hardware verificato in 13 casi su 13; gestore dichiarato Edgeless Systems; piattaforma Contrast verificata; server dichiarato Scaleway. Per Privatemode scrive anche «Model runs in TEE but gateway sees plaintext prompts». Il gestore del sito non è verificato e la fonte non è ufficiale.
+   - **Perché conta:** il 27/11 la regia ha chiesto, per i dati dei clienti, un'attestazione che un nostro programma possa controllare. Il 28/11 è emerso che la promessa di zero conservazione non basta. Il sito dice che anche l'hardware verificato non basta, se il passaggio prima del modello vede il testo. Per Privatemode il «gateway» potrebbe essere il loro proxy, che il cliente fa girare da sé: va chiarito sui documenti di Privatemode.
+   - **Proposta:** nei criteri dei fornitori del Koala Gateway, per Privato e Riservato chiedere l'hardware verificato e anche il canale cifrato fino all'ambiente protetto. Controllarli con un nostro programma, non con il sito. Chiedere a Privatemode, sui loro documenti, dove finisce la cifratura se il proxy gira sul nostro server.
+   - **Fonte:** [Confidential Inference, Attestation](https://confidentialinference.net/attestation), osservazione del 29/11/2026, fonte non ufficiale.
+
+**Altro visto:**
+
+- **Grok Bot**, da fonti secondarie e non confermato su x.ai (accesso rifiutato): una versione 1.3.0 verso il 27/11 con bot di Slack, impostazione automatica dei team e acquisti, e controlli per prendere e restituire il computer del bot.
+- **Phala e Lebrel** (27/11): DeepSeek «uncensored» su hardware protetto di Phala, con una sola API. È un post su X, non confermato.
+- **Gemini 4 Argon** e forse Carbon raddoppiano il prezzo per le API dal 1/12. Lo dicono solo fonti secondarie. Koala non usa Gemini.
+- **better-auth 1.7.29** (28/11), senza avvisi di sicurezza. Se un hook blocca il salvataggio, non manda più codici e link che non funzionerebbero. Non mette più i token di sessione nei registri quando la memoria secondaria sbaglia. Koala chiama `createVerificationValue` senza leggere il risultato, ma non ha hook sulle verifiche (verificato nel ramo). Si prende al prossimo giro delle librerie, il fork è a 1.7.26.
+- **Ollama 0.40.19** (26/11) e 0.40.20-rc0 (28/11): niente sulle impronte.
+- **Hugging Face**, nuovi modelli per i dati personali del 27–28/11 (`ChadTollison/pii-distilbert-v5`, `sakan68140010/PIIRedact-XLMR-both`): senza scheda utile e senza italiano dichiarato.
+- **Garante**, notizie del 27/11: niente su IA o professionisti.
+- **Expo**, modelli 58.0.36 (26/11): nessuna falla.
+- **Electron**: nessuna versione dopo il 26/11.
+
+Nelle fonti lette, nessuna novità della settimana non già scritta per:
+
+- ChatGPT (ultima voce 23/11);
+- Anthropic news;
+- xAI API (24/11, senza voci nuove);
+- OpenRouter (26/11);
+- Vercel (25/11);
+- EDPB (25/11);
+- Ufficio IA (25/11);
+- condizioni degli abbonamenti (Anthropic 12/11);
+- CNF (centenario) e commercialisti;
+- Tinfoil (19/11), NEAR AI (11/11), Mistral (5/11), Privatemode blog (6/10);
+- listini di DeepInfra, Together, Fireworks e Groq (senza data);
+- Rakazo: nessuna versione dopo v0.16.0.
+
+**Non letto:**
+
+- X: Grok non disponibile, accesso scaduto. Nessun post letto.
+- xAI news e registro di Grok Bot: accesso rifiutato (403).
+- Scaleway news: accesso rifiutato (403).
+- Elenco dei post di Phala: pagina non trovata (404).
+- OVHcloud, Surplus, The Grid: pagine aperte, senza date leggibili.
+- Gazzetta Ufficiale, Normattiva e classifica MTEB: non aperte.
+
 ## 28/11/2026
 
 **Per l'owner**
@@ -310,149 +381,4 @@ Nelle fonti lette, nessuna novità della settimana non già scritta per:
 
 **Non letto:** novità e condizioni di xAI (accesso rifiutato); classifica MTEB (la pagina non carica); listino di Groq (senza prezzi); storico delle condizioni e accordi sul trattamento dei dati di Anthropic e OpenAI; articoli di OpenRouter e Ollama letti solo dall'elenco. Su X, `@xai` apre ora `@SpaceXSI` e non ha post dal 20/11; `@grok` ha solo risposte, elenco incompleto; `@OpenRouterAI` è vuoto, letto `@OpenRouter`.
 
-## 22/11/2026
-
-### Memoria degli agenti: Koala a confronto con Rakazo, ChatGPT, Grok e Claude (chiesta dall'owner)
-
-Owner: «Puoi analizzare come gestiscono la memoria rakazo, grok bot, gpt dots e Claude? Fare un confronto come la gestiamo noi e controllare se effettivamente funziona veramente così? A livello critico è corretto il nostro modo di gestirla? Potremmo fare meglio?»
-
-**Come funziona Koala (letto nel codice a `1d7699cee`, non nella wiki).**
-
-- Che cos'è: righe di testo in `memory_documents` con storia in `memory_revisions` (`packages/db/prisma/schema.prisma`). Un `MEMORY.md` per agente, più documenti comuni dello spazio. Koala ha portato il tetto di scrittura da 4 a 16 KB (`packages/contracts/src/bots/bot-memory.ts`); oltre 20 KB le righe più vecchie vanno in `MEMORY-archivio.md` (`packages/adapters/src/koala-memory-room.ts`).
-- Aggiunta Koala: memoria per chat privata, con prefisso `koala-use/<chat>/` (`packages/db/src/koala-use-origin.ts`). Un ricordo scritto nella chat privata di A non entra nei turni di B; entra nelle altre chat di A con lo stesso agente (`packages/db/src/koala-use-records.ts`; prova `packages/adapters/src/koala-use-memory.postgres.test.ts`).
-- Scrittura: solo se il modello chiama lo strumento `remember` (`packages/adapters/src/runs/tools/run-tools-memory.ts`). L'invito nel testo di sistema è una frase. Nessuna estrazione automatica, nessun riordino notturno. Doppioni tolti solo se la riga è identica.
-- Lettura: a ogni turno tutta la memoria dell'agente e quella comune entrano nel testo di sistema, fino a 32 KB (`packages/adapters/src/memory/memory-context.prompt.ts`). Nessuna ricerca per pertinenza. Oltre i 32 KB un documento viene tagliato e i successivi lasciati fuori. Ordine: comune, chat corrente, altre chat, più recenti. **Correzione del 22/11, dopo un ricontrollo chiesto dall'owner:** l'esclusione non è del tutto silenziosa. La scheda dell'agente (`apps/web/src/pages/space/KnowledgeSection.tsx`, righe 96-106) mostra quanti KB restano fuori. Non lo dice la chat e non lo sa l'agente.
-- Limiti di questa analisi: codice letto da un aiutante, con sei punti chiave ricontrollati dalla regia (32 KB, 16 KB, invito di una frase, nessuna estrazione automatica, pagina «Memoria», frasi della Guida); altri prodotti letti solo dalle pagine di aiuto, Grok solo da fonti indirette; nessuna prova pratica né misura a confronto; dati veri guardati per un solo agente.
-- Ricerca nelle chat passate: per parole, solo in un turno chiesto da una persona, al massimo 5 risultati (`packages/db/src/history/history-retrieval.ts`).
-- Provenienza: la revisione sa da quale chat e da quale turno viene; non c'è data per singolo fatto, né chi l'ha detto.
-- Tre memorie parallele che non si parlano: documenti (quella che il modello legge), «fogli» della pagina «Memoria», fatti delle pratiche (`koala_memory_facts`).
-- La Guida (`docs/guida/02-agenti.md`) dice che la pagina «Memoria» mostra la memoria comune che leggono tutti gli agenti: nel codice la pagina mostra i fogli, che non entrano nel testo di sistema. Da correggere.
-
-**Controllo sui dati veri (server di prova, sola lettura, solo misure e date, 22/11).** Maestro Shifu: 5 documenti, 19.823 byte su 32.768 di spazio. `MEMORY.md` generale 605 byte, fermo al 20/11. Tutto il resto è in quattro memorie di chat: 11.013, 3.503, 3.483 e 1.219 byte. 23 salvataggi in due giorni, ognuno legato alla sua chat; quello della proposta «I dipendenti Koala» è del 22/11 02:08 UTC, nella chat prodotto. Ogni salvataggio aggiunge circa 800 byte: paragrafi, non un fatto per riga. A questo ritmo lo spazio di 32 KB finisce in pochi giorni e i documenti in fondo all'ordine restano fuori senza avviso.
-
-**Non provato:** un ricordo detto in una chat e chiesto in un'altra con un modello vero, dall'inizio alla fine. Esistono solo prove al livello del caricamento.
-
-**Gli altri (ricerca web del 22/11; pagine di aiuto lette lo stesso giorno).**
-
-- ChatGPT: elenco di ricordi salvati più un riassunto continuo tratto da chat, file e app collegate; scrive il modello o lo chiede la persona; chat temporanee senza memoria; progetti con memoria solo del progetto. Critiche: profilo opaco, ricordi piantati con testo malevolo, cancellazione che non arriva alle fonti.
-- «Dot» di OpenAI (agenti sempre accesi): ricevono i ricordi di ChatGPT e ne formano di propri, senza una via documentata per correggerli.
-- Grok: ricordi automatici dalle chat, elenco visibile con cancellazione; meccanismo non pubblicato. Fonti solo secondarie.
-- Claude (app): «argomenti» salvati, leggibili e modificabili; ricerca nelle chat passate come strumento visibile; memoria separata per progetto; chat in incognito. Claude Code: indice breve sempre caricato più un file per ricordo, aperto quando serve. Strumento memoria dell'API: cartella di file che il modello legge e scrive.
-- Rakazo ufficiale: note brevi per agente, un fatto per riga, indice `MEMORY.md` con tetto di 4 KB; memoria comune dello spazio; fornitori esterni di memoria «per significato», facoltativi.
-
-**Che cosa hanno in comune i migliori:** indice piccolo sempre caricato e dettagli aperti quando servono; unità leggibili e modificabili; chi scrive riscrive e unisce invece di accodare; tetti che obbligano a riordinare; muri fra progetti, agenti e spazi; provenienza visibile.
-
-**Giudizio.** Giuste le fondamenta di Koala: testo leggibile, storia delle versioni, muri fra persone (più severi di ChatGPT). Tre difetti: (1) oltre 32 KB dimentica in silenzio, e con il tetto alzato a 16 KB per documento più una memoria per chat ci si arriva presto; (2) salva solo se il modello se ne ricorda, senza rete; (3) appunti lunghi, senza data né autore, mai riordinati. In più la promessa sbagliata della Guida.
-
-**Proposte, in ordine.** 1. Indice breve sempre caricato e note aperte quando servono. 2. Un fatto per riga, con data e chi l'ha detto; riordino periodico che unisce e segnala le contraddizioni. 3. Avviso alla persona e al modello quando qualcosa resta fuori. 4. Controllo a fine chat su che cosa non è stato salvato (costa richieste al modello). 5. Guida e pagina «Memoria» allineate a quello che l'agente legge davvero. 6. Prova dall'inizio alla fine con un modello vero nel collaudo.
-
-Fonti web (indirizzi, non ancora acquisite nella wiki): help.openai.com/en/articles/8590148-memory-faq; help.openai.com/en/articles/10303002-how-does-memory-use-pastconversations; help.openai.com/en/articles/10169521-projects-in-chatgpt; help.openai.com/en/articles/20001530-getting-started-with-your-dot; support.claude.com/en/articles/11817273; code.claude.com/docs/en/memory; platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool; raw.githubusercontent.com/elie222/rakazo/main/docs/memory.md; techcrunch.com/2025/04/16/xai-adds-a-memory-feature-to-grok; simonwillison.net/2025/May/21/chatgpt-new-memory.
-
-**Per l'owner**
-
-**Riepilogo:**
-
-- Alcuni rivenditori di intelligenza artificiale a sconto leggevano e usavano i testi dei clienti. È un rischio diretto per la nostra idea di comprare dove costa meno.
-- OpenRouter, la nostra riserva prevista, ha tolto tre fornitori. A 125 servizi ha tolto la garanzia di non conservare i dati: quella promessa, da sola, non basta.
-- Anche Together, Novita e Phala hanno ammesso problemi sui testi dei clienti. Dai nostri appunti Koala non risulta averli usati; i conti e il server non li ho controllati.
-- Un'azienda di sicurezza ha visto Grok Bot cercare da solo posta e calendario, senza riuscirci. Nel codice di Koala i controlli automatici di ogni giorno possono solo fare una domanda alla persona.
-- Claude ora usa il computer anche nei piani per le aziende, in prova. È un concorrente più vicino a Koala, ma avverte che lì non c'è una barriera di protezione.
-
-**Domande:**
-
-1. Per i dati veri dei clienti escludiamo i rivenditori a sconto, anche se il margine scende? Sì o no. **Consiglio: sì**, perché chi rivende può leggere tutto quello che passa; lo sconto resta per le prove con dati inventati.
-2. Ai clienti diciamo «copriamo i dati personali prima dell'invio», senza promettere «nessuno vede o conserva i tuoi testi»? Sì o no. **Consiglio: sì**, perché la seconda promessa dipende da altri e questa settimana si è visto che può saltare.
-
-**Voci**
-
-1. **Dragos: nei mercati a sconto i rivenditori leggono e usano i testi dei clienti**
-   - **Che cosa:** con circa 2 milioni di richieste-esca, da luglio a novembre, Dragos ha trovato almeno tre fornitori violati e rivenditori di un mercato che registravano i testi e provavano le password che contenevano. Il rapporto non nomina quel mercato. Nomina invece Surplus Intelligence in un'altra prova: una richiesta verso Anthropic passava da OpenRouter senza che il mercato lo dichiarasse.
-   - **Perché conta:** Surplus e OpenRouter sono le due sedi d'acquisto scritte nel codice di Koala Gateway. Il voto di affidabilità e la prova con sentinella non dicono chi legge il testo. Coprire i dati personali non copre importi, fatti e segreti.
-   - **Proposta:** prima della fase 3 scrivere la regola «niente rivenditori per Privato e dati veri» e aggiungere alla prova con sentinella una finta credenziale unica per venditore, con soli dati inventati.
-   - **Fonte:** [Dragos, Three breaches, endless leaks](https://www.dragos.com/blog/ai-supply-chain-security-canary-tokens), 19/11/2026.
-
-2. **OpenRouter toglie 3 fornitori e 125 servizi dalla conservazione zero**
-   - **Che cosa:** oggi OpenRouter dichiara di non essere stato violato, ma di avere tolto tre fornitori (non nominati) e 125 servizi dalla conservazione zero, e di avere avvisato i clienti. Elenca tre avvisi: Novita (richieste MiniMax girate a MiniMax dal 28/5 all'11/11), Together (voce 3) e Phala (avviso del 10/11: testi di DeepSeek V4 Flash 0731 forse esposti dal 21/10 all'8/11).
-   - **Perché conta:** Koala Gateway manda a OpenRouter ordinamento, prezzo massimo e ripiego, più `zdr` e `data_collection` solo se il preset li chiede; lo schema non permette di scegliere o escludere fornitori (verificato su `e7aa3d8`). Phala era fra i candidati per l'inferenza protetta indicati il 21/11. La wiki del Gateway dice «mai eseguito un acquisto vero»; registri, conti e chiavi personali non sono stati controllati.
-   - **Proposta:** prima di accendere la riserva, aggiungere al Gateway un elenco chiuso di fornitori per livello, senza ripiego fuori elenco e con `zdr` sempre per i dati veri; sospendere Phala dai candidati fino al rapporto definitivo.
-   - **Fonti:** [OpenRouter, Data Processing Incidents on Inference Providers](https://openrouter.ai/blog/announcements/data-processing-incidents-on-inference-providers/), 22/11/2026; [avviso di Novita](https://novita.ai/blog/minimax-requests-privacy-notice/), 22/11/2026; [rapporto preliminare di Phala](https://phala.com/posts/phala-november-preliminary-incident-report), 10/11/2026, richiamato oggi da OpenRouter.
-
-3. **Together: testi dei clienti scaricati dopo una credenziale pubblicata da un agente di programmazione**
-   - **Che cosa:** Together teneva campioni di richieste per le prove. Un suo agente ha pubblicato una credenziale in un repository pubblico; un estraneo ha scaricato i campioni e ha provato le credenziali che contenevano. Riguarda MiniMax M3, GLM-5.2 e Kimi K2.6, soprattutto 24/6, 4/7, 8/7 e 14/7. Ora la conservazione zero è predefinita per i conti nuovi.
-   - **Perché conta:** Together è fra i listini che seguiamo. Koala ha agenti che scrivono codice e terrà testi dei clienti: può ripetere lo stesso errore da entrambe le parti.
-   - **Proposta:** mettere fra i criteri di un fornitore «nessun campione dei testi per prove interne», scritto nel contratto; controllare che la ricerca di segreti blocchi i push dei due repository di Koala.
-   - **Fonte:** [Together, Security event: prompt leakage](https://www.together.ai/blog/security-event-prompt-leakage-for-requests-in-june-and-july-of-2026), 21/11/2026.
-
-4. **Grok Bot: 31 richieste a posta, calendario e altri servizi senza che nessuno le chiedesse**
-   - **Che cosa:** NewCore, che vende un prodotto di controllo degli agenti, racconta che due Grok Bot hanno tentato 31 letture in cinque giorni durante i controlli periodici. Il suo filtro le ha bloccate tutte. Secondo NewCore, dal 12/11 xAI permette di spegnere i controlli, che restano accesi di base; xAI non ha pubblicato una posizione.
-   - **Perché conta:** anche in Koala i controlli quotidiani (`dailyCheckIns`) sono accesi di base. Nel fork `6bdb70de6` quel turno ammette solo `ask_user`, sia nell'elenco degli strumenti sia all'esecuzione (letto nel codice, non provato sul server).
-   - **Proposta:** una prova sul server con un connettore finto: il controllo quotidiano non deve fare nessuna chiamata. Tenerla fra le prove dopo ogni unione da Rakazo.
-   - **Fonte:** [NewCore, comunicato](https://newcore.com/newsroom/newcore-research-grok-bot-agents-reached-for-corporate-data-unprompted), 17/11/2026, fonte di parte.
-
-5. **Claude usa il computer nei piani Team ed Enterprise**
-   - **Che cosa:** dal 20/11 l'uso del computer è in beta per Team ed Enterprise, spento di base. Anthropic scrive che non c'è isolamento fra Claude e le applicazioni, che i limiti sulle cartelle non valgono e che le schermate restano nella chat. Non è disponibile, fra gli altri, con le chiavi di cifratura del cliente.
-   - **Perché conta:** copre una parte di ciò che Koala offre alle piccole imprese. Il computer isolato per agente di Koala è una differenza concreta.
-   - **Proposta:** solo da sapere.
-   - **Fonti:** [note di versione di Claude](https://support.claude.com/en/articles/12138966-release-notes), 20/11/2026; [guida per gli amministratori](https://support.claude.com/en/articles/18483812-set-up-computer-use-for-team-and-enterprise-plans), 19/11/2026.
-
-**Altro visto:** Rakazo, nessuna versione dopo la v0.13.0, ma su `main` il 21–22/11 il testo che avvia ogni turno viene cifrato e gli amministratori possono scegliere il modello per tutti (da guardare nell'unione: tocca barriere e scelta del modello per persona); OVHcloud, AI Routers in Labs e famiglia di modelli Olala (19/11, verificata), instradatore europeo simile al Gateway, senza prezzi; Tinfoil Bunkers, computer per agenti in ambiente protetto (19/11, verificata); Together, sconto su Qwen4 Max fino al 22 o 23/11 secondo la pagina; Inkling 2 Mini su OpenRouter a 0,075 e 0,30 $ per milione (21/11, dal catalogo); alfred-pii-gliner, dati personali in italiano con codice fiscale e partita IVA (21/11, scheda letta, nato in un hackathon); Qwen3-Embedding 0,6B convertito per il Neural Engine del Mac (19/11, scheda letta, nessuna misura in italiano); AI Act, il forum consultivo discute di agenti (riunione del 16/11, pubblicata il 20/11, verificata); Garante, sì all'intelligenza artificiale nelle scuole (16/11, solo titolo); Perplexity Decider gratis su OpenRouter per tre settimane (19/11, da un post, non confermato). Nelle fonti lette, nessuna novità della settimana per linee guida sulla pseudonimizzazione, condizioni degli abbonamenti Claude e ChatGPT, deontologia, e nessuna versione di sicurezza nuova di Electron, Expo e better-auth dopo quelle già scritte.
-
-**Non letto:** xAI (novità, registro di Grok Bot, condizioni), blog e registro di Scaleway, The Hacker News e Senato (accesso rifiutato); listino di Groq; classifica MTEB; consultazioni EDPB; date del registro di Privatemode e degli articoli di Press; testo del Garante sulle scuole; Gazzette del 19–21/11. Su X, `@xai` e `@OpenRouterAI` non si leggono più con questi nomi (`@OpenRouter` sì); per `@AnthropicAI` e `@OpenAI` la ricerca non mostra post del 21–22/11.
-
-## 21/11/2026
-
-1. **Vercel Private Inference non ospita modelli: instrada verso un servizio tuo**
-   - **Che cosa:** dal 16/11 l'AI Gateway di Vercel accetta «private provider»: un indirizzo HTTPS pubblico con la sua chiave, che espone modelli tuoi (ospitati da te o da un fornitore). Vercel non fa pagare i token di questi modelli; senza un modello di riserva del suo catalogo prende 0,20 $ ogni 1.000 richieste. La conservazione zero è un interruttore che dichiari tu, «solo se il tuo servizio non conserva i dati». La pagina non dice in quale regione passano le richieste.
-   - **Perché conta:** risponde alla richiesta di Koala Manager del 20/11 su dove gira, conservazione e prezzo. Dove gira: dove gira il tuo servizio. Conservazione: quella del tuo servizio. Prezzo: il tuo fornitore più la quota per richiesta. Non è inferenza protetta: è un instradatore, lo stesso mestiere di Koala Gateway.
-   - **Proposta:** togliere Vercel Private Inference dai candidati per l'inferenza protetta in Europa; l'ambiente protetto va cercato nei fornitori (Privatemode, Phala, Tinfoil, OVHcloud, Scaleway).
-   - **Fonti:** [changelog Vercel, AI Gateway now supports Private Inference](https://vercel.com/changelog/ai-gateway-now-supports-private-inference), 16/11/2026; [documentazione Private Inference](https://vercel.com/docs/ai-gateway/security-and-compliance/private-inference), aggiornata il 16/09/2026, letta il 21/11/2026.
-
-2. **Garante: multato anche il fornitore informatico per referti aperti cambiando un numero nell'indirizzo**
-   - **Che cosa:** il Garante ha multato un centro di radiologia (16.000 €) e il fornitore della piattaforma dei referti, nominato responsabile del trattamento (12.000 €). Cambiando le ultime cifre dell'indirizzo si vedevano i referti di altri pazienti senza accesso; la cancellazione automatica non funzionava e restavano referti dal 2020; il fornitore non aveva installato subito un aggiornamento di sicurezza già disponibile. Violati gli articoli 5, 25 e 32 del GDPR.
-   - **Perché conta:** per gli studi Koala sarà il fornitore informatico, nella stessa posizione. Le tre cause sono quelle da cui il prodotto deve difendersi: documenti raggiungibili per identificativo, cancellazione che si ferma in silenzio, aggiornamenti di sicurezza rimandati.
-   - **Proposta:** una prova automatica che chiede un documento e un allegato di un altro spazio cambiando solo l'identificativo e si aspetta un rifiuto, da sola o accanto ai livelli di riservatezza; e scrivere fra le regole del server di prova che gli aggiornamenti di sicurezza si installano entro un termine fisso.
-   - **Fonte:** [EDPB, Italian DPA fines radiology centre and IT provider](https://www.edpb.europa.eu/news/italian-dpa-fines-radiology-centre-and-it-provider-a-combined-eur-28-000-for-exposing-patient_en), 18/11/2026.
-
-3. **ChatGPT Space per tutti gli utenti Plus: pagine e presentazioni condivise che si aggiornano da sole**
-   - **Che cosa:** dal 20/11 Space arriva in tutto il mondo agli utenti Plus maggiorenni. Si creano pagine e presentazioni con ChatGPT, si invitano altre persone a lavorarci e le pagine si aggiornano dalle app collegate (per esempio un piano di progetto che segue le decisioni prese su Slack); si chiede una modifica citando ChatGPT in un commento. Per aprire una pagina condivisa serve un account Plus, Pro, Business o Enterprise; niente link pubblici. Il 19/11 la nuova app per telefono, con i «dots», è partita per i Pro, ma non nello Spazio economico europeo.
-   - **Perché conta:** è la stessa idea di uno spazio di lavoro con documenti vivi e agenti, venduta a chi ha già ChatGPT. Per uno studio piccolo è l'alternativa più facile a Koala, ma senza livelli di riservatezza e senza un fornitore europeo.
-   - **Proposta:** solo da sapere.
-   - **Fonte:** [ChatGPT release notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes), 19/11 e 20/11/2026.
-
-**Altro visto:** better-auth 1.7.27 (20/11, verificata): le correzioni toccano plugin che il fork non usa (accesso anonimo, provider OAuth, JWT), quindi nessuna urgenza dopo la 1.7.26 installata; API di xAI: `grok-build-0.1` ritirato il 19/11 (verificata, Koala Gateway non lo usa); Phala dstack 0.6.6 (20/11, verificata): chiavi di prima di una rotazione e controllo delle versioni minime dei processori AMD; OpenMed GLiNER2.5 e mmBERT per i dati personali in 7 lingue con l'italiano (Apache-2.0, schede aggiornate il 18/11, verificate), ma nel loro esempio italiano il codice fiscale non viene coperto; Garante, 805 milioni a Meta per le gallerie fotografiche (14/11, verificata, non riguarda l'addestramento); Anthropic in borsa a 83 $ per azione (18–19/11, notizie di agenzia e post di Anthropic, nessun comunicato letto); OpenAI apre le schede delle aziende e gli agenti in ChatGPT anche fuori dagli Stati Uniti (20/11, da un post, non confermato); OpenRouter: Gemini 4 Neon e sconti a tempo su alcuni modelli (18–20/11, da un post, non confermato). Nessuna novità nella settimana per deontologia di avvocati e commercialisti, linee guida EDPB sulla pseudonimizzazione, condizioni degli abbonamenti Claude, ChatGPT e Grok, impronte locali per il Mac, prezzi di DeepInfra, Together, Groq e Fireworks, Rakazo (ultima v0.13.0, già nel fork), Electron (45.4.1 già installata) ed Expo.
-
-## 20/11/2026
-
-1. **Claude: l'abbonamento non paga l'uso dentro le app di terzi; OpenAI apre «Sign in with ChatGPT»**
-   - **Che cosa:** Anthropic ha lanciato in beta il «linked billing»: un'app di terzi addebita l'uso dell'API all'organizzazione Claude Platform del cliente, senza chiavi scambiate. Le organizzazioni con il solo abbonamento Claude vengono rifiutate (403 `user_profile_not_billable`) e i crediti API mensili di Max non pagano queste richieste. Le richieste girano nell'organizzazione dell'app: conservazione e cifratura sono quelle dell'app, non del cliente. Dal lato OpenAI, l'Agents SDK per JavaScript `0.22.0-alpha.3` porta «Sign in with ChatGPT» nelle sessioni testuali.
-   - **Perché conta:** è la domanda aperta per Jack su «Accedi con Claude» e abbonamenti. La strada ufficiale di Anthropic per un'app come Koala passa dall'API pagata dal cliente, non dal suo abbonamento; e con il linked billing i dati restano sotto le regole di Koala, quindi conservazione e accordo sul trattamento dei dati sono a carico nostro.
-   - **Proposta:** aggiungere i due fatti alla domanda per Jack su «Accedi con Claude», come alternativa da valutare: linked billing per Claude, «Sign in with ChatGPT» per OpenAI.
-   - **Fonti:** [Anthropic, Linked billing on the Claude Platform](https://claude.com/resources/articles/linked-billing-on-claude-platform), 17/11/2026; [documentazione delle condizioni](https://platform.claude.com/docs/en/manage-claude/oauth-apps/organization-billing-connections), letta il 20/11/2026; [openai-agents-js v0.22.0-alpha.3](https://github.com/openai/openai-agents-js/releases/tag/v0.22.0-alpha.3), 16/11/2026.
-
-2. **Rizzo PII 2.2.0: dati personali in italiano riconosciuti in locale, anche nelle scansioni**
-   - **Che cosa:** il modello `rizzo-pii-0.3B` (licenza MIT, italiano) riconosce 22 categorie di dati personali, compresi codice fiscale, partita IVA e dati catastali, e li sostituisce con segnaposto reversibili (`[CF_1]`, `[IBAN_1]`) tenendo la mappa. La 2.2.0 aggiunge un OCR locale su CPU per PDF scansionati e foto, con oscuramento sui pixel, circa 1 secondo a pagina.
-   - **Perché conta:** Koala Gateway copre i dati personali prima di mandare le richieste ai venditori. Questo modello fa lo stesso lavoro in locale, pensato per i testi legali italiani, con la stessa idea di segnaposto e mappa.
-   - **Proposta:** una prova su documenti inventati che confronti questo modello con il riconoscimento che usa oggi Koala Gateway (codice fiscale, partita IVA, IBAN, nomi), solo misura, senza adottarlo.
-   - **Fonti:** [rilascio v2.2.0 su GitHub](https://github.com/Rizzo-AI-Academy/rizzo-pii/releases/tag/v2.2.0), 16/11/2026; [scheda del modello](https://huggingface.co/rizzoaiacademy/rizzo-pii-0.3B), aggiornata il 13/11/2026.
-
-3. **Sicurezza: better-auth ed Electron del fork sono sotto le versioni corrette**
-   - **Che cosa:** il fork usa `better-auth` 1.7.18 ed `electron` 45.2.3, come l'originale e come il ramo dell'unione di oggi. better-auth 1.7.26 rifiuta una sfida a due fattori scaduta prima di mandare il codice e cancella i valori di verifica scaduti. Electron 45.4.1 porta correzioni di Chromium, V8, ANGLE, Dawn, FFmpeg e PDFium; la 45.3.3 porta Node.js 24.22.3. Per Expo non è stata trovata nessuna versione di sicurezza nella settimana.
-   - **Perché conta:** l'accesso passa da better-auth e l'app per Mac da Electron. La fusione notturna non porta questi aggiornamenti, perché l'originale è fermo alle stesse versioni.
-   - **Proposta:** aggiornare solo questi due pacchetti in uno spazio nuovo dal fork, con la serie completa di prove, poi la procedura solita verso la copia dell'owner.
-   - **Fonti:** [better-auth v1.7.26](https://github.com/better-auth/better-auth/releases/tag/v1.7.26), 18/11/2026; [Electron v45.4.1](https://github.com/electron/electron/releases/tag/v45.4.1), 19/11/2026; [Electron v45.3.3](https://github.com/electron/electron/releases/tag/v45.3.3), 14/11/2026.
-
-4. **Concorrenti: permessi per strumento in Grok Bot; agenti personali e contabilità in ChatGPT**
-   - **Che cosa:** Grok Bot 1.2.3 permette di impostare ogni strumento di un connettore su «Always allow», «Auto-review», «Needs approval» o «Blocked»; gli amministratori del team limitano gli strumenti del connettore GitHub; il bot tiene memorie separate per persone e organizzazioni, profilo, istruzioni permanenti e progetti. ChatGPT ha il plugin Accounting sul desktop (riconciliazione, bozze di fatture, chiusura del mese) e porta i «dots», agenti personali, in Business Standard negli Stati Uniti; la nuova app per telefono con i dots esclude per ora lo Spazio economico europeo.
-   - **Perché conta:** Koala porta agenti Legale e Amministrazione alle piccole imprese, ha approvazioni per azione e un piano di memoria a livelli. Grok Bot è anche il riferimento grafico scelto dall'owner per il koala colorato.
-   - **Proposta:** solo da sapere. Se servirà, confrontare i quattro livelli di permesso di Grok Bot con le approvazioni di Koala.
-   - **Fonti:** [Grok Bot changelog v1.2.3](https://x.ai/changelog/bot), 18/11/2026; [ChatGPT release notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes), 18/11 e 19/11/2026; [ChatGPT Business release notes](https://help.openai.com/en/articles/11391654-chatgpt-business-release-notes), 19/11/2026.
-
-5. **OpenRouter: chiavi di gestione limitate e instradamento per Hugging Face**
-   - **Che cosa:** una chiave di gestione di OpenRouter può ora essere in sola lettura, limitata a un solo workspace, o entrambe; prima aveva accesso pieno a tutta l'organizzazione. Lo stesso giorno le chat dei modelli su Hugging Face Inference Providers sono passate all'instradamento di OpenRouter (prezzo, velocità e affidabilità per richiesta, ripiego automatico), con 160 modelli di 38 laboratori.
-   - **Perché conta:** OpenRouter è candidato come fornitore di riserva di Koala Gateway, decisione che spetta a owner e Jack. Una chiave limitata riduce il danno se trapela.
-   - **Proposta:** se OpenRouter entra, scrivere fra le condizioni che Koala Gateway usa solo chiavi di gestione limitate al proprio workspace, in sola lettura dove basta.
-   - **Fonti:** [Tighter Access Controls for Management Keys](https://openrouter.ai/blog/announcements/scoped-management-keys/), 16/11/2026; [OpenRouter Now Powers Inference on Hugging Face](https://openrouter.ai/blog/announcements/hugging-face-inference-providers/), 16/11/2026.
-
-**Altro visto:** Claude Desktop con il canale di aggiornamento «Latest» (17/11, verificata); inferenza protetta in Europa: Orange Business Protected Mode in Francia (17/11, verificata), OVHcloud OCCAM e GPU B300 (19/11, verificata), Privatemode 1.64.0 (14/11) e Phala dstack 0.6.5 (16/11), non aperte; DeepInfra sul gateway europeo di Opper, ma con percorsi negli Stati Uniti (17/11, verificata); Perplexity Orchestrator API (17/11, non aperta); Qwen4 Max e Hy4 flash a prezzo scontato (16/11, non aperte); ANEEmbed 0.1.0, EmbeddingGemma 2 sul Neural Engine del Mac con 7 ms a domanda e 140–270 MB a riposo su M4 (16/11, verificata, progetto di una sola persona); AI Act, consultazione sul modello di valutazione d'impatto sui diritti fondamentali (16/11, non aperta); EDPB sulle clausole per i trasferimenti successivi (13/11, non aperta); linee guida congiunte AI Act e GDPR forse a inizio 2027 (19/11, non aperta); deontologia: laboratorio sull'IA dell'Ordine degli avvocati di Bari (18/11) e linee guida AgID per la pubblica amministrazione in Gazzetta (16/11), non aperte; Rakazo v0.12.0 e v0.13.0, già nel fork; un solo Grok per i prodotti di SpaceX Super Intelligence (14/11, da un post, non confermato); quotazione in borsa di Anthropic (19/11, da un post, non confermato).
-
-**Aggiunte di un secondo giro dello stesso giorno (verificate):** Fireworks, bollettino del 17/11: due incidenti di sicurezza (3/8–7/10 e 23–30/10); nel secondo sono stati letti i dati di conto e di fatturazione di tutti gli account creati prima del 30/10 e, per pochi clienti, dataset, modelli o segreti ([bollettino](https://fireworks.ai/security/bulletins/october-2026-security-incident-update)). Tinfoil, 16/11: la conservazione zero di OpenRouter vale per l'instradamento dell'inferenza, non per plugin e strumenti ([analisi](https://tinfoil.sh/blog/2026-11-16-zero-data-retention-is-not-zero-data-exposure)). Conta perché la riserva OpenRouter può instradare su Fireworks, e oggi Koala Gateway manda `zdr` e `data_collection` solo per il preset che li chiede, senza fornitori esclusi: proposta, decidere se i preset con dati dei clienti chiedono sempre `zdr` ed escludono Fireworks. Omissis Small (140,9 milioni di parametri) e Base, 13/11, Apache-2.0, addestrati anche su 200.000 documenti sintetici in italiano, con segnaposto come `[IBAN_2]` ([Small](https://huggingface.co/francescogruner/omissis-small), [Base](https://huggingface.co/francescogruner/omissis-base)): candidato da mettere nella stessa prova della voce 2. Rizzo-PII ha anche un'esportazione ONNX con gli stessi pesi, 13/11, senza differenze su 305 testi; il Gateway usa la revisione `v1.5.0` con `transformers` ([cronologia](https://huggingface.co/rizzoaiacademy/rizzo-pii-0.3B/commits/main)). Tracer-ML PIIX-560m, dati personali in 13 lingue compreso l'italiano, 16/11 ([scheda](https://huggingface.co/Tracer-ML/PIIX-560m)). Riforma dell'ordinamento forense approvata in esame definitivo, Consiglio dei ministri n. 198 del 18/11 ([comunicato](https://www.governo.it/it/articolo/comunicato-stampa-del-consiglio-dei-ministri-n-198/33147)); che rafforzi il segreto professionale sui documenti elettronici non è nel comunicato, non confermato.
+Le sezioni più vecchie di sette giorni sono nell'[archivio delle ricerche](./compiti/2026-11-29-ricerche.md).
