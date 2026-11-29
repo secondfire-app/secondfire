@@ -7,7 +7,7 @@ tags:
 ---
 # Decisioni
 
-La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta nell'[archivio dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nell'[archivio dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
+La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nell'[archivio dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
 ## 29/11/2026 — Si chiude la vecchia chat di Koala
 - Parole: «Si»
@@ -37,7 +37,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 
 ## Parole dell'owner
 
-Le fonti sono STATO, cioè `wiki/STATO.md` di Koala Manager com'era il 29/11/2026 prima del taglio, conservato nell'[archivio dello stato](compiti/2026-11-29-stato-fino-al-29-11.md) (intero, tranne l'id del tunnel Cloudflare, che sta solo nella copia locale `artifacts/director/taglio-copie/2026-11-29-koala-manager-STATO.md`), e il registro `wiki/log.md`. I numeri indicano le righe della fonte. Le date sono del 2026. Le domande, gli estratti e i permessi riferiti a un singolo lavoro conservano il loro ambito.
+Le fonti sono STATO, cioè `wiki/STATO.md` di Koala Manager com'era il 29/11/2026 prima del taglio, conservato intero fuori da git, perché contiene dati privati, nella copia locale `/Users/matteolavoro/orca/artifacts/director/taglio-copie/2026-11-29-koala-manager-STATO.md` (rimando in [archivio dello stato](compiti/2026-11-29-stato-fino-al-29-11.md)), e il registro `wiki/log.md`. I numeri indicano le righe della fonte. Le date sono del 2026. Le domande, gli estratti e i permessi riferiti a un singolo lavoro conservano il loro ambito.
 
 | Data | Fonte e contesto | Parole alla lettera |
 |---|---|---|
@@ -61,8 +61,8 @@ Le fonti sono STATO, cioè `wiki/STATO.md` di Koala Manager com'era il 29/11/202
 | 23/11/2026 | STATO riga 88, pulizia della memoria | «Per me la memoria va tenuta sempre pulita e se c'è un doppione va eliminato altrimenti consumiamo contesto e spazio inutilmente» |
 | 23/11/2026 | STATO riga 91, domanda sulla sede della misura | «non le puoi fare direttamente su koala manager? Che ci sono già i modelli collegati?» |
 | 23/11/2026 | STATO riga 91, server già disponibile | «perché la fai girare sul Mac falla girare sul server che abbiamo già» |
-| 23/11/2026 | STATO riga 94, richiesta di Officina, caso `d4d9d024` | «crea un sistema diverso per riconoscere questo genere di chat non voglio vedere la scritta in fondo fammi fare qualche bella proposta inoltre come faccio a creare altre chat di questo genere? Secondo me va creato un prodotto dedicato ragionaci a fondo» |
-| 23/11/2026 | STATO riga 94, disegno prima della scelta, caso `34ab9c31` | «Fammi vedere un mockup delle proposte e di quella che ti sembra più valida poi decido» |
+| 23/11/2026 | STATO riga 94, richiesta di Officina | «crea un sistema diverso per riconoscere questo genere di chat non voglio vedere la scritta in fondo fammi fare qualche bella proposta inoltre come faccio a creare altre chat di questo genere? Secondo me va creato un prodotto dedicato ragionaci a fondo» |
+| 23/11/2026 | STATO riga 94, disegno prima della scelta | «Fammi vedere un mockup delle proposte e di quella che ti sembra più valida poi decido» |
 | 23/11/2026 | STATO riga 94, sezione nella barra | «Officina 1 va bene non ho capito gli altri» |
 | 23/11/2026 | STATO riga 94, doppio koala e riga delle richieste | «I due koala vanno bene non mi piace per niente in lavorazione 1 da provare» |
 | 23/11/2026 | STATO riga 94, primo pezzo di Officina | «Parti» |
