@@ -10,7 +10,7 @@ Verifica ogni fatto tecnico nel codice prima di considerarlo confermato. La wiki
 
 ## 3. Processo di lavoro
 
-Questo progetto ha una chat orchestratrice sua, aperta in questa cartella con `/director`. Il regolamento comune sta in `/Users/matteolavoro/orca/director/wiki/regolamento.md`: leggilo lì, non copiarlo qui. La memoria del progetto sta in questa wiki e si scrive solo con OpenKnowledge.
+Il bot `Koala Coordinator` prende il posto della chat `/director` ed è l'unica guida di questo progetto: mai lui e una chat orchestratrice insieme (decisione dell'owner del 27/11/2026, «Un coordinatore per ogni progetto», in `wiki/decisioni.md` di Director). I bot Koala Update, Koala Research e Koala Server lavorano sotto di lui. Le regole comuni in vigore stanno in `/Users/matteolavoro/orca/director/AGENTS.md`: leggile lì, non copiarle qui. La memoria del progetto sta in questa wiki: la scrive il bot Curator, solo con OpenKnowledge. Chi ha un fatto, una decisione o una lezione da registrare la mette nella cassetta del progetto: `python3 /Users/matteolavoro/orca/director/.grok/skills/director/scripts/director.py cassetta segnala --progetto koala-manager …`.
 
 ## 4. Dove sta il codice
 
@@ -20,7 +20,7 @@ Il ramo `main` contiene impianto, wiki, design e piano. Il prodotto è una copia
 
 - Niente segreti nel codice: le chiavi arrivano solo da variabili d'ambiente; `.env` è ignorato da git.
 - Testo visibile in italiano e identificatori in inglese.
-- La wiki la scrive la chat orchestratrice. Un costruttore o un revisore non scrive `wiki/**`: consegna un rapporto.
+- Nessuno scrive `wiki/**` tranne Curator. Orchestratore, costruttori e revisori consegnano il testo nella cassetta del progetto.
 - Solo dati inventati finché le richieste non passano da Koala Gateway.
-- Nessun push su `main`, con una sola eccezione decisa dall'owner il 14/11/2026: i commit che toccano soltanto pagine sotto `wiki/` (la memoria del progetto), fatti dal salvataggio automatico di OpenKnowledge o dalla chat orchestratrice. Codice, configurazioni e ogni altro file passano sempre da una PR.
+- Nessun push su `main`, con una sola eccezione decisa dall'owner il 14/11/2026: i commit che toccano soltanto pagine sotto `wiki/` (la memoria del progetto), fatti dal salvataggio automatico di OpenKnowledge o da Curator, e che non pubblicano il prodotto. Codice, configurazioni e ogni altro file passano sempre da una PR.
 - Merge solo via PR autorizzata dall'owner.
