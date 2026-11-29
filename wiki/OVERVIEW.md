@@ -51,7 +51,7 @@ I PNG esportati restano fuori da git, nell'archivio `/Users/matteolavoro/orca/ar
 - [AGENTS.md](../AGENTS.md): istruzioni per gli agenti e rimando al processo del director.
 - [CLAUDE.md](../CLAUDE.md): importazione di `AGENTS.md`.
 - [wiki/OVERVIEW.md](OVERVIEW.md): prodotto, stato, design e decisioni.
-- [Decisioni](decisioni.md): le decisioni dell'owner dal 29/11/2026, con le sue parole e la fonte.
+- [Decisioni](decisioni.md): le parole e le decisioni dell'owner, con la fonte, e le regole in vigore.
 - [Scheda dell'impianto](compiti/2026-11-05-impianto.md): merge, revisione e residui del 2026-11-05.
 - `wiki/STATO.md`, se presente: stato locale, escluso da git.
 - [designs/ai-manager-app/](../designs/ai-manager-app/): esplorazioni dell'app, rapporti, decisioni, evidenze, galleria e script di disegno.

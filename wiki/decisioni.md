@@ -7,23 +7,127 @@ tags:
 ---
 # Decisioni
 
-La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le decisioni fino al 29/11/2026 stanno in [Stato](compiti/2026-11-29-stato-fino-al-29-11.md), «Decisioni recenti», nell'[archivio dello stato](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
+La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta nell'[archivio dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nell'[archivio dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
+
+## 29/11/2026 — Si chiude la vecchia chat di Koala
+- Parole: «Si»
+- Fonte: chat Director (`director-45`), 29/11/2026, risposta alla domanda «posso far chiudere la vecchia chat di Koala?»; segnalazione `f57af06c`.
+- Cambia: la chat orchestratore `koala-manager-d4` si chiude e Koala Manager lo guida solo il bot Koala Coordinator. Prima della chiusura `koala-manager-d4` conferma di non avere nulla di non scritto.
+- Applica: 29/11/2026, «Koala Coordinator guida Koala e la wiki la scrive Curator».
+- Applicata in: `koala-manager-d4` chiusa il 29/11/2026, dopo la sua riga «d4 pronta a chiudere» (segnalazione `09185b1f`).
 
 ## 29/11/2026 — Koala Coordinator guida Koala e la wiki la scrive Curator
 - Parole: «Si»
 - Fonte: chat Director (`director-45`), 29/11/2026, risposta alla domanda «unisco il cambio delle regole di Koala e passo la guida a `Koala Coordinator`?»; segnalazione `d2f1b1f7`.
 - Cambia: si unisce la richiesta #6, tre righe di `AGENTS.md`: il bot Koala Coordinator prende il posto della chat `/director` ed è l'unica guida del progetto, mai insieme a una chat orchestratrice; solo Curator scrive `wiki/**`. Il ruolo dei coordinatori entra nella configurazione di Director, e si accende il ponte di Johnny verso il bot. Non copre: chiudere la chat `koala-manager-d4` (serve un via a parte), spegnere automazioni, pubblicare il prodotto.
 - Applica: decisioni dell'owner del 27/11/2026 in `wiki/decisioni.md` di Director, «Un coordinatore per ogni progetto» e «I coordinatori dei progetti attivi partono subito».
-- Applicata in: richiesta #6 unita su `main` il 29/11/2026 (`9db6a1f`). Ruolo `coordinatori: koala-manager: Koala Coordinator` e riga «Confini» di `AGENTS.md` uniti su main di Director (`9ce1c8f`, riletti da Codex). Il ponte di Johnny è acceso dalle 13:55 del 29/11/2026, da provare dal vero (cassetta `4868c988`). `koala-manager-d4` non prende lavori nuovi, chiude i suoi spazi e resta aperta fino al via dell'owner (segnalazione `fbcbce5c`).
+- Applicata in: richiesta #6 unita su `main` il 29/11/2026 (`9db6a1f`). Ruolo `coordinatori: koala-manager: Koala Coordinator` e riga «Confini» di `AGENTS.md` uniti su main di Director (`9ce1c8f`, riletti da Codex). Il ponte di Johnny è acceso dalle 13:55 del 29/11/2026; la prova con un caso inventato è passata alle 14:01 UTC, manca quella con un caso vero (cassette `4868c988` e `162cfb40`). `koala-manager-d4` è chiusa il 29/11/2026, dopo il via dell'owner (voce qui sopra).
 
 ## 29/11/2026 — Il sito nuovo usa la verità del progetto
 - Parole: «Aggiungo che il report non ha accesso al nostro progetto quindi non sa che noi vogliamo dare una vera identità agli agenti quindi usa la nostra verità»
 - Fonte: chat di Koala Coordinator, 29/11/2026, aggiunta alla richiesta del sito; segnalazione `183bce8e`.
 - Cambia: per il sito nuovo vale la verità del progetto, non il documento di Grok, che è uno spunto e non conosce il progetto. Al centro va la vera identità degli agenti.
-- Applicata in: le tre proposte del sito del 29/11/2026 (vedi [Stato](compiti/2026-11-29-stato-fino-al-29-11.md), «In corso»).
+- Applicata in: le tre proposte del sito del 29/11/2026 (vedi [Stato](./STATO.md), «In corso»).
 
 ## 29/11/2026 — Il sito si rifà da capo, con tre proposte complete
 - Parole: «Voglio che rifai completamente il sito con una proposta molto più accurata ho fatto fare una ricerca ti allego un documento da cui puoi prendere spunto analizzalo poi mettici del tuo e presentami 3 proposte complete della prima versione. Dobbiamo andare a fondo di quello che è koala e di cosa possiamo fare: dobbiamo dimostrare di essere migliori della concorrenza e fare capire alle pmi quanto guadagnano e quanto si possono evolvere adottando koala secondo me vanno anche fatti vedere parti del prodotto vero e proprio https://koalamanager-com-analisi-critica-di-d4bq.pages.grok.bot/»
 - Fonte: chat di Koala Coordinator, 29/11/2026; segnalazione `91d24ce5`.
 - Cambia: l'owner boccia il sito v3 e chiede a Koala Coordinator di rifarlo da capo: analisi del documento allegato, poi tre proposte complete della prima versione. Devono spiegare a fondo che cos'è Koala, mostrare perché è meglio della concorrenza, far capire alle PMI quanto guadagnano e come crescono, e far vedere parti del prodotto vero. Lettura di Koala Coordinator: l'ordine vale solo per questo lavoro, con le proposte in anteprima e nulla pubblicato; il sito online resta la v3 finché l'owner non sceglie.
-- Applicata in: tre proposte pronte il 29/11/2026, A «La squadra», B «Una giornata» e C «I conti», che aspettano la scelta dell'owner (vedi [Stato](compiti/2026-11-29-stato-fino-al-29-11.md)). Il documento allegato non è stato letto, perché chiede l'accesso a Grok (segnalazione `e2752ac0`).
+- Applicata in: tre proposte pronte il 29/11/2026, A «La squadra», B «Una giornata» e C «I conti», che aspettano la scelta dell'owner (vedi [Stato](./STATO.md)). Il documento allegato non è stato letto, perché chiede l'accesso a Grok (segnalazione `e2752ac0`).
+
+## Parole dell'owner
+
+Le fonti sono STATO, cioè `wiki/STATO.md` di Koala Manager com'era il 29/11/2026 prima del taglio, conservato nell'[archivio dello stato](compiti/2026-11-29-stato-fino-al-29-11.md) (intero, tranne l'id del tunnel Cloudflare, che sta solo nella copia locale `artifacts/director/taglio-copie/2026-11-29-koala-manager-STATO.md`), e il registro `wiki/log.md`. I numeri indicano le righe della fonte. Le date sono del 2026. Le domande, gli estratti e i permessi riferiti a un singolo lavoro conservano il loro ambito.
+
+| Data | Fonte e contesto | Parole alla lettera |
+|---|---|---|
+| 27/11/2026 | STATO riga 32, riportate dalla chat Director. Estratto: la frase intera è nel registro di Director (`/Users/matteolavoro/orca/director/wiki/log.md`, riga 948), voce «database eliminato; livelli di accesso in Koala». | «avere più livelli e agenti mo serve un koala in quanto io posso avere 5 utenti che non vedono le mie chat personali parte della conoscenza non può essere la chat stessa?» |
+| 27/11/2026 | STATO riga 32, poteri dell'amministratore. Scritte prima della frase sopra. | «abbiamo anche da valutare il sistema a livelli in quanto utenti e agenti devono avere accessi selezionabili da un amministratore sulla conoscenza» |
+| 27/11/2026 | STATO riga 32, esempio del team ufficio, scritto alla chat Director e riferito da lei | «Però ad esempio il team ufficio che avrà amministrazione e altri agenti tipo ordini fatturazione, analisi commerciale (sono esempi) chi usa il team non dovrebbe dare accesso a quella chat a tutti gli utenti che usano quel team? Mi viene in mente ad esempio io utente insegni una procedura al team anche un Alatri utente che può usare quel team la vede. Come si traduce questo i. Conoscenza, regole, lezioni, e wiki?» |
+| 27/11/2026 | Registro riga 381, STATO riga 32. Chi decide che cosa di una chat privata diventa conoscenza condivisa? | «La persona» |
+| 27/11/2026 | Registro riga 382, STATO riga 32. Quando vale per tutti una procedura insegnata al team? | «Subito» |
+| 25/11/2026 | STATO riga 39, condizione dello studio «Koala Code» | «senza influenze esterne» |
+| 25/11/2026 | STATO riga 39, un solo prodotto. Estratto. | «Io pensavo di creare un unico prodotto koala manager e una sezione in koala manager che diventa koala code […] si porta dietro l'herness, la conoscenza e la memoria dell'azienda e soprattutto sono in grado di dialogare tra di loro» |
+| 23/11/2026 | STATO riga 48, revisione dell'architettura | «Controlla prima questo» |
+| 23/11/2026 | STATO riga 51, scrittore della memoria. Estratto. | «il custode per me deve essere invisibile e deve essere solo lui lo scrittore […] deve esserci un solo scrittore non so neanche se debba avere un modo di scrivere per gli agenti e uno per noi umani. Gli umani che ne hanno il permesso potranno ovviamente modificare/eliminare/aggiungere il libro. In questo modo non credo neanche che serva fare pulizia o controllo giornali se è solo uno che la scrive e ne ha il pieno controllo soprattutto il 100% del contesto dobbiamo anche utilizzare il modello più opportuno per questo compito che mi sembra il più importante.» |
+| 23/11/2026 | STATO riga 57, domanda sull'affidabilità | «Come facciamo ad arrivare a 100/100 sulla memoria?» |
+| 23/11/2026 | STATO riga 57, mettere in prova fabbrica della conoscenza e controllo. La fabbrica è stata poi sostituita dallo scrittore unico (STATO riga 51). | «Mettilo in coda voglio testarlo» |
+| 23/11/2026 | STATO riga 69, avvio del primo pezzo memoria | «Puoi andare avanti» |
+| 23/11/2026 | STATO riga 81, abbonamenti e uscita ai clienti | «Non cambiare nulla quando uscirà koala definitivo non useremo gli abbonamenti» |
+| 23/11/2026 | STATO riga 82, secondo indirizzo per la copia di prova | «Ok» |
+| 23/11/2026 | STATO riga 85, copia per le prove | «Fai una copia di koala e testi» |
+| 23/11/2026 | STATO riga 85, luogo delle prove | «Non voglio niente sul Mac usa il server» |
+| 23/11/2026 | STATO riga 85, capacità | «Se serve più potenza lo aumentiamo» |
+| 23/11/2026 | STATO riga 88, pulizia della memoria | «Per me la memoria va tenuta sempre pulita e se c'è un doppione va eliminato altrimenti consumiamo contesto e spazio inutilmente» |
+| 23/11/2026 | STATO riga 91, domanda sulla sede della misura | «non le puoi fare direttamente su koala manager? Che ci sono già i modelli collegati?» |
+| 23/11/2026 | STATO riga 91, server già disponibile | «perché la fai girare sul Mac falla girare sul server che abbiamo già» |
+| 23/11/2026 | STATO riga 94, richiesta di Officina, caso `d4d9d024` | «crea un sistema diverso per riconoscere questo genere di chat non voglio vedere la scritta in fondo fammi fare qualche bella proposta inoltre come faccio a creare altre chat di questo genere? Secondo me va creato un prodotto dedicato ragionaci a fondo» |
+| 23/11/2026 | STATO riga 94, disegno prima della scelta, caso `34ab9c31` | «Fammi vedere un mockup delle proposte e di quella che ti sembra più valida poi decido» |
+| 23/11/2026 | STATO riga 94, sezione nella barra | «Officina 1 va bene non ho capito gli altri» |
+| 23/11/2026 | STATO riga 94, doppio koala e riga delle richieste | «I due koala vanno bene non mi piace per niente in lavorazione 1 da provare» |
+| 23/11/2026 | STATO riga 94, primo pezzo di Officina | «Parti» |
+| 23/11/2026 | STATO riga 97, scaricamenti per la prova descritta in quella riga | «Scarica pure sul server quello che ti serve per testare» |
+| 22/11/2026 | STATO riga 109, libro, mappa e ricerca | «Devi trovare il sistema di memoria più efficace e testarlo con i fatti poi anche se all'agente non servisse per gli umani invece è molto importante consultare la memoria la funzione libro e rete neurologica funziona molto bene ci deve essere anche ricerca semantica e ricerca tramite un agente come domanda ad es. "Sappiamo quanto ci costano le materie prime?" Lui ti trova la fonte dove ne abbiamo parlato quindi anche se non mi ricordo la parola esatta trova il ricordo comunque» |
+| 22/11/2026 | STATO riga 116, telefono | «Gli spazi sono da rivedere totalmente inoltre se sto scrivendo e scrollo la chat in Grok bot giustamente si rimpicciolisce la chat. Se tengo premuto un messaggio sparisce lo sfondo e rimane solo il modal. Non so se mi sono spiegato. vorrei migliorare tutti questi dettagli in tutte le parti dell'app» |
+| 22/11/2026 | STATO riga 116, tastiera e difetto D | «1 si 2 difetto di koala» |
+| 22/11/2026 | STATO riga 117, conversazioni e voce | «anche gli agenti dovrebbero poter usare le emoticon e simulare una conversazione come chatti su whatsapp. È possibile introdurre una chat vocale pseudo realistica come quella su chat gpt e poter selezionare voce, sesso e altri dettagli?» |
+| 22/11/2026 | STATO riga 120, sei risposte di Matteo nella chat prodotto | «1. No 2. Non lo bloccherei a meno che sia un agente con dei vincoli tipo legale 3 non ho capito la domanda 4 no 5 tempo e errori 6 si» |
+| 22/11/2026 | STATO riga 123, risposta a un messaggio. Estratto. | «dobbiamo assolutamente migliorare il modo di rispondere ai messaggi […] trascinando la nuvoletta del messaggio verso dx fare un rispondi […] se tengo premuto è molto scomodo tende a selezionare il testo vorrei introdurre un menu come questo sii pure critico» |
+| 21/11/2026 | STATO riga 198, intervento concluso sul Mac | «Elimina la copia del server che avevamo sul Mac» |
+| 21/11/2026 | STATO riga 200, Johnny revisore | «Johnny legga tutta la chat per valutare i comportamenti e trovare gli errori» |
+| 20/11/2026 | STATO riga 143, chat con il commercialista | «Per la chat hai il mio ok costruisci» |
+| 20/11/2026 | STATO riga 156, condizione per l'uscita del prodotto | «non esiste che il nostro prodotto esca senza computer» |
+| 20/11/2026 | STATO riga 163, proposta iniziale per il server di prova | «per partire potremmo prendere solo un cx43 e fare i test» |
+| 20/11/2026 | STATO riga 183, correzione su Johnny | «chi te l'ha chiesto?» |
+| 20/11/2026 | STATO riga 222, sì limitato ai due punti di quella proposta | «Esatto implementa 1 e 2» |
+| 20/11/2026 | STATO riga 272, espressione usata per la vendita dei consumi | «la benzina» |
+
+## Regole in vigore
+
+La prima colonna indica le righe di STATO del 29/11/2026, prima del taglio. Le condizioni di una prova valgono per quella prova. Le decisioni di Jack portano il suo nome.
+
+| Fonte STATO | Testo della regola |
+|---|---|
+| 30 | `koala-copia-owner` è un ramo di copia: non si tocca senza un ordine dell'owner. |
+| 30, 31 | Il sito v3 resta online con sole correzioni di guasti, senza migliorie. Il sito v4 è di Koala Coordinator. |
+| 31 | Prima di andare online, il sito nuovo richiede la rilettura di un avvocato sul confronto con i concorrenti (pubblicità comparativa) e il ricontrollo dei prezzi. |
+| 31 | Le anteprime del sito sono condivise con chiunque abbia il link: lo ha scelto l'owner dalla pagina. |
+| 30 | In coda, solo disegno o misura: posta e calendario con bozze e mai invii, livelli di accesso, ricetta delle domande di MeMo per Koala Research. |
+| 271 | Il tetto delle prove in attesa è 3. Il 29/11 erano 6, nel conto di Secretary, quindi nessuna funzione nuova. |
+| 32 | La persona sceglie cosa portare dalla propria chat privata nella conoscenza condivisa. |
+| 32 | Una procedura insegnata al team vale subito per chi usa il team. L'amministratore può correggere o togliere la voce. La storia permette il ritorno indietro. Nessuna coda di approvazione. |
+| 32, 136–141 | Distinguere chi può leggere una conoscenza da dove può essere inviato un documento. Sono due permessi diversi. |
+| 37, 85, 91 | Le prove si fanno nella copia sul server con dati inventati, separata dal prodotto e dai collegamenti personali. L'owner collega il proprio modello. |
+| 37, 85, 167 | Conti, maggiore capacità, accessi esterni e spese richiedono il sì riferito a quello scopo. |
+| 37 | La ricerca continuativa è settimanale. I costi si ricalcolano dai listini prima della prova autorizzata. |
+| 42 | L'eccezione per i 24 controlli strutturali riguarda il server di prova e quei difetti già presenti. La regia verifica il candidato finale. |
+| 42, 44 | Conservare le protezioni sui comandi che fermano servizi condivisi e il passaggio protetto dei codici di accesso con intervento della persona. |
+| 44, 51 | Uno scrittore invisibile per spazio. Gli agenti leggono e segnalano. Le persone autorizzate possono modificare, aggiungere ed eliminare. |
+| 44, 45, 51 | Il pubblico della chat limita dove scrivere. Il testo esterno senza conferma resta fuori dall'indice. Un turno senza persona in una chat ristretta non pubblica nella memoria comune. |
+| 44, 51, 88 | Le modifiche umane hanno precedenza. Conservare storia e ritorno indietro fuori dal testo passato al modello. |
+| 44, 45 | Scrittore, pulizia e risposta scritta sono sperimentali. L'interruttore parte spento. Lo scrittore usa il collegamento di chi lo accende. |
+| 44 | Pulire la cache di costruzione del server dopo ogni due installazioni: ognuna aggiunge circa 10 GB. Nella pulizia del 24/11 sono rimaste le ultime quattro versioni e nessun volume è stato toccato. |
+| 57, 60 | Per la risposta automatica conservare le soglie del banco e le domande cieche nuove. Per il controllo scritto sono richiesti almeno 11 casi senza risposta su 12 e zero dati del vicino. |
+| 63 | Per la prima pulizia dei dati veri si presentano prima i soli conteggi all'owner. |
+| 78 | Prima di unire `koala-misura-agente` serve il controllo completo dei tipi. |
+| 81, 272 | Gli abbonamenti sono per la prova. Nel prodotto definitivo per i clienti non si usano abbonamenti personali. |
+| 81 | Nella copia resta sospeso il collegamento dell'abbonamento Claude in attesa della decisione sul suo uso. |
+| 88 | Doppioni e fatti superati escono dalla memoria attiva. La storia resta recuperabile. Sostituisce «la memoria non perde niente». |
+| 94 | Il primo pezzo di Officina ha sezione in cima, doppio koala e tasto per creare il tavolo. La riga fissa dentro la chat è stata bocciata. |
+| 97 | L'owner vuole essere avvisato in chat a ogni linea guida di Koala toccata, anche se conservata: regola, che cosa cambia per le persone, proposta; se la regola deve cambiare, la scelta è sua. |
+| 117, 120, 130 | Per «I dipendenti Koala» si costruisce dopo l'accordo di Matteo e Jack. La voce a consumo richiede una decisione di spesa. |
+| 139–141, 232 | Decisione di Jack. Tre livelli, sconosciuto uguale a Privato, sceglie chi carica. Il livello della chiamata è il massimo fra i dati inviati. Il testo della chat vale Privato. |
+| 144–147, 234–235 | Il commercialista usa il proprio account e i propri modelli nella pratica dedicata. L'agente vede la pratica, il titolare vede tutto, la revoca chiude subito l'accesso. |
+| 156, 161 | Il prodotto esce con i computer degli agenti. Per i dati veri valgono macchine europee proprie oppure il servizio esterno con accordo firmato, se Jack lo decide. |
+| 198 | La copia operativa Mac è stata eliminata. La procedura ordinaria di prova e installazione riguarda il server. |
+| 199–200 | Johnny normalmente risponde attraverso un caso. La lettura dell'intera chat è sperimentale, con interruttore, avviso visibile e registro delle letture. |
+| 206 | Chi guida Koala confronta le schermate finali con i disegni di Leonardo prima di chiedere all'owner la prova. |
+| 207 | REGOLE NUOVE dell'owner (21/11): ogni aggiornamento si annuncia e si spiega a tutti (bacheca più «Tutto il team»); il numero di costruttori segue le risorse del Mac; le app dell'owner si possono chiudere se la memoria è stretta (mai Orca). |
+| 209 | Niente passaggi silenziosi a un altro modello. |
+| 212–214 | Johnny usa i modelli del proprietario. L'insegnamento ha una traccia. Con contenuti esterni o dati dei clienti serve conferma. Una risposta di Johnny non attiva un richiamo ricorsivo. |
+| 233 | Jack, 20/11: «per usare dati veri servono il 100% di risposte giuste e zero errori gravi;» |
+| 236 | Jack, 20/11: «ricerca per significato solo in locale;» |
+| 237, 272 | Decisione di Jack. Koala fornisce i consumi al cliente con contratto. Prezzo, formula commerciale e spesa restano da definire. |
+| 239–241, 208 | Chi guida, 20/11: «ricerca web Parallel di Vercel scartata;» e «esposizione a Fireworks/OpenRouter nulla.» La candidatura di Private Inference alla riga 240 è superata dalla riga 208: «Vercel Private Inference tolto dai candidati per l'inferenza protetta.» |
+| 263 | La fase 4 aspetta destinazioni ammesse per livello e decisione sui server europei. |
+| 264 | La fase 6 parte solo se la giustifica una misura su casi veri autorizzati. |
