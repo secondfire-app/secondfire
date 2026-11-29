@@ -7,7 +7,7 @@ tags:
 ---
 # Aggiornamenti dal Rakazo ufficiale
 
-Decisione dell'owner del 15/11/2026, con le sue parole nel [diario](./log.md): gli aggiornamenti ufficiali di Rakazo entrano nel nostro prodotto ogni giorno, e ogni volta gli si dicono le funzioni nuove arrivate. Dove siamo: [Stato](compiti/2026-11-29-stato-fino-al-29-11.md).
+Decisione dell'owner del 15/11/2026, con le sue parole nel [diario](./log.md): gli aggiornamenti ufficiali di Rakazo entrano nel nostro prodotto ogni giorno, e ogni volta gli si dicono le funzioni nuove arrivate. Dove siamo: [Stato](./STATO.md).
 
 ## Punti fissi
 
