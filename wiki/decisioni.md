@@ -7,7 +7,7 @@ tags:
 ---
 # Decisioni
 
-La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nell'[archivio dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
+La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
 ## 29/11/2026 — Si chiude la vecchia chat di Koala
 - Parole: «Si»
