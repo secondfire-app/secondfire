@@ -108,23 +108,23 @@ La prima colonna indica le righe di STATO del 29/11/2026, prima del taglio. Le c
 | 44, 45 | Scrittore, pulizia e risposta scritta sono sperimentali. L'interruttore parte spento. Lo scrittore usa il collegamento di chi lo accende. |
 | 44 | Pulire la cache di costruzione del server dopo ogni due installazioni: ognuna aggiunge circa 10 GB. Nella pulizia del 24/11 sono rimaste le ultime quattro versioni e nessun volume è stato toccato. |
 | 57, 60 | Per installare la risposta automatica valgono le soglie sulle 40 domande cieche nuove: fonte giusta in almeno 21 su 28, «non ne abbiamo parlato» in almeno 10 su 12, tace per errore al massimo 3 su 28, nessuna risposta oltre 90 secondi; se non passa, si installa solo la ricerca unica con l'elenco delle fonti. Per il controllo scritto sono richiesti almeno 11 casi senza risposta su 12 e zero dati del vicino. |
-| 63 | Per la prima pulizia dei dati veri si presentano prima i soli conteggi all'owner. |
-| 78 | Prima di unire `koala-misura-agente` serve il controllo completo dei tipi. |
-| 81, 272 | Gli abbonamenti sono per la prova. Nel prodotto definitivo per i clienti non si usano abbonamenti personali. |
+| 63 | Per la prima pulizia dei dati veri si presentano prima i soli conteggi all'owner, e serve il suo permesso: dati dei clienti e cancellazioni non recuperabili sono fermate dell'owner (`AGENTS.md` di Koala e di Director). |
+| 78 | `koala-misura-agente` è già dentro il fork (controllato con git il 29/11/2026): resta da trovare l'esito del controllo completo dei tipi, che andava fatto prima di unirlo. |
+| 81, 272 | Gli abbonamenti sono per la prova. Per l'uscita ai clienti: nessun metodo ad abbonamento in `KOALA_MODEL_PROVIDERS` e una via a pagamento per i modelli, da decidere con Jack. |
 | 81 | Nella copia resta sospeso il collegamento dell'abbonamento Claude in attesa della decisione sul suo uso. |
 | 88 | Doppioni e fatti superati escono dalla memoria attiva. La storia resta recuperabile. Sostituisce «la memoria non perde niente». |
 | 94 | Il primo pezzo di Officina ha sezione in cima, doppio koala e tasto per creare il tavolo. La riga fissa dentro la chat è stata bocciata. |
 | 97 | L'owner vuole essere avvisato in chat a ogni linea guida di Koala toccata, anche se conservata: regola, che cosa cambia per le persone, proposta; se la regola deve cambiare, la scelta è sua. |
 | 117, 120, 130 | Per «I dipendenti Koala» si costruisce dopo l'accordo di Matteo e Jack. La voce a consumo richiede una decisione di spesa. |
-| 139–141, 232 | Decisione di Jack. Tre livelli, sconosciuto uguale a Privato, sceglie chi carica. Il livello della chiamata è il massimo fra i dati inviati. Il testo della chat vale Privato. |
-| 144–147, 234–235 | Il commercialista usa il proprio account e i propri modelli nella pratica dedicata. L'agente vede la pratica, il titolare vede tutto, la revoca chiude subito l'accesso. |
+| 32, 48, 139–141, 232 | Decisione di Jack. Tre livelli, Pubblico, Privato e Riservato, al posto di C0-C3; sconosciuto uguale a Privato; sceglie chi carica. Il livello della chiamata è il massimo fra i dati inviati. Il testo della chat vale Privato. I livelli decidono verso quali fornitori di modelli può andare un dato, non chi lo vede. |
+| 32, 44, 144–147, 234–235 | Il commercialista usa il proprio account e i propri modelli nella pratica dedicata. L'agente vede solo la pratica; il titolare vede tutto; la revoca chiude subito l'accesso. Le chat private sono un'altra cosa: una chat è privata finché non la si condivide, e la leggono la persona e, secondo le regole dello spazio, il titolare o il titolare e gli amministratori. |
 | 156, 161 | Il prodotto esce con i computer degli agenti. Per i dati veri valgono macchine europee proprie oppure il servizio esterno con accordo firmato, se Jack lo decide. |
 | 198 | La copia operativa Mac è stata eliminata. La procedura ordinaria di prova e installazione riguarda il server. |
 | 199–200 | Johnny normalmente risponde attraverso un caso. La lettura dell'intera chat è sperimentale, con interruttore, avviso visibile e registro delle letture. |
 | 206 | Chi guida Koala confronta le schermate finali con i disegni di Leonardo prima di chiedere all'owner la prova. |
 | 207 | REGOLE NUOVE dell'owner (21/11): ogni aggiornamento si annuncia e si spiega a tutti (bacheca più «Tutto il team»); il numero di costruttori segue le risorse del Mac; le app dell'owner si possono chiudere se la memoria è stretta (mai Orca). |
 | 209 | Niente passaggi silenziosi a un altro modello. |
-| 212–214 | Johnny usa i modelli del proprietario. L'insegnamento ha una traccia. Con contenuti esterni o dati dei clienti serve conferma. Una risposta di Johnny non attiva un richiamo ricorsivo. |
+| 212–214 | In prova Johnny usa i modelli del proprietario dell'agente, cioè il suo collegamento; il permesso di continuare a usarlo resta da decidere ([Stato](./STATO.md), «In attesa dell'owner»). L'insegnamento ha una traccia. Con contenuti esterni o dati dei clienti serve conferma. Una risposta di Johnny non attiva un richiamo ricorsivo. |
 | 233 | Jack, 20/11: «per usare dati veri servono il 100% di risposte giuste e zero errori gravi;» |
 | 236 | Jack, 20/11: «ricerca per significato solo in locale;» |
 | 237, 272 | Decisione di Jack. Koala fornisce i consumi al cliente con contratto. Prezzo, formula commerciale e spesa restano da definire. |
