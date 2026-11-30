@@ -15,6 +15,7 @@ Decisione dell'owner del 15/11/2026, con le sue parole nel [diario](./log.md): g
 - Punto di partenza: ramo `koala-fork-base` (`5c57f459c`). Non si cancella.
 - Prodotto: ramo `matteoeusebi/koala-manager-fork`. La copia sul Mac è stata rimossa il 21/11. Il ramo `matteoeusebi/koala-copia-owner` conserva la vecchia versione.
 - Si unisce con `git merge`, mai rebase né cherry-pick: così l'unione del giorno dopo contiene solo le novità del giorno.
+- Rakazo Exact (`apps/exact`, nell'originale dal 29/11/2026): con l'unione di notte si prende dall'originale così com'è, non si traduce e resta fuori da costruzioni e rilasci; `release-exact.yml` non si lancia; Rakazo Cloud non è mai il server di serie in una costruzione Koala. Se ne riparla solo quando si avverano insieme tre condizioni: Exact pubblica una versione con un numero; Rakazo Exact ha le traduzioni e almeno tre funzioni su quattro della mappa; Rakazo la mette al posto dell'app per computer o per telefono. Koala Update lo segnala nell'unione. Decisioni del 30/11/2026 in [decisioni](./decisioni.md).
 
 ## Giro di un aggiornamento
 
