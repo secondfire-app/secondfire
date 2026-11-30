@@ -9,6 +9,12 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 30/11/2026 — Theo e due registri di T3 Code fra le fonti di Koala, non più nel Radar
+- Parole: «Sì, nell'elenco di Koala, con i due registri»
+- Fonte: elemento 49 del bot Analyst, 30/11/2026 alle 17:51 UTC, risposta scelta fra i pulsanti della domanda «Theo lo seguiamo per Koala invece che per il Radar?» (scelte: «Sì, nell'elenco di Koala, con i due registri», consigliata; «Resta in prova nel Radar»; «Tolgo @theo»); report di Analyst «T3CODE.MD per Koala», decisione 3 della sezione 9 (il collegamento al report sta nella cassetta); segnalazione `869d03d4`.
+- Cambia: l'account di Theo si segue per Koala, perché per noi l'unico aggancio è T3 Code come possibile base di Koala Code, e non più per il Radar. Nell'elenco delle fonti di Koala, tema «concorrenti», entrano in prova @theo e due registri di T3 Code che si aprono senza accesso e hanno le date: il marchio (`TRADEMARK.md`) e la raccolta dei dati (`docs/user/telemetry.md`). Dall'elenco del Radar, tema «orchestrazione», @theo va tolto.
+- Applicata in: elenco «koala» delle fonti di Director, dove Analyst le ha aggiunte il 30/11/2026 con il sì dell'owner registrato (controllato con `director.py fonti elenco`). @theo è ancora nell'elenco «radar»: lo toglie la chat Director, perché il comando `fonti` non ha un'azione per togliere una fonte.
+
 ## 30/11/2026 — Di Rakazo Exact si riparla quando si avverano tre condizioni
 - Parole: «Quando si avverano le tre condizioni»
 - Fonte: elemento 50 del bot Analyst, 30/11/2026 alle 17:47 UTC, risposta scelta fra i pulsanti della domanda «Quando ne riparliamo di Rakazo Exact?» (scelte: «Quando si avverano le tre condizioni», consigliata; «Fra un mese, a data fissa»; «Solo quando lo chiedo io»); report di Analyst «Rakazo Exact per Koala», decisione 2 della sezione 9 (il collegamento al report sta nella cassetta); segnalazione `b94f48e9`.
