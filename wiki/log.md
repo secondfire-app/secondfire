@@ -396,3 +396,5 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 - 29/11 — Passo 3 della consegna: dopo il sì dell'owner è unita la richiesta #6 (`9db6a1f`). Koala Coordinator guida Koala e la wiki la scrive solo Curator, che apre la pagina [decisioni](./decisioni.md) con le tre decisioni del 29/11.
 
 - 30/11 — Tre decisioni dell'owner sul report di Analyst «CLI-Anything per Koala» (elemento 38 di Analyst): negli uffici dei clienti installa solo l'amministratore e l'agente propone; subito la misura sui file Word ed Excel; nella misura sulla rete anche uno strumento che manda fuori un documento Riservato. Voci del 30/11 in [decisioni](./decisioni.md); passate da Curator a Koala Coordinator.
+
+- 30/11 — L'owner conferma la prova intera sui file Word ed Excel, dopo avere chiesto se se ne poteva fare una più breve: voce del 30/11 in [decisioni](./decisioni.md). Koala Coordinator gli aveva detto prima che cosa si installa sul server di prova.

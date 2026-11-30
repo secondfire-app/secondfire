@@ -9,6 +9,14 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 30/11/2026 — La prova sui file Word ed Excel si fa intera
+- Parole: «Ok procedi»
+- Fonte: chat di Koala Coordinator, 30/11/2026 alle 03:34, dopo che l'owner aveva chiesto se si poteva fare una prova più breve (03:30) e il bot gli aveva risposto: con quattro documenti invece di dieci si risparmiano 15-20 minuti di server, ma serve un altro giro di rilettura e non c'è verdetto, perché la soglia è scritta su dieci documenti; tempo stimato dal bot, non misurato, 40-60 minuti; segnalazione `b4cdc973`.
+- Cambia: si fa la prova intera, dieci documenti e tre vie, appena i due revisori danno l'ultimo sì. Prima del sì, alle 03:30, Koala Coordinator aveva detto all'owner che cosa installa sul server di prova (LibreOffice e il programma di terzi, in contenitori separati dal Koala dei fondatori), che le prove girano senza rete e solo con i dieci documenti inventati, e che alla fine toglie tutto dal server.
+- Applica: 30/11/2026, «Subito la misura su come gli agenti di Koala lavorano i file Word ed Excel» (qui sotto).
+- Tocca: `AGENTS.md` di Director, «Le tre fermate», punto 1: l'owner ha saputo che cosa si installa sul server prima del suo sì.
+- Applicata in: [Stato](./STATO.md), «File Word ed Excel (30/11)».
+
 ## 30/11/2026 — Nella misura sulla rete, anche uno strumento che manda fuori un documento Riservato
 - Parole: «Sì»
 - Fonte: elemento 38 del bot Analyst, 30/11/2026, risposta scelta fra i pulsanti della domanda «Aggiungo alla misura sulla rete la prova «uno strumento tenta di mandare fuori un documento Riservato»?» (scelte: «Sì», consigliata; «No, la misura resta com'è»); report di Analyst «CLI-Anything per Koala», decisione 3 della sezione 9, motivi nel punto 4.4 (il collegamento al report sta nella cassetta); segnalazione `06b85a46`.
