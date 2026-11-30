@@ -400,3 +400,5 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 - 30/11 — L'owner conferma la prova intera sui file Word ed Excel, dopo avere chiesto se se ne poteva fare una più breve: voce del 30/11 in [decisioni](./decisioni.md). Koala Coordinator gli aveva detto prima che cosa si installa sul server di prova.
 
 - 30/11 — Misura sui file Word ed Excel finita alle 04:56: aggiungere LibreOffice al computer degli agenti è da approfondire, l'adattatore di CLI-Anything no; server ripulito, worker, spazi e rami chiusi. Scheda in [compiti](./compiti/2026-11-30-misura-file-office.md); l'esito lo presenta all'owner Koala Coordinator.
+
+- 30/11 — Due risposte dell'owner su Secretary: sì alla seconda misura sui file Word ed Excel, con un agente vero nella copia di prova, e sì al disegno degli accessi, con i tre cerchi e quell'ordine. Voci del 30/11 in [decisioni](./decisioni.md). La spesa del modello della copia, a pagamento, non era nella domanda: segnalato a Koala Coordinator.
