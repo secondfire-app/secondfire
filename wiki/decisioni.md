@@ -15,7 +15,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Cambia: si fa la prova intera, dieci documenti e tre vie, appena i due revisori danno l'ultimo sì. Prima del sì, alle 03:30, Koala Coordinator aveva detto all'owner che cosa installa sul server di prova (LibreOffice e il programma di terzi, in contenitori separati dal Koala dei fondatori), che le prove girano senza rete e solo con i dieci documenti inventati, e che alla fine toglie tutto dal server.
 - Applica: 30/11/2026, «Subito la misura su come gli agenti di Koala lavorano i file Word ed Excel» (qui sotto).
 - Tocca: `AGENTS.md` di Director, «Le tre fermate», punto 1: l'owner ha saputo che cosa si installa sul server prima del suo sì.
-- Applicata in: [Stato](./STATO.md), «File Word ed Excel (30/11)».
+- Applicata in: prova intera fatta il 30/11/2026, dieci documenti e tre vie ([scheda](./compiti/2026-11-30-misura-file-office.md)).
 
 ## 30/11/2026 — Nella misura sulla rete, anche uno strumento che manda fuori un documento Riservato
 - Parole: «Sì»
@@ -29,7 +29,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Fonte: elemento 38 del bot Analyst, 30/11/2026, risposta scelta fra i pulsanti della domanda «Vuoi una misura su come gli agenti Koala lavorano i file Word ed Excel nel loro computer?» (scelte: «Sì, in coda, quando le prove in attesa scendono a 3», consigliata; «Sì, subito»; «No»); report di Analyst «CLI-Anything per Koala», decisione 2 della sezione 9, idea nel punto 4.1 (il collegamento al report sta nella cassetta); segnalazione `5b414ab8`.
 - Cambia: la misura parte subito, non in coda. Prima si chiede come un agente di Koala modifica oggi un file Word o Excel nel suo computer. Poi, sul server di prova e solo con dati inventati, dieci documenti inventati si lavorano in tre modi: come oggi; con LibreOffice senza finestra; con l'adattatore LibreOffice di CLI-Anything, preso dal suo repository a un commit preciso e letto prima, mai dal negozio CLI-Hub e mai nell'ultima versione. Per ogni via si controlla che il file prodotto si apra e che il documento non perda nulla: l'adattatore di CLI-Anything trasforma il documento in un suo modello JSON, e che cosa si perde non è scritto. Contesto dato all'owner: non sappiamo come gli agenti di Koala modificano oggi un file Word o Excel.
 - Tocca: 27/11/2026, «Al massimo tre prove in attesa per progetto», in `wiki/decisioni.md` di Director: Koala ha circa sei prove in attesa, e la scelta consigliata metteva la misura in coda; l'owner l'ha voluta subito. È una misura, non una funzione nuova. Tocca anche `AGENTS.md` di Director, «Le tre fermate», punto 1: installare l'adattatore sul server di prova è installare fuori dal computer, e il sì dell'owner riguarda questa misura, con le tre vie descritte.
-- Applicata in: non ancora; passata a Koala Coordinator, che guida il lavoro di Koala, il 30/11/2026.
+- Applicata in: misura fatta il 30/11/2026 e finita alle 04:56 ([scheda](./compiti/2026-11-30-misura-file-office.md)).
 
 ## 30/11/2026 — Negli uffici dei clienti installa solo l'amministratore, l'agente propone
 - Parole: «Solo l'amministratore, l'agente propone»
