@@ -9,6 +9,21 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 30/11/2026 — Sito nuovo: un mix delle tre proposte, con più squadra
+- Parole: «Un mix con più squadra»
+- Fonte: elemento 19 del bot Secretary, 30/11/2026 alle 16:29 UTC, risposta scritta dall'owner, non scelta fra i pulsanti, alla domanda «Quale proposta del sito di Koala scegli?» (scelte: «A · La squadra», «B · Una giornata», «C · I conti»; i collegamenti alle anteprime stanno nella cassetta); segnalazione `9345d72e`.
+- Cambia: l'owner non sceglie una sola proposta. Lettura di Secretary: un sito che unisce le tre proposte e dà più spazio alla A, «La squadra», quella degli otto koala con nome e ruolo. Resta valida la decisione del 29/11/2026: nulla si pubblica e il sito online resta la v3.
+- Applica: 29/11/2026, «Il sito si rifà da capo, con tre proposte complete» e «Il sito nuovo usa la verità del progetto».
+- Applicata in: non ancora; la proposta unita la prepara Koala Coordinator.
+
+## 30/11/2026 — Seconda misura sui file Word ed Excel: l'abbonamento ChatGPT dell'owner, nonostante l'avviso
+- Parole: «Il mio abbonamento ChatGPT lo stesso»
+- Fonte: elemento 48 del bot Secretary, 30/11/2026 alle 16:28 UTC, risposta scelta fra i pulsanti della domanda «Con quale modello facciamo lavorare l'agente nella copia di prova di Koala?» (scelte: «Un modello a consumo (Orbio)», sì a una spesa fra 0,36 e 3,44 dollari, stima non definitiva; «Fermiamoci qui», resta il risultato della prima misura; «Il mio abbonamento ChatGPT lo stesso», con la nota «sconsigliato: rischi la sospensione del tuo account»). Il contesto della domanda diceva che le condizioni di OpenAI non sono chiare per questo uso, che questa strada è sconsigliata e non si lancia, e che se l'owner la vuole lo stesso rischia che OpenAI sospenda il suo account; verifica delle condizioni in `artifacts/koala-manager/misura-office-2/condizioni-openai.md`; segnalazione `8c7d6f21`.
+- Cambia: nella seconda misura l'agente vero della copia di prova, Marta di Officine Lucciola, lavora con l'abbonamento ChatGPT dell'owner. L'owner accetta il rischio per il suo account. L'accesso presso OpenAI lo fa l'owner di persona. Spesa a consumo autorizzata: zero.
+- Applica: `references/modelli.md` di Director, riga 17: prima di usare un abbonamento personale si verificano le condizioni del fornitore e, se non è chiaro, non si lancia e lo si dice all'owner. Le condizioni sono state verificate e l'owner, avvisato, ha deciso. Vale per questa misura.
+- Tocca: `AGENTS.md` di Director, «Le tre fermate». Punto 1: la risposta sceglie il modello; che cosa va installato sul server di prova per farlo lavorare (supervisore, uscita di rete verso OpenAI, computer della copia) non era nella domanda (segnalato a Koala Coordinator il 30/11/2026). Punto 2: nessuna spesa.
+- Applicata in: non ancora; Codex aggiorna il piano, poi la terza rilettura di Claude, che controlla anche nel codice come Koala fa l'accesso.
+
 ## 30/11/2026 — Il disegno degli accessi va bene, con i tre cerchi e quell'ordine
 - Parole: «Sì, va bene così»
 - Fonte: elemento 45 del bot Secretary, 30/11/2026 alle 11:50 UTC, risposta scelta fra i pulsanti della domanda «Ti torna questo disegno, con i tre cerchi e quest'ordine?» (scelte: «Sì, va bene così»; «Sì, ma cambia qualcosa»; «No, parliamone»), sulla proposta di Koala Coordinator «Chi legge che cosa in Koala», riletta da un'altra casa (il collegamento sta nella cassetta); segnalazione `1575b4b7`.
