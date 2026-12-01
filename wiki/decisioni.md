@@ -9,6 +9,20 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 01/12/2026 — Koala Code non c'è più: al suo posto Koala Build, con un bot dedicato
+- Parole: «ok allora cancella dalla memoria la koala code e crea un bot dedicato al progetto koala build»
+- Fonte: chat Home del bot Secretary, 01/12/2026 alle 12:20 UTC, dopo che l'owner aveva scritto che Orca Build e Orca Code «sono praticamente la stessa cosa» e che dimostrare di aver creato Koala Manager con Koala Build sarebbe «bingo» (Estratti); segnalazione `82f3f4b6`.
+- Cambia: Koala Code è superato. Al suo posto c'è Koala Build, un progetto con un bot dedicato: una nostra versione di Orca, con la memoria dei bot divisa per progetto e la possibilità di importare l'harness di un'azienda da Koala Manager; un solo prodotto, prima per noi e poi per i clienti. La prova che l'owner vuole: dimostrare che Koala Manager si costruisce con Koala Build. Lo studio del 25/11 su T3 Code, la prova sul Mac e la condizione del 30/11 sono superati.
+- Sostituisce: 30/11/2026, «Koala Code: i fatti del 24/11 su T3 Code nello studio, e una condizione nella prova».
+- Applicata in: `artifacts/koala-manager/studio-koala-code-20261125/esito.md`, nota «Superato il 01/12/2026» in cima, nessun file cancellato (Koala Coordinator, segnalazione `f929f6f2`); [Stato](./STATO.md). Koala Build lo guida il suo bot, non Koala Coordinator.
+
+## 01/12/2026 — Sito nuovo: i dodici blocchi del mix li rivede tutti Koala Coordinator
+- Parole: «Li rivede tutti Koala Coordinator»
+- Fonte: elemento 53 del bot Secretary, 01/12/2026, risposta scelta fra i pulsanti della domanda «Come preferisci rivedere i dodici blocchi del sito di Koala?» (scelte: una pagina con i dodici blocchi, consigliata; insieme, un blocco alla volta; li rivede tutti Koala Coordinator); segnalazione `50b24b2d`.
+- Cambia: Koala Coordinator rivede da solo tutti i dodici blocchi della pagina «mix» e mostra all'owner la pagina finita, già riletta. Nulla si pubblica.
+- Applica: 01/12/2026, «Sito nuovo: il mix va bene come base, ma va rivisto tutto, blocco per blocco».
+- Applicata in: non ancora.
+
 ## 01/12/2026 — Sito nuovo: il mix va bene come base, ma va rivisto tutto, blocco per blocco
 - Parole: «va bene come base ma va completamente rivisto blocco per blocco»
 - Fonte: elemento 52 del bot Secretary, 01/12/2026 alle 11:05 UTC, risposta scritta dall'owner, non scelta fra i pulsanti, alla domanda «Ti torna questo mix?» (scelte: «Sì, andiamo avanti con questo», «Sì, ma cambia qualcosa», «No, torno a una delle tre»), sulla pagina «mix» pronta dopo quattro giri di rilettura di Codex (il collegamento all'anteprima sta nella cassetta); segnalazione `445c337b`.
@@ -49,6 +63,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Fonte: elemento 49 del bot Analyst, 30/11/2026 alle 17:45 UTC, risposta scelta fra i pulsanti della domanda «Aggiungo allo studio su Koala Code i fatti del 24/11 sulla raccolta dei dati e sul codice che poteva chiudersi?» (scelte: «Sì, un paragrafo e una condizione nella prova», consigliata; «Sì, e si rifà il confronto fra Orca e T3 Code»; «No, lo studio resta com'è»); report di Analyst «T3CODE.MD per Koala», decisione 1 della sezione 9 (il collegamento al report sta nella cassetta); segnalazione `e41cb94e`.
 - Cambia: lo studio su Koala Code del 25/11/2026 consiglia T3 Code come base, ma non parlava della raccolta dei dati. Nello studio (`artifacts/koala-manager/studio-koala-code-20261125/esito.md`, sezione «Che cosa ribalterebbe la scelta») entra un paragrafo con i fatti del 24/11 e le fonti del report: T3 Code manda di serie dati d'uso a un server di T3, `ingest.t3.codes`; fino al 24/11 leggeva anche i file di accesso di Claude e Codex e ne mandava un'impronta (tolto quel giorno, PR #42299); l'interruttore nelle impostazioni è ancora una proposta aperta (PR #42625); il 24/11 Theo ha scritto «We will close the source of T3 Code tonight», poi il codice è rimasto aperto. Si spegne con `T3CODE_TELEMETRY_ENABLED=false` o con la regola `"telemetry": false` dell'amministratore (controllato nella documentazione di T3 Code, `docs/user/telemetry.md`; il resto viene dal report). Nella prova di Koala Code entra la condizione: raccolta dei dati spenta di serie e indirizzo di T3 tolto. Il confronto fra Orca e T3 Code non si rifà.
 - Tocca: [Stato](./STATO.md), voce «25/11, owner: sì alla prova di Koala Code», che aspetta ancora il sì dell'owner.
+- Sostituita da: 01/12/2026, «Koala Code non c'è più: al suo posto Koala Build, con un bot dedicato».
 - Applicata in: `artifacts/koala-manager/studio-koala-code-20261125/esito.md`, aggiunta del 30/11/2026 in «Che cosa ribalterebbe la scelta» e condizione nella «Prova che scioglie il dubbio», scritte da Koala Coordinator (segnalazione `73b2979e`).
 
 ## 30/11/2026 — Sito nuovo: un mix delle tre proposte, con più squadra

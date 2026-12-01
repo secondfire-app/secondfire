@@ -410,3 +410,5 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 - 30/11 — L'owner sceglie di seguire Theo per Koala e non per il Radar: @theo e due registri di T3 Code, il marchio e la raccolta dei dati, entrano in prova fra le fonti di Koala. Voce del 30/11 in [decisioni](./decisioni.md). @theo resta da togliere dall'elenco del Radar: lo fa la chat Director.
 
 - 01/12 — La pagina «mix» del sito è pronta dopo quattro giri di rilettura di Codex. L'owner la vuole come base, ma da rivedere completamente blocco per blocco: voce del 01/12 in [decisioni](./decisioni.md).
+
+- 01/12 — Koala Code lascia il posto a Koala Build, con un bot dedicato; i dodici blocchi del sito mix li rivede tutti Koala Coordinator. Voci del 01/12 in [decisioni](./decisioni.md). Seconda misura Word ed Excel: la terza rilettura della preparazione della copia dice da correggere; domanda all'owner se fermarsi o fare un altro giro.
