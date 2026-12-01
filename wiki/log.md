@@ -408,3 +408,5 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 - 30/11 — Quattro risposte dell'owner sui report di Analyst «T3CODE.MD per Koala» e «Rakazo Exact per Koala»: nello studio su Koala Code un paragrafo sui fatti del 24/11 di T3 Code e, nella prova, la raccolta dei dati spenta; scheda dell'incarico e pagella nella bozza dei dipendenti Koala, solo come disegno; Rakazo Exact entra spenta con l'unione di notte e se ne riparla quando si avverano tre condizioni. Voci del 30/11 in [decisioni](./decisioni.md); «Punti fissi» di [aggiornamenti di Rakazo](./aggiornamenti-rakazo.md) aggiornati. Le applica Koala Coordinator.
 
 - 30/11 — L'owner sceglie di seguire Theo per Koala e non per il Radar: @theo e due registri di T3 Code, il marchio e la raccolta dei dati, entrano in prova fra le fonti di Koala. Voce del 30/11 in [decisioni](./decisioni.md). @theo resta da togliere dall'elenco del Radar: lo fa la chat Director.
+
+- 01/12 — La pagina «mix» del sito è pronta dopo quattro giri di rilettura di Codex. L'owner la vuole come base, ma da rivedere completamente blocco per blocco: voce del 01/12 in [decisioni](./decisioni.md).

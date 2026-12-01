@@ -9,6 +9,13 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 01/12/2026 — Sito nuovo: il mix va bene come base, ma va rivisto tutto, blocco per blocco
+- Parole: «va bene come base ma va completamente rivisto blocco per blocco»
+- Fonte: elemento 52 del bot Secretary, 01/12/2026 alle 11:05 UTC, risposta scritta dall'owner, non scelta fra i pulsanti, alla domanda «Ti torna questo mix?» (scelte: «Sì, andiamo avanti con questo», «Sì, ma cambia qualcosa», «No, torno a una delle tre»), sulla pagina «mix» pronta dopo quattro giri di rilettura di Codex (il collegamento all'anteprima sta nella cassetta); segnalazione `445c337b`.
+- Cambia: la pagina «mix» è la base del sito nuovo, ma va rivista completamente, blocco per blocco. Resta valida la decisione del 29/11/2026: nulla si pubblica e il sito online resta la v3.
+- Applica: 30/11/2026, «Sito nuovo: un mix delle tre proposte, con più squadra».
+- Applicata in: non ancora; la revisione la guida Koala Coordinator.
+
 ## 30/11/2026 — Theo e due registri di T3 Code fra le fonti di Koala, non più nel Radar
 - Parole: «Sì, nell'elenco di Koala, con i due registri»
 - Fonte: elemento 49 del bot Analyst, 30/11/2026 alle 17:51 UTC, risposta scelta fra i pulsanti della domanda «Theo lo seguiamo per Koala invece che per il Radar?» (scelte: «Sì, nell'elenco di Koala, con i due registri», consigliata; «Resta in prova nel Radar»; «Tolgo @theo»); report di Analyst «T3CODE.MD per Koala», decisione 3 della sezione 9 (il collegamento al report sta nella cassetta); segnalazione `869d03d4`.
