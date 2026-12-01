@@ -8,6 +8,73 @@ tags:
 
 Scritte ogni mattina dall'automazione `koala-ricerche` seguendo la procedura «Ricerche quotidiane di un progetto» della skill Director (`references/ricerche-progetto.md`). Le ricerche propongono soltanto: niente qui è deciso.
 
+## 01/12/2026
+
+**Per l'owner**
+
+**Riepilogo:**
+
+- Il programma da cui nasce Koala cambia una regola d'ingresso. Chi ha creato l'account con un indirizzo Gmail o iCloud ora entra nello stesso account anche con «Continua con Google» o con Apple. È più comodo per i clienti. Arriverà con la prossima unione e va provato con le regole di Koala prima di accenderlo.
+- Mistral, l'azienda francese, ha reso libero un modello che trova foto e video partendo da una frase, anche in italiano. Un giorno potrebbe servire per cercare negli archivi dei clienti senza mandarli fuori dall'ufficio. Per ora è solo da sapere.
+- Claude porta agli uffici i nuovi progetti: si affida a Claude un lavoro che continua in una sola conversazione. Per i clienti Team si accende da solo dal 9 dicembre. È la stessa promessa dei bot Koala: la concorrenza si avvicina.
+- Ieri sono uscite falle di sicurezza nel programma su cui gira l'app Koala per computer. La nostra versione è già corretta: non ci toccano.
+- Nessuna novità della settimana su prezzi, condizioni degli abbonamenti, regole europee e italiane, regole di avvocati e commercialisti. Oggi i post su X non sono stati letti.
+
+**Domande:**
+
+Nessuna domanda oggi.
+
+**Voci**
+
+1. **Rakazo: chi ha un account Gmail o iCloud entra anche con Google o Apple, senza passaggi in più**
+   - **Che cosa:** la PR #7225, unita il 30/11 e non ancora in una versione, lascia unire Google e Apple a un account già esistente. Funziona quando il fornitore ospita la casella: Gmail o il dominio Workspace con cui si entra per Google, gli indirizzi iCloud e quelli di inoltro per Apple. Prima l'accesso si fermava sempre con un errore (#7216, stesso giorno, ne ha riscritto il testo). Restano tre condizioni: il fornitore dichiara l'email verificata, l'email dell'account esistente è verificata, i due indirizzi coincidono. Un account locale non verificato viene ancora rifiutato. Gli altri accessi, compreso l'OpenID Connect generico, restano senza unione. Secondo la PR, Google e Apple non valgono mai come prova per le azioni delicate.
+   - **Perché conta:** il fork (`a0d7b632f`) ha oggi l'unione implicita spenta (`disableImplicitLinking: true`, `trustedProviders: []` in `packages/auth/src/index.ts`). La accende solo per gli accessi del registro aziendale (`directoryClaim`). Google e Apple ci sono già fra gli accessi possibili (verificato con git). Nello stesso file, gli account dei consulenti (`isConsultantAccount`) si registrano senza l'obbligo di verificare l'email. La regola nuova chiede un'email verificata, quindi va confermato che quegli account non risultino verificati senza prova.
+   - **Proposta:** alla prossima unione, far girare nel fork i nuovi test di accesso di Rakazo. Aggiungere un caso Koala: un account consulente con indirizzo Gmail mai verificato non si unisce all'accesso Google. Un account verificato si unisce e mantiene i suoi livelli di accesso Koala.
+   - **Fonti:** [Rakazo #7225](https://github.com/elie222/rakazo/pull/7225) e [#7216](https://github.com/elie222/rakazo/pull/7216), unite il 30/11/2026.
+
+2. **Mistral Multimodal Embed («Clipstral»): impronte aperte per immagini, video e testo in più lingue**
+   - **Che cosa:** il 30/11 Mistral ha pubblicato il modello con licenza Apache 2.0, pesi e codice su Hugging Face. Ha 1,24 miliardi di parametri: 409 milioni per le immagini, 50 milioni per il video, 783 milioni per il testo. Il testo non ha un limite fisso di lunghezza. Sul banco XM3600, con didascalie in 36 lingue, ottiene 59,7 di R@1, e le 35 lingue diverse dall'inglese vanno come l'inglese. Serve a cercare e classificare immagini e video partendo da un testo.
+   - **Perché conta:** è il primo modello di impronte aperto ed europeo della prova per tema. Non sostituisce le impronte del testo usate dalla ricerca nella memoria: Mistral non dà numeri per la ricerca da testo a testo né per l'italiano da solo. Può servire per cercare negli allegati dei clienti, foto e scansioni comprese, senza mandarli fuori.
+   - **Proposta:** solo da sapere. Se un giorno si cercano foto e scansioni, misurarlo sul Mac per memoria e velocità.
+   - **Fonte:** [Mistral, Introducing Mistral Multimodal Embed](https://mistral.ai/news/mistral-multimodal-embed/), 30/11/2026; [scheda su Hugging Face](https://huggingface.co/mistralai/Mistral-Multimodal-Embed).
+
+3. **Claude: i nuovi progetti in beta per Team ed Enterprise, accesi di serie per Team dal 9/12**
+   - **Che cosa:** dal 30/11 la nuova versione dei progetti è in beta per Team ed Enterprise. Si affida a Claude «a stream of related work in one conversation». Il titolare la accende nelle impostazioni dell'organizzazione. Per le organizzazioni Team idonee si accende da sola dal 9 dicembre, salvo «Keep disabled».
+   - **Perché conta:** è la promessa di Koala (un collega che segue un lavoro nel tempo) portata negli uffici che già pagano Claude. Si somma all'uso del computer per Team ed Enterprise (voce del 26/11) e alle pagine come app (voce del 29/11).
+   - **Proposta:** metterla nella chat prodotto con Jack fra le mosse dei concorrenti. Il confronto da mostrare: Koala tiene i livelli di riservatezza e i dati dello studio sotto le sue regole.
+   - **Fonte:** [note di versione di Claude](https://support.claude.com/en/articles/12138966-release-notes), 30/11/2026.
+
+4. **Electron: cinque avvisi di sicurezza il 30/11, il fork non è toccato**
+   - **Che cosa:** il 30/11 Electron ha pubblicato cinque avvisi. Il più grave (alto) riguarda `protocol.registerSource`: uno schema registrato con `supportFetchAPI` ma senza `corsEnabled` si poteva leggere da altre origini. Gli altri riguardano il controllo d'integrità ASAR su macOS, `setCertificateVerifyProc`, le finestre aperte dai link e Web Serial. Le versioni corrette partono da 45.1.0 e 44.10.0.
+   - **Perché conta:** l'app Koala per computer usa Electron 45.4.1 (`apps/desktop/package.json` del fork) e non usa `registerSource`, il fusibile ASAR o `setCertificateVerifyProc` (verificato con git). Nessuna azione.
+   - **Proposta:** solo da sapere. Al prossimo giro delle librerie restare a 45.1.0 o più.
+   - **Fonte:** [avvisi di sicurezza di Electron](https://github.com/electron/electron/security/advisories), 30/11/2026.
+
+**Altro visto:**
+
+- **Rakazo, unite il 30/11–1/12:** #7286 (sandbox di DigitalOcean come fornitore dei computer dei bot); #7314 (strumenti delle pagine sui computer Kubernetes); #7206 (Team Computers sul proprio account Boat); #7179 (modelli dell'organizzazione nel selettore principale); #6582 (il testo in cache non cambia quando il computer si collega); #7303 e #7311 (seguiti dell'accesso OAuth dei client MCP del 30/11). Exact: pre-versione 0.1.0-alpha.4 (30/11) e #7268 (creare l'account e recuperare la password dentro Exact). Nessuna versione dopo v0.16.0.
+- **ChatGPT** (30/11): ricerca di eventi dal vivo con link ai biglietti, solo negli Stati Uniti.
+- **Vercel** (30/11): niente su Private Inference. Il desktop di una Sandbox si vede e si guida dal browser (screen-relay) e le sessioni Sandbox hanno webhook di avvio e arresto.
+- **Claude, linked billing:** la pagina d'aiuto è aggiornata questa settimana. C'è un limite di spesa per ogni app, e un'app in prova deve avere un limite di 50 $ o meno. Il resto è già scritto il 20/11.
+- **Garante:** multa di 805 milioni a Meta (14/11) e via libera all'IA nelle scuole (16/11), entrambi oltre i 7 giorni.
+- **T3 Code:** nessun commit nuovo sul marchio (ultimo 24/11) e sulla raccolta dei dati (ultimo 26/11).
+
+Nelle fonti lette, nessuna novità della settimana non già scritta per:
+
+- Anthropic news (20/11), condizioni Anthropic (12/11), privacy.claude.com e politiche OpenAI (senza date), privacy Enterprise di OpenAI (8/1);
+- OpenRouter (26/11); listini di DeepInfra, Together, Fireworks e Groq (senza data);
+- EDPB (25/11), Ufficio IA (23/11), Garante (30/11: semafori di Piacenza e agenda);
+- CNF (26/11) e commercialisti (nessuna data recente);
+- Expo (18/11), better-auth (1.7.29 e 1.8.0-beta.12 del 28/11, ultimo avviso 3/11);
+- Ollama (0.40.20-rc0 del 28/11, niente sulle impronte);
+- Tinfoil (19/11), Phala (23/11), NEAR AI (11/11), Privatemode e OVHcloud (senza date).
+
+**Non letto:**
+
+- X: Grok non disponibile, accesso scaduto («Not signed in»). Nessun account letto: `@xai`, `@grok`, `@AnthropicAI`, `@OpenAI`, `@elie2222`, `@theo`, `@build`.
+- Scaleway news: accesso rifiutato (403).
+- Surplus, The Grid, Gazzetta Ufficiale, Normattiva e classifica MTEB: non tentati.
+
 ## 30/11/2026
 
 **Per l'owner**
