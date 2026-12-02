@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { KoalaDataLevel, MessageBlock } from "@rakazo/contracts";
-import { koalaMaxDataLevel } from "@rakazo/contracts";
+import { koalaMaxDataLevel, SharedProcedureFiles } from "@rakazo/contracts";
 import { ClientError, selectableMessageText } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./database/client.js";
 import { runAsSystem, runAsTenant } from "./database/row-security.js";
@@ -8,6 +8,7 @@ import { koalaText } from "./encryption/koala-text.js";
 import { koalaCompanyRole } from "./koala-access.js";
 import { koalaTeamMembers, koalaUsesAgents } from "./koala-agent-teams.js";
 import { koalaArtifactsDataLevel } from "./koala-data-levels.js";
+import { proposeKoalaProcedure } from "./koala-procedures.js";
 import { koalaUseMetadata } from "./koala-use-metadata.js";
 
 type Scope = { spaceId: string; userId: string; botId?: string; runId?: string };
@@ -37,6 +38,7 @@ type Version = {
 type File = { id: string; entryId: string; name: string; mimeType: string; bytes: number };
 type Share = {
   messageId: string;
+  skillId?: string;
   text: string;
   topic: string;
   teamId: string | null;
@@ -73,7 +75,7 @@ async function audience(db: Db, s: Scope, team: string | null) {
       FROM runs r WHERE r.id=${s.runId} AND r."userId"=${s.userId} AND r."botId"=${s.botId} AND r."spaceId"=${s.spaceId}
       UNION ALL SELECT p.id,p."botId",p."threadId",p."delegatedFromRunId",c.path||p.id FROM chain c JOIN runs p
         ON p.id=c."delegatedFromRunId" AND p."spaceId"=${s.spaceId} WHERE cardinality(c.path)<16 AND NOT p.id=ANY(c.path))
-    SELECT a.person,a.internal,c."botId" AS bot FROM chain c CROSS JOIN LATERAL koala_levels_audience(${s.spaceId},c."threadId") a
+    SELECT a.person,(a.internal AND COALESCE((koala_effective_bot_access(c."botId",a.person)->'boundaries'->>'memory')::boolean,false)) AS internal,c."botId" AS bot FROM chain c CROSS JOIN LATERAL koala_levels_audience(${s.spaceId},c."threadId") a
     WHERE EXISTS (SELECT 1 FROM chain WHERE "delegatedFromRunId" IS NULL)`;
   if (!rows.length || !rows.some((r) => r.person === s.userId) || rows.some((r) => !r.internal))
     return false;
@@ -253,7 +255,7 @@ export async function shareKoalaKnowledge(
   if (files.length !== ids.length) throw hidden();
   if (files.reduce((sum, file) => sum + file.size, 0) > maxBytes)
     throw new ClientError("BAD_REQUEST", "Gli allegati selezionati superano il limite di invio.");
-  const prepared = [];
+  const prepared: Array<(typeof files)[number] & { bytes: Uint8Array }> = [];
   for (const f of files) {
     const bytes = await getBytes(f.storageKey);
     if (bytes.byteLength !== f.size || createHash("sha256").update(bytes).digest("hex") !== f.hash)
@@ -276,8 +278,59 @@ export async function shareKoalaKnowledge(
         )
       )
         throw hidden();
+      if (!(await koalaUseMetadata(tx, () => authorizedTeam(tx, s, input.teamId)))) throw hidden();
+      if (input.kind === "teaching") {
+        const office = await tx.space.findUniqueOrThrow({
+          where: { id: s.spaceId },
+          select: { organizationId: true },
+        });
+        const skill = await tx.agentSkill.findFirst({
+          where: {
+            organizationId: office.organizationId,
+            source: "user",
+            ...(input.skillId
+              ? { id: input.skillId }
+              : { name: { equals: input.topic.trim(), mode: "insensitive" } }),
+          },
+          select: { id: true, name: true, description: true, content: true, files: true },
+        });
+        if (input.skillId && !skill) throw hidden();
+        if (skill) {
+          const files: Record<string, string> = { ...SharedProcedureFiles.parse(skill.files) };
+          for (const file of prepared) {
+            try {
+              Object.defineProperty(files, file.name, {
+                value: new TextDecoder("utf-8", { fatal: true }).decode(file.bytes),
+                enumerable: true,
+                configurable: true,
+              });
+            } catch {
+              throw new ClientError(
+                "BAD_REQUEST",
+                "Le procedure accettano solo allegati di testo leggibili.",
+              );
+            }
+          }
+          if (!SharedProcedureFiles.safeParse(files).success)
+            throw new ClientError("BAD_REQUEST", "Gli allegati superano i limiti delle procedure.");
+          const content = skill.content + "\n\n" + input.text;
+          if (content.length > 100000)
+            throw new ClientError(
+              "BAD_REQUEST",
+              "La procedura con il nuovo estratto supera il limite di testo.",
+            );
+          const id = await proposeKoalaProcedure(tx, s, {
+            skillId: skill.id,
+            name: skill.name,
+            description: skill.description,
+            content,
+            files,
+            change: "update",
+          });
+          return { id, proposed: true };
+        }
+      }
       return koalaUseMetadata(tx, async () => {
-        if (!(await authorizedTeam(tx, s, input.teamId))) throw hidden();
         const id = randomUUID();
         const topic = input.topic.trim();
         const topicKey =

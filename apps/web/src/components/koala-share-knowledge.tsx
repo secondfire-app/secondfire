@@ -16,6 +16,9 @@ export function KoalaShareKnowledge({
 }) {
   const rpc = useSpaceRpc();
   const teams = useQuery(useSpaceQueries().koalaTeams.list.queryOptions());
+  const skills = useQuery(useSpaceQueries().agentSkills.list.queryOptions());
+  const [skill, setSkill] = useState("");
+  const [submitted, setSubmitted] = useState(false);
   const original = selectableMessageText(message);
   const selected = window.getSelection()?.toString() ?? "";
   const [text, setText] = useState(selected && original.includes(selected) ? selected : "");
@@ -26,6 +29,16 @@ export function KoalaShareKnowledge({
   const mutation = useKoalaAccessMutation();
   const valid =
     text.trim() && text.length <= 12000 && original.includes(text) && topic.trim() && team;
+  if (submitted)
+    return (
+      <KoalaAccessDialog
+        title="Proposta registrata"
+        onClose={onClose}
+        footer={<Button onClick={onClose}>Chiudi</Button>}
+      >
+        Il titolare o un amministratore può ora approvare testo e allegati insieme.
+      </KoalaAccessDialog>
+    );
   return (
     <KoalaAccessDialog
       title="Porta nella conoscenza"
@@ -37,16 +50,18 @@ export function KoalaShareKnowledge({
           disabled={!valid || mutation.busy}
           onClick={() =>
             void mutation.run(async () => {
-              await rpc.koalaAccess.knowledgeShare({
+              const result = await rpc.koalaAccess.knowledgeShare({
                 messageId: message.id,
                 text,
                 topic,
                 kind: teaching ? "teaching" : "extract",
+                ...(teaching && skill ? { skillId: skill } : {}),
                 attachmentIds: files,
                 teamId: team === "office" ? null : team,
                 confirmed: true,
               });
-              onClose();
+              if (result.proposed) setSubmitted(true);
+              else onClose();
             })
           }
         >
@@ -118,6 +133,21 @@ export function KoalaShareKnowledge({
         />{" "}
         Usa come insegnamento sul tema indicato nel titolo
       </label>
+      {teaching && (
+        <label className="block">
+          Competenza aziendale da modificare
+          <select value={skill} onChange={(event) => setSkill(event.target.value)}>
+            <option value="">Insegnamento sul tema indicato</option>
+            {skills.data
+              ?.filter((item) => item.organization && item.source === "user")
+              .map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
     </KoalaAccessDialog>
   );
 }

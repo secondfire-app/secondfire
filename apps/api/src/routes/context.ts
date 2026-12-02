@@ -18,7 +18,13 @@ import type {
   ModelRoleView,
   SettingsScope,
 } from "@rakazo/contracts";
-import { appContract, canonicalPiProviderId, hasLab, modelSupportsRole } from "@rakazo/contracts";
+import {
+  appContract,
+  canonicalPiProviderId,
+  hasLab,
+  KOALA_ORGANIZATION_SHARING_READY,
+  modelSupportsRole,
+} from "@rakazo/contracts";
 import {
   createGroupRepos,
   createRepos,
@@ -298,8 +304,9 @@ export function createRouterContext(deps: RouterDeps) {
   const signedIn = base.middleware(async ({ context, next }) => {
     const actor = context.actor;
     if (!actor) throw new ORPCError("UNAUTHORIZED");
-    return withOriginalOrganizationSharing(deps.organizationSharingReady === true, () =>
-      asTenant(actor, () => next({ context: { ...context, actor } })),
+    return withOriginalOrganizationSharing(
+      deps.organizationSharingReady ?? KOALA_ORGANIZATION_SHARING_READY,
+      () => asTenant(actor, () => next({ context: { ...context, actor } })),
     );
   });
 

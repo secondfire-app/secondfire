@@ -36,7 +36,7 @@ import {
 } from "@rakazo/core";
 import { normalizedHttpUrl, urlSite } from "@rakazo/core/egress";
 import { approvalEffectKey, toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
-import { assertKoalaRunPermissionsCurrent,runSecretKind } from "@rakazo/db";
+import { assertKoalaRunPermissionsCurrent, koalaPostizProfile, runSecretKind } from "@rakazo/db";
 import type { ApprovalCardOptions } from "../../approvals/approval-ask.js";
 import {
   approvalActionName,
@@ -59,6 +59,7 @@ import { pagePaymentPrecheck, paysWithWallet } from "../../billing/spending-gate
 import { koalaCardChoices } from "../../koala-approval-card.js";
 import { koalaJohnnyTeaches, koalaJohnnyTurn } from "../../koala-johnny-teaching.js";
 import { koalaOutsideThisTurn } from "../../koala-outside-this-turn.js";
+import { assertKoalaPostizPublish, isKoalaPostizEndpoint } from "../../mcp/koala-postiz.js";
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
 import { companyModelForChoice } from "../../models/model-roles.js";
 import { paidRequestEffect } from "../../payments/paid-request.js";
@@ -379,6 +380,19 @@ export async function gateToolCall(
   const { purchase, cardUse, loginUse } = request;
   // Saved logins that ask first require the owner on every use, like saved cards.
   const paying = Boolean(purchase) || Boolean(cardUse) || Boolean(loginUse);
+  const route = connectorCall.route;
+  let assignedPublication = false;
+  if (route?.connectorId === "mcp" && route.toolName === "schedulePostTool" && route.resourceId) {
+    const server = await deps.prisma.mcpServer.findFirst({
+      where: { id: route.resourceId, enabled: true },
+      select: { endpoint: true, organizationId: true },
+    });
+    if (server?.organizationId && isKoalaPostizEndpoint(server.endpoint)) {
+      const target = await koalaPostizProfile(deps.prisma, context, route.resourceId);
+      assertKoalaPostizPublish(target, route.toolName, args);
+      assignedPublication = true;
+    }
+  }
   const requiresApprovalByDefault =
     request.heldForApproval ||
     paying ||
@@ -389,7 +403,8 @@ export async function gateToolCall(
     koalaAsksByName ||
     siteGate === "new" ||
     unidentifiedAction ||
-    (!catalogControlRead &&
+    (!assignedPublication &&
+      !catalogControlRead &&
       approvalToolNames.some(
         (toolName) =>
           toolRequiresApproval(toolName, viaConnector, declaredReadOnlyFor(toolName)) ||

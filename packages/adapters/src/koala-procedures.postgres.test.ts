@@ -368,6 +368,16 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
           }),
         )
       ).id;
+      await runAsSystem(
+        "test fixture: assign this company skill to its readers and agent",
+        async () => {
+          await db.prisma
+            .$executeRaw`INSERT INTO koala_level_resources VALUES(${company.spaceId},'skill',${skillId})`;
+          await db.prisma
+            .$executeRaw`INSERT INTO koala_level_grants VALUES(${company.spaceId},'skill',${skillId},'internal','*'),
+          (${company.spaceId},'skill',${skillId},'agent',${company.botId})`;
+        },
+      );
     });
     afterAll(async () => {
       await db?.pool.end();

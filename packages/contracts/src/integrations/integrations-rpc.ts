@@ -103,6 +103,28 @@ export const integrationsRpc = {
           results: z.array(IntegrationCatalogResultSchema),
         }),
       ),
+    propose: oc
+      .input(
+        z.strictObject({
+          kind: z.enum(["plugin", "mcp", "api", "graphql", "skill"]),
+          name: z.string().trim().min(1).max(120),
+          source: z.string().min(1).max(2048),
+        }),
+      )
+      .output(z.object({ id: Id })),
+    proposals: oc.output(
+      z.array(
+        z.object({
+          id: Id,
+          name: z.string(),
+          source: z.string(),
+          kind: z.enum(["plugin", "mcp", "api", "graphql", "skill"]),
+          status: z.enum(["pending", "installed", "refused"]),
+          createdAt: z.string(),
+        }),
+      ),
+    ),
+    refuseProposal: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
     install: oc
       .input(
         z.object({
@@ -112,6 +134,7 @@ export const integrationsRpc = {
           config: z.record(z.string(), z.unknown()).default({}),
           credential: z.string().max(16_384).optional(),
           /** Required for plugins: confirms the exact previewed package content. */
+          proposalId: Id.optional(),
           pluginDigest: z
             .string()
             .regex(/^sha256:[a-f0-9]{64}$/)

@@ -31,6 +31,7 @@ import { MessageHoverMetadata } from "../../../components/messages/MessageHoverM
 import { isPendingSendMessage } from "../../../lib/composer/pending-send";
 import { useKoalaBubblePress } from "../koala-bubble-press";
 import { useKoalaBubbleSwipe } from "../koala-bubble-swipe";
+import { useKoalaChatsContext } from "../koala-chats-data";
 import { KoalaCheckMenuItem } from "../koala-check-scope";
 import { useKoalaTouchScreen } from "../koala-touch-screen";
 import { KoalaMessageSheet } from "./koala-message-sheet";
@@ -101,6 +102,12 @@ export function MessageHoverActions({
   const press = useKoalaBubblePress(() => endSwipe.current());
   const swipe = useKoalaBubbleSwipe(press.area, () => onReply(message), touch && !progress);
   endSwipe.current = swipe.cancel;
+  const currentChat = useKoalaChatsContext()?.chat;
+  const canShare = Boolean(
+    currentChat?.owned &&
+      currentChat.kind === "personal" &&
+      currentChat.threadId === message.threadId,
+  );
   const [shareOpen, setShareOpen] = useState(false);
   const share = () => {
     setMoreOpen(false);
@@ -248,7 +255,7 @@ export function MessageHoverActions({
               <Copy size={14} strokeWidth={1.7} />
               <Trans>Copy</Trans>
             </DropdownMenuItem>
-            {copyableMessageText(message) && !progress && !isPendingSendMessage(message) ? (
+            {canShare && copyableMessageText(message) && !progress ? (
               <DropdownMenuItem onClick={share}>Porta nella conoscenza</DropdownMenuItem>
             ) : null}
             <KoalaCheckMenuItem
@@ -311,7 +318,7 @@ export function MessageHoverActions({
             onReact={(reaction) => void onReact(message, reaction)}
             onCopy={copyText}
             onSelectText={() => setTextOpen(true)}
-            onShare={share}
+            onShare={canShare ? share : undefined}
             onSaveImage={
               picture
                 ? () => void koalaSaveImage(picture.src, picture.name, picture.mimeType)

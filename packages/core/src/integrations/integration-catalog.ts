@@ -9,6 +9,7 @@ import {
   CATALOG_SEARCH_QUERY_MAX_LENGTH,
   CATALOG_SEARCH_QUERY_MIN_LENGTH,
   isLoopbackHost,
+  KOALA_ORGANIZATION_SHARING_READY,
   McpRemoteEndpointSchema,
 } from "@rakazo/contracts";
 
@@ -33,7 +34,6 @@ export const MCP_SOURCE_PRESETS: SourcePreset[] = [
     name: "Postiz",
     url: "https://api.postiz.com/mcp-oauth-dynamic",
     signIn: true,
-    signInOrigins: ["https://app.rakazo.com"],
   },
   // A self-hosted Executor serves the same endpoint at its own origin, so the URL stays editable.
   { id: "executor", name: "Executor", defaultUrl: "https://mcp.executor.sh/mcp", signIn: true },
@@ -42,7 +42,7 @@ export const MCP_SOURCE_PRESETS: SourcePreset[] = [
 /** The presets a deployment at `webOrigin` can connect. */
 export function mcpSourcePresetsFor(
   webOrigin: string,
-  organizationSharingReady = false,
+  organizationSharingReady = KOALA_ORGANIZATION_SHARING_READY,
 ): McpSourcePreset[] {
   const { origin, hostname } = new URL(webOrigin);
   return MCP_SOURCE_PRESETS.flatMap(({ signInOrigins, ...preset }) =>

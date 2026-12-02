@@ -202,14 +202,21 @@ export function mcpRoutes(ctx: RouterContext) {
       ? await managedOrganizationId(deps.prisma, actor)
       : undefined;
     if (organizationId === null) throw new OrganizationAdminRequiredError();
+    if (!(await managedOrganizationId(deps.prisma, actor)))
+      throw new ClientError(
+        "FORBIDDEN",
+        "Solo un amministratore dell’azienda può installare un servizio. Puoi proporlo all’ufficio.",
+      );
     const stored = await prepareMcpServer(actor, config);
     // A refused save drops the credential stored for it.
     const row = await persistPreparedSecret(deps.prisma, deps.secrets, stored ?? undefined, () =>
       deps.prisma.$transaction(async (tx) => {
+        await lockedKoalaManager(tx, actor);
         if (organizationId) await lockOwner(tx, organizationId, "mcp-endpoints");
         const row = await insertMcpServer(tx, actor, config, stored, {
           everywhere: true,
           allBots: !botIds,
+          verifiedPostizProfile: Boolean(organizationId && owner.postiz),
           ...(organizationId ? { organizationId } : {}),
         });
         if (owner.postiz && organizationId) {
@@ -305,8 +312,11 @@ export function mcpRoutes(ctx: RouterContext) {
         throw new ORPCError("BAD_REQUEST", { message: "A remote MCP server is required" });
       }
       const nextEndpoint = "endpoint" in config ? config.endpoint : null;
-      if(isKoalaPostizHost(existing.endpoint) || isKoalaPostizHost(nextEndpoint)){
-        throw new ClientError("FORBIDDEN","Per cambiare il collegamento Postiz ricollega il singolo profilo dall’ufficio.");
+      if (isKoalaPostizHost(existing.endpoint) || isKoalaPostizHost(nextEndpoint)) {
+        throw new ClientError(
+          "FORBIDDEN",
+          "Per cambiare il collegamento Postiz ricollega il singolo profilo dall’ufficio.",
+        );
       }
       // Spellings of one URL, such as with and without a trailing slash, are one endpoint.
       const endpointChanged =
@@ -625,6 +635,11 @@ export function mcpRoutes(ctx: RouterContext) {
             throw new ClientError(
               "FORBIDDEN",
               "Scegli il collegamento aziendale al profilo social di Postiz.",
+            );
+          if (!(await managedOrganizationId(deps.prisma, actor)))
+            throw new ClientError(
+              "FORBIDDEN",
+              "Solo un amministratore dell’azienda può installare un servizio. Puoi proporlo all’ufficio.",
             );
           const stored = await prepareMcpServer(actor, config);
           const { row, created } = await persistPreparedSecret(

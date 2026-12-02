@@ -20,6 +20,7 @@ export function koalaAccessRoutes({ authed, deps }: RouterContext) {
   const reads = windowCounter(60_000),
     writes = windowCounter(60_000);
   const readMethods = new Set([
+    "myPostizProfiles",
     "knowledge",
     "knowledgeAttachment",
     "resources",
@@ -66,6 +67,9 @@ export function koalaAccessRoutes({ authed, deps }: RouterContext) {
       resources: api.resources.handler(({ context }) => resources.list(context.actor)),
       resourceChange: api.resourceChange.handler(({ context, input }) =>
         resources.change(context.actor, input),
+      ),
+      myPostizProfiles: api.myPostizProfiles.handler(({ context }) =>
+        delegations.profiles(context.actor),
       ),
       delegations: api.delegations.handler(async ({ context }) =>
         (await delegations.list(context.actor)).map((row) => ({

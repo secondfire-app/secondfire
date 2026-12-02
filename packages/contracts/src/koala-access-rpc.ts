@@ -183,6 +183,7 @@ export const koalaAccessContract = {
     .input(
       z.strictObject({
         messageId: Id,
+        skillId: Id.optional(),
         text: z.string().min(1).max(12000),
         topic: z.string().trim().min(1).max(120),
         teamId: Id.nullable(),
@@ -191,7 +192,7 @@ export const koalaAccessContract = {
         confirmed: z.literal(true),
       }),
     )
-    .output(z.object({ id: Id })),
+    .output(z.object({ id: Id, proposed: z.boolean().optional() })),
   knowledgeChange: oc
     .input(
       z.strictObject({
@@ -221,6 +222,7 @@ export const koalaAccessContract = {
     }),
   ),
   resourceChange: oc.input(resourceGrant.extend({ allow: z.boolean() })).output(Ok),
+  myPostizProfiles: oc.output(z.array(z.object({ serverId: Id, name: z.string() }))),
   delegations: oc.output(
     z.array(
       z.object({

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,6 +43,7 @@ const incoming = new Set([
   "29990147000000_koala_isolated_computers",
   "29990148000000_koala_shared_knowledge",
   "29990149000000_koala_permission_changes",
+  "29990150000000_koala_installation_proposals",
 ]);
 
 function copyInstalledHistory(destination: string) {
@@ -98,6 +99,74 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
           migrationsDir,
           dbPackageDir,
         });
+      const legacy = {
+        space: "ufficio-archivio",
+        person: "persona-archivio",
+        bot: "agente-archivio",
+      };
+      await admin.query(
+        `INSERT INTO "user" (id,name,email,"updatedAt") VALUES($1,'Anna','annaprova@example.test',now())`,
+        [legacy.person],
+      );
+      await admin.query(
+        `INSERT INTO organization(id,name,slug,"createdAt") VALUES($1,$1,$1,now())`,
+        [legacy.space],
+      );
+      await admin.query(
+        `INSERT INTO spaces(id,"organizationId",name,"isDefault") VALUES($1,$1,'Ufficio inventato',true)`,
+        [legacy.space],
+      );
+      await admin.query(
+        `INSERT INTO member(id,"organizationId","userId",role,"createdAt") VALUES('m-archivio',$1,$2,'owner',now())`,
+        [legacy.space, legacy.person],
+      );
+      await admin.query(
+        `INSERT INTO space_members(id,"spaceId","organizationId","userId",role,"createdAt") VALUES('sm-archivio',$1,$1,$2,'owner',now())`,
+        [legacy.space, legacy.person],
+      );
+      await admin.query(
+        `INSERT INTO bots(id,"spaceId","userId",name,color,"updatedAt") VALUES($1,$2,$3,'Agente','blue',now())`,
+        [legacy.bot, legacy.space, legacy.person],
+      );
+      const diskId = "disco-inventato";
+      const archive = mkdtempSync(join(tmpdir(), "koala-disco-storico-inventato-"));
+      cleanup.push(async () => rmSync(archive, { recursive: true, force: true }));
+      const known = "allegato-inventato";
+      for (const path of [known, "senza-origine-1", "senza-origine-2"])
+        writeFileSync(join(archive, path), "Dati inventati " + path);
+      const originalDigest = () =>
+        createHash("sha256")
+          .update(
+            readdirSync(archive)
+              .sort()
+              .map((path) =>
+                createHash("sha256")
+                  .update(readFileSync(join(archive, path)))
+                  .digest("hex"),
+              )
+              .join(""),
+          )
+          .digest("hex");
+      const before = originalDigest();
+      await admin.query(
+        `INSERT INTO computers (id,"spaceId","userId",scope,"scopeKey","homeKey",kind,"updatedAt") VALUES($1,$2,$3,'team',$1,$1,'fake',now())`,
+        [diskId, legacy.space, legacy.person],
+      );
+      await admin.query('UPDATE bots SET "computerId"=$1 WHERE id=$2', [diskId, legacy.bot]);
+      const attachmentDigest = createHash("sha256")
+        .update(readFileSync(join(archive, known)))
+        .digest("hex");
+      await admin.query(
+        `INSERT INTO artifacts(id,"spaceId","userId",name,"mimeType",size,hash,"storageKey") VALUES
+        ($1,$2,$3,'Allegato inventato','text/plain',$4,$5,'prova-storica')`,
+        [
+          known,
+          legacy.space,
+          legacy.person,
+          readFileSync(join(archive, known)).length,
+          attachmentDigest,
+        ],
+      );
       for (const name of incoming) {
         if (name !== frozenFiles && name !== "29990141000000_koala_procedure_attachment_versions")
           cpSync(join(migrations, name), join(old, name), { recursive: true });
@@ -126,6 +195,55 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
       );
       await deploy();
       await deploy();
+      expect(originalDigest()).toBe(before);
+      const oldDisk = (
+        await admin.query('SELECT "homeKey","koalaQuarantined" FROM computers WHERE id=$1', [
+          diskId,
+        ])
+      ).rows[0];
+      expect(oldDisk).toEqual({ homeKey: diskId, koalaQuarantined: true });
+      const replacement = (
+        await admin.query(
+          'SELECT c."homeKey" FROM bots b JOIN computers c ON c.id=b."computerId" WHERE b.id=$1',
+          [legacy.bot],
+        )
+      ).rows[0];
+      expect(replacement.homeKey).not.toBe(diskId);
+      for (const userId of [legacy.person, ...Object.values(company.people)]) {
+        expect(
+          await runAsTenant({ spaceId: legacy.space, userId }, () =>
+            runtime.prisma.computer.findUnique({ where: { id: diskId }, select: { id: true } }),
+          ),
+        ).toBeNull();
+      }
+      expect(
+        await runAsSystem("test the isolation of the old disk from signed workers", () =>
+          runtime.prisma.computer.findUnique({ where: { id: diskId }, select: { id: true } }),
+        ),
+      ).toBeNull();
+      const documented = new Set(
+        (
+          await admin.query('SELECT hash FROM artifacts WHERE "spaceId"=$1', [legacy.space])
+        ).rows.map((row) => row.hash),
+      );
+      const unowned = readdirSync(archive).filter(
+        (path) =>
+          !documented.has(
+            createHash("sha256")
+              .update(readFileSync(join(archive, path)))
+              .digest("hex"),
+          ),
+      );
+      expect(unowned).toHaveLength(2);
+      await runAsSystem(
+        "test fixture: the owner assigns the migrated skill to this office member",
+        async () => {
+          await runtime.prisma
+            .$executeRaw`INSERT INTO koala_level_resources VALUES(${company.spaceId},'skill',${skill.id}) ON CONFLICT DO NOTHING`;
+          await runtime.prisma
+            .$executeRaw`INSERT INTO koala_level_grants VALUES(${company.spaceId},'skill',${skill.id},'person',${company.people.memberA}) ON CONFLICT DO NOTHING`;
+        },
+      );
       const readFiles = () =>
         runtime.prisma.agentSkill.findUniqueOrThrow({
           where: { id: skill.id },

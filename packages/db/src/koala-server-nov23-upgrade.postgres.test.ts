@@ -78,6 +78,7 @@ const added = [
   "29990147000000_koala_isolated_computers",
   "29990148000000_koala_shared_knowledge",
   "29990149000000_koala_permission_changes",
+  "29990150000000_koala_installation_proposals",
 ];
 const deferred = ["20261231160000_drop_speech_allowances"];
 

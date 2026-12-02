@@ -8,5 +8,5 @@ export const SpaceAvailabilitySchema = z.object({
 });
 export type SpaceAvailability = z.infer<typeof SpaceAvailabilitySchema>;
 
-/** Shared organization resources wait for Koala access levels (owner, 2 December). */
-export const KOALA_ORGANIZATION_SHARING_READY = false;
+/** Shared resources use the office, agent and conversation grants approved on 2 December. */
+export const KOALA_ORGANIZATION_SHARING_READY = true;

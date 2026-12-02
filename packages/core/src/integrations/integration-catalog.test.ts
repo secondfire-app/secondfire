@@ -88,6 +88,10 @@ describe("mcpSourcePresetsFor", () => {
     expect(ids("http://127.0.0.1:5173", true)).toContain("postiz");
     expect(ids("https://rakazo.self-hosted.example")).not.toContain("postiz");
     expect(ids("https://rakazo.self-hosted.example")).toContain("linear");
+    expect(ids("https://ufficio.example", true)).toContain("postiz");
+    expect(mcpSourcePresetsFor("https://ufficio.example").some((p) => p.id === "postiz")).toBe(
+      true,
+    );
   });
 });
 

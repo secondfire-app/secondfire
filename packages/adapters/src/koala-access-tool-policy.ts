@@ -114,6 +114,7 @@ export const KOALA_BUILTIN_TOOL_CATEGORIES = {
   end_call: "draft",
   call_user: "other",
   skill_read: "read",
+  installation_propose: "other",
   skill_create: "other",
   skill_update: "other",
   skill_delete: "other",

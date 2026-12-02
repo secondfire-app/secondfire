@@ -1,6 +1,10 @@
 import { DEFAULT_CONTEXT_STRATEGY } from "@rakazo/adapter-kit";
 import type { ThreadEvents } from "@rakazo/db";
-import { retryWhileDatabaseUnavailable, withKoalaAccessSubject, withKoalaRunPermissions } from "@rakazo/db";
+import {
+  retryWhileDatabaseUnavailable,
+  withKoalaAccessSubject,
+  withKoalaRunPermissions,
+} from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { createBrowserProvider } from "../../browser/browser-provider-factory.js";
 import { koalaGateway } from "../../koala-model-gateway.js";
@@ -103,10 +107,11 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         if (hold.setupFailure) throw hold.setupFailure.error;
         await withKoalaAccessSubject(
           { spaceId: run.spaceId, userId: run.userId, botId: run.botId, runId },
-          () => withKoalaRunPermissions(executorDeps.prisma,run.spaceId,async () => {
-            const turn = await assembleRunTurn(services, hold);
-            if (turn) await runModelTurn(services, hold, turn);
-          }),
+          () =>
+            withKoalaRunPermissions(executorDeps.prisma, run.spaceId, async () => {
+              const turn = await assembleRunTurn(services, hold);
+              if (turn) await runModelTurn(services, hold, turn);
+            }),
         );
       } catch (setupError) {
         await retryRunSetup(

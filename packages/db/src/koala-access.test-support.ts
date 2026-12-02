@@ -13,6 +13,21 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
   const fileLeases = new Map<unknown, unknown>();
   const query = (sql: TemplateStringsArray, ...values: unknown[]) => {
     const text = Array.isArray(sql) ? sql.join("?") : "";
+    if (text.includes("FROM koala_permission_revisions"))
+      return Promise.resolve([{ revision: 1n }]);
+    if (text.includes("FROM koala_shared_knowledge")) return Promise.resolve([]);
+    if (text.includes("SELECT koala_levels_internal_member"))
+      return Promise.resolve([{ ok: true }]);
+    if (text.includes('AS thread,t."historyCompactionGeneration" AS generation'))
+      return Promise.resolve([
+        { thread: "primary-thread", generation: 0, readers: [values.at(-3)] },
+      ]);
+    if (text.includes("messages_allowed AS") && text.includes("SELECT a.id FROM artifacts"))
+      return Promise.resolve(
+        ((values.find(Array.isArray) as string[]) ?? []).map((id) => ({ id })),
+      );
+    if (text.includes("koala_retains_quarantined_machine"))
+      return Promise.resolve([{ retained: false }]);
     // Existing non-permission fixtures model a common primary conversation.
     if (text.includes("koala_use_metadata_context")) return Promise.resolve([{ enabled: true }]);
     if (text.includes("JOIN koala_chats_access_rows") && text.includes("a.full_history"))

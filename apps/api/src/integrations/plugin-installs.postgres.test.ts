@@ -85,6 +85,14 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
       { context: { actor: asActor } },
     );
   const source = "https://github.com/example/plugin";
+  const assignMember = (kind: string, id: string) =>
+    runAsSystem(
+      "test fixture: grant the company's resource to the member in their office",
+      async () => {
+        await prisma.$executeRaw`INSERT INTO koala_level_resources VALUES(${teammateSpaceId},${kind},${id}) ON CONFLICT DO NOTHING`;
+        await prisma.$executeRaw`INSERT INTO koala_level_grants VALUES(${teammateSpaceId},${kind},${id},'person',${teammateId}) ON CONFLICT DO NOTHING`;
+      },
+    );
   const asActor = (fn: () => Promise<void>) => () => runAsTenant(actor, fn);
   async function input() {
     return {
@@ -193,6 +201,22 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
         const request = await sharedRequest();
         personalId = (await client().capabilities.install({ ...request, organization: false })).id;
         sharedId = (await client().capabilities.install(request)).id;
+        await assignMember("install", sharedId);
+        const children = await runAsSystem(
+          "read the installed public resource identifiers",
+          async () => ({
+            skills: await prisma.agentSkill.findMany({
+              where: { installId: sharedId },
+              select: { id: true },
+            }),
+            servers: await prisma.mcpServer.findMany({
+              where: { installId: sharedId },
+              select: { id: true },
+            }),
+          }),
+        );
+        for (const row of children.skills) await assignMember("skill", row.id);
+        for (const row of children.servers) await assignMember("tool", row.id);
       }),
     );
     afterAll(
@@ -216,8 +240,10 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
           expect.objectContaining({ id: sharedId }),
         );
         expect(
-          await runAsTenant(teammate, () =>
-            skillReadFromTool(prisma, teammate, { name: "plugin-test-skill" }),
+          await withOriginalOrganizationSharing(false, () =>
+            runAsTenant(teammate, () =>
+              skillReadFromTool(prisma, teammate, { name: "plugin-test-skill" }),
+            ),
           ),
         ).toMatchObject({ error: "Skill not found." });
       }),
@@ -381,6 +407,7 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
         organization: true,
       });
       try {
+        await assignMember("skill", skill.id);
         expect(skill).toMatchObject({ organization: true, readOnly: false });
         const fileEdit = { skillId: skill.id, file: { path: "note.md", content: "Nuovo testo" } };
         expect(await rpc.agentSkills.update(fileEdit)).toMatchObject({
@@ -420,6 +447,7 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
         description: "Shared instructions",
         organization: true,
       });
+      await assignMember("skill", shared.id);
       const fixtures = await runAsSystem("routine skill rename fixture", async () => {
         const ownerBot = await prisma.bot.create({
           data: { ...actorScope(actor), name: "Owner bot", color: "blue" },

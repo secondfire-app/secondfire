@@ -32,7 +32,11 @@ import {
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { resolveBotWorkspacePath } from "../computers/screens/computer-support.js";
-import { koalaUseAttachmentIds, koalaUseAttachmentPath } from "../koala-use-attachments.js";
+import {
+  koalaUseAttachmentIds,
+  koalaUseAttachmentPath,
+  koalaVerifiedAttachmentIds,
+} from "../koala-use-attachments.js";
 import { koalaUseReadFile, koalaUseWriteFile } from "../koala-use-files.js";
 
 export type MaterializedThreadFile = {
@@ -235,7 +239,18 @@ async function materializeThreadFiles(
   // describe a photo it cannot attach, forward, or hand to a tool.
   const fileBlocks = attachmentBlocks(blocks);
   if (!fileBlocks.length) return [];
-  const byId = await attachedArtifacts(deps.prisma, fileBlocks, input.context);
+  const verified = new Set(
+    await koalaVerifiedAttachmentIds(
+      deps.prisma,
+      input.context,
+      fileBlocks.map((block) => block.artifactId),
+    ),
+  );
+  const byId = await attachedArtifacts(
+    deps.prisma,
+    fileBlocks.filter((block) => verified.has(block.artifactId)),
+    input.context,
+  );
   const materialized: MaterializedThreadFile[] = [];
 
   for (const block of fileBlocks) {
@@ -252,6 +267,11 @@ async function materializeThreadFiles(
       : false;
     if (!exists) {
       const bytes = await deps.artifacts.get(row.storageKey, input.context);
+      if (
+        bytes.byteLength !== row.size ||
+        createHash("sha256").update(bytes).digest("hex") !== row.hash
+      )
+        throw new Error("Il contenuto dell’allegato non corrisponde alla copia registrata.");
       if (bytes.byteLength > (deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)) {
         throw new Error(
           `Attached file exceeds the ${attachmentSizeLabel(deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)} limit: ${row.name}`,

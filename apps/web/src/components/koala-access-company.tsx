@@ -26,6 +26,7 @@ import {
   KoalaAccessPill,
   useKoalaAccessMutation,
 } from "./koala-access-ui";
+import { KoalaOfficeRequests } from "./koala-installation-proposals";
 import { KoalaResourceAccess } from "./koala-resource-access";
 
 /** The original settings remain the profile and the complete one-person experience. */
@@ -94,12 +95,17 @@ export function KoalaAccessCompanyView({
     return (
       <>
         {profile}
-        {manager && (
+        {
           <details onToggle={(event) => setSinglePermissions(event.currentTarget.open)}>
             <summary>Permessi e deleghe</summary>
-            {singlePermissions && <KoalaResourceAccess company={company} />}
+            {singlePermissions && (
+              <>
+                <KoalaOfficeRequests manager={manager} />
+                {manager && <KoalaResourceAccess company={company} />}
+              </>
+            )}
           </details>
-        )}
+        }
       </>
     );
   const tabs: Array<{ id: typeof tab; label: ReactNode }> = [
@@ -109,7 +115,10 @@ export function KoalaAccessCompanyView({
           { id: "people" as const, label: <Trans>People</Trans> },
           { id: "resources" as const, label: "Permessi" },
         ]
-      : [{ id: "profile" as const, label: <Trans>Profile</Trans> }]),
+      : [
+          { id: "profile" as const, label: <Trans>Profile</Trans> },
+          { id: "resources" as const, label: "Servizi" },
+        ]),
     ...(canSeeTeams ? [{ id: "teams" as const, label: <Trans>Teams</Trans> }] : []),
     { id: "privacy", label: <Trans>Privacy</Trans> },
   ];
@@ -148,7 +157,12 @@ export function KoalaAccessCompanyView({
           {...{ company, api, onChanged }}
         />
       ) : null}
-      {tab === "resources" && manager ? <KoalaResourceAccess company={company} /> : null}
+      {tab === "resources" && (
+        <>
+          <KoalaOfficeRequests manager={manager} />
+          {manager && <KoalaResourceAccess company={company} />}
+        </>
+      )}
       {tab === "profile" ? profile : null}
       {editing &&
       manager &&

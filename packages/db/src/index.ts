@@ -75,6 +75,7 @@ export * from "./koala-chats-service.js";
 export * from "./koala-checks.js";
 export * from "./koala-collaboration-views.js";
 export * from "./koala-data-levels.js";
+export * from "./koala-installation-proposals.js";
 export * from "./koala-johnny.js";
 // Koala fork, «Johnny segue questa chat» (22/11/2026).
 export * from "./koala-johnny-follow.js";
@@ -100,6 +101,7 @@ export * from "./koala-news.js";
 export * from "./koala-officina.js";
 export * from "./koala-operational-delegations.js";
 export * from "./koala-outcomes.js";
+export * from "./koala-permission-revision.js";
 export * from "./koala-person-calls.js";
 export * from "./koala-practice-chat.js";
 export * from "./koala-practice-chat-activity.js";
@@ -177,5 +179,3 @@ export {
 export * from "./threads/thread-takeover.js";
 export * from "./threads/tool-questions.js";
 export * from "./threads/unread-inbox-chats.js";
-
-export * from "./koala-permission-revision.js";

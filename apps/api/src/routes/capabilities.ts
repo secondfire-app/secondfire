@@ -3,6 +3,7 @@ import { ORPCError } from "@orpc/server";
 import {
   applyMcpSourcePreset,
   createPluginMarketplace,
+  isKoalaPostizHost,
   isTransientFetchError,
   pluginPreviewDto,
   prepareApiInstall,
@@ -26,10 +27,14 @@ import {
 import type { Prisma } from "@rakazo/db";
 import {
   AVAILABILITY_SELECT,
+  decideKoalaInstallation,
   itemSecretIn,
+  koalaInstallationList,
+  lockedKoalaManager,
   managedOrganizationId,
   OrganizationAdminRequiredError,
   personalOrOrganizationItemIn,
+  proposeKoalaInstallation,
   spaceAvailability,
 } from "@rakazo/db";
 import { requireAdmin } from "../auth/admins.js";
@@ -54,6 +59,14 @@ export function capabilitiesRoutes(ctx: RouterContext) {
   const { deps, removeMcpServerInTransaction, authed } = ctx;
   const onOrganizationChange = (id: string) =>
     signalOrganizationCapabilities(deps.prisma, deps.events, id);
+  const externalPluginEndpoint = (endpoint: string | null | undefined) => {
+    if (isKoalaPostizHost(endpoint))
+      throw new ClientError(
+        "FORBIDDEN",
+        "Per Postiz collega il singolo profilo assegnato dall’ufficio.",
+      );
+    return assertMcpRemoteEndpoint(endpoint, deps);
+  };
   const pluginMarketplace = createPluginMarketplace(deps.pluginMarketplaceRead);
   /** Removes an install and, for a plugin, the servers, secrets and skills it added. */
   const removeInstall = async (actor: Actor, id: string) => {
@@ -62,6 +75,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
       // Parts changes hold this lock while adding children; reading them without it could
       // miss a connector committed meanwhile and leave its secret behind.
       const managedId = await managedOrganizationId(tx, actor);
+      await lockedKoalaManager(tx, actor);
       await lockPluginInstalls(tx, actor);
       if (managedId) await lockPluginInstalls(tx, actor, managedId);
       const existing = await tx.capabilityInstall.findFirst({
@@ -161,7 +175,21 @@ export function capabilitiesRoutes(ctx: RouterContext) {
         });
         return { enabled: true, results };
       }),
+      propose: authed.capabilities.propose.handler(({ context, input }) =>
+        proposeKoalaInstallation(deps.prisma, context.actor, input),
+      ),
+      proposals: authed.capabilities.proposals.handler(({ context }) =>
+        koalaInstallationList(deps.prisma, context.actor),
+      ),
+      refuseProposal: authed.capabilities.refuseProposal.handler(({ context, input }) =>
+        deps.prisma.$transaction((tx) => decideKoalaInstallation(tx, context.actor, input.id)),
+      ),
       install: authed.capabilities.install.handler(async ({ context, input }) => {
+        if (!(await managedOrganizationId(deps.prisma, context.actor)))
+          throw new ClientError(
+            "FORBIDDEN",
+            "Solo un amministratore dell’azienda può installare. Puoi presentare una proposta.",
+          );
         // Source, configuration, headers and credential: never a Claude subscription token.
         if (isClaudeSubscriptionToken(JSON.stringify(input))) {
           throw new ORPCError("BAD_REQUEST", { message: UNAVAILABLE_SUBSCRIPTION_MESSAGE });
@@ -173,7 +201,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
               secrets: deps.secrets,
               fetcher: deps.pluginRepoFetcher,
               onOrganizationChange,
-              assertEndpoint: (endpoint) => assertMcpRemoteEndpoint(endpoint, deps),
+              assertEndpoint: externalPluginEndpoint,
             },
             context.actor,
             input,
@@ -209,6 +237,11 @@ export function capabilitiesRoutes(ctx: RouterContext) {
         }
         if (input.kind === "mcp") {
           ({ source, config } = applyMcpSourcePreset(source, config));
+          if (isKoalaPostizHost(source))
+            throw new ClientError(
+              "FORBIDDEN",
+              "Per Postiz collega il singolo profilo assegnato dall’ufficio.",
+            );
           const verified = await verifyMcpInstall({
             source,
             config,
@@ -256,6 +289,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
           .update(JSON.stringify({ kind: input.kind, source, config }))
           .digest("hex")}`;
         const row = await deps.prisma.$transaction(async (tx) => {
+          await lockedKoalaManager(tx, context.actor);
           if (stored) {
             // A source the user adds reaches all their spaces, so its secret is the account's.
             await tx.secret.create({
@@ -268,7 +302,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
               },
             });
           }
-          return tx.capabilityInstall.create({
+          const install = await tx.capabilityInstall.create({
             data: {
               spaceId: context.actor.spaceId,
               userId: context.actor.userId,
@@ -282,6 +316,13 @@ export function capabilitiesRoutes(ctx: RouterContext) {
               version: "1.0.0",
             },
           });
+          if (input.proposalId)
+            await decideKoalaInstallation(tx, context.actor, input.proposalId, {
+              kind: input.kind,
+              id: install.id,
+              source: input.source,
+            });
+          return install;
         });
         return {
           id: row.id,
@@ -339,7 +380,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
             secrets: deps.secrets,
             fetcher: deps.pluginRepoFetcher,
             onOrganizationChange,
-            assertEndpoint: (endpoint) => assertMcpRemoteEndpoint(endpoint, deps),
+            assertEndpoint: externalPluginEndpoint,
             removeServer: async (tx, server) =>
               notify.push(...(await removeMcpServerInTransaction(tx, context.actor, server))),
           },

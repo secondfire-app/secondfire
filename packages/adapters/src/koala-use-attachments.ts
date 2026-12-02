@@ -11,6 +11,31 @@ export async function koalaUseAttachmentIds(
   if (!context.runId) return ids;
   return koalaUseVisibleIds(db, "artifact", context, ids);
 }
+/** Restore only a registered attachment from a readable message. An old disk path never proves ownership. */
+export async function koalaVerifiedAttachmentIds(
+  db: PrismaClient,
+  context: AdapterContext,
+  ids: string[],
+) {
+  if (!ids.length || !context.runId) return [];
+  const visible = await koalaUseAttachmentIds(db, context, ids);
+  if (!visible.length) return [];
+  return koalaUseMetadata(db, async () => {
+    const rows = await db.$queryRaw<{ id: string }[]>`WITH current_run AS (
+      SELECT r."threadId" FROM runs r WHERE r.id=${context.runId}
+        AND r."userId"=${context.userId} AND r."spaceId"=${context.spaceId} AND r."botId"=${context.botId}
+    ), messages_allowed AS (
+      SELECT m.id,m.blocks FROM current_run r JOIN messages m ON m."threadId"=r."threadId"
+      WHERE EXISTS (SELECT 1 FROM koala_levels_audience(${context.spaceId},r."threadId") a WHERE a.person=${context.userId})
+      AND NOT EXISTS (SELECT 1 FROM koala_levels_audience(${context.spaceId},r."threadId") a
+        LEFT JOIN LATERAL koala_chats_access_rows(a.person) aa ON aa.thread_id=r."threadId"
+        WHERE aa.thread_id IS NULL OR (NOT aa.full_history AND m."createdAt"<koala_chats_privacy_since(${context.spaceId},a.person)))
+    ) SELECT a.id FROM artifacts a WHERE a.id=ANY(${visible}::text[]) AND a."spaceId"=${context.spaceId}
+      AND EXISTS (SELECT 1 FROM messages_allowed m WHERE m.blocks @> jsonb_build_array(jsonb_build_object('artifactId',a.id,'kind','file'))
+        OR m.blocks @> jsonb_build_array(jsonb_build_object('artifactId',a.id,'kind','image')))`;
+    return rows.map((row) => row.id);
+  });
+}
 export async function koalaUseAttachmentOrigin(
   db: PrismaClient,
   context: AdapterContext,

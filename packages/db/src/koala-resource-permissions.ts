@@ -76,12 +76,17 @@ export function koalaResourcePermissions(db: PrismaClient) {
         VALUES (${actor.spaceId},${input.kind},${input.resource},${input.recipient},${input.who}) ON CONFLICT DO NOTHING`
           : await tx.$executeRaw`DELETE FROM koala_level_grants WHERE "spaceId"=${actor.spaceId} AND kind=${input.kind} AND resource=${input.resource}
         AND recipient=${input.recipient} AND who=${input.who}`;
-        if (input.kind==="site" && input.recipient==="agent") {
-        const scope={loginId:input.resource,botId:input.who};
-        if(input.allow) await tx.organizationLoginGrant.upsert({where:{loginId_botId:scope},create:scope,update:{}});
-        else await tx.organizationLoginGrant.deleteMany({where:scope});
-      }
-      if (changed)
+        if (input.kind === "site" && input.recipient === "agent") {
+          const scope = { loginId: input.resource, botId: input.who };
+          if (input.allow)
+            await tx.organizationLoginGrant.upsert({
+              where: { loginId_botId: scope },
+              create: scope,
+              update: {},
+            });
+          else await tx.organizationLoginGrant.deleteMany({ where: scope });
+        }
+        if (changed)
           await tx.$executeRaw`INSERT INTO koala_levels_audit ("organizationId",actor,action,target,details)
         VALUES (${org},${actor.userId},${input.allow ? "resource.granted" : "resource.revoked"},${input.resource},${JSON.stringify(input)}::jsonb)`;
         return { ok: true as const };

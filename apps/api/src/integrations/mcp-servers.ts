@@ -12,6 +12,7 @@ import {
 import type { Actor, McpServer, McpServerConfigInput } from "@rakazo/contracts";
 import {
   ConnectionSetupError,
+  KOALA_ORGANIZATION_SHARING_READY,
   MCP_SERVER_IN_ORGANIZATION,
   mcpOAuthEnvReferences,
 } from "@rakazo/contracts";
@@ -156,7 +157,7 @@ export async function assertMcpRemoteEndpoint(
   deps: Pick<RouterDeps, "remoteConnectors" | "env" | "organizationSharingReady">,
 ): Promise<void> {
   if (
-    !deps.organizationSharingReady &&
+    !(deps.organizationSharingReady ?? KOALA_ORGANIZATION_SHARING_READY) &&
     endpoint &&
     URL.canParse(endpoint) &&
     new URL(endpoint).hostname === "api.postiz.com"
@@ -332,11 +333,20 @@ export function createMcpServers(deps: RouterDeps, mcpOAuth: McpOAuthBroker) {
     stored: Awaited<ReturnType<typeof prepareMcpServer>>,
     // What the user adds reaches all their spaces and agents; an import stays with its agent.
     // An organization's server reaches every member's agents in each of its Spaces.
-    options: { everywhere?: boolean; allBots?: boolean; organizationId?: string } = {},
+    options: {
+      everywhere?: boolean;
+      allBots?: boolean;
+      organizationId?: string;
+      verifiedPostizProfile?: boolean;
+    } = {},
   ) => {
     const { organizationId } = options;
     // An import keeps the agent's own copy; what a member adds by hand uses the organization's.
-    if ((organizationId || options.everywhere) && "endpoint" in input)
+    if (
+      !options.verifiedPostizProfile &&
+      (organizationId || options.everywhere) &&
+      "endpoint" in input
+    )
       await assertNotInOrganization(tx, actor, input.endpoint);
     if (options.everywhere && !organizationId)
       await assertNameFreeWhereAvailable(

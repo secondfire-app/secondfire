@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { KOALA_ORGANIZATION_SHARING_READY } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { GUEST_ROLE, LIVE_ORGANIZATION } from "../billing/billing.js";
 import type { PrismaClient } from "../database/client.js";
@@ -6,10 +7,10 @@ import type { Prisma } from "../generated/prisma/client.js";
 import { availableInSpace, itemSecretIn } from "./availability.js";
 import { lockOrganizationMembers, organizationRole } from "./organization-members.js";
 
-// Shared app accounts, tools and skills are dormant until Koala's access levels are built.
-// The server controls this capability. A request never selects it. Workers default to closed.
+// The server chooses the capability. PostgreSQL checks the run subject and all recipients.
 const originalSharing = new AsyncLocalStorage<boolean>();
-export const koalaOriginalSharingActive = () => originalSharing.getStore() === true;
+export const koalaOriginalSharingActive = () =>
+  originalSharing.getStore() ?? KOALA_ORGANIZATION_SHARING_READY;
 export function withOriginalOrganizationSharing<T>(enabled: boolean, work: () => T): T {
   return originalSharing.run(enabled, work);
 }

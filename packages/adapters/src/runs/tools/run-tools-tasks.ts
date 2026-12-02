@@ -1,4 +1,5 @@
 import { redactSecrets } from "@rakazo/core";
+import { proposeKoalaInstallation } from "@rakazo/db";
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import { approvalDetailLength, MAX_APPROVAL_SUMMARY_LENGTH } from "../../approvals/approval-ask.js";
 import {
@@ -268,6 +269,25 @@ export const taskTools: ToolHandlers = {
       name: args.name ? String(args.name) : undefined,
     });
     return call.finish(cancelled);
+  },
+  async installation_propose(ctx, call) {
+    const { run, deps } = ctx;
+    const kind = call.args.kind;
+    if (
+      kind !== "mcp" &&
+      kind !== "plugin" &&
+      kind !== "graphql" &&
+      kind !== "api" &&
+      kind !== "skill"
+    )
+      return { error: "Tipo di installazione sconosciuto." };
+    return call.finish(
+      await proposeKoalaInstallation(
+        deps.prisma,
+        { spaceId: run.spaceId, userId: run.userId, botId: run.botId, runId: run.id },
+        { kind, source: String(call.args.source ?? ""), name: String(call.args.name ?? "") },
+      ),
+    );
   },
   async skill_read(ctx, call) {
     const { deps, run } = ctx;

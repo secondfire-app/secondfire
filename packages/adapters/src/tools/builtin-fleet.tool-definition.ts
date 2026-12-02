@@ -59,6 +59,23 @@ export const fleetTools: ConnectorTool[] = [
     },
   },
   {
+    name: "installation_propose",
+    description:
+      "Propose a service or tool collection to the company administrator. Nothing is installed.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        kind: { type: "string", enum: ["mcp", "plugin", "api", "graphql", "skill"] },
+        name: { type: "string" },
+        source: {
+          type: "string",
+          description: "HTTPS source without credentials or query parameters.",
+        },
+      },
+      required: ["kind", "name", "source"],
+    },
+  },
+  {
     name: "skill_create",
     description:
       "Save reusable steps when the task recurs or the user asks. Keep account names, channels and inboxes in routines.",
@@ -76,8 +93,7 @@ export const fleetTools: ConnectorTool[] = [
         },
         content: {
           type: "string",
-          description:
-            "Full SKILL.md with frontmatter, in place of separate fields.",
+          description: "Full SKILL.md with frontmatter, in place of separate fields.",
         },
       },
     },
@@ -94,8 +110,7 @@ export const fleetTools: ConnectorTool[] = [
         files: {
           type: "object",
           additionalProperties: { type: "string" },
-          description:
-            "All proposed company attachments. Omit to keep them.",
+          description: "All proposed company attachments. Omit to keep them.",
         },
         newName: { type: "string" },
         description: { type: "string" },

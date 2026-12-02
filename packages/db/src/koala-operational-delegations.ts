@@ -1,7 +1,7 @@
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./database/client.js";
 import { runAsSystem } from "./database/row-security.js";
-import {koalaUseMetadata} from "./koala-use-metadata.js";
+import { koalaUseMetadata } from "./koala-use-metadata.js";
 import { managedOrganizationId } from "./spaces/organization-items.js";
 import { lockOrganizationMembers } from "./spaces/organization-members.js";
 
@@ -27,7 +27,9 @@ export async function lockedKoalaManager(tx: Prisma.TransactionClient, actor: Sc
   const org = await managedOrganizationId(tx, actor);
   if (!org) throw refused();
   await lockOrganizationMembers(tx, org);
-  const [office]=await tx.$queryRaw<{ok:boolean}[]>`SELECT koala_levels_internal_member(${actor.spaceId},${actor.userId}) AS ok`;
+  const [office] = await tx.$queryRaw<
+    { ok: boolean }[]
+  >`SELECT koala_levels_internal_member(${actor.spaceId},${actor.userId}) AS ok`;
   if (!office?.ok || (await managedOrganizationId(tx, actor)) !== org) throw refused();
   return org;
 }
@@ -59,8 +61,10 @@ export async function koalaDelegatedOrganization(
   });
   if (!space) throw refused();
   await lockOrganizationMembers(tx, space.organizationId);
-  const [office]=await tx.$queryRaw<{ok:boolean}[]>`SELECT koala_levels_internal_member(${actor.spaceId},${actor.userId}) AS ok`;
-  if(!office?.ok) throw refused();
+  const [office] = await tx.$queryRaw<
+    { ok: boolean }[]
+  >`SELECT koala_levels_internal_member(${actor.spaceId},${actor.userId}) AS ok`;
+  if (!office?.ok) throw refused();
   if ((await managedOrganizationId(tx, actor)) === space.organizationId)
     return space.organizationId;
   const [grant] = await tx.$queryRaw<Array<{ id: string }>>`
@@ -68,11 +72,14 @@ export async function koalaDelegatedOrganization(
     WHERE d."organizationId"=${space.organizationId} AND d."userId"=${actor.userId} AND d.action=${action}
       AND d."serverId" IS NOT DISTINCT FROM ${serverId}::text
       AND d."revokedAt" IS NULL AND (d."expiresAt" IS NULL OR d."expiresAt">clock_timestamp())
-      AND koala_levels_internal_member(${actor.spaceId},${actor.userId}) FOR SHARE`;
+      AND koala_levels_internal_member(${actor.spaceId},${actor.userId})`;
   if (!grant) throw refused();
   if (recordUse)
-    await koalaUseMetadata(tx,()=>tx.$executeRaw`INSERT INTO koala_levels_audit ("organizationId",actor,action,target)
-    VALUES (${space.organizationId},${actor.userId},'delegation.used',${grant.id})`);
+    await koalaUseMetadata(
+      tx,
+      () => tx.$executeRaw`INSERT INTO koala_levels_audit ("organizationId",actor,action,target)
+    VALUES (${space.organizationId},${actor.userId},'delegation.used',${grant.id})`,
+    );
   return space.organizationId;
 }
 
@@ -104,6 +111,20 @@ export function koalaDelegations(prisma: PrismaClient) {
       prisma.$transaction(async (tx) => fn(tx, await lockedKoalaManager(tx, actor))),
     );
   return {
+    profiles: (actor: Scope) =>
+      runAsSystem(
+        "list the active Postiz connection duties of this internal person",
+        () =>
+          prisma.$queryRaw<
+            { serverId: string; name: string }[]
+          >`SELECT p."serverId",m.name FROM spaces s
+        JOIN koala_postiz_profiles p ON p."organizationId"=s."organizationId" JOIN mcp_servers m ON m.id=p."serverId"
+        WHERE s.id=${actor.spaceId} AND koala_levels_internal_member(s.id,${actor.userId})
+        AND (EXISTS (SELECT 1 FROM member person WHERE person."organizationId"=s."organizationId" AND person."userId"=${actor.userId}
+          AND regexp_split_to_array(person.role,',') && ARRAY['owner','admin'])
+        OR EXISTS (SELECT 1 FROM koala_operational_delegations d WHERE d."serverId"=p."serverId" AND d.action='postiz_connect'
+          AND d."userId"=${actor.userId} AND d."revokedAt" IS NULL AND (d."expiresAt" IS NULL OR d."expiresAt">clock_timestamp()))) ORDER BY m.name`,
+      ),
     list: (actor: Scope) =>
       manage(
         actor,

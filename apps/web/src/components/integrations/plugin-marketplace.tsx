@@ -215,6 +215,7 @@ export function PluginDetail({
   const [previewLoading, setPreviewLoading] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<ErrorDetails | null>(null);
+  const [proposed, setProposed] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [recipe, setRecipe] = useState<{ name: string; content: string | null } | null>(null);
   const [allSkills, setAllSkills] = useState(false);
@@ -286,7 +287,14 @@ export function PluginDetail({
       key,
       async () => {
         if (install) await rpc.capabilities.pluginParts({ id: install.id, parts: next });
-        else if (preview)
+        else if (preview && !canShare) {
+          await rpc.capabilities.propose({
+            kind: "plugin",
+            name: preview.name,
+            source: preview.pinnedSource ?? selection.source,
+          });
+          setProposed(true);
+        } else if (preview)
           await rpc.capabilities.install({
             kind: "plugin",
             name: preview.name,
@@ -426,12 +434,16 @@ export function PluginDetail({
       <Button
         size="lg"
         className="px-5"
-        disabled={busy || !ready}
+        disabled={busy || !ready || proposed}
         onClick={() =>
           void setParts("header", toggle(headerPart, true), t`Could not install plugin`)
         }
       >
-        {pending === "header" ? (
+        {proposed ? (
+          "Proposta inviata"
+        ) : !canShare ? (
+          "Proponi all’ufficio"
+        ) : pending === "header" ? (
           skillPack ? (
             <Trans>Adding…</Trans>
           ) : (
@@ -637,7 +649,7 @@ export function PluginDetail({
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={busy || !ready}
+                disabled={busy || !ready || proposed}
                 onClick={() =>
                   void setParts(
                     "skills",

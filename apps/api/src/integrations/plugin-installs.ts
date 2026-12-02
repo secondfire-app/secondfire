@@ -15,8 +15,10 @@ import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
   AVAILABILITY_SELECT,
   assertNameFreeWhereAvailable,
+  decideKoalaInstallation,
   isUniqueViolation,
   JsonObject,
+  lockedKoalaManager,
   lockOwner,
   managedOrganizationId,
   NameTakenError,
@@ -323,6 +325,7 @@ export async function installPlugin(
     name: string;
     config: Record<string, unknown>;
     credential?: string;
+    proposalId?: string;
     pluginDigest?: string;
     pluginParts?: PluginPart[];
     organization?: boolean;
@@ -358,6 +361,7 @@ export async function installPlugin(
     try {
       const row = await deps.prisma.$transaction(
         async (tx) => {
+          await lockedKoalaManager(tx, actor);
           await lockPluginInstalls(tx, actor, organizationId);
           if (
             organizationId &&
@@ -407,6 +411,12 @@ export async function installPlugin(
           const placed = { ...install, availableIn: [] };
           if (parts.includes("skills")) await addSkills(tx, placed, plugin);
           await addServers(tx, actor, placed, plugin, prepared);
+          if (input.proposalId)
+            await decideKoalaInstallation(tx, actor, input.proposalId, {
+              kind: "plugin",
+              source: input.source,
+              id: install.id,
+            });
           return placed;
         },
         { timeout: 60_000 },
@@ -473,6 +483,7 @@ export async function setPluginParts(
     try {
       const row = await deps.prisma.$transaction(
         async (tx) => {
+          await lockedKoalaManager(tx, actor);
           await lockPluginInstalls(tx, actor, existing.organizationId);
           const managedId = existing.organizationId
             ? await requireManagedOrganizationId(tx, actor)
