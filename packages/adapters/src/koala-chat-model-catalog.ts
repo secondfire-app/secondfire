@@ -208,6 +208,7 @@ export async function loadChatModelConnections(deps: ChatModelDeps, scope: ChatM
       }),
   );
   const states = new Map<string, ChatConnectionState>();
+  let storeFailure: SecretStoreUnavailableError | undefined;
   const providers = modelProviderAllowlist();
   for (const row of rows) {
     if (!modelProviderAllowed(providers, row.provider) || !isModelProviderAllowed(row.provider))
@@ -275,6 +276,7 @@ export async function loadChatModelConnections(deps: ChatModelDeps, scope: ChatM
       });
       states.set(id, state);
     } catch (error) {
+      if (error instanceof SecretStoreUnavailableError) storeFailure = error;
       if (
         error instanceof SecretStoreUnavailableError &&
         deps.validation?.choices.some(
@@ -288,6 +290,7 @@ export async function loadChatModelConnections(deps: ChatModelDeps, scope: ChatM
       logChatModelError(error);
     }
   }
+  if (!states.size && storeFailure) throw storeFailure;
   const connections = [...states.values()].map(({ credential, models }) => ({
     id: credential.id,
     label: credential.label,

@@ -7,7 +7,7 @@ import {
   setupModelSettings as setup,
 } from "./model-settings.test-support.js";
 
-it("rejects credit offers alongside a working personal connection", async () => {
+it("rejects credit offers and personal credentials alongside a working company connection", async () => {
   const { call, deps, roles, prisma } = setup();
   deps.billing = { modelCreditsEnabled: true } as never;
   const offering = {
@@ -49,8 +49,20 @@ it("rejects credit offers alongside a working personal connection", async () => 
     ).toBe(400);
     expect(
       (await call("models/setRole", { role: "main", primary: personal })).response.status,
-    ).toBe(200);
-    expect(roles()).toEqual([expect.objectContaining({ ...personal, creditOfferingId: null })]);
+    ).toBe(400);
+    expect(roles()).toEqual([]);
+    const company = { ...personal, credentialId: "organization:company-model-one" };
+    expect((await call("models/setRole", { role: "main", primary: company })).response.status).toBe(
+      200,
+    );
+    expect(roles()).toEqual([
+      expect.objectContaining({
+        provider: company.provider,
+        modelId: company.modelId,
+        organizationConnectionId: "company-model-one",
+        creditOfferingId: null,
+      }),
+    ]);
     expect(
       (
         await call("models/setRole", {
@@ -225,8 +237,8 @@ it("rejects a paid approval model even when the reasoning catalog is available",
   }
 });
 
-it("keeps the legacy hosted decision checker selectable without a personal key", async () => {
-  const { call } = setup({ credits: true });
+it("hides and refuses the legacy hosted decision checker without a company grant", async () => {
+  const { call, roles, deps } = setup({ credits: true });
   vi.stubEnv("MODEL_CREDIT_OFFERINGS", undefined);
   vi.stubEnv("OPENROUTER_API_KEY", "fake-operator-key");
   try {
@@ -234,7 +246,7 @@ it("keeps the legacy hosted decision checker selectable without a personal key",
     expect(response.response.status).toBe(200);
     const catalog = (await response.response.json()).json;
     const decision = adapters.decisionModelCatalog()[0]!;
-    expect(catalog).toContainEqual(
+    expect(catalog).not.toContainEqual(
       expect.objectContaining({
         provider: decision.provider,
         id: decision.id,
@@ -246,7 +258,9 @@ it("keeps the legacy hosted decision checker selectable without a personal key",
       role: "approval",
       primary: { provider: decision.provider, modelId: decision.id },
     });
-    expect(saved.response.status).toBe(200);
+    expect(saved.response.status).toBe(400);
+    expect(roles()).toEqual([]);
+    expect(deps.secrets.load).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllEnvs();
   }
@@ -293,9 +307,8 @@ describe("legacy backup funding compatibility", () => {
       });
       configure(f);
       const response = await f.call("models/backups", null);
-      expect((await response.response.json()).json).toEqual([
-        { provider: offering.provider, modelId: offering.modelId, creditOfferingId: offering.id },
-      ]);
+      expect((await response.response.json()).json).toEqual([]);
+      expect(f.roles()).toEqual([expect.objectContaining({ creditOfferingId: offering.id })]);
       const input = [
         {
           provider: offering.provider,

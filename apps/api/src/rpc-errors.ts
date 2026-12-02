@@ -7,6 +7,7 @@ import {
   SandboxRateLimitError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
+  SecretStoreUnavailableError,
   VoiceAccountError,
 } from "@rakazo/adapter-kit";
 import { ComputerRecoveryRequiredError } from "@rakazo/adapters";
@@ -74,7 +75,7 @@ export function handleRpcError(
     getLogger().warn(`rpc ${path.join("/")} not found`, { "error.stack": error.stack });
     throw new ORPCError("NOT_FOUND", { message: error.message, cause: error });
   }
-  if (failedOnDatabaseOutage(error)) {
+  if (error instanceof SecretStoreUnavailableError || failedOnDatabaseOutage(error)) {
     throw new ORPCError("SERVICE_UNAVAILABLE", { cause: error });
   }
   // A typed client error carries its own answer, so no route translates it.

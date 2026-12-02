@@ -16,6 +16,10 @@ import type { Actor } from "@rakazo/contracts";
 import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  testCompanyModelRow,
+  testCompanyModelRows,
+} from "../../../packages/adapters/src/koala-access-executor.test-support.js";
 import type { RouterDeps } from "./router.js";
 import { createRouter as createRouterWith } from "./router.js";
 import { appHandler, createRouter, handle } from "./router-test-support.js";
@@ -149,6 +153,12 @@ describe("account preferences", () => {
   it("reports model credential store outages as service unavailable", async () => {
     const { deps, actor } = preferencesDeps("robot");
     Object.assign(deps.prisma, {
+      space: { findUnique: async () => ({ organizationId: "company" }) },
+      member: { findFirst: async () => ({ role: "owner" }) },
+      organizationModelConnection: testCompanyModelRow(actor, {
+        provider: "openrouter",
+        modelId: "openai/gpt-4o",
+      }),
       userModelCredential: {
         findMany: vi.fn(async () => [{ secretId: "secret", userPreferences: [] }]),
       },
@@ -187,16 +197,28 @@ describe("account preferences", () => {
       updatedAt: new Date(0),
       userPreferences: [{ credentialId: id, modelId, thinkingLevel: null, updatedAt: new Date(0) }],
     });
-    const rows = [connection("first", "own-first"), connection("second", "own-second")];
+    const rows = [connection("first", "openai/gpt-4o"), connection("second", "openai/gpt-4o-mini")];
+    const mainModel = "openai/gpt-4o";
     Object.assign(deps.prisma, {
-      userModelCredential: {
-        findMany: vi.fn(async () => rows),
-        findFirst: vi.fn(async ({ where }: { where: { id: string } }) =>
-          rows.find((row) => row.id === where.id),
+      space: { findUnique: async () => ({ organizationId: "company" }) },
+      member: { findFirst: async () => ({ role: "owner" }) },
+      organizationModelConnection: testCompanyModelRows(
+        rows.map((row) =>
+          testCompanyModelRow(
+            actor,
+            {
+              provider: row.provider,
+              modelId: row.userPreferences[0]!.modelId,
+              otherGrantedModels: [mainModel],
+            },
+            undefined,
+            row.id,
+          ),
         ),
-      },
-      secret: { findMany: vi.fn(async () => []) },
+      ),
+      userModelCredential: { findMany: vi.fn(async () => []) },
     });
+    deps.secrets = { load: vi.fn(async () => "invented-company-key") } as never;
     // preferencesDeps already gave these deps their role table.
     const client = createRouterClient(createRouterWith(deps), { context: { actor } as never });
     await (
@@ -211,9 +233,9 @@ describe("account preferences", () => {
           role: "main",
           position: 0,
           provider: "openrouter",
-          modelId: "main-model",
+          modelId: mainModel,
           thinkingLevel: "high",
-          credentialId: "second",
+          organizationConnectionId: "second",
         },
       ],
     });
@@ -221,8 +243,8 @@ describe("account preferences", () => {
     const credentials = await client.models.credentials();
 
     expect(credentials.map(({ id, isDefault, modelId }) => ({ id, isDefault, modelId }))).toEqual([
-      { id: "first", isDefault: false, modelId: "own-first" },
-      { id: "second", isDefault: true, modelId: "main-model" },
+      { id: "organization:first", isDefault: false, modelId: "openai/gpt-4o" },
+      { id: "organization:second", isDefault: true, modelId: mainModel },
     ]);
   });
 
@@ -248,6 +270,14 @@ describe("account preferences", () => {
       ],
     };
     Object.assign(deps.prisma, {
+      space: { findUnique: async () => ({ organizationId: "company" }) },
+      member: { findFirst: async () => ({ role: "owner" }) },
+      organizationModelConnection: testCompanyModelRow(
+        actor,
+        { provider: "openai-compatible", modelId: "own-a", otherGrantedModels: ["main-b"] },
+        undefined,
+        row.id,
+      ),
       userModelCredential: {
         findMany: vi.fn(async () => [row]),
         findFirst: vi.fn(async () => row),
@@ -281,7 +311,7 @@ describe("account preferences", () => {
           provider: "openai-compatible",
           modelId: "main-b",
           thinkingLevel: null,
-          credentialId: row.id,
+          organizationConnectionId: row.id,
         },
       ],
     });
@@ -1352,7 +1382,10 @@ describe("tool source credentials", () => {
       const put = vi.fn();
       const fetch = vi.fn();
       const deps = {
-        prisma: {},
+        prisma: {
+          space: { findUnique: async () => ({ organizationId: "company" }) },
+          member: { findFirst: async () => ({ role: "owner" }) },
+        },
         secrets: { put, load: vi.fn() },
         remoteConnectors: { fetch },
         env: { sandboxProvider: "fake" },

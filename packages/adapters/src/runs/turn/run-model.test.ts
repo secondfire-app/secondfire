@@ -1,5 +1,6 @@
 import type { ModelSettings } from "@rakazo/contracts";
 import { expect, it } from "vitest";
+import { testCompanyModelRow } from "../../koala-access-executor.test-support.js";
 import { serializeModelSecret } from "../../models/model-secret.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { resolvedModelRunFields, resolveModelKey } from "./run-model.js";
@@ -21,7 +22,6 @@ it("runs a model at its own level, else at the one its connection keeps for that
     secretId: "secret-fixture",
     provider: "openai-compatible",
     defaultModel: "served",
-    thinkingLevel: "high",
   };
   const level = async (modelId: string, models?: Record<string, ModelSettings>) => {
     const secret = serializeModelSecret({
@@ -29,11 +29,17 @@ it("runs a model at its own level, else at the one its connection keeps for that
       apiKey: "fixture-key",
       baseUrl: "https://models.example.com/v1",
       enabledModelIds: ["served", "other"],
-      models,
+      models: { served: { reasoning: true, thinkingLevel: "high" }, ...models },
     });
     const deps = {
       billingEnabled: false,
       prisma: {
+        organizationModelConnection: testCompanyModelRow(
+          { userId: "user", spaceId: "space" },
+          { provider: credential.provider, modelId: "served", otherGrantedModels: ["other"] },
+          undefined,
+          credential.id,
+        ),
         secret: { findFirst: async () => ({ id: credential.secretId, ciphertext: "sealed" }) },
       },
       secretStore: { load: async () => secret },
@@ -42,9 +48,11 @@ it("runs a model at its own level, else at the one its connection keeps for that
       deps,
       "user",
       "space",
-      credential,
+      null,
       credential.provider,
       modelId,
+      undefined,
+      { connectionId: "organization:" + credential.id },
     );
     return resolvedModelRunFields(key).thinkingLevel;
   };

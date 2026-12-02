@@ -156,13 +156,13 @@ describe("codex live catalog", () => {
     return response;
   }
 
-  async function listIds(handler: RouterHandler): Promise<string[]> {
+  async function listIds(handler: RouterHandler, provider = "openai-codex"): Promise<string[]> {
     const response = await call(handler, "models/list", null);
     expect(response.status).toBe(200);
     const body = (await response.json()) as {
       json: Array<{ provider: string; id: string }>;
     };
-    return body.json.filter((entry) => entry.provider === "openai-codex").map((entry) => entry.id);
+    return body.json.filter((entry) => entry.provider === provider).map((entry) => entry.id);
   }
 
   function catalogDeps(opts: {
@@ -230,7 +230,13 @@ describe("codex live catalog", () => {
           opts.disconnected
             ? []
             : opts.apiKeyOnly
-              ? [grantedCodex("company-api", "secret-api", "cipher-api", [luna, sol])]
+              ? [
+                  grantedCodex("company-api", "secret-api", "cipher-api", [luna, sol]),
+                  {
+                    ...grantedCodex("company-usage", "usage", "cipher-api", ["gpt-4o"]),
+                    provider: "openai",
+                  },
+                ]
               : [grantedCodex("company-oauth", "secret-oauth", "cipher-oauth", [luna, sol, spark])],
         ),
       },
@@ -295,7 +301,8 @@ describe("codex live catalog", () => {
 
     // Pi no longer bundles Spark for Codex; only an account catalog can add it.
     expect(ids).not.toContain(spark);
-    expect(ids).toContain(luna);
+    expect(ids).not.toContain(luna);
+    expect(await listIds(handler, "openai")).toContain("gpt-4o");
     expect(read).not.toHaveBeenCalled();
   });
 

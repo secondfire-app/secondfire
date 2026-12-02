@@ -211,23 +211,29 @@ export function modelsRoutes(ctx: RouterContext) {
         const selected = await appliedModelRole(deps.prisma, actor, "main");
         const selectedId = selected.primary?.credentialId;
         return [...states.values()].map(
-          ({ credential, authKind, modelSettings, supportsImages, summary }) => ({
-            id: credential.id,
-            provider: credential.provider,
-            label: credential.label,
-            modelId: credential.defaultModel ?? undefined,
-            hasKey: true,
-            ...summary,
-            isDefault: credential.id === selectedId,
-            authKind:
-              authKind === "oauth"
-                ? ("oauth" as const)
-                : authKind === "openai_compatible"
-                  ? ("openai_compatible" as const)
-                  : ("api_key" as const),
-            modelSettings,
-            supportsImages,
-          }),
+          ({ credential, models, authKind, modelSettings, supportsImages, summary }) => {
+            const main =
+              credential.id === selectedId
+                ? models.find((option) => option.modelId === selected.primary?.modelId)
+                : undefined;
+            return {
+              id: credential.id,
+              provider: credential.provider,
+              label: credential.label,
+              hasKey: true,
+              ...summary,
+              modelId: main?.modelId ?? credential.defaultModel ?? undefined,
+              isDefault: Boolean(main),
+              authKind:
+                authKind === "oauth"
+                  ? ("oauth" as const)
+                  : authKind === "openai_compatible"
+                    ? ("openai_compatible" as const)
+                    : ("api_key" as const),
+              modelSettings,
+              supportsImages,
+            };
+          },
         );
       }),
       forRole: authed.models.forRole.handler(async ({ context, input }) =>

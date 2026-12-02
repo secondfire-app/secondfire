@@ -3,6 +3,11 @@ import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { updateChildBot } from "../bots/child-bot-settings.js";
 import {
+  testCompanyModelRow,
+  testCompanyModelRows,
+} from "../koala-access-executor.test-support.js";
+import { serializeModelSecret } from "../models/model-secret.js";
+import {
   ROUTINE_CHAT_TRIGGER_NOTE,
   ROUTINE_WEBHOOK_SETUP_NOTE,
 } from "../routines/routine-triggers.prompt.js";
@@ -64,7 +69,7 @@ function matches(value: unknown, condition: unknown): boolean {
 function fakeFleet(input: {
   bots?: FakeBot[];
   groups?: FakeGroup[];
-  credentials?: unknown[];
+  companyModels?: string[];
   sections?: string[];
   effects?: Array<{ request: unknown; result: unknown }>;
   routines?: Array<Record<string, unknown>>;
@@ -148,14 +153,30 @@ function fakeFleet(input: {
           })),
       ),
     },
-    userModelPreference: { findMany: vi.fn(async () => input.credentials ?? []) },
+    organizationModelConnection: testCompanyModelRows(
+      (input.companyModels ?? []).map((modelId) =>
+        testCompanyModelRow(
+          { userId: "user-1", spaceId: "space-1" },
+          { provider: "openai-compatible", modelId },
+        ),
+      ),
+    ),
+    userModelPreference: { findMany: vi.fn(async () => []) },
     userModelCredential: { findMany: vi.fn(async () => []) },
     secret: { findMany: vi.fn(async () => []) },
   };
   const deps: FleetPrepareDeps = {
     prisma: prisma as unknown as PrismaClient,
     modelChange: {
-      secretStore: { load: vi.fn() },
+      secretStore: {
+        load: vi.fn(async () =>
+          serializeModelSecret({
+            kind: "openai_compatible",
+            baseUrl: "https://models.example.test/v1",
+            enabledModelIds: input.companyModels ?? [],
+          }),
+        ),
+      },
       refreshExpiredCredential: vi.fn(),
       defaultModel: async () => ({ provider: null, model: null }),
     },
@@ -372,26 +393,11 @@ describe("prepareFleetRequest set_child_bot_model", () => {
   it("records the current and the new model and shows both", async () => {
     const { deps } = fakeFleet({
       ...fleet,
-      credentials: [
-        {
-          id: "pref-1",
-          modelId: "my-model",
-          position: 0,
-          createdAt: new Date(0),
-          credential: {
-            id: "cred-1",
-            userId: "user-1",
-            provider: "custom",
-            label: "Custom",
-            secretId: "secret-1",
-            createdAt: new Date(0),
-          },
-        },
-      ],
+      companyModels: ["my-model"],
     });
     const prepared = await prepareFleetRequest(deps, run, "set_child_bot_model", {
       bot_name: "Scout",
-      provider: "custom",
+      provider: "openai-compatible",
       model: "my-model",
     });
     expect(prepared).toEqual({
@@ -400,12 +406,12 @@ describe("prepareFleetRequest set_child_bot_model", () => {
         botId: "bot-scout",
         botName: "Scout",
         previous: { provider: "anthropic", model: "claude-old", thinkingLevel: null },
-        provider: "custom",
+        provider: "openai-compatible",
         model: "my-model",
       },
       summary: {
         title: "Change the model of Scout?",
-        lines: ["From: claude-old (Anthropic)", "To: my-model (custom)"],
+        lines: ["From: claude-old (Anthropic)", "To: my-model (openai-compatible)"],
       },
     });
   });
@@ -416,37 +422,22 @@ describe("prepareFleetRequest set_child_bot_model", () => {
       bots: fleet.bots.map((bot) =>
         bot.id === "bot-scout" ? { ...bot, modelId: "unknown-model" } : bot,
       ),
-      credentials: [
-        {
-          id: "pref-custom",
-          modelId: "unknown-model",
-          position: 0,
-          createdAt: new Date(0),
-          credential: {
-            id: "cred-custom",
-            userId: "user-1",
-            provider: "custom",
-            label: "Custom",
-            secretId: "secret-custom",
-            createdAt: new Date(0),
-          },
-        },
-      ],
+      companyModels: ["unknown-model"],
     });
     const prepared = await prepareFleetRequest(deps, run, "set_child_bot_model", {
       bot_id: "bot-scout",
-      provider: "custom",
+      provider: "openai-compatible",
       model: "unknown-model",
     });
     expect(prepared).toMatchObject({
       ok: true,
       summary: {
-        lines: ["From: unknown-model (Anthropic)", "To: unknown-model (custom)"],
+        lines: ["From: unknown-model (Anthropic)", "To: unknown-model (openai-compatible)"],
       },
     });
   });
 
-  it("names the provider to connect when no connected model matches a loose name", async () => {
+  it("directs the member to the company when no granted model matches a loose name", async () => {
     const { deps } = fakeFleet(fleet);
     const prepared = await prepareFleetRequest(deps, run, "set_child_bot_model", {
       bot_id: "bot-scout",
@@ -454,7 +445,8 @@ describe("prepareFleetRequest set_child_bot_model", () => {
     });
     expect(prepared).toMatchObject({
       ok: false,
-      error: expect.stringMatching(/^No connected model matches "Claude Sonnet"\. .*Anthropic/),
+      error:
+        'Il modello "Claude Sonnet" non è disponibile. Chiedi al titolare o a un amministratore dell’azienda.',
     });
   });
 
@@ -552,10 +544,14 @@ describe("prepareFleetRequest set_child_bot_model", () => {
     expect(
       await prepareFleetRequest(deps, run, "set_child_bot_model", {
         bot_id: "bot-scout",
-        provider: "custom",
+        provider: "openai-compatible",
         model: "my-model",
       }),
-    ).toEqual({ ok: false, error: "Connect that model provider first" });
+    ).toEqual({
+      ok: false,
+      error:
+        'Il modello "my-model" non è disponibile. Chiedi al titolare o a un amministratore dell’azienda.',
+    });
   });
 });
 
@@ -1658,13 +1654,13 @@ describe("setChildBotModel", () => {
 
   it("validates the model again against the bot's current model", async () => {
     // The connection was removed while the card waited.
-    const { deps, prisma } = fakeFleet({ ...fleet, credentials: [] });
+    const { deps, prisma } = fakeFleet({ ...fleet, companyModels: [] });
     const result = await setChildBotModel(
       { ...deps, events: writeDeps(prisma).events },
       run,
       canonical,
     );
-    expect(result).toEqual({ error: "Connect that model provider first" });
+    expect(result).toEqual({ error: "Scegli un modello collegato dall’azienda." });
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });
