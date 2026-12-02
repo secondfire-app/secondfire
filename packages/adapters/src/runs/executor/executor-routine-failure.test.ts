@@ -102,6 +102,7 @@ async function failRun(scenario: Scenario) {
   });
   const prisma = {
     spaceMember: { findUnique: vi.fn(async () => ({ id: "member-1" })) },
+    organizationModelConnection: { findFirst: async () => null, findMany: async () => [] },
     user: { findUnique: vi.fn(async () => ({ locale: scenario.userLocale ?? null })) },
     run: {
       findUnique: vi.fn(async () => run),
@@ -260,6 +261,7 @@ async function failRun(scenario: Scenario) {
   const send = vi.fn(async (_message: NotificationMessage, _context: unknown) => undefined);
   const publishSpaceChange = vi.fn(async () => undefined);
   const executor = createRunExecutor({
+    testCompanyScope: scenario.hostOnly ? undefined : run,
     prisma,
     deploymentModelKey: "fake-deployment-key",
     secretStore: { load: vi.fn(async () => "fixture-personal-key"), put: vi.fn() },
@@ -309,7 +311,10 @@ async function failRun(scenario: Scenario) {
       scenario.error
         ? {
             outcome: "failed",
-            error: scenario.pinnedTo ? "Connect that model provider first" : scenario.error.message,
+            error:
+              scenario.pinnedTo || scenario.hostOnly
+                ? "Manca un collegamento aziendale per questo modello."
+                : scenario.error.message,
           }
         : { outcome: "completed" },
     ),
@@ -609,7 +614,7 @@ describe("backing off a routine after its model connection refuses it", () => {
   const refusedKey = () =>
     new ModelAccountError('401: {"error":{"message":"Invalid API key","code":401}}');
 
-  it("counts a refusal of the user's own key", async () => {
+  it("counts a refusal of the company connection when an old personal key also exists", async () => {
     const { prisma } = await failRun({ error: refusedKey(), personalKey: true });
 
     // The run's lease is one transaction, the refusal count the other.
@@ -644,6 +649,11 @@ describe("backing off a routine after its model connection refuses it", () => {
     expect(retries).toEqual([]);
   });
 
+  it("stops a routine before using an available deployment key when it has no company grant", async () => {
+    const { runtimeRun, retries } = await failRun({ error: refusedKey(), hostOnly: true });
+    expect(runtimeRun).not.toHaveBeenCalled();
+    expect(retries).toEqual([]);
+  });
   it.each([
     ["a spent computer allowance", new SandboxAllowanceUsedError()],
     ["an unusable computer provider account", new SandboxProviderAccountError()],
@@ -656,7 +666,6 @@ describe("backing off a routine after its model connection refuses it", () => {
   });
 
   it.each([
-    ["the deployment's own key", { error: refusedKey() }],
     [
       "a rate limit",
       {
