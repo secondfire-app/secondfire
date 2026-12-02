@@ -12,6 +12,7 @@ import {
   createThreadEvents,
   ensureComputerRecord,
   installAuditEventStore,
+  koalaComputerForWork,
   leaveInvitedSpaces,
   MAX_OPEN_SPACE_INVITES,
   organizationForMember,
@@ -908,7 +909,7 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     const invitee = await person("invitee");
     const home = await sharedSpace(owner, "Home");
     await call(invitee.actor, "spaces/invites/accept", { token: await invite(owner, home) });
-    const computer = await system.computer.create({
+    const base = await system.computer.create({
       data: {
         spaceId: home,
         userId: owner.id,
@@ -925,12 +926,38 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
         userId: owner.id,
         name: "Shopper",
         color: "test",
-        computerId: computer.id,
+        computerId: base.id,
+      },
+    });
+    const computer = await koalaComputerForWork(
+      system,
+      { spaceId: home, userId: invitee.id, botId: bot.id },
+      base,
+    );
+    const ownerDisk = await koalaComputerForWork(
+      system,
+      { spaceId: home, userId: owner.id, botId: bot.id },
+      base,
+    );
+    expect(computer.id).not.toBe(ownerDisk.id);
+    // A holder on a different physical disk is not disclosed to the invitee.
+    await system.computer.update({
+      where: { id: ownerDisk.id },
+      data: {
+        controlHolder: "user",
+        controlUserId: owner.id,
+        controlLeaseId: randomUUID(),
+        controlLeaseExpiresAt: new Date(Date.now() + 60_000),
+        controlBotId: bot.id,
       },
     });
     await system.computer.update({
       where: { id: computer.id },
       data: {
+        // A pre-handover lease on this disk is still the former owner's.
+        userId: owner.id,
+        state: "running",
+        providerRef: "fake-invitee-disk",
         controlHolder: "user",
         controlLeaseId: randomUUID(),
         controlLeaseExpiresAt: new Date(Date.now() + 60_000),
@@ -948,6 +975,10 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     }
     await shareAgent(owner, home, bot.id, invitee.id);
 
+    // No disk or lease identifier for the owner's private session leaves their audience.
+    expect(
+      JSON.stringify(await call(asInvitee, "computer/status", { botId: bot.id })),
+    ).not.toContain(ownerDisk.id);
     // The invitee is told someone else has control; the holder is not.
     await expect(call(asInvitee, "computer/status", { botId: bot.id })).resolves.toMatchObject({
       status: 200,
@@ -1174,7 +1205,9 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     expect(refused.status).toBe(403);
     await makeCompanyAdmin(owner, home, invitee.id);
     const inviteeBot = await call(inSpace(invitee.actor, home), "bots/create", { name: "Shopper" });
-    expect([ownerBot.status, inviteeBot.status]).toEqual([200, 200]);
+    expect([ownerBot.status, inviteeBot.status], JSON.stringify(inviteeBot.json)).toEqual([
+      200, 200,
+    ]);
     const bots = await system.bot.findMany({
       where: { id: { in: [ownerBot.json.id as string, inviteeBot.json.id as string] } },
       select: { computer: { select: { id: true, userId: true, scope: true } } },
@@ -1315,7 +1348,7 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
   });
   it("ends control without a draft card when a live recording is removed", async () => {
     const owner = await person("owner");
-    const computer = await system.computer.create({
+    const base = await system.computer.create({
       data: {
         spaceId: owner.spaceId,
         userId: owner.id,
@@ -1331,12 +1364,17 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
         userId: owner.id,
         name: "Shopper",
         color: "test",
-        computerId: computer.id,
+        computerId: base.id,
       },
     });
     const thread = await system.thread.create({
       data: { spaceId: owner.spaceId, botId: bot.id, userId: owner.id },
     });
+    const computer = await koalaComputerForWork(
+      system,
+      { spaceId: owner.spaceId, userId: owner.id, botId: bot.id },
+      base,
+    );
     const controlLeaseId = randomUUID();
     await system.computer.update({
       where: { id: computer.id },

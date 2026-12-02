@@ -69,7 +69,9 @@ describePostgres("caller and tenant scoping (PostgreSQL)", () => {
       data: { id: organizationId, name: "Scoping", slug: organizationId, createdAt: new Date() },
     });
     for (const space of [shared, other]) {
-      await system.space.create({ data: { id: space, organizationId, name: space } });
+      await system.space.create({
+        data: { id: space, organizationId, name: space, isDefault: space === shared },
+      });
       // Both people are ordinary members of both spaces: what separates rows below is the
       // caller's space, never a missing membership.
       for (const userId of [userA, userB])

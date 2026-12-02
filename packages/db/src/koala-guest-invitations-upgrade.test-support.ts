@@ -147,6 +147,14 @@ export async function verifyHistoricalGuests(sql: Client, db: PrismaClient, offi
     true,
   );
   expect(await chats.guestNotices(visitor)).toEqual([]);
+  for (const actor of [scope, visitor]) {
+    expect(
+      await runAsTenant(actor, () => db.$queryRaw`SELECT id FROM threads WHERE id='invito-nome'`),
+    ).toHaveLength(1);
+    expect(
+      await runAsTenant(actor, () => db.$queryRaw`SELECT "threadId" FROM koala_chat_guest_reviews`),
+    ).toEqual([]);
+  }
   const events = await sql.query(
     `SELECT "threadId",metadata->>'basis' AS basis FROM audit_events WHERE "spaceId"=$1 AND action='chat.guest_access_suspended' ORDER BY "threadId"`,
     [office.space],
@@ -194,11 +202,9 @@ export async function verifyHistoricalGuests(sql: Client, db: PrismaClient, offi
       )
     ).rows,
   ).toEqual(
-    [...oldChats, ...groups, primary]
-      .sort()
-      .map((threadId) => ({
-        threadId,
-        blocks: [{ type: "text", text: "Cronologia inventata di " + threadId }],
-      })),
+    [...oldChats, ...groups, primary].sort().map((threadId) => ({
+      threadId,
+      blocks: [{ type: "text", text: "Cronologia inventata di " + threadId }],
+    })),
   );
 }

@@ -63,7 +63,15 @@ vi.mock("../api/api", () => ({
     if (mocks.failStatus && method === "voice/status") throw new Error("offline");
     mocks.reads.push(method);
     if (method === "voice/catalog")
-      return [{ id: "elevenlabs", name: "ElevenLabs", description: "", transcribe: true }];
+      return [
+        {
+          id: "elevenlabs",
+          name: "ElevenLabs",
+          description: "",
+          transcribe: true,
+          modelConnections: [{ id: "f".repeat(64), label: "Modello aziendale" }],
+        },
+      ];
     return method === "voice/status" ? { configured: false, ready: false, provider: null } : [];
   },
 }));
@@ -359,107 +367,98 @@ it("keeps a device-voice read error after Retry reloads the providers", async ()
   expect(container.textContent).toContain("device read failed");
 });
 
-it("drops a speech model typed for the provider an opening refresh replaces", async () => {
-  const catalog = [
-    { id: "fish-audio", name: "Fish Audio", description: "", transcribe: true, speechModel: true },
-    { id: "elevenlabs", name: "ElevenLabs", description: "", transcribe: true, speechModel: true },
+it("removes a company's revoked speech model and its voices during an opening refresh", async () => {
+  const grantA = { id: "a".repeat(64), label: "Modello A" };
+  const grantB = { id: "b".repeat(64), label: "Modello B" };
+  const catalog = (entry: "A" | "B") => [
+    entry === "A"
+      ? { id: "fish-audio", name: "Fish Audio", modelConnections: [grantA] }
+      : { id: "elevenlabs", name: "ElevenLabs", modelConnections: [grantB] },
   ];
-  const credentials = [
-    { provider: "fish-audio", speechModel: "s1" },
-    { provider: "elevenlabs", speechModel: "eleven_v3" },
-  ];
-  let status: Promise<unknown> = Promise.resolve({
-    configured: true,
-    ready: true,
-    provider: "fish-audio",
-  });
-  mocks.rpc = async (method) =>
-    method === "voice/catalog"
-      ? catalog
-      : method === "voice/credentials"
-        ? credentials
-        : method === "voice/status"
-          ? status
-          : [];
-  await render();
-  const field = () =>
-    container.querySelector<HTMLInputElement>('input[aria-label="Speech model"]')!;
-  expect(field().value).toBe("s1");
-
-  mocks.focused = false;
-  await render();
-  const switched = deferred<unknown>();
-  status = switched.promise;
-  mocks.focused = true;
-  await render();
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field(), "s2");
-    field().dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  expect(field().value).toBe("s2");
-  // The handler of the field as it showed Fish Audio, for typing that lands after the switch.
-  const typeIntoFish = mocks.typed["Speech model"]!;
-
-  await act(async () =>
-    switched.resolve({ configured: true, ready: true, provider: "elevenlabs" }),
-  );
-  expect(field().value).toBe("eleven_v3");
-  await act(async () => typeIntoFish("s3"));
-  expect(field().value).toBe("eleven_v3");
-});
-
-it("picks a listed speech model and moves to a voice the new model has", async () => {
-  const catalog = [
-    {
-      id: "openrouter",
-      name: "OpenRouter",
-      description: "",
-      transcribe: true,
-      speechModel: true,
-      speechModels: true,
-      freeformVoice: true,
-    },
-  ];
-  let speechModel = "openai/tts";
-  const calls: Array<[string, unknown]> = [];
-  const credential = () => ({ id: "cred", provider: "openrouter", voiceId: "alloy", speechModel });
+  let active: "A" | "B" = "A";
+  let status: Promise<unknown> = Promise.resolve({ ready: true, provider: "fish-audio" });
+  const calls: string[] = [];
   mocks.rpc = async (method, input) => {
-    calls.push([method, input]);
-    if (method === "voice/catalog") return catalog;
+    calls.push(method);
+    if (method === "voice/catalog") return catalog(active);
+    if (method === "voice/status") return status;
     if (method === "voice/credentials")
-      return [{ ...credential(), voiceId: speechModel === "openai/tts" ? "alloy" : "en_paul" }];
-    if (method === "voice/status")
-      return { configured: true, ready: true, provider: "openrouter", voiceId: "alloy" };
-    if (method === "voice/models")
       return [
-        { id: "openai/tts", label: "OpenAI TTS" },
-        { id: "mistral/voxtral", label: "Voxtral" },
+        { provider: "fish-audio", hasKey: false, voiceId: "prima", modelCredentialId: grantA.id },
+        { provider: "elevenlabs", hasKey: false, voiceId: "seconda", modelCredentialId: grantB.id },
       ];
     if (method === "voice/voices")
-      return speechModel === "openai/tts"
-        ? [{ id: "alloy", label: "alloy" }]
-        : [{ id: "en_paul", label: "en_paul" }];
-    if (method === "voice/setSpeechModel") {
-      speechModel = (input as { speechModel: string }).speechModel;
-      return { ...credential(), voiceId: "en_paul" };
+      return (input as { provider: string }).provider === "fish-audio"
+        ? [{ id: "prima", label: "Voce A" }]
+        : [{ id: "seconda", label: "Voce B" }];
+    return [];
+  };
+  await render();
+  expect(container.textContent).toContain("Voce A");
+  expect(container.textContent).not.toContain("Voce B");
+  mocks.focused = false;
+  await render();
+  const refresh = deferred<unknown>();
+  active = "B";
+  status = refresh.promise;
+  mocks.focused = true;
+  await render();
+  await act(async () => refresh.resolve({ ready: true, provider: "elevenlabs" }));
+  expect(container.textContent).toContain("Voce B");
+  expect(container.textContent).not.toContain("Voce A");
+  expect(container.querySelector('input[aria-label="Speech model"]')).toBeNull();
+  expect(calls).not.toContain("voice/setSpeechModel");
+});
+
+it("selects only the second named company model and loads that model’s voices", async () => {
+  const grantA = { id: "a".repeat(64), label: "OpenAI TTS" };
+  const grantB = { id: "b".repeat(64), label: "Voxtral" };
+  const calls: Array<[string, unknown]> = [];
+  let chosen = grantA;
+  const credential = () => ({
+    id: "voce",
+    provider: "openrouter",
+    hasKey: false,
+    modelCredentialId: chosen.id,
+    voiceId: chosen === grantA ? "alloy" : "en_paul",
+  });
+  mocks.rpc = async (method, input) => {
+    calls.push([method, input]);
+    if (method === "voice/catalog")
+      return [{ id: "openrouter", name: "OpenRouter", modelConnections: [grantA, grantB] }];
+    if (method === "voice/status")
+      return {
+        configured: true,
+        ready: true,
+        provider: "openrouter",
+        voiceId: credential().voiceId,
+      };
+    if (method === "voice/credentials") return [credential()];
+    if (method === "voice/voices")
+      return [{ id: credential().voiceId, label: credential().voiceId }];
+    if (method === "voice/connect") {
+      expect(input).toMatchObject({
+        scope: "account",
+        provider: "openrouter",
+        apiKey: "",
+        modelCredentialId: grantB.id,
+      });
+      chosen = grantB;
+      return credential();
     }
-    if (method === "voice/setVoice")
-      return { configured: true, ready: true, provider: "openrouter" };
     return [];
   };
   await render();
   const button = (label: string) =>
     [...container.querySelectorAll("button")].find((node) => node.textContent?.startsWith(label));
-  expect(button("Default")).toBeTruthy();
-  expect(button("Voxtral")).toBeTruthy();
-
-  await act(async () => button("Voxtral")!.click());
-
-  expect(calls).toContainEqual([
-    "voice/setSpeechModel",
-    { provider: "openrouter", scope: "account", speechModel: "mistral/voxtral" },
-  ]);
-  expect(calls.some(([method]) => method === "voice/setVoice")).toBe(false);
-  expect(button("Voxtral")?.getAttribute("aria-pressed")).toBe("true");
+  expect(button("Use OpenAI TTS")).toBeUndefined();
+  expect(button("alloy")).toBeDefined();
+  await act(async () => button("Use Voxtral")!.click());
   expect(button("en_paul")?.getAttribute("aria-pressed")).toBe("true");
+  expect(button("alloy")).toBeUndefined();
+  expect(button("Use OpenAI TTS")).toBeDefined();
+  expect(calls.filter(([method]) => method === "voice/connect")).toHaveLength(1);
+  expect(
+    calls.some(([method]) => method === "voice/setSpeechModel" || method === "voice/setVoice"),
+  ).toBe(false);
 });

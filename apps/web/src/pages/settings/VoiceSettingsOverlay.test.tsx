@@ -89,7 +89,8 @@ function withQueries(ui: ReactNode, client = new QueryClient()) {
 const fish = {
   id: "cred-fish",
   provider: "fish-audio",
-  hasKey: true,
+  hasKey: false,
+  modelCredentialId: "a".repeat(64),
   isDefault: true,
   voiceId: "voice-1",
   speechModel: "",
@@ -98,7 +99,8 @@ const fish = {
 const eleven = {
   id: "cred-eleven",
   provider: "elevenlabs",
-  hasKey: true,
+  hasKey: false,
+  modelCredentialId: "b".repeat(64),
   isDefault: false,
   voiceId: "rachel",
   speechModel: "",
@@ -119,549 +121,135 @@ async function choose(trigger: HTMLElement | undefined, label: string) {
   await act(async () => option.click());
 }
 
-function speechModelInput(container: HTMLElement): HTMLInputElement | undefined {
-  return [...container.querySelectorAll("input")].find((input) => {
-    const label = container.querySelector(`label[for="${input.id}"]`);
-    return label?.textContent === "Speech model";
-  });
+const grantedFish = { id: "a".repeat(64), label: "Voce Grafica" };
+const grantedEleven = { id: "b".repeat(64), label: "Voce Vendite" };
+const fishEntry = {
+  id: "fish-audio",
+  name: "Fish Audio",
+  description: "",
+  transcribe: true,
+  modelConnections: [grantedFish],
+};
+const elevenEntry = {
+  id: "elevenlabs",
+  name: "ElevenLabs",
+  description: "",
+  transcribe: true,
+  modelConnections: [grantedEleven],
+};
+const oldServer = {
+  id: "openai-compatible",
+  name: "Self-hosted",
+  description: "",
+  transcribe: true,
+  freeformVoice: true,
+  speechModels: true,
+  modelSignIn: "Collega conto personale",
+};
+const oldCredential = {
+  id: "precedente",
+  provider: oldServer.id,
+  hasKey: true,
+  endpoint: "https://prima.invalid",
+  sttEndpoint: "https://trascrizione.invalid",
+  sttModel: "modello privato",
+  transcriptionVocabulary: "vocabolario privato",
+  voiceId: "voce privata",
+};
+
+function noPersonalVoice(container: HTMLElement) {
+  expect(container.textContent).toContain("Il servizio vocale lo configura l’azienda");
+  for (const text of [
+    "Collega conto personale",
+    "Or paste an API key",
+    "Replace key",
+    "Server URL",
+    "Transcription server URL",
+    "Speech model",
+    "Transcription model",
+    "Transcription vocabulary",
+    "vocabolario privato",
+    "modello privato",
+    "voce privata",
+  ])
+    expect(container.textContent).not.toContain(text);
+  expect(container.querySelector('input[type="password"]')).toBeNull();
+  expect(models.beginOAuth).not.toHaveBeenCalled();
+  expect(voice.setSpeechModel).not.toHaveBeenCalled();
 }
-
-it("selects an available provider when the saved self-hosted provider is hidden", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  voice.catalog.mockResolvedValue([
-    { id: "elevenlabs", name: "ElevenLabs", description: "", transcribe: true },
-  ]);
-  voice.credentials
-    .mockResolvedValueOnce([{ ...fish, provider: "openai-compatible" }])
-    .mockResolvedValue([]);
-  voice.disconnect.mockClear().mockResolvedValue(undefined);
-  voice.status.mockResolvedValue({ ready: true, provider: "openai-compatible" });
-  voice.voices.mockClear();
-  const container = document.createElement("div");
-  document.body.append(container);
-  const root = createRoot(container);
-  try {
-    await act(async () => {
-      root.render(
-        withQueries(<VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />),
-      );
-    });
-    expect(container.textContent).toContain("ElevenLabs");
-    expect(container.textContent).not.toContain("Server URL");
-    expect(container.querySelector('input[placeholder="Paste your API key"]')).not.toBeNull();
-    expect(voice.voices).not.toHaveBeenCalled();
-    const disconnect = [...container.querySelectorAll("button")].find(
-      (button) => button.textContent === "Disconnect Self-hosted",
-    );
-    expect(disconnect).toBeTruthy();
-    await act(async () => disconnect!.click());
-    expect(voice.disconnect).toHaveBeenCalledWith({ provider: "openai-compatible" });
-    expect(container.textContent).not.toContain("Self-hosted");
-  } finally {
-    await act(async () => root.unmount());
-    container.remove();
-    vi.unstubAllGlobals();
-  }
-});
-
-it("saves a speech model on the existing pane of a provider that takes one", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  voice.catalog.mockResolvedValue([
-    { id: "fish-audio", name: "Fish Audio", description: "", transcribe: true, speechModel: true },
-    { id: "elevenlabs", name: "ElevenLabs", description: "", transcribe: true, speechModel: true },
-    { id: "openai", name: "OpenAI", description: "", transcribe: true },
-  ]);
-  voice.credentials.mockResolvedValue([fish, eleven]);
-  voice.status.mockResolvedValue({
-    configured: true,
-    ready: true,
-    transcribe: true,
-    provider: "fish-audio",
-    voiceId: "voice-1",
-  });
-  voice.voices.mockImplementation(async ({ provider }: { provider?: string }) =>
-    provider === "elevenlabs"
-      ? [{ id: "rachel", label: "Rachel" }]
-      : [{ id: "voice-1", label: "Aria" }],
-  );
-  voice.setSpeechModel.mockImplementation(async ({ speechModel }: { speechModel: string }) => ({
-    ...eleven,
-    speechModel,
-  }));
-
-  const container = document.createElement("div");
-  document.body.append(container);
-  const root = createRoot(container);
-  try {
-    await act(async () => {
-      root.render(
-        withQueries(<VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />),
-      );
-    });
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    const input = speechModelInput(container);
-    expect(input).toBeTruthy();
-    expect(input?.placeholder).toBe("Optional");
-
-    await choose(selects(container)[0], "OpenAI");
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(speechModelInput(container)).toBeUndefined();
-
-    await choose(selects(container)[0], "ElevenLabs");
-    await act(async () => {
-      await Promise.resolve();
-    });
-    const elevenInput = speechModelInput(container);
-    if (!elevenInput) throw new Error("Missing speech model field");
-    await act(async () => {
-      elevenInput.focus();
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(elevenInput, "eleven_v4");
-      elevenInput.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => {
-      elevenInput.blur();
-    });
-
-    expect(voice.setSpeechModel).toHaveBeenCalledWith({
-      scope: "account",
-      provider: "elevenlabs",
-      speechModel: "eleven_v4",
-    });
-  } finally {
-    await act(async () => root.unmount());
-    container.remove();
-    vi.unstubAllGlobals();
-  }
-});
-
-function labelledInput(container: HTMLElement, text: string): HTMLInputElement {
-  const found = [...container.querySelectorAll("input")].find(
-    (input) => container.querySelector(`label[for="${input.id}"]`)?.textContent === text,
-  );
-  if (!found) throw new Error(`Missing field: ${text}`);
-  return found;
-}
-
-it("connects a self-hosted speech server by URL without a key", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  voice.connect.mockReset();
-  voice.catalog.mockResolvedValue([
-    {
-      id: "openai-compatible",
-      name: "Self-hosted",
-      description: "",
-      transcribe: true,
-      freeformVoice: true,
-    },
-  ]);
-  voice.credentials.mockResolvedValue([]);
-  voice.status.mockResolvedValue({
-    configured: false,
-    ready: false,
-    transcribe: false,
-    provider: null,
-    voiceId: "",
-  });
-  voice.connect.mockResolvedValue({
-    id: "cred-local",
-    provider: "openai-compatible",
-    hasKey: true,
-    isDefault: true,
-    voiceId: "af_heart",
-    speechModel: "",
-    transcribe: true,
-    endpoint: "http://100.64.0.10:8810/v1",
-  });
-
-  const container = document.createElement("div");
-  document.body.append(container);
-  const root = createRoot(container);
-  const type = async (input: HTMLInputElement, value: string) => {
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(input, value);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-  };
-  const connect = () =>
-    [...container.querySelectorAll("button")].find((entry) => entry.textContent === "Connect");
-  try {
-    await act(async () => {
-      root.render(
-        withQueries(<VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />),
-      );
-    });
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    expect(labelledInput(container, "API key").placeholder).toBe("Optional");
-    expect(labelledInput(container, "Speech model").placeholder).toBe(
-      "mlx-community/Kokoro-82M-bf16",
-    );
-    expect(connect()?.disabled).toBe(true);
-
-    await type(labelledInput(container, "Server URL"), " http://100.64.0.10:8810 ");
-    expect(connect()?.disabled).toBe(false);
-    const sttServer = labelledInput(container, "Transcription server URL");
-    expect(sttServer.placeholder).toBe("http://100.64.0.10:8810");
-    const sttKeyField = () =>
-      [...container.querySelectorAll("label")].find(
-        (label) => label.textContent === "Transcription API key",
-      );
-    expect(sttKeyField()).toBeUndefined();
-    await type(sttServer, " http://100.64.0.11:9000 ");
-    await type(labelledInput(container, "Transcription API key"), " stt-test-key ");
-    await act(async () => {
-      connect()?.click();
-    });
-
-    expect(voice.connect).toHaveBeenCalledWith({
-      scope: "account",
-      provider: "openai-compatible",
-      apiKey: "",
-      voiceId: undefined,
-      baseUrl: "http://100.64.0.10:8810",
-      ttsModel: undefined,
-      sttModel: undefined,
-      sttBaseUrl: "http://100.64.0.11:9000",
-      sttApiKey: "stt-test-key",
-    });
-  } finally {
-    await act(async () => root.unmount());
-    container.remove();
-    vi.unstubAllGlobals();
-  }
-});
 
 it.each([
-  { field: "Server URL", value: "http://100.64.0.11:8880/v1" },
-  { field: "Transcription server URL", value: "http://100.64.0.12:9000" },
-  { field: "Speech model", value: "new-model" },
-  { field: "Transcription model", value: "new-transcriber" },
-  { field: "Transcription vocabulary", value: "Acme, Xyla" },
-  { field: "Transcription vocabulary", value: "" },
-  { field: "API key", value: "replacement-test-key" },
+  ["a saved key", { hasKey: true }],
+  ["a keyless remote endpoint", { hasKey: false }],
+  ["a private subscription", { hasKey: false, modelCredentialId: "personale" }],
+  ["an old speech address", { endpoint: "https://seconda.invalid" }],
+  ["an old transcription address", { sttEndpoint: "https://seconda.invalid" }],
+  ["a saved transcription key", { hasSttKey: true }],
+  ["a saved speech model", { speechModel: "modello privato" }],
+  ["saved suggestions", { transcriptionVocabulary: "vocabolario privato" }],
 ])(
-  "restores saved self-hosted fields and reconnects after editing $field",
-  async ({ field, value }) => {
+  "keeps %s private on opening, on a cached revisit and after the provider changes",
+  async (_label, overrides) => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     voice.connect.mockReset();
-    const saved = {
-      ...fish,
-      provider: "openai-compatible",
-      endpoint: "http://100.64.0.10:8810/v1",
-      ttsModel: "saved-speech",
-      sttModel: "saved-transcription",
-      transcriptionVocabulary: "Saved term",
-    };
-    voice.catalog.mockResolvedValue([
-      {
-        id: saved.provider,
-        name: "Self-hosted",
-        description: "",
-        transcribe: true,
-        transcriptionVocabulary: true,
-      },
-    ]);
-    voice.credentials.mockResolvedValue([saved]);
-    voice.status.mockResolvedValue({
-      configured: true,
-      ready: true,
-      provider: saved.provider,
-      voiceId: saved.voiceId,
-    });
-    voice.voices.mockResolvedValue([{ id: saved.voiceId, label: "Saved voice" }]);
-    voice.connect.mockResolvedValue(saved);
+    voice.setSpeechModel.mockReset();
+    models.beginOAuth.mockReset();
+    voice.catalog.mockReset().mockResolvedValue([oldServer, elevenEntry]);
+    voice.credentials.mockReset().mockResolvedValue([{ ...oldCredential, ...overrides }, eleven]);
+    voice.status.mockReset().mockResolvedValue({ ready: true, provider: oldServer.id });
+    voice.voices.mockReset().mockResolvedValue([{ id: "rachel", label: "Rachel" }]);
+    const client = new QueryClient();
     const container = document.createElement("div");
     document.body.append(container);
-    const root = createRoot(container);
-    try {
-      await act(async () => {
+    let root = createRoot(container);
+    const render = () =>
+      act(async () =>
         root.render(
-          withQueries(<VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />),
-        );
-      });
-      expect(labelledInput(container, "Server URL").value).toBe(saved.endpoint);
-      expect(labelledInput(container, "Speech model").value).toBe(saved.ttsModel);
-      expect(labelledInput(container, "Transcription model").value).toBe(saved.sttModel);
-      expect(labelledInput(container, "Transcription vocabulary").value).toBe(
-        saved.transcriptionVocabulary,
+          withQueries(
+            <VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />,
+            client,
+          ),
+        ),
       );
-      expect(labelledInput(container, "API key").value).toBe("");
-      await act(async () => {
-        const input = labelledInput(container, field);
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
-          input,
-          value,
-        );
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      });
-      if (field === "Server URL" || field === "Transcription server URL") {
-        expect(labelledInput(container, "Transcription vocabulary").value).toBe("");
-      }
-      await act(async () => {
-        [...container.querySelectorAll("button")]
-          .find((button) => button.textContent === "Reconnect")
-          ?.click();
-      });
-      expect(voice.connect).toHaveBeenCalledWith(
-        expect.objectContaining({
-          provider: saved.provider,
-          // The API decides whether a new server or model invalidates this voice.
-          voiceId: saved.voiceId,
-          baseUrl: field === "Server URL" ? value : saved.endpoint,
-          ttsModel: field === "Speech model" ? value : saved.ttsModel,
-          sttModel: field === "Transcription model" ? value : saved.sttModel,
-        }),
+    try {
+      await render();
+      noPersonalVoice(container);
+      expect(container.textContent).toContain("Rachel");
+      expect(voice.voices.mock.calls.map(([args]) => args.provider)).toEqual(["elevenlabs"]);
+      await act(async () => root.unmount());
+      let release!: () => void;
+      voice.catalog.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            release = () => resolve([oldServer, fishEntry]);
+          }),
       );
-      const sent = voice.connect.mock.calls[0]?.[0];
-      if (field === "Transcription vocabulary") {
-        expect(sent).toHaveProperty("transcriptionVocabulary", value);
-      } else {
-        expect(sent).not.toHaveProperty("transcriptionVocabulary");
-      }
+      voice.credentials.mockResolvedValue([
+        { ...oldCredential, endpoint: "https://seconda.invalid" },
+        fish,
+      ]);
+      voice.voices.mockResolvedValue([{ id: "voice-1", label: "Aria" }]);
+      root = createRoot(container);
+      await render();
+      noPersonalVoice(container);
+      await act(async () => release());
+      noPersonalVoice(container);
+      expect(container.textContent).toContain("Aria");
+      expect(container.textContent).not.toContain("Rachel");
+      expect(voice.connect).not.toHaveBeenCalled();
     } finally {
       await act(async () => root.unmount());
       container.remove();
+      client.clear();
       vi.unstubAllGlobals();
     }
   },
 );
 
-it("keeps self-hosted edits typed while a reconnect is in flight", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const saved = {
-    ...fish,
-    provider: "openai-compatible",
-    voiceId: "",
-    endpoint: "http://127.0.0.1:8000/v1",
-    ttsModel: "saved-speech",
-    sttModel: "saved-transcription",
-  };
-  voice.catalog.mockReset().mockResolvedValue([
-    {
-      id: "openai-compatible",
-      name: "Self-hosted",
-      description: "",
-      transcribe: true,
-      freeformVoice: true,
-    },
-  ]);
-  voice.credentials.mockReset().mockResolvedValue([saved]);
-  voice.status.mockReset().mockResolvedValue({ ready: true, provider: "openai-compatible" });
-  voice.voices.mockReset().mockResolvedValue([]);
-  let releaseConnect: () => void = () => undefined;
-  voice.connect
-    .mockReset()
-    .mockImplementationOnce(
-      () => new Promise((resolve) => (releaseConnect = () => resolve(saved))),
-    );
-  const container = document.createElement("div");
-  document.body.append(container);
-  const root = createRoot(container);
-  const type = async (input: HTMLInputElement, value: string) => {
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(input, value);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-  };
-  try {
-    await act(async () => {
-      root.render(
-        withQueries(<VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />),
-      );
-    });
-    await vi.waitFor(() =>
-      expect(labelledInput(container, "Server URL").value).toBe(saved.endpoint),
-    );
-    const reconnect = [...container.querySelectorAll("button")].find(
-      (button) => button.textContent === "Reconnect",
-    );
-    if (!reconnect) throw new Error("Missing reconnect button");
-    await act(async () => {
-      reconnect.click();
-    });
-    // Typed while the connect is in flight; the request carries the values from the click.
-    await type(labelledInput(container, "Server URL"), "http://127.0.0.1:7000/v1");
-    await type(labelledInput(container, "Speech model"), "typed-speech");
-    await type(labelledInput(container, "API key"), "replacement-typed-key");
-    await act(async () => {
-      releaseConnect();
-    });
-
-    expect(voice.connect).toHaveBeenCalledWith(
-      expect.objectContaining({ baseUrl: saved.endpoint, ttsModel: saved.ttsModel, apiKey: "" }),
-    );
-    // The refresh that lands with the answer keeps what was typed after it started.
-    await vi.waitFor(() => expect(voice.credentials).toHaveBeenCalledTimes(2));
-    expect(labelledInput(container, "Server URL").value).toBe("http://127.0.0.1:7000/v1");
-    expect(labelledInput(container, "Speech model").value).toBe("typed-speech");
-    expect(labelledInput(container, "API key").value).toBe("replacement-typed-key");
-    expect(labelledInput(container, "Transcription model").value).toBe("saved-transcription");
-  } finally {
-    await act(async () => root.unmount());
-    container.remove();
-    vi.unstubAllGlobals();
-  }
-});
-
-it("shows what a reconnect saved for fields edited before it started", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const saved = {
-    ...fish,
-    provider: "openai-compatible",
-    voiceId: "",
-    endpoint: "http://127.0.0.1:8000/v1",
-    ttsModel: "saved-speech",
-    sttModel: "saved-transcription",
-  };
-  voice.catalog.mockReset().mockResolvedValue([
-    {
-      id: "openai-compatible",
-      name: "Self-hosted",
-      description: "",
-      transcribe: true,
-      freeformVoice: true,
-    },
-  ]);
-  // The server adds the missing /v1 and keeps the speech model the blank field left out.
-  voice.credentials
-    .mockReset()
-    .mockResolvedValueOnce([saved])
-    .mockResolvedValue([{ ...saved, endpoint: "http://127.0.0.1:7000/v1" }]);
-  voice.status.mockReset().mockResolvedValue({ ready: true, provider: "openai-compatible" });
-  voice.voices.mockReset().mockResolvedValue([]);
-  let releaseConnect: () => void = () => undefined;
-  voice.connect
-    .mockReset()
-    .mockImplementationOnce(
-      () => new Promise((resolve) => (releaseConnect = () => resolve(saved))),
-    );
-  const container = document.createElement("div");
-  document.body.append(container);
-  const root = createRoot(container);
-  const type = async (input: HTMLInputElement, value: string) => {
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(input, value);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-  };
-  try {
-    await act(async () => {
-      root.render(
-        withQueries(<VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />),
-      );
-    });
-    await vi.waitFor(() =>
-      expect(labelledInput(container, "Server URL").value).toBe(saved.endpoint),
-    );
-    await type(labelledInput(container, "Server URL"), "http://127.0.0.1:7000");
-    await type(labelledInput(container, "Speech model"), "");
-    const reconnect = [...container.querySelectorAll("button")].find(
-      (button) => button.textContent === "Reconnect",
-    );
-    if (!reconnect) throw new Error("Missing reconnect button");
-    await act(async () => {
-      reconnect.click();
-    });
-    await type(labelledInput(container, "Transcription model"), "typed-transcription");
-    await act(async () => {
-      releaseConnect();
-    });
-
-    expect(voice.connect).toHaveBeenCalledWith(
-      expect.objectContaining({ baseUrl: "http://127.0.0.1:7000", ttsModel: undefined }),
-    );
-    await vi.waitFor(() => expect(voice.credentials).toHaveBeenCalledTimes(2));
-    expect(labelledInput(container, "Server URL").value).toBe("http://127.0.0.1:7000/v1");
-    expect(labelledInput(container, "Speech model").value).toBe("saved-speech");
-    expect(labelledInput(container, "Transcription model").value).toBe("typed-transcription");
-  } finally {
-    await act(async () => root.unmount());
-    container.remove();
-    vi.unstubAllGlobals();
-  }
-});
-
-it("follows the voice a reconnect saves when the voice field was edited and reverted", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const saved = {
-    ...fish,
-    provider: "openai-compatible",
-    voiceId: "af_heart",
-    endpoint: "http://127.0.0.1:8000/v1",
-    ttsModel: "saved-speech",
-    sttModel: "saved-transcription",
-  };
-  voice.catalog.mockReset().mockResolvedValue([
-    {
-      id: "openai-compatible",
-      name: "Self-hosted",
-      description: "",
-      transcribe: true,
-      freeformVoice: true,
-    },
-  ]);
-  // The connect on a new endpoint drops the old voice; the server picks another.
-  voice.credentials
-    .mockReset()
-    .mockResolvedValueOnce([saved])
-    .mockResolvedValue([{ ...saved, voiceId: "voice_new", endpoint: "http://127.0.0.1:7000/v1" }]);
-  voice.status.mockReset().mockResolvedValue({ ready: true, provider: "openai-compatible" });
-  voice.voices.mockReset().mockResolvedValue([{ id: "voice_new", label: "November" }]);
-  voice.connect.mockReset().mockResolvedValue(saved);
-  const container = document.createElement("div");
-  document.body.append(container);
-  const root = createRoot(container);
-  const type = async (input: HTMLInputElement, value: string) => {
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(input, value);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-  };
-  try {
-    await act(async () => {
-      root.render(
-        withQueries(<VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />),
-      );
-    });
-    await vi.waitFor(() => expect(labelledInput(container, "Voice").value).toBe("af_heart"));
-    // Edit the voice and put the saved one back; the field still counts as edited.
-    await type(labelledInput(container, "Voice"), "am_custom");
-    await type(labelledInput(container, "Voice"), "af_heart");
-    const reconnect = [...container.querySelectorAll("button")].find(
-      (button) => button.textContent === "Reconnect",
-    );
-    if (!reconnect) throw new Error("Missing reconnect button");
-    await act(async () => {
-      reconnect.click();
-    });
-
-    await vi.waitFor(() => expect(voice.credentials).toHaveBeenCalledTimes(2));
-    await vi.waitFor(() => expect(labelledInput(container, "Voice").value).toBe("voice_new"));
-  } finally {
-    await act(async () => root.unmount());
-    container.remove();
-    vi.unstubAllGlobals();
-  }
-});
-
 it.each([null, "space-edited"])("plays a sample for the bound space %s", async (spaceId) => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   speak.mockClear();
-  voice.catalog.mockResolvedValue([
-    { id: "fish-audio", name: "Fish Audio", description: "", transcribe: true },
-  ]);
+  voice.catalog.mockResolvedValue([fishEntry]);
   voice.credentials.mockResolvedValue([fish]);
   voice.status.mockResolvedValue({ ready: true, provider: fish.provider });
   voice.voices.mockResolvedValue([{ id: fish.voiceId, label: "Aria" }]);
@@ -699,9 +287,7 @@ it("does not play a sample during a call", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   speak.mockClear();
   activeCall.current = { phase: "speaking" };
-  voice.catalog.mockResolvedValue([
-    { id: "fish-audio", name: "Fish Audio", description: "", transcribe: true },
-  ]);
+  voice.catalog.mockResolvedValue([fishEntry]);
   voice.credentials.mockResolvedValue([fish]);
   voice.status.mockResolvedValue({ ready: true, provider: fish.provider });
   voice.voices.mockResolvedValue([{ id: fish.voiceId, label: "Aria" }]);
@@ -731,11 +317,7 @@ it("does not play a sample during a call", async () => {
 
 it("reopens with the cached providers and refreshes them in the background", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  voice.catalog
-    .mockReset()
-    .mockResolvedValue([
-      { id: "elevenlabs", name: "ElevenLabs", description: "", transcribe: true },
-    ]);
+  voice.catalog.mockReset().mockResolvedValue([elevenEntry]);
   voice.credentials.mockReset().mockResolvedValue([eleven]);
   voice.status.mockReset().mockResolvedValue({ ready: true, provider: "elevenlabs" });
   voice.voices.mockReset().mockResolvedValue([{ id: "rachel", label: "Rachel" }]);
@@ -763,8 +345,7 @@ it("reopens with the cached providers and refreshes them in the background", asy
     voice.catalog.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
-          releaseCatalog = () =>
-            resolve([{ id: "elevenlabs", name: "ElevenLabs", description: "", transcribe: true }]);
+          releaseCatalog = () => resolve([elevenEntry]);
         }),
     );
     const second = await mount();
@@ -782,10 +363,7 @@ it("reopens with the cached providers and refreshes them in the background", asy
 
 it("keeps the provider picked during a background refresh and only its voices", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const catalog = [
-    { id: "fish-audio", name: "Fish Audio", description: "", transcribe: true },
-    { id: "elevenlabs", name: "ElevenLabs", description: "", transcribe: true },
-  ];
+  const catalog = [fishEntry, elevenEntry];
   voice.catalog.mockReset().mockResolvedValue(catalog);
   voice.credentials.mockReset().mockResolvedValue([fish, eleven]);
   voice.status.mockReset().mockResolvedValue({ ready: true, provider: "fish-audio" });
@@ -839,11 +417,7 @@ it("keeps the provider picked during a background refresh and only its voices", 
 
 it("shows what a disconnect left, not a read sent before it", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  voice.catalog
-    .mockReset()
-    .mockResolvedValue([
-      { id: "elevenlabs", name: "ElevenLabs", description: "", transcribe: true },
-    ]);
+  voice.catalog.mockReset().mockResolvedValue([elevenEntry]);
   voice.credentials.mockReset().mockResolvedValue([eleven]);
   voice.status.mockReset().mockResolvedValue({ ready: true, provider: "elevenlabs" });
   voice.voices.mockReset().mockResolvedValue([{ id: "rachel", label: "Rachel" }]);
@@ -883,7 +457,9 @@ it("shows what a disconnect left, not a read sent before it", async () => {
     await act(async () => disconnect.click());
     await act(async () => releaseStale());
     await vi.waitFor(() =>
-      expect(container.querySelector('input[placeholder="Paste your API key"]')).not.toBeNull(),
+      expect([...container.querySelectorAll("button")].map((b) => b.textContent)).toContain(
+        "Use Voce Vendite",
+      ),
     );
     expect(voice.credentials).toHaveBeenCalledTimes(3);
     expect([...container.querySelectorAll("button")].map((b) => b.textContent)).not.toContain(
@@ -898,11 +474,7 @@ it("shows what a disconnect left, not a read sent before it", async () => {
 
 it("reports a disconnect as disconnected when the read after it fails", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  voice.catalog
-    .mockReset()
-    .mockResolvedValue([
-      { id: "elevenlabs", name: "ElevenLabs", description: "", transcribe: true },
-    ]);
+  voice.catalog.mockReset().mockResolvedValue([elevenEntry]);
   // The first read opens the form; the one after the disconnect fails.
   voice.credentials.mockReset().mockResolvedValueOnce([eleven]).mockRejectedValue({});
   voice.status.mockReset().mockResolvedValue({ ready: true, provider: "elevenlabs" });
@@ -928,7 +500,9 @@ it("reports a disconnect as disconnected when the read after it fails", async ()
       "Could not load voice settings",
     );
     expect(container.textContent).not.toContain("(Connected)");
-    expect(container.querySelector('input[placeholder="Paste your API key"]')).not.toBeNull();
+    expect([...container.querySelectorAll("button")].map((b) => b.textContent)).toContain(
+      "Use Voce Vendite",
+    );
   } finally {
     await act(async () => root.unmount());
     container.remove();
@@ -936,158 +510,51 @@ it("reports a disconnect as disconnected when the read after it fails", async ()
   }
 });
 
-it("lets a background refresh update untouched fields but keeps edited ones", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const catalog = [
-    {
-      id: "openai-compatible",
-      name: "Self-hosted",
-      description: "",
-      transcribe: true,
-      freeformVoice: true,
-    },
-  ];
-  const saved = {
-    ...fish,
-    provider: "openai-compatible",
-    voiceId: "",
-    endpoint: "http://127.0.0.1:8000/v1",
-    ttsModel: "tts-old",
-    sttModel: "stt-old",
-  };
-  voice.catalog.mockReset().mockResolvedValue(catalog);
-  voice.credentials.mockReset().mockResolvedValue([saved]);
-  voice.status.mockReset().mockResolvedValue({ ready: true, provider: "openai-compatible" });
-  voice.voices.mockReset().mockResolvedValue([]);
-  const client = new QueryClient();
-  const container = document.createElement("div");
-  document.body.append(container);
-  const mount = async () => {
+it.each(["account", "space"] as const)(
+  "sends only the selected company's voice to %s and offers no personal connection",
+  async (scope) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    voice.catalog.mockReset().mockResolvedValue([oldServer, fishEntry]);
+    voice.credentials.mockReset().mockResolvedValue([oldCredential, fish]);
+    voice.status.mockReset().mockResolvedValue({ ready: true, provider: "fish-audio" });
+    voice.voices.mockReset().mockResolvedValue([
+      { id: "voice-1", label: "Aria" },
+      { id: "voce-2", label: "Ada" },
+    ]);
+    voice.setVoice
+      .mockReset()
+      .mockResolvedValue({ ready: true, provider: "fish-audio", voiceId: "voce-2" });
+    voice.connect.mockReset();
+    voice.setSpeechModel.mockReset();
+    models.beginOAuth.mockReset();
+    const container = document.createElement("div");
+    document.body.append(container);
     const root = createRoot(container);
-    await act(async () => {
-      root.render(
-        withQueries(
-          <VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />,
-          client,
+    try {
+      await act(async () =>
+        root.render(
+          withQueries(<VoiceSettingsOverlay embedded scope={scope} onClose={() => undefined} />),
         ),
       );
-    });
-    return root;
-  };
-  try {
-    const first = await mount();
-    await vi.waitFor(() =>
-      expect(labelledInput(container, "Server URL").value).toBe(saved.endpoint),
-    );
-    await act(async () => first.unmount());
-
-    // Another device changed the saved models while this page was closed.
-    let releaseCredentials: () => void = () => undefined;
-    voice.credentials.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          releaseCredentials = () =>
-            resolve([{ ...saved, ttsModel: "tts-new", sttModel: "stt-new" }]);
-        }),
-    );
-    const second = await mount();
-    const tts = labelledInput(container, "Speech model");
-    expect(tts.value).toBe("tts-old");
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(tts, "tts-typed");
-      tts.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => releaseCredentials());
-    await vi.waitFor(() =>
-      expect(labelledInput(container, "Transcription model").value).toBe("stt-new"),
-    );
-    expect(labelledInput(container, "Speech model").value).toBe("tts-typed");
-    await act(async () => second.unmount());
-  } finally {
-    container.remove();
-    vi.unstubAllGlobals();
-  }
-});
-
-it("keeps a typed transcription key with the address it was typed for", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const saved = {
-    ...fish,
-    provider: "openai-compatible",
-    voiceId: "",
-    endpoint: "http://127.0.0.1:8000/v1",
-    sttEndpoint: "http://127.0.0.1:9000/v1",
-  };
-  voice.catalog.mockReset().mockResolvedValue([
-    {
-      id: "openai-compatible",
-      name: "Self-hosted",
-      description: "",
-      transcribe: true,
-      freeformVoice: true,
-    },
-  ]);
-  voice.credentials.mockReset().mockResolvedValue([saved]);
-  voice.status.mockReset().mockResolvedValue({ ready: true, provider: "openai-compatible" });
-  voice.voices.mockReset().mockResolvedValue([]);
-  const client = new QueryClient();
-  const container = document.createElement("div");
-  document.body.append(container);
-  const mount = async () => {
-    const root = createRoot(container);
-    await act(async () => {
-      root.render(
-        withQueries(
-          <VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />,
-          client,
-        ),
-      );
-    });
-    return root;
-  };
-  try {
-    const first = await mount();
-    await vi.waitFor(() =>
-      expect(labelledInput(container, "Transcription server URL").value).toBe(saved.sttEndpoint),
-    );
-    await act(async () => first.unmount());
-
-    // Another device moved transcription while this page was closed.
-    let releaseCredentials: () => void = () => undefined;
-    voice.credentials.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          releaseCredentials = () =>
-            resolve([{ ...saved, sttEndpoint: "http://127.0.0.1:9100/v1" }]);
-        }),
-    );
-    const second = await mount();
-    const key = labelledInput(container, "Transcription API key");
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(key, "stt-test-key");
-      key.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => releaseCredentials());
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(labelledInput(container, "Transcription server URL").value).toBe(saved.sttEndpoint);
-    await act(async () => second.unmount());
-  } finally {
-    container.remove();
-    vi.unstubAllGlobals();
-  }
-});
+      await choose(selects(container).at(-1), "Ada");
+      expect(voice.setVoice).toHaveBeenCalledWith({
+        scope,
+        provider: "fish-audio",
+        voiceId: "voce-2",
+      });
+      noPersonalVoice(container);
+      expect(voice.connect).not.toHaveBeenCalled();
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+      vi.unstubAllGlobals();
+    }
+  },
+);
 
 it("picks a Space's own voice from the account's connections without managing them", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  voice.catalog
-    .mockReset()
-    .mockResolvedValue([
-      { id: "fish-audio", name: "Fish Audio", description: "", transcribe: true },
-    ]);
+  voice.catalog.mockReset().mockResolvedValue([fishEntry]);
   voice.credentials.mockReset().mockResolvedValue([fish]);
   voice.status.mockReset().mockResolvedValue({ ready: true, provider: "fish-audio" });
   voice.voices.mockReset().mockResolvedValue([
@@ -1126,67 +593,55 @@ it("picks a Space's own voice from the account's connections without managing th
   }
 });
 
-it("saves a typed self-hosted voice on blur without dropping other unsaved edits", async () => {
+it("saves the typed voice of a granted server without allowing its address or model to change", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const saved = {
-    ...fish,
-    provider: "openai-compatible",
-    voiceId: "af_heart",
-    endpoint: "http://127.0.0.1:8000/v1",
-    ttsModel: "",
-    sttModel: "",
+  const allowed = {
+    ...oldServer,
+    modelSignIn: undefined,
+    speechModels: false,
+    modelConnections: [grantedFish],
   };
-  voice.catalog.mockReset().mockResolvedValue([
-    {
-      id: "openai-compatible",
-      name: "Self-hosted",
-      description: "",
-      transcribe: true,
-      freeformVoice: true,
-    },
-  ]);
-  voice.credentials.mockReset().mockResolvedValue([saved]);
-  voice.status.mockReset().mockResolvedValue({ ready: true, provider: "openai-compatible" });
-  voice.voices.mockReset().mockResolvedValue([{ id: "af_heart", label: "Heart" }]);
-  voice.setVoice.mockReset().mockResolvedValue({ ready: true, provider: "openai-compatible" });
+  voice.catalog.mockReset().mockResolvedValue([allowed]);
+  voice.credentials
+    .mockReset()
+    .mockResolvedValue([{ ...fish, provider: allowed.id, voiceId: "prima" }]);
+  voice.status.mockReset().mockResolvedValue({ ready: true, provider: allowed.id });
+  voice.voices.mockReset().mockResolvedValue([]);
+  voice.setVoice
+    .mockReset()
+    .mockResolvedValue({ ready: true, provider: allowed.id, voiceId: "seconda" });
+  voice.connect.mockReset();
+  voice.setSpeechModel.mockReset();
+  models.beginOAuth.mockReset();
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  const type = async (input: HTMLInputElement, value: string) => {
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(input, value);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-  };
-  const blur = async (input: HTMLInputElement) => {
-    await act(async () => {
-      input.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
-    });
-  };
   try {
-    await act(async () => {
+    await act(async () =>
       root.render(
         withQueries(<VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />),
+      ),
+    );
+    const field = container.querySelector<HTMLInputElement>("input[list]")!;
+    expect(field.value).toBe("prima");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        field,
+        "seconda",
       );
+      field.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await vi.waitFor(() => expect(labelledInput(container, "Voice").value).toBe("af_heart"));
-
-    await blur(labelledInput(container, "Voice"));
-    await type(labelledInput(container, "Voice"), "  ");
-    await blur(labelledInput(container, "Voice"));
-    expect(voice.setVoice).not.toHaveBeenCalled();
-
-    await type(labelledInput(container, "Server URL"), "http://127.0.0.1:9000/v1");
-    await type(labelledInput(container, "Voice"), " am_custom ");
-    await blur(labelledInput(container, "Voice"));
+    await act(async () => {
+      field.focus();
+      field.blur();
+    });
     expect(voice.setVoice).toHaveBeenCalledWith({
       scope: "account",
-      voiceId: "am_custom",
-      provider: "openai-compatible",
+      provider: allowed.id,
+      voiceId: "seconda",
     });
-    await vi.waitFor(() => expect(voice.credentials).toHaveBeenCalledTimes(2));
-    expect(labelledInput(container, "Server URL").value).toBe("http://127.0.0.1:9000/v1");
+    noPersonalVoice(container);
+    expect(voice.connect).not.toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());
     container.remove();
@@ -1219,7 +674,7 @@ it("connects a keyless provider without asking for a key", async () => {
     });
     expect(container.textContent).not.toContain("API key");
     const connect = [...container.querySelectorAll("button")].find(
-      (button) => button.textContent === "Turn on",
+      (button) => button.textContent === "Attiva la voce locale",
     );
     expect(connect?.disabled).toBe(false);
     await act(async () => connect!.click());
@@ -1238,7 +693,7 @@ it.each(["account", "space"] as const)(
   async (scope) => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     voice.catalog.mockResolvedValue([
-      { id: "fish-audio", name: "Fish Audio", description: "", transcribe: true },
+      fishEntry,
       { id: "macos", name: "Server (Mac)", description: "", transcribe: false, keyless: true },
     ]);
     voice.credentials.mockResolvedValue([
@@ -1280,139 +735,84 @@ it.each(["account", "space"] as const)(
   },
 );
 
-describe("the API key stays with the server URL it was typed for", () => {
-  const saved = {
-    ...fish,
-    provider: "openai-compatible",
-    voiceId: "",
-    endpoint: "https://speech-a.example/v1",
-    ttsModel: "saved-speech",
-    sttModel: "",
-  };
-  const moved = { ...saved, endpoint: "https://speech-b.example/v1" };
-  const type = async (input: HTMLInputElement, value: string) => {
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(input, value);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-  };
-  const reconnect = async (container: HTMLElement) => {
-    const button = [...container.querySelectorAll("button")].find(
-      (candidate) => candidate.textContent === "Reconnect",
-    );
-    if (!button) throw new Error("Missing reconnect button");
-    await act(async () => {
-      button.click();
-    });
-  };
-
-  beforeEach(() => {
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    voice.catalog.mockReset().mockResolvedValue([
-      {
-        id: "openai-compatible",
-        name: "Self-hosted",
-        description: "",
-        transcribe: true,
-        freeformVoice: true,
-      },
-    ]);
-    voice.status.mockReset().mockResolvedValue({ ready: true, provider: "openai-compatible" });
-    voice.voices.mockReset().mockResolvedValue([]);
-    voice.connect.mockReset().mockResolvedValue(saved);
-  });
-
-  it("keeps it with its address when a reconnect's refresh finds another one", async () => {
-    voice.credentials
-      .mockReset()
-      .mockResolvedValueOnce([saved])
-      // Another device saves server B before the refresh that follows this connect.
-      .mockResolvedValue([moved]);
-    let releaseConnect: () => void = () => undefined;
-    voice.connect.mockImplementationOnce(
-      () => new Promise((resolve) => (releaseConnect = () => resolve(saved))),
-    );
-    const container = document.createElement("div");
-    document.body.append(container);
-    const root = createRoot(container);
-    try {
-      await act(async () => {
-        root.render(
-          withQueries(<VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />),
-        );
-      });
-      await vi.waitFor(() =>
-        expect(labelledInput(container, "Server URL").value).toBe(saved.endpoint),
-      );
-      await reconnect(container);
-      await type(labelledInput(container, "API key"), "key-for-server-a");
-      await act(async () => {
-        releaseConnect();
-      });
-      await vi.waitFor(() => expect(voice.credentials).toHaveBeenCalledTimes(2));
-      expect(labelledInput(container, "Server URL").value).toBe(saved.endpoint);
-      expect(labelledInput(container, "API key").value).toBe("key-for-server-a");
-
-      await reconnect(container);
-      expect(voice.connect).toHaveBeenLastCalledWith(
-        expect.objectContaining({ baseUrl: saved.endpoint, apiKey: "key-for-server-a" }),
-      );
-      // Saved with its address, the key no longer pins it: the form shows the saved server.
-      await vi.waitFor(() => expect(voice.credentials).toHaveBeenCalledTimes(3));
-      expect(labelledInput(container, "API key").value).toBe("");
-      expect(labelledInput(container, "Server URL").value).toBe(moved.endpoint);
-    } finally {
-      await act(async () => root.unmount());
-      container.remove();
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("keeps it with its address when the background read on open finds another one", async () => {
-    const client = new QueryClient();
-    voice.credentials.mockReset().mockResolvedValueOnce([saved]);
-    const container = document.createElement("div");
-    document.body.append(container);
-    const root = createRoot(container);
-    const render = async () => {
-      await act(async () => {
-        root.render(
-          withQueries(
-            <VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />,
-            client,
+describe("a cached server address cannot receive personal speech or transcription keys", () => {
+  it.each(["while a company grant is being selected", "during the opening read"])(
+    "ignores an address replacement %s",
+    async (phase) => {
+      vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+      voice.connect.mockReset();
+      voice.setSpeechModel.mockReset();
+      models.beginOAuth.mockReset();
+      const secure = { ...oldServer, modelConnections: [grantedFish, grantedEleven] };
+      const saved = { ...fish, provider: oldServer.id, voiceId: "voce aziendale" };
+      voice.catalog.mockReset().mockResolvedValue([secure]);
+      voice.credentials.mockReset().mockResolvedValue([saved, oldCredential]);
+      voice.status.mockReset().mockResolvedValue({ ready: true, provider: oldServer.id });
+      voice.voices
+        .mockReset()
+        .mockResolvedValue([{ id: "voce aziendale", label: "Voce verificata" }]);
+      const client = new QueryClient();
+      const container = document.createElement("div");
+      document.body.append(container);
+      let root = createRoot(container);
+      const render = () =>
+        act(async () =>
+          root.render(
+            withQueries(
+              <VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />,
+              client,
+            ),
           ),
         );
-      });
-    };
-    try {
-      await render();
-      await vi.waitFor(() =>
-        expect(labelledInput(container, "Server URL").value).toBe(saved.endpoint),
-      );
-      await act(async () => root.render(null));
-      // The revisit opens from the cache; its background read finds server B.
-      let releaseRead: () => void = () => undefined;
-      voice.credentials.mockImplementationOnce(
-        () => new Promise((resolve) => (releaseRead = () => resolve([moved]))),
-      );
-      await render();
-      expect(labelledInput(container, "Server URL").value).toBe(saved.endpoint);
-      await type(labelledInput(container, "API key"), "key-for-server-a");
-      await act(async () => {
-        releaseRead();
-      });
-      await vi.waitFor(() => expect(voice.credentials).toHaveBeenCalledTimes(2));
-      expect(labelledInput(container, "Server URL").value).toBe(saved.endpoint);
-
-      await reconnect(container);
-      expect(voice.connect).toHaveBeenLastCalledWith(
-        expect.objectContaining({ baseUrl: saved.endpoint, apiKey: "key-for-server-a" }),
-      );
-    } finally {
-      await act(async () => root.unmount());
-      container.remove();
-      vi.unstubAllGlobals();
-    }
-  });
+      try {
+        await render();
+        noPersonalVoice(container);
+        let release!: () => void;
+        if (phase === "during the opening read") {
+          await act(async () => root.unmount());
+          voice.credentials.mockImplementationOnce(
+            () =>
+              new Promise((resolve) => {
+                release = () =>
+                  resolve([{ ...oldCredential, endpoint: "https://seconda.invalid" }, saved]);
+              }),
+          );
+          root = createRoot(container);
+          await render();
+        } else {
+          voice.connect.mockImplementationOnce(
+            () =>
+              new Promise((resolve) => {
+                release = () => resolve({ ...saved, modelCredentialId: grantedEleven.id });
+              }),
+          );
+          voice.credentials.mockResolvedValue([
+            { ...oldCredential, endpoint: "https://seconda.invalid" },
+            { ...saved, modelCredentialId: grantedEleven.id },
+          ]);
+          const select = [...container.querySelectorAll("button")].find(
+            (b) => b.textContent === "Use Voce Vendite",
+          )!;
+          await act(async () => select.click());
+          expect(voice.connect).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ apiKey: "", modelCredentialId: grantedEleven.id }),
+          );
+        }
+        noPersonalVoice(container);
+        await act(async () => release());
+        noPersonalVoice(container);
+        for (const [request] of voice.connect.mock.calls) {
+          expect(request).not.toHaveProperty("baseUrl");
+          expect(request).not.toHaveProperty("sttApiKey");
+          expect(request).not.toHaveProperty("sttBaseUrl");
+        }
+        expect(container.textContent).toContain("Voce verificata");
+      } finally {
+        await act(async () => root.unmount());
+        container.remove();
+        client.clear();
+        vi.unstubAllGlobals();
+      }
+    },
+  );
 });

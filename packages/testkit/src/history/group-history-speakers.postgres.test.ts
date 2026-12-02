@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ComposioConnector, FakeComposioClient, PiAgentRuntime } from "@rakazo/adapters";
+import { grantConnectedKoalaTestModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { describe, expect, it } from "vitest";
 import { discardBotIntroRun } from "../discard-bot-intro.js";
 import { sessionCookieHeader } from "../index.js";
@@ -109,14 +110,19 @@ describe.skipIf(!databaseAvailable)("group history keeps roles and speakers", ()
       });
       expect(signup.status).toBeLessThan(400);
       const cookie = sessionCookieHeader(signup);
-      await rpc(handles.app, cookie, "models/connect", {
-        provider: model.model.provider,
-        modelId: model.model.id,
-        baseUrl: model.baseUrl,
-        apiKey: fixtureKey,
-        contextWindow: 160_000,
-        maxTokens: 4096,
-      });
+      const company = await rpc<{ id: string; modelId?: string }>(
+        handles.app,
+        cookie,
+        "models/connect",
+        {
+          provider: model.model.provider,
+          modelId: model.model.id,
+          baseUrl: model.baseUrl,
+          apiKey: fixtureKey,
+          contextWindow: 160_000,
+          maxTokens: 4096,
+        },
+      );
       const createBot = async (name: string) => {
         const bot = await rpc<{ id: string }>(handles.app, cookie, "bots/create", {
           name,
@@ -126,6 +132,8 @@ describe.skipIf(!databaseAvailable)("group history keeps roles and speakers", ()
           notifyOnFinish: false,
         });
         await discardBotIntroRun(handles, cookie, bot.id);
+        const actor = await rpc<{ userId: string; spaceId: string }>(handles.app, cookie, "me", {});
+        await grantConnectedKoalaTestModel(handles.prisma, actor, company, bot.id);
         await rpc(handles.app, cookie, "bots/update", {
           botId: bot.id,
           modelProvider: model.model.provider,

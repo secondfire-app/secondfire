@@ -10,6 +10,7 @@ import { deployMigrations } from "./database/deferred-migrations.js";
 import { runAsSystem, runAsTenant } from "./database/row-security.js";
 import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
 import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
+import { createKoalaChatsService } from "./koala-chats-service.js";
 import {
   seedHistoricalGuests,
   verifyHistoricalGuests,
@@ -58,6 +59,7 @@ const incoming = new Set([
   "29990158000000_koala_writer_company_model",
   "29990159000000_koala_chat_internal_audience",
   "29990160000000_koala_legacy_guest_invitations",
+  "29990161000000_koala_claimed_space_files",
 ]);
 
 function copyInstalledHistory(destination: string) {
@@ -259,6 +261,15 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
       await deploy();
       await deploy();
       await verifyHistoricalGuests(admin, runtime.prisma, legacy);
+      await expect(createKoalaChatsService(runtime.prisma).guestNotices(owner)).resolves.toEqual(
+        [],
+      );
+      await expect(
+        createKoalaChatsService(runtime.prisma).reinviteGuest(owner, {
+          threadId: "invito-dubbio",
+          userId: "ospite-inventato",
+        }),
+      ).rejects.toThrow();
       expect(
         (
           await admin.query(

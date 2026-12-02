@@ -10,6 +10,7 @@ import { deployMigrations } from "./database/deferred-migrations.js";
 import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
 import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
 import { koalaAssertChatCoverage } from "./koala-chats-coverage.js";
+import { upgradedComputerSnapshot } from "./koala-computer-upgrade.test-support.js";
 import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
 
 const dbPackageDir = fileURLToPath(new URL("..", import.meta.url));
@@ -114,6 +115,7 @@ const added = [
   "29990158000000_koala_writer_company_model",
   "29990159000000_koala_chat_internal_audience",
   "29990160000000_koala_legacy_guest_invitations",
+  "29990161000000_koala_claimed_space_files",
 ];
 // Two upstream migrations are `-- deferred`: the first run after the install holds them back.
 // The 22/11 merge adds a third deferred migration, preserving the operator speech allowances.
@@ -274,8 +276,8 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
         ).rows[0].n,
       ).toBe(0);
 
-      // The rows are those of before; the new columns hold their defaults.
-      expect(await snapshot(admin)).toEqual(before);
+      // Old records survive, including the quarantined home, with one empty replacement.
+      expect(await snapshot(admin)).toEqual(await upgradedComputerSnapshot(admin, before));
       expect(
         (await admin.query(`SELECT size,"runningSize" FROM computers WHERE id='srv-computer'`))
           .rows[0],

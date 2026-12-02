@@ -10,6 +10,7 @@ import type { HeldLease } from "../database/leases.js";
 import { assertLeaseHeld } from "../database/leases.js";
 import { IsolationError } from "../database/scope.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";
+import { koalaUseMetadata } from "../koala-use-metadata.js";
 import { pageImageStorageKeys } from "../pages/page-images.js";
 import { ensureSpaceRulesDocument } from "../space-rules.js";
 
@@ -551,6 +552,18 @@ export async function expireSpaceDeletionClaims(
  * should switch to when the active space was deleted. Nothing commits unless the caller still
  * holds `lease`.
  */
+export function claimedSpaceFiles(
+  db: Pick<PrismaClient, "$queryRaw">,
+  spaceIds: string[],
+  claimId: string,
+) {
+  return koalaUseMetadata(
+    db,
+    () => db.$queryRaw<{ spaceId: string; storageKey: string }[]>`
+    SELECT "spaceId","storageKey" FROM koala_claimed_space_files(${spaceIds}::text[],${claimId})`,
+  );
+}
+
 export async function deleteClaimedSpaceForMember(
   prisma: PrismaClient,
   input: ClaimedSpaceDeleteInput & { lease: Pick<HeldLease, "key" | "fence"> },
@@ -574,10 +587,7 @@ export async function deleteClaimedSpaceForMember(
         const [remainingBots, provisioned, artifacts, computers] = await Promise.all([
           tx.bot.count({ where: { spaceId: input.spaceId } }),
           tx.computer.count({ where: { spaceId: input.spaceId, providerRef: { not: null } } }),
-          tx.artifact.findMany({
-            where: { spaceId: input.spaceId },
-            select: { storageKey: true },
-          }),
+          claimedSpaceFiles(tx, [input.spaceId], input.claimId),
           tx.computer.findMany({ where: { spaceId: input.spaceId }, select: { homeKey: true } }),
         ]);
         // Content creation is blocked while claimed, so this only trips when teardown
@@ -894,7 +904,7 @@ export async function deleteClaimedSpace(
           soleMemberId ? tx.spaceMember.count({ where: otherNonGuests(spaceId, soleMemberId) }) : 0,
           tx.bot.count({ where: { spaceId } }),
           tx.computer.count({ where: { spaceId } }),
-          tx.artifact.findMany({ where: { spaceId }, select: { storageKey: true } }),
+          claimedSpaceFiles(tx, [spaceId], claimId),
         ]);
         if (others > 0) {
           await tx.space.updateMany({

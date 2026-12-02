@@ -103,6 +103,8 @@ BEGIN
    INSERT INTO koala_old_guest_readers
      SELECT r.thread_id,guest."userId" FROM pg_temp.koala_former_chat_rows(guest."userId") r
      JOIN threads t ON t.id=r.thread_id AND t."spaceId"=guest."spaceId" WHERE r.full_history
+       AND NOT EXISTS (SELECT 1 FROM chat_groups g WHERE g.id=t."groupId" AND g."archivedAt" IS NOT NULL)
+       AND NOT EXISTS (SELECT 1 FROM koala_chats_exits x WHERE x."threadId"=t.id AND x."userId"=guest."userId")
      UNION SELECT t.id,guest."userId" FROM threads t WHERE t."spaceId"=guest."spaceId"
        AND EXISTS (SELECT 1 FROM chat_groups g WHERE g.id=t."groupId" AND g."archivedAt" IS NULL)
        AND koala_can_see_group(t."groupId",guest."userId")
@@ -136,7 +138,7 @@ WITH shares AS MATERIALIZED (
 ), transitions AS MATERIALIZED (
  SELECT ch."threadId" thread_id,ch.payload->'recipients' recipients,
    lag(ch.payload->'recipients') OVER(PARTITION BY ch."threadId" ORDER BY ch."createdAt",ch.id) previous
- FROM koala_chats_changes ch WHERE ch.kind='shared' AND jsonb_typeof(ch.payload->'recipients')='array'
+ FROM koala_chats_changes ch JOIN koala_chats c ON c."threadId"=ch."threadId" AND c."ownerUserId"=ch."actorUserId" WHERE ch.kind='shared'  AND jsonb_typeof(ch.payload->'recipients')='array'
 ), people AS (
  SELECT thread_id,person FROM koala_old_guest_readers UNION SELECT thread_id,person FROM shares
  UNION SELECT thread_id,person FROM named_group
@@ -163,7 +165,7 @@ WITH shares AS MATERIALIZED (
  WHERE COALESCE(c."ownerUserId",g."userId") IS NOT NULL AND (c.kind IS DISTINCT FROM 'personal' OR c."ownerUserId"<>p.person)
 )
 SELECT *, CASE
-  WHEN direct AND (later_named OR tool_named OR (recorded_share AND COALESCE(nonce,'') NOT LIKE 'koala-shared-chat:%'
+  WHEN direct AND (later_named OR (tool_named AND group_named) OR (recorded_share AND COALESCE(nonce,'') NOT LIKE 'koala-shared-chat:%'
      AND COALESCE(nonce,'') NOT LIKE 'group:%')) THEN 'named'
   WHEN group_named AND (NOT managed OR nonce LIKE 'group:%' AND direct) THEN 'named'
   WHEN tool_company OR (managed AND NOT direct) THEN 'company'

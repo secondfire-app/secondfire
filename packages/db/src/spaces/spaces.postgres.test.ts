@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { createDb } from "../database/client.js";
 import { asSystem } from "../database/row-security.js";
-import { deleteClaimedSpace } from "./spaces.js";
+import { claimedSpaceFiles, deleteClaimedSpace } from "./spaces.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 const describePostgres = process.env.VERIFY_DATABASE && databaseUrl ? describe : describe.skip;
@@ -65,6 +65,11 @@ describePostgres("claimed Space deletion (PostgreSQL)", () => {
       data: { deletingAt: new Date(), deletionClaimId: "another-deletion" },
     });
 
+    expect(await claimedSpaceFiles(system, [spaceId], "stalled-attempt")).toEqual([]);
+    expect(await claimedSpaceFiles(system, ["another-space"], "another-deletion")).toEqual([]);
+    expect(await claimedSpaceFiles(system, [spaceId], "another-deletion")).toEqual([
+      { spaceId, storageKey: `blob-claim-${suffix}` },
+    ]);
     const deleted = await deleteClaimedSpace(system, { spaceId, claimId: "stalled-attempt" });
 
     // The Space stays with its new claim, so its files must stay in the store too.

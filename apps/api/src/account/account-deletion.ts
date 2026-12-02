@@ -12,6 +12,7 @@ import {
   assertLeaseHeld,
   assertNoOwnedOrganizationWithMembers,
   assertOrganizationOwner,
+  claimedSpaceFiles,
   claimOrganizationForDeletion,
   claimSpacesLeavingWithAccount,
   deleteClaimedSpace,
@@ -280,10 +281,7 @@ export async function deleteOrganization(
     const inOrganization = { spaceId: { in: spaceIds } };
     // The claim leaves the owner as its only member, so every Space goes: its files can go before
     // the rows that list them, and a failed removal is found again on retry.
-    const artifacts = await deps.prisma.artifact.findMany({
-      where: inOrganization,
-      select: { spaceId: true, storageKey: true },
-    });
+    const artifacts = await claimedSpaceFiles(deps.prisma, spaceIds, claimId);
     stillLeased();
     await settleAll(
       artifacts.map(({ spaceId, storageKey }) =>

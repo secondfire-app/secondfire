@@ -30,6 +30,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Voce locale e aziendale", 
     vi.stubEnv("KOALA_MODEL_IDS", "");
     const scope = { userId: fx.id("M"), spaceId: fx.id("space") };
     const owner = { ...scope, userId: fx.id("T") };
+    await fx.owner.query('UPDATE spaces SET "isDefault"=true WHERE id=$1', [scope.spaceId]);
     const secrets = new EncryptedSecretStore("chiave-inventata-per-voce");
     const context = {
       ...scope,

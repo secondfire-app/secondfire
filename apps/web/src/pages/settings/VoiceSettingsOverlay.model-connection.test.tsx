@@ -126,12 +126,10 @@ describe("selecting a named company voice model", () => {
       voiceId: "",
     });
     voice.voices.mockReset().mockResolvedValue([{ id: "eve", label: "Eve" }]);
-    voice.connect
-      .mockReset()
-      .mockImplementation(async (input: { modelCredentialId: string }) => ({
-        ...linkedCredential,
-        modelCredentialId: input.modelCredentialId,
-      }));
+    voice.connect.mockReset().mockImplementation(async (input: { modelCredentialId: string }) => ({
+      ...linkedCredential,
+      modelCredentialId: input.modelCredentialId,
+    }));
     models.beginOAuth.mockReset();
     const container = document.createElement("div");
     document.body.append(container);
@@ -266,6 +264,9 @@ describe("selecting a named company voice model", () => {
       [{ ...linkedCredential, modelCredentialId: "cred-gone" }],
     );
     try {
+      voice.credentials.mockResolvedValue([
+        { ...linkedCredential, modelCredentialId: "b".repeat(64) },
+      ]);
       await click(button(container, "Use SuperGrok"));
       expect(voice.connect).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ provider: "xai", apiKey: "", modelCredentialId: "b".repeat(64) }),

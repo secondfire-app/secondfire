@@ -12,6 +12,7 @@ import { runAsTenant } from "./database/row-security.js";
 import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
 import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
 import { koalaAssertChatCoverage } from "./koala-chats-coverage.js";
+import { upgradedComputerSnapshot } from "./koala-computer-upgrade.test-support.js";
 import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
 
 const dbPackageDir = fileURLToPath(new URL("..", import.meta.url));
@@ -89,6 +90,7 @@ const added = [
   "29990158000000_koala_writer_company_model",
   "29990159000000_koala_chat_internal_audience",
   "29990160000000_koala_legacy_guest_invitations",
+  "29990161000000_koala_claimed_space_files",
 ];
 const deferred = ["20261231160000_drop_speech_allowances"];
 
@@ -266,7 +268,7 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
       // First run: only the approved, inert speech migration is deferred.
       await deploy();
       expect(await appliedAfter()).toEqual(added.filter((name) => !deferred.includes(name)));
-      expect(await snapshot(admin)).toEqual(before);
+      expect(await snapshot(admin)).toEqual(await upgradedComputerSnapshot(admin, before));
       expect(
         (await admin.query('SELECT id,"organizationId" FROM speech_costs ORDER BY id')).rows,
       ).toEqual([{ id: "srv-speech", organizationId: "srv-org" }]);
@@ -291,8 +293,8 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
         ).rows[0].n,
       ).toBe(0);
 
-      // The rows are those of before; the new columns hold their defaults.
-      expect(await snapshot(admin)).toEqual(before);
+      // Old records survive, including the quarantined home, with one empty replacement.
+      expect(await snapshot(admin)).toEqual(await upgradedComputerSnapshot(admin, before));
       expect((await admin.query("SELECT id,prompt FROM tasks ORDER BY id")).rows).toEqual(
         expectedPrompts,
       );
