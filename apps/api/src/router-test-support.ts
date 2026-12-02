@@ -16,6 +16,23 @@ export {
   withModelRoles,
 } from "../../../packages/adapters/src/models/model-roles.test-support.js";
 
+/** Office administration and deployment ownership are separate in integration unit tests. */
+export function officeManagersFixture(spaceId: string, ...admins: string[]) {
+  const organizationId = `fixture-company-${spaceId}`;
+  return {
+    space: {
+      findUnique: async ({ where }: { where: { id: string } }) =>
+        where.id === spaceId ? { organizationId } : null,
+    },
+    member: {
+      findFirst: async ({ where }: { where: { userId: string; organizationId: string } }) =>
+        where.organizationId === organizationId && admins.includes(where.userId)
+          ? { role: "admin", spaceMemberships: [{ role: "member" }] }
+          : null,
+    },
+  };
+}
+
 const withRoleDeps = (deps: RouterDeps) => {
   withModelRoles(deps.prisma);
   deps.prisma = withKoalaFullAccessFixture(deps.prisma);

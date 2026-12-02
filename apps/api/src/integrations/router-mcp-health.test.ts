@@ -8,7 +8,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
-import { appHandler, createRouter, handle } from "../router-test-support.js";
+import { appHandler, createRouter, handle, officeManagersFixture } from "../router-test-support.js";
 
 describe("MCP server health", () => {
   type Row = Record<string, unknown>;
@@ -63,7 +63,7 @@ describe("MCP server health", () => {
           : (server as Row)[key] === value,
       );
     const prisma = {
-      space: { findUnique: async () => null },
+      ...officeManagersFixture("workspace-1", "owner-1"),
       mcpServer: {
         findMany: vi.fn(async () => []),
         findFirst: vi.fn(async ({ where }: { where: Row }) =>
@@ -894,7 +894,8 @@ describe("private API connectors", () => {
       createdAt: new Date(0),
     }));
     const prisma = {
-      space: { findUnique: async () => null },
+      ...officeManagersFixture("workspace-1", "owner-1", "member-1"),
+      $queryRaw: vi.fn(async () => []),
       capabilityInstall: { create },
       $transaction: vi.fn(async (run: (tx: unknown) => Promise<unknown>) => run(prisma)),
     } as unknown as PrismaClient;

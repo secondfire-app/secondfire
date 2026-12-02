@@ -5,14 +5,15 @@ import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
-import { appHandler, createRouter, handle } from "../router-test-support.js";
+import { appHandler, createRouter, handle, officeManagersFixture } from "../router-test-support.js";
 
 describe("MCP server deletion", () => {
   it("does not fail when a concurrent credential rotation already removed the old secret", async () => {
     const deleteServer = vi.fn().mockResolvedValue({ id: "server-1" });
     const deleteSecrets = vi.fn().mockResolvedValue({ count: 0 });
     const prisma = {
-      space: { findUnique: async () => null },
+      ...officeManagersFixture("workspace-1", "user-1"),
+      $queryRaw: vi.fn(async () => []),
       mcpServer: {
         findMany: vi.fn(async () => []),
         findFirst: vi.fn().mockResolvedValue({ id: "server-1", secretId: "old-secret" }),
@@ -93,7 +94,7 @@ describe("MCP prepared credential updates", () => {
       ],
     ]);
     const prisma = {
-      space: { findUnique: async () => null },
+      ...officeManagersFixture("space", "user"),
       mcpServer: {
         findMany: vi.fn(async () => []),
         findFirst: async () => ({ ...server }),
@@ -229,7 +230,7 @@ describe("MCP pre-registered OAuth client", () => {
       };
     }
     const prisma = {
-      space: { findUnique: async () => null },
+      ...officeManagersFixture("workspace-1", "owner-1", "member-1"),
       mcpServer: {
         findMany: vi.fn(async () => []),
         findFirst: vi.fn(async () => (server ? { ...server } : null)),
@@ -1006,7 +1007,7 @@ describe("MCP loopback endpoints", () => {
       updatedAt: new Date(0),
     }));
     const prisma = {
-      space: { findUnique: async () => null },
+      ...officeManagersFixture("workspace-1", "owner-1", "member-1"),
       mcpServer: {
         findMany: vi.fn(async () => []),
         create,
