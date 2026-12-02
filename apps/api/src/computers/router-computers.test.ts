@@ -317,8 +317,18 @@ describe("computer terminal and file transfer", () => {
     return { sandbox, prisma, deps, call };
   }
 
+  it("opens a dedicated terminal at the root of the disk assigned to this person and agent", async () => {
+    const { call, sandbox } = setup(controlled);
+    await expect(call("terminalUrl", {})).resolves.toMatchObject({ status: 200 });
+    expect(sandbox.connectTerminal).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "sandbox-ref-1", botId: "home-1" }),
+      { controlToken: "lease-1", cwd: undefined },
+      expect.anything(),
+    );
+  });
+
   it("prepares an unused bot's folders before listing a running Team Computer", async () => {
-    const { sandbox, call } = setup();
+    const { sandbox, call } = setup({ scope: "team" });
     let prepared = false;
     sandbox.execute.mockImplementation(async function* () {
       prepared = true;
@@ -496,7 +506,7 @@ describe("computer terminal and file transfer", () => {
   });
 
   it("prepares the bot's folders when boot reuses an already running Team Computer", async () => {
-    const { sandbox, call } = setup();
+    const { sandbox, call } = setup({ scope: "team" });
     await expect(call("boot", {})).resolves.toMatchObject({ status: 200 });
     expect(sandbox.execute).toHaveBeenCalledWith(
       expect.objectContaining({ id: "sandbox-ref-1" }),
@@ -506,7 +516,7 @@ describe("computer terminal and file transfer", () => {
   });
 
   it("clears a reclaimed sandbox before boot attempts provisioning again", async () => {
-    const { sandbox, prisma, call } = setup();
+    const { sandbox, prisma, call } = setup({ scope: "team" });
     sandbox.execute.mockImplementation(async function* () {
       yield await Promise.reject(
         Object.assign(new Error("Sandbox is probably not running anymore"), {
@@ -526,7 +536,7 @@ describe("computer terminal and file transfer", () => {
   });
 
   it("does not discard a live sandbox when folder preparation fails", async () => {
-    const { sandbox, prisma, call } = setup();
+    const { sandbox, prisma, call } = setup({ scope: "team" });
     sandbox.execute.mockImplementation(async function* () {
       yield { type: "exit" as const, code: 1 };
     });
@@ -535,11 +545,11 @@ describe("computer terminal and file transfer", () => {
   });
 
   it("opens a terminal only for the user holding this bot's control lease", async () => {
-    const released = setup();
+    const released = setup({ scope: "team" });
     await expect(released.call("terminalUrl", {})).resolves.toMatchObject({ status: 403 });
     expect(released.sandbox.connectTerminal).not.toHaveBeenCalled();
 
-    const { sandbox, call } = setup(controlled);
+    const { sandbox, call } = setup({ ...controlled, scope: "team" });
     const { status, body } = await call("terminalUrl", {});
     expect(status).toBe(200);
     expect(sandbox.connectTerminal).toHaveBeenCalledWith(
@@ -618,13 +628,13 @@ describe("computer terminal and file transfer", () => {
 
   it("uploads into the bot workspace only under control", async () => {
     const contentBase64 = Buffer.from("notes").toString("base64");
-    const released = setup();
+    const released = setup({ scope: "team" });
     await expect(
       released.call("uploadFile", { path: "notes.txt", contentBase64 }),
     ).resolves.toMatchObject({ status: 403 });
     expect(released.sandbox.writeFile).not.toHaveBeenCalled();
 
-    const { sandbox, call } = setup(controlled);
+    const { sandbox, call } = setup({ ...controlled, scope: "team" });
     await expect(call("uploadFile", { path: "notes.txt", contentBase64 })).resolves.toMatchObject({
       status: 200,
     });
@@ -649,7 +659,7 @@ describe("computer terminal and file transfer", () => {
 
   it("rejects team uploads into another bot workspace", async () => {
     const contentBase64 = Buffer.from("x").toString("base64");
-    const { sandbox, call } = setup(controlled);
+    const { sandbox, call } = setup({ ...controlled, scope: "team" });
     await expect(
       call("uploadFile", { path: "bots/bot-2/secret.txt", contentBase64 }),
     ).resolves.toMatchObject({ status: 400 });
@@ -711,7 +721,7 @@ describe("computer terminal and file transfer", () => {
   });
 
   it("downloads bytes from a running computer", async () => {
-    const { sandbox, call } = setup();
+    const { sandbox, call } = setup({ scope: "team" });
     await expect(call("downloadFile", { path: "notes.txt" })).resolves.toEqual({
       status: 200,
       body: { json: { path: "notes.txt", contentBase64: Buffer.from("hello").toString("base64") } },

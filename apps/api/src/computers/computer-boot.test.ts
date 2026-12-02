@@ -78,6 +78,7 @@ const stoppedBot = {
   thread: { id: "thread-1" },
   computer: {
     ...koalaTestDiskAudience(actor, "bot-1"),
+    userId: actor.userId,
     id: "computer-1",
     state: "stopped",
     kind: "fake",
@@ -97,7 +98,21 @@ describe("computer boot", () => {
     lifecycle.acquireComputerExecutionLease.mockImplementation(lifecycle.realAcquire!);
     lifecycle.provisionComputer.mockRejectedValue(new Error("stop after the lease"));
     const tx = {
-      computer: { findUniqueOrThrow: vi.fn().mockResolvedValue(stoppedBot.computer) },
+      computer: {
+        findFirst: vi.fn(
+          async ({
+            where,
+          }: {
+            where: { id: string; spaceId: string; koalaQuarantined?: boolean };
+          }) =>
+            where.id === stoppedBot.computer.id &&
+            where.spaceId === actor.spaceId &&
+            where.koalaQuarantined === false
+              ? stoppedBot.computer
+              : null,
+        ),
+        findUniqueOrThrow: vi.fn().mockResolvedValue(stoppedBot.computer),
+      },
       computerExecutionLease: {
         updateManyAndReturn: vi.fn().mockResolvedValue([]),
         create: busy
@@ -134,7 +149,7 @@ describe("computer boot", () => {
     } else {
       expect(lifecycle.provisionComputer).toHaveBeenCalledOnce();
       expect(lifecycle.releaseComputerExecutionLease).toHaveBeenCalledWith(
-        prisma,
+        expect.objectContaining({ computer: tx.computer }),
         expect.objectContaining({ runId: expect.stringMatching(/^boot:/), fence: 1 }),
       );
     }
