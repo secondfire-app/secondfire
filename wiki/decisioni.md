@@ -89,7 +89,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Fonte: chat Home del bot Koala Build, 02/12/2026 alle 01:55 UTC (segnalazione `60cb950a`); chat Home del bot Secretary, 02/12/2026 alle 02:05 UTC, risposta alla domanda dell'elemento 66 «Va bene giovedì 3 dicembre alle 7:30, con questo avviso ai fondatori?» (segnalazione `80370704`).
 - Cambia: il server di prova `koala-test` (Hetzner, Helsinki) passa da cpx32 a cpx42, solo processori e memoria, con il disco di 160 GB invariato e la possibilità di tornare indietro, e con i salvataggi di Hetzner accesi. Spesa approvata: 101,73 USD al mese con IVA, secondo Koala Build. Si fa subito, non giovedì 3/12 alle 7:30. Lo esegue Koala Server un passo alla volta, con il sì dell'owner per ogni scrittura su Hetzner. Koala vero, sito e copia si fermano per 5-15 minuti. Non è detto chi avvisa i fondatori.
 - Tocca: `AGENTS.md` di Director, «Le tre fermate», punto 2: la spesa è approvata dall'owner.
-- Applicata in: non ancora.
+- Applicata in: fatto da Koala Server il 02/12/2026: cpx42 con 8 CPU e 16 GB, salvataggi accesi; primo tentativo fallito per un suo errore (fermo 9 minuti, nessun cambio), secondo riuscito (fermo 5 minuti); Koala vero, sito e tunnel sani (segnalazione `04a91d1d`). Restano un'istantanea e una copia della banca dati, da cancellare solo su richiesta dell'owner.
 
 ## 01/12/2026 — Koala Code non c'è più: al suo posto Koala Build, con un bot dedicato
 - Parole: «ok allora cancella dalla memoria la koala code e crea un bot dedicato al progetto koala build»
