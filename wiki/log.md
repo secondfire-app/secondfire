@@ -416,3 +416,5 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 - 02/12 — L'owner ferma la seconda misura sui file Word ed Excel alla prima e approva il passaggio del server di prova a cpx42, subito (101,73 USD al mese con IVA). Voci del 02/12 in [decisioni](./decisioni.md).
 
 - 02/12 — L'owner sceglie di non aprire per ora la memoria di Koala ad assistenti esterni via MCP: le funzioni restano dentro Koala. Voce del 02/12 in [decisioni](./decisioni.md).
+
+- 02/12 — Koala Build: l'owner approva il piano della memoria e dei bot; il fork aspetta ancora il suo via. Voce del 02/12 in [decisioni](./decisioni.md). Il server di prova a cpx42 è fatto, secondo Koala Build.

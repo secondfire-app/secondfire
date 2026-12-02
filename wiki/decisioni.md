@@ -9,6 +9,25 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 02/12/2026 — Koala Build: approvata l'architettura di app e server
+- Parole: «Sì, approvato»
+- Fonte: elemento 62 del bot Koala Build, 02/12/2026, evento e1002, risposta alla domanda «Approvi il documento di architettura di app e server?»; prima, i sì ai cinque punti (eventi e967, e979, e983, e988, e994); il collegamento al documento sta nella cassetta; segnalazione `654e2873`.
+- Cambia: account Koala su un servizio a sé, usato da Koala Manager e Koala Build, con prodotti e pagamenti separati; Koala Build usa gli account dei modelli dell'utente. Ponte dei connettori nostro, con un'app ufficiale Koala. Relay e notifiche sul nostro server; app Koala Build a sé sul telefono. Aggiornamenti dal nostro server, con tre canali e distribuzione graduale. Servizio git per la memoria del team, con cifratura da capo a capo a scelta.
+- Applicata in: non ancora; il fork aspetta il via dell'owner.
+
+## 02/12/2026 — Koala Build: le regole di lavoro dell'owner
+- Parole: «Confronta sempre che sia la decisione più intelligente e scalabile»
+- Fonte: elemento 58 del bot Koala Build, 02/12/2026, evento e903; nello stesso giorno, elemento 62, evento e963 (Estratto: «verifica prima come si comportano i grandi poi rifammi la proposta»), e chat Home di Koala Build (Estratto: «Ogni volta che noti una cosa gestita in un certo modo chiediti il perché chi l’ha fatta e la gestita così solo dopo trova un modo più intelligente di gestirla»); segnalazione `d2b38e45`.
+- Cambia: per Koala Build, prima si capisce perché Orca fa una cosa in quel modo, poi si verifica come fanno i grandi, poi si confrontano le alternative e si propone la più intelligente e scalabile.
+- Applicata in: lavoro del bot Koala Build.
+
+## 02/12/2026 — Koala Build: approvato il piano della memoria e dei bot
+- Parole: «Approvo il piano solo se hai ricontrollato con le mie regole che abbiamo già discusso»
+- Fonte: chat Home del bot Koala Build, 02/12/2026 alle 02:45 UTC; poco dopo l'owner ha chiesto di togliere ogni riferimento a Orca e tenere solo Koala Build (02:48) e ha accettato che l'avviso MIT resti (02:53); il collegamento al piano sta nella cassetta; segnalazione `7f26be38`.
+- Cambia: il piano della memoria e dei bot di Koala Build è approvato, a condizione che sia stato ricontrollato con le regole dell'owner. Quattro spazi di memoria (Owner, Ruolo, Organizzazione, Progetto); storia con git locale; riordino per spazio; worker di ogni famiglia con la stessa memoria; ruoli condivisi con versioni; funzione «Importa impostazioni esistenti»; italiano lingua ufficiale; nessun riferimento visibile a Orca, l'avviso MIT resta. Il fork non è ancora creato: aspetta il via dell'owner.
+- Applica: 01/12/2026, «Koala Code non c'è più: al suo posto Koala Build, con un bot dedicato».
+- Applicata in: non ancora; il fork aspetta il via dell'owner.
+
 ## 02/12/2026 — La memoria di Koala non si apre ad assistenti esterni, per ora
 - Parole: «No per ora sono funzionalità che dovremmo avere interne e fare gestire direttamente a koala non ai competitor»
 - Fonte: elemento 68 del bot Analyst, 02/12/2026, risposta scritta dall'owner alla domanda «Koala apre la sua memoria a Claude e ChatGPT dei clienti, via MCP?» (scelte: «No, per ora»; «Sì, solo dati non riservati e dopo gli accessi», consigliata; «Sì, subito»); report di Analyst «Fivo contro Koala», decisione 1 (il collegamento al report sta nella cassetta); segnalazione `c34cb873`.
