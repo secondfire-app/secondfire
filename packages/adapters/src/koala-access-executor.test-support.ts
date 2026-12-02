@@ -75,10 +75,11 @@ export function testCompanyModelRow(
   scope: { spaceId: string; userId: string },
   model: { provider: string; modelId: string },
   encrypted = { id: "fixture-company-secret", ciphertext: "fixture-company-ciphertext" },
+  connectionId = "fixture-company-model",
 ) {
   const row = {
     ...model,
-    id: "fixture-company-model",
+    id: connectionId,
     organizationId: "fixture-company",
     secretId: encrypted.id,
     ciphertext: encrypted.ciphertext,

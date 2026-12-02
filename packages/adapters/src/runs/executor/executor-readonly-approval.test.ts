@@ -354,17 +354,27 @@ function fixture({
   // Turn checkpoints live in external_effects too, but outside the approval fixtures' rows.
   const turnCheckpoints: { idempotencyKey: string; result: string }[] = [];
   const liveBot = { fleetManagement, disabledBuiltinTools };
-  const reviewCredential =
+  const reviewCredential = approvalRole
+    ? {
+        id: "review-key",
+        userId: "user-1",
+        provider: "openrouter",
+        label: "Fixture",
+        secretId: "review-secret",
+        createdAt: new Date(0),
+        updatedAt: new Date(0),
+      }
+    : null;
+  const mainModel = { provider: "openrouter", modelId: "openai/gpt-4o-mini" };
+  const mainConnection = testCompanyModelRow(run, mainModel);
+  const reviewConnection =
     approvalRole && checkerConnected
-      ? {
-          id: "review-key",
-          userId: "user-1",
-          provider: "openrouter",
-          label: "Fixture",
-          secretId: "review-secret",
-          createdAt: new Date(0),
-          updatedAt: new Date(0),
-        }
+      ? testCompanyModelRow(
+          run,
+          { provider: "openrouter", modelId: "typesafe/jev-1.14" },
+          { id: "company-review-secret", ciphertext: "company-review-cipher" },
+          "company-review-connection",
+        )
       : null;
   let outsideSteering = false;
   let offeredTools: string[] = [];
@@ -375,10 +385,14 @@ function fixture({
     | undefined;
   const spending = fakeSpendingPrisma(spendingLimit);
   const prisma = {
-    organizationModelConnection: testCompanyModelRow(run, {
-      provider: "openrouter",
-      modelId: "fixture-model",
-    }),
+    organizationModelConnection: {
+      findFirst: async (args: { where: Record<string, unknown> }) =>
+        (await mainConnection.findFirst(args)) ?? (await reviewConnection?.findFirst(args)) ?? null,
+      findMany: async (args: { where: Record<string, unknown> }) => [
+        ...(await mainConnection.findMany(args)),
+        ...((await reviewConnection?.findMany(args)) ?? []),
+      ],
+    },
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
     $executeRaw: vi.fn(async () => 0),
     $queryRaw: vi.fn(async () => []),
@@ -520,11 +534,23 @@ function fixture({
       findFirst: vi.fn(async () => reviewCredential),
     },
     userModelRoleChoice: {
-      findMany: vi.fn(async () =>
-        approvalRole
+      findMany: vi.fn(async ({ where }: { where: { role: string } }) =>
+        where.role === "approval" && approvalRole
           ? [
-              ...(approvalRole.primary ? [{ ...approvalRole.primary, position: 0 }] : []),
-              ...approvalRole.backups.map((backup, index) => ({ ...backup, position: index + 1 })),
+              ...(approvalRole.primary
+                ? [
+                    {
+                      ...approvalRole.primary,
+                      organizationConnectionId: "company-review-connection",
+                      position: 0,
+                    },
+                  ]
+                : []),
+              ...approvalRole.backups.map((backup, index) => ({
+                ...backup,
+                organizationConnectionId: "company-review-connection",
+                position: index + 1,
+              })),
             ]
           : [],
       ),
@@ -540,8 +566,8 @@ function fixture({
     modelCreditEntry: { findUnique: vi.fn(async () => null), count: vi.fn(async () => 0) },
     deploymentSettings: {
       findUnique: vi.fn(async () => ({
-        defaultModelProvider: "openrouter",
-        defaultModelId: "fixture-model",
+        defaultModelProvider: mainModel.provider,
+        defaultModelId: mainModel.modelId,
       })),
     },
     taughtSkill: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
@@ -804,7 +830,13 @@ function fixture({
     secrets,
     defaultApprovalMode: koalaDefaultApprovalMode(process.env),
     autoReview: nativeReview ? undefined : autoReviewProvider,
-    secretStore: { load: async () => "fake-review-api-key" },
+    secretStore: {
+      load: async (ciphertext: string) => {
+        if (ciphertext === "company-review-cipher") return "fake-review-api-key";
+        if (ciphertext === "fixture-company-ciphertext") return "fixture-model-key";
+        throw new Error("Unrecognized fixture credential");
+      },
+    },
     shutdownSignal,
     web,
     userDevices,
