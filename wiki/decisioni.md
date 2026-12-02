@@ -9,6 +9,12 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 02/12/2026 — Avviso di impegni scaduti nel disegno di posta e calendario
+- Parole: «Ora, insieme a posta e calendario»
+- Fonte: elemento 68 del bot Analyst, 02/12/2026, evento e1020, risposta scelta fra i pulsanti della domanda «Quando disegniamo in Koala l'avviso «impegni scaduti e decisioni senza seguito»?» (scelte: «Ora, insieme a posta e calendario», consigliata; «Dopo che la posta funziona»; «Mai»); report di Analyst «Fivo contro Koala», decisione 2 (il collegamento al report sta nella cassetta); segnalazione `d7a32645`.
+- Cambia: nel disegno di posta e calendario di Koala entra da subito un avviso che Koala manda da solo quando un impegno è scaduto o una decisione è rimasta senza seguito, con le attività pianificate e la memoria di Koala. Solo disegno: il tetto delle prove in attesa resta.
+- Applicata in: non ancora; passata a Koala Coordinator il 02/12/2026.
+
 ## 02/12/2026 — Koala Build: approvata l'architettura di app e server
 - Parole: «Sì, approvato»
 - Fonte: elemento 62 del bot Koala Build, 02/12/2026, evento e1002, risposta alla domanda «Approvi il documento di architettura di app e server?»; prima, i sì ai cinque punti (eventi e967, e979, e983, e988, e994); il collegamento al documento sta nella cassetta; segnalazione `654e2873`.
