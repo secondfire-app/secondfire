@@ -63,7 +63,11 @@ function setup() {
   const prisma = {
     ...officeManagersFixture(actor.spaceId, actor.userId),
     $executeRaw: vi.fn(),
-    $queryRaw: vi.fn().mockResolvedValue([{ bypass: null }]),
+    $queryRaw: vi.fn(async (sql: TemplateStringsArray, ...values: unknown[]) =>
+      Array.isArray(sql) && sql.join("?").includes("SELECT koala_levels_internal_member")
+        ? [{ ok: values[0] === actor.spaceId && values[1] === actor.userId }]
+        : [{ bypass: null }],
+    ),
     capabilityInstall: {
       findFirst: vi.fn().mockResolvedValue(null),
       create: vi.fn(async ({ data }) => ({ ...data, id: "install-test", createdAt: new Date(0) })),

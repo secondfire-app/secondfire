@@ -1462,6 +1462,6 @@ describe("openai-compatible enabled models", () => {
     ).toBe(200);
     expect(
       await call("bots/update", { botId: "bot-1", modelProvider: compatible, modelId: "m-z" }),
-    ).toEqual({ status: 400, message: unavailable });
+    ).toEqual({ status: 400, message: "Scegli un modello collegato dall’azienda." });
   });
 });

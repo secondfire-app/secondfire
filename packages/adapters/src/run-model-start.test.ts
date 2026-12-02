@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, expect, it, vi } from "vitest";
+import { testCompanyModelRow } from "./koala-access-executor.test-support.js";
 import { mainRole, withModelRoles } from "./models/model-roles.test-support.js";
 import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
 import { resolveRunModel } from "./runs/turn/run-model.js";
@@ -10,13 +11,13 @@ const run = { id: "run-test", userId: "user-test", spaceId: "space-test", modelP
 afterEach(() => vi.unstubAllEnvs());
 
 it.each(["openrouter", "local"])(
-  "starts the deployment model %s without a personal credential under an allowlist",
+  "refuses the deployment model %s without a company grant",
   async (provider) => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
     vi.stubEnv("PI_DEFAULT_PROVIDER", provider);
     vi.stubEnv("PI_DEFAULT_MODEL", "deployment-model");
     vi.stubEnv("RAKAZO_LOCAL_MODELS", "deployment-model");
-    const prisma = { secret: { findFirst: vi.fn() } } as unknown as PrismaClient;
+    const prisma = withModelRoles({ secret: { findFirst: vi.fn() } }) as unknown as PrismaClient;
     const deps = {
       prisma,
       billingEnabled: false,
@@ -34,15 +35,10 @@ it.each(["openrouter", "local"])(
       vi.fn(),
     );
     expect(result).toMatchObject({
-      start: {
-        provider,
-        id: "deployment-model",
-        credential: null,
-        resolved: { apiKey: provider === "local" ? undefined : "invented-deployment-key" },
-      },
+      failure: { message: "Manca un collegamento aziendale per questo modello." },
     });
     expect(prisma.secret.findFirst).not.toHaveBeenCalled();
-    expect(startOnBackup).not.toHaveBeenCalled();
+    expect(startOnBackup).toHaveBeenCalledOnce();
   },
 );
 
@@ -67,6 +63,12 @@ it("starts the allowed backup when the primary and an earlier backup are disable
   });
   const prisma = withModelRoles(
     {
+      organizationModelConnection: testCompanyModelRow(
+        run,
+        { provider: backup.provider, modelId: backup.id },
+        { id: "secret-google", ciphertext: "invented-secret-google-key" },
+        "google",
+      ),
       userModelPreference: { findMany: vi.fn(async () => []) },
       userModelCredential: {
         findMany: vi.fn(async ({ where }: { where: { provider: string } }) => [
@@ -83,7 +85,11 @@ it("starts the allowed backup when the primary and an earlier backup are disable
     [
       mainRole(run, main.provider, main.id),
       { ...mainRole(run, main.provider, main.id), position: 1 },
-      { ...mainRole(run, backup.provider, backup.id), position: 2 },
+      {
+        ...mainRole(run, backup.provider, backup.id),
+        organizationConnectionId: "google",
+        position: 2,
+      },
     ],
   ) as unknown as PrismaClient;
   const deps = {
@@ -166,7 +172,8 @@ it.each([
     } as unknown as ExecutorDeps;
     await expect(
       resolveRunModel(deps, { ...run, ...(override ? { botId: "bot-test" } : {}) }),
-    ).rejects.toThrow(/not allowed/);
+    ).rejects.toThrow("Manca un collegamento aziendale per questo modello.");
+    expect(deps.secretStore.load).not.toHaveBeenCalled();
     expect(deps.secretStore.put).not.toHaveBeenCalled();
   },
 );

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { AgentRunRequest, ComputerRef } from "@rakazo/adapter-kit";
 import {
   SandboxDamagedError,
@@ -56,6 +57,7 @@ async function runRoutine(
     onRunStarted?: () => void;
   } = {},
 ) {
+  const attachmentBytes = new Uint8Array([1, 2, 3, 4]);
   const attachment: Extract<MessageBlock, { kind: "file" | "image" }> = {
     kind: options.attachments ?? "file",
     artifactId: "artifact-1",
@@ -243,6 +245,7 @@ async function runRoutine(
               {
                 id: "artifact-1",
                 storageKey: "private-storage-key",
+                hash: createHash("sha256").update(attachmentBytes).digest("hex"),
                 name: attachment.name,
                 mimeType: attachment.mimeType,
                 size: 4,
@@ -296,7 +299,7 @@ async function runRoutine(
         return null;
       },
     },
-    artifacts: { get: vi.fn(async () => new Uint8Array([1, 2, 3, 4])) },
+    artifacts: { get: vi.fn(async () => attachmentBytes) },
     events,
     jobs: { enqueue },
     notifications: { send: vi.fn(async () => undefined) },
@@ -545,15 +548,12 @@ describe("run computer provisioning", () => {
   });
 
   it.each([false, true])(
-    "keeps native chat lazy when native access is unavailable: %s",
+    "keeps native chat lazy and isolates the chat from the host environment: %s",
     async (nativeUnavailable) => {
       const { finalizeRun, sandbox } = await runRoutine([], { native: true, nativeUnavailable });
       expect(finalizeRun).toHaveBeenCalledWith(expect.objectContaining({ outcome: "completed" }));
       expect(provisionComputer).not.toHaveBeenCalled();
-      expect(sandbox.environment).toHaveBeenCalledWith(
-        expect.objectContaining({ kind: "desktop", botId: "home-1" }),
-        expect.anything(),
-      );
+      expect(sandbox.environment).not.toHaveBeenCalled();
     },
   );
 
@@ -567,7 +567,7 @@ describe("run computer provisioning", () => {
     expect(provisionComputer).toHaveBeenCalledOnce();
     expect(provisionComputer).toHaveBeenCalledWith(
       expect.anything(),
-      "computer-1",
+      expect.stringMatching(/^bot:chat-[0-9a-f]{34}$/),
       expect.objectContaining({ runId: "run-1" }),
       "bot",
     );
