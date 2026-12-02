@@ -20,7 +20,7 @@ type Draft = { label: string; modelId: string; apiKey: string; baseUrl: string }
 const emptyDraft: Draft = { label: "", modelId: "", apiKey: "", baseUrl: "" };
 
 type Change =
-  | { kind: "select"; id: string | null }
+  | { kind: "select"; id: string | null; modelId?: string }
   | { kind: "practice"; id: string | null }
   | { kind: "remove"; id: string }
   | { kind: "create"; input: OrganizationModelConnectInput };
@@ -43,7 +43,10 @@ export function OrganizationModelSettings({
     target: { scope: "space", spaceId },
     save: async (change: Change, send) => {
       if (change.kind === "select")
-        await send("models/organizationConnections/select", { id: change.id });
+        await send("models/organizationConnections/select", {
+          id: change.id,
+          modelId: change.modelId,
+        });
       else if (change.kind === "practice")
         await send("models/organizationConnections/selectForPractices", { id: change.id });
       else if (change.kind === "remove")
@@ -58,7 +61,20 @@ export function OrganizationModelSettings({
       }
     },
   });
-  if (!view || (!view.connections.length && !view.selectedId && !view.canManage)) return null;
+  if (
+    !view ||
+    (!view.connections.length && !view.selectedId && !view.canManage && !view.canSelectPractice)
+  )
+    return null;
+  const modelOptions = (view.modelOptions ?? view.connections).map((entry) => ({
+    ...entry,
+    key: JSON.stringify([entry.id, entry.modelId]),
+  }));
+  const selected = modelOptions.find(
+    (entry) =>
+      entry.id === view.selectedId &&
+      (!view.selectedModelId || entry.modelId === view.selectedModelId),
+  );
   const compatible = provider === OPENAI_COMPATIBLE_PROVIDER_ID;
   const input = {
     ...draft,
@@ -77,14 +93,17 @@ export function OrganizationModelSettings({
         <View style={styles.card}>
           <MenuPicker
             label="Modello aziendale per questo spazio"
-            value={view.selectedId ?? ""}
+            value={selected?.key ?? ""}
             placeholder={t`Unavailable organization model`}
             choices={[
               { key: "", label: "Nessun modello aziendale selezionato" },
-              ...view.connections.map((entry) => ({ key: entry.id, label: entry.label })),
+              ...modelOptions.map((entry) => ({ key: entry.key, label: entry.label })),
             ]}
             disabled={save.pending}
-            onChange={(id) => save.run({ kind: "select", id: id || null })}
+            onChange={(key) => {
+              const option = modelOptions.find((entry) => entry.key === key);
+              save.run({ kind: "select", id: option?.id ?? null, modelId: option?.modelId });
+            }}
           />
         </View>
       ) : null}
@@ -96,7 +115,10 @@ export function OrganizationModelSettings({
             value={view.practiceModelId ?? ""}
             choices={[
               { key: "", label: "Nessun modello" },
-              ...view.connections.map((item) => ({ key: item.id, label: item.label })),
+              ...(view.practiceOptions ?? view.connections).map((item) => ({
+                key: item.id,
+                label: item.label,
+              })),
             ]}
             disabled={save.pending}
             onChange={(id) => save.run({ kind: "practice", id: id || null })}

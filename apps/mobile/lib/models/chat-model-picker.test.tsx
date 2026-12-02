@@ -33,6 +33,7 @@ const mocks = vi.hoisted(() => ({
   platform: "ios",
   connected: true,
   companyAdmin: true,
+  companyOptions: false,
   serverCredentials: false,
   catalogEmpty: false,
   extraProviders: false,
@@ -211,7 +212,20 @@ vi.mock("../api/api", () => ({
       };
     }
     if (procedure === "models/organizationConnections/available")
-      return { connections: [], selectedId: null, canManage: mocks.companyAdmin };
+      return {
+        connections: mocks.companyOptions
+          ? [{ id: "company-key", label: "Chiave", modelId: "A" }]
+          : [],
+        modelOptions: mocks.companyOptions
+          ? [{ id: "company-key", label: "Modello A", modelId: "A" }]
+          : [],
+        canSelectPractice: mocks.companyOptions,
+        practiceOptions: mocks.companyOptions
+          ? [{ id: "practice-B", label: "Modello B per pratiche" }]
+          : [],
+        selectedId: null,
+        canManage: mocks.companyAdmin,
+      };
     if (procedure === "models/forRole") return mocks.catalogEmpty ? [] : catalog;
     if (procedure === "models/setRole") {
       await result;
@@ -655,6 +669,7 @@ beforeEach(() => {
   mocks.platform = "ios";
   mocks.connected = true;
   mocks.companyAdmin = true;
+  mocks.companyOptions = false;
   mocks.serverCredentials = false;
   mocks.catalogEmpty = false;
   mocks.extraProviders = false;
@@ -1157,6 +1172,40 @@ describe("model role lists", () => {
     [...section(title).querySelectorAll<HTMLButtonElement>("button")].find((button) =>
       button.textContent?.includes(name),
     )!;
+
+  it("invia il modello nominato e separa la delega per le pratiche dalla scelta personale", async () => {
+    mocks.companyAdmin = false;
+    mocks.companyOptions = true;
+    await renderModels();
+    const office = "Modello aziendale per questo spazio";
+    const practice = "Modello aziendale per le pratiche";
+    expect(mocks.menus.get(office)?.actions.map((action) => action.title)).toEqual([
+      "Nessun modello aziendale selezionato",
+      "Modello A",
+    ]);
+    const model = mocks.menus.get(office)!.actions.find((action) => action.title === "Modello A")!;
+    await menuAction(office, model.id);
+    expect(
+      mocks.rpc.mock.calls.some(
+        ([procedure, input]) =>
+          procedure === "models/organizationConnections/select" &&
+          input.id === "company-key" &&
+          input.modelId === "A",
+      ),
+    ).toBe(true);
+    expect(mocks.menus.get(practice)?.actions.map((action) => action.title)).toEqual([
+      "Nessun modello",
+      "Modello B per pratiche",
+    ]);
+    await menuAction(practice, "choice:practice-B");
+    expect(
+      mocks.rpc.mock.calls.some(
+        ([procedure, input]) =>
+          procedure === "models/organizationConnections/selectForPractices" &&
+          input.id === "practice-B",
+      ),
+    ).toBe(true);
+  });
 
   it("opens Android model options from accessibility activation", async () => {
     mocks.platform = "android";

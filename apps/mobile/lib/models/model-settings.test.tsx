@@ -202,7 +202,7 @@ vi.mock("../api/api", () => ({
         },
       ];
     if (procedure === "models/organizationConnections/available")
-      return { connections: [], canManage: false, selectedId: null };
+      return { connections: [], canManage: true, selectedId: null };
     if (procedure === "models/credentials")
       return [
         ...saved.extraCredentials,
