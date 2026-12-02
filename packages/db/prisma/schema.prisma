@@ -521,6 +521,7 @@ model Organization {
   billing      BillingAccount?
   modelCredits ModelCreditAccount?
   modelConnections OrganizationModelConnection[]
+  companyModels KoalaCompanyModel[]
   computerAllowanceGrants ComputerAllowanceGrant[]
   mediaCharges MediaCharge[]
   referralCode ReferralCode?
@@ -567,6 +568,7 @@ model KoalaCompanyModel {
   connectionId   String
   modelId        String
   organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   connection     OrganizationModelConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
 
   @@id([connectionId, modelId])

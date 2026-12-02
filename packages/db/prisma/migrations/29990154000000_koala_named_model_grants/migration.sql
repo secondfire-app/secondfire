@@ -28,8 +28,8 @@ DELETE FROM koala_level_resources r WHERE r.kind='model' AND NOT EXISTS (
 CREATE FUNCTION koala_sync_company_models() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,public,pg_temp AS $$
 BEGIN
- IF TG_OP='UPDATE' AND NEW."organizationId" IS DISTINCT FROM OLD."organizationId" THEN
-   RAISE EXCEPTION 'Il collegamento appartiene a un’altra azienda.';
+ IF TG_OP='UPDATE' AND (NEW."organizationId" IS DISTINCT FROM OLD."organizationId" OR NEW.provider IS DISTINCT FROM OLD.provider) THEN
+   RAISE EXCEPTION 'Per cambiare azienda o fornitore crea un nuovo collegamento.';
  END IF;
  DELETE FROM public.koala_company_models WHERE "connectionId"=NEW.id
    AND NOT ("modelId"=ANY(NEW."enabledModelIds" || ARRAY[NEW."modelId"]));
@@ -45,7 +45,7 @@ BEGIN
  RETURN OLD;
 END $$;
 REVOKE ALL ON FUNCTION koala_sync_company_models(),koala_retire_model_grants() FROM PUBLIC;
-CREATE TRIGGER koala_sync_company_models AFTER INSERT OR UPDATE OF "organizationId","modelId","enabledModelIds"
+CREATE TRIGGER koala_sync_company_models AFTER INSERT OR UPDATE OF "organizationId",provider,"modelId","enabledModelIds"
  ON organization_model_connections FOR EACH ROW EXECUTE FUNCTION koala_sync_company_models();
 CREATE TRIGGER koala_retire_model_grants AFTER DELETE ON koala_company_models
  FOR EACH ROW EXECUTE FUNCTION koala_retire_model_grants();
