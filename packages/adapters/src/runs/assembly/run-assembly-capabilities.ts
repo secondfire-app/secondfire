@@ -212,12 +212,13 @@ export async function startTurnModel(
     { settings, deployment: runDeployment },
     scripted,
     registerRunSecrets,
-    Boolean(ownerModels) ||
-      (
-        pinnedComputerModels?.main.connectionId ??
-        modelChoice.credentialId ??
-        selected.connectionId
-      )?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX),
+    Boolean(
+      ownerModels ||
+        pinnedComputerModels ||
+        modelChoice.credentialId ||
+        modelChoice.modelId ||
+        (main?.organizationConnectionId && !main.credentialId),
+    ),
   );
   const started = await startRunModel(
     deps,

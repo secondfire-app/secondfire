@@ -221,6 +221,7 @@ export async function memberOrganizationMainModel(
 export async function resolveMemberMainModel(
   deps: { prisma: PrismaClient; secretStore?: Pick<SecretStore, "load"> },
   scope: { userId: string; spaceId: string },
+  forRun = false,
 ): Promise<MemberMainModel | null> {
   const { primary } = await appliedModelRole(deps.prisma, scope, "main");
   if (!primary?.credentialId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX))
@@ -240,7 +241,9 @@ export async function resolveMemberMainModel(
         select: { id: true },
       }),
   );
-  if (!authorized) return memberOrganizationMainModel(deps.prisma, scope);
+  // A turn with a revoked main choice may try its configured company backups.
+  // Suppress its old label, which may belong to a different office or chat audience.
+  if (!authorized) return forRun ? null : memberOrganizationMainModel(deps.prisma, scope);
   return { ...primary, organizationConnectionId: id, credential: null };
 }
 

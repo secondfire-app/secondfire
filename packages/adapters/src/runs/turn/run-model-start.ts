@@ -30,16 +30,19 @@ export function runModelBackups(
   defaults: DeploymentModelDefaults,
   scripted: boolean,
   registerSecrets: (values: string[]) => void,
-  organizationPrimary = false,
+  lockedSelection = false,
 ) {
   let backupChoices: Promise<ModelRoleChoice[]> | undefined;
-  // A shared model selection uses organization funding for the entire run.
+  // A fixed selection stays on that model. Ordinary backups must name a company connection.
   const load = () =>
     (backupChoices ??=
-      scripted || organizationPrimary
+      scripted || lockedSelection
         ? Promise.resolve([])
         : effectiveModelRole(deps.prisma, run, "main", defaults).then(
-            (role) => role.backups,
+            (role) =>
+              role.backups.filter((choice) =>
+                modelRoleConnectionId(choice)?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX),
+              ),
             (error: unknown) => {
               getLogger().warn("Backup models could not be loaded", { runId: run.id, error });
               return [];
@@ -109,7 +112,6 @@ export async function startRunModel(
     (await modelCreditBillingEnabled(deps)) && !(await memberHasModelAccess(deps.prisma, run));
   let start: Awaited<ReturnType<typeof backups.startOnBackup>>;
   let primaryFailure = { message: MISSING_MODEL_RUN_ERROR, accountFailure: true };
-  let retryPrimary: unknown;
   if (selected.unavailableReason) {
     primaryFailure = { message: selected.unavailableReason, accountFailure: true };
   } else if (selected.provider && selected.id) {
@@ -118,7 +120,10 @@ export async function startRunModel(
       !connectionId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX) &&
       (await modelAccessDenied())
     ) {
-      return { failure: { message: MODEL_ACCESS_REQUIRED_RUN_ERROR, accountFailure: true } };
+      const backup = await backups.startOnBackup();
+      return backup
+        ? { start: backup }
+        : { failure: { message: MODEL_ACCESS_REQUIRED_RUN_ERROR, accountFailure: true } };
     }
     try {
       start = {
@@ -169,8 +174,6 @@ export async function startRunModel(
           isRetiredModelCredentialError(error),
       };
     }
-  } else if (await modelAccessDenied()) {
-    return { failure: { message: MISSING_MODEL_RUN_ERROR, accountFailure: true } };
   }
   start ??= await backups.startOnBackup();
   if (!start) {

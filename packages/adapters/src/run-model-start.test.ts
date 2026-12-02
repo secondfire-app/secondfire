@@ -84,7 +84,11 @@ it("starts the allowed backup when the primary and an earlier backup are disable
     },
     [
       mainRole(run, main.provider, main.id),
-      { ...mainRole(run, main.provider, main.id), position: 1 },
+      {
+        ...mainRole(run, main.provider, main.id),
+        organizationConnectionId: "refused",
+        position: 1,
+      },
       {
         ...mainRole(run, backup.provider, backup.id),
         organizationConnectionId: "google",

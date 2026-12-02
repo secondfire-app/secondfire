@@ -271,7 +271,7 @@ export async function loadRunRecords(
         updatedAt: true,
       },
     }),
-    pinnedComputerModels ? Promise.resolve(null) : resolveMemberMainModel(deps, run),
+    pinnedComputerModels ? Promise.resolve(null) : resolveMemberMainModel(deps, run, true),
     deps.prisma.deploymentSettings.findUnique({
       where: { id: "default" },
     }),

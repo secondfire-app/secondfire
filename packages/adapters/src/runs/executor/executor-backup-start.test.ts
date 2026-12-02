@@ -2,10 +2,13 @@ import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
-import { createRunExecutor } from "../../koala-access-executor.test-support.js";
+import {
+  createRunExecutor,
+  testCompanyModelRow,
+  testCompanyModelRows,
+} from "../../koala-access-executor.test-support.js";
 import { withModelRoles } from "../../models/model-roles.test-support.js";
 import { serializeModelSecret } from "../../models/model-secret.js";
-import { OAUTH_RECONNECT_REQUIRED_ERROR } from "../../runtime/pi/models/pi-oauth.js";
 import { promptVersion } from "../assembly/prompt-version.js";
 import { isTerminalModelSetupError } from "../turn/run-model.js";
 
@@ -120,6 +123,18 @@ async function runTurn({
     state.credentials.filter(
       (row) => row.userId === where.userId && matchesProvider(where.provider, row.provider),
     );
+  const scope = { userId: USER_ID, spaceId: "space-1" };
+  const makeCompany = (model: typeof PRIMARY, role: "primary" | "backup") =>
+    testCompanyModelRow(
+      scope,
+      model,
+      { id: "secret-" + role, ciphertext: "cipher-secret-" + role },
+      "company-" + role,
+    );
+  const company = testCompanyModelRows([
+    ...(primaryConnected ? [makeCompany(PRIMARY, "primary")] : []),
+    ...(backupConnected ? [makeCompany(BACKUP, "backup")] : []),
+  ]);
   const tx = {
     userModelCredential: {
       findFirst: vi.fn(
@@ -157,6 +172,7 @@ async function runTurn({
   });
   const prisma = withModelRoles(
     {
+      organizationModelConnection: company,
       $queryRaw: vi.fn(async () => []),
       $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),
       user: { findUnique: vi.fn(async () => null) },
@@ -280,7 +296,9 @@ async function runTurn({
         role: "main",
         position: 0,
         thinkingLevel: null,
-        ...(creditPrimary ? { ...BACKUP, creditOfferingId: "approved" } : PRIMARY),
+        ...(creditPrimary
+          ? { ...BACKUP, creditOfferingId: "approved" }
+          : { ...PRIMARY, organizationConnectionId: "company-primary" }),
       },
       {
         userId: USER_ID,
@@ -288,13 +306,18 @@ async function runTurn({
         position: 1,
         thinkingLevel: null,
         ...BACKUP,
-        ...(creditPrimary ? { credentialId: connection(BACKUP.provider, "secret-backup").id } : {}),
+        organizationConnectionId: "company-backup",
       },
     ],
   );
   // The run's lease runs in a transaction too.
   Object.assign(tx, {
-    $queryRaw: vi.fn(async () => []),
+    $queryRaw: vi.fn(async (query: TemplateStringsArray) =>
+      query.join("").includes("FOR UPDATE OF c") && primaryConnected
+        ? [{ secretId: "secret-primary", ciphertext: "cipher-secret-primary" }]
+        : [],
+    ),
+    organizationModelConnection: { update: vi.fn(async () => ({})) },
     space: { findUnique: vi.fn(async () => null) },
     run: prisma.run,
   });
@@ -304,7 +327,7 @@ async function runTurn({
     billingEnabled: creditPrimary,
     secretStore: {
       load: vi.fn(async (_ciphertext: string, secretId: string) => plaintexts[secretId]),
-      put: vi.fn(async () => ({ ciphertext: "sealed-marker" })),
+      put: vi.fn(async () => ({ id: "marker", ciphertext: "sealed-marker" })),
       delete: vi.fn(async () => undefined),
     },
     runtime: { describe: () => ({ capabilities: { scripted: false } }), run: runtimeRun },
@@ -333,13 +356,13 @@ async function runTurn({
   };
 }
 
-describe("a main model that cannot start runs on the member's backup", () => {
+describe("a main model that cannot start uses only named company backups", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
 
-  it("starts on the explicit personal backup when its credit primary's operator key is missing", async () => {
+  it("starts on the explicit company backup when a legacy credit primary lacks its operator key", async () => {
     const { request, run, operatorLookup, finalizeRun } = await runTurn({
       primaryConnected: false,
       creditPrimary: true,
@@ -349,7 +372,7 @@ describe("a main model that cannot start runs on the member's backup", () => {
       provider: BACKUP.provider,
       id: BACKUP.modelId,
       apiKey: "fake-backup-key",
-      connectionId: connection(BACKUP.provider, "secret-backup").id,
+      connectionId: "organization:company-backup",
     });
     expect(request?.model.callObserver).toBeUndefined();
     expect(run).toMatchObject({ modelProvider: BACKUP.provider, modelId: BACKUP.modelId });
@@ -380,7 +403,7 @@ describe("a main model that cannot start runs on the member's backup", () => {
         blocks: expect.arrayContaining([
           {
             kind: "text",
-            text: `Riserva configurata in uso: ${BACKUP.provider}/${BACKUP.modelId}. Modello richiesto: ${PRIMARY.provider}/${PRIMARY.modelId}.`,
+            text: `Riserva configurata in uso: ${BACKUP.provider}/${BACKUP.modelId}. Modello richiesto: nessun modello disponibile.`,
           },
         ]),
       }),
@@ -424,7 +447,7 @@ describe("a main model that cannot start runs on the member's backup", () => {
 
     expect(runtimeRun).not.toHaveBeenCalled();
     expect(finalizeRun).toHaveBeenCalledWith(
-      expect.objectContaining({ outcome: "failed", error: OAUTH_RECONNECT_REQUIRED_ERROR }),
+      expect.objectContaining({ outcome: "failed", error: expect.stringContaining("ricollegare") }),
     );
   });
 });
