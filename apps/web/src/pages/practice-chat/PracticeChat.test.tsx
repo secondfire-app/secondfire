@@ -103,7 +103,10 @@ function fakeRpc(view: KoalaPracticeChatDto) {
       send: vi.fn(async () => ({
         message,
         reply: null,
-        agent: { status: "no_model", detail: "Serve un modello collegato al tuo account." },
+        agent: {
+          status: "no_model",
+          detail: "La domanda si è fermata senza addebiti. Il titolare riceve un avviso.",
+        },
       })),
       setRequest: vi.fn(async () => ({})),
       upload: vi.fn(async () => ({ message })),
@@ -153,7 +156,7 @@ it("shows the accountant the chat of the named company, the agent's answer and n
   await act(async () => root.unmount());
 });
 
-it("tells the accountant without a model how to connect one", async () => {
+it("shows the accountant that the question stopped without charges and the owner is notified", async () => {
   const rpc = fakeRpc(chat("consultant", false));
   const root = await render(rpc, "azienda-1");
   const box = document.querySelector("textarea")!;
@@ -173,17 +176,24 @@ it("tells the accountant without a model how to connect one", async () => {
     text: "Qual è il canone?",
     askAgent: true,
   });
-  expect(document.body.textContent).toContain("Serve un modello collegato al tuo account.");
-  expect(document.querySelector("form[aria-label='Connect your model']")).not.toBeNull();
-  // A subscription of their own too, as the company's people sign in to theirs.
-  expect(button("Sign in with Claude")).toBeDefined();
+  expect(document.body.textContent).toContain(
+    "La domanda si è fermata senza addebiti. Il titolare riceve un avviso.",
+  );
+  expect(rpc.practiceChat.model).not.toHaveBeenCalled();
+  expect(document.querySelector("form[aria-label='Connect your model']")).toBeNull();
+  expect(button("Sign in with Claude")).toBeUndefined();
   await act(async () => root.unmount());
 });
 
-// Koala fork (20/11/2026): a saved model Koala Gateway no longer admits is named as unavailable,
-// with the admitted models to connect instead.
-it("tells the accountant their saved model is unavailable and offers the admitted ones", async () => {
+// Company funding supersedes the personal model UI of November 20, including saved selections.
+it("reports a revoked company model without offering an old personal connection", async () => {
   const rpc = fakeRpc(chat("consultant", false));
+  const detail = "Il modello aziendale è stato revocato. Il titolare riceve un avviso.";
+  rpc.practiceChat.send.mockResolvedValue({
+    message,
+    reply: null,
+    agent: { status: "no_model", detail },
+  });
   rpc.practiceChat.model.mockResolvedValue({
     side: "consultant",
     model: { provider: "openai", modelId: "modello-ritirato", label: "Chiave", available: false },
@@ -201,12 +211,11 @@ it("tells the accountant their saved model is unavailable and offers the admitte
   await act(async () => button("Send")!.click());
   for (let tick = 0; tick < 4; tick++)
     await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
-  expect(document.body.textContent).toContain(
-    "modello-ritirato is unavailable. Choose a model to continue.",
-  );
-  expect(document.body.textContent).not.toContain("Your model: modello-ritirato");
-  expect(document.querySelector("form[aria-label='Connect your model']")).not.toBeNull();
-  expect(button("Sign in with Claude")).toBeDefined();
+  expect(document.body.textContent).toContain(detail);
+  expect(document.body.textContent).not.toContain("modello-ritirato");
+  expect(rpc.practiceChat.model).not.toHaveBeenCalled();
+  expect(document.querySelector("form[aria-label='Connect your model']")).toBeNull();
+  expect(button("Sign in with Claude")).toBeUndefined();
   await act(async () => root.unmount());
 });
 
@@ -218,6 +227,9 @@ it("lets the company manager invite the accountant and move a request", async ()
     practiceId: "pratica-1",
   });
   expect(document.body.textContent).toContain("Invite the accountant");
+  expect(document.body.textContent).toContain(
+    "The client company pays with the model it selected for practices.",
+  );
   expect(document.body.textContent).toContain("Remove access");
   const done = [...document.querySelectorAll("fieldset button")].find(
     (b) => b.textContent === "Done",

@@ -161,7 +161,7 @@ export function PracticeChatManage({
         <span className="text-label text-muted-foreground">
           <Trans>
             In this chat the agent reads only this practice, and only what the accountant may read
-            too. Whoever asks pays with their own model.
+            too. The client company pays with the model it selected for practices.
           </Trans>
         </span>
       </label>

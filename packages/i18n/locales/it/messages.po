@@ -9286,8 +9286,8 @@ msgid "In this chat"
 msgstr "In questa chat"
 
 #: apps/web/src/pages/practice-chat/practice-chat-manage.tsx
-msgid "In this chat the agent reads only this practice, and only what the accountant may read too. Whoever asks pays with their own model."
-msgstr "In questa chat l'agente legge solo questa pratica, e solo ciò che può leggere anche il commercialista. Chi chiede paga con il proprio modello."
+msgid "In this chat the agent reads only this practice, and only what the accountant may read too. The client company pays with the model it selected for practices."
+msgstr "In questa chat l'agente legge solo questa pratica, e solo ciò che può leggere anche il commercialista. L’azienda cliente paga con il modello che ha scelto per le pratiche."
 
 #: apps/web/src/pages/shell/koala-officina-parts.tsx
 msgid "In this table Johnny reads every message and answers even without being named."
