@@ -595,11 +595,21 @@ export function modelsRoutes(ctx: RouterContext) {
         const id = await companyModelForChoice(deps.prisma, context.actor, input.provider, modelId);
         if (!id)
           throw new ClientError("BAD_REQUEST", "Scegli un collegamento aziendale disponibile.");
+        let thinkingLevel = input.thinkingLevel;
+        if (thinkingLevel === undefined) {
+          const saved = await appliedModelRole(deps.prisma, context.actor, "main");
+          thinkingLevel = [saved.primary, ...saved.backups].find(
+            (item) =>
+              item?.provider === input.provider &&
+              item.modelId === modelId &&
+              item.credentialId === id,
+          )?.thinkingLevel;
+        }
         const primary = {
           provider: input.provider,
           modelId,
           credentialId: id,
-          thinkingLevel: input.thinkingLevel,
+          thinkingLevel,
         };
         const choices = await validateRoleChoices(context.actor, "main", { primary });
         await updateModelRole(deps.prisma, context.actor, "main", choices.patch, choices.reviewed);

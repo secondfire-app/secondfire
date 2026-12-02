@@ -444,7 +444,8 @@ const origin = "http://127.0.0.1:56645";
         where: { id: agentIds[1] },
         data: { modelProvider: "openai-compatible", modelId: "invented-model" },
       });
-      expect(await rpc(owner.cookie, "me")).toMatchObject({ needsModel: false });
+      // The person has no main model. The named bot can still answer on its own grant.
+      expect(await rpc(owner.cookie, "me")).toMatchObject({ needsModel: true, defaultModel: null });
       const mixed = {
         groupId,
         text: "@Ada @Bea guarda",

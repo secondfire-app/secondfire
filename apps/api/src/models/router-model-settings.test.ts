@@ -6,11 +6,13 @@ import { MAX_MODEL_SETTINGS_PER_CONNECTION, REPLY_QUOTE_MAX_LENGTH } from "@raka
 import { MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
+import { testCompanyModelRow } from "../../../../packages/adapters/src/koala-access-executor.test-support.js";
 import * as koalaChats from "../koala-chats-target.js";
 import type { RouterDeps } from "../router.js";
 import type { RouterHandler } from "../router-test-support.js";
 import { appHandler, createRouter, handle } from "../router-test-support.js";
 import { createModelConnector, prepareModelReconnectSettings } from "./model-credentials.js";
+import { owner, setupModelSettings } from "./model-settings.test-support.js";
 
 describe("model setup gate", () => {
   function modelGateDeps(options: {
@@ -644,390 +646,126 @@ describe("model settings", () => {
 });
 
 describe("model set default auth", () => {
-  const actor = {
-    spaceId: "workspace-1",
-    userId: "user-1",
-    email: "user@rakazo.test",
-    isDeploymentOwner: true,
-  } satisfies Actor;
-  const spark = "gpt-5.3-codex-spark";
   const luna = "gpt-6-luna";
-  const oauth = JSON.stringify({
-    type: "oauth",
-    access: "access-token",
-    refresh: "refresh-token",
-    expires: Date.now() + 60_000,
+  const spark = "gpt-5.3-codex-spark";
+  const provider = "openai-codex";
+  const connection = (id: string, models: string[], ciphertext?: string) => ({
+    id,
+    provider,
+    modelId: models[0]!,
+    granted: models,
+    ciphertext:
+      ciphertext ??
+      JSON.stringify({
+        type: "oauth",
+        access: "invented-access",
+        refresh: "invented-refresh",
+        expires: Date.now() + 60_000,
+        accountId: id,
+      }),
   });
-  const apiKey = "sk-test-api-key-12345678";
-
-  async function call(handler: RouterHandler, path: string, body: unknown) {
-    const response = await handle(
-      handler,
-      new Request(`http://127.0.0.1/rpc/${path}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ json: body }),
-      }),
-      { prefix: "/rpc", context: { actor } },
-    );
-    return response;
-  }
-
-  it("sets Spark from the API-key preference when a newer ChatGPT credential exists", async () => {
-    const older = new Date("2026-01-01T00:00:00.000Z");
-    const newer = new Date("2026-02-01T00:00:00.000Z");
-    const apiCredential = {
-      id: "cred-api",
-      userId: actor.userId,
-      provider: "openai-codex",
-      label: "API key",
-      secretId: "secret-api",
-      createdAt: older,
-      updatedAt: older,
-    };
-    const oauthCredential = {
-      id: "cred-oauth",
-      userId: actor.userId,
-      provider: "openai-codex",
-      label: "ChatGPT",
-      secretId: "secret-oauth",
-      createdAt: newer,
-      updatedAt: newer,
-    };
-    const secretFindFirst = vi.fn(async (args: { where: { id?: string } }) => {
-      if (args.where.id === "secret-api") return { id: "secret-api", ciphertext: "cipher-api" };
-      if (args.where.id === "secret-oauth") {
-        return { id: "secret-oauth", ciphertext: "cipher-oauth" };
-      }
-      return null;
-    });
-    const upsert = vi.fn(async () => ({ id: "pref-spark" }));
-    const tx = {
-      userModelCredential: {
-        findMany: vi.fn().mockResolvedValue([oauthCredential, apiCredential]),
-      },
-      userModelPreference: {
-        findMany: vi.fn().mockResolvedValue([
-          {
-            id: "pref-spark",
-            modelId: spark,
-            updatedAt: older,
-            credential: apiCredential,
-          },
-          {
-            id: "pref-luna",
-            modelId: luna,
-            updatedAt: newer,
-            credential: oauthCredential,
-          },
-        ]),
-        updateMany: vi.fn(async () => ({ count: 1 })),
-        upsert,
-      },
-      secret: { findFirst: secretFindFirst },
-    };
-    const load = vi.fn((ciphertext: string) => (ciphertext === "cipher-oauth" ? oauth : apiKey));
-    const handler = new RPCHandler(
-      createRouter({
-        prisma: {
-          ...tx,
-          $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
-        },
-        secrets: { load },
-        env: {
-          defaultProvider: "fake",
-          defaultModel: "fake-model",
-          webOrigin: "http://127.0.0.1:5173",
-          screenProxySecret: "fake-test-secret",
-          sandboxProvider: "fake",
-        },
-      } as unknown as RouterDeps),
-    );
-
-    const response = await call(handler, "models/setDefault", {
-      provider: "openai-codex",
-      modelId: spark,
-    });
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ json: { ok: true } });
-    expect(secretFindFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ id: "secret-api", userId: actor.userId, spaceId: null }),
-      }),
-    );
-    expect(load).toHaveBeenCalledWith("cipher-api", "secret-api");
-    expect(load).not.toHaveBeenCalledWith("cipher-oauth", "secret-oauth");
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          userId_credentialId: {
-            userId: actor.userId,
-            credentialId: "cred-api",
-          },
-        },
-        update: { modelId: spark, thinkingLevel: null },
-      }),
-    );
-  });
-
-  it("keeps the effort the main list has for the model on the chosen connection", async () => {
-    const at = new Date("2026-01-01T00:00:00.000Z");
-    const connection = (id: string) => ({
-      id,
-      userId: actor.userId,
-      provider: "openai-codex",
-      label: id,
-      secretId: `secret-${id}`,
-      createdAt: at,
-      updatedAt: at,
-    });
-    const [work, personal] = [connection("cred-work"), connection("cred-personal")];
-    const tx = {
-      userModelCredential: { findMany: vi.fn().mockResolvedValue([work, personal]) },
-      userModelPreference: {
-        findMany: vi
-          .fn()
-          .mockResolvedValue([
-            { id: "pref-personal", modelId: luna, updatedAt: at, credential: personal },
-          ]),
-        updateMany: vi.fn(async () => ({ count: 1 })),
-        upsert: vi.fn(async () => ({ id: "pref-personal" })),
-      },
-      secret: {
-        findFirst: vi.fn(async (args: { where: { id?: string } }) =>
-          args.where.id ? { id: args.where.id, ciphertext: `cipher-${args.where.id}` } : null,
+  const settings = (
+    companyConnections: ReturnType<typeof connection>[],
+    offered: string[] = [luna, spark],
+  ) =>
+    setupModelSettings({
+      routerFactory: createRouter,
+      credentialProvider: provider,
+      companyConnections,
+      codexCatalog: {
+        read: vi.fn(async () =>
+          offered.map((slug) => ({
+            slug,
+            reasoningEfforts: ["low", "medium", "high"],
+            contextWindow: 272000,
+            supportsImages: false,
+            supportsFastTier: false,
+          })),
         ),
       },
-    };
-    const prisma = {
-      ...tx,
-      $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
-    };
-    const handler = new RPCHandler(
-      createRouter({
-        prisma,
-        secrets: { load: vi.fn(() => apiKey) },
-        env: {
-          defaultProvider: "fake",
-          defaultModel: "fake-model",
-          webOrigin: "http://127.0.0.1:5173",
-          screenProxySecret: "fake-test-secret",
-          sandboxProvider: "fake",
-        },
-      } as unknown as RouterDeps),
-    );
-    const roles = (
-      prisma as unknown as {
-        userModelRoleChoice: {
-          createMany: (args: { data: unknown[] }) => Promise<unknown>;
-          findMany: (args: { where: Record<string, string> }) => Promise<unknown[]>;
-        };
-      }
-    ).userModelRoleChoice;
-    const row = (position: number, credentialId: string, thinkingLevel: string) => ({
-      userId: actor.userId,
-      spaceId: actor.spaceId,
+    });
+  const choose = (f: ReturnType<typeof settings>, modelId: string) =>
+    f.call("models/setDefault", { provider, modelId });
+
+  it("binds Spark only to its named company grant in the live subscription catalog", async () => {
+    const f = settings([connection("work", [luna]), connection("coding", [spark])]);
+    expect((await choose(f, spark)).response.status).toBe(200);
+    expect(f.roles()).toEqual([
+      expect.objectContaining({
+        organizationConnectionId: "coding",
+        modelId: spark,
+        credentialId: null,
+      }),
+    ]);
+    expect(f.prisma.userModelPreference.upsert).not.toHaveBeenCalled();
+    expect(f.prisma.secret.findFirst).not.toHaveBeenCalled();
+    const removed = settings([connection("work", [luna])]);
+    expect((await choose(removed, spark)).response.status).toBe(400);
+    expect(removed.roles()).toEqual([]);
+  });
+
+  it("keeps the effort for the chosen connection when two grants offer the same model", async () => {
+    const f = settings([connection("work", [luna]), connection("secondary", [luna])]);
+    const role = (organizationConnectionId: string, position: number, thinkingLevel: string) => ({
+      userId: owner.userId,
       role: "main",
       position,
-      provider: "openai-codex",
+      provider,
       modelId: luna,
+      organizationConnectionId,
       thinkingLevel,
-      credentialId,
     });
-    // The same model runs first on another connection with a different effort.
-    await roles.createMany({ data: [row(0, work.id, "low"), row(1, personal.id, "high")] });
-
-    const response = await call(handler, "models/setDefault", {
-      provider: "openai-codex",
-      modelId: luna,
+    await f.userModelRoleChoice.createMany({
+      data: [role("work", 0, "high"), role("secondary", 1, "low")],
     });
-
-    expect(response.status).toBe(200);
-    const main = await roles.findMany({
-      where: { userId: actor.userId, spaceId: actor.spaceId, role: "main" },
-    });
-    expect(main[0]).toMatchObject({ credentialId: personal.id, thinkingLevel: "high" });
-  });
-
-  it("rebinds a Spark API-key preference when another Codex model becomes the default", async () => {
-    const older = new Date("2026-01-01T00:00:00.000Z");
-    const newer = new Date("2026-02-01T00:00:00.000Z");
-    const apiCredential = {
-      id: "cred-api",
-      userId: actor.userId,
-      provider: "openai-codex",
-      label: "API key",
-      secretId: "secret-api",
-      createdAt: older,
-      updatedAt: older,
-    };
-    const oauthCredential = {
-      id: "cred-oauth",
-      userId: actor.userId,
-      provider: "openai-codex",
-      label: "ChatGPT",
-      secretId: "secret-oauth",
-      createdAt: newer,
-      updatedAt: newer,
-    };
-    const secretFindFirst = vi.fn(async (args: { where: { id?: string } }) => {
-      if (args.where.id === "secret-api") return { id: "secret-api", ciphertext: "cipher-api" };
-      if (args.where.id === "secret-oauth") {
-        return { id: "secret-oauth", ciphertext: "cipher-oauth" };
-      }
-      return null;
-    });
-    const upsert = vi.fn(async () => ({ id: "pref-luna" }));
-    const updateMany = vi.fn(async () => ({ count: 1 }));
-    const tx = {
-      userModelCredential: {
-        findMany: vi.fn().mockResolvedValue([oauthCredential, apiCredential]),
-      },
-      userModelPreference: {
-        findMany: vi.fn().mockResolvedValue([
-          {
-            id: "pref-spark",
-            modelId: spark,
-            updatedAt: older,
-            credential: apiCredential,
-          },
-        ]),
-        updateMany,
-        upsert,
-      },
-      secret: { findFirst: secretFindFirst },
-    };
-    const load = vi.fn((ciphertext: string) => (ciphertext === "cipher-oauth" ? oauth : apiKey));
-    const handler = new RPCHandler(
-      createRouter({
-        prisma: {
-          ...tx,
-          $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
-        },
-        secrets: { load },
-        env: {
-          defaultProvider: "fake",
-          defaultModel: "fake-model",
-          webOrigin: "http://127.0.0.1:5173",
-          screenProxySecret: "fake-test-secret",
-          sandboxProvider: "fake",
-        },
-      } as unknown as RouterDeps),
-    );
-
-    const response = await call(handler, "models/setDefault", {
-      provider: "openai-codex",
-      modelId: luna,
-    });
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ json: { ok: true } });
-    expect(load).toHaveBeenCalledWith("cipher-oauth", "secret-oauth");
-    expect(upsert).toHaveBeenCalledTimes(1);
-    // Pi no longer bundles Spark for Codex, so its binding is no longer an auth-restricted
-    // model to protect and the older credential takes the new default.
-    expect(upsert).toHaveBeenCalledWith(
+    expect((await choose(f, luna)).response.status).toBe(200);
+    expect(f.roles()).toContainEqual(
       expect.objectContaining({
-        where: {
-          userId_credentialId: {
-            userId: actor.userId,
-            credentialId: "cred-api",
-          },
-        },
-        create: expect.objectContaining({ modelId: luna }),
-        update: { modelId: luna, thinkingLevel: null },
+        position: 0,
+        organizationConnectionId: "work",
+        thinkingLevel: "high",
       }),
     );
-    expect(updateMany).not.toHaveBeenCalled();
-  });
-
-  it("keeps the working space credential when the other Codex secret cannot be read", async () => {
-    const older = new Date("2026-01-01T00:00:00.000Z");
-    const newer = new Date("2026-02-01T00:00:00.000Z");
-    const apiCredential = {
-      id: "cred-api",
-      userId: actor.userId,
-      provider: "openai-codex",
-      label: "API key",
-      secretId: "secret-api",
-      createdAt: older,
-      updatedAt: older,
-    };
-    const oauthCredential = {
-      id: "cred-oauth",
-      userId: actor.userId,
-      provider: "openai-codex",
-      label: "ChatGPT",
-      secretId: "secret-oauth",
-      createdAt: newer,
-      updatedAt: newer,
-    };
-    const upsert = vi.fn(async () => ({ id: "pref-luna" }));
-    const tx = {
-      userModelCredential: {
-        findMany: vi.fn().mockResolvedValue([oauthCredential, apiCredential]),
-      },
-      userModelPreference: {
-        findMany: vi.fn().mockResolvedValue([
-          {
-            id: "pref-spark",
-            modelId: spark,
-            updatedAt: older,
-            credential: apiCredential,
-          },
-        ]),
-        updateMany: vi.fn(async () => ({ count: 1 })),
-        upsert,
-      },
-      secret: {
-        findFirst: vi.fn(async (args: { where: { id?: string } }) => {
-          if (args.where.id === "secret-api") return { id: "secret-api", ciphertext: "cipher-api" };
-          if (args.where.id === "secret-oauth") {
-            return { id: "secret-oauth", ciphertext: "cipher-oauth" };
-          }
-          return null;
-        }),
-      },
-    };
-    const load = vi.fn((ciphertext: string) => {
-      if (ciphertext === "cipher-oauth") throw new Error("unreadable");
-      return apiKey;
-    });
-    const handler = new RPCHandler(
-      createRouter({
-        prisma: {
-          ...tx,
-          $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
-        },
-        secrets: { load },
-        env: {
-          defaultProvider: "fake",
-          defaultModel: "fake-model",
-          webOrigin: "http://127.0.0.1:5173",
-          screenProxySecret: "fake-test-secret",
-          sandboxProvider: "fake",
-        },
-      } as unknown as RouterDeps),
-    );
-
-    const response = await call(handler, "models/setDefault", {
-      provider: "openai-codex",
-      modelId: luna,
-    });
-
-    expect(response.status).toBe(200);
-    expect(upsert).toHaveBeenCalledWith(
+    expect(f.roles()).toContainEqual(
       expect.objectContaining({
-        where: {
-          userId_credentialId: {
-            userId: actor.userId,
-            credentialId: "cred-api",
-          },
-        },
-        update: { modelId: luna, thinkingLevel: null },
+        position: 1,
+        organizationConnectionId: "secondary",
+        thinkingLevel: "low",
       }),
     );
+  });
+
+  it("selecting a new company model preserves the other grant and leaves personal bindings untouched", async () => {
+    const f = settings([connection("coding", [spark]), connection("work", [luna])]);
+    expect((await choose(f, spark)).response.status).toBe(200);
+    expect((await choose(f, luna)).response.status).toBe(200);
+    expect(f.roles()).toEqual([
+      expect.objectContaining({ position: 0, organizationConnectionId: "work", modelId: luna }),
+    ]);
+    const { response } = await f.call("models/forRole", { role: "main" });
+    expect((await response.json()).json).toContainEqual(
+      expect.objectContaining({ id: spark, credentialIds: ["organization:coding"] }),
+    );
+    expect(f.prisma.userModelPreference.upsert).not.toHaveBeenCalled();
+  });
+
+  it("keeps the working company model when an unrelated secret cannot be read", async () => {
+    const f = settings([connection("broken", [spark], "unreadable"), connection("work", [luna])]);
+    const load = vi.mocked(f.secrets.load);
+    const decrypt = load.getMockImplementation()!;
+    load.mockImplementation((...args) => {
+      if (args[0] === "unreadable") throw new SecretStoreUnavailableError();
+      return decrypt(...args);
+    });
+    expect((await choose(f, luna)).response.status).toBe(200);
+    expect(f.roles()).toEqual([
+      expect.objectContaining({ organizationConnectionId: "work", modelId: luna }),
+    ]);
+    expect((await choose(f, spark)).response.status).toBe(503);
+    expect(f.roles()).toEqual([
+      expect.objectContaining({ organizationConnectionId: "work", modelId: luna }),
+    ]);
+    expect(f.prisma.userModelPreference.upsert).not.toHaveBeenCalled();
   });
 });
 
@@ -1045,6 +783,7 @@ describe("bot model auth on save", () => {
     access: "access-token",
     refresh: "refresh-token",
     expires: Date.now() + 60_000,
+    accountId: "company-codex",
   });
   const apiKey = "sk-test-api-key-12345678";
 
@@ -1110,6 +849,7 @@ describe("bot model auth on save", () => {
 
   function saveDeps(options: {
     modelId: string;
+    grantSpark?: boolean;
     preferences: (args: { where: { modelId?: string; credential?: { provider?: string } } }) => {
       credential: ReturnType<typeof credentialRow>;
       modelId: string;
@@ -1138,7 +878,19 @@ describe("bot model auth on save", () => {
       thread: { update: vi.fn(async () => ({ nextEventSeq: 2 })) },
       event: { create: vi.fn(async () => ({ seq: 1 })) },
     };
+    const grant = testCompanyModelRow(
+      actor,
+      {
+        provider: "openai-codex",
+        modelId: luna,
+        otherGrantedModels: options.grantSpark ? [spark] : [],
+      },
+      { id: "company-secret", ciphertext: "cipher-oauth" },
+      "company-codex",
+    );
+    const listGrants = vi.fn(grant.findMany);
     const prisma = {
+      organizationModelConnection: { ...grant, findMany: listGrants },
       $queryRaw: vi.fn(async () => []),
       bot: {
         findFirst: vi.fn(async () => bot),
@@ -1150,8 +902,18 @@ describe("bot model auth on save", () => {
       secret: { findFirst: secretFindFirst },
       $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
     };
+    const read = vi.fn(async () =>
+      [luna, spark].map((slug) => ({
+        slug,
+        reasoningEfforts: ["low", "medium", "high"],
+        contextWindow: 272000,
+        supportsImages: false,
+        supportsFastTier: false,
+      })),
+    );
     const deps = {
       prisma,
+      codexCatalog: { read },
       secrets: {
         load: (ciphertext: string) => (ciphertext === "cipher-oauth" ? oauth : apiKey),
       },
@@ -1165,6 +927,8 @@ describe("bot model auth on save", () => {
       },
     } as unknown as RouterDeps;
     return {
+      read,
+      listGrants,
       preferenceFindFirst,
       secretFindFirst,
       botUpdate,
@@ -1207,9 +971,9 @@ describe("bot model auth on save", () => {
     );
   });
 
-  it("rejects setting Codex Spark, which Pi no longer bundles, on the space's ChatGPT credential", async () => {
+  it("rejects Spark when the live account offers it but the company grants only Luna", async () => {
     const oauthCredential = credentialRow("cred-oauth", "secret-oauth");
-    const { preferenceFindFirst, handler } = saveDeps({
+    const { preferenceFindFirst, botUpdate, listGrants, handler } = saveDeps({
       modelId: luna,
       preferences: (args) => {
         if (args.where.modelId) return null;
@@ -1230,24 +994,20 @@ describe("bot model auth on save", () => {
     await expect(response.json()).resolves.toEqual({
       json: expect.objectContaining({
         code: "BAD_REQUEST",
-        message: "Unknown model for that provider",
+        message: "Scegli un modello collegato dall’azienda.",
       }),
     });
-    expect(preferenceFindFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          modelId: spark,
-          credential: { provider: "openai-codex" },
-        }),
-      }),
-    );
+    expect(listGrants).toHaveBeenCalled();
+    expect(preferenceFindFirst).not.toHaveBeenCalled();
+    expect(botUpdate).not.toHaveBeenCalled();
   });
 
-  it("accepts Spark when the preference that owns that model is an API key", async () => {
+  it("accepts Spark with a named company subscription grant even with an old personal preference", async () => {
     const apiCredential = credentialRow("cred-api", "secret-api");
     const oauthCredential = credentialRow("cred-oauth", "secret-oauth");
-    const { secretFindFirst, handler } = saveDeps({
+    const { secretFindFirst, preferenceFindFirst, read, handler } = saveDeps({
       modelId: luna,
+      grantSpark: true,
       preferences: (args) => {
         if (args.where.modelId === spark) {
           return { credential: apiCredential, modelId: spark };
@@ -1266,11 +1026,13 @@ describe("bot model auth on save", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(secretFindFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ id: "secret-api", userId: actor.userId, spaceId: null }),
-      }),
+    expect(read).toHaveBeenCalledWith(
+      "organization:company-codex",
+      expect.objectContaining({ accountId: "company-codex" }),
+      undefined,
     );
+    expect(secretFindFirst).not.toHaveBeenCalled();
+    expect(preferenceFindFirst).not.toHaveBeenCalled();
   });
 
   it("undoes a chat-made settings change only while it still holds", async () => {

@@ -78,6 +78,7 @@ const ROLE_REFUSALS = new Set([
   "practiceChat/finishOAuth",
   "practiceChat/submitOAuthCode",
   "security/events",
+  "voice/setVoice",
 ]);
 /** Functions for the owner and administrators, refused to a plain member whatever the input. */
 const MEMBER_REFUSALS = new Set([
@@ -338,6 +339,16 @@ suite("Koala: nobody opens content of another space by changing an identifier", 
         expect(outcome.real.status).toBe(403);
         expect(outcome.ghost.status).toBe(403);
       }
+    }
+    const voices = sweep.filter(
+      (entry) => entry.path === "voice/setVoice" && entry.mode === "foreign",
+    );
+    expect(voices.length).toBeGreaterThan(0);
+    for (const outcome of voices) {
+      expect(outcome.real.status).toBe(403);
+      expect(outcome.ghost.status).toBe(403);
+      expect(outcome.real.text).toContain("Il servizio vocale lo configura l’azienda.");
+      expect(outcome.ghost.text).toBe(outcome.real.text);
     }
     const forbidden = sweep
       .filter((o) => o.real.status === 403 && !ROLE_REFUSALS.has(o.path))

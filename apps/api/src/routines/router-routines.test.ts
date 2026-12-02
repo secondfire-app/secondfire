@@ -1,6 +1,7 @@
 import { createRouterClient } from "@orpc/server";
 import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
+import { testCompanyModelRow } from "../../../../packages/adapters/src/koala-access-executor.test-support.js";
 import type { RouterDeps } from "../router.js";
 import { appHandler, createRouter, handle } from "../router-test-support.js";
 
@@ -35,17 +36,27 @@ describe("routine live Codex model validation", () => {
         ...row,
         ...Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)),
       }));
-      const read = vi.fn(async () => [
-        {
-          slug: modelId,
+      const read = vi.fn(async () =>
+        [modelId, "gpt-6-luna", "gpt-6-luna-ungranted"].map((slug) => ({
+          slug,
           reasoningEfforts: [],
           supportsImages: true,
           supportsFastTier: false,
-        },
-      ]);
+        })),
+      );
       const client = createRouterClient(
         createRouter({
           prisma: {
+            organizationModelConnection: testCompanyModelRow(
+              actor,
+              {
+                provider: "openai-codex",
+                modelId,
+                otherGrantedModels: ["gpt-6-luna-unlisted"],
+              },
+              undefined,
+              "company-codex",
+            ),
             spaceMember: {
               findMany: vi.fn(async () => [
                 {
@@ -117,15 +128,16 @@ describe("routine live Codex model validation", () => {
         modelId,
       });
       expect(read).toHaveBeenCalledWith(
-        actor.userId,
+        "organization:company-codex",
         expect.objectContaining({ accountId: "acct-test" }),
         undefined,
       );
       expect(save).toHaveBeenCalledOnce();
       await expect(call("gpt-6-luna-unlisted")).rejects.toMatchObject({
         code: "BAD_REQUEST",
-        message: "Unknown model for that provider",
+        message: "Scegli un modello collegato dall’azienda.",
       });
+      await expect(call("gpt-6-luna-ungranted")).rejects.toMatchObject({ code: "BAD_REQUEST" });
       expect(save).toHaveBeenCalledOnce();
     },
   );
@@ -315,6 +327,11 @@ describe("routines.update", () => {
     const enqueue = vi.fn(async () => undefined);
     const cancel = vi.fn(async () => undefined);
     const prisma = {
+      organizationModelConnection: testCompanyModelRow(actor, {
+        provider: "openai-compatible",
+        modelId: "old-model",
+        otherGrantedModels: ["new-model"],
+      }),
       spaceMember: {
         findMany: vi.fn(async () => [
           { userId: "user-1", member: { user: { name: "Riley", email: "riley@example.test" } } },
@@ -350,6 +367,15 @@ describe("routines.update", () => {
     };
     const handler = appHandler({
       prisma,
+      secrets: {
+        load: async () =>
+          JSON.stringify({
+            kind: "openai_compatible",
+            baseUrl: "https://models.example.test/v1",
+            enabledModelIds: ["old-model", "new-model"],
+            models: { "new-model": { reasoning: true } },
+          }),
+      },
       env: { sandboxProvider: "fake" },
       events: { append: vi.fn(async () => undefined) },
       jobs: { enqueue, cancel },
