@@ -156,10 +156,14 @@ async function select(label: string) {
 }
 
 describe("Koala company screens 01–08, 19, 21–24", () => {
-  it("keeps a one-person company identical to the existing settings", async () => {
+  it("keeps the existing company profile and collapses permissions in a one-person company", async () => {
     company.me.shared = false;
     await render();
-    expect(text()).toBe("Existing company settings");
+    expect(host.querySelector("p")?.textContent).toBe("Existing company settings");
+    const permissions = host.querySelector("details");
+    expect(permissions?.querySelector("summary")?.textContent).toBe("Permessi e deleghe");
+    expect(permissions?.open).toBe(false);
+    expect(host.querySelector('[role="tab"]')).toBeNull();
   });
   it("shows team leaders, people and the agents used without offering agent selection", async () => {
     await render();
