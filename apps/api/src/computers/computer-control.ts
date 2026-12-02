@@ -49,7 +49,7 @@ const BOOT_LEASE_ATTEMPTS = 20;
  */
 export async function acquireBootLease(
   prisma: PrismaClient,
-  input: { computerId: string; runId: string; botId: string },
+  input: { computerId: string; runId: string; botId: string; audienceRunId?: string },
 ): Promise<ComputerExecutionLease | null> {
   for (let attempt = 1; ; attempt += 1) {
     try {
@@ -266,6 +266,7 @@ export async function runComputerReplace(
   const manualRunId = `${mode}:${randomUUID()}`;
   const lease = await acquireComputerExecutionLease(deps.prisma, {
     computerId: bot.computer.id,
+    audienceRunId: bot.koalaScreenRunId,
     runId: manualRunId,
     botId: bot.id,
   });

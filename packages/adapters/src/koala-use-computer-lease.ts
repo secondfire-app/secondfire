@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
+  assertKoalaComputerAudience,
   currentDbContext,
   IsolationError,
   runAsSystem,
@@ -16,13 +17,25 @@ export async function koalaUseReclaimExecutionLease<T>(
 ): Promise<T> {
   const tenant = currentDbContext();
   if (tenant?.kind !== "tenant" || input.workerId === undefined) return reclaim();
-  const [owned] = await tx.$queryRaw<Array<{ id: string }>>`
-    SELECT r.id FROM runs r JOIN bots b ON b.id=r."botId"
+  const [owned] = await tx.$queryRaw<
+    Array<{
+      koalaBaseId: string | null;
+      koalaAudienceKey: string | null;
+      koalaQuarantined: boolean;
+    }>
+  >`
+    SELECT c."koalaBaseId",c."koalaAudienceKey",c."koalaQuarantined" FROM runs r JOIN bots b ON b.id=r."botId"
+    JOIN computers c ON c.id=${input.computerId} AND NOT c."koalaQuarantined"
     WHERE r.id=${input.runId} AND r."userId"=${tenant.userId} AND r."spaceId"=${tenant.spaceId}
-      AND b.id=${input.botId} AND b."computerId"=${input.computerId}
+      AND b.id=${input.botId} AND b."computerId"=COALESCE(c."koalaBaseId",c.id)
       AND r.status='running' AND r."leaseOwner"=${input.workerId}
       AND r."leaseFence"=${input.runFence} AND r."leaseExpiresAt">clock_timestamp()`;
   if (!owned) throw new Error("Resource not found");
+  await assertKoalaComputerAudience(
+    tx,
+    { ...tenant, botId: input.botId, runId: input.runId },
+    owned,
+  );
   return runAsSystemInTransaction(
     tx,
     "reclaim only an expired computer lease for the authenticated worker claim",
@@ -45,16 +58,45 @@ const manualLeases = new WeakSet<object>();
  * written as system: it carries the computer, the agent, a fence and an expiry, no content.
  */
 export async function koalaUseManualExecutionLease<T extends object | null>(
-  prisma: Pick<PrismaClient, "bot">,
-  input: { computerId: string; botId: string; workerId?: string },
+  prisma: Pick<PrismaClient, "computer" | "run" | "$queryRaw">,
+  input: { computerId: string; botId: string; workerId?: string; audienceRunId?: string },
   acquire: () => Promise<T>,
 ): Promise<T> {
-  if (currentDbContext()?.kind !== "tenant" || input.workerId !== undefined) return acquire();
-  const visible = await prisma.bot.findFirst({
-    where: { id: input.botId, computerId: input.computerId },
-    select: { id: true },
+  const tenant = currentDbContext();
+  if (tenant?.kind !== "tenant" || input.workerId !== undefined) return acquire();
+  const attached = {
+    bots: { some: { id: input.botId, spaceId: tenant.spaceId, archivedAt: null } },
+  };
+  const disk = await prisma.computer.findFirst({
+    where: {
+      id: input.computerId,
+      spaceId: tenant.spaceId,
+      koalaQuarantined: false,
+      OR: [attached, { koalaBase: attached }],
+    },
+    select: { userId: true, koalaBaseId: true, koalaAudienceKey: true, koalaQuarantined: true },
   });
-  if (!visible) throw new IsolationError();
+  if (!disk) throw new IsolationError();
+  if (disk.koalaBaseId) {
+    if (input.audienceRunId) {
+      const waiting = await prisma.run.findFirst({
+        where: {
+          id: input.audienceRunId,
+          botId: input.botId,
+          spaceId: tenant.spaceId,
+          userId: tenant.userId,
+          status: "waiting_takeover",
+        },
+        select: { id: true },
+      });
+      if (!waiting) throw new IsolationError();
+    } else if (disk.userId !== tenant.userId) throw new IsolationError();
+    await assertKoalaComputerAudience(
+      prisma,
+      { ...tenant, botId: input.botId, runId: input.audienceRunId },
+      disk,
+    );
+  }
   const lease = await runAsSystem(
     "hold the computer for a manual operation on an agent the person sees",
     acquire,

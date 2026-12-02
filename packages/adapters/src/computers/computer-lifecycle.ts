@@ -955,15 +955,17 @@ export async function acquireDedicatedScreenLeaseFence(
       // The current worker ownership check also permits resuming this run's held takeover.
       const now = new Date();
       const expiresAt = new Date(now.getTime() + EXECUTION_LEASE_MS);
-      const [existing] = await tx.computerExecutionLease.updateManyAndReturn({
-        where: {
-          computerId: input.computerId,
-          botId: input.botId,
-          OR: [{ expiresAt: { lte: now } }, { runId: input.runId }],
-        },
-        data: { runId: input.runId, expiresAt, fence: { increment: 1 } },
-        select: { fence: true },
-      });
+      const [existing] = await koalaUseReclaimExecutionLease(tx, input, () =>
+        tx.computerExecutionLease.updateManyAndReturn({
+          where: {
+            computerId: input.computerId,
+            botId: input.botId,
+            OR: [{ expiresAt: { lte: now } }, { runId: input.runId }],
+          },
+          data: { runId: input.runId, expiresAt, fence: { increment: 1 } },
+          select: { fence: true },
+        }),
+      );
       if (existing) {
         return {
           computerId: input.computerId,
@@ -1047,6 +1049,7 @@ async function lockOwnedRun(
 
 type ExecutionLeaseInput = {
   computerId: string;
+  audienceRunId?: string;
   runId: string;
   botId: string;
 } & ({ workerId: string; runFence: number } | { workerId?: never; runFence?: never });
@@ -1066,7 +1069,8 @@ async function acquireExecutionLease(
   const computer = await prisma.computer.findUniqueOrThrow({ where: { id: input.computerId } });
   if (computer.maintenanceId && computer.maintenanceId !== input.runId)
     throw new ComputerBusyError();
-  if (computer.scope !== "team") return null;
+  if (computer.scope !== "team" && !(computer.koalaBaseId && input.workerId === undefined))
+    return null;
   // A run's lease taken while the computer goes to sleep turns the sleep back after its
   // checkpoint. API operations have no executing run that could, so they are refused until it ends.
   const ownsRun = input.workerId !== undefined;

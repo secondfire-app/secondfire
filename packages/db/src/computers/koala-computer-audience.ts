@@ -4,13 +4,15 @@ import type { Computer, PrismaClient } from "../database/client.js";
 import { koalaUseMetadata } from "../koala-use-metadata.js";
 import { ensureComputerRecord } from "./computers.js";
 
+type AudienceDb = Pick<PrismaClient, "$queryRaw">;
+type DiskAudience = Pick<Computer, "koalaQuarantined" | "koalaBaseId" | "koalaAudienceKey">;
 type Work = { spaceId: string; userId: string; botId: string; runId?: string };
 const changed = () =>
   new ClientError(
     "FORBIDDEN",
     "I destinatari del computer sono cambiati. Riapri la conversazione.",
   );
-async function audience(db: PrismaClient, scope: Work) {
+async function audience(db: AudienceDb, scope: Work) {
   if (!scope.runId) return ["manual", scope.userId];
   const [row] = await koalaUseMetadata(
     db,
@@ -23,15 +25,15 @@ async function audience(db: PrismaClient, scope: Work) {
   if (!row || !row.readers.includes(scope.userId)) throw changed();
   return ["chat", row.thread, row.generation, ...row.readers];
 }
-async function audienceKey(db: PrismaClient, scope: Work, baseId: string) {
+async function audienceKey(db: AudienceDb, scope: Work, baseId: string) {
   return createHash("sha256")
     .update(JSON.stringify([scope.spaceId, baseId, scope.botId, ...(await audience(db, scope))]))
     .digest("hex");
 }
 export async function assertKoalaComputerAudience(
-  db: PrismaClient,
+  db: AudienceDb,
   scope: Work,
-  computer: Computer,
+  computer: DiskAudience,
 ) {
   if (computer.koalaQuarantined) throw changed();
   if (

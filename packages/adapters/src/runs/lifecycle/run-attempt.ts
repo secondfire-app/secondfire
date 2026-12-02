@@ -8,6 +8,7 @@ import {
   cancelRunsInTransaction,
   createPendingSteeringRun,
   databaseOutage,
+  koalaComputerForWork,
   RunHistoryWriteError,
   readRunTimingFields,
   retryWhileDatabaseUnavailable,
@@ -164,7 +165,7 @@ async function startClaimedAttempt(
     select: {
       computerId: true,
       computerSwitching: true,
-      computer: { select: { scope: true } },
+      computer: true,
     },
   });
   if (!leaseTarget.computerId) throw new Error("Bot has no computer");
@@ -195,19 +196,27 @@ async function startClaimedAttempt(
     }
   }
   let computerLease: ComputerExecutionLease | null = null;
+  const disk =
+    needsComputerNow && leaseTarget.computer
+      ? await koalaComputerForWork(
+          deps.prisma,
+          { spaceId: run.spaceId, userId: run.userId, botId: run.botId, runId },
+          leaseTarget.computer,
+        )
+      : null;
   try {
-    computerLease = !needsComputerNow
+    computerLease = !disk
       ? null
       : await acquireComputerExecutionLease(deps.prisma, {
-          computerId: leaseTarget.computerId,
+          computerId: disk.id,
           runId,
           botId: run.botId,
           workerId,
           runFence: fence,
         });
-    if (!computerLease && needsComputerNow && leaseTarget.computer?.scope === "dedicated") {
+    if (!computerLease && disk?.scope === "dedicated") {
       computerLease = await acquireDedicatedScreenLeaseFence(deps.prisma, {
-        computerId: leaseTarget.computerId,
+        computerId: disk.id,
         runId,
         botId: run.botId,
         workerId,
@@ -219,7 +228,7 @@ async function startClaimedAttempt(
     // Maintenance or suspension sends no release, so only a held lease waits for one.
     const heldByAnotherRun = await deps.prisma.computerExecutionLease.findFirst({
       where: {
-        computerId: leaseTarget.computerId,
+        computerId: disk?.id ?? leaseTarget.computerId,
         botId: run.botId,
         runId: { not: runId },
         expiresAt: { gt: new Date() },

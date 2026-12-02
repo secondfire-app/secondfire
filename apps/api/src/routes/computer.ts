@@ -130,6 +130,7 @@ export function computerRoutes(ctx: RouterContext) {
         const manualRunId = `boot:${randomUUID()}`;
         const lease = await acquireBootLease(deps.prisma, {
           computerId: bot.computer.id,
+          audienceRunId: bot.koalaScreenRunId,
           runId: manualRunId,
           botId: bot.id,
         });
