@@ -11,6 +11,7 @@ import { parseUpdateBotPatch } from "../../bots/update-bot-patch.js";
 import {
   createRunExecutor as createExecutor,
   testCompanyModelRow,
+  testCompanyModelRows,
 } from "../../koala-access-executor.test-support.js";
 import { KOALA_JOHNNY_INSTRUCTION } from "../../koala-johnny-call.prompt.js";
 import { KOALA_REQUEST_INSTRUCTION, koalaTeamInstruction } from "../../koala-requests.prompt.js";
@@ -22,10 +23,7 @@ import {
 import { PRIVATE_MODEL_ENDPOINT_MESSAGE } from "../../models/endpoints/openai-compatible-url.js";
 import { mainRole, withModelRoles } from "../../models/model-roles.test-support.js";
 import { parseModelSecret, serializeModelSecret } from "../../models/model-secret.js";
-import {
-  UnavailableModelForAuthError,
-  validateConnectedModelChoice,
-} from "../../models/model-selection.js";
+import { UnavailableModelForAuthError } from "../../models/model-selection.js";
 import {
   filterImageReturningComputerTools,
   IMAGE_RETURNING_COMPUTER_TOOLS,
@@ -4084,6 +4082,34 @@ description: Prepare standup notes
         }),
       };
       const prisma = {
+        organizationModelConnection: testCompanyModelRows([
+          testCompanyModelRow(
+            scope,
+            {
+              provider: COMPATIBLE_PROVIDER,
+              modelId: "space-model",
+              otherGrantedModels: shared ? ["second-model"] : [],
+            },
+            { id: "preferred", ciphertext: secrets.preferred },
+            "preferred",
+          ),
+          testCompanyModelRow(
+            scope,
+            {
+              provider: COMPATIBLE_PROVIDER,
+              modelId: "second-model",
+            },
+            { id: "alternate", ciphertext: secrets.alternate },
+            "alternate",
+          ),
+        ]),
+        spaceMember: {
+          findUnique: vi.fn(async () => ({
+            organizationModelConnectionId: "preferred",
+            organizationModelProvider: COMPATIBLE_PROVIDER,
+            organizationModelId: shared ? "second-model" : "space-model",
+          })),
+        },
         user: { findUnique: vi.fn(async () => null) },
         userModelPreference: {
           findMany: vi.fn(async () => [preference]),
@@ -4109,15 +4135,6 @@ description: Prepare standup notes
       const executor = createRunExecutor({ prisma, secretStore } as unknown as Parameters<
         typeof createRunExecutor
       >[0]);
-      await expect(
-        validateConnectedModelChoice(
-          prisma as unknown as PrismaClient,
-          secretStore,
-          scope,
-          COMPATIBLE_PROVIDER,
-          "second-model",
-        ),
-      ).resolves.toBeUndefined();
       const expected = {
         id: "second-model",
         baseUrl: shared ? "https://preferred.example/v1" : "https://alternate.example/v1",
@@ -4129,6 +4146,13 @@ description: Prepare standup notes
       await expect(executor.resolveModel({ ...scope, botId: "bot-1" })).resolves.toMatchObject(
         expected,
       );
+      expect(prisma.userModelCredential.findMany).not.toHaveBeenCalled();
+      if (shared) {
+        prisma.spaceMember.findUnique.mockResolvedValue(null as never);
+        await expect(
+          executor.resolveConnectedModel(scope, COMPATIBLE_PROVIDER, "second-model"),
+        ).rejects.toThrow("Manca un collegamento aziendale");
+      }
     },
   );
 

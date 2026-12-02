@@ -108,3 +108,12 @@ export function testCompanyModelRow(
     findMany: async (args: { where: Record<string, unknown> }) => (matches(args) ? [row] : []),
   };
 }
+
+export function testCompanyModelRows(tables: ReturnType<typeof testCompanyModelRow>[]) {
+  const findMany = async (args: { where: Record<string, unknown> }) =>
+    (await Promise.all(tables.map((table) => table.findMany(args)))).flat();
+  return {
+    findMany,
+    findFirst: async (args: Parameters<typeof findMany>[0]) => (await findMany(args))[0] ?? null,
+  };
+}

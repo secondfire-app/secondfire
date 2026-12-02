@@ -1,7 +1,11 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "./computers/computer-lifecycle.js";
-import { createRunExecutor, testCompanyModelRow } from "./koala-access-executor.test-support.js";
+import {
+  createRunExecutor,
+  testCompanyModelRow,
+  testCompanyModelRows,
+} from "./koala-access-executor.test-support.js";
 import { withModelRoles } from "./models/model-roles.test-support.js";
 import { serializeModelSecret } from "./models/model-secret.js";
 
@@ -166,21 +170,11 @@ async function runTurn({
         ]
       : []),
   ];
-  const companyModels = {
-    findFirst: vi.fn(
-      async (args: { where: Record<string, unknown> }) =>
-        (await Promise.all(memberships.map((table) => table.findFirst(args)))).find(Boolean) ??
-        null,
-    ),
-    findMany: vi.fn(async (args: { where: Record<string, unknown> }) =>
-      (await Promise.all(memberships.map((table) => table.findMany(args)))).flat(),
-    ),
-  };
   const prisma = withModelRoles(
     {
       $queryRaw: vi.fn(async () => []),
       $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),
-      organizationModelConnection: companyModels,
+      organizationModelConnection: testCompanyModelRows(memberships),
       chatModelPreference: { findFirst: vi.fn(async () => preference) },
       user: { findUnique: vi.fn(async () => null) },
       spaceMember: { findUnique: async () => ({ id: "member-1" }) },
