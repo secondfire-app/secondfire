@@ -9,6 +9,12 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 02/12/2026 — La panoramica con i nomi nuovi; Koala Build non è pubblico
+- Parole: «Va aggiornata e ci sono alcune precisazioni build non è pubblico e l’obiettivo è creare profitto nostri anche se siamo partiti da dei fork come vedi stanno diventando completamente diversi. Valuta anche se bisogna prendere spunto dalla nuova architettura di koala build»
+- Fonte: chat Home di Koala Team, 02/12/2026 alle 04:43 UTC, risposta alla proposta di aggiornare la panoramica; segnalazione `0739ffbe`.
+- Cambia: la panoramica usa i nomi nuovi; Koala Build non è pubblico; l'obiettivo sono prodotti nostri che diano profitto, partiti da copie di Rakazo e Orca che stanno diventando completamente diversi; Koala Team valuta se prendere spunto dalla nuova architettura di Koala Build.
+- Applicata in: [panoramica](./OVERVIEW.md), 02/12/2026.
+
 ## 02/12/2026 — Il repository GitHub si chiama koala-team
 - Parole: «E cambierei il nome al progetto»
 - Fonte: chat di Curator, 02/12/2026, risposta alla domanda «Cambio il nome del progetto su GitHub da koala-manager a koala-team?» (elemento 73 di Curator); segnalazione `96aeabe7`.

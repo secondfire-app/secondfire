@@ -1,7 +1,7 @@
 ---
-title: "Workspace — Koala Manager"
+title: "Workspace — Koala Team"
 description: "Prodotto, rapporto con Koala Gateway, stato iniziale, archivio di design e decisioni del workspace."
-tags: [wiki, workspace, overview]
+tags: [ wiki, workspace, overview ]
 ---
 
 # Koala Team
@@ -20,7 +20,7 @@ Il nucleo vive nel repository [koala-manager/koala-gateway](https://github.com/k
 
 ## Stato attuale
 
-Dal 13 novembre 2026 il prodotto si costruisce adattando una copia di Rakazo (Apache-2.0). Il codice vive nel ramo `matteoeusebi/koala-manager-fork` del repository `koala-manager/koala-manager`; il ramo `main` contiene impianto, wiki, design e piano. Dove siamo oggi: [Stato](STATO.md) (storia fino al 29/11 nell'[archivio](compiti/2026-11-29-stato-fino-al-29-11.md), fino al 20/11 nell'[archivio](compiti/2026-11-20-stato-fino-al-20-11.md)). Che cosa abbiamo imparato: [Lezioni](./lezioni.md). Che cosa è stato deciso e chiuso: [Diario](./log.md). Novità dal mondo, una sezione al giorno: [Ricerche](./ricerche.md), con i temi [inferenza protetta](./ricerche-inferenza-protetta.md), [embedding locali](./ricerche-embedding-locali.md) e [dati personali](./ricerche-dati-personali.md). Primi passi del 13 e 14 novembre: [Koala sul fork di Rakazo](./compiti/2026-11-13-koala-sul-fork.md).
+Dal 13 novembre 2026 il prodotto si costruisce adattando una copia di Rakazo (Apache-2.0). Il codice vive nel ramo `matteoeusebi/koala-manager-fork` del repository `koala-manager/koala-team` (si chiamava `koala-manager/koala-manager` fino al 02/12/2026; controllato con git il 02/12/2026: il ramo del fork è fermo a `a0d7b632f`); il ramo `main` contiene impianto, wiki, design e piano. Dove siamo oggi: [Stato](STATO.md) (storia fino al 29/11 nell'[archivio](compiti/2026-11-29-stato-fino-al-29-11.md), fino al 20/11 nell'[archivio](compiti/2026-11-20-stato-fino-al-20-11.md)). Che cosa abbiamo imparato: [Lezioni](./lezioni.md). Che cosa è stato deciso e chiuso: [Diario](./log.md). Novità dal mondo, una sezione al giorno: [Ricerche](./ricerche.md), con i temi [inferenza protetta](./ricerche-inferenza-protetta.md), [embedding locali](./ricerche-embedding-locali.md) e [dati personali](./ricerche-dati-personali.md). Primi passi del 13 e 14 novembre: [Koala sul fork di Rakazo](./compiti/2026-11-13-koala-sul-fork.md).
 
 Come si avvia e come si prova: dal ramo del fork, con Node 24 e `corepack pnpm`; per avviare il sorgente già aperto sul fork, vedere `README.md` del ramo `matteoeusebi/koala-manager-fork`, sezione «Local development». Prove: `corepack pnpm check --concurrency=2`, `corepack pnpm lint` e la serie Vitest scritta nei rapporti in `docs/koala/` del ramo.
 
