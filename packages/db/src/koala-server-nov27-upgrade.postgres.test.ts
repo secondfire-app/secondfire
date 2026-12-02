@@ -36,6 +36,7 @@ const incoming = new Set([
   frozenFiles,
   "29990141000000_koala_procedure_attachment_versions",
   "29990142000000_koala_organization_practice_model",
+  "29990143000000_koala_model_role_company_funding",
 ]);
 
 function copyInstalledHistory(destination: string) {

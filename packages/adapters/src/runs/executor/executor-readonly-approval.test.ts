@@ -23,7 +23,10 @@ import { fakeSpendingPrisma } from "../../billing/fake-spending.js";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
 import type { HostComputerRequest } from "../../computers/host/host-computer-protocol.js";
 import type { UserDeviceGateway } from "../../computers/host/user-device-protocol.js";
-import { createRunExecutor } from "../../koala-access-executor.test-support.js";
+import {
+  createRunExecutor,
+  testCompanyModelRow,
+} from "../../koala-access-executor.test-support.js";
 import { koalaDefaultApprovalMode } from "../../koala-approval-default.js";
 import { KOALA_JOHNNY_INSTRUCTION } from "../../koala-johnny-call.prompt.js";
 import { FakeWebProvider } from "../../providers/web/fake/fake-web.js";
@@ -372,6 +375,10 @@ function fixture({
     | undefined;
   const spending = fakeSpendingPrisma(spendingLimit);
   const prisma = {
+    organizationModelConnection: testCompanyModelRow(run, {
+      provider: "openrouter",
+      modelId: "fixture-model",
+    }),
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
     $executeRaw: vi.fn(async () => 0),
     $queryRaw: vi.fn(async () => []),

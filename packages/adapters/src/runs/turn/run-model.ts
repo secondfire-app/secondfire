@@ -448,7 +448,9 @@ async function organizationModelMaterial(
     };
   }
   const apiKey = secret.kind === "api_key" ? secret.key : secret.apiKey;
-  if (!apiKey?.trim()) throw new UnavailableModelForAuthError(MISSING_MODEL_RUN_ERROR);
+  // Compatible endpoints can authenticate with their encrypted headers or accept local requests.
+  if (secret.kind === "api_key" && !apiKey?.trim())
+    throw new UnavailableModelForAuthError(MISSING_MODEL_RUN_ERROR);
   return { ...fields, apiKey };
 }
 

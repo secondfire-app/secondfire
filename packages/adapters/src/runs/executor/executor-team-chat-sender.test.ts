@@ -367,6 +367,7 @@ async function teamChatRun(input: {
     yield { type: "done" as const, text: "Done" };
   });
   const executor = createRunExecutor({
+    testCompanyScope: run,
     deploymentModelKey: "fixture-model-key",
     prisma: {
       ...prisma,

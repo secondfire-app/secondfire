@@ -5,7 +5,12 @@ import type {
   ModelRoleSettings,
   SettingsScope,
 } from "@rakazo/contracts";
-import { backupChoiceKey, modelRoleConnectionId, usableModelId } from "@rakazo/contracts";
+import {
+  backupChoiceKey,
+  modelRoleConnectionId,
+  ORGANIZATION_MODEL_CONNECTION_PREFIX,
+  usableModelId,
+} from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { appliedModelRole, organizationModelConnectionIn, runAsSystem } from "@rakazo/db";
 import { resolveAutoReviewChecker } from "../approvals/auto-review.js";
@@ -15,7 +20,7 @@ import type { SavedDeploymentModel } from "./deployment-model.js";
 import { adminDeploymentModel } from "./deployment-model.js";
 import type { ModelChoice, ModelCredential } from "./model-selection.js";
 
-export const ORGANIZATION_MODEL_CONNECTION_PREFIX = "organization:";
+export { ORGANIZATION_MODEL_CONNECTION_PREFIX } from "@rakazo/contracts";
 
 /** The deployment's configuration that stands in for a member who chose nothing. */
 export type DeploymentModelDefaults = {
@@ -125,7 +130,7 @@ export async function companyModelForChoice(
   provider: string,
   modelId: string,
 ) {
-  const preferred = await memberOrganizationMainModel(prisma, scope);
+  const preferred = await resolveMemberMainModel({ prisma }, scope);
   if (preferred?.provider === provider && preferred.modelId === modelId)
     return ORGANIZATION_MODEL_CONNECTION_PREFIX + preferred.organizationConnectionId;
   const rows = await runAsSystem("match the company connection serving this exact model", () =>
@@ -168,20 +173,26 @@ export async function memberOrganizationMainModel(
 
 /** The member's main model and the connection that serves it, resolved as validation does. */
 export async function resolveMemberMainModel(
-  deps: { prisma: PrismaClient; secretStore: Pick<SecretStore, "load"> },
+  deps: { prisma: PrismaClient; secretStore?: Pick<SecretStore, "load"> },
   scope: { userId: string; spaceId: string },
 ): Promise<MemberMainModel | null> {
-  const selected = await memberOrganizationMainModel(deps.prisma, scope);
-  if (selected) return selected;
   const { primary } = await appliedModelRole(deps.prisma, scope, "main");
-  if (!primary?.credentialId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)) return null;
-  return {
-    ...primary,
-    organizationConnectionId: primary.credentialId.slice(
-      ORGANIZATION_MODEL_CONNECTION_PREFIX.length,
-    ),
-    credential: null,
-  };
+  if (!primary?.credentialId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX))
+    return memberOrganizationMainModel(deps.prisma, scope);
+  const id = primary.credentialId.slice(ORGANIZATION_MODEL_CONNECTION_PREFIX.length);
+  const authorized = await runAsSystem("validate the account choice in the current company", () =>
+    deps.prisma.organizationModelConnection.findFirst({
+      where: {
+        id,
+        provider: primary.provider,
+        modelId: primary.modelId,
+        ...organizationModelConnectionIn(scope),
+      },
+      select: { id: true },
+    }),
+  );
+  if (!authorized) return memberOrganizationMainModel(deps.prisma, scope);
+  return { ...primary, organizationConnectionId: id, credential: null };
 }
 
 /** Select configuration without loading secrets or applying a runtime-specific fallback. */

@@ -272,6 +272,7 @@ async function runAfterFill(
     pauseRunForTakeover: vi.fn(async () => false),
   };
   const executor = createRunExecutor({
+    testCompanyScope: run,
     prisma: withEmptyModels(prisma),
     deploymentModelKey: "fake-deployment-key",
     runtime: { describe: () => ({ capabilities: { scripted: false } }), run: runtimeRun },

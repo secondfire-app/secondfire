@@ -11,6 +11,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { organizationModelConnectionIn, runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { isModelProviderAllowed, koalaPickerAdmits } from "./model-provider-policy.js";
+import { modelCredentialDto } from "./models/model-connect.js";
 import { ORGANIZATION_MODEL_CONNECTION_PREFIX } from "./models/model-roles.js";
 import { parseModelSecret } from "./models/model-secret.js";
 import type { ModelCredential } from "./models/model-selection.js";
@@ -32,9 +33,11 @@ export type ChatModelDeps = {
   secretStore: Pick<SecretStore, "load">;
   /** Already available catalog: a run never asks the network to fill it. */
   catalog?: readonly ModelCatalogEntry[];
+  withCredentialSummary?: boolean;
 };
 export type ChatConnectionState = {
   supportsImages?: boolean;
+  summary?: ReturnType<typeof modelCredentialDto>;
   credential: NonNullable<ModelCredential>;
   models: ChatModelOption[];
   allowed?: boolean;
@@ -200,6 +203,7 @@ export async function loadChatModelConnections(deps: ChatModelDeps, scope: ChatM
       };
       const state = chatConnectionModels(credential, plaintext, deps.catalog);
       state.supportsImages = row.supportsImages;
+      if (deps.withCredentialSummary) state.summary = modelCredentialDto(credential, plaintext);
       state.models = state.models.filter((model) => model.modelId === row.modelId);
       if (state.models.length) states.set(id, state);
     } catch (error) {

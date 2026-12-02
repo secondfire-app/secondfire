@@ -228,6 +228,7 @@ function fixture(
   let offered: string[] = [];
   const results: unknown[] = [];
   const executor = createRunExecutor({
+    testCompanyScope: run,
     prisma,
     connector: connectors.stack.connector,
     deploymentModelKey: "invented-key",

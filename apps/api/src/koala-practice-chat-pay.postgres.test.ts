@@ -31,7 +31,7 @@ import { createRouter } from "./router.js";
 const COMPANY_KEY = "sk-chiave-inventata-dell-azienda-0001";
 const CONSULTANT_KEY = "sk-chiave-inventata-del-commercialista-0002";
 const OWNER_KEY = "sk-chiave-inventata-del-titolare-0003";
-/** The consultant's own subscription, signed in with OAuth (invented). */
+/** The client company’s subscription, signed in with OAuth (invented). */
 const COMPANY_OAUTH = {
   type: "oauth" as const,
   access: "sk-ant-oat-inventato-del-commercialista",
@@ -41,12 +41,16 @@ const COMPANY_OAUTH = {
 const LOCAL = "modello-locale-dell-installazione";
 
 /** Records each model request (with its key) and answers in the chain's JSON. */
-function recordingRuntime(requests: AgentRunRequest[]): AgentRuntime {
+function recordingRuntime(
+  requests: AgentRunRequest[],
+  rejectCredential: () => boolean,
+): AgentRuntime {
   return {
     describe: () => ({ id: "registro", capabilities: {} }) as ReturnType<AgentRuntime["describe"]>,
     abort: async () => undefined,
     async *run(request) {
       requests.push(request);
+      if (rejectCredential()) throw Object.assign(new Error("invalid_api_key"), { status: 401 });
       const task = (JSON.parse(request.prompt) as { task?: string }).task;
       yield {
         type: "done",
@@ -61,8 +65,8 @@ function recordingRuntime(requests: AgentRunRequest[]): AgentRuntime {
 
 /**
  * Chat di pratica, blocco C, on PostgreSQL with the restricted login and the real executor: the
- * consultant's question runs on the consultant's own connection, never on the company's
- * credentials, credits or connections, and without one the chat says so and nothing runs.
+ * client company designates a connection for its practices. Without one the owner receives
+ * a notice and the question stops before the provider runs.
  */
 describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who pays", () => {
   let db: ReturnType<typeof createDb>;
@@ -73,7 +77,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
   const requests: AgentRunRequest[] = [];
   const secrets = new EncryptedSecretStore("chiave-inventata-del-registro-segreti");
   /** The provider's sign-in, faked: a link, then the pasted code, then the subscription. */
-  const consultantOAuthLogins = new PiOAuthLogins<never>(async (_provider, _type, interaction) => {
+  const companyOAuthLogins = new PiOAuthLogins<never>(async (_provider, _type, interaction) => {
     interaction.notify?.({
       type: "auth_url",
       url: "https://claude.ai/oauth/authorize?inventato=1",
@@ -88,6 +92,8 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
     provider: process.env.RAKAZO_MODEL_PROVIDER,
     model: process.env.RAKAZO_MODEL,
   };
+  let rejectCredential = false;
+  let beforeCompletion: (() => Promise<void>) | undefined;
   const router = () => {
     return createRouter({
       prisma: db.prisma,
@@ -95,12 +101,18 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
       artifacts,
       env: {},
       modelConnectionFetch: async () => new Response("{}", { status: 200 }),
-      oauthLogins: consultantOAuthLogins,
-      practiceChatModel: koalaPracticeChatModelResolver({
-        prisma: db.prisma,
-        runtime: recordingRuntime(requests),
-        secretStore: secrets,
-      }),
+      oauthLogins: companyOAuthLogins,
+      practiceChatModel: async (
+        writer: Parameters<ReturnType<typeof koalaPracticeChatModelResolver>>[0],
+      ) => {
+        const model = await koalaPracticeChatModelResolver({
+          prisma: db.prisma,
+          runtime: recordingRuntime(requests, () => rejectCredential),
+          secretStore: secrets,
+        })(writer);
+        if (beforeCompletion) await beforeCompletion();
+        return model;
+      },
     } as unknown as RouterDeps);
   };
   const company = (person: KoalaPracticePerson) =>
@@ -278,6 +290,43 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
     await expect(
       consultant().practiceChat.model({ spaceId: b.spaceId, practiceId }),
     ).rejects.toThrow();
+  });
+
+  it("reports a provider-revoked company key to the consultant and the owner without trying another payer", async () => {
+    requests.length = 0;
+    rejectCredential = true;
+    try {
+      const result = await ask();
+      expect(result.agent).toMatchObject({ status: "no_model" });
+      expect(result.agent?.detail).toContain("senza addebiti");
+      expect(result.reply).toBeNull();
+      expect(requests.map((request) => request.model.connectionId)).toEqual([
+        "organization:" + activeKey,
+      ]);
+      expect(await company("owner").models.organizationConnections.available()).toMatchObject({
+        practiceModelNotice: true,
+      });
+    } finally {
+      rejectCredential = false;
+    }
+  });
+
+  it("stops a revocation between resolution and the first call without charging the company", async () => {
+    requests.length = 0;
+    beforeCompletion = async () => {
+      await company("owner").models.organizationConnections.selectForPractices({ id: null });
+    };
+    try {
+      const result = await ask();
+      expect(result.agent?.status).toBe("no_model");
+      expect(result.agent?.detail).toContain("senza addebiti");
+      expect(requests).toEqual([]);
+      expect(await company("owner").models.organizationConnections.available()).toMatchObject({
+        practiceModelNotice: true,
+      });
+    } finally {
+      beforeCompletion = undefined;
+    }
   });
 
   it("lets a company administrator sign in with OAuth, while the consultant and members cannot start their own sign-in", async () => {

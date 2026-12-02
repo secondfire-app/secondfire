@@ -182,6 +182,7 @@ async function runInSpace(space: Space, options: RunOptions = {}) {
   };
   const finalizeRun = vi.fn(async () => ({ continuationRunId: null }));
   const executor = createRunExecutor({
+    testCompanyScope: run,
     prisma,
     deploymentModelKey: "fake-deployment-key",
     runtime: { describe: () => ({ capabilities: { scripted: false } }), run: runtimeRun },

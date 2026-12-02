@@ -168,16 +168,27 @@ export function createRouterContext(deps: RouterDeps) {
     role: ModelRole,
     view: ModelRoleView,
   ): Promise<ModelRoleView> => {
-    const choice = role === "main" && (view.primary ?? view.deploymentPrimary);
-    if (!choice) return view;
+    if (!view.primary && !view.deploymentPrimary && !view.backups.length) return view;
     const entries = await modelRoleCatalog(actor, role);
-    const entry = entries.find(
-      (item) =>
-        item.provider === choice.provider &&
-        item.id === choice.modelId &&
-        (!choice.credentialId || item.credentialIds?.includes(choice.credentialId)),
-    );
-    return { ...view, seesImages: entry?.images === true };
+    const entryFor = (choice: NonNullable<ModelRoleView["primary"]>) =>
+      entries.find(
+        (item) =>
+          item.provider === choice.provider &&
+          item.id === choice.modelId &&
+          (choice.credentialId
+            ? item.credentialIds?.includes(choice.credentialId)
+            : item.credentialIds?.length === 1),
+      );
+    // An account preference can refer to a model paid for by a different company.
+    const primary = view.primary && entryFor(view.primary) ? view.primary : null;
+    const backups = view.backups.filter((choice) => Boolean(entryFor(choice)));
+    const main = role === "main" && (primary ?? view.deploymentPrimary);
+    return {
+      ...view,
+      primary,
+      backups,
+      ...(main ? { seesImages: entryFor(main)?.images === true } : {}),
+    };
   };
   const catalogSecretReader = (): Pick<SecretStore, "load"> => {
     // Catalog assembly first reads the connection kind, then consults its catalog.

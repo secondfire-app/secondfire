@@ -1,10 +1,13 @@
 import type { AgentRuntime, SecretStore } from "@rakazo/adapter-kit";
+import { isModelCredentialRejected } from "@rakazo/adapter-kit";
 import type { KoalaPracticeModel } from "@rakazo/adapters";
-import { koalaRuntimePracticeModel, resolvePracticeCompanyModel } from "@rakazo/adapters";
+import {
+  koalaRuntimePracticeModel,
+  PracticeCompanyModelRevokedError,
+  resolvePracticeCompanyModel,
+} from "@rakazo/adapters";
 import type { PrismaClient } from "@rakazo/db";
-import { getKoalaPracticeChat, runAsSystem } from "@rakazo/db";
-
-export class PracticeCompanyModelRevokedError extends Error {}
+import { getKoalaPracticeChat, runAsSystem, runAsTenant } from "@rakazo/db";
 
 export type KoalaPracticeChatWriter = {
   userId: string;
@@ -55,20 +58,48 @@ export function koalaPracticeChatModelResolver(deps: {
     const row = await companyPracticeModel(deps.prisma, writer, writer.practiceId);
     if (!row) return null;
     const isCurrent = async () => {
-      const current = await companyPracticeModel(deps.prisma, writer, writer.practiceId);
+      // Retrieval runs as background work in one practice. Only ask whether the
+      // original person can still enter that chat, without reading its contents.
+      const [{ visible } = { visible: false }] = await runAsTenant(
+        { userId: writer.userId, spaceId: writer.spaceId },
+        () => deps.prisma.$queryRaw<{ visible: boolean }[]>`
+          SELECT EXISTS (SELECT 1 FROM koala_practice_chat_visible() p(id)
+            WHERE p.id = ${writer.practiceId}) AS visible`,
+      );
       return (
-        current?.id === row.id &&
-        current.provider === row.provider &&
-        current.modelId === row.modelId
+        visible &&
+        Boolean(
+          await runAsSystem("recheck the designated model before its use", () =>
+            deps.prisma.organizationModelConnection.findFirst({
+              where: {
+                id: row.id,
+                provider: row.provider,
+                modelId: row.modelId,
+                forPractices: true,
+                organization: { spaces: { some: { id: writer.spaceId, deletingAt: null } } },
+              },
+              select: { id: true },
+            }),
+          ),
+        )
       );
     };
     const model = await resolvePracticeCompanyModel(deps, writer, row, isCurrent);
     const runtimeModel = koalaRuntimePracticeModel(deps.runtime, model, writer);
+    let completed = false;
     return {
       ...runtimeModel,
       async complete(prompt, options) {
-        if (!(await isCurrent())) throw new PracticeCompanyModelRevokedError();
-        return runtimeModel.complete(prompt, options);
+        if (!(await isCurrent())) throw new PracticeCompanyModelRevokedError(completed);
+        try {
+          const result = await runtimeModel.complete(prompt, options);
+          completed = true;
+          return result;
+        } catch (error) {
+          if (error instanceof PracticeCompanyModelRevokedError || isModelCredentialRejected(error))
+            throw new PracticeCompanyModelRevokedError(completed);
+          throw error;
+        }
       },
     };
   };

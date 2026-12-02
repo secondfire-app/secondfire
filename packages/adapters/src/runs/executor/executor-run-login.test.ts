@@ -3,7 +3,7 @@ import { encodeLoginSecret } from "@rakazo/contracts";
 import { runLoginKind } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
-import { createRunExecutor } from "../../koala-access-executor.test-support.js";
+import { createRunExecutor, testCompanyModel } from "../../koala-access-executor.test-support.js";
 import { encodeRunLogin } from "../../secrets/bot-secrets.js";
 import { EncryptedSecretStore } from "../../secrets/secrets.js";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
@@ -150,6 +150,12 @@ async function runTool(
       (where.AND as Record<string, unknown>[]).every((branch) => inVault(row, branch)));
   const prisma = recordingPrisma(
     {
+      organizationModelConnection: await testCompanyModel(
+        secretStore,
+        scope,
+        { provider: "local", modelId: "local-model" },
+        "fixture-company-key",
+      ),
       spaceMember: { findUnique: async () => ({ id: "member-1" }) },
       run: {
         findUnique: async () => run,

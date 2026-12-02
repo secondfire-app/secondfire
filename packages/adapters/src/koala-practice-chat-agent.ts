@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
+import { isModelCredentialRejected } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsTenant } from "@rakazo/db";
 import type { KoalaModelGateway } from "./koala-model-gateway.js";
@@ -20,6 +21,12 @@ import { koalaAnswerFromEvidence, koalaPracticeEvidence } from "./koala-practice
 export const KOALA_PRACTICE_CHAT_PURPOSE = "chat di pratica";
 export const KOALA_PRACTICE_CHAT_BOT = "koala-practice-chat";
 const FAILED = /^(?:I hit a problem:|Unknown model )/i;
+
+export class PracticeCompanyModelRevokedError extends Error {
+  constructor(readonly usedBeforeRevocation = false) {
+    super("Il collegamento aziendale per le pratiche è stato revocato.");
+  }
+}
 
 export type KoalaPracticeChatActor = { spaceId: string; userId: string; botId?: string };
 
@@ -74,6 +81,8 @@ export function koalaRuntimePracticeModel(
         await runtime.abort(id).catch(() => undefined);
       }
       const text = (final || streamed).trim();
+      if (FAILED.test(text) && isModelCredentialRejected(new Error(text)))
+        throw new PracticeCompanyModelRevokedError();
       if (!text || FAILED.test(text)) throw new Error("Il modello non ha risposto");
       return text;
     },

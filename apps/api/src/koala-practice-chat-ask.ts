@@ -3,6 +3,7 @@ import {
   koalaGateway,
   koalaLevelDenialChatText,
   koalaPracticeChatAnswer,
+  PracticeCompanyModelRevokedError,
 } from "@rakazo/adapters";
 import type { KoalaPracticeAgentStatus } from "@rakazo/contracts";
 import type { KoalaPracticeMessageView, PrismaClient, ThreadEvents } from "@rakazo/db";
@@ -14,7 +15,6 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { KoalaPracticeChatModelResolver } from "./koala-practice-chat-model.js";
-import { PracticeCompanyModelRevokedError } from "./koala-practice-chat-model.js";
 
 /**
  * The client company's designated model answers. Access and evidence are scoped to this
@@ -55,7 +55,7 @@ export async function askKoalaPracticeAgent(
         return null;
       })
     : null;
-  const unavailable = async (): Promise<KoalaPracticeAskOutcome> => {
+  const unavailable = async (usedBeforeRevocation = false): Promise<KoalaPracticeAskOutcome> => {
     const notified = await runAsSystem(
       "notify the company owner of an unanswered practice question",
       () =>
@@ -70,9 +70,11 @@ export async function askKoalaPracticeAgent(
       reply: null,
       agent: {
         status: "no_model",
-        detail: scope.consultant
-          ? KOALA_PRACTICE_NO_MODEL.consultant
-          : KOALA_PRACTICE_NO_MODEL.company,
+        detail: usedBeforeRevocation
+          ? "Il modello aziendale è stato revocato durante la risposta. La pratica si è fermata e il titolare riceve un avviso."
+          : scope.consultant
+            ? KOALA_PRACTICE_NO_MODEL.consultant
+            : KOALA_PRACTICE_NO_MODEL.company,
       },
     };
   };
@@ -94,7 +96,8 @@ export async function askKoalaPracticeAgent(
       agent: { status: "answered", detail: null },
     };
   } catch (error) {
-    if (error instanceof PracticeCompanyModelRevokedError) return unavailable();
+    if (error instanceof PracticeCompanyModelRevokedError)
+      return unavailable(error.usedBeforeRevocation);
     getLogger().warn("practice chat: the agent could not answer", { error });
     // Livelli: a refusal for the level says so, as in every chat; nothing left, no backup.
     const level =

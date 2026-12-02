@@ -283,6 +283,7 @@ async function runRoutine(
     ),
   };
   const executorInput = {
+    testCompanyScope: run,
     prisma: withEmptyModels(prisma),
     deploymentModelKey: "fake-deployment-key",
     runtime: { describe: () => ({ capabilities: { scripted: false } }), run: runtimeRun },

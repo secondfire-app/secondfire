@@ -269,6 +269,7 @@ function fixture(runId = "run-1") {
     yield { type: "done" as const, text: "Done" };
   });
   const executor = createRunExecutor({
+    testCompanyScope: run,
     deploymentModelKey: "fixture-model-key",
     now: () => new Date("2026-03-05T12:00:00.000Z"),
     prisma: {

@@ -12,9 +12,12 @@ import { ClientError, catalogEntryFor, modelSettingsDefaults } from "@rakazo/cor
 import type { Prisma } from "@rakazo/db";
 import {
   lockOrganizationMembers,
+  lockSpaceSettings,
   managedOrganizationId,
+  modelRoleTarget,
   OrganizationAdminRequiredError,
   runAsSystem,
+  writeModelRole,
 } from "@rakazo/db";
 import type { RouterDeps } from "../router.js";
 import { nextConnectionLabel } from "./model-credentials.js";
@@ -28,6 +31,7 @@ type CompanyModelInput = {
   label: string;
   supportsImages?: boolean;
   connectionId?: string;
+  expectedSecretId?: string;
   defaultForActor?: "always" | "ifUnset";
 };
 
@@ -96,15 +100,17 @@ export async function writeOrganizationModel(
   if (id) {
     const current = await tx.organizationModelConnection.findFirst({
       where: { id, organizationId: org, provider: input.provider },
-      select: { id: true },
+      select: { id: true, secretId: true },
     });
     if (!current)
       throw new ClientError(
         "NOT_FOUND",
         "Il collegamento aziendale da aggiornare non è disponibile.",
       );
+    if (input.expectedSecretId && current.secretId !== input.expectedSecretId)
+      throw new ClientError("CONFLICT", "Il collegamento è cambiato. Riprova.");
     row = await tx.organizationModelConnection.update({
-      where: { id, organizationId: org },
+      where: { id, organizationId: org, secretId: current.secretId },
       data: values,
       select,
     });
@@ -125,13 +131,25 @@ export async function writeOrganizationModel(
       select,
     });
   }
+  if (id)
+    await tx.spaceMember.updateMany({
+      where: { organizationModelConnectionId: id },
+      data: { organizationModelProvider: row.provider, organizationModelId: row.modelId },
+    });
   const selected =
     input.defaultForActor &&
     (await tx.spaceMember.updateMany({
       where: {
         userId: actor.userId,
         spaceId: actor.spaceId,
-        ...(input.defaultForActor === "ifUnset" ? { organizationModelConnectionId: null } : {}),
+        ...(input.defaultForActor === "ifUnset"
+          ? {
+              OR: [
+                { organizationModelConnectionId: null },
+                { organizationModelConnectionId: row.id },
+              ],
+            }
+          : {}),
       },
       data: {
         organizationModelConnectionId: row.id,
@@ -139,6 +157,19 @@ export async function writeOrganizationModel(
         organizationModelId: row.modelId,
       },
     }));
+  if (selected && selected.count) {
+    await lockSpaceSettings(tx, actor);
+    const target = await modelRoleTarget(tx, actor);
+    if (target.scope === "account")
+      await tx.$queryRaw`SELECT 1 FROM "user" WHERE id = ${actor.userId} FOR UPDATE`;
+    await writeModelRole(tx, target, "main", {
+      primary: {
+        provider: row.provider,
+        modelId: row.modelId,
+        credentialId: "organization:" + row.id,
+      },
+    });
+  }
   return { ...row, isDefault: Boolean(selected && selected.count) };
 }
 

@@ -9,6 +9,7 @@ import {
   backupChoiceKey,
   canonicalPiProviderId,
   modelRoleChoiceKey,
+  ORGANIZATION_MODEL_CONNECTION_PREFIX,
   ThinkingLevelSchema,
 } from "@rakazo/contracts";
 import type { PrismaClient } from "../database/client.js";
@@ -30,6 +31,7 @@ type StoredChoice = {
   thinkingLevel: string | null;
   credentialId: string | null;
   creditOfferingId?: string | null;
+  organizationConnectionId?: string | null;
 };
 type RoleOwner = { userId: string; spaceId?: string };
 /** The columns both copies share; the Space's rows are also keyed by its id. */
@@ -50,16 +52,20 @@ const storedChoice = {
   thinkingLevel: true,
   credentialId: true,
   creditOfferingId: true,
+  organizationConnectionId: true,
 } as const;
 
 function roleChoice(row: StoredChoice): ModelRoleChoice {
   const thinkingLevel = ThinkingLevelSchema.safeParse(row.thinkingLevel);
+  const credentialId = row.organizationConnectionId
+    ? ORGANIZATION_MODEL_CONNECTION_PREFIX + row.organizationConnectionId
+    : row.credentialId;
   return {
     provider: row.provider,
     modelId: row.modelId,
     ...(thinkingLevel.success ? { thinkingLevel: thinkingLevel.data } : {}),
     ...(row.creditOfferingId ? { creditOfferingId: row.creditOfferingId } : {}),
-    ...(row.credentialId ? { credentialId: row.credentialId } : {}),
+    ...(credentialId ? { credentialId } : {}),
   };
 }
 
@@ -231,7 +237,16 @@ export async function writeModelRole(
       provider: row.provider,
       modelId: row.modelId,
       thinkingLevel: row.thinkingLevel ?? null,
-      credentialId: row.credentialId ?? null,
+      credentialId: row.credentialId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)
+        ? null
+        : (row.credentialId ?? null),
+      ...(row.credentialId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)
+        ? {
+            organizationConnectionId: row.credentialId.slice(
+              ORGANIZATION_MODEL_CONNECTION_PREFIX.length,
+            ),
+          }
+        : {}),
       creditOfferingId: row.creditOfferingId ?? null,
     })),
   });

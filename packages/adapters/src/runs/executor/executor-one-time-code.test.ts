@@ -2,7 +2,7 @@ import type { ComputerRef } from "@rakazo/adapter-kit";
 import { runCodeKind } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
-import { createRunExecutor } from "../../koala-access-executor.test-support.js";
+import { createRunExecutor, testCompanyModel } from "../../koala-access-executor.test-support.js";
 import { encodeRunCode } from "../../secrets/bot-secrets.js";
 import { EncryptedSecretStore } from "../../secrets/secrets.js";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
@@ -137,6 +137,12 @@ function world(printed = "") {
     });
     const prisma = recordingPrisma(
       {
+        organizationModelConnection: await testCompanyModel(
+          secretStore,
+          scope,
+          { provider: "local", modelId: "local-model" },
+          "fixture-company-key",
+        ),
         run: {
           findUnique: async () => run,
           findUniqueOrThrow: async () => run,

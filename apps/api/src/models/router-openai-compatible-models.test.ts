@@ -28,46 +28,43 @@ describe("OpenAI-compatible model probes", () => {
     email: "user@rakazo.test",
     isDeploymentOwner: true,
   } satisfies Actor;
+  const organizationId = "client-company";
   const baseUrl = "https://127.0.0.1:8000/v1";
   const stored = JSON.stringify({ kind: "openai_compatible", baseUrl, apiKey: "fake-saved-key" });
 
   function fixture(
     options: {
-      credentialUserId?: string;
-      secretUserId?: string;
+      credentialOrganizationId?: string;
+      legacyPersonalOnly?: boolean;
       actor?: Actor;
       mcpAllowPrivateEndpoint?: boolean;
     } = {},
   ) {
     const credential = {
       id: "cred-1",
-      userId: options.credentialUserId ?? actor.userId,
+      organizationId: options.credentialOrganizationId ?? organizationId,
       provider: "openai-compatible",
       secretId: "secret-1",
     };
-    const credentials = [credential];
-    const findCredential = vi.fn(
-      async ({ where }: { where: { userId: string; provider: string } }) =>
-        where.userId === credential.userId && where.provider === credential.provider
-          ? credential
-          : null,
-    );
+    const credentials = options.legacyPersonalOnly ? [] : [credential];
+    const findCredential = vi.fn(async () => ({
+      id: "legacy-personal",
+      userId: actor.userId,
+      secretId: "personal-secret",
+    }));
+    const findSecret = vi.fn(async () => [
+      { id: "personal-secret", ciphertext: "personal-ciphertext" },
+    ]);
     const findCredentials = vi.fn(
-      async ({ where }: { where: { userId: string; provider: string } }) =>
-        credentials.filter(
-          (candidate) => candidate.userId === where.userId && candidate.provider === where.provider,
-        ),
-    );
-    const findSecret = vi.fn(
-      async ({ where }: { where: { userId: string; id: { in: string[] }; spaceId: null } }) =>
+      async ({ where }: { where: { organizationId: string; provider: string; id?: string } }) =>
         credentials
           .filter(
-            (candidate) =>
-              where.userId === (options.secretUserId ?? candidate.userId) &&
-              where.id.in.includes(candidate.secretId) &&
-              where.spaceId === null,
+            (row) =>
+              row.organizationId === where.organizationId &&
+              row.provider === where.provider &&
+              (!where.id || row.id === where.id),
           )
-          .map((candidate) => ({ id: candidate.secretId, ciphertext: "fake-ciphertext" })),
+          .map((row) => ({ ...row, ciphertext: "fake-ciphertext" })),
     );
     const load = vi.fn().mockResolvedValue(stored);
     const fetch = vi.fn<typeof globalThis.fetch>(async () =>
@@ -79,8 +76,12 @@ describe("OpenAI-compatible model probes", () => {
     );
     const deps = {
       prisma: {
+        space: { findUnique: async () => ({ organizationId }) },
+        member: { findFirst: async () => ({ role: "admin" }) },
+        spaceMember: { findUnique: async () => ({ organizationModelConnectionId: "cred-1" }) },
+        organizationModelConnection: { findMany: findCredentials },
         userModelPreference: { findFirst: vi.fn().mockResolvedValue(null) },
-        userModelCredential: { findFirst: findCredential, findMany: findCredentials },
+        userModelCredential: { findFirst: findCredential, findMany: vi.fn() },
         secret: { findMany: findSecret },
       },
       secrets: { load },
@@ -134,7 +135,7 @@ describe("OpenAI-compatible model probes", () => {
       { prefix: "/rpc", context: { actor } as never },
     );
 
-  it("tells the member what the server answered when it refuses the probe", async () => {
+  it("tells the administrator what the server answered when it refuses the probe", async () => {
     const { deps, fetch } = fixture();
     fetch.mockResolvedValue(new Response("no", { status: 401 }));
 
@@ -174,7 +175,7 @@ describe("OpenAI-compatible model probes", () => {
     ).resolves.toEqual({ models: ["test-model"] });
   });
 
-  it("tells the member the server could not be reached", async () => {
+  it("tells the administrator the server could not be reached", async () => {
     const { deps, fetch } = fixture();
     fetch.mockRejectedValue(new TypeError("fetch failed"));
 
@@ -196,7 +197,7 @@ describe("OpenAI-compatible model probes", () => {
     expect(JSON.stringify(await response.json())).not.toContain("egress proxy");
   });
 
-  it("tells the member a catalog provider rejected the key", async () => {
+  it("tells the administrator a catalog provider rejected the key", async () => {
     const { deps } = fixture();
     deps.modelConnectionFetch = vi.fn(async () => new Response("no", { status: 401 }));
 
@@ -246,10 +247,7 @@ describe("OpenAI-compatible model probes", () => {
         headers: expect.objectContaining({ Authorization: "Bearer fake-saved-key" }),
       }),
     );
-    expect(findSecret).toHaveBeenCalledWith({
-      where: { id: { in: ["secret-1"] }, userId: actor.userId, spaceId: null },
-      select: { id: true, ciphertext: true },
-    });
+    expect(findSecret).not.toHaveBeenCalled();
     expect(load).toHaveBeenCalledWith("fake-ciphertext", "secret-1");
     expect(response).toEqual({ models: ["test-model"] });
     expect(JSON.stringify(response)).not.toContain("fake-saved-key");
@@ -323,11 +321,11 @@ describe("OpenAI-compatible model probes", () => {
     expect(response).toEqual({ models: ["test-model"] });
   });
 
-  it("never uses another user's credential id for probe secrets", async () => {
+  it("never uses another company's credential id for probe secrets", async () => {
     const { client, fetch, credentials, load } = fixture();
     credentials.push({
       id: "other-credential",
-      userId: "other-user",
+      organizationId: "other-company",
       provider: "openai-compatible",
       secretId: "other-secret",
     });
@@ -342,7 +340,7 @@ describe("OpenAI-compatible model probes", () => {
     const { client, fetch, credentials, load } = fixture();
     credentials.push({
       id: "cred-2",
-      userId: actor.userId,
+      organizationId,
       provider: "openai-compatible",
       secretId: "secret-2",
     });
@@ -367,7 +365,7 @@ describe("OpenAI-compatible model probes", () => {
       const { client, fetch, credentials, findCredentials, findSecret, load } = fixture();
       credentials.push({
         id: "cred-2",
-        userId: actor.userId,
+        organizationId,
         provider: "openai-compatible",
         secretId: "secret-2",
       });
@@ -384,13 +382,11 @@ describe("OpenAI-compatible model probes", () => {
       await client.models.probeOpenAiCompatible({ baseUrl });
 
       expect(findCredentials).toHaveBeenCalledWith({
-        where: { userId: actor.userId, provider: "openai-compatible" },
-        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+        where: { organizationId, provider: "openai-compatible" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { id: true, secretId: true, ciphertext: true },
       });
-      expect(findSecret).toHaveBeenCalledExactlyOnceWith({
-        where: { id: { in: ["secret-1", "secret-2"] }, userId: actor.userId, spaceId: null },
-        select: { id: true, ciphertext: true },
-      });
+      expect(findSecret).not.toHaveBeenCalled();
       expect(fetch.mock.calls[0]?.[1]?.headers).toHaveProperty(
         "Authorization",
         preferred === "matching endpoint" ? "Bearer fake-preferred-key" : "Bearer fake-saved-key",
@@ -405,7 +401,7 @@ describe("OpenAI-compatible model probes", () => {
     const { client, fetch, credentials, findSecret, load } = fixture();
     credentials.push({
       id: "cred-other",
-      userId: "other-user",
+      organizationId: "other-company",
       provider: "openai-compatible",
       secretId: "secret-other",
     });
@@ -421,10 +417,7 @@ describe("OpenAI-compatible model probes", () => {
 
     await client.models.probeOpenAiCompatible({ baseUrl });
 
-    expect(findSecret).toHaveBeenCalledExactlyOnceWith({
-      where: { id: { in: ["secret-1"] }, userId: actor.userId, spaceId: null },
-      select: { id: true, ciphertext: true },
-    });
+    expect(findSecret).not.toHaveBeenCalled();
     expect(load).toHaveBeenCalledExactlyOnceWith("fake-ciphertext", "secret-1");
     expect(fetch.mock.calls[0]?.[1]?.headers).not.toHaveProperty("Authorization");
   });
@@ -435,14 +428,12 @@ describe("OpenAI-compatible model probes", () => {
     expect(fetch.mock.calls[0]?.[1]?.headers).not.toHaveProperty("Authorization");
   });
 
-  it.each([{ credentialUserId: "other-user" }, { secretUserId: "other-user" }])(
-    "does not load another user's credential or secret: %j",
+  it.each([{ credentialOrganizationId: "other-user" }, { legacyPersonalOnly: true }])(
+    "excludes another company's connection and legacy personal secrets: %j",
     async (options) => {
       const { client, fetch, findCredential, load } = fixture(options);
       await client.models.probeOpenAiCompatible({ baseUrl });
-      expect(findCredential).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { userId: actor.userId, provider: "openai-compatible" } }),
-      );
+      expect(findCredential).not.toHaveBeenCalled();
       expect(load).not.toHaveBeenCalled();
       expect(fetch.mock.calls[0]?.[1]?.headers).not.toHaveProperty("Authorization");
     },
@@ -472,7 +463,7 @@ describe("OpenAI-compatible model probes", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("probes a private endpoint for any user when the instance flag allows it", async () => {
+  it("probes a private endpoint for a company administrator when the instance flag allows it", async () => {
     const { client, fetch } = fixture({
       actor: { ...actor, isDeploymentOwner: false },
       mcpAllowPrivateEndpoint: true,

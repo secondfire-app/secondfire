@@ -36,3 +36,6 @@ export function modelSupportsRole(entry: ModelCatalogEntry, role: ModelRole): bo
   if (role === "approval") return true;
   return entry.protocol !== "decisions" && (role !== "computer" || entry.images !== false);
 }
+
+/** Wire prefix for a model paid for by a company connection. */
+export const ORGANIZATION_MODEL_CONNECTION_PREFIX = "organization:";

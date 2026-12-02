@@ -3,12 +3,15 @@ import { ClientError } from "@rakazo/core";
 import {
   accountPreferencesChangesScope,
   lockOrganizationMembers,
+  lockSpaceSettings,
   managedOrganizationId,
+  modelRoleTarget,
   OrganizationAdminRequiredError,
   organizationModelConnectionIn,
   Prisma,
   runAsSystem,
   withTransactionRetry,
+  writeModelRole,
 } from "@rakazo/db";
 import {
   changeCompanyModel,
@@ -129,6 +132,19 @@ export function organizationModelConnectionRoutes({ deps, authed, codexCatalog }
                 },
               });
               if (!result.count) throw new OrganizationModelConnectionNotFoundError();
+              await lockSpaceSettings(tx, actor);
+              const target = await modelRoleTarget(tx, actor);
+              if (target.scope === "account")
+                await tx.$queryRaw`SELECT 1 FROM "user" WHERE id = ${actor.userId} FOR UPDATE`;
+              await writeModelRole(tx, target, "main", {
+                primary: connection
+                  ? {
+                      provider: connection.provider,
+                      modelId: connection.modelId,
+                      credentialId: "organization:" + connection.id,
+                    }
+                  : null,
+              });
             },
             { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
           ),

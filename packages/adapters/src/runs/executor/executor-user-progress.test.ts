@@ -11,7 +11,10 @@ import {
 } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
-import { createRunExecutor } from "../../koala-access-executor.test-support.js";
+import {
+  createRunExecutor,
+  testCompanyModelRow,
+} from "../../koala-access-executor.test-support.js";
 import { PARTIAL_REPLY_NOTE } from "../../messaging/automated-messages.prompt.js";
 import { loadBotMessageContext, returnBotMessageOutcome } from "../../messaging/bot-messages.js";
 import type * as ModelVisionModule from "../../models/model-vision.js";
@@ -165,6 +168,10 @@ async function runTurn(
   const savedEvents: AppendEventInput[] = [];
   let failMessage = options.failMessageOnce;
   const prisma = {
+    organizationModelConnection: testCompanyModelRow(run, {
+      provider: "openrouter",
+      modelId: "fixture-model",
+    }),
     space: { findUnique: vi.fn(async () => null) },
     spaceMember: { findUnique: vi.fn(async () => ({ id: "member-1" })) },
     user: { findUnique: vi.fn(async () => null) },
@@ -349,6 +356,7 @@ async function runTurn(
   };
   vision.seesImages = options.graphical ?? false;
   const executor = createRunExecutor({
+    secretStore: { load: async () => "fixture-company-key" },
     deploymentModelKey: "fixture-model-key",
     prisma,
     runtime: {

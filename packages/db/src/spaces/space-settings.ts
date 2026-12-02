@@ -8,6 +8,7 @@ type Scope = { userId: string; spaceId: string };
 type OverrideClient = Pick<PrismaClient, "spaceSettingOverride">;
 type CopyClient = Pick<
   PrismaClient,
+  | "$queryRaw"
   | "spaceSettingOverride"
   | "spaceModelRoleChoice"
   | "userModelRoleChoice"
@@ -124,9 +125,22 @@ async function copyAccountIntoSpace(tx: CopyClient, scope: Scope, setting: Space
   const member = { spaceId: scope.spaceId, userId: scope.userId };
   if (setting === "models") {
     const rows = await tx.userModelRoleChoice.findMany({ where: { userId: scope.userId } });
-    if (rows.length) {
+    const companyIds = rows.flatMap((row) =>
+      row.organizationConnectionId ? [row.organizationConnectionId] : [],
+    );
+    const allowed = companyIds.length
+      ? await tx.$queryRaw<{ id: string }[]>`
+      SELECT "organizationConnectionId" AS id FROM user_model_role_choices
+      WHERE "userId" = ${scope.userId} AND "organizationConnectionId" = ANY(${companyIds}::text[])
+        AND koala_company_role_model_allowed("organizationConnectionId", "userId", ${scope.spaceId}, provider, "modelId")`
+      : [];
+    const available = new Set(allowed.map((row) => row.id));
+    const visible = rows.filter(
+      (row) => !row.organizationConnectionId || available.has(row.organizationConnectionId),
+    );
+    if (visible.length) {
       await tx.spaceModelRoleChoice.createMany({
-        data: rows.map(({ userId: _userId, ...row }) => ({ ...row, ...member })),
+        data: visible.map(({ userId: _userId, ...row }) => ({ ...row, ...member })),
       });
     }
   } else if (setting === "voice") {

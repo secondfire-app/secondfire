@@ -4,6 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
+import { testCompanyModelRow } from "../../koala-access-executor.test-support.js";
 import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 import { isLoopGuardStopText, MAX_CONSECUTIVE_OVER_LIMIT_ACTION_CALLS } from "../turn/tool-loop.js";
 
@@ -177,6 +178,10 @@ async function runLoop(
   };
   let answeredMessageIds = ["steer-1"];
   const prisma = {
+    organizationModelConnection: testCompanyModelRow(run, {
+      provider: "local",
+      modelId: "example-model",
+    }),
     $contentEncryption: () => undefined,
     $queryRaw: vi.fn(async () => []),
     // Ask: these cover loop guards and redaction, not what the approval model checks.
@@ -331,6 +336,7 @@ async function runLoop(
     pauseRunForTakeover: vi.fn(async () => false),
   };
   const executor = createRunExecutor({
+    secretStore: { load: async () => "fixture-company-key" },
     prisma: withKoalaFullAccessFixture(proxied),
     deploymentModelKey: "fake-deployment-key",
     runtime: new PiAgentRuntime({ gateway: protocolFixtureGateway }),

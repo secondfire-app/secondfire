@@ -12,6 +12,7 @@ import {
   ModelProviderNotAllowedError,
   ModelSignInError,
   mediaModelsView,
+  modelCredentialDto,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   oauthCredentialEmail,
   probeCatalogProviderModels,
@@ -39,7 +40,6 @@ import {
   managedOrganizationId,
   modelCredentialProviderFilter,
   modelRoleTarget,
-  organizationModelConnectionIn,
   Prisma,
   runAsSystem,
   runAsSystemInTransaction,
@@ -142,24 +142,26 @@ export function modelsRoutes(ctx: RouterContext) {
           : modelRoleCatalog(context.actor),
       ),
       credentials: authed.models.credentials.handler(async ({ context: { actor } }) => {
+        const canManage = Boolean(
+          await runAsSystem("read model settings for company administrators", () =>
+            managedOrganizationId(deps.prisma, actor),
+          ),
+        );
         const { states } = await loadChatModelConnections(
-          { prisma: deps.prisma, secretStore: deps.secrets },
+          { prisma: deps.prisma, secretStore: deps.secrets, withCredentialSummary: canManage },
           actor,
         );
-        const selected = await deps.prisma.spaceMember.findUnique({
-          where: { spaceId_userId: { userId: actor.userId, spaceId: actor.spaceId } },
-          select: { organizationModelConnectionId: true },
-        });
+        const selected = await appliedModelRole(deps.prisma, actor, "main");
+        const selectedId = selected.primary?.credentialId;
         return [...states.values()].map(
-          ({ credential, authKind, modelSettings, supportsImages }) => ({
+          ({ credential, authKind, modelSettings, supportsImages, summary }) => ({
             id: credential.id,
             provider: credential.provider,
             label: credential.label,
             modelId: credential.defaultModel ?? undefined,
             hasKey: true,
-            isDefault:
-              credential.id ===
-              ORGANIZATION_MODEL_CONNECTION_PREFIX + selected?.organizationModelConnectionId,
+            ...summary,
+            isDefault: credential.id === selectedId,
             authKind:
               authKind === "oauth"
                 ? ("oauth" as const)
@@ -221,14 +223,18 @@ export function modelsRoutes(ctx: RouterContext) {
         return mediaModelsView(deps.prisma, await modelRoleTarget(deps.prisma, actor, scope));
       }),
       backups: authed.models.backups.handler(async ({ context }) =>
-        (await appliedModelRole(deps.prisma, context.actor, "main")).backups.map(
-          ({ provider, modelId, credentialId, creditOfferingId }) => ({
-            provider,
-            modelId,
-            ...(credentialId ? { credentialId } : {}),
-            ...(creditOfferingId ? { creditOfferingId } : {}),
-          }),
-        ),
+        (
+          await withImageInput(
+            context.actor,
+            "main",
+            await appliedModelRole(deps.prisma, context.actor, "main"),
+          )
+        ).backups.map(({ provider, modelId, credentialId, creditOfferingId }) => ({
+          provider,
+          modelId,
+          ...(credentialId ? { credentialId } : {}),
+          ...(creditOfferingId ? { creditOfferingId } : {}),
+        })),
       ),
       setBackups: authed.models.setBackups.handler(async ({ context, input }) => {
         const previous = (await appliedModelRole(deps.prisma, context.actor, "main")).backups;
@@ -257,41 +263,44 @@ export function modelsRoutes(ctx: RouterContext) {
       }),
       connect: authed.models.connect.handler(async ({ context, input }) => {
         assertAllowedConnection(input.provider, "api-key");
-        if (
-          !(await runAsSystem("authorize company model setup", () =>
-            managedOrganizationId(deps.prisma, context.actor),
-          ))
-        )
+        const org = await runAsSystem("authorize company model setup", () =>
+          managedOrganizationId(deps.prisma, context.actor),
+        );
+        if (!org)
           throw new ClientError(
             "FORBIDDEN",
             "I modelli li collega il titolare o un amministratore dell’azienda.",
           );
-        const connectionId = input.credentialId?.replace(/^organization:/, "");
-        const existing = connectionId
-          ? await runAsSystem(
-              "authorize a replacement company key before contacting its provider",
-              () =>
-                deps.prisma.organizationModelConnection.findFirst({
-                  where: {
-                    id: connectionId,
-                    provider: input.provider,
-                    ...organizationModelConnectionIn(context.actor),
-                  },
-                  select: { modelId: true, label: true },
-                }),
-            )
-          : undefined;
-        if (connectionId && !existing)
+        const named = input.credentialId?.replace(/^organization:/, "");
+        const existing =
+          input.credentialId === null
+            ? null
+            : await runAsSystem(
+                "authorize the company connection before contacting its provider",
+                () =>
+                  deps.prisma.organizationModelConnection.findFirst({
+                    where: {
+                      organizationId: org,
+                      provider: input.provider,
+                      ...(named ? { id: named } : {}),
+                    },
+                    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+                    select: {
+                      id: true,
+                      modelId: true,
+                      label: true,
+                      secretId: true,
+                      ciphertext: true,
+                    },
+                  }),
+              );
+        if (named && !existing)
           throw new ClientError("NOT_FOUND", "Il collegamento aziendale non è disponibile.");
-        if (connectionId && !input.apiKey?.trim())
-          throw new ClientError(
-            "BAD_REQUEST",
-            "Inserisci la nuova chiave del collegamento aziendale.",
-          );
         const { plaintext } = await createModelConnector(deps, codexCatalog).verifyModelConnection(
           context.actor,
           { ...input, credentialId: null },
           context.signal,
+          existing ?? undefined,
         );
         const modelId =
           usableModelId(input.modelId) ??
@@ -305,14 +314,23 @@ export function modelsRoutes(ctx: RouterContext) {
             ...input,
             modelId,
             label: input.label ?? existing?.label ?? input.provider,
-            connectionId,
+            connectionId: existing?.id,
+            expectedSecretId: existing?.secretId,
             defaultForActor:
               input.makeDefault === false ? undefined : input.makeDefault ? "always" : "ifUnset",
           },
           plaintext,
           context.signal,
         );
-        return { ...saved, id: ORGANIZATION_MODEL_CONNECTION_PREFIX + saved.id, hasKey: true };
+        return modelCredentialDto(
+          {
+            ...saved,
+            defaultModel: modelId,
+            supportsImages: input.supportsImages,
+            id: ORGANIZATION_MODEL_CONNECTION_PREFIX + saved.id,
+          },
+          plaintext,
+        );
       }),
       probeOpenAiCompatible: authed.models.probeOpenAiCompatible.handler(
         async ({ context, input }) => {
@@ -328,26 +346,49 @@ export function modelsRoutes(ctx: RouterContext) {
           const preset = compatibleEndpointPreset(input.baseUrl);
           let apiKey = input.apiKey;
           let headers = input.headers;
-          if (
-            input.credentialId &&
-            !preset?.publicModels &&
-            (!apiKey?.trim() || headers === undefined)
-          ) {
-            const row = await runAsSystem("read only the named company's compatible endpoint", () =>
-              deps.prisma.organizationModelConnection.findFirst({
-                where: {
-                  id: input.credentialId!.replace(/^organization:/, ""),
-                  organizationId: org,
-                  provider: OPENAI_COMPATIBLE_PROVIDER_ID,
-                },
-                select: { secretId: true, ciphertext: true },
-              }),
+          if (!preset?.publicModels && (!apiKey?.trim() || headers === undefined)) {
+            const id = input.credentialId?.replace(/^organization:/, "");
+            const rows = await runAsSystem(
+              "read compatible endpoints of the administrator's company",
+              () =>
+                deps.prisma.organizationModelConnection.findMany({
+                  where: {
+                    organizationId: org,
+                    provider: OPENAI_COMPATIBLE_PROVIDER_ID,
+                    ...(id ? { id } : {}),
+                  },
+                  orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+                  select: { id: true, secretId: true, ciphertext: true },
+                }),
             );
-            if (!row)
-              throw new ClientError("NOT_FOUND", "Il collegamento aziendale non è disponibile.");
-            const plaintext = await deps.secrets.load(row.ciphertext, row.secretId);
-            apiKey ||= storedOpenAiCompatibleProbeKey(input.baseUrl, plaintext);
-            headers ??= storedOpenAiCompatibleProbeHeaders(input.baseUrl, plaintext);
+            const member =
+              id || rows.length < 2
+                ? null
+                : await deps.prisma.spaceMember.findUnique({
+                    where: {
+                      spaceId_userId: {
+                        spaceId: context.actor.spaceId,
+                        userId: context.actor.userId,
+                      },
+                    },
+                    select: { organizationModelConnectionId: true },
+                  });
+            const preferred = member?.organizationModelConnectionId;
+            if (preferred)
+              rows.sort((a, b) => Number(b.id === preferred) - Number(a.id === preferred));
+            for (const row of rows) {
+              try {
+                const plaintext = await deps.secrets.load(row.ciphertext, row.secretId);
+                const savedKey = storedOpenAiCompatibleProbeKey(input.baseUrl, plaintext);
+                const savedHeaders = storedOpenAiCompatibleProbeHeaders(input.baseUrl, plaintext);
+                if (!savedKey && savedHeaders === undefined) continue;
+                if (!apiKey?.trim()) apiKey = savedKey;
+                headers ??= savedHeaders;
+                break;
+              } catch {
+                // A broken company credential need not prevent checking this endpoint without it.
+              }
+            }
           }
           try {
             const models = await probeOpenAiCompatibleModels(

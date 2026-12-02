@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   focused: true,
   platform: "ios",
   connected: true,
+  companyAdmin: true,
   serverCredentials: false,
   catalogEmpty: false,
   extraProviders: false,
@@ -210,7 +211,7 @@ vi.mock("../api/api", () => ({
       };
     }
     if (procedure === "models/organizationConnections/available")
-      return { connections: [], selectedId: null, canManage: false };
+      return { connections: [], selectedId: null, canManage: mocks.companyAdmin };
     if (procedure === "models/forRole") return mocks.catalogEmpty ? [] : catalog;
     if (procedure === "models/setRole") {
       await result;
@@ -653,6 +654,7 @@ beforeEach(() => {
   mocks.focused = true;
   mocks.platform = "ios";
   mocks.connected = true;
+  mocks.companyAdmin = true;
   mocks.serverCredentials = false;
   mocks.catalogEmpty = false;
   mocks.extraProviders = false;
@@ -874,6 +876,16 @@ function editField(label: string, value: string) {
 }
 
 describe("provider connection screen", () => {
+  it("explains to a member opening the connection screen that connections belong to the company", async () => {
+    mocks.companyAdmin = false;
+    await renderConnection();
+    expect(document.body.textContent).toContain(
+      "I collegamenti ai modelli sono gestiti dall’azienda.",
+    );
+    expect(buttonWithText("Connect API key")).toBeUndefined();
+    expect(mocks.rpc.mock.calls.some(([procedure]) => procedure === "models/connect")).toBe(false);
+  });
+
   it("connects a provider with only its connection controls", async () => {
     mocks.connected = false;
     await renderConnection({ makeDefault: true });

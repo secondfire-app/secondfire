@@ -58,6 +58,8 @@ import { useConfirmModelDisconnect } from "../../lib/models/model-disconnect";
 import { analyticsClient } from "../../lib/native/analytics-surface";
 import { native, useThemedStyles } from "../../lib/native/native";
 import { useScreenHeader } from "../../lib/navigation/screen-header";
+import { rpcQuery } from "../../lib/query/query";
+import { useScreenQuery } from "../../lib/query/screen-query";
 import { ACCOUNT_SETTINGS, settingsRpc } from "../../lib/query/settings-target";
 
 type ModelSelection = {
@@ -74,6 +76,13 @@ export default function ModelConnection() {
   const [request] = useState(() => modelConnectionRequest(requestId));
   const makeDefault = request?.makeDefault ?? false;
   const target = request?.target ?? ACCOUNT_SETTINGS;
+  const company = useScreenQuery(
+    rpcQuery(
+      "models/organizationConnections/available",
+      undefined,
+      target.scope === "space" ? target.spaceId : undefined,
+    ),
+  );
   // A Space's override connects through that Space, where makeDefault and sign-in apply.
   const rpc = useMemo(() => settingsRpc(target), [target]);
   // A new connection is managed by its id once it is saved, so later saves update it.
@@ -804,7 +813,14 @@ export default function ModelConnection() {
     />
   ) : null;
 
-  if (loading && catalog.length === 0) {
+  if (company.data && !company.data.canManage)
+    return (
+      <SafeAreaView edges={["bottom"]} style={styles.screen}>
+        <Text>I collegamenti ai modelli sono gestiti dall’azienda.</Text>
+      </SafeAreaView>
+    );
+
+  if (!company.data || (loading && catalog.length === 0)) {
     return (
       <SafeAreaView edges={["bottom"]} style={[styles.screen, styles.centered]}>
         <ActivityIndicator color={native.secondaryLabel} />

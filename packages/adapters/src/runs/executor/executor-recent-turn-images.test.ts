@@ -357,6 +357,7 @@ async function runWithModel(
     await hooks.notificationGate.release.promise;
   });
   const executor = createRunExecutor({
+    testCompanyScope: run,
     prisma,
     deploymentModelKey: "fake-deployment-key",
     runtime: { describe: () => ({ capabilities: { scripted } }), run: runtimeRun },

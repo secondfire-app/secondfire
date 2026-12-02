@@ -8,6 +8,7 @@ import {
   visibleSettingsFields,
 } from "@rakazo/core";
 import { describe, expect, it } from "vitest";
+import { hindsightMemory } from "../providers/memory/hindsight/hindsight-memory.js";
 import { isReservedHonchoPeerId } from "../providers/memory/honcho/honcho-memory-provider.js";
 import {
   assertMemoryProviderSettings,
@@ -26,7 +27,8 @@ function descriptor(id: string): MemoryProviderDescriptor {
 
 /** The form a client draws from a descriptor, as far as its rules go. */
 function form(id: string, saved?: Record<string, string>) {
-  const { fields } = descriptor(id);
+  // The retired adapter still validates historic records offline. No UI offers it.
+  const { fields } = id === "hindsight" ? hindsightMemory.settings : descriptor(id);
   const values = initialSettingsValues(fields, saved);
   const shown = (key: string): ProviderSettingsField | undefined =>
     visibleSettingsFields(fields, values).find((field) => field.key === key);
@@ -49,14 +51,12 @@ describe("memory provider descriptors", () => {
       "supermemory",
       "serenity",
       "honcho",
-      "hindsight",
       "mnemoverse",
     ]);
     expect(descriptors.map((entry) => entry.displayName)).toEqual([
       "Supermemory",
       "Serenity",
       "Honcho",
-      "Hindsight",
       "Mnemoverse",
     ]);
   });

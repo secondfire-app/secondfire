@@ -486,6 +486,7 @@ export function createModelConnector(deps: RouterDeps, codexCatalog: CodexLiveCa
     actor: Actor,
     input: ModelConnectInput,
     signal: AbortSignal | undefined,
+    companySecret?: { secretId: string; ciphertext: string },
   ) => {
     // Before the submitted endpoint is contacted, not after: a blocked provider is not
     // probed, and its refusal is not replaced by whatever the probe would have said.
@@ -500,15 +501,18 @@ export function createModelConnector(deps: RouterDeps, codexCatalog: CodexLiveCa
     try {
       let previousPlaintext: string | undefined;
       let omitVisionModelIds = false;
-      if (credential) {
-        const secret = await deps.prisma.secret.findFirst({
-          where: { id: credential.secretId, userId: actor.userId, spaceId: null },
-          select: { ciphertext: true },
-        });
-        expectedSecret = { id: credential.secretId, ciphertext: secret?.ciphertext ?? null };
+      if (companySecret || credential) {
+        const secretId = companySecret?.secretId ?? credential!.secretId;
+        const secret =
+          companySecret ??
+          (await deps.prisma.secret.findFirst({
+            where: { id: secretId, userId: actor.userId, spaceId: null },
+            select: { ciphertext: true },
+          }));
+        expectedSecret = { id: secretId, ciphertext: secret?.ciphertext ?? null };
         if (secret) {
           try {
-            previousPlaintext = await deps.secrets.load(secret.ciphertext, credential.secretId);
+            previousPlaintext = await deps.secrets.load(secret.ciphertext, secretId);
             attempted.push(savedConnectionCredentials(previousPlaintext));
           } catch (error) {
             // Explicit key replacement must still succeed when the prior ciphertext is

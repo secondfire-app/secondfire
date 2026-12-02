@@ -50,11 +50,15 @@ export interface MemoryProviderResolver {
   resolve(spaceId: string): Promise<ConfiguredMemoryProvider | null>;
 }
 
-function memoryProviderAdapter(provider: string): MemoryProviderDefinition {
-  if (provider === "hindsight") throw new Error("Hindsight è escluso da Koala Team.");
+function historicalProvider(provider: string): MemoryProviderDefinition {
   const adapter = knownMemoryProvider(provider);
   if (!adapter) throw new Error(`Unknown memory provider "${provider}".`);
   return adapter;
+}
+
+function memoryProviderAdapter(provider: string): MemoryProviderDefinition {
+  if (provider === "hindsight") throw new Error("Hindsight è escluso da Koala Team.");
+  return historicalProvider(provider);
 }
 
 /** Every provider's settings form, in the order a Space picks from; the first is offered first. */
@@ -80,9 +84,7 @@ export function memoryProviderConnectionLabel(
   provider: string,
   settings: Record<string, string>,
 ): string | undefined {
-  return provider === "hindsight"
-    ? undefined
-    : knownMemoryProvider(provider)?.settings.connectionLabel(settings);
+  return knownMemoryProvider(provider)?.settings.connectionLabel(settings);
 }
 
 /**
@@ -93,7 +95,7 @@ export function assertMemoryProviderSettings(
   provider: string,
   settings: Record<string, string>,
 ): void {
-  const { fields } = memoryProviderAdapter(provider).settings;
+  const { fields } = historicalProvider(provider).settings;
   for (const field of visibleSettingsFields(fields, settings)) {
     if (field.kind === "secret") continue;
     const problem = settingsFieldProblem(field, settings);
@@ -110,7 +112,7 @@ export function keptMemoryProviderSettings(
   provider: string,
   stored: Record<string, string>,
 ): Record<string, string> {
-  const kept = memoryProviderAdapter(provider).settings.keptSettings ?? [];
+  const kept = historicalProvider(provider).settings.keptSettings ?? [];
   return Object.fromEntries(
     kept.flatMap((key) => (stored[key] === undefined ? [] : [[key, stored[key]]])),
   );

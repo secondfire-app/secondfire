@@ -551,6 +551,9 @@ model OrganizationModelConnection {
   supportsImages Boolean      @default(false)
   createdAt      DateTime     @default(now())
 
+  spaceRoleChoices SpaceModelRoleChoice[]
+  userRoleChoices UserModelRoleChoice[]
+
   @@index([organizationId, createdAt])
   @@map("organization_model_connections")
 }
@@ -3019,6 +3022,10 @@ model SpaceModelRoleChoice {
   credentialId  String?
   credential    UserModelCredential? @relation(fields: [credentialId, userId], references: [id, userId], onDelete: Cascade)
 
+  organizationConnectionId String?
+  organizationConnection OrganizationModelConnection? @relation(fields: [organizationConnectionId], references: [id], onDelete: Cascade)
+
+  @@index([organizationConnectionId])
   @@id([spaceId, userId, role, position])
   @@index([credentialId, userId])
   @@map("space_model_role_choices")
@@ -3051,6 +3058,10 @@ model UserModelRoleChoice {
   credentialId  String?
   credential    UserModelCredential? @relation(fields: [credentialId, userId], references: [id, userId], onDelete: Cascade)
 
+  organizationConnectionId String?
+  organizationConnection OrganizationModelConnection? @relation(fields: [organizationConnectionId], references: [id], onDelete: Cascade)
+
+  @@index([organizationConnectionId])
   @@id([userId, role, position])
   @@index([credentialId, userId])
   // Unique index user_model_role_choices_model_connection_key (NULLS NOT DISTINCT) is created in SQL.

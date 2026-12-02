@@ -900,33 +900,32 @@ describe("updateMemoryProviderConfig", () => {
     );
   });
 
-  it("never lets the stored key read other banks", async () => {
+  it("never lets the stored key read other banks on the retired Hindsight service", async () => {
     const { deps, prepareConnection } = updateDeps({
       existing: { ...connected, provider: "hindsight", settings: { recallBanks: "notes" } },
     });
-    await updateMemoryProviderConfig(deps, actor, {
-      settings: { mode: "cloud", recallBanks: "notes, journal" },
-      credentials: { apiKey: "" },
-    });
-    // The stored key is only compared, never sent to the moved target.
-    expect(prepareConnection).toHaveBeenCalledWith(
-      expect.objectContaining({ credentials: { apiKey: "" } }),
-    );
+    await expect(
+      updateMemoryProviderConfig(deps, actor, {
+        settings: { mode: "cloud", recallBanks: "notes, journal" },
+        credentials: { apiKey: "" },
+      }),
+    ).rejects.toThrow("Hindsight è escluso");
+    expect(deps.secrets.load).not.toHaveBeenCalled();
+    expect(prepareConnection).not.toHaveBeenCalled();
   });
 
-  it("keeps the connection identity when only the outside banks change and the key is re-entered", async () => {
-    const { deps, upsert } = updateDeps({
+  it("preserves the historic connection when banks change and a retired key is re-entered", async () => {
+    const { deps, upsert, prepareConnection } = updateDeps({
       existing: { ...connected, provider: "hindsight", settings: { recallBanks: "notes" } },
     });
-    await updateMemoryProviderConfig(deps, actor, {
-      settings: { mode: "cloud", recallBanks: "notes, journal" },
-      credentials: { apiKey: "sm_stored_key_12345" },
-    });
-    // Same credentials: the secret record stays, so pending memory cleanup isn't orphaned.
-    expect(deps.secrets.put).not.toHaveBeenCalled();
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ update: expect.objectContaining({ secretId: "secret-old" }) }),
-    );
+    await expect(
+      updateMemoryProviderConfig(deps, actor, {
+        settings: { mode: "cloud", recallBanks: "journal" },
+        credentials: { apiKey: "sm_stored_key_12345" },
+      }),
+    ).rejects.toThrow("Hindsight è escluso");
+    expect(upsert).not.toHaveBeenCalled();
+    expect(prepareConnection).not.toHaveBeenCalled();
   });
 
   it("refuses when the connection was replaced during the update", async () => {
@@ -958,7 +957,7 @@ describe("updateMemoryProviderConfig", () => {
     expect(upsert).not.toHaveBeenCalled();
   });
 
-  it("treats a trailing slash as the same self-hosted server", async () => {
+  it("never reopens a retired self-hosted server by changing a trailing slash", async () => {
     const { deps, prepareConnection } = updateDeps({
       existing: {
         ...connected,
@@ -966,13 +965,14 @@ describe("updateMemoryProviderConfig", () => {
         settings: { mode: "local", baseUrl: "https://memory.example.test" },
       },
     });
-    await updateMemoryProviderConfig({ ...deps, env: { mcpAllowPrivateEndpoint: true } }, actor, {
-      settings: { mode: "local", baseUrl: "https://memory.example.test/" },
-      credentials: { apiKey: "" },
-    });
-    expect(prepareConnection).toHaveBeenCalledWith(
-      expect.objectContaining({ credentials: { apiKey: "sm_stored_key_12345" } }),
-    );
+    await expect(
+      updateMemoryProviderConfig({ ...deps, env: { mcpAllowPrivateEndpoint: true } }, actor, {
+        settings: { mode: "local", baseUrl: "https://memory.example.test/" },
+        credentials: { apiKey: "" },
+      }),
+    ).rejects.toThrow("Hindsight è escluso");
+    expect(prepareConnection).not.toHaveBeenCalled();
+    expect(deps.secrets.load).not.toHaveBeenCalled();
   });
 
   it("removes the replaced key from the secret store once saved", async () => {

@@ -1857,10 +1857,10 @@ describeWithDatabase("API authorization and resource isolation", () => {
     const cookie = await signup(app, `space-provider-copy-${stamp}@rakazo.test`, "Provider Copy");
     const actor = await rpc<Actor>(app, cookie, "me");
     const model = await rpc<ModelCredential>(app, cookie, "models/connect", {
-      provider: "copy-provider",
+      provider: "xai",
       apiKey: "fake-copy-model-key",
       label: "Copy provider",
-      modelId: "copy/model",
+      modelId: "grok-4.6",
     });
     const voice = await rpc<{ id: string; voiceId: string }>(app, cookie, "voice/connect", {
       provider: "scripted",
@@ -1869,8 +1869,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
 
     const created = await rpc<Space>(app, cookie, "spaces/create", { name: "Copied defaults" });
     const [modelPreference, voicePreference] = await Promise.all([
-      db.userModelPreference.findUnique({
-        where: { userId_credentialId: { userId: actor.userId, credentialId: model.id } },
+      db.organizationModelConnection.findUnique({
+        where: { id: model.id.replace(/^organization:/, "") },
       }),
       db.spaceVoicePreference.findUnique({
         where: {
@@ -1883,12 +1883,12 @@ describeWithDatabase("API authorization and resource isolation", () => {
       }),
     ]);
 
-    expect(modelPreference).toMatchObject({ modelId: "copy/model" });
+    expect(modelPreference).toMatchObject({ modelId: "grok-4.6" });
     // The new Space follows the member's main model without a copy of its own.
     await expect(
       rpc<ModelRoleSettings>(app, cookie, "models/role", { role: "main" }, created.id),
     ).resolves.toMatchObject({
-      primary: { provider: "copy-provider", modelId: "copy/model", credentialId: model.id },
+      primary: { provider: "xai", modelId: "grok-4.6", credentialId: model.id },
     });
     await expect(
       db.spaceModelRoleChoice.count({ where: { spaceId: created.id, userId: actor.userId } }),
@@ -1926,7 +1926,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       }),
     ).resolves.toMatchObject({ voiceId: "space-specific-voice", isDefault: true });
     await expect(db.userModelCredential.count({ where: { userId: actor.userId } })).resolves.toBe(
-      1,
+      0,
     );
     await expect(db.userVoiceCredential.count({ where: { userId: actor.userId } })).resolves.toBe(
       1,
@@ -1949,39 +1949,53 @@ describeWithDatabase("API authorization and resource isolation", () => {
     };
 
     const connectedA = await rpc<ModelCredential>(app, cookie, "models/connect", {
-      provider: "provider-a",
+      provider: "openai-compatible",
+      baseUrl: "http://localhost:8000/v1",
       apiKey: "fake-provider-a-key",
       label: "Provider A",
       modelId: "a/one",
     });
     expect(connectedA.isDefault).toBe(true);
-    const providerABeforeRotation = await db.userModelCredential.findUniqueOrThrow({
-      where: { id: connectedA.id },
+    const providerABeforeRotation = await db.organizationModelConnection.findUniqueOrThrow({
+      where: { id: connectedA.id.replace(/^organization:/, "") },
     });
 
     const rotatedA = await rpc<ModelCredential>(app, cookie, "models/connect", {
-      provider: "provider-a",
+      provider: "openai-compatible",
+      baseUrl: "http://localhost:8000/v1",
+      credentialId: connectedA.id,
       apiKey: "fake-provider-a-replacement-key",
       label: "Provider A rotated",
       modelId: "a/rotated",
     });
-    const providerAAfterRotation = await db.userModelCredential.findUniqueOrThrow({
-      where: { id: connectedA.id },
+    const providerAAfterRotation = await db.organizationModelConnection.findUniqueOrThrow({
+      where: { id: connectedA.id.replace(/^organization:/, "") },
     });
     expect(rotatedA.id).toBe(connectedA.id);
     expect(providerAAfterRotation.secretId).not.toBe(providerABeforeRotation.secretId);
+    expect(providerAAfterRotation.ciphertext).not.toContain("fake-provider-a-replacement-key");
     expect(
-      await db.secret.findUnique({ where: { id: providerABeforeRotation.secretId } }),
-    ).toBeNull();
-    await expect(
-      db.secret.findUniqueOrThrow({ where: { id: providerAAfterRotation.secretId } }),
-    ).resolves.toMatchObject({ userId: actor.userId, spaceId: null, kind: "model" });
+      await db.secret.count({
+        where: { id: { in: [providerABeforeRotation.secretId, providerAAfterRotation.secretId] } },
+      }),
+    ).toBe(0);
+    expect(await db.userModelCredential.count({ where: { userId: actor.userId } })).toBe(0);
     expect(
-      await db.userModelCredential.count({
-        where: { userId: actor.userId, provider: "provider-a" },
+      await db.organizationModelConnection.count({
+        where: { organizationId: providerAAfterRotation.organizationId },
       }),
     ).toBe(1);
 
+    // Every model a person can select must first be registered by this company.
+    for (const modelId of ["a/shared", "a/support", "a/two", "b/two", "a/three"])
+      await rpc(app, cookie, "models/connect", {
+        credentialId: null,
+        provider: "openai-compatible",
+        modelId,
+        makeDefault: false,
+        baseUrl: "http://localhost:8000/v1",
+        apiKey: "fake-company-key",
+      });
     const supportCredentials = await rpc<ModelCredential[]>(
       app,
       cookie,
@@ -1992,19 +2006,23 @@ describeWithDatabase("API authorization and resource isolation", () => {
     // The other Space follows the account's main model.
     expect(supportCredentials).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ id: connectedA.id, provider: "provider-a", isDefault: true }),
+        expect.objectContaining({
+          id: connectedA.id,
+          provider: "openai-compatible",
+          isDefault: true,
+        }),
       ]),
     );
-    await expectSpaceModelDefault(support.id, "provider-a", "a/rotated");
+    await expectSpaceModelDefault(support.id, "openai-compatible", "a/rotated");
     await rpc(
       app,
       cookie,
       "models/setDefault",
-      { provider: "provider-a", modelId: "a/shared" },
+      { provider: "openai-compatible", baseUrl: "http://localhost:8000/v1", modelId: "a/shared" },
       support.id,
     );
-    await expectSpaceModelDefault(support.id, "provider-a", "a/shared");
-    await expectSpaceModelDefault(actor.spaceId, "provider-a", "a/shared");
+    await expectSpaceModelDefault(support.id, "openai-compatible", "a/shared");
+    await expectSpaceModelDefault(actor.spaceId, "openai-compatible", "a/shared");
 
     // A customized Space starts from the account's models and then keeps its own.
     await expect(
@@ -2020,11 +2038,11 @@ describeWithDatabase("API authorization and resource isolation", () => {
       app,
       cookie,
       "models/setDefault",
-      { provider: "provider-a", modelId: "a/support" },
+      { provider: "openai-compatible", baseUrl: "http://localhost:8000/v1", modelId: "a/support" },
       support.id,
     );
-    await expectSpaceModelDefault(support.id, "provider-a", "a/support");
-    await expectSpaceModelDefault(actor.spaceId, "provider-a", "a/shared");
+    await expectSpaceModelDefault(support.id, "openai-compatible", "a/support");
+    await expectSpaceModelDefault(actor.spaceId, "openai-compatible", "a/shared");
     const accountFromSupport = await rpc<ModelRoleSettings>(
       app,
       cookie,
@@ -2035,23 +2053,38 @@ describeWithDatabase("API authorization and resource isolation", () => {
     expect(accountFromSupport.primary).toMatchObject({ modelId: "a/shared" });
 
     const connectedB = await rpc<ModelCredential>(app, cookie, "models/connect", {
-      provider: "provider-b",
+      provider: "openai-compatible",
+      baseUrl: "http://localhost:8001/v1",
       apiKey: "fake-provider-b-key",
       label: "Provider B",
+      credentialId: null,
+      makeDefault: true,
       modelId: "b/one",
     });
     expect(connectedB.isDefault).toBe(true);
-    await expectSpaceModelDefault(actor.spaceId, "provider-b", "b/one");
+    await expectSpaceModelDefault(actor.spaceId, "openai-compatible", "b/one");
 
-    await rpc(app, cookie, "models/setDefault", { provider: "provider-a", modelId: "a/two" });
-    await expectSpaceModelDefault(actor.spaceId, "provider-a", "a/two");
+    await rpc(app, cookie, "models/setDefault", {
+      provider: "openai-compatible",
+      baseUrl: "http://localhost:8000/v1",
+      modelId: "a/two",
+    });
+    await expectSpaceModelDefault(actor.spaceId, "openai-compatible", "a/two");
 
-    await rpc(app, cookie, "models/setDefault", { provider: "provider-b", modelId: "b/two" });
-    await expectSpaceModelDefault(actor.spaceId, "provider-b", "b/two");
+    await rpc(app, cookie, "models/setDefault", {
+      provider: "openai-compatible",
+      baseUrl: "http://localhost:8001/v1",
+      modelId: "b/two",
+    });
+    await expectSpaceModelDefault(actor.spaceId, "openai-compatible", "b/two");
 
-    await rpc(app, cookie, "models/setDefault", { provider: "provider-a", modelId: "a/three" });
-    await expectSpaceModelDefault(actor.spaceId, "provider-a", "a/three");
-    await expectSpaceModelDefault(support.id, "provider-a", "a/support");
+    await rpc(app, cookie, "models/setDefault", {
+      provider: "openai-compatible",
+      baseUrl: "http://localhost:8000/v1",
+      modelId: "a/three",
+    });
+    await expectSpaceModelDefault(actor.spaceId, "openai-compatible", "a/three");
+    await expectSpaceModelDefault(support.id, "openai-compatible", "a/support");
 
     // Using the defaults again drops the Space's copy.
     await expect(
@@ -2063,7 +2096,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
         support.id,
       ),
     ).resolves.toEqual([]);
-    await expectSpaceModelDefault(support.id, "provider-a", "a/three");
+    await expectSpaceModelDefault(support.id, "openai-compatible", "a/three");
     const listed = await rpc<ModelCredential[]>(app, cookie, "models/credentials");
     expect(JSON.stringify(listed)).not.toContain("fake-provider-a-key");
     expect(JSON.stringify(listed)).not.toContain("fake-provider-b-key");
@@ -2073,7 +2106,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       modelId: "missing/model",
     });
     expect(missing.status).toBeGreaterThanOrEqual(400);
-    expect(await missing.text()).toMatch(/credential/i);
+    expect(await missing.text()).toMatch(/collegamento aziendale/i);
   });
 
   it("deletes an owned non-default space with all of its content", async () => {
@@ -2632,13 +2665,11 @@ describeWithDatabase("API authorization and resource isolation", () => {
     });
     expect(connected.headerNames).toEqual(["x-session"]);
     expect(JSON.stringify(connected)).not.toContain("fake-session-secret");
-    const credential = await db.userModelCredential.findUniqueOrThrow({
-      where: { id: connected.id },
-    });
-    const secret = await db.secret.findUniqueOrThrow({
-      where: { id: credential.secretId },
+    const secret = await db.organizationModelConnection.findUniqueOrThrow({
+      where: { id: connected.id.replace(/^organization:/, "") },
     });
     expect(secret.ciphertext).not.toContain("fake-session-secret");
+    expect(await db.userModelCredential.count({ where: { userId: actor.userId } })).toBe(0);
     await rpc(app, cookie, "models/connect", connection);
     expect(
       await runAsTenant(actor, () =>
@@ -2748,7 +2779,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       modelId: "not-a-real-grok",
     });
     expect(unknown.status).toBeGreaterThanOrEqual(400);
-    expect(await unknown.text()).toMatch(/unknown model/i);
+    expect(await unknown.text()).toMatch(/modello.*aziend|collegamento aziendale/i);
 
     const disconnected = await raw(app, cookie, "bots/update", {
       botId: bot.id,
@@ -2756,7 +2787,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       modelId: "claude-opus-4-6",
     });
     expect(disconnected.status).toBeGreaterThanOrEqual(400);
-    expect(await disconnected.text()).toMatch(/connect/i);
+    expect(await disconnected.text()).toMatch(/modello.*aziend|collegamento aziendale/i);
 
     const partialClear = await raw(app, cookie, "bots/update", {
       botId: bot.id,
@@ -2769,64 +2800,38 @@ describeWithDatabase("API authorization and resource isolation", () => {
   it("binds a new default to the space preference credential, not a newer unused duplicate", async () => {
     const cookie = await signup(app, `model-duplicates-${stamp}@rakazo.test`, "Model Duplicates");
     const actor = await rpc<Actor>(app, cookie, "me");
-    const olderSecret = await db.secret.create({
-      data: {
-        userId: actor.userId,
-        spaceId: null,
-        kind: "model",
-        ciphertext: "encrypted-older-key",
-      },
+    const input = {
+      provider: "xai",
+      modelId: "grok-4.6",
+      apiKey: "fixture-organization-key",
+      credentialId: null,
+    };
+    const older = await rpc<ModelCredential>(app, cookie, "models/connect", {
+      ...input,
+      label: "Older",
     });
-    const newerSecret = await db.secret.create({
-      data: {
-        userId: actor.userId,
-        spaceId: null,
-        kind: "model",
-        ciphertext: "encrypted-newer-key",
-      },
+    const newer = await rpc<ModelCredential>(app, cookie, "models/connect", {
+      ...input,
+      label: "Newer",
+      makeDefault: false,
     });
-    const older = await db.userModelCredential.create({
-      data: {
-        userId: actor.userId,
-        provider: "duplicate-provider",
-        label: "Older",
-        secretId: olderSecret.id,
-        createdAt: new Date("2026-01-01T00:00:00.000Z"),
-        updatedAt: new Date("2026-01-02T00:00:00.000Z"),
-      },
-    });
-    const newer = await db.userModelCredential.create({
-      data: {
-        userId: actor.userId,
-        provider: "duplicate-provider",
-        label: "Newer",
-        secretId: newerSecret.id,
-        createdAt: new Date("2026-02-01T00:00:00.000Z"),
-        updatedAt: new Date("2026-02-02T00:00:00.000Z"),
-      },
-    });
-    await db.userModelPreference.create({
-      data: { userId: actor.userId, credentialId: older.id, modelId: "older/model" },
-    });
-
+    expect(older.id).not.toBe(newer.id);
     await rpc(app, cookie, "models/setDefault", {
-      provider: "duplicate-provider",
-      modelId: "newer/selected",
-    });
-
-    const preferences = await db.userModelPreference.findMany({
-      where: { userId: actor.userId },
+      provider: input.provider,
+      modelId: input.modelId,
     });
     const main = await rpc<ModelRoleSettings>(app, cookie, "models/role", { role: "main" });
-    expect(main.primary).toMatchObject({ modelId: "newer/selected", credentialId: older.id });
-    expect(preferences.find((row) => row.credentialId === older.id)).toMatchObject({
-      modelId: "newer/selected",
-    });
-    expect(preferences.find((row) => row.credentialId === newer.id)).toBeUndefined();
+    expect(main.primary).toMatchObject({ modelId: input.modelId, credentialId: older.id });
     const listed = await rpc<ModelCredential[]>(app, cookie, "models/credentials");
     expect(
-      listed.filter((row) => row.provider === "duplicate-provider").map((row) => row.id),
-    ).toEqual([newer.id, older.id]);
+      listed
+        .filter((row) => row.provider === input.provider)
+        .map((row) => row.id)
+        .sort(),
+    ).toEqual([older.id, newer.id].sort());
+    expect(listed.find((row) => row.id === older.id)?.isDefault).toBe(true);
+    expect(listed.find((row) => row.id === newer.id)?.isDefault).toBe(false);
+    expect(await db.userModelPreference.count({ where: { userId: actor.userId } })).toBe(0);
   });
 
   it("never hands out session tokens and asks for the password before account deletion", async () => {

@@ -357,6 +357,7 @@ function fixture(runId = "run-1") {
   const browserPage = { available: true };
   const shutdown = new AbortController();
   const executor = createRunExecutor({
+    testCompanyScope: run,
     shutdownSignal: shutdown.signal,
     deploymentModelKey: "fixture-model-key",
     prisma: {

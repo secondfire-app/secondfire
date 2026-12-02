@@ -289,6 +289,7 @@ async function executorHarness(server: ReturnType<typeof statefulMcpServer>) {
     return { continuationRunId: null };
   });
   const executor = createRunExecutor({
+    testCompanyScope: run,
     deploymentModelKey: "fixture-model-key",
     prisma,
     connector,

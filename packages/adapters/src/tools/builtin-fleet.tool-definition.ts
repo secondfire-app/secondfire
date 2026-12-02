@@ -45,14 +45,14 @@ export const fleetTools: ConnectorTool[] = [
   {
     name: "skill_read",
     description:
-      "Load a skill (a reusable how-to recipe) by exact name. Call this when a catalog skill matches the user's request, then follow it immediately. When the result lists files, read one by calling again with its path in file.",
+      "Read and follow the catalog skill matching the request. Pass its exact name; pass file to read a listed attachment.",
     inputSchema: {
       type: "object",
       properties: {
-        name: { type: "string", description: "Exact skill name from the catalog." },
+        name: { type: "string", description: "Exact catalog name." },
         file: {
           type: "string",
-          description: "Optional path of one of the skill's files, e.g. references/billing.md.",
+          description: "Attachment path, e.g. references/billing.md.",
         },
       },
       required: ["name"],
@@ -61,14 +61,14 @@ export const fleetTools: ConnectorTool[] = [
   {
     name: "skill_create",
     description:
-      "Create a skill: a reusable, generic how-to recipe. Use when a multi-step task is worth repeating or the user asks to save a skill. Do not include account names, channels, or inboxes — those belong in a routine.",
+      "Save reusable steps when the task recurs or the user asks. Keep account names, channels and inboxes in routines.",
     inputSchema: {
       type: "object",
       properties: {
         name: { type: "string", description: "Short skill name." },
         description: {
           type: "string",
-          description: "When to use this skill (shown in the / picker and used for auto-use).",
+          description: "When to use it (picker and automatic selection).",
         },
         body: {
           type: "string",
@@ -77,7 +77,7 @@ export const fleetTools: ConnectorTool[] = [
         content: {
           type: "string",
           description:
-            "Optional full SKILL.md (frontmatter + body) instead of name/description/body.",
+            "Full SKILL.md with frontmatter, in place of separate fields.",
         },
       },
     },
@@ -85,7 +85,7 @@ export const fleetTools: ConnectorTool[] = [
   {
     name: "skill_update",
     description:
-      "Update a user-created skill by name or id. Builtin and plugin skills are read-only.",
+      "Edit a user skill by name or ID. Company edits require approval; builtin and plugin skills are read-only.",
     inputSchema: {
       type: "object",
       properties: {
@@ -95,7 +95,7 @@ export const fleetTools: ConnectorTool[] = [
           type: "object",
           additionalProperties: { type: "string" },
           description:
-            "Optional complete set of text attachments for an organization skill proposal. Omit to keep existing files.",
+            "All proposed company attachments. Omit to keep them.",
         },
         newName: { type: "string" },
         description: { type: "string" },

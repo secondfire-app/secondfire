@@ -44,8 +44,8 @@ import { closeModelPicker, openModelPicker } from "../../lib/models/model-picker
 import { native, useThemedStyles } from "../../lib/native/native";
 import type { SaveSend } from "../../lib/query/query";
 import { queryClient, rpcQuery, useSave } from "../../lib/query/query";
+import { useScreenQuery } from "../../lib/query/screen-query";
 import { ACCOUNT_SETTINGS, settingsTarget } from "../../lib/query/settings-target";
-import { activeOrganization, useOrganizations } from "../../lib/spaces/organizations";
 
 const noModels: MobileModel[] = [];
 const noCredentials: MobileModelCredential[] = [];
@@ -64,8 +64,10 @@ export default function Models() {
   const styles = useThemedStyles(createModelsStyles);
   const router = useRouter();
   const { t } = useLingui();
-  const orgRole = activeOrganization(useOrganizations().data)?.role;
-  const canConnectCompanyModels = orgRole === "owner" || orgRole === "admin";
+  const companyModels = useScreenQuery(
+    rpcQuery("models/organizationConnections/available", undefined, spaceId),
+  );
+  const canConnectCompanyModels = companyModels.data?.canManage === true;
   const me =
     useQuery({ ...rpcQuery("me", undefined, spaceId), enabled: false }, queryClient).data ?? null;
   const catalog =
