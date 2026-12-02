@@ -53,7 +53,8 @@ it.each([
     });
     const tables: Record<string, ReturnType<typeof empty>> = {};
     const prisma = new Proxy({} as PrismaClient, {
-      get(_target, key) {
+      get(target, key, receiver) {
+        if (Reflect.has(target, key)) return Reflect.get(target, key, receiver);
         if (key === "$transaction") return async (fn: (tx: PrismaClient) => unknown) => fn(prisma);
         if (key === "$queryRaw") return async () => [];
         tables[String(key)] ??= empty();
@@ -70,10 +71,14 @@ it.each([
       userId: run.userId,
       name: "Invented",
       computerId: "computer-a",
-      computer: { scope: "team" },
+      computer: { scope: "team", kind: "none" },
       modelProvider: null,
       modelId: null,
       thinkingLevel: null,
+    } as never);
+    vi.mocked(prisma.task.findUniqueOrThrow).mockResolvedValue({
+      id: run.taskId,
+      prompt: "Invented question",
     } as never);
     vi.mocked(prisma.spaceMember.findUnique).mockResolvedValue({ id: "member-a" } as never);
     vi.mocked(prisma.thread.findUniqueOrThrow).mockResolvedValue({
@@ -103,6 +108,7 @@ it.each([
       billingEnabled: false,
       runtime: { describe: () => ({ capabilities: { scripted: false } }) },
       secretStore: { load: async () => "invented" },
+      memory: { read: async () => ({ documents: [] }) },
       memoryProviders: { resolve: async () => null },
       jobs: { enqueue: async () => {} },
       events: { append: async () => {}, notify: async () => {} },

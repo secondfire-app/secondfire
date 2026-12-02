@@ -3,6 +3,10 @@ import { settleRunSubagents } from "@rakazo/core";
 import type * as Db from "@rakazo/db";
 import { appendEventInTransaction, createThreadMessageInTransaction } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
+import {
+  testCompanyModelRow,
+  testCompanyModelRows,
+} from "../koala-access-executor.test-support.js";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import type { ToolCall } from "../runs/tools/run-tool-gate.js";
 import { messagingTools } from "../runs/tools/run-tools-messaging.js";
@@ -70,6 +74,16 @@ function harness(
     },
   };
   const prisma = {
+    organizationModelConnection: testCompanyModelRows(
+      credentials.map((row) =>
+        testCompanyModelRow(
+          { userId: "user", spaceId: "space" },
+          { provider: row.provider, modelId: "claude-haiku-5-5" },
+          { id: row.secretId, ciphertext: row.secretId },
+          row.id,
+        ),
+      ),
+    ),
     $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),
     userModelCredential: {
       findMany: vi.fn(async (args?: { where?: { provider?: unknown } }) => {
@@ -313,18 +327,22 @@ describe("starting a background helper", () => {
         modelId: "nope",
       }),
     ).resolves.toEqual({
-      error: 'No model matches "nope". The user can connect a model provider in Settings.',
+      error:
+        'Il modello "nope" non è disponibile. Chiedi al titolare o a un amministratore dell’azienda.',
     });
     expect(h.prisma.$transaction).not.toHaveBeenCalled();
     expect(h.createRun).not.toHaveBeenCalled();
     expect(h.enqueue).not.toHaveBeenCalled();
   });
 
-  it("returns the connection error and starts nothing when resolve accepts a disconnected provider", async () => {
+  it("declines a disconnected provider in the company catalog before starting a run", async () => {
     const h = harness({ providers: ["opencode-go"] });
     await expect(
       startBackgroundHelper(h.ctx, { ...START, modelProvider: "openai", modelId: "gpt-x" }),
-    ).resolves.toEqual({ error: "Connect that model provider first" });
+    ).resolves.toEqual({
+      error:
+        'Il modello "gpt-x" non è disponibile. Chiedi al titolare o a un amministratore dell’azienda.',
+    });
     expect(h.prisma.$transaction).not.toHaveBeenCalled();
     expect(h.createRun).not.toHaveBeenCalled();
     expect(h.enqueue).not.toHaveBeenCalled();

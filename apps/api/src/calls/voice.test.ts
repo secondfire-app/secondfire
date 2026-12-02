@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { VoiceAccountError } from "@rakazo/adapter-kit";
 import * as adapters from "@rakazo/adapters";
 import { VoiceProviderRefusedError } from "@rakazo/adapters";
@@ -7,6 +8,7 @@ import * as db from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { testCompanyModelRow } from "../../../../packages/adapters/src/koala-access-executor.test-support.js";
 import { isVoiceProviderFailure } from "../voice/http-errors.js";
 import type { VoiceDeps } from "./voice.js";
 import {
@@ -185,6 +187,16 @@ describe("voice HTTP routes", () => {
 });
 
 const actor = { userId: "user-1", spaceId: "space-1" } as Actor;
+
+// A named model on an invented company's connection. The real resolver verifies the
+// membership, exact model, envelope and current grant before giving it to the transport.
+function voiceGrant(provider: string, modelId: string) {
+  const connectionId = "test-company-audio";
+  const id = createHash("sha256")
+    .update(connectionId.length + ":" + connectionId + modelId)
+    .digest("hex");
+  return { id, table: testCompanyModelRow(actor, { provider, modelId }, undefined, connectionId) };
+}
 
 /** Fixtures save as the deployment owner, who may use local speech servers. */
 const serializeAsOwner = (
@@ -407,7 +419,7 @@ describe("prepareVoice", () => {
           credential: {
             id: "cred-1",
             userId: actor.userId,
-            provider: "elevenlabs",
+            provider: "macos",
             secretId: "secret-1",
             createdAt: new Date(0),
             updatedAt: new Date(0),
@@ -493,17 +505,20 @@ describe("synthesizeVoice", () => {
       .fn()
       .mockResolvedValue({ bytes: new Uint8Array(), mimeType: "audio/mpeg" });
     vi.spyOn(adapters, "createVoiceProvider").mockReturnValue({ synthesize } as never);
+    const company = voiceGrant("fish-audio", "s1");
     const prisma = {
+      organizationModelConnection: company.table,
       spaceSettingOverride: { findUnique: vi.fn().mockResolvedValue(null) },
       userVoicePreference: {
         findFirst: vi.fn().mockResolvedValue({
           isDefault: true,
           voiceId: "voice-1",
-          speechModel: "s1",
+          speechModel: "obsolete-personal-override",
           credential: {
             id: "cred-1",
             userId: actor.userId,
             provider: "fish-audio",
+            koalaVoiceModel: company.id,
             secretId: "secret-1",
             createdAt: new Date(0),
             updatedAt: new Date(0),
@@ -532,7 +547,7 @@ describe("synthesizeVoice", () => {
     );
   });
 
-  it("omits the model when the connection has no override", async () => {
+  it("omits a model override when speaking with the local voice", async () => {
     const synthesize = vi
       .fn()
       .mockResolvedValue({ bytes: new Uint8Array(), mimeType: "audio/mpeg" });
@@ -547,7 +562,7 @@ describe("synthesizeVoice", () => {
           credential: {
             id: "cred-1",
             userId: actor.userId,
-            provider: "fish-audio",
+            provider: "macos",
             secretId: "secret-1",
             createdAt: new Date(0),
             updatedAt: new Date(0),
@@ -565,6 +580,7 @@ describe("synthesizeVoice", () => {
 
     await synthesizeVoice(deps, actor, { text: "Hello" });
 
+    expect(deps.secrets.load).not.toHaveBeenCalled();
     expect(synthesize.mock.calls[0]?.[0]).toMatchObject({ model: undefined });
   });
 
@@ -573,6 +589,7 @@ describe("synthesizeVoice", () => {
       .fn()
       .mockResolvedValue({ bytes: new Uint8Array(), mimeType: "audio/mpeg" });
     vi.spyOn(adapters, "createVoiceProvider").mockReturnValue({ synthesize } as never);
+    const company = voiceGrant("fish-audio", "s1");
     const preference = (voiceId: string) => ({
       isDefault: true,
       voiceId,
@@ -581,12 +598,14 @@ describe("synthesizeVoice", () => {
         id: "cred-1",
         userId: actor.userId,
         provider: "fish-audio",
+        koalaVoiceModel: company.id,
         secretId: "secret-1",
         createdAt: new Date(0),
         updatedAt: new Date(0),
       },
     });
     const prisma = {
+      organizationModelConnection: company.table,
       spaceSettingOverride: { findUnique: vi.fn().mockResolvedValue({ setting: "voice" }) },
       userVoicePreference: { findFirst: vi.fn().mockResolvedValue(preference("account-voice")) },
       spaceVoicePreference: { findFirst: vi.fn().mockResolvedValue(preference("space-voice")) },
@@ -618,7 +637,9 @@ describe("synthesizeVoice", () => {
         new VoiceAccountError(code, "Fish Audio says this account is out of credit."),
       );
     vi.spyOn(adapters, "createVoiceProvider").mockReturnValue({ synthesize } as never);
+    const company = voiceGrant("fish-audio", "s1");
     const prisma = {
+      organizationModelConnection: company.table,
       spaceSettingOverride: { findUnique: vi.fn().mockResolvedValue(null) },
       userVoicePreference: {
         findFirst: vi.fn().mockResolvedValue({
@@ -629,6 +650,7 @@ describe("synthesizeVoice", () => {
             id: "cred-1",
             userId: actor.userId,
             provider: "fish-audio",
+            koalaVoiceModel: company.id,
             secretId: "secret-1",
             createdAt: new Date(0),
             updatedAt: new Date(0),
@@ -654,7 +676,10 @@ describe("synthesizeVoice", () => {
 
     expect(response.status).toBe(status);
     await expect(response.json()).resolves.toEqual({
-      error: "Fish Audio says this account is out of credit.",
+      error:
+        code === "VOICE_KEY_REJECTED"
+          ? "Il servizio Fish Audio ha rifiutato il modello vocale. Chiedi all’azienda di verificarlo."
+          : "Fish Audio says this account is out of credit.",
       code,
     });
     expect(sink.events.map((event) => event.level)).toEqual(["warn"]);
@@ -747,19 +772,19 @@ describe("voiceCredentialPlaintext", () => {
 });
 
 describe("voiceCredentialServer", () => {
-  const plaintext = serializeAsOwner({
+  const grant = voiceGrant("openai-compatible", "kokoro");
+  const row = { provider: "openai-compatible", koalaVoiceModel: grant.id };
+  const plaintext = adapters.serializeModelSecret({
+    kind: "openai_compatible",
     baseUrl: "http://100.64.0.10:8810",
-    apiKey: "local-test-key",
-    ttsModel: "kokoro",
+    enabledModelIds: ["kokoro"],
   });
 
-  function deps(
-    load: () => string,
-    findFirst = vi.fn().mockResolvedValue({ id: "s", ciphertext: "c" }),
-  ) {
+  function deps(load: () => string, table = grant.table) {
     return {
-      prisma: { secret: { findFirst } },
+      prisma: { organizationModelConnection: table },
       secrets: { load: vi.fn(load), put: vi.fn() },
+      env: { mcpAllowPrivateEndpoint: true },
     } as unknown as VoiceDeps;
   }
 
@@ -767,13 +792,13 @@ describe("voiceCredentialServer", () => {
     const server = await voiceCredentialServer(
       deps(() => plaintext),
       actor,
-      { provider: "openai-compatible", secretId: "secret-1" },
+      row,
     );
     expect(server).toEqual({
       endpoint: "http://100.64.0.10:8810/v1",
       sttEndpoint: "",
       ttsModel: "kokoro",
-      sttModel: adapters.DEFAULT_COMPATIBLE_STT_MODEL,
+      sttModel: "kokoro",
     });
     const output = toVoiceCredential({
       id: "cred-1",
@@ -782,22 +807,29 @@ describe("voiceCredentialServer", () => {
       voiceId: "af_heart",
       server,
     });
-    expect(JSON.stringify(output)).not.toContain("local-test-key");
+    expect(JSON.stringify(output)).not.toContain(plaintext);
+    expect(output).not.toHaveProperty("secretId");
     expect(output).not.toHaveProperty("apiKey");
   });
 
   it("does not decrypt hosted keys and survives an unreadable or unreachable secret", async () => {
     const hosted = deps(() => "sk-test-key");
     expect(
-      await voiceCredentialServer(hosted, actor, { provider: "openai", secretId: "secret-1" }),
+      await voiceCredentialServer(hosted, actor, { provider: "openai", koalaVoiceModel: grant.id }),
     ).toBeUndefined();
     expect(hosted.secrets.load).not.toHaveBeenCalled();
-    const row = { provider: "openai-compatible", secretId: "secret-1" };
+    expect(
+      await voiceCredentialServer(hosted, actor, { provider: "openai-compatible" }),
+    ).toBeUndefined();
+    expect(hosted.secrets.load).not.toHaveBeenCalled();
     const broken = deps(() => {
       throw new Error("bad ciphertext");
     });
     expect(await voiceCredentialServer(broken, actor, row)).toBeUndefined();
-    const dbDown = deps(() => plaintext, vi.fn().mockRejectedValue(new Error("db down")));
+    const dbDown = deps(() => plaintext, {
+      ...grant.table,
+      findMany: vi.fn().mockRejectedValue(new Error("db down")),
+    });
     expect(await voiceCredentialServer(dbDown, actor, row)).toBeUndefined();
   });
 });
@@ -835,115 +867,130 @@ describe("persistVoiceCredential", () => {
   it.each([
     {
       change: "server",
-      previous: { baseUrl: "http://100.64.0.10:8810" },
-      next: { baseUrl: "http://100.64.0.11:8880" },
+      grantExists: true,
+      model: "voice-model",
+      baseUrl: "http://100.64.0.11:8880",
     },
-    {
-      change: "speech model",
-      previous: { baseUrl: "http://100.64.0.10:8810", ttsModel: "old-model" },
-      next: { baseUrl: "http://100.64.0.10:8810", ttsModel: "new-model" },
-    },
+    { change: "model", grantExists: false, model: "new-model", baseUrl: "http://100.64.0.10:8810" },
   ])(
-    "re-picks voices for every copy when the self-hosted $change changes",
-    async ({ previous: before, next }) => {
+    "selects a voice when the company's $change changes in each settings scope",
+    async ({ grantExists, model, baseUrl }) => {
+      const grant = voiceGrant("openai-compatible", model);
+      const material = adapters.serializeModelSecret({
+        kind: "openai_compatible",
+        baseUrl,
+        enabledModelIds: [model],
+      });
       for (const scope of ["account", "space"] as const) {
         vi.restoreAllMocks();
-        const previous = serializeAsOwner(before);
-        vi.spyOn(adapters, "createVoiceProvider").mockReturnValue({
-          verify: vi.fn().mockResolvedValue({ ok: true }),
-          listVoices: vi.fn().mockResolvedValue([
-            { id: "bm_george", label: "George" },
-            { id: "af_sky", label: "Sky" },
-          ]),
-        } as never);
-        vi.spyOn(db, "findVoiceCredential").mockResolvedValue({
-          id: "cred-1",
-          secretId: "old-secret",
-          provider: "openai-compatible",
-        } as never);
+        const listVoices = vi.fn().mockResolvedValue([{ id: "bm_george" }, { id: "af_sky" }]);
+        vi.spyOn(adapters, "createVoiceProvider").mockReturnValue({ listVoices } as never);
         const select = vi.spyOn(db, "selectVoicePreference").mockResolvedValue(undefined as never);
         vi.spyOn(db, "runAsSystemInTransaction").mockImplementation(
           async (_tx, _reason, fn) => fn() as never,
         );
-        vi.spyOn(db, "deleteUnreferencedCredentialSecret").mockResolvedValue(undefined as never);
-        const savedPreference = { voiceId: "af_heart", speechModel: null };
+        const clean = vi
+          .spyOn(db, "deleteUnreferencedCredentialSecret")
+          .mockResolvedValue(undefined as never);
+        const savedPreference = { voiceId: "af_heart", speechModel: model };
+        const credential = {
+          id: grantExists ? "cred-1" : "new-cred",
+          provider: "openai-compatible",
+          koalaVoiceModel: grant.id,
+        };
         const tx = {
           userVoiceCredential: {
-            findFirst: vi.fn().mockResolvedValue({ id: "cred-1", secretId: "old-secret" }),
-            update: vi.fn().mockResolvedValue({ id: "cred-1", provider: "openai-compatible" }),
+            findFirst: vi
+              .fn()
+              .mockResolvedValue(grantExists ? { ...credential, secretId: "old-marker" } : null),
+            create: vi.fn().mockResolvedValue(credential),
+            update: vi.fn().mockResolvedValue(credential),
           },
-          secret: { create: vi.fn().mockResolvedValue({ id: "new-secret" }) },
+          secret: { create: vi.fn().mockResolvedValue({ id: "new-marker" }) },
           spaceSettingOverride: {
             findUnique: vi.fn().mockResolvedValue(scope === "space" ? { setting: "voice" } : null),
           },
           userVoicePreference: {
             findUnique: vi.fn().mockResolvedValue(savedPreference),
-            updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+            updateMany: vi.fn(),
           },
           spaceVoicePreference: {
             findUnique: vi.fn().mockResolvedValue(savedPreference),
-            updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+            updateMany: vi.fn(),
           },
           $queryRaw: vi.fn().mockResolvedValue([{ locked: 1 }]),
         };
         const deps = {
           env: { mcpAllowPrivateEndpoint: true },
           prisma: {
-            deploymentSettings: {
-              findUnique: vi.fn().mockResolvedValue({ ownerUserId: actor.userId }),
-            },
-            secret: {
-              findFirst: vi.fn().mockResolvedValue({ id: "old-secret", ciphertext: "c" }),
-            },
+            organizationModelConnection: grant.table,
             $transaction: vi.fn((run: (client: typeof tx) => unknown) => run(tx)),
           },
           secrets: {
-            load: vi.fn().mockReturnValue(previous),
-            put: vi.fn().mockResolvedValue({ id: "new-secret", ciphertext: "n" }),
+            load: vi.fn().mockReturnValue(material),
+            put: vi.fn().mockResolvedValue({ id: "new-marker", ciphertext: "n" }),
           },
         } as unknown as VoiceDeps;
-
         const saved = await persistVoiceCredential(deps, actor, {
           provider: "openai-compatible",
-          plaintext: "local-test-key",
+          plaintext: "",
+          modelCredentialId: grant.id,
           voiceId: "af_heart",
-          ...next,
+          scope,
         });
-
-        expect(saved.voiceId).toBe("bm_george");
-        expect(JSON.stringify(saved)).not.toContain("local-test-key");
+        expect(saved).toMatchObject({
+          voiceId: "bm_george",
+          speechModel: model,
+          modelCredentialId: grant.id,
+          hasKey: false,
+        });
         expect(saved).not.toHaveProperty("apiKey");
         expect(saved).not.toHaveProperty("secretId");
+        expect(listVoices).toHaveBeenCalledWith(expect.anything(), expect.anything(), { model });
+        expect(tx.userVoiceCredential.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: {
+              userId: actor.userId,
+              provider: "openai-compatible",
+              koalaVoiceModel: grant.id,
+            },
+          }),
+        );
         expect(select).toHaveBeenCalledWith(
           tx,
           { userId: actor.userId, spaceId: actor.spaceId, scope },
-          "cred-1",
+          credential.id,
           "bm_george",
-          null,
+          model,
         );
-        const stale = {
-          userId: actor.userId,
-          credentialId: "cred-1",
-          voiceId: { notIn: ["bm_george", "af_sky"] },
-        };
-        // The account's voice moves unless it was the copy just saved.
-        if (scope === "space") {
-          expect(tx.userVoicePreference.updateMany).toHaveBeenCalledWith({
-            where: stale,
+        if (grantExists) {
+          const stale = {
+            userId: actor.userId,
+            credentialId: credential.id,
+            voiceId: { notIn: ["bm_george", "af_sky"] },
+          };
+          if (scope === "space")
+            expect(tx.userVoicePreference.updateMany).toHaveBeenCalledWith({
+              where: stale,
+              data: { voiceId: "bm_george" },
+            });
+          else expect(tx.userVoicePreference.updateMany).not.toHaveBeenCalled();
+          expect(tx.spaceVoicePreference.updateMany).toHaveBeenCalledWith({
+            where: {
+              ...stale,
+              spaceMember: { settingOverrides: { some: { setting: "voice" } } },
+              ...(scope === "space" ? { spaceId: { not: actor.spaceId } } : {}),
+            },
             data: { voiceId: "bm_george" },
           });
+          expect(clean).toHaveBeenCalledOnce();
         } else {
+          expect(tx.userVoiceCredential.create).toHaveBeenCalledOnce();
+          expect(tx.userVoiceCredential.update).not.toHaveBeenCalled();
           expect(tx.userVoicePreference.updateMany).not.toHaveBeenCalled();
+          expect(tx.spaceVoicePreference.updateMany).not.toHaveBeenCalled();
+          expect(clean).not.toHaveBeenCalled();
         }
-        // Only Spaces with their own voice move; the rest follow the account.
-        expect(tx.spaceVoicePreference.updateMany).toHaveBeenCalledWith({
-          where: {
-            ...stale,
-            spaceMember: { settingOverrides: { some: { setting: "voice" } } },
-            ...(scope === "space" ? { spaceId: { not: actor.spaceId } } : {}),
-          },
-          data: { voiceId: "bm_george" },
-        });
       }
     },
   );
@@ -964,7 +1011,7 @@ it("refuses a private speech server for a user who is not the deployment owner",
         actor,
         { provider: "openai-compatible", plaintext: "", baseUrl: "http://127.0.0.1:8880" },
       ),
-    ).rejects.toThrow(adapters.PRIVATE_MODEL_ENDPOINT_MESSAGE);
+    ).rejects.toMatchObject({ code: "FORBIDDEN", message: adapters.KOALA_COMPANY_VOICE_REQUIRED });
     expect(verify).not.toHaveBeenCalled();
   } finally {
     vi.restoreAllMocks();
@@ -990,7 +1037,8 @@ it.each([
         baseUrl,
       },
     ),
-  ).rejects.toThrow(/blocked metadata or link-local/);
+  ).rejects.toMatchObject({ code: "FORBIDDEN", message: adapters.KOALA_COMPANY_VOICE_REQUIRED });
+  expect(() => serializeAsOwner({ baseUrl })).toThrow(/blocked metadata or link-local/);
 });
 
 describe("transcribeInboundVoice", () => {
@@ -1004,8 +1052,11 @@ describe("transcribeInboundVoice", () => {
     provider: string,
     overrides: { preference?: unknown | null; load?: () => string } = {},
   ) {
+    const model = adapters.voiceOperationModel(provider, "transcribe") ?? "ungranted-transcription";
+    const grant = voiceGrant(provider, model);
     return {
       prisma: {
+        organizationModelConnection: grant.table,
         spaceSettingOverride: { findUnique: vi.fn().mockResolvedValue(null) },
         userVoicePreference: {
           findFirst: vi.fn().mockResolvedValue(
@@ -1018,6 +1069,7 @@ describe("transcribeInboundVoice", () => {
                     id: "cred-1",
                     userId: owner.userId,
                     provider,
+                    koalaVoiceModel: provider === "cartesia" ? null : grant.id,
                     secretId: "secret-1",
                     createdAt: new Date(0),
                     updatedAt: new Date(0),
@@ -1050,6 +1102,7 @@ describe("transcribeInboundVoice", () => {
         audio: expect.any(Uint8Array),
         mimeType: "audio/ogg",
         apiKey: "key",
+        model: adapters.voiceOperationModel("openai", "transcribe"),
       }),
       expect.objectContaining({ spaceId: "space-1", userId: "user-1" }),
     );

@@ -1,5 +1,9 @@
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  testCompanyModelRow,
+  testCompanyModelRows,
+} from "../koala-access-executor.test-support.js";
 import type { DeploymentModelDefaults, MemberMainModel } from "./model-roles.js";
 import {
   deploymentModelRole,
@@ -45,6 +49,7 @@ const defaults: SelectionInput = {
 };
 
 type RoleRow = {
+  organizationConnectionId?: string;
   role: string;
   position: number;
   provider: string;
@@ -317,11 +322,24 @@ describe("model roles", () => {
         updatedAt: new Date(0),
       },
     ];
+    const grants = testCompanyModelRows(
+      [connectionA, connectionB].map((row, i) =>
+        testCompanyModelRow(
+          scope,
+          { provider: row.provider, modelId: i === 0 ? "model-a" : "model-b" },
+          { id: row.secretId, ciphertext: secrets[row.id] },
+          row.id,
+        ),
+      ),
+    );
+    const findCompany = vi.fn(grants.findFirst);
     const prisma = {
+      organizationModelConnection: { ...grants, findFirst: findCompany },
       ...roleClient([
         {
           role: "main",
           position: 0,
+          organizationConnectionId: "b",
           provider: "openai-compatible",
           modelId: "model-b",
           thinkingLevel: null,
@@ -344,7 +362,19 @@ describe("model roles", () => {
     );
 
     expect(resolved).toMatchObject({ provider: "openai-compatible", modelId: "model-b" });
-    expect(resolved?.credential?.id).toBe("b");
+    expect(resolved).toMatchObject({ organizationConnectionId: "b", credential: null });
+    expect(findCompany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: "b",
+          grantedModels: { some: { modelId: "model-b" } },
+        }),
+      }),
+    );
+    expect(prisma.userModelCredential.findMany).not.toHaveBeenCalled();
+    expect(prisma.secret.findFirst).not.toHaveBeenCalled();
+    findCompany.mockResolvedValue(null);
+    await expect(resolveMemberMainModel({ prisma }, scope)).resolves.toBeNull();
   });
 });
 

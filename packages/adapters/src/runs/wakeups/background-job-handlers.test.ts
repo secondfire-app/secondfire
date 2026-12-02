@@ -15,7 +15,11 @@ import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
 import type * as ComputerControl from "../../computers/screens/computer-control.js";
 import { expireComputerControl } from "../../computers/screens/computer-control.js";
-import { createRunExecutor } from "../../koala-access-executor.test-support.js";
+import {
+  createRunExecutor,
+  testCompanyModelRow,
+  testCompanyModelRows,
+} from "../../koala-access-executor.test-support.js";
 import {
   abandonRetainedConversation,
   retainRunConversation,
@@ -299,8 +303,9 @@ describe("createBackgroundJobHandlers", () => {
     ]);
   });
 
-  it("resolves the deployment model when no user credential is configured", async () => {
+  it("refuses deployment funding for background compaction without a company grant", async () => {
     const prisma = {
+      organizationModelConnection: testCompanyModelRows([]),
       userModelPreference: { findFirst: vi.fn(async () => null) },
       spaceMember: { findUnique: vi.fn(async () => null) },
       spaceSettingOverride: { findUnique: vi.fn(async () => null) },
@@ -316,19 +321,17 @@ describe("createBackgroundJobHandlers", () => {
 
     await expect(
       executor.resolveModel({ userId: "user-1", spaceId: "workspace-1" }),
-    ).resolves.toEqual({
-      provider: "openrouter",
-      id: "anthropic/claude-haiku-5.5",
-      apiKey: "deployment-key",
-      baseUrl: undefined,
-      thinkingLevel: null,
-      oauth: undefined,
-      billing: "deployment",
-    });
+    ).rejects.toThrow("Manca un collegamento aziendale per questo modello.");
+    expect(prisma.userModelCredential.findFirst).not.toHaveBeenCalled();
   });
 
   it("preserves a configured local model when resolving background compaction", async () => {
+    const scope = { userId: "user-1", spaceId: "workspace-1" };
     const prisma = {
+      organizationModelConnection: testCompanyModelRow(scope, {
+        provider: "local",
+        modelId: "qwen3:4b",
+      }),
       userModelPreference: { findFirst: vi.fn(async () => null) },
       spaceMember: { findUnique: vi.fn(async () => null) },
       spaceSettingOverride: { findUnique: vi.fn(async () => null) },
@@ -343,18 +346,18 @@ describe("createBackgroundJobHandlers", () => {
     } as unknown as PrismaClient;
     const executor = createRunExecutor({
       prisma,
+      secretStore: { load: vi.fn(async () => "local-fixture") },
     } as Parameters<typeof createRunExecutor>[0]);
 
-    await expect(
-      executor.resolveModel({ userId: "user-1", spaceId: "workspace-1" }),
-    ).resolves.toEqual({
+    await expect(executor.resolveModel(scope)).resolves.toMatchObject({
       provider: "local",
       id: "qwen3:4b",
-      apiKey: undefined,
+      apiKey: "local-fixture",
       baseUrl: undefined,
       thinkingLevel: null,
       oauth: undefined,
-      billing: "deployment",
+      billing: "organization",
+      connectionId: "organization:fixture-company-model",
     });
   });
 });

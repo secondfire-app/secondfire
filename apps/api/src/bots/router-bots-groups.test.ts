@@ -4,6 +4,7 @@ import { screenLeaseIdForRun } from "@rakazo/adapters";
 import type { Actor, Bot } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { testCompanyModelRow } from "../../../../packages/adapters/src/koala-access-executor.test-support.js";
 import type { RouterDeps } from "../router.js";
 import { botIntroPrompt } from "../router.js";
 import type { RouterHandler } from "../router-test-support.js";
@@ -11,7 +12,6 @@ import {
   createRouter,
   enqueueBotIntroRun,
   handle,
-  mainRole,
   withModelRoles,
 } from "../router-test-support.js";
 import { handleRpcError } from "../rpc-errors.js";
@@ -51,8 +51,24 @@ describe("bot intro run", () => {
       ? { modelId: "model-1", credential: { id: "cred-1", provider: "test" } }
       : null;
     const userModelPreference = { findFirst: vi.fn().mockResolvedValue(preference) };
+    const model = { provider: "openrouter", modelId: "openai/gpt-4o" };
+    const company = hasCredential ? testCompanyModelRow(actor, model) : null;
     const deps = {
       prisma: {
+        organizationModelConnection: company ?? {
+          findFirst: async () => null,
+          findMany: async () => [],
+        },
+        spaceMember: {
+          findUnique: async () =>
+            company
+              ? {
+                  organizationModelConnectionId: "fixture-company-model",
+                  organizationModelProvider: model.provider,
+                  organizationModelId: model.modelId,
+                }
+              : null,
+        },
         $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
         userModelPreference,
         deploymentSettings: { findUnique: vi.fn().mockResolvedValue(null) },
@@ -64,10 +80,7 @@ describe("bot intro run", () => {
       jobs: { enqueue },
       env: { agentRuntime: options.agentRuntime ?? "pi" },
     } as unknown as RouterDeps;
-    withModelRoles(
-      deps.prisma,
-      hasCredential ? [mainRole({ userId: "user-1" }, "test", "model-1")] : [],
-    );
+    withModelRoles(deps.prisma);
     return { create, enqueue, deps };
   }
 

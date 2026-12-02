@@ -37,6 +37,7 @@ import {
   newestVoiceCredentialOrder,
   Prisma,
   remainingSpeechAllowance,
+  runAsSystemInTransaction,
   runAsTenant,
   selectVoicePreference,
   voicePreferenceTarget,
@@ -187,13 +188,13 @@ export async function voiceCredentialServer(
 ) {
   if (row.provider !== OPENAI_COMPATIBLE_VOICE_PROVIDER_ID || !row.koalaVoiceModel)
     return undefined;
-  const { apiKey } = await resolveCompanyVoice(
+  const company = await resolveCompanyVoice(
     voiceModelDeps(deps),
     actor,
     row.provider,
     row.koalaVoiceModel,
-  );
-  return openAiCompatibleVoiceServer(apiKey);
+  ).catch(() => undefined);
+  return company ? openAiCompatibleVoiceServer(company.apiKey) : undefined;
 }
 
 function voiceModelDeps(deps: VoiceDeps) {
@@ -531,8 +532,9 @@ export async function persistVoiceCredential(
     throw new ORPCError("FORBIDDEN", { message: KOALA_COMPANY_VOICE_REQUIRED });
   const plaintext = local ? "macos" : modelConnectionVoiceSecret(input.modelCredentialId);
   let voiceId = input.voiceId?.trim() ?? "";
+  let compatibleVoices: string[] | undefined;
   if (
-    !voiceId &&
+    (!voiceId || input.provider === OPENAI_COMPATIBLE_VOICE_PROVIDER_ID) &&
     (!company || voiceOperationModel(input.provider, "synthesize", company.model) === company.model)
   ) {
     const provider = await voiceProviderFor(deps, input.provider, company);
@@ -542,7 +544,10 @@ export async function persistVoiceCredential(
         model: company?.model,
       }),
     );
-    voiceId = voices[0]?.id ?? "";
+    if (input.provider === OPENAI_COMPATIBLE_VOICE_PROVIDER_ID)
+      compatibleVoices = voices.map((voice) => voice.id);
+    if (!voiceId || (compatibleVoices && !compatibleVoices.includes(voiceId)))
+      voiceId = voices[0]?.id ?? "";
   }
   await company?.authorize();
   const stored = await deps.secrets.put(plaintext, voiceContext(actor, input.signal));
@@ -550,7 +555,11 @@ export async function persistVoiceCredential(
     deps.prisma.$transaction(
       async (tx) => {
         const existing = await tx.userVoiceCredential.findFirst({
-          where: { userId: actor.userId, provider: input.provider },
+          where: {
+            userId: actor.userId,
+            provider: input.provider,
+            koalaVoiceModel: input.modelCredentialId ?? null,
+          },
           orderBy: newestVoiceCredentialOrder,
         });
         const secret = await tx.secret.create({
@@ -582,12 +591,37 @@ export async function persistVoiceCredential(
           : null;
         const selectedVoiceId =
           voiceId ||
-          (existing?.koalaVoiceModel === (input.modelCredentialId ?? null)
+          (!compatibleVoices && existing?.koalaVoiceModel === (input.modelCredentialId ?? null)
             ? previousPreference?.voiceId
             : "") ||
           "";
         const speechModel = company?.model ?? null;
         await selectVoicePreference(tx, target, credential.id, selectedVoiceId, speechModel);
+        if (existing && compatibleVoices) {
+          // A replacement server may no longer serve the saved voices. Only preferences of
+          // this person that already use this exact company grant can follow its new list.
+          const stale = {
+            userId: actor.userId,
+            credentialId: existing.id,
+            voiceId: { notIn: compatibleVoices },
+          };
+          if (target.scope === "space") {
+            await tx.userVoicePreference.updateMany({ where: stale, data: { voiceId } });
+          }
+          await runAsSystemInTransaction(
+            tx,
+            "refresh existing voices for the same company model",
+            () =>
+              tx.spaceVoicePreference.updateMany({
+                where: {
+                  ...stale,
+                  spaceMember: { settingOverrides: { some: { setting: "voice" } } },
+                  ...(target.scope === "space" ? { spaceId: { not: actor.spaceId } } : {}),
+                },
+                data: { voiceId },
+              }),
+          );
+        }
         if (existing) {
           await deleteUnreferencedCredentialSecret(tx, {
             credentialKind: "voice",

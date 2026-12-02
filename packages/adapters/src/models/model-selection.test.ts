@@ -1636,7 +1636,9 @@ describe("bot model change validation", () => {
       );
       expect(result).toMatchObject({
         ok: false,
-        error: "Scegli un modello collegato dall’azienda.",
+        error: expect.stringContaining(
+          `Il modello openai-codex/${model} non è nel catalogo di Koala`,
+        ),
       });
       expect(read).not.toHaveBeenCalled();
       expect(deps.refreshExpiredCredential).not.toHaveBeenCalled();

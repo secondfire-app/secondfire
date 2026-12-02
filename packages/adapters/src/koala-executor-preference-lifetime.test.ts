@@ -170,11 +170,12 @@ async function runTurn({
         ]
       : []),
   ];
+  const companyModels = testCompanyModelRows(memberships);
   const prisma = withModelRoles(
     {
       $queryRaw: vi.fn(async () => []),
       $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),
-      organizationModelConnection: testCompanyModelRows(memberships),
+      organizationModelConnection: { ...companyModels, findFirst: vi.fn(companyModels.findFirst) },
       chatModelPreference: { findFirst: vi.fn(async () => preference) },
       user: { findUnique: vi.fn(async () => null) },
       spaceMember: { findUnique: async () => ({ id: "member-1" }) },
