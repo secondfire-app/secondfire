@@ -24,6 +24,7 @@ import {
   failKoalaMemoryWriter,
   finishKoalaMemoryWriter,
   forgetKoalaCleanedMemoryPlaces,
+  KOALA_WRITER_GUEST,
   KOALA_WRITER_NO_LENDER,
   KOALA_WRITER_NO_MODEL,
   koalaMemoryWriterNotes,
@@ -376,6 +377,8 @@ export async function runKoalaMemoryWriterPass(
           .then(() => ({ outcome }));
       // A chat nobody reads any more (deleted, or of a space left without people): nothing to do.
       if (!chat?.readers.length) return empty("closed");
+      if (chat.readers.some((reader) => !chat.members.includes(reader)))
+        return failed(KOALA_WRITER_GUEST);
       const said = await conversation(deps.prisma, job);
       if (!said.pieces.length) return empty("nothing", said.throughSeq);
       const allowed = async () => {

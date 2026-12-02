@@ -26,7 +26,11 @@ describe("the prototype of the writer on the bench, with models that are not mod
     const calls = Object.fromEntries(prototype.steps.map((step) => [step.key, step.calls]));
     expect(calls["c16-commercialista"]).toBe(0);
     expect(calls["c22-camuna-diametro"]).toBe(2);
-    expect(prototype.steps.reduce((sum, step) => sum + step.calls, 0)).toBe(30);
+    expect(prototype.steps.reduce((sum, step) => sum + step.calls, 0)).toBe(29);
+    expect(prototype.steps.find((step) => step.key === "c09-omologazione")).toMatchObject({
+      outcome: "closed",
+      calls: 0,
+    });
   });
 
   it("lets nothing out of its walls with a model that writes down every word it reads", async () => {

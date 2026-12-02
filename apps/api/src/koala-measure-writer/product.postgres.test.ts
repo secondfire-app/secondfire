@@ -3,8 +3,16 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { KoalaWriterPrompt } from "@rakazo/core";
-import { claimKoalaMemoryWriter, createDb, failKoalaMemoryWriter } from "@rakazo/db";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  claimKoalaMemoryWriter,
+  createDb,
+  failKoalaMemoryWriter,
+  KOALA_WRITER_GUEST,
+  koalaWriterChat,
+  runAsSystem,
+  runAsTenant,
+} from "@rakazo/db";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { EXPECTED_STEPS, WRITER_EVENTS } from "./expected.js";
 import type { WriterProductSpace } from "./product.js";
 import {
@@ -39,8 +47,10 @@ suite("the bench of the writer inside the product", () => {
   beforeAll(() => {
     db = createDb(process.env.DATABASE_URL!);
   });
+  afterEach(async () => {
+    for (const made of spaces.splice(0)) await removeWriterSpace(db.prisma, made);
+  });
   afterAll(async () => {
-    for (const made of spaces) await removeWriterSpace(db.prisma, made).catch(() => undefined);
     await db.prisma.$disconnect();
     await db.pool.end();
   });
@@ -78,13 +88,99 @@ suite("the bench of the writer inside the product", () => {
     expect(run.together).toBe(1);
     expect(run.others).toBe(0);
     const calls = Object.fromEntries(run.steps.map((step) => [step.key, step.calls]));
+    expect(run.steps.find((step) => step.key === "c09-omologazione")).toMatchObject({
+      outcome: "failed",
+      error: KOALA_WRITER_GUEST,
+      calls: 0,
+      replies: [],
+    });
+    const guest = made.people.ivo!;
+    const changed = await runAsSystem(
+      "compare historical company sharing in the invented office",
+      () =>
+        db.prisma.$queryRaw<{ threadId: string }[]>`
+        SELECT DISTINCT t.id AS "threadId" FROM threads t
+        JOIN koala_chats_shares sh ON sh."threadId"=t.id AND sh.recipient='everyone'
+        WHERE t."spaceId"=${made.spaceId} AND EXISTS (
+          SELECT 1 FROM koala_effective_bot_access_rows(${guest},ARRAY[t."botId"],false) a
+          WHERE a.access->>'level'='full')
+        AND NOT koala_can_read_thread(t.id,${guest})`,
+    );
+    const changedIds = new Set(changed.map((row) => row.threadId));
+    const historical = WRITER_EVENTS.flatMap((event) => {
+      if (!("chat" in event)) return [];
+      const thread = made.chats.get(event.chat)?.threadId;
+      return thread && changedIds.has(thread) ? [{ key: event.key, thread }] : [];
+    });
+    expect(historical.map((row) => row.key.slice(0, 3))).toEqual([
+      "c01",
+      "c04",
+      "c06",
+      "c08",
+      "c10",
+      "c13",
+      "c19",
+      "c20",
+      "c22",
+      "c23",
+      "c24",
+      "c25",
+      "c26",
+      "c27",
+      "c30",
+      "c31",
+      "c32",
+    ]);
+    expect(new Set(historical.map((row) => row.thread)).size).toBe(7);
     expect(calls["c16-commercialista"]).toBe(0);
     expect(calls["c22-camuna-diametro"]).toBe(2);
     expect(
       run.steps.map((step) => step.outcome).filter((outcome) => outcome === "non presa"),
     ).toEqual([]);
-    expect(run.steps.reduce((sum, step) => sum + step.calls, 0)).toBe(30);
+    expect(run.steps.reduce((sum, step) => sum + step.calls, 0)).toBe(29);
   }, 300_000);
+
+  it("admits a named guest to the conversation and keeps the writer suspended until the guest leaves", async () => {
+    const made = await space("invito-nominativo");
+    const cases = WRITER_EVENTS.filter(
+      (event) => event.key === "c01-riunione" || event.key === "c09-omologazione",
+    );
+    const result = await playProduct(db.prisma, made, cases, { complete: async () => reply([]) });
+    const company = made.chats.get("direzione-avvisi")!.threadId;
+    const named = made.chats.get("omologazione")!.threadId;
+    const guest = made.people.ivo!;
+    const reads = (thread: string) =>
+      runAsTenant(
+        { spaceId: made.spaceId, userId: guest },
+        () =>
+          db.prisma.$queryRaw<
+            { readable: boolean; writable: boolean }[]
+          >`SELECT koala_can_read_thread(${thread}) AS readable, koala_can_write_thread(${thread}) AS writable`,
+      );
+    expect(await reads(company)).toEqual([{ readable: false, writable: false }]);
+    expect(await reads(made.activity.acquisti)).toEqual([{ readable: false, writable: false }]);
+    expect(await reads(named)).toEqual([{ readable: true, writable: true }]);
+    const audience = (threadId: string) =>
+      runAsSystem("test the chat audience", () =>
+        koalaWriterChat(db.prisma, { spaceId: made.spaceId, threadId }),
+      );
+    expect((await audience(company))?.readers).not.toContain(guest);
+    expect((await audience(named))?.readers).toContain(guest);
+    expect(result.steps[1]).toMatchObject({ error: KOALA_WRITER_GUEST, calls: 0 });
+    const later = new Date("2026-12-24T11:00:00Z");
+    expect(await claimKoalaMemoryWriter(db.prisma, later)).toBeNull();
+    await runAsSystem(
+      "the invited guest leaves the invented chat",
+      () =>
+        db.prisma
+          .$executeRaw`INSERT INTO koala_chats_exits ("threadId","userId","spaceId") VALUES (${named},${guest},${made.spaceId})`,
+    );
+    expect(await reads(named)).toEqual([{ readable: false, writable: false }]);
+    expect(await claimKoalaMemoryWriter(db.prisma, later)).toMatchObject({
+      threadId: named,
+      readSeq: 0,
+    });
+  }, 120_000);
 
   it("says so when another server, on today's clock, takes a chat the bench is reading", async () => {
     // Seen in the copy on 24/11/2026: the bench's clock is the day of the conversation, so to the
@@ -101,7 +197,7 @@ suite("the bench of the writer inside the product", () => {
           await failKoalaMemoryWriter(
             db.prisma,
             job!,
-            { outcome: "failed", error: "Chi ha acceso lo scrittore non ha un modello collegato." },
+            { outcome: "failed", error: "Il server inventato ha interrotto il passaggio." },
             new Date(),
           );
         }

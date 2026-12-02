@@ -55,9 +55,9 @@ async function facts(db: Reader, scope: KoalaJohnnyFollowScope, threadId: string
         WHERE p."spaceId" = t."spaceId" AND (
           c."ownerUserId" = p."userId"
           OR EXISTS (SELECT 1 FROM koala_chats_shares s WHERE s."threadId" = t.id AND (
-            s.recipient = 'everyone' OR s."userId" = p."userId"
-            OR EXISTS (SELECT 1 FROM koala_access_team_members m
-              WHERE m."teamId" = s."teamId" AND m."userId" = p."userId")))
+            s."userId" = p."userId" OR (koala_levels_internal_member(t."spaceId",p."userId")
+            AND (s.recipient = 'everyone' OR EXISTS (SELECT 1 FROM koala_access_team_members m
+              WHERE m."spaceId"=t."spaceId" AND m."teamId" = s."teamId" AND m."userId" = p."userId")))))
           OR (g.id IS NOT NULL AND koala_can_read_thread(t.id, p."userId")))) AS "johnnyInChat"
     FROM threads t
     LEFT JOIN koala_chats c ON c."threadId" = t.id AND c."spaceId" = t."spaceId"

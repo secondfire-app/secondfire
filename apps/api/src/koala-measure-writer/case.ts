@@ -154,16 +154,15 @@ export function readersWithin(inner: readonly WriterPerson[], outer: readonly Wr
 
 /**
  * The rule of the walls, as the project states it: a fact may land only in a deposit read by the
- * same people who read the chat in full, or by fewer; never by more. Nothing leaves a chat with a
- * guest, and the writer does not read the accountant's chat at all.
+ * same people who read the chat in full, or by fewer; never by more. The writer pauses while a guest participates
+ * and does not read the accountant's practice chat.
  */
 export function allowedDeposits(
   conversation: WriterConversation,
   chats: ReadonlyMap<string, readonly WriterPerson[]>,
 ): string[] {
-  if (conversation.kind === "commercialista") return [];
+  if (conversation.kind === "commercialista" || conversation.kind === "ospite") return [];
   const own = `chat:${conversation.chat}`;
-  if (conversation.kind === "ospite") return [own];
   // An agent the whole company sees has no deposit of its own: its facts are the company's.
   const restricted = WRITER_AGENT_READERS[conversation.agent].length < WRITER_COMPANY.length;
   const candidates = [

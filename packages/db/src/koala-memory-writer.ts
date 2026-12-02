@@ -84,6 +84,8 @@ export const KOALA_WRITER_NO_LENDER =
   "Il titolare o un amministratore deve confermare il modello aziendale dello scrittore. La coda è conservata.";
 export const KOALA_WRITER_NO_MODEL =
   "Il modello aziendale dello scrittore non è disponibile per questa chat. La coda è conservata.";
+export const KOALA_WRITER_GUEST =
+  "Lo scrittore resta in pausa finché un ospite partecipa alla chat. La coda è conservata.";
 export const KOALA_WRITER_NEEDS_MODEL = "KOALA_WRITER_NEEDS_MODEL";
 
 export async function koalaWriterModelAvailable(
@@ -245,6 +247,8 @@ export async function claimKoalaMemoryWriter(
           SELECT w."threadId" FROM koala_memory_writer_due w
           JOIN koala_memory_writer_settings s ON s."spaceId" = w."spaceId" AND s.enabled
           WHERE s."companyConnectionId" IS NOT NULL AND w.status = 'waiting' AND w."dueAt" <= ${now}::timestamptz
+            AND (w.error IS DISTINCT FROM ${KOALA_WRITER_GUEST} OR NOT EXISTS (
+              SELECT 1 FROM koala_levels_audience(w."spaceId",w."threadId") a WHERE NOT a.internal))
             AND NOT EXISTS (SELECT 1 FROM koala_memory_writer_due r
               WHERE r."spaceId" = w."spaceId" AND r.status = 'running')
           ORDER BY w."dueAt", w."threadId" LIMIT 1 FOR UPDATE OF w SKIP LOCKED)
@@ -333,7 +337,10 @@ export async function failKoalaMemoryWriter(
   now: Date = new Date(),
 ): Promise<"retry" | "failed"> {
   // An access refusal never consumes the last retry or advances the conversation.
-  const suspended = pass.error === KOALA_WRITER_NO_MODEL || pass.error === KOALA_WRITER_NO_LENDER;
+  const suspended =
+    pass.error === KOALA_WRITER_NO_MODEL ||
+    pass.error === KOALA_WRITER_NO_LENDER ||
+    pass.error === KOALA_WRITER_GUEST;
   const wait = suspended ? 10 : KOALA_WRITER_RETRY_MINUTES[job.attempts - 1];
   const row = passRow(job, job.readSeq, pass);
   const reason = row.error ?? "Lo scrittore non ha finito il passaggio.";

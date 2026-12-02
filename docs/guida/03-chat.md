@@ -25,6 +25,8 @@ Nell’interfaccia web, per condividere un estratto apri un tuo messaggio nella 
 
 Puoi invitare solo chi può usare l'agente della chat. Se qualcuno non può, Koala lo dice per nome e non crea niente.
 
+Quando condividi con «Tutti», la chat si apre alle persone interne che possono usare i suoi agenti. Per far partecipare un ospite, invitalo per nome. Potrà conversare e leggere i documenti che gli hai condiviso esplicitamente. Lo scrittore della memoria resta in pausa per quella chat finché l’ospite partecipa. Nelle pratiche del commercialista si usano il modello dell’azienda cliente e le fonti della pratica.
+
 ## Aggiungere un agente alla chat
 
 A volte serve un secondo agente nella stessa conversazione.

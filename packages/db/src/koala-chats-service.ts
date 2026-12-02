@@ -168,8 +168,8 @@ export function createKoalaChatsService(prisma: PrismaClient) {
   };
   const company = async (tx: Tx, scope: KoalaAccessScope) => {
     const [counts] = await tx.$queryRaw<
-      Array<{ count: number }>
-    >`SELECT count(*)::int AS count FROM space_members WHERE "spaceId"=${scope.spaceId}`;
+      Array<{ count: number; internals: number }>
+    >`SELECT count(*)::int AS count, count(*) FILTER (WHERE koala_levels_internal_member("spaceId","userId"))::int AS internals FROM space_members WHERE "spaceId"=${scope.spaceId}`;
     const [current] = await tx.$queryRaw<Array<{ policy: KoalaPrivateChatPolicy }>>`
       SELECT policy FROM koala_access_privacy_history WHERE "spaceId"=${scope.spaceId} ORDER BY "createdAt" DESC,id DESC LIMIT 1`;
     const policy = current?.policy ?? "nobody";
@@ -189,6 +189,7 @@ export function createKoalaChatsService(prisma: PrismaClient) {
       WHERE m."spaceId"=${scope.spaceId} AND koala_company_role(m."spaceId",m."userId") IN ('owner','companyAdmin') ORDER BY u.name,m."userId"`;
     return {
       company: { name: space?.name ?? "", managers: managers.map((row) => row.name) },
+      internalCount: counts?.internals ?? 0,
       multiPerson: (counts?.count ?? 0) > 1,
       privacy: { policy, readers: readers.map((row) => row.name) },
     };
@@ -219,18 +220,20 @@ export function createKoalaChatsService(prisma: PrismaClient) {
     recipients: KoalaChatRecipient[],
     guestIds: string[] = [],
   ) => {
-    const people = await tx.$queryRaw<Array<{ userId: string; teamIds: string[] }>>`
-      SELECT m."userId",COALESCE(array_agg(tm."teamId") FILTER(WHERE tm."teamId" IS NOT NULL),'{}') AS "teamIds"
+    const people = await tx.$queryRaw<
+      Array<{ userId: string; internal: boolean; teamIds: string[] }>
+    >`
+      SELECT m."userId",koala_levels_internal_member(m."spaceId",m."userId") AS internal,COALESCE(array_agg(tm."teamId") FILTER(WHERE tm."teamId" IS NOT NULL),'{}') AS "teamIds"
       FROM space_members m LEFT JOIN koala_access_team_members tm ON tm."spaceId"=m."spaceId" AND tm."userId"=m."userId"
-      WHERE m."spaceId"=${scope.spaceId} GROUP BY m."userId"`;
+      WHERE m."spaceId"=${scope.spaceId} GROUP BY m."spaceId",m."userId"`;
     const result = [];
     for (const person of people) {
       if (
         !recipients.some(
           (r) =>
-            r.kind === "everyone" ||
+            (r.kind === "everyone" && person.internal) ||
             (r.kind === "user" && r.id === person.userId) ||
-            (r.kind === "team" && person.teamIds.includes(r.id)),
+            (r.kind === "team" && person.internal && person.teamIds.includes(r.id)),
         )
       )
         continue;
@@ -337,7 +340,7 @@ export function createKoalaChatsService(prisma: PrismaClient) {
     const teams = await tx.$queryRaw<
       Array<{ id: string; name: string; people: number; eligible: boolean }>
     >`
-      SELECT t.id,t.name,(SELECT count(*)::int FROM koala_access_team_members m WHERE m."teamId"=t.id) AS people,
+      SELECT t.id,t.name,(SELECT count(*)::int FROM koala_access_team_members m WHERE m."teamId"=t.id AND koala_levels_internal_member(m."spaceId",m."userId")) AS people,
         COALESCE(g.level,e.level,'hidden')<>'hidden' AS eligible
       FROM koala_access_teams t LEFT JOIN koala_access_grants g ON g."botId"=${chat.botId} AND g."teamId"=t.id
       LEFT JOIN koala_access_grants e ON e."botId"=${chat.botId} AND e.recipient='everyone'
@@ -348,7 +351,7 @@ export function createKoalaChatsService(prisma: PrismaClient) {
       let eligible = team.eligible;
       if (eligible && guestIds.length) {
         const members = await tx.$queryRaw<Array<{ userId: string }>>`
-          SELECT "userId" FROM koala_access_team_members WHERE "teamId"=${team.id}`;
+          SELECT "userId" FROM koala_access_team_members WHERE "teamId"=${team.id} AND koala_levels_internal_member("spaceId","userId")`;
         for (const member of members)
           eligible = eligible && (await usesAll(tx, scope, member.userId, guestIds));
       }
@@ -357,13 +360,14 @@ export function createKoalaChatsService(prisma: PrismaClient) {
     const grants = await tx.$queryRaw<
       KoalaChatRecipient[]
     >`SELECT recipient AS kind,COALESCE("teamId","userId",'everyone') AS id FROM koala_chats_shares WHERE "threadId"=${threadId}`;
+    const { internalCount, ...office } = await company(tx, scope);
     const recipients = grants.flatMap((grant) => {
       if (grant.kind === "everyone")
         return [
           {
             ...grant,
             name: "Everyone in the company",
-            people: people.length + 1,
+            people: internalCount,
             eligible: true,
             leftAt: null,
           },
@@ -395,7 +399,7 @@ export function createKoalaChatsService(prisma: PrismaClient) {
           )
         : [],
       access: await koalaAccessForBot(tx, scope, chat.botId),
-      ...(await company(tx, scope)),
+      ...office,
       agents: (await guests(tx, threadId)).map((row) => ({ id: row.botId, name: row.name })),
       agentChoices: chat.owned ? await agentChoices(tx, scope, chat.botId, guestIds) : [],
       teams: await teamsIn(tx, threadId),
@@ -413,6 +417,7 @@ export function createKoalaChatsService(prisma: PrismaClient) {
     tx: Tx,
     scope: KoalaAccessScope,
     input: KoalaChatShareInput,
+    companyShare = false,
   ): Promise<KoalaChatShareResult> => {
     await tx.$queryRaw`SELECT "threadId" FROM koala_chats WHERE "threadId"=${input.threadId} AND "spaceId"=${scope.spaceId} FOR UPDATE`;
     const chat = await own(tx, scope, input.threadId);
@@ -425,7 +430,7 @@ export function createKoalaChatsService(prisma: PrismaClient) {
       const existingCompany =
         target.kind === "everyone" &&
         target.id === "everyone" &&
-        view.recipients.some((row) => row.kind === "everyone");
+        (companyShare || view.recipients.some((row) => row.kind === "everyone"));
       if (!existingCompany && !candidate?.eligible)
         throw new ClientError("BAD_REQUEST", "Choose only people and teams who can use this agent");
     }
@@ -605,7 +610,7 @@ export function createKoalaChatsService(prisma: PrismaClient) {
     /**
      * Koala fork, chat condivisa (21/11/2026): what a person does in the app with a new chat and
      * Share, in one transaction, so a person who may not be invited leaves no chat behind.
-     * `everyone` means every person the chat's owner could pick in the Share sheet.
+     * Company sharing follows current internal membership. A guest needs a named invitation.
      */
     createShared: (
       scope: KoalaAccessScope,
@@ -623,9 +628,19 @@ export function createKoalaChatsService(prisma: PrismaClient) {
         if (chat.title !== input.title.trim()) await retitle(tx, scope, threadId, input.title);
         const view = await sharing(tx, scope, threadId);
         const people = view.candidates.filter((row) => row.kind === "user");
+        const companySharing = input.people === "everyone";
+        const internalIds = companySharing
+          ? new Set(
+              (
+                await tx.$queryRaw<
+                  { userId: string }[]
+                >`SELECT "userId" FROM space_members WHERE "spaceId"=${scope.spaceId} AND koala_levels_internal_member("spaceId","userId")`
+              ).map((row) => row.userId),
+            )
+          : null;
         const wanted =
           input.people === "everyone"
-            ? people.filter((row) => row.eligible)
+            ? people.filter((row) => row.eligible && internalIds?.has(row.id) && !row.leftAt)
             : [...new Set(input.people)]
                 .filter((userId) => userId !== scope.userId)
                 .map((userId) => people.find((row) => row.id === userId) ?? { id: userId });
@@ -635,13 +650,20 @@ export function createKoalaChatsService(prisma: PrismaClient) {
         const readdUserIds = people
           .filter((row) => row.leftAt && wanted.some((person) => person.id === row.id))
           .map((row) => row.id);
-        const shared = await share(tx, scope, {
-          threadId,
-          version: (await load(tx, scope, threadId)).version,
-          recipients: wanted.map((row) => ({ kind: "user" as const, id: row.id })),
-          readdUserIds,
-          preview: false,
-        });
+        const shared = await share(
+          tx,
+          scope,
+          {
+            threadId,
+            version: (await load(tx, scope, threadId)).version,
+            recipients: companySharing
+              ? [{ kind: "everyone", id: "everyone" }]
+              : wanted.map((row) => ({ kind: "user" as const, id: row.id })),
+            readdUserIds,
+            preview: false,
+          },
+          companySharing,
+        );
         if (!shared.saved) throw new ClientError("CONFLICT", "The chat was not shared");
         return { threadId, userIds: wanted.map((row) => row.id) };
       }),

@@ -108,7 +108,7 @@ export function prototypeWriter(options: {
         title: conversation.title,
         readers: conversation.readers,
         // In the product the database says it: background work may not read a practice's chat.
-        closed: conversation.kind === "commercialista",
+        closed: conversation.kind === "commercialista" || conversation.kind === "ospite",
         agent: conversation.agent,
         day: conversation.at.slice(0, 10),
       },
