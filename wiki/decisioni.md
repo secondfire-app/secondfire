@@ -9,11 +9,17 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 02/12/2026 — Il prodotto dei bot si chiama Koala Team
+- Parole: «Koala Team»
+- Fonte: elemento 70 del bot Analyst, 02/12/2026, evento e1034, risposta scelta fra i pulsanti della domanda «Come si chiama il prodotto dei bot?» (scelte: «Koala Team», consigliata; «Koala Ufficio, solo in italiano»; «Resta Koala Manager, come l'azienda»); report di Analyst «Il nome dell'azienda Koala», decisione 2 (il collegamento al report sta nella cassetta); segnalazione `808b793f`.
+- Cambia: l'azienda è Koala Manager; il prodotto dei bot, cioè l'ufficio di agenti per le aziende che oggi chiamiamo Koala Manager, si chiama Koala Team; l'altro prodotto resta Koala Build. Famiglia «Koala + una parola».
+- Applicata in: non ancora; passata a Koala Build e Koala Coordinator il 02/12/2026.
+
 ## 02/12/2026 — L'azienda resta Koala Manager
 - Parole: «Koala Manager»
 - Fonte: elemento 70 del bot Analyst, 02/12/2026, evento e1030, risposta scelta fra i pulsanti della domanda «Come si chiama l'azienda?» (scelte: «Koala Manager», consigliata; «Koala da solo, senza dominio suo»; «Un nome nuovo: Koalavoro o Daffare»); report di Analyst «Il nome dell'azienda Koala», decisione 1, chiesto da Koala Build (il collegamento al report sta nella cassetta); segnalazione `9d306af4`.
 - Cambia: l'azienda resta Koala Manager, con koalamanager.com e l'organizzazione GitHub koala-manager. Dal report, non deciso a parte: prima di fare pubblicità serve una ricerca di marchio professionale per KOALA MANAGER nelle classi 9 e 42 in UE e in Italia, perché negli Stati Uniti esistono KOALA e KOALA AI; per prudenza si possono prendere koalamanager.ai, koalamanager.it, koalabuild.ai e l'organizzazione GitHub koalabuild. Comprare domini è una spesa e chiede il sì dell'owner.
-- Applicata in: non ancora; passata a Koala Build e Koala Coordinator il 02/12/2026.
+- Applicata in: per Koala Build il 02/12/2026: il repository koala-build sta già nell'organizzazione koala-manager e i servizi restano sotto koalamanager.com; nessun dominio comprato senza il sì dell'owner. Passata anche a Koala Coordinator.
 
 ## 02/12/2026 — Avviso di impegni scaduti nel disegno di posta e calendario
 - Parole: «Ora, insieme a posta e calendario»
