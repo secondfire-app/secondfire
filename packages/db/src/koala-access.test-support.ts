@@ -84,6 +84,7 @@ export function withKoalaFullAccessFixture<T extends object>(
           sourceThreadId: "primary-thread",
           sourceRunId: values[0],
           internalAudience: true,
+          solo: true, // This fixture already answers shared=false for the office membership count.
           personal: false,
           chatScoped: false,
         },
