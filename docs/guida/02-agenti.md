@@ -127,7 +127,7 @@ Esempio: apri la pagina, condividila con un collega e scrivi all'agente «Rivedi
 
 Anche con un computer di squadra, ogni agente lavora su un disco riservato alla chat e ai suoi destinatari. Se Anna e Bruno hanno due chat private con lo stesso agente, ciascuna usa un disco diverso. La separazione vale anche per i programmi e i comandi.
 
-- Il computer si accende da solo quando serve. Puoi accenderlo anche a mano dalla scheda dell'agente: serve il permesso di usare il computer dell’agente. Il computer aperto a mano ha un disco personale separato da quelli delle chat.
+- Il computer si accende da solo quando serve. Puoi accenderlo anche a mano dalla scheda dell'agente: serve il permesso di usare il computer dell’agente. Quando accendi il computer a mano lavori su un disco personale. Se un agente chiede il tuo aiuto in una chat, puoi controllare lo schermo di quella chat finché il lavoro attende la tua risposta.
 - Il browser tiene aperte poche schede alla volta, così il computer non si blocca: le più vecchie si chiudono da sole.
 - L’agente può usare comandi più liberi per preparare i file, per esempio ripetere lo stesso lavoro su più documenti. Restano bloccati i comandi che fermano il browser o lo schermo in uso.
 - Tu puoi guardare lo schermo del computer dalla scheda e, se serve, prendere il controllo.
