@@ -2,6 +2,7 @@ import type { SemanticMemoryProvider } from "@rakazo/adapter-kit";
 import { hasLab, resolveLabs } from "@rakazo/contracts";
 import { BACKGROUND_HELPER_TRIGGER, isMessagingChannelRun, messagingChannelId } from "@rakazo/core";
 import {
+  assertKoalaCheckpointRevision,
   connectionIn,
   effectiveMemoryScope,
   expireRunToolQuestions,
@@ -68,7 +69,10 @@ export async function loadSavedTurn(services: RunExecutorServices, hold: RunHold
   let saved: Awaited<ReturnType<typeof loadRunTurnState>> | undefined;
   let checkpointLoadError: Error | undefined;
   try {
-    saved = await loadRunTurnState(deps.prisma, run);
+    const candidate = await loadRunTurnState(deps.prisma, run);
+    if (candidate.turnCheckpoint)
+      assertKoalaCheckpointRevision(JSON.parse(candidate.turnCheckpoint).koalaPermissionRevision);
+    saved = candidate;
   } catch (error) {
     checkpointLoadError = error instanceof Error ? error : new Error("Unsupported turn checkpoint");
   }

@@ -24,7 +24,11 @@ import {
   toolEffectIdempotencyKey,
 } from "@rakazo/core/node/approval-effect-key";
 import type { Bot, Computer, effectiveMemoryScope, Run, Task, Thread } from "@rakazo/db";
-import { dropRunTurnCheckpoint, saveRunTurnCheckpoint } from "@rakazo/db";
+import {
+  currentKoalaRunPermissionRevision,
+  dropRunTurnCheckpoint,
+  saveRunTurnCheckpoint,
+} from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type {
   ApprovalPausedToolResult,
@@ -592,6 +596,7 @@ export async function saveTurnCheckpoint(
   const { deps, run, workerId, fence } = ctx;
   const effects = ctx.state.effects;
   const saved = JSON.parse(checkpoint);
+  saved.koalaPermissionRevision = currentKoalaRunPermissionRevision();
   saved.effectOccurrences = effects.occurrences;
   saved.ownInstructionsBaseline = ctx.state.ownInstructionsBaseline;
   if (reply) saved.reply = reply;

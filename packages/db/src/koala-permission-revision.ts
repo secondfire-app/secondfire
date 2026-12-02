@@ -3,9 +3,23 @@ import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "./database/client.js";
 import { runAsSystem } from "./database/row-security.js";
 
-const attempts = new AsyncLocalStorage<() => Promise<void>>();
+const attempts = new AsyncLocalStorage<{ revision: string; verify: () => Promise<void> }>();
+/** Capture the office revision alongside the assembled, encrypted turn. */
+export function currentKoalaRunPermissionRevision() {
+  return attempts.getStore()?.revision;
+}
+
+/** Older saved prompts have no verifiable audience. Ask for a new turn before using their contents. */
+export function assertKoalaCheckpointRevision(saved: unknown) {
+  const active = attempts.getStore();
+  if (active && saved !== active.revision)
+    throw new ClientError(
+      "FORBIDDEN",
+      "I permessi del turno sospeso non sono più verificabili. Avvia un nuovo turno.",
+    );
+}
 export async function assertKoalaRunPermissionsCurrent() {
-  await attempts.getStore()?.();
+  await attempts.getStore()?.verify();
 }
 
 export async function withKoalaRunPermissions<T>(
@@ -24,11 +38,17 @@ export async function withKoalaRunPermissions<T>(
       },
     );
   const revision = await read();
-  return attempts.run(async () => {
-    if ((await read()) !== revision)
-      throw new ClientError(
-        "FORBIDDEN",
-        "I permessi sono cambiati durante il lavoro. Avvia un nuovo turno per usare i permessi aggiornati.",
-      );
-  }, work);
+  return attempts.run(
+    {
+      revision: revision.toString(),
+      verify: async () => {
+        if ((await read()) !== revision)
+          throw new ClientError(
+            "FORBIDDEN",
+            "I permessi sono cambiati durante il lavoro. Avvia un nuovo turno per usare i permessi aggiornati.",
+          );
+      },
+    },
+    work,
+  );
 }

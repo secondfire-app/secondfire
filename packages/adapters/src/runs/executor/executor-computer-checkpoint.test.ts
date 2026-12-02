@@ -484,6 +484,22 @@ async function paused(tail: ToolCall[] = []) {
   fake.stream.mockReset();
   return { ...f, effect: effect!, checkpoint: checkpoint! };
 }
+it.each([undefined, "0"])(
+  "ferma il turno sospeso con permessi precedenti o sconosciuti (%s)",
+  async (revision) => {
+    const f = await paused();
+    const saved = JSON.parse(f.checkpoint.result as string);
+    expect(saved.koalaPermissionRevision).toBe("1");
+    saved.koalaPermissionRevision = revision;
+    f.checkpoint.result = JSON.stringify(saved);
+    f.effect.status = "approved";
+    f.runtimeRun.mockClear();
+    await f.run();
+    expect(f.runtimeRun).not.toHaveBeenCalled();
+    expect(f.browserAct).not.toHaveBeenCalled();
+    expect(f.finalizeRun).toHaveBeenLastCalledWith(expect.objectContaining({ outcome: "failed" }));
+  },
+);
 it("resumes an approved browser action followed by leave in the same assistant batch", async () => {
   const f = await paused([leave]);
   const key = f.effect.idempotencyKey;

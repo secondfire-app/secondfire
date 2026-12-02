@@ -343,7 +343,14 @@ async function runWithModel(
       const input = args[0] as { where: { kind?: string } };
       return (
         input.where.kind === "runtime_checkpoint" && hooks.computer?.checkpoint
-          ? [{ result: hooks.computer.checkpoint }]
+          ? [
+              {
+                result: JSON.stringify({
+                  ...JSON.parse(hooks.computer.checkpoint),
+                  koalaPermissionRevision: "1",
+                }),
+              },
+            ]
           : []
       ) as never;
     });

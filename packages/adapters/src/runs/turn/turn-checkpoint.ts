@@ -23,6 +23,8 @@ export interface ComputerModeCheckpoint {
 /** Internal, versioned transcript; never a client event payload. */
 export interface TurnCheckpoint {
   version: 1;
+  /** Office grants used by the executor to build this transcript. */
+  koalaPermissionRevision?: string;
   /** Credential-free role state; absent on legacy checkpoints. */
   computerMode?: ComputerModeCheckpoint;
   provider: string;
