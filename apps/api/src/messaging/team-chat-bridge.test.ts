@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type {
   ArtifactStore,
   BackgroundJob,
@@ -17,6 +18,7 @@ import { userTurnMessageForRun } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import type { Prisma, PrismaClient, SendUserMessageInput, SendUserMessageResult } from "@rakazo/db";
 import { SendClaimLostError } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import { materializeCurrentTurnFiles } from "../../../../packages/adapters/src/storage/thread-artifacts.js";
 import type { InboundAttachmentStore } from "./inbound-attachments.js";
@@ -24,6 +26,7 @@ import type { MessagingReceipts } from "./messaging-receipts.js";
 import { TeamChatBridge } from "./team-chat-bridge.js";
 
 const DEBOUNCE_MS = 10_000;
+const attachmentBytes = new Uint8Array([1, 2, 3]);
 
 type Where = Record<string, unknown>;
 type FindArgs = { where?: Where; orderBy?: Record<string, "asc" | "desc">; take?: number };
@@ -324,6 +327,7 @@ function setup(
       groupId: null,
       clientNonce: input.clientNonce,
       storageKey: `stored-${artifact.id}`,
+      hash: createHash("sha256").update(attachmentBytes).digest("hex"),
     });
     return artifact;
   };
@@ -524,7 +528,7 @@ describe("TeamChatBridge.receive", () => {
 
   it("stores a mention's files before its run starts and hands them to the run", async () => {
     const chat = setup();
-    const bytes = new Uint8Array([1, 2, 3]);
+    const bytes = attachmentBytes;
     const blocked = deferred();
     chat.storeAttachment.mockImplementationOnce(async (input) => {
       await blocked.promise;
@@ -567,15 +571,31 @@ describe("TeamChatBridge.receive", () => {
     const writeFile = vi.fn();
     const files = await materializeCurrentTurnFiles(
       {
-        prisma: chat.prisma as unknown as PrismaClient,
+        prisma: withKoalaFullAccessFixture(chat.prisma, {
+          verifiedAttachments: (requestedRun, ids) => {
+            const message = [...chat.threadMessages.values()].find(
+              (item) => item.runId === requestedRun,
+            );
+            return ids.filter((id) =>
+              message?.blocks.some(
+                (block) =>
+                  (block.kind === "image" || block.kind === "file") && block.artifactId === id,
+              ),
+            );
+          },
+        }) as unknown as PrismaClient,
         artifacts: { get: vi.fn(async () => bytes) } as unknown as ArtifactStore,
-        sandbox: { writeFile } as unknown as SandboxProvider,
+        sandbox: {
+          writeFile,
+          koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
+        } as unknown as SandboxProvider,
       },
       turn?.blocks,
       {
         context: {
           operationId: runId,
           traceId: runId,
+          runId,
           spaceId: "space-1",
           userId: "owner-1",
           botId: "bot-1",

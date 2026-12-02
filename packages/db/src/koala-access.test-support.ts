@@ -66,7 +66,10 @@ export function addKoalaTestComputerRows(client: object) {
  */
 export function withKoalaFullAccessFixture<T extends object>(
   client: T,
-  options: { computerRows?: boolean } = {},
+  options: {
+    computerRows?: boolean;
+    verifiedAttachments?: (runId: string, ids: string[]) => string[];
+  } = {},
 ): T {
   if (options.computerRows) addKoalaTestComputerRows(client);
   const existing = configured.get(client);
@@ -84,10 +87,11 @@ export function withKoalaFullAccessFixture<T extends object>(
       return Promise.resolve([
         { thread: "primary-thread", generation: 0, readers: [values.at(-3)] },
       ]);
-    if (text.includes("messages_allowed AS") && text.includes("SELECT a.id FROM artifacts"))
-      return Promise.resolve(
-        ((values.find(Array.isArray) as string[]) ?? []).map((id) => ({ id })),
-      );
+    if (text.includes("messages_allowed AS") && text.includes("SELECT a.id FROM artifacts")) {
+      const ids = (values.find(Array.isArray) as string[]) ?? [];
+      const verified = options.verifiedAttachments?.(String(values[0]), ids) ?? ids;
+      return Promise.resolve(verified.map((id) => ({ id })));
+    }
     if (text.includes("koala_retains_quarantined_machine"))
       return Promise.resolve([{ kept: false }]);
     // Existing non-permission fixtures model a common primary conversation.
