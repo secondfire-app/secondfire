@@ -7,7 +7,9 @@ import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import type { RouterHandler } from "../router-test-support.js";
-import { appHandler, createRouter, handle } from "../router-test-support.js";
+import { createRouter, handle } from "../router-test-support.js";
+
+import { setupModelSettings } from "./model-settings.test-support.js";
 
 function grantedCodex(id: string, secretId: string, ciphertext: string, granted: string[]) {
   return {
@@ -447,211 +449,107 @@ describe("codex live catalog", () => {
     expect(refreshExpiredModelCredential).not.toHaveBeenCalled();
   });
 
+  function settingsForCodex(offered: string[]) {
+    const read = vi.fn(async () => offered.map(liveModel));
+    const fixture = setupModelSettings({
+      routerFactory: createRouter,
+      credentialProvider: "openai-codex",
+      companyConnections: [
+        {
+          id: "company-oauth",
+          provider: "openai-codex",
+          modelId: luna,
+          granted: [luna, spark],
+          ciphertext: oauth("acct-live-test"),
+        },
+      ],
+      codexCatalog: { read },
+    });
+    return { ...fixture, read };
+  }
   it("lets models.setDefault pick Spark when the account's live catalog lists it", async () => {
-    const stamp = new Date("2026-01-01T00:00:00.000Z");
-    const oauthCredential = {
-      id: "cred-oauth",
-      userId: actor.userId,
-      provider: "openai-codex",
-      label: "ChatGPT",
-      secretId: "secret-oauth",
-      createdAt: stamp,
-      updatedAt: stamp,
-      userPreferences: [],
-    };
-    const upsert = vi.fn(async () => ({ id: "pref-spark" }));
-    const tx = {
-      userModelCredential: { findMany: vi.fn().mockResolvedValue([oauthCredential]) },
-      userModelPreference: {
-        findMany: vi.fn().mockResolvedValue([]),
-        updateMany: vi.fn(async () => ({ count: 0 })),
-        upsert,
-      },
-      secret: {
-        findFirst: vi.fn(async () => ({ id: "secret-oauth", ciphertext: "cipher-oauth" })),
-      },
-    };
-    const deps = {
-      prisma: { ...tx, $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)) },
-      secrets: { load: vi.fn(() => oauth("acct-live-test")) },
-      env: {
-        defaultProvider: "fake",
-        defaultModel: "fake-model",
-        webOrigin: "http://127.0.0.1:5173",
-        screenProxySecret: "fake-test-secret",
-        sandboxProvider: "fake",
-      },
-      codexCatalog: { read: vi.fn(async () => [liveModel(spark)]) },
-    } as unknown as RouterDeps;
-    const handler = new RPCHandler(createRouter(deps));
-
-    const response = await call(handler, "models/setDefault", {
+    const fixture = settingsForCodex([luna, spark]);
+    const { response } = await fixture.call("models/setDefault", {
       provider: "openai-codex",
       modelId: spark,
     });
-
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ json: { ok: true } });
-    expect(upsert).toHaveBeenCalledWith(
+    expect(fixture.roles()).toEqual([
       expect.objectContaining({
-        where: {
-          userId_credentialId: {
-            userId: actor.userId,
-            credentialId: "cred-oauth",
-          },
-        },
+        role: "main",
+        modelId: spark,
+        organizationConnectionId: "company-oauth",
       }),
-    );
+    ]);
+    expect(fixture.prisma.userModelPreference.upsert).not.toHaveBeenCalled();
   });
 
   it("still rejects models.setDefault for Spark when the live catalog omits it", async () => {
-    const stamp = new Date("2026-01-01T00:00:00.000Z");
-    const oauthCredential = {
-      id: "cred-oauth",
-      userId: actor.userId,
-      provider: "openai-codex",
-      label: "ChatGPT",
-      secretId: "secret-oauth",
-      createdAt: stamp,
-      updatedAt: stamp,
-      userPreferences: [],
-    };
-    const tx = {
-      userModelCredential: { findMany: vi.fn().mockResolvedValue([oauthCredential]) },
-      userModelPreference: {
-        findMany: vi.fn().mockResolvedValue([]),
-        updateMany: vi.fn(async () => ({ count: 0 })),
-        upsert: vi.fn(async () => ({ id: "pref-spark" })),
-      },
-      secret: {
-        findFirst: vi.fn(async () => ({ id: "secret-oauth", ciphertext: "cipher-oauth" })),
-      },
-    };
-    const deps = {
-      prisma: { ...tx, $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)) },
-      secrets: { load: vi.fn(() => oauth("acct-live-test")) },
-      env: {
-        defaultProvider: "fake",
-        defaultModel: "fake-model",
-        webOrigin: "http://127.0.0.1:5173",
-        screenProxySecret: "fake-test-secret",
-        sandboxProvider: "fake",
-      },
-      codexCatalog: { read: vi.fn(async () => [liveModel(luna)]) },
-    } as unknown as RouterDeps;
-    const handler = new RPCHandler(createRouter(deps));
-
-    const response = await call(handler, "models/setDefault", {
+    const fixture = settingsForCodex([luna]);
+    const { response } = await fixture.call("models/setDefault", {
       provider: "openai-codex",
       modelId: spark,
     });
-
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
       json: expect.objectContaining({
         code: "BAD_REQUEST",
-        message: expect.stringMatching(/not available with your current sign-in/i),
+        message: "Scegli un collegamento aziendale disponibile per questo modello.",
       }),
     });
+    expect(fixture.roles()).toEqual([]);
   });
 
   it.each(["unchanged", "rotated", "reconnected", "unavailable"] as const)(
     "prepares slow model secrets before the transaction: %s",
     async (change) => {
-      const stamp = new Date("2026-01-01T00:00:00.000Z");
-      const oauthCredential = {
-        id: "cred-oauth",
-        userId: actor.userId,
-        provider: "openai-codex",
-        label: "ChatGPT",
-        secretId: "secret-oauth",
-        createdAt: stamp,
-        updatedAt: stamp,
-      };
-      const upsert = vi.fn(async () => ({ id: "pref-spark" }));
-      const tx = {
-        userModelCredential: { findMany: vi.fn().mockResolvedValue([oauthCredential]) },
-        userModelPreference: {
-          findMany: vi.fn().mockResolvedValue([]),
-          updateMany: vi.fn(async () => ({ count: 0 })),
-          upsert,
-        },
-        secret: {
-          findFirst: vi.fn(async () => ({ id: "secret-oauth", ciphertext: "cipher-oauth" })),
-        },
-      };
+      const fixture = settingsForCodex([luna, spark]);
+      const { prisma, secrets } = fixture;
+      const [company] = await prisma.organizationModelConnection.findMany({
+        where: { organizationId: "test-company" },
+      });
+      if (!company) throw new Error("Missing test company connection");
       let elapsed = 0;
       let inTransaction = false;
-      const transaction = vi.fn(async (fn: (client: typeof tx) => unknown) => {
-        if (change === "rotated")
-          tx.secret.findFirst.mockResolvedValue({ id: "secret-oauth", ciphertext: "rotated" });
-        if (change === "reconnected")
-          tx.userModelCredential.findMany.mockResolvedValue([
-            { ...oauthCredential, secretId: "replacement" },
-          ]);
+      vi.mocked(secrets.load).mockImplementation(async () => {
+        expect(inTransaction).toBe(false);
+        elapsed += 15_000;
+        if (change === "unavailable") throw new SecretStoreUnavailableError();
+        return oauth("acct-live-test");
+      });
+      const transaction = vi.mocked(prisma.$transaction);
+      const original = transaction.getMockImplementation()!;
+      transaction.mockImplementation(async (...args) => {
+        if (change === "rotated") company.ciphertext = "rotated-test-ciphertext";
+        if (change === "reconnected") company.secretId = "replacement-test-secret";
         const started = elapsed;
         inTransaction = true;
         try {
-          const result = await fn(tx);
+          const value = await original(...args);
           expect(elapsed - started).toBeLessThan(5_000);
-          return result;
+          return value;
         } finally {
           inTransaction = false;
         }
       });
-      const prisma = {
-        $transaction: transaction,
-        userModelCredential: tx.userModelCredential,
-        userModelPreference: { findMany: tx.userModelPreference.findMany },
-        secret: tx.secret,
-      };
-      const read = vi.fn(
-        async (_userId: string, _account: { accountId: string }, _opts?: { waitMs?: number }) => [
-          liveModel(spark),
-        ],
-      );
-      const refreshExpiredModelCredential = vi.fn();
-      const deps = {
-        prisma,
-        secrets: {
-          load: vi.fn(async () => {
-            expect(inTransaction).toBe(false);
-            elapsed += 15_000;
-            if (change === "unavailable") throw new SecretStoreUnavailableError();
-            return oauth("acct-live-test");
-          }),
-          put: vi.fn(),
-        },
-        env: {
-          defaultProvider: "fake",
-          defaultModel: "fake-model",
-          webOrigin: "http://127.0.0.1:5173",
-          screenProxySecret: "fake-test-secret",
-          sandboxProvider: "fake",
-        },
-        codexCatalog: { read },
-        refreshExpiredModelCredential,
-      } as unknown as RouterDeps;
-      const handler = appHandler(deps);
-
-      const response = await call(handler, "models/setDefault", {
+      const { response } = await fixture.call("models/setDefault", {
         provider: "openai-codex",
         modelId: spark,
       });
-
       expect(elapsed).toBe(15_000);
       expect(response.status).toBe(
         change === "unchanged" ? 200 : change === "unavailable" ? 503 : 409,
       );
       if (change === "unchanged") {
-        expect(read).toHaveBeenCalledTimes(1);
-        expect(read.mock.invocationCallOrder[0]).toBeLessThan(
+        expect(fixture.read).toHaveBeenCalledTimes(1);
+        expect(fixture.read.mock.invocationCallOrder[0]).toBeLessThan(
           transaction.mock.invocationCallOrder[0]!,
         );
-        expect(upsert).toHaveBeenCalled();
-      } else {
-        expect(upsert).not.toHaveBeenCalled();
-      }
+        expect(fixture.roles()).toEqual([
+          expect.objectContaining({ modelId: spark, organizationConnectionId: "company-oauth" }),
+        ]);
+      } else expect(fixture.roles()).toEqual([]);
     },
   );
 });
@@ -676,7 +574,16 @@ describe("API-key live model catalog", () => {
         updatedAt: new Date(0),
         userPreferences: [],
       };
+      const company = {
+        ...grantedCodex("company-on-openai", "secret-company", "fake-ciphertext", [
+          retired,
+          saved,
+          liveOnly,
+        ]),
+        provider: "openai",
+      };
       const prisma = {
+        organizationModelConnection: { findMany: vi.fn(async () => [company]) },
         userModelCredential: { findMany: vi.fn(async () => [credential]) },
         userModelPreference: { findMany: vi.fn(async () => []) },
         secret: {
@@ -705,7 +612,7 @@ describe("API-key live model catalog", () => {
       const entries = await client.models.list();
       const openai = entries.filter((entry) => entry.provider === "openai");
       expect(openai.some((entry) => entry.id === retired)).toBe(fails);
-      expect(openai.some((entry) => entry.id === saved)).toBe(true);
+      expect(openai.some((entry) => entry.id === saved)).toBe(fails);
       expect(openai.some((entry) => entry.id === liveOnly)).toBe(!fails);
       expect(openai.some((entry) => entry.id === "text-embedding-future")).toBe(false);
       if (!fails)
@@ -723,11 +630,9 @@ describe("API-key live model catalog", () => {
         undefined,
         expect.any(AbortSignal),
       );
-      expect(prisma.secret.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({ userId: actor.userId, spaceId: null }),
-        }),
-      );
+      expect(load).toHaveBeenCalledWith("fake-ciphertext", "secret-company");
+      expect(prisma.secret.findMany).not.toHaveBeenCalled();
+      expect(prisma.userModelCredential.findMany).not.toHaveBeenCalled();
     },
   );
 });

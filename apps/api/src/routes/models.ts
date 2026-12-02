@@ -244,13 +244,14 @@ export function modelsRoutes(ctx: RouterContext) {
         if (input.expectedUserId && input.expectedUserId !== context.actor.userId)
           throw new ORPCError("FORBIDDEN");
         const { role, primary, backups, scope } = input;
-        const choices = await validateRoleChoices(context.actor, role, { primary, backups }, scope);
+        const choices = await validateRoleChoices(context.actor, role, { primary, backups });
         const deployment = await deploymentDefault(context.actor, role);
         const settings = await updateModelRole(
           deps.prisma,
           { userId: context.actor.userId, spaceId: context.actor.spaceId, scope },
           role,
-          choices,
+          choices.patch,
+          choices.reviewed,
         );
         return withImageInput(context.actor, role, { ...settings, ...deployment });
       }),
@@ -308,7 +309,8 @@ export function modelsRoutes(ctx: RouterContext) {
           deps.prisma,
           { userId: context.actor.userId, spaceId: context.actor.spaceId },
           "main",
-          choices,
+          choices.patch,
+          choices.reviewed,
         );
         return { ok: true as const };
       }),
@@ -587,8 +589,8 @@ export function modelsRoutes(ctx: RouterContext) {
           credentialId: id,
           thinkingLevel: input.thinkingLevel,
         };
-        await validateRoleChoices(context.actor, "main", { primary });
-        await updateModelRole(deps.prisma, context.actor, "main", { primary });
+        const choices = await validateRoleChoices(context.actor, "main", { primary });
+        await updateModelRole(deps.prisma, context.actor, "main", choices.patch, choices.reviewed);
         return { ok: true as const };
       }),
       saveModelSettings: authed.models.saveModelSettings.handler(async ({ context, input }) => {

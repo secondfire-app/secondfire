@@ -164,6 +164,8 @@ export function setupModelSettings(
       ? companyModels.filter(
           (row) =>
             (!where.id || row.id === where.id) &&
+            (!where.secretId || row.secretId === where.secretId) &&
+            (!where.ciphertext || row.ciphertext === where.ciphertext) &&
             (!where.provider || row.provider === where.provider) &&
             (!where.modelId || row.modelId === where.modelId) &&
             (!where.grantedModels ||

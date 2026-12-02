@@ -5,7 +5,7 @@ import {
   selectedOrganizationModelConnection,
 } from "@rakazo/adapters";
 import { modelSupportsRole } from "@rakazo/contracts";
-import { koalaResourcePermissions } from "@rakazo/db";
+import { koalaResourcePermissions, withKoalaAccessSubject } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
@@ -95,6 +95,34 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Modelli aziendali concessi
     ).rejects.toThrow();
     await api.models.organizationConnections.select({ id: cid, modelId: a });
     expect((await available()).selectedModelId).toBe(a);
+    const role = {
+      role: "main" as const,
+      primary: { provider: "openai", modelId: a, credentialId: reference },
+    };
+    await api.models.setRole(role);
+    expect((await api.models.role({ role: "main" })).primary).toMatchObject(role.primary);
+    // Pause outside the write transaction, as when a secret store or the provider's catalog is slow.
+    // The catalog already has the original grant. Revocation must still prevent the pending save.
+    secrets.load.mockImplementationOnce(async () => {
+      await withKoalaAccessSubject(owner, () =>
+        service.change(owner, {
+          kind: "model",
+          resource: resource.resource,
+          recipient: "person",
+          who: scope.userId,
+          allow: false,
+        }),
+      );
+      return "chiave-di-prova-inventata";
+    });
+    await expect(api.models.setRole(role)).rejects.toThrow(/concessione|collegamento/i);
+    await service.change(owner, {
+      kind: "model",
+      resource: resource.resource,
+      recipient: "person",
+      who: scope.userId,
+      allow: true,
+    });
     vi.stubEnv("KOALA_MODEL_IDS", b);
     expect((await available()).modelOptions).toEqual([]);
     expect(await api.models.forRole({ role: "main" })).toEqual([]);

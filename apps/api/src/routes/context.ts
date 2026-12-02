@@ -20,7 +20,6 @@ import type {
   ModelRole,
   ModelRoleSettings,
   ModelRoleView,
-  SettingsScope,
 } from "@rakazo/contracts";
 import {
   appContract,
@@ -29,6 +28,7 @@ import {
   KOALA_ORGANIZATION_SHARING_READY,
   modelSupportsRole,
 } from "@rakazo/contracts";
+import type { ReviewedCompanyConnection } from "@rakazo/db";
 import {
   createGroupRepos,
   createRepos,
@@ -236,7 +236,7 @@ export function createRouterContext(deps: RouterDeps) {
   const modelRoleOptions = async (
     actor: Actor,
     role?: ModelRole,
-    secrets = catalogSecretReader(),
+    validation?: Parameters<typeof loadChatModelConnections>[0]["validation"],
   ): Promise<ModelCatalogEntry[]> => {
     const catalog: ModelCatalogEntry[] =
       role === "approval" ? [...listPiCatalog(), ...decisionModelCatalog()] : listPiCatalog();
@@ -246,7 +246,8 @@ export function createRouterContext(deps: RouterDeps) {
     const { states } = await loadChatModelConnections(
       {
         prisma: deps.prisma,
-        secretStore: secrets,
+        secretStore: catalogSecretReader(),
+        validation,
         catalog,
         settings: {
           allowPrivateEndpoint: deps.env.mcpAllowPrivateEndpoint === true,
@@ -276,9 +277,13 @@ export function createRouterContext(deps: RouterDeps) {
     }
     return entries;
   };
-  const modelRoleCatalog = async (actor: Actor, role?: ModelRole): Promise<ModelCatalogEntry[]> => {
+  const modelRoleCatalog = async (
+    actor: Actor,
+    role?: ModelRole,
+    validation?: Parameters<typeof loadChatModelConnections>[0]["validation"],
+  ): Promise<ModelCatalogEntry[]> => {
     const models = new Map<string, ModelCatalogEntry>();
-    for (const option of await modelRoleOptions(actor, role)) {
+    for (const option of await modelRoleOptions(actor, role, validation)) {
       const key = JSON.stringify([option.provider, option.id]);
       const existing = models.get(key);
       if (existing) {
@@ -293,15 +298,16 @@ export function createRouterContext(deps: RouterDeps) {
     actor: Actor,
     role: ModelRole,
     patch: Partial<ModelRoleSettings>,
-    _scope?: SettingsScope,
-  ): Promise<Partial<ModelRoleSettings>> => {
+  ) => {
+    const reviewed: (ReviewedCompanyConnection & { modelId: string })[] = [];
     const choices = [...(patch.primary ? [patch.primary] : []), ...(patch.backups ?? [])];
     // An old funded choice can be displayed or removed, but cannot be selected for a new save.
     if (choices.some((choice) => choice.creditOfferingId))
       throw new ModelCreditOfferingUnavailableError();
-    if (!choices.length) return patch;
+    if (!choices.length) return { patch, reviewed };
     for (const choice of choices) assertUpstreamModelProviderAllowed(choice.provider);
-    const catalog = await modelRoleCatalog(actor, role);
+    const sources = new Map<string, ReviewedCompanyConnection>();
+    const catalog = await modelRoleCatalog(actor, role, { choices, sources });
     const bind = (choice: NonNullable<ModelRoleSettings["primary"]>) => {
       const entry = catalog.find(
         (item) =>
@@ -320,12 +326,20 @@ export function createRouterContext(deps: RouterDeps) {
         throw new ORPCError("BAD_REQUEST", {
           message: "Scegli un livello di impegno disponibile per questo modello.",
         });
-      return { ...choice, credentialId: choice.credentialId ?? entry.credentialIds![0]! };
+      const credentialId = choice.credentialId ?? entry.credentialIds![0]!;
+      const connection = sources.get(credentialId);
+      if (!connection)
+        throw new ORPCError("CONFLICT", { message: "Il collegamento è cambiato. Riprova." });
+      reviewed.push({ ...connection, modelId: choice.modelId });
+      return { ...choice, credentialId };
     };
     return {
-      ...patch,
-      ...(patch.primary ? { primary: bind(patch.primary) } : {}),
-      ...(patch.backups ? { backups: patch.backups.map(bind) } : {}),
+      patch: {
+        ...patch,
+        ...(patch.primary ? { primary: bind(patch.primary) } : {}),
+        ...(patch.backups ? { backups: patch.backups.map(bind) } : {}),
+      },
+      reviewed,
     };
   };
   const groupRepos = createGroupRepos(deps.prisma);

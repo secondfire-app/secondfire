@@ -12,9 +12,13 @@ import {
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   ThinkingLevelSchema,
 } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
+import { runAsSystemInTransaction } from "../database/row-security.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";
+import { organizationModelConnectionIn } from "../spaces/organization-items.js";
+import { lockOrganizationMembers } from "../spaces/organization-members.js";
 import { lockSpaceSettings, settingsTarget } from "../spaces/space-settings.js";
 
 type Scope = { userId: string; spaceId: string };
@@ -140,6 +144,45 @@ export async function listModelRoleChoices(
   return rows.map((row) => ({ ...roleChoice(row), role: row.role, position: row.position }));
 }
 
+/** Identity of the company connection whose catalog was checked before a role save. */
+export type ReviewedCompanyConnection = {
+  id: string;
+  organizationId: string;
+  provider: string;
+  secretId: string;
+  ciphertext: string;
+};
+
+async function verifyReviewedModels(
+  tx: Prisma.TransactionClient,
+  scope: Scope,
+  reviewed: readonly (ReviewedCompanyConnection & { modelId: string })[],
+) {
+  if (!reviewed.length) return;
+  await lockOrganizationMembers(tx, reviewed[0]!.organizationId);
+  await runAsSystemInTransaction(
+    tx,
+    "recheck the member's exact model grants before saving the role",
+    async () => {
+      for (const { modelId, ...connection } of reviewed) {
+        const current = await tx.organizationModelConnection.findFirst({
+          where: {
+            ...connection,
+            ...organizationModelConnectionIn(scope),
+            grantedModels: { some: { modelId } },
+          },
+          select: { id: true },
+        });
+        if (!current)
+          throw new ClientError(
+            "CONFLICT",
+            "Il collegamento o la concessione del modello è cambiato. Riapri la scelta e riprova.",
+          );
+      }
+    },
+  );
+}
+
 /**
  * Saves a purpose's list to the copy `target.scope` names, or, when it names none, to the
  * copy that applies in the Space at the moment of the save.
@@ -149,10 +192,12 @@ export async function updateModelRole(
   target: Scope & { scope?: SettingsScope },
   role: StoredRole,
   patch: Partial<ModelRoleSettings>,
+  reviewed: readonly (ReviewedCompanyConnection & { modelId: string })[] = [],
 ): Promise<ModelRoleSettings> {
   return withTransactionRetry(() =>
     prisma.$transaction(
       async (tx) => {
+        await verifyReviewedModels(tx, target, reviewed);
         await lockSpaceSettings(tx, target);
         const resolved = await modelRoleTarget(
           tx,

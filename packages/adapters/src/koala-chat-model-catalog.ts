@@ -1,4 +1,5 @@
 import type { SecretStore } from "@rakazo/adapter-kit";
+import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
 import type {
   ChatModelOption,
   ModelCatalogEntry,
@@ -7,7 +8,7 @@ import type {
   ThinkingLevel,
 } from "@rakazo/contracts";
 import { canonicalPiProviderId } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient, ReviewedCompanyConnection } from "@rakazo/db";
 import { organizationModelConnectionIn, readKoalaCompanyModels } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { CompanyCatalogSettings } from "./koala-company-model-availability.js";
@@ -39,6 +40,10 @@ export type ChatModelDeps = {
   catalog?: readonly ModelCatalogEntry[];
   withCredentialSummary?: boolean;
   settings?: CompanyCatalogSettings;
+  validation?: {
+    choices: readonly ModelRoleChoice[];
+    sources: Map<string, ReviewedCompanyConnection>;
+  };
 };
 export type ChatConnectionState = {
   supportsImages?: boolean;
@@ -261,8 +266,25 @@ export async function loadChatModelConnections(deps: ChatModelDeps, scope: ChatM
         if (summary.modelSettings) summary.modelSettings = state.modelSettings;
         state.summary = summary;
       }
+      deps.validation?.sources.set(id, {
+        id: row.id,
+        organizationId: row.organizationId,
+        provider: row.provider,
+        secretId: row.secretId,
+        ciphertext: row.ciphertext,
+      });
       states.set(id, state);
     } catch (error) {
+      if (
+        error instanceof SecretStoreUnavailableError &&
+        deps.validation?.choices.some(
+          (choice) =>
+            canonicalPiProviderId(choice.provider) === canonicalPiProviderId(row.provider) &&
+            (!choice.credentialId || choice.credentialId === id) &&
+            row.grantedModels.some((grant) => grant.modelId === choice.modelId),
+        )
+      )
+        throw error;
       logChatModelError(error);
     }
   }
