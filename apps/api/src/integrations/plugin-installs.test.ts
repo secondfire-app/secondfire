@@ -6,6 +6,7 @@ import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
+import { officeManagersFixture } from "../router-test-support.js";
 import { installPlugin, setPluginParts } from "./plugin-installs.js";
 
 const actor: Actor = {
@@ -60,6 +61,7 @@ const unreachable = {
 };
 function setup() {
   const prisma = {
+    ...officeManagersFixture(actor.spaceId, actor.userId),
     $executeRaw: vi.fn(),
     $queryRaw: vi.fn().mockResolvedValue([{ bypass: null }]),
     capabilityInstall: {

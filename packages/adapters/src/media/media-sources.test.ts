@@ -27,7 +27,13 @@ function deps(
           const found = list.find((connection) => !where.id || connection.id === where.id);
           return found ? { ...found, secretId: "secret", ciphertext: "sealed" } : null;
         }),
-        findMany: vi.fn(async () => list.map((connection) => ({ ...connection, label: "Key" }))),
+        findMany: vi.fn(async () =>
+          list.map((connection) => ({
+            ...connection,
+            label: "Key",
+            grantedModels: [{ modelId: connection.modelId }],
+          })),
+        ),
       },
       spaceSettingOverride: { findUnique: vi.fn().mockResolvedValue(null) },
       userModelRoleChoice: {
@@ -36,6 +42,8 @@ function deps(
             .filter((row) => row.role === where.role)
             .map((row) => ({
               ...row,
+              credentialId: null,
+              organizationConnectionId: row.credentialId.slice("organization:".length),
               position: 0,
               provider:
                 list.find((item) => "organization:" + item.id === row.credentialId)?.provider ??

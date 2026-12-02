@@ -121,6 +121,30 @@ describe("explicit model credit funding", () => {
     ).rejects.toThrow("Conflicting model funding");
     expect(load).not.toHaveBeenCalled();
   });
+  it.each(["personal", "credits", "operator"])(
+    "rejects a company connection mixed with %s funding",
+    async (source) => {
+      const { deps, personal, load, organizationConnection } = setup();
+      await expect(
+        resolveModelKey(
+          deps,
+          scope.userId,
+          scope.spaceId,
+          source === "personal" ? personal : null,
+          offering.provider,
+          offering.modelId,
+          undefined,
+          {
+            connectionId: "organization:company",
+            creditOfferingId: source === "credits" ? offering.id : undefined,
+            operatorFunded: source === "operator",
+          },
+        ),
+      ).rejects.toThrow("Conflicting model funding");
+      expect(load).not.toHaveBeenCalled();
+      expect(organizationConnection).not.toHaveBeenCalled();
+    },
+  );
   it("refuses a personal call before loading or charging either payer", async () => {
     const { deps, personal, load, findUnique } = setup();
     await expect(

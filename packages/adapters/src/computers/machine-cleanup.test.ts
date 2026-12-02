@@ -15,7 +15,7 @@ import { settleMachineCleanup } from "./sandbox/sandbox-test-support.js";
 type ComputerRow = { homeKey: string; kind: string; providerRef: string | null; state: string };
 
 /** Stored computers, answering the one read the job makes as the database would. */
-function computers(rows: ComputerRow[]) {
+function computers(rows: ComputerRow[], archived?: UnreferencedMachine) {
   const findMany = vi.fn(async ({ where }: { where: { OR: Array<Partial<ComputerRow>> } }) =>
     rows.filter((row) =>
       where.OR.some((filter) =>
@@ -23,7 +23,19 @@ function computers(rows: ComputerRow[]) {
       ),
     ),
   );
-  return { computer: { findMany } } as unknown as PrismaClient;
+  const $queryRaw = vi.fn(
+    async (sql: TemplateStringsArray, provider: string, id: string, home: string | null) => {
+      expect(sql.join("?")).toContain("koala_retains_quarantined_machine");
+      return [
+        {
+          kept:
+            archived?.provider === provider &&
+            (archived.machineId === id || (home !== null && archived.homeKey === home)),
+        },
+      ];
+    },
+  );
+  return { computer: { findMany }, $queryRaw } as unknown as PrismaClient;
 }
 
 /** A provider's machines, deleted by id alone. */
@@ -87,6 +99,13 @@ describe("the cleanup of a machine no computer points at", () => {
     expect(queue.keyedJob(key)).toBeUndefined();
     await queue.awaitIdle();
     expect(deleteMachine).not.toHaveBeenCalled();
+  });
+
+  it("keeps a historical disk detached even after every active computer releases it", async () => {
+    const { sandbox, machines, deleteMachine } = provider([machine.machineId]);
+    await retryMachineCleanup({ prisma: computers([], machine), sandbox }, machine);
+    expect(deleteMachine).not.toHaveBeenCalled();
+    expect(machines.has(machine.machineId)).toBe(true);
   });
 
   it("counts a machine that is already gone as deleted", async () => {

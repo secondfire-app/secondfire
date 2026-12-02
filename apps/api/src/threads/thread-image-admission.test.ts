@@ -588,7 +588,7 @@ describe("current image send admission", () => {
   it("follows the member's main model when the bot has none", async () => {
     const { tx, send } = fixture();
     tx.bot.findFirst.mockResolvedValue({ id: "bot-1", modelProvider: null, modelId: null });
-    // The deployment default can see images; the main model chosen by the member cannot.
+    // The deployment default can see images; the main company model chosen by the member cannot.
     tx.deploymentSettings.findUnique.mockResolvedValue({
       defaultModelProvider: "openrouter",
       defaultModelId: "openai/gpt-4o",
@@ -596,6 +596,7 @@ describe("current image send admission", () => {
     tx.userModelRoleChoice.findMany.mockResolvedValue([
       {
         position: 0,
+        organizationConnectionId: "office-connection",
         provider: "openrouter",
         modelId: "deepseek/deepseek-v4-pro",
         thinkingLevel: null,

@@ -89,7 +89,7 @@ export function withKoalaFullAccessFixture<T extends object>(
         ((values.find(Array.isArray) as string[]) ?? []).map((id) => ({ id })),
       );
     if (text.includes("koala_retains_quarantined_machine"))
-      return Promise.resolve([{ retained: false }]);
+      return Promise.resolve([{ kept: false }]);
     // Existing non-permission fixtures model a common primary conversation.
     if (text.includes("koala_use_metadata_context")) return Promise.resolve([{ enabled: true }]);
     if (text.includes("JOIN koala_chats_access_rows") && text.includes("a.full_history"))

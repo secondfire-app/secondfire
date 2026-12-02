@@ -29,7 +29,10 @@ function setup() {
     prisma: {
       $executeRaw: vi.fn(async () => 1),
       spaceMember: { findUnique: vi.fn(async () => null) },
-      organizationModelConnection: { findFirst: vi.fn(async () => null) },
+      organizationModelConnection: {
+        findFirst: vi.fn(async () => null),
+        findMany: vi.fn(async () => []),
+      },
       userModelPreference: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
       spaceSettingOverride: { findUnique: vi.fn(async () => null) },
       userModelRoleChoice: { findMany: vi.fn(async () => []) },
@@ -55,6 +58,24 @@ function setup() {
     },
   } as unknown as RouterDeps;
   return { deps, upsert, actor: { userId: "user", spaceId: "space" } as Actor };
+}
+function grantModel(deps: RouterDeps, modelId: string) {
+  const connection = {
+    id: "shared-model",
+    provider: "anthropic",
+    modelId,
+    grantedModels: [{ modelId }],
+    secretId: "test-secret",
+    ciphertext: "synthetic",
+    label: "Company",
+    createdAt: new Date(0),
+  };
+  vi.mocked(deps.prisma.organizationModelConnection.findMany).mockResolvedValue([
+    connection,
+  ] as never);
+  vi.mocked(deps.prisma.organizationModelConnection.findFirst).mockImplementation(
+    async ({ where }) => (where?.id === connection.id ? (connection as never) : null),
+  );
 }
 describe("consent grants", () => {
   it("omits an archived memory recipient without reading its saved configuration", async () => {
@@ -146,6 +167,7 @@ describe("consent grants", () => {
         credential: { provider: "anthropic", secretId: "test-secret" },
       },
     ] as never);
+    grantModel(deps, "claude-opus-5");
     const status = await aiConsentStatus(deps, actor, { botId: "bot", uses: ["model"] });
     expect(status.recipients.map((recipient) => recipient.name)).toEqual(
       expect.arrayContaining(["Anthropic", "Cursor"]),
@@ -252,9 +274,11 @@ describe("consent grants", () => {
         position: 1,
         provider: "anthropic",
         modelId: "claude-opus-5-5",
+        organizationConnectionId: "shared-model",
         thinkingLevel: null,
       },
     ] as never);
+    grantModel(deps, "claude-opus-5-5");
     vi.mocked(deps.prisma.userModelCredential.findMany).mockResolvedValue([
       {
         id: "backup-credential",

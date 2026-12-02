@@ -37,12 +37,37 @@ it.each([
       groupId: "group-a",
       provider: chosen.provider,
       modelId: unavailable ? "retired-embedding-model" : chosen.id,
-      credentialId: credential.id,
+      credentialId: "organization:office",
       thinkingLevel: null,
       unavailableModel: null,
       noticeId: null,
     }));
+    const company = {
+      id: "office",
+      provider: chosen.provider,
+      modelId: chosen.id,
+      grantedModels: [{ modelId: chosen.id }],
+      ciphertext: "invented-key",
+      secretId: "company-secret",
+      label: "Office model",
+      supportsImages: images,
+      createdAt: new Date(0),
+    };
     const prisma = {
+      organizationModelConnection: {
+        findMany: vi.fn(async () => [company]),
+        findFirst: vi.fn(
+          async ({
+            where,
+          }: {
+            where: { id: string; grantedModels?: { some: { modelId: string } } };
+          }) =>
+            where.id === company.id &&
+            (!where.grantedModels || where.grantedModels.some.modelId === chosen.id)
+              ? company
+              : null,
+        ),
+      },
       $executeRaw: vi.fn(async () => 1),
       chatModelPreference: { findFirst, updateMany: vi.fn(async () => ({ count: 1 })) },
       bot: {
@@ -84,6 +109,7 @@ it.each([
     else if (images) await expect(result).resolves.toBeUndefined();
     else await expect(result).rejects.toMatchObject({ code: "CONFLICT" });
     expect(fetch).not.toHaveBeenCalled();
+    expect(prisma.userModelCredential.findFirst).not.toHaveBeenCalled();
     // Local secret reads validate this connection; they must never trigger provider I/O.
     expect(prisma.chatModelPreference.updateMany).not.toHaveBeenCalled();
     expect(findFirst).toHaveBeenCalledWith({

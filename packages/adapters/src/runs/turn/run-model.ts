@@ -191,6 +191,8 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
   const [deps, userId, spaceId, , provider] = args;
   const selectedConnection = args[7]?.connectionId;
   if (selectedConnection?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)) {
+    if (args[3] || args[7]?.creditOfferingId || args[7]?.operatorFunded)
+      throw new UnavailableModelForAuthError("Conflicting model funding sources");
     return resolveOrganizationModelKey(
       deps,
       { userId, spaceId },
