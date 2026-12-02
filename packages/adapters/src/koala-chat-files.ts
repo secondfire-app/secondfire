@@ -79,14 +79,26 @@ export async function koalaChatFilesApply(
 /** The chat's latest shared files, one per path, whichever agent wrote it last. */
 export async function koalaChatStoredFiles(
   prisma: PrismaClient,
-  spaceId: string,
+  context: AdapterContext,
   threadId: string,
+  name?: string,
 ): Promise<Map<string, Stored>> {
   const rows = await prisma.$queryRaw<Stored[]>`
     SELECT DISTINCT ON (a.name) a.id,a.name,a.hash,a.size,a."storageKey",a."mimeType"
     FROM artifacts a JOIN runs r ON r.id=a."runId"
-    WHERE r."threadId"=${threadId} AND a."spaceId"=${spaceId} AND a."groupId" IS NULL
-      AND a.description=${KOALA_CHAT_FILE_MARK}
+    JOIN koala_use_origins origin ON origin.kind='artifact' AND origin."itemId"=a.id AND origin."removedAt" IS NULL
+      AND origin."sourceThreadId"=r."threadId" AND origin."sourceRunId"=r.id
+      AND origin."spaceId"=a."spaceId" AND origin."botId"=r."botId" AND origin."chatScoped"
+    WHERE r."threadId"=${threadId} AND a."spaceId"=${context.spaceId} AND a."groupId" IS NULL
+      AND a."botId"=r."botId" AND a."userId"=r."userId" AND a.description=${KOALA_CHAT_FILE_MARK}
+      AND (CAST(${name ?? null} AS text) IS NULL OR a.name=${name ?? null})
+      AND EXISTS (SELECT 1 FROM runs current_work WHERE current_work.id=${context.runId ?? null}
+        AND current_work."threadId"=r."threadId" AND current_work."spaceId"=a."spaceId"
+        AND current_work."userId"=${context.userId} AND current_work."botId"=${context.botId ?? null})
+      AND EXISTS (SELECT 1 FROM koala_levels_audience(a."spaceId",r."threadId") reader WHERE reader.person=${context.userId})
+      AND NOT EXISTS (SELECT 1 FROM koala_levels_audience(a."spaceId",r."threadId") reader
+        LEFT JOIN LATERAL koala_chats_access_rows(reader.person) access ON access.thread_id=r."threadId"
+        WHERE access.thread_id IS NULL OR (NOT access.full_history AND a."createdAt"<koala_chats_privacy_since(a."spaceId",reader.person)))
     ORDER BY a.name,a."createdAt" DESC,a.id DESC`;
   return new Map(rows.map((row) => [row.name, row]));
 }
@@ -145,7 +157,7 @@ export async function koalaChatFilesDown(
   const { context } = workspace;
   if (!(await koalaChatFilesApply(deps.prisma, context, threadId))) return { copied: 0 };
   await koalaChatAttachmentsDown(deps, workspace, threadId);
-  const stored = await koalaChatStoredFiles(deps.prisma, context.spaceId, threadId);
+  const stored = await koalaChatStoredFiles(deps.prisma, context, threadId);
   if (!stored.size) return { copied: 0 };
   const record = await readRecord(deps.sandbox, workspace);
   const local = new Map((await sharedFiles(deps.sandbox, workspace)).map((e) => [e.path, e]));
@@ -153,6 +165,14 @@ export async function koalaChatFilesDown(
   let total = 0;
   for (const file of stored.values()) {
     const target = file.name;
+    if (
+      !target.startsWith(KOALA_CHAT_SHARED + "/") ||
+      target.split("/").some((part) => !part || part === "." || part === "..") ||
+      target.includes("\\") ||
+      file.size < 0 ||
+      file.size > ATTACHMENT_MAX_BYTES
+    )
+      continue;
     if (record[target]?.hash === file.hash) continue;
     const here = local.get(target);
     // A local change not yet handed back stays; the end of the turn hands it back.
@@ -168,6 +188,16 @@ export async function koalaChatFilesDown(
     total += file.size;
     if (total > MAX_TOTAL_BYTES) break;
     const bytes = await deps.artifacts.get(file.storageKey, context);
+    if (bytes.byteLength !== file.size || sha256(bytes) !== file.hash) continue;
+    const current = (await koalaChatStoredFiles(deps.prisma, context, threadId, target)).get(
+      target,
+    );
+    if (
+      current?.id !== file.id ||
+      current.hash !== file.hash ||
+      current.storageKey !== file.storageKey
+    )
+      continue;
     await koalaUseWriteFile(deps.sandbox, workspace, target, bytes, file.id);
     record[target] = { hash: file.hash, size: bytes.byteLength };
     copied += 1;
@@ -225,7 +255,7 @@ export async function koalaChatFilesUp(
   if (!(await koalaChatFilesApply(deps.prisma, context, threadId))) return { handed: 0 };
   const files = await sharedFiles(deps.sandbox, workspace);
   if (!files.length) return { handed: 0 };
-  const stored = await koalaChatStoredFiles(deps.prisma, context.spaceId, threadId);
+  const stored = await koalaChatStoredFiles(deps.prisma, context, threadId);
   const record = await readRecord(deps.sandbox, workspace);
   let handed = 0;
   let total = 0;

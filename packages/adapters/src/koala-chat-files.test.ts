@@ -202,6 +202,20 @@ describe("the shared folder of a chat with more agents", () => {
     expect(read("designer", "shared/nota.md")).toBe("mia modifica");
   });
 
+  it("leaves files with changed bytes or unverifiable paths off the receiving computer", async () => {
+    disks.set("coordinatore", new Map([["shared/nota.md", { bytes: text("vero"), modified: 1 }]]));
+    await koalaChatFilesUp(deps, workspace("coordinatore"), "chat-1");
+    const artifact = store[0]!;
+    artifact.bytes = text("altro");
+    expect(await koalaChatFilesDown(deps, workspace("designer"), "chat-1")).toEqual({ copied: 0 });
+    artifact.bytes = text("falso".slice(0, 4));
+    expect(await koalaChatFilesDown(deps, workspace("designer"), "chat-1")).toEqual({ copied: 0 });
+    artifact.bytes = text("vero");
+    artifact.name = "fuori.md";
+    expect(await koalaChatFilesDown(deps, workspace("designer"), "chat-1")).toEqual({ copied: 0 });
+    expect(read("designer", "shared/nota.md")).toBe("");
+  });
+
   it("does nothing in a chat with one agent or in a chat that is not private", async () => {
     disks.set("coordinatore", new Map([["shared/x.md", { bytes: text("x"), modified: 1 }]]));
     state.agents = false;
