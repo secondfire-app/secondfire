@@ -8,6 +8,7 @@ import { PINNED_COMPUTER_MODEL_LOST_RUN_ERROR } from "../../computers/computer-m
 import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 import type * as ModelRolesModule from "../../models/model-roles.js";
+import { companyModelForChoice } from "../../models/model-roles.js";
 import type * as ModelSelectionModule from "../../models/model-selection.js";
 import {
   findConnectedModelCredential,
@@ -19,7 +20,7 @@ import type * as RunModelModule from "../turn/run-model.js";
 vi.mock("../../models/model-selection.js", async (importOriginal) => ({
   ...(await importOriginal<typeof ModelSelectionModule>()),
   findConnectedModelCredential: vi.fn(async (_prisma, _secrets, _scope, provider) => ({
-    id: "main-account",
+    id: "organization:fixture-company-model",
     provider,
   })),
 }));
@@ -33,8 +34,8 @@ vi.mock("../../models/model-roles.js", async (importOriginal) => ({
   }) => ({
     provider: "openrouter",
     modelId: (await prisma.deploymentSettings.findUnique()).defaultModelId,
-    credentialId: "main-account",
-    credential: { id: "main-account" },
+    credentialId: "organization:fixture-company-model",
+    credential: { id: "organization:fixture-company-model" },
     thinkingLevel: "high",
   }),
 }));
@@ -75,15 +76,25 @@ vi.mock("../../runtime/pi/models/pi-openai-compatible-provider.js", () => ({
 }));
 vi.mock("../turn/run-model.js", async (importOriginal) => ({
   ...(await importOriginal<typeof RunModelModule>()),
-  resolveModelKey: vi.fn(async (_deps, _user, _space, _credential, _provider, id) => {
-    if (fake.unavailable.has(id)) throw new Error(`Unavailable model ${id}`);
-    return {
-      apiKey: "fixture-key",
-      connectionId: _credential?.id,
-      redact: [],
-      acceptsImages: true,
-    };
-  }),
+  resolveModelKey: vi.fn(
+    async (_deps, _user, _space, credential, _provider, id, _register, options) => {
+      if (fake.unavailable.has(id)) throw new Error(`Unavailable model ${id}`);
+      return {
+        apiKey: "fixture-key",
+        connectionId:
+          options?.connectionId ??
+          credential?.id ??
+          (await companyModelForChoice(
+            _deps.prisma,
+            { userId: _user, spaceId: _space },
+            _provider,
+            id,
+          )),
+        redact: [],
+        acceptsImages: true,
+      };
+    },
+  ),
   resolveConnectedRunModel: vi.fn(
     async (_deps, _scope, provider, id, _register, _required, thinkingLevel, connectionId) => {
       if (fake.unavailable.has(id)) throw new Error(`Unavailable model ${id}`);
@@ -310,7 +321,8 @@ function fixture(runId = "run-1") {
                 position: 0,
                 provider: "anthropic",
                 modelId: "computer-c",
-                credentialId: "computer-account",
+                organizationConnectionId: "computer-account",
+                credentialId: null,
                 thinkingLevel: null,
               },
             ]
@@ -626,7 +638,7 @@ it("resolves saved A/C before unavailable current B and executes the pending eff
   ).toBe(true);
   expect(f.runtimeRun.mock.calls.at(-1)?.[0].model).toMatchObject({
     id: "main-a",
-    connectionId: "main-account",
+    connectionId: "organization:fixture-company-model",
     thinkingLevel: "high",
   });
   expect(
@@ -692,7 +704,7 @@ it.each([
     vi.mocked(resolveConnectedRunModel).mockResolvedValueOnce({
       provider: "openrouter",
       id: "main-a",
-      connectionId: "main-account",
+      connectionId: "organization:fixture-company-model",
       apiKey: "fixture-key",
       ...override,
     });

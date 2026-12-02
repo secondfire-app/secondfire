@@ -344,9 +344,14 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
     const api = company("owner").models;
     const begun = await api.beginOAuth(input);
     await api.submitOAuthCode({ loginId: begun.loginId, code: "codice-inventato" });
-    await expect
-      .poll(async () => (await api.completeOAuth({ loginId: begun.loginId })).status)
-      .toBe("ready");
+    const waitForSignIn = async (loginId: string) => {
+      const completed = () => api.completeOAuth({ loginId });
+      await expect
+        .poll(async () => (await completed()).status, { timeout: 10_000 })
+        .not.toBe("pending");
+      expect(await completed()).toMatchObject({ status: "ready" });
+    };
+    await waitForSignIn(begun.loginId);
     const connection = await api.finishOAuth({ loginId: begun.loginId });
     const oauthOption = (await api.organizationConnections.available()).practiceOptions?.find(
       (option) => option.label.endsWith(" · " + input.modelId),
@@ -363,9 +368,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
     }
     const renewal = await api.beginOAuth({ ...input, credentialId: connection.id });
     await api.submitOAuthCode({ loginId: renewal.loginId, code: "rinnovo-inventato" });
-    await expect
-      .poll(async () => (await api.completeOAuth({ loginId: renewal.loginId })).status)
-      .toBe("ready");
+    await waitForSignIn(renewal.loginId);
     expect((await api.finishOAuth({ loginId: renewal.loginId })).id).toBe(connection.id);
     expect((await api.organizationConnections.available()).practiceModelId).toBe(oauthOption!.id);
     await api.organizationConnections.remove({ id: connection.id });

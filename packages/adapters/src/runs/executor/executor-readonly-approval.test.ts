@@ -3131,7 +3131,7 @@ describe("own settings through update_bot", () => {
       name: "Assistant",
       instructions: "Draft only",
       readAloud: false,
-      models: [],
+      models: [{ provider: "OpenRouter", ids: ["openrouter/openai/gpt-4o-mini"] }],
     });
     expect(f.prisma.bot.update).not.toHaveBeenCalled();
   });
@@ -5734,7 +5734,12 @@ describe("user computer screen control", () => {
     const text = JSON.stringify(f.results.at(-1));
     expect(text).toContain("AXTextArea");
     expect(text).not.toContain("sk-fake-secret");
-    expect(f.effects[0]!.result).toEqual({ app: "TextEdit", title: "Notes for [redacted]" });
+    expect(f.effects[0]!.result).toEqual({
+      app: "TextEdit",
+      title: "Notes for [redacted]",
+      width: 800,
+      height: 600,
+    });
 
     f.setCalls([
       {
