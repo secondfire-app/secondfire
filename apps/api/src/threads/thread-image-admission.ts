@@ -123,18 +123,21 @@ export async function assertThreadImageInput(
   if (organizationConnection && supportsImages === undefined) {
     supportsImages = secret
       ? connectionModelSettings(secret, provider, id, {
-          defaultModel: id,
+          defaultModel: organizationConnection.modelId,
           supportsImages: organizationConnection.supportsImages,
         }).images
-      : (organizationConnection.supportsImages ?? undefined);
+      : organizationConnection.modelId === id
+        ? organizationConnection.supportsImages
+        : undefined;
   }
   if (
     provider === CHATGPT_OAUTH_PROVIDER &&
     configuration?.codexCatalog &&
+    companyId &&
     organizationConnection
   ) {
     const live = secret
-      ? await codexLiveModel(configuration.codexCatalog, actor.userId, secret, id, {
+      ? await codexLiveModel(configuration.codexCatalog, companyId, secret, id, {
           waitMs: 0,
         }).catch(() => undefined)
       : undefined;

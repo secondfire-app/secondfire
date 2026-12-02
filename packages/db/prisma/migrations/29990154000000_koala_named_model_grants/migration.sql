@@ -178,7 +178,8 @@ END $$;
 CREATE OR REPLACE FUNCTION koala_designated_practice_model(practice text)
 RETURNS TABLE(id text,provider text,"modelId" text,label text,"supportsImages" boolean)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $$
-  SELECT c.id,c.provider,c."practiceModelId",c.label,c."supportsImages" FROM public.koala_practices p
+  SELECT c.id,c.provider,c."practiceModelId",c.label,
+    c."practiceModelId"=c."modelId" AND c."supportsImages" FROM public.koala_practices p
   JOIN public.spaces s ON s.id=p."spaceId" AND s."deletingAt" IS NULL
   JOIN public.organization_model_connections c ON c."organizationId"=s."organizationId" AND c."forPractices"
   WHERE p.id=practice AND s.id=NULLIF(current_setting('app.space_id',true),'')

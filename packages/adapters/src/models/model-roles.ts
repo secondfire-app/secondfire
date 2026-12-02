@@ -135,7 +135,7 @@ export async function selectedOrganizationModelConnection(
         ...organizationModelMatches(modelId),
         ...organizationModelConnectionIn(scope),
       },
-      select: { ciphertext: true, secretId: true, supportsImages: true },
+      select: { ciphertext: true, secretId: true, modelId: true, supportsImages: true },
     }),
   );
 }

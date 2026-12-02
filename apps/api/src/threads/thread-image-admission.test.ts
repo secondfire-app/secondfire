@@ -255,7 +255,7 @@ describe("current image send admission", () => {
         });
       }
       expect(configuration.codexCatalog.read).toHaveBeenCalledWith(
-        "user-1",
+        "organization:office-connection",
         expect.objectContaining({ accountId: "acct-live" }),
         { waitMs: 0 },
       );
@@ -327,7 +327,7 @@ describe("current image send admission", () => {
       }),
     ).resolves.toMatchObject({ runId: "run-1" });
     expect(read).toHaveBeenCalledWith(
-      "user-1",
+      "organization:office-connection",
       expect.objectContaining({ accountId: "acct-live" }),
       { waitMs: 0 },
     );
@@ -638,7 +638,7 @@ vi.mock("../../../../packages/db/src/koala-chats-guards.js", async (original) =>
 const actor = { userId: "member", spaceId: "space" } as Actor;
 const image = [{ kind: "image" }] as MessageBlock[];
 
-function organizationModel(supportsImages: boolean | null) {
+function organizationModel(supportsImages: boolean | null, defaultModel = "fixture-vision-model") {
   vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
   vi.stubEnv("RAKAZO_LOCAL_MODELS", "fixture-vision-model");
   vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", "http://127.0.0.1:11434/v1");
@@ -658,7 +658,12 @@ function organizationModel(supportsImages: boolean | null) {
       }),
     },
     organizationModelConnection: {
-      findFirst: vi.fn(async () => ({ secretId: "fixture", ciphertext: "sealed", supportsImages })),
+      findFirst: vi.fn(async () => ({
+        secretId: "fixture",
+        ciphertext: "sealed",
+        modelId: defaultModel,
+        supportsImages,
+      })),
     },
     deploymentSettings: { findUnique: async () => null },
   };
@@ -687,6 +692,23 @@ it("uses the selected connection's per-model image setting when secrets are avai
             baseUrl: "http://127.0.0.1:11434/v1",
             apiKey: "fixture-key",
             models: { "fixture-vision-model": { images: false } },
+          }),
+      },
+    }),
+  ).rejects.toMatchObject({ code: "CONFLICT" });
+});
+
+it("keeps the legacy image flag on the original model of a shared connection", async () => {
+  const prisma = organizationModel(true, "different-camera-model");
+  await expect(
+    assertThreadImageInput(prisma as unknown as PrismaClient, actor, "bot", image, undefined, {
+      deployment: null,
+      secrets: {
+        load: async () =>
+          JSON.stringify({
+            kind: "openai_compatible",
+            baseUrl: "http://127.0.0.1:11434/v1",
+            apiKey: "fixture-key",
           }),
       },
     }),

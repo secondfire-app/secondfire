@@ -368,7 +368,7 @@ async function organizationModelMaterial(
   connectionId: string,
   provider: string,
   modelId: string,
-  row: Pick<CompanyConnection, "ciphertext" | "secretId" | "supportsImages">,
+  row: Pick<CompanyConnection, "ciphertext" | "secretId" | "modelId" | "supportsImages">,
   stillAuthorized: () => Promise<boolean>,
   registerSecrets?: (values: string[]) => void,
   practiceId?: string,
@@ -405,7 +405,7 @@ async function organizationModelMaterial(
   const redact = secretValuesToRedact(secret);
   registerSecrets?.(redact);
   const stored = storedModelRunFields(deps, secret, provider, modelId, {
-    defaultModel: modelId,
+    defaultModel: row.modelId,
     supportsImages: row.supportsImages,
   });
   const fields = {
