@@ -84,9 +84,10 @@ describe("Koala shell screens 10, 18–20, 29 and live demotion", () => {
     expect(host.textContent).not.toContain("Management controls");
     expect(host.textContent).toContain("Limited access");
   });
-  it("keeps the single-person settings unchanged", async () => {
+  it("keeps the one-person profile visible with permissions collapsed", async () => {
     await render(<Settings />);
-    expect(host.textContent).toBe("Existing settings");
+    expect(host.querySelector("p")?.textContent).toBe("Existing settings");
+    expect(host.querySelector("details")?.open).toBe(false);
   });
   it("replaces New agent with an explanation naming an administrator for members", async () => {
     state.company = {

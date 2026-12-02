@@ -1,7 +1,10 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
-import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
+import {
+  addKoalaTestComputerRows,
+  withKoalaFullAccessFixture,
+} from "@rakazo/db/koala-access-test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
 import { testCompanyModelRow } from "../../koala-access-executor.test-support.js";
@@ -298,6 +301,7 @@ async function runLoop(
     });
   const emptyMethod = (key: string | symbol) =>
     empty[key as keyof typeof empty] ?? (async () => ({}));
+  addKoalaTestComputerRows(prisma);
   const proxied: object = new Proxy(prisma, {
     get: (target, key) =>
       typeof key === "string" && key.startsWith("$") && !(key in target)
