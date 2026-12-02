@@ -11,6 +11,7 @@ import {
   provisionMessagingIdentity,
   runAsSystem,
 } from "@rakazo/db";
+import { seedKoalaCompanyModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -47,8 +48,12 @@ describe.skipIf(!enabled)("send model gate with a bot's own model (PostgreSQL)",
     botId = identity.botId;
     actor = { spaceId: identity.spaceId, userId: identity.userId } as Actor;
     // A working connection, but no main model and no deployment model.
-    await system.userModelCredential.create({
-      data: { userId: actor.userId, provider: "openrouter", label: "Key", secretId: "fixture" },
+    await seedKoalaCompanyModel(prisma, {
+      spaceId: actor.spaceId,
+      botId,
+      people: [actor.userId],
+      provider: "openrouter",
+      modelId: "openai/gpt-4o",
     });
     const deps = {
       prisma,
@@ -139,7 +144,9 @@ describe.skipIf(!enabled)("send model gate with a bot's own model (PostgreSQL)",
     await expectRefused(await send({ botId, text: "no connection" }));
     // The connection is gone.
     await useModel(botId, "openrouter");
-    await system.userModelCredential.deleteMany({ where: { userId: actor.userId } });
+    await system.organizationModelConnection.deleteMany({
+      where: { organizationId: actor.spaceId },
+    });
     await expectRefused(await send({ botId, text: "disconnected" }));
     // The accepted send and the two reactions; no refused send was saved.
     expect(await userMessages(thread.id)).toBe(3);

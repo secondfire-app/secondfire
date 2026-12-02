@@ -33,7 +33,10 @@ import {
   runAsSystem,
   runAsTenant,
 } from "@rakazo/db";
-import { seedKoalaAgentGrant } from "@rakazo/db/koala-access-fixtures-test-support";
+import {
+  seedKoalaAgentGrant,
+  seedKoalaCompanyModel,
+} from "@rakazo/db/koala-access-fixtures-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { koalaCallAsApp } from "../koala-access-rpc.test-support.js";
@@ -88,7 +91,9 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
     await system.organization.create({
       data: { id, name: "Takeover fixture", slug: id, createdAt: new Date() },
     });
-    await system.space.create({ data: { id, organizationId: id, name: "Fixture" } });
+    await system.space.create({
+      data: { id, organizationId: id, name: "Fixture", isDefault: true },
+    });
     await system.member.create({
       data: { id, organizationId: id, userId: id, role: "owner", createdAt: new Date() },
     });
@@ -107,6 +112,25 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
     });
     const bot = await system.bot.create({
       data: { spaceId: id, userId: id, name: "Fixture", color: "test", computerId: computer.id },
+    });
+    const material = await new EncryptedSecretStore("fake-fixture-encryption-key").put(
+      "fake-fixture-model-key",
+      {
+        userId: id,
+        spaceId: id,
+        traceId: "test-takeover",
+        operationId: "test-takeover",
+        signal: new AbortController().signal,
+      },
+      { ephemeral: true },
+    );
+    await seedKoalaCompanyModel(prisma, {
+      spaceId: id,
+      botId: bot.id,
+      people: [id],
+      provider: "openrouter",
+      modelId: "openai/gpt-4o",
+      material,
     });
     const thread = await system.thread.create({ data: { spaceId: id, userId: id, botId: bot.id } });
     const task = await system.task.create({
