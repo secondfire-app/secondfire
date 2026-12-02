@@ -12,7 +12,10 @@ import {
 import { deferred } from "@rakazo/core/test-async";
 import type * as Db from "@rakazo/db";
 import type { PrismaClient } from "@rakazo/db";
-import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
+import {
+  koalaTestDiskAudience,
+  withKoalaFullAccessFixture,
+} from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -39,6 +42,7 @@ describe("Stop during a computer reconnect", () => {
       const sandbox = new FakeSandboxProvider();
       const ref = await sandbox.provision({ botId: "home", homePath: dataDir }, context);
       const row = {
+        ...koalaTestDiskAudience(context, context.botId),
         id: "computer",
         spaceId: "space",
         userId: "user",

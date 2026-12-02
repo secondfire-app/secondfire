@@ -1,4 +1,22 @@
+import { createHash } from "node:crypto";
 import { KOALA_HIDDEN_ACCESS } from "@rakazo/contracts";
+
+/** An already assigned disk for isolated screen and lifecycle tests. */
+export function koalaTestDiskAudience(
+  scope: { spaceId: string; userId: string },
+  botId: string,
+  work: "manual" | "chat" = "manual",
+) {
+  const koalaBaseId = "fixture-template";
+  const audience =
+    work === "manual" ? ["manual", scope.userId] : ["chat", "primary-thread", 0, scope.userId];
+  return {
+    koalaBaseId,
+    koalaAudienceKey: createHash("sha256")
+      .update(JSON.stringify([scope.spaceId, koalaBaseId, botId, ...audience]))
+      .digest("hex"),
+  };
+}
 
 const configured = new WeakMap<object, object>();
 

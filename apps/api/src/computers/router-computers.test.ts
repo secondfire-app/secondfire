@@ -14,6 +14,7 @@ import {
 import type { Actor } from "@rakazo/contracts";
 import { openScreenCapability } from "@rakazo/core/node/screen-capability";
 import type { PrismaClient } from "@rakazo/db";
+import { koalaTestDiskAudience } from "@rakazo/db/koala-access-test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { appHandler, createRouter, handle } from "../router-test-support.js";
@@ -31,10 +32,11 @@ describe("computer screen url", () => {
     isDeploymentOwner: true,
   } satisfies Actor;
   const computerRow = {
+    ...koalaTestDiskAudience(actor, "bot-1"),
     id: "computer-1",
     screenGeneration: 3,
     kind: "e2b",
-    scope: "team",
+    scope: "dedicated",
     state: "running",
     providerRef: "sandbox-ref-1",
     homeKey: "home-1",
@@ -60,6 +62,7 @@ describe("computer screen url", () => {
           computer: computerRow,
         }),
       },
+      run: { findFirst: vi.fn().mockResolvedValue(null) },
       computer: { updateMany, findUnique: vi.fn().mockResolvedValue(null) },
       $executeRaw: endRun,
       computerExecutionLease: { findUnique: vi.fn().mockResolvedValue(null) },
@@ -252,10 +255,11 @@ describe("computer terminal and file transfer", () => {
           screenGeneration: 2,
           thread: { id: "thread-1" },
           computer: {
+            ...koalaTestDiskAudience(actor, "bot-1"),
             id: "computer-1",
             screenGeneration: 3,
             kind: "docker",
-            scope: "team",
+            scope: "dedicated",
             state: "running",
             providerRef: "sandbox-ref-1",
             homeKey: "home-1",
@@ -382,7 +386,10 @@ describe("computer terminal and file transfer", () => {
 
   it("answers Done after the person's lease lapsed, ending that lease and granting nothing", async () => {
     const lapsed = { ...controlled, controlUserId: "user-1", controlLeaseExpiresAt: new Date(0) };
-    const { prisma, deps, call } = setup(lapsed);
+    const { prisma, deps, call } = setup({
+      ...lapsed,
+      ...koalaTestDiskAudience(actor, "bot-1", "chat"),
+    });
     vi.mocked(prisma.run.findFirst).mockResolvedValue({ id: "run-1", userId: "user-1" } as never);
     await expect(call("release", { reason: "done", runId: "run-1" })).resolves.toMatchObject({
       status: 200,
@@ -785,6 +792,7 @@ describe("quarantined computer stop", () => {
     "preserves the recovery fence (%s)",
     async (race) => {
       const row = {
+        ...koalaTestDiskAudience({ spaceId: "space", userId: "user" }, "bot"),
         id: "computer",
         kind: "novita",
         providerRef: "guest",

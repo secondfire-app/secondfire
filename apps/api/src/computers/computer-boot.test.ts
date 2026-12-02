@@ -6,7 +6,10 @@ import { ComputerBusyError, ComputerRecoveryRequiredError } from "@rakazo/adapte
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { Prisma } from "@rakazo/db";
-import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
+import {
+  koalaTestDiskAudience,
+  withKoalaFullAccessFixture,
+} from "@rakazo/db/koala-access-test-support";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -39,7 +42,10 @@ const actor = {
 
 function routerDeps(prisma: PrismaClient) {
   return {
-    prisma: withKoalaFullAccessFixture(prisma),
+    prisma: withKoalaFullAccessFixture({
+      ...prisma,
+      run: { ...prisma.run, findFirst: prisma.run?.findFirst ?? (async () => null) },
+    }),
     jobs: { enqueue: vi.fn() },
     env: {
       defaultProvider: "fake",
@@ -70,7 +76,14 @@ async function boot(prisma: PrismaClient) {
 const stoppedBot = {
   id: "bot-1",
   thread: { id: "thread-1" },
-  computer: { id: "computer-1", state: "stopped", providerRef: null, scope: "team" },
+  computer: {
+    ...koalaTestDiskAudience(actor, "bot-1"),
+    id: "computer-1",
+    state: "stopped",
+    kind: "fake",
+    providerRef: null,
+    scope: "dedicated",
+  },
 };
 
 beforeEach(() => {
@@ -239,6 +252,7 @@ describe("computer boot", () => {
 describe("computer stop", () => {
   async function stopDamaged(stop: ReturnType<typeof vi.fn>) {
     const computer = {
+      ...koalaTestDiskAudience(actor, "bot-1"),
       id: "computer-1",
       state: "running",
       providerRef: "boat-1",
