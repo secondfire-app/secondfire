@@ -346,10 +346,17 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
     await api.submitOAuthCode({ loginId: begun.loginId, code: "codice-inventato" });
     const waitForSignIn = async (loginId: string) => {
       const completed = () => api.completeOAuth({ loginId });
+      let outcome = await completed();
       await expect
-        .poll(async () => (await completed()).status, { timeout: 10_000 })
+        .poll(
+          async () => {
+            if (outcome.status === "pending") outcome = await completed();
+            return outcome.status;
+          },
+          { timeout: 10_000 },
+        )
         .not.toBe("pending");
-      expect(await completed()).toMatchObject({ status: "ready" });
+      expect(outcome).toMatchObject({ status: "ready" });
     };
     await waitForSignIn(begun.loginId);
     const connection = await api.finishOAuth({ loginId: begun.loginId });
