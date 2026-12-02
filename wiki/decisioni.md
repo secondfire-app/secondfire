@@ -9,6 +9,12 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 02/12/2026 — L'azienda resta Koala Manager
+- Parole: «Koala Manager»
+- Fonte: elemento 70 del bot Analyst, 02/12/2026, evento e1030, risposta scelta fra i pulsanti della domanda «Come si chiama l'azienda?» (scelte: «Koala Manager», consigliata; «Koala da solo, senza dominio suo»; «Un nome nuovo: Koalavoro o Daffare»); report di Analyst «Il nome dell'azienda Koala», decisione 1, chiesto da Koala Build (il collegamento al report sta nella cassetta); segnalazione `9d306af4`.
+- Cambia: l'azienda resta Koala Manager, con koalamanager.com e l'organizzazione GitHub koala-manager. Dal report, non deciso a parte: prima di fare pubblicità serve una ricerca di marchio professionale per KOALA MANAGER nelle classi 9 e 42 in UE e in Italia, perché negli Stati Uniti esistono KOALA e KOALA AI; per prudenza si possono prendere koalamanager.ai, koalamanager.it, koalabuild.ai e l'organizzazione GitHub koalabuild. Comprare domini è una spesa e chiede il sì dell'owner.
+- Applicata in: non ancora; passata a Koala Build e Koala Coordinator il 02/12/2026.
+
 ## 02/12/2026 — Avviso di impegni scaduti nel disegno di posta e calendario
 - Parole: «Ora, insieme a posta e calendario»
 - Fonte: elemento 68 del bot Analyst, 02/12/2026, evento e1020, risposta scelta fra i pulsanti della domanda «Quando disegniamo in Koala l'avviso «impegni scaduti e decisioni senza seguito»?» (scelte: «Ora, insieme a posta e calendario», consigliata; «Dopo che la posta funziona»; «Mai»); report di Analyst «Fivo contro Koala», decisione 2 (il collegamento al report sta nella cassetta); segnalazione `d7a32645`.
