@@ -77,7 +77,11 @@ describe("resolveVoiceKey", () => {
     async (zdr) => {
       const { resolve } = fixture(
         "openrouter",
-        serializeModelSecret({ kind: "api_key", key: "openrouter-key", zeroDataRetention: zdr }),
+        serializeModelSecret({
+          kind: "api_key",
+          key: "openrouter-key",
+          ...(zdr ? { zeroDataRetention: true } : {}),
+        }),
       );
       if (zdr) await expect(resolve()).rejects.toBeInstanceOf(VoiceAccountError);
       else await expect(resolve()).resolves.toBe("openrouter-key");

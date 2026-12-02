@@ -74,13 +74,13 @@ export interface AdapterDescriptor<TCapabilities> {
  * persisted contract. Extra provider fields such as `accountId` are copied
  * through at runtime.
  */
-export interface AgentModelOAuthCredential {
+export type AgentModelOAuthCredential = {
   type: "oauth";
   access: string;
   refresh: string;
   expires: number;
   accountId?: string;
-}
+};
 
 /**
  * Why a stored OAuth credential is being dropped. `terminal-refresh-failure`

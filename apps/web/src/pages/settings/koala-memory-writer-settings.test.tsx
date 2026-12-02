@@ -278,10 +278,16 @@ it("shows the count as numbers only, with no field to type in", async () => {
     expect(text).toContain(expected);
   expect(text).toContain("17.764 → 15.210 byte");
   expect(text).not.toContain("Documents not finished");
-  // Nothing to type: a switch and a button.
-  expect(container.querySelectorAll("input:not([type=checkbox]), textarea, select")).toHaveLength(
-    0,
-  );
+  expect(list.querySelectorAll("input, textarea, select, [contenteditable=true]")).toHaveLength(0);
+  expect(
+    container.querySelectorAll("input:not([type=checkbox]), textarea, [contenteditable=true]"),
+  ).toHaveLength(0);
+  const choices = container.querySelectorAll("select");
+  expect(choices).toHaveLength(1);
+  expect([...choices[0]!.options].map((option) => option.textContent)).toEqual([
+    "Scegli il modello",
+    company.label,
+  ]);
 });
 
 it("says when the count failed or had no model", async () => {
