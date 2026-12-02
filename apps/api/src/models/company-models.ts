@@ -1,4 +1,5 @@
 import {
+  bundledDecisionTargets,
   enabledOpenAiCompatibleModelIds,
   koalaPickerAdmits,
   listPiCatalog,
@@ -63,7 +64,7 @@ export async function prepareOrganizationModel(
   const provider = canonicalPiProviderId(input.provider);
   if (
     provider !== "openai-compatible" &&
-    !listPiCatalog().some((entry) => entry.provider === provider)
+    ![...listPiCatalog(), ...bundledDecisionTargets()].some((entry) => entry.provider === provider)
   )
     throw new ClientError(
       "BAD_REQUEST",
