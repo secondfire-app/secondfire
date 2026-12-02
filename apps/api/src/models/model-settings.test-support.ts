@@ -23,6 +23,13 @@ export function setupModelSettings(
     grok?: boolean;
     credentialProvider?: string;
     grantedModelIds?: string[];
+    companyConnections?: Array<{
+      id: string;
+      provider: string;
+      modelId: string;
+      granted: string[];
+      ciphertext: string;
+    }>;
     allowPrivateEndpoint?: boolean;
     codexCatalog?: RouterDeps["codexCatalog"];
     credits?: boolean;
@@ -126,20 +133,29 @@ export function setupModelSettings(
               (entry) => entry.provider === credential.provider && !entry.placeholder,
             )?.id,
           ].filter((id): id is string => Boolean(id)));
-  const companyModels = options.credits
-    ? []
-    : modelIds.slice(0, 1).map((modelId) => ({
-        id: "company-model-one",
-        organizationId,
-        modelId,
-        grantedModels: modelIds.map((id) => ({ modelId: id })),
-        provider: credential.provider,
-        label: credential.label,
-        createdAt: new Date(0),
-        secretId: credential.secretId,
-        ciphertext: "fixture-ciphertext",
-        supportsImages: false,
-      }));
+  const fixtures =
+    options.companyConnections ??
+    (options.credits
+      ? []
+      : modelIds.slice(0, 1).map((modelId) => ({
+          id: "company-model-one",
+          provider: credential.provider,
+          modelId,
+          granted: modelIds,
+          ciphertext: "fixture-ciphertext",
+        })));
+  const companyModels = fixtures.map(({ id, provider, modelId, granted, ciphertext }) => ({
+    id,
+    organizationId,
+    provider,
+    modelId,
+    ciphertext,
+    grantedModels: granted.map((modelId) => ({ modelId })),
+    label: credential.label,
+    createdAt: new Date(0),
+    secretId: id === "company-model-one" ? credential.secretId : id + "-secret",
+    supportsImages: false,
+  }));
   function companyRows(where: Record<string, unknown>) {
     const isCompany =
       where.organizationId === organizationId ||
@@ -236,8 +252,8 @@ export function setupModelSettings(
               models: [{ id: listPiCatalog().find((entry) => entry.provider === "xai")!.id }],
             }),
         })
-      : undefined,
-    codexCatalog: options.codexCatalog,
+      : new ProviderCatalogCache({ enabled: false }),
+    codexCatalog: options.codexCatalog ?? { read: async () => undefined },
     billing: options.credits ? { modelCreditsEnabled: true } : undefined,
     prisma,
     secrets: {

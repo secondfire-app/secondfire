@@ -309,6 +309,17 @@ export async function codexLiveModel(
   modelId: string,
   opts?: CodexLiveReadOptions,
 ): Promise<CodexCatalogModel | undefined> {
+  const models = await codexAccountModels(catalog, userId, secret, opts);
+  return models?.find((model) => model.slug === modelId);
+}
+
+/** One read for the whole authorized connection when building a settings menu. */
+export async function codexAccountModels(
+  catalog: CodexLiveCatalog | undefined,
+  connectionId: string,
+  secret: StoredModelSecret,
+  opts?: CodexLiveReadOptions,
+): Promise<CodexCatalogModel[] | undefined> {
   if (
     !isModelProviderAllowed(CHATGPT_OAUTH_PROVIDER, "oauth") ||
     !catalog ||
@@ -318,8 +329,7 @@ export async function codexLiveModel(
     return undefined;
   const account = codexAccountHandle(secret.credential, opts?.onExpiredToken);
   if (!account) return undefined;
-  const models = await catalog.read(userId, account, opts).catch(() => undefined);
-  return models?.find((model) => model.slug === modelId);
+  return catalog.read(connectionId, account, opts).catch(() => undefined);
 }
 
 /** Consulted only when the static auth gate already rejected a catalog model. */

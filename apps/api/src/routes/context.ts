@@ -5,12 +5,14 @@ import {
   CodexCatalogCache,
   createFaviconResolver,
   decisionModelCatalog,
+  deploymentModelRole,
   kickModelCredentialRefresh,
   listPiCatalog,
   loadChatModelConnections,
   McpOAuthBroker,
   memberOrganizationMainModel,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
+  providerCatalogCache,
 } from "@rakazo/adapters";
 import type {
   Actor,
@@ -159,6 +161,19 @@ export function createRouterContext(deps: RouterDeps) {
     actor: Actor,
     role: ModelRole,
   ): Promise<Pick<ModelRoleView, "deploymentPrimary">> => {
+    if (role === "approval") {
+      const checker = deploymentModelRole(role, {
+        includedApproval: deps.billing?.modelCreditsEnabled,
+      }).primary;
+      if (!checker) return { deploymentPrimary: null };
+      const catalog = await modelRoleCatalog(actor, role);
+      const entry = catalog.find(
+        (item) =>
+          item.provider === canonicalPiProviderId(checker.provider) && item.id === checker.modelId,
+      );
+      const connection = entry?.credentialIds?.length === 1 ? entry.credentialIds[0] : undefined;
+      return { deploymentPrimary: connection ? { ...checker, credentialId: connection } : null };
+    }
     if (role !== "main") return { deploymentPrimary: null };
     const selected = await memberOrganizationMainModel(deps.prisma, actor);
     if (!selected?.organizationConnectionId) return { deploymentPrimary: null };
@@ -229,14 +244,23 @@ export function createRouterContext(deps: RouterDeps) {
       catalog.map((entry) => [JSON.stringify([entry.provider, entry.id]), entry]),
     );
     const { states } = await loadChatModelConnections(
-      { prisma: deps.prisma, secretStore: secrets, catalog },
+      {
+        prisma: deps.prisma,
+        secretStore: secrets,
+        catalog,
+        settings: {
+          allowPrivateEndpoint: deps.env.mcpAllowPrivateEndpoint === true,
+          codex: codexCatalog,
+          provider: deps.providerCatalog ?? providerCatalogCache,
+        },
+      },
       actor,
     );
     const entries: ModelCatalogEntry[] = [];
     for (const state of states.values()) {
       for (const option of state.models) {
         const key = JSON.stringify([option.provider, option.modelId]);
-        const original = catalogById.get(key);
+        const original = state.catalogEntries?.get(option.modelId) ?? catalogById.get(key);
         const entry: ModelCatalogEntry = {
           ...original,
           provider: option.provider,

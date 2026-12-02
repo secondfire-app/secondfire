@@ -10,6 +10,8 @@ import { canonicalPiProviderId } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { organizationModelConnectionIn, readKoalaCompanyModels } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import type { CompanyCatalogSettings } from "./koala-company-model-availability.js";
+import { companySettingsCatalog } from "./koala-company-model-availability.js";
 import { isModelProviderAllowed, koalaPickerAdmits } from "./model-provider-policy.js";
 import { modelCredentialDto } from "./models/model-connect.js";
 import { modelProviderAllowed, modelProviderAllowlist } from "./models/model-provider-allowlist.js";
@@ -36,10 +38,12 @@ export type ChatModelDeps = {
   /** Already available catalog: a run never asks the network to fill it. */
   catalog?: readonly ModelCatalogEntry[];
   withCredentialSummary?: boolean;
+  settings?: CompanyCatalogSettings;
 };
 export type ChatConnectionState = {
   supportsImages?: boolean;
   imageModels?: Set<string>;
+  catalogEntries?: ReadonlyMap<string, ModelCatalogEntry>;
   summary?: ReturnType<typeof modelCredentialDto>;
   credential: NonNullable<ModelCredential>;
   models: ChatModelOption[];
@@ -72,6 +76,7 @@ export function chatConnectionModels(
   credential: NonNullable<ModelCredential>,
   plaintext: string,
   catalog?: readonly ModelCatalogEntry[],
+  liveAuth?: ReadonlySet<string>,
 ): ChatConnectionState {
   const provider = canonicalPiProviderId(credential.provider);
   const secret = parseModelSecret(plaintext);
@@ -114,7 +119,8 @@ export function chatConnectionModels(
         entry.provider === provider &&
         !entry.placeholder &&
         entry.personalConnectionAllowed !== false &&
-        catalogModelAvailableForAuth(provider, entry.id, kind, entry.auth) &&
+        (liveAuth?.has(entry.id) ||
+          catalogModelAvailableForAuth(provider, entry.id, kind, entry.auth)) &&
         (!entry.credentialIds || entry.credentialIds.includes(credential.id)) &&
         (kind === "oauth" ? entry.auth !== "api-key" : entry.auth !== "oauth") &&
         // Koala fork: only what Koala Gateway sends with this connection's method.
@@ -213,9 +219,20 @@ export async function loadChatModelConnections(deps: ChatModelDeps, scope: ChatM
         defaultModel: row.modelId,
         thinkingLevel: null,
       };
-      const state = chatConnectionModels(credential, plaintext, deps.catalog);
-      state.supportsImages = row.supportsImages;
       const granted = new Set(row.grantedModels.map((entry) => entry.modelId));
+      const settings =
+        deps.settings && deps.catalog
+          ? await companySettingsCatalog(deps.settings, row, plaintext, granted, deps.catalog)
+          : undefined;
+      const state = chatConnectionModels(
+        credential,
+        plaintext,
+        settings?.entries ?? deps.catalog,
+        settings?.liveAuth,
+      );
+      state.supportsImages = row.supportsImages;
+      if (settings)
+        state.catalogEntries = new Map(settings.entries.map((entry) => [entry.id, entry]));
       state.models = state.models.filter((model) => granted.has(model.modelId));
       if (!state.models.length) continue;
       if (state.authKind === "openai_compatible") {

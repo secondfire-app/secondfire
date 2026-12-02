@@ -343,7 +343,7 @@ export async function providerLiveCatalogsForSpace(
 export const providerCatalogCache = new ProviderCatalogCache();
 
 /** Cache identity is the secret id plus a ciphertext hash; the key is decrypted only to probe. */
-function readSecretCatalog(
+export function readSecretCatalog(
   cache: ProviderCatalogCache,
   secrets: Pick<SecretStore, "load">,
   provider: string,
