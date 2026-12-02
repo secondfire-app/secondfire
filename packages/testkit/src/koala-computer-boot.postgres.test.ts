@@ -10,9 +10,11 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { EncryptedSecretStore } from "@rakazo/adapters";
 import type { createApp } from "@rakazo/api/app";
 import { ACTIVE_RUN_STATUSES } from "@rakazo/core";
-import { asSystem } from "@rakazo/db";
+import { asSystem, koalaComputerForWork } from "@rakazo/db";
+import { seedKoalaCompanyModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sessionCookieHeader } from "./index.js";
 
@@ -61,16 +63,33 @@ suite("Koala: turning an agent's computer on by hand", () => {
     if (answer.status !== 200) throw new Error(`${route} ${answer.status}: ${answer.text}`);
     return (JSON.parse(answer.text) as { json: T }).json;
   };
-  const computerOf = async (botId: string) => {
+  const baseOf = async (botId: string) => {
     const bot = await system.bot.findUniqueOrThrow({
       where: { id: botId },
       include: { computer: { include: { executionLeases: true } } },
     });
     return bot.computer!;
   };
+  const computerOf = async (botId: string, person = people.anna, runId?: string) => {
+    const base = await baseOf(botId);
+    const disk = await koalaComputerForWork(
+      system,
+      {
+        spaceId: base.spaceId,
+        userId: person.userId,
+        botId,
+        runId,
+      },
+      base,
+    );
+    return system.computer.findUniqueOrThrow({
+      where: { id: disk.id },
+      include: { executionLeases: true },
+    });
+  };
   /** Every lease of one agent, with its run and whether it still holds the computer. */
-  const leasesOf = async (botId: string) =>
-    (await computerOf(botId)).executionLeases
+  const leasesOf = async (botId: string, person = people.anna) =>
+    (await computerOf(botId, person)).executionLeases
       .filter((lease) => lease.botId === botId)
       .map((lease) => ({
         runId: lease.runId,
@@ -78,13 +97,20 @@ suite("Koala: turning an agent's computer on by hand", () => {
         live: lease.expiresAt.getTime() > Date.now(),
       }));
   const snapshot = async (botId: string) => {
-    const computer = await computerOf(botId);
-    return JSON.stringify({
-      state: computer.state,
-      providerRef: computer.providerRef,
-      updatedAt: computer.updatedAt,
-      leases: computer.executionLeases,
-    });
+    const base = await baseOf(botId);
+    return JSON.stringify(
+      await system.computer.findMany({
+        where: { OR: [{ id: base.id }, { koalaBaseId: base.id }] },
+        select: {
+          id: true,
+          state: true,
+          providerRef: true,
+          updatedAt: true,
+          executionLeases: true,
+        },
+        orderBy: { id: "asc" },
+      }),
+    );
   };
   /** The same answer whatever the agent's identifier, once that identifier is taken out. */
   const sameAnswer = (real: Answer, realId: string, ghost: Answer, ghostId: string) =>
@@ -166,6 +192,35 @@ suite("Koala: turning an agent's computer on by hand", () => {
       recipient: "everyone",
       level: "full",
     });
+    const material = await new EncryptedSecretStore("invented-computer-boot-encryption").put(
+      "chiave-aziendale-inventata",
+      {
+        userId: anna.userId,
+        spaceId: anna.spaceId,
+        operationId: "test-computer",
+        traceId: "test-computer",
+        signal: new AbortController().signal,
+      },
+      { ephemeral: true },
+    );
+    const provider = "openrouter",
+      modelId = "openai/gpt-4o";
+    const cid = await seedKoalaCompanyModel(handles.prisma, {
+      spaceId: anna.spaceId,
+      botId: bots.shared,
+      people: [anna.userId, bruno.userId],
+      provider,
+      modelId,
+      material,
+    });
+    await system.spaceMember.update({
+      where: { spaceId_userId: { spaceId: anna.spaceId, userId: anna.userId } },
+      data: {
+        organizationModelConnectionId: cid,
+        organizationModelProvider: provider,
+        organizationModelId: modelId,
+      },
+    });
     // Anna's private chat with the shared agent, and one run of it.
     privateThreadId = (
       await rpc<{ threadId: string }>(anna, "koalaChats/create", {
@@ -221,17 +276,23 @@ suite("Koala: turning an agent's computer on by hand", () => {
     await rpc(people.anna, "computer/stop", { botId: bots.shared });
     expect((await computerOf(bots.shared)).state).not.toBe("running");
     // Anna's private chat held the computer last; its hold has expired.
-    const computer = await computerOf(bots.shared);
-    await system.computerExecutionLease.update({
+    const computer = await computerOf(bots.shared, people.anna, privateRunId);
+    const previous = { runId: privateRunId, expiresAt: new Date(Date.now() - 60_000) };
+    await system.computerExecutionLease.upsert({
       where: { computerId_botId: { computerId: computer.id, botId: bots.shared } },
-      data: { runId: privateRunId, expiresAt: new Date(Date.now() - 60_000) },
+      update: previous,
+      create: { computerId: computer.id, botId: bots.shared, ...previous },
     });
     const answer = await call(people.bruno, "computer/boot", { botId: bots.shared });
     expect(answer, answer.text).toMatchObject({ status: 200 });
     expect(JSON.parse(answer.text).json.state).toBe("running");
     expect(answer.text).not.toContain(privateRunId);
     expect(answer.text).not.toContain(privateThreadId);
-    const leases = await leasesOf(bots.shared);
+    expect((await computerOf(bots.shared, people.bruno)).homeKey).not.toBe(computer.homeKey);
+    expect((await computerOf(bots.shared, people.anna, privateRunId)).executionLeases).toEqual([
+      expect.objectContaining(previous),
+    ]);
+    const leases = await leasesOf(bots.shared, people.bruno);
     expect(leases).toHaveLength(1);
     expect(leases[0]).toMatchObject({ live: false });
     expect(leases[0]!.runId).toMatch(/^boot:/);

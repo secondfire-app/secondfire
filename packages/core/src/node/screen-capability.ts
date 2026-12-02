@@ -24,6 +24,7 @@ export const REMOTE_SCREEN_CAPABILITY_MIN_REMAINING_MS = 10 * 60_000;
 
 export interface ScreenCapabilityScope {
   userId?: string;
+  runId?: string;
   botId: string;
   computerId: string;
   botGeneration: number;
@@ -201,6 +202,7 @@ export function openScreenCapability(
       !scope ||
       typeof scope.botId !== "string" ||
       (scope.userId !== undefined && typeof scope.userId !== "string") ||
+      (scope.runId !== undefined && (typeof scope.runId !== "string" || !scope.userId)) ||
       typeof scope.computerId !== "string" ||
       !Number.isSafeInteger(scope.botGeneration) ||
       !Number.isSafeInteger(scope.computerGeneration) ||

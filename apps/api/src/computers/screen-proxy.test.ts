@@ -22,6 +22,7 @@ function fixture(
   upstream = `http://127.0.0.1:49152/embed.html?view_only=${!interactive}`,
   headers?: Record<string, string>,
   human = false,
+  runId?: string,
 ) {
   const computer = {
     screenGeneration: 0,
@@ -35,7 +36,14 @@ function fixture(
     spaceId: "ufficio",
     koalaBaseId: "base",
     koalaAudienceKey: createHash("sha256")
-      .update(JSON.stringify(["ufficio", "base", "bot", "manual", "anna"]))
+      .update(
+        JSON.stringify([
+          "ufficio",
+          "base",
+          "bot",
+          ...(runId ? ["chat", "chat-1", 1, "anna", "bruno"] : ["manual", "anna"]),
+        ]),
+      )
       .digest("hex"),
     controlLeaseExpiresAt: new Date(Date.now() + 60_000),
   };
@@ -65,13 +73,26 @@ function fixture(
       activity: true,
     },
   };
+  const waiting = { id: runId, status: "waiting_takeover" };
   mountScreenTarget(
     app,
     {
       bot: { findFirst },
       computer: { findFirst: async () => computer },
       spaceMember: { findFirst: async () => ({ id: "membro" }) },
-      $queryRaw: async () => [{ access }],
+      run: {
+        findFirst: async ({ where }: { where: { id: string; userId: string; status: string } }) =>
+          where.id === waiting.id && where.userId === "anna" && where.status === waiting.status
+            ? waiting
+            : null,
+      },
+      $queryRaw: async (parts: TemplateStringsArray) => {
+        const sql = parts.join("?");
+        if (sql.includes("koala_use_metadata_context")) return [{ enabled: true }];
+        if (sql.includes("koala_levels_audience"))
+          return [{ thread: "chat-1", generation: 1, readers: ["anna", "bruno"] }];
+        return [{ access }];
+      },
     } as unknown as PrismaClient,
     secret,
   );
@@ -79,7 +100,7 @@ function fixture(
     upstream,
     secret,
     "https://app.example",
-    human ? { ...scope, userId: "anna" } : scope,
+    human ? { ...scope, userId: "anna", runId } : scope,
     undefined,
     headers,
   );
@@ -90,7 +111,7 @@ function fixture(
       headers: { authorization: `Bearer ${credential}`, "content-type": "application/json" },
       body: JSON.stringify({ path: value }),
     });
-  return { bot, computer, findFirst, path, request, access };
+  return { bot, computer, findFirst, path, request, access, waiting };
 }
 
 describe("screen capability lifecycle authorization", () => {
@@ -115,6 +136,13 @@ describe("screen capability lifecycle authorization", () => {
       expect((await request()).status).toBe(403);
     },
   );
+  it("mostra il disco della chat ad Anna solo finché il lavoro le chiede aiuto", async () => {
+    const { request, computer, waiting } = fixture(true, undefined, undefined, true, "run-1");
+    computer.userId = "bruno"; // Same chat audience; Anna is the current requested helper.
+    expect((await request()).status).toBe(200);
+    waiting.status = "running";
+    expect((await request()).status).toBe(403);
+  });
   it("allows repeat assets and reconnects during the same active lifecycle", async () => {
     const { request, path } = fixture();
     expect((await request()).status).toBe(200);

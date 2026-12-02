@@ -75,15 +75,36 @@ async function leaseHeldByFinishedRun(
   return Boolean(run && !(ACTIVE_RUN_STATUSES as readonly string[]).includes(run.status));
 }
 
-export async function koalaManualComputer(deps: RouterDeps, actor: Actor, botId: string) {
+export async function koalaManualComputer(
+  deps: Pick<RouterDeps, "prisma">,
+  actor: Actor,
+  botId: string,
+  work?: "manual" | { runId: string },
+) {
   const bot = await createRepos(deps.prisma).getBot(actor, botId);
-  if (!bot.computer) return bot;
+  if (!bot.computer || bot.computer.kind === "none") return { ...bot, koalaScreenRunId: undefined };
+  // Only a run waiting for this particular person may share its chat disk with their screen.
+  const waiting =
+    work === "manual"
+      ? null
+      : await deps.prisma.run.findFirst({
+          where: {
+            spaceId: actor.spaceId,
+            userId: actor.userId,
+            botId,
+            status: "waiting_takeover",
+            ...(work ? { id: work.runId } : {}),
+          },
+          orderBy: { createdAt: "desc" },
+          select: { id: true },
+        });
+  if (work && work !== "manual" && !waiting) throw new IsolationError();
   const computer = await koalaComputerForWork(
     deps.prisma,
-    { spaceId: actor.spaceId, userId: actor.userId, botId },
+    { spaceId: actor.spaceId, userId: actor.userId, botId, runId: waiting?.id },
     bot.computer,
   );
-  return { ...bot, computer, computerId: computer.id };
+  return { ...bot, computer, computerId: computer.id, koalaScreenRunId: waiting?.id };
 }
 
 export async function computerStatus(
@@ -179,7 +200,7 @@ export async function answerComputerRequest(
     throw new ORPCError("CONFLICT", { message: "The bot is waiting for someone else" });
   }
   // Hand back before answering, so a failed hand back leaves the request for a retry.
-  const bot = await createRepos(deps.prisma).getBot(actor, botId);
+  const bot = await koalaManualComputer(deps, actor, botId, { runId: waiting.id });
   if (bot.computer) await releaseComputerControl(deps, actor, bot.computer, botId, reason);
   const answered = await deps.events.answerTakeoverRequest({
     spaceId: actor.spaceId,
@@ -233,8 +254,7 @@ export async function runComputerReplace(
   mode: "recover" | "reset" | "update",
   operationId: string,
 ): Promise<ComputerStatus> {
-  const repos = createRepos(deps.prisma);
-  const bot = await repos.getBot(context.actor, botId);
+  const bot = await koalaManualComputer(deps, context.actor, botId);
   if (!bot.computer) throw new IsolationError();
   // Stopping, resetting or updating would end someone else's control of the screen.
   assertNotAnotherPersonsControl(bot.computer, context.actor);
@@ -378,10 +398,10 @@ export async function takeComputerControl(
   deps: ControlDeps,
   actor: Actor,
   botId: string,
+  work?: "manual",
 ): Promise<{ leaseId: string; expiresAt: string }> {
   await koalaComputerRpcGuard(deps.prisma, actor, "takeover", botId);
-  const repos = createRepos(deps.prisma);
-  let bot = await repos.getBot(actor, botId);
+  let bot = await koalaManualComputer(deps, actor, botId, work);
   if (!bot.computer?.providerRef || bot.computer.state !== "running") {
     throw new ORPCError("BAD_REQUEST", { message: "computer must be running" });
   }
@@ -393,7 +413,7 @@ export async function takeComputerControl(
       return { leaseId, expiresAt: expiresAt.toISOString() };
     }
     // The lease lapsed or was handed back meanwhile: take control afresh.
-    bot = await repos.getBot(actor, botId);
+    bot = await koalaManualComputer(deps, actor, botId, work);
     if (!bot.computer) throw new IsolationError();
   }
   // This person's control of another bot's screen on a shared computer ends first.
@@ -402,7 +422,7 @@ export async function takeComputerControl(
   } else if (bot.computer.controlLeaseId) {
     await expireComputerControl(deps, bot.computer.id, bot.computer.controlLeaseId);
   }
-  bot = await repos.getBot(actor, botId);
+  bot = await koalaManualComputer(deps, actor, botId, work);
   if (!bot.computer?.providerRef || bot.computer.state !== "running") {
     throw new ORPCError("BAD_REQUEST", { message: "computer must be running" });
   }

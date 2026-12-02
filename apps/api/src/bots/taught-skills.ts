@@ -45,6 +45,7 @@ import {
   expireComputerExecutionLeases,
   IsolationError,
   isUniqueViolation,
+  koalaComputerForWork,
   storedMessageBlocks,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -148,10 +149,10 @@ async function ensureGraphicalComputer(
     } finally {
       await releaseComputerExecutionLease(deps.prisma, lease);
     }
-    bot = await deps.prisma.bot.findUniqueOrThrow({
-      where: { id: bot.id },
-      include: { thread: true, computer: true },
-    });
+    bot = {
+      ...bot,
+      computer: await deps.prisma.computer.findUniqueOrThrow({ where: { id: computerId } }),
+    };
   }
   if (!bot.computer?.providerRef || bot.computer.state !== "running") {
     throw new ORPCError("BAD_REQUEST", { message: "Computer must be running to teach" });
@@ -204,7 +205,7 @@ async function grantTakeover(
   if (!bot.computer) throw new IsolationError();
   await assertComputerFreeFor(deps, actor, bot);
   // Teaching records under the person's ordinary control, and ends when that control does.
-  const { leaseId } = await takeComputerControl(deps, actor, bot.id);
+  const { leaseId } = await takeComputerControl(deps, actor, bot.id, "manual");
   return { bot, leaseId };
 }
 
@@ -292,8 +293,13 @@ export async function stopTeachingSession(
   });
   if (!bot) throw new IsolationError();
   const stopSnapshot =
-    current.status === "recording" && bot.computer?.providerRef
-      ? await observeStopSnapshot(deps, actor, bot)
+    current.status === "recording"
+      ? await observeStopSnapshot(
+          deps,
+          actor,
+          bot,
+          parseRecording(current.recording).controlLeaseId,
+        )
       : undefined;
   const finalized = await completeTeachingSession(deps, actor, skillId, "stopped", stopSnapshot);
   await deps.jobs.cancel(skillTeachingExpireJobKey(current.id));
@@ -349,6 +355,14 @@ export function createTaughtSkillsService(deps: TaughtSkillsDeps) {
       });
       if (alreadyRecording) {
         throw new ORPCError("CONFLICT", { message: "A teaching session is already active" });
+      }
+      if (bot.computer) {
+        const disk = await koalaComputerForWork(
+          deps.prisma,
+          { spaceId: actor.spaceId, userId: actor.userId, botId },
+          bot.computer,
+        );
+        bot = { ...bot, computer: disk, computerId: disk.id };
       }
       await assertComputerFreeFor(deps, actor, bot);
       await cancelActiveRuns(deps, actor, botId);

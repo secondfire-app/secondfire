@@ -173,15 +173,44 @@ async function mutateRecording(
   });
 }
 
+// A recording belongs to one teacher's leased disk, even when the bot uses a team computer.
+function recordingComputer(
+  db: Pick<PrismaClient, "computer">,
+  actor: Pick<Actor, "userId" | "spaceId">,
+  botId: string,
+  leaseId: string | null | undefined,
+) {
+  if (!leaseId) return null;
+  return db.computer.findFirst({
+    where: {
+      spaceId: actor.spaceId,
+      userId: actor.userId,
+      controlUserId: actor.userId,
+      controlBotId: botId,
+      koalaBaseId: { not: null },
+      koalaQuarantined: false,
+      controlHolder: "user",
+      controlLeaseId: leaseId,
+    },
+  });
+}
+
 export async function observeStopSnapshot(
   deps: TeachingSessionDeps,
   actor: Actor,
-  bot: { id: string; computer: { providerRef: string | null } | null },
+  bot: { id: string },
+  leaseId: string | null | undefined,
 ): Promise<TeachSnapshot | undefined> {
-  if (!bot.computer?.providerRef) return undefined;
+  const computer = await recordingComputer(deps.prisma, actor, bot.id, leaseId);
+  if (
+    !computer?.providerRef ||
+    !computer.controlLeaseExpiresAt ||
+    computer.controlLeaseExpiresAt <= new Date()
+  )
+    return undefined;
   try {
     const observation = await deps.sandbox.observe(
-      toComputerRef(bot.computer as never),
+      toComputerRef(computer),
       computerContext(actor, bot.id, "skills.snapshot"),
     );
     const summary =
@@ -251,12 +280,9 @@ export async function releaseTeachingComputerControlForBot(
   botId: string,
   expectedLeaseId?: string | null,
 ): Promise<void> {
-  const bot = await deps.prisma.bot.findUnique({
-    where: { id: botId },
-    include: { computer: true },
-  });
-  if (!bot) return;
-  await releaseTeachingComputerControl(deps, actor, bot, expectedLeaseId);
+  const computer = await recordingComputer(deps.prisma, actor, botId, expectedLeaseId);
+  if (computer)
+    await releaseTeachingComputerControl(deps, actor, { id: botId, computer }, expectedLeaseId);
 }
 
 async function releaseTeachingComputerControl(
@@ -450,9 +476,12 @@ export async function expireTaughtSkillTeaching(
     include: { thread: true, computer: true },
   });
   if (!bot) return skill;
-  const stopSnapshot = bot.computer?.providerRef
-    ? await observeStopSnapshot(deps, actor, bot)
-    : undefined;
+  const stopSnapshot = await observeStopSnapshot(
+    deps,
+    actor,
+    bot,
+    parseRecording(skill.recording).controlLeaseId,
+  );
   const finalized = await completeTeachingSession(deps, actor, skill.id, "expired", stopSnapshot);
   await deps.jobs.cancel(skillTeachingExpireJobKey(skill.id));
   return finalized;
@@ -556,11 +585,15 @@ export async function recordTeachingInputEvent(
     if (current.expiresAt && current.expiresAt.getTime() <= Date.now()) {
       return { kind: "expired" as const };
     }
-    const bot = await tx.bot.findUnique({
-      where: { id: botId },
-      include: { computer: true },
-    });
-    return { kind: "ready" as const, computer: bot?.computer ?? null };
+    const computer = await recordingComputer(
+      tx,
+      actor,
+      botId,
+      parseRecording(current.recording).controlLeaseId,
+    );
+    if (!computer?.controlLeaseExpiresAt || computer.controlLeaseExpiresAt <= new Date())
+      return { kind: "stale" as const };
+    return { kind: "ready" as const, computer };
   });
   if (prepared.kind === "expired") {
     await expireTaughtSkillTeaching(deps, skill.id);
@@ -613,7 +646,12 @@ export async function captureTeachingSnapshot(
   bot: { id: string; computer: { id: string; kind: string; providerRef: string | null } | null },
   skill: TaughtSkillRow,
 ): Promise<TaughtSkillRow> {
-  const snapshot = await observeStopSnapshot(deps, actor, bot);
+  const snapshot = await observeStopSnapshot(
+    deps,
+    actor,
+    bot,
+    parseRecording(skill.recording).controlLeaseId,
+  );
   if (!snapshot) return skill;
   return mutateRecording(deps, skill.id, (recording) => {
     recording.snapshots.push(snapshot);

@@ -45,7 +45,22 @@ export function mountScreenTarget(app: Hono, prisma: PrismaClient, secret: strin
               },
             },
           });
-          if (!disk || !disk.koalaBaseId || disk.userId !== scope.userId) return null;
+          if (!disk || !disk.koalaBaseId || (!scope.runId && disk.userId !== scope.userId))
+            return null;
+          if (
+            scope.runId &&
+            !(await prisma.run.findFirst({
+              where: {
+                id: scope.runId,
+                spaceId: disk.spaceId,
+                userId: scope.userId,
+                botId: scope.botId,
+                status: "waiting_takeover",
+              },
+              select: { id: true },
+            }))
+          )
+            return null;
           const member = await prisma.spaceMember.findFirst({
             where: { spaceId: disk.spaceId, userId: scope.userId },
             select: { id: true },
@@ -53,7 +68,11 @@ export function mountScreenTarget(app: Hono, prisma: PrismaClient, secret: strin
           if (!member) return null;
           try {
             const person = { spaceId: disk.spaceId, userId: scope.userId };
-            await assertKoalaComputerAudience(prisma, { ...person, botId: scope.botId }, disk);
+            await assertKoalaComputerAudience(
+              prisma,
+              { ...person, botId: scope.botId, runId: scope.runId },
+              disk,
+            );
             const mayControl = await koalaComputerScreenControl(
               prisma,
               person,

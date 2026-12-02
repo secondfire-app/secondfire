@@ -24,7 +24,7 @@ function emptySkill() {
     goal: "Export the list",
     status: "recording",
     playbook: {},
-    recording: emptyRecording(),
+    recording: { ...emptyRecording(), controlLeaseId: "lease-1" },
     startedAt: new Date(),
     expiresAt: new Date(Date.now() + 60_000),
     stoppedAt: null,
@@ -35,7 +35,33 @@ function emptySkill() {
 
 function recordingDeps(skill: ReturnType<typeof skillRow>) {
   let current = structuredClone(skill);
+  const disk = {
+    id: "computer-1",
+    homeKey: "home-anna",
+    kind: "e2b",
+    providerRef: "boat-1" as string | null,
+    userId: skill.userId,
+    spaceId: skill.spaceId,
+    koalaBaseId: "base-1",
+    koalaQuarantined: false,
+    controlUserId: skill.userId,
+    controlHolder: "user",
+    controlBotId: skill.botId,
+    controlLeaseId: "lease-1",
+    controlLeaseExpiresAt: new Date(Date.now() + 60_000),
+  };
+  const computer = {
+    findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) =>
+      Object.entries(where).every(([key, value]) =>
+        key === "koalaBaseId" ? disk.koalaBaseId != null : disk[key as keyof typeof disk] === value,
+      )
+        ? disk
+        : null,
+    ),
+    findUnique: vi.fn().mockResolvedValue(null),
+  };
   const tx = {
+    computer,
     $executeRaw: vi.fn(),
     $queryRaw: vi.fn(async () => []),
     taughtSkill: {
@@ -71,6 +97,7 @@ function recordingDeps(skill: ReturnType<typeof skillRow>) {
   };
   return {
     current: () => current,
+    disk,
     tx,
     deps: {
       prisma: {
@@ -82,7 +109,7 @@ function recordingDeps(skill: ReturnType<typeof skillRow>) {
         bot: {
           findUnique: vi.fn(),
         },
-        computer: { findUnique: vi.fn().mockResolvedValue(null) },
+        computer,
         message: {
           findMany: vi
             .fn()
@@ -182,7 +209,7 @@ describe("expireTaughtSkillTeaching", () => {
     deps.prisma.bot.findUnique = vi.fn().mockResolvedValue(bot);
     await expireTaughtSkillTeaching(deps as never, "skill-1");
     expect(deps.events.releaseUserControl).toHaveBeenCalledWith({
-      spaceId: "space-1",
+      spaceId: "workspace-1",
       computerId: "computer-1",
       botId: "bot-1",
       leaseId: "lease-1",
@@ -209,7 +236,7 @@ describe("expireTaughtSkillTeaching", () => {
   });
 
   it("does not steal a later manual takeover when retrying a draft", async () => {
-    const { deps } = recordingDeps(
+    const { deps, disk } = recordingDeps(
       skillRow({
         status: "draft",
         recording: { ...emptyRecording(), controlLeaseId: "teach-lease" },
@@ -228,6 +255,7 @@ describe("expireTaughtSkillTeaching", () => {
         controlLeaseId: "manual-lease",
       },
     });
+    disk.controlLeaseId = "manual-lease";
     await expireTaughtSkillTeaching(deps as never, "skill-1");
     expect(deps.jobs.cancel).not.toHaveBeenCalled();
     expect(deps.events.releaseUserControl).not.toHaveBeenCalled();
@@ -299,22 +327,13 @@ describe("recordTeachingInputEvent", () => {
 
   it("applies input before persisting the recording", async () => {
     const { deps, current, tx } = recordingDeps(skillRow());
-    const computer = {
-      id: "computer-1",
-      homeKey: "bot-1",
-      kind: "e2b",
-      providerRef: "boat-1",
-      controlHolder: "user",
-      controlBotId: "bot-1",
-      controlLeaseId: "lease-1",
-    };
     const order: string[] = [];
     tx.taughtSkill.update = vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
       order.push("persist");
       Object.assign(current(), data);
       return current();
     });
-    tx.bot.findUnique = vi.fn(async () => ({ id: "bot-1", computer }));
+
     deps.sandbox.sendInput = vi.fn(async () => {
       order.push("send");
     });
@@ -331,20 +350,20 @@ describe("recordTeachingInputEvent", () => {
     expect(deps.prisma.taughtSkill.findFirst).toHaveBeenCalledTimes(1);
   });
 
+  it("ferma la registrazione quando il controllo passa a un’altra persona", async () => {
+    const { deps, disk, current } = recordingDeps(skillRow());
+    disk.controlUserId = "altra-persona";
+    const actor = { spaceId: "workspace-1", userId: "user-1" } as never;
+    expect(
+      await recordTeachingInputEvent(deps as never, actor, "bot-1", { kind: "key", key: "x" }),
+    ).toBe("stale");
+    expect(deps.sandbox.sendInput).not.toHaveBeenCalled();
+    expect(current().recording.events).toHaveLength(0);
+  });
+
   it("records where a scroll was made", async () => {
-    const { deps, current, tx } = recordingDeps(skillRow());
-    tx.bot.findUnique = vi.fn(async () => ({
-      id: "bot-1",
-      computer: {
-        id: "computer-1",
-        homeKey: "bot-1",
-        kind: "e2b",
-        providerRef: "boat-1",
-        controlHolder: "user",
-        controlBotId: "bot-1",
-        controlLeaseId: "lease-1",
-      },
-    }));
+    const { deps, current } = recordingDeps(skillRow());
+
     deps.sandbox.act = vi.fn(async () => ({ completed: 1 }));
     await expect(
       recordTeachingInputEvent(
@@ -363,19 +382,8 @@ describe("recordTeachingInputEvent", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
     try {
-      const { deps, current, tx } = recordingDeps(skillRow());
-      tx.bot.findUnique = vi.fn(async () => ({
-        id: "bot-1",
-        computer: {
-          id: "computer-1",
-          homeKey: "bot-1",
-          kind: "e2b",
-          providerRef: "boat-1",
-          controlHolder: "user",
-          controlBotId: "bot-1",
-          controlLeaseId: "lease-1",
-        },
-      }));
+      const { deps, current } = recordingDeps(skillRow());
+
       const input = { kind: "key" as const, key: "o" };
       await expect(
         recordTeachingInputEvent(
@@ -401,19 +409,8 @@ describe("recordTeachingInputEvent", () => {
   });
 
   it("does not persist an event when sandbox input fails", async () => {
-    const { deps, current, tx } = recordingDeps(skillRow());
-    tx.bot.findUnique = vi.fn(async () => ({
-      id: "bot-1",
-      computer: {
-        id: "computer-1",
-        homeKey: "bot-1",
-        kind: "e2b",
-        providerRef: "boat-1",
-        controlHolder: "user",
-        controlBotId: "bot-1",
-        controlLeaseId: "lease-1",
-      },
-    }));
+    const { deps, current } = recordingDeps(skillRow());
+
     deps.sandbox.sendInput = vi.fn(async () => {
       throw new Error("sandbox unavailable");
     });
@@ -429,17 +426,8 @@ describe("recordTeachingInputEvent", () => {
   });
 
   it("does not apply protected input into a different active recording", async () => {
-    const { deps, current, tx } = recordingDeps(skillRow({ id: "skill-b" }));
-    const computer = {
-      id: "computer-1",
-      homeKey: "bot-1",
-      kind: "e2b",
-      providerRef: "boat-1",
-      controlHolder: "user",
-      controlBotId: "bot-1",
-      controlLeaseId: "lease-1",
-    };
-    tx.bot.findUnique = vi.fn(async () => ({ id: "bot-1", computer }));
+    const { deps, current } = recordingDeps(skillRow({ id: "skill-b" }));
+
     const actor = { spaceId: "workspace-1", userId: "user-1" } as never;
     await expect(
       recordTeachingInputEvent(deps as never, actor, "bot-1", {
@@ -475,11 +463,8 @@ describe("recordTeachingInputEvent", () => {
   });
 
   it("does not apply input queued for an earlier recording", async () => {
-    const { deps, current, tx } = recordingDeps(skillRow({ id: "skill-b" }));
-    tx.bot.findUnique = vi.fn(async () => ({
-      id: "bot-1",
-      computer: { id: "computer-1", homeKey: "bot-1", kind: "e2b", providerRef: "boat-1" },
-    }));
+    const { deps, current } = recordingDeps(skillRow({ id: "skill-b" }));
+
     await expect(
       recordTeachingInputEvent(
         deps as never,
@@ -493,17 +478,8 @@ describe("recordTeachingInputEvent", () => {
   });
 
   it("drops protected input when the recording changes before it is typed", async () => {
-    const { deps, current, tx } = recordingDeps(skillRow({ id: "skill-a" }));
-    const computer = {
-      id: "computer-1",
-      homeKey: "bot-1",
-      kind: "e2b",
-      providerRef: "boat-1",
-      controlHolder: "user",
-      controlBotId: "bot-1",
-      controlLeaseId: "lease-1",
-    };
-    tx.bot.findUnique = vi.fn(async () => ({ id: "bot-1", computer }));
+    const { deps, current } = recordingDeps(skillRow({ id: "skill-a" }));
+
     let reads = 0;
     deps.prisma.taughtSkill.findFirst = vi.fn(async () => {
       reads += 1;
@@ -524,17 +500,8 @@ describe("recordTeachingInputEvent", () => {
   });
 
   it("still types protected input into the sandbox but stores only a marker", async () => {
-    const { deps, current, tx } = recordingDeps(skillRow());
-    const computer = {
-      id: "computer-1",
-      homeKey: "bot-1",
-      kind: "e2b",
-      providerRef: "boat-1",
-      controlHolder: "user",
-      controlBotId: "bot-1",
-      controlLeaseId: "lease-1",
-    };
-    tx.bot.findUnique = vi.fn(async () => ({ id: "bot-1", computer }));
+    const { deps, current } = recordingDeps(skillRow());
+
     await expect(
       recordTeachingInputEvent(
         deps as never,
@@ -556,8 +523,8 @@ describe("recordTeachingInputEvent", () => {
   });
 
   it("stores a protected keystroke without its key", async () => {
-    const { deps, current, tx } = recordingDeps(skillRow());
-    tx.bot.findUnique = vi.fn(async () => ({ id: "bot-1", computer: null }));
+    const { deps, current, disk } = recordingDeps(skillRow());
+    disk.providerRef = null;
     await expect(
       recordTeachingInputEvent(
         deps as never,
@@ -572,9 +539,9 @@ describe("recordTeachingInputEvent", () => {
   });
 
   it("keeps protected input out of the generated playbook", async () => {
-    const { deps, current, tx } = recordingDeps(skillRow());
+    const { deps, current, disk } = recordingDeps(skillRow());
     const bot = { id: "bot-1", thread: { id: "thread-1" }, computer: null };
-    tx.bot.findUnique = vi.fn(async () => bot);
+    disk.providerRef = null;
     deps.prisma.bot.findUnique = vi.fn().mockResolvedValue(bot);
     await recordTeachingInputEvent(
       deps as never,

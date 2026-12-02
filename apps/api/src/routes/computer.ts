@@ -650,7 +650,9 @@ export function computerRoutes(ctx: RouterContext) {
             {
               botId: bot.id,
               computerId: computer.id,
-              ...(computer.koalaBaseId ? { userId: context.actor.userId } : {}),
+              ...(computer.koalaBaseId
+                ? { userId: context.actor.userId, runId: bot.koalaScreenRunId }
+                : {}),
               botGeneration: bot.screenGeneration,
               computerGeneration: computer.screenGeneration,
               controlLeaseId: computer.controlLeaseId,
