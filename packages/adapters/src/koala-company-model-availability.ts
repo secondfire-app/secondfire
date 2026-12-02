@@ -53,7 +53,7 @@ export async function companySettingsCatalog(
 
   const stored = { id: row.secretId, ciphertext: row.ciphertext };
   const secrets = { load: async () => plaintext };
-  const codex =
+  const accountModels =
     provider === "openai-codex" && secret.kind === "oauth"
       ? await codexAccountModels(
           settings.codex,
@@ -61,6 +61,12 @@ export async function companySettingsCatalog(
           secret,
         )
       : undefined;
+  // An unrelated catalog must not replace the known models of this Codex connection.
+  const codex = accountModels?.some((model) =>
+    base.some((card) => card.provider === provider && card.id === model.slug),
+  )
+    ? accountModels
+    : undefined;
   const offered =
     codex?.map((model) => model.slug) ??
     (secret.kind === "api_key"

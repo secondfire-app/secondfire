@@ -563,7 +563,11 @@ describe("role-based model settings API", () => {
           codexCatalog: {
             read: vi.fn(async () =>
               listed
-                ? [{ slug: "gpt-5.3-codex-spark", reasoningEfforts: [], supportsFastTier: false }]
+                ? ["gpt-5.3-codex-spark", "gpt-6-luna"].map((slug) => ({
+                    slug,
+                    reasoningEfforts: [],
+                    supportsFastTier: false,
+                  }))
                 : [],
             ),
           },

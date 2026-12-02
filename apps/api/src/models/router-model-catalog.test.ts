@@ -9,6 +9,20 @@ import type { RouterDeps } from "../router.js";
 import type { RouterHandler } from "../router-test-support.js";
 import { appHandler, createRouter, handle } from "../router-test-support.js";
 
+function grantedCodex(id: string, secretId: string, ciphertext: string, granted: string[]) {
+  return {
+    id,
+    secretId,
+    ciphertext,
+    provider: "openai-codex",
+    modelId: granted[0]!,
+    label: id,
+    grantedModels: granted.map((modelId) => ({ modelId })),
+    createdAt: new Date(0),
+    supportsImages: false,
+  };
+}
+
 describe("codex catalog auth", () => {
   const actor = {
     spaceId: "workspace-1",
@@ -42,6 +56,11 @@ describe("codex catalog auth", () => {
   function catalogDeps() {
     const load = vi.fn((ciphertext: string) => (ciphertext === "cipher-oauth" ? oauth : apiKey));
     const prisma = {
+      organizationModelConnection: {
+        findMany: vi.fn(async () => [
+          grantedCodex("company-oauth", "secret-oauth", "cipher-oauth", [luna, spark]),
+        ]),
+      },
       userModelCredential: {
         findMany: vi.fn().mockResolvedValue([
           { provider: "openai-codex", secretId: "secret-api", userPreferences: [] },
@@ -85,11 +104,8 @@ describe("codex catalog auth", () => {
     expect(body.json.some((entry) => entry.provider === "openai-codex" && entry.id === luna)).toBe(
       true,
     );
-    expect(prisma.userModelCredential.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { userId: actor.userId },
-      }),
-    );
+    expect(prisma.organizationModelConnection.findMany).toHaveBeenCalledOnce();
+    expect(prisma.userModelCredential.findMany).not.toHaveBeenCalled();
     expect(load).toHaveBeenCalledWith("cipher-oauth", "secret-oauth");
     expect(load).not.toHaveBeenCalledWith("cipher-api", "secret-api");
   });
@@ -206,6 +222,17 @@ describe("codex live catalog", () => {
               })),
             },
           };
+    Object.assign(prisma, {
+      organizationModelConnection: {
+        findMany: vi.fn(async () =>
+          opts.disconnected
+            ? []
+            : opts.apiKeyOnly
+              ? [grantedCodex("company-api", "secret-api", "cipher-api", [luna, sol])]
+              : [grantedCodex("company-oauth", "secret-oauth", "cipher-oauth", [luna, sol, spark])],
+        ),
+      },
+    });
     const deps = {
       prisma,
       secrets: { load },
@@ -231,8 +258,9 @@ describe("codex live catalog", () => {
     expect(ids).toContain(luna);
     expect(ids).not.toContain(sol);
     expect(read).toHaveBeenCalledWith(
-      actor.userId,
+      "organization:company-oauth",
       expect.objectContaining({ accountId: "acct-live-test" }),
+      undefined,
     );
   });
 
@@ -275,9 +303,7 @@ describe("codex live catalog", () => {
 
     const ids = await listIds(handler);
 
-    // Disconnected browsing still lists Codex models but keeps the Spark exclusion.
-    expect(ids).not.toContain(spark);
-    expect(ids).toContain(luna);
+    expect(ids).toEqual([]);
     expect(read).not.toHaveBeenCalled();
   });
 
@@ -311,6 +337,12 @@ describe("codex live catalog", () => {
       userPreferences: [{ modelId: spark, thinkingLevel: null, updatedAt: stamp }],
     };
     const prisma = {
+      organizationModelConnection: {
+        findMany: vi.fn(async () => [
+          grantedCodex("a", "secret-a", "cipher-a", [luna]),
+          grantedCodex("b", "secret-b", "cipher-b", [spark]),
+        ]),
+      },
       userModelCredential: { findMany: vi.fn().mockResolvedValue([credentialA, credentialB]) },
       secret: {
         findMany: vi.fn().mockResolvedValue([
@@ -358,7 +390,7 @@ describe("codex live catalog", () => {
     expect(second).toContain(luna);
   });
 
-  it("never fetches the catalog for an expired token and kicks a detached refresh", async () => {
+  it("never fetches with an expired company token or rotates a personal credential", async () => {
     const expiredOauth = JSON.stringify({
       type: "oauth",
       access: "access-token",
@@ -367,6 +399,11 @@ describe("codex live catalog", () => {
       accountId: "acct-live-test",
     });
     const prisma = {
+      organizationModelConnection: {
+        findMany: vi.fn(async () => [
+          grantedCodex("company-oauth", "secret-oauth", "cipher-oauth", [luna, spark]),
+        ]),
+      },
       userModelCredential: {
         findMany: vi
           .fn()
@@ -403,16 +440,11 @@ describe("codex live catalog", () => {
 
     const ids = await listIds(new RPCHandler(createRouter(deps)));
 
-    // Static exclusion stands this round; the credential's refresh is kicked so
-    // the next read can see the account's real catalog.
+    // Company tokens renew under the company connection lock before the model call.
     expect(ids).not.toContain(spark);
     expect(ids).toContain(luna);
     expect(fetchImpl).not.toHaveBeenCalled();
-    expect(refreshExpiredModelCredential).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: actor.userId }),
-      "secret-oauth",
-      "openai-codex",
-    );
+    expect(refreshExpiredModelCredential).not.toHaveBeenCalled();
   });
 
   it("lets models.setDefault pick Spark when the account's live catalog lists it", async () => {

@@ -51,6 +51,7 @@ describe("model credential persistence", () => {
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
       $queryRaw: vi.fn(async (sql: TemplateStringsArray, ...values: unknown[]) =>
+        Array.isArray(sql) &&
         sql.join("?").includes('AS locked FROM "space_members"') &&
         values[0] === actor.spaceId &&
         values[1] === actor.userId
