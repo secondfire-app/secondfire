@@ -261,8 +261,23 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
       await deploy();
       await deploy();
       await verifyHistoricalGuests(admin, runtime.prisma, legacy);
-      await expect(createKoalaChatsService(runtime.prisma).guestNotices(owner)).resolves.toEqual(
-        [],
+      const notices = await createKoalaChatsService(runtime.prisma).guestNotices(owner);
+      expect(notices.map(({ threadId, userId }) => [threadId, userId]).sort()).toEqual(
+        [company.people.guest, company.people.otherGuest]
+          .map((id) => [company.threadId, id])
+          .sort(),
+      );
+      const practiceAudit = await admin.query(
+        `SELECT "threadId",metadata->>'guestId' AS guest,metadata->>'basis' AS basis FROM audit_events
+          WHERE "spaceId"=$1 AND action='chat.guest_access_suspended' ORDER BY guest`,
+        [company.spaceId],
+      );
+      expect(practiceAudit.rows).toEqual(
+        [company.people.guest, company.people.otherGuest].sort().map((guest) => ({
+          threadId: company.threadId,
+          guest,
+          basis: "reconstructed",
+        })),
       );
       await expect(
         createKoalaChatsService(runtime.prisma).reinviteGuest(owner, {

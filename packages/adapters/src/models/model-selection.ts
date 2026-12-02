@@ -902,17 +902,24 @@ export async function validateBotModelChange(
         : deps,
       scope,
     );
-    const matches = connections
-      .flatMap((connection) => connection.models)
-      .filter(
-        (option) =>
-          option.provider === canonicalPiProviderId(selectedProvider) &&
-          option.modelId === selectedId,
-      );
+    const matches = connections.flatMap((connection) =>
+      connection.models
+        .filter(
+          (option) =>
+            option.provider === canonicalPiProviderId(selectedProvider) &&
+            option.modelId === selectedId,
+        )
+        .map((option) => ({
+          levels: option.thinkingLevels,
+          off: connection.modelsAllowingThinkingOff?.has(selectedId),
+        })),
+    );
     if (!matches.length) return { ok: false, error: "Scegli un modello collegato dall’azienda." };
     if (
       thinkingLevel &&
-      !matches.some((option) => option.thinkingLevels.some((level) => level === thinkingLevel))
+      !matches.some(({ levels, off }) =>
+        thinkingLevel === "off" ? off : levels.some((level) => level === thinkingLevel),
+      )
     )
       return {
         ok: false,

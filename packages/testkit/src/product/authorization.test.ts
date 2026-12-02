@@ -1853,7 +1853,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
     ).resolves.toBe(32);
   });
 
-  it("reuses provider credentials and selections in a new Space", async () => {
+  it("uses the company model and the local voice in a new Space, with separate voice preferences", async () => {
     const cookie = await signup(app, `space-provider-copy-${stamp}@rakazo.test`, "Provider Copy");
     const actor = await rpc<Actor>(app, cookie, "me");
     const model = await rpc<ModelCredential>(app, cookie, "models/connect", {
@@ -1862,9 +1862,18 @@ describeWithDatabase("API authorization and resource isolation", () => {
       label: "Copy provider",
       modelId: "grok-4.6",
     });
+    expect(
+      (
+        await raw(app, cookie, "voice/connect", {
+          provider: "scripted",
+          apiKey: "fake-copy-voice-key",
+        })
+      ).status,
+    ).toBe(403);
+    expect(await db.userVoiceCredential.count({ where: { userId: actor.userId } })).toBe(0);
     const voice = await rpc<{ id: string; voiceId: string }>(app, cookie, "voice/connect", {
-      provider: "scripted",
-      apiKey: "fake-copy-voice-key",
+      provider: "macos",
+      voiceId: "local-test-voice",
     });
 
     const created = await rpc<Space>(app, cookie, "spaces/create", { name: "Copied defaults" });
@@ -1903,7 +1912,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       app,
       cookie,
       "voice/setVoice",
-      { provider: "scripted", voiceId: "space-specific-voice" },
+      { provider: "macos", voiceId: "space-specific-voice" },
       created.id,
     );
     await expect(

@@ -270,7 +270,9 @@ export function createRouterContext(deps: RouterDeps) {
           id: option.modelId,
           label: option.name,
           billing: "Azienda",
-          thinkingLevels: option.thinkingLevels,
+          thinkingLevels: state.modelsAllowingThinkingOff?.has(option.modelId)
+            ? ["off", ...option.thinkingLevels]
+            : option.thinkingLevels,
           credentialIds: [state.credential.id],
           images: original?.images ?? state.imageModels?.has(option.modelId) ?? false,
         };

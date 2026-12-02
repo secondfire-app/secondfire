@@ -427,7 +427,7 @@ describe("team chat engagement judge", () => {
         throw new Error("lock fixture");
       }),
     };
-    grantJudgeModel(prisma, "openai-codex", "model-fixture");
+    grantJudgeModel(prisma, "openai-codex", "gpt-6-luna");
     const provider = vi.fn();
     const run = vi.fn(async function* (request: AgentRunRequest) {
       const oauth = request.model.oauth!;
@@ -469,7 +469,7 @@ describe("team chat engagement judge", () => {
       }),
     ).resolves.toEqual({ act: false });
     expect(prisma.$transaction).toHaveBeenCalledOnce();
-    expect(run).toHaveBeenCalledOnce();
+    expect(run).not.toHaveBeenCalled();
     expect(provider).not.toHaveBeenCalled();
   });
 

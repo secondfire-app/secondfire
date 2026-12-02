@@ -8,6 +8,7 @@ import type * as ComputerLifecycleModule from "../../computers/computer-lifecycl
 import {
   createRunExecutor,
   testCompanyModelRow,
+  testCompanyModelRows,
 } from "../../koala-access-executor.test-support.js";
 
 const lifecycleMocks = vi.hoisted(() => ({
@@ -112,7 +113,7 @@ function historyMessages(pictureMessage?: { waiting: boolean }): Array<{
 
 async function runWithModel(
   modelId: string,
-  switchModel?: { provider: string; modelId: string; credentialId?: string },
+  switchModel?: { provider: string; modelId: string; organizationConnectionId?: string },
   backupReadFails = false,
   scripted = false,
   finalizeSuccessfully = true,
@@ -150,7 +151,12 @@ async function runWithModel(
       hooks.runtimeGate.reached.resolve(undefined);
       await hooks.runtimeGate.release.promise;
     }
-    if (switchModel) {
+    if (switchModel?.organizationConnectionId === "connected-backup") {
+      await next.resolveFallbackModel?.(
+        switchModel.provider,
+        switchModel.modelId,
+        "organization:connected-backup",
+      );
       const onModelChange = (
         next as AgentRunRequest & {
           onModelChange?: (provider: string, modelId: string) => Promise<void>;
@@ -170,11 +176,23 @@ async function runWithModel(
     yield { type: "done" as const, text: "Done" };
   });
   const prisma = {
-    organizationModelConnection: testCompanyModelRow(run, {
-      provider: "openrouter",
-      modelId,
-      otherGrantedModels: hooks?.computer?.defaultModelId ? [hooks.computer.defaultModelId] : [],
-    }),
+    organizationModelConnection: testCompanyModelRows([
+      testCompanyModelRow(run, {
+        provider: "openrouter",
+        modelId,
+        otherGrantedModels: hooks?.computer?.defaultModelId ? [hooks.computer.defaultModelId] : [],
+      }),
+      ...(switchModel?.organizationConnectionId === "connected-backup"
+        ? [
+            testCompanyModelRow(
+              run,
+              switchModel,
+              { id: "connected-secret", ciphertext: "connected-ciphertext" },
+              "connected-backup",
+            ),
+          ]
+        : []),
+    ]),
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
     $executeRaw: vi.fn(async () => 0),
     $queryRaw: vi.fn(async () => []),
@@ -275,7 +293,14 @@ async function runWithModel(
         if (backupReadFails && prisma.userModelRoleChoice.findMany.mock.calls.length > 2)
           throw new Error("Backup list unavailable");
         return switchModel
-          ? [{ ...switchModel, position: 1, thinkingLevel: null as string | null }]
+          ? [
+              {
+                organizationConnectionId: "company-backup",
+                ...switchModel,
+                position: 1,
+                thinkingLevel: null as string | null,
+              },
+            ]
           : [];
       }),
     },
@@ -683,9 +708,9 @@ describe("recent turn images follow model vision", () => {
     });
     vi.stubEnv("OPENROUTER_API_KEY", "fake-deployment-key");
     try {
-      await expect(resolve(backup.provider, backup.modelId)).rejects.toThrow(
-        "Manca un collegamento aziendale per questo modello.",
-      );
+      await expect(
+        resolve(backup.provider, backup.modelId, "organization:company-backup"),
+      ).rejects.toThrow("Il collegamento aziendale non è disponibile.");
       expect(prisma.secret.findFirst).not.toHaveBeenCalled();
       await expect(resolve("openai", "gpt-4o")).rejects.toThrow("Backup model is not selected");
       expect(prisma.secret.findFirst).not.toHaveBeenCalled();
@@ -698,11 +723,15 @@ describe("recent turn images follow model vision", () => {
     const backup = {
       provider: "openrouter",
       modelId: "openai/gpt-4o",
-      credentialId: "work-credential",
+      organizationConnectionId: "work-credential",
     };
     const { prisma, request } = await runWithModel(TEXT_ONLY_MODEL, backup);
     expect(request.fallbackModels).toEqual([
-      { provider: backup.provider, id: backup.modelId, connectionId: "work-credential" },
+      {
+        provider: backup.provider,
+        id: backup.modelId,
+        connectionId: "organization:work-credential",
+      },
     ]);
     const resolve = request.resolveFallbackModel;
     if (!resolve) throw new Error("Backup resolver is missing");
@@ -722,15 +751,22 @@ describe("recent turn images follow model vision", () => {
       "Backup model is not selected",
     );
     await expect(resolve(backup.provider, backup.modelId, "work-credential")).rejects.toThrow(
-      "Seleziona un modello collegato dall’azienda.",
+      "Backup model is not selected",
     );
+    await expect(
+      resolve(backup.provider, backup.modelId, "organization:work-credential"),
+    ).rejects.toThrow("Il collegamento aziendale non è disponibile.");
     expect(prisma.userModelCredential.findFirst).not.toHaveBeenCalled();
     expect(prisma.userModelPreference.findFirst).not.toHaveBeenCalled();
     expect(prisma.secret.findFirst).not.toHaveBeenCalled();
   });
 
   it("persists the switched model against the current run lease", async () => {
-    const backup = { provider: "openrouter", modelId: "openai/gpt-4o" };
+    const backup = {
+      provider: "openrouter",
+      modelId: "openai/gpt-4o",
+      organizationConnectionId: "connected-backup",
+    };
     const { prisma, request, run } = await runWithModel(TEXT_ONLY_MODEL, backup);
 
     expect(request?.model.id).toBe(TEXT_ONLY_MODEL);

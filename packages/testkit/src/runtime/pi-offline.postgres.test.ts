@@ -4,8 +4,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { ComposioConnector, FakeComposioClient, PiAgentRuntime } from "@rakazo/adapters";
 import { createDb } from "@rakazo/db";
+import { grantConnectedKoalaTestModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { describe, expect, it, vi } from "vitest";
 import { discardBotIntroRun } from "../discard-bot-intro.js";
+import { readEvalRunFile } from "../evals/run-file-evidence.js";
 import { sessionCookieHeader } from "../index.js";
 import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 import { asSystem } from "../system-db.js";
@@ -115,14 +117,19 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
       });
       expect(signup.status).toBeLessThan(400);
       const cookie = sessionCookieHeader(signup);
-      await rpc(handles.app, cookie, "models/connect", {
-        provider: model.model.provider,
-        modelId: model.model.id,
-        baseUrl: model.baseUrl,
-        apiKey: fixtureKey,
-        contextWindow: 160_000,
-        maxTokens: 4096,
-      });
+      const company = await rpc<{ id: string; modelId?: string }>(
+        handles.app,
+        cookie,
+        "models/connect",
+        {
+          provider: model.model.provider,
+          modelId: model.model.id,
+          baseUrl: model.baseUrl,
+          apiKey: fixtureKey,
+          contextWindow: 160_000,
+          maxTokens: 4096,
+        },
+      );
       const bot = await rpc<{ id: string }>(handles.app, cookie, "bots/create", {
         name: "File fixture",
         title: "",
@@ -131,6 +138,8 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
         notifyOnFinish: false,
       });
       await discardBotIntroRun(handles, cookie, bot.id);
+      const actor = await rpc<{ spaceId: string; userId: string }>(handles.app, cookie, "me", {});
+      await grantConnectedKoalaTestModel(handles.prisma, actor, company, bot.id);
       await rpc(handles.app, cookie, "bots/update", {
         botId: bot.id,
         modelProvider: model.model.provider,
@@ -186,9 +195,9 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
           async () => {
             const run = await asSystem(handles.prisma).run.findUnique({
               where: { id: sent.runId },
-              select: { status: true },
+              select: { status: true, error: true },
             });
-            if (run?.status === "failed") model.assertComplete();
+            if (run?.status === "failed") return run.error ?? "failed";
             return run?.status;
           },
           { timeout: 15_000, interval: 100 },
@@ -200,11 +209,9 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
         archived,
       );
       expect(configQueries().length).toBeGreaterThan(beforeTurn);
-      const file = await rpc<{ content: string }>(handles.app, cookie, "computer/readFile", {
-        botId: bot.id,
-        path: "notes/result.txt",
-      });
-      expect(file.content).toBe("hello");
+      expect(
+        await readEvalRunFile(handles, { ...actor, botId: bot.id }, sent.runId, "notes/result.txt"),
+      ).toBe("hello");
       const thread = await rpc<{ messages: Array<{ role: string; blocks: unknown[] }> }>(
         handles.app,
         cookie,

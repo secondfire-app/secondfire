@@ -110,6 +110,11 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
       );
       const actor = await rpc<{ spaceId: string; userId: string }>(handles.app, cookie, "me", {});
       await grantConnectedKoalaTestModel(handles.prisma, actor, company, bot.id);
+      await rpc(handles.app, cookie, "bots/update", {
+        botId: bot.id,
+        modelProvider: model.model.provider,
+        modelId: model.model.id,
+      });
       const artifact = await rpc<{ id: string }>(handles.app, cookie, "artifacts/create", {
         botId: bot.id,
         name: "picture.png",
@@ -128,7 +133,7 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
         headers: { "content-type": "application/json", cookie, origin: fixtureOrigin },
         body: JSON.stringify({ json: { ...input, imageHandling: "confirm" } }),
       });
-      expect(rejected.status).toBe(409);
+      expect(rejected.status, await rejected.text()).toBe(409);
       expect(model.requests).toHaveLength(0);
       const sent = await rpc<{ runId: string }>(handles.app, cookie, "threads/send", {
         ...input,
@@ -139,9 +144,9 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
           async () => {
             const run = await asSystem(handles.prisma).run.findUnique({
               where: { id: sent.runId },
-              select: { status: true },
+              select: { status: true, error: true },
             });
-            if (run?.status === "failed") model.assertComplete();
+            if (run?.status === "failed") return run.error ?? "failed";
             return run?.status;
           },
           { timeout: 15_000, interval: 100 },

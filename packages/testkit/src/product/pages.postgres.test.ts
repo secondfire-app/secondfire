@@ -20,6 +20,7 @@ import type {
 import { SHARED_PAGE_PATH_PREFIX } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import { deletePageShareSecrets, pageRevisionPendingCutoff } from "@rakazo/db";
+import { grantConnectedKoalaTestModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { pageViewerCode } from "@rakazo/page-kit/compile";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BotIntroHarness } from "../discard-bot-intro.js";
@@ -555,13 +556,15 @@ describePages("pages", () => {
       text: `call save_page with ${JSON.stringify({ title: "Consent", source })}`,
     });
     const { pageId } = (await lastResult(bot.id)) as { pageId: string };
-    await rpc(app, owner, "models/connect", {
+    const company = await rpc<{ id: string; modelId?: string }>(app, owner, "models/connect", {
       provider: "openai-compatible",
       apiKey: "test-key-not-a-real-secret",
       baseUrl: "https://models.example.test/fixture-route/v1",
       label: "Fixture model",
       modelId: "scripted",
     });
+    const actor = await rpc<{ spaceId: string; userId: string }>(app, owner, "me", {});
+    await grantConnectedKoalaTestModel(harness!.prisma, actor, company, bot.id);
     await db().bot.update({
       where: { id: bot.id },
       data: { modelProvider: "openai-compatible", modelId: "scripted" },

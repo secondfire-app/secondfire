@@ -110,9 +110,11 @@ type Block = { kind: string; text?: string; name?: string; artifactId?: string }
       async () => {
         const runs = await db().run.findMany({ where: { threadId, createdAt: { gte: before } } });
         expect(runs.length).toBeGreaterThan(0);
-        expect(runs.map((run) => run.status).filter((status) => status !== "completed")).toEqual(
-          [],
-        );
+        expect(
+          runs
+            .filter((run) => run.status !== "completed")
+            .map(({ status, error }) => ({ status, error })),
+        ).toEqual([]);
       },
       { timeout: 20_000, interval: 100 },
     );

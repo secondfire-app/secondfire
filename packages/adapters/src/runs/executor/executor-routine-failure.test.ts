@@ -220,7 +220,14 @@ async function failRun(scenario: Scenario) {
                 },
               ]
             : scenario.switchToBackup
-              ? [{ ...scenario.switchToBackup, position: 1, thinkingLevel: null }]
+              ? [
+                  {
+                    ...scenario.switchToBackup,
+                    organizationConnectionId: "backup",
+                    position: 1,
+                    thinkingLevel: null,
+                  },
+                ]
               : [],
       ),
     },

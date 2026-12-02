@@ -313,7 +313,7 @@ async function runTurn({
   // The run's lease runs in a transaction too.
   Object.assign(tx, {
     $queryRaw: vi.fn(async (query: TemplateStringsArray) =>
-      query.join("").includes("FOR UPDATE OF c") && primaryConnected
+      Array.isArray(query) && query.join("").includes("FOR UPDATE OF c") && primaryConnected
         ? [{ secretId: "secret-primary", ciphertext: "cipher-secret-primary" }]
         : [],
     ),

@@ -509,9 +509,11 @@ describeIntegration("agent import", () => {
     );
     // The imported key is added without switching the user's default model.
     expect((await mainModel()).map((row) => row.organizationConnectionId)).toEqual([existing.id]);
-    const secrets = await db.secret.findMany({ where: { userId: owner.userId } });
-    expect(secrets.length).toBeGreaterThan(0);
-    for (const secret of secrets) expect(secret.ciphertext).not.toContain("placeholder-");
+    for (const credential of credentials) {
+      expect(credential.ciphertext.length).toBeGreaterThan(0);
+      expect(credential.ciphertext).not.toContain("placeholder-");
+    }
+    expect(await db.secret.count({ where: { userId: owner.userId, kind: "model" } })).toBe(0);
 
     const servers = await db.mcpServer.findMany({
       where: owner,

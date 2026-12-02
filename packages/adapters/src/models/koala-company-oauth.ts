@@ -50,6 +50,7 @@ export function companyOAuthCallbacks(
           );
           if (opened.kind !== "oauth" || opened.reconnectRequired) throw reconnect();
           const credential = opened.credential;
+          if (oauthAccountChange(original, credential)) throw revoked();
           if (
             credential.access !== held.access ||
             credential.refresh !== held.refresh ||

@@ -48,6 +48,7 @@ export type ChatModelDeps = {
 export type ChatConnectionState = {
   supportsImages?: boolean;
   imageModels?: Set<string>;
+  modelsAllowingThinkingOff?: Set<string>;
   catalogEntries?: ReadonlyMap<string, ModelCatalogEntry>;
   summary?: ReturnType<typeof modelCredentialDto>;
   credential: NonNullable<ModelCredential>;
@@ -90,6 +91,7 @@ export function chatConnectionModels(
   const connection = { credential, allowed, authKind: kind, modelSettings: secret.models };
   if (!allowed || (secret.kind === "oauth" && secret.reconnectRequired))
     return { ...connection, models: [] };
+  const modelsAllowingThinkingOff = new Set<string>();
   if (kind === "openai_compatible") {
     const models = enabledOpenAiCompatibleModelIds(secret, credential.defaultModel)
       // Koala fork: only what Koala Gateway sends, to this connection's own address.
@@ -102,9 +104,9 @@ export function chatConnectionModels(
         ),
       )
       .map((modelId) => {
-        const thinkingLevels = (
-          compatibleThinkingLevels(credential, plaintext, modelId).allowed ?? []
-        ).filter((level) => level !== "off") as ThinkingLevel[];
+        const offered = compatibleThinkingLevels(credential, plaintext, modelId).allowed ?? [];
+        if (offered.includes("off")) modelsAllowingThinkingOff.add(modelId);
+        const thinkingLevels = offered.filter((level) => level !== "off") as ThinkingLevel[];
         return {
           provider,
           modelId,
@@ -114,7 +116,7 @@ export function chatConnectionModels(
           thinkingLevel: nearestChatThinkingLevel(credential.thinkingLevel, thinkingLevels),
         };
       });
-    return { ...connection, models };
+    return { ...connection, models, modelsAllowingThinkingOff };
   }
   const entries: readonly ModelCatalogEntry[] =
     catalog ?? listAvailablePiCatalog({ [provider]: kind });
@@ -132,6 +134,7 @@ export function chatConnectionModels(
         koalaPickerAdmits(provider, entry.id, [kind === "oauth" ? "oauth" : "api-key"]),
     )
     .map((entry) => {
+      if (entry.thinkingLevels?.includes("off")) modelsAllowingThinkingOff.add(entry.id);
       const thinkingLevels = (entry.thinkingLevels ?? []).filter((level) => level !== "off");
       return {
         provider,
@@ -142,7 +145,7 @@ export function chatConnectionModels(
         thinkingLevel: nearestChatThinkingLevel(credential.thinkingLevel, thinkingLevels),
       };
     });
-  return { ...connection, models };
+  return { ...connection, models, modelsAllowingThinkingOff };
 }
 
 /** Saved choices use the same local description as the original settings path; never fetch a catalog. */
