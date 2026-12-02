@@ -4,10 +4,14 @@ titolo: Memoria
 pubblico: persone
 riassunto: La pagina «Memoria»: i fogli, la mappa, e «Chiedi alla memoria» per ritrovare dove si è parlato di una cosa.
 stato: pronto
-aggiornato: 2026-11-23
+aggiornato: 2026-12-02
 ---
 
 «Memoria» è la pagina dove trovi quello che l'azienda sa: i fogli che scrivete tu e gli agenti, da leggere come un libro o da guardare come una mappa. Da lì puoi anche fare una domanda a tutta la memoria.
+
+## Insegnamenti del team
+
+Quando porti un estratto nella conoscenza di un team di agenti, puoi indicare un tema e confermarlo come insegnamento. Se due conferme sullo stesso tema sono in conflitto, il team usa l’ultima. In «Memoria» vedi l’avviso e le versioni precedenti. Se scegli una competenza aziendale, la modifica passa da «Approvazioni».
 
 ## Dove si trova
 
@@ -60,12 +64,12 @@ Con la funzione spenta niente cambia: gli agenti salvano i ricordi da soli, come
 Con la funzione accesa la memoria la scrive Koala, da solo e senza farsi vedere:
 
 - **Quando**: dieci minuti dopo che una chat si è fermata. Subito, se scrivi «ricorda che…», «segnati…» o «prendi nota…».
-- **Dove**: quello che dici in una chat privata resta negli appunti di quella chat. Quello che si dice in una chat che leggono tutti va nella memoria dell'azienda. Esempio: in una chat condivisa con tutti scrivi «da dicembre i bonifici partono il 12 e il 27»; dieci minuti dopo ogni agente lo sa.
+- **Dove**: quello che dici in una chat privata resta negli appunti di quella chat. Quello che si dice in una chat che leggono tutti va nella memoria dell'azienda. Esempio: in una chat condivisa con tutti scrivi «da dicembre i bonifici partono il 12 e il 27»; dieci minuti dopo gli agenti possono usarlo per le persone autorizzate.
 - **Gli agenti** non scrivono più la memoria né i fogli. Possono lasciare una nota, che Koala legge insieme alla chat. Una nota non fa partire Koala subito: aspetta anche lei i dieci minuti.
 - **Un dato trovato fuori** (un'email, un sito, un allegato) entra con i segni «trovato dall'agente» e «da confermare». Resta scritto nella memoria, ma gli agenti non lo leggono finché una persona non lo conferma in chat.
 - **Le tue modifiche vincono**: se cambi a mano un documento della memoria, Koala non lo annulla. La storia delle versioni e «Riporta indietro» restano.
 
-Da sapere prima di accenderla: per leggere le chat, anche quelle private delle altre persone, Koala usa il modello collegato da chi accende l'interruttore. Per questo chi non ha un modello collegato non può accenderla: la schermata lo dice.
+Da sapere prima di accenderla: per leggere le chat, anche quelle private delle altre persone, Koala usa il modello aziendale concesso a chi accende l’interruttore. Se manca un modello utilizzabile, la schermata lo segnala.
 
 Se il modello di chi l'ha accesa non c'è più, nella stessa schermata titolare e amministratori leggono «Lo scrittore è fermo: manca il modello di chi l'ha acceso». Finché è fermo nessuno scrive la memoria. Un altro amministratore che ha un modello collegato preme «Usa il mio modello» e lo scrittore riparte con il suo.
 

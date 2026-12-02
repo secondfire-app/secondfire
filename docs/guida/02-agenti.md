@@ -4,7 +4,7 @@ titolo: Agenti
 pubblico: persone
 riassunto: Creare un agente, il nome e il ruolo, la memoria, le competenze e il computer.
 stato: pronto
-aggiornato: 2026-11-27
+aggiornato: 2026-12-02
 ---
 
 Un agente è un assistente con un compito preciso: per esempio «Amministrazione», «Legale» o «Coordinatore sito web». Lavora nelle chat, ricorda quello che gli dici e, se ha un computer, apre siti e prepara file.
@@ -78,7 +78,7 @@ Con il ricontrollo giornaliero attivo, un lavoro lasciato fermo per quattordici 
 L'agente ricorda quello che gli chiedi di ricordare. Basta dirlo: «Ricorda che il cliente Rossi vuole le fatture in PDF». Lo salva da solo, senza chiederti conferma.
 
 - La memoria di ogni agente tiene circa 16 KB di appunti e si può tenere pulita: i doppioni e le voci superate vengono tolti, e ogni pulizia si può riportare indietro.
-- La pagina «Memoria» nella barra mostra la memoria comune dello spazio, che leggono tutti gli agenti. Da lì puoi anche fare una domanda a tutta la memoria: vedi il capitolo «Memoria».
+- La pagina «Memoria» nella barra mostra la memoria comune dello spazio, che l’agente può consultare per le persone autorizzate. L’agente di un ospite vede soltanto i documenti condivisi espressamente con quell’ospite. Da lì puoi anche fare una domanda a tutta la memoria: vedi il capitolo «Memoria».
 
 ### La memoria resta pulita
 
@@ -125,11 +125,11 @@ Esempio: apri la pagina, condividila con un collega e scrivi all'agente «Rivedi
 
 ## Il computer dell'agente
 
-Un agente può avere un computer suo, oppure usare il computer di squadra dello spazio. Con il computer apre siti nel browser, scarica e prepara file, usa programmi.
+Anche con un computer di squadra, ogni agente lavora su un disco riservato alla chat e ai suoi destinatari. Se Anna e Bruno hanno due chat private con lo stesso agente, ciascuna usa un disco diverso. La separazione vale anche per i programmi e i comandi.
 
-- Il computer si accende da solo quando serve. Puoi accenderlo anche a mano dalla scheda dell'agente: lo può fare il titolare e ogni persona a cui l'agente è condiviso.
+- Il computer si accende da solo quando serve. Puoi accenderlo anche a mano dalla scheda dell'agente: serve il permesso di usare il computer dell’agente. Il computer aperto a mano ha un disco personale separato da quelli delle chat.
 - Il browser tiene aperte poche schede alla volta, così il computer non si blocca: le più vecchie si chiudono da sole.
-- L’agente può usare comandi più liberi per preparare i file, per esempio ripetere lo stesso lavoro su più documenti. Restano bloccati i comandi che fermano il browser o lo schermo condiviso con gli altri agenti.
+- L’agente può usare comandi più liberi per preparare i file, per esempio ripetere lo stesso lavoro su più documenti. Restano bloccati i comandi che fermano il browser o lo schermo in uso.
 - Tu puoi guardare lo schermo del computer dalla scheda e, se serve, prendere il controllo.
 
 ## Lavori programmati con una fine
@@ -146,7 +146,7 @@ Quando importi un file compatibile che contiene più agenti, Koala ti mostra que
 
 ## Competenze condivise
 
-La condivisione delle competenze tra spazi attende i livelli di accesso. Le regole seguenti descrivono come funzionano approvazioni e ripristini quando la condivisione viene attivata.
+L’amministratore sceglie quali persone e quali agenti possono usare ogni competenza condivisa tra gli spazi dell’azienda.
 
 Gli amministratori possono condividere con l'organizzazione raccolte di strumenti, le competenze che contengono e le competenze scritte a mano. La condivisione è una scelta esplicita: per esempio, una competenza «Prepara un preventivo» può essere resa disponibile ai colleghi di tutti gli spazi senza installarla separatamente per ciascuno.
 

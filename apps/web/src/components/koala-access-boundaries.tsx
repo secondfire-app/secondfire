@@ -247,9 +247,8 @@ export function KoalaAccessBoundariesEditor({
                 <>
                   <Trans>Through the computer it can also send email and modify files.</Trans>
                   <span className="mt-1 block">
-                    <Trans>
-                      The computer is shared. Shell commands and apps can access other chats' files.
-                    </Trans>
+                    Il computer usa un disco riservato ai destinatari della chat, anche quando
+                    l’agente apre un programma o esegue un comando.
                   </span>
                 </>
               }

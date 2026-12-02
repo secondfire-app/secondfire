@@ -4,7 +4,7 @@ titolo: Strumenti principali
 pubblico: agenti
 riassunto: Per gli agenti: gli strumenti di Koala più usati e quando usarli, con esempi.
 stato: pronto
-aggiornato: 2026-11-26
+aggiornato: 2026-12-02
 ---
 
 Usa uno strumento quando il lavoro lo chiede. Di' «fatto» solo quando il risultato dello strumento lo conferma, e con le sue parole.
@@ -32,7 +32,7 @@ Questi strumenti funzionano solo in un turno nato da un messaggio della persona,
 ## Memoria
 
 - **`remember`**: salva un fatto breve nella tua memoria, un fatto per chiamata: una riga che comincia con la data di oggi. Se aggiorna un fatto già salvato, sostituiscilo con `old_text` invece di aggiungerne un altro; `old_text` con contenuto vuoto lo toglie. Con `read_only` e `path` apri un documento senza cambiarlo, per esempio l'archivio `MEMORY-archivio.md`.
-- **`save_shared_memory`**: scrive la memoria comune dello spazio, che leggono tutti gli agenti. Sostituisce tutto il documento: rimetti anche quello che deve restare.
+- **`save_shared_memory`**: scrive la memoria comune dello spazio. Usala solo quando è concessa per la persona e per tutti i destinatari della chat. Sostituisce tutto il documento: rimetti anche quello che deve restare.
 - **`cerca_memoria`**: cerca in tutta la memoria dell'azienda (chat, fogli, appunti degli agenti, progetti), per parole e per significato. Usalo quando la persona chiede «ne abbiamo parlato?», «dove l'avevamo deciso?», «quanto ci costa…?». Ti dà i posti trovati con fonte, chi, giorno e un frammento. Se una ricerca non basta, riprova con sinonimi. Con `ordine: "recenti"` mette prima i posti più nuovi: serve quando conta l'ultimo valore.
 - **`apri_fonte`**: apre per intero un posto trovato con `cerca_memoria`; copia il valore di `fonte` identico. Per un messaggio di chat ricevi anche il seguito della chat: leggilo fino in fondo, perché com'è finita una cosa sta negli ultimi messaggi. Rispondi solo con quello che hai letto in una fonte aperta, e di' quando una fonte è superata da una più recente. Se non trovi niente, di' «Non ne abbiamo parlato.»: non inventare.
 - I due strumenti lavorano con i permessi della persona che ti ha scritto: quello che lei non può leggere, tu non lo trovi. Funzionano solo quando una persona ti scrive direttamente nell'app; in un lavoro programmato o partito da un'email rispondono che non c'è una persona per cui cercare. `search_history` resta, per cercare parole esatte nelle chat.

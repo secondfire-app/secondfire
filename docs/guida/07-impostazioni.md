@@ -50,11 +50,11 @@ In «Generali» puoi scegliere se vedere il selettore del modello nella chat e s
 
 ## I modelli dell’azienda
 
-Il titolare o un amministratore collega per l’azienda un abbonamento con accesso OAuth oppure un servizio a consumo. Nella chat scegli fra i modelli collegati dall’azienda e ammessi da Koala. Puoi cambiare l’impegno per una risposta. Se una scelta salvata viene revocata, scegli un altro modello aziendale disponibile.
+Il titolare o un amministratore collega per l’azienda un abbonamento con accesso OAuth oppure un servizio a consumo. Nella chat scegli fra i singoli modelli concessi dall’azienda e ammessi da Koala. Se una chiave paga due modelli, l’assegnazione di uno vale soltanto per quello. Puoi cambiare l’impegno per una risposta. Se una scelta salvata viene revocata, scegli un altro modello aziendale disponibile.
 
 Quando la generazione di immagini e video è abilitata per l’installazione, le relative scelte sono limitate ai modelli aziendali disponibili per quel lavoro.
 
-Il titolare o un amministratore sceglie in «Modelli» anche il modello per le pratiche del commercialista. L’azienda cliente della pratica sostiene il costo. Se il modello manca o viene revocato, il commercialista legge il motivo, la domanda si ferma senza addebiti e il titolare vede un avviso.
+Il titolare o un amministratore sceglie in «Modelli» anche il modello per le pratiche del commercialista. L’amministratore può delegare questa scelta a una persona interna. L’azienda cliente della pratica sostiene il costo. Se il modello manca o viene revocato, il commercialista legge il motivo, la domanda si ferma senza addebiti e il titolare vede un avviso.
 
 ## Parole da riconoscere nella dettatura
 
@@ -78,7 +78,9 @@ Nell’app per computer e nell’app per telefono, in «Generali», puoi accende
 
 ## Collegamenti condivisi dall'organizzazione
 
-Un amministratore può scegliere di condividere con l'organizzazione una connessione alle app o un servizio aggiuntivo. Per una stessa app può collegare più account, con nomi diversi: per esempio «Posta vendite» e «Posta acquisti». La condivisione non collega nulla da sola.
+Un amministratore può scegliere di condividere con l'organizzazione una connessione alle app o un servizio aggiuntivo. Per una stessa app può collegare più account, con nomi diversi: per esempio «Posta vendite» e «Posta acquisti». L’amministratore concede ogni account separatamente a persone e agenti. Una persona o un agente può proporre un’installazione. L’amministratore decide.
+
+Per Postiz l’amministratore può delegare a una persona interna il collegamento di un singolo profilo social. Chi deve pubblicare riceve il permesso per quel profilo. Con l’accesso a Instagram Vendite puoi pubblicare lì senza un’approvazione per ogni invio. LinkedIn Direzione richiede un permesso distinto.
 
 In «Modelli» puoi scegliere un modello condiviso dall'organizzazione per lo spazio in cui stai lavorando, se un amministratore lo ha aggiunto. Restano i controlli di Koala sui modelli e sui destinatari ammessi. Se il collegamento manca o non è leggibile, Koala lo segnala invece di usare un'altra chiave.
 

@@ -4,7 +4,7 @@ titolo: Chat
 pubblico: persone
 riassunto: Chat nuova, chat condivisa con i colleghi, agenti e team nella chat, rispondere a un messaggio, scrivere dal telefono, azioni sulle chat.
 stato: pronto
-aggiornato: 2026-11-27
+aggiornato: 2026-12-02
 ---
 
 Ogni agente ha la sua chat principale, «Attività dell'agente», e le chat nuove che apri con lui. Una chat è privata finché non la condividi.
@@ -15,7 +15,9 @@ Apri l'agente nella barra e scegli «Nuova chat». Così un argomento nuovo non 
 
 ## Chat condivisa
 
-Una chat condivisa la vedono anche i colleghi che scegli.
+Una chat condivisa la vedono anche i colleghi che scegli. L’agente usa in una risposta comune soltanto fonti accessibili a tutti i destinatari.
+
+Nell’interfaccia web, per condividere un estratto apri un tuo messaggio nella chat privata e scegli «Porta nella conoscenza». Seleziona il testo, gli eventuali allegati e il team o l’azienda. Chi riceve l’estratto legge solo ciò che hai confermato. Da «Memoria» puoi correggerlo o ritirarlo. Anche l’amministratore può correggerlo. La cronologia conserva le versioni.
 
 - **A mano:** tocca la pillola «Privata» sotto il nome dell'agente: si apre «Condividi la chat». In «Chi la legge» tocca «Aggiungi team o persone», scegli e salva. Chi la riceve la trova in cima alla sua barra, sotto «Condivise con me», finché non la apre (vedi «Le chat nella barra»).
 - **Chiedendolo all'agente:** «Apri una chat condivisa con Jack sul preventivo Bianchi». L'agente la crea con i tuoi permessi e ti dice chi la vede.
