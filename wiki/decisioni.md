@@ -9,6 +9,12 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 02/12/2026 — La memoria di Koala non si apre ad assistenti esterni, per ora
+- Parole: «No per ora sono funzionalità che dovremmo avere interne e fare gestire direttamente a koala non ai competitor»
+- Fonte: elemento 68 del bot Analyst, 02/12/2026, risposta scritta dall'owner alla domanda «Koala apre la sua memoria a Claude e ChatGPT dei clienti, via MCP?» (scelte: «No, per ora»; «Sì, solo dati non riservati e dopo gli accessi», consigliata; «Sì, subito»); report di Analyst «Fivo contro Koala», decisione 1 (il collegamento al report sta nella cassetta); segnalazione `c34cb873`.
+- Cambia: per ora Koala non apre la sua memoria ad assistenti esterni come Claude e ChatGPT dei clienti, via MCP. Memoria aziendale con fonte, avvisi e risposte con fonte sono funzioni che Koala deve avere al suo interno e gestire da sé, non lasciare ai concorrenti come Fivo.
+- Applicata in: non ancora; passata a Koala Coordinator il 02/12/2026.
+
 ## 02/12/2026 — Seconda misura sui file Word ed Excel: ci si ferma alla prima
 - Parole: «Fermati ok»
 - Fonte: chat Home del bot Secretary, 02/12/2026 alle 02:09 UTC, risposta alla domanda dell'elemento 59 «Ci fermiamo alla prima misura o facciamo un altro giro di correzioni?» (scelte: «Fermiamoci alla prima misura», «Altro giro di correzioni»), dopo che Secretary aveva consigliato di fermarsi; segnalazione `adb03d4a`.

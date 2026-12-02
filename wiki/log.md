@@ -414,3 +414,5 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 - 01/12 — Koala Code lascia il posto a Koala Build, con un bot dedicato; i dodici blocchi del sito mix li rivede tutti Koala Coordinator. Voci del 01/12 in [decisioni](./decisioni.md). Seconda misura Word ed Excel: la terza rilettura della preparazione della copia dice da correggere; domanda all'owner se fermarsi o fare un altro giro.
 
 - 02/12 — L'owner ferma la seconda misura sui file Word ed Excel alla prima e approva il passaggio del server di prova a cpx42, subito (101,73 USD al mese con IVA). Voci del 02/12 in [decisioni](./decisioni.md).
+
+- 02/12 — L'owner sceglie di non aprire per ora la memoria di Koala ad assistenti esterni via MCP: le funzioni restano dentro Koala. Voce del 02/12 in [decisioni](./decisioni.md).
