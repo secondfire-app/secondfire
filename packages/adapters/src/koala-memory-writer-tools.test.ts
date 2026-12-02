@@ -31,6 +31,7 @@ describe("Koala memory writer: which tools bring text from outside", () => {
   it("takes as from outside whatever it does not know", () => {
     expect(koalaWriterToolFromOutside("cerca_memoria")).toBe(false);
     expect(koalaWriterToolFromOutside("remember")).toBe(false);
+    expect(koalaWriterToolFromOutside("installation_propose")).toBe(false);
     expect(koalaWriterToolFromOutside("read_email")).toBe(true);
     expect(koalaWriterToolFromOutside("mcp__gmail__search")).toBe(true);
     expect(koalaWriterToolFromOutside("a_tool_added_tomorrow")).toBe(true);

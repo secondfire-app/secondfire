@@ -76,6 +76,7 @@ export const KOALA_WRITER_INSIDE_TOOLS: ReadonlySet<string> = new Set([
   "read_news",
   "call_johnny",
   "skill_read",
+  "installation_propose",
   "skill_create",
   "skill_update",
   "skill_delete",

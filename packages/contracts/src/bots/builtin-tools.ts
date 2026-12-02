@@ -136,6 +136,7 @@ export const BUILTIN_TOOL_NAMES = [
   "end_call",
   "call_user",
   "skill_read",
+  "installation_propose",
   "skill_create",
   "skill_update",
   "skill_delete",
