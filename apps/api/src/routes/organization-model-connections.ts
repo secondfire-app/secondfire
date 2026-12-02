@@ -90,16 +90,7 @@ export function organizationModelConnectionRoutes({ deps, authed, codexCatalog }
           where: membershipKey(actor),
           select: { organizationModelConnectionId: true, organizationModelId: true },
         });
-        const [connections, managed] = membership
-          ? await Promise.all([
-              deps.prisma.organizationModelConnection.findMany({
-                where: organizationModelConnectionIn(actor),
-                select: { ...connectionSummary, forPractices: true },
-                orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-              }),
-              managedOrganizationId(deps.prisma, actor),
-            ])
-          : ([[], null] as const);
+        const managed = membership ? await managedOrganizationId(deps.prisma, actor) : null;
         const canSelectPractice =
           Boolean(managed) ||
           Boolean(membership && (await koalaCanSelectPracticeModel(deps.prisma, actor)));
@@ -109,12 +100,12 @@ export function organizationModelConnectionRoutes({ deps, authed, codexCatalog }
           actor,
         );
         return {
-          connections: connections.flatMap((row) => {
-            const state = usable.get("organization:" + row.id);
-            return state
-              ? [{ ...row, modelId: state.credential.defaultModel ?? state.models[0]!.modelId }]
-              : [];
-          }),
+          connections: [...usable.values()].map(({ credential, models }) => ({
+            id: credential.id.slice("organization:".length),
+            provider: credential.provider,
+            modelId: credential.defaultModel ?? models[0]!.modelId,
+            label: credential.label,
+          })),
           modelOptions: [...usable.values()].flatMap((state) =>
             state.models.map((model) => ({
               id: state.credential.id.slice("organization:".length),
