@@ -93,7 +93,12 @@ export function OrganizationModelSettings({
         <View style={styles.card}>
           <MenuPicker
             label="Modello aziendale per questo spazio"
-            value={selected?.key ?? ""}
+            value={
+              selected?.key ??
+              (view.selectedId
+                ? JSON.stringify([view.selectedId, view.selectedModelId ?? null])
+                : "")
+            }
             placeholder={t`Unavailable organization model`}
             choices={[
               { key: "", label: "Nessun modello aziendale selezionato" },
