@@ -1,7 +1,7 @@
 import type { KoalaAccessCompany } from "@rakazo/contracts";
-import { Button } from "@rakazo/ui-web";
+import { Button, OptionSelect } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useSpaceQueries } from "../lib/query/query";
 import { useSpaceRpc } from "../lib/query/space-rpc";
 import { useKoalaAccessActions } from "./koala-access-data";
@@ -18,6 +18,7 @@ const names = {
   document: "Documento",
 };
 export function KoalaResourceAccess({ company }: { company: KoalaAccessCompany }) {
+  const fields = useId();
   const queries = useSpaceQueries();
   const rpc = useSpaceRpc();
   const { api, onChanged } = useKoalaAccessActions();
@@ -70,16 +71,21 @@ export function KoalaResourceAccess({ company }: { company: KoalaAccessCompany }
   return (
     <section className="space-y-5">
       <h3 className="font-semibold">Accesso a conoscenza e collegamenti</h3>
-      <label className="block">
+      <label className="block" htmlFor={`${fields}-selected`}>
         Risorsa{" "}
-        <select value={selected} onChange={(e) => setSelected(e.target.value)}>
-          <option value="">Scegli una risorsa</option>
-          {data.resources.map((item) => (
-            <option key={key(item)} value={key(item)}>
-              {names[item.kind]} · {item.label}
-            </option>
-          ))}
-        </select>
+        <OptionSelect
+          id={`${fields}-selected`}
+          aria-label="Risorsa"
+          value={selected}
+          onValueChange={setSelected}
+          options={[
+            { value: "", label: "Scegli una risorsa" },
+            ...data.resources.map((item) => ({
+              value: key(item),
+              label: names[item.kind] + " · " + item.label,
+            })),
+          ]}
+        />
       </label>
       {resource && (
         <fieldset className="space-y-1">
@@ -164,40 +170,49 @@ export function KoalaResourceAccess({ company }: { company: KoalaAccessCompany }
             );
           }}
         >
-          <label className="block">
+          <label className="block" htmlFor={`${fields}-person`}>
             Persona{" "}
-            <select required value={person} onChange={(e) => setPerson(e.target.value)}>
-              <option value="">Scegli una persona interna</option>
-              {company.people.map((p) => (
-                <option key={p.userId} value={p.userId}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+            <OptionSelect
+              id={`${fields}-person`}
+              aria-label="Persona"
+              value={person}
+              onValueChange={setPerson}
+              options={[
+                { value: "", label: "Scegli una persona interna" },
+                ...company.people.map((p) => ({ value: p.userId, label: p.name })),
+              ]}
+              required
+            />
           </label>
-          <label className="block">
+          <label className="block" htmlFor={`${fields}-action`}>
             Incarico{" "}
-            <select
+            <OptionSelect
+              id={`${fields}-action`}
+              aria-label="Incarico"
               value={action}
-              onChange={(e) =>
-                setAction(e.target.value === "postiz_connect" ? "postiz_connect" : "practice_model")
+              onValueChange={setAction}
+              options={
+                [
+                  { value: "practice_model", label: "Scegliere il modello per le pratiche" },
+                  { value: "postiz_connect", label: "Collegare un profilo Postiz" },
+                ] as const
               }
-            >
-              <option value="practice_model">Scegliere il modello per le pratiche</option>
-              <option value="postiz_connect">Collegare un profilo Postiz</option>
-            </select>
+            />
           </label>
           {action === "postiz_connect" && (
-            <label className="block">
+            <label className="block" htmlFor={`${fields}-server`}>
               Profilo social{" "}
-              <select required value={server} onChange={(e) => setServer(e.target.value)}>
-                <option value="">Scegli un profilo</option>
-                {data.profiles.map((p) => (
-                  <option key={p.serverId} value={p.serverId}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+              <OptionSelect
+                id={`${fields}-server`}
+                aria-label="Profilo social"
+                value={server}
+                onValueChange={setServer}
+                options={[
+                  { value: "", label: "Scegli un profilo" },
+                  ...data.profiles.map((p) => ({ value: p.serverId, label: p.name })),
+                ]}
+                required
+              />
             </label>
           )}
           <label className="block">
@@ -208,7 +223,10 @@ export function KoalaResourceAccess({ company }: { company: KoalaAccessCompany }
               onChange={(e) => setExpiry(e.target.value)}
             />
           </label>
-          <Button type="submit" disabled={mutation.busy}>
+          <Button
+            type="submit"
+            disabled={mutation.busy || !person || (action === "postiz_connect" && !server)}
+          >
             Concedi delega
           </Button>
         </form>

@@ -1,12 +1,13 @@
-import { Button } from "@rakazo/ui-web";
+import { Button, OptionSelect } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { connectMcpOauth } from "../lib/integrations/mcp-connect";
 import { useSpaceQueries } from "../lib/query/query";
 import { useSpaceRpc } from "../lib/query/space-rpc";
 import { useKoalaAccessMutation } from "./koala-access-ui";
 
 export function KoalaOfficeRequests({ manager }: { manager: boolean }) {
+  const fields = useId();
   const queries = useSpaceQueries(),
     rpc = useSpaceRpc();
   const requests = useQuery(queries.capabilities.proposals.queryOptions({ staleTime: 0 }));
@@ -36,15 +37,23 @@ export function KoalaOfficeRequests({ manager }: { manager: boolean }) {
         </Button>
       ))}
       <h3 className="font-semibold">Proposte di installazione</h3>
-      <label className="block">
+      <label className="block" htmlFor={`${fields}-kind`}>
         Tipo
-        <select value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}>
-          <option value="plugin">Raccolta</option>
-          <option value="mcp">Servizio MCP</option>
-          <option value="api">API</option>
-          <option value="graphql">GraphQL</option>
-          <option value="skill">Competenza</option>
-        </select>
+        <OptionSelect
+          id={`${fields}-kind`}
+          aria-label="Tipo"
+          value={kind}
+          onValueChange={setKind}
+          options={
+            [
+              { value: "plugin", label: "Raccolta" },
+              { value: "mcp", label: "Servizio MCP" },
+              { value: "api", label: "API" },
+              { value: "graphql", label: "GraphQL" },
+              { value: "skill", label: "Competenza" },
+            ] as const
+          }
+        />
       </label>
       <label className="block">
         Nome

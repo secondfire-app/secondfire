@@ -1,8 +1,8 @@
 import type { ThreadMessage } from "@rakazo/contracts";
 import { selectableMessageText } from "@rakazo/core";
-import { Button } from "@rakazo/ui-web";
+import { Button, OptionSelect } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useSpaceQueries } from "../lib/query/query";
 import { useSpaceRpc } from "../lib/query/space-rpc";
 import { KoalaAccessDialog, useKoalaAccessMutation } from "./koala-access-ui";
@@ -14,6 +14,7 @@ export function KoalaShareKnowledge({
   message: ThreadMessage;
   onClose: () => void;
 }) {
+  const fields = useId();
   const rpc = useSpaceRpc();
   const teams = useQuery(useSpaceQueries().koalaTeams.list.queryOptions());
   const skills = useQuery(useSpaceQueries().agentSkills.list.queryOptions());
@@ -95,17 +96,19 @@ export function KoalaShareKnowledge({
         Titolo
         <input value={topic} maxLength={120} onChange={(event) => setTopic(event.target.value)} />
       </label>
-      <label className="block">
+      <label className="block" htmlFor={`${fields}-team`}>
         Destinatari
-        <select value={team} onChange={(event) => setTeam(event.target.value)}>
-          <option value="">Scegli chi può leggere</option>
-          <option value="office">Tutte le persone interne all’ufficio</option>
-          {teams.data?.teams.map((row) => (
-            <option value={row.id} key={row.id}>
-              {row.name}
-            </option>
-          ))}
-        </select>
+        <OptionSelect
+          id={`${fields}-team`}
+          aria-label="Destinatari"
+          value={team}
+          onValueChange={setTeam}
+          options={[
+            { value: "", label: "Scegli chi può leggere" },
+            { value: "office", label: "Tutte le persone interne all’ufficio" },
+            ...(teams.data?.teams ?? []).map((row) => ({ value: row.id, label: row.name })),
+          ]}
+        />
       </label>
       {message.blocks.map((block) =>
         (block.kind === "image" || block.kind === "file") && block.artifactId ? (
@@ -134,18 +137,20 @@ export function KoalaShareKnowledge({
         Usa come insegnamento sul tema indicato nel titolo
       </label>
       {teaching && (
-        <label className="block">
+        <label className="block" htmlFor={`${fields}-skill`}>
           Competenza aziendale da modificare
-          <select value={skill} onChange={(event) => setSkill(event.target.value)}>
-            <option value="">Insegnamento sul tema indicato</option>
-            {skills.data
-              ?.filter((item) => item.organization && item.source === "user")
-              .map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-          </select>
+          <OptionSelect
+            id={`${fields}-skill`}
+            aria-label="Competenza aziendale da modificare"
+            value={skill}
+            onValueChange={setSkill}
+            options={[
+              { value: "", label: "Insegnamento sul tema indicato" },
+              ...(skills.data ?? [])
+                .filter((item) => item.organization && item.source === "user")
+                .map((item) => ({ value: item.id, label: item.name })),
+            ]}
+          />
         </label>
       )}
     </KoalaAccessDialog>
