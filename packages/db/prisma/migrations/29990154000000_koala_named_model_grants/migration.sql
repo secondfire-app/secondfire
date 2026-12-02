@@ -84,7 +84,7 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,
   AND (regexp_split_to_array(p.role,'\s*,\s*') && ARRAY['owner','admin']
     OR public.koala_level_granted(s.id,'model',public.koala_model_resource(connection_id,model_id),person))
   AND (NULLIF(current_setting('app.koala_subject',true),'') IS NULL OR
-     (current_setting('app.koala_subject',true)::jsonb @> jsonb_build_object('spaceId',s.id,'userId',person)
+     (NULLIF(current_setting('app.koala_subject',true),'')::jsonb @> jsonb_build_object('spaceId',s.id,'userId',person)
      AND public.koala_level_visible(m."organizationId",'model',public.koala_model_resource(connection_id,model_id)))))
 $$;
 REVOKE ALL ON FUNCTION koala_company_role_model_allowed(text,text,text,text,text) FROM PUBLIC;

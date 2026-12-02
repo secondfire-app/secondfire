@@ -7,8 +7,8 @@ RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pub
     ON m."organizationId"=s."organizationId" AND m."userId"=person
   WHERE s.id=office AND s."deletingAt" IS NULL AND public.app_rls_bypass()
     AND (NULLIF(current_setting('app.koala_subject',true),'') IS NULL OR
-      (current_setting('app.koala_subject',true)::jsonb @> jsonb_build_object('spaceId',office,'userId',person)
-       AND NOT(current_setting('app.koala_subject',true)::jsonb ? 'botId')))
+      (NULLIF(current_setting('app.koala_subject',true),'')::jsonb @> jsonb_build_object('spaceId',office,'userId',person)
+       AND NOT(NULLIF(current_setting('app.koala_subject',true),'')::jsonb ? 'botId')))
     AND public.koala_levels_internal_member(office,person)
     AND (regexp_split_to_array(m.role,'\s*,\s*') && ARRAY['owner','admin']
       OR EXISTS (SELECT 1 FROM public.koala_operational_delegations d
