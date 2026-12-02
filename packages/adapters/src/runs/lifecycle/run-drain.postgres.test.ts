@@ -149,8 +149,10 @@ describePostgres("a stopping process and the runs it is executing (PostgreSQL)",
     await system.member.create({
       data: { id, organizationId: id, userId: id, role: "owner", createdAt: new Date() },
     });
-    await system.spaceMember.create({
-      data: {
+    await system.spaceMember.upsert({
+      where: { spaceId_userId: { spaceId: id, userId: id } },
+      update: { role: "owner" },
+      create: {
         id,
         spaceId: id,
         organizationId: id,

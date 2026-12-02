@@ -363,11 +363,20 @@ export async function koalaSourceFile(
   db: Tx,
   scope: KoalaPracticeScope,
   versionId: string,
+  chat?: { practiceId: string; consultant: boolean },
 ): Promise<{ storageKey: string; fileName: string; mimeType: string; sha256: string } | null> {
+  if (chat?.consultant) {
+    const [file] = await db.$queryRaw<
+      { storageKey: string; fileName: string; mimeType: string; sha256: string }[]
+    >`
+      SELECT * FROM koala_consultant_chat_file(${chat.practiceId}, ${versionId})`;
+    return file ?? null;
+  }
   const [version] = await db.$queryRaw<
     { artifactId: string; fileName: string; mimeType: string; sha256: string }[]
   >`SELECT v."artifactId", v."fileName", v."mimeType", v.sha256 FROM koala_source_versions v
     WHERE v.id = ${versionId} AND v."spaceId" = ${scope.spaceId}
+      AND (${chat?.practiceId ?? null}::text IS NULL OR v."practiceId"=${chat?.practiceId ?? null})
       AND v.id IN (SELECT koala_source_readable_versions())`;
   if (!version) return null;
   const [file] = await runAsSystem(

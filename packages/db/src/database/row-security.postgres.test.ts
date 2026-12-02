@@ -1209,6 +1209,12 @@ describePostgres("row-level security (PostgreSQL)", () => {
         await db.capabilityInstall.create({ data: { ...data, organizationId } }),
       ]);
       const where = { id: { in: [personal.id, shared.id] } };
+      expect(await runAsTenant(b, () => db.capabilityInstall.count({ where }))).toBe(0);
+      await owner.prisma
+        .$executeRaw`INSERT INTO koala_level_resources VALUES (${b.spaceId},'install',${shared.id})`;
+      await owner.prisma
+        .$executeRaw`INSERT INTO koala_level_grants VALUES (${b.spaceId},'install',${shared.id},'person',${b.userId})`;
+
       await runAsTenant(b, async () => {
         expect(await db.capabilityInstall.findMany({ where, select: { id: true } })).toEqual([
           { id: shared.id },

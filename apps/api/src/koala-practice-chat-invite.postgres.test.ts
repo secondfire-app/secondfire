@@ -6,7 +6,12 @@ import { createRouterClient } from "@orpc/server";
 import { LocalArtifactStore } from "@rakazo/adapters";
 import { KOALA_PDF_MIME_TYPE } from "@rakazo/core";
 import { inventedPdf } from "@rakazo/core/koala-sources-fixtures";
-import { createConsultantService, createDb, runAsSystem } from "@rakazo/db";
+import {
+  createConsultantService,
+  createDb,
+  koalaResourcePermissions,
+  runAsSystem,
+} from "@rakazo/db";
 import type {
   KoalaPracticeCompany,
   KoalaPracticePerson,
@@ -216,6 +221,37 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat invita
     // The conversation is open: messages read, the file downloads.
     await newcomer.practiceChat.messages(where);
     await newcomer.practiceChat.download({ ...where, versionId });
+    await expect(
+      newcomer.practiceChat.download({ ...where, practiceId: ids.p1, versionId }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    const reserved = await newcomer.practiceChat.upload({
+      ...where,
+      fileName: "riservato.pdf",
+      mimeType: KOALA_PDF_MIME_TYPE,
+      contentBase64: Buffer.from(inventedPdf([["Altro documento inventato"]])).toString("base64"),
+    });
+    const restrictedVersion = reserved.message.document!.versionId;
+    const [restricted] = await runAsSystem(
+      "test: identify the document to reserve",
+      () =>
+        db.prisma.$queryRaw<
+          { artifactId: string }[]
+        >`SELECT "artifactId" FROM koala_source_versions WHERE id=${restrictedVersion}`,
+    );
+    await koalaResourcePermissions(db.prisma).change(
+      { spaceId: a.spaceId, userId: a.people.owner },
+      {
+        kind: "document",
+        resource: restricted!.artifactId,
+        recipient: "person",
+        who: a.people.memberA,
+        allow: true,
+      },
+    );
+    await expect(
+      newcomer.practiceChat.download({ ...where, versionId: restrictedVersion }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
     await company(a, "memberA").practices.removePerson({
       practiceId: ids.p2,
       userId: ids.newcomer,

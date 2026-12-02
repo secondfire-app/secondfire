@@ -79,6 +79,13 @@ const added = [
   "29990148000000_koala_shared_knowledge",
   "29990149000000_koala_permission_changes",
   "29990150000000_koala_installation_proposals",
+  "29990151000000_koala_practice_model_duty",
+  "29990152000000_koala_company_compatible_models",
+  "29990153000000_koala_guest_and_proposal_readers",
+  "29990154000000_koala_named_model_grants",
+  "29990155000000_koala_model_creation_and_installation_visibility",
+  "29990156000000_koala_company_voice",
+  "29990157000000_koala_levels_checks_and_practice_attachments",
 ];
 const deferred = ["20261231160000_drop_speech_allowances"];
 

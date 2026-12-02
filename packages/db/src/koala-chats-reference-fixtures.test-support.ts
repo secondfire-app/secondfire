@@ -72,6 +72,11 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
       kind: "tool",
       subjectVersion: "0".repeat(64),
     },
+    koala_installation_proposals: {
+      kind: "plugin",
+      source: "https://inventato.invalid/plugin",
+      botId: common.botId,
+    },
     koala_procedure_versions: {
       spaceId: common.spaceId,
       organizationId: null,

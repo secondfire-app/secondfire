@@ -560,6 +560,10 @@ suite("Koala hidden-agent database barrier", () => {
         ) {
           // Internal lifecycle tables have no tenant branch at all.
           expect(predicate).toBe("( SELECT app_rls_bypass() AS app_rls_bypass)");
+        } else if (policy.tablename === "koala_installation_proposals") {
+          expect(predicate).toBe(
+            '(( SELECT app_rls_bypass() AS app_rls_bypass) AND koala_installation_subject("spaceId", "userId", "botId", "runId"))',
+          );
         } else {
           expect(predicate).toMatch(/^\(\( SELECT app_rls_bypass\(\) AS app_rls_bypass\) OR /);
         }

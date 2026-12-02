@@ -376,12 +376,10 @@ export function practiceChatRoutes(ctx: RouterContext) {
       download: authed.practiceChat.download.handler(({ context, input }) =>
         within(context.actor, input.spaceId, async (scope) => {
           await getKoalaPracticeChat(deps.prisma, scope, input.practiceId);
-          const [version] = await deps.prisma.$queryRaw<{ practiceId: string }[]>`
-            SELECT "practiceId" FROM koala_source_versions WHERE id = ${input.versionId}`;
-          const file =
-            version?.practiceId === input.practiceId
-              ? await koalaSourceFile(deps.prisma, scope, input.versionId)
-              : null;
+          const file = await koalaSourceFile(deps.prisma, scope, input.versionId, {
+            practiceId: input.practiceId,
+            consultant: scope.consultant,
+          });
           if (!file) throw new ORPCError("NOT_FOUND", { message: "File non trovato" });
           // Read now, after the check: no link that outlives the invitation is ever handed out.
           const bytes = await deps.artifacts.get(
