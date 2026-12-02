@@ -240,6 +240,10 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
         ).rows,
       ).toEqual([{ modelId: "A" }]);
       expect(originalDigest()).toBe(before);
+      const guard = await admin.query(
+        "SELECT tgenabled FROM pg_trigger WHERE tgrelid='bots'::regclass AND tgname='koala_access_guard_bot_update'",
+      );
+      expect(guard.rows).toEqual([{ tgenabled: "O" }]);
       const oldDisk = (
         await admin.query('SELECT "homeKey","koalaQuarantined" FROM computers WHERE id=$1', [
           diskId,

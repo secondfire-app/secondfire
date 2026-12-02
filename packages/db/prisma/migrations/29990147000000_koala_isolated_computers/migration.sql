@@ -12,8 +12,12 @@ UPDATE computers c SET "koalaQuarantined"=true,"scopeKey"='koala-archive:'||c.id
 INSERT INTO computers (id,"spaceId","userId",scope,"scopeKey","homeKey",kind,size,"updatedAt")
   SELECT r.replacement,c."spaceId",c."userId",c.scope,r.scope,'new-'||r.replacement,c.kind,c.size,clock_timestamp()
   FROM koala_computer_replacements r JOIN computers c ON c.id=r.original;
+-- The migration owner holds the table lock until commit. No application session may
+-- update an agent while its disk reference is rewritten. A rollback restores the trigger.
+ALTER TABLE bots DISABLE TRIGGER koala_access_guard_bot_update;
 UPDATE bots b SET "computerId"=r.replacement,"screenGeneration"="screenGeneration"+1
   FROM koala_computer_replacements r WHERE b."computerId"=r.original;
+ALTER TABLE bots ENABLE TRIGGER koala_access_guard_bot_update;
 ALTER TABLE computers ENABLE ROW LEVEL SECURITY;
 -- computers already has the space/system policies from the original application.
 CREATE POLICY koala_archive_disconnect ON computers AS RESTRICTIVE USING (NOT "koalaQuarantined")
