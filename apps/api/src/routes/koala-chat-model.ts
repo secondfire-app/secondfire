@@ -61,9 +61,14 @@ export function chatModelRoutes(ctx: RouterContext) {
                 item.modelId === bot!.modelId,
             )
           : [];
-        const selected = choices.find(
-          (item) => item.credentialId === "organization:" + main?.organizationConnectionId,
-        );
+        const selected = main?.organizationConnectionId
+          ? choices.find(
+              (item) =>
+                item.credentialId === `organization:${main.organizationConnectionId}` &&
+                item.provider === canonicalPiProviderId(main.provider) &&
+                item.modelId === main.modelId,
+            )
+          : undefined;
         const candidate = defaultFromAgent
           ? (matches.find((item) => item.credentialId === selected?.credentialId) ??
             (matches.length === 1 ? matches[0]! : null))

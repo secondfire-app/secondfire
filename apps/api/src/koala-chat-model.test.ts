@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { RPCHandler } from "@orpc/server/fetch";
 import {
   listPiCatalog,
@@ -7,6 +8,7 @@ import {
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
+import { organizationModelConnectionIn } from "@rakazo/db";
 import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { afterEach, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
@@ -35,6 +37,7 @@ function setup(
   } | null = null,
   connectionModel = model,
   providerCatalog?: RouterDeps["providerCatalog"],
+  grantedModelIds = [connectionModel.id],
 ) {
   let rows: Array<Record<string, unknown>> = [];
   const matches = (row: Record<string, unknown>, where: Record<string, unknown>) =>
@@ -71,6 +74,34 @@ function setup(
     createdAt: new Date(0),
     updatedAt: new Date(0),
   };
+  function companyRows({
+    where,
+  }: {
+    where: {
+      organization?: unknown;
+      id?: string;
+      provider?: string;
+      grantedModels?: { some: { modelId: string } };
+    };
+  }) {
+    if (
+      !isDeepStrictEqual(where.organization, organizationModelConnectionIn(actor).organization) ||
+      (where.id && where.id !== connection.id) ||
+      (where.provider && where.provider !== connection.provider) ||
+      (where.grantedModels && !grantedModelIds.includes(where.grantedModels.some.modelId))
+    )
+      return [];
+    return [
+      {
+        ...connection,
+        organizationId: "azienda-a",
+        modelId: connectionModel.id,
+        grantedModels: grantedModelIds.map((modelId) => ({ modelId })),
+        label: "Azienda A",
+        ciphertext: "invented-key",
+      },
+    ];
+  }
   const prisma = {
     chatModelPreference: table,
     bot: {
@@ -101,19 +132,9 @@ function setup(
       ),
     },
     organizationModelConnection: {
-      findMany: vi.fn(async ({ where }) =>
-        JSON.stringify(where).includes('"userId":"' + actor.userId + '"')
-          ? [
-              {
-                ...connection,
-                organizationId: "azienda-a",
-                modelId: connectionModel.id,
-                grantedModels: [{ modelId: connectionModel.id }],
-                label: "Azienda A",
-                ciphertext: "invented-key",
-              },
-            ]
-          : [],
+      findMany: vi.fn(companyRows),
+      findFirst: vi.fn(
+        async (args: Parameters<typeof companyRows>[0]) => companyRows(args)[0] ?? null,
       ),
     },
     userModelCredential: {
@@ -274,11 +295,59 @@ it("rejects a stale user's request and an ambiguous target", async () => {
 it("shows the account effort when the agent model follows that same model's default effort", async () => {
   const h = setup({ modelProvider: model.provider, modelId: model.id, thinkingLevel: null });
   vi.mocked(h.prisma.userModelRoleChoice.findMany).mockResolvedValue([
-    { userId: actor.userId, role: "main", position: 0, ...choice },
+    {
+      userId: actor.userId,
+      role: "main",
+      position: 0,
+      ...choice,
+      credentialId: null,
+      organizationConnectionId: "alice-connection",
+    },
   ] as never);
   const result = await h.call("get", { target: { botId: "agent" } });
   expect(result.status).toBe(200);
   expect(result.data.effective.thinkingLevel).toBe("high");
+});
+
+it("follows the exact default model when two models share the same company connection", async () => {
+  const other = listPiCatalog().find(
+    (entry) =>
+      entry.provider === model.provider &&
+      entry.id !== model.id &&
+      !entry.placeholder &&
+      entry.personalConnectionAllowed !== false &&
+      entry.auth !== "oauth" &&
+      entry.thinkingLevels?.includes("high"),
+  )!;
+  const h = setup(null, model, undefined, [model.id, other.id]);
+  const target = { botId: "agent" };
+  const initial = await h.call("get", { target });
+  const choices = initial.data.connections.flatMap(
+    (entry: { models: Array<{ modelId: string }> }) => entry.models,
+  );
+  expect(choices.map((entry: { modelId: string }) => entry.modelId).sort()).toEqual(
+    [model.id, other.id].sort(),
+  );
+  const secondId = choices[1].modelId;
+  vi.mocked(h.prisma.userModelRoleChoice.findMany).mockResolvedValue([
+    {
+      userId: actor.userId,
+      role: "main",
+      position: 0,
+      provider: model.provider,
+      modelId: secondId,
+      thinkingLevel: "high",
+      credentialId: null,
+      organizationConnectionId: "alice-connection",
+    },
+  ] as never);
+  const selected = await h.call("get", { target });
+  expect(selected.status).toBe(200);
+  expect(selected.data.effective).toMatchObject({
+    modelId: secondId,
+    credentialId: choice.credentialId,
+    thinkingLevel: "high",
+  });
 });
 
 it("marks the agent model unavailable when its company connection is missing", async () => {
