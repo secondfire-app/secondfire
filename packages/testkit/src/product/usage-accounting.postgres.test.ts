@@ -5,6 +5,7 @@ import path from "node:path";
 import { ComposioConnector, FakeComposioClient, PiAgentRuntime } from "@rakazo/adapters";
 import { deferred } from "@rakazo/core/test-async";
 import { recordUsage, runAsSystem } from "@rakazo/db";
+import { grantConnectedKoalaTestModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { describe, expect, it } from "vitest";
 import { runAutoReviewJudge } from "../../../adapters/src/approvals/auto-review.js";
 import { compactHistory } from "../../../adapters/src/runtime/context/history-compaction.js";
@@ -125,7 +126,7 @@ describe.skipIf(!enabled)("persisted Pi usage accounting", () => {
           throw new Error(`${procedure}: ${body.error?.message ?? response.status}`);
         return body.json;
       };
-      await rpc("models/connect", {
+      const company = await rpc<{ id: string; modelId?: string }>("models/connect", {
         provider: model.model.provider,
         modelId: model.model.id,
         baseUrl: model.baseUrl,
@@ -144,6 +145,8 @@ describe.skipIf(!enabled)("persisted Pi usage accounting", () => {
         notifyOnFinish: false,
       });
       await discardBotIntroRun(handles, cookie, bot.id);
+      const actor = await rpc<{ spaceId: string; userId: string }>("me");
+      await grantConnectedKoalaTestModel(handles.prisma, actor, company, bot.id);
       await rpc("bots/update", {
         botId: bot.id,
         modelProvider: model.model.provider,

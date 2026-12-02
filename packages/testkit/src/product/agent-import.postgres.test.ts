@@ -116,6 +116,14 @@ describeIntegration("agent import", () => {
   const stamp = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-agent-import-"));
 
+  const companyKeys = async (spaceId: string) => {
+    const { organizationId } = await db.space.findUniqueOrThrow({
+      where: { id: spaceId },
+      select: { organizationId: true },
+    });
+    return db.organizationModelConnection.findMany({ where: { organizationId } });
+  };
+
   beforeAll(async () => {
     const { createApp } = await import("@rakazo/api/app");
     const handles = await createApp({
@@ -398,9 +406,10 @@ describeIntegration("agent import", () => {
       provider: "anthropic",
       apiKey: "placeholder-existing-key",
     });
-    const existing = await db.userModelCredential.findFirstOrThrow({
-      where: { userId: owner.userId, provider: "anthropic" },
-    });
+    const existing = (await companyKeys(owner.spaceId)).find(
+      (key) => key.provider === "anthropic",
+    )!;
+    expect(existing).toBeDefined();
 
     const preview = await rpc<AgentImportPlan>(app, cookie, "bots/importPreview", {
       files: settingsHome,
@@ -469,7 +478,7 @@ describeIntegration("agent import", () => {
       db.userModelRoleChoice.findMany({
         where: { userId: owner.userId, role: "main", position: 0 },
       });
-    expect((await mainModel()).map((row) => row.credentialId)).toEqual([existing.id]);
+    expect((await mainModel()).map((row) => row.organizationConnectionId)).toEqual([existing.id]);
 
     const response = await raw(app, cookie, "bots/importCreate", {
       files: settingsHome,
@@ -492,13 +501,14 @@ describeIntegration("agent import", () => {
     expect([bot.modelProvider, bot.modelId]).toEqual(["openrouter", "anthropic/claude-sonnet-4.6"]);
 
     // Keys go through the connection path: encrypted, and an existing one is kept.
-    const credentials = await db.userModelCredential.findMany({ where: { userId: owner.userId } });
+    const credentials = await companyKeys(owner.spaceId);
+    expect(await db.userModelCredential.count({ where: { userId: owner.userId } })).toBe(0);
     expect(credentials.map((row) => row.provider).sort()).toEqual(["anthropic", "openrouter"]);
     expect(credentials.find((row) => row.provider === "anthropic")?.secretId).toBe(
       existing.secretId,
     );
     // The imported key is added without switching the user's default model.
-    expect((await mainModel()).map((row) => row.credentialId)).toEqual([existing.id]);
+    expect((await mainModel()).map((row) => row.organizationConnectionId)).toEqual([existing.id]);
     const secrets = await db.secret.findMany({ where: { userId: owner.userId } });
     expect(secrets.length).toBeGreaterThan(0);
     for (const secret of secrets) expect(secret.ciphertext).not.toContain("placeholder-");
@@ -744,6 +754,7 @@ describeIntegration("agent import", () => {
     const count = async () => ({
       bots: await db.bot.count({ where: owner }),
       credentials: await db.userModelCredential.count({ where: { userId: owner.userId } }),
+      companyCredentials: (await companyKeys(owner.spaceId)).length,
       secrets: await db.secret.count({ where: { userId: owner.userId } }),
       servers: await db.mcpServer.count({ where: owner }),
       routines: await db.routine.count({ where: owner }),
@@ -872,12 +883,15 @@ describeIntegration("agent import", () => {
     });
     expect(plan.apiKeys.map((item) => item.provider)).toEqual(["openrouter"]);
     // The user connects OpenRouter by hand while the import is checking its key.
+    let manuallyConnected = "";
     keyCheck.during = async () => {
       keyCheck.during = null;
-      await rpc(app, cookie, "models/connect", {
-        provider: "openrouter",
-        apiKey: "placeholder-manual-key",
-      });
+      manuallyConnected = (
+        await rpc<{ id: string }>(app, cookie, "models/connect", {
+          provider: "openrouter",
+          apiKey: "placeholder-manual-key",
+        })
+      ).id;
     };
     const bot = await rpc<Bot>(app, cookie, "bots/importCreate", {
       files,
@@ -894,9 +908,11 @@ describeIntegration("agent import", () => {
       where: { id: bot.id },
       select: { spaceId: true, userId: true },
     });
-    const credentials = await db.userModelCredential.findMany({ where: { userId: owner.userId } });
-    expect(credentials).toHaveLength(1);
-    expect(await db.secret.count({ where: { userId: owner.userId, kind: "model" } })).toBe(1);
+    const credentials = await companyKeys(owner.spaceId);
+    expect(await db.userModelCredential.count({ where: { userId: owner.userId } })).toBe(0);
+    expect(credentials.map((row) => "organization:" + row.id)).toEqual([manuallyConnected]);
+    expect(credentials[0]!.ciphertext).not.toContain("placeholder-");
+    expect(await db.secret.count({ where: { userId: owner.userId, kind: "model" } })).toBe(0);
   });
 
   it("keeps a connection made between preview and Create, and still creates the bot", async () => {
@@ -911,10 +927,12 @@ describeIntegration("agent import", () => {
     });
     expect(plan.apiKeys.map((item) => item.id)).toEqual(["key:openrouter"]);
     // Connected by hand after the preview showed the key, before Create.
-    await rpc(app, cookie, "models/connect", {
-      provider: "openrouter",
-      apiKey: "placeholder-manual-key",
-    });
+    const manuallyConnected = (
+      await rpc<{ id: string }>(app, cookie, "models/connect", {
+        provider: "openrouter",
+        apiKey: "placeholder-manual-key",
+      })
+    ).id;
     const bot = await rpc<Bot>(app, cookie, "bots/importCreate", {
       files,
       includeSecrets: true,
@@ -928,11 +946,13 @@ describeIntegration("agent import", () => {
     });
     const owner = await db.bot.findUniqueOrThrow({
       where: { id: bot.id },
-      select: { userId: true },
+      select: { userId: true, spaceId: true },
     });
-    const credentials = await db.userModelCredential.findMany({ where: { userId: owner.userId } });
-    expect(credentials).toHaveLength(1);
-    expect(await db.secret.count({ where: { userId: owner.userId, kind: "model" } })).toBe(1);
+    const credentials = await companyKeys(owner.spaceId);
+    expect(await db.userModelCredential.count({ where: { userId: owner.userId } })).toBe(0);
+    expect(credentials.map((row) => "organization:" + row.id)).toEqual([manuallyConnected]);
+    expect(credentials[0]!.ciphertext).not.toContain("placeholder-");
+    expect(await db.secret.count({ where: { userId: owner.userId, kind: "model" } })).toBe(0);
     // A repeated id is refused even when its provider is connected.
     const repeated = await raw(app, cookie, "bots/importCreate", {
       files,
@@ -1046,11 +1066,7 @@ describeIntegration("agent import", () => {
       where: { id: bot.id },
       select: { spaceId: true, userId: true },
     });
-    expect(
-      (await db.userModelCredential.findMany({ where: { userId: owner.userId } })).map(
-        (row) => row.provider,
-      ),
-    ).toEqual(["openrouter"]);
+    expect((await companyKeys(owner.spaceId)).map((row) => row.provider)).toEqual(["openrouter"]);
     const servers = await db.mcpServer.findMany({ where: owner });
     expect(servers.map((row) => [row.slug, row.endpoint, row.headers, row.secretId])).toEqual([
       ["docs", "https://mcp.example.com/mcp", {}, null],

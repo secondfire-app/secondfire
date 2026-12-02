@@ -6,6 +6,7 @@ import { ComposioConnector, FakeComposioClient } from "@rakazo/adapters";
 import type { createApp } from "@rakazo/api/app";
 import type { Actor, PersonCall } from "@rakazo/contracts";
 import { createThreadMessageInTransaction, personCallChatIndex, runAsTenant } from "@rakazo/db";
+import { grantConnectedKoalaTestModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "./index.js";
 import { asSystem } from "./system-db.js";
@@ -419,11 +420,23 @@ const origin = "http://127.0.0.1:56645";
       await expect(
         rpc(owner.cookie, "threads/send", { groupId, text: "Ciao", clientNonce: randomUUID() }),
       ).rejects.toThrow();
-      await rpc(owner.cookie, "models/connect", {
+      const company = await rpc<{ id: string; modelId?: string }>(owner.cookie, "models/connect", {
         provider: "openai-compatible",
         modelId: "invented-model",
         apiKey: "invented-fixture-key",
         baseUrl: "http://127.0.0.1:59999/v1",
+      });
+      await grantConnectedKoalaTestModel(handles.prisma, owner.actor, company, agentIds[1]!, [
+        owner.actor.userId,
+        peer.actor.userId,
+      ]);
+      await db.spaceMember.update({
+        where: { spaceId_userId: { spaceId: owner.actor.spaceId, userId: owner.actor.userId } },
+        data: {
+          organizationModelConnectionId: null,
+          organizationModelProvider: null,
+          organizationModelId: null,
+        },
       });
       await db.userModelRoleChoice.deleteMany({ where: { userId: owner.actor.userId } });
       await db.spaceModelRoleChoice.deleteMany({ where: { userId: owner.actor.userId } });
@@ -431,7 +444,7 @@ const origin = "http://127.0.0.1:56645";
         where: { id: agentIds[1] },
         data: { modelProvider: "openai-compatible", modelId: "invented-model" },
       });
-      expect(await rpc(owner.cookie, "me")).toMatchObject({ needsModel: true });
+      expect(await rpc(owner.cookie, "me")).toMatchObject({ needsModel: false });
       const mixed = {
         groupId,
         text: "@Ada @Bea guarda",

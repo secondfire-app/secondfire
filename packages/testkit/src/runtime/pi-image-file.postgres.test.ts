@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ComposioConnector, FakeComposioClient } from "@rakazo/adapters";
+import { grantConnectedKoalaTestModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { describe, expect, it, vi } from "vitest";
 import { discardBotIntroRun } from "../discard-bot-intro.js";
 import { sessionCookieHeader } from "../index.js";
@@ -71,6 +72,7 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
         agentRuntime: "pi",
         wakeupDriver: "memory",
         signupsEnabled: "true",
+        mcpAllowPrivateEndpoint: true,
         composio: new ComposioConnector({ client: new FakeComposioClient() }),
         encryptionKey: "offline-model-fixture-encryption-key",
       });
@@ -94,6 +96,20 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
         notifyOnFinish: false,
       });
       await discardBotIntroRun(handles, cookie, bot.id);
+      const company = await rpc<{ id: string; modelId?: string }>(
+        handles.app,
+        cookie,
+        "models/connect",
+        {
+          provider: model.model.provider,
+          modelId: model.model.id,
+          baseUrl: model.baseUrl,
+          apiKey: fixtureKey,
+          supportsImages: false,
+        },
+      );
+      const actor = await rpc<{ spaceId: string; userId: string }>(handles.app, cookie, "me", {});
+      await grantConnectedKoalaTestModel(handles.prisma, actor, company, bot.id);
       const artifact = await rpc<{ id: string }>(handles.app, cookie, "artifacts/create", {
         botId: bot.id,
         name: "picture.png",

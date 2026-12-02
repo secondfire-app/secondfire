@@ -1,6 +1,7 @@
 import { implement, ORPCError } from "@orpc/server";
 import type { SecretStore } from "@rakazo/adapter-kit";
 import {
+  assertUpstreamModelProviderAllowed,
   CodexCatalogCache,
   createFaviconResolver,
   kickModelCredentialRefresh,
@@ -263,6 +264,7 @@ export function createRouterContext(deps: RouterDeps) {
     if (choices.some((choice) => choice.creditOfferingId))
       throw new ModelCreditOfferingUnavailableError();
     if (!choices.length) return patch;
+    for (const choice of choices) assertUpstreamModelProviderAllowed(choice.provider);
     const catalog = await modelRoleCatalog(actor, role);
     const bind = (choice: NonNullable<ModelRoleSettings["primary"]>) => {
       const entry = catalog.find(

@@ -4,6 +4,7 @@ import type { PiOAuthPersist } from "@rakazo/adapters";
 import {
   allowedModelProviderCatalog,
   assertModelProviderAllowed,
+  assertUpstreamModelProviderAllowed,
   companyModelForChoice,
   compatibleEndpointPreset,
   defaultCatalogModelId,
@@ -563,6 +564,7 @@ export function modelsRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       setDefault: authed.models.setDefault.handler(async ({ context, input }) => {
+        assertUpstreamModelProviderAllowed(input.provider);
         const modelId = usableModelId(input.modelId);
         if (!modelId) throw new ClientError("BAD_REQUEST", "Scegli un modello aziendale.");
         const id = await companyModelForChoice(deps.prisma, context.actor, input.provider, modelId);
