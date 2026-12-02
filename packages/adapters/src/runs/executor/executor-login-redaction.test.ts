@@ -243,12 +243,12 @@ async function runAfterFill(
     readFile: vi.fn(async () => new TextEncoder().encode(printed)),
     listFiles: vi.fn(async () => [
       {
-        path: `${options.teamVault ? "bots/bot-2/" : ""}notes/${USERNAME}.txt`,
+        path: `notes/${USERNAME}.txt`,
         kind: "file",
         size: 1,
       },
       {
-        path: `${options.teamVault ? "bots/bot-2/" : ""}notes/${encodeURIComponent(PASSWORD)}.txt`,
+        path: `notes/${encodeURIComponent(PASSWORD)}.txt`,
         kind: "file",
         size: 1,
       },

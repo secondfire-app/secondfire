@@ -13,7 +13,7 @@ import { liveCatalogEntry, readSecretCatalog } from "./runtime/pi/models/pi-live
 
 export type CompanyCatalogSettings = {
   allowPrivateEndpoint: boolean;
-  codex: CodexLiveCatalog;
+  codex?: CodexLiveCatalog;
   provider: ProviderCatalogCache;
 };
 

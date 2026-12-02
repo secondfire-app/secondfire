@@ -3,6 +3,10 @@ import type { Actor } from "@rakazo/contracts";
 import { credentialForModel } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
+import {
+  testCompanyModelRow,
+  testCompanyModelRows,
+} from "../koala-access-executor.test-support.js";
 import { listAvailablePiCatalog } from "../runtime/pi/models/pi-catalog-availability.js";
 import type { CodexLiveCatalog } from "../runtime/pi/models/pi-codex-catalog.js";
 import { liveCatalogEntry, providerCatalogCache } from "../runtime/pi/models/pi-live-catalog.js";
@@ -1118,7 +1122,22 @@ describe("connected model credential selection", () => {
         updatedAt: new Date(0),
       },
     ];
+    const actor = { userId: "user-1", spaceId: "space-1" };
     const prisma = {
+      organizationModelConnection: testCompanyModelRows([
+        testCompanyModelRow(
+          actor,
+          { provider: selected.provider, modelId: "X" },
+          { id: "company-secret-a", ciphertext: secrets[selected.secretId]! },
+          "a",
+        ),
+        testCompanyModelRow(
+          actor,
+          { provider: alternate.provider, modelId: "Y", otherGrantedModels: ["Z"] },
+          { id: "company-secret-b", ciphertext: secrets[alternate.secretId]! },
+          "b",
+        ),
+      ]),
       userModelPreference: {
         findMany: vi.fn(async () => preferences),
         findFirst: vi.fn(
@@ -1138,7 +1157,6 @@ describe("connected model credential selection", () => {
     const load = vi.fn(async (plaintext: string) => plaintext);
 
     const db = prisma as unknown as PrismaClient;
-    const actor = { userId: "user-1", spaceId: "space-1" };
     const clients = [
       { ...alternate, label: "B", modelId: null, enabledModelIds: ["Y", "Z"] },
       { ...selected, label: "A", modelId: "X", isDefault: true },
@@ -1446,7 +1464,16 @@ describe("bot model change validation", () => {
   });
 
   function changeDeps(connected: Record<string, ReturnType<typeof credential>>) {
+    const rows = Object.entries(connected).map(([provider, saved]) => {
+      const modelId = saved.defaultModel ?? (provider === "xai" ? "grok-4.6" : "gpt-6-luna");
+      return testCompanyModelRow(
+        scope,
+        { provider, modelId },
+        { id: "company-" + saved.secretId, ciphertext: "company-cipher" },
+      );
+    });
     const prisma = {
+      organizationModelConnection: testCompanyModelRows(rows),
       // A saved model lives on the space preference, as the picker writes it.
       userModelPreference: {
         findFirst: async (args: { where: { credential?: { provider?: string } } }) => {
@@ -1479,16 +1506,16 @@ describe("bot model change validation", () => {
   }
 
   it("rejects a disconnected provider and an unknown model", async () => {
-    const deps = changeDeps({ xai: credential("xai", "saved-model") });
+    const deps = changeDeps({ xai: credential("xai", "grok-4.6") });
     await expect(
       validateBotModelChange(deps, { ...scope, provider: "anthropic", model: "claude-opus-4-6" }),
-    ).resolves.toEqual({ ok: false, error: "Connect that model provider first" });
+    ).resolves.toEqual({ ok: false, error: "Scegli un modello collegato dall’azienda." });
     await expect(
       validateBotModelChange(deps, { ...scope, provider: "xai", model: "not-a-model" }),
-    ).resolves.toEqual({ ok: false, error: "Unknown model for that provider" });
+    ).resolves.toEqual({ ok: false, error: "Scegli un modello collegato dall’azienda." });
     await expect(
-      validateBotModelChange(deps, { ...scope, provider: "xai", model: "saved-model" }),
-    ).resolves.toEqual({ ok: true, provider: "xai", model: "saved-model", thinkingLevel: null });
+      validateBotModelChange(deps, { ...scope, provider: "xai", model: "grok-4.6" }),
+    ).resolves.toEqual({ ok: true, provider: "xai", model: "grok-4.6", thinkingLevel: null });
   });
 
   it("rejects a provider the deployment allowlist leaves out", async () => {
@@ -1519,7 +1546,7 @@ describe("bot model change validation", () => {
       provider: "openai-codex",
       model: "gpt-5.3-codex-spark",
     });
-    expect(result).toEqual({ ok: false, error: "Unknown model for that provider" });
+    expect(result).toEqual({ ok: false, error: "Scegli un modello collegato dall’azienda." });
   });
 
   it("rejects a thinking level the model does not offer, including the default model", async () => {
@@ -1528,7 +1555,7 @@ describe("bot model change validation", () => {
       (item) => item.provider === "xai" && item.id === "grok-4.6",
     )?.thinkingLevels;
     expect(levels).not.toContain("off");
-    const error = `Thinking level must be one of: ${levels?.join(", ")}`;
+    const error = "Scegli un livello di impegno disponibile per il modello aziendale.";
     await expect(
       validateBotModelChange(deps, {
         ...scope,
@@ -1555,7 +1582,8 @@ describe("bot model change validation", () => {
       (item) => item.provider === "azure" && item.thinkingLevels?.length,
     );
     expect(entry).toBeDefined();
-    const deps = changeDeps({});
+    const deps = changeDeps({ azure: credential("azure", entry!.id) });
+    deps.secretStore.load = async () => "invented-azure-key";
     await expect(
       prepareAllowedThinkingLevels(deps, scope, "azure-openai-responses", entry!.id),
     ).resolves.toEqual({ allowed: entry!.thinkingLevels });
@@ -1569,7 +1597,7 @@ describe("bot model change validation", () => {
       }),
     ).resolves.toEqual({
       ok: false,
-      error: `Thinking level must be one of: ${entry!.thinkingLevels!.join(", ")}`,
+      error: "Scegli un livello di impegno disponibile per il modello aziendale.",
     });
   });
 
@@ -1606,7 +1634,10 @@ describe("bot model change validation", () => {
         { ...deps, codexCatalog: { read } as unknown as CodexLiveCatalog },
         { ...scope, provider: "openai-codex", model, current: { provider: "openai-codex", model } },
       );
-      expect(result).toMatchObject({ ok: true });
+      expect(result).toMatchObject({
+        ok: false,
+        error: "Scegli un modello collegato dall’azienda.",
+      });
       expect(read).not.toHaveBeenCalled();
       expect(deps.refreshExpiredCredential).not.toHaveBeenCalled();
     } finally {
@@ -1614,7 +1645,7 @@ describe("bot model change validation", () => {
     }
   });
 
-  it("saves an unchanged managed model without checking exhausted credits", async () => {
+  it("rejects an unchanged installation model without charging exhausted credits", async () => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
     vi.stubEnv("PI_DEFAULT_PROVIDER", "openrouter");
     vi.stubEnv("OPENROUTER_API_KEY", "invented-deployment-key");
@@ -1630,7 +1661,7 @@ describe("bot model change validation", () => {
           { ...deps, hostedProvider: "openrouter" },
           { ...scope, provider: "openrouter", model, current: { provider: "openrouter", model } },
         ),
-      ).toMatchObject({ ok: true });
+      ).toMatchObject({ ok: false });
       expect(findFirst).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllEnvs();
@@ -1651,8 +1682,7 @@ describe("bot model change validation", () => {
         }),
       ).toMatchObject({
         ok: false,
-        error:
-          "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
+        error: "Scegli un modello collegato dall’azienda.",
       });
       expect(deps.refreshExpiredCredential).not.toHaveBeenCalled();
     } finally {
@@ -1673,6 +1703,11 @@ describe("live-only catalog validation", () => {
     const selected = credential("openai", null);
     const savedBots = vi.fn(async () => [{ modelProvider: "openai", modelId: model }]);
     const prisma = {
+      organizationModelConnection: testCompanyModelRow(
+        { userId: selected.userId, spaceId: "space-1" },
+        { provider: "openai", modelId: model },
+        { id: "company-live", ciphertext: "company-live-cipher" },
+      ),
       bot: { findMany: savedBots },
       routine: { findMany: async () => [] },
       spaceSettingOverride: { findUnique: vi.fn(async () => null) },

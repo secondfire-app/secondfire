@@ -141,6 +141,8 @@ export function createRouterContext(deps: RouterDeps) {
     prisma: deps.prisma,
     secretStore: deps.secrets,
     codexCatalog,
+    providerCatalog: deps.providerCatalog,
+    allowPrivateEndpoint: deps.env.mcpAllowPrivateEndpoint === true,
     refreshExpiredCredential,
     hostedProvider: deps.billing?.modelCreditsEnabled ? deps.env.defaultProvider : undefined,
     defaultModel: async () => {

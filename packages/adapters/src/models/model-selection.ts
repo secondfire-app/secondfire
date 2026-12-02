@@ -40,6 +40,7 @@ import { codexLiveListsModel } from "../runtime/pi/models/pi-codex-catalog.js";
 import type { CatalogReads, ProviderCatalogCache } from "../runtime/pi/models/pi-live-catalog.js";
 import {
   liveCatalogEntry,
+  providerCatalogCache,
   providerLiveListsModel,
   readOnce,
 } from "../runtime/pi/models/pi-live-catalog.js";
@@ -843,6 +844,8 @@ export type BotModelChangeDeps = {
   prisma: PrismaClient;
   secretStore: Pick<SecretStore, "load">;
   codexCatalog?: CodexLiveCatalog;
+  providerCatalog?: ProviderCatalogCache;
+  allowPrivateEndpoint?: boolean;
   refreshExpiredCredential: (
     scope: { userId: string; spaceId: string },
     secretId: string,
@@ -885,7 +888,20 @@ export async function validateBotModelChange(
     if (policy) return { ok: false, error: policy };
     if (!modelProviderAllowed(modelProviderAllowlist(), selectedProvider))
       return { ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_ERROR };
-    const { connections } = await loadChatModelConnections(deps, scope);
+    const { connections } = await loadChatModelConnections(
+      changing
+        ? {
+            ...deps,
+            catalog: listPiCatalog(),
+            settings: {
+              codex: deps.codexCatalog,
+              provider: deps.providerCatalog ?? providerCatalogCache,
+              allowPrivateEndpoint: deps.allowPrivateEndpoint === true,
+            },
+          }
+        : deps,
+      scope,
+    );
     const matches = connections
       .flatMap((connection) => connection.models)
       .filter(
