@@ -894,7 +894,7 @@ describe("provider connection screen", () => {
   it("explains to a member opening the connection screen that connections belong to the company", async () => {
     mocks.companyAdmin = false;
     await renderConnection();
-    expect(document.body.textContent).toContain(
+    expect(container.textContent).toContain(
       "I collegamenti ai modelli sono gestiti dall’azienda.",
     );
     expect(buttonWithText("Connect API key")).toBeUndefined();
