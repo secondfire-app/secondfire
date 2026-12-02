@@ -50,7 +50,13 @@ describe("model credential persistence", () => {
         findUnique: vi.fn().mockResolvedValue(null),
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
-      $queryRaw: vi.fn().mockResolvedValue([]),
+      $queryRaw: vi.fn(async (sql: TemplateStringsArray, ...values: unknown[]) =>
+        sql.join("?").includes('AS locked FROM "space_members"') &&
+        values[0] === actor.spaceId &&
+        values[1] === actor.userId
+          ? [{ locked: 1 }]
+          : [],
+      ),
       organizationModelConnection: {
         findFirst: vi.fn().mockResolvedValue(null),
         findMany: vi.fn().mockResolvedValue([]),
@@ -77,6 +83,9 @@ describe("model credential persistence", () => {
         $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
       },
       secrets: {
+        load: vi.fn(async (value: string) =>
+          value === "prior-ciphertext" ? "fake-previous-key" : value,
+        ),
         put: vi.fn().mockResolvedValue({ id: "secret-1", ciphertext: "cipher" }),
       },
       oauthLogins: {
@@ -373,9 +382,9 @@ describe("model credential persistence", () => {
     });
 
     const response = await call(handler, "models/connect", {
-      provider: "test-provider",
+      provider: "azure",
       apiKey: "sk-test-key-123",
-      modelId: "fallback-model",
+      modelId: "gpt-4o",
       makeDefault: false,
     });
 
@@ -384,7 +393,7 @@ describe("model credential persistence", () => {
     expect(upsert).not.toHaveBeenCalled();
     expect(deps.prisma.organizationModelConnection.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ modelId: "fallback-model", organizationId: "company-1" }),
+        data: expect.objectContaining({ modelId: "gpt-4o", organizationId: "company-1" }),
       }),
     );
     expect(deps.prisma.spaceMember.updateMany).not.toHaveBeenCalled();
@@ -395,9 +404,9 @@ describe("model credential persistence", () => {
     const { company, upsert, handler } = persistDeps({ deploymentModelConfigured: true });
 
     const response = await call(handler, "models/connect", {
-      provider: "test-provider",
+      provider: "azure",
       apiKey: "sk-test-key-123",
-      modelId: "fallback-model",
+      modelId: "gpt-4o",
       makeDefault: false,
     });
 
@@ -405,7 +414,7 @@ describe("model credential persistence", () => {
     expect(upsert).not.toHaveBeenCalled();
     expect(company.spaceMember.updateMany).not.toHaveBeenCalled();
     expect(company.organizationModelConnection.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ modelId: "fallback-model" }) }),
+      expect.objectContaining({ data: expect.objectContaining({ modelId: "gpt-4o" }) }),
     );
     await expect(response.json()).resolves.toMatchObject({ json: { isDefault: false } });
   });
@@ -414,9 +423,9 @@ describe("model credential persistence", () => {
     const { company, upsert, handler } = persistDeps({ deploymentModelConfigured: true });
     // This connection already runs chat.
     const chat = await call(handler, "models/connect", {
-      provider: "test-provider",
+      provider: "azure",
       apiKey: "sk-test-key-123",
-      modelId: "chat-model",
+      modelId: "gpt-4o",
       makeDefault: true,
     });
     expect(chat.status).toBe(200);
@@ -424,9 +433,9 @@ describe("model credential persistence", () => {
     company.spaceMember.updateMany.mockClear();
 
     const response = await call(handler, "models/connect", {
-      provider: "test-provider",
+      provider: "azure",
       apiKey: "sk-test-key-123",
-      modelId: "approval-model",
+      modelId: "gpt-4o-mini",
       makeDefault: false,
     });
 
@@ -440,16 +449,16 @@ describe("model credential persistence", () => {
     const { upsert, deps, handler } = persistDeps();
 
     const response = await call(handler, "models/connect", {
-      provider: "test-provider",
+      provider: "azure",
       apiKey: "sk-test-key-123",
-      modelId: "only-model",
+      modelId: "gpt-4o",
       makeDefault: false,
     });
 
     expect(response.status).toBe(200);
     expect(upsert).not.toHaveBeenCalled();
     expect(deps.prisma.organizationModelConnection.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ modelId: "only-model" }) }),
+      expect.objectContaining({ data: expect.objectContaining({ modelId: "gpt-4o" }) }),
     );
     expect(deps.prisma.spaceMember.updateMany).not.toHaveBeenCalled();
     const roles = deps.prisma.userModelRoleChoice as unknown as {
@@ -462,18 +471,25 @@ describe("model credential persistence", () => {
     const { deps, handler } = persistDeps();
 
     const response = await call(handler, "models/connect", {
-      provider: "test-provider",
+      provider: "azure",
       apiKey: "sk-test-key-123",
-      modelId: "only-model",
+      modelId: "gpt-4o",
     });
 
     expect(response.status).toBe(200);
     expect(deps.prisma.spaceMember.updateMany).toHaveBeenCalledWith({
-      where: { userId: actor.userId, spaceId: actor.spaceId, organizationModelConnectionId: null },
+      where: {
+        userId: actor.userId,
+        spaceId: actor.spaceId,
+        OR: [
+          { organizationModelConnectionId: null },
+          { organizationModelConnectionId: "company-connection-1" },
+        ],
+      },
       data: {
         organizationModelConnectionId: "company-connection-1",
-        organizationModelProvider: "test-provider",
-        organizationModelId: "only-model",
+        organizationModelProvider: "azure",
+        organizationModelId: "gpt-4o",
       },
     });
   });
@@ -482,9 +498,9 @@ describe("model credential persistence", () => {
     const { upsert, deps, handler } = persistDeps();
 
     const response = await call(handler, "models/connect", {
-      provider: "test-provider",
+      provider: "azure",
       apiKey: "sk-test-key-123",
-      modelId: "only-model",
+      modelId: "gpt-4o",
       makeDefault: true,
     });
 
@@ -493,8 +509,8 @@ describe("model credential persistence", () => {
       where: { userId: actor.userId, spaceId: actor.spaceId },
       data: {
         organizationModelConnectionId: "company-connection-1",
-        organizationModelProvider: "test-provider",
-        organizationModelId: "only-model",
+        organizationModelProvider: "azure",
+        organizationModelId: "gpt-4o",
       },
     });
     expect(upsert).not.toHaveBeenCalled();
@@ -785,6 +801,8 @@ describe("model credential persistence", () => {
     const { deps, company, handler } = persistDeps();
     company.organizationModelConnection.findFirst.mockResolvedValue({
       id: "work",
+      secretId: "prior-secret",
+      ciphertext: "prior-ciphertext",
       modelId: "claude-sonnet-5",
       label: "Work",
     });
@@ -797,7 +815,7 @@ describe("model credential persistence", () => {
     expect((await call(handler, "models/connect", input)).status).toBe(200);
     expect(company.organizationModelConnection.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "work", organizationId: "company-1" },
+        where: { id: "work", organizationId: "company-1", secretId: "prior-secret" },
         data: expect.objectContaining({ secretId: "secret-1", label: "Work" }),
       }),
     );
