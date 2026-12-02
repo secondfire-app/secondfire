@@ -24,6 +24,7 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
           botId: values[3] ?? "bot-1",
           sourceThreadId: "primary-thread",
           sourceRunId: values[0],
+          internalAudience: true,
           personal: false,
           chatScoped: false,
         },

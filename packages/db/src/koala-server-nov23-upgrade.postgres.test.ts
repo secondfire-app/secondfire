@@ -72,6 +72,7 @@ const added = [
   "29990141000000_koala_procedure_attachment_versions",
   "29990142000000_koala_organization_practice_model",
   "29990143000000_koala_model_role_company_funding",
+  "29990144000000_koala_chat_audience",
 ];
 const deferred = ["20261231160000_drop_speech_allowances"];
 

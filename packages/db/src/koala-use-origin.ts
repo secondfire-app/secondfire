@@ -19,6 +19,7 @@ export type KoalaUseOrigin = {
   chatScoped: boolean;
   fileGeneration?: number;
   solo?: boolean;
+  internalAudience?: boolean;
   hasPrivateData?: boolean;
 };
 type Database = Pick<PrismaClient, "$queryRaw"> | Pick<Prisma.TransactionClient, "$queryRaw">;
@@ -45,6 +46,8 @@ export async function koalaUseOrigin(
         () => db.$queryRaw<KoalaUseOrigin[]>`
     SELECT r."spaceId",r."botId",r."threadId" AS "sourceThreadId",r.id AS "sourceRunId",
       t."historyCompactionGeneration" AS "fileGeneration",
+      (SELECT COALESCE(bool_and(a.internal),false) AND COALESCE(bool_or(a.person=r."userId"),false)
+       FROM koala_levels_audience(r."spaceId",r."threadId") a) AS "internalAudience",
       (SELECT count(*)=1 FROM space_members sm WHERE sm."spaceId"=r."spaceId") AS solo,
       EXISTS (SELECT 1 FROM koala_use_origins o WHERE o."spaceId"=r."spaceId" AND o."chatScoped") AS "hasPrivateData",
       (r.trigger IN ('user','resume','reaction','follow_up','media','purchase','cloud_agent','call_end','skill')
@@ -125,6 +128,7 @@ export async function koalaUseVisibleIds(
 ) {
   if (!ids.length) return [];
   const origin = await koalaUseOrigin(db, context);
+  if (kind === "memory" && origin && !origin.internalAudience) return [];
   const visible = await koalaUseMetadata(
     db,
     () => db.$queryRaw<Array<{ id: string }>>`
@@ -132,7 +136,9 @@ export async function koalaUseVisibleIds(
     WHERE NOT EXISTS (SELECT 1 FROM koala_use_origins o
       WHERE o.kind=${kind} AND o."itemId"=requested.id AND o."spaceId"=${context.spaceId} AND o."chatScoped"
         AND (NOT ${origin?.personal ?? !context.runId} OR o."sourceThreadId" IS NULL
-          OR o."sourceThreadId" NOT IN (SELECT koala_use_full_threads(${context.userId}))))`,
+          OR o."sourceThreadId" NOT IN (
+            SELECT id FROM koala_levels_private_sources(${context.spaceId},${context.userId},${origin?.sourceThreadId ?? null}) id WHERE ${Boolean(origin)}
+            UNION ALL SELECT id FROM koala_use_full_threads(${context.userId}) id WHERE ${!origin})))`,
   );
   return visible.map((row) => row.id);
 }

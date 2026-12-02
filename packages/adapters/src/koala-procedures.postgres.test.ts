@@ -184,6 +184,17 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       );
       expect(proposals.map((proposal) => proposal.change).sort()).toEqual(["delete", "update"]);
       expect(proposals.every((proposal) => proposal.origin === "agent")).toBe(true);
+      const unrelated = await as("memberA", () =>
+        listKoalaProcedureProposals(db.prisma, scope("memberA")),
+      );
+      expect(unrelated.map((proposal) => proposal.id)).not.toContain(proposals[0]!.id);
+      expect(JSON.stringify(unrelated)).not.toContain("Testo scritto dopo una email esterna.");
+      const historyForMember = await as("memberA", () =>
+        listKoalaProcedureVersions(db.prisma, scope("memberA"), skillId),
+      );
+      expect(historyForMember.some((version) => proposals.some((p) => p.id === version.id))).toBe(
+        false,
+      );
       // The owner rejects both, by name; nothing changes.
       for (const proposal of proposals)
         expect(

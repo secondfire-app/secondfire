@@ -12,13 +12,7 @@ import { loadRunMemoryContext } from "../../../packages/adapters/src/memory/memo
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
 
-/**
- * Koala fork, scrittore unico, fase 1 (24/11/2026): what a guest of a space reads of its memory
- * today. It fixes a fact, not a wish: a guest who is a member of the space receives the common
- * memory in the text of the agent it uses, and does not read the sheets. The writer of the memory
- * therefore counts a guest among «everyone»: whether a guest should read the company's memory at
- * all is a question for the owner, and this test is where a change of the rule would show.
- */
+/** Decisione del 2 dicembre: un ospite riceve solo documenti condivisi espressamente. */
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 const COMMON = "Invented company memory: the warehouse closes at juniper-618.";
 
@@ -116,18 +110,18 @@ suite("Koala memory and a guest of the space", () => {
     expect(rows.rows).toEqual([{ role: "guest" }]);
   });
 
-  it("receives the company's common memory in the text of the agent it uses", async () => {
+  it("excludes company memory from the prompt of a guest with full access to the agent", async () => {
     const prompt = await runAsSystem("exercise the real worker memory loader", async () =>
       JSON.stringify(await loadRunMemoryContext(memory, id("bot"), context(id("G"), id("run-g")))),
     );
-    expect(prompt).toContain(COMMON);
+    expect(prompt).not.toContain(COMMON);
   });
 
-  it("reads the common memory document with its own permissions too", async () => {
+  it("excludes company memory from direct reads by the guest", async () => {
     const documents = await runAsTenant({ spaceId: id("space"), userId: id("G") }, () =>
       fixture.db.memoryDocument.findMany({ where: { scope: "user" }, select: { content: true } }),
     );
-    expect(JSON.stringify(documents)).toContain(COMMON);
+    expect(JSON.stringify(documents)).not.toContain(COMMON);
   });
 
   it("does not read the sheets of the memory, which a member reads", async () => {
@@ -139,12 +133,12 @@ suite("Koala memory and a guest of the space", () => {
     expect(seen.sheets.map((sheet) => sheet.path)).toContain("Company/index.md");
   });
 
-  it("is counted by the writer among the people who read the company's memory", async () => {
+  it("keeps the guest as a private chat reader and excludes the guest from the company audience", async () => {
     const chat = await runAsSystem("read who reads a chat for the memory writer", () =>
       koalaWriterChat(fixture.db, { spaceId: id("space"), threadId: id("chat-g") }),
     );
     expect(chat?.readers).toEqual([id("G")]);
-    expect(chat?.members).toContain(id("G"));
+    expect(chat?.members).not.toContain(id("G"));
     // A private chat of the guest stays the guest's: fewer readers than members.
     expect(chat!.readers.length).toBeLessThan(chat!.members.length);
   });

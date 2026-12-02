@@ -20,7 +20,7 @@ export type KoalaWriterChat = {
   kind: "attivita" | "chat" | "altra";
   /** Members of the space who read the chat in full. With none the writer has nothing to do. */
   readers: string[];
-  /** Every member of the space: who reads the company's memory. */
+  /** Internal members of the space who read the company's memory. */
   members: string[];
   /** Members who see the chat's agent, and so receive its notes. Empty for a group. */
   agentReaders: string[];
@@ -39,6 +39,7 @@ export async function koalaWriterChat(
         botId: string | null;
         kind: KoalaWriterChat["kind"];
         userId: string;
+        internal: boolean;
         reads: boolean;
         agent: boolean;
       }>
@@ -49,7 +50,7 @@ export async function koalaWriterChat(
         CASE WHEN t."isPrimary" THEN 'attivita' WHEN c."threadId" IS NOT NULL THEN 'chat' ELSE 'altra' END AS kind
       FROM threads t LEFT JOIN koala_chats c ON c."threadId"=t.id
       WHERE t.id=${input.threadId} AND t."spaceId"=${input.spaceId}
-    ) SELECT c."botId",c.kind,m."userId",
+    ) SELECT c."botId",c.kind,m."userId",koala_levels_internal_member(c."spaceId",m."userId") AS internal,
         CASE WHEN c.managed THEN c.id IN (SELECT koala_use_full_threads(m."userId"))
           ELSE koala_can_see_thread(c.id,m."userId") END AS reads,
         c."botId" IS NOT NULL AND EXISTS (
@@ -66,7 +67,7 @@ export async function koalaWriterChat(
     botId: first.botId,
     kind: first.kind,
     readers: rows.filter((row) => row.reads).map((row) => row.userId),
-    members: rows.map((row) => row.userId),
-    agentReaders: rows.filter((row) => row.agent).map((row) => row.userId),
+    members: rows.filter((row) => row.internal).map((row) => row.userId),
+    agentReaders: rows.filter((row) => row.agent && row.internal).map((row) => row.userId),
   };
 }

@@ -1,5 +1,5 @@
 import type { AdapterContext } from "@rakazo/adapter-kit";
-import { runAsSystem, runAsTenant } from "@rakazo/db";
+import { koalaUseVisibleIds, runAsSystem, runAsTenant } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -87,6 +87,44 @@ suite("Koala memory origins with the restricted PostgreSQL role", () => {
 
   it("allows M to use the source chat's memory from another own chat", async () => {
     expect(JSON.stringify(await prompt(fixture.runs.M2))).toContain(PRIVATE);
+  });
+
+  it("checks every recipient of the answer, including a new recipient of an existing run", async () => {
+    const run = fixture.runs.M2;
+    const source = fixture.runs.M;
+    const scope = { ...context(run), userId: run.userId };
+    const [note] = await fixture.owner
+      .query(`SELECT "itemId" FROM koala_use_origins WHERE kind='memory' AND "sourceThreadId"=$1`, [
+        source.threadId,
+      ])
+      .then((result) => result.rows);
+    expect(note).toBeDefined();
+    const visible = () =>
+      runAsSystem("read a selected note for all recipients", () =>
+        koalaUseVisibleIds(fixture.db, "memory", scope, [note.itemId]),
+      );
+    expect(await visible()).toEqual([note.itemId]);
+    await fixture.owner.query(
+      `INSERT INTO koala_chats_shares (id,"spaceId","threadId",recipient,"userId") VALUES ($1,$2,$3,'user',$4)`,
+      [fixture.id("audience-n"), run.spaceId, run.threadId, fixture.id("N")],
+    );
+    try {
+      expect(await visible()).toEqual([]);
+      expect(JSON.stringify(await prompt(run))).not.toContain(PRIVATE);
+      expect(JSON.stringify(await prompt(run))).toContain(COMMON);
+      await fixture.share("N");
+      try {
+        expect(await visible()).toEqual([note.itemId]);
+        expect(JSON.stringify(await prompt(run))).toContain(PRIVATE);
+      } finally {
+        await fixture.revoke("N");
+      }
+      expect(await visible()).toEqual([]);
+    } finally {
+      await fixture.owner.query("DELETE FROM koala_chats_shares WHERE id=$1", [
+        fixture.id("audience-n"),
+      ]);
+    }
   });
 
   it("hides private documents from N's direct tenant read and search", async () => {

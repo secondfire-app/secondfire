@@ -97,6 +97,7 @@ const added = [
   "29990141000000_koala_procedure_attachment_versions",
   "29990142000000_koala_organization_practice_model",
   "29990143000000_koala_model_role_company_funding",
+  "29990144000000_koala_chat_audience",
 ];
 // Two upstream migrations are `-- deferred`: the first run after the install holds them back.
 // The 22/11 merge adds a third deferred migration, preserving the operator speech allowances.

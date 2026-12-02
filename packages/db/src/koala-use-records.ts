@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "./database/client.js";
+import { koalaUseMetadata } from "./koala-use-metadata.js";
 import { koalaUseOperationMemo } from "./koala-use-operation.js";
 import { koalaUseOrigin, koalaUseRecordOrigin } from "./koala-use-origin.js";
 
@@ -12,21 +13,30 @@ export type KoalaUseRecordScope = {
 /** Tenant screens use RLS; a worker's signed system connection needs an explicit predicate. */
 export async function koalaUseRecordWhere(
   db: Pick<PrismaClient, "$queryRaw">,
-  _kind: string,
+  kind: string,
   input: KoalaUseRecordScope,
 ) {
   if (!input.runId) return {};
   if (!input.userId) throw new Error("Resource not found");
   const context = { ...input, userId: input.userId };
   const origin = await koalaUseOrigin(db, context);
+  if (kind === "memory" && !origin?.internalAudience) return { id: { in: [] as string[] } };
   const threads =
     origin?.personal && (!origin.solo || origin.hasPrivateData)
-      ? await koalaUseOperationMemo(db, `readers:${input.spaceId}:${input.userId}`, async () => {
-          const rows = await db.$queryRaw<
-            Array<{ id: string }>
-          >`SELECT koala_use_full_threads(${input.userId}) AS id`;
-          return rows.map((row) => row.id);
-        })
+      ? await koalaUseOperationMemo(
+          db,
+          `readers:${input.spaceId}:${input.userId}:${origin.sourceThreadId}`,
+          async () => {
+            const rows = await koalaUseMetadata(
+              db,
+              () =>
+                db.$queryRaw<
+                  Array<{ id: string }>
+                >`SELECT koala_levels_private_sources(${input.spaceId},${input.userId},${origin.sourceThreadId}) AS id`,
+            );
+            return rows.map((row) => row.id);
+          },
+        )
       : [];
   // Prisma translates these inverse relations to SQL EXISTS / NOT EXISTS subqueries.
   // An absent row remains common; a private row with a deleted source stays hidden.
