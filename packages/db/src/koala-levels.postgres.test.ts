@@ -144,15 +144,21 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
               >`SELECT * FROM koala_practice_model_options(${delegate.spaceId},${delegate.userId})`,
           ),
         );
+      const resources = await fx.owner.query<{ id: string; resource: string }>(
+        'SELECT id,koala_model_resource(id,"modelId") AS resource FROM organization_model_connections WHERE id=ANY($1)',
+        [[fx.id("payer-one"), fx.id("payer-two"), fx.id("payer-other")]],
+      );
+      const resource = (name: string) =>
+        resources.rows.find((row) => row.id === fx.id(name))!.resource;
       expect((await options()).map((row) => row.id)).toEqual([
-        fx.id("payer-one"),
-        fx.id("payer-two"),
+        resource("payer-one"),
+        resource("payer-two"),
       ]);
-      expect(await choose(fx.id("payer-one"))).toBe(true);
-      expect(await choose(fx.id("payer-two"))).toBe(true);
-      expect(await choose(fx.id("payer-other"))).toBe(false);
+      expect(await choose(resource("payer-one"))).toBe(true);
+      expect(await choose(resource("payer-two"))).toBe(true);
+      expect(await choose(resource("payer-other"))).toBe(false);
       expect((await options()).filter((row) => row.selected).map((row) => row.id)).toEqual([
-        fx.id("payer-two"),
+        resource("payer-two"),
       ]);
       expect(
         await runAsTenant(delegate, () =>
@@ -162,6 +168,66 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       await koalaDelegations(fx.db).revoke(person("T"), id);
       expect(await options()).toEqual([]);
       await expect(choose(fx.id("payer-one"))).rejects.toThrow("delega");
+    });
+    it("concede il singolo modello sulla stessa chiave e richiede una nuova concessione dopo la rimozione", async () => {
+      const cid = fx.id("same-key"),
+        owner = person("T"),
+        member = person("M");
+      await fx.owner.query(
+        'INSERT INTO organization_model_connections(id,"organizationId",provider,"modelId","enabledModelIds",label,"secretId",ciphertext) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
+        [cid, owner.spaceId, "local", "A", ["B"], "Chiave di prova", "inventato", "fittizio"],
+      );
+      const service = koalaResourcePermissions(fx.db);
+      const records = (await service.list(owner)).resources.filter(
+        (item) => item.kind === "model" && item.label.startsWith("Chiave di prova · "),
+      );
+      expect(records.map((row) => row.label)).toEqual([
+        "Chiave di prova · A",
+        "Chiave di prova · B",
+      ]);
+      const grant = (label: string) =>
+        service.change(owner, {
+          kind: "model",
+          resource: records.find((row) => row.label.endsWith(" · " + label))!.resource,
+          recipient: "person",
+          who: member.userId,
+          allow: true,
+        });
+      const visible = () =>
+        withKoalaAccessSubject(member, () =>
+          runAsSystem("test the granted model of this member", () =>
+            fx.db.koalaCompanyModel.findMany({
+              where: { connectionId: cid },
+              select: { modelId: true },
+              orderBy: { modelId: "asc" },
+            }),
+          ),
+        );
+      const changeDefault = (id: string, others: string[]) =>
+        fx.owner.query(
+          'UPDATE organization_model_connections SET "modelId"=$2,"enabledModelIds"=$3 WHERE id=$1',
+          [cid, id, others],
+        );
+      await grant("A");
+      expect(await visible()).toEqual([{ modelId: "A" }]);
+      await changeDefault("B", ["A", "C"]);
+      expect(await visible()).toEqual([{ modelId: "A" }]);
+      const allowed = () =>
+        withKoalaAccessSubject(member, () =>
+          runAsSystem(
+            "test a saved choice",
+            () =>
+              fx.db.$queryRaw<
+                { ok: boolean }[]
+              >`SELECT koala_company_role_model_allowed(${cid},${member.userId},${member.spaceId},'local','B') AS ok`,
+          ),
+        );
+      expect(await allowed()).toEqual([{ ok: false }]);
+      await grant("B");
+      expect(await allowed()).toEqual([{ ok: true }]);
+      await changeDefault("B", ["C"]);
+      await changeDefault("A", ["B", "C"]);
+      expect(await visible()).toEqual([{ modelId: "B" }]);
     });
     it("un collegamento compatibile conserva i modelli in uso, anche in un’altra scelta della persona", async () => {
       const org = fx.id("space"),

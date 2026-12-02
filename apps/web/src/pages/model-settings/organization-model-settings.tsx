@@ -25,7 +25,7 @@ import { errorText } from "../../lib/query/user-error";
 import type { ConnectableProvider } from "./role-model-picker";
 
 type Change =
-  | { kind: "select"; id: string | null }
+  | { kind: "select"; id: string | null; modelId?: string }
   | { kind: "practice"; id: string | null }
   | { kind: "remove"; id: string }
   | { kind: "create"; input: OrganizationModelConnectInput };
@@ -42,7 +42,8 @@ export function OrganizationModelSettings({ providers }: { providers: Connectabl
   const save = useSave({
     save: async (change: Change, rpc) => {
       const actions = rpc.models.organizationConnections;
-      if (change.kind === "select") await actions.select({ id: change.id });
+      if (change.kind === "select")
+        await actions.select({ id: change.id, modelId: change.modelId });
       else if (change.kind === "practice") await actions.selectForPractices({ id: change.id });
       else if (change.kind === "remove") await actions.remove({ id: change.id });
       else await actions.create(change.input);
@@ -59,12 +60,20 @@ export function OrganizationModelSettings({ providers }: { providers: Connectabl
     (!view.connections.length && !view.selectedId && !view.canManage && !view.canSelectPractice)
   )
     return null;
-  const options = [
-    { value: "", label: "Nessun modello aziendale selezionato" },
-    ...view.connections.map((entry) => ({ value: entry.id, label: entry.label })),
-  ];
-  if (view.selectedId && !options.some((option) => option.value === view.selectedId))
-    options.push({ value: view.selectedId, label: t`Unavailable organization model` });
+  const modelOptions = (view.modelOptions ?? view.connections).map((entry) => ({
+    ...entry,
+    value: JSON.stringify([entry.id, entry.modelId]),
+  }));
+  const selected = view.selectedId
+    ? JSON.stringify([
+        view.selectedId,
+        view.selectedModelId ??
+          modelOptions.find((option) => option.id === view.selectedId)?.modelId,
+      ])
+    : "";
+  const options = [{ value: "", label: "Nessun modello aziendale selezionato" }, ...modelOptions];
+  if (selected && !options.some((option) => option.value === selected))
+    options.push({ value: selected, label: t`Unavailable organization model` });
   return (
     <FieldGroup className="mb-6">
       {view.canManage || view.canSelectPractice ? (
@@ -97,9 +106,12 @@ export function OrganizationModelSettings({ providers }: { providers: Connectabl
           <OptionSelect
             id={field}
             options={options}
-            value={view.selectedId ?? ""}
+            value={selected}
             disabled={save.pending}
-            onValueChange={(id) => save.run({ kind: "select", id: id || null })}
+            onValueChange={(value) => {
+              const option = modelOptions.find((item) => item.value === value);
+              save.run({ kind: "select", id: option?.id ?? null, modelId: option?.modelId });
+            }}
           />
         </Field>
       ) : null}

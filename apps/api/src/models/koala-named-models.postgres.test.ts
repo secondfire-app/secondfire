@@ -1,0 +1,95 @@
+import { createRouterClient } from "@orpc/server";
+import {
+  koalaAllowedModels,
+  koalaPickerAdmits,
+  selectedOrganizationModelConnection,
+} from "@rakazo/adapters";
+import { koalaResourcePermissions } from "@rakazo/db";
+import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { RouterDeps } from "../router.js";
+import { createRouter } from "../router.js";
+
+describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Modelli aziendali concessi per nome", () => {
+  let fx: Awaited<ReturnType<typeof createKoalaUseFixture>>;
+  beforeAll(async () => {
+    fx = await createKoalaUseFixture();
+    await fx.owner.query('UPDATE spaces SET "isDefault"=true WHERE id=$1', [fx.id("space")]);
+  }, 120_000);
+  afterAll(async () => {
+    vi.unstubAllEnvs();
+    await fx?.cleanup();
+  });
+  it("espone solo il modello concesso e ritira una scelta salvata quando Koala esclude il modello", async () => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai:api-key");
+    vi.stubEnv("KOALA_MODEL_IDS", "");
+    const ids = [
+      ...new Set(
+        koalaAllowedModels()
+          .filter(
+            (row) =>
+              row.provider === "openai" && koalaPickerAdmits(row.provider, row.id, ["api-key"]),
+          )
+          .map((row) => row.id),
+      ),
+    ];
+    const [a, b] = ids;
+    if (!a || !b) throw new Error("Per la prova servono due modelli del catalogo Koala.");
+    const scope = { spaceId: fx.id("space"), userId: fx.id("M") };
+    const owner = { ...scope, userId: fx.id("T") };
+    const cid = fx.id("shared-key");
+    await fx.owner.query(
+      'INSERT INTO organization_model_connections (id,"organizationId",provider,"modelId","enabledModelIds",label,"secretId",ciphertext) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
+      [cid, scope.spaceId, "openai", b, [a], "Prova aziendale", "fittizio", "fittizio"],
+    );
+    const service = koalaResourcePermissions(fx.db);
+    const resource = (await service.list(owner)).resources.find(
+      (row) => row.kind === "model" && row.label === "Prova aziendale · " + a,
+    )!;
+    await service.change(owner, {
+      kind: "model",
+      resource: resource.resource,
+      recipient: "person",
+      who: scope.userId,
+      allow: true,
+    });
+    const secrets = { load: vi.fn(async () => "chiave-di-prova-inventata") };
+    const api = createRouterClient(
+      createRouter({ prisma: fx.db, secrets, env: {} } as unknown as RouterDeps),
+      {
+        context: {
+          actor: { ...scope, email: "persona@example.test", isDeploymentOwner: false },
+          sessionId: "modelli-inventati",
+        },
+      },
+    );
+    const reference = "organization:" + cid;
+    const available = () => api.models.organizationConnections.available();
+    expect((await available()).modelOptions).toEqual([
+      { id: cid, modelId: a, label: "Prova aziendale · " + a },
+    ]);
+    expect((await api.models.forRole({ role: "main" })).map((row) => row.id)).toEqual([a]);
+    expect((await api.models.credentials()).map((row) => row.modelId)).toEqual([a]);
+    expect(
+      await selectedOrganizationModelConnection(fx.db, scope, reference, "openai", b),
+    ).toBeNull();
+    expect(
+      await selectedOrganizationModelConnection(fx.db, scope, reference, "openai", a),
+    ).toBeTruthy();
+    await expect(
+      api.models.organizationConnections.select({ id: cid, modelId: b }),
+    ).rejects.toThrow();
+    await api.models.organizationConnections.select({ id: cid, modelId: a });
+    expect((await available()).selectedModelId).toBe(a);
+    vi.stubEnv("KOALA_MODEL_IDS", b);
+    expect((await available()).modelOptions).toEqual([]);
+    expect(await api.models.forRole({ role: "main" })).toEqual([]);
+    expect(await api.models.credentials()).toEqual([]);
+    await expect(
+      api.models.organizationConnections.select({ id: cid, modelId: a }),
+    ).rejects.toThrow();
+    expect(
+      (await service.list(owner)).grants.some((row) => row.resource === resource.resource),
+    ).toBe(true);
+  });
+});

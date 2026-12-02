@@ -74,3 +74,42 @@ it("fails a removed organization selection before reading saved personal backups
   );
   expect(findPersonalChoices).not.toHaveBeenCalled();
 });
+
+it("rifiuta il secondo modello della stessa chiave e un modello assegnato che esce dalla lista di Koala", async () => {
+  const { resolveOrganizationModelKey } = await import("./run-model.js");
+  const load = vi.fn(async () => "chiave-inventata");
+  const deps = {
+    prisma: {
+      organizationModelConnection: {
+        findFirst: vi.fn(
+          async ({ where }: { where: { grantedModels: { some: { modelId: string } } } }) =>
+            where.grantedModels.some.modelId === "A"
+              ? { secretId: "inventato", ciphertext: "fittizio", supportsImages: false }
+              : null,
+        ),
+      },
+    },
+    secretStore: { load },
+    mcpAllowPrivateEndpoint: false,
+  } as unknown as ExecutorDeps;
+  const resolve = (id: string) =>
+    resolveOrganizationModelKey(
+      deps,
+      { userId: "persona", spaceId: "ufficio" },
+      "organization:chiave",
+      "openai",
+      id,
+    );
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
+  vi.stubEnv("KOALA_MODEL_IDS", "A,B");
+  try {
+    expect((await resolve("A")).billing).toBe("organization");
+    load.mockClear();
+    await expect(resolve("B")).rejects.toThrow("collegamento aziendale");
+    expect(load).not.toHaveBeenCalled();
+    vi.stubEnv("KOALA_MODEL_IDS", "B");
+    await expect(resolve("A")).rejects.toThrow();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

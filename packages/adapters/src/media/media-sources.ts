@@ -6,8 +6,8 @@ import {
   JsonColumnMismatchError,
   organizationModelConnectionIn,
   readJsonColumn,
+  readKoalaCompanyModels,
   reportJsonColumnOnce,
-  runAsSystem,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { z } from "zod";
@@ -111,20 +111,36 @@ export async function mediaConnections(
   scope: MediaScope,
 ) {
   if (process.env.KOALA_OWN_KEY_MEDIA_ENABLED !== "true") return [];
-  const connections = await runAsSystem("list the company's media models for this member", () =>
-    prisma.organizationModelConnection.findMany({
-      where: {
-        ...organizationModelConnectionIn(scope),
-        provider: { in: Object.keys(modelProviders).filter(connectionMedia) },
-      },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      select: { id: true, provider: true, label: true, modelId: true },
-    }),
+  const connections = await readKoalaCompanyModels(
+    scope,
+    "list the company's media models for this member",
+    () =>
+      prisma.organizationModelConnection.findMany({
+        where: {
+          ...organizationModelConnectionIn(scope),
+          provider: { in: Object.keys(modelProviders).filter(connectionMedia) },
+        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: {
+          id: true,
+          provider: true,
+          label: true,
+          grantedModels: { select: { modelId: true } },
+        },
+      }),
   );
   return connections.flatMap((row) => {
     const media = connectionMedia(row.provider);
-    return media && koalaPickerAdmits(row.provider, row.modelId, ["api-key"])
-      ? [{ ...row, id: ORGANIZATION_MODEL_CONNECTION_PREFIX + row.id, media }]
+    return media
+      ? row.grantedModels
+          .filter(({ modelId }) => koalaPickerAdmits(row.provider, modelId, ["api-key"]))
+          .map(({ modelId }) => ({
+            id: ORGANIZATION_MODEL_CONNECTION_PREFIX + row.id,
+            provider: row.provider,
+            label: row.label,
+            modelId,
+            media,
+          }))
       : [];
   });
 }
@@ -140,7 +156,9 @@ export function mediaChoice(
   chosen: { credentialId?: string; modelId: string } | null,
 ): { connection: MediaConnection; model: string } | undefined {
   const kind = ROLE_KIND[role];
-  const pinned = connections.find((item) => item.id === chosen?.credentialId);
+  const pinned = connections.find(
+    (item) => item.id === chosen?.credentialId && item.modelId === chosen.modelId,
+  );
   if (chosen)
     return pinned?.media[kind] && pinned.modelId === chosen.modelId
       ? { connection: pinned, model: chosen.modelId }
@@ -157,22 +175,23 @@ async function connectionProvider(
   models: { imageModel?: string; videoModel?: string },
 ): Promise<MediaGenerationProvider | undefined> {
   if (!connectionId.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)) return undefined;
-  const connection = await runAsSystem("load the registered company media model", () =>
-    deps.prisma.organizationModelConnection.findFirst({
-      where: {
-        id: connectionId.slice(ORGANIZATION_MODEL_CONNECTION_PREFIX.length),
-        modelId: models.imageModel ?? models.videoModel,
-        ...organizationModelConnectionIn(scope),
-      },
-      select: { provider: true, modelId: true, secretId: true, ciphertext: true },
-    }),
+  const modelId = models.imageModel ?? models.videoModel;
+  if (!modelId) return undefined;
+  const connection = await readKoalaCompanyModels(
+    scope,
+    "load the registered company media model",
+    () =>
+      deps.prisma.organizationModelConnection.findFirst({
+        where: {
+          id: connectionId.slice(ORGANIZATION_MODEL_CONNECTION_PREFIX.length),
+          grantedModels: { some: { modelId } },
+          ...organizationModelConnectionIn(scope),
+        },
+        select: { provider: true, modelId: true, secretId: true, ciphertext: true },
+      }),
   );
   const media = connection && connectionMedia(connection.provider);
-  if (
-    !connection ||
-    !media ||
-    !koalaPickerAdmits(connection.provider, connection.modelId, ["api-key"])
-  )
+  if (!connection || !media || !koalaPickerAdmits(connection.provider, modelId, ["api-key"]))
     return undefined;
   const plaintext = await deps.secretStore.load(connection.ciphertext, connection.secretId);
   let secret: ReturnType<typeof parseModelSecret>;

@@ -129,6 +129,7 @@ export function setupModelSettings(
         id: index ? "company-model-" + index : "company-model-one",
         organizationId,
         modelId,
+        grantedModels: [{ modelId }],
         provider: credential.provider,
         label: credential.label,
         createdAt: new Date(0),
@@ -145,7 +146,9 @@ export function setupModelSettings(
           (row) =>
             (!where.id || row.id === where.id) &&
             (!where.provider || row.provider === where.provider) &&
-            (!where.modelId || row.modelId === where.modelId),
+            (!where.modelId || row.modelId === where.modelId) &&
+            (!where.grantedModels ||
+              row.modelId === (where.grantedModels as { some: { modelId: string } }).some.modelId),
         )
       : [];
   }

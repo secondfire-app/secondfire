@@ -108,6 +108,7 @@ function setup(
                 ...connection,
                 organizationId: "azienda-a",
                 modelId: connectionModel.id,
+                grantedModels: [{ modelId: connectionModel.id }],
                 label: "Azienda A",
                 ciphertext: "invented-key",
               },

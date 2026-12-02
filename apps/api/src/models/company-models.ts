@@ -162,11 +162,6 @@ export async function writeOrganizationModel(
       select,
     });
   }
-  if (id)
-    await tx.spaceMember.updateMany({
-      where: { organizationModelConnectionId: id },
-      data: { organizationModelProvider: row.provider, organizationModelId: row.modelId },
-    });
   const selected =
     input.defaultForActor &&
     (await tx.spaceMember.updateMany({

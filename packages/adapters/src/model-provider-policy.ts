@@ -143,6 +143,14 @@ function compiledModelAuth(provider: string, id: string) {
   return index.get(`${provider}/${id}`);
 }
 
+function modelIdAllowedByKoala(model: string) {
+  const ids = (process.env.KOALA_MODEL_IDS ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  return !ids.length || ids.includes(model);
+}
+
 /** These checks apply to the final provider and its actual authentication method. */
 export function koalaTargetDenial(
   providerId: string,
@@ -151,11 +159,7 @@ export function koalaTargetDenial(
   endpoint?: string,
 ) {
   const provider = canonicalPiProviderId(providerId);
-  const ids = (process.env.KOALA_MODEL_IDS ?? "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
-  if (ids.length && !ids.includes(model)) return "ID escluso";
+  if (!modelIdAllowedByKoala(model)) return "ID escluso";
   const allowed = modelProviderPolicy();
   if (provider === "local" && localModelIds().includes(model)) {
     const configured = localBaseUrl();
@@ -199,7 +203,9 @@ export function koalaPickerAdmits(
   methods: readonly ModelProviderConnectionType[] = BOTH_METHODS,
   endpoint?: string,
 ): boolean {
-  return !modelProviderPolicy() || koalaGatewayAdmits(provider, id, methods, endpoint);
+  return modelProviderPolicy()
+    ? koalaGatewayAdmits(provider, id, methods, endpoint)
+    : modelIdAllowedByKoala(id);
 }
 
 export function koalaAllowedModels() {

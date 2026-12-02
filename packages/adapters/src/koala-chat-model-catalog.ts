@@ -8,7 +8,7 @@ import type {
 } from "@rakazo/contracts";
 import { canonicalPiProviderId } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { organizationModelConnectionIn, runAsSystem } from "@rakazo/db";
+import { organizationModelConnectionIn, readKoalaCompanyModels } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { isModelProviderAllowed, koalaPickerAdmits } from "./model-provider-policy.js";
 import { modelCredentialDto } from "./models/model-connect.js";
@@ -181,11 +181,15 @@ export function usableChatModel(
 
 /** One load per connection in this request; callers pass the resulting state explicitly. */
 export async function loadChatModelConnections(deps: ChatModelDeps, scope: ChatModelScope) {
-  const rows = await runAsSystem("list the model connections of this member’s company", () =>
-    deps.prisma.organizationModelConnection.findMany({
-      where: organizationModelConnectionIn(scope),
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    }),
+  const rows = await readKoalaCompanyModels(
+    scope,
+    "list the model connections of this member’s company",
+    () =>
+      deps.prisma.organizationModelConnection.findMany({
+        where: organizationModelConnectionIn(scope),
+        include: { grantedModels: { select: { modelId: true } } },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
   );
   const states = new Map<string, ChatConnectionState>();
   for (const row of rows) {
@@ -203,10 +207,25 @@ export async function loadChatModelConnections(deps: ChatModelDeps, scope: ChatM
       };
       const state = chatConnectionModels(credential, plaintext, deps.catalog);
       state.supportsImages = row.supportsImages;
-      if (deps.withCredentialSummary) state.summary = modelCredentialDto(credential, plaintext);
-      const enabled = new Set([row.modelId, ...(row.enabledModelIds ?? [])]);
-      state.models = state.models.filter((model) => enabled.has(model.modelId));
-      if (state.models.length) states.set(id, state);
+      const granted = new Set(row.grantedModels.map((entry) => entry.modelId));
+      state.models = state.models.filter((model) => granted.has(model.modelId));
+      if (!state.models.length) continue;
+      const visible = new Set(state.models.map((model) => model.modelId));
+      if (!visible.has(credential.defaultModel)) credential.defaultModel = state.models[0]!.modelId;
+      if (state.modelSettings)
+        state.modelSettings = Object.fromEntries(
+          Object.entries(state.modelSettings).filter(([model]) => visible.has(model)),
+        );
+      if (deps.withCredentialSummary) {
+        const summary = modelCredentialDto(credential, plaintext);
+        if (summary.enabledModelIds)
+          summary.enabledModelIds = summary.enabledModelIds.filter((model) => visible.has(model));
+        if (summary.visionModelIds)
+          summary.visionModelIds = summary.visionModelIds.filter((model) => visible.has(model));
+        if (summary.modelSettings) summary.modelSettings = state.modelSettings;
+        state.summary = summary;
+      }
+      states.set(id, state);
     } catch (error) {
       logChatModelError(error);
     }

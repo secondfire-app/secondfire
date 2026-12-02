@@ -47,6 +47,7 @@ const incoming = new Set([
   "29990151000000_koala_practice_model_duty",
   "29990152000000_koala_company_compatible_models",
   "29990153000000_koala_guest_and_proposal_readers",
+  "29990154000000_koala_named_model_grants",
 ]);
 
 function copyInstalledHistory(destination: string) {
@@ -170,8 +171,13 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
           attachmentDigest,
         ],
       );
+      const namedModels = "29990154000000_koala_named_model_grants";
       for (const name of incoming) {
-        if (name !== frozenFiles && name !== "29990141000000_koala_procedure_attachment_versions")
+        if (
+          name !== frozenFiles &&
+          name !== namedModels &&
+          name !== "29990141000000_koala_procedure_attachment_versions"
+        )
           cpSync(join(migrations, name), join(old, name), { recursive: true });
       }
       await deploy(old);
@@ -196,8 +202,38 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
           },
         }),
       );
+      await admin.query(
+        'INSERT INTO organization_model_connections (id,"organizationId",provider,"modelId","enabledModelIds",label,"secretId",ciphertext) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
+        [
+          "modello-storico",
+          legacy.space,
+          "local",
+          "A",
+          ["B"],
+          "Chiave storica",
+          "fittizio",
+          "dato-inventato",
+        ],
+      );
+      await admin.query("INSERT INTO koala_level_resources VALUES ($1,'model','modello-storico')", [
+        legacy.space,
+      ]);
+      await admin.query(
+        "INSERT INTO koala_level_grants VALUES ($1,'model','modello-storico','person',$2)",
+        [legacy.space, legacy.person],
+      );
       await deploy();
       await deploy();
+      expect(
+        (
+          await admin.query(
+            `SELECT m."modelId" FROM koala_level_grants g JOIN koala_company_models m
+           ON g.resource=koala_model_resource(m."connectionId",m."modelId")
+         WHERE g.kind='model' AND g."spaceId"=$1 AND g.who=$2`,
+            [legacy.space, legacy.person],
+          )
+        ).rows,
+      ).toEqual([{ modelId: "A" }]);
       expect(originalDigest()).toBe(before);
       const oldDisk = (
         await admin.query('SELECT "homeKey","koalaQuarantined" FROM computers WHERE id=$1', [

@@ -55,6 +55,7 @@ function setup(rows: Array<Record<string, unknown>> = [], connected = true) {
           ? credentials.map((row) => ({
               ...row,
               modelId: model.id,
+              grantedModels: [{ modelId: model.id }],
               ciphertext: "invented-key",
               label: "Azienda A",
             }))

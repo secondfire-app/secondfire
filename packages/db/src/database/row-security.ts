@@ -46,6 +46,21 @@ export function withKoalaAccessSubject<T>(subject: KoalaAccessSubject, work: () 
     work,
   );
 }
+/** Internal model reads retain the active run and its recipients, including during system reads. */
+export function withKoalaModelSubject<T>(subject: KoalaAccessSubject, work: () => T): T {
+  const active = accessSubject.getStore();
+  if (!active) return withKoalaAccessSubject(subject, work);
+  if (active.spaceId !== subject.spaceId || active.userId !== subject.userId)
+    throw new Error("Il modello appartiene a un altro contesto di lavoro.");
+  return work();
+}
+export function readKoalaCompanyModels<T>(
+  subject: KoalaAccessSubject,
+  reason: string,
+  work: () => T | PromiseLike<T>,
+): Promise<T> {
+  return withKoalaModelSubject(subject, () => runAsSystem(reason, work));
+}
 export function currentDbContext(): DbContext | undefined {
   return storage.getStore();
 }
@@ -214,6 +229,8 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "AgentSecret",
   "UserModelCredential",
   "OrganizationModelConnection",
+  "KoalaCompanyModel",
+  "koala_company_models",
   "UserVoiceCredential",
   "TrustedLinkSite",
   "FeedbackReport",

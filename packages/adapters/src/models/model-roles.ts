@@ -12,7 +12,11 @@ import {
   usableModelId,
 } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { appliedModelRole, organizationModelConnectionIn, runAsSystem } from "@rakazo/db";
+import {
+  appliedModelRole,
+  organizationModelConnectionIn,
+  readKoalaCompanyModels,
+} from "@rakazo/db";
 import { resolveAutoReviewChecker } from "../approvals/auto-review.js";
 import { modelCreditOfferings } from "../model-credits/offerings.js";
 import { ModelProviderNotAllowedError } from "../model-provider-policy.js";
@@ -107,7 +111,7 @@ export type MemberMainModel = ModelRoleChoice & {
 };
 
 function organizationModelMatches(modelId: string) {
-  return { OR: [{ modelId }, { enabledModelIds: { has: modelId } }] };
+  return { grantedModels: { some: { modelId } } };
 }
 
 export async function selectedOrganizationModelConnection(
@@ -119,7 +123,7 @@ export async function selectedOrganizationModelConnection(
 ) {
   if (!connectionId.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)) return null;
   const id = connectionId.slice(ORGANIZATION_MODEL_CONNECTION_PREFIX.length);
-  return runAsSystem("authorize the selected organization model", () =>
+  return readKoalaCompanyModels(scope, "authorize the selected organization model", () =>
     prisma.organizationModelConnection.findFirst({
       where: {
         id,
@@ -151,18 +155,31 @@ export async function companyModelForChoice(
       ? requestedId
       : null;
   const preferred = await resolveMemberMainModel({ prisma }, scope);
-  if (preferred?.provider === provider && preferred.modelId === modelId)
+  if (
+    preferred?.provider === provider &&
+    preferred.modelId === modelId &&
+    (await selectedOrganizationModelConnection(
+      prisma,
+      scope,
+      ORGANIZATION_MODEL_CONNECTION_PREFIX + preferred.organizationConnectionId,
+      provider,
+      modelId,
+    ))
+  )
     return ORGANIZATION_MODEL_CONNECTION_PREFIX + preferred.organizationConnectionId;
-  const rows = await runAsSystem("match the company connection serving this exact model", () =>
-    prisma.organizationModelConnection.findMany({
-      where: {
-        provider,
-        ...organizationModelMatches(modelId),
-        ...organizationModelConnectionIn(scope),
-      },
-      select: { id: true },
-      take: 2,
-    }),
+  const rows = await readKoalaCompanyModels(
+    scope,
+    "match the company connection serving this exact model",
+    () =>
+      prisma.organizationModelConnection.findMany({
+        where: {
+          provider,
+          ...organizationModelMatches(modelId),
+          ...organizationModelConnectionIn(scope),
+        },
+        select: { id: true },
+        take: 2,
+      }),
   );
   return rows.length === 1 ? ORGANIZATION_MODEL_CONNECTION_PREFIX + rows[0]!.id : null;
 }
@@ -204,16 +221,19 @@ export async function resolveMemberMainModel(
   if (!primary?.credentialId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX))
     return memberOrganizationMainModel(deps.prisma, scope);
   const id = primary.credentialId.slice(ORGANIZATION_MODEL_CONNECTION_PREFIX.length);
-  const authorized = await runAsSystem("validate the account choice in the current company", () =>
-    deps.prisma.organizationModelConnection.findFirst({
-      where: {
-        id,
-        provider: primary.provider,
-        ...organizationModelMatches(primary.modelId),
-        ...organizationModelConnectionIn(scope),
-      },
-      select: { id: true },
-    }),
+  const authorized = await readKoalaCompanyModels(
+    scope,
+    "validate the account choice in the current company",
+    () =>
+      deps.prisma.organizationModelConnection.findFirst({
+        where: {
+          id,
+          provider: primary.provider,
+          ...organizationModelMatches(primary.modelId),
+          ...organizationModelConnectionIn(scope),
+        },
+        select: { id: true },
+      }),
   );
   if (!authorized) return memberOrganizationMainModel(deps.prisma, scope);
   return { ...primary, organizationConnectionId: id, credential: null };

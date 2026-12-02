@@ -67,6 +67,10 @@ export const modelsRpc = {
       available: oc.output(
         z.object({
           connections: z.array(OrganizationModelConnectionSchema),
+          modelOptions: z
+            .array(z.object({ id: Id, modelId: z.string(), label: z.string() }))
+            .optional(),
+          selectedModelId: z.string().nullable().optional(),
           selectedId: Id.nullable(),
           canManage: z.boolean(),
           canSelectPractice: z.boolean().optional(),
@@ -78,7 +82,9 @@ export const modelsRpc = {
       selectForPractices: oc
         .input(z.object({ id: Id.nullable() }))
         .output(z.object({ ok: z.literal(true) })),
-      select: oc.input(z.object({ id: Id.nullable() })).output(z.object({ ok: z.literal(true) })),
+      select: oc
+        .input(z.object({ id: Id.nullable(), modelId: z.string().min(1).optional() }))
+        .output(z.object({ ok: z.literal(true) })),
       list: oc.input(z.object({})).output(z.array(OrganizationModelConnectionSchema)),
       create: oc
         .input(OrganizationModelConnectInputSchema)

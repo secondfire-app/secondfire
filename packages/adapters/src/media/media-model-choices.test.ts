@@ -27,6 +27,7 @@ function prisma(
           provider: "openai",
           modelId: chosen?.modelId ?? "gpt-image-2",
           ...row,
+          grantedModels: [{ modelId: row.modelId ?? chosen?.modelId ?? "gpt-image-2" }],
         })),
       ),
     },

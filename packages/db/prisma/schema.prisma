@@ -546,6 +546,8 @@ model OrganizationModelConnection {
   modelId        String
   /// Additional compatible models explicitly enabled by the organization for this connection.
   enabledModelIds String[]    @default([])
+  grantedModels   KoalaCompanyModel[]
+  practiceModelId String?
   label          String
   secretId       String
   ciphertext     String
@@ -558,6 +560,17 @@ model OrganizationModelConnection {
 
   @@index([organizationId, createdAt])
   @@map("organization_model_connections")
+}
+
+/// One model paid by a connection. PostgreSQL exposes only the models granted to the active audience.
+model KoalaCompanyModel {
+  connectionId   String
+  modelId        String
+  organizationId String
+  connection     OrganizationModelConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@id([connectionId, modelId])
+  @@map("koala_company_models")
 }
 
 model BillingAccount {

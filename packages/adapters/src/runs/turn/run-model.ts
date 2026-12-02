@@ -12,7 +12,7 @@ import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@rakazo/contracts";
 import { MISSING_MODEL_RUN_ERROR, savedThinkingLevel } from "@rakazo/core";
-import { runAsSystem } from "@rakazo/db";
+import { readKoalaCompanyModels, runAsSystem } from "@rakazo/db";
 import {
   approvedModelCreditOffering,
   modelCreditOfferings,
@@ -407,59 +407,65 @@ async function organizationModelMaterial(
         if (!(await stillAuthorized()))
           throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
         const id = connectionId.slice(ORGANIZATION_MODEL_CONNECTION_PREFIX.length);
-        return runAsSystem("rotate only this company subscription under its database lock", () =>
-          deps.prisma.$transaction(
-            async (tx) => {
-              type Material = { secretId: string; ciphertext: string };
-              const [current] = practiceId
-                ? await tx.$queryRaw<
-                    Material[]
-                  >`SELECT * FROM koala_lock_practice_model(${scope.spaceId},${practiceId},${id})`
-                : await tx.$queryRaw<
-                    Material[]
-                  >`SELECT "secretId", ciphertext FROM organization_model_connections WHERE id = ${id} FOR UPDATE`;
-              if (!current)
-                throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
-              const opened = parseModelSecret(
-                await deps.secretStore.load(current.ciphertext, current.secretId),
-              );
-              if (opened.kind !== "oauth" || opened.reconnectRequired)
-                throw new UnavailableModelForAuthError("L’azienda deve ricollegare l’abbonamento.");
-              if (
-                opened.credential.access !== held.access ||
-                opened.credential.refresh !== held.refresh
-              )
-                return opened.credential;
-              const signal = AbortSignal.timeout(25_000);
-              const next = await refresh(opened.credential, signal);
-              if (!next) return opened.credential;
-              const stored = await deps.secretStore.put(
-                serializeModelSecret({ ...opened, credential: { ...next } }),
-                {
-                  operationId: "company-model-refresh",
-                  traceId: "company-model-refresh",
-                  ...scope,
-                  signal,
-                },
-                { ephemeral: true },
-              );
-              if (practiceId) {
+        return readKoalaCompanyModels(
+          scope,
+          "rotate only this company subscription under its database lock",
+          () =>
+            deps.prisma.$transaction(
+              async (tx) => {
+                type Material = { secretId: string; ciphertext: string };
+                const [current] = practiceId
+                  ? await tx.$queryRaw<
+                      Material[]
+                    >`SELECT * FROM koala_lock_practice_model(${scope.spaceId},${practiceId},${id})`
+                  : await tx.$queryRaw<
+                      Material[]
+                    >`SELECT c."secretId", c.ciphertext FROM organization_model_connections c WHERE c.id = ${id}
+                      AND EXISTS (SELECT 1 FROM koala_company_models m WHERE m."connectionId"=c.id AND m."modelId"=${modelId}) FOR UPDATE OF c`;
+                if (!current)
+                  throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
+                const opened = parseModelSecret(
+                  await deps.secretStore.load(current.ciphertext, current.secretId),
+                );
+                if (opened.kind !== "oauth" || opened.reconnectRequired)
+                  throw new UnavailableModelForAuthError(
+                    "L’azienda deve ricollegare l’abbonamento.",
+                  );
+                if (
+                  opened.credential.access !== held.access ||
+                  opened.credential.refresh !== held.refresh
+                )
+                  return opened.credential;
+                const signal = AbortSignal.timeout(25_000);
+                const next = await refresh(opened.credential, signal);
+                if (!next) return opened.credential;
+                const stored = await deps.secretStore.put(
+                  serializeModelSecret({ ...opened, credential: { ...next } }),
+                  {
+                    operationId: "company-model-refresh",
+                    traceId: "company-model-refresh",
+                    ...scope,
+                    signal,
+                  },
+                  { ephemeral: true },
+                );
                 if (!(await stillAuthorized()))
                   throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
-                const [rotated] = await tx.$queryRaw<{ ok: boolean }[]>`
+                if (practiceId) {
+                  const [rotated] = await tx.$queryRaw<{ ok: boolean }[]>`
                   SELECT koala_rotate_practice_model(${scope.spaceId},${practiceId},${id},${current.secretId},${stored.id},${stored.ciphertext}) AS ok`;
-                if (!rotated?.ok)
-                  throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
-              } else {
-                await tx.organizationModelConnection.update({
-                  where: { id, secretId: current.secretId },
-                  data: { ciphertext: stored.ciphertext, secretId: stored.id },
-                });
-              }
-              return next;
-            },
-            { timeout: 30_000 },
-          ),
+                  if (!rotated?.ok)
+                    throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
+                } else {
+                  await tx.organizationModelConnection.update({
+                    where: { id, secretId: current.secretId, grantedModels: { some: { modelId } } },
+                    data: { ciphertext: stored.ciphertext, secretId: stored.id },
+                  });
+                }
+                return next;
+              },
+              { timeout: 30_000 },
+            ),
         );
       },
     };

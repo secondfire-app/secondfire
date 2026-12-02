@@ -724,6 +724,7 @@ describe("openai-compatible enabled models", () => {
       provider: compatible,
       modelId: options.defaultModel,
       enabledModelIds: configured,
+      grantedModels: configured.map((modelId) => ({ modelId })),
       ciphertext: "cipher-compat",
       secretId: "secret-compat",
       label: "Compatible",
@@ -735,6 +736,7 @@ describe("openai-compatible enabled models", () => {
       id: "cred-alternate",
       modelId: altIds[0] ?? "",
       enabledModelIds: altIds,
+      grantedModels: altIds.map((modelId) => ({ modelId })),
       ciphertext: "cipher-alternate",
       secretId: "secret-alternate",
     };
@@ -745,7 +747,7 @@ describe("openai-compatible enabled models", () => {
       id?: string;
       provider?: string;
       organizationId?: string;
-      OR?: Array<{ modelId?: string; enabledModelIds?: { has: string } }>;
+      grantedModels?: { some: { modelId: string } };
     };
     const matches = (where: CompanyWhere) =>
       company.filter(
@@ -753,12 +755,8 @@ describe("openai-compatible enabled models", () => {
           (!where.id || row.id === where.id) &&
           (!where.provider || row.provider === where.provider) &&
           (!where.organizationId || row.organizationId === where.organizationId) &&
-          (!where.OR ||
-            where.OR.some(
-              (w) =>
-                w.modelId === row.modelId ||
-                Boolean(w.enabledModelIds && row.enabledModelIds.includes(w.enabledModelIds.has)),
-            )),
+          (!where.grantedModels ||
+            row.grantedModels.some((entry) => entry.modelId === where.grantedModels!.some.modelId)),
       );
     const pins = pinStores(options);
     const bot = botRow(options.botModelId ?? options.defaultModel);
