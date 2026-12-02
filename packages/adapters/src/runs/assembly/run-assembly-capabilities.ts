@@ -63,13 +63,11 @@ import type { RunMediaSources } from "../../media/media-sources.js";
 import { koalaModelFailureMessage } from "../../model-provider-policy.js";
 import { resolveDeploymentModel } from "../../models/deployment-model.js";
 import {
+  companyModelForChoice,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   selectConfiguredModel,
 } from "../../models/model-roles.js";
-import {
-  findConnectedModelCredential,
-  PINNED_PROVIDER_NOT_CONNECTED,
-} from "../../models/model-selection.js";
+import { PINNED_PROVIDER_NOT_CONNECTED } from "../../models/model-selection.js";
 import { modelAcceptsImageInput } from "../../models/model-vision.js";
 import { paymentWalletConnected } from "../../payments/payment-wallets.js";
 import { backOffRoutineAfterAccountError } from "../../routines/routine-backoff.js";
@@ -590,15 +588,7 @@ export async function resolveRunCapabilities(
             prisma: deps.prisma,
             resolve: resolveCheckpointModel,
             connectionFor: async (provider, modelId) =>
-              (
-                await findConnectedModelCredential(
-                  deps.prisma,
-                  deps.secretStore,
-                  run,
-                  provider,
-                  modelId,
-                )
-              )?.id,
+              (await companyModelForChoice(deps.prisma, run, provider, modelId)) ?? undefined,
           },
           { userId: run.userId, spaceId: run.spaceId },
           mainRunModel,

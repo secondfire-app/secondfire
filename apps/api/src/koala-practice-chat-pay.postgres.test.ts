@@ -357,6 +357,15 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
       expect(request.model.connectionId).toBe(connection.id);
       expect(request.model.billing).toBe("organization");
     }
+    const renewal = await api.beginOAuth({ ...input, credentialId: connection.id });
+    await api.submitOAuthCode({ loginId: renewal.loginId, code: "rinnovo-inventato" });
+    await expect
+      .poll(async () => (await api.completeOAuth({ loginId: renewal.loginId })).status)
+      .toBe("ready");
+    expect((await api.finishOAuth({ loginId: renewal.loginId })).id).toBe(connection.id);
+    expect((await api.organizationConnections.available()).practiceModelId).toBe(
+      connection.id.replace(/^organization:/, ""),
+    );
     await api.organizationConnections.remove({ id: connection.id });
   });
 

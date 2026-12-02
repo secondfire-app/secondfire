@@ -209,13 +209,19 @@ export async function changeCompanyModel(
       if ((await managedOrganizationId(tx, actor)) !== org)
         throw new OrganizationAdminRequiredError();
       const id = connectionId.replace(/^organization:/, "");
+      if ("remove" in change) {
+        const removed = await tx.organizationModelConnection.deleteMany({
+          where: { id, organizationId: org },
+        });
+        if (!removed.count)
+          throw new ClientError("NOT_FOUND", "Collegamento aziendale non disponibile.");
+        return org;
+      }
       const row = await tx.organizationModelConnection.findFirst({
         where: { id, organizationId: org },
       });
       if (!row) throw new ClientError("NOT_FOUND", "Collegamento aziendale non disponibile.");
-      if ("remove" in change) {
-        await tx.organizationModelConnection.delete({ where: { id, organizationId: org } });
-      } else if ("label" in change) {
+      if ("label" in change) {
         await tx.organizationModelConnection.update({
           where: { id, organizationId: org },
           data: { label: change.label },

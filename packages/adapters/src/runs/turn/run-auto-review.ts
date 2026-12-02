@@ -14,10 +14,7 @@ import { decisionModel } from "../../approvals/decision-models.js";
 import { operatorReviewObserver } from "../../approvals/operator-review-usage.js";
 import { koalaGateway } from "../../koala-model-gateway.js";
 import { DataRetentionRefusedError } from "../../models/endpoints/data-retention.js";
-import {
-  findConnectedModelCredential,
-  hasHostedModelCredits,
-} from "../../models/model-selection.js";
+import { companyModelForChoice } from "../../models/model-roles.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { modelCreditBillingEnabled, resolveModelKey } from "./run-model.js";
 
@@ -66,18 +63,17 @@ export async function autoReviewCheckerProvider(
     hosted &&
     Boolean(decisionModel(checker.provider, checker.model)) &&
     isAutoReviewCheckerConfigured({ checker });
-  const reviewCredential =
+  const reviewConnection =
     checker.creditOfferingId || included || kind === "jev" || kind === "scripted"
       ? null
-      : await findConnectedModelCredential(
+      : await companyModelForChoice(
           deps.prisma,
-          deps.secretStore,
           { userId, spaceId },
           checker.provider,
           checker.model,
-          { credentialId: checker.credentialId },
+          checker.credentialId,
         );
-  const operatorFunded = hosted && !reviewCredential;
+  const operatorFunded = hosted && !reviewConnection;
   const operatorObserver = operatorFunded
     ? operatorReviewObserver(deps.prisma, {
         spaceId,
@@ -107,17 +103,11 @@ export async function autoReviewCheckerProvider(
       onUsage: operatorFunded ? undefined : onUsage,
     });
   }
-  if (
-    (memberChecker || checker.credentialId) &&
-    !reviewCredential &&
-    !checker.creditOfferingId &&
-    !(await hasHostedModelCredits(deps.prisma, { userId, spaceId }, checker.provider))
-  ) {
+  if (checker.creditOfferingId || ((memberChecker || checker.credentialId) && !reviewConnection))
     throw new CheckerConnectionUnavailableError();
-  }
   const decision = decisionModel(checker.provider, checker.model);
   const deploymentKey =
-    deploymentChoice && !reviewCredential ? decision?.deploymentApiKey(process.env) : undefined;
+    deploymentChoice && !reviewConnection ? decision?.deploymentApiKey(process.env) : undefined;
   if (deploymentKey) registerSecrets([deploymentKey]);
   const judgeKey = deploymentKey
     ? null
@@ -125,12 +115,12 @@ export async function autoReviewCheckerProvider(
         deps,
         userId,
         spaceId,
-        reviewCredential,
+        null,
         checker.provider,
         checker.model,
         registerSecrets,
         {
-          creditOfferingId: checker.creditOfferingId,
+          connectionId: reviewConnection ?? undefined,
           requireStoredSecret: Boolean(checker.credentialId),
           operatorFunded,
         },

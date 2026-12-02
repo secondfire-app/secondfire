@@ -1,8 +1,10 @@
+import { isDeepStrictEqual } from "node:util";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { listPiCatalog, ProviderCatalogCache, serializeModelSecret } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
+import { organizationModelConnectionIn } from "@rakazo/db";
 import { vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -109,12 +111,65 @@ export function setupModelSettings(
     spaceSettingOverride,
     $queryRaw: vi.fn().mockResolvedValue([{ locked: 1 }]),
   };
+  const organizationId = "test-company";
+  const modelIds = options.compatible
+    ? options.compatible.enabledModelIds
+    : options.grok
+      ? listPiCatalog()
+          .filter((entry) => entry.provider === "xai" && !entry.placeholder)
+          .map((entry) => entry.id)
+      : [
+          listPiCatalog().find(
+            (entry) => entry.provider === credential.provider && !entry.placeholder,
+          )?.id,
+        ].filter((id): id is string => Boolean(id));
+  const companyModels = options.credits
+    ? []
+    : modelIds.map((modelId, index) => ({
+        id: index ? "company-model-" + index : "company-model-one",
+        organizationId,
+        modelId,
+        provider: credential.provider,
+        label: credential.label,
+        createdAt: new Date(0),
+        secretId: credential.secretId,
+        ciphertext: "fixture-ciphertext",
+        supportsImages: false,
+      }));
+  function companyRows(where: Record<string, unknown>) {
+    const isCompany =
+      where.organizationId === organizationId ||
+      isDeepStrictEqual(where.organization, organizationModelConnectionIn(owner).organization);
+    return isCompany
+      ? companyModels.filter(
+          (row) =>
+            (!where.id || row.id === where.id) &&
+            (!where.provider || row.provider === where.provider) &&
+            (!where.modelId || row.modelId === where.modelId),
+        )
+      : [];
+  }
   const prisma = {
     deploymentSettings: { findUnique: vi.fn(async () => null), findFirst: vi.fn(async () => null) },
     // Saved choices that keep a model listed after new users stop being offered it.
     bot: { findMany: vi.fn(async () => []) },
     routine: { findMany: vi.fn(async () => []) },
+    organizationModelConnection: {
+      findMany: vi.fn(async ({ where }: { where: Record<string, unknown> }) => companyRows(where)),
+      findFirst: vi.fn(
+        async ({ where }: { where: Record<string, unknown> }) => companyRows(where)[0] ?? null,
+      ),
+    },
+    member: {
+      findFirst: vi.fn(async ({ where }: { where: { userId: string; organizationId: string } }) =>
+        where.userId === owner.userId && where.organizationId === organizationId
+          ? { role: "owner" }
+          : null,
+      ),
+    },
+    spaceMember: { findUnique: vi.fn(async () => ({ organizationModelConnectionId: null })) },
     space: {
+      findUnique: vi.fn(async () => ({ organizationId })),
       findFirst: vi.fn(async () => ({ organization: { modelCredits: { mode: "credits" } } })),
     },
     userModelRoleChoice,
@@ -151,6 +206,10 @@ export function setupModelSettings(
     $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),
   } as unknown as PrismaClient;
   Object.assign(tx, {
+    organizationModelConnection: prisma.organizationModelConnection,
+    member: prisma.member,
+    space: prisma.space,
+    spaceMember: prisma.spaceMember,
     secret: prisma.secret,
     userModelPreference: prisma.userModelPreference,
     userModelCredential: prisma.userModelCredential,

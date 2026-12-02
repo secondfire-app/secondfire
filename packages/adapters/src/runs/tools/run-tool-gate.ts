@@ -60,7 +60,7 @@ import { koalaCardChoices } from "../../koala-approval-card.js";
 import { koalaJohnnyTeaches, koalaJohnnyTurn } from "../../koala-johnny-teaching.js";
 import { koalaOutsideThisTurn } from "../../koala-outside-this-turn.js";
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
-import { findConnectedModelCredential } from "../../models/model-selection.js";
+import { companyModelForChoice } from "../../models/model-roles.js";
 import { paidRequestEffect } from "../../payments/paid-request.js";
 import type { PurchaseApproval } from "../../payments/purchase-gate.js";
 import { PURCHASE_CHECKED_TOOLS, purchaseApprovalOf } from "../../payments/purchase-gate.js";
@@ -467,11 +467,12 @@ export async function gateToolCall(
       (checker
         ? isAutoReviewCheckerConfigured({ checker }) ||
           Boolean(
-            await findConnectedModelCredential(
+            await companyModelForChoice(
               deps.prisma,
-              deps.secretStore,
               { userId: run.userId, spaceId: run.spaceId },
               checker.provider,
+              checker.model,
+              checker.credentialId,
             ),
           )
         : false));

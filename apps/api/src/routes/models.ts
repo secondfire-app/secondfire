@@ -14,7 +14,9 @@ import {
   mediaModelsView,
   modelCredentialDto,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
+  oauthAccountChange,
   oauthCredentialEmail,
+  parseModelSecret,
   probeCatalogProviderModels,
   probeOpenAiCompatibleModels,
   providerCatalogCache,
@@ -89,7 +91,40 @@ function companySignInSaver(ctx: RouterContext) {
   return (actor: Actor): PiOAuthPersist<ModelCredential> =>
     async (login) => {
       assertAllowedConnection(login.provider, "oauth");
-      const choice = subscriptionSignInChoice(login.provider, login.modelId, login.thinkingLevel);
+      const id = login.credentialId?.replace(/^organization:/, "");
+      const existing = id
+        ? await runAsSystem("recheck the organization sign-in before saving", async () => {
+            const org = await managedOrganizationId(ctx.deps.prisma, actor);
+            return org
+              ? ctx.deps.prisma.organizationModelConnection.findFirst({
+                  where: { id, organizationId: org, provider: login.provider },
+                  select: {
+                    id: true,
+                    modelId: true,
+                    label: true,
+                    ciphertext: true,
+                    secretId: true,
+                  },
+                })
+              : null;
+          })
+        : null;
+      if (id && !existing)
+        throw new ModelSignInError("Il collegamento aziendale da rinnovare non è disponibile.");
+      if (existing) {
+        const previous = parseModelSecret(
+          await ctx.deps.secrets.load(existing.ciphertext, existing.secretId),
+        );
+        if (previous.kind !== "oauth" || oauthAccountChange(previous.credential, login.credential))
+          throw new ModelSignInError(
+            "Accedi con lo stesso account aziendale per rinnovare il collegamento.",
+          );
+      }
+      const choice = subscriptionSignInChoice(
+        login.provider,
+        login.modelId ?? existing?.modelId,
+        login.thinkingLevel,
+      );
       const plaintext = serializeModelSecret({ kind: "oauth", credential: login.credential });
       const modelId =
         usableModelId(choice.modelId) ?? defaultCatalogModelId(login.provider, plaintext);
@@ -99,11 +134,14 @@ function companySignInSaver(ctx: RouterContext) {
         actor,
         {
           provider: login.provider,
+          connectionId: existing?.id,
+          expectedSecretId: existing?.secretId,
           modelId,
           defaultForActor:
             login.makeDefault === false ? undefined : login.makeDefault ? "always" : "ifUnset",
           label:
             login.label ??
+            existing?.label ??
             oauthCredentialEmail(login.credential) ??
             listPiCatalog().find((item) => item.provider === login.provider)?.providerName ??
             login.provider,
@@ -193,13 +231,13 @@ export function modelsRoutes(ctx: RouterContext) {
         if (input.expectedUserId && input.expectedUserId !== context.actor.userId)
           throw new ORPCError("FORBIDDEN");
         const { role, primary, backups, scope } = input;
-        await validateRoleChoices(context.actor, role, { primary, backups }, scope);
+        const choices = await validateRoleChoices(context.actor, role, { primary, backups }, scope);
         const deployment = await deploymentDefault(context.actor, role);
         const settings = await updateModelRole(
           deps.prisma,
           { userId: context.actor.userId, spaceId: context.actor.spaceId, scope },
           role,
-          { primary, backups },
+          choices,
         );
         return withImageInput(context.actor, role, { ...settings, ...deployment });
       }),
@@ -252,12 +290,12 @@ export function modelsRoutes(ctx: RouterContext) {
             ...(saved?.creditOfferingId ? { creditOfferingId: saved.creditOfferingId } : {}),
           };
         });
-        await validateRoleChoices(context.actor, "main", { backups });
+        const choices = await validateRoleChoices(context.actor, "main", { backups });
         await updateModelRole(
           deps.prisma,
           { userId: context.actor.userId, spaceId: context.actor.spaceId },
           "main",
-          { backups },
+          choices,
         );
         return { ok: true as const };
       }),
@@ -427,23 +465,34 @@ export function modelsRoutes(ctx: RouterContext) {
       }),
       beginOAuth: authed.models.beginOAuth.handler(async ({ context, input }) => {
         assertAllowedConnection(input.provider, "oauth");
-        if (
-          !(await runAsSystem("authorize company subscription setup", () =>
-            managedOrganizationId(deps.prisma, context.actor),
-          ))
-        )
+        const org = await runAsSystem("authorize company subscription setup", () =>
+          managedOrganizationId(deps.prisma, context.actor),
+        );
+        if (!org)
           throw new ClientError(
             "FORBIDDEN",
             "I modelli li collega il titolare o un amministratore dell’azienda.",
           );
-        if (input.credentialId)
-          throw new ClientError("BAD_REQUEST", "Collega l’abbonamento all’azienda.");
+        const id = input.credentialId?.replace(/^organization:/, "");
+        if (
+          id &&
+          !(await runAsSystem("authorize the company subscription to renew", () =>
+            deps.prisma.organizationModelConnection.findFirst({
+              where: { id, provider: input.provider, organizationId: org },
+              select: { id: true },
+            }),
+          ))
+        )
+          throw new ClientError(
+            "NOT_FOUND",
+            "Il collegamento aziendale da rinnovare non è disponibile.",
+          );
         return deps.oauthLogins
           .begin({
             userId: context.actor.userId,
             spaceId: context.actor.spaceId,
             provider: input.provider,
-            credentialId: null,
+            credentialId: id ?? null,
             modelId: input.modelId,
             thinkingLevel: input.thinkingLevel,
             makeDefault: input.makeDefault,

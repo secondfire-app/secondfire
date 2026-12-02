@@ -129,7 +129,18 @@ export async function companyModelForChoice(
   scope: { userId: string; spaceId: string },
   provider: string,
   modelId: string,
+  requestedId?: string | null,
 ) {
+  if (requestedId)
+    return (await selectedOrganizationModelConnection(
+      prisma,
+      scope,
+      requestedId,
+      provider,
+      modelId,
+    ))
+      ? requestedId
+      : null;
   const preferred = await resolveMemberMainModel({ prisma }, scope);
   if (preferred?.provider === provider && preferred.modelId === modelId)
     return ORGANIZATION_MODEL_CONNECTION_PREFIX + preferred.organizationConnectionId;

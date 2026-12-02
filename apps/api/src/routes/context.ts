@@ -243,14 +243,14 @@ export function createRouterContext(deps: RouterDeps) {
     role: ModelRole,
     patch: Partial<ModelRoleSettings>,
     _scope?: SettingsScope,
-  ): Promise<void> => {
+  ): Promise<Partial<ModelRoleSettings>> => {
     const choices = [...(patch.primary ? [patch.primary] : []), ...(patch.backups ?? [])];
     // An old funded choice can be displayed or removed, but cannot be selected for a new save.
     if (choices.some((choice) => choice.creditOfferingId))
       throw new ModelCreditOfferingUnavailableError();
-    if (!choices.length) return;
+    if (!choices.length) return patch;
     const catalog = await modelRoleCatalog(actor, role);
-    for (const choice of choices) {
+    const bind = (choice: NonNullable<ModelRoleSettings["primary"]>) => {
       const entry = catalog.find(
         (item) =>
           item.provider === canonicalPiProviderId(choice.provider) && item.id === choice.modelId,
@@ -268,7 +268,13 @@ export function createRouterContext(deps: RouterDeps) {
         throw new ORPCError("BAD_REQUEST", {
           message: "Scegli un livello di impegno disponibile per questo modello.",
         });
-    }
+      return { ...choice, credentialId: choice.credentialId ?? entry.credentialIds![0]! };
+    };
+    return {
+      ...patch,
+      ...(patch.primary ? { primary: bind(patch.primary) } : {}),
+      ...(patch.backups ? { backups: patch.backups.map(bind) } : {}),
+    };
   };
   const groupRepos = createGroupRepos(deps.prisma);
   const taughtSkills = createTaughtSkillsService({

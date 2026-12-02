@@ -25,7 +25,7 @@ function setup(role = "owner") {
     $queryRaw: vi.fn().mockResolvedValue([]),
     space: { findUnique: vi.fn().mockResolvedValue({ organizationId: "organization-one" }) },
     member,
-    organizationModelConnection: { create, deleteMany },
+    organizationModelConnection: { create, deleteMany, findMany: vi.fn().mockResolvedValue([]) },
   };
   const modelConnectionFetch = vi.fn<typeof fetch>().mockResolvedValue(new Response("{}"));
   const deps = {
