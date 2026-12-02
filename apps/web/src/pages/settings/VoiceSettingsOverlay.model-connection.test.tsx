@@ -98,23 +98,14 @@ const fish = {
   transcribe: true,
 };
 
-function labelledInput(container: HTMLElement, text: string): HTMLInputElement {
-  const found = [...container.querySelectorAll("input")].find(
-    (input) => container.querySelector(`label[for="${input.id}"]`)?.textContent === text,
-  );
-  if (!found) throw new Error(`Missing field: ${text}`);
-  return found;
-}
-
-describe("a provider the account's model connection can authenticate", () => {
+describe("selecting a named company voice model", () => {
   const xai = { id: "xai", name: "xAI", description: "", transcribe: true };
-  const linkedCredential = { ...fish, provider: "xai", voiceId: "eve", hasKey: false };
-  const type = async (input: HTMLInputElement, value: string) => {
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(input, value);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
+  const linkedCredential = {
+    ...fish,
+    provider: "xai",
+    voiceId: "eve",
+    hasKey: false,
+    modelCredentialId: "a".repeat(64),
   };
   const button = (container: HTMLElement, text: string) =>
     [...container.querySelectorAll("button")].find((entry) => entry.textContent === text);
@@ -135,7 +126,13 @@ describe("a provider the account's model connection can authenticate", () => {
       voiceId: "",
     });
     voice.voices.mockReset().mockResolvedValue([{ id: "eve", label: "Eve" }]);
-    voice.connect.mockReset().mockResolvedValue(linkedCredential);
+    voice.connect
+      .mockReset()
+      .mockImplementation(async (input: { modelCredentialId: string }) => ({
+        ...linkedCredential,
+        modelCredentialId: input.modelCredentialId,
+      }));
+    models.beginOAuth.mockReset();
     const container = document.createElement("div");
     document.body.append(container);
     const root = createRoot(container);
@@ -158,10 +155,10 @@ describe("a provider the account's model connection can authenticate", () => {
     };
   }
 
-  it("connects through the account's model connection it names", async () => {
+  it("connects through the company's named model", async () => {
     const { container, close } = await open({
       ...xai,
-      modelConnections: [{ id: "cred-model-1", label: "SuperGrok" }],
+      modelConnections: [{ id: "a".repeat(64), label: "SuperGrok" }],
     });
     try {
       // The server lists the linked connection from now on.
@@ -172,7 +169,7 @@ describe("a provider the account's model connection can authenticate", () => {
           scope: "account",
           provider: "xai",
           apiKey: "",
-          modelCredentialId: "cred-model-1",
+          modelCredentialId: "a".repeat(64),
         }),
       );
       await vi.waitFor(() => expect(container.textContent).toContain("Connected xAI."));
@@ -188,169 +185,90 @@ describe("a provider the account's model connection can authenticate", () => {
     const { container, close } = await open({
       ...xai,
       modelConnections: [
-        { id: "cred-model-1", label: "SuperGrok" },
-        { id: "cred-model-2", label: "Work xAI" },
+        { id: "a".repeat(64), label: "SuperGrok" },
+        { id: "b".repeat(64), label: "Work xAI" },
       ],
     });
     try {
       expect(button(container, "Use SuperGrok")).toBeTruthy();
       await click(button(container, "Use Work xAI"));
       expect(voice.connect).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ apiKey: "", modelCredentialId: "cred-model-2" }),
+        expect.objectContaining({ apiKey: "", modelCredentialId: "b".repeat(64) }),
       );
     } finally {
       await close();
     }
   });
 
-  it("signs in through Models and connects voice to the saved connection", async () => {
-    const { container, close } = await open({
-      ...xai,
-      modelSignIn: "Sign in with Subscription",
-    });
-    const completion = deferred<{ status: "ready" }>();
-    models.beginOAuth.mockReset().mockResolvedValue({
-      mode: "device-code",
-      loginId: "login-1",
-      verificationUri: "https://example.test/device",
-      userCode: "ABCD-1234",
-      expiresInSeconds: 300,
-    });
-    models.completeOAuth.mockReset().mockReturnValue(completion.promise);
-    models.finishOAuth.mockReset().mockResolvedValue({ id: "cred-model-new" });
-    models.cancelOAuth.mockReset().mockResolvedValue(undefined);
-    try {
-      await click(button(container, "Sign in with Subscription"));
-      expect(models.beginOAuth).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ provider: "xai", credentialId: null, makeDefault: false }),
-        expect.anything(),
-      );
-      // The same panel Models shows waits for the sign-in.
-      expect(container.textContent).toContain("ABCD-1234");
-      expect(voice.connect).not.toHaveBeenCalled();
-      // After the sign-in, Models lists the new connection and voice is linked to it.
-      const signedIn = { ...linkedCredential, modelCredentialId: "cred-model-new" };
-      voice.connect.mockResolvedValue(signedIn);
-      voice.credentials.mockResolvedValue([signedIn]);
-      voice.catalog.mockResolvedValue([
-        { ...xai, modelConnections: [{ id: "cred-model-new", label: "xAI" }] },
+  it.each([
+    [
+      "a cached personal link",
+      { modelConnections: [{ id: "cred-model-1", label: "Personal account" }] },
+    ],
+    ["a new personal sign-in", { modelSignIn: "Sign in with xAI" }],
+    ["an unavailable personal sign-in", { modelSignIn: "Sign in", modelConnections: [] }],
+    ["an old key pane", {}],
+    [
+      "a stored self-hosted endpoint",
+      { id: "openai-compatible", name: "Self-hosted", modelSignIn: "Connect" },
+    ],
+  ] as const)(
+    "keeps %s unavailable and names the company as the administrator",
+    async (_label, extra) => {
+      const { container, close } = await open({ ...xai, ...extra }, [
+        { ...linkedCredential, hasKey: true, modelCredentialId: undefined },
       ]);
-      await act(async () => completion.resolve({ status: "ready" }));
-      await vi.waitFor(() =>
-        expect(voice.connect).toHaveBeenCalledExactlyOnceWith(
-          expect.objectContaining({
-            provider: "xai",
-            apiKey: "",
-            modelCredentialId: "cred-model-new",
-          }),
-        ),
-      );
-      expect(models.finishOAuth).toHaveBeenCalledExactlyOnceWith(
-        { loginId: "login-1" },
-        expect.anything(),
-      );
-      await vi.waitFor(() => expect(container.textContent).toContain("Connected xAI."));
-      expect(button(container, "Sign in with Subscription")).toBeUndefined();
-      expect(button(container, "Disconnect")).toBeTruthy();
-    } finally {
-      await close();
-    }
-  });
-
-  it("offers the new connection, not another sign-in, when voice cannot use it", async () => {
-    const { container, close } = await open({
-      ...xai,
-      modelSignIn: "Sign in with Subscription",
-    });
-    models.beginOAuth.mockReset().mockResolvedValue({
-      mode: "device-code",
-      loginId: "login-1",
-      verificationUri: "https://example.test/device",
-      userCode: "ABCD-1234",
-      expiresInSeconds: 300,
-    });
-    models.completeOAuth.mockReset().mockResolvedValue({ status: "ready" });
-    models.finishOAuth.mockReset().mockResolvedValue({ id: "cred-model-new" });
-    models.cancelOAuth.mockReset().mockResolvedValue(undefined);
-    voice.connect.mockReset().mockRejectedValue(new Error("xAI is unavailable right now."));
-    // The sign-in saved a Models connection, which the next catalog read lists.
-    voice.catalog.mockResolvedValue([
-      { ...xai, modelConnections: [{ id: "cred-model-new", label: "me@example.test" }] },
-    ]);
+      try {
+        expect(container.textContent).toContain("Il servizio vocale lo configura l’azienda");
+        expect(container.querySelector('input[type="password"]')).toBeNull();
+        expect(container.textContent).not.toContain("Personal account");
+        for (const unavailable of [
+          "Connect",
+          "Replace key",
+          "Or paste an API key",
+          "Sign in",
+          "Sign in with xAI",
+        ])
+          expect(button(container, unavailable)).toBeUndefined();
+        expect(models.beginOAuth).not.toHaveBeenCalled();
+        expect(voice.connect).not.toHaveBeenCalled();
+      } finally {
+        await close();
+      }
+    },
+  );
+  it("can select the company model when a stale personal subscription is still cached", async () => {
+    const { container, close } = await open(
+      {
+        ...xai,
+        modelSignIn: "Sign in",
+        modelConnections: [
+          { id: "old-personal", label: "Personal account" },
+          { id: "b".repeat(64), label: "Company xAI" },
+        ],
+      },
+      [{ ...linkedCredential, modelCredentialId: "old-personal" }],
+    );
     try {
-      await click(button(container, "Sign in with Subscription"));
-      await vi.waitFor(() => expect(button(container, "Use me@example.test")).toBeTruthy());
-      expect(container.textContent).toContain("xAI is unavailable right now.");
-      expect(button(container, "Sign in with Subscription")).toBeUndefined();
-      expect(models.beginOAuth).toHaveBeenCalledOnce();
-    } finally {
-      await close();
-    }
-  });
-
-  it("shows a failed sign-in in the form", async () => {
-    const { container, close } = await open({
-      ...xai,
-      modelSignIn: "Sign in with Subscription",
-    });
-    models.beginOAuth.mockReset().mockRejectedValue(new Error("Sign-in is unavailable."));
-    try {
-      await click(button(container, "Sign in with Subscription"));
-      await vi.waitFor(() => expect(container.textContent).toContain("Sign-in is unavailable."));
-      expect(voice.connect).not.toHaveBeenCalled();
-    } finally {
-      await close();
-    }
-  });
-
-  it("folds the key form behind Or paste an API key and still connects a typed key", async () => {
-    const { container, close } = await open({
-      ...xai,
-      modelSignIn: "Sign in with Subscription",
-    });
-    try {
-      expect(() => labelledInput(container, "API key")).toThrow();
-      expect(button(container, "Connect")).toBeUndefined();
-      await click(
-        [...container.querySelectorAll("button")].find((entry) =>
-          entry.textContent?.startsWith("Or paste an API key"),
-        ),
-      );
-      const key = labelledInput(container, "API key");
-      expect(key.placeholder).toBe("Paste your API key");
-      expect(document.activeElement).toBe(key);
-      expect(button(container, "Connect")?.disabled).toBe(true);
-      await type(key, "  xai-key-123  ");
-      await click(button(container, "Connect"));
+      expect(button(container, "Use Personal account")).toBeUndefined();
+      await click(button(container, "Use Company xAI"));
       expect(voice.connect).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ provider: "xai", apiKey: "xai-key-123" }),
+        expect.objectContaining({ apiKey: "", modelCredentialId: "b".repeat(64) }),
       );
-      expect(voice.connect.mock.calls[0]?.[0]).not.toHaveProperty("modelCredentialId");
+      expect(models.beginOAuth).not.toHaveBeenCalled();
     } finally {
       await close();
     }
   });
-
-  it("shows the key form as before when there is no model connection to offer", async () => {
-    const { container, close } = await open(xai);
-    try {
-      expect(labelledInput(container, "API key").placeholder).toBe("Paste your API key");
-      expect(button(container, "Connect")?.disabled).toBe(true);
-      expect(container.textContent).not.toContain("Or paste an API key");
-    } finally {
-      await close();
-    }
-  });
-
   it("links voice again once the model connection it used is gone", async () => {
     const { container, close } = await open(
-      { ...xai, modelConnections: [{ id: "cred-model-2", label: "SuperGrok" }] },
+      { ...xai, modelConnections: [{ id: "b".repeat(64), label: "SuperGrok" }] },
       [{ ...linkedCredential, modelCredentialId: "cred-gone" }],
     );
     try {
       await click(button(container, "Use SuperGrok"));
       expect(voice.connect).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ provider: "xai", apiKey: "", modelCredentialId: "cred-model-2" }),
+        expect.objectContaining({ provider: "xai", apiKey: "", modelCredentialId: "b".repeat(64) }),
       );
       expect(button(container, "Disconnect")).toBeTruthy();
     } finally {
@@ -358,55 +276,52 @@ describe("a provider the account's model connection can authenticate", () => {
     }
   });
 
-  it("moves a working link to another of the account's subscriptions", async () => {
+  it("moves a working link to another granted company model", async () => {
     const { container, close } = await open(
       {
         ...xai,
         modelConnections: [
-          { id: "cred-model-1", label: "xAI" },
-          { id: "cred-model-2", label: "xAI 2" },
+          { id: "a".repeat(64), label: "xAI" },
+          { id: "b".repeat(64), label: "xAI 2" },
         ],
       },
-      [{ ...linkedCredential, modelCredentialId: "cred-model-1" }],
+      [{ ...linkedCredential, modelCredentialId: "a".repeat(64) }],
     );
     try {
       expect(button(container, "Use xAI")).toBeUndefined();
       expect(button(container, "Or paste an API key")).toBeUndefined();
       await click(button(container, "Use xAI 2"));
       expect(voice.connect).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ provider: "xai", apiKey: "", modelCredentialId: "cred-model-2" }),
+        expect.objectContaining({ provider: "xai", apiKey: "", modelCredentialId: "b".repeat(64) }),
       );
     } finally {
       await close();
     }
   });
 
-  it("keeps Disconnect off while a sign-in to link voice again is open", async () => {
-    const { container, close } = await open({ ...xai, modelSignIn: "Sign in with Subscription" }, [
-      { ...linkedCredential, modelCredentialId: "cred-gone" },
-    ]);
-    models.beginOAuth.mockReset().mockResolvedValue({
-      mode: "device-code",
-      loginId: "login-1",
-      verificationUri: "https://example.test/device",
-      userCode: "ABCD-1234",
-      expiresInSeconds: 300,
+  it("disables a second choice while the first named connection is being saved", async () => {
+    const { container, close } = await open({
+      ...xai,
+      modelConnections: [
+        { id: "a".repeat(64), label: "A" },
+        { id: "b".repeat(64), label: "B" },
+      ],
     });
-    models.completeOAuth.mockReset().mockReturnValue(deferred<{ status: "ready" }>().promise);
-    models.cancelOAuth.mockReset().mockResolvedValue(undefined);
+    const pending = deferred<typeof linkedCredential>();
+    voice.connect.mockReturnValue(pending.promise);
     try {
-      expect(button(container, "Disconnect")?.disabled).toBe(false);
-      await click(button(container, "Sign in with Subscription"));
-      expect(container.textContent).toContain("ABCD-1234");
-      expect(button(container, "Disconnect")?.disabled).toBe(true);
+      await click(button(container, "Use A"));
+      expect(button(container, "Use B")?.disabled).toBe(true);
+      await click(button(container, "Use B"));
+      expect(voice.connect).toHaveBeenCalledTimes(1);
+      await act(async () => pending.resolve(linkedCredential));
     } finally {
       await close();
     }
   });
-
   it("offers only Disconnect once linked to the model connection", async () => {
     const { container, close } = await open(
-      { ...xai, modelConnections: [{ id: "cred-model-1", label: "SuperGrok" }] },
+      { ...xai, modelConnections: [{ id: "a".repeat(64), label: "SuperGrok" }] },
       [linkedCredential],
     );
     try {

@@ -1,5 +1,4 @@
 import { ConnectionSetupError } from "../integrations/connection-setup-error.js";
-import { OPENAI_COMPATIBLE_PROVIDER_ID } from "./model-connections.js";
 import { normalizeOpenAiCompatibleBaseUrl } from "./openai-compatible-ui.js";
 import type { VoiceCatalogEntry, VoiceCredential } from "./voice.js";
 
@@ -14,7 +13,23 @@ export function companyVoiceCatalog(entries: readonly VoiceCatalogEntry[]) {
   });
 }
 
-/** Offers a Models connection or sign-in and omits the connection that already serves voice. */
+/** A cached key or a retired model must never appear as an active company voice. */
+export function companyVoiceCredentials(
+  catalog: readonly VoiceCatalogEntry[],
+  saved: readonly VoiceCredential[],
+) {
+  return saved.filter((credential) =>
+    catalog.some(
+      (entry) =>
+        entry.id === credential.provider &&
+        (entry.id === "macos" ||
+          (!credential.hasKey &&
+            entry.modelConnections?.some((choice) => choice.id === credential.modelCredentialId))),
+    ),
+  );
+}
+
+/** Only a local voice or an explicitly named company model may be selected in Team. */
 export function voiceConnectionForm(input: {
   entry: Pick<VoiceCatalogEntry, "id" | "keyless" | "modelConnections" | "modelSignIn"> | undefined;
   credential: Pick<VoiceCredential, "hasKey" | "modelCredentialId"> | undefined;
@@ -27,26 +42,16 @@ export function voiceConnectionForm(input: {
   modelConnections: { id: string; label: string }[];
   modelSignIn: string | undefined;
 } {
-  const typedKey = input.apiKey.trim();
-  const canConnect =
-    Boolean(input.entry?.keyless) ||
-    (input.entry?.id === OPENAI_COMPATIBLE_PROVIDER_ID
-      ? Boolean(input.baseUrl.trim())
-      : typedKey.length >= 8);
-  const choices = input.entry?.modelConnections ?? [];
+  const choices =
+    input.entry?.modelConnections?.filter((choice) => /^[a-f0-9]{64}$/.test(choice.id)) ?? [];
   const bound = input.credential?.modelCredentialId;
   const linked =
-    input.credential?.hasKey === false &&
-    (bound ? choices.some((choice) => choice.id === bound) : choices.length > 0);
-  let modelConnections = choices;
-  if (linked && bound) modelConnections = choices.filter((choice) => choice.id !== bound);
-  // A legacy link uses the preferred connection, so offer explicit choices if there are several.
-  if (linked && !bound && choices.length === 1) modelConnections = [];
+    input.credential?.hasKey === false && choices.some((choice) => choice.id === bound);
   return {
     linked,
-    canConnect,
-    modelConnections,
-    modelSignIn: choices.length ? undefined : input.entry?.modelSignIn,
+    canConnect: input.entry?.id === "macos",
+    modelConnections: linked ? choices.filter((choice) => choice.id !== bound) : choices,
+    modelSignIn: undefined,
   };
 }
 

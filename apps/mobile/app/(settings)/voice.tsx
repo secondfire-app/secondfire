@@ -1,6 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
 import type { VoiceCatalogEntry, VoiceCredential, VoiceInfo, VoiceStatus } from "@rakazo/contracts";
-import { companyVoiceCatalog, OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
+import {
+  companyVoiceCatalog,
+  companyVoiceCredentials,
+  OPENAI_COMPATIBLE_PROVIDER_ID,
+} from "@rakazo/contracts";
 import { fetchFresh, writeSaved } from "@rakazo/core/query";
 import { isCancelledError } from "@tanstack/react-query";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -66,9 +70,10 @@ function cachedVoiceSettings(target: SettingsTarget) {
   const reads = voiceReads(target);
   const saved = queryClient.getQueryData(reads.catalog.queryKey);
   const catalog = saved && companyVoiceCatalog(saved);
-  const credentials = queryClient.getQueryData(reads.credentials.queryKey);
+  const savedCredentials = queryClient.getQueryData(reads.credentials.queryKey);
   const status = queryClient.getQueryData(reads.status.queryKey);
-  if (!catalog || !credentials || !status) return null;
+  if (!catalog || !savedCredentials || !status) return null;
+  const credentials = companyVoiceCredentials(catalog, savedCredentials);
   const provider = pickProvider(catalog, status);
   const credential = credentials.find((entry) => entry.provider === provider);
   const voices = credential ? queryClient.getQueryData(voicesRead(target, provider).queryKey) : [];
@@ -133,7 +138,7 @@ export default function VoiceSettings() {
       if (!keepForm) edited.current.clear();
       const reads = voiceReads(target);
       const fresh = { reuse };
-      const [rawCatalog, nextCredentials, nextStatus] = await Promise.all([
+      const [rawCatalog, rawCredentials, nextStatus] = await Promise.all([
         fetchFresh(queryClient, reads.catalog, fresh),
         fetchFresh(queryClient, reads.credentials, fresh),
         fetchFresh(queryClient, reads.status, fresh),
@@ -141,6 +146,7 @@ export default function VoiceSettings() {
       if (revision !== loadRevision.current) return;
       setLoadError(null);
       const nextCatalog = companyVoiceCatalog(rawCatalog);
+      const nextCredentials = companyVoiceCredentials(nextCatalog, rawCredentials);
       const selected = pickProvider(nextCatalog, nextStatus, nextProvider);
       if (selected !== selectedProvider.current) edited.current.clear();
       setCatalog(nextCatalog);

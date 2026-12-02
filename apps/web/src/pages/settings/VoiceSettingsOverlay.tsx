@@ -6,7 +6,11 @@ import type {
   VoiceInfo,
   VoiceStatus,
 } from "@rakazo/contracts";
-import { companyVoiceCatalog, OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
+import {
+  companyVoiceCatalog,
+  companyVoiceCredentials,
+  OPENAI_COMPATIBLE_PROVIDER_ID,
+} from "@rakazo/contracts";
 import { fetchFresh } from "@rakazo/core/query";
 import {
   Button,
@@ -57,9 +61,10 @@ export function VoiceSettingsOverlay({
   const [cached] = useState(() => {
     const savedCatalog = queryClient.getQueryData(queries.voice.catalog.queryKey());
     const catalog = savedCatalog && companyVoiceCatalog(savedCatalog);
-    const credentials = queryClient.getQueryData(queries.voice.credentials.queryKey(scoped));
+    const savedCredentials = queryClient.getQueryData(queries.voice.credentials.queryKey(scoped));
     const status = queryClient.getQueryData(queries.voice.status.queryKey(scoped));
-    if (!catalog || !credentials || !status) return null;
+    if (!catalog || !savedCredentials || !status) return null;
+    const credentials = companyVoiceCredentials(catalog, savedCredentials);
     const provider = selectedProvider(catalog, [status.provider]);
     const credential = credentials.find((entry) => entry.provider === provider);
     const voices = credential
@@ -149,12 +154,13 @@ export function VoiceSettingsOverlay({
 
   /** After a change (every call but the one on open) it never reuses a read sent before it. */
   async function refresh(nextProvider?: string, { keepForm = false, reuse = false } = {}) {
-    const [rawCatalog, nextCredentials, nextStatus] = await Promise.all([
+    const [rawCatalog, rawCredentials, nextStatus] = await Promise.all([
       fetchFresh(queryClient, queries.voice.catalog.queryOptions(), { reuse }),
       fetchFresh(queryClient, queries.voice.credentials.queryOptions(scoped), { reuse }),
       fetchFresh(queryClient, queries.voice.status.queryOptions(scoped), { reuse }),
     ]);
     const nextCatalog = companyVoiceCatalog(rawCatalog);
+    const nextCredentials = companyVoiceCredentials(nextCatalog, rawCredentials);
     const current = providerRef.current;
     const selected = selectedProvider(nextCatalog, [nextProvider, current, nextStatus.provider]);
     setCatalog(nextCatalog);
