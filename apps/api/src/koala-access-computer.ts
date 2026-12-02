@@ -38,7 +38,7 @@ export async function koalaComputerRpcGuard(
 /** A lease acquired before a permission change cannot make a new screen session interactive. */
 export async function koalaComputerScreenControl(
   db: PrismaClient,
-  actor: Actor,
+  actor: Pick<Actor, "spaceId" | "userId">,
   botId: string,
   holdsControl: boolean,
 ) {

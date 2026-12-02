@@ -5,6 +5,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { assertKoalaComputerAudience, runAsSystem } from "@rakazo/db";
 import type { Hono } from "hono";
 import { requestBodyLimit } from "../http/request-body-limit.js";
+import { koalaComputerScreenControl } from "../koala-access-computer.js";
 
 export function mountScreenTarget(app: Hono, prisma: PrismaClient, secret: string) {
   app.post(SCREEN_TARGET_ENDPOINT, requestBodyLimit(16 * 1024), async (c) => {
@@ -51,11 +52,16 @@ export function mountScreenTarget(app: Hono, prisma: PrismaClient, secret: strin
           });
           if (!member) return null;
           try {
-            await assertKoalaComputerAudience(
+            const person = { spaceId: disk.spaceId, userId: scope.userId };
+            await assertKoalaComputerAudience(prisma, { ...person, botId: scope.botId }, disk);
+            const mayControl = await koalaComputerScreenControl(
               prisma,
-              { spaceId: disk.spaceId, userId: scope.userId, botId: scope.botId },
-              disk,
+              person,
+              scope.botId,
+              target.interactive,
             );
+            if (target.interactive && (!mayControl || disk.controlUserId !== scope.userId))
+              return null;
           } catch {
             return null;
           }

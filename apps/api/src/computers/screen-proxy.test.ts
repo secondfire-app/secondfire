@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { KOALA_HIDDEN_ACCESS } from "@rakazo/contracts";
 import {
   addScreenProxyCapability,
   SCREEN_TARGET_ENDPOINT,
@@ -19,6 +21,7 @@ function fixture(
   interactive = false,
   upstream = `http://127.0.0.1:49152/embed.html?view_only=${!interactive}`,
   headers?: Record<string, string>,
+  human = false,
 ) {
   const computer = {
     screenGeneration: 0,
@@ -27,6 +30,13 @@ function fixture(
     controlHolder: "user",
     controlLeaseId: "lease",
     controlBotId: "bot",
+    controlUserId: "anna",
+    userId: "anna",
+    spaceId: "ufficio",
+    koalaBaseId: "base",
+    koalaAudienceKey: createHash("sha256")
+      .update(JSON.stringify(["ufficio", "base", "bot", "manual", "anna"]))
+      .digest("hex"),
     controlLeaseExpiresAt: new Date(Date.now() + 60_000),
   };
   const bot = {
@@ -42,12 +52,34 @@ function fixture(
       : null,
   );
   const app = new Hono();
-  mountScreenTarget(app, { bot: { findFirst } } as unknown as PrismaClient, secret);
+  const access = {
+    ...KOALA_HIDDEN_ACCESS,
+    level: "limited",
+    reason: "grant",
+    boundaries: {
+      ...KOALA_HIDDEN_ACCESS.boundaries,
+      mode: "act",
+      computer: true,
+      files: true,
+      email: true,
+      activity: true,
+    },
+  };
+  mountScreenTarget(
+    app,
+    {
+      bot: { findFirst },
+      computer: { findFirst: async () => computer },
+      spaceMember: { findFirst: async () => ({ id: "membro" }) },
+      $queryRaw: async () => [{ access }],
+    } as unknown as PrismaClient,
+    secret,
+  );
   const url = addScreenProxyCapability(
     upstream,
     secret,
     "https://app.example",
-    scope,
+    human ? { ...scope, userId: "anna" } : scope,
     undefined,
     headers,
   );
@@ -58,7 +90,7 @@ function fixture(
       headers: { authorization: `Bearer ${credential}`, "content-type": "application/json" },
       body: JSON.stringify({ path: value }),
     });
-  return { bot, computer, findFirst, path, request };
+  return { bot, computer, findFirst, path, request, access };
 }
 
 describe("screen capability lifecycle authorization", () => {
@@ -72,6 +104,17 @@ describe("screen capability lifecycle authorization", () => {
     expect((await request()).status).toBe(403);
   });
 
+  it.each([false, true])(
+    "ricontrolla i permessi di Anna alla riconnessione allo schermo, controllo %s",
+    async (control) => {
+      const { request, access } = fixture(control, undefined, undefined, true);
+      expect((await request()).status).toBe(200);
+      access.boundaries.computer = false;
+      expect((await request()).status).toBe(control ? 403 : 200);
+      access.boundaries.activity = false;
+      expect((await request()).status).toBe(403);
+    },
+  );
   it("allows repeat assets and reconnects during the same active lifecycle", async () => {
     const { request, path } = fixture();
     expect((await request()).status).toBe(200);
