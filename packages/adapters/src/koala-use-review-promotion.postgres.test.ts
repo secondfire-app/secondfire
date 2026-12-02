@@ -1,4 +1,9 @@
-import { koalaUsePromote, koalaUseReadPromotion, runAsSystem } from "@rakazo/db";
+import {
+  koalaUseApprovedEdit,
+  koalaUsePromote,
+  koalaUseReadPromotion,
+  runAsSystem,
+} from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -14,8 +19,9 @@ suite("Koala review: publication always requires human consent", () => {
   const worker = <T>(action: () => Promise<T>) =>
     runAsSystem("test explicit publication from common chats", action);
   const source = () => ({ ...f.runs.N, runId: f.runs.N.id });
-  const current = (common: "primary" | "everyone") => {
-    const run = common === "primary" ? f.runs.automatic : f.runs.M2;
+  const current = (common: "primary" | "everyone" | "source") => {
+    const run =
+      common === "source" ? f.runs.N : common === "primary" ? f.runs.automatic : f.runs.M2;
     return {
       deps: { prisma: f.db, memory: new MarkdownMemoryStore(f.db) },
       run,
@@ -81,31 +87,69 @@ suite("Koala review: publication always requires human consent", () => {
   }
   for (const common of ["primary", "everyone"] as const) {
     it.each(["scratchpad", "ticket", "comment"] as const)(
-      `asks before publishing a private %s from ${common}`,
+      `blocks a private %s in ${common} without disclosing any private details, even on replay`,
       async (kind) => {
         await worker(async () => {
           const id = await saved(kind);
-          const request = {
-            name: "koala_make_common",
-            args: { kind, id },
-          } as unknown as ToolRequest;
-          await koalaUsePrepareConsent(current(common), request);
-          expect(request.heldForApproval).toBe(true);
-          expect(request.koalaUseConsent).toBe("record");
-          expect(request.fleetSummary?.lines.join("\n")).toContain("Private exact text");
+          const origin = current("source");
+          const preview = await koalaUseReadPromotion(f.db, origin.context, kind, id);
+          expect(preview?.lines.join(" ")).toContain("Private exact text");
+          const refusal = async (itemId: string, replay = false) => {
+            const request = {
+              name: "koala_make_common",
+              args: { kind, id: itemId, ...(replay ? { koalaPromotion: preview } : {}) },
+              ...(replay
+                ? {
+                    nextApprovedTool: "koala_make_common",
+                    heldForApproval: true,
+                    fleetSummary: { lines: preview!.lines },
+                    effectRequest: preview,
+                  }
+                : {}),
+            } as unknown as ToolRequest;
+            const answer = await koalaUsePrepareConsent(current(common), request);
+            expect(request.heldForApproval).toBe(false);
+            expect(request.fleetSummary).toBeUndefined();
+            expect(request.koalaUseConsent).toBeUndefined();
+            expect(request.args).toEqual({ kind, id: itemId });
+            expect(request.effectRequest).toEqual(request.args);
+            return answer;
+          };
+          const stopped = await refusal(id, true);
+          expect(stopped).toEqual({
+            error:
+              "Condivisione sospesa. Se hai accesso alla chat privata di origine, avvia da lì la condivisione.",
+          });
+          expect(await refusal(f.id("inesistente"))).toEqual(stopped);
+          expect(await koalaUseReadPromotion(f.db, current(common).context, kind, id)).toBeNull();
+          await expect(koalaUsePromote(f.db, current(common).context, preview!)).rejects.toThrow();
+          expect((await koalaUseReadPromotion(f.db, origin.context, kind, id))?.alreadyCommon).toBe(
+            false,
+          );
         });
       },
     );
   }
   it.each(["scratchpad", "ticket", "comment"] as const)(
-    "also denies a direct private %s promotion from the principal conversation",
+    "shows the exact private %s in the source chat and publishes only after consent",
     async (kind) => {
       await worker(async () => {
         const id = await saved(kind);
-        const ctx = current("primary");
+        const ctx = current("source");
+        const request = { name: "koala_make_common", args: { kind, id } } as unknown as ToolRequest;
+        await koalaUsePrepareConsent(ctx, request);
+        expect(request.heldForApproval).toBe(true);
+        expect(request.koalaUseConsent).toBe("record");
+        expect(request.fleetSummary?.lines.join(" ")).toContain("Private exact text");
         const preview = await koalaUseReadPromotion(f.db, ctx.context, kind, id);
         expect(preview?.alreadyCommon).toBe(false);
-        await expect(koalaUsePromote(f.db, ctx.context, preview!)).rejects.toThrow("approval");
+        await expect(koalaUsePromote(f.db, ctx.context, preview!)).rejects.toThrow(/approval/);
+        await koalaUseApprovedEdit(ctx.runId, kind, id, preview!.version, () =>
+          koalaUsePromote(f.db, ctx.context, preview!),
+        );
+        expect((await koalaUseReadPromotion(f.db, ctx.context, kind, id))?.alreadyCommon).toBe(
+          true,
+        );
       });
     },
   );

@@ -153,7 +153,7 @@ suite("Koala cross-chat edit consent with restricted PostgreSQL", () => {
     expect(await execute(ctx("M"), proposed, false)).toHaveProperty("item.notes", "Same audience");
   });
 
-  it("does not ask when source readers are a subset of current readers", async () => {
+  it("protects a narrower source when the current chat gains a reader and permits the edit in the source", async () => {
     await fixture.revoke("N");
     await fixture.owner.query(
       'INSERT INTO koala_chats_shares (id,"spaceId","threadId",recipient,"userId") VALUES ($1,$2,$3,\'user\',$4)',
@@ -164,7 +164,14 @@ suite("Koala cross-chat edit consent with restricted PostgreSQL", () => {
       const proposed = request("scratchpad_update", { itemId: item.id, notes: "No wider readers" });
       await worker(() => koalaUsePrepareConsent(ctx(), proposed));
       expect(proposed.koalaUseConsent).toBeUndefined();
-      expect(await execute(ctx(), proposed, false)).toHaveProperty(
+      const blocked = await execute(ctx(), proposed, false);
+      expect(blocked).toMatchObject({ error: expect.any(String) });
+      expect(JSON.stringify(blocked)).not.toContain("Narrower source");
+      expect(proposed.fleetSummary).toBeUndefined();
+      const original = request("scratchpad_update", { itemId: item.id, notes: "No wider readers" });
+      await worker(() => koalaUsePrepareConsent(ctx("M"), original));
+      expect(original.koalaUseConsent).toBeUndefined();
+      expect(await execute(ctx("M"), original, false)).toHaveProperty(
         "item.notes",
         "No wider readers",
       );

@@ -4,6 +4,19 @@ import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolCall } from "./runs/tools/run-tool-gate.js";
 import type { ToolRequest } from "./runs/tools/run-tool-request.js";
 
+const PRIVATE_PUBLICATION_STOP =
+  "Condivisione sospesa. Se hai accesso alla chat privata di origine, avvia da lì la condivisione.";
+
+function stopPublication(request: ToolRequest, kind: string, id: string) {
+  // A replay can still contain the former preview. Never persist it in this audience's effect or summary.
+  request.args = { kind, id };
+  request.effectRequest = request.args;
+  request.heldForApproval = false;
+  delete request.koalaUseConsent;
+  request.fleetSummary = undefined;
+  return { error: PRIVATE_PUBLICATION_STOP };
+}
+
 export async function koalaUsePreparePromotion(ctx: RunContext, request: ToolRequest) {
   if (request.name !== "koala_make_common") return undefined;
   const kind = String(request.args.kind) as KoalaUsePromotionKind;
@@ -11,19 +24,14 @@ export async function koalaUsePreparePromotion(ctx: RunContext, request: ToolReq
     return { error: "Unknown saved item kind." };
   const id = String(request.args.id ?? "");
   const current = await koalaUseReadPromotion(ctx.deps.prisma, ctx.context, kind, id);
-  if (!current) return { error: "Resource not found" };
+  if (!current) return stopPublication(request, kind, id);
   const replay =
     request.nextApprovedTool === request.name
       ? (request.args.koalaPromotion as KoalaUsePromotion | undefined)
       : undefined;
-  const preview = replay ?? current;
-  if (
-    preview.kind !== kind ||
-    preview.id !== id ||
-    typeof preview.version !== "string" ||
-    !Array.isArray(preview.lines)
-  )
-    return { error: "Resource not found" };
+  if (replay && (replay.kind !== kind || replay.id !== id || replay.version !== current.version))
+    return stopPublication(request, kind, id);
+  const preview = current;
   request.args = { kind, id, koalaPromotion: preview };
   request.effectRequest = request.args;
   if (!current.alreadyCommon || replay) {
