@@ -293,3 +293,206 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
     });
   },
 );
+
+/**
+ * Koala fork, chiusura del giro 12 (02/12/2026): a procedure shared with the whole organization
+ * (the original's organization skills, no space owns it) keeps the same rules. Its versions
+ * belong to the organization; an owner or administrator of the organization approves in person;
+ * an agent or a routine only proposes; an earlier version comes back; its people see the history.
+ */
+describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
+  "Koala procedures shared with the organization on PostgreSQL",
+  () => {
+    let db: ReturnType<typeof createDb>;
+    let company: KoalaPracticeCompany;
+    let skillId: string;
+    const scope = (person: KoalaPracticePerson) => ({
+      spaceId: company.spaceId,
+      userId: company.people[person],
+    });
+    const as = <T>(person: KoalaPracticePerson, work: () => Promise<T>) =>
+      runAsTenant(scope(person), work);
+    const agent = <T>(person: KoalaPracticePerson, work: () => Promise<T>) =>
+      runAsTenant({ ...scope(person), workPractices: [] }, work);
+    const skill = (id = skillId) =>
+      runAsSystem("test read", () => db.prisma.agentSkill.findUnique({ where: { id } }));
+    const versions = (person: KoalaPracticePerson = "owner", lineage = skillId) =>
+      as(person, () => listKoalaProcedureVersions(db.prisma, scope(person), lineage));
+    const body = (name: string, text: string) =>
+      buildSkillMd({ name, description: "Procedura condivisa inventata", body: text });
+
+    beforeAll(async () => {
+      db = createDb(process.env.DATABASE_URL!);
+      company = await seedKoalaPracticeCompany(db.prisma, "procedure-azienda");
+      await runAsSystem("test fixture: names and roles", async () => {
+        await db.prisma.user.update({
+          where: { id: company.people.owner },
+          data: { name: "Titolare Azienda" },
+        });
+        await db.prisma.member.updateMany({
+          where: { organizationId: company.organizationId, userId: company.people.owner },
+          data: { role: "owner" },
+        });
+      });
+      // The owner of the organization writes a shared procedure, in person: version 1,
+      // approved by their own name.
+      skillId = (
+        await as("owner", () =>
+          db.prisma.agentSkill.create({
+            data: {
+              organizationId: company.organizationId,
+              spaceId: null,
+              userId: null,
+              name: "accoglienza",
+              description: "Procedura condivisa inventata",
+              content: body("accoglienza", "Primo testo condiviso."),
+              source: "user",
+              allSpaces: false,
+            },
+          }),
+        )
+      ).id;
+    });
+    afterAll(async () => {
+      await db?.pool.end();
+    });
+
+    it("records the organization owner's change as the active version, seen by its people", async () => {
+      const [first] = await versions();
+      expect(first).toMatchObject({
+        version: 1,
+        change: "create",
+        status: "active",
+        origin: "person",
+        organizationId: company.organizationId,
+        byUserId: company.people.owner,
+        approverName: "Titolare Azienda",
+        approvalChannel: "app",
+      });
+      const row = await runAsSystem(
+        "test read",
+        () =>
+          db.prisma.$queryRaw<Array<{ spaceId: string | null }>>`
+          SELECT "spaceId" FROM koala_procedure_versions WHERE id = ${first!.id}`,
+      );
+      expect(row).toEqual([{ spaceId: null }]);
+      // A person of the company reads the history; a guest does not.
+      expect((await versions("memberA")).map((version) => version.id)).toEqual([first!.id]);
+      expect(await versions("guest")).toEqual([]);
+    });
+
+    it("an agent or a member only proposes; only the organization's owner or administrator decides", async () => {
+      // An agent working for the owner cannot change it, nor remove it.
+      await expect(
+        agent("owner", () =>
+          db.prisma.agentSkill.update({
+            where: { id: skillId },
+            data: { content: body("accoglienza", "Scorciatoia.") },
+          }),
+        ),
+      ).rejects.toThrow(/approval of the owner or an administrator/);
+      await expect(
+        agent("owner", () => db.prisma.agentSkill.delete({ where: { id: skillId } })),
+      ).rejects.toThrow(/approval of the owner or an administrator/);
+      // It proposes instead: the proposal belongs to the organization.
+      const proposal = await agent("owner", () =>
+        proposeKoalaProcedure(db.prisma, scope("owner"), {
+          skillId,
+          name: "accoglienza",
+          description: "Procedura condivisa inventata",
+          content: body("accoglienza", "Secondo testo proposto."),
+          change: "update",
+          botId: company.botId,
+        }),
+      );
+      const waiting = await as("owner", () =>
+        listKoalaProcedureProposals(db.prisma, scope("owner")),
+      );
+      expect(waiting).toEqual([
+        expect.objectContaining({
+          id: proposal,
+          organizationId: company.organizationId,
+          origin: "agent",
+          status: "proposed",
+        }),
+      ]);
+      expect((await skill())?.content).toContain("Primo testo condiviso.");
+      // A member of the company sees it but does not decide; neither does a guest.
+      await expect(
+        as("memberA", () => decideKoalaProcedure(db.prisma, proposal, true, "chat")),
+      ).rejects.toThrow(/Non permesso/);
+      await expect(
+        as("guest", () => decideKoalaProcedure(db.prisma, proposal, true, "chat")),
+      ).rejects.toThrow(/Non permesso/);
+      // Nor an agent working for the owner.
+      await expect(
+        agent("owner", () => decideKoalaProcedure(db.prisma, proposal, true, "chat")),
+      ).rejects.toThrow(/Non permesso/);
+      expect(
+        await as("owner", () => decideKoalaProcedure(db.prisma, proposal, true, "whatsapp")),
+      ).toBe("active");
+      expect((await skill())?.content).toContain("Secondo testo proposto.");
+      const [latest] = await versions();
+      expect(latest).toMatchObject({
+        id: proposal,
+        change: "update",
+        status: "active",
+        origin: "agent",
+        organizationId: company.organizationId,
+        decidedByUserId: company.people.owner,
+        approverName: "Titolare Azienda",
+        approvalChannel: "whatsapp",
+      });
+    });
+
+    it("a proposed new shared procedure becomes the organization's when the owner approves it", async () => {
+      const content = body("chiusura-mese", "Testo inventato.");
+      const proposal = await agent("memberA", () =>
+        proposeKoalaProcedure(db.prisma, scope("memberA"), {
+          name: "chiusura-mese",
+          description: "Procedura condivisa inventata",
+          content,
+          change: "create",
+          organization: true,
+        }),
+      );
+      expect(await skill(proposal)).toBeNull();
+      expect(await as("owner", () => decideKoalaProcedure(db.prisma, proposal, true, "app"))).toBe(
+        "active",
+      );
+      expect(await skill(proposal)).toMatchObject({
+        organizationId: company.organizationId,
+        spaceId: null,
+        userId: null,
+        content,
+      });
+      // The owner removes it in person: the history keeps the removal.
+      await as("owner", () => db.prisma.agentSkill.delete({ where: { id: proposal } }));
+      expect(await skill(proposal)).toBeNull();
+      expect((await versions("owner", proposal)).map((version) => version.status)).toEqual([
+        "retired",
+        "superseded",
+      ]);
+    });
+
+    it("goes back to an earlier version; only the organization's owner or administrator restores", async () => {
+      const first = (await versions()).find((version) => version.version === 1)!;
+      await expect(
+        as("memberA", () => restoreKoalaProcedureVersion(db.prisma, first.id, "app")),
+      ).rejects.toThrow(/Non permesso/);
+      expect(
+        await as("owner", () => restoreKoalaProcedureVersion(db.prisma, first.id, "app")),
+      ).toBe("active");
+      expect((await skill())?.content).toContain("Primo testo condiviso.");
+      const history = await versions();
+      expect(history[0]).toMatchObject({
+        change: "restore",
+        status: "active",
+        basedOnId: first.id,
+        organizationId: company.organizationId,
+        approverName: "Titolare Azienda",
+      });
+      expect(history.filter((version) => version.status === "active")).toHaveLength(1);
+    });
+  },
+);

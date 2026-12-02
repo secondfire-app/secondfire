@@ -146,6 +146,6 @@ Quando importi un file compatibile che contiene più agenti, Koala ti mostra que
 
 ## Competenze condivise
 
-Gli amministratori possono condividere raccolte di strumenti e le competenze che contengono con l'organizzazione. La condivisione è una scelta esplicita: una raccolta installata dall'amministratore può essere resa disponibile ai colleghi senza installarla separatamente per ciascuno.
+Gli amministratori possono condividere con l'organizzazione raccolte di strumenti, le competenze che contengono e le competenze scritte a mano. La condivisione è una scelta esplicita: per esempio, una competenza «Prepara un preventivo» può essere resa disponibile ai colleghi di tutti gli spazi senza installarla separatamente per ciascuno.
 
-**In arrivo.** La condivisione fra tutti gli spazi di una competenza creata a mano, per esempio «Prepara un preventivo», non è ancora pronta in Koala. Le competenze personali restano disponibili.
+I colleghi leggono e usano una competenza condivisa, ma non la cambiano. La cambiano soltanto il titolare o un amministratore dell'organizzazione, di persona. Un agente o una routine non la cambiano mai da soli. Una modifica proposta resta in attesa finché il titolare o un amministratore non la approva. Ogni modifica diventa una versione nuova, con il nome di chi l'ha approvata, e una versione precedente si può rimettere attiva.

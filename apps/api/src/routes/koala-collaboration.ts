@@ -13,6 +13,7 @@ import {
   KoalaPracticeError,
   koalaIsSpaceManager,
   koalaPeopleNames,
+  koalaProcedureOwnedBy,
   listKoalaApprovals,
   listKoalaLessons,
   listKoalaOutcomes,
@@ -84,7 +85,7 @@ export function koalaCollaborationRoutes({ authed, deps }: RouterContext) {
     },
     version: async (actor: { spaceId: string }, id: string) => {
       const [row] = await deps.prisma.$queryRaw<Array<{ id: string }>>`
-        SELECT id FROM koala_procedure_versions WHERE id = ${id} AND "spaceId" = ${actor.spaceId}`;
+        SELECT v.id FROM koala_procedure_versions v WHERE v.id = ${id} AND ${koalaProcedureOwnedBy(actor)}`;
       if (!row) throw notFound();
     },
     lesson: async (actor: { spaceId: string }, id: string) => {

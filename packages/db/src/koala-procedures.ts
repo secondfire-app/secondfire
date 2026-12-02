@@ -1,4 +1,5 @@
 import type { PrismaClient } from "./database/client.js";
+import { Prisma } from "./database/client.js";
 import type { KoalaApprovalChannel } from "./koala-approvals.js";
 import { isKoalaApprovalChannel } from "./koala-approvals.js";
 import type { KoalaPracticeScope } from "./koala-practices.js";
@@ -17,6 +18,8 @@ type Db = Pick<PrismaClient, "$queryRaw" | "$transaction">;
 export type KoalaProcedureVersionView = {
   id: string;
   skillId: string | null;
+  /** Set for a procedure shared with the whole organization: then no space owns it. */
+  organizationId: string | null;
   lineageId: string;
   version: number;
   name: string;
@@ -39,6 +42,16 @@ export type KoalaProcedureVersionView = {
   approvedAtInstallation: boolean;
   createdAt: Date;
 };
+
+/**
+ * Koala fork, chiusura del giro 12 (02/12/2026): the versions a space answers for. Those of its
+ * own procedures, and those of the procedures shared with its whole organization (no space owns
+ * them). Row-level security still decides which of them the person sees.
+ */
+export function koalaProcedureOwnedBy(scope: Pick<KoalaPracticeScope, "spaceId">): Prisma.Sql {
+  return Prisma.sql`(v."spaceId" = ${scope.spaceId}
+    OR v."organizationId" = koala_procedure_space_organization(${scope.spaceId}))`;
+}
 
 /** What a person or an agent is told when the change waits for the owner or an administrator. */
 export const KOALA_PROCEDURE_PROPOSED_MESSAGE =
@@ -70,13 +83,15 @@ export async function proposeKoalaProcedure(
     change: "create" | "update" | "delete";
     botId?: string | null;
     runId?: string | null;
+    /** A new procedure shared with the whole organization of the space (chiusura giro 12). */
+    organization?: boolean;
   },
 ): Promise<string> {
   try {
     const [row] = await db.$queryRaw<Array<{ id: string }>>`
       SELECT koala_procedure_propose(${scope.spaceId}, ${input.skillId ?? null}, ${input.ownerUserId ?? null},
         ${input.name}, ${input.description}, ${input.content}, ${input.change},
-        ${input.botId ?? null}, ${input.runId ?? null}) AS id`;
+        ${input.botId ?? null}, ${input.runId ?? null}, ${input.organization ?? false}) AS id`;
     return row!.id;
   } catch (error) {
     return refused(error);
@@ -132,13 +147,13 @@ export function listKoalaProcedureVersions(
   lineageId: string,
 ): Promise<KoalaProcedureVersionView[]> {
   return db.$queryRaw<KoalaProcedureVersionView[]>`
-    SELECT v.id, v."skillId", v."lineageId", v.version, v.name, v.description, v.content,
+    SELECT v.id, v."skillId", v."organizationId", v."lineageId", v.version, v.name, v.description, v.content,
       v."contentSha256", v.change, v.status, v.origin, v."byUserId", v."byBotId", v."runId",
       v."basedOnId", v."approvalId", a."approverName", a.channel AS "approvalChannel",
       v."decidedByUserId", v."decidedAt", v."approvedAtInstallation", v."createdAt"
     FROM koala_procedure_versions v
     LEFT JOIN koala_approvals a ON a.id = v."approvalId"
-    WHERE v."spaceId" = ${scope.spaceId} AND v."lineageId" = ${lineageId}
+    WHERE ${koalaProcedureOwnedBy(scope)} AND v."lineageId" = ${lineageId}
     ORDER BY v.version DESC`;
 }
 
@@ -148,11 +163,11 @@ export function listKoalaProcedureProposals(
   scope: KoalaPracticeScope,
 ): Promise<KoalaProcedureVersionView[]> {
   return db.$queryRaw<KoalaProcedureVersionView[]>`
-    SELECT v.id, v."skillId", v."lineageId", v.version, v.name, v.description, v.content,
+    SELECT v.id, v."skillId", v."organizationId", v."lineageId", v.version, v.name, v.description, v.content,
       v."contentSha256", v.change, v.status, v.origin, v."byUserId", v."byBotId", v."runId",
       v."basedOnId", v."approvalId", NULL::text AS "approverName", NULL::text AS "approvalChannel",
       v."decidedByUserId", v."decidedAt", v."approvedAtInstallation", v."createdAt"
     FROM koala_procedure_versions v
-    WHERE v."spaceId" = ${scope.spaceId} AND v.status = 'proposed'
+    WHERE ${koalaProcedureOwnedBy(scope)} AND v.status = 'proposed'
     ORDER BY v."createdAt", v.id`;
 }

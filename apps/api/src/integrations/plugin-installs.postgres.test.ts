@@ -147,6 +147,9 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
       await prisma.space.create({
         data: { id: teammateSpaceId, organizationId, name: "Teammate Space" },
       });
+      // Koala fork, chiusura del giro 12: the teammate owns their own Space, so their own
+      // procedures change in person as in the original; in the organization they stay a plain
+      // member, who reads shared procedures and does not edit them.
       await prisma.spaceMember.upsert({
         where: { spaceId_userId: { spaceId: teammateSpaceId, userId: teammateId } },
         create: {
@@ -154,6 +157,7 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
           organizationId,
           spaceId: teammateSpaceId,
           userId: teammateId,
+          role: "owner",
           createdAt: new Date(),
         },
         update: {},

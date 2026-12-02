@@ -360,7 +360,11 @@ export function createAgentSkillsService(
         // Koala fork, memoria fase 5: without the owner's or an administrator's role the new
         // procedure is a proposal that waits for one of them.
         if (isKoalaProcedureApprovalError(error)) {
-          await proposeKoalaProcedure(prisma, actor, { ...resolved, change: "create" });
+          await proposeKoalaProcedure(prisma, actor, {
+            ...resolved,
+            change: "create",
+            organization: Boolean(input.organization),
+          });
           throw new ClientError("FORBIDDEN", KOALA_PROCEDURE_PROPOSED_MESSAGE);
         }
         throw error;
