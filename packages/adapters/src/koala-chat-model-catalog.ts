@@ -191,7 +191,7 @@ export async function loadChatModelConnections(deps: ChatModelDeps, scope: ChatM
   for (const row of rows) {
     const id = ORGANIZATION_MODEL_CONNECTION_PREFIX + row.id;
     try {
-      // Only the model explicitly shared on this connection belongs in a company menu.
+      // A company connection may list several explicitly enabled models on one compatible endpoint.
       const plaintext = await deps.secretStore.load(row.ciphertext, row.secretId);
       const credential = {
         ...row,
@@ -204,7 +204,8 @@ export async function loadChatModelConnections(deps: ChatModelDeps, scope: ChatM
       const state = chatConnectionModels(credential, plaintext, deps.catalog);
       state.supportsImages = row.supportsImages;
       if (deps.withCredentialSummary) state.summary = modelCredentialDto(credential, plaintext);
-      state.models = state.models.filter((model) => model.modelId === row.modelId);
+      const enabled = new Set([row.modelId, ...(row.enabledModelIds ?? [])]);
+      state.models = state.models.filter((model) => enabled.has(model.modelId));
       if (state.models.length) states.set(id, state);
     } catch (error) {
       logChatModelError(error);

@@ -37,8 +37,6 @@ export async function companyPracticeModel(
         provider: string;
         modelId: string;
         label: string;
-        secretId: string;
-        ciphertext: string;
         supportsImages: boolean;
       }>
     >`
@@ -67,7 +65,19 @@ export function koalaPracticeChatModelResolver(deps: {
             return current?.allowed === true;
           }),
       );
-    const model = await resolvePracticeCompanyModel(deps, writer, row, isCurrent);
+    const [material] = await runAsSystem(
+      "read the paying connection for the practice already authorized for this reader",
+      () =>
+        deps.prisma.$queryRaw<{ secretId: string; ciphertext: string }[]>`
+        SELECT * FROM koala_practice_model_material(${writer.spaceId},${writer.practiceId},${row.id})`,
+    );
+    if (!material) return null;
+    const model = await resolvePracticeCompanyModel(
+      deps,
+      writer,
+      { ...row, ...material },
+      isCurrent,
+    );
     const runtimeModel = koalaRuntimePracticeModel(deps.runtime, model, writer);
     let completed = false;
     return {

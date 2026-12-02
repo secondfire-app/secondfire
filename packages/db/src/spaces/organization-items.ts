@@ -91,9 +91,16 @@ export async function managedOrganizationId(
       role: { not: GUEST_ROLE },
       organization: LIVE_ORGANIZATION,
     },
-    select: { role: true },
+    select: {
+      role: true,
+      spaceMemberships: { where: { spaceId: scope.spaceId }, select: { role: true } },
+    },
   });
-  return member && organizationRole(member.role) !== "member" ? space.organizationId : null;
+  if (!member || organizationRole(member.role) === "member") return null;
+  const roles = [member.role, ...(member.spaceMemberships ?? []).map((row) => row.role)];
+  return roles.some((role) => role.split(",").some((value) => value.trim() === GUEST_ROLE))
+    ? null
+    : space.organizationId;
 }
 
 /** Hold authorization through an organization item write. */

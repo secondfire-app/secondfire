@@ -137,6 +137,7 @@ function companySignInSaver(ctx: RouterContext) {
           connectionId: existing?.id,
           expectedSecretId: existing?.secretId,
           modelId,
+          thinkingLevel: choice.thinkingLevel,
           defaultForActor:
             login.makeDefault === false ? undefined : login.makeDefault ? "always" : "ifUnset",
           label:

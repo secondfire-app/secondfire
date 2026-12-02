@@ -54,7 +54,11 @@ export function OrganizationModelSettings({ providers }: { providers: Connectabl
     },
   });
   const view = read.data;
-  if (!view || (!view.connections.length && !view.selectedId && !view.canManage)) return null;
+  if (
+    !view ||
+    (!view.connections.length && !view.selectedId && !view.canManage && !view.canSelectPractice)
+  )
+    return null;
   const options = [
     { value: "", label: "Nessun modello aziendale selezionato" },
     ...view.connections.map((entry) => ({ value: entry.id, label: entry.label })),
@@ -72,7 +76,10 @@ export function OrganizationModelSettings({ providers }: { providers: Connectabl
             disabled={save.pending}
             options={[
               { value: "", label: "Nessun modello" },
-              ...view.connections.map((item) => ({ value: item.id, label: item.label })),
+              ...(view.practiceOptions ?? view.connections).map((item) => ({
+                value: item.id,
+                label: item.label,
+              })),
             ]}
             onValueChange={(id) => save.run({ kind: "practice", id: id || null })}
           />

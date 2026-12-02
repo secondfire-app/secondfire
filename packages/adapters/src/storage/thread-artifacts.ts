@@ -254,8 +254,11 @@ async function materializeThreadFiles(
   const materialized: MaterializedThreadFile[] = [];
 
   for (const block of fileBlocks) {
-    const row = byId.get(block.artifactId);
+    const row = verified.has(block.artifactId) ? byId.get(block.artifactId) : undefined;
     if (!row) throw new Error(`Attached file is unavailable: ${block.name}`);
+    const limit = deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES;
+    if (row.size > limit)
+      throw new Error(`Attached file exceeds the ${attachmentSizeLabel(limit)} limit: ${row.name}`);
     const metadata = threadFileMetadata(row);
     metadata.path = await koalaUseAttachmentPath(deps.prisma, input.context, row.id, metadata.path);
     const workspace = { ...input, prisma: deps.prisma, botId: input.context.botId };

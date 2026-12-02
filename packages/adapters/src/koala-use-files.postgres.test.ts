@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   mkdir,
   mkdtemp,
@@ -23,6 +24,7 @@ import { attachmentComputerPath } from "@rakazo/core";
 import { runAsSystem } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { koalaVerifiedAttachmentIds } from "./koala-use-attachments.js";
 import { koalaUseConsentedCall, koalaUsePrepareConsent } from "./koala-use-consent.js";
 import { FakeSandboxProvider } from "./providers/computer/fake/fake-sandbox.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
@@ -289,6 +291,7 @@ suite("Koala file isolation on restricted PostgreSQL and real resolved paths", (
     },
   );
   it("copies an attachment into its chat instead of the common agent home", async () => {
+    const bytes = new TextEncoder().encode("Private attachment eucalyptus-592");
     const artifact = await worker(() =>
       fixture.db.artifact.create({
         data: {
@@ -299,8 +302,8 @@ suite("Koala file isolation on restricted PostgreSQL and real resolved paths", (
           runId: fixture.runs.M.id,
           name: "private-attachment.txt",
           mimeType: "text/plain",
-          size: 30,
-          hash: "invented-hash",
+          size: bytes.byteLength,
+          hash: createHash("sha256").update(bytes).digest("hex"),
           storageKey: "invented-key",
         },
       }),
@@ -309,13 +312,31 @@ suite("Koala file isolation on restricted PostgreSQL and real resolved paths", (
       'INSERT INTO koala_chats_artifacts ("threadId","artifactId") VALUES ($1,$2) ON CONFLICT DO NOTHING',
       [fixture.id("private"), artifact.id],
     );
+    const attached = {
+      kind: "file",
+      artifactId: artifact.id,
+      name: artifact.name,
+      mimeType: artifact.mimeType,
+      size: artifact.size,
+    };
+    const verified = (person: "M" | "N") =>
+      worker(() => koalaVerifiedAttachmentIds(fixture.db, context(person), [artifact.id]));
+    expect(await verified("M")).toEqual([]);
+    await worker(() =>
+      fixture.db.message.update({
+        where: { id: fixture.runs.M.sourceMessageId! },
+        data: { blocks: [attached] },
+      }),
+    );
+    expect(await verified("M")).toEqual([artifact.id]);
+    expect(await verified("N")).toEqual([]);
     const files = await worker(() =>
       materializeCurrentTurnFiles(
         {
           prisma: fixture.db,
           sandbox,
           artifacts: {
-            get: async () => new TextEncoder().encode("Private attachment eucalyptus-592"),
+            get: async () => bytes,
           } as unknown as ArtifactStore,
         },
         [

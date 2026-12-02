@@ -1,6 +1,8 @@
+import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runAsSystem } from "../database/row-security.js";
 import { createKoalaUseFixture } from "../koala-use.test-support.js";
@@ -37,6 +39,22 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
           expect(a.homeKey.slice(0, 40)).not.toBe(b.homeKey.slice(0, 40));
           for (const row of [a, b]) await mkdir(join(root, row.homeKey));
           await writeFile(join(root, a.homeKey, "preventivo.txt"), "Documento inventato");
+          const command = promisify(execFile);
+          // Local fixture for a shell and a program starting in the assigned provider home.
+          for (const [executable, args] of [
+            ["/bin/sh", ["-c", "ls -1"]],
+            [
+              process.execPath,
+              ["-e", 'process.stdout.write(require("node:fs").readdirSync(".").join(","))'],
+            ],
+          ] as const) {
+            expect(
+              (await command(executable, [...args], { cwd: join(root, a.homeKey) })).stdout.trim(),
+            ).toBe("preventivo.txt");
+            expect(
+              (await command(executable, [...args], { cwd: join(root, b.homeKey) })).stdout.trim(),
+            ).toBe("");
+          }
           expect(await readdir(join(root, b.homeKey))).toEqual([]);
           expect(
             await readFile(

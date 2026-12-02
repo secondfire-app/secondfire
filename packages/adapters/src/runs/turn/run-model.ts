@@ -338,7 +338,7 @@ type CompanyScope = { userId: string; spaceId: string };
 
 export async function resolvePracticeCompanyModel(
   deps: CompanyModelDeps,
-  scope: CompanyScope,
+  scope: CompanyScope & { practiceId: string },
   row: CompanyConnection,
   stillAuthorized: () => Promise<boolean>,
 ): Promise<AgentRunRequest["model"]> {
@@ -350,6 +350,8 @@ export async function resolvePracticeCompanyModel(
     row.modelId,
     row,
     stillAuthorized,
+    undefined,
+    scope.practiceId,
   );
   return { provider: row.provider, id: row.modelId, ...resolvedModelRunFields(resolved, "off") };
 }
@@ -363,6 +365,7 @@ async function organizationModelMaterial(
   row: Pick<CompanyConnection, "ciphertext" | "secretId" | "supportsImages">,
   stillAuthorized: () => Promise<boolean>,
   registerSecrets?: (values: string[]) => void,
+  practiceId?: string,
 ): Promise<
   Awaited<ReturnType<typeof resolveModelKeyMaterial>> & {
     connectionId: string;
@@ -407,9 +410,14 @@ async function organizationModelMaterial(
         return runAsSystem("rotate only this company subscription under its database lock", () =>
           deps.prisma.$transaction(
             async (tx) => {
-              const [current] = await tx.$queryRaw<
-                { secretId: string; ciphertext: string }[]
-              >`SELECT "secretId", ciphertext FROM organization_model_connections WHERE id = ${id} FOR UPDATE`;
+              type Material = { secretId: string; ciphertext: string };
+              const [current] = practiceId
+                ? await tx.$queryRaw<
+                    Material[]
+                  >`SELECT * FROM koala_lock_practice_model(${scope.spaceId},${practiceId},${id})`
+                : await tx.$queryRaw<
+                    Material[]
+                  >`SELECT "secretId", ciphertext FROM organization_model_connections WHERE id = ${id} FOR UPDATE`;
               if (!current)
                 throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
               const opened = parseModelSecret(
@@ -435,10 +443,19 @@ async function organizationModelMaterial(
                 },
                 { ephemeral: true },
               );
-              await tx.organizationModelConnection.update({
-                where: { id },
-                data: { ciphertext: stored.ciphertext, secretId: stored.id },
-              });
+              if (practiceId) {
+                if (!(await stillAuthorized()))
+                  throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
+                const [rotated] = await tx.$queryRaw<{ ok: boolean }[]>`
+                  SELECT koala_rotate_practice_model(${scope.spaceId},${practiceId},${id},${current.secretId},${stored.id},${stored.ciphertext}) AS ok`;
+                if (!rotated?.ok)
+                  throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
+              } else {
+                await tx.organizationModelConnection.update({
+                  where: { id, secretId: current.secretId },
+                  data: { ciphertext: stored.ciphertext, secretId: stored.id },
+                });
+              }
               return next;
             },
             { timeout: 30_000 },

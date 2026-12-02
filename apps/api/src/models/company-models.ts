@@ -1,4 +1,5 @@
 import {
+  enabledOpenAiCompatibleModelIds,
   koalaPickerAdmits,
   listPiCatalog,
   parseModelSecret,
@@ -6,7 +7,7 @@ import {
   validateModelAuthAvailability,
   withModelSettings,
 } from "@rakazo/adapters";
-import type { ModelSettingsSave } from "@rakazo/contracts";
+import type { ModelSettingsSave, ThinkingLevel } from "@rakazo/contracts";
 import { modelOutputLeavesInputRoom } from "@rakazo/contracts";
 import { ClientError, catalogEntryFor, modelSettingsDefaults } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
@@ -30,10 +31,27 @@ type CompanyModelInput = {
   modelId: string;
   label: string;
   supportsImages?: boolean;
+  thinkingLevel?: ThinkingLevel | null;
   connectionId?: string;
   expectedSecretId?: string;
   defaultForActor?: "always" | "ifUnset";
 };
+
+async function requireUsablePins(
+  db: Pick<Prisma.TransactionClient, "$queryRaw">,
+  actor: CompanyModelScope,
+  input: CompanyModelInput,
+  additional: string[],
+) {
+  if (!input.connectionId || input.provider !== "openai-compatible") return;
+  const [pin] = await db.$queryRaw<{ blocked: boolean }[]>`
+    SELECT koala_company_model_has_pins(${actor.spaceId},${actor.userId},${input.connectionId},${[input.modelId, ...additional]}::text[],${input.defaultForActor ?? null}::text) AS blocked`;
+  if (pin?.blocked)
+    throw new ClientError(
+      "BAD_REQUEST",
+      "Un agente, una routine o una scelta salvata usa ancora uno dei modelli rimossi. Scegli prima un altro modello.",
+    );
+}
 
 export async function prepareOrganizationModel(
   deps: RouterDeps,
@@ -52,6 +70,17 @@ export async function prepareOrganizationModel(
     );
   const authError = validateModelAuthAvailability(input.provider, input.modelId, plaintext);
   if (authError) throw new ClientError("BAD_REQUEST", authError);
+  const enabledModelIds =
+    credential.kind === "openai_compatible"
+      ? enabledOpenAiCompatibleModelIds(credential, input.modelId).filter(
+          (id) =>
+            id !== input.modelId &&
+            koalaPickerAdmits(input.provider, id, ["api-key"], credential.baseUrl),
+        )
+      : [];
+  await runAsSystem("check company model assignments before replacing a connection", () =>
+    requireUsablePins(deps.prisma, actor, input, enabledModelIds),
+  );
   const encrypted = await deps.secrets.put(
     plaintext,
     {
@@ -62,7 +91,7 @@ export async function prepareOrganizationModel(
     },
     { ephemeral: true },
   );
-  return { input, encrypted, signal };
+  return { input, encrypted, signal, enabledModelIds };
 }
 
 /** The company and the role are rechecked under its membership lock, also for an agent import. */
@@ -89,6 +118,7 @@ export async function writeOrganizationModel(
   const values = {
     provider: input.provider,
     modelId: input.modelId,
+    enabledModelIds: prepared.enabledModelIds,
     label: input.label,
     secretId: encrypted.id,
     ciphertext: encrypted.ciphertext,
@@ -109,6 +139,7 @@ export async function writeOrganizationModel(
       );
     if (input.expectedSecretId && current.secretId !== input.expectedSecretId)
       throw new ClientError("CONFLICT", "Il collegamento è cambiato. Riprova.");
+    await requireUsablePins(tx, actor, input, prepared.enabledModelIds);
     row = await tx.organizationModelConnection.update({
       where: { id, organizationId: org, secretId: current.secretId },
       data: values,
@@ -167,6 +198,7 @@ export async function writeOrganizationModel(
         provider: row.provider,
         modelId: row.modelId,
         credentialId: "organization:" + row.id,
+        thinkingLevel: input.thinkingLevel ?? null,
       },
     });
   }
@@ -228,7 +260,7 @@ export async function changeCompanyModel(
         });
       } else {
         const { modelId, settings } = change.settings;
-        if (row.modelId !== modelId)
+        if (row.modelId !== modelId && !row.enabledModelIds.includes(modelId))
           throw new ClientError("BAD_REQUEST", "Il modello non appartiene a questo collegamento.");
         const defaults = modelSettingsDefaults(
           row.provider,

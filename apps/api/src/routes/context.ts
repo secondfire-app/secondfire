@@ -312,7 +312,7 @@ export function createRouterContext(deps: RouterDeps) {
 
   const authed = os.use(signedIn).use(async ({ context, next, path }, input) => {
     await koalaAccessRpcGuard(deps.prisma, context.actor, path, input);
-    if (!deps.organizationSharingReady) {
+    if (!(deps.organizationSharingReady ?? KOALA_ORGANIZATION_SHARING_READY)) {
       const route = path.join("/");
       const shared =
         route.startsWith("organizations/vault/") ||

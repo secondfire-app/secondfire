@@ -59,6 +59,15 @@ function fixture(group = false) {
         supportsImages: false,
       }),
     },
+    organizationModelConnection: {
+      findMany: vi.fn(async () => [{ id: "office-connection" }]),
+      findFirst: vi.fn(async () => ({
+        id: "office-connection",
+        secretId: "secret-1",
+        ciphertext: "synthetic",
+        supportsImages: false,
+      })),
+    },
     deploymentSettings: {
       findUnique: vi.fn().mockResolvedValue({
         defaultModelProvider: model.modelProvider,
@@ -633,6 +642,8 @@ function organizationModel(supportsImages: boolean | null) {
   vi.stubEnv("RAKAZO_LOCAL_MODELS", "fixture-vision-model");
   vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", "http://127.0.0.1:11434/v1");
   return {
+    spaceSettingOverride: { findUnique: vi.fn(async () => null) },
+    userModelRoleChoice: { findMany: vi.fn(async () => []) },
     $executeRaw: vi.fn(async () => 1),
     chatModelPreference: { findFirst: vi.fn(async () => null) },
     bot: {

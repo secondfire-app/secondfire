@@ -1,23 +1,10 @@
 import type { Actor } from "@rakazo/contracts";
 import { canonicalPiProviderId, MODEL_PROVIDER_NOT_ALLOWED_MESSAGE } from "@rakazo/contracts";
-import { connectedModelChoices as pickerModelChoices } from "@rakazo/core";
-import {
-  allowedModelProviderCatalog,
-  isModelProviderAllowed,
-  koalaPickerAdmits,
-  modelProviderPolicy,
-} from "../model-provider-policy.js";
-import { listAvailablePiCatalog } from "../runtime/pi/models/pi-catalog-availability.js";
+import { loadChatModelConnections } from "../koala-chat-model-catalog.js";
+import { isModelProviderAllowed } from "../model-provider-policy.js";
 import type { PiCatalogEntry } from "../runtime/pi/models/pi-models.js";
-import { listPiCatalog, offeredCatalog } from "../runtime/pi/models/pi-models.js";
-import { listModelCredentials } from "./model-credential-list.js";
+import { listPiCatalog } from "../runtime/pi/models/pi-models.js";
 import type { BotModelChangeDeps } from "./model-selection.js";
-import {
-  loadStoredModelSecret,
-  modelCredentialAuthKindsForSpace,
-  PINNED_PROVIDER_NOT_CONNECTED,
-  spaceCanRunCatalogModel,
-} from "./model-selection.js";
 
 export type ModelChoice = Pick<PiCatalogEntry, "provider" | "providerName" | "id" | "label">;
 
@@ -42,37 +29,27 @@ export async function connectedModelChoices(
   deps: Pick<BotModelChangeDeps, "prisma" | "secretStore" | "hostedProvider">,
   scope: Pick<Actor, "userId" | "spaceId">,
 ): Promise<ModelChoice[]> {
-  const [auth, credentials] = await Promise.all([
-    modelCredentialAuthKindsForSpace(deps.prisma, deps.secretStore, scope, deps.hostedProvider),
-    listModelCredentials(deps, scope, { runnable: true }),
-  ]);
-  const catalog = offeredCatalog(listAvailablePiCatalog(auth.byProvider, auth.byModel)).filter(
-    (entry) => {
-      if (entry.placeholder || !spaceCanRunCatalogModel(auth, entry)) return false;
-      const kind = auth.byModel[entry.provider]?.[entry.id] ?? auth.byProvider[entry.provider];
-      return kind !== undefined && kind !== "disconnected";
-    },
-  );
-  const listed = new Set(catalog.map(choiceKey));
-  // Bundled models stay as the catalog above judged them; only a connection's own ids are added.
-  const bundled = new Set(
-    listPiCatalog()
-      .filter((entry) => !entry.placeholder)
-      .map(choiceKey),
-  );
-  // Only a connection that lists the ids it serves adds them; others run what the catalog lists.
-  const servers = credentials.filter((c) => c.enabledModelIds !== undefined);
-  const own = pickerModelChoices(servers, listPiCatalog())
-    .filter((choice) => !bundled.has(`${choice.provider}/${choice.modelId}`))
-    .map((choice) => ({
-      provider: choice.provider,
-      providerName: choice.providerLabel ?? choice.provider,
-      id: choice.modelId,
-      label: choice.modelLabel ?? choice.modelId,
-    }))
-    .filter((choice) => !listed.has(choiceKey(choice)));
-  // Koala: connection-owned ids must pass the same Gateway policy as bundled models.
-  return [...catalog, ...own].filter((entry) => koalaPickerAdmits(entry.provider, entry.id));
+  const { connections } = await loadChatModelConnections(deps, scope);
+  return companyChoicesFromConnections(connections);
+}
+export function companyChoicesFromConnections(
+  connections: Awaited<ReturnType<typeof loadChatModelConnections>>["connections"],
+): ModelChoice[] {
+  const known = new Map(listPiCatalog().map((model) => [choiceKey(model), model]));
+  const choices = new Map<string, ModelChoice>();
+  for (const connection of connections) {
+    for (const option of connection.models) {
+      const key = choiceKey({ provider: option.provider, id: option.modelId });
+      const original = known.get(key);
+      choices.set(key, {
+        provider: option.provider,
+        providerName: original?.providerName ?? option.provider,
+        id: option.modelId,
+        label: original?.label ?? option.name,
+      });
+    }
+  }
+  return [...choices.values()];
 }
 
 /**
@@ -176,56 +153,10 @@ export async function resolveModelChoice(
         .map((choice) => `${choiceKey(choice)} (${choice.label})`)
         .join(", ")}.`,
     };
-  // Live and custom-server ids are not in the bundled catalog; the model check decides those.
-  const [prefix = "", ...rest] = input.model.trim().split("/");
-  const explicitProvider =
-    provider ??
-    (rest.length && listPiCatalog().some((entry) => entry.provider === prefix)
-      ? prefix
-      : undefined);
-  if (explicitProvider && modelProviderPolicy()) {
-    const auth = await modelCredentialAuthKindsForSpace(
-      deps.prisma,
-      deps.secretStore,
-      scope,
-      deps.hostedProvider,
-    );
-    const model = provider ? input.model.trim() : rest.join("/");
-    const kind = auth.byModel[explicitProvider]?.[model] ?? auth.byProvider[explicitProvider];
-    if (auth.managedProvider !== explicitProvider) {
-      if (!isModelProviderAllowed(explicitProvider))
-        return { ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_MESSAGE };
-      if (kind === undefined || kind === "disconnected") {
-        const secretId =
-          auth.secretIdByModel[explicitProvider]?.[model] ??
-          auth.secretIdByProvider[explicitProvider];
-        const stored = secretId
-          ? await loadStoredModelSecret(deps.prisma, deps.secretStore, scope.userId, secretId)
-          : undefined;
-        return {
-          ok: false,
-          error:
-            stored?.status === "loaded"
-              ? MODEL_PROVIDER_NOT_ALLOWED_MESSAGE
-              : PINNED_PROVIDER_NOT_CONNECTED,
-        };
-      }
-    }
-  }
-  if (provider) return { ok: true, provider, model: input.model.trim() };
-  if (rest.length && listPiCatalog().some((entry) => entry.provider === prefix))
-    return { ok: true, provider: prefix, model: rest.join("/") };
-  const elsewhere = matchModelChoice(
-    allowedModelProviderCatalog(offeredCatalog(listPiCatalog())).filter(
-      (entry) => !entry.placeholder && (!provider || entry.provider === provider),
-    ),
-    input.model,
-  ).ranked;
-  const providers = [...new Set(elsewhere.map((choice) => choice.providerName))].slice(0, 3);
+  if (provider && !isModelProviderAllowed(provider))
+    return { ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_MESSAGE };
   return {
     ok: false,
-    error: providers.length
-      ? `No connected model matches "${echoedQuery(input.model)}". The user needs to connect ${providers.join(" or ")} in Settings first.`
-      : `No model matches "${echoedQuery(input.model)}". The user can connect a model provider in Settings.`,
+    error: `Il modello "${echoedQuery(input.model)}" non è disponibile. Chiedi al titolare o a un amministratore dell’azienda.`,
   };
 }

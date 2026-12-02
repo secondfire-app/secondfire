@@ -450,7 +450,10 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         "passi.txt": "Passi approvati insieme al testo.",
       });
       expect((await skill())?.files).toBeNull();
-      // A member of the company sees it but does not decide; neither does a guest.
+      // A grant to read the published skill does not reveal a pending proposal with no source run.
+      const publishedOnly = await versions("memberA");
+      expect(publishedOnly.some((v) => v.id === proposal)).toBe(false);
+      expect(JSON.stringify(publishedOnly)).not.toContain("Passi approvati insieme al testo.");
       await expect(
         as("memberA", () => decideKoalaProcedure(db.prisma, proposal, true, "chat")),
       ).rejects.toThrow(/Non permesso/);

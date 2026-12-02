@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type {
   AdapterContext,
   ArtifactStore,
@@ -21,6 +22,11 @@ import {
   currentTurnFilesInstruction,
   recentThreadFilesInstruction,
 } from "./thread-artifacts.prompt.js";
+
+const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+function fileDatabase<T extends object>(artifact: T) {
+  return withKoalaFullAccessFixture({ artifact }) as unknown as PrismaClient;
+}
 
 describe("current-turn thread files", () => {
   it.each([
@@ -137,6 +143,7 @@ describe("current-turn thread files", () => {
         context: {
           operationId: "run-1",
           traceId: "run-1",
+          runId: "run-1",
           spaceId: "space-1",
           userId: "user-1",
           botId: "bot-1",
@@ -153,19 +160,18 @@ describe("current-turn thread files", () => {
     const bytes = new Uint8Array(11 * 1024 * 1024);
     const writeFile = vi.fn().mockResolvedValue(undefined);
     const deps = {
-      prisma: {
-        artifact: {
-          findMany: vi.fn().mockResolvedValue([
-            {
-              id: "file-1",
-              storageKey: "stored-1",
-              name: "notes.txt",
-              mimeType: "text/plain",
-              size: bytes.length,
-            },
-          ]),
-        },
-      } as unknown as PrismaClient,
+      prisma: fileDatabase({
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: "file-1",
+            storageKey: "stored-1",
+            name: "notes.txt",
+            mimeType: "text/plain",
+            size: bytes.length,
+            hash: digest(bytes),
+          },
+        ]),
+      }),
       artifacts: { get: vi.fn().mockResolvedValue(bytes) } as unknown as ArtifactStore,
       sandbox: {
         // Koala: the in-memory fixture has no links.
@@ -187,6 +193,7 @@ describe("current-turn thread files", () => {
       context: {
         operationId: "run-1",
         traceId: "run-1",
+        runId: "run-1",
         spaceId: "space-1",
         userId: "user-1",
         botId: "bot-1",
@@ -213,6 +220,7 @@ describe("current-turn thread files", () => {
         name: "generated.mp4",
         mimeType: "video/mp4",
         size: 4,
+        hash: digest(Uint8Array.from([1, 2, 3, 4])),
         storageKey: "stored",
       };
       const artifact = {
@@ -320,6 +328,7 @@ describe("current-turn thread files", () => {
           name: `../quarterly report${extension}`,
           mimeType,
           size: 4,
+          hash: digest(Uint8Array.from([1, 2, 3, 4])),
           storageKey: "stored-1",
         },
       ]);
@@ -329,10 +338,10 @@ describe("current-turn thread files", () => {
       const context: AdapterContext & { botId: string } = {
         operationId: "run-1",
         traceId: "run-1",
+        runId: "run-1",
         spaceId: "workspace-1",
         userId: "user-1",
         botId: "bot-1",
-        runId: "run-1",
         signal: new AbortController().signal,
       };
       const computer: ComputerRef = {
@@ -395,6 +404,58 @@ describe("current-turn thread files", () => {
     },
   );
 
+  it.each(["no run", "altered bytes"] as const)(
+    "refuses to restore an attachment with %s",
+    async (failure) => {
+      const bytes = Uint8Array.from([1, 2, 3]);
+      const file = {
+        id: "file",
+        name: "prova.txt",
+        storageKey: "inventato",
+        size: 3,
+        mimeType: "text/plain",
+        hash: digest(bytes),
+      };
+      const get = vi.fn(async () => Uint8Array.from([3, 2, 1]));
+      const writeFile = vi.fn();
+      const computer = vi.fn(async () => ({ id: "inventato", kind: "fake" }) as ComputerRef);
+      await expect(
+        materializeCurrentTurnFiles(
+          {
+            prisma: fileDatabase({ findMany: vi.fn(async () => [file]) }),
+            artifacts: { get } as unknown as ArtifactStore,
+            sandbox: { writeFile } as unknown as SandboxProvider,
+          },
+          [
+            {
+              kind: "file",
+              artifactId: file.id,
+              name: file.name,
+              size: file.size,
+              mimeType: file.mimeType,
+            },
+          ],
+          {
+            context: {
+              operationId: "test",
+              traceId: "test",
+              spaceId: "ufficio",
+              userId: "persona",
+              botId: "agente",
+              runId: failure === "no run" ? undefined : "run",
+              signal: new AbortController().signal,
+            },
+            computer,
+            computerMode: "dedicated",
+          },
+        ),
+      ).rejects.toThrow(failure === "no run" ? "unavailable" : "copia registrata");
+      expect(get).toHaveBeenCalledTimes(failure === "no run" ? 0 : 1);
+      expect(computer).not.toHaveBeenCalled();
+      expect(writeFile).not.toHaveBeenCalled();
+    },
+  );
+
   it("also materializes image attachments, not just files", async () => {
     // Inline vision alone would leave a bot unable to forward or hand the photo to a tool.
     const findMany = vi.fn().mockResolvedValue([
@@ -405,6 +466,7 @@ describe("current-turn thread files", () => {
         name: "photo.png",
         mimeType: "image/png",
         size: 4,
+        hash: digest(Uint8Array.from([1, 2, 3, 4])),
         storageKey: "stored-image-1",
       },
     ]);
@@ -412,7 +474,7 @@ describe("current-turn thread files", () => {
     const writeFile = vi.fn().mockResolvedValue(undefined);
     const files = await materializeCurrentTurnFiles(
       {
-        prisma: { artifact: { findMany } } as unknown as PrismaClient,
+        prisma: fileDatabase({ findMany }),
         artifacts: { get } as unknown as ArtifactStore,
         sandbox: {
           // Koala: the in-memory fixture has no links.
@@ -432,6 +494,7 @@ describe("current-turn thread files", () => {
         context: {
           operationId: "run-1",
           traceId: "run-1",
+          runId: "run-1",
           spaceId: "workspace-1",
           userId: "user-1",
           botId: "bot-1",
@@ -476,13 +539,9 @@ describe("recent thread files", () => {
       const markWorkspaceDirty = vi.fn();
       const files = await materializeRecentThreadFiles(
         {
-          prisma: {
-            artifact: {
-              findMany: vi
-                .fn()
-                .mockResolvedValue([{ ...block, id: "notes", storageKey: "stored" }]),
-            },
-          } as unknown as PrismaClient,
+          prisma: fileDatabase({
+            findMany: vi.fn().mockResolvedValue([{ ...block, id: "notes", storageKey: "stored" }]),
+          }),
           artifacts: { get } as unknown as ArtifactStore,
           sandbox: {
             // Koala: the in-memory fixture has no links.
@@ -497,6 +556,7 @@ describe("recent thread files", () => {
           context: {
             operationId: "run",
             traceId: "run",
+            runId: "run",
             spaceId: "space",
             userId: "user",
             botId: "bot",
@@ -535,19 +595,24 @@ describe("recent thread files", () => {
       const writeFile = vi.fn();
       const deps = {
         maxAttachmentsPerMessage,
-        prisma: {
-          artifact: {
-            findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
-              blocks
-                .filter((b) => where.id.in.includes(b.artifactId))
-                .map((b) => ({ ...b, id: b.artifactId, size: 1, storageKey: b.artifactId })),
-            ),
-          },
-        } as unknown as PrismaClient,
+        prisma: fileDatabase({
+          findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+            blocks
+              .filter((b) => where.id.in.includes(b.artifactId))
+              .map((b) => ({
+                ...b,
+                id: b.artifactId,
+                size: 1,
+                hash: digest(new Uint8Array(1)),
+                storageKey: b.artifactId,
+              })),
+          ),
+        }),
         artifacts: {
           get: vi.fn().mockResolvedValue(new Uint8Array(1)),
         } as unknown as ArtifactStore,
         sandbox: {
+          koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
           readFile: vi.fn().mockRejectedValue(new Error("not yet copied")),
           writeFile,
         } as unknown as SandboxProvider,
@@ -556,6 +621,7 @@ describe("recent thread files", () => {
         context: {
           operationId: "run",
           traceId: "run",
+          runId: "run",
           spaceId: "space",
           userId: "user",
           botId: "bot",
@@ -592,6 +658,7 @@ describe("recent thread files", () => {
         name: `${id}.txt`,
         mimeType: "text/plain",
         size: 3,
+        hash: digest(Uint8Array.from([1, 2, 3])),
         storageKey: id,
       })),
     );
@@ -607,7 +674,7 @@ describe("recent thread files", () => {
     const markWorkspaceDirty = vi.fn();
     const files = await materializeRecentThreadFiles(
       {
-        prisma: { artifact: { findMany } } as unknown as PrismaClient,
+        prisma: fileDatabase({ findMany }),
         artifacts: { get } as unknown as ArtifactStore,
         sandbox: {
           // Koala: the in-memory fixture has no links.
@@ -631,6 +698,7 @@ describe("recent thread files", () => {
         context: {
           operationId: "run",
           traceId: "run",
+          runId: "run",
           spaceId: "space",
           userId: "user",
           botId: "bot",
@@ -681,23 +749,23 @@ describe("recent thread files", () => {
       ];
       const files = await materializeRecentThreadFiles(
         {
-          prisma: {
-            artifact: {
-              findMany: vi.fn().mockResolvedValue([
-                {
-                  id: "upload",
-                  name: "upload.png",
-                  mimeType: "image/png",
-                  size: 3,
-                  storageKey: "stored-upload",
-                },
-              ]),
-            },
-          } as unknown as PrismaClient,
+          prisma: fileDatabase({
+            findMany: vi.fn().mockResolvedValue([
+              {
+                id: "upload",
+                name: "upload.png",
+                mimeType: "image/png",
+                size: 3,
+                hash: digest(Uint8Array.from([1, 2, 3])),
+                storageKey: "stored-upload",
+              },
+            ]),
+          }),
           artifacts: {
             get: vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3])),
           } as unknown as ArtifactStore,
           sandbox: {
+            koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
             readFile: vi.fn().mockRejectedValue(new Error("missing")),
             writeFile: vi.fn().mockResolvedValue(undefined),
           } as unknown as SandboxProvider,
@@ -708,6 +776,7 @@ describe("recent thread files", () => {
           context: {
             operationId: "run",
             traceId: "run",
+            runId: "run",
             spaceId: "space",
             userId: "user",
             botId: "bot",
@@ -733,6 +802,7 @@ describe("recent thread files", () => {
               name: "screenshot.png",
               mimeType: "image/png",
               size: 3,
+              hash: digest(Uint8Array.from([1, 2, 3])),
               storageKey: "stored-image-1",
             },
           ]
@@ -742,6 +812,7 @@ describe("recent thread files", () => {
     const context = {
       operationId: "run-1",
       traceId: "run-1",
+      runId: "run-1",
       spaceId: "space-1",
       userId: "user-1",
       botId: "bot-1",
@@ -749,7 +820,7 @@ describe("recent thread files", () => {
     };
     const files = await materializeRecentThreadFiles(
       {
-        prisma: { artifact: { findMany } } as unknown as PrismaClient,
+        prisma: fileDatabase({ findMany }),
         artifacts: {
           get: vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3])),
         } as unknown as ArtifactStore,
@@ -815,11 +886,13 @@ describe("files listed by history tools", () => {
     const writeFile = vi.fn();
     const markWorkspaceDirty = vi.fn();
     const deps = {
-      prisma: {
-        artifact: {
-          findMany: vi.fn().mockResolvedValue([{ ...block, id: "lease", storageKey: "stored" }]),
-        },
-      } as unknown as PrismaClient,
+      prisma: fileDatabase({
+        findMany: vi
+          .fn()
+          .mockResolvedValue([
+            { ...block, id: "lease", hash: digest(new Uint8Array(5)), storageKey: "stored" },
+          ]),
+      }),
       artifacts: { get: vi.fn().mockResolvedValue(new Uint8Array(5)) } as unknown as ArtifactStore,
       sandbox: {
         // Koala: the in-memory fixture has no links.
@@ -832,6 +905,7 @@ describe("files listed by history tools", () => {
       context: {
         operationId: "run",
         traceId: "run",
+        runId: "run",
         spaceId: "space",
         userId: "user",
         botId: "bot",

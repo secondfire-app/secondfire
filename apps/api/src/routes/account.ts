@@ -1,8 +1,8 @@
 import { ORPCError } from "@orpc/server";
 import {
   changeUserTimezone,
+  companyModelForChoice,
   effectiveModelRole,
-  hasHostedModelCredits,
   isAutoReviewCheckerConfigured,
   koalaApprovalPreference,
   loadUserIncomingCalls,
@@ -10,7 +10,6 @@ import {
   nativeCalendarScope,
   PushSessionEndedError,
   settleCallRequest,
-  validateCreditOfferingChoice,
 } from "@rakazo/adapters";
 import type {
   ActionApprovalRule,
@@ -36,8 +35,6 @@ import {
   deploymentModelChangesScope,
   findAutoReviewPreference,
   findDefaultVoiceCredential,
-  findModelCredential,
-  findModelCredentialById,
   isRecordNotFound,
   listApprovalRules,
   listAuditEvents,
@@ -783,53 +780,22 @@ async function loadAutoReviewSettings(deps: RouterDeps, actor: Actor, scope?: Se
       ? { provider: deploymentChecker.provider, model: deploymentChecker.modelId }
       : undefined,
   });
-  if (memberChoices.length === 0) {
-    // The deployment's checker runs on its own configuration or on the member's key for it.
-    const requiredUserProvider =
-      environmentAvailable || deploymentChecker?.provider === "scripted"
+  const choices = [...memberChoices, ...(deploymentChecker ? [deploymentChecker] : [])];
+  const companies = await Promise.all(
+    choices.map((choice) =>
+      choice.creditOfferingId
         ? null
-        : deploymentChecker?.provider;
-    const credential = requiredUserProvider
-      ? await deps.prisma.userModelCredential.findFirst({
-          where: { userId: actor.userId, provider: requiredUserProvider },
-          select: { id: true },
-        })
-      : null;
-    return { ...settings, checkerAvailable: environmentAvailable || Boolean(credential) };
-  }
-  const connections = await Promise.all(
-    memberChoices.map((choice) =>
-      choice.credentialId
-        ? findModelCredentialById(deps.prisma, actor, choice.credentialId)
-        : findModelCredential(deps.prisma, actor, choice.provider, choice.modelId),
+        : companyModelForChoice(
+            deps.prisma,
+            actor,
+            choice.provider,
+            choice.modelId,
+            choice.credentialId,
+          ),
     ),
   );
   const checkerAvailable =
-    connections.some(Boolean) ||
-    (
-      await Promise.all(
-        memberChoices.map((choice) =>
-          choice.creditOfferingId
-            ? validateCreditOfferingChoice(
-                deps.prisma,
-                deps.secrets,
-                actor,
-                choice.provider,
-                choice.modelId,
-                choice.creditOfferingId,
-              )
-            : false,
-        ),
-      )
-    ).some(Boolean) ||
-    (deploymentChecker !== null && environmentAvailable) ||
-    (
-      await Promise.all(
-        [...new Set(memberChoices.map((choice) => choice.provider))].map((provider) =>
-          hasHostedModelCredits(deps.prisma, actor, provider),
-        ),
-      )
-    ).some(Boolean);
+    (deploymentChecker !== null && environmentAvailable) || companies.some(Boolean);
   return { ...settings, checkerAvailable };
 }
 

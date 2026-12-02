@@ -8,6 +8,10 @@ import {
   proposeKoalaInstallation,
 } from "./koala-installation-proposals.js";
 import { koalaDelegatedOrganization, koalaDelegations } from "./koala-operational-delegations.js";
+import {
+  assertKoalaRunPermissionsCurrent,
+  withKoalaRunPermissions,
+} from "./koala-permission-revision.js";
 import { koalaResourcePermissions } from "./koala-resource-permissions.js";
 import {
   changeKoalaKnowledge,
@@ -74,8 +78,12 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       }
       await set("internal", "*");
       expect(await visible(fx.runs.automatic)).toBe(true);
-      await set("agent", fx.id("bot"), false);
-      expect(await visible(fx.runs.automatic)).toBe(false);
+      await withKoalaRunPermissions(fx.db, fx.id("space"), async () => {
+        await assertKoalaRunPermissionsCurrent();
+        await set("agent", fx.id("bot"), false);
+        expect(await visible(fx.runs.automatic)).toBe(false);
+        await expect(assertKoalaRunPermissionsCurrent()).rejects.toThrow("permessi sono cambiati");
+      });
     });
     it("la delega a Instagram non autorizza LinkedIn, una seconda delega o l’uso dopo la revoca", async () => {
       const delegations = koalaDelegations(fx.db);
@@ -98,6 +106,158 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       ).rejects.toThrow("delega");
       await delegations.revoke(person("T"), id);
       await expect(connect("instagram")).rejects.toThrow("delega");
+    });
+    it("delegare la scelta del pagatore non concede il modello nelle chat personali", async () => {
+      const delegate = person("M");
+      const choose = (choice: string) =>
+        withKoalaAccessSubject(delegate, () =>
+          runAsSystem("test the practice-model duty under the real request identity", () =>
+            fx.db.$transaction(async (tx) => {
+              await koalaDelegatedOrganization(tx, delegate, "practice_model", null, true);
+              const [row] = await tx.$queryRaw<{ ok: boolean }[]>`
+              SELECT koala_choose_practice_model(${delegate.spaceId},${delegate.userId},${choice}) AS ok`;
+              return row?.ok;
+            }),
+          ),
+        );
+      for (const [key, space] of [
+        ["payer-one", "space"],
+        ["payer-two", "space"],
+        ["payer-other", "other"],
+      ] as const) {
+        await fx.owner.query(
+          'INSERT INTO organization_model_connections(id,"organizationId",provider,"modelId",label,"secretId",ciphertext) VALUES ($1,$2,$3,$4,$1,$5,$6)',
+          [fx.id(key), fx.id(space), "fake", "inventato", "fittizio", "dato-inventato"],
+        );
+      }
+      const { id } = await koalaDelegations(fx.db).grant(person("T"), {
+        userId: delegate.userId,
+        action: "practice_model",
+      });
+      const options = () =>
+        withKoalaAccessSubject(delegate, () =>
+          runAsSystem(
+            "test the practice model menu",
+            () =>
+              fx.db.$queryRaw<
+                { id: string; selected: boolean }[]
+              >`SELECT * FROM koala_practice_model_options(${delegate.spaceId},${delegate.userId})`,
+          ),
+        );
+      expect((await options()).map((row) => row.id)).toEqual([
+        fx.id("payer-one"),
+        fx.id("payer-two"),
+      ]);
+      expect(await choose(fx.id("payer-one"))).toBe(true);
+      expect(await choose(fx.id("payer-two"))).toBe(true);
+      expect(await choose(fx.id("payer-other"))).toBe(false);
+      expect((await options()).filter((row) => row.selected).map((row) => row.id)).toEqual([
+        fx.id("payer-two"),
+      ]);
+      expect(
+        await runAsTenant(delegate, () =>
+          fx.db.organizationModelConnection.findMany({ select: { id: true } }),
+        ),
+      ).toEqual([]);
+      await koalaDelegations(fx.db).revoke(person("T"), id);
+      expect(await options()).toEqual([]);
+      await expect(choose(fx.id("payer-one"))).rejects.toThrow("delega");
+    });
+    it("un collegamento compatibile conserva i modelli in uso, anche in un’altra scelta della persona", async () => {
+      const org = fx.id("space"),
+        owner = person("T"),
+        connection = fx.id("compat"),
+        other = fx.id("compat-other");
+      const provider = "openai-compatible";
+      await fx.owner.query(
+        'INSERT INTO organization_model_connections(id,"organizationId",provider,"modelId",label,"secretId",ciphertext,"enabledModelIds") VALUES ($1,$2,$3,$4,$1,$5,$6,$7)',
+        [connection, org, provider, "testo", "fittizio", "dato-inventato", ["immagini"]],
+      );
+      const blocked = () =>
+        withKoalaAccessSubject(owner, () =>
+          runAsSystem("test removed company model assignments", async () => {
+            const [row] = await fx.db.$queryRaw<{ blocked: boolean }[]>`
+          SELECT koala_company_model_has_pins(${org},${owner.userId},${connection},ARRAY['testo'],NULL) AS blocked`;
+            return row?.blocked;
+          }),
+        );
+      expect(await blocked()).toBe(false);
+      await fx.owner.query('UPDATE bots SET "modelProvider"=$2,"modelId"=$3 WHERE id=$1', [
+        fx.id("bot"),
+        provider,
+        "immagini",
+      ]);
+      expect(await blocked()).toBe(true);
+      await fx.owner.query(
+        'INSERT INTO organization_model_connections(id,"organizationId",provider,"modelId",label,"secretId",ciphertext) VALUES ($1,$2,$3,$4,$1,$5,$6)',
+        [other, org, provider, "immagini", "fittizio", "dato-inventato"],
+      );
+      expect(await blocked()).toBe(false);
+      await runAsSystem("seed the explicit company role assignment", () =>
+        fx.db.userModelRoleChoice.create({
+          data: {
+            userId: owner.userId,
+            role: "approval",
+            position: 0,
+            provider,
+            modelId: "immagini",
+            organizationConnectionId: connection,
+          },
+        }),
+      );
+      expect(await blocked()).toBe(true);
+    });
+    it("un ospite legge soltanto il documento assegnato direttamente anche con un ruolo composto", async () => {
+      const guest = person("H");
+      const doc = fx.id("documento-concesso"),
+        other = fx.id("documento-ufficio");
+      for (const id of [doc, other])
+        await fx.owner.query(
+          'INSERT INTO artifacts(id,"spaceId","userId",name,"mimeType",size,hash,"storageKey") VALUES($1,$2,$3,$1,$4,1,$5,$6)',
+          [id, guest.spaceId, fx.id("T"), "text/plain", "inventato", "fittizio"],
+        );
+      const grants = koalaResourcePermissions(fx.db);
+      const read = () =>
+        runAsTenant(guest, () =>
+          fx.db.artifact.findMany({ where: { id: { in: [doc, other] } }, select: { id: true } }),
+        );
+      await fx.owner.query('UPDATE space_members SET role=$1 WHERE "spaceId"=$2 AND "userId"=$3', [
+        "guest,admin",
+        guest.spaceId,
+        guest.userId,
+      ]);
+      try {
+        expect(await read()).toEqual([]);
+        await grants.change(person("T"), {
+          kind: "document",
+          resource: other,
+          recipient: "internal",
+          who: "*",
+          allow: true,
+        });
+        await grants.change(person("T"), {
+          kind: "document",
+          resource: doc,
+          recipient: "person",
+          who: guest.userId,
+          allow: true,
+        });
+        expect(await read()).toEqual([{ id: doc }]);
+        expect(await koalaSharedKnowledge(fx.db, guest)).toEqual([]);
+        await grants.change(person("T"), {
+          kind: "document",
+          resource: doc,
+          recipient: "person",
+          who: guest.userId,
+          allow: false,
+        });
+        expect(await read()).toEqual([]);
+      } finally {
+        await fx.owner.query(
+          'UPDATE space_members SET role=$1 WHERE "spaceId"=$2 AND "userId"=$3',
+          ["member", guest.spaceId, guest.userId],
+        );
+      }
     });
     it("pubblica solo l’estratto confermato, conserva le correzioni, permette il ritiro solo all’autore", async () => {
       const share = {

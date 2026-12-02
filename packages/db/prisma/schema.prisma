@@ -544,6 +544,8 @@ model OrganizationModelConnection {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   provider       String
   modelId        String
+  /// Additional compatible models explicitly enabled by the organization for this connection.
+  enabledModelIds String[]    @default([])
   label          String
   secretId       String
   ciphertext     String

@@ -70,6 +70,7 @@ export const modelsRpc = {
           selectedId: Id.nullable(),
           canManage: z.boolean(),
           canSelectPractice: z.boolean().optional(),
+          practiceOptions: z.array(z.object({ id: Id, label: z.string() })).optional(),
           practiceModelId: Id.nullable().optional(),
           practiceModelNotice: z.boolean().optional(),
         }),

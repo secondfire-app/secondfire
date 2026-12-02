@@ -69,7 +69,7 @@ async function audience(db: Db, s: Scope, team: string | null) {
       )))
   )
     return false;
-  if (!s.runId) return !s.botId || !team || members.some((b) => b.id === s.botId);
+  if (!s.runId) return !s.botId;
   const rows = await db.$queryRaw<{ person: string; internal: boolean; bot: string }[]>`
     WITH RECURSIVE chain AS (SELECT r.id,r."botId",r."threadId",r."delegatedFromRunId",ARRAY[r.id] AS path
       FROM runs r WHERE r.id=${s.runId} AND r."userId"=${s.userId} AND r."botId"=${s.botId} AND r."spaceId"=${s.spaceId}
@@ -123,8 +123,9 @@ export async function koalaSharedKnowledge(db: PrismaClient, s: Scope, forPrompt
       )
         continue;
       const key = JSON.stringify([row.teamId, row.topicKey]);
-      const current = !row.withdrawnAt && !seen.has(key);
-      if (!row.withdrawnAt) seen.add(key);
+      const teaching = row.kind === "teaching";
+      const current = !row.withdrawnAt && (!teaching || !seen.has(key));
+      if (teaching && !row.withdrawnAt) seen.add(key);
       if (forPrompt && !current) continue;
       const versions = await db.$queryRaw<
         Version[]
@@ -150,6 +151,7 @@ export async function koalaSharedKnowledge(db: PrismaClient, s: Scope, forPrompt
         rows.some(
           (other) =>
             other.id !== row.id &&
+            other.kind === "teaching" &&
             other.topicKey === row.topicKey &&
             other.teamId === row.teamId &&
             !other.withdrawnAt,

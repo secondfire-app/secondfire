@@ -106,6 +106,10 @@ export type MemberMainModel = ModelRoleChoice & {
   organizationConnectionId?: string;
 };
 
+function organizationModelMatches(modelId: string) {
+  return { OR: [{ modelId }, { enabledModelIds: { has: modelId } }] };
+}
+
 export async function selectedOrganizationModelConnection(
   prisma: PrismaClient,
   scope: { userId: string; spaceId: string },
@@ -117,7 +121,12 @@ export async function selectedOrganizationModelConnection(
   const id = connectionId.slice(ORGANIZATION_MODEL_CONNECTION_PREFIX.length);
   return runAsSystem("authorize the selected organization model", () =>
     prisma.organizationModelConnection.findFirst({
-      where: { id, provider, modelId, ...organizationModelConnectionIn(scope) },
+      where: {
+        id,
+        provider,
+        ...organizationModelMatches(modelId),
+        ...organizationModelConnectionIn(scope),
+      },
       select: { ciphertext: true, secretId: true, supportsImages: true },
     }),
   );
@@ -146,7 +155,11 @@ export async function companyModelForChoice(
     return ORGANIZATION_MODEL_CONNECTION_PREFIX + preferred.organizationConnectionId;
   const rows = await runAsSystem("match the company connection serving this exact model", () =>
     prisma.organizationModelConnection.findMany({
-      where: { provider, modelId, ...organizationModelConnectionIn(scope) },
+      where: {
+        provider,
+        ...organizationModelMatches(modelId),
+        ...organizationModelConnectionIn(scope),
+      },
       select: { id: true },
       take: 2,
     }),
@@ -196,7 +209,7 @@ export async function resolveMemberMainModel(
       where: {
         id,
         provider: primary.provider,
-        modelId: primary.modelId,
+        ...organizationModelMatches(primary.modelId),
         ...organizationModelConnectionIn(scope),
       },
       select: { id: true },

@@ -2,7 +2,8 @@ import { createRouterClient } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import * as adapters from "@rakazo/adapters";
 import {
-  findConnectedModelCredential,
+  companyModelForChoice,
+  enabledOpenAiCompatibleModelIds,
   listPiCatalog,
   modelCredentialDto,
   parseModelSecret,
@@ -11,6 +12,7 @@ import {
 import type { Actor } from "@rakazo/contracts";
 import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
+import { appliedModelRole } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import {
@@ -703,11 +705,114 @@ describe("openai-compatible enabled models", () => {
       ciphertexts.set("secret-alternate", "cipher-alternate");
       plaintexts.set("cipher-alternate", options.alternatePlaintext);
     }
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
+    const organizationId = "company-compat";
+    const ids = (plaintext: string | null | undefined, fallback: string) =>
+      enabledOpenAiCompatibleModelIds(
+        plaintext ? parseModelSecret(plaintext) : undefined,
+        fallback,
+      );
+    // Public company model assignments survive a damaged encrypted credential.
+    const configured =
+      options.plaintext === null
+        ? [options.defaultModel, ...(options.bots ?? []).map((b) => b.modelId)]
+        : ids(options.plaintext, options.defaultModel);
+    const primaryConnection = {
+      ...state.credential,
+      id: "cred-compat",
+      organizationId,
+      provider: compatible,
+      modelId: options.defaultModel,
+      enabledModelIds: configured,
+      ciphertext: "cipher-compat",
+      secretId: "secret-compat",
+      label: "Compatible",
+      createdAt: new Date(0),
+    };
+    const altIds = options.alternatePlaintext ? ids(options.alternatePlaintext, "") : [];
+    const secondary = {
+      ...primaryConnection,
+      id: "cred-alternate",
+      modelId: altIds[0] ?? "",
+      enabledModelIds: altIds,
+      ciphertext: "cipher-alternate",
+      secretId: "secret-alternate",
+    };
+    const company = options.alternatePlaintext
+      ? [primaryConnection, secondary]
+      : [primaryConnection];
+    type CompanyWhere = {
+      id?: string;
+      provider?: string;
+      organizationId?: string;
+      OR?: Array<{ modelId?: string; enabledModelIds?: { has: string } }>;
+    };
+    const matches = (where: CompanyWhere) =>
+      company.filter(
+        (row) =>
+          (!where.id || row.id === where.id) &&
+          (!where.provider || row.provider === where.provider) &&
+          (!where.organizationId || row.organizationId === where.organizationId) &&
+          (!where.OR ||
+            where.OR.some(
+              (w) =>
+                w.modelId === row.modelId ||
+                Boolean(w.enabledModelIds && row.enabledModelIds.includes(w.enabledModelIds.has)),
+            )),
+      );
     const pins = pinStores(options);
     const bot = botRow(options.botModelId ?? options.defaultModel);
     const prisma = {
       ...pins,
-      $queryRaw: vi.fn(async () => []),
+      $queryRaw: vi.fn(
+        async (query: TemplateStringsArray | { sql: string }, ...values: unknown[]) => {
+          const sql = "sql" in query ? query.sql : query.join("?");
+          if (sql.includes("koala_company_model_has_pins")) {
+            const keep = values[3] as string[];
+            const dropped = primaryConnection.enabledModelIds.filter((id) => !keep.includes(id));
+            const pinRows = [...(options.bots ?? []), ...(options.routines ?? [])].filter(
+              (p) => !p.archived,
+            );
+            const blocked = dropped.some(
+              (id) =>
+                (options.roleChoices ?? []).includes(id) ||
+                (!altIds.includes(id) &&
+                  (pinRows.some((p) => p.modelId === id) || (options.backups ?? []).includes(id))),
+            );
+            return [{ blocked }];
+          }
+          if (sql.includes("FOR UPDATE") || sql.includes("AS locked")) return [{ locked: 1 }];
+          return [];
+        },
+      ),
+      space: { findUnique: vi.fn(async () => ({ organizationId })) },
+      member: { findFirst: vi.fn(async () => ({ role: "admin" })) },
+      spaceMember: {
+        findUnique: vi.fn(async () =>
+          options.mainElsewhere
+            ? null
+            : {
+                organizationModelConnectionId: primaryConnection.id,
+                organizationModelProvider: compatible,
+                organizationModelId: primaryConnection.modelId,
+              },
+        ),
+        updateMany: vi.fn(async () => ({ count: 1 })),
+      },
+      organizationModelConnection: {
+        findMany: vi.fn(async ({ where }: { where: CompanyWhere }) => matches(where)),
+        findFirst: vi.fn(async ({ where }: { where: CompanyWhere }) => matches(where)[0] ?? null),
+        update: vi.fn(
+          async ({
+            where,
+            data,
+          }: {
+            where: CompanyWhere;
+            data: Partial<typeof primaryConnection>;
+          }) => Object.assign(matches(where)[0]!, data),
+        ),
+        create: vi.fn(),
+      },
       bot: {
         findFirst: vi.fn(async () => bot),
         findMany: vi.fn(async ({ where }: { where: PinWhere }) =>
@@ -776,16 +881,25 @@ describe("openai-compatible enabled models", () => {
         return { id: "secret-new", ciphertext: "cipher-new" };
       }),
     };
+    const asPrisma = prisma as unknown as PrismaClient;
     withModelRoles(
       prisma,
       options.mainElsewhere
         ? []
-        : [mainRole(actor, compatible, options.defaultModel, options.thinkingLevel)],
+        : [
+            {
+              ...mainRole(actor, compatible, options.defaultModel, options.thinkingLevel),
+              organizationConnectionId: primaryConnection.id,
+            } as ReturnType<typeof mainRole>,
+          ],
     );
+    const readPrimary = async () => (await appliedModelRole(asPrisma, actor, "main")).primary;
     const handler = new RPCHandler(
       createRouter({
         prisma,
         secrets,
+        modelConnectionFetch: async () =>
+          new Response(JSON.stringify({ data: [] }), { status: 200 }),
         events: { notify: vi.fn().mockResolvedValue(undefined) },
         env: {
           defaultProvider: "fake",
@@ -816,17 +930,19 @@ describe("openai-compatible enabled models", () => {
         { ...state.credential, defaultModel: state.preference.modelId } as never,
         options.plaintext ?? "",
       ).enabledModelIds;
-    return { state, initialCredential, prisma, secrets, call, enabledInDto };
+    return { state, initialCredential, prisma, secrets, call, enabledInDto, readPrimary };
   }
 
-  const refusal = (names: string) => `In use by ${names}. Pick another model for them first.`;
+  const refusal =
+    "Un agente, una routine o una scelta salvata usa ancora uno dei modelli rimossi. Scegli prima un altro modello.";
+  const unavailable = "Scegli un collegamento aziendale disponibile.";
 
   it.each([
     ["bot", { bots: [{ name: "Ada", modelId: "m-b" }] }, "Ada"],
     ["routine", { routines: [{ name: "Nightly digest", modelId: "m-b" }] }, "Nightly digest"],
     ["backup", { backups: ["m-b"] }, "backup models"],
     ["approval model", { roleChoices: ["m-b"] }, "backup models"],
-  ])("refuses a shrunk list while a %s pins the removed id", async (_kind, pins, names) => {
+  ])("refuses a shrunk list while a %s pins the removed id", async (_kind, pins, _names) => {
     const { call, secrets, state, initialCredential, prisma } = fixture({
       plaintext: secretText(["m-a", "m-b"]),
       defaultModel: "m-a",
@@ -840,8 +956,9 @@ describe("openai-compatible enabled models", () => {
       enabledModelIds: ["m-a"],
     });
 
-    expect(result).toEqual({ status: 400, message: refusal(names) });
+    expect(result).toEqual({ status: 400, message: refusal });
     expect(secrets.put).not.toHaveBeenCalled();
+    expect(prisma.organizationModelConnection.update).not.toHaveBeenCalled();
     expect(prisma.userModelCredential.update).not.toHaveBeenCalled();
     expect(prisma.userModelCredential.create).not.toHaveBeenCalled();
     expect(state.credential).toEqual(initialCredential);
@@ -893,7 +1010,7 @@ describe("openai-compatible enabled models", () => {
     "ignores pins from routines on archived bots in %s",
     async (route) => {
       const { call } = fixture({
-        plaintext: route === "models/setDefault" ? secretText() : secretText(["m-a", "m-b"]),
+        plaintext: secretText(["m-a", "m-b"]),
         defaultModel: "m-a",
         routines: [{ name: "Paused routine", modelId: "m-a", archived: true }],
       });
@@ -907,7 +1024,7 @@ describe("openai-compatible enabled models", () => {
     },
   );
 
-  it("ignores another user's bot in the same space", async () => {
+  it("protects another person’s bot in the same company without disclosing its name", async () => {
     const { call } = fixture({
       plaintext: secretText(["m-a", "m-b"]),
       defaultModel: "m-a",
@@ -921,7 +1038,8 @@ describe("openai-compatible enabled models", () => {
       enabledModelIds: ["m-a"],
     });
 
-    expect(result.status).toBe(200);
+    expect(result).toEqual({ status: 400, message: refusal });
+    expect(result.message).not.toContain("Teammate bot");
   });
 
   it("refuses when the actor's bot in another space pins a removed id", async () => {
@@ -938,12 +1056,12 @@ describe("openai-compatible enabled models", () => {
       enabledModelIds: ["m-a"],
     });
 
-    expect(result).toEqual({ status: 400, message: refusal("Elsewhere") });
+    expect(result).toEqual({ status: 400, message: refusal });
     expect(secrets.put).not.toHaveBeenCalled();
   });
 
   it("keeps a thinking level on a newly enabled default judged by the saved secret", async () => {
-    const { call, prisma } = fixture({
+    const { call, prisma, readPrimary } = fixture({
       plaintext: null,
       defaultModel: "m-z",
       thinkingLevel: "high",
@@ -961,11 +1079,12 @@ describe("openai-compatible enabled models", () => {
     });
 
     expect(result.status).toBe(200);
-    expect(prisma.userModelPreference.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        update: expect.objectContaining({ modelId: "m-z", thinkingLevel: "high" }),
-      }),
-    );
+    expect(await readPrimary()).toMatchObject({
+      modelId: "m-z",
+      thinkingLevel: "high",
+      credentialId: "organization:cred-compat",
+    });
+    expect(prisma.userModelPreference.upsert).not.toHaveBeenCalled();
   });
 
   it("refuses an old client's key replacement over an unreadable secret that would drop a pin", async () => {
@@ -982,7 +1101,7 @@ describe("openai-compatible enabled models", () => {
       modelId: "m-a",
     });
 
-    expect(result).toEqual({ status: 400, message: refusal("Ada") });
+    expect(result).toEqual({ status: 400, message: refusal });
     expect(secrets.put).not.toHaveBeenCalled();
     expect(state.credential).toEqual(initialCredential);
   });
@@ -1020,7 +1139,7 @@ describe("openai-compatible enabled models", () => {
       enabledModelIds: ["m-a"],
     });
 
-    expect(result).toEqual({ status: 400, message: refusal("Ada") });
+    expect(result).toEqual({ status: 400, message: refusal });
   });
 
   it("refuses an old client's default change while a bot pins the old default", async () => {
@@ -1032,7 +1151,7 @@ describe("openai-compatible enabled models", () => {
 
     const result = await call("models/connect", { provider: compatible, baseUrl, modelId: "m-c" });
 
-    expect(result).toEqual({ status: 400, message: refusal("Ada") });
+    expect(result).toEqual({ status: 400, message: refusal });
     expect(secrets.put).not.toHaveBeenCalled();
   });
 
@@ -1057,7 +1176,7 @@ describe("openai-compatible enabled models", () => {
   it.each([secretText(["m-a"], false), secretText()])(
     "sets the default on the connection enabling the model, preserving its reasoning (%s)",
     async (plaintext) => {
-      const { call, prisma } = fixture({
+      const { call, prisma, readPrimary } = fixture({
         plaintext,
         bots: [{ name: "Ada", modelId: "m-a" }],
         alternatePlaintext: secretText(["m-b"], true),
@@ -1072,17 +1191,12 @@ describe("openai-compatible enabled models", () => {
           })
         ).status,
       ).toBe(200);
-      expect(prisma.userModelPreference.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            userId_credentialId: {
-              userId: actor.userId,
-              credentialId: "cred-alternate",
-            },
-          },
-          update: expect.objectContaining({ modelId: "m-b", thinkingLevel: "high" }),
-        }),
-      );
+      expect(await readPrimary()).toMatchObject({
+        modelId: "m-b",
+        thinkingLevel: "high",
+        credentialId: "organization:cred-alternate",
+      });
+      expect(prisma.userModelPreference.upsert).not.toHaveBeenCalled();
     },
   );
 
@@ -1092,9 +1206,9 @@ describe("openai-compatible enabled models", () => {
       defaultModel: "m-a",
       mainPrimary: "m-a",
     });
-    expect((await call("models/setDefault", { provider: compatible, modelId: "m-b" })).status).toBe(
-      200,
-    );
+    expect(
+      (await call("models/connect", { provider: compatible, baseUrl, modelId: "m-b" })).status,
+    ).toBe(200);
   });
 
   it("refuses leaving an implicit compatible default another purpose still uses", async () => {
@@ -1104,10 +1218,12 @@ describe("openai-compatible enabled models", () => {
       mainPrimary: "m-a",
       roleChoices: ["m-a"],
     });
-    expect(await call("models/setDefault", { provider: compatible, modelId: "m-b" })).toEqual({
-      status: 400,
-      message: refusal("backup models"),
-    });
+    expect(await call("models/connect", { provider: compatible, baseUrl, modelId: "m-b" })).toEqual(
+      {
+        status: 400,
+        message: refusal,
+      },
+    );
   });
 
   it("refuses setDefault to an id outside a listed secret", async () => {
@@ -1118,12 +1234,12 @@ describe("openai-compatible enabled models", () => {
 
     const result = await call("models/setDefault", { provider: compatible, modelId: "m-z" });
 
-    expect(result).toEqual({ status: 400, message: "Unknown model for that provider" });
+    expect(result).toEqual({ status: 400, message: unavailable });
     expect(prisma.userModelPreference.upsert).not.toHaveBeenCalled();
   });
 
   it("switches A to B to A within the list while a bot pins B", async () => {
-    const { call, state, enabledInDto } = fixture({
+    const { call, readPrimary, enabledInDto } = fixture({
       plaintext: secretText(["m-a", "m-b"]),
       defaultModel: "m-a",
       bots: [{ name: "Ada", modelId: "m-b" }],
@@ -1132,31 +1248,36 @@ describe("openai-compatible enabled models", () => {
     expect((await call("models/setDefault", { provider: compatible, modelId: "m-b" })).status).toBe(
       200,
     );
-    expect(state.preference.modelId).toBe("m-b");
+    expect((await readPrimary())?.modelId).toBe("m-b");
     expect((await call("models/setDefault", { provider: compatible, modelId: "m-a" })).status).toBe(
       200,
     );
-    expect(state.preference.modelId).toBe("m-a");
+    expect((await readPrimary())?.modelId).toBe("m-a");
     expect(enabledInDto()).toContain("m-b");
   });
 
   it.each([
     ["a same-space bot on another non-default id", { name: "Ada", modelId: "m-z" }],
     ["a bot in another space", { name: "Elsewhere", modelId: "m-w", spaceId: "space-2" }],
-  ])("lets setDefault on a legacy secret ignore %s", async (_case, bot) => {
-    const { call, state } = fixture({
+  ])("lets the administrator replace a legacy default despite %s", async (_case, bot) => {
+    const { call, readPrimary } = fixture({
       plaintext: secretText(),
       defaultModel: "m-a",
       bots: [bot],
     });
 
-    const result = await call("models/setDefault", { provider: compatible, modelId: "m-x" });
+    const result = await call("models/connect", {
+      provider: compatible,
+      baseUrl,
+      modelId: "m-x",
+      makeDefault: true,
+    });
 
     expect(result.status).toBe(200);
-    expect(state.preference.modelId).toBe("m-x");
+    expect((await readPrimary())?.modelId).toBe("m-x");
   });
 
-  it("refuses setDefault on a legacy secret while another space's bot runs the outgoing default", async () => {
+  it("refuses a company default change on a legacy secret while another space's bot runs the outgoing default", async () => {
     // The connection's own model is the account's, so every Space loses the outgoing one.
     const { call, state } = fixture({
       plaintext: secretText(),
@@ -1164,9 +1285,9 @@ describe("openai-compatible enabled models", () => {
       bots: [{ name: "Far", modelId: "m-a", spaceId: "space-2" }],
     });
 
-    const result = await call("models/setDefault", { provider: compatible, modelId: "m-x" });
+    const result = await call("models/connect", { provider: compatible, baseUrl, modelId: "m-x" });
 
-    expect(result).toEqual({ status: 400, message: refusal("Far") });
+    expect(result).toEqual({ status: 400, message: refusal });
     expect(state.preference.modelId).toBe("m-a");
   });
 
@@ -1183,29 +1304,29 @@ describe("openai-compatible enabled models", () => {
     expect(prisma.routine.findMany).not.toHaveBeenCalled();
   });
 
-  it("refuses setDefault on a legacy secret away from a pinned default", async () => {
+  it("refuses a company default change on a legacy secret away from a pinned default", async () => {
     const { call, prisma } = fixture({
       plaintext: secretText(),
       defaultModel: "m-a",
       bots: [{ name: "Ada", modelId: "m-a" }],
     });
 
-    const result = await call("models/setDefault", { provider: compatible, modelId: "m-b" });
+    const result = await call("models/connect", { provider: compatible, baseUrl, modelId: "m-b" });
 
-    expect(result).toEqual({ status: 400, message: refusal("Ada") });
+    expect(result).toEqual({ status: 400, message: refusal });
     expect(prisma.userModelPreference.upsert).not.toHaveBeenCalled();
   });
 
-  it("refuses setDefault away from a union-only default that a bot pins", async () => {
+  it("refuses changing the company connection away from a union-only default that a bot pins", async () => {
     const { call } = fixture({
       plaintext: secretText(["m-x"]),
       defaultModel: "m-y",
       bots: [{ name: "Ada", modelId: "m-y" }],
     });
 
-    const result = await call("models/setDefault", { provider: compatible, modelId: "m-x" });
+    const result = await call("models/connect", { provider: compatible, baseUrl, modelId: "m-x" });
 
-    expect(result).toEqual({ status: 400, message: refusal("Ada") });
+    expect(result).toEqual({ status: 400, message: refusal });
   });
 
   it("re-activates a union-only compatible default while another provider is the space default", async () => {
@@ -1222,7 +1343,7 @@ describe("openai-compatible enabled models", () => {
   });
 
   it("keeps two bots on an enabled connection after successive saves and a failed save", async () => {
-    const { call, prisma, secrets, state } = fixture({
+    const { call, prisma, state } = fixture({
       plaintext: secretText(),
       alternatePlaintext: secretText(["Y", "Z"], true),
       defaultModel: "X",
@@ -1243,14 +1364,8 @@ describe("openai-compatible enabled models", () => {
     const assertRouting = async () => {
       for (const bot of bots.filter((bot) => bot.modelId !== "X")) {
         await expect(
-          findConnectedModelCredential(
-            prisma as unknown as PrismaClient,
-            secrets,
-            actor,
-            compatible,
-            bot.modelId,
-          ),
-        ).resolves.toMatchObject({ id: "cred-alternate" });
+          companyModelForChoice(prisma as unknown as PrismaClient, actor, compatible, bot.modelId),
+        ).resolves.toBe("organization:cred-alternate");
       }
       expect(state.preference).toMatchObject({ modelId: "X" });
       expect(prisma.userModelPreference.upsert).not.toHaveBeenCalled();
@@ -1320,7 +1435,10 @@ describe("openai-compatible enabled models", () => {
       thinkingLevel: "high",
     });
 
-    expect(result).toEqual({ status: 400, message: "Thinking level must be one of: off" });
+    expect(result).toEqual({
+      status: 400,
+      message: "Scegli un livello di impegno disponibile per il modello aziendale.",
+    });
     expect(prisma.bot.update).not.toHaveBeenCalled();
   });
 
@@ -1350,6 +1468,6 @@ describe("openai-compatible enabled models", () => {
     ).toBe(200);
     expect(
       await call("bots/update", { botId: "bot-1", modelProvider: compatible, modelId: "m-z" }),
-    ).toEqual({ status: 400, message: "Unknown model for that provider" });
+    ).toEqual({ status: 400, message: unavailable });
   });
 });

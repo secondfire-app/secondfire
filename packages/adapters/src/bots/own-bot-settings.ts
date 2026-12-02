@@ -4,13 +4,14 @@ import type { Actor, BotSettingsValues, VoiceInfo } from "@rakazo/contracts";
 import { ThinkingLevelSchema } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { findDefaultVoiceCredential } from "@rakazo/db";
+import { loadChatModelConnections } from "../koala-chat-model-catalog.js";
 import {
-  connectedModelChoices,
+  companyChoicesFromConnections,
   echoedQuery,
   resolveModelChoice,
   words,
 } from "../models/model-choice.js";
-import { prepareAllowedThinkingLevels, validateBotModelChange } from "../models/model-selection.js";
+import { validateBotModelChange } from "../models/model-selection.js";
 import { OPENAI_COMPATIBLE_VOICE_PROVIDER_ID } from "../providers/voice/openai-compatible/openai-compatible-voice.js";
 import type { FleetPrepareDeps } from "../tools/fleet-tools.js";
 import { botModelLabel } from "../tools/fleet-tools.js";
@@ -69,12 +70,11 @@ export async function readOwnBotSettings(
     bot.modelProvider && bot.modelId
       ? { provider: bot.modelProvider, model: bot.modelId }
       : await deps.modelChange.defaultModel();
-  const [choices, levels] = await Promise.all([
-    connectedModelChoices(modelDeps, scope),
-    effective.provider && effective.model
-      ? prepareAllowedThinkingLevels(modelDeps, scope, effective.provider, effective.model)
-      : undefined,
-  ]);
+  const { connections } = await loadChatModelConnections(modelDeps, scope);
+  const choices = companyChoicesFromConnections(connections);
+  const levels = connections
+    .flatMap((connection) => connection.models)
+    .find((option) => option.provider === effective.provider && option.modelId === effective.model);
   const providers = new Map<string, string[]>();
   for (const choice of choices) {
     const ids = providers.get(choice.providerName) ?? [];
@@ -131,7 +131,7 @@ export async function readOwnBotSettings(
     disabledTools: bot.disabledBuiltinTools,
     models,
     ...(moreProviders ? { moreProviders } : {}),
-    thinkingLevels: levels?.allowed ?? ThinkingLevelSchema.options,
+    thinkingLevels: levels?.thinkingLevels ?? ["off"],
     ...(paging
       ? {
           instructionsLength: paging.length,

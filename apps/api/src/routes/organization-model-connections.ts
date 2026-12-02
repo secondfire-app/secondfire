@@ -56,6 +56,10 @@ export function organizationModelConnectionRoutes({ deps, authed, codexCatalog }
         const canSelectPractice =
           Boolean(managed) ||
           Boolean(membership && (await koalaCanSelectPracticeModel(deps.prisma, actor)));
+        const practiceOptions = canSelectPractice
+          ? await deps.prisma.$queryRaw<{ id: string; label: string; selected: boolean }[]>`
+              SELECT * FROM koala_practice_model_options(${actor.spaceId},${actor.userId})`
+          : [];
         const usable = connections.length
           ? (
               await loadChatModelConnections(
@@ -71,7 +75,8 @@ export function organizationModelConnectionRoutes({ deps, authed, codexCatalog }
           ...(canSelectPractice
             ? {
                 canSelectPractice: true,
-                practiceModelId: connections.find((row) => row.forPractices)?.id ?? null,
+                practiceOptions: practiceOptions.map(({ id, label }) => ({ id, label })),
+                practiceModelId: practiceOptions.find((row) => row.selected)?.id ?? null,
               }
             : {}),
           ...(managed
@@ -94,21 +99,10 @@ export function organizationModelConnectionRoutes({ deps, authed, codexCatalog }
         const org = await runAsSystem("select the company model for practice chats", () =>
           deps.prisma.$transaction(async (tx) => {
             const id = await koalaDelegatedOrganization(tx, actor, "practice_model", null, true);
-            await tx.organizationModelConnection.updateMany({
-              where: { organizationId: id, forPractices: true },
-              data: { forPractices: false },
-            });
-            if (input.id) {
-              const changed = await tx.organizationModelConnection.updateMany({
-                where: { id: input.id.replace(/^organization:/, ""), organizationId: id },
-                data: { forPractices: true },
-              });
-              if (!changed.count) throw new OrganizationModelConnectionNotFoundError();
-              await tx.organization.update({
-                where: { id },
-                data: { practiceModelNoticeAt: null },
-              });
-            }
+            const choice = input.id?.replace(/^organization:/, "") ?? null;
+            const [changed] = await tx.$queryRaw<{ ok: boolean }[]>`
+              SELECT koala_choose_practice_model(${actor.spaceId},${actor.userId},${choice}::text) AS ok`;
+            if (!changed?.ok) throw new OrganizationModelConnectionNotFoundError();
             return id;
           }),
         );
