@@ -16,6 +16,7 @@ import {
   modelProviderAllowlist,
 } from "../models/model-provider-allowlist.js";
 import { selectedOrganizationModelConnection } from "../models/model-roles.js";
+import { ModelConnectionGoneError } from "../models/model-selection.js";
 import { serializeOpenAiCompatibleVoiceSecret } from "../providers/voice/openai-compatible/openai-compatible-voice.js";
 import { resolveOrganizationModelKey } from "../runs/turn/run-model.js";
 import { toOAuthCredential } from "../runtime/pi/models/pi-credentials.js";
@@ -115,7 +116,11 @@ export async function resolveCompanyVoice(
       choice.connectionId,
       provider,
       choice.model,
-    );
+    ).catch((error: unknown) => {
+      if (error instanceof ModelConnectionGoneError)
+        throw new VoiceAccountError(undefined, error.message);
+      throw error;
+    });
     // Audio transports cannot enforce a chat-only retention promise or send arbitrary custom headers.
     if (material.zeroDataRetention || Object.keys(material.headers ?? {}).length) throw deny();
     let apiKey = material.apiKey;

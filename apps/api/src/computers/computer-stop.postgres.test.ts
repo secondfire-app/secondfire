@@ -16,6 +16,7 @@ import {
   asSystem,
   createDb,
   createThreadEvents,
+  koalaComputerForWork,
   reconcileComputerRuns,
   runAsSystem,
   runAsTenant,
@@ -92,11 +93,11 @@ describePostgres("computer stop (PostgreSQL)", () => {
     });
     await system.space.create({ data: { id, organizationId: id, name: "Fixture" } });
     await seedKoalaCompanyMember(prisma, { spaceId: id, userId: id, role: "owner" });
-    const computer = await system.computer.create({
+    const base = await system.computer.create({
       data: { spaceId: id, userId: id, scopeKey: id, homeKey: id, kind: "fake" },
     });
     const bot = await system.bot.create({
-      data: { spaceId: id, userId: id, name: "Fixture", color: "test", computerId: computer.id },
+      data: { spaceId: id, userId: id, name: "Fixture", color: "test", computerId: base.id },
     });
     await system.thread.create({ data: { spaceId: id, userId: id, botId: bot.id } });
     const sandbox = new FailingSandbox();
@@ -117,6 +118,9 @@ describePostgres("computer stop (PostgreSQL)", () => {
       email: `${id}@example.test`,
       isDeploymentOwner: false,
     };
+    const computer = await runAsTenant(actor, () =>
+      koalaComputerForWork(prisma, { ...actor, botId: bot.id }, base),
+    );
     const boot = () =>
       runAsTenant(actor, () =>
         provisionComputer({ prisma, sandbox, home, jobs, events, dataDir }, computer.id, {
@@ -128,23 +132,23 @@ describePostgres("computer stop (PostgreSQL)", () => {
         }),
       );
     await boot();
-    // Runs once, right after Stop reads the bot and its computer.
+    // Runs once, right after Stop reads the dedicated manual computer.
     let afterRead: (() => Promise<unknown>) | undefined;
     const reading = new Proxy(prisma, {
       get(target, key) {
         const value = Reflect.get(target, key);
-        if (key !== "bot") return typeof value === "function" ? value.bind(target) : value;
+        if (key !== "computer") return typeof value === "function" ? value.bind(target) : value;
         return new Proxy(value, {
-          get(bots, method) {
-            const found = Reflect.get(bots, method);
-            if (method !== "findFirst")
-              return typeof found === "function" ? found.bind(bots) : found;
+          get(computers, method) {
+            const found = Reflect.get(computers, method);
+            if (method !== "findUnique")
+              return typeof found === "function" ? found.bind(computers) : found;
             return async (...args: unknown[]) => {
-              const bot = await found.apply(bots, args);
+              const selected = await found.apply(computers, args);
               const hook = afterRead;
               afterRead = undefined;
               await hook?.();
-              return bot;
+              return selected;
             };
           },
         });

@@ -149,15 +149,17 @@ describePostgres("an API a deploy replaces, and the chat turns it is running (Po
     await system.member.create({
       data: { id, organizationId: id, userId: id, role: "owner", createdAt: new Date() },
     });
-    await system.spaceMember.create({
-      data: {
-        id,
+    await system.spaceMember.upsert({
+      where: { spaceId_userId: { spaceId: id, userId: id } },
+      create: {
+        id: id,
         spaceId: id,
         organizationId: id,
         userId: id,
         role: "owner",
         createdAt: new Date(),
       },
+      update: { role: "owner" },
     });
     const computer = await system.computer.create({
       data: { spaceId: id, userId: id, scopeKey: id, homeKey: id, kind: "fake", state: "running" },

@@ -171,12 +171,14 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         }),
       );
       for (const [person, allowed] of [
-        ["owner", false],
+        ["memberA", false],
         ["memberB", true],
       ] as const) {
         const { proposals } = await rpc(person, tenant).koalaProcedures.proposals({});
         expect(proposals.find(({ proposal }) => proposal.id === id)?.canDecide).toBe(allowed);
       }
+      const hidden = await rpc("owner", tenant).koalaProcedures.proposals({});
+      expect(hidden.proposals.some(({ proposal }) => proposal.id === id)).toBe(false);
       await expect(
         rpc("owner", tenant).koalaProcedures.decide({ versionId: id, approve: true }),
       ).rejects.toThrow();

@@ -5,7 +5,13 @@ import { ConnectorRegistry, retryConnectionCleanup } from "@rakazo/adapters";
 import { ORGANIZATION_CONNECTION_NAME_TAKEN } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
-import { createDb, releaseOrganizationDeletionClaim, runAsSystem, runAsTenant } from "@rakazo/db";
+import {
+  createDb,
+  koalaResourcePermissions,
+  releaseOrganizationDeletionClaim,
+  runAsSystem,
+  runAsTenant,
+} from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { deleteOrganization } from "../account/account-deletion.js";
 import type { RouterDeps } from "../router.js";
@@ -77,6 +83,15 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
   const request = { connectorId: "fixture", provider: "mail", displayName: "Shared inbox" };
   let sharedId: string;
 
+  const grantInbox = (spaceId: string, resource: string) =>
+    koalaResourcePermissions(prisma).change(identity("owner", spaceId), {
+      kind: "app",
+      resource,
+      recipient: "person",
+      who: user("member"),
+      allow: true,
+    });
+
   beforeAll(() =>
     runAsSystem("organization connections fixtures", async () => {
       db = createDb(process.env.DATABASE_URL!);
@@ -103,6 +118,23 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
             createdAt: new Date(),
           },
         });
+      }
+      for (const role of ["owner", "admin", "member", "outsider"] as const) {
+        const spaces = role === "outsider" ? [outside] : [main, second];
+        for (const spaceId of spaces) {
+          const userId = user(role);
+          const membership = {
+            spaceId,
+            userId,
+            organizationId: role === "outsider" ? other : team,
+            role: role === "outsider" ? "owner" : role,
+          };
+          await prisma.spaceMember.upsert({
+            where: { spaceId_userId: { spaceId, userId } },
+            create: { ...membership, id: randomUUID(), createdAt: new Date() },
+            update: { role: membership.role },
+          });
+        }
       }
       await prisma.spaceMember.upsert({
         where: { spaceId_userId: { spaceId: main, userId: user("guest") } },
@@ -161,6 +193,12 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
 
   it("lets members use it in every Space alongside their own accounts", async () => {
     for (const spaceId of [main, second]) {
+      expect(
+        await runAsTenant(identity("member", spaceId), () =>
+          prisma.connection.findFirst({ where: { id: sharedId } }),
+        ),
+      ).toBeNull();
+      await grantInbox(spaceId, sharedId);
       expect(await client("member", spaceId).list()).toMatchObject([
         { id: sharedId, organization: true, manageable: false },
       ]);
@@ -192,6 +230,12 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
   });
 
   it("lets a member write a shared credential during use", async () => {
+    await runAsSystem("associate the test credential with the exact office mailbox", () =>
+      prisma.connection.update({
+        where: { id: sharedId },
+        data: { secretId: `credential-${suffix}` },
+      }),
+    );
     const updated = await runAsTenant(identity("member", second), () =>
       prisma.secret.update({
         where: { id: `credential-${suffix}` },
@@ -223,6 +267,12 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
       status: "connected",
       displayName: "Shared inbox 2",
     });
+    expect(
+      await runAsTenant(identity("member", second), () =>
+        prisma.connection.findFirst({ where: { id: connectionId } }),
+      ),
+    ).toBeNull();
+    await grantInbox(second, connectionId);
     vi.mocked(connector.listConnectedRefs!).mockResolvedValueOnce([
       "fixture-account",
       "fixture-account-2",
@@ -395,6 +445,7 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
       provider: "tracker",
       displayName: "Shared tracker",
     });
+    await grantInbox(second, connectionId);
     await expect(admin.rename({ connectionId, displayName: "shared INBOX" })).rejects.toMatchObject(
       {
         code: ORGANIZATION_CONNECTION_NAME_TAKEN,

@@ -2,9 +2,14 @@ import { randomUUID } from "node:crypto";
 import type { OAuthCredential } from "@earendil-works/pi-ai";
 import { VoiceAccountError } from "@rakazo/adapter-kit";
 import { asSystem, createDb, runAsTenant } from "@rakazo/db";
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import {
+  seedKoalaCompanyMember,
+  seedKoalaCompanyModel,
+} from "@rakazo/db/koala-access-fixtures-test-support";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { serializeModelSecret } from "../models/model-secret.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
+import { companyVoiceChoices } from "./koala-company-voice.js";
 import { modelConnectionVoiceSecret, resolveVoiceKey } from "./voice-model-connection.js";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -17,7 +22,14 @@ describePostgres("voice through a Grok sign-in (PostgreSQL contract)", () => {
   const users: string[] = [];
   const secrets = new EncryptedSecretStore("test-only-encryption-key");
 
-  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
+    vi.stubEnv("KOALA_MODEL_IDS", "");
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
   afterAll(async () => {
     if (!db) return;
     const prisma = asSystem(db.prisma);
@@ -27,7 +39,7 @@ describePostgres("voice through a Grok sign-in (PostgreSQL contract)", () => {
     await db.pool.end();
   });
 
-  // A user whose only xAI model connection is a sign-in due for a refresh.
+  // The company grants a named voice model with a sign-in due for a refresh.
   async function seed() {
     const prisma = db!.prisma;
     const id = randomUUID();
@@ -56,15 +68,23 @@ describePostgres("voice through a Grok sign-in (PostgreSQL contract)", () => {
       userId: id,
       signal: new AbortController().signal,
     });
-    await fixture.secret.create({
-      data: { id: stored.id, userId: id, kind: "model", ciphertext: stored.ciphertext },
+    await seedKoalaCompanyMember(prisma, { ...scope, role: "owner" });
+    const bot = await fixture.bot.create({ data: { ...scope, name: "Voice", color: "test" } });
+    const company = await seedKoalaCompanyModel(prisma, {
+      ...scope,
+      botId: bot.id,
+      people: [id],
+      provider: "xai",
+      modelId: "tts",
+      material: stored,
     });
-    const modelConnection = await fixture.userModelCredential.create({
-      data: { userId: id, provider: "xai", label: "xAI", secretId: stored.id },
-    });
+    const choices = await companyVoiceChoices(prisma, scope, "xai");
+    const credentialId = choices.find((choice) => choice.model === "tts")!.id;
     const storedModelSecret = async () => {
-      const row = await fixture.secret.findUniqueOrThrow({ where: { id: stored.id } });
-      return JSON.parse(await secrets.load(row.ciphertext, row.id));
+      const row = await fixture.organizationModelConnection.findUniqueOrThrow({
+        where: { id: company },
+      });
+      return JSON.parse(await secrets.load(row.ciphertext, row.secretId));
     };
     const resolve = (credentialId?: string) =>
       runAsTenant(scope, () =>
@@ -75,7 +95,7 @@ describePostgres("voice through a Grok sign-in (PostgreSQL contract)", () => {
           modelConnectionVoiceSecret(credentialId),
         ),
       );
-    return { resolve, storedModelSecret, credentialId: modelConnection.id };
+    return { resolve, storedModelSecret, credentialId };
   }
 
   /** xAI's token endpoint, answering refreshes with `reply`; other requests fail the test. */
@@ -109,7 +129,7 @@ describePostgres("voice through a Grok sign-in (PostgreSQL contract)", () => {
   });
 
   it("asks to connect xAI again once the sign-in is revoked", async () => {
-    const { resolve, storedModelSecret } = await seed();
+    const { resolve, storedModelSecret, credentialId } = await seed();
     tokenEndpoint(() =>
       Response.json(
         { error: "invalid_grant", error_description: "refresh token revoked" },
@@ -117,9 +137,9 @@ describePostgres("voice through a Grok sign-in (PostgreSQL contract)", () => {
       ),
     );
 
-    const failure = await resolve().catch((error: unknown) => error);
+    const failure = await resolve(credentialId).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(VoiceAccountError);
-    expect(failure).toMatchObject({ code: undefined, message: "Connect xAI in Models settings." });
+    expect(failure).toMatchObject({ code: undefined, message: expect.stringContaining("azienda") });
     // The revoked tokens are gone; Models shows the connection as needing a new sign-in.
     expect(await storedModelSecret()).toMatchObject({ reconnectRequired: true });
   });

@@ -97,15 +97,17 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
     await system.member.create({
       data: { id, organizationId: id, userId: id, role: "owner", createdAt: new Date() },
     });
-    await system.spaceMember.create({
-      data: {
-        id,
+    await system.spaceMember.upsert({
+      where: { spaceId_userId: { spaceId: id, userId: id } },
+      create: {
+        id: id,
         spaceId: id,
         organizationId: id,
         userId: id,
         role: "owner",
         createdAt: new Date(),
       },
+      update: { role: "owner" },
     });
     const computer = await system.computer.create({
       data: { spaceId: id, userId: id, scopeKey: id, homeKey: id, kind: "fake", state: "running" },
@@ -387,8 +389,9 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
         createdAt: new Date(),
       },
     });
-    await system.spaceMember.create({
-      data: {
+    await system.spaceMember.upsert({
+      where: { spaceId_userId: { spaceId: fixture.actor.spaceId, userId: otherId } },
+      create: {
         id: otherId,
         spaceId: fixture.actor.spaceId,
         organizationId: fixture.actor.spaceId,
@@ -396,6 +399,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
         role: "member",
         createdAt: new Date(),
       },
+      update: { role: "member" },
     });
     const other = { ...fixture.actor, userId: otherId, email: `${otherId}@example.test` };
     // Koala: a member with no access to the agent is told it does not exist, and takes nothing.
@@ -703,8 +707,9 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
         createdAt: new Date(),
       },
     });
-    await system.spaceMember.create({
-      data: {
+    await system.spaceMember.upsert({
+      where: { spaceId_userId: { spaceId: fixture.actor.spaceId, userId: otherId } },
+      create: {
         id: otherId,
         spaceId: fixture.actor.spaceId,
         organizationId: fixture.actor.spaceId,
@@ -712,6 +717,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
         role: "member",
         createdAt: new Date(),
       },
+      update: { role: "member" },
     });
     // Koala: the member can reach the agent, so the refusal below is about whose request it is.
     await seedKoalaAgentGrant(prisma, { ...fixture.actor, botId: fixture.bot.id, userId: otherId });
@@ -743,7 +749,11 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
       createdAt: new Date(),
     };
     await system.member.create({ data: membership });
-    await system.spaceMember.create({ data: { ...membership, spaceId: fixture.actor.spaceId } });
+    await system.spaceMember.upsert({
+      where: { spaceId_userId: { spaceId: fixture.actor.spaceId, userId: otherId } },
+      create: { ...membership, spaceId: fixture.actor.spaceId },
+      update: { role: membership.role },
+    });
     const other = { ...fixture.actor, userId: otherId, email: `${otherId}@example.test` };
     // Koala: without access to the agent the member can neither take the screen nor answer.
     const before = await fixture.control();
