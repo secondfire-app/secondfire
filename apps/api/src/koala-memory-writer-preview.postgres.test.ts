@@ -207,21 +207,32 @@ suite("Koala memory writer: the count before the passage", () => {
     ).resolves.toBe(0);
   });
 
-  it("is run by the service with the asker's model, and then shows its numbers", async () => {
-    // A asked it and has no model connected in this test: identical lines only.
+  it("uses the writer's confirmed company model for either administrator and counts locally if it is unavailable", async () => {
+    await as("A", () =>
+      requestKoalaMemoryWriterPreview(fixture.db, { spaceId: id("space"), userId: id("A") }),
+    );
+    calls = [];
     await runKoalaMemoryWriterPreviews(deps(), new AbortController().signal);
     const done = await as("T", () => latestKoalaMemoryWriterPreview(fixture.db, id("space")));
     expect(done).toMatchObject({ status: "finished", error: null });
-    expect(done?.counts).toMatchObject({ documents: 3, merged: 2, model: null });
+    expect(done?.counts).toMatchObject({
+      documents: 3,
+      merged: 2,
+      model: "prova/modello-finto",
+      modelCalls: calls.length,
+    });
+    expect(calls.length).toBeGreaterThan(0);
     expect(done?.finishedAt).not.toBeNull();
     // A new one can be asked now.
     const next = await as("T", () =>
       requestKoalaMemoryWriterPreview(fixture.db, { spaceId: id("space"), userId: id("T") }),
     );
     expect(next).not.toBe(done?.id);
-    await runKoalaMemoryWriterPreviews(deps(), new AbortController().signal);
+    calls = [];
+    await runKoalaMemoryWriterPreviews(deps(false), new AbortController().signal);
     expect(
       (await as("A", () => latestKoalaMemoryWriterPreview(fixture.db, id("space"))))?.counts,
-    ).toMatchObject({ model: "prova/modello-finto" });
+    ).toMatchObject({ documents: 3, merged: 2, model: null, modelCalls: 0 });
+    expect(calls).toEqual([]);
   });
 });
