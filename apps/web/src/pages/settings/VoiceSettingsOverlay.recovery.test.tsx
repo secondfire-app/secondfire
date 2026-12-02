@@ -31,7 +31,8 @@ vi.mock("../../lib/query/rpc", () => ({
   selectedSpaceId: () => null,
 }));
 vi.mock("@lingui/react/macro", () => {
-  const t = (parts: TemplateStringsArray) => parts.join("");
+  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
+    parts.reduce((v, p, i) => v + p + (values[i] ?? ""), "");
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 vi.mock("@rakazo/ui-web", async (importOriginal) => {
@@ -106,6 +107,8 @@ describe("a save that succeeded stays a success when the read after it fails", (
   const saved = {
     ...fish,
     provider: "openai-compatible",
+    hasKey: false,
+    modelCredentialId: "a".repeat(64),
     voiceId: "af_heart",
     endpoint: "https://speech.example/v1",
     ttsModel: "",
@@ -132,6 +135,10 @@ describe("a save that succeeded stays a success when the read after it fails", (
         description: "",
         transcribe: true,
         freeformVoice: true,
+        modelConnections: [
+          { id: "a".repeat(64), label: "Voce A" },
+          { id: "b".repeat(64), label: "Voce B" },
+        ],
       },
     ]);
     // The first read opens the form; the one after the save fails.
@@ -166,16 +173,18 @@ describe("a save that succeeded stays a success when the read after it fails", (
     const { container, close } = await open();
     try {
       const reconnect = [...container.querySelectorAll("button")].find(
-        (button) => button.textContent === "Reconnect",
+        (button) => button.textContent === "Use Voce B",
       );
       if (!reconnect) throw new Error("Missing reconnect button");
       await act(async () => {
         reconnect.click();
       });
       await vi.waitFor(() => expect(voice.credentials).toHaveBeenCalledTimes(2));
-      // The test catalog leaves the provider name out of "Connected {name}.".
+      // The success survives a failed read after the company model was selected.
       await vi.waitFor(() =>
-        expect(container.querySelector("p.text-success")?.textContent).toBe("Connected ."),
+        expect(container.querySelector("p.text-success")?.textContent).toBe(
+          "Connected Self-hosted.",
+        ),
       );
       expect(errorShown(container)).not.toBe("Could not connect this voice provider");
     } finally {
@@ -207,13 +216,20 @@ it("applies the voice a reconnect saved when the read after it fails", async () 
   const saved = {
     ...fish,
     provider: "openai-compatible",
+    hasKey: false,
+    modelCredentialId: "a".repeat(64),
     voiceId: "voice_old",
     endpoint: "https://speech-a.example/v1",
     ttsModel: "",
     sttModel: "",
   };
   // The new address makes the server pick another voice.
-  const connected = { ...saved, endpoint: "https://speech-b.example/v1", voiceId: "voice_new" };
+  const connected = {
+    ...saved,
+    modelCredentialId: "b".repeat(64),
+    endpoint: "https://speech-b.example/v1",
+    voiceId: "voice_new",
+  };
   voice.catalog.mockReset().mockResolvedValue([
     {
       id: "openai-compatible",
@@ -221,6 +237,10 @@ it("applies the voice a reconnect saved when the read after it fails", async () 
       description: "",
       transcribe: true,
       freeformVoice: true,
+      modelConnections: [
+        { id: "a".repeat(64), label: "Voce A" },
+        { id: "b".repeat(64), label: "Voce B" },
+      ],
     },
   ]);
   voice.credentials.mockReset().mockResolvedValueOnce([saved]).mockRejectedValue({});
@@ -236,21 +256,12 @@ it("applies the voice a reconnect saved when the read after it fails", async () 
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  const type = async (input: HTMLInputElement, value: string) => {
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-      setter?.call(input, value);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-  };
-  const reconnect = async () => {
-    const button = [...container.querySelectorAll("button")].find(
-      (candidate) => candidate.textContent === "Reconnect",
+  const pick = async (label: string) => {
+    const choice = [...container.querySelectorAll("button")].find(
+      (candidate) => candidate.textContent === label,
     );
-    if (!button) throw new Error("Missing reconnect button");
-    await act(async () => {
-      button.click();
-    });
+    if (!choice) throw new Error("Missing named model");
+    await act(async () => choice.click());
   };
   try {
     await act(async () => {
@@ -259,21 +270,20 @@ it("applies the voice a reconnect saved when the read after it fails", async () 
       );
     });
     await vi.waitFor(() => expect(labelledInput(container, "Voice").value).toBe("voice_old"));
-    await type(labelledInput(container, "Server URL"), connected.endpoint);
-    await reconnect();
-    // An edit made while the request runs stays.
-    await type(labelledInput(container, "Server URL"), "https://speech-c.example/v1");
-    await act(async () => {
-      releaseConnect();
-    });
+    await pick("Use Voce B");
+    expect(container.textContent).not.toContain("Server URL");
+    await act(async () => releaseConnect());
     await vi.waitFor(() => expect(voice.credentials).toHaveBeenCalledTimes(2));
     expect(labelledInput(container, "Voice").value).toBe("voice_new");
-    expect(labelledInput(container, "Server URL").value).toBe("https://speech-c.example/v1");
-
-    await reconnect();
+    await pick("Use Voce A");
     expect(voice.connect).toHaveBeenLastCalledWith(
-      expect.objectContaining({ voiceId: "voice_new", baseUrl: "https://speech-c.example/v1" }),
+      expect.objectContaining({
+        voiceId: "voice_new",
+        modelCredentialId: "a".repeat(64),
+        apiKey: "",
+      }),
     );
+    expect(voice.connect.mock.calls.at(-1)?.[0]).not.toHaveProperty("baseUrl");
   } finally {
     await act(async () => root.unmount());
     container.remove();

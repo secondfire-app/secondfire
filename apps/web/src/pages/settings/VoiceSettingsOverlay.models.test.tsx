@@ -32,7 +32,8 @@ vi.mock("../../lib/query/rpc", () => ({
   selectedSpaceId: () => null,
 }));
 vi.mock("@lingui/react/macro", () => {
-  const t = (parts: TemplateStringsArray) => parts.join("");
+  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
+    parts.reduce((v, p, i) => v + p + (values[i] ?? ""), "");
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 vi.mock("@rakazo/ui-web", async (importOriginal) => {
@@ -86,92 +87,90 @@ function withQueries(ui: ReactNode, client = new QueryClient()) {
   return <QueryClientProvider client={client}>{ui}</QueryClientProvider>;
 }
 
-it("offers the speech models a provider lists and follows the new model's voices", async () => {
+it("changes between two named company speech models and loads the voices for the selected model", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const router = {
+  const a = {
     ...fish,
-    id: "cred-router",
     provider: "openrouter",
+    hasKey: false,
+    modelCredentialId: "a".repeat(64),
     voiceId: "alloy",
     speechModel: "openai/gpt-4o-mini-tts-2025-12-15",
   };
+  const b = {
+    ...a,
+    modelCredentialId: "b".repeat(64),
+    voiceId: "en_paul",
+    speechModel: "mistralai/voxtral-mini-tts-2603",
+  };
+  let saved = a;
   voice.catalog.mockReset().mockResolvedValue([
     {
       id: "openrouter",
       name: "OpenRouter",
       description: "",
       transcribe: true,
-      speechModel: true,
-      speechModels: true,
-      freeformVoice: true,
+      modelConnections: [
+        { id: a.modelCredentialId, label: "OpenAI: GPT-4o Mini TTS" },
+        { id: b.modelCredentialId, label: "Mistral: Voxtral" },
+      ],
     },
   ]);
-  voice.credentials.mockReset().mockResolvedValue([router]);
+  voice.credentials.mockReset().mockImplementation(async () => [saved]);
   voice.status.mockReset().mockResolvedValue({ ready: true, provider: "openrouter" });
-  let model = router.speechModel;
   voice.voices.mockReset().mockImplementation(async () =>
-    model === router.speechModel
+    saved.modelCredentialId === a.modelCredentialId
       ? [
           { id: "alloy", label: "alloy" },
           { id: "nova", label: "nova" },
         ]
       : [{ id: "en_paul", label: "en_paul" }],
   );
-  voice.models.mockReset().mockResolvedValue([
-    { id: "mistralai/voxtral-mini-tts-2603", label: "Mistral: Voxtral" },
-    { id: router.speechModel, label: "OpenAI: GPT-4o Mini TTS" },
-  ]);
-  voice.setSpeechModel.mockReset().mockImplementation(async (input: { speechModel: string }) => {
-    model = input.speechModel;
-    return { ...router, speechModel: input.speechModel, voiceId: "en_paul" };
+  voice.connect.mockReset().mockImplementation(async () => {
+    saved = b;
+    return b;
   });
-  voice.setVoice.mockReset().mockResolvedValue({ ready: true, provider: "openrouter" });
+  voice.setVoice.mockReset().mockImplementation(async () => {
+    saved = { ...a, voiceId: "nova" };
+    return { ready: true, provider: "openrouter" };
+  });
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
   try {
-    await act(async () => {
+    await act(async () =>
       root.render(
         withQueries(<VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />),
-      );
-    });
+      ),
+    );
     const selects = () => [...container.querySelectorAll<HTMLElement>('[role="combobox"]')];
-    // Provider, voice and speech model, once the model list has loaded.
-    await vi.waitFor(() => expect(selects()).toHaveLength(3));
-    expect(selects()[1]?.textContent).toContain("alloy");
+    await vi.waitFor(() => expect(selects()[1]?.textContent).toContain("alloy"));
     expect(speechModelInput(container)).toBeUndefined();
-    const options = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')];
-
-    // A voice picked earlier must not keep the form from following the next model change.
     await act(async () => selects()[1]!.click());
     await act(async () =>
-      options()
-        .find((option) => option.textContent === "nova")!
+      [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+        .find((o) => o.textContent === "nova")!
         .click(),
     );
     expect(voice.setVoice).toHaveBeenCalledWith({
       scope: "account",
-      voiceId: "nova",
       provider: "openrouter",
+      voiceId: "nova",
     });
-
-    await act(async () => selects()[2]!.click());
-    expect(options().map((option) => option.textContent)).toEqual([
-      "Default",
-      "Mistral: Voxtral",
-      "OpenAI: GPT-4o Mini TTS",
-    ]);
     await act(async () =>
-      options()
-        .find((option) => option.textContent === "Mistral: Voxtral")!
+      [...container.querySelectorAll("button")]
+        .find((btn) => btn.textContent === "Use Mistral: Voxtral")!
         .click(),
     );
-
-    expect(voice.setSpeechModel).toHaveBeenCalledWith({
-      scope: "account",
-      provider: "openrouter",
-      speechModel: "mistralai/voxtral-mini-tts-2603",
-    });
+    expect(voice.connect).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: "account",
+        provider: "openrouter",
+        modelCredentialId: b.modelCredentialId,
+        apiKey: "",
+      }),
+    );
+    expect(voice.setSpeechModel).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(selects()[1]?.textContent).toContain("en_paul"));
     expect(voice.setVoice).toHaveBeenCalledTimes(1);
   } finally {
