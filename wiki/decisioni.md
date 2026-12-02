@@ -9,6 +9,13 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 02/12/2026 — Modelli con il proprio abbonamento o a consumo, in Koala Team e in Koala Build
+- Parole: «No al momento lasciamo due possibilità con abbonamento o a consumo»
+- Fonte: chat Home del bot Koala Server, 02/12/2026 alle 06:18 UTC; segnalazione `f1b35955`.
+- Cambia: in Koala Team e in Koala Build restano due possibilità per i modelli: l'abbonamento della persona, collegato con il login, oppure il consumo. Non vale più l'idea «Koala Team solo a consumo». Sul server di prova resta `KOALA_MODEL_PROVIDERS` con openai-codex, anthropic e xai collegati con il login.
+- Tocca: 02/12/2026, «Koala Build: approvata l'architettura di app e server» (Koala Build usa gli account dei modelli dell'utente); «Regole in vigore», qui sotto: «Gli abbonamenti sono per la prova», da rileggere alla luce di questa scelta.
+- Applicata in: configurazione del server di prova invariata (Koala Server, 02/12/2026).
+
 ## 02/12/2026 — La panoramica con i nomi nuovi; Koala Build non è pubblico
 - Parole: «Va aggiornata e ci sono alcune precisazioni build non è pubblico e l’obiettivo è creare profitto nostri anche se siamo partiti da dei fork come vedi stanno diventando completamente diversi. Valuta anche se bisogna prendere spunto dalla nuova architettura di koala build»
 - Fonte: chat Home di Koala Team, 02/12/2026 alle 04:43 UTC, risposta alla proposta di aggiornare la panoramica; segnalazione `0739ffbe`.
