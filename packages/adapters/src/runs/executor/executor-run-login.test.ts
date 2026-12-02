@@ -1,6 +1,7 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
 import { encodeLoginSecret } from "@rakazo/contracts";
 import { runLoginKind } from "@rakazo/db";
+import { addKoalaTestComputerRows } from "@rakazo/db/koala-access-test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
 import { createRunExecutor, testCompanyModel } from "../../koala-access-executor.test-support.js";
@@ -31,6 +32,7 @@ type ExecuteTool = (
 
 /** Every database call, by model and method, so a test can check what was written anywhere. */
 function recordingPrisma(models: Record<string, Record<string, unknown>>, calls: unknown[]) {
+  addKoalaTestComputerRows(models);
   const fallback: Record<string, (...args: unknown[]) => unknown> = {
     findMany: async () => [],
     findFirst: async () => null,
@@ -41,7 +43,8 @@ function recordingPrisma(models: Record<string, Record<string, unknown>>, calls:
   const prisma: Record<string, unknown> = new Proxy(
     {},
     {
-      get: (_target, model: string) => {
+      get: (target, model: string) => {
+        if (Object.hasOwn(target, model)) return Reflect.get(target, model);
         if (model === "$transaction") {
           return async (fn: (tx: unknown) => unknown) => fn(prisma);
         }

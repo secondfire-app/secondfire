@@ -1,4 +1,5 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
+import { addKoalaTestComputerRows } from "@rakazo/db/koala-access-test-support";
 import * as Logging from "@rakazo/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
@@ -38,6 +39,7 @@ const PAGE_URL = `https://${CANARIES[0]}:${CANARIES[1]}@www.example.test/${CANAR
 
 /** Every database call, by model and method, so a test can check what was written anywhere. */
 function recordingPrisma(models: Record<string, Record<string, unknown>>, calls: unknown[]) {
+  addKoalaTestComputerRows(models);
   const fallback: Record<string, (...args: unknown[]) => unknown> = {
     findMany: async () => [],
     findFirst: async () => null,
@@ -48,7 +50,8 @@ function recordingPrisma(models: Record<string, Record<string, unknown>>, calls:
   const prisma: Record<string, unknown> = new Proxy(
     {},
     {
-      get: (_target, model: string) => {
+      get: (target, model: string) => {
+        if (Object.hasOwn(target, model)) return Reflect.get(target, model);
         if (model === "$transaction") {
           return async (fn: (tx: unknown) => unknown) => fn(prisma);
         }

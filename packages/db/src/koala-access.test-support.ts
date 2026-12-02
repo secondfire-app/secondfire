@@ -4,7 +4,7 @@ const configured = new WeakMap<object, object>();
 
 /** Older in-memory clients store just the computer template. Model the new per-chat rows
  * through the same upsert, stamp and lookup operations as PostgreSQL. Real Prisma has all three. */
-function addComputerRows(client: object) {
+export function addKoalaTestComputerRows(client: object) {
   const table = Reflect.get(client, "computer") ?? {};
   if (typeof table.upsert === "function" || typeof Reflect.get(client, "$extends") === "function")
     return;
@@ -50,7 +50,7 @@ export function withKoalaFullAccessFixture<T extends object>(
   client: T,
   options: { computerRows?: boolean } = {},
 ): T {
-  if (options.computerRows) addComputerRows(client);
+  if (options.computerRows) addKoalaTestComputerRows(client);
   const existing = configured.get(client);
   if (existing) return existing as T;
   const raw = Reflect.get(client, "$queryRaw");
