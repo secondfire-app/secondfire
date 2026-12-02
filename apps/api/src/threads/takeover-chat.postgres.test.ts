@@ -30,6 +30,7 @@ import {
   createThreadEvents,
   endTakeoverWaits,
   expireStuckRun,
+  koalaComputerForWork,
   runAsSystem,
   runAsTenant,
 } from "@rakazo/db";
@@ -82,7 +83,11 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
   const endWaits = (runIds: string[]) =>
     runAsSystem("test takeover wait", () => endTakeoverWaits(prisma, runIds));
 
-  async function setup(mode: "opened" | "unopened" = "opened", trigger = "user") {
+  async function setup(
+    mode: "opened" | "unopened" = "opened",
+    trigger = "user",
+    screen: "stored" | "waiting" | "manual" = "stored",
+  ) {
     const id = randomUUID();
     organizations.push(id);
     await system.user.create({
@@ -109,11 +114,11 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
       },
       update: { role: "owner" },
     });
-    const computer = await system.computer.create({
+    const base = await system.computer.create({
       data: { spaceId: id, userId: id, scopeKey: id, homeKey: id, kind: "fake", state: "running" },
     });
     const bot = await system.bot.create({
-      data: { spaceId: id, userId: id, name: "Fixture", color: "test", computerId: computer.id },
+      data: { spaceId: id, userId: id, name: "Fixture", color: "test", computerId: base.id },
     });
     const material = await new EncryptedSecretStore("fake-fixture-encryption-key").put(
       "fake-fixture-model-key",
@@ -156,6 +161,14 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
         trigger,
       },
     });
+    const diskFor = (botId: string, userId: string, runId?: string) =>
+      runAsSystem("test the live computer for this audience", () =>
+        koalaComputerForWork(prisma, { spaceId: id, userId, botId, runId }, base),
+      );
+    const computer =
+      screen === "stored"
+        ? base
+        : await diskFor(bot.id, id, screen === "waiting" ? run.id : undefined);
     // The run asked for help with a card, as a paused run always has.
     const cardSeq = await system.thread.update({
       where: { id: thread.id },
@@ -189,7 +202,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
     };
     const sandbox = new FakeSandboxProvider();
     const ref = await sandbox.provision(
-      { botId: computer.id, homePath: dataDir },
+      { botId: computer.homeKey, homePath: dataDir },
       {
         ...actor,
         operationId: "fixture",
@@ -200,8 +213,25 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
     const events = createThreadEvents(prisma);
     await system.computer.update({
       where: { id: computer.id },
-      data: { providerRef: ref.id },
+      data: { providerRef: ref.id, state: "running" },
     });
+    const bootDisk = async (agent: string, person: string, work?: string) => {
+      const row = await diskFor(agent, person, work);
+      const ref = await sandbox.provision(
+        { botId: row.homeKey, homePath: dataDir },
+        {
+          ...actor,
+          userId: person,
+          traceId: "prova",
+          operationId: "prova",
+          signal: new AbortController().signal,
+        },
+      );
+      return system.computer.update({
+        where: { id: row.id },
+        data: { state: "running", providerRef: ref.id },
+      });
+    };
     let leaseId: string | null = null;
     if (mode === "opened") {
       leaseId = randomUUID();
@@ -305,6 +335,8 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
     };
     return {
       actor,
+      base,
+      bootDisk,
       bot,
       thread,
       run,
@@ -323,17 +355,20 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
     };
   }
 
-  it("hands this person's screen to another bot without answering the waiting run", async () => {
-    const fixture = await setup();
+  it("opens the second bot’s own screen without handing it the waiting chat or answering the run", async () => {
+    const fixture = await setup("opened", "user", "waiting");
     const other = await system.bot.create({
       data: {
         spaceId: fixture.actor.spaceId,
         userId: fixture.actor.userId,
         name: "Other fixture",
         color: "test",
-        computerId: fixture.computer.id,
+        computerId: fixture.base.id,
       },
     });
+    const otherDisk = await fixture.bootDisk(other.id, fixture.actor.userId);
+    expect(otherDisk.id).not.toBe(fixture.computer.id);
+    const previous = await fixture.control();
     const { response } = await new RPCHandler(createRouter(fixture.deps)).handle(
       new Request("http://127.0.0.1/rpc/computer/takeover", {
         method: "POST",
@@ -343,13 +378,13 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
       { prefix: "/rpc", context: { actor: fixture.actor } },
     );
     expect(response?.status).toBe(200);
-    expect(await fixture.control()).toMatchObject({
+    expect(await system.computer.findUniqueOrThrow({ where: { id: otherDisk.id } })).toMatchObject({
       controlHolder: "user",
       controlBotId: other.id,
       controlUserId: fixture.actor.userId,
     });
-    expect((await fixture.control()).controlLeaseId).not.toBe(fixture.leaseId);
-    expect(fixture.jobs.cancel).toHaveBeenCalledWith(
+    expect(await fixture.control()).toEqual(previous);
+    expect(fixture.jobs.cancel).not.toHaveBeenCalledWith(
       computerControlExpireJobKey(fixture.computer.id, fixture.leaseId!),
     );
     // Only Done or Skip answers the bot; handing its screen on does not.
@@ -361,7 +396,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
   });
 
   it("lets one person at a time control the screen, renewed while their page checks in", async () => {
-    const fixture = await setup("unopened");
+    const fixture = await setup("unopened", "user", "manual");
     // The bot working on its computer does not keep a person off it.
     await system.run.update({ where: { id: fixture.run.id }, data: { status: "running" } });
     const fenceBefore = (await fixture.control()).controlFence;
@@ -409,11 +444,25 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
     expect(hidden.status).toBe(404);
     expect(await fixture.control()).toEqual(granted);
     await seedKoalaAgentGrant(prisma, { ...fixture.actor, botId: fixture.bot.id, userId: otherId });
-    const busy = await fixture.call("takeover", other);
+    const otherDisk = await fixture.bootDisk(fixture.bot.id, otherId);
+    expect(otherDisk.id).not.toBe(fixture.computer.id);
+    expect((await fixture.call("takeover", other)).status).toBe(200);
+    expect(await system.computer.findUniqueOrThrow({ where: { id: otherDisk.id } })).toMatchObject({
+      controlUserId: otherId,
+    });
+    expect(await fixture.control()).toEqual(granted);
+    // A competing lease on the same physical disk still refuses the current person.
+    await system.computer.update({
+      where: { id: fixture.computer.id },
+      data: { controlUserId: otherId },
+    });
+    const busy = await fixture.call("takeover");
     expect(busy.status).toBe(409);
     expect(JSON.stringify(await busy.json())).toContain("Someone else is using this computer");
-    expect(await fixture.control()).toEqual(granted);
-
+    await system.computer.update({
+      where: { id: fixture.computer.id },
+      data: { controlUserId: fixture.actor.userId },
+    });
     await system.computer.update({
       where: { id: fixture.computer.id },
       data: { controlLeaseExpiresAt: new Date(Date.now() + 5_000) },
@@ -438,7 +487,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
   });
 
   it("releases the screen before either continuation is queued and executes the steering once", async () => {
-    const fixture = await setup();
+    const fixture = await setup("opened", "user", "waiting");
     const revoke = vi.spyOn(fixture.sandbox, "setScreenControl");
     const response = await fixture.send({ clientNonce: "takeover-reply" });
     expect(response.status).toBe(200);
@@ -653,7 +702,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
   });
 
   it("shows the screen preview to the Space and to no one outside it", async () => {
-    const fixture = await setup("unopened");
+    const fixture = await setup("unopened", "user", "waiting");
     const outsider = await setup("unopened");
     const preview = async (actor: Actor, runId?: string) => {
       const { response } = await new RPCHandler(createRouter(fixture.deps)).handle(
@@ -692,7 +741,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
   });
 
   it("does not let another member answer a takeover that waits on someone else", async () => {
-    const fixture = await setup("unopened");
+    const fixture = await setup("unopened", "user", "waiting");
     const otherId = randomUUID();
     await system.user.create({
       data: { id: otherId, name: "Other", email: `${otherId}@example.test`, emailVerified: true },
@@ -773,9 +822,14 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
       status: "waiting_takeover",
     });
     await seedKoalaAgentGrant(prisma, { ...fixture.actor, botId: fixture.bot.id, userId: otherId });
-    // Anyone the agent is shared with may take the screen…
+    const otherDisk = await fixture.bootDisk(fixture.bot.id, otherId);
+    expect(otherDisk.id).not.toBe(fixture.computer.id);
+    // The second person controls only their own screen.
     expect((await fixture.call("takeover", other)).status).toBe(200);
-    expect(await fixture.control()).toMatchObject({ controlUserId: otherId });
+    expect(await system.computer.findUniqueOrThrow({ where: { id: otherDisk.id } })).toMatchObject({
+      controlUserId: otherId,
+    });
+    expect(await fixture.control()).toEqual(before);
     // …but holding it never answers the request the bot made to someone else.
     for (const reason of ["done", "skipped"] as const) {
       expect((await fixture.release(reason, other)).status).toBe(409);
@@ -858,6 +912,23 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
       });
       const threadId = group.thread!.id;
       await moveRunToThread(fixture.run, threadId);
+      const groupDisk = await fixture.bootDisk(
+        fixture.bot.id,
+        fixture.actor.userId,
+        fixture.run.id,
+      );
+      await system.computer.update({
+        where: { id: groupDisk.id },
+        data: {
+          controlHolder: "user",
+          controlBotId: fixture.bot.id,
+          controlUserId: fixture.actor.userId,
+          controlLeaseId: fixture.leaseId,
+          controlLeaseExpiresAt: new Date(Date.now() + 60_000),
+        },
+      });
+      const control = () => system.computer.findUniqueOrThrow({ where: { id: groupDisk.id } });
+
       const card = await system.message.create({
         data: {
           threadId,
@@ -882,7 +953,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
         );
         return response!;
       };
-      return { ...fixture, first, threadId, card, call };
+      return { ...fixture, control, first, threadId, card, call };
     }
 
     it.each(["send", "react"] as const)(
@@ -1034,7 +1105,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
   });
 
   it("does not end a wait once the user's takeover grant lands first", async () => {
-    const fixture = await setup("unopened");
+    const fixture = await setup("unopened", "user", "waiting");
     expect((await fixture.call("takeover")).status).toBe(200);
     expect(await fixture.control()).toMatchObject({
       controlHolder: "user",
@@ -1047,7 +1118,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
   });
 
   it("retries a failed screen revocation without losing or duplicating the steering message", async () => {
-    const fixture = await setup();
+    const fixture = await setup("opened", "user", "waiting");
     const revoke = vi
       .spyOn(fixture.sandbox, "setScreenControl")
       .mockRejectedValueOnce(new Error("Fixture revocation failed"));

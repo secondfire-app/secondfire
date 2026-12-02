@@ -1,8 +1,14 @@
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import type { ExpirableWaitStatus } from "@rakazo/core";
-import { ACTIVE_RUN_STATUSES, stuckWorkExpiredNonce, stuckWorkStatusMessage } from "@rakazo/core";
+import {
+  ACTIVE_RUN_STATUSES,
+  ClientError,
+  stuckWorkExpiredNonce,
+  stuckWorkStatusMessage,
+} from "@rakazo/core";
 import { expireComputerExecutionLeases } from "../computers/computers.js";
+import { assertKoalaComputerAudience } from "../computers/koala-computer-audience.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { TransactionConflictError, withTransactionRetry } from "../database/transaction-retry.js";
 import { publishSpaceChange } from "../spaces/space-changes.js";
@@ -203,27 +209,34 @@ async function userHasTakeoverScreen(
   tx: Prisma.TransactionClient,
   runId: string,
 ): Promise<boolean> {
-  const [computer] = await tx.$queryRaw<
-    Array<{
-      botId: string;
+  const screens = await tx.$queryRaw<
+    {
+      spaceId: string;
       userId: string;
-      controlBotId: string | null;
-      controlLeaseId: string | null;
-      controlUserId: string | null;
-      computerUserId: string;
-    }>
+      botId: string;
+      koalaBaseId: string | null;
+      koalaAudienceKey: string | null;
+      koalaQuarantined: boolean;
+    }[]
   >`
-    SELECT r."botId", r."userId", c."controlBotId", c."controlLeaseId", c."controlUserId",
-      c."userId" AS "computerUserId"
-    FROM runs r
-    JOIN bots b ON b.id = r."botId"
-    JOIN computers c ON c.id = b."computerId"
-    WHERE r.id = ${runId}
-    FOR UPDATE OF c`;
-  // Only the person the run asked counts: another member on the screen is not doing its step.
-  return Boolean(
-    computer?.controlLeaseId &&
-      computer.controlBotId === computer.botId &&
-      (computer.controlUserId ?? computer.computerUserId) === computer.userId,
-  );
+    SELECT r."spaceId",r."userId",r."botId",c."koalaBaseId",c."koalaAudienceKey",c."koalaQuarantined"
+    FROM runs r JOIN bots b ON b.id=r."botId"
+    JOIN computers c ON c."spaceId"=r."spaceId" AND (c.id=b."computerId" OR c."koalaBaseId"=b."computerId")
+    WHERE r.id=${runId} AND NOT c."koalaQuarantined" AND c."controlLeaseId" IS NOT NULL AND c."controlBotId"=r."botId"
+      AND COALESCE(c."controlUserId",c."userId")=r."userId"
+    ORDER BY c.id FOR UPDATE OF c`;
+  for (const screen of screens) {
+    try {
+      await assertKoalaComputerAudience(
+        tx,
+        { spaceId: screen.spaceId, userId: screen.userId, botId: screen.botId, runId },
+        screen,
+      );
+      return true;
+    } catch (error) {
+      // A manual screen or a screen from a former readership cannot keep this chat waiting.
+      if (!(error instanceof ClientError)) throw error;
+    }
+  }
+  return false;
 }
