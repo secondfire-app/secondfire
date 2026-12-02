@@ -414,6 +414,7 @@ async function organizationModelMaterial(
     reasoning: live?.reasoningEfforts.length ? true : stored.reasoning,
     acceptsImages: live?.supportsImages ?? stored.acceptsImages,
     billing: "organization" as const,
+    ownCredential: true as const,
     redact,
     connectionId,
   };

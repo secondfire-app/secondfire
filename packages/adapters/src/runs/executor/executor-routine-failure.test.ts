@@ -44,6 +44,7 @@ interface Scenario {
   badgeFails?: boolean;
   switchToBackup?: { provider: string; modelId: string };
   personalKey?: boolean;
+  hostOnly?: boolean;
   pinnedTo?: { provider: string; modelId: string };
   clientNonce?: string;
   lateSince?: Date;

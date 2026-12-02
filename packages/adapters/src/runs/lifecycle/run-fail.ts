@@ -99,7 +99,7 @@ export async function failRun(
   ctx: RunContext,
   caughtError: unknown,
   model: {
-    /** The run used the deployment's own model key. */
+    /** The customer controls this connection and can remedy an account refusal. */
     ownCredential: boolean | undefined;
     active: Record<"model.provider" | "model.id", string>;
   },
