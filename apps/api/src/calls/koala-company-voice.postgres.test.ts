@@ -6,7 +6,7 @@ import {
   EncryptedSecretStore,
   resolveCompanyVoice,
 } from "@rakazo/adapters";
-import { koalaResourcePermissions } from "@rakazo/db";
+import { koalaResourcePermissions, runAsTenant } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
@@ -61,8 +61,10 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Voce locale e aziendale", 
     );
     expect(await client.voice.credentials()).toEqual([]);
     await expect(client.voice.status()).resolves.toMatchObject({ configured: false });
-    expect(await loadVoiceCredential(deps, scope)).toBeNull();
-    await expect(loadVoiceCredential(deps, scope, "xai")).rejects.toThrow(/azienda/);
+    expect(await runAsTenant(scope, () => loadVoiceCredential(deps, scope))).toBeNull();
+    await expect(runAsTenant(scope, () => loadVoiceCredential(deps, scope, "xai"))).rejects.toThrow(
+      /azienda/,
+    );
     await expect(
       client.voice.connect({ provider: "xai", apiKey: "nuova-chiave-inventata" }),
     ).rejects.toThrow(/azienda/);
