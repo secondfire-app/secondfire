@@ -13,6 +13,7 @@ import {
 import {
   seedKoalaAgentGrant,
   seedKoalaCompanyMember,
+  seedKoalaCompanyModel,
 } from "@rakazo/db/koala-access-fixtures-test-support";
 import { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -141,73 +142,101 @@ describePostgres("caller and tenant scoping (PostgreSQL)", () => {
     it.each([
       ["openai-compatible", CUSTOM_MODEL],
       ["openai-codex", "gpt-6-astra"],
-    ])("decrypts only the caller's account secret for %s", async (provider, modelId) => {
-      const target = await bot(shared, userA, { modelProvider: provider, modelId });
-      const credential = await system.userModelCredential.create({
-        data: {
-          userId: userA,
-          provider,
-          label: "Scoped",
-          secretId: (await secret(userA, null)).id,
-        },
-      });
-      const configured = () => {
-        const load = vi.fn(async (_ciphertext: string, _ref?: string) =>
-          JSON.stringify(
-            provider === "openai-codex"
-              ? {
-                  kind: "oauth",
-                  credential: {
-                    type: "oauth",
-                    access: "fixture-access",
-                    refresh: "fixture-refresh",
-                    expires: Date.now() + 60_000,
-                  },
-                }
-              : {
-                  kind: "openai_compatible",
-                  baseUrl: "http://127.0.0.1:9/v1",
-                  visionModelIds: [CUSTOM_MODEL],
-                },
-          ),
-        );
-        return {
-          load,
-          configuration: {
-            secrets: { load } as Pick<SecretStore, "load">,
-            deployment: null,
-            codexCatalog: { read: vi.fn(async () => undefined) },
+    ])(
+      "never opens a personal secret and uses only the explicitly granted company model for %s",
+      async (provider, modelId) => {
+        const target = await bot(shared, userA, { modelProvider: provider, modelId });
+        const credential = await system.userModelCredential.create({
+          data: {
+            userId: userA,
+            provider,
+            label: "Scoped",
+            secretId: (await secret(userA, null)).id,
           },
-        };
-      };
-      const decryptedWith = async (secretId: string) => {
-        await system.userModelCredential.update({
-          where: { id: credential.id },
-          data: { secretId },
         });
-        const { load, configuration } = configured();
-        const outcome = await admit(target.id, configuration).then(
-          () => "admitted",
-          () => "refused",
-        );
-        return { outcome, refs: load.mock.calls.map((call) => call[1]) };
-      };
+        const configured = () => {
+          const load = vi.fn(async (_ciphertext: string, _ref?: string) =>
+            JSON.stringify(
+              provider === "openai-codex"
+                ? {
+                    kind: "oauth",
+                    credential: {
+                      type: "oauth",
+                      access: "fixture-access",
+                      refresh: "fixture-refresh",
+                      expires: Date.now() + 60_000,
+                    },
+                  }
+                : {
+                    kind: "openai_compatible",
+                    baseUrl: "http://127.0.0.1:9/v1",
+                    visionModelIds: [CUSTOM_MODEL],
+                  },
+            ),
+          );
+          return {
+            load,
+            configuration: {
+              secrets: { load } as Pick<SecretStore, "load">,
+              deployment: null,
+              codexCatalog: { read: vi.fn(async () => undefined) },
+            },
+          };
+        };
+        const decryptedWith = async (secretId: string) => {
+          await system.userModelCredential.update({
+            where: { id: credential.id },
+            data: { secretId },
+          });
+          const { load, configuration } = configured();
+          const outcome = await admit(target.id, configuration).then(
+            () => "admitted",
+            () => "refused",
+          );
+          return { outcome, refs: load.mock.calls.map((call) => call[1]) };
+        };
 
-      const ownSecret = credential.secretId;
-      const own = await decryptedWith(ownSecret);
-      expect(own.refs).toContain(ownSecret);
-      expect(own.outcome).toBe(provider === "openai-codex" ? "admitted" : "refused");
+        const ownSecret = credential.secretId;
+        const own = await decryptedWith(ownSecret);
+        expect(own.refs).not.toContain(ownSecret);
+        expect(own.outcome).toBe("refused");
 
-      for (const foreign of [
-        await secret(userB, null),
-        await secret(userB, shared),
-        await secret(userA, shared),
-      ]) {
-        const read = await decryptedWith(foreign.id);
-        expect(read.refs).not.toContain(foreign.id);
-        expect(read.outcome).toBe("refused");
-      }
-    });
+        for (const foreign of [
+          await secret(userB, null),
+          await secret(userB, shared),
+          await secret(userA, shared),
+        ]) {
+          const read = await decryptedWith(foreign.id);
+          expect(read.refs).not.toContain(foreign.id);
+          expect(read.outcome).toBe("refused");
+        }
+
+        // Company material belongs to the confirmed named connection, with no reference to the person's vault.
+        const material = { id: id("company-material"), ciphertext: "invented-company-material" };
+        const companyId = await seedKoalaCompanyModel(runtime.prisma, {
+          spaceId: shared,
+          botId: target.id,
+          people: [userA],
+          provider,
+          modelId,
+          material,
+        });
+        try {
+          const { load, configuration } = configured();
+          const result = await admit(target.id, configuration).then(
+            () => "admitted",
+            () => "refused",
+          );
+          expect(result).toBe(provider === "openai-codex" ? "admitted" : "refused");
+          const opened = load.mock.calls.map((call) => call[1]);
+          if (provider === "openai-codex") expect(opened).toContain(material.id);
+          else expect(opened).not.toContain(material.id);
+          expect(opened).not.toContain(ownSecret);
+        } finally {
+          await system.organizationModelConnection.delete({ where: { id: companyId } });
+        }
+      },
+    );
   });
 
   it("starts only the target bot's webhook routines in its own space", async () => {
