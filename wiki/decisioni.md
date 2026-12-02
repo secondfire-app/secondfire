@@ -9,6 +9,20 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 02/12/2026 — Seconda misura sui file Word ed Excel: ci si ferma alla prima
+- Parole: «Fermati ok»
+- Fonte: chat Home del bot Secretary, 02/12/2026 alle 02:09 UTC, risposta alla domanda dell'elemento 59 «Ci fermiamo alla prima misura o facciamo un altro giro di correzioni?» (scelte: «Fermiamoci alla prima misura», «Altro giro di correzioni»), dopo che Secretary aveva consigliato di fermarsi; segnalazione `adb03d4a`.
+- Cambia: la seconda misura si ferma. Niente altro giro di correzioni sul piano della copia di prova, niente installazione sul server di prova, che non è mai stato toccato. Resta valida la prima misura.
+- Applica: 30/11/2026, «Seconda misura sui file Word ed Excel, con un agente vero» e «Seconda misura sui file Word ed Excel: l'abbonamento ChatGPT dell'owner, nonostante l'avviso».
+- Applicata in: Koala Coordinator annulla l'elemento della misura e chiude i lavori rimasti (02/12/2026).
+
+## 02/12/2026 — Il server di prova passa a cpx42, subito
+- Parole: «Si confermo puoi passare a cpx42»; poi, sull'orario, «Hai la mia autorizzazione a farlo subito»
+- Fonte: chat Home del bot Koala Build, 02/12/2026 alle 01:55 UTC (segnalazione `60cb950a`); chat Home del bot Secretary, 02/12/2026 alle 02:05 UTC, risposta alla domanda dell'elemento 66 «Va bene giovedì 3 dicembre alle 7:30, con questo avviso ai fondatori?» (segnalazione `80370704`).
+- Cambia: il server di prova `koala-test` (Hetzner, Helsinki) passa da cpx32 a cpx42, solo processori e memoria, con il disco di 160 GB invariato e la possibilità di tornare indietro, e con i salvataggi di Hetzner accesi. Spesa approvata: 101,73 USD al mese con IVA, secondo Koala Build. Si fa subito, non giovedì 3/12 alle 7:30. Lo esegue Koala Server un passo alla volta, con il sì dell'owner per ogni scrittura su Hetzner. Koala vero, sito e copia si fermano per 5-15 minuti. Non è detto chi avvisa i fondatori.
+- Tocca: `AGENTS.md` di Director, «Le tre fermate», punto 2: la spesa è approvata dall'owner.
+- Applicata in: non ancora.
+
 ## 01/12/2026 — Koala Code non c'è più: al suo posto Koala Build, con un bot dedicato
 - Parole: «ok allora cancella dalla memoria la koala code e crea un bot dedicato al progetto koala build»
 - Fonte: chat Home del bot Secretary, 01/12/2026 alle 12:20 UTC, dopo che l'owner aveva scritto che Orca Build e Orca Code «sono praticamente la stessa cosa» e che dimostrare di aver creato Koala Manager con Koala Build sarebbe «bingo» (Estratti); segnalazione `82f3f4b6`.
