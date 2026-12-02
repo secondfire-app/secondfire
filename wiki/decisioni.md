@@ -9,6 +9,17 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 02/12/2026 — Koala Team: regole opposte, chi le sostituisce, chiavi all'importazione, avvisi e credito comune
+- Parole, cinque risposte alle domande sul confronto con l'architettura di Koala Build:
+  - «Quando due persone insegnano agli agenti regole opposte, che cosa succede?» → «Chi ha titolo sostituisce la vecchia, gli altri hanno un'eccezione per sé»
+  - «Chi può sostituire una regola del team?» → «L'autore della regola o un amministratore dell'azienda»
+  - «Importando un agente, un testo che sembra una chiave si può ancora scegliere?» → «No: resta bloccato, la chiave si mette a parte»
+  - «Se una decisione nuova supera una vecchia, Koala avvisa gli agenti con lavori aperti?» → «Sì, da valutare con il disegno di posta e calendario»
+  - «Dopo il contratto sui consumi, da dove nasce il credito comune ai due prodotti?» → «Dal credito che Koala Team ha già, reso comune»
+- Fonte: elemento 74 del bot Koala Team, 02/12/2026, evento e1107; confronto in `artifacts/koala-manager/spunti-da-build/CONFRONTO.md`; segnalazione `477d4b14`.
+- Cambia: quando due regole insegnate agli agenti si contraddicono, quella di chi ha titolo (l'autore della regola o un amministratore dell'azienda) sostituisce la vecchia; gli altri tengono un'eccezione valida solo per sé. All'importazione di un agente, un testo che sembra una chiave resta bloccato e la chiave si inserisce a parte. Gli avvisi agli agenti con lavori aperti, quando una decisione nuova ne supera una vecchia, si valutano dentro il disegno di posta e calendario. Il credito comune a Koala Team e Koala Build nasce dal credito che Koala Team ha già.
+- Tocca: 02/12/2026, «Avviso di impegni scaduti nel disegno di posta e calendario» (stesso disegno); 02/12/2026, «Modelli con il proprio abbonamento o a consumo, in Koala Team e in Koala Build» (consumi e credito). Nessuna costruzione è autorizzata con queste scelte.
+
 ## 02/12/2026 — Modelli con il proprio abbonamento o a consumo, in Koala Team e in Koala Build
 - Parole: «No al momento lasciamo due possibilità con abbonamento o a consumo»
 - Fonte: chat Home del bot Koala Server, 02/12/2026 alle 06:18 UTC; segnalazione `f1b35955`.
@@ -315,7 +326,7 @@ La prima colonna indica le righe di STATO del 29/11/2026, prima del taglio. Le c
 | 57, 60 | Per installare la risposta automatica valgono le soglie sulle 40 domande cieche nuove: fonte giusta in almeno 21 su 28, «non ne abbiamo parlato» in almeno 10 su 12, tace per errore al massimo 3 su 28, nessuna risposta oltre 90 secondi; se non passa, si installa solo la ricerca unica con l'elenco delle fonti. Per il controllo scritto sono richiesti almeno 11 casi senza risposta su 12 e zero dati del vicino. |
 | 63 | Per la prima pulizia dei dati veri si presentano prima i soli conteggi all'owner, e serve il suo permesso: dati dei clienti e cancellazioni non recuperabili sono fermate dell'owner (`AGENTS.md` di Koala e di Director). |
 | 78 | `koala-misura-agente` è già dentro il fork (controllato con git il 29/11/2026): resta da trovare l'esito del controllo completo dei tipi, che andava fatto prima di unirlo. |
-| 81, 272 | Gli abbonamenti sono per la prova. Per l'uscita ai clienti: nessun metodo ad abbonamento in `KOALA_MODEL_PROVIDERS` e una via a pagamento per i modelli, da decidere con Jack. |
+| 81, 272 | Gli abbonamenti sono per la prova. Per l'uscita ai clienti: nessun metodo ad abbonamento in `KOALA_MODEL_PROVIDERS` e una via a pagamento per i modelli, da decidere con Jack. Superata dalla decisione del 02/12/2026, «Modelli con il proprio abbonamento o a consumo, in Koala Team e in Koala Build»: restano tutte e due le possibilità. |
 | 81 | Nella copia resta sospeso il collegamento dell'abbonamento Claude in attesa della decisione sul suo uso. |
 | 88 | Doppioni e fatti superati escono dalla memoria attiva. La storia resta recuperabile. Sostituisce «la memoria non perde niente». |
 | 94 | Il primo pezzo di Officina ha sezione in cima, doppio koala e tasto per creare il tavolo. La riga fissa dentro la chat è stata bocciata. |

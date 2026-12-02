@@ -8,6 +8,84 @@ tags:
 
 Scritte ogni mattina dall'automazione `koala-ricerche` seguendo la procedura «Ricerche quotidiane di un progetto» della skill Director (`references/ricerche-progetto.md`). Le ricerche propongono soltanto: niente qui è deciso.
 
+## 02/12/2026
+
+**Per l'owner**
+
+**Riepilogo:**
+
+- Il programma da cui nasce Koala ha fatto uscire una versione grande, con circa 400 novità. Cambia un punto delicato: alcune impostazioni valgono per tutta la persona e non più per un solo ufficio. Per Koala, dove un consulente lavora per più clienti, va controllato prima di prenderla. Porta anche nove correzioni di sicurezza.
+- Hetzner, l'azienda tedesca del nostro server di prova, vende da ieri il calcolo per modelli aperti solo in Europa. Dichiara di non conservare i dati e costa poco. Può diventare una strada europea per i dati dei clienti, ma è una promessa scritta e non una protezione che possiamo controllare.
+- Da oggi la legge europea sull'intelligenza artificiale chiede a chi vende un sistema che scrive testi di marcarli come prodotti da una macchina. Va capito se vale anche per Koala, prima di venderlo.
+- Grok Bot ora fa partire i lavori degli agenti quando arriva un evento, come una mail o un messaggio, e li lascia comprare entro un tetto. La concorrenza corre sulle stesse cose dei bot Koala.
+- Nessuna novità della settimana sui prezzi degli abbonamenti e sulle regole di avvocati e commercialisti. Oggi i post su X non sono stati letti.
+
+**Domande:**
+
+1. Facciamo controllare all'avvocato, insieme alla pagina del sito, anche se Koala deve marcare i testi scritti dai suoi agenti? Sì o no. **Consiglio: sì**: l'obbligo vale da oggi per chi vende sistemi che scrivono testi, e un parere ora costa meno che rifare il prodotto dopo.
+2. Mettiamo Hetzner fra i fornitori da provare per i dati dei clienti non riservati, solo con dati inventati? Sì o no. **Consiglio: sì**: è in Europa, dichiara di non tenere i dati e costa meno dei fornitori americani, ma la scelta per livello resta tua e di Jack.
+
+**Voci**
+
+1. **Rakazo v0.17.0: le impostazioni passano dallo spazio alla persona, più nove correzioni di sicurezza**
+   - **Che cosa:** il 1/12 è uscita la versione v0.17.0, la prima dopo la v0.16.0 del 24/11, con circa 400 PR. Le impostazioni ora valgono per l'account e non per lo spazio aperto (#7342). Il fornitore di memoria si sceglie una volta per l'account, e ogni spazio lo può sostituire (#7343). In uno spazio condiviso, il turno di un membro legge il fornitore del titolare con un'eccezione `runAsSystem`. La cassaforte (Vault) mostra i bot di tutti gli spazi e salva la scelta in ognuno (`everySpace`). Fra le correzioni di sicurezza: solo chi ha creato il bot salva un innesco webhook, GitHub o email sulle sue routine (#7364). Ci sono anche `cross-spawn` ed `engine.io` aggiornati (GHSA-ghv9-86vm-4v8m, GHSA-v775-f652-7rv6).
+   - **Perché conta:** il fork è fermo a `a0d7b632f` del 26/11 e l'automazione degli aggiornamenti è spenta dal 27/11. Nel fork non ci sono ancora né `everySpace` né `canUseInboundTriggers` (verificato con git). Un consulente (`isConsultantAccount`) appartiene a più spazi di clienti. Con la cassaforte per account, una sua scelta potrebbe dare una credenziale ai bot di un altro cliente. Con la memoria del titolare letta come sistema, la lettura potrebbe saltare le barriere di Koala.
+   - **Proposta:** alla ripresa della corsa sulle procedure condivise, partire dalla v0.17.0. Aggiungere due prove PostgreSQL con il ruolo ristretto di Koala. Prima prova: un consulente in due spazi salva una voce della cassaforte, e i bot dello spazio dell'altro cliente non la ricevono. Seconda prova: l'agente di un ospite non legge la memoria del titolare attraverso `runAsSystem`. Le correzioni di sicurezza si possono prendere anche da sole, prima del resto.
+   - **Fonti:** [CHANGELOG 0.17.0](https://github.com/elie222/rakazo/blob/main/CHANGELOG.md), [#7372](https://github.com/elie222/rakazo/pull/7372), [#7342](https://github.com/elie222/rakazo/pull/7342), [#7343](https://github.com/elie222/rakazo/pull/7343), [#7364](https://github.com/elie222/rakazo/pull/7364), 1/12/2026.
+
+2. **Hetzner Inference API: modelli aperti solo in Europa, senza conservazione dichiarata**
+   - **Che cosa:** il 1/12 Hetzner ha trasformato in prodotto la prova gratuita di agosto. Offre GLM 5.3, GLM 5.3 Flash (legge anche le immagini), Kolibri 1 di Aleph Alpha e le impronte BGE M3. Gira solo nei centri dati europei, secondo il GDPR e con ISO/IEC 27001:2022. La pagina dice: «We neither store your inputs nor the models' outputs, use them for training purposes, or share them with third parties». Fa eccezione la cache dei prompt, che resta per poco nella memoria delle GPU. È compatibile con le API di OpenAI e Anthropic e ha un tetto di spesa in euro. I prezzi per milione di token, IVA esclusa, sono questi. GLM 5.3 Flash: 0,10 € in entrata e 0,40 € in uscita. GLM 5.3: 0,63 € e 2,52 €. Kolibri 1: 0,07 € e 0,28 €. BGE M3: 0,01 €.
+   - **Perché conta:** è il primo fornitore europeo con prezzo pubblico e conservazione zero dichiarata, ed è lo stesso fornitore del server di prova. In attesa dell'owner e di Jack ci sono le destinazioni per livello e le macchine europee. Non è un ambiente protetto: Hetzner potrebbe vedere i dati, e la conservazione zero è solo un impegno. Per confronto, DeepSeek V4.1 Flash costa 0,30 / 1,20 $ da Together (voce del 30/11).
+   - **Proposta:** chiedere alla chat del Koala Gateway di leggere l'accordo sul trattamento dei dati e la pagina sulla protezione dei dati di Hetzner Docs. Se l'owner dice sì, fare una prova con dati inventati per un livello non riservato: qualità in italiano e costo per compito. Nessuna adozione.
+   - **Fonti:** [Hetzner, NEWS: Hetzner Inference API](https://www.hetzner.com/blog/news-hetzner-inference-api-nutze-open-weight-ki-modelle/), 1/12/2026; [listino](https://www.hetzner.com/ai/inference-api/).
+
+3. **AI Act: da oggi la marcatura dei contenuti generati vale per tutti i fornitori**
+   - **Che cosa:** il 2/12 finisce il periodo di transizione. Anche i fornitori di sistemi messi sul mercato prima del 2/8/2026 devono rendere audio, immagini, video e testi generati «technically detectable», in un formato leggibile dalle macchine, per esempio una filigrana. L'autorità finlandese precisa che l'obbligo nuovo tocca i fornitori. Chi usa l'IA ha gli obblighi di etichetta già in vigore da agosto.
+   - **Perché conta:** quando Koala si vende con il suo nome, potrebbe contare come fornitore di un sistema che scrive testi. Oggi né Rakazo né il fork marcano i testi. Privatemode ha appena aggiunto una filigrana ai testi dei suoi modelli (v1.65.0, 28/11): una strada esiste già.
+   - **Proposta:** mettere la domanda nella rilettura dell'avvocato già prevista per il sito: Koala è fornitore ai sensi dell'articolo 50 e deve marcare i testi? Fino alla risposta, solo da sapere.
+   - **Fonte:** [Traficom, Requirement to mark AI-generated content will be extended in December](https://www.traficom.fi/en/news/requirement-mark-ai-generated-content-will-be-extended-december), 30/11/2026; [note di Privatemode v1.65.0](https://docs.privatemode.ai/release), 28/11/2026.
+
+4. **Grok Bot 1.4.0 e 1.6.0: lavori che partono da un evento e routine che comprano**
+   - **Che cosa:** il 30/11 la versione 1.4.0 fa partire le routine quando arriva un evento: Slack, GitHub, Teams, Linear, Sentry, PagerDuty, Gmail, la posta del bot o un webhook, con filtri. Una routine autorizzata conclude un acquisto entro un tetto («Let this routine buy»). I responsabili mettono in pausa o cancellano le routine personali di un membro. Una condivisione che supererebbe una restrizione di accesso viene rifiutata con il motivo. Il 1/12 la versione 1.6.0 rende le routine più stabili: quella di un bot personale condiviso con un team si spegne e lo dice.
+   - **Perché conta:** è la stessa strada delle routine di Rakazo, che nella v0.17.0 aggiunge anche gli inneschi da server MCP. Grok Bot porta ai piccoli uffici agenti che reagiscono da soli e regole di accesso sulla condivisione, cioè la promessa di Koala.
+   - **Proposta:** metterla nella chat prodotto con Jack fra le mosse dei concorrenti. Il confronto da mostrare: in Koala un agente non spende e non manda fuori niente senza una persona, e i livelli di riservatezza valgono anche per le routine.
+   - **Fonte:** [note di versione di Grok Bot](https://grok.com/product/bot/changelog), 30/11 e 1/12/2026.
+
+5. **Dati personali: `newmean-pii` 1.7.2 rimette i valori veri nella risposta del modello**
+   - **Che cosa:** il 26/11 la libreria ha aggiunto una cassaforte. Ogni valore riceve un segnaposto numerato e stabile, come `[PERSON_1]`, e la libreria lo rimette nella risposta del modello e negli argomenti degli strumenti scelti. Gli altri strumenti ricevono i segnaposto. Funziona con i middleware dell'AI SDK di Vercel e di LangChain e maschera anche i risultati degli strumenti. Il modello `newmean-ai/pii-nano` ha licenza Apache-2.0 e l'italiano fra le lingue dichiarate.
+   - **Perché conta:** è lo schema della pseudonimizzazione che serve al Koala Gateway: il modello vede solo segnaposto e la persona legge i valori veri. Il pezzo difficile, rimettere i valori anche negli strumenti, qui è già scritto.
+   - **Proposta:** aggiungere `pii-nano` alla prova su documenti inventati in italiano, accanto a `openai/privacy-filter`, `Project-Bastion/multilingual-pii-detector`, `coo-quack/mmBERT-pii-sentinel` e la famiglia `piily`. Leggere il codice della cassaforte come riferimento per il Gateway. Solo misura.
+   - **Fonti:** [newmean-pii 1.7.2](https://github.com/newmean-ai/pii/releases/tag/1.7.2), 26/11/2026; [scheda di pii-nano](https://huggingface.co/newmean-ai/pii-nano).
+
+**Altro visto:**
+
+- **Electron 45.6.0 e 44.12.0** (2/12): solo correzioni, nessun avviso di sicurezza nuovo dopo quelli del 30/11.
+- **Claude** (1/12): Claude per Apple Watch su tutti i piani, spento di serie per Enterprise; nel riepilogo mensile c'è il tempo passato con Claude.
+- **ChatGPT** (1/12): ricerca di film e orari al cinema, solo negli Stati Uniti.
+- **Vercel** (1/12): sull'AI Gateway il ripiego può usare le chiavi o i modelli privati del cliente. Egress Firewall in beta privata; GLM 5.4 ed Ergo 1.0 di Amazon sul Gateway.
+- **Calcolo protetto:** Phala porta `api.redpill.ai` a soli modelli in ambiente protetto, con un aggiornamento di sicurezza anticipato (1/12). Privatemode v1.65.0 (28/11) permette di ricostruire dai sorgenti l'immagine che serve i modelli. Il sito `confidentialinference.net` (2/12) conta sempre 9 percorsi verificati da capo a fondo, tutti di Tinfoil.
+- **Surplus** trovato: è `surplusllm.com`. Il 1/12 ha aggiunto limiti di spesa per le chiavi degli agenti.
+- **Riforma dell'ordinamento forense** (D.Lgs. 25/11/2026 n. 216, Gazzetta del 25/11): fra le materie di formazione dei praticanti c'è l'«utilizzo degli strumenti digitali e dell'intelligenza artificiale nell'esercizio dell'attività professionale». Nessuna regola deontologica nuova del CNF o dei commercialisti.
+- **Fivo** (1/12), da un post, non confermato: apertura al pubblico della sua memoria aziendale per gli agenti.
+- **Impronte che girano in locale:** `knowledgator/EdgeCoder-Multilingual-61M` (25/11) e `ibm-granite/granite-embedding-748m-vision-r2` (aggiornato il 1/12) dichiarano l'italiano. Nessuno dà numeri per l'italiano da solo.
+- **OpenRouter-Stripe:** l'annuncio è del 19/8, oltre i 7 giorni.
+
+Nelle fonti lette, nessuna novità della settimana non già scritta per:
+
+- Anthropic news (9/11), condizioni Anthropic (12/11), privacy.claude.com e politiche OpenAI (senza date), privacy Enterprise di OpenAI (8/1);
+- listini di DeepInfra, Together, Fireworks e Groq (senza data); OpenRouter (articoli del 1–2/12 solo di guida);
+- EDPB (25/11), Ufficio IA (25/11), Garante (27/11);
+- CNF (avviso elezioni del 1/12, nulla sull'IA) e commercialisti (nessuna data recente);
+- Expo (58.1.0 del 26/11), better-auth (1.7.29 e 1.8.0-beta.12 del 28/11, ultimo avviso 3/11);
+- Ollama (blog del 16/11, 0.40.20-rc1 del 28/11, niente sulle impronte);
+- T3 Code: nessun commit nuovo sul marchio (24/11) e sulla raccolta dei dati (26/11).
+
+**Non letto:**
+
+- X: Grok non disponibile, accesso scaduto («Grok sign-in expired»). Nessun account letto: `@xai`, `@grok`, `@AnthropicAI`, `@OpenAI`, `@elie2222`, `@theo`, `@build`, `@fivo_ai`.
+- Scaleway, Gazzetta Ufficiale (solo il fascicolo del 25/11), Normattiva e classifica MTEB: non aperti.
+- Le altre notizie di Codex non le ho verificate sulle pagine, quindi restano fuori: prezzi di Gemini 4, GPT-5.6 Sol, Ergo su Bedrock, Requesty, Boundless e MartLLM; nota di undici Stati sui dati di addestramento; lettere sulla bozza EDPB di linee guida sull'anonimizzazione; `oscura-atti`.
+
 ## 01/12/2026
 
 **Per l'owner**
