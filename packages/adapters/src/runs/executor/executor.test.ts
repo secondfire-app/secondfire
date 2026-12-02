@@ -3501,6 +3501,13 @@ description: Prepare standup notes
             },
       );
       const prisma = {
+        organizationModelConnection:
+          stored && plaintext !== undefined
+            ? testCompanyModelRow(run, {
+                provider: "openrouter",
+                modelId: "openai/gpt-6-luna",
+              })
+            : { findFirst: async () => null, findMany: async () => [] },
         $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
         $queryRaw: vi.fn(async () => []),
         space: { findUnique: vi.fn(async () => null) },
@@ -3588,8 +3595,8 @@ description: Prepare standup notes
       } as unknown as Parameters<typeof createRunExecutor>[0]);
 
       const expectedError =
-        stored && plaintext === undefined
-          ? "La connessione salvata per questo modello non è più disponibile."
+        settings && (!stored || plaintext === undefined)
+          ? "Manca un collegamento aziendale per questo modello."
           : "Connect a model in Settings before running bots.";
       await expect(
         executor.resolveModel({ userId: run.userId, spaceId: run.spaceId }),
@@ -3713,7 +3720,7 @@ description: Prepare standup notes
     expect(finalizeRun).toHaveBeenCalledWith(
       expect.objectContaining({
         outcome: "failed",
-        error: "Connect that model provider first",
+        error: "Manca un collegamento aziendale per questo modello.",
       }),
     );
     expect(runtimeRun).not.toHaveBeenCalled();
@@ -3879,7 +3886,15 @@ description: Prepare standup notes
       }
       return null;
     });
+    const company = testCompanyModelRow(
+      { userId: "user-1", spaceId: "ws-1" },
+      { provider: "xai", modelId: "grok-4.6" },
+    );
     const prisma = {
+      organizationModelConnection: {
+        findFirst: vi.fn(company.findFirst),
+        findMany: vi.fn(company.findMany),
+      },
       user: { findUnique: vi.fn(async () => null) },
       bot: {
         findFirst: vi.fn(async () => ({
@@ -3914,11 +3929,16 @@ description: Prepare standup notes
       id: "grok-4.6",
       thinkingLevel: "high",
     });
-    expect(findFirst).toHaveBeenCalledWith(
+    expect(prisma.organizationModelConnection.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ credential: { provider: "xai" } }),
+        where: expect.objectContaining({
+          provider: "xai",
+          id: "fixture-company-model",
+          grantedModels: { some: { modelId: "grok-4.6" } },
+        }),
       }),
     );
+    expect(prisma.userModelCredential.findFirst).not.toHaveBeenCalled();
   });
 
   it("resolves an explicit subagent model within the active user and space", async () => {
@@ -3934,7 +3954,15 @@ description: Prepare standup notes
         return preference;
       },
     );
+    const company = testCompanyModelRow(
+      { userId: "user-1", spaceId: "ws-1" },
+      { provider: "xai", modelId: "grok-4.6" },
+    );
     const prisma = {
+      organizationModelConnection: {
+        findFirst: vi.fn(company.findFirst),
+        findMany: vi.fn(company.findMany),
+      },
       user: { findUnique: vi.fn(async () => null) },
       deploymentSettings: { findUnique: vi.fn(async () => null) },
       userModelPreference: { findFirst },
@@ -3956,15 +3984,16 @@ description: Prepare standup notes
     );
 
     expect(model).toMatchObject({ provider: "xai", id: "grok-4.6", thinkingLevel: null });
-    expect(findFirst).toHaveBeenCalledWith(
+    expect(prisma.organizationModelConnection.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          userId: "user-1",
-          modelId: "grok-4.6",
-          credential: { provider: "xai" },
+          provider: "xai",
+          id: "fixture-company-model",
+          grantedModels: { some: { modelId: "grok-4.6" } },
         }),
       }),
     );
+    expect(prisma.userModelCredential.findFirst).not.toHaveBeenCalled();
   });
 
   it("rejects a free-form personal selection without a company grant", async () => {
@@ -4859,12 +4888,8 @@ description: Prepare standup notes
         spaceId: "ws-1",
         botId: "bot-1",
       }),
-    ).rejects.toThrow("Connect a model in Settings before running bots.");
-    expect(findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ credential: { provider: "xai" } }),
-      }),
-    );
+    ).rejects.toThrow("Manca un collegamento aziendale per questo modello.");
+    expect(prisma.userModelCredential.findFirst).not.toHaveBeenCalled();
   });
 
   it.each(["local", "scripted", "amazon-bedrock"])(
