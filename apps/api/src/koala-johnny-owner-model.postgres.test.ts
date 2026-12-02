@@ -20,6 +20,7 @@ import {
 import {
   seedKoalaCompanyAdmin,
   seedKoalaCompanyMember,
+  seedKoalaCompanyModel,
 } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
@@ -78,9 +79,13 @@ describe.skipIf(!enabled)("Johnny's turns on the agent owner's models (PostgreSQ
     await seedKoalaCompanyAdmin(prisma, { spaceId: identity.spaceId, userId: johnnyId });
     johnny = { spaceId: identity.spaceId, userId: johnnyId } as Actor;
     await runAsTenant(johnny, () => koalaJohnnyMarkPerson(prisma, johnny));
-    // The owner's agent runs on the owner's own connection; Johnny has none, nor a deployment.
-    await system.userModelCredential.create({
-      data: { userId: owner.userId, provider: "openrouter", label: "Key", secretId: "fixture" },
+    // The agent's owner chooses a company connection. Johnny's turn still needs its own grant.
+    await seedKoalaCompanyModel(prisma, {
+      spaceId: owner.spaceId,
+      botId,
+      people: [owner.userId, johnny.userId],
+      provider: "openrouter",
+      modelId: "openai/gpt-4o",
     });
     await system.bot.update({
       where: { id: botId },
@@ -90,7 +95,7 @@ describe.skipIf(!enabled)("Johnny's turns on the agent owner's models (PostgreSQ
       prisma,
       events: createThreadEvents(prisma),
       jobs: { enqueue, cancel: vi.fn(), close: async () => undefined },
-      secrets: { load: vi.fn() },
+      secrets: { load: vi.fn(async () => "chiave-di-prova-inventata") },
       sandbox: {},
       // Koala fork, unione 20/11/2026: Johnny exists only once the installation turns him on.
       env: {
@@ -167,7 +172,11 @@ describe.skipIf(!enabled)("Johnny's turns on the agent owner's models (PostgreSQ
     );
     expect(records.modelRun.userId).toBe(owner.userId);
     expect(records.modelChoice).toMatchObject({ modelProvider: "openrouter" });
-    expect(records.overrideCredential).toBeTruthy();
+    const key = await system.organizationModelConnection.findFirstOrThrow({
+      where: { organizationId: owner.spaceId },
+    });
+    expect(records.modelChoice.credentialId).toBe("organization:" + key.id);
+    expect(records.overrideCredential).toBeNull();
     // In Johnny's own context the owner's connection stays invisible.
     expect(
       await runAsTenant(johnny, () =>
@@ -231,8 +240,36 @@ describe.skipIf(!enabled)("Johnny's turns on the agent owner's models (PostgreSQ
     expect(message).toMatchObject({ role: "user", authorUserId: johnny.userId, runId: null });
   });
 
+  it("il modello scelto dal proprietario richiede anche il permesso di Johnny e dell’agente", async () => {
+    const [key] = await system.organizationModelConnection.findMany({
+      where: { organizationId: owner.spaceId },
+    });
+    await runAsSystem(
+      "test fixture: withdraw Johnny's named model grant",
+      () =>
+        prisma.$executeRaw`DELETE FROM koala_level_grants WHERE "spaceId"=${owner.spaceId} AND kind='model'
+        AND resource=koala_model_resource(${key!.id},${key!.modelId}) AND recipient='person' AND who=${johnny.userId}`,
+    );
+    const response = await call(johnny, "koalaJohnny/write", {
+      chatId: botId,
+      text: "Domanda inventata.",
+    });
+    expect(response.status).toBe(200);
+    expect((await response.json()).json.woke).toBe(false);
+    expect(await runs()).toHaveLength(0);
+  });
   it("only leaves the words in the chat when the owner cannot start a turn either", async () => {
-    await system.userModelCredential.deleteMany({ where: { userId: owner.userId } });
+    await system.organizationModelConnection.deleteMany({
+      where: { organizationId: owner.spaceId },
+    });
+    await system.userModelCredential.create({
+      data: {
+        userId: owner.userId,
+        provider: "openrouter",
+        label: "Personale storica",
+        secretId: "fittizio",
+      },
+    });
     const response = await call(johnny, "koalaJohnny/write", {
       chatId: botId,
       text: "Sono Johnny: nessun modello.",

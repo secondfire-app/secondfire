@@ -17,6 +17,7 @@ import {
 import {
   seedKoalaCompanyAdmin,
   seedKoalaCompanyMember,
+  seedKoalaCompanyModel,
 } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
@@ -76,9 +77,13 @@ describe.skipIf(!enabled)(
       await seedKoalaCompanyAdmin(prisma, { spaceId: identity.spaceId, userId: johnnyId });
       johnny = { spaceId: identity.spaceId, userId: johnnyId } as Actor;
       await runAsTenant(johnny, () => koalaJohnnyMarkPerson(prisma, johnny));
-      // The person's agent runs on the person's own connection.
-      await system.userModelCredential.create({
-        data: { userId: person.userId, provider: "openrouter", label: "Key", secretId: "fixture" },
+      // The agent's owner chooses a company connection. Johnny's turn still needs its own grant.
+      await seedKoalaCompanyModel(prisma, {
+        spaceId: person.spaceId,
+        botId,
+        people: [person.userId, johnny.userId],
+        provider: "openrouter",
+        modelId: "openai/gpt-4o",
       });
       await system.bot.update({
         where: { id: botId },
@@ -88,7 +93,7 @@ describe.skipIf(!enabled)(
         prisma,
         events: createThreadEvents(prisma),
         jobs: { enqueue, cancel: vi.fn(), close: async () => undefined },
-        secrets: { load: vi.fn() },
+        secrets: { load: vi.fn(async () => "chiave-di-prova-inventata") },
         sandbox: {},
         env: {
           agentRuntime: "pi",

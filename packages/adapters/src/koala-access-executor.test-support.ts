@@ -84,6 +84,7 @@ export function testCompanyModelRow(
     ciphertext: encrypted.ciphertext,
     label: "Company model",
     supportsImages: false,
+    grantedModels: [{ modelId: model.modelId }],
     createdAt: new Date(0),
   };
   const expected = organizationModelConnectionIn(scope).organization;
@@ -91,7 +92,9 @@ export function testCompanyModelRow(
     isDeepStrictEqual(where.organization, expected) &&
     (!where.id || where.id === row.id) &&
     (!where.provider || where.provider === model.provider) &&
-    (!where.modelId || where.modelId === model.modelId);
+    (!where.modelId || where.modelId === model.modelId) &&
+    (!where.grantedModels ||
+      isDeepStrictEqual(where.grantedModels, { some: { modelId: model.modelId } }));
   return {
     findFirst: async (args: { where: Record<string, unknown> }) => (matches(args) ? row : null),
     findMany: async (args: { where: Record<string, unknown> }) => (matches(args) ? [row] : []),

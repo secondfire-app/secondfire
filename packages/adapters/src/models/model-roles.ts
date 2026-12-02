@@ -19,7 +19,7 @@ import {
 } from "@rakazo/db";
 import { resolveAutoReviewChecker } from "../approvals/auto-review.js";
 import { modelCreditOfferings } from "../model-credits/offerings.js";
-import { ModelProviderNotAllowedError } from "../model-provider-policy.js";
+import { koalaPickerAdmits, ModelProviderNotAllowedError } from "../model-provider-policy.js";
 import type { SavedDeploymentModel } from "./deployment-model.js";
 import { adminDeploymentModel } from "./deployment-model.js";
 import type { ModelChoice, ModelCredential } from "./model-selection.js";
@@ -121,7 +121,11 @@ export async function selectedOrganizationModelConnection(
   provider: string,
   modelId: string,
 ) {
-  if (!connectionId.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)) return null;
+  if (
+    !connectionId.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX) ||
+    !koalaPickerAdmits(provider, modelId)
+  )
+    return null;
   const id = connectionId.slice(ORGANIZATION_MODEL_CONNECTION_PREFIX.length);
   return readKoalaCompanyModels(scope, "authorize the selected organization model", () =>
     prisma.organizationModelConnection.findFirst({
@@ -144,6 +148,7 @@ export async function companyModelForChoice(
   modelId: string,
   requestedId?: string | null,
 ) {
+  if (!koalaPickerAdmits(provider, modelId)) return null;
   if (requestedId)
     return (await selectedOrganizationModelConnection(
       prisma,

@@ -9,6 +9,7 @@ import {
   provisionMessagingIdentity,
   runAsSystem,
 } from "@rakazo/db";
+import { seedKoalaCompanyModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
@@ -53,9 +54,13 @@ describe.skipIf(!enabled)("Johnny off unless the installation turns him on (Post
     botId = identity.botId;
     threadId = identity.threadId;
     owner = { spaceId: identity.spaceId, userId: identity.userId } as Actor;
-    // The agent runs on the owner's own connection, so a message can start a turn.
-    await system.userModelCredential.create({
-      data: { userId: owner.userId, provider: "openrouter", label: "Key", secretId: "fixture" },
+    // The agent's owner chooses a company connection. Johnny's turn still needs its own grant.
+    await seedKoalaCompanyModel(prisma, {
+      spaceId: owner.spaceId,
+      botId,
+      people: [owner.userId],
+      provider: "openrouter",
+      modelId: "openai/gpt-4o",
     });
     await system.bot.update({
       where: { id: botId },
@@ -77,7 +82,7 @@ describe.skipIf(!enabled)("Johnny off unless the installation turns him on (Post
       prisma,
       events: createThreadEvents(prisma),
       jobs: { enqueue, cancel: vi.fn(), close: async () => undefined },
-      secrets: { load: vi.fn() },
+      secrets: { load: vi.fn(async () => "chiave-di-prova-inventata") },
       sandbox: {},
       env: {
         agentRuntime: "pi",

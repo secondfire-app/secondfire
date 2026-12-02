@@ -1,5 +1,9 @@
 import { ORPCError } from "@orpc/server";
-import { wakeRun } from "@rakazo/adapters";
+import {
+  companyModelForChoice,
+  ORGANIZATION_MODEL_CONNECTION_PREFIX,
+  wakeRun,
+} from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import {
@@ -11,6 +15,7 @@ import {
   koalaRequireWritableThread,
   runAsTenant,
   THREAD_LOCK_TRANSACTION_OPTIONS,
+  withKoalaAccessSubject,
 } from "@rakazo/db";
 import type { RouterDeps } from "./router.js";
 import { botsRunOwnModels, modelSetup } from "./routes/shared.js";
@@ -83,16 +88,32 @@ export async function koalaJohnnyOwnersCanRun(
   if (!botIds.length) return false;
   const bots = await deps.prisma.bot.findMany({
     where: { id: { in: [...botIds] }, spaceId: actor.spaceId },
-    select: { id: true, userId: true },
+    select: { id: true, userId: true, modelProvider: true, modelId: true },
   });
   if (bots.length !== new Set(botIds).size) return false;
   for (const bot of bots) {
     const owner = { ...actor, userId: bot.userId };
-    const runs = await runAsTenant(owner, async () => {
-      const setup = await modelSetup(deps, owner);
-      return !setup.needsModel || botsRunOwnModels(deps, owner, [bot.id]);
-    });
-    if (!runs) return false;
+    const payer = await withKoalaAccessSubject(owner, () =>
+      runAsTenant(owner, async () => {
+        const main = (await modelSetup(deps, owner)).main;
+        const provider = bot.modelProvider ?? main?.provider;
+        const modelId = bot.modelId ?? main?.modelId;
+        if (!provider || !modelId) return null;
+        const selected =
+          main?.provider === provider && main.modelId === modelId && main.organizationConnectionId
+            ? ORGANIZATION_MODEL_CONNECTION_PREFIX + main.organizationConnectionId
+            : undefined;
+        const id = await companyModelForChoice(deps.prisma, owner, provider, modelId, selected);
+        return id ? { id, provider, modelId } : null;
+      }),
+    );
+    if (
+      !payer ||
+      !(await withKoalaAccessSubject({ ...actor, botId: bot.id }, () =>
+        companyModelForChoice(deps.prisma, actor, payer.provider, payer.modelId, payer.id),
+      ))
+    )
+      return false;
   }
   return true;
 }

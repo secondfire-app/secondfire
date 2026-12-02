@@ -165,6 +165,21 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
           fx.db.organizationModelConnection.findMany({ select: { id: true } }),
         ),
       ).toEqual([]);
+      const cid = fx.id("payer-two");
+      const update = (model: string, rest: string[]) =>
+        fx.owner.query(
+          'UPDATE organization_model_connections SET "modelId"=$2,"enabledModelIds"=$3 WHERE id=$1',
+          [cid, model, rest],
+        );
+      await update("nuovo", ["inventato"]);
+      expect((await options()).filter((row) => row.selected).map((row) => row.id)).toEqual([
+        resource("payer-two"),
+      ]);
+      expect(await choose(cid)).toBe(false);
+      await update("nuovo", []);
+      expect((await options()).filter((row) => row.selected)).toEqual([]);
+      await update("inventato", ["nuovo"]);
+      expect((await options()).filter((row) => row.selected)).toEqual([]);
       await koalaDelegations(fx.db).revoke(person("T"), id);
       expect(await options()).toEqual([]);
       await expect(choose(fx.id("payer-one"))).rejects.toThrow("delega");

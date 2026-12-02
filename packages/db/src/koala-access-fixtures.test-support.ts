@@ -64,3 +64,44 @@ export async function seedKoalaCompanyAdmin(
       ON CONFLICT DO NOTHING`,
   );
 }
+
+/** A fictitious company connection paid by the office and granted to the named people and agent. */
+export async function seedKoalaCompanyModel(
+  prisma: PrismaClient,
+  input: {
+    spaceId: string;
+    botId: string;
+    people: string[];
+    provider: string;
+    modelId: string;
+    material?: { id: string; ciphertext: string };
+  },
+) {
+  return runAsSystem("test fixture: grant the named company model", () =>
+    prisma.$transaction(async (tx) => {
+      const office = await tx.space.findUniqueOrThrow({
+        where: { id: input.spaceId },
+        select: { organizationId: true },
+      });
+      const model = await tx.organizationModelConnection.create({
+        data: {
+          organizationId: office.organizationId,
+          provider: input.provider,
+          modelId: input.modelId,
+          label: "Modello aziendale inventato",
+          secretId: input.material?.id ?? "fittizio",
+          ciphertext: input.material?.ciphertext ?? "fittizio",
+        },
+      });
+      const [item] = await tx.$queryRaw<
+        { id: string }[]
+      >`SELECT koala_model_resource(${model.id},${input.modelId}) AS id`;
+      await tx.$executeRaw`INSERT INTO koala_level_resources VALUES (${input.spaceId},'model',${item!.id})`;
+      await tx.$executeRaw`INSERT INTO koala_level_grants VALUES (${input.spaceId},'model',${item!.id},'agent',${input.botId})`;
+      for (const person of new Set(input.people)) {
+        await tx.$executeRaw`INSERT INTO koala_level_grants VALUES (${input.spaceId},'model',${item!.id},'person',${person})`;
+      }
+      return model.id;
+    }),
+  );
+}

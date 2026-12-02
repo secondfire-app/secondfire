@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AdapterContext } from "@rakazo/adapter-kit";
 import {
+  EncryptedSecretStore,
   InMemoryRealtimeFanout,
   RUN_DRAIN_MS,
   ScriptedAgentRuntime,
@@ -13,6 +14,7 @@ import type { Deferred } from "@rakazo/core/test-async";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, runAsSystem, runAsTenant } from "@rakazo/db";
+import { seedKoalaCompanyModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AppHandles } from "../app.js";
 import { createApp } from "../app.js";
@@ -107,6 +109,7 @@ describePostgres("an API a deploy replaces, and the chat turns it is running (Po
       sandboxProvider: "fake",
       agentRuntime: "scripted",
       wakeupDriver: "graphile",
+      encryptionKey: "fake-fixture-encryption-key",
       deploymentModelKey: "fake-fixture-model-key",
       deploymentModelConfigured: true,
       realtime: new InMemoryRealtimeFanout(),
@@ -140,7 +143,9 @@ describePostgres("an API a deploy replaces, and the chat turns it is running (Po
     await system.organization.create({
       data: { id, name: "Drain fixture", slug: id, createdAt: new Date() },
     });
-    await system.space.create({ data: { id, organizationId: id, name: "Fixture" } });
+    await system.space.create({
+      data: { id, organizationId: id, name: "Fixture", isDefault: true },
+    });
     await system.member.create({
       data: { id, organizationId: id, userId: id, role: "owner", createdAt: new Date() },
     });
@@ -159,6 +164,25 @@ describePostgres("an API a deploy replaces, and the chat turns it is running (Po
     });
     const bot = await system.bot.create({
       data: { spaceId: id, userId: id, name: "Fixture", color: "test", computerId: computer.id },
+    });
+    const material = await new EncryptedSecretStore("fake-fixture-encryption-key").put(
+      "fake-fixture-model-key",
+      {
+        userId: id,
+        spaceId: id,
+        traceId: "test-drain",
+        operationId: "test-drain",
+        signal: new AbortController().signal,
+      },
+      { ephemeral: true },
+    );
+    await seedKoalaCompanyModel(db.prisma, {
+      spaceId: id,
+      botId: bot.id,
+      people: [id],
+      provider: "openrouter",
+      modelId: "openai/gpt-4o",
+      material,
     });
     const thread = await system.thread.create({ data: { spaceId: id, userId: id, botId: bot.id } });
     return async () => {

@@ -109,6 +109,7 @@ it("rifiuta il secondo modello della stessa chiave e un modello assegnato che es
     expect(load).not.toHaveBeenCalled();
     vi.stubEnv("KOALA_MODEL_IDS", "B");
     await expect(resolve("A")).rejects.toThrow();
+    expect(load).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllEnvs();
   }

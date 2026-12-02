@@ -26,6 +26,7 @@ import {
   GUEST_ROLE,
   koalaMemoryWriterMayManage,
   runAsTenant,
+  withKoalaAccessSubject,
 } from "@rakazo/db";
 import { isAdmin } from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
@@ -206,14 +207,18 @@ export async function modelSetup(deps: RouterDeps, actor: Actor) {
 export async function botsRunOwnModels(deps: RouterDeps, actor: Actor, botIds: string[]) {
   const bots = await deps.prisma.bot.findMany({
     where: { id: { in: botIds }, spaceId: actor.spaceId },
-    select: { modelProvider: true, modelId: true, thinkingLevel: true },
+    select: { id: true, modelProvider: true, modelId: true },
   });
+  if (bots.length !== new Set(botIds).size) return false;
   const credentials = await Promise.all(
-    bots.map((bot) =>
-      bot.modelProvider && bot.modelId
-        ? companyModelForChoice(deps.prisma, actor, bot.modelProvider, bot.modelId)
-        : null,
-    ),
+    bots.map((bot) => {
+      const { modelProvider, modelId } = bot;
+      return modelProvider && modelId
+        ? withKoalaAccessSubject({ ...actor, botId: bot.id }, () =>
+            companyModelForChoice(deps.prisma, actor, modelProvider, modelId),
+          )
+        : null;
+    }),
   );
   return credentials.every(Boolean);
 }

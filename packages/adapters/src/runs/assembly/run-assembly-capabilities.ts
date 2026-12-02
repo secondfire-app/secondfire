@@ -45,7 +45,6 @@ import {
 import { koalaChatFilesDown, koalaChatFilesSafely } from "../../koala-chat-files.js";
 import { koalaRestartIdleOnUse } from "../../koala-computer-idle.js";
 import {
-  asModelOwner,
   KOALA_JOHNNY_ANSWER_PURPOSE,
   koalaJohnnyModelOwner,
   koalaJohnnyOwnerModelRecords,
@@ -141,7 +140,6 @@ export async function startTurnModel(
     ? await koalaJohnnyOwnerModelRecords(deps, run, modelOwner, bot, parts.records.thread.groupId)
     : undefined;
   const { main, modelChoice, overrideCredential } = ownerModels ?? parts.records;
-  const modelRun = ownerModels?.modelRun ?? run;
   const runDeployment = deps.deploymentModelConfigured ? resolveDeploymentModel() : null;
   const runtimeFallback = runtimeFallbackModel(deps.runtime);
   const pinError =
@@ -210,31 +208,32 @@ export async function startTurnModel(
   const registerRunSecrets = (values: string[]) => runSecrets.push(...values);
   const backups = runModelBackups(
     deps,
-    { ...modelRun, id: run.id, modelPinned: run.modelPinned },
+    run,
     { settings, deployment: runDeployment },
     scripted,
     registerRunSecrets,
-    (pinnedComputerModels?.main.connectionId ?? selected.connectionId)?.startsWith(
-      ORGANIZATION_MODEL_CONNECTION_PREFIX,
-    ),
+    Boolean(ownerModels) ||
+      (
+        pinnedComputerModels?.main.connectionId ??
+        modelChoice.credentialId ??
+        selected.connectionId
+      )?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX),
   );
-  const started = await asModelOwner(run, modelOwner, () =>
-    startRunModel(
-      deps,
-      modelRun,
-      {
-        provider: selectedProvider,
-        id: selectedModelId,
-        credential: selected.credential,
-        connectionId: modelChoice.credentialId ?? selected.connectionId,
-        adminSettings: settings,
-        unavailableReason: modelChoice.unavailableReason,
-        thinkingLevel: selected.thinkingLevel,
-      },
-      pinnedComputerModels?.main,
-      backups,
-      registerRunSecrets,
-    ),
+  const started = await startRunModel(
+    deps,
+    run,
+    {
+      provider: selectedProvider,
+      id: selectedModelId,
+      credential: selected.credential,
+      connectionId: modelChoice.credentialId ?? selected.connectionId,
+      adminSettings: settings,
+      unavailableReason: modelChoice.unavailableReason,
+      thinkingLevel: selected.thinkingLevel,
+    },
+    pinnedComputerModels?.main,
+    backups,
+    registerRunSecrets,
   );
   if (started.failure) {
     await failRunBeforeModel(started.failure.message, started.failure.accountFailure);

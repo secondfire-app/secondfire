@@ -23,6 +23,7 @@ import {
   runAsSystem,
   runAsTenant,
 } from "@rakazo/db";
+import { seedKoalaCompanyModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { InMemoryRealtimeFanout } from "../../notifications/realtime.js";
 import { FakeSandboxProvider } from "../../providers/computer/fake/fake-sandbox.js";
@@ -142,7 +143,9 @@ describePostgres("a stopping process and the runs it is executing (PostgreSQL)",
     await system.organization.create({
       data: { id, name: "Drain fixture", slug: id, createdAt: new Date() },
     });
-    await system.space.create({ data: { id, organizationId: id, name: "Fixture" } });
+    await system.space.create({
+      data: { id, organizationId: id, name: "Fixture", isDefault: true },
+    });
     await system.member.create({
       data: { id, organizationId: id, userId: id, role: "owner", createdAt: new Date() },
     });
@@ -161,6 +164,25 @@ describePostgres("a stopping process and the runs it is executing (PostgreSQL)",
     });
     const bot = await system.bot.create({
       data: { spaceId: id, userId: id, name: "Fixture", color: "test", computerId: computer.id },
+    });
+    const material = await new EncryptedSecretStore("fake-fixture-encryption-key").put(
+      "fake-fixture-model-key",
+      {
+        userId: id,
+        spaceId: id,
+        traceId: "test-drain",
+        operationId: "test-drain",
+        signal: new AbortController().signal,
+      },
+      { ephemeral: true },
+    );
+    await seedKoalaCompanyModel(db.prisma, {
+      spaceId: id,
+      botId: bot.id,
+      people: [id],
+      provider: "openrouter",
+      modelId: "openai/gpt-4o",
+      material,
     });
     const thread = await system.thread.create({ data: { spaceId: id, userId: id, botId: bot.id } });
     const createRun = async () => {

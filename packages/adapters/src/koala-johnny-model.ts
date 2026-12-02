@@ -1,7 +1,11 @@
 import type { PrismaClient } from "@rakazo/db";
-import { koalaJohnnyWrote, runAsTenant } from "@rakazo/db";
+import { koalaJohnnyWrote, runAsTenant, withKoalaAccessSubject } from "@rakazo/db";
 import { resolveChatModelPreference } from "./koala-chat-model.js";
-import { resolveMemberMainModel } from "./models/model-roles.js";
+import {
+  companyModelForChoice,
+  ORGANIZATION_MODEL_CONNECTION_PREFIX,
+  resolveMemberMainModel,
+} from "./models/model-roles.js";
 import type { ModelChoice } from "./models/model-selection.js";
 import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
 
@@ -43,13 +47,15 @@ export async function koalaJohnnyModelOwner(
   return wrote ? bot.userId : null;
 }
 
-/** Runs the model work in the owner's context: their connections are theirs to read. */
+/** Read only the model preferences of the verified owner. Actual inference uses the original run audience. */
 export function asModelOwner<T>(
   run: { spaceId: string },
   owner: string | null,
   work: () => Promise<T>,
 ): Promise<T> {
-  return owner ? runAsTenant({ spaceId: run.spaceId, userId: owner }, work) : work();
+  if (!owner) return work();
+  const scope = { spaceId: run.spaceId, userId: owner };
+  return withKoalaAccessSubject(scope, () => runAsTenant(scope, work));
 }
 
 /**
@@ -69,6 +75,30 @@ export async function koalaJohnnyOwnerModelRecords(
       resolveMemberMainModel(deps, modelRun),
       resolveChatModelPreference(deps, { run: modelRun, bot, groupId, fromUser: true }),
     ]);
-    return { modelRun, main, modelChoice, overrideCredential: null };
+    const provider = modelChoice.modelProvider ?? main?.provider;
+    const modelId = modelChoice.modelId ?? main?.modelId;
+    const named =
+      modelChoice.credentialId ??
+      (!modelChoice.modelId && main?.organizationConnectionId
+        ? ORGANIZATION_MODEL_CONNECTION_PREFIX + main.organizationConnectionId
+        : undefined);
+    const connectionId =
+      provider && modelId
+        ? await companyModelForChoice(deps.prisma, modelRun, provider, modelId, named)
+        : null;
+    return {
+      modelRun,
+      main,
+      overrideCredential: null,
+      modelChoice: {
+        ...modelChoice,
+        credentialId: connectionId ?? undefined,
+        unavailableReason:
+          modelChoice.unavailableReason ??
+          (connectionId
+            ? undefined
+            : "Il modello aziendale scelto dal proprietario dell’agente non è disponibile."),
+      },
+    };
   });
 }

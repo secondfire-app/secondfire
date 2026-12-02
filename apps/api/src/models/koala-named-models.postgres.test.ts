@@ -1,9 +1,10 @@
 import { createRouterClient } from "@orpc/server";
 import {
-  koalaAllowedModels,
   koalaPickerAdmits,
+  listAvailablePiCatalog,
   selectedOrganizationModelConnection,
 } from "@rakazo/adapters";
+import { modelSupportsRole } from "@rakazo/contracts";
 import { koalaResourcePermissions } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -25,10 +26,14 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Modelli aziendali concessi
     vi.stubEnv("KOALA_MODEL_IDS", "");
     const ids = [
       ...new Set(
-        koalaAllowedModels()
+        listAvailablePiCatalog({ openai: "api_key" })
           .filter(
             (row) =>
-              row.provider === "openai" && koalaPickerAdmits(row.provider, row.id, ["api-key"]),
+              row.provider === "openai" &&
+              !row.placeholder &&
+              row.personalConnectionAllowed !== false &&
+              modelSupportsRole(row, "main") &&
+              koalaPickerAdmits(row.provider, row.id, ["api-key"]),
           )
           .map((row) => row.id),
       ),
@@ -85,6 +90,9 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Modelli aziendali concessi
     expect((await available()).modelOptions).toEqual([]);
     expect(await api.models.forRole({ role: "main" })).toEqual([]);
     expect(await api.models.credentials()).toEqual([]);
+    expect(
+      await selectedOrganizationModelConnection(fx.db, scope, reference, "openai", a),
+    ).toBeNull();
     await expect(
       api.models.organizationConnections.select({ id: cid, modelId: a }),
     ).rejects.toThrow();
