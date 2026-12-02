@@ -1,10 +1,14 @@
+import { createHash } from "node:crypto";
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import type { Deferred } from "@rakazo/core/test-async";
 import { deferred } from "@rakazo/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
-import { createRunExecutor } from "../../koala-access-executor.test-support.js";
+import {
+  createRunExecutor,
+  testCompanyModelRow,
+} from "../../koala-access-executor.test-support.js";
 
 const lifecycleMocks = vi.hoisted(() => ({
   renewComputerExecutionLease: vi.fn(async () => true),
@@ -130,7 +134,9 @@ async function runWithModel(
     sourceMessageId: hooks?.sourceMessageId ?? null,
     leaseFence: 0,
   };
-  const get = vi.fn(async () => new Uint8Array([1, 2, 3, 4]));
+  const bytes = new Uint8Array([1, 2, 3, 4]);
+  const hash = createHash("sha256").update(bytes).digest("hex");
+  const get = vi.fn(async () => bytes);
   const writeFile = vi.fn(async (..._args: unknown[]) => undefined);
   const exportWorkspace = vi.fn(async function* () {
     yield* [];
@@ -164,6 +170,11 @@ async function runWithModel(
     yield { type: "done" as const, text: "Done" };
   });
   const prisma = {
+    organizationModelConnection: testCompanyModelRow(run, {
+      provider: "openrouter",
+      modelId,
+      otherGrantedModels: hooks?.computer?.defaultModelId ? [hooks.computer.defaultModelId] : [],
+    }),
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
     $executeRaw: vi.fn(async () => 0),
     $queryRaw: vi.fn(async () => []),
@@ -261,7 +272,7 @@ async function runWithModel(
       findMany: vi.fn(async ({ where }: { where: { role: string } }) => {
         if (where.role !== "main") return [];
         // The run reads its main model first and its fallbacks just before the model call.
-        if (backupReadFails && prisma.userModelRoleChoice.findMany.mock.calls.length > 1)
+        if (backupReadFails && prisma.userModelRoleChoice.findMany.mock.calls.length > 2)
           throw new Error("Backup list unavailable");
         return switchModel
           ? [{ ...switchModel, position: 1, thinkingLevel: null as string | null }]
@@ -285,8 +296,22 @@ async function runWithModel(
     userActionAutoReviewPreference: { findUnique: vi.fn(async () => null) },
     artifact: {
       findMany: vi.fn(async () => [
-        { id: "art-1", storageKey: "shot.png", size: 4, mimeType: "image/png", name: "shot.png" },
-        { id: "art-2", storageKey: "reply.png", size: 4, mimeType: "image/png", name: "reply.png" },
+        {
+          id: "art-1",
+          storageKey: "shot.png",
+          hash,
+          size: 4,
+          mimeType: "image/png",
+          name: "shot.png",
+        },
+        {
+          id: "art-2",
+          storageKey: "reply.png",
+          hash,
+          size: 4,
+          mimeType: "image/png",
+          name: "reply.png",
+        },
       ]),
     },
   };
@@ -298,7 +323,7 @@ async function runWithModel(
             {
               provider: "openrouter",
               modelId,
-              credentialId: "main-conn",
+              organizationConnectionId: "fixture-company-model",
               position: 0,
               thinkingLevel: "high",
             },
@@ -308,7 +333,7 @@ async function runWithModel(
               {
                 provider: "openrouter",
                 modelId: computerModelId,
-                credentialId: "main-conn",
+                organizationConnectionId: "fixture-company-model",
                 position: 0,
                 thinkingLevel: null,
               },
@@ -364,7 +389,6 @@ async function runWithModel(
     await hooks.notificationGate.release.promise;
   });
   const executor = createRunExecutor({
-    testCompanyScope: run,
     prisma,
     deploymentModelKey: "fake-deployment-key",
     runtime: { describe: () => ({ capabilities: { scripted } }), run: runtimeRun },
@@ -399,7 +423,7 @@ async function runWithModel(
     jobs: { enqueue: vi.fn(async () => undefined) },
     notifications: hooks?.notificationGate ? { send: notificationSend } : undefined,
     secrets: [],
-    secretStore: { load: async () => "fake-key" },
+    secretStore: { load: async () => "fake-company-key" },
   } as unknown as Parameters<typeof createRunExecutor>[0]);
 
   const execution = executor.continueRun(run.id, "worker-1");
@@ -430,10 +454,13 @@ describe("computer settings reach the shared API/worker executor", () => {
     });
     expect(request.model).toMatchObject({
       id: TEXT_ONLY_MODEL,
-      connectionId: "main-conn",
+      connectionId: "organization:fixture-company-model",
       thinkingLevel: "high",
     });
-    expect(request.computerModel).toMatchObject({ id: VISION_MODEL, connectionId: "main-conn" });
+    expect(request.computerModel).toMatchObject({
+      id: VISION_MODEL,
+      connectionId: "organization:fixture-company-model",
+    });
     expect(request.tools?.some((tool) => tool.name === "computer_observe")).toBe(true);
     expect(request.currentTurnImages).toBeUndefined();
     prisma.run.updateMany.mockClear();
@@ -483,7 +510,7 @@ describe("computer settings reach the shared API/worker executor", () => {
     const pin = {
       provider: "openrouter",
       id: VISION_MODEL,
-      connectionId: "main-conn",
+      connectionId: "organization:fixture-company-model",
       auth: "api-key",
       thinkingLevel: "medium",
     };
@@ -509,11 +536,18 @@ describe("computer settings reach the shared API/worker executor", () => {
       id: pin.id,
       connectionId: pin.connectionId,
     });
-    expect(request.turnCheckpoint).toBe(checkpoint);
+    expect(JSON.parse(request.turnCheckpoint!)).toEqual({
+      ...JSON.parse(checkpoint),
+      koalaPermissionRevision: "1",
+    });
     await expect(request.onModelChange?.(pin.provider, pin.id)).resolves.toBeUndefined();
     expect(
-      await request.resolveFallbackModel?.("openrouter", VISION_MODEL, "main-conn"),
-    ).toMatchObject({ connectionId: "main-conn", thinkingLevel: "high" });
+      await request.resolveFallbackModel?.(
+        "openrouter",
+        VISION_MODEL,
+        "organization:fixture-company-model",
+      ),
+    ).toMatchObject({ connectionId: "organization:fixture-company-model", thinkingLevel: "high" });
     await expect(
       request.resolveFallbackModel?.("openrouter", VISION_MODEL, "other"),
     ).rejects.toThrow();
@@ -623,7 +657,7 @@ describe("recent turn images follow model vision", () => {
 
   it("does not read or configure backups for scripted runs", async () => {
     const { prisma, request } = await runWithModel(TEXT_ONLY_MODEL, undefined, false, true);
-    expect(prisma.userModelRoleChoice.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.userModelRoleChoice.findMany).toHaveBeenCalledTimes(2);
     expect(request.fallbackModels).toEqual([]);
     expect(request.resolveFallbackModel).toBeUndefined();
   });
@@ -631,7 +665,7 @@ describe("recent turn images follow model vision", () => {
   it("does not recover a backup's missing secret with a deployment key", async () => {
     const backup = { provider: "openrouter", modelId: "openai/gpt-4o" };
     const { prisma, request } = await runWithModel(TEXT_ONLY_MODEL, backup);
-    expect(request.model.apiKey).toBe("fake-deployment-key");
+    expect(request.model.apiKey).toBe("fake-company-key");
     const resolve = request.resolveFallbackModel;
     if (!resolve) throw new Error("Backup resolver is missing");
     prisma.userModelPreference.findFirst.mockResolvedValue({
@@ -650,22 +684,11 @@ describe("recent turn images follow model vision", () => {
     vi.stubEnv("OPENROUTER_API_KEY", "fake-deployment-key");
     try {
       await expect(resolve(backup.provider, backup.modelId)).rejects.toThrow(
-        "La connessione salvata per questo modello non è più disponibile.",
+        "Manca un collegamento aziendale per questo modello.",
       );
-      expect(prisma.userModelPreference.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            userId: "user-1",
-            modelId: backup.modelId,
-            credential: { provider: backup.provider },
-          },
-        }),
-      );
-      expect(prisma.secret.findFirst).toHaveBeenCalledExactlyOnceWith({
-        where: { id: "missing-secret", userId: "user-1", spaceId: null },
-      });
+      expect(prisma.secret.findFirst).not.toHaveBeenCalled();
       await expect(resolve("openai", "gpt-4o")).rejects.toThrow("Backup model is not selected");
-      expect(prisma.secret.findFirst).toHaveBeenCalledTimes(1);
+      expect(prisma.secret.findFirst).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllEnvs();
     }
@@ -699,17 +722,11 @@ describe("recent turn images follow model vision", () => {
       "Backup model is not selected",
     );
     await expect(resolve(backup.provider, backup.modelId, "work-credential")).rejects.toThrow(
-      "La connessione salvata per questo modello non è più disponibile.",
+      "Seleziona un modello collegato dall’azienda.",
     );
-    expect(prisma.userModelCredential.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: "work-credential", userId: "user-1", provider: backup.provider },
-      }),
-    );
+    expect(prisma.userModelCredential.findFirst).not.toHaveBeenCalled();
     expect(prisma.userModelPreference.findFirst).not.toHaveBeenCalled();
-    expect(prisma.secret.findFirst).toHaveBeenCalledWith({
-      where: { id: "work-secret", userId: "user-1", spaceId: null },
-    });
+    expect(prisma.secret.findFirst).not.toHaveBeenCalled();
   });
 
   it("persists the switched model against the current run lease", async () => {

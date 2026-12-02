@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { testCompanyModelRow } from "../../../packages/adapters/src/koala-access-executor.test-support.js";
 
 const mocks = vi.hoisted(() => ({
   modelSetup: vi.fn(),
@@ -32,10 +33,19 @@ const { koalaJohnnyAnswerIsQuiet, koalaJohnnyWrite } = await import("./koala-joh
  */
 function fakeDeps(sent: Array<{ id: string; runId: string | null }>) {
   const findFirst = vi.fn(async () => sent.shift() ?? null);
+  const model = { provider: "openai", modelId: "gpt-4o" };
+  const readers = ["user-owner", "user-johnny"].map((userId) =>
+    testCompanyModelRow({ spaceId: "space-1", userId }, model),
+  );
   return {
     deps: {
       prisma: {
         message: { findFirst },
+        organizationModelConnection: {
+          findFirst: async (args: { where: Record<string, unknown> }) =>
+            (await Promise.all(readers.map((reader) => reader.findFirst(args)))).find(Boolean) ??
+            null,
+        },
         bot: { findMany: vi.fn(async () => [{ id: "bot-1", userId: "user-owner" }]) },
         $transaction: async (work: (tx: unknown) => Promise<unknown>) => work({}),
       },
@@ -88,6 +98,14 @@ describe("koalaJohnnyWrite", () => {
   it("wakes the agent on its owner's models when Johnny's account has none", async () => {
     mocks.modelSetup.mockImplementation(async (_deps: unknown, who: { userId: string }) => ({
       needsModel: who.userId !== "user-owner",
+      main:
+        who.userId === "user-owner"
+          ? {
+              provider: "openai",
+              modelId: "gpt-4o",
+              organizationConnectionId: "fixture-company-model",
+            }
+          : null,
     }));
     mocks.botsRunOwnModels.mockResolvedValue(false);
     const { deps, findFirst } = fakeDeps([]);
