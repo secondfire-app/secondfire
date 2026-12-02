@@ -4,11 +4,13 @@ description: "Prodotto, rapporto con Koala Gateway, stato iniziale, archivio di 
 tags: [wiki, workspace, overview]
 ---
 
-# Koala Manager
+# Koala Team
 
 ## Cosa è
 
-Koala Manager è l'app per PMI con un manager AI e agenti per area: legale e solleciti di pagamento, cervello aziendale, approvazioni e attività pianificate. La marca è stata scelta dall'owner il 2026-11-05; il dominio è `koalamanager.com`.
+Koala Manager è l'azienda. Koala Team è il suo prodotto per le PMI: un ufficio di agenti con un manager AI e agenti per area, cioè legale e solleciti di pagamento, cervello aziendale, approvazioni e attività pianificate. L'altro prodotto dell'azienda è Koala Build, che non è pubblico. I nomi sono decisi dall'owner il 02/12/2026 ([decisioni](./decisioni.md)); la marca Koala Manager è del 2026-11-05 e il dominio è `koalamanager.com`.
+
+L'obiettivo è avere prodotti nostri che diano profitto: sono partiti da copie di programmi altrui, Rakazo per Koala Team e Orca per Koala Build, ma stanno diventando completamente diversi. Koala Team valuta se prendere spunto dalla nuova architettura di Koala Build (precisazioni dell'owner del 02/12/2026, cassetta `0739ffbe`).
 
 ## Rapporto con Koala Gateway
 
