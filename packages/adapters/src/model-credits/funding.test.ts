@@ -54,8 +54,12 @@ function setup() {
           organization: { modelCredits: { mode: "credits", balanceMicros: 1000000n } },
         })),
       },
+      spaceMember: { findUnique: async () => null },
+      userModelRoleChoice: { findMany: async () => [] },
+      spaceModelRoleChoice: { findMany: async () => [] },
+      spaceSettingOverride: { findUnique: async () => null },
       secret: { findFirst },
-      organizationModelConnection: { findFirst: organizationConnection },
+      organizationModelConnection: { findFirst: organizationConnection, findMany: async () => [] },
     },
     secretStore: { load },
   } as unknown as ExecutorDeps;
@@ -75,7 +79,7 @@ describe("explicit model credit funding", () => {
         true,
         `credits:${offering.id}`,
       ),
-    ).rejects.toThrow("Selected credit offering is unavailable");
+    ).rejects.toThrow("Seleziona un modello collegato dall’azienda");
     expect(load).not.toHaveBeenCalled();
     expect(findUnique).not.toHaveBeenCalled();
   });
@@ -117,23 +121,19 @@ describe("explicit model credit funding", () => {
     ).rejects.toThrow("Conflicting model funding");
     expect(load).not.toHaveBeenCalled();
   });
-  it("never meters a personal call to the same provider/model", async () => {
-    const { deps, personal, findUnique } = setup();
-    const result = await resolveModelKey(
-      deps,
-      scope.userId,
-      scope.spaceId,
-      personal,
-      offering.provider,
-      offering.modelId,
-    );
-    expect(result).toMatchObject({
-      apiKey: "fake-personal-key",
-      connectionId: personal.id,
-      ownCredential: true,
-      billing: "api_key",
-    });
-    expect(result.callObserver).toBeUndefined();
+  it("refuses a personal call before loading or charging either payer", async () => {
+    const { deps, personal, load, findUnique } = setup();
+    await expect(
+      resolveModelKey(
+        deps,
+        scope.userId,
+        scope.spaceId,
+        personal,
+        offering.provider,
+        offering.modelId,
+      ),
+    ).rejects.toThrow("Seleziona un modello collegato dall’azienda");
+    expect(load).not.toHaveBeenCalled();
     expect(findUnique).not.toHaveBeenCalled();
   });
   it.each([
@@ -151,7 +151,7 @@ describe("explicit model credit funding", () => {
         true,
         `credits:${id}`,
       ),
-    ).rejects.toThrow("unavailable");
+    ).rejects.toThrow("Seleziona un modello collegato dall’azienda");
     expect(load).not.toHaveBeenCalled();
   });
   it("fails a missing personal secret without switching to credits", async () => {
@@ -166,7 +166,7 @@ describe("explicit model credit funding", () => {
         offering.provider,
         offering.modelId,
       ),
-    ).rejects.toThrow("La connessione salvata per questo modello non è più disponibile.");
+    ).rejects.toThrow("Seleziona un modello collegato dall’azienda");
     expect(findUnique).not.toHaveBeenCalled();
   });
   it("never turns a missing pinned personal connection into deployment funding", async () => {
@@ -182,7 +182,7 @@ describe("explicit model credit funding", () => {
         undefined,
         { requireStoredSecret: true },
       ),
-    ).rejects.toThrow("personal connection");
+    ).rejects.toThrow("Seleziona un modello collegato dall’azienda");
     expect(load).not.toHaveBeenCalled();
   });
   it("rejects contradictory personal and credit funding", async () => {
@@ -198,7 +198,7 @@ describe("explicit model credit funding", () => {
         undefined,
         { creditOfferingId: offering.id },
       ),
-    ).rejects.toThrow("unavailable");
+    ).rejects.toThrow("Seleziona un modello collegato dall’azienda");
     expect(load).not.toHaveBeenCalled();
   });
   it("refuses a saved credit choice once the allowlist leaves its provider out", async () => {
@@ -215,7 +215,7 @@ describe("explicit model credit funding", () => {
         undefined,
         { creditOfferingId: offering.id },
       ),
-    ).rejects.toThrow("Selected credit offering is unavailable");
+    ).rejects.toThrow("Seleziona un modello collegato dall’azienda");
     expect(load).not.toHaveBeenCalled();
   });
 });
@@ -225,7 +225,7 @@ it("leaves an unpinned backup unavailable when only a credit offering exists", a
   vi.mocked(deps.prisma.userModelCredential.findFirst).mockResolvedValue(null);
   await expect(
     resolveConnectedModelKey(deps, scope, offering.provider, offering.modelId, undefined, true),
-  ).rejects.toThrow("Connect that model provider first");
+  ).rejects.toThrow("Manca un collegamento aziendale");
   expect(load).not.toHaveBeenCalled();
   expect(findUnique).not.toHaveBeenCalled();
 });
@@ -269,7 +269,7 @@ describe("organization model funding", () => {
         undefined,
         { connectionId: "organization:removed" },
       ),
-    ).rejects.toThrow("Choose an available organization model");
+    ).rejects.toThrow("Il collegamento aziendale non è disponibile");
     expect(load).not.toHaveBeenCalled();
     expect(findUnique).not.toHaveBeenCalled();
   });
