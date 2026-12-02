@@ -12,6 +12,7 @@ import {
   effectiveModelRole,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
 } from "../../models/model-roles.js";
+import { ModelConnectionGoneError } from "../../models/model-selection.js";
 import { isRetiredModelCredentialError } from "../../runtime/pi/models/pi-oauth.js";
 import type { restoreComputerModels } from "../../runtime/pi/tools/pi-runtime-computer-mode.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
@@ -163,7 +164,9 @@ export async function startRunModel(
       primaryFailure = {
         message: error instanceof Error ? error.message : "Connect the provider again.",
         accountFailure:
-          error instanceof HostedModelCreditsRequiredError || isRetiredModelCredentialError(error),
+          error instanceof HostedModelCreditsRequiredError ||
+          error instanceof ModelConnectionGoneError ||
+          isRetiredModelCredentialError(error),
       };
     }
   } else if (await modelAccessDenied()) {

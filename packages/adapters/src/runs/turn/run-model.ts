@@ -208,11 +208,11 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
     !(provider === "scripted" && deps.runtime?.describe().capabilities.scripted)
   ) {
     if (args[3] || selectedConnection || args[7]?.creditOfferingId || args[7]?.requireStoredSecret)
-      throw new UnavailableModelForAuthError("Seleziona un modello collegato dall’azienda.");
+      throw new ModelConnectionGoneError("Seleziona un modello collegato dall’azienda.");
     const scope = { userId, spaceId };
     const id = await companyModelForChoice(deps.prisma, scope, provider, args[5]);
     if (!id)
-      throw new UnavailableModelForAuthError("Manca un collegamento aziendale per questo modello.");
+      throw new ModelConnectionGoneError("Manca un collegamento aziendale per questo modello.");
     return resolveOrganizationModelKey(deps, scope, id, provider, args[5], args[6]);
   }
   const operatorFunded = args[7]?.operatorFunded === true;
@@ -304,7 +304,7 @@ export async function resolveOrganizationModelKey(
     modelId,
   );
   if (!row)
-    throw new UnavailableModelForAuthError(
+    throw new ModelConnectionGoneError(
       "Il collegamento aziendale non è disponibile. Chiedi al titolare o a un amministratore.",
     );
   return organizationModelMaterial(
@@ -401,7 +401,7 @@ async function organizationModelMaterial(
       : undefined;
   if (authError && !live) throw new UnavailableModelForAuthError(authError);
   if (live && !(await stillAuthorized()))
-    throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
+    throw new ModelConnectionGoneError("Collegamento aziendale revocato.");
   const redact = secretValuesToRedact(secret);
   registerSecrets?.(redact);
   const stored = storedModelRunFields(deps, secret, provider, modelId, {
@@ -426,7 +426,7 @@ async function organizationModelMaterial(
       oauth: secret.credential,
       refreshOAuth: async (held, refresh) => {
         if (!(await stillAuthorized()))
-          throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
+          throw new ModelConnectionGoneError("Collegamento aziendale revocato.");
         const id = connectionId.slice(ORGANIZATION_MODEL_CONNECTION_PREFIX.length);
         const rotate = () =>
           deps.prisma.$transaction(
@@ -441,7 +441,7 @@ async function organizationModelMaterial(
                   >`SELECT c."secretId", c.ciphertext FROM organization_model_connections c WHERE c.id = ${id}
                       AND EXISTS (SELECT 1 FROM koala_company_models m WHERE m."connectionId"=c.id AND m."modelId"=${modelId}) FOR UPDATE OF c`;
               if (!current || !(await stillAuthorized()))
-                throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
+                throw new ModelConnectionGoneError("Collegamento aziendale revocato.");
               const opened = parseModelSecret(
                 await deps.secretStore.load(current.ciphertext, current.secretId),
               );
@@ -466,12 +466,12 @@ async function organizationModelMaterial(
                 { ephemeral: true },
               );
               if (!(await stillAuthorized()))
-                throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
+                throw new ModelConnectionGoneError("Collegamento aziendale revocato.");
               if (practiceId) {
                 const [rotated] = await tx.$queryRaw<{ ok: boolean }[]>`
                   SELECT koala_rotate_practice_model(${scope.spaceId},${practiceId},${id},${current.secretId},${stored.id},${stored.ciphertext}) AS ok`;
                 if (!rotated?.ok)
-                  throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
+                  throw new ModelConnectionGoneError("Collegamento aziendale revocato.");
               } else {
                 await tx.organizationModelConnection.update({
                   where: { id, secretId: current.secretId, grantedModels: { some: { modelId } } },
@@ -822,10 +822,10 @@ export async function resolveConnectedModelKey(
       ),
     };
   if (credentialId)
-    throw new UnavailableModelForAuthError("Seleziona un modello collegato dall’azienda.");
+    throw new ModelConnectionGoneError("Seleziona un modello collegato dall’azienda.");
   const connected = await companyModelForChoice(deps.prisma, scope, provider, modelId);
   if (!connected)
-    throw new UnavailableModelForAuthError("Manca un collegamento aziendale per questo modello.");
+    throw new ModelConnectionGoneError("Manca un collegamento aziendale per questo modello.");
   return {
     credential: null,
     resolved: await resolveOrganizationModelKey(

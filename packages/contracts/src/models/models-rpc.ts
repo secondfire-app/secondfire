@@ -125,7 +125,7 @@ export const modelsRpc = {
       )
       .output(MediaModelsViewSchema),
     list: oc
-      .input(z.object({ purpose: z.literal("setup") }).nullish())
+      .input(z.object({ purpose: z.literal("setup").optional() }).nullish())
       .output(z.array(ModelCatalogEntrySchema)),
     credentials: oc.output(z.array(ModelCredentialSchema)),
     backups: oc.output(z.array(ModelRoleChoiceSchema)),

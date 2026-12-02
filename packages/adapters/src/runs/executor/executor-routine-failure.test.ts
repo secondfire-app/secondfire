@@ -130,6 +130,10 @@ async function failRun(scenario: Scenario) {
         if (scenario.routineGone && select?.name) return null;
         return {
           name: "Inbox sweep",
+          active: true,
+          accountFailures: 0,
+          userId: "user-1",
+          spaceId: "space-1",
           crons: scenario.oneShot
             ? ["@once"]
             : scenario.resumeAfterScheduleEdit && runtimeRun.mock.calls.length === 0
@@ -147,6 +151,7 @@ async function failRun(scenario: Scenario) {
           ...(scenario.oneShot ? { userId: "user-1", active: false, lastRunAt: NOW } : {}),
         };
       }),
+      update: vi.fn(async () => ({})),
       count: vi.fn(async () => 0),
       deleteMany: vi.fn(async () => ({ count: 1 })),
       updateMany: vi.fn(async () => ({ count: 1 })),
@@ -383,10 +388,13 @@ describe("routine failure notifications", () => {
       expect.objectContaining({ kind: "failure", badge: 3 }),
       expect.anything(),
     );
-    expect(countUnreadInboxChats).toHaveBeenCalledWith(prisma, {
-      spaceId: "space-1",
-      userId: "user-1",
-    });
+    expect(countUnreadInboxChats).toHaveBeenCalledWith(
+      expect.objectContaining({ run: prisma.run }),
+      {
+        spaceId: "space-1",
+        userId: "user-1",
+      },
+    );
   });
 
   it("still sends without a badge when counting fails", async () => {
@@ -617,8 +625,10 @@ describe("backing off a routine after its model connection refuses it", () => {
   it("counts a refusal of the company connection when an old personal key also exists", async () => {
     const { prisma } = await failRun({ error: refusedKey(), personalKey: true });
 
-    // The run's lease is one transaction, the refusal count the other.
-    expect(prisma.$transaction).toHaveBeenCalledTimes(2);
+    expect(prisma.routine.update).toHaveBeenCalledWith({
+      where: { id: "routine-1" },
+      data: expect.objectContaining({ accountFailures: 1 }),
+    });
   });
 
   it("counts a run pinned to a provider the user has no connection for", async () => {
@@ -627,8 +637,10 @@ describe("backing off a routine after its model connection refuses it", () => {
       pinnedTo: { provider: "anthropic", modelId: "claude-sonnet-4-5" },
     });
 
-    // The run's lease is one transaction, the refusal count the other.
-    expect(prisma.$transaction).toHaveBeenCalledTimes(2);
+    expect(prisma.routine.update).toHaveBeenCalledWith({
+      where: { id: "routine-1" },
+      data: expect.objectContaining({ accountFailures: 1 }),
+    });
   });
 
   it("counts a daily quota that resets hours from now, without a quick retry", async () => {
@@ -644,8 +656,10 @@ describe("backing off a routine after its model connection refuses it", () => {
       personalKey: true,
     });
 
-    // The run's lease is one transaction, the refusal count the other.
-    expect(prisma.$transaction).toHaveBeenCalledTimes(2);
+    expect(prisma.routine.update).toHaveBeenCalledWith({
+      where: { id: "routine-1" },
+      data: expect.objectContaining({ accountFailures: 1 }),
+    });
     expect(retries).toEqual([]);
   });
 
@@ -660,8 +674,10 @@ describe("backing off a routine after its model connection refuses it", () => {
   ])("counts %s, without a quick retry", async (_label, error) => {
     const { prisma, retries } = await failRun({ error });
 
-    // The run's lease is one transaction, the refusal count the other.
-    expect(prisma.$transaction).toHaveBeenCalledTimes(2);
+    expect(prisma.routine.update).toHaveBeenCalledWith({
+      where: { id: "routine-1" },
+      data: expect.objectContaining({ accountFailures: 1 }),
+    });
     expect(retries).toEqual([]);
   });
 
@@ -678,8 +694,7 @@ describe("backing off a routine after its model connection refuses it", () => {
   ] satisfies Array<[string, Scenario]>)("does not count %s", async (_label, scenario) => {
     const { prisma } = await failRun(scenario);
 
-    // Only the run's lease.
-    expect(prisma.$transaction).toHaveBeenCalledOnce();
+    expect(prisma.routine.update).not.toHaveBeenCalled();
   });
 });
 
