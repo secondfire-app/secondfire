@@ -14,7 +14,7 @@ export function createRunExecutor({
 }: Parameters<typeof createExecutor>[0] & {
   testCompanyScope?: { userId: string; spaceId: string };
 }) {
-  const prisma = withKoalaFullAccessFixture(deps.prisma);
+  const prisma = withKoalaFullAccessFixture(deps.prisma, { computerRows: true });
   const sandbox = withKoalaFileFixture(deps.sandbox);
   if (!companyScope) return createExecutor({ ...deps, prisma, sandbox });
   // These tool fixtures declare a concrete model in deploymentSettings. Supply that

@@ -46,10 +46,13 @@ function addComputerRows(client: object) {
  * Security behavior is exercised against PostgreSQL, never through this fixture.
  * Only the new permission reads are answered here; existing SQL mocks keep their behavior.
  */
-export function withKoalaFullAccessFixture<T extends object>(client: T): T {
+export function withKoalaFullAccessFixture<T extends object>(
+  client: T,
+  options: { computerRows?: boolean } = {},
+): T {
+  if (options.computerRows) addComputerRows(client);
   const existing = configured.get(client);
   if (existing) return existing as T;
-  addComputerRows(client);
   const raw = Reflect.get(client, "$queryRaw");
   const fileLeases = new Map<unknown, unknown>();
   const query = (sql: TemplateStringsArray, ...values: unknown[]) => {
@@ -189,13 +192,13 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
           (work: unknown, ...options: unknown[]) =>
             Reflect.apply(transaction, client, [
               typeof work === "function"
-                ? (tx: object) => work(withKoalaFullAccessFixture(tx))
+                ? (tx: object) => work(withKoalaFullAccessFixture(tx, options))
                 : work,
               ...options,
             ]),
           transaction,
         )
-      : async (work: (tx: T) => unknown) => work(withKoalaFullAccessFixture(client));
+      : async (work: (tx: T) => unknown) => work(withKoalaFullAccessFixture(client, options));
   // Plain fixtures retain their identity and can still override the transaction in individual tests.
   if (result === client && typeof Reflect.get(client, "$extends") !== "function") {
     Reflect.set(client, "$transaction", wrapped);
