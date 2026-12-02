@@ -73,7 +73,7 @@ export async function testCompanyModel(
 
 export function testCompanyModelRow(
   scope: { spaceId: string; userId: string },
-  model: { provider: string; modelId: string },
+  model: { provider: string; modelId: string; supportsImages?: boolean },
   encrypted = { id: "fixture-company-secret", ciphertext: "fixture-company-ciphertext" },
   connectionId = "fixture-company-model",
 ) {
@@ -84,7 +84,7 @@ export function testCompanyModelRow(
     secretId: encrypted.id,
     ciphertext: encrypted.ciphertext,
     label: "Company model",
-    supportsImages: false,
+    supportsImages: model.supportsImages ?? false,
     grantedModels: [{ modelId: model.modelId }],
     createdAt: new Date(0),
   };

@@ -1,8 +1,11 @@
 import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
-import { createRunExecutor, createWebProvider, PiAgentRuntime } from "@rakazo/adapters";
-import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
+import { createWebProvider, PiAgentRuntime } from "@rakazo/adapters";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycle from "../../../adapters/src/computers/computer-lifecycle.js";
+import {
+  createRunExecutor,
+  testCompanyModelRow,
+} from "../../../adapters/src/koala-access-executor.test-support.js";
 import { parallelMcpFixture } from "../../../adapters/src/providers/web/parallel/parallel-web.test-support.js";
 import { resolveRuntimeModel } from "../../../adapters/src/runtime/pi/pi-runtime-models.js";
 import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
@@ -25,6 +28,7 @@ function executorFixture(
   runtime: AgentRuntime,
   disabledBuiltinTools: string[] = [],
   result?: unknown,
+  companyConnected = true,
 ) {
   const peer = parallelMcpFixture({ result });
   const run = {
@@ -38,7 +42,12 @@ function executorFixture(
     trigger: "user",
     leaseFence: 0,
   };
+  const companyKey = "fixture-company-key";
+  const companyModel = { provider: "openrouter", modelId: "fixture-model" };
   const prisma = {
+    organizationModelConnection: companyConnected
+      ? testCompanyModelRow(run, companyModel)
+      : { findFirst: async () => null, findMany: async () => [] },
     $queryRaw: vi.fn(async () => []),
     space: { findUnique: vi.fn(async () => null) },
     user: {
@@ -68,6 +77,7 @@ function executorFixture(
       findMany: async () => [],
     },
     attempt: {
+      findMany: async () => [],
       create: async () => ({ id: "attempt" }),
       update: vi.fn(),
       updateMany: async () => ({ count: 1 }),
@@ -110,7 +120,14 @@ function executorFixture(
   vi.stubEnv("PARALLEL_API_KEY", "");
   vi.stubEnv("OPENROUTER_API_KEY", "fixture-openrouter-key");
   const executor = createRunExecutor({
-    prisma: withKoalaFullAccessFixture(prisma),
+    prisma,
+    secretStore: {
+      load: async (ciphertext: string, id: string) => {
+        if (ciphertext !== "fixture-company-ciphertext" || id !== "fixture-company-secret")
+          throw new Error("Collegamento di prova sconosciuto");
+        return companyKey;
+      },
+    },
     runtime,
     web: createWebProvider(undefined, peer.network),
     sandbox: { describe: () => ({ capabilities: { graphical: false } }) },
@@ -135,29 +152,31 @@ describe("Parallel through the ordinary bot caller", () => {
       [undefined, "", "   ", "fixture-openrouter-key"].map((key) => ({ provider, key })),
     ),
   )(
-    "checks runtime environment credentials for $provider with key '$key'",
+    "does not fund $provider from the runtime environment with key '$key'",
     async ({ provider, key }) => {
       vi.stubEnv("PI_DEFAULT_PROVIDER", provider);
       const runtime = {
         describe: () => ({ capabilities: { scripted: false } }),
       } as unknown as AgentRuntime;
-      const fixture = executorFixture(runtime);
+      const fixture = executorFixture(runtime, [], undefined, false);
       vi.stubEnv("OPENROUTER_API_KEY", key);
       vi.spyOn(fixture.prisma.deploymentSettings, "findUnique").mockResolvedValue({
         defaultModelProvider: provider,
         defaultModelId: provider === "scripted" ? "scripted" : "fixture-model",
       });
-      if (provider === "openrouter" && key?.trim()) {
-        const model = await fixture.resolveModel();
-        expect(model).toBeDefined();
-        expect(resolveRuntimeModel(model!).apiKey).toBe(key);
-      } else {
-        await expect(fixture.resolveModel()).rejects.toThrow(
-          "Connect a model in Settings before running bots.",
-        );
-      }
+      await expect(fixture.resolveModel()).rejects.toThrow(/collegamento aziendale/);
     },
   );
+
+  it("uses the assigned company key even when the host has a different one", async () => {
+    const runtime = {
+      describe: () => ({ capabilities: { scripted: false } }),
+    } as unknown as AgentRuntime;
+    const fixture = executorFixture(runtime);
+    const model = await fixture.resolveModel();
+    expect(model.connectionId).toBe("organization:fixture-company-model");
+    expect(resolveRuntimeModel(model).apiKey).toBe("fixture-company-key");
+  });
 
   it.each(["missing", "failure", "saved"])("uses optional timezone context (%s)", async (state) => {
     let prompt = "";

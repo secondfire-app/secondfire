@@ -1,10 +1,12 @@
 import type { AgentRunModel } from "@rakazo/adapter-kit";
 import { APPROVED_ACTION_NOT_RUN_ERROR, isConversationalRun } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
-import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycle from "../../../adapters/src/computers/computer-lifecycle.js";
-import { createRunExecutor } from "../../../adapters/src/runs/executor/executor.js";
+import {
+  createRunExecutor,
+  testCompanyModelRow,
+} from "../../../adapters/src/koala-access-executor.test-support.js";
 import { PiAgentRuntime } from "../../../adapters/src/runtime/pi/pi-runtime.js";
 import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 
@@ -95,6 +97,16 @@ function fixture(
               },
             }
           : undefined,
+      computer: { ...empty },
+      organizationModelConnection: testCompanyModelRow(
+        run,
+        {
+          provider: model.provider,
+          modelId: model.id,
+          supportsImages,
+        },
+        { id: "fixture-key", ciphertext: "fixture-ciphertext" },
+      ),
       spaceSettingOverride: { findUnique: async () => null },
       userActionApprovalRule: {
         findMany: async () => [
@@ -286,7 +298,7 @@ function fixture(
     new TextEncoder().encode("unique-executor-evidence"),
   );
   const executor = createRunExecutor({
-    prisma: withKoalaFullAccessFixture(prisma),
+    prisma,
     artifacts: { get: async () => new Uint8Array([137, 80, 78, 71]) },
     runtime: new PiAgentRuntime({ gateway: emuModelGateway }),
     mcpAllowPrivateEndpoint: true,
