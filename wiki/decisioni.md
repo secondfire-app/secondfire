@@ -9,6 +9,12 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 02/12/2026 — I permessi presi dallo strumento di origine: se ne parla più avanti
+- Parole: «Se ne parla più avanti»
+- Fonte: elemento 68 del bot Analyst, 02/12/2026, evento e1048, risposta scelta fra i pulsanti della domanda «La regola «vedi solo ciò che vedevi già nello strumento di origine» entra negli accessi di Koala?» (scelte: «Sì, nel disegno attuale», consigliata; «Se ne parla più avanti»); report di Analyst «Fivo contro Koala», decisione 3 (il collegamento al report sta nella cassetta); segnalazione `aa4c12bc`.
+- Cambia: la regola non entra ora nel disegno degli accessi di Koala; resta un'idea da riprendere più avanti.
+- Tocca: 30/11/2026, «Il disegno degli accessi va bene, con i tre cerchi e quell'ordine»: resta com'è.
+
 ## 02/12/2026 — Il prodotto dei bot si chiama Koala Team
 - Parole: «Koala Team»
 - Fonte: elemento 70 del bot Analyst, 02/12/2026, evento e1034, risposta scelta fra i pulsanti della domanda «Come si chiama il prodotto dei bot?» (scelte: «Koala Team», consigliata; «Koala Ufficio, solo in italiano»; «Resta Koala Manager, come l'azienda»); report di Analyst «Il nome dell'azienda Koala», decisione 2 (il collegamento al report sta nella cassetta); segnalazione `808b793f`.
