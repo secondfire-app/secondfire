@@ -272,10 +272,9 @@ function Screen() {
       {tab === "procedures" ? (
         <KoalaProcedureProposalsView
           proposals={[
-            { proposal: v3, active: v2 },
-            { proposal: newProcedure, active: null },
+            { proposal: v3, active: v2, canDecide: true },
+            { proposal: newProcedure, active: null, canDecide: false },
           ]}
-          canDecide
           history={history}
           onDecide={noop}
           onHistory={(id) =>

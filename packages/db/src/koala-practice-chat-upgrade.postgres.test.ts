@@ -79,6 +79,7 @@ const practiceChat = [
   "29990138000000_koala_refresh_organization_barriers",
   // Koala fork, 02/12/2026: versions and approvals of procedures shared with the organization.
   "29990139000000_koala_organization_procedures",
+  "29990140000000_koala_shared_procedure_files",
 ];
 
 function copyInstalledHistory(destination: string) {

@@ -445,6 +445,33 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       });
     });
 
+    it("keeps a shared procedure unchanged when the agent tools propose an edit or a removal", async () => {
+      const before = await skill();
+      const actor = scope("memberA");
+      const source = { botId: company.botId };
+      const edited = await agent("memberA", () =>
+        skillUpdateFromTool(
+          db.prisma,
+          actor,
+          { skillId, body: "Proposta dello strumento." },
+          undefined,
+          source,
+        ),
+      );
+      const removed = await agent("memberA", () =>
+        skillDeleteFromTool(db.prisma, actor, { skillId }, source),
+      );
+      for (const result of [edited, removed]) {
+        expect(result).toMatchObject({ ok: true, proposed: true, versionId: expect.any(String) });
+        expect(
+          await as("owner", () =>
+            decideKoalaProcedure(db.prisma, String(result.versionId), false, "app"),
+          ),
+        ).toBe("rejected");
+      }
+      expect(await skill()).toEqual(before);
+    });
+
     it("a proposed new shared procedure becomes the organization's when the owner approves it", async () => {
       const content = body("chiusura-mese", "Testo inventato.");
       const proposal = await agent("memberA", () =>

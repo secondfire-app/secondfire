@@ -55,7 +55,7 @@ export function koalaProcedureOwnedBy(scope: Pick<KoalaPracticeScope, "spaceId">
 
 /** What a person or an agent is told when the change waits for the owner or an administrator. */
 export const KOALA_PROCEDURE_PROPOSED_MESSAGE =
-  "Modifica proposta: diventa attiva quando la approva il titolare o un amministratore dello spazio.";
+  "Modifica proposta: diventa attiva quando la approva il titolare o un amministratore responsabile della procedura.";
 
 /** The refusal the database gives a change nobody with the role approved. */
 export function isKoalaProcedureApprovalError(error: unknown): boolean {

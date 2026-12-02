@@ -499,13 +499,22 @@ describe("skill tools", () => {
   it("advertises the personal recipe when a shared name overlaps", async () => {
     prisma = makePrisma([
       { ...owner, id: "personal", name: "Daily review", source: "user" },
-      { organizationId: "org-1", id: "shared", name: "daily review", source: "user" },
+      {
+        organizationId: "org-1",
+        id: "shared",
+        name: "daily review",
+        source: "user",
+        files: { "note.md": "Riferimento condiviso." },
+      },
     ]);
 
     const records = await listAgentSkillRecords(prisma as never, owner);
     expect(records.filter(({ name }) => name.toLowerCase() === "daily review")).toEqual([
       expect.objectContaining({ id: "personal" }),
     ]);
+    expect(
+      await skillReadFromTool(prisma as never, owner, { skillId: "shared", file: "note.md" }),
+    ).toEqual({ name: "daily review", file: "note.md", content: "Riferimento condiviso." });
     expect(await skillReadFromTool(prisma as never, owner, { name: "daily review" })).toMatchObject(
       {
         name: "Daily review",

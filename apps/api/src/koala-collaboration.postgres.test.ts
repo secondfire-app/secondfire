@@ -32,7 +32,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
     let db: ReturnType<typeof createDb>;
     let company: KoalaPracticeCompany;
     const jobs = { enqueue: vi.fn(async () => undefined), enqueueIn: vi.fn(async () => undefined) };
-    const rpc = (person: KoalaPracticePerson) =>
+    const rpc = (person: KoalaPracticePerson, tenant = company) =>
       createRouterClient(
         createRouter({
           prisma: db.prisma,
@@ -40,7 +40,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
           jobs,
           env: {},
         } as unknown as RouterDeps),
-        { context: { actor: koalaPracticeActor(company, person), sessionId: "approvazioni" } },
+        { context: { actor: koalaPracticeActor(tenant, person), sessionId: "approvazioni" } },
       );
 
     beforeAll(async () => {
@@ -145,6 +145,45 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         }),
       );
       expect(now.content).toBe("Primo testo.");
+    });
+
+    it("uses the organization role to offer and accept a shared procedure decision", async () => {
+      const tenant = await seedKoalaPracticeCompany(db.prisma, "schermate-condivise");
+      await runAsSystem("test fixture: separate organization and space roles", async () => {
+        await db.prisma.member.updateMany({
+          where: { organizationId: tenant.organizationId, userId: tenant.people.memberB },
+          data: { role: "admin" },
+        });
+        await db.prisma.member.updateMany({
+          where: { organizationId: tenant.organizationId, userId: tenant.people.owner },
+          data: { role: "member" },
+        });
+      });
+      const actor = koalaPracticeActor(tenant, "memberA");
+      const id = await runAsTenant(actor, () =>
+        proposeKoalaProcedure(db.prisma, actor, {
+          name: "condivisa",
+          description: "Procedura inventata",
+          content: "Testo da approvare.",
+          change: "create",
+          organization: true,
+        }),
+      );
+      for (const [person, allowed] of [
+        ["owner", false],
+        ["memberB", true],
+      ] as const) {
+        const { proposals } = await rpc(person, tenant).koalaProcedures.proposals({});
+        expect(proposals.find(({ proposal }) => proposal.id === id)?.canDecide).toBe(allowed);
+      }
+      await expect(
+        rpc("owner", tenant).koalaProcedures.decide({ versionId: id, approve: true }),
+      ).rejects.toThrow();
+      expect(
+        await rpc("memberB", tenant).koalaProcedures.decide({ versionId: id, approve: true }),
+      ).toEqual({
+        status: "active",
+      });
     });
 
     it("keeps a lesson for everyone proposed with its reason, and the log for the owner", async () => {

@@ -324,15 +324,17 @@ export function KoalaProcedureHistory({
 
 export function KoalaProcedureProposalsView({
   proposals,
-  canDecide,
   busy,
   history,
   onDecide,
   onHistory,
   onRestore,
 }: {
-  proposals: Array<{ proposal: KoalaProcedureVersionDto; active: KoalaProcedureVersionDto | null }>;
-  canDecide: boolean;
+  proposals: Array<{
+    proposal: KoalaProcedureVersionDto;
+    active: KoalaProcedureVersionDto | null;
+    canDecide: boolean;
+  }>;
   busy?: string | null;
   history: Record<string, KoalaProcedureVersionDto[] | undefined>;
   onDecide: (proposal: KoalaProcedureVersionDto, approve: boolean) => void;
@@ -349,7 +351,7 @@ export function KoalaProcedureProposalsView({
     );
   return (
     <ul className="flex flex-col gap-4" aria-label={t`Proposed procedures`}>
-      {proposals.map(({ proposal, active }) => (
+      {proposals.map(({ proposal, active, canDecide }) => (
         <li
           key={proposal.id}
           className="flex flex-col gap-3 rounded-xl border p-4"

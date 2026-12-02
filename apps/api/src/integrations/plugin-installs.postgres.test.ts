@@ -359,8 +359,15 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
       });
       try {
         expect(skill).toMatchObject({ organization: true, readOnly: false });
+        const fileEdit = { skillId: skill.id, file: { path: "note.md", content: "Nuovo testo" } };
+        const readOnly = {
+          code: "FORBIDDEN",
+          message: "Gli allegati delle competenze condivise sono in sola lettura.",
+        };
+        await expect(rpc.agentSkills.update(fileEdit)).rejects.toMatchObject(readOnly);
         await runAsTenant(teammate, async () => {
           const member = client(teammate);
+          await expect(member.agentSkills.update(fileEdit)).rejects.toMatchObject(readOnly);
           expect(await member.agentSkills.get({ skillId: skill.id })).toMatchObject({
             organization: true,
             readOnly: true,

@@ -169,7 +169,6 @@ export function KoalaCollaborationPage() {
       ) : (
         <KoalaProcedureProposalsView
           proposals={procedures.data.proposals}
-          canDecide={procedures.data.canDecide}
           busy={busy}
           history={history}
           onHistory={showHistory}

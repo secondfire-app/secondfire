@@ -200,17 +200,19 @@ export function createAgentSkillsService(
     skillId: string,
     file: NonNullable<UpdateAgentSkillInput["file"]>,
   ): Promise<AgentSkill> {
-    const { skill, organizationId } = await withTransactionRetry(() =>
+    return withTransactionRetry(() =>
       prisma.$transaction(async (tx) => {
         const existing = await tx.agentSkill.findFirst({
           where: { id: skillId, ...personalOrOrganizationItemIn(actor) },
           include: { availableIn: AVAILABILITY_SELECT },
         });
         if (!existing) throw new IsolationError();
-        const managedId = existing.organizationId
-          ? await requireManagedOrganizationId(tx, actor)
-          : null;
-        const where = { id: skillId, ...personalOrManagedOrganizationItemIn(actor, managedId) };
+        if (existing.organizationId && existing.source === "user") {
+          throw new ClientError(
+            "FORBIDDEN",
+            "Gli allegati delle competenze condivise sono in sola lettura.",
+          );
+        }
         if (existing.source !== "user") {
           throw new ClientError("BAD_REQUEST", "Only custom skills can have files updated.");
         }
@@ -224,10 +226,7 @@ export function createAgentSkillsService(
                 "reject",
               );
         if (Object.hasOwn(current, file.path) && current[file.path] === file.content) {
-          return {
-            skill: mapAgentSkill(existing, managedId),
-            organizationId: existing.organizationId,
-          };
+          return mapAgentSkill(existing);
         }
 
         const files = { ...current, [file.path]: file.content };
@@ -251,7 +250,8 @@ export function createAgentSkillsService(
         // Compare the file map itself. Document edits can commit without invalidating this write.
         const updated = await tx.agentSkill.updateMany({
           where: {
-            ...where,
+            id: skillId,
+            ...personalOrManagedOrganizationItemIn(actor, null),
             source: "user",
             files: { equals: existing.files ?? Prisma.AnyNull },
           },
@@ -260,14 +260,9 @@ export function createAgentSkillsService(
         if (updated.count !== 1) {
           throw new TransactionConflictError("The skill changed while saving its file. Try again.");
         }
-        return {
-          skill: mapAgentSkill(await visible(actor, skillId, tx), managedId),
-          organizationId: existing.organizationId,
-        };
+        return mapAgentSkill(await visible(actor, skillId, tx));
       }),
     );
-    await signalOrganizationCapabilities(prisma, events, organizationId);
-    return skill;
   }
 
   return {

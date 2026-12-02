@@ -7,13 +7,17 @@ import { Client } from "pg";
 import { expect, it } from "vitest";
 import { createDb } from "./database/client.js";
 import { deployMigrations } from "./database/deferred-migrations.js";
+import { runAsSystem, runAsTenant } from "./database/row-security.js";
 import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
 import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
 import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
+import { seedKoalaPracticeCompany } from "./koala-practices.test-support.js";
+import { listKoalaProcedureVersions, restoreKoalaProcedureVersion } from "./koala-procedures.js";
 
 const dbPackageDir = fileURLToPath(new URL("..", import.meta.url));
 const migrations = join(dbPackageDir, "prisma/migrations");
 const refresh = "29990138000000_koala_refresh_organization_barriers";
+const frozenFiles = "29990140000000_koala_shared_procedure_files";
 const incoming = new Set([
   "20270101000400_free_byok_tiers",
   "20270101100000_bot_access",
@@ -28,6 +32,7 @@ const incoming = new Set([
   refresh,
   // Koala fork, 02/12/2026: versions and approvals of procedures shared with the organization.
   "29990139000000_koala_organization_procedures",
+  frozenFiles,
 ]);
 
 function copyInstalledHistory(destination: string) {
@@ -77,14 +82,72 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
       cleanup.unshift(() => runtime.pool.end());
       await koalaAssertAccessCoverage(runtime.prisma);
 
-      const deploy = () =>
+      const deploy = (migrationsDir = migrations) =>
         deployMigrations({
           migrationUrl: upgraded.migrationUrl,
-          migrationsDir: migrations,
+          migrationsDir,
           dbPackageDir,
         });
+      for (const name of incoming) {
+        if (name !== frozenFiles)
+          cpSync(join(migrations, name), join(old, name), { recursive: true });
+      }
+      await deploy(old);
+      const company = await seedKoalaPracticeCompany(runtime.prisma, "allegati-storici");
+      const owner = { spaceId: company.spaceId, userId: company.people.owner };
+      await runAsSystem("test fixture: organization administrator", () =>
+        runtime.prisma.member.updateMany({
+          where: { userId: owner.userId, organizationId: company.organizationId },
+          data: { role: "admin" },
+        }),
+      );
+      const files = { "istruzioni.md": "Riferimento inventato già presente." };
+      const skill = await runAsTenant(owner, () =>
+        runtime.prisma.agentSkill.create({
+          data: {
+            name: "storica",
+            description: "Procedura storica",
+            content: "Primo testo.",
+            organizationId: company.organizationId,
+            files,
+            source: "user",
+          },
+        }),
+      );
       await deploy();
       await deploy();
+      const readFiles = () =>
+        runtime.prisma.agentSkill.findUniqueOrThrow({
+          where: { id: skill.id },
+          select: { files: true },
+        });
+      await runAsTenant({ spaceId: company.spaceId, userId: company.people.memberA }, async () => {
+        expect(await readFiles()).toEqual({ files });
+      });
+      for (const scope of [owner, { ...owner, workPractices: [] }]) {
+        await expect(
+          runAsTenant(scope, () =>
+            runtime.prisma.agentSkill.update({
+              where: { id: skill.id },
+              data: { files: { "istruzioni.md": "Altra istruzione." } },
+            }),
+          ),
+        ).rejects.toThrow("Gli allegati delle competenze condivise sono in sola lettura.");
+      }
+      await runAsTenant(owner, async () => {
+        const [original] = await listKoalaProcedureVersions(runtime.prisma, owner, skill.id);
+        await runtime.prisma.agentSkill.update({
+          where: { id: skill.id },
+          data: { content: "Secondo testo." },
+        });
+        await restoreKoalaProcedureVersion(runtime.prisma, original!.id, "app");
+        expect(
+          await runtime.prisma.agentSkill.findUniqueOrThrow({
+            where: { id: skill.id },
+            select: { content: true, files: true },
+          }),
+        ).toEqual({ content: "Primo testo.", files });
+      });
       // Earlier 2999 migrations are already applied and cannot protect new upstream tables.
       await koalaAssertAccessCoverage(runtime.prisma);
 

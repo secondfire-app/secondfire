@@ -411,7 +411,7 @@ export async function skillUpdateFromTool(
     name: input.name,
   });
   if (!existing) return { error: "Skill not found." };
-  if (existing.readOnly || existing.source !== "user" || existing.id.startsWith("builtin:")) {
+  if (existing.source !== "user" || existing.id.startsWith("builtin:")) {
     return { error: "Builtin and plugin skills are read-only." };
   }
 
@@ -447,6 +447,17 @@ export async function skillUpdateFromTool(
   if (invalid) return { error: invalid };
   const oversized = rejectOversizedContent(nextContent);
   if (oversized) return { error: oversized };
+
+  if (existing.readOnly) {
+    // Shared user-authored skills are read-only to the tool; an organization manager decides.
+    return proposedChange(prisma, owner, source, {
+      skillId: existing.id,
+      name: nextName,
+      description: nextDescription,
+      content: nextContent,
+      change: "update",
+    });
+  }
 
   const renamed = nextName !== existing.name;
   if (nextName.toLowerCase() !== existing.name.toLowerCase()) {
@@ -530,8 +541,17 @@ export async function skillDeleteFromTool(
 ): Promise<Record<string, unknown>> {
   const existing = await findOwnedSkill(prisma, owner, input);
   if (!existing) return { error: "Skill not found." };
-  if (existing.readOnly || existing.source !== "user" || existing.id.startsWith("builtin:")) {
+  if (existing.source !== "user" || existing.id.startsWith("builtin:")) {
     return { error: "Builtin and plugin skills are read-only." };
+  }
+  if (existing.readOnly) {
+    return proposedChange(prisma, owner, source, {
+      skillId: existing.id,
+      name: existing.name,
+      description: existing.description,
+      content: existing.content,
+      change: "delete",
+    });
   }
   let deleted: { count: number };
   try {

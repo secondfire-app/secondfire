@@ -93,6 +93,7 @@ const added = [
   "29990138000000_koala_refresh_organization_barriers",
   // Koala fork, 02/12/2026: versions and approvals of procedures shared with the organization.
   "29990139000000_koala_organization_procedures",
+  "29990140000000_koala_shared_procedure_files",
 ];
 // Two upstream migrations are `-- deferred`: the first run after the install holds them back.
 // The 22/11 merge adds a third deferred migration, preserving the operator speech allowances.

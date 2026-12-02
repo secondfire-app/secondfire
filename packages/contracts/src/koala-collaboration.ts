@@ -120,6 +120,7 @@ export const koalaProceduresContract = {
       canDecide: z.boolean(),
       proposals: z.array(
         z.object({
+          canDecide: z.boolean(),
           proposal: KoalaProcedureVersionSchema,
           active: KoalaProcedureVersionSchema.nullable(),
         }),

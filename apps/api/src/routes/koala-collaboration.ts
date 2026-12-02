@@ -22,6 +22,7 @@ import {
   listKoalaProcedureProposals,
   listKoalaProcedureVersions,
   listKoalaWorkEvents,
+  managedOrganizationId,
   rejectKoalaLesson,
   restoreKoalaProcedureVersion,
   revokeKoalaApproval,
@@ -201,11 +202,20 @@ export function koalaCollaborationRoutes({ authed, deps }: RouterContext) {
           actor,
           proposals.flatMap((proposal) => (proposal.byUserId ? [proposal.byUserId] : [])),
         );
+        const [managesSpace, managedOrganization] = await Promise.all([
+          koalaIsSpaceManager(deps.prisma, actor),
+          proposals.some((proposal) => proposal.organizationId)
+            ? managedOrganizationId(deps.prisma, actor)
+            : null,
+        ]);
         return {
-          canDecide: await koalaIsSpaceManager(deps.prisma, actor),
+          canDecide: managesSpace,
           proposals: proposals.map((proposal) => {
             const current = active.get(proposal.lineageId) ?? null;
             return {
+              canDecide: proposal.organizationId
+                ? proposal.organizationId === managedOrganization
+                : managesSpace,
               proposal: versionDto(proposal, names),
               active: current ? versionDto(current, names) : null,
             };

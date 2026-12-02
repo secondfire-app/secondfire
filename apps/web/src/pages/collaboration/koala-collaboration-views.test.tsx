@@ -93,8 +93,7 @@ it("shows what a proposal changes, line by line, and offers to go back to a vers
   const onRestore = vi.fn();
   const node = await render(
     <KoalaProcedureProposalsView
-      proposals={[{ proposal, active }]}
-      canDecide
+      proposals={[{ proposal, active, canDecide: true }]}
       history={{ skill: [proposal, { ...active, status: "superseded" }] }}
       onDecide={vi.fn()}
       onHistory={vi.fn()}
@@ -110,6 +109,32 @@ it("shows what a proposal changes, line by line, and offers to go back to a vers
   )!;
   await act(async () => restore.click());
   expect(onRestore).toHaveBeenCalledWith(expect.objectContaining({ id: "v1" }));
+});
+
+it("offers decisions and restores only for procedures the person manages", async () => {
+  const personal = version({ id: "p", lineageId: "personal", status: "proposed" });
+  const shared = version({ id: "s", lineageId: "shared", status: "proposed" });
+  const node = await render(
+    <KoalaProcedureProposalsView
+      proposals={[
+        { proposal: personal, active: null, canDecide: false },
+        { proposal: shared, active: null, canDecide: true },
+      ]}
+      history={{
+        personal: [version({ id: "p1", status: "superseded" })],
+        shared: [version({ id: "s1", status: "superseded" })],
+      }}
+      onDecide={vi.fn()}
+      onHistory={vi.fn()}
+      onRestore={vi.fn()}
+    />,
+  );
+  const rows = [...node.querySelectorAll('[data-testid="koala-procedure-proposal"]')];
+  const buttons = rows.map((row) => [...row.querySelectorAll("button")].map((b) => b.textContent));
+  for (const label of ["Approve", "Reject", "Go back to this version"]) {
+    expect(buttons[0]).not.toContain(label);
+    expect(buttons[1]).toContain(label);
+  }
 });
 
 it("says why a lesson is blocked", async () => {
