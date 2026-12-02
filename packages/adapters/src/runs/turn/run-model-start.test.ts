@@ -114,3 +114,32 @@ it("rifiuta il secondo modello della stessa chiave e un modello assegnato che es
     vi.unstubAllEnvs();
   }
 });
+
+it.each(["revoca", "sostituzione"] as const)(
+  "ferma la lettura lenta di una chiave aziendale in caso di %s",
+  async (change) => {
+    const { resolveOrganizationModelKey } = await import("./run-model.js");
+    let current: { secretId: string; ciphertext: string } | null = {
+      secretId: "inventato",
+      ciphertext: "prima-copia",
+    };
+    const deps = {
+      prisma: { organizationModelConnection: { findFirst: async () => current } },
+      secretStore: {
+        load: async () => {
+          current = change === "revoca" ? null : { secretId: "nuovo", ciphertext: "altra-copia" };
+          return "chiave-inventata";
+        },
+      },
+    } as unknown as ExecutorDeps;
+    await expect(
+      resolveOrganizationModelKey(
+        deps,
+        { spaceId: "ufficio", userId: "persona" },
+        "organization:azienda",
+        "openai",
+        "fixture-model",
+      ),
+    ).rejects.toThrow("revocato");
+  },
+);

@@ -117,6 +117,7 @@ export async function fleetPrepareDeps(
       hostedProvider,
       secretStore: deps.secretStore,
       codexCatalog: deps.codexCatalog,
+      allowPrivateEndpoint: deps.mcpAllowPrivateEndpoint === true,
       refreshExpiredCredential: (credentialScope, secretId, provider) =>
         kickModelCredentialRefresh(
           deps.prisma,
@@ -314,16 +315,20 @@ export async function resolveOrganizationModelKey(
     provider,
     modelId,
     row,
-    async () =>
-      Boolean(
-        await selectedOrganizationModelConnection(
-          deps.prisma,
-          scope,
-          connectionId,
-          provider,
-          modelId,
-        ),
-      ),
+    async (expected) => {
+      const current = await selectedOrganizationModelConnection(
+        deps.prisma,
+        scope,
+        connectionId,
+        provider,
+        modelId,
+      );
+      return Boolean(
+        current &&
+          (!expected ||
+            (current.secretId === expected.secretId && current.ciphertext === expected.ciphertext)),
+      );
+    },
     registerSecrets,
   );
 }
@@ -346,7 +351,9 @@ export async function resolvePracticeCompanyModel(
   deps: CompanyModelDeps,
   scope: CompanyScope & { practiceId: string },
   row: CompanyConnection,
-  stillAuthorized: () => Promise<boolean>,
+  stillAuthorized: (
+    expected?: Pick<CompanyConnection, "secretId" | "ciphertext">,
+  ) => Promise<boolean>,
 ): Promise<AgentRunRequest["model"]> {
   const resolved = await organizationModelMaterial(
     deps,
@@ -369,7 +376,9 @@ async function organizationModelMaterial(
   provider: string,
   modelId: string,
   row: Pick<CompanyConnection, "ciphertext" | "secretId" | "modelId" | "supportsImages">,
-  stillAuthorized: () => Promise<boolean>,
+  stillAuthorized: (
+    expected?: Pick<CompanyConnection, "secretId" | "ciphertext">,
+  ) => Promise<boolean>,
   registerSecrets?: (values: string[]) => void,
   practiceId?: string,
 ): Promise<
@@ -400,7 +409,7 @@ async function organizationModelMaterial(
         })
       : undefined;
   if (authError && !live) throw new UnavailableModelForAuthError(authError);
-  if (live && !(await stillAuthorized()))
+  if (!(await stillAuthorized(row)))
     throw new ModelConnectionGoneError("Collegamento aziendale revocato.");
   const redact = secretValuesToRedact(secret);
   registerSecrets?.(redact);

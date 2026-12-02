@@ -53,8 +53,8 @@ export function koalaPracticeChatModelResolver(deps: {
   return async (writer) => {
     const row = await companyPracticeModel(deps.prisma, writer, writer.practiceId);
     if (!row) return null;
-    const isCurrent = async () =>
-      runAsSystem(
+    const isCurrent = async (expected?: { secretId: string; ciphertext: string }) => {
+      const granted = await runAsSystem(
         "check the original reader and paying company for this one practice before its model call",
         () =>
           runAsTenant({ spaceId: writer.spaceId, userId: writer.userId }, async () => {
@@ -65,12 +65,18 @@ export function koalaPracticeChatModelResolver(deps: {
             return current?.allowed === true;
           }),
       );
-    const [material] = await runAsSystem(
-      "read the paying connection for the practice already authorized for this reader",
-      () =>
-        deps.prisma.$queryRaw<{ secretId: string; ciphertext: string }[]>`
+      if (!granted || !expected) return granted;
+      const [current] = await loadMaterial();
+      return current?.secretId === expected.secretId && current.ciphertext === expected.ciphertext;
+    };
+    const loadMaterial = () =>
+      runAsSystem(
+        "read the paying connection for the practice already authorized for this reader",
+        () =>
+          deps.prisma.$queryRaw<{ secretId: string; ciphertext: string }[]>`
         SELECT * FROM koala_practice_model_material(${writer.spaceId},${writer.practiceId},${row.id})`,
-    );
+      );
+    const [material] = await loadMaterial();
     if (!material) return null;
     const model = await resolvePracticeCompanyModel(
       deps,
