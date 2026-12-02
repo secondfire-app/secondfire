@@ -12,6 +12,8 @@ export async function koalaUseSemanticReadAllowed(
   provider: SemanticMemoryProvider,
 ) {
   if (!context.runId) return true;
+  const origin = await koalaUseOrigin(db, context);
+  if (!origin?.internalAudience || !origin.solo) return false;
   if (["hindsight", "supermemory", "serenity"].includes(provider.describe().id)) return true;
-  return !(await koalaUseOrigin(db, context))?.chatScoped;
+  return !origin.chatScoped;
 }

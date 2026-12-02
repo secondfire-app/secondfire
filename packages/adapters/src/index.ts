@@ -123,6 +123,7 @@ export * from "./koala-use-file-browser.js";
 export * from "./koala-use-file-cleanup.js";
 export * from "./koala-work-loop.js";
 export * from "./locks/advisory-lock.js";
+export * from "./mcp/koala-postiz.js";
 export * from "./mcp/mcp-connector.js";
 export * from "./mcp/mcp-emulator.js";
 export * from "./mcp/mcp-oauth.js";

@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { hasActiveComputerControl } from "@rakazo/adapters";
 import { openScreenCapability, SCREEN_TARGET_ENDPOINT } from "@rakazo/core/node/screen-capability";
 import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import { assertKoalaComputerAudience, runAsSystem } from "@rakazo/db";
 import type { Hono } from "hono";
 import { requestBodyLimit } from "../http/request-body-limit.js";
 
@@ -26,30 +26,66 @@ export function mountScreenTarget(app: Hono, prisma: PrismaClient, secret: strin
     if (!capability) return c.body(null, 403);
     const { scope, target } = capability;
     // The sealed capability, not a session, names the bot and computer.
-    const bot = await runAsSystem("check a screen proxy capability", () =>
-      prisma.bot.findFirst({
-        where: {
-          id: scope.botId,
-          computerId: scope.computerId,
-          archivedAt: null,
-          screenGeneration: scope.botGeneration,
-        },
-        select: {
-          computer: {
-            select: {
-              screenGeneration: true,
-              providerRef: true,
-              state: true,
-              controlHolder: true,
-              controlLeaseId: true,
-              controlBotId: true,
-              controlLeaseExpiresAt: true,
+    const computer = await runAsSystem(
+      "check the signed computer and the current human audience",
+      async () => {
+        if (scope.userId) {
+          const disk = await prisma.computer.findFirst({
+            where: {
+              id: scope.computerId,
+              koalaBase: {
+                bots: {
+                  some: {
+                    id: scope.botId,
+                    archivedAt: null,
+                    screenGeneration: scope.botGeneration,
+                  },
+                },
+              },
+            },
+          });
+          if (!disk || !disk.koalaBaseId || disk.userId !== scope.userId) return null;
+          const member = await prisma.spaceMember.findFirst({
+            where: { spaceId: disk.spaceId, userId: scope.userId },
+            select: { id: true },
+          });
+          if (!member) return null;
+          try {
+            await assertKoalaComputerAudience(
+              prisma,
+              { spaceId: disk.spaceId, userId: scope.userId, botId: scope.botId },
+              disk,
+            );
+          } catch {
+            return null;
+          }
+          return disk;
+        }
+        const bot = await prisma.bot.findFirst({
+          where: {
+            id: scope.botId,
+            computerId: scope.computerId,
+            archivedAt: null,
+            screenGeneration: scope.botGeneration,
+          },
+          select: {
+            computer: {
+              select: {
+                screenGeneration: true,
+                providerRef: true,
+                state: true,
+                controlHolder: true,
+                controlLeaseId: true,
+                controlBotId: true,
+                controlLeaseExpiresAt: true,
+                koalaQuarantined: true,
+              },
             },
           },
-        },
-      }),
+        });
+        return bot?.computer?.koalaQuarantined ? null : bot?.computer;
+      },
     );
-    const computer = bot?.computer;
     if (
       !computer ||
       computer.screenGeneration !== scope.computerGeneration ||

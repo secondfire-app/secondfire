@@ -1,13 +1,36 @@
 import { ORPCError } from "@orpc/server";
-import { createKoalaAccessService } from "@rakazo/db";
+import { createAdapterContext } from "@rakazo/adapter-kit";
+import { attachmentMaxBytes } from "@rakazo/contracts";
+import {
+  changeKoalaKnowledge,
+  createKoalaAccessService,
+  koalaDelegations,
+  koalaKnowledgeAttachment,
+  koalaResourcePermissions,
+  koalaSharedKnowledge,
+  shareKoalaKnowledge,
+} from "@rakazo/db";
 import { windowCounter } from "../http/window-counter.js";
 import type { RouterContext } from "./context.js";
 
 export function koalaAccessRoutes({ authed, deps }: RouterContext) {
   const service = createKoalaAccessService(deps.prisma);
+  const resources = koalaResourcePermissions(deps.prisma);
+  const delegations = koalaDelegations(deps.prisma);
   const reads = windowCounter(60_000),
     writes = windowCounter(60_000);
-  const readMethods = new Set(["me", "company", "agent", "team", "notices", "removalPreview"]);
+  const readMethods = new Set([
+    "knowledge",
+    "knowledgeAttachment",
+    "resources",
+    "delegations",
+    "me",
+    "company",
+    "agent",
+    "team",
+    "notices",
+    "removalPreview",
+  ]);
   const api = authed.use(async ({ context, path, next }) => {
     const read = readMethods.has(path.at(-1) ?? "");
     if ((read ? reads : writes)(context.actor.userId) > (read ? 300 : 60))
@@ -18,6 +41,46 @@ export function koalaAccessRoutes({ authed, deps }: RouterContext) {
   }).koalaAccess;
   return {
     koalaAccess: {
+      knowledge: api.knowledge.handler(({ context }) =>
+        koalaSharedKnowledge(deps.prisma, context.actor),
+      ),
+      knowledgeShare: api.knowledgeShare.handler(({ context, input }) =>
+        shareKoalaKnowledge(
+          deps.prisma,
+          context.actor,
+          input,
+          attachmentMaxBytes(deps.env),
+          (key) =>
+            deps.artifacts.get(
+              key,
+              createAdapterContext(context.actor, "knowledge", input.messageId),
+            ),
+        ),
+      ),
+      knowledgeChange: api.knowledgeChange.handler(({ context, input }) =>
+        changeKoalaKnowledge(deps.prisma, context.actor, input),
+      ),
+      knowledgeAttachment: api.knowledgeAttachment.handler(({ context, input }) =>
+        koalaKnowledgeAttachment(deps.prisma, context.actor, input.entryId, input.id),
+      ),
+      resources: api.resources.handler(({ context }) => resources.list(context.actor)),
+      resourceChange: api.resourceChange.handler(({ context, input }) =>
+        resources.change(context.actor, input),
+      ),
+      delegations: api.delegations.handler(async ({ context }) =>
+        (await delegations.list(context.actor)).map((row) => ({
+          ...row,
+          grantedAt: row.grantedAt.toISOString(),
+          expiresAt: row.expiresAt?.toISOString() ?? null,
+          revokedAt: row.revokedAt?.toISOString() ?? null,
+        })),
+      ),
+      delegationGrant: api.delegationGrant.handler(({ context, input }) =>
+        delegations.grant(context.actor, input),
+      ),
+      delegationRevoke: api.delegationRevoke.handler(({ context, input }) =>
+        delegations.revoke(context.actor, input.id),
+      ),
       me: api.me.handler(({ context }) => service.me(context.actor)),
       company: api.company.handler(({ context }) => service.company(context.actor)),
       agent: api.agent.handler(({ context, input }) => service.agent(context.actor, input.botId)),

@@ -226,7 +226,11 @@ export async function koalaArtifactsDataLevel(
 export async function koalaRaiseRunLevel(
   db: Raw,
   run: { id: string; spaceId: string },
-  reached: { artifactIds?: readonly string[]; threadIds?: readonly string[] },
+  reached: {
+    levels?: readonly KoalaDataLevel[];
+    artifactIds?: readonly string[];
+    threadIds?: readonly string[];
+  },
 ): Promise<KoalaDataLevel> {
   const threadIds = [...new Set(reached.threadIds ?? [])];
   const fromThreads = threadIds.length
@@ -239,6 +243,7 @@ export async function koalaRaiseRunLevel(
     : [];
   const level = koalaMaxDataLevel([
     await koalaArtifactsDataLevel(db, run.spaceId, reached.artifactIds ?? []),
+    ...(reached.levels ?? []),
     ...fromThreads.map((row) => koalaDataLevel(row.level)),
   ]);
   const [row] = await runAsSystem(

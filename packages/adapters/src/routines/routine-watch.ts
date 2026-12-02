@@ -32,6 +32,7 @@ import {
   createThreadMessageInTransaction,
   listApprovalRules,
   parseComputerMode,
+  withKoalaAccessSubject,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { scheduleComputerSleep } from "../computers/computer-idle.js";
@@ -500,18 +501,20 @@ async function toolContext(
   prisma: PrismaClient,
   routine: RoutineWatchTarget,
 ): Promise<AdapterContext> {
-  const rows = await prisma.connection.findMany({
-    where: connectionIn(routine),
-    select: {
-      id: true,
-      connectorId: true,
-      organizationId: true,
-      provider: true,
-      providerRef: true,
-      displayName: true,
-      status: true,
-    },
-  });
+  const rows = await withKoalaAccessSubject(routine, () =>
+    prisma.connection.findMany({
+      where: connectionIn(routine),
+      select: {
+        id: true,
+        connectorId: true,
+        organizationId: true,
+        provider: true,
+        providerRef: true,
+        displayName: true,
+        status: true,
+      },
+    }),
+  );
   return { ...context(routine), ...connectedContext(selectRunConnections(rows, [])) };
 }
 

@@ -7,6 +7,9 @@ import {
 import { contentEncryptionOf } from "./content-encryption.js";
 
 export type KoalaTextTable =
+  | "koala_shared_knowledge"
+  | "koala_shared_versions"
+  | "koala_shared_attachments"
   | "koala_checks"
   | "koala_check_results"
   | "koala_chats"

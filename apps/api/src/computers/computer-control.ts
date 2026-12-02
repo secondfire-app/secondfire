@@ -24,7 +24,13 @@ import {
 import type { Actor, ComputerStatus } from "@rakazo/contracts";
 import { ACTIVE_RUN_STATUSES } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { createRepos, IsolationError, recordComputerRunEnd, spaceIsShared } from "@rakazo/db";
+import {
+  createRepos,
+  IsolationError,
+  koalaComputerForWork,
+  recordComputerRunEnd,
+  spaceIsShared,
+} from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { koalaComputerRpcGuard } from "../koala-access-computer.js";
 import type { RouterDeps } from "../router.js";
@@ -69,16 +75,25 @@ async function leaseHeldByFinishedRun(
   return Boolean(run && !(ACTIVE_RUN_STATUSES as readonly string[]).includes(run.status));
 }
 
+export async function koalaManualComputer(deps: RouterDeps, actor: Actor, botId: string) {
+  const bot = await createRepos(deps.prisma).getBot(actor, botId);
+  if (!bot.computer) return bot;
+  const computer = await koalaComputerForWork(
+    deps.prisma,
+    { spaceId: actor.spaceId, userId: actor.userId, botId },
+    bot.computer,
+  );
+  return { ...bot, computer, computerId: computer.id };
+}
+
 export async function computerStatus(
   deps: RouterDeps,
   actor: Actor,
   botId: string,
 ): Promise<ComputerStatus> {
-  const repos = createRepos(deps.prisma);
-  let bot = await repos.getBot(actor, botId);
-  if (await expireStaleComputerControl(deps, bot.computer)) {
-    bot = await repos.getBot(actor, botId);
-  }
+  let bot = await koalaManualComputer(deps, actor, botId);
+  if (await expireStaleComputerControl(deps, bot.computer))
+    bot = await koalaManualComputer(deps, actor, botId);
   const [work, shared] = await Promise.all([
     resolveComputerWork(deps.prisma, {
       computerId: bot.computer?.id,

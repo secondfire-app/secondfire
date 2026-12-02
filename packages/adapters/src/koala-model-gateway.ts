@@ -10,7 +10,7 @@ import {
   koalaMaxDataLevel,
 } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { koalaLevelRuleForCall, koalaRunDataLevel, runAsSystem } from "@rakazo/db";
+import { assertKoalaRunPermissionsCurrent, koalaLevelRuleForCall, koalaRunDataLevel, runAsSystem } from "@rakazo/db";
 import { koalaFingerprintModelApproved } from "./koala-fingerprint-models.js";
 import type { ModelProviderConnectionType } from "./model-provider-policy.js";
 import { koalaModelDenialMessage, koalaTargetDenial } from "./model-provider-policy.js";
@@ -297,6 +297,7 @@ export class KoalaModelGateway {
   async begin(call: KoalaGatewayCall, preflight = false) {
     const dataLevel = await this.levelOf(call);
     let reason = await denial(call, dataLevel, this.rule);
+    if(!reason) try { await assertKoalaRunPermissionsCurrent(); } catch { reason="I permessi dell’ufficio sono cambiati o non sono verificabili."; }
     const levelDenied = reason?.startsWith(KOALA_LEVEL_DENIAL_PREFIX) ?? false;
     let chargedLoop = call.loopId;
     if (!reason && call.turnRunId && !call.loopId && this.store.turnStep) {

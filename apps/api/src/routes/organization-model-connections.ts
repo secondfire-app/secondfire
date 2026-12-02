@@ -2,7 +2,8 @@ import { loadChatModelConnections } from "@rakazo/adapters";
 import { ClientError } from "@rakazo/core";
 import {
   accountPreferencesChangesScope,
-  lockOrganizationMembers,
+  koalaCanSelectPracticeModel,
+  koalaDelegatedOrganization,
   lockSpaceSettings,
   managedOrganizationId,
   modelRoleTarget,
@@ -52,6 +53,9 @@ export function organizationModelConnectionRoutes({ deps, authed, codexCatalog }
               managedOrganizationId(deps.prisma, actor),
             ])
           : ([[], null] as const);
+        const canSelectPractice =
+          Boolean(managed) ||
+          Boolean(membership && (await koalaCanSelectPracticeModel(deps.prisma, actor)));
         const usable = connections.length
           ? (
               await loadChatModelConnections(
@@ -64,9 +68,14 @@ export function organizationModelConnectionRoutes({ deps, authed, codexCatalog }
           connections: connections.filter((row) => usable.has("organization:" + row.id)),
           selectedId: membership?.organizationModelConnectionId ?? null,
           canManage: managed !== null,
+          ...(canSelectPractice
+            ? {
+                canSelectPractice: true,
+                practiceModelId: connections.find((row) => row.forPractices)?.id ?? null,
+              }
+            : {}),
           ...(managed
             ? {
-                practiceModelId: connections.find((row) => row.forPractices)?.id ?? null,
                 practiceModelNotice: Boolean(
                   (
                     await deps.prisma.organization.findUnique({
@@ -84,11 +93,7 @@ export function organizationModelConnectionRoutes({ deps, authed, codexCatalog }
       async ({ context: { actor }, input }) => {
         const org = await runAsSystem("select the company model for practice chats", () =>
           deps.prisma.$transaction(async (tx) => {
-            const id = await managedOrganizationId(tx, actor);
-            if (!id) throw new OrganizationAdminRequiredError();
-            await lockOrganizationMembers(tx, id);
-            if ((await managedOrganizationId(tx, actor)) !== id)
-              throw new OrganizationAdminRequiredError();
+            const id = await koalaDelegatedOrganization(tx, actor, "practice_model", null, true);
             await tx.organizationModelConnection.updateMany({
               where: { organizationId: id, forPractices: true },
               data: { forPractices: false },

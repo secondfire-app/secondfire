@@ -32,6 +32,7 @@ export * from "./bots/roster-changes.js";
 export * from "./bots/teaching-recordings.js";
 export * from "./computers/computer-runs.js";
 export * from "./computers/computers.js";
+export * from "./computers/koala-computer-audience.js";
 export { withConsultantRequest } from "./consultant-request.js";
 export * from "./consultants.js";
 export * from "./database/client.js";
@@ -97,6 +98,7 @@ export * from "./koala-memory-writer-readers.js";
 // Koala fork, bacheca «Novità» (21/11/2026).
 export * from "./koala-news.js";
 export * from "./koala-officina.js";
+export * from "./koala-operational-delegations.js";
 export * from "./koala-outcomes.js";
 export * from "./koala-person-calls.js";
 export * from "./koala-practice-chat.js";
@@ -106,7 +108,9 @@ export * from "./koala-practice-chat-invites.js";
 export * from "./koala-practices.js";
 export * from "./koala-procedures.js";
 export * from "./koala-projects.js";
+export * from "./koala-resource-permissions.js";
 export * from "./koala-result-files.js";
+export * from "./koala-shared-knowledge.js";
 export * from "./koala-sources.js";
 export * from "./koala-space-look.js";
 export * from "./koala-use-board-events.js";
@@ -173,3 +177,5 @@ export {
 export * from "./threads/thread-takeover.js";
 export * from "./threads/tool-questions.js";
 export * from "./threads/unread-inbox-chats.js";
+
+export * from "./koala-permission-revision.js";

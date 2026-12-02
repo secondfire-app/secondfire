@@ -2026,6 +2026,12 @@ model ComputerUpdate {
 }
 
 model Computer {
+  koalaQuarantined Boolean @default(false)
+  koalaBaseId String?
+  koalaBase Computer? @relation("KoalaAudienceDisks", fields:[koalaBaseId], references:[id], onDelete:Cascade)
+  koalaDisks Computer[] @relation("KoalaAudienceDisks")
+  koalaAudienceKey String?
+  @@unique([koalaBaseId,koalaAudienceKey],map:"koala_computer_audience")
   screenGeneration Int @default(0)
   id                      String                   @id @default(cuid())
   spaceId                 String

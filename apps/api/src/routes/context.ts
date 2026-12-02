@@ -25,6 +25,7 @@ import {
   IsolationError,
   recordSecurityEvent,
   runAsTenant,
+  withKoalaAccessSubject,
   withOriginalOrganizationSharing,
 } from "@rakazo/db";
 import { procedureSecurityEvent } from "../auth/security-audit.js";
@@ -52,16 +53,23 @@ export async function asTenant<T extends { output: unknown }>(
   actor: Actor,
   next: () => T | PromiseLike<T>,
 ): Promise<T> {
-  const result = await runAsTenant(actor, next);
+  const result = await withKoalaAccessSubject(actor, () => runAsTenant(actor, next));
   const output = result.output;
   if (!output || typeof output !== "object" || !(Symbol.asyncIterator in output)) return result;
   const iterator = output as AsyncIterator<unknown> & AsyncIterable<unknown>;
   const scoped: AsyncIterableIterator<unknown> = {
-    next: (...args) => koalaStreamNotFound(runAsTenant(actor, () => iterator.next(...args))),
+    next: (...args) =>
+      koalaStreamNotFound(
+        withKoalaAccessSubject(actor, () => runAsTenant(actor, () => iterator.next(...args))),
+      ),
     return: (value) =>
-      runAsTenant(actor, () => iterator.return?.(value) ?? { done: true as const, value }),
+      withKoalaAccessSubject(actor, () =>
+        runAsTenant(actor, () => iterator.return?.(value) ?? { done: true as const, value }),
+      ),
     throw: (error) =>
-      runAsTenant(actor, () => (iterator.throw ? iterator.throw(error) : Promise.reject(error))),
+      withKoalaAccessSubject(actor, () =>
+        runAsTenant(actor, () => (iterator.throw ? iterator.throw(error) : Promise.reject(error))),
+      ),
     [Symbol.asyncIterator]() {
       return scoped;
     },

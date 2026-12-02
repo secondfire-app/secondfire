@@ -69,6 +69,7 @@ export const modelsRpc = {
           connections: z.array(OrganizationModelConnectionSchema),
           selectedId: Id.nullable(),
           canManage: z.boolean(),
+          canSelectPractice: z.boolean().optional(),
           practiceModelId: Id.nullable().optional(),
           practiceModelNotice: z.boolean().optional(),
         }),

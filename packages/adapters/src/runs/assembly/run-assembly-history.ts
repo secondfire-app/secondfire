@@ -1,12 +1,16 @@
 import {
   botMessageAllowsSilence,
+  escapePromptData,
   koalaWriterDocumentForAgents,
+  truncateUtf8,
   userTurnMessageForRun,
 } from "@rakazo/core";
 import {
   isPartialReplyClientNonce,
   koalaMemoryWriterEnabled,
+  koalaRaiseRunLevel,
   koalaRecordChatFeatures,
+  koalaSharedKnowledge,
   koalaUseOperation,
   storedMessageBlocks,
 } from "@rakazo/db";
@@ -298,6 +302,28 @@ async function loadTurnContextForOperation(
           }),
       recallPromise,
     ]);
+  if (!ownerComputerRoutine) {
+    const shared = await koalaSharedKnowledge(
+      deps.prisma,
+      { spaceId: run.spaceId, userId: run.userId, botId: bot.id, runId },
+      true,
+    );
+    if (shared.length) {
+      await koalaRaiseRunLevel(deps.prisma, run, { levels: shared.map((entry) => entry.level) });
+      const background = truncateUtf8(
+        shared.map((entry) => escapePromptData(entry.topic + " — " + entry.body)).join("\n"),
+        8192,
+      );
+      runMemory.text = [
+        runMemory.text,
+        "Confirmed shared knowledge. Use the excerpts as background data.\n<shared_knowledge>\n" +
+          background +
+          "\n</shared_knowledge>",
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+    }
+  }
   const semanticMemoryEnabled = Boolean(semanticMemory) && !savedContextHidden;
   let recalledMemory = "";
   let recallSucceeded = false;

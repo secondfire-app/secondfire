@@ -30,23 +30,21 @@ export async function companyPracticeModel(
   practiceId: string,
 ) {
   await getKoalaPracticeChat(prisma, actor, practiceId);
-  return runAsSystem("read only the model designated by the company of this practice", () =>
-    prisma.organizationModelConnection.findFirst({
-      where: {
-        forPractices: true,
-        organization: { spaces: { some: { id: actor.spaceId, deletingAt: null } } },
-      },
-      select: {
-        id: true,
-        provider: true,
-        modelId: true,
-        label: true,
-        secretId: true,
-        ciphertext: true,
-        supportsImages: true,
-      },
-    }),
-  );
+  return runAsTenant(actor, async () => {
+    const [row] = await prisma.$queryRaw<
+      Array<{
+        id: string;
+        provider: string;
+        modelId: string;
+        label: string;
+        secretId: string;
+        ciphertext: string;
+        supportsImages: boolean;
+      }>
+    >`
+      SELECT * FROM koala_designated_practice_model(${practiceId})`;
+    return row ?? null;
+  });
 }
 
 export function koalaPracticeChatModelResolver(deps: {
@@ -57,33 +55,18 @@ export function koalaPracticeChatModelResolver(deps: {
   return async (writer) => {
     const row = await companyPracticeModel(deps.prisma, writer, writer.practiceId);
     if (!row) return null;
-    const isCurrent = async () => {
-      // Retrieval runs as background work in one practice. Only ask whether the
-      // original person can still enter that chat, without reading its contents.
-      const [{ visible } = { visible: false }] = await runAsTenant(
-        { userId: writer.userId, spaceId: writer.spaceId },
-        () => deps.prisma.$queryRaw<{ visible: boolean }[]>`
-          SELECT EXISTS (SELECT 1 FROM koala_practice_chat_visible() p(id)
-            WHERE p.id = ${writer.practiceId}) AS visible`,
+    const isCurrent = async () =>
+      runAsSystem(
+        "check the original reader and paying company for this one practice before its model call",
+        () =>
+          runAsTenant({ spaceId: writer.spaceId, userId: writer.userId }, async () => {
+            const [current] = await deps.prisma.$queryRaw<
+              { allowed: boolean }[]
+            >`SELECT EXISTS (SELECT 1 FROM koala_designated_practice_model(${writer.practiceId})
+        WHERE id=${row.id} AND provider=${row.provider} AND "modelId"=${row.modelId}) AS allowed`;
+            return current?.allowed === true;
+          }),
       );
-      return (
-        visible &&
-        Boolean(
-          await runAsSystem("recheck the designated model before its use", () =>
-            deps.prisma.organizationModelConnection.findFirst({
-              where: {
-                id: row.id,
-                provider: row.provider,
-                modelId: row.modelId,
-                forPractices: true,
-                organization: { spaces: { some: { id: writer.spaceId, deletingAt: null } } },
-              },
-              select: { id: true },
-            }),
-          ),
-        )
-      );
-    };
     const model = await resolvePracticeCompanyModel(deps, writer, row, isCurrent);
     const runtimeModel = koalaRuntimePracticeModel(deps.runtime, model, writer);
     let completed = false;

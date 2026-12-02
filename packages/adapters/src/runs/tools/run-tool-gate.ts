@@ -36,7 +36,7 @@ import {
 } from "@rakazo/core";
 import { normalizedHttpUrl, urlSite } from "@rakazo/core/egress";
 import { approvalEffectKey, toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
-import { runSecretKind } from "@rakazo/db";
+import { assertKoalaRunPermissionsCurrent,runSecretKind } from "@rakazo/db";
 import type { ApprovalCardOptions } from "../../approvals/approval-ask.js";
 import {
   approvalActionName,
@@ -158,6 +158,7 @@ export async function gateToolCall(
   request: ToolRequest,
   observer: AgentToolExecutionObserver | undefined,
 ): Promise<GateOutcome> {
+  await assertKoalaRunPermissionsCurrent();
   const { deps, run, runId, context } = ctx;
   const { name, executionId, connectorCall, resolvedTool, nextApprovedTool, approvedEffectKey } =
     request;

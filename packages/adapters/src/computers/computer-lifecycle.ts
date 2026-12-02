@@ -261,6 +261,16 @@ export async function provisionComputer(
       preparationMs: Math.round(preparationMs),
     });
   let existing = await deps.prisma.computer.findUniqueOrThrow({ where: { id: computerId } });
+  if (existing.koalaQuarantined) throw new Error("Il disco storico è scollegato.");
+  if (existing.koalaBaseId && sandboxKindCapabilities(existing.kind).runsOnUserMachine)
+    throw new Error("Questo computer richiede un ambiente isolato.");
+  const assignedBot = context.botId
+    ? existing.koalaBaseId
+      ? {
+          koalaBase: { bots: { some: { id: context.botId, archivedAt: null } } },
+        }
+      : { bots: { some: { id: context.botId, archivedAt: null } } }
+    : {};
   // A refusal reaches the bot only as "Computer is busy", so the cause is logged here.
   const busy = (reason: string) => {
     log.warn("computer.busy", {
@@ -316,7 +326,7 @@ export async function provisionComputer(
           kind: existing.kind,
           screenGeneration: existing.screenGeneration,
           maintenanceId: existing.maintenanceId ?? null,
-          ...(context.botId ? { bots: { some: { id: context.botId, archivedAt: null } } } : {}),
+          ...assignedBot,
         },
         // A row activated by an older release has no clock yet; start it now.
         data: { updatedAt: new Date(), runningSince },
@@ -456,7 +466,7 @@ export async function provisionComputer(
       // A start this one reclaims from may have marked its new machine since it was read.
       restorePending: existing.restorePending,
       maintenanceId: existing.maintenanceId ?? null,
-      ...(context.botId ? { bots: { some: { id: context.botId, archivedAt: null } } } : {}),
+      ...assignedBot,
     },
     data: { state: "booting", updatedAt: claimStamp },
   });
@@ -642,7 +652,7 @@ export async function provisionComputer(
           updatedAt: claimStamp,
           ...previousRef,
           maintenanceId: existing.maintenanceId ?? null,
-          ...(context.botId ? { bots: { some: { id: context.botId, archivedAt: null } } } : {}),
+          ...assignedBot,
         },
         data: {
           state: "running",
@@ -923,7 +933,7 @@ export async function acquireDedicatedScreenLeaseFence(
       const assignedBot = await tx.$queryRaw<Array<{ id: string }>>`
       SELECT id FROM bots
       WHERE id = ${input.botId}
-        AND "computerId" = ${input.computerId}
+        AND "computerId" = (SELECT COALESCE(c."koalaBaseId",c.id) FROM computers c WHERE c.id=${input.computerId} AND NOT c."koalaQuarantined")
         AND "computerSwitching" = false
       FOR UPDATE SKIP LOCKED`;
       if (assignedBot.length !== 1) throw new ComputerBusyError();
@@ -1155,7 +1165,14 @@ async function validateAcquiredComputerLease(
 /** Wait only for this bot's computer; model and connector work never acquires this lease. */
 export async function waitForRunComputerLease(
   prisma: PrismaClient,
-  input: { computerId: string; botId: string; runId: string; workerId: string; runFence: number },
+  input: {
+    computerId: string;
+    baseComputerId?: string;
+    botId: string;
+    runId: string;
+    workerId: string;
+    runFence: number;
+  },
   signal: AbortSignal,
 ): Promise<ComputerExecutionLease | null> {
   let marked = false;
@@ -1181,7 +1198,7 @@ export async function waitForRunComputerLease(
           where: { id: input.botId },
           select: { computerId: true, computerSwitching: true, archivedAt: true },
         });
-        if (!bot || bot.archivedAt || bot.computerId !== input.computerId)
+        if (!bot || bot.archivedAt || bot.computerId !== (input.baseComputerId ?? input.computerId))
           return { changed: true as const };
         if (bot.computerSwitching) return undefined;
         const lease = await acquireComputerExecutionLease(prisma, input);

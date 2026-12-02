@@ -77,6 +77,11 @@ const johnny = [
   "29990142000000_koala_organization_practice_model",
   "29990143000000_koala_model_role_company_funding",
   "29990144000000_koala_chat_audience",
+  "29990145000000_koala_operational_delegations",
+  "29990146000000_koala_resource_permissions",
+  "29990147000000_koala_isolated_computers",
+  "29990148000000_koala_shared_knowledge",
+  "29990149000000_koala_permission_changes",
 ];
 
 function copyInstalledHistory(destination: string) {

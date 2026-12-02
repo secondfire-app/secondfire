@@ -88,7 +88,7 @@ export function OrganizationModelSettings({
           />
         </View>
       ) : null}
-      {view.canManage ? (
+      {view.canManage || view.canSelectPractice ? (
         <>
           <MenuPicker
             label="Modello aziendale per le pratiche"
@@ -107,6 +107,10 @@ export function OrganizationModelSettings({
               aziendale disponibile per le pratiche.
             </Text>
           ) : null}
+        </>
+      ) : null}
+      {view.canManage ? (
+        <>
           <DisclosureRow
             label={t`Add organization model`}
             expanded={adding}

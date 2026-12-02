@@ -98,6 +98,7 @@ export function KoalaMessageSheet({
   onReact,
   onCopy,
   onSelectText,
+  onShare,
   onSaveImage,
   speech,
 }: {
@@ -117,6 +118,7 @@ export function KoalaMessageSheet({
   /** Copies the message; answers whether the text reached the clipboard. */
   onCopy: () => Promise<boolean>;
   onSelectText: () => void;
+  onShare?: () => void;
   /** Saves the pressed picture, or the message's first; absent where none is drawn. */
   onSaveImage?: () => void;
   speech?: { speaking: boolean; disabled: boolean; onSpeak: () => void };
@@ -234,6 +236,11 @@ export function KoalaMessageSheet({
                 }}
               >
                 {copied ? <Trans>Copied</Trans> : <Trans>Copy</Trans>}
+              </SheetRow>
+            ) : null}
+            {entries.selectText && onShare ? (
+              <SheetRow icon={TextCursor} onClick={() => choose(onShare)}>
+                Porta nella conoscenza
               </SheetRow>
             ) : null}
             {entries.selectText ? (

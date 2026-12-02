@@ -189,11 +189,16 @@ async function countInUseComputersForUser(
     prisma.computer.count({
       where: {
         userId,
-        bots: {
-          some: excludeBotId
-            ? { archivedAt: null, id: { not: excludeBotId } }
-            : { archivedAt: null },
-        },
+        OR: [
+          {
+            bots: {
+              some: excludeBotId
+                ? { archivedAt: null, id: { not: excludeBotId } }
+                : { archivedAt: null },
+            },
+          },
+          { koalaBase: { bots: { some: { archivedAt: null } } } },
+        ],
       },
     });
   // The quota is per person, so it counts the computers of all their Spaces.

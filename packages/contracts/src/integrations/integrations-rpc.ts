@@ -147,6 +147,15 @@ export const integrationsRpc = {
       /** `create` owned by the organization, for its owner and admins. Every member's agents in
        * each of its Spaces can use it. */
       createForOrganization: oc.input(McpServerConfigInput).output(McpServerSchema),
+      createPostizProfile: oc
+        .input(
+          z.strictObject({
+            name: z.string().trim().min(1).max(80),
+            externalWorkspaceId: z.string().trim().min(1).max(160),
+            externalProfileId: z.string().trim().min(1).max(160),
+          }),
+        )
+        .output(McpServerSchema),
       /** Adds a remote server by URL, or reuses the one already added, and starts its sign-in.
        * The bot gets the server once the sign-in finishes, or at once when none is needed. */
       connect: oc

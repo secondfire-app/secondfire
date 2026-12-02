@@ -12,6 +12,8 @@ import {
   nonOwnerChatPrivacyBlock,
 } from "@rakazo/core";
 import {
+  assertKoalaComputerAudience,
+  koalaComputerForWork,
   koalaMemoryWriterEnabled,
   koalaProjectInstruction,
   koalaProjectOfThread,
@@ -285,7 +287,8 @@ export async function prepareRunComputer(
   const { currentTurnMessage, history, historyMessages, turnBlocks } = parts.turnContext;
   const { resolved, runModelId, runModelProvider } = parts.model;
   if (!bot.computer) throw new Error("Bot has no computer");
-  const storedComputer = bot.computer;
+  const work = { spaceId: run.spaceId, userId: run.userId, botId: bot.id, runId };
+  const storedComputer = await koalaComputerForWork(deps.prisma, work, bot.computer);
   const computerMode = parseComputerMode(storedComputer.scope);
   const artifacts = deps.artifacts;
   const recentFilesInput = {
@@ -298,7 +301,9 @@ export async function prepareRunComputer(
   const earlierFiles = createEarlierFileQueue();
   const computerKind =
     (await deps.sandbox.provisionKind?.(storedComputer.homeKey)) ?? storedComputer.kind;
-  const koalaNoComputer = koalaBotHasNoComputer(deps.sandbox, computerKind);
+  const koalaNoComputer =
+    koalaBotHasNoComputer(deps.sandbox, computerKind) ||
+    Boolean(storedComputer.koalaBaseId && sandboxKindCapabilities(computerKind).runsOnUserMachine);
   const startedComputer = lazyRunComputer(
     async () => {
       // Koala fork: nothing to start, so no lease is taken; the tool that asked gets the error.
@@ -308,6 +313,7 @@ export async function prepareRunComputer(
           deps.prisma,
           {
             computerId: storedComputer.id,
+            baseComputerId: storedComputer.koalaBaseId ?? undefined,
             botId: bot.id,
             runId,
             workerId: hold.workerId,
@@ -389,6 +395,7 @@ export async function prepareRunComputer(
         "computer.id": storedComputer.id,
       },
       async () => {
+        await assertKoalaComputerAudience(deps.prisma, work, storedComputer);
         const computer = await runComputer.get();
         copyingTurnFiles = copyingTurnFiles
           .catch(() => undefined)

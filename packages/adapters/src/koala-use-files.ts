@@ -136,7 +136,9 @@ export async function koalaUseHiddenFiles(
     () => workspace.prisma!.$queryRaw<Array<{ id: string; allowed: boolean }>>`
     SELECT o."itemId" AS id,o."removedAt" IS NULL
       AND (NOT o."chatScoped" OR (${origin?.personal ?? workspace.human === true}
-        AND o."sourceThreadId" IN (SELECT koala_use_full_threads(${workspace.context.userId}))))
+        AND o."sourceThreadId" IN (
+          SELECT id FROM koala_levels_private_sources(${workspace.context.spaceId},${workspace.context.userId},${origin?.sourceThreadId ?? null}) id WHERE ${Boolean(origin)}
+          UNION ALL SELECT id FROM koala_use_full_threads(${workspace.context.userId}) id WHERE ${!origin})))
       AND (o."sourceArtifactId" IS NULL OR EXISTS (
         SELECT 1 FROM artifacts a WHERE a.id=o."sourceArtifactId"
           AND a.id NOT IN (SELECT koala_use_hidden_items('artifact',${workspace.context.spaceId},${workspace.context.userId},${origin?.personal ?? workspace.human === true}))
@@ -479,12 +481,12 @@ export async function koalaUseWriteFile(
   );
 }
 
-/** File tools have private compartments; shell and desktop apps still share the actual computer. */
+/** File tools, shell commands and desktop programs use the physical disk assigned to this conversation. */
 export async function koalaUseFileInstructions(db: PrismaClient, context: AdapterContext) {
   const origin = await koalaUseOrigin(db, context);
   if (!origin?.chatScoped) return undefined;
   const files =
-    "File tools use this chat's private folder. Paths must be relative; common/ reads the agent's common files. Publishing with write_file at common/... asks the person first. Other chats' folders are unavailable. Paths returned by attachment tools are ready to use. Shell commands and desktop apps share one computer and have no chat isolation.";
+    "File tools use this chat's private folder. Paths must be relative; common/ reads the agent's common files. Publishing with write_file at common/... asks the person first. Other chats' folders are unavailable. Paths returned by attachment tools are ready to use. Shell commands and desktop apps use the same isolated disk as this chat.";
   if (!origin.personal) return files;
   // Koala fork, collaudo 21/11/2026: a shell command starts in the workspace (the bot's folder on
   // a Team Computer), outside the private folder, so «attachments/x.pdf» was not found there.

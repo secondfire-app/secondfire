@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
+import { KoalaShareKnowledge } from "../../../components/koala-share-knowledge";
 import { MessageHoverMetadata } from "../../../components/messages/MessageHoverMetadata";
 import { isPendingSendMessage } from "../../../lib/composer/pending-send";
 import { useKoalaBubblePress } from "../koala-bubble-press";
@@ -100,6 +101,12 @@ export function MessageHoverActions({
   const press = useKoalaBubblePress(() => endSwipe.current());
   const swipe = useKoalaBubbleSwipe(press.area, () => onReply(message), touch && !progress);
   endSwipe.current = swipe.cancel;
+  const [shareOpen, setShareOpen] = useState(false);
+  const share = () => {
+    setMoreOpen(false);
+    press.close();
+    setShareOpen(true);
+  };
   const [textOpen, setTextOpen] = useState(false);
   // The sheets are built the first time one opens, and stay to finish their way out.
   const sheets = useRef(false);
@@ -241,6 +248,9 @@ export function MessageHoverActions({
               <Copy size={14} strokeWidth={1.7} />
               <Trans>Copy</Trans>
             </DropdownMenuItem>
+            {copyableMessageText(message) && !progress && !isPendingSendMessage(message) ? (
+              <DropdownMenuItem onClick={share}>Porta nella conoscenza</DropdownMenuItem>
+            ) : null}
             <KoalaCheckMenuItem
               message={message}
               onSelect={() => {
@@ -275,10 +285,11 @@ export function MessageHoverActions({
     </MessageHoverMetadata>
   );
   // A wide screen with a mouse keeps the original's markup, with nothing added.
-  if (!touch && !sheets.current) return rail;
+  if (!touch && !sheets.current && !shareOpen) return rail;
   return (
     <>
       {rail}
+      {shareOpen && <KoalaShareKnowledge message={message} onClose={() => setShareOpen(false)} />}
       {touch ? (
         <span data-koala-swipe-reply="" aria-hidden="true">
           <Reply size={17} strokeWidth={2} />
@@ -300,6 +311,7 @@ export function MessageHoverActions({
             onReact={(reaction) => void onReact(message, reaction)}
             onCopy={copyText}
             onSelectText={() => setTextOpen(true)}
+            onShare={share}
             onSaveImage={
               picture
                 ? () => void koalaSaveImage(picture.src, picture.name, picture.mimeType)

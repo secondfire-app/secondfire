@@ -23,6 +23,7 @@ export const SCREEN_UNCONFIRMED_MAX_MS = 6_000;
 export const REMOTE_SCREEN_CAPABILITY_MIN_REMAINING_MS = 10 * 60_000;
 
 export interface ScreenCapabilityScope {
+  userId?: string;
   botId: string;
   computerId: string;
   botGeneration: number;
@@ -199,6 +200,7 @@ export function openScreenCapability(
     if (
       !scope ||
       typeof scope.botId !== "string" ||
+      (scope.userId !== undefined && typeof scope.userId !== "string") ||
       typeof scope.computerId !== "string" ||
       !Number.isSafeInteger(scope.botGeneration) ||
       !Number.isSafeInteger(scope.computerGeneration) ||

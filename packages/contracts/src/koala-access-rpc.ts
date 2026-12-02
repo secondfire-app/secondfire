@@ -133,7 +133,122 @@ export const KoalaAccessPersonRoleSchema = z
   });
 const TeamId = z.object({ teamId: Id });
 const TeamPerson = z.object({ teamId: Id, userId: Id });
+const resourceKind = z.enum([
+  "app",
+  "tool",
+  "install",
+  "skill",
+  "model",
+  "site",
+  "folder",
+  "document",
+]);
+const resourceKey = z.object({ kind: resourceKind, resource: z.string().min(1).max(512) });
+const resourceGrant = resourceKey.extend({
+  recipient: z.enum(["internal", "person", "team", "agent"]),
+  who: Id,
+});
+const sharedFile = z.object({
+  id: Id,
+  name: z.string(),
+  mimeType: z.string(),
+  bytes: z.number().int().nonnegative(),
+});
+const sharedVersion = z.object({
+  revision: z.number().int(),
+  body: z.string(),
+  editor: z.string(),
+  event: z.enum(["shared", "corrected", "withdrawn"]),
+  createdAt: IsoDate,
+});
+const sharedEntry = z.object({
+  id: Id,
+  teamId: Id.nullable(),
+  topic: z.string(),
+  kind: z.enum(["extract", "teaching"]),
+  body: z.string(),
+  revision: z.number().int(),
+  updatedAt: IsoDate,
+  conflict: z.boolean(),
+  current: z.boolean(),
+  withdrawn: z.boolean(),
+  canEdit: z.boolean(),
+  canWithdraw: z.boolean(),
+  files: z.array(sharedFile),
+  history: z.array(sharedVersion),
+});
 export const koalaAccessContract = {
+  knowledge: oc.output(z.array(sharedEntry)),
+  knowledgeShare: oc
+    .input(
+      z.strictObject({
+        messageId: Id,
+        text: z.string().min(1).max(12000),
+        topic: z.string().trim().min(1).max(120),
+        teamId: Id.nullable(),
+        kind: z.enum(["extract", "teaching"]),
+        attachmentIds: z.array(Id).max(20),
+        confirmed: z.literal(true),
+      }),
+    )
+    .output(z.object({ id: Id })),
+  knowledgeChange: oc
+    .input(
+      z.strictObject({
+        id: Id,
+        revision: z.number().int().positive(),
+        text: z.string().trim().min(1).max(12000).optional(),
+        withdraw: z.boolean(),
+      }),
+    )
+    .output(Ok),
+  knowledgeAttachment: oc
+    .input(z.object({ entryId: Id, id: Id }))
+    .output(z.object({ name: z.string(), mimeType: z.string(), base64: z.string() })),
+  resources: oc.output(
+    z.object({
+      resources: z.array(resourceKey.extend({ label: z.string() })),
+      grants: z.array(resourceGrant),
+      bots: z.array(z.object({ id: Id, name: z.string() })),
+      profiles: z.array(
+        z.object({
+          serverId: Id,
+          name: z.string(),
+          externalProfileId: z.string(),
+          externalWorkspaceId: z.string(),
+        }),
+      ),
+    }),
+  ),
+  resourceChange: oc.input(resourceGrant.extend({ allow: z.boolean() })).output(Ok),
+  delegations: oc.output(
+    z.array(
+      z.object({
+        id: Id,
+        userId: Id,
+        action: z.enum(["practice_model", "postiz_connect"]),
+        serverId: Id.nullable(),
+        grantedAt: IsoDate,
+        expiresAt: IsoDate.nullable(),
+        revokedAt: IsoDate.nullable(),
+      }),
+    ),
+  ),
+  delegationGrant: oc
+    .input(
+      z
+        .strictObject({
+          userId: Id,
+          action: z.enum(["practice_model", "postiz_connect"]),
+          serverId: Id.optional(),
+          expiresAt: IsoDate.optional(),
+        })
+        .refine((value) => (value.action === "postiz_connect") === Boolean(value.serverId), {
+          message: "Scegli un solo profilo Postiz per la delega.",
+        }),
+    )
+    .output(z.object({ id: Id })),
+  delegationRevoke: oc.input(z.object({ id: Id })).output(Ok),
   me: oc.output(KoalaAccessMeSchema),
   company: oc.output(KoalaAccessCompanySchema),
   agent: oc.input(z.object({ botId: Id })).output(KoalaAccessAgentSchema),

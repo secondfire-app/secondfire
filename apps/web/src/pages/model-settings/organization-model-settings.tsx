@@ -63,7 +63,7 @@ export function OrganizationModelSettings({ providers }: { providers: Connectabl
     options.push({ value: view.selectedId, label: t`Unavailable organization model` });
   return (
     <FieldGroup className="mb-6">
-      {view.canManage ? (
+      {view.canManage || view.canSelectPractice ? (
         <Field>
           <FieldLabel htmlFor={field + "-practice"}>Modello aziendale per le pratiche</FieldLabel>
           <OptionSelect

@@ -1,5 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import {
+  isKoalaPostizEndpoint,
+  isKoalaPostizHost,
   lockMcpOAuthMaterial,
   McpOAuthClientRequiredError,
   persistPreparedSecret,
@@ -21,11 +23,14 @@ import {
   availableInSpace,
   IsolationError,
   isUniqueViolation,
+  koalaDelegatedOrganization,
+  lockedKoalaManager,
   lockOwner,
   managedOrganizationId,
   OrganizationAdminRequiredError,
   personalOrManagedOrganizationItemIn,
   personalOrOrganizationItemIn,
+  runAsSystemInTransaction,
   serverSecretIn,
   serverSecretOwner,
 } from "@rakazo/db";
@@ -176,8 +181,21 @@ export function mcpRoutes(ctx: RouterContext) {
   async function createMcpServer(
     actor: Actor,
     config: McpServerConfigInput,
-    owner: { botIds?: string[]; organization?: boolean } = {},
+    owner: {
+      botIds?: string[];
+      organization?: boolean;
+      postiz?: { externalWorkspaceId: string; externalProfileId: string };
+    } = {},
   ) {
+    if (
+      "endpoint" in config &&
+      isKoalaPostizHost(config.endpoint) &&
+      (!owner.organization || !owner.postiz || !isKoalaPostizEndpoint(config.endpoint))
+    )
+      throw new ClientError(
+        "FORBIDDEN",
+        "Crea il collegamento Postiz dall’ufficio scegliendo il singolo profilo social.",
+      );
     refuseSubscriptionToken(config);
     const { botIds } = owner;
     const organizationId = owner.organization
@@ -194,6 +212,19 @@ export function mcpRoutes(ctx: RouterContext) {
           allBots: !botIds,
           ...(organizationId ? { organizationId } : {}),
         });
+        if (owner.postiz && organizationId) {
+          const binding = owner.postiz;
+          await runAsSystemInTransaction(
+            tx,
+            "bind an administrator's Postiz server to one social profile",
+            async () => {
+              if ((await lockedKoalaManager(tx, actor)) !== organizationId)
+                throw new OrganizationAdminRequiredError();
+              await tx.$executeRaw`INSERT INTO koala_postiz_profiles ("serverId","organizationId","externalWorkspaceId","externalProfileId")
+              VALUES (${row.id},${organizationId},${binding.externalWorkspaceId},${binding.externalProfileId})`;
+            },
+          );
+        }
         // A new server has no assignments, so choosing reopens no cards.
         if (botIds) await chooseMcpServerBots(tx, actor, row.id, botIds);
         return row;
@@ -274,6 +305,9 @@ export function mcpRoutes(ctx: RouterContext) {
         throw new ORPCError("BAD_REQUEST", { message: "A remote MCP server is required" });
       }
       const nextEndpoint = "endpoint" in config ? config.endpoint : null;
+      if(isKoalaPostizHost(existing.endpoint) || isKoalaPostizHost(nextEndpoint)){
+        throw new ClientError("FORBIDDEN","Per cambiare il collegamento Postiz ricollega il singolo profilo dall’ufficio.");
+      }
       // Spellings of one URL, such as with and without a trailing slash, are one endpoint.
       const endpointChanged =
         existing.endpoint &&
@@ -482,7 +516,16 @@ export function mcpRoutes(ctx: RouterContext) {
     const server = await deps.prisma.mcpServer.findFirst({
       where: { id: input.serverId, ...personalOrOrganizationItemIn(actor) },
     });
-    if (server?.organizationId && !(await managesServer(actor, server.organizationId))) {
+    if (server && isKoalaPostizHost(server.endpoint)) {
+      if (!server.organizationId || !isKoalaPostizEndpoint(server.endpoint) || input.botId)
+        throw new ClientError(
+          "FORBIDDEN",
+          "Accedi al profilo Postiz assegnato dall’amministratore.",
+        );
+      await deps.prisma.$transaction((tx) =>
+        koalaDelegatedOrganization(tx, actor, "postiz_connect", server.id, false),
+      );
+    } else if (server?.organizationId && !(await managesServer(actor, server.organizationId))) {
       const { status } = await mcpOAuth.summaryFor(server, actor);
       if (status === "connected") return { status: "already_connected" as const };
       if (status === "none") return { status: "authorization_not_requested" as const };
@@ -553,6 +596,21 @@ export function mcpRoutes(ctx: RouterContext) {
         createForBots: authed.mcp.servers.createForBots.handler(({ context, input }) =>
           createMcpServer(context.actor, input.config, { botIds: input.botIds }),
         ),
+        createPostizProfile: authed.mcp.servers.createPostizProfile.handler(({ context, input }) =>
+          createMcpServer(
+            context.actor,
+            McpServerConfigInput.parse(
+              customMcpServerInput(input.name, "https://api.postiz.com/mcp-oauth-dynamic"),
+            ),
+            {
+              organization: true,
+              postiz: {
+                externalWorkspaceId: input.externalWorkspaceId,
+                externalProfileId: input.externalProfileId,
+              },
+            },
+          ),
+        ),
         createForOrganization: authed.mcp.servers.createForOrganization.handler(
           ({ context, input }) => createMcpServer(context.actor, input, { organization: true }),
         ),
@@ -563,6 +621,11 @@ export function mcpRoutes(ctx: RouterContext) {
           );
           // The same address in another form ("https://host/" for "https://host") is the same server.
           const endpoint = new URL(input.endpoint).href;
+          if (isKoalaPostizHost(endpoint))
+            throw new ClientError(
+              "FORBIDDEN",
+              "Scegli il collegamento aziendale al profilo social di Postiz.",
+            );
           const stored = await prepareMcpServer(actor, config);
           const { row, created } = await persistPreparedSecret(
             deps.prisma,

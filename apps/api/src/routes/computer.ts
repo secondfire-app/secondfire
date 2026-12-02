@@ -54,6 +54,7 @@ import {
   expireStaleComputerControl,
   holdsComputerControl,
   keepComputerAwake,
+  koalaManualComputer,
   releaseComputerControl,
   renewComputerControl,
   runComputerReplace,
@@ -108,7 +109,7 @@ export function computerRoutes(ctx: RouterContext) {
         computerStatus(deps, context.actor, input.botId),
       ),
       boot: authed.computer.boot.handler(async ({ context, input }) => {
-        const bot = await repos.getBot(context.actor, input.botId);
+        const bot = await koalaManualComputer(deps, context.actor, input.botId);
         if (!bot.computer) throw new IsolationError();
         if (bot.computer.state === "running" && bot.computer.providerRef) {
           try {
@@ -153,7 +154,7 @@ export function computerRoutes(ctx: RouterContext) {
         return computerStatus(deps, context.actor, input.botId);
       }),
       stop: authed.computer.stop.handler(async ({ context, input }) => {
-        const bot = await repos.getBot(context.actor, input.botId);
+        const bot = await koalaManualComputer(deps, context.actor, input.botId);
         if (!bot.computer) throw new IsolationError();
         assertNotAnotherPersonsControl(bot.computer, context.actor);
         // A repeated Stop must not turn an unsafe guest back into an auto-startable one.
@@ -271,7 +272,7 @@ export function computerRoutes(ctx: RouterContext) {
         return computerStatus(deps, context.actor, input.botId);
       }),
       recover: authed.computer.recover.handler(async ({ context, input }) => {
-        const bot = await repos.getBot(context.actor, input.botId);
+        const bot = await koalaManualComputer(deps, context.actor, input.botId);
         if (!bot.computer) throw new IsolationError();
         assertNotAnotherPersonsControl(bot.computer, context.actor);
         if (!sandboxKindCapabilities(bot.computer.kind).inPlaceUpdate)
@@ -300,7 +301,7 @@ export function computerRoutes(ctx: RouterContext) {
         return status;
       }),
       update: authed.computer.update.handler(async ({ context, input }) => {
-        const bot = await repos.getBot(context.actor, input.botId);
+        const bot = await koalaManualComputer(deps, context.actor, input.botId);
         if (!bot.computer) throw new IsolationError();
         assertNotAnotherPersonsControl(bot.computer, context.actor);
         if (!sandboxKindCapabilities(bot.computer.kind).inPlaceUpdate)
@@ -356,7 +357,7 @@ export function computerRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       dismissDiskWarning: authed.computer.dismissDiskWarning.handler(async ({ context, input }) => {
-        const computer = (await repos.getBot(context.actor, input.botId)).computer;
+        const computer = (await koalaManualComputer(deps, context.actor, input.botId)).computer;
         const percent = computer ? diskUsedPercent(computer) : null;
         if (computer && percent !== null) {
           await deps.prisma.computer.updateMany({
@@ -367,7 +368,7 @@ export function computerRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       homeVersions: authed.computer.homeVersions.handler(async ({ context, input }) => {
-        const computer = (await repos.getBot(context.actor, input.botId)).computer;
+        const computer = (await koalaManualComputer(deps, context.actor, input.botId)).computer;
         if (!computer) return [];
         const store = versionedHomeStore(deps.home, computer.kind);
         if (!store) return [];
@@ -378,7 +379,7 @@ export function computerRoutes(ctx: RouterContext) {
         }));
       }),
       restoreHomeVersion: authed.computer.restoreHomeVersion.handler(async ({ context, input }) => {
-        const computer = (await repos.getBot(context.actor, input.botId)).computer;
+        const computer = (await koalaManualComputer(deps, context.actor, input.botId)).computer;
         if (!computer) throw new IsolationError();
         assertNotAnotherPersonsControl(computer, context.actor);
         const store = versionedHomeStore(deps.home, computer.kind);
@@ -394,7 +395,7 @@ export function computerRoutes(ctx: RouterContext) {
       release: authed.computer.release.handler(async ({ context, input }) => {
         // Handing back also ends a teaching recording made under this control, saved as a draft.
         const handBack = async () => {
-          const bot = await repos.getBot(context.actor, input.botId);
+          const bot = await koalaManualComputer(deps, context.actor, input.botId);
           if (bot.computer) {
             await releaseComputerControl(
               deps,
@@ -429,7 +430,7 @@ export function computerRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       input: authed.computer.input.handler(async ({ context, input }) => {
-        const bot = await repos.getBot(context.actor, input.botId);
+        const bot = await koalaManualComputer(deps, context.actor, input.botId);
         const computer = bot.computer;
         if (!computer || !holdsComputerControl(computer, bot.id, context.actor)) {
           await expireStaleComputerControl(deps, computer);
@@ -488,7 +489,7 @@ export function computerRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       files: authed.computer.files.handler(async ({ context, input }) => {
-        const bot = await repos.getBot(context.actor, input.botId);
+        const bot = await koalaManualComputer(deps, context.actor, input.botId);
         if (!bot.computer) throw new IsolationError();
         const computer = bot.computer;
         const computerMode = parseComputerMode(computer.scope);
@@ -510,7 +511,7 @@ export function computerRoutes(ctx: RouterContext) {
         return koalaUseComputerFiles(deps, context.actor, bot).list(input.path);
       }),
       readFile: authed.computer.readFile.handler(async ({ context, input }) => {
-        const bot = await repos.getBot(context.actor, input.botId);
+        const bot = await koalaManualComputer(deps, context.actor, input.botId);
         if (!bot.computer) throw new IsolationError();
         if (bot.computer.state === "running" && bot.computer.providerRef) {
           await deps.prisma.computer.updateMany({
@@ -538,7 +539,7 @@ export function computerRoutes(ctx: RouterContext) {
         }
       }),
       downloadFile: authed.computer.downloadFile.handler(async ({ context, input }) => {
-        const bot = await repos.getBot(context.actor, input.botId);
+        const bot = await koalaManualComputer(deps, context.actor, input.botId);
         const computer = bot.computer;
         if (!computer) throw new IsolationError();
         // The stopped-computer home store is text-only; binary transfer needs the live machine.
@@ -560,9 +561,9 @@ export function computerRoutes(ctx: RouterContext) {
         return { path: input.path, contentBase64: Buffer.from(bytes).toString("base64") };
       }),
       uploadFile: authed.computer.uploadFile.handler(async ({ context, input }) => {
-        let bot = await repos.getBot(context.actor, input.botId);
+        let bot = await koalaManualComputer(deps, context.actor, input.botId);
         if (await expireStaleComputerControl(deps, bot.computer)) {
-          bot = await repos.getBot(context.actor, input.botId);
+          bot = await koalaManualComputer(deps, context.actor, input.botId);
         }
         const computer = bot.computer;
         if (!computer) throw new IsolationError();
@@ -589,7 +590,7 @@ export function computerRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       commands: authed.computer.commands.handler(async ({ context, input }) => {
-        const bot = await repos.getBot(context.actor, input.botId);
+        const bot = await koalaManualComputer(deps, context.actor, input.botId);
         const events = await deps.prisma.event.findMany({
           where: { spaceId: context.actor.spaceId, botId: bot.id, type: "computer.command" },
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -606,9 +607,9 @@ export function computerRoutes(ctx: RouterContext) {
         );
       }),
       terminalUrl: authed.computer.terminalUrl.handler(async ({ context, input }) => {
-        let bot = await repos.getBot(context.actor, input.botId);
+        let bot = await koalaManualComputer(deps, context.actor, input.botId);
         if (await expireStaleComputerControl(deps, bot.computer)) {
-          bot = await repos.getBot(context.actor, input.botId);
+          bot = await koalaManualComputer(deps, context.actor, input.botId);
         }
         const computer = bot.computer;
         if (
@@ -649,6 +650,7 @@ export function computerRoutes(ctx: RouterContext) {
             {
               botId: bot.id,
               computerId: computer.id,
+              ...(computer.koalaBaseId ? { userId: context.actor.userId } : {}),
               botGeneration: bot.screenGeneration,
               computerGeneration: computer.screenGeneration,
               controlLeaseId: computer.controlLeaseId,
@@ -659,9 +661,9 @@ export function computerRoutes(ctx: RouterContext) {
         };
       }),
       screenUrl: authed.computer.screenUrl.handler(async ({ context, input }) => {
-        let bot = await repos.getBot(context.actor, input.botId);
+        let bot = await koalaManualComputer(deps, context.actor, input.botId);
         if (await expireStaleComputerControl(deps, bot.computer)) {
-          bot = await repos.getBot(context.actor, input.botId);
+          bot = await koalaManualComputer(deps, context.actor, input.botId);
         }
         if (
           !bot.computer?.providerRef ||
@@ -704,6 +706,7 @@ export function computerRoutes(ctx: RouterContext) {
             {
               botId: bot.id,
               computerId: computer.id,
+              ...(computer.koalaBaseId ? { userId: context.actor.userId } : {}),
               botGeneration: bot.screenGeneration,
               computerGeneration: computer.screenGeneration,
               controlLeaseId: computer.controlLeaseId,
@@ -722,7 +725,7 @@ export function computerRoutes(ctx: RouterContext) {
         };
       }),
       preview: authed.computer.preview.handler(async ({ context, input }) => {
-        const bot = await repos.getBot(context.actor, input.botId);
+        const bot = await koalaManualComputer(deps, context.actor, input.botId);
         const computer = bot.computer;
         if (!computer?.providerRef || computer.state !== "running") return { image: null };
         // A card shows the screen only while its run waits, before and after the capture.
@@ -745,7 +748,7 @@ export function computerRoutes(ctx: RouterContext) {
         return { image: `data:${observation.mimeType};base64,${data}` };
       }),
       heartbeat: authed.computer.heartbeat.handler(async ({ context, input }) => {
-        const bot = await repos.getBot(context.actor, input.botId);
+        const bot = await koalaManualComputer(deps, context.actor, input.botId);
         if (
           bot.computer &&
           (await koalaComputerScreenControl(

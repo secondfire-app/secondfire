@@ -19,6 +19,7 @@ import { useMemoryReceipts } from "./koala-memory-receipt-data";
 import type { MemoryReceiptContext } from "./koala-memory-receipt-view";
 import { MemoryReceiptHistory, MemoryReceiptLatest } from "./koala-memory-receipt-view";
 import { KoalaMemoryReview } from "./koala-memory-review";
+import { KoalaSharedKnowledgeView } from "./koala-shared-knowledge";
 
 type Draft = { path: string; content: string; expectedRevision: string | null };
 
@@ -372,6 +373,7 @@ export function MemoryPage({
         ) : null}
       </header>
       {/* Koala: the memory keeper's questions, with their two sources. */}
+      <KoalaSharedKnowledgeView rpc={rpc} />
       <KoalaMemoryReview
         rpc={rpc}
         sheetPaths={sheetPaths}

@@ -26,6 +26,7 @@ import {
   KoalaAccessPill,
   useKoalaAccessMutation,
 } from "./koala-access-ui";
+import { KoalaResourceAccess } from "./koala-resource-access";
 
 /** The original settings remain the profile and the complete one-person experience. */
 export function koalaAccessCompanySettings<P extends object>(Profile: ComponentType<P>) {
@@ -79,19 +80,34 @@ export function KoalaAccessCompanyView({
   const canSeeTeams = manager || company.me.ledTeamIds.length > 0;
   // Koala fork, rifinitura (21/11/2026): the space's settings open on its company, with the
   // koala's color in sight, as in the drafts «koala dell'azienda» 4 and 5.
-  const [chosen, setChosen] = useState<"people" | "teams" | "privacy" | "profile">("profile");
+  const [chosen, setChosen] = useState<"people" | "teams" | "privacy" | "profile" | "resources">(
+    "profile",
+  );
+  const [singlePermissions, setSinglePermissions] = useState(false);
   const [editing, setEditing] = useState<{
     person: KoalaAccessPerson;
     suggestAdmin?: boolean;
   } | null>(null);
   const tab =
     (chosen === "people" && !manager) || (chosen === "teams" && !canSeeTeams) ? "profile" : chosen;
-  if (!company.me.shared) return profile;
+  if (!company.me.shared)
+    return (
+      <>
+        {profile}
+        {manager && (
+          <details onToggle={(event) => setSinglePermissions(event.currentTarget.open)}>
+            <summary>Permessi e deleghe</summary>
+            {singlePermissions && <KoalaResourceAccess company={company} />}
+          </details>
+        )}
+      </>
+    );
   const tabs: Array<{ id: typeof tab; label: ReactNode }> = [
     ...(manager
       ? [
           { id: "profile" as const, label: <Trans>Company</Trans> },
           { id: "people" as const, label: <Trans>People</Trans> },
+          { id: "resources" as const, label: "Permessi" },
         ]
       : [{ id: "profile" as const, label: <Trans>Profile</Trans> }]),
     ...(canSeeTeams ? [{ id: "teams" as const, label: <Trans>Teams</Trans> }] : []),
@@ -132,6 +148,7 @@ export function KoalaAccessCompanyView({
           {...{ company, api, onChanged }}
         />
       ) : null}
+      {tab === "resources" && manager ? <KoalaResourceAccess company={company} /> : null}
       {tab === "profile" ? profile : null}
       {editing &&
       manager &&

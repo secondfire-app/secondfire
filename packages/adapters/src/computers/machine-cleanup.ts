@@ -70,6 +70,14 @@ async function deleteUnlessKept(
   );
   if (holders.some((holder) => holder.state === "booting")) throw new Error(STARTING);
   if (holders.length > 0) return;
+  const [archived] = await runAsSystem(
+    "retain an unassigned historical disk during provider cleanup",
+    () =>
+      deps.prisma.$queryRaw<
+        { kept: boolean }[]
+      >`SELECT koala_retains_quarantined_machine(${provider},${machineId},${homeKey ?? null}) AS kept`,
+  );
+  if (archived?.kept) return;
   if (!deps.sandbox.deleteMachine)
     throw new Error("This computer provider cannot delete a machine by its id");
   await deps.sandbox.deleteMachine(machine, AbortSignal.timeout(ATTEMPT_MS));

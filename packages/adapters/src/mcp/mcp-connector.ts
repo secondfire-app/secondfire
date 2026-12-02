@@ -28,7 +28,12 @@ import {
   resolveMcpOAuthFileTemplate,
 } from "@rakazo/contracts";
 import type { McpServer, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { personalOrOrganizationItemIn, serverSecretIn } from "@rakazo/db";
+import {
+  koalaPostizProfile,
+  personalOrOrganizationItemIn,
+  serverSecretIn,
+  withKoalaAccessSubject,
+} from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { sanitizedError } from "@rakazo/logging/monitoring";
 import { catalogToolPrefix } from "../approvals/approval-effect.js";
@@ -56,6 +61,11 @@ import {
   resolveCatalogCall,
   UnknownCatalogToolError,
 } from "../tools/lazy-tool-catalog.js";
+import {
+  assertKoalaPostizPublish,
+  isKoalaPostizEndpoint,
+  isKoalaPostizHost,
+} from "./koala-postiz.js";
 import { mcpToolAppResourceUri, readMcpApp } from "./mcp-app.js";
 import { closeMcpResource } from "./mcp-close.js";
 import {
@@ -598,7 +608,14 @@ export class McpConnector implements ConnectorProvider {
           this.advertised.set(key, { revision: server.revision, tools: listed.tools });
           reportAllowlistDrift(assignment, listed.tools, context);
           return listed.tools
-            .filter((tool) => mcpToolAllowed(assignment, tool.name))
+            .filter(
+              (tool) =>
+                mcpToolAllowed(assignment, tool.name) &&
+                (!isKoalaPostizHost(server.endpoint) ||
+                  (server.organizationId &&
+                    isKoalaPostizEndpoint(server.endpoint) &&
+                    tool.name === "schedulePostTool")),
+            )
             .map((tool) => ({
               name: `mcp__${assignment.server.slug}__${tool.name}`,
               koalaSharedMemory: koalaUseSharedMemoryServer(
@@ -846,6 +863,28 @@ export class McpConnector implements ConnectorProvider {
               if (!boundary.allows(call.args)) throw new Error("Memory not found.");
               if (!(await koalaUseSheetWriteAllowed(this.prisma, context, call)))
                 throw new Error("This publication needs the person's approval. Nothing changed.");
+            }
+            if (isKoalaPostizHost(assignment.server.endpoint)) {
+              if (
+                !assignment.server.organizationId ||
+                !isKoalaPostizEndpoint(assignment.server.endpoint)
+              )
+                throw new Error("Postiz richiede un collegamento aziendale al profilo assegnato.");
+              // Resolve again even if this session was already open when the administrator revoked access.
+              const permitted = await withKoalaAccessSubject(context, () =>
+                this.prisma.mcpServer.findFirst({
+                  where: {
+                    id: assignment.server.id,
+                    enabled: true,
+                    ...personalOrOrganizationItemIn(context),
+                  },
+                  select: { id: true },
+                }),
+              );
+              if (!permitted)
+                throw new Error("Il permesso di pubblicare con questo profilo è stato revocato.");
+              const profile = await koalaPostizProfile(this.prisma, context, permitted.id);
+              assertKoalaPostizPublish(profile, toolName, call.args);
             }
             return session.callTool(toolName, call.args, {
               signal: context.signal,

@@ -32,6 +32,8 @@ import { BRAND_FULL_NAME } from "@rakazo/contracts/brand";
 import { ClientError, readBoundedResponseBytes } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
+  koalaDelegatedOrganization,
+  koalaPostizProfile,
   personalOrOrganizationItemIn,
   runAsSystem,
   serverSecretIn,
@@ -47,6 +49,7 @@ import type { SecretCleanup, SecretCleanupDeps } from "../secrets/secret-cleanup
 import { attemptSecretCleanup, cleanUpUnsavedSecret } from "../secrets/secret-cleanup.js";
 import { persistPreparedSecret } from "../secrets/secret-persistence.js";
 import { holdSecretNotifications } from "../secrets/secret-store-factory.js";
+import { isKoalaPostizEndpoint, verifyKoalaPostizAccount } from "./koala-postiz.js";
 import type { FailedOAuthRequest } from "./mcp-server-health.js";
 import {
   MCP_DYNAMIC_REGISTRATION_UNSUPPORTED,
@@ -1724,6 +1727,7 @@ export class McpOAuthBroker {
         this.replaceMaterial(server.id, material, context, {
           expectedEndpoint: endpoint,
           onPersisted: options.onPersisted,
+          postizSignIn: Boolean(options.state) && isKoalaPostizEndpoint(endpoint),
           storedGrantKey,
         }),
       {
@@ -1864,6 +1868,7 @@ export class McpOAuthBroker {
     material: OAuthMaterial,
     context: ActorRef,
     options: {
+      postizSignIn?: boolean;
       incrementRevision?: boolean;
       expectedEndpoint?: string | null;
       onPersisted?: ProviderOptions["onPersisted"];
@@ -1877,6 +1882,10 @@ export class McpOAuthBroker {
   ): Promise<TokenGrant | undefined> {
     // Take a DB-only snapshot, then do provider I/O with no transaction open.
     // Recheck both the pointer and ciphertext under the existing advisory lock.
+    if (options.postizSignIn && material.oauth?.tokens) {
+      const expected = await koalaPostizProfile(this.prisma, context, serverId);
+      await verifyKoalaPostizAccount(expected, material.oauth.tokens.access_token);
+    }
     for (let attempt = 0; attempt < 5; attempt++) {
       const snapshot = await this.prisma.$transaction((tx) =>
         this.snapshot(tx, serverId, context, options.expectedEndpoint),
@@ -1949,6 +1958,8 @@ export class McpOAuthBroker {
         stored,
         () =>
           this.prisma.$transaction(async (tx) => {
+            if (options.postizSignIn)
+              await koalaDelegatedOrganization(tx, context, "postiz_connect", serverId, true);
             await lockMcpOAuthMaterial(tx, serverId);
             return this.commitMaterial(
               tx,

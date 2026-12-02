@@ -23,7 +23,7 @@ export async function koalaUseAttachmentOrigin(
     () => db.$queryRaw<Array<KoalaUseOrigin & { readable: boolean }>>`
     SELECT o."spaceId",o."botId",o."sourceThreadId",o."sourceRunId",o."chatScoped",
       (NOT o."chatScoped" OR (${origin?.personal ?? false} AND o."sourceThreadId" IN
-        (SELECT koala_use_full_threads(${context.userId})))) AS readable
+        (SELECT koala_levels_private_sources(${context.spaceId},${context.userId},${origin?.sourceThreadId ?? null})))) AS readable
     FROM koala_use_origins o WHERE o.kind='artifact' AND o."itemId"=${artifactId} AND o."spaceId"=${context.spaceId}`,
   );
   if (source && !source.readable) throw new Error("File not found");
