@@ -11,7 +11,29 @@ import { autoReviewCheckerProvider, includedAutoReviewChecker } from "./run-auto
 import type * as RunModel from "./run-model.js";
 import { resolveModelKey } from "./run-model.js";
 
-beforeEach(() => vi.stubEnv("KOALA_MODEL_PROVIDERS", "typesafe:api-key,openrouter:api-key"));
+const grants = new Map<string, string>();
+function grantChecker(provider: string, model: string, userId = "user", spaceId = "space") {
+  grants.set(JSON.stringify([userId, spaceId, provider, model]), "organization:fixture-checker");
+}
+beforeEach(() => {
+  grants.clear();
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "typesafe:api-key,openrouter:api-key");
+});
+vi.mock("../../models/model-roles.js", async (original) => ({
+  ...(await original<typeof import("../../models/model-roles.js")>()),
+  companyModelForChoice: vi.fn(
+    async (
+      _prisma: unknown,
+      scope: { userId: string; spaceId: string },
+      provider: string,
+      model: string,
+      pinned?: string,
+    ) => {
+      const grant = grants.get(JSON.stringify([scope.userId, scope.spaceId, provider, model]));
+      return grant && (!pinned || pinned === grant) ? grant : null;
+    },
+  ),
+}));
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -33,6 +55,7 @@ vi.mock("./run-model.js", async (importOriginal) => ({
 }));
 
 it("keeps project routing from the saved checker connection through the runtime request", async () => {
+  grantChecker("google-vertex", "gemini-4-hydrogen", "user-fixture", "space-fixture");
   const run = vi.fn(async function* (request: AgentRunRequest) {
     expect(resolveRuntimeModel(request.model).model?.baseUrl).toBe(
       "https://aiplatform.googleapis.com/v1/projects/example-project/locations/global",
@@ -126,7 +149,8 @@ it.each([false, true])(
   },
 );
 
-it("preserves personal authentication for a legacy hosted deployment checker", async () => {
+it("uses the granted company key for a legacy hosted deployment checker", async () => {
+  grantChecker("google-vertex", "gemini-4-hydrogen");
   vi.mocked(findConnectedModelCredential).mockClear();
   const deps = { billingEnabled: true, prisma: {}, secretStore: {} } as unknown as ExecutorDeps;
   await autoReviewCheckerProvider(
@@ -142,20 +166,24 @@ it("preserves personal authentication for a legacy hosted deployment checker", a
     { memberChecker: false, registerSecrets: vi.fn() },
     { provider: "google-vertex", model: "gemini-4-hydrogen" },
   );
-  expect(findConnectedModelCredential).toHaveBeenCalledOnce();
+  expect(findConnectedModelCredential).not.toHaveBeenCalled();
   expect(resolveModelKey).toHaveBeenLastCalledWith(
     deps,
     "user",
     "space",
-    expect.objectContaining({ id: "fixture-credential" }),
+    null,
     "google-vertex",
     "gemini-4-hydrogen",
     expect.any(Function),
-    expect.objectContaining({ operatorFunded: false }),
+    expect.objectContaining({
+      operatorFunded: false,
+      connectionId: "organization:fixture-checker",
+    }),
   );
 });
 
-it("keeps a personal decision connection when hosted auth is unavailable", async () => {
+it("uses the granted company decision connection when hosted auth is unavailable", async () => {
+  grantChecker("openrouter", "typesafe/jev-1.14");
   vi.stubEnv("OPENROUTER_API_KEY", "");
   vi.mocked(findConnectedModelCredential).mockClear();
   const deps = { billingEnabled: true, prisma: {}, secretStore: {} } as unknown as ExecutorDeps;
@@ -172,36 +200,6 @@ it("keeps a personal decision connection when hosted auth is unavailable", async
     { memberChecker: false, registerSecrets: vi.fn() },
     { provider: "openrouter", model: "typesafe/jev-1.14" },
   );
-  expect(findConnectedModelCredential).toHaveBeenCalledOnce();
-  expect(resolveModelKey).toHaveBeenLastCalledWith(
-    deps,
-    "user",
-    "space",
-    expect.objectContaining({ id: "fixture-credential" }),
-    "openrouter",
-    "typesafe/jev-1.14",
-    expect.any(Function),
-    expect.objectContaining({ operatorFunded: false }),
-  );
-});
-
-it("keeps an explicitly credit-funded checker separate from the included checker", async () => {
-  vi.stubEnv("OPENROUTER_API_KEY", "fake-operator-key");
-  vi.mocked(findConnectedModelCredential).mockClear();
-  const deps = { billingEnabled: true, prisma: {}, secretStore: {} } as unknown as ExecutorDeps;
-  await autoReviewCheckerProvider(
-    deps,
-    {
-      runId: "run",
-      spaceId: "space",
-      userId: "user",
-      botId: "bot",
-      threadId: "thread",
-      operationId: "auto-review:run:effect",
-    },
-    { memberChecker: false, registerSecrets: vi.fn() },
-    { provider: "openrouter", model: "typesafe/jev-1.14", creditOfferingId: "member-offering" },
-  );
   expect(findConnectedModelCredential).not.toHaveBeenCalled();
   expect(resolveModelKey).toHaveBeenLastCalledWith(
     deps,
@@ -211,8 +209,35 @@ it("keeps an explicitly credit-funded checker separate from the included checker
     "openrouter",
     "typesafe/jev-1.14",
     expect.any(Function),
-    expect.objectContaining({ operatorFunded: false, creditOfferingId: "member-offering" }),
+    expect.objectContaining({
+      operatorFunded: false,
+      connectionId: "organization:fixture-checker",
+    }),
   );
+});
+
+it("refuses an explicitly credit-funded member checker before loading an operator key", async () => {
+  vi.stubEnv("OPENROUTER_API_KEY", "fake-operator-key");
+  vi.mocked(findConnectedModelCredential).mockClear();
+  const deps = { billingEnabled: true, prisma: {}, secretStore: {} } as unknown as ExecutorDeps;
+  vi.mocked(resolveModelKey).mockClear();
+  await expect(
+    autoReviewCheckerProvider(
+      deps,
+      {
+        runId: "run",
+        spaceId: "space",
+        userId: "user",
+        botId: "bot",
+        threadId: "thread",
+        operationId: "auto-review:run:effect",
+      },
+      { memberChecker: false, registerSecrets: vi.fn() },
+      { provider: "openrouter", model: "typesafe/jev-1.14", creditOfferingId: "member-offering" },
+    ),
+  ).rejects.toThrow("Selected checker connection is unavailable");
+  expect(findConnectedModelCredential).not.toHaveBeenCalled();
+  expect(resolveModelKey).not.toHaveBeenCalled();
 });
 
 it("retains direct self-hosted checker usage in the customer usage view", async () => {
@@ -282,19 +307,19 @@ it("retains direct self-hosted checker usage in the customer usage view", async 
 });
 
 it.each([
-  ["typesafe", "jev-1.14", "https://api.typesafe.ai/v1/systemone", "personal"],
+  ["typesafe", "jev-1.14", "https://api.typesafe.ai/v1/systemone", "company"],
   ["typesafe", "jev-1.14", "https://api.typesafe.ai/v1/systemone", "included"],
-  ["typesafe", "jev-latest", "https://api.typesafe.ai/v1/systemone", "personal"],
+  ["typesafe", "jev-latest", "https://api.typesafe.ai/v1/systemone", "company"],
   ["typesafe", "jev-latest", "https://api.typesafe.ai/v1/systemone", "self-hosted"],
   ["openrouter", "typesafe/jev-1.14", "https://openrouter.ai/api/alpha/decisions", "self-hosted"],
-  ["openrouter", "typesafe/jev-1.14", "https://openrouter.ai/api/alpha/decisions", "personal"],
+  ["openrouter", "typesafe/jev-1.14", "https://openrouter.ai/api/alpha/decisions", "company"],
   ["openrouter", "typesafe/jev-1.14", "https://openrouter.ai/api/alpha/decisions", "included"],
 ])(
   "sends a %s checker key only to its own endpoint (%s)",
   async (providerId, model, endpoint, funding) => {
     const included = funding === "included";
-    const personal = funding === "personal";
-    if (!included && !personal) vi.mocked(findConnectedModelCredential).mockResolvedValueOnce(null);
+    const company = funding === "company";
+    if (company) grantChecker(providerId, model);
     vi.stubEnv("OPENROUTER_API_KEY", "fake-openrouter-operator-key");
     vi.stubEnv("TYPESAFE_API_KEY", "fake-typesafe-operator-key");
     const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
@@ -338,7 +363,7 @@ it.each([
         threadId: "thread",
         operationId: "auto-review:run:effect",
       },
-      { memberChecker: personal, registerSecrets },
+      { memberChecker: company, registerSecrets },
       { provider: providerId, model },
     );
     await checker.review(
@@ -358,8 +383,7 @@ it.each([
         signal: new AbortController().signal,
       },
     );
-    if (!personal)
-      expect(registerSecrets).toHaveBeenCalledWith([`fake-${providerId}-operator-key`]);
+    if (!company) expect(registerSecrets).toHaveBeenCalledWith([`fake-${providerId}-operator-key`]);
     expect(createUsage).toHaveBeenCalledWith(
       expect.objectContaining({
         data: [expect.objectContaining({ fundingSource: included ? "operator" : "customer" })],
@@ -370,7 +394,7 @@ it.each([
       endpoint,
       expect.objectContaining({
         headers: expect.objectContaining({
-          Authorization: `Bearer ${personal ? "fixture-model-key" : `fake-${providerId}-operator-key`}`,
+          Authorization: `Bearer ${company ? "fixture-model-key" : `fake-${providerId}-operator-key`}`,
         }),
       }),
     );
@@ -418,7 +442,7 @@ it("gives a member with no connection and no credits a decision from the include
   vi.stubEnv("TYPESAFE_API_KEY", "");
   vi.stubEnv("RAKAZO_AUTO_REVIEW_PROVIDER", "");
   vi.stubEnv("RAKAZO_AUTO_REVIEW_MODEL", "");
-  vi.mocked(findConnectedModelCredential).mockResolvedValueOnce(null);
+  vi.mocked(findConnectedModelCredential).mockClear();
   const fetchMock = vi.fn(async () =>
     Response.json({
       answers: { decision: { type: "choice", choice: "pass", confidence: 0.99 } },
@@ -484,6 +508,7 @@ it("has no included reviewer without hosted credits", async () => {
 });
 
 it("names a decision reviewer built without a key as an authentication failure", async () => {
+  grantChecker("openrouter", "typesafe/jev-1.14");
   vi.mocked(resolveModelKey).mockResolvedValueOnce({ apiKey: "" } as never);
   const deps = { billingEnabled: false, prisma: {}, secretStore: {} } as unknown as ExecutorDeps;
   const result = await reviewWithBackups(
@@ -501,6 +526,7 @@ const checkerDeps = {
 } as unknown as ExecutorDeps;
 
 it("keeps a decision-model checker on a data-retention connection to hosts that retain nothing", async () => {
+  grantChecker("openrouter", "typesafe/jev-1.14");
   vi.mocked(resolveModelKey).mockResolvedValueOnce({
     apiKey: "fixture-model-key",
     zeroDataRetention: true,
@@ -525,6 +551,7 @@ it("keeps a decision-model checker on a data-retention connection to hosts that 
 });
 
 it("refuses a decision-model checker whose host cannot restrict data retention", async () => {
+  grantChecker("typesafe", "jev-1.14");
   vi.mocked(resolveModelKey).mockResolvedValueOnce({
     apiKey: "fixture-model-key",
     zeroDataRetention: true,
@@ -543,6 +570,7 @@ it("refuses a decision-model checker whose host cannot restrict data retention",
 });
 
 it("still builds a decision-model checker when data retention is not restricted", async () => {
+  grantChecker("openrouter", "typesafe/jev-1.14");
   await expect(
     autoReviewCheckerProvider(
       checkerDeps,
@@ -554,6 +582,7 @@ it("still builds a decision-model checker when data retention is not restricted"
 });
 
 it("passes the data retention choice and who pays to a language-model checker", async () => {
+  grantChecker("openrouter", "example/model");
   const run = vi.fn(async function* (_request: AgentRunRequest) {
     yield { type: "done", text: '{"decision":"ask","reason":"Requires review."}' };
   });
