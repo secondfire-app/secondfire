@@ -9,6 +9,19 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 02/12/2026 — Il repository GitHub si chiama koala-team
+- Parole: «E cambierei il nome al progetto»
+- Fonte: chat di Curator, 02/12/2026, risposta alla domanda «Cambio il nome del progetto su GitHub da koala-manager a koala-team?» (elemento 73 di Curator); segnalazione `96aeabe7`.
+- Cambia: il repository `koala-manager/koala-manager` si chiama `koala-manager/koala-team`; l'organizzazione resta `koala-manager`, come l'azienda. GitHub reindirizza il vecchio indirizzo.
+- Applicata in: rinominato da Curator il 02/12/2026; aggiornato il remoto del checkout sul Mac. Server di prova, incarichi e automazioni li aggiorna Koala Coordinator.
+
+## 02/12/2026 — Koala Coordinator diventa il bot di Koala Team
+- Parole: «Si a questo punto diventa lui team»
+- Fonte: chat di Curator, 02/12/2026, risposta alla domanda «Koala Team lo guida Koala Coordinator con un nome nuovo, o vuoi un bot in più accanto a lui?» (elemento 73 di Curator), dopo la richiesta dell'owner «Va creato un bot a questo punto che gestisca koala team e va cambiato nome su GitHub»; segnalazione `e309262d`.
+- Cambia: nessun bot nuovo. Koala Coordinator, che guida già il prodotto, diventa il bot di Koala Team e cambia nome. Il nome in Orca lo cambia l'owner dalle impostazioni del bot; poi vanno aggiornati gli indirizzi `bot:Koala Coordinator` usati dagli altri bot. Il nome su GitHub è una domanda a parte.
+- Applica: 02/12/2026, «Il prodotto dei bot si chiama Koala Team».
+- Applicata in: non ancora.
+
 ## 02/12/2026 — I permessi presi dallo strumento di origine: se ne parla più avanti
 - Parole: «Se ne parla più avanti»
 - Fonte: elemento 68 del bot Analyst, 02/12/2026, evento e1048, risposta scelta fra i pulsanti della domanda «La regola «vedi solo ciò che vedevi già nello strumento di origine» entra negli accessi di Koala?» (scelte: «Sì, nel disegno attuale», consigliata; «Se ne parla più avanti»); report di Analyst «Fivo contro Koala», decisione 3 (il collegamento al report sta nella cassetta); segnalazione `aa4c12bc`.
