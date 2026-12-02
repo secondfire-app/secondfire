@@ -23,7 +23,7 @@ function fixture() {
     botId: run.botId,
     provider: model.provider,
     modelId: model.id,
-    credentialId: "owned",
+    credentialId: "organization:owned",
     thinkingLevel: "high",
     modelName: model.label,
     noticeId: null,
@@ -38,12 +38,22 @@ function fixture() {
     defaultModel: null,
     thinkingLevel: null,
   };
+  const granted = new Set([model.id]);
+  const companyRows = vi.fn(async () => [
+    {
+      ...credential,
+      modelId: model.id,
+      ciphertext: "invented",
+      grantedModels: [...granted].map((modelId) => ({ modelId })),
+    },
+  ]);
   const updateMany = vi.fn(async ({ data }) => {
     Object.assign(row, data);
     return { count: 1 };
   });
   const prisma = {
     chatModelPreference: { findFirst: vi.fn(async () => row), updateMany },
+    organizationModelConnection: { findMany: companyRows },
     userModelCredential: {
       findFirst: vi.fn(async () => credential),
       findMany: vi.fn(async () => [credential]),
@@ -55,6 +65,8 @@ function fixture() {
     secretStore: { load: vi.fn(async () => "invented") },
     catalog: [model],
     row,
+    companyRows,
+    granted,
     updateMany,
   };
 }
@@ -76,8 +88,7 @@ it("keeps a saved model with neither a bundled entry nor a local live descriptio
 });
 it("never writes during a run, even after its connection is removed; the menu also preserves the choice", async () => {
   const deps = fixture();
-  vi.mocked(deps.prisma.userModelCredential.findFirst).mockResolvedValue(null);
-  vi.mocked(deps.prisma.userModelCredential.findMany).mockResolvedValue([]);
+  deps.companyRows.mockResolvedValue([]);
   expect(
     await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
   ).toMatchObject({ modelId: deps.row.modelId, unavailableReason: expect.any(String) });
@@ -114,7 +125,13 @@ it.each([
         ...(reasoning === undefined ? {} : { models: { [deps.row.modelId]: { reasoning } } }),
       }),
     );
-    expect(liveCatalogEntry(model.provider, deps.row.modelId)).toBeDefined();
+    const described = liveCatalogEntry(model.provider, deps.row.modelId, { reasoning });
+    expect(described).toBeDefined();
+    deps.catalog = [described!];
+    expect(
+      await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
+    ).toMatchObject({ unavailableReason: expect.any(String) });
+    deps.granted.add(deps.row.modelId);
     expect(
       await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
     ).toMatchObject({ modelId: deps.row.modelId, thinkingLevel: expected });
@@ -148,7 +165,7 @@ it("does not retain a secret failure between Koala calls or replace the supplied
     validateChatModelChoice(deps, scope, {
       provider: model.provider,
       modelId: model.id,
-      credentialId: "owned",
+      credentialId: "organization:owned",
     }),
   ).resolves.toMatchObject({ modelId: model.id });
   expect(deps.secretStore).toBe(store);
