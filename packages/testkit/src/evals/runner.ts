@@ -1,5 +1,10 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import type { AgentRuntime, JobPublisher, NotificationProvider } from "@rakazo/adapter-kit";
+import type {
+  AgentRuntime,
+  JobPublisher,
+  NotificationProvider,
+  SandboxProvider,
+} from "@rakazo/adapter-kit";
 import { historyCompactJob, runJobKey } from "@rakazo/adapter-kit";
 import {
   CapturingNotificationProvider,
@@ -44,6 +49,7 @@ import type { CacheDecisionMeasurement, EvalPricing } from "./measurement.js";
 import { measureCalls } from "./measurement.js";
 import type { FailureCategory, TrialResult } from "./report.js";
 import { emptyTrial, evidenceSnapshot, redact } from "./report.js";
+import { readEvalRunFile } from "./run-file-evidence.js";
 import { browserScreen } from "./sandbox.js";
 import { EvalServices } from "./services.js";
 import type { LedgerCall } from "./step-accounting.js";
@@ -59,6 +65,7 @@ export type EvalApp = {
   app: App;
   prisma: ReturnType<typeof createDb>["prisma"];
   jobs: JobPublisher;
+  sandbox?: SandboxProvider;
   runtime: AgentRuntime;
   notifications?: NotificationProvider;
   harnessIssues?: readonly string[];
@@ -279,12 +286,25 @@ export async function runTrial(
           endpoint: hostedApps[index]!.endpoint,
           secret: hostedApps[index]!.token,
         });
-      for (const provider of scenario.connections ?? ["GMAIL", "CRM", "GITHUB"])
-        await rpc(app, cookie, "connections/begin", {
-          connectorId: "composio",
-          provider,
-          displayName: provider,
+      for (const provider of scenario.connections ?? ["GMAIL", "CRM", "GITHUB"]) {
+        const { connectionId } = await rpc<{ connectionId: string }>(
+          app,
+          cookie,
+          "connections/begin",
+          {
+            connectorId: "composio",
+            provider,
+            displayName: provider,
+          },
+        );
+        // The fake signs in immediately. Finish its normal callback before the trial captures
+        // the workplace permissions for the first turn.
+        const settled = await rpc<{ status: string }>(app, cookie, "connections/complete", {
+          connectionId,
         });
+        if (settled.status !== "connected")
+          throw new EvalFailure("harness", "The fake app did not finish connecting");
+      }
       const bot = await rpc<{ id: string }>(app, cookie, "bots/create", {
         name: "Assistant",
         title: "",
@@ -741,6 +761,25 @@ export async function runTrial(
         user: { ...userSettings, marketingEmailOptOut: marketingEmailOptOutAt !== null },
       };
     };
+    const clearedFiles: Evidence["files"] = {};
+    const readSubjectFile = async (path: string) => {
+      const actor = actors.find((item) => item.botId === botId);
+      if (!actor || !runIds.length) return null;
+      if (!trial.sandbox)
+        throw new EvalFailure("harness", "File evidence requires the trial computer");
+      const run = await prisma.run.findFirst({
+        where: { id: { in: runIds }, botId, userId: actor.userId, spaceId: actor.spaceId },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { id: true },
+      });
+      if (!run) return null;
+      return readEvalRunFile(
+        { prisma: trial.prisma, sandbox: trial.sandbox },
+        actor,
+        run.id,
+        path,
+      ).catch(() => null);
+    };
     let settingsBefore = EMPTY_SETTINGS;
     for (const [stepIndex, step] of scenario.steps.entries()) {
       // Each step waits for its run to finish, so a wake's shifted clock ends with its step.
@@ -748,6 +787,7 @@ export async function runTrial(
       if (Date.now() >= deadline) throw new EvalFailure("incomplete", "Trial time budget exceeded");
       if (stepIndex === scenario.steps.length - 1) settingsBefore = await settingsSnapshot();
       if ("newWorkspace" in step) {
+        for (const path of Object.keys(clearedFiles)) delete clearedFiles[path];
         priorMemory = (await rpc<Array<{ content: string }>>(app, cookie, "memory/list", { botId }))
           .map((m) => m.content)
           .join("\n");
@@ -756,6 +796,10 @@ export async function runTrial(
       }
       if ("clear" in step) {
         await Promise.all([captureTools(), captureUsage()]);
+        for (const path of scenario.files ?? []) {
+          const content = await readSubjectFile(path);
+          if (content !== null) clearedFiles[path] = content;
+        }
         await rpc(app, cookie, "threads/clear", threadOf(botId, chatGroup));
         clearedToolCount = seenTools.size - (await countCurrentTools());
         continue;
@@ -1271,24 +1315,11 @@ export async function runTrial(
     }
     const files: Evidence["files"] = {};
     for (const path of scenario.files ?? []) {
-      try {
-        files[path] = (
-          await rpc<{ content: string }>(handles.app, cookie, "computer/readFile", { botId, path })
-        ).content;
-      } catch {
-        files[path] = null;
-      }
+      files[path] = (await readSubjectFile(path)) ?? clearedFiles[path] ?? null;
     }
     const seededAttachments: NonNullable<Evidence["seededAttachments"]> = {};
     for (const [name, path] of Object.entries(seededPaths)) {
-      const content = await rpc<{ content: string }>(handles.app, cookie, "computer/readFile", {
-        botId,
-        path,
-      }).then(
-        (file) => file.content,
-        () => null,
-      );
-      seededAttachments[name] = { path, content };
+      seededAttachments[name] = { path, content: await readSubjectFile(path) };
     }
     const memories = await rpc<Array<{ content: string }>>(handles.app, cookie, "memory/list", {
       botId,

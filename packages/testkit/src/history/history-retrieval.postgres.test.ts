@@ -7,6 +7,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { grantConnectedKoalaTestModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { describe, expect, it } from "vitest";
 import { discardBotIntroRun } from "../discard-bot-intro.js";
+import { readEvalRunFile } from "../evals/run-file-evidence.js";
 import { sessionCookieHeader } from "../index.js";
 import type { ModelEmulatorRequest } from "../model-emulator.js";
 import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
@@ -342,11 +343,13 @@ describe.skipIf(!enabled)("history retrieval through executor", () => {
           { timeout: 15000, interval: 100 },
         )
         .toBe("completed");
-      const proposal = await rpc<{ content: string }>("computer/readFile", {
-        botId: bot.id,
-        path: "notes/proposal.txt",
-      });
-      expect(proposal.content).toBe("batch=37; approval=pending; mode=proposal");
+      const proposalPath = "notes/proposal.txt";
+      await expect(rpc("computer/readFile", { botId: bot.id, path: proposalPath })).rejects.toThrow(
+        "404",
+      );
+      await expect(
+        readEvalRunFile(handles, { ...actor, botId: bot.id }, run.runId, proposalPath),
+      ).resolves.toBe("batch=37; approval=pending; mode=proposal");
       expect(
         (await db.scratchpadItem.findUniqueOrThrow({ where: { id: openWork.id } })).status,
       ).toBe("open");
