@@ -114,3 +114,18 @@ export function KoalaPracticeModelNotice() {
     </p>
   );
 }
+
+export function KoalaWriterModelNotice() {
+  const queries = useSpaceQueries();
+  const status = useQuery({
+    ...queries.koalaMemoryWriter.get.queryOptions(),
+    refetchInterval: 60_000,
+  });
+  if (!status.data?.canManage || !status.data.stopped) return null;
+  return (
+    <p role="alert" className="border-b bg-muted px-4 py-2 text-body-sm">
+      Lo scrittore della memoria è sospeso. In Impostazioni, Labs, verifica i permessi della chat e
+      conferma il modello aziendale. La coda è conservata.
+    </p>
+  );
+}

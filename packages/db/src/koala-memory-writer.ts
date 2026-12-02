@@ -35,9 +35,14 @@ export async function koalaMemoryWriterMayManage(
   return row?.ok === true;
 }
 
+export type KoalaWriterModelChoice = { connectionId: string; modelId: string };
+
 export type KoalaMemoryWriterSetting = {
+  companyConnectionId: string | null;
+  companyModelId: string | null;
+  provider: string | null;
   enabled: boolean;
-  /** Whose model connection the writer uses: the person who turned it on. */
+  /** Who confirmed the company assignment, for the change history. */
   modelUserId: string | null;
   updatedAt: Date | null;
 };
@@ -51,10 +56,20 @@ export async function koalaMemoryWriterSetting(
     "koala memory writer: the space's switch",
     () =>
       prisma.$queryRaw<KoalaMemoryWriterSetting[]>`
-      SELECT enabled, "modelUserId", "updatedAt" FROM koala_memory_writer_settings
-      WHERE "spaceId" = ${spaceId}`,
+      SELECT s.enabled, s."modelUserId", s."updatedAt", s."companyConnectionId", s."companyModelId", c.provider
+      FROM koala_memory_writer_settings s LEFT JOIN organization_model_connections c ON c.id=s."companyConnectionId"
+      WHERE s."spaceId" = ${spaceId}`,
   );
-  return row ?? { enabled: false, modelUserId: null, updatedAt: null };
+  return (
+    row ?? {
+      enabled: false,
+      modelUserId: null,
+      updatedAt: null,
+      companyConnectionId: null,
+      companyModelId: null,
+      provider: null,
+    }
+  );
 }
 
 export async function koalaMemoryWriterEnabled(
@@ -66,75 +81,70 @@ export async function koalaMemoryWriterEnabled(
 
 /** What the register says when the writer cannot reach a model; the screen reads it back. */
 export const KOALA_WRITER_NO_LENDER =
-  "Nessuna connessione al modello: lo scrittore va riacceso da chi presta la sua.";
-export const KOALA_WRITER_NO_MODEL = "Chi ha acceso lo scrittore non ha un modello collegato.";
-/** The narrow code of the refusal to turn the switch on without a connected model. */
+  "Il titolare o un amministratore deve confermare il modello aziendale dello scrittore. La coda è conservata.";
+export const KOALA_WRITER_NO_MODEL =
+  "Il modello aziendale dello scrittore non è disponibile per questa chat. La coda è conservata.";
 export const KOALA_WRITER_NEEDS_MODEL = "KOALA_WRITER_NEEDS_MODEL";
 
-/** A person has a model connected: one connection of their own, of any provider. */
-export async function koalaMemoryWriterHasModel(
-  prisma: Pick<PrismaClient, "$queryRaw">,
-  userId: string,
-): Promise<boolean> {
+export async function koalaWriterModelAvailable(
+  db: Pick<PrismaClient, "$queryRaw">,
+  spaceId: string,
+  choice: KoalaWriterModelChoice,
+  readers: string[],
+  botId: string | null,
+) {
   const [row] = await runAsSystem(
-    "koala memory writer: whether a person has a model connected",
+    "koala writer: check the office, readers and agent before use",
     () =>
-      prisma.$queryRaw<Array<{ ok: boolean }>>`
-      SELECT EXISTS (SELECT 1 FROM user_model_credentials WHERE "userId" = ${userId}) AS ok`,
+      db.$queryRaw<
+        { ok: boolean }[]
+      >`SELECT koala_writer_model_available(${spaceId},${choice.connectionId},
+      ${choice.modelId},${readers}::text[],${botId}::text) AS ok`,
   );
   return row?.ok === true;
 }
 
-/**
- * The switch is on and the writer cannot write: nobody lends a model, the lender's connection is
- * gone, or the last pass since the switch was turned on found no model. The agents no longer
- * write the memory meanwhile, so the people who manage the space must be told.
- */
 export async function koalaMemoryWriterStopped(
   prisma: Pick<PrismaClient, "$queryRaw">,
   spaceId: string,
 ): Promise<boolean> {
   const setting = await koalaMemoryWriterSetting(prisma, spaceId);
   if (!setting.enabled) return false;
-  if (!setting.modelUserId || !(await koalaMemoryWriterHasModel(prisma, setting.modelUserId)))
-    return true;
-  const [last] = await runAsSystem(
-    "koala memory writer: the last pass of a space",
+  if (!setting.companyConnectionId || !setting.companyModelId) return true;
+  const [notice] = await runAsSystem(
+    "koala writer: notify managers of blocked conversations",
     () =>
-      prisma.$queryRaw<Array<{ error: string | null }>>`
-      SELECT error FROM koala_memory_writer_passes
-      WHERE "spaceId" = ${spaceId} AND "createdAt" >= ${setting.updatedAt}::timestamptz
-      ORDER BY "createdAt" DESC LIMIT 1`,
+      prisma.$queryRaw<{ stopped: boolean }[]>`
+    SELECT EXISTS (SELECT 1 FROM koala_memory_writer_due d WHERE d."spaceId"=${spaceId}
+      AND d.status IN ('waiting','failed') AND d.error IN (${KOALA_WRITER_NO_LENDER},${KOALA_WRITER_NO_MODEL}))
+    OR COALESCE((SELECT error IN (${KOALA_WRITER_NO_LENDER},${KOALA_WRITER_NO_MODEL})
+      FROM koala_memory_writer_passes WHERE "spaceId"=${spaceId} AND "createdAt">=${setting.updatedAt}::timestamptz
+      ORDER BY "createdAt" DESC LIMIT 1),false) AS stopped`,
   );
-  return last?.error === KOALA_WRITER_NO_LENDER || last?.error === KOALA_WRITER_NO_MODEL;
+  return notice?.stopped === true;
 }
 
-/**
- * Only the owner and the company administrators, by their own request. Who turns it on lends
- * their own model connection to the writer, and nobody can lend another person's; turning it
- * off lends nobody's, keeps the queue and reads nothing. Nobody turns it on without a model
- * connected: the agents would stop writing the memory and the writer would write nothing.
- */
+/** The owner or an administrator explicitly selects the connection and the named model. */
 export async function setKoalaMemoryWriter(
   db: Db,
   scope: KoalaMemoryWriterScope,
   enabled: boolean,
+  selection?: KoalaWriterModelChoice | null,
 ): Promise<void> {
   if (!(await koalaMemoryWriterMayManage(db, scope)))
     throw new ClientError(
       "FORBIDDEN",
       "Solo il proprietario e gli amministratori possono cambiare lo scrittore della memoria.",
     );
-  if (enabled && !(await koalaMemoryWriterHasModel(db, scope.userId)))
-    throw new ClientError(
-      "BAD_REQUEST",
-      "Per accendere lo scrittore della memoria devi avere un modello collegato: lo scrittore usa il tuo.",
-      KOALA_WRITER_NEEDS_MODEL,
-    );
+  const choice = enabled ? selection : null;
+  if (enabled && !choice)
+    throw new ClientError("BAD_REQUEST", KOALA_WRITER_NO_LENDER, KOALA_WRITER_NEEDS_MODEL);
   await db.$executeRaw`INSERT INTO koala_memory_writer_settings
-      ("spaceId", enabled, "modelUserId", "updatedByUserId")
-    VALUES (${scope.spaceId}, ${enabled}, ${enabled ? scope.userId : null}, ${scope.userId})
+      ("spaceId", enabled, "modelUserId", "updatedByUserId", "companyConnectionId", "companyModelId")
+    VALUES (${scope.spaceId}, ${enabled}, ${enabled ? scope.userId : null}, ${scope.userId},
+      ${choice?.connectionId ?? null}, ${choice?.modelId ?? null})
     ON CONFLICT ("spaceId") DO UPDATE SET enabled = EXCLUDED.enabled,
+      "companyConnectionId" = EXCLUDED."companyConnectionId", "companyModelId" = EXCLUDED."companyModelId",
       "modelUserId" = EXCLUDED."modelUserId", "updatedByUserId" = EXCLUDED."updatedByUserId"`;
 }
 
@@ -234,7 +244,7 @@ export async function claimKoalaMemoryWriter(
         WHERE d."threadId" = (
           SELECT w."threadId" FROM koala_memory_writer_due w
           JOIN koala_memory_writer_settings s ON s."spaceId" = w."spaceId" AND s.enabled
-          WHERE w.status = 'waiting' AND w."dueAt" <= ${now}::timestamptz
+          WHERE s."companyConnectionId" IS NOT NULL AND w.status = 'waiting' AND w."dueAt" <= ${now}::timestamptz
             AND NOT EXISTS (SELECT 1 FROM koala_memory_writer_due r
               WHERE r."spaceId" = w."spaceId" AND r.status = 'running')
           ORDER BY w."dueAt", w."threadId" LIMIT 1 FOR UPDATE OF w SKIP LOCKED)
@@ -322,12 +332,15 @@ export async function failKoalaMemoryWriter(
   pass: KoalaMemoryWriterPass,
   now: Date = new Date(),
 ): Promise<"retry" | "failed"> {
-  const wait = KOALA_WRITER_RETRY_MINUTES[job.attempts - 1];
+  // An access refusal never consumes the last retry or advances the conversation.
+  const suspended = pass.error === KOALA_WRITER_NO_MODEL || pass.error === KOALA_WRITER_NO_LENDER;
+  const wait = suspended ? 10 : KOALA_WRITER_RETRY_MINUTES[job.attempts - 1];
   const row = passRow(job, job.readSeq, pass);
   const reason = row.error ?? "Lo scrittore non ha finito il passaggio.";
   await runAsSystem("koala memory writer: record a failed pass", async () => {
     await prisma.$executeRaw`
       UPDATE koala_memory_writer_due SET "startedAt" = NULL, error = ${reason},
+        attempts = CASE WHEN ${suspended} THEN 0 ELSE attempts END,
         status = ${wait === undefined ? "failed" : "waiting"},
         "dueAt" = CASE WHEN ${wait === undefined} THEN NULL
           ELSE ${now}::timestamptz + (${wait ?? 0} * interval '1 minute') END,

@@ -130,6 +130,18 @@ async function render() {
 const box = (container: HTMLElement) => container.querySelector("input") as HTMLInputElement;
 const button = (container: HTMLElement) => container.querySelector("button") as HTMLButtonElement;
 
+const company = {
+  connectionId: "azienda-A",
+  modelId: "modello-A",
+  label: "Commerciale · modello-A",
+};
+async function pick(container: HTMLElement) {
+  const selector = container.querySelector("select")!;
+  await act(async () => {
+    selector.value = JSON.stringify([company.connectionId, company.modelId]);
+    selector.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
 it("shows nothing to who is not the owner or an administrator", async () => {
   api.status = { data: undefined };
   expect((await render()).textContent).toBe("");
@@ -138,31 +150,44 @@ it("shows nothing to who is not the owner or an administrator", async () => {
 });
 
 it("is off until a manager turns it on, and says plainly what it reads and with whose model", async () => {
-  api.status = { data: { enabled: false, canManage: true, lentByMe: false } };
+  api.status = { data: { enabled: false, canManage: true, lentByMe: false, choices: [company] } };
   const container = await render();
   expect(box(container).checked).toBe(false);
   expect(container.textContent).toContain("(experimental)");
-  expect(container.textContent).toContain("also the private ones of other people");
-  expect(container.textContent).toContain("the model connected by the person who turns this on");
+  expect(container.textContent).toContain("comprese le chat private");
+  expect(container.textContent).toContain("conferma il modello aziendale");
   expect(container.textContent).not.toContain("It is using your model.");
 });
 
-it("saves the change and says when the model in use is the reader's own", async () => {
-  api.status = { data: { enabled: false, canManage: true, lentByMe: false } };
-  const saved = { enabled: true, canManage: true, lentByMe: true };
+it("saves the exact company model explicitly confirmed by a manager", async () => {
+  api.status = { data: { enabled: false, canManage: true, lentByMe: false, choices: [company] } };
+  const saved = {
+    enabled: true,
+    canManage: true,
+    lentByMe: false,
+    choices: [company],
+    modelChoice: company,
+  };
   api.set.mockResolvedValue(saved);
   const container = await render();
+  await pick(container);
   await act(async () => box(container).click());
-  expect(api.set).toHaveBeenCalledWith({ enabled: true });
+  expect(api.set).toHaveBeenCalledWith({
+    enabled: true,
+    modelChoice: { connectionId: company.connectionId, modelId: company.modelId },
+  });
   expect(api.setQueryData).toHaveBeenCalledWith(["writer"], saved);
   api.status = { data: saved };
-  expect((await render()).textContent).toContain("It is using your model.");
+  expect((await render()).querySelector("select")?.value).toBe(
+    JSON.stringify([company.connectionId, company.modelId]),
+  );
 });
 
 it("says so when the change is refused", async () => {
-  api.status = { data: { enabled: false, canManage: true, lentByMe: false } };
+  api.status = { data: { enabled: false, canManage: true, lentByMe: false, choices: [company] } };
   api.set.mockRejectedValue(new Error("no"));
   const container = await render();
+  await pick(container);
   await act(async () => box(container).click());
   expect(container.querySelector('[role="alert"]')?.textContent).toContain(
     "Could not change the writer of the memory",
@@ -170,30 +195,42 @@ it("says so when the change is refused", async () => {
 });
 
 it("says in plain words that a model must be connected first, when that is why it was refused", async () => {
-  api.status = { data: { enabled: false, canManage: true, lentByMe: false } };
+  api.status = { data: { enabled: false, canManage: true, lentByMe: false, choices: [company] } };
   api.set.mockRejectedValue(Object.assign(new Error("no"), { code: "KOALA_WRITER_NEEDS_MODEL" }));
   const container = await render();
+  await pick(container);
   await act(async () => box(container).click());
   expect(container.querySelector('[role="alert"]')?.textContent).toContain(
-    "you need a connected model",
+    "Scegli un modello aziendale",
   );
 });
 
-it("tells the managers when the writer is stopped, and lets one of them lend their own model", async () => {
-  api.status = { data: { enabled: true, canManage: true, lentByMe: false, stopped: true } };
-  const saved = { enabled: true, canManage: true, lentByMe: true, stopped: false };
+it("tells the managers when the writer is stopped, and asks them to confirm a company model", async () => {
+  api.status = {
+    data: { enabled: true, canManage: true, lentByMe: false, choices: [company], stopped: true },
+  };
+  const saved = {
+    enabled: true,
+    canManage: true,
+    lentByMe: false,
+    choices: [company],
+    modelChoice: company,
+    stopped: false,
+  };
   api.set.mockResolvedValue(saved);
   const container = await render();
   const stopped = container.querySelector('[data-testid="koala-memory-writer-stopped"]');
   expect(stopped?.getAttribute("role")).toBe("alert");
-  expect(stopped?.textContent).toContain(
-    "The writer is stopped: the model of the person who turned it on is missing.",
-  );
+  expect(stopped?.textContent).toContain("Lo scrittore è sospeso. La coda è conservata.");
+  await pick(container);
   const lend = container.querySelector(
-    '[data-testid="koala-memory-writer-lend"]',
+    '[data-testid="koala-memory-writer-confirm"]',
   ) as HTMLButtonElement;
   await act(async () => lend.click());
-  expect(api.set).toHaveBeenCalledWith({ enabled: true });
+  expect(api.set).toHaveBeenCalledWith({
+    enabled: true,
+    modelChoice: { connectionId: company.connectionId, modelId: company.modelId },
+  });
   expect(api.setQueryData).toHaveBeenCalledWith(["writer"], saved);
   // Nothing of this when it works.
   api.status = { data: saved };
@@ -201,7 +238,7 @@ it("tells the managers when the writer is stopped, and lets one of them lend the
 });
 
 it("asks for the count from the same screen, and waits while it runs", async () => {
-  api.status = { data: { enabled: false, canManage: true, lentByMe: false } };
+  api.status = { data: { enabled: false, canManage: true, lentByMe: false, choices: [company] } };
   const running: Preview = {
     preview: {
       status: "running",
@@ -224,7 +261,7 @@ it("asks for the count from the same screen, and waits while it runs", async () 
 });
 
 it("shows the count as numbers only, with no field to type in", async () => {
-  api.status = { data: { enabled: false, canManage: true, lentByMe: false } };
+  api.status = { data: { enabled: false, canManage: true, lentByMe: false, choices: [company] } };
   api.preview = { data: { preview: finished } };
   const container = await render();
   const list = container.querySelector('[data-testid="koala-memory-writer-counts"]')!;
@@ -248,7 +285,7 @@ it("shows the count as numbers only, with no field to type in", async () => {
 });
 
 it("says when the count failed or had no model", async () => {
-  api.status = { data: { enabled: false, canManage: true, lentByMe: false } };
+  api.status = { data: { enabled: false, canManage: true, lentByMe: false, choices: [company] } };
   api.preview = {
     data: {
       preview: {

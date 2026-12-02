@@ -4,10 +4,14 @@ import type { KoalaMemoryWriterPreviewCounts, PrismaClient } from "@rakazo/db";
 import {
   claimKoalaMemoryWriterPreviews,
   finishKoalaMemoryWriterPreview,
+  KOALA_WRITER_NO_MODEL,
+  koalaMemoryWriterSetting,
+  koalaWriterChat,
+  koalaWriterModelAvailable,
   runAsSystem,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import type { KoalaKeeperModel } from "./koala-memory-keeper.js";
+import type { KoalaMemoryWriterDeps } from "./koala-memory-writer.js";
 
 /**
  * Koala fork, memoria: lo scrittore unico, fase 1 (24/11/2026). The count before the passage: what
@@ -16,7 +20,7 @@ import type { KoalaKeeperModel } from "./koala-memory-keeper.js";
  * the notes of other people's private chats), and hands back totals only, never a document's name.
  *
  * It uses the checks of the memory cleaning (identical lines, duplicates, superseded values,
- * pairs that disagree), with the model of the person who asked and a ceiling of calls.
+ * pairs that disagree), with the company assignment and a ceiling of calls.
  */
 const CALL_TIMEOUT_MS = 180_000;
 const TIME_MS = 20 * 60_000;
@@ -25,7 +29,7 @@ const ARCHIVE = /(^|\/)MEMORY\.archive\.md$/;
 
 export type KoalaMemoryWriterPreviewDeps = {
   prisma: PrismaClient;
-  model: (scope: { userId: string; spaceId: string }) => Promise<KoalaKeeperModel | null>;
+  model: KoalaMemoryWriterDeps["model"];
   now?: () => Date;
 };
 
@@ -35,12 +39,19 @@ export async function countKoalaMemoryWriterPassage(
 ): Promise<KoalaMemoryWriterPreviewCounts> {
   const now = deps.now ?? (() => new Date());
   const started = now();
-  const model = input.userId
-    ? await deps.model({ userId: input.userId, spaceId: input.spaceId })
-    : null;
+  const settings = await koalaMemoryWriterSetting(deps.prisma, input.spaceId);
+  const choice =
+    settings.enabled && settings.companyConnectionId && settings.companyModelId && settings.provider
+      ? {
+          connectionId: settings.companyConnectionId,
+          modelId: settings.companyModelId,
+          provider: settings.provider,
+        }
+      : null;
   const budget = new KoalaKeeperBudget(input.maxModelCalls, started.getTime() + TIME_MS, () =>
     now().getTime(),
   );
+  let sent = 0;
   const counts: KoalaMemoryWriterPreviewCounts = {
     documents: 0,
     agentDocuments: 0,
@@ -56,7 +67,7 @@ export async function countKoalaMemoryWriterPassage(
     bytesAfter: 0,
     incomplete: 0,
     modelCalls: 0,
-    model: model ? `${model.provider}/${model.id}` : null,
+    model: null,
   };
   await runAsSystem("koala memory writer: count the passage of a space's memory", async () => {
     const documents = (
@@ -82,22 +93,58 @@ export async function countKoalaMemoryWriterPassage(
         select: { content: true, createdAt: true },
         orderBy: { revision: "asc" },
       });
+      const authorized = async () => {
+        if (!choice || !input.userId) return null;
+        const [origin] = await deps.prisma.$queryRaw<
+          { threadId: string | null; scoped: boolean }[]
+        >`
+          SELECT "sourceThreadId" AS "threadId", "chatScoped" AS scoped FROM koala_use_origins
+          WHERE kind='memory' AND "spaceId"=${input.spaceId} AND "itemId"=${document.id}`;
+        const chat = origin?.threadId
+          ? await koalaWriterChat(deps.prisma, {
+              spaceId: input.spaceId,
+              threadId: origin.threadId,
+            })
+          : null;
+        if ((origin?.scoped || document.path.startsWith("koala-use/")) && !chat) return null;
+        const readers =
+          chat?.readers ??
+          (
+            await deps.prisma.$queryRaw<{ id: string }[]>`
+          SELECT sm."userId" AS id FROM space_members sm WHERE sm."spaceId"=${input.spaceId}
+          AND koala_levels_internal_member(sm."spaceId",sm."userId")
+          AND (${document.botId}::text IS NULL OR EXISTS (SELECT 1 FROM koala_effective_bot_access_rows(sm."userId",ARRAY[${document.botId}]::text[],false) a WHERE a.access->>'level'<>'hidden'))
+          ORDER BY sm."userId"`
+          ).map((row) => row.id);
+        const botId = chat?.botId ?? document.botId;
+        if (!(await koalaWriterModelAvailable(deps.prisma, input.spaceId, choice, readers, botId)))
+          return null;
+        return { spaceId: input.spaceId, userId: readers[0]!, ...(botId ? { botId } : {}), choice };
+      };
+      const scope = await authorized();
       const result = await koalaCleanDocument({
         content: document.content,
         revisions,
         updatedAt: document.updatedAt,
         today: koalaCleaningDay(started),
-        ...(model
+        ...(scope
           ? {
-              complete: (prompt) =>
-                model.complete(
+              complete: async (prompt) => {
+                const before = await authorized();
+                if (!before) throw new Error(KOALA_WRITER_NO_MODEL);
+                const model = await deps.model(before);
+                if (!model || !(await authorized())) throw new Error(KOALA_WRITER_NO_MODEL);
+                sent++;
+                counts.model = `${before.choice.provider}/${before.choice.modelId}`;
+                return model.complete(
                   prompt,
                   AbortSignal.any(
                     [input.signal, AbortSignal.timeout(CALL_TIMEOUT_MS)].filter(
                       (value): value is AbortSignal => Boolean(value),
                     ),
                   ),
-                ),
+                );
+              },
             }
           : {}),
         take: () => budget.take(),
@@ -120,7 +167,7 @@ export async function countKoalaMemoryWriterPassage(
       if (result.incomplete) counts.incomplete += 1;
     }
   });
-  return { ...counts, modelCalls: budget.calls };
+  return { ...counts, modelCalls: sent };
 }
 
 /** The counts that wait, one after the other. A failure is recorded with its kind, never thrown. */

@@ -31,22 +31,37 @@ export function KoalaMemoryWriterSettings() {
     refetchInterval: (query) =>
       WAITING.has(query.state.data?.preview?.status ?? "") ? 5000 : false,
   });
+  const [picked, setPicked] = useState("");
   const [pending, setPending] = useState(false);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!status.data?.canManage) return null;
+  const choices = status.data.choices ?? [];
+  const keyOf = (value: { connectionId: string; modelId: string }) =>
+    JSON.stringify([value.connectionId, value.modelId]);
+  const selectedKey = picked || (status.data.modelChoice ? keyOf(status.data.modelChoice) : "");
+  const selected = choices.find((option) => keyOf(option) === selectedKey);
   const save = (saved: KoalaMemoryWriterSwitchDto) =>
     client.setQueryData(queries.koalaMemoryWriter.get.queryKey(), saved);
   const change = (next: boolean) => {
+    if (next && !selected) {
+      setError("Scegli il modello aziendale da assegnare allo scrittore.");
+      return;
+    }
     setPending(true);
     setError(null);
     void rpc.koalaMemoryWriter
-      .set({ enabled: next })
+      .set({
+        enabled: next,
+        ...(next && selected
+          ? { modelChoice: { connectionId: selected.connectionId, modelId: selected.modelId } }
+          : {}),
+      })
       .then(save)
       .catch((refusal: unknown) =>
         setError(
           errorCode(refusal) === "KOALA_WRITER_NEEDS_MODEL"
-            ? t`To turn on the writer of the memory you need a connected model: the writer uses yours. Connect one in the settings, then try again.`
+            ? "Scegli un modello aziendale disponibile e conferma."
             : t`Could not change the writer of the memory. Try again.`,
         ),
       )
@@ -96,47 +111,48 @@ export function KoalaMemoryWriterSettings() {
         }
       >
         <p className="pt-1 text-body-sm text-muted-foreground">
-          <Trans>
-            Koala writes the memory by itself, reading each chat when it goes quiet. The agents no
-            longer write it: they can only leave a note. What is said in a private chat stays in the
-            notes of that chat. To read the chats, also the private ones of other people, it uses
-            the model connected by the person who turns this on. Applies to the whole space.
-          </Trans>
+          Lo scrittore legge le chat quando si fermano, comprese le chat private. Le note di una
+          chat privata restano visibili ai suoi lettori. Gli agenti possono lasciare una nota. Il
+          titolare o un amministratore conferma il modello aziendale per questo spazio.
         </p>
-        {status.data.lentByMe ? (
-          <p className="pt-1 text-body-sm text-muted-foreground">
-            <Trans>It is using your model.</Trans>
-          </p>
-        ) : null}
+        <label className="block pt-2 text-body-sm">
+          Modello aziendale dello scrittore
+          <select
+            className="block"
+            value={selectedKey}
+            onChange={(event) => setPicked(event.target.value)}
+            disabled={pending}
+          >
+            <option value="">Scegli il modello</option>
+            {choices.map((option) => (
+              <option key={keyOf(option)} value={keyOf(option)}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
         {status.data.stopped ? (
-          <div
+          <p
             role="alert"
             className="pt-2 text-body-sm text-destructive"
             data-testid="koala-memory-writer-stopped"
           >
-            <p>
-              <Trans>
-                The writer is stopped: the model of the person who turned it on is missing.
-              </Trans>
-            </p>
-            <p className="pt-1 text-muted-foreground">
-              <Trans>
-                Until it starts again nobody writes the memory. If you have a model connected you
-                can lend yours.
-              </Trans>
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="mt-2"
-              data-testid="koala-memory-writer-lend"
-              disabled={pending}
-              onClick={() => change(true)}
-            >
-              <Trans>Use my model</Trans>
-            </Button>
-          </div>
+            Lo scrittore è sospeso. La coda è conservata. Verifica le concessioni della chat e
+            conferma un modello aziendale disponibile.
+          </p>
+        ) : null}
+        {status.data.enabled && (status.data.stopped || picked) ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-2"
+            data-testid="koala-memory-writer-confirm"
+            disabled={pending || !selected}
+            onClick={() => change(true)}
+          >
+            Conferma il modello aziendale
+          </Button>
         ) : null}
         {error ? (
           <p role="alert" className="pt-2 text-body-sm text-destructive">

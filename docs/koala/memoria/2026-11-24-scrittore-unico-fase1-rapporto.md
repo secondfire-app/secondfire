@@ -1,5 +1,10 @@
 # Memoria: lo scrittore unico — costruzione, fase 1 (24/11/2026)
 
+## Decisione del 2 dicembre sul modello dello scrittore
+
+Il titolare o un amministratore conferma il modello aziendale preciso all’attivazione. La scelta resta valida quando cambia il menu di una persona. Una revoca, un modello escluso da Koala o un permesso mancante per la chat sospende il passaggio prima della chiamata e dell’addebito. La coda resta disponibile. Gli scrittori già accesi attendono la conferma in Labs. L’avviso è riservato al titolare e agli amministratori. Questa decisione sostituisce la regola del 24 novembre sul modello personale.
+
+
 Segue il progetto (`2026-11-23-scrittore-unico-progetto.md`) e il rapporto del prototipo (`2026-11-24-scrittore-unico-rapporto.md`). Incarico: `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-scrittore/incarico-costruzione-fase1-20261124.md`.
 
 ## In breve

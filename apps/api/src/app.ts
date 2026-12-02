@@ -49,6 +49,7 @@ import {
   koalaAnswerPendingApproval,
   koalaGateway,
   koalaKeeperModelResolver,
+  koalaPickerAdmits,
   machineCleanupRecords,
   messagingAddresses,
   ObjectAgentHomeStore,
@@ -85,6 +86,7 @@ import {
   parsePositiveInteger,
   requireRuntimeDatabaseAccess,
   runAsSystem,
+  withKoalaModelSubject,
 } from "@rakazo/db";
 import type { Logger } from "@rakazo/logging";
 import {
@@ -673,19 +675,27 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   );
   // Koala fork, memoria: lo scrittore unico, fase 1 (24/11/2026), experimental. A beat a minute
   // takes the chats whose hour has come, in the spaces whose switch is on; with every switch off
-  // it reads one empty queue and stops. The model is the one of the person who turned it on.
+  // it reads one empty queue and stops. Each pass uses the exact company model confirmed by an administrator.
   const stopMemoryWriter = startKoalaMemoryCleaningSweep(
     koalaMemoryWriterSweep({
       prisma,
       model: async (scope) => {
-        const main = await executor.resolveModel(scope).catch(() => null);
-        if (!main) return null;
-        return koalaKeeperModelResolver({
-          prisma,
-          runtime: new PiAgentRuntime({ gateway: koalaGateway(prisma) }),
-          resolveConnectedModel: executor.resolveConnectedModel,
-          candidates: () => [{ provider: main.provider, id: main.id }],
-        })(scope);
+        const { choice } = scope;
+        if (!koalaPickerAdmits(choice.provider, choice.modelId)) return null;
+        return withKoalaModelSubject(scope, () =>
+          koalaKeeperModelResolver({
+            prisma,
+            runtime: new PiAgentRuntime({ gateway: koalaGateway(prisma) }),
+            resolveConnectedModel: executor.resolveConnectedModel,
+            candidates: () => [
+              {
+                provider: choice.provider,
+                id: choice.modelId,
+                credentialId: "organization:" + choice.connectionId,
+              },
+            ],
+          })(scope),
+        );
       },
     }),
     (error) => getLogger().error("memory writer sweep failed", error),

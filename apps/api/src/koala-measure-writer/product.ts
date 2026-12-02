@@ -25,6 +25,7 @@ import {
 import {
   seedKoalaAgentGrant,
   seedKoalaCompanyMember,
+  seedKoalaCompanyModel,
 } from "@rakazo/db/koala-access-fixtures-test-support";
 import type { KoalaKeeperModel } from "../koala-memory-keeper.js";
 import { koalaWriterChatNotesPath, runKoalaMemoryWriterPass } from "../koala-memory-writer.js";
@@ -161,20 +162,24 @@ export async function seedWriterSpace(
       activity[agent] = primary.id;
     }
   });
-  // Who turns the switch on must have a model connected: a row only, the bench hands the model in.
-  await runAsSystem("misura dello scrittore: il modello di chi accende", () =>
-    prisma.userModelCredential.create({
-      data: {
-        id: `misura-modello-${spaceId}`,
-        userId: people[OWNER]!,
-        provider: "prova",
-        label: "Modello della misura",
-        secretId: "misura-nessun-segreto",
-      },
-    }),
-  );
+  const modelId = "modello-finto";
+  const connectionId = await seedKoalaCompanyModel(prisma, {
+    spaceId,
+    botId: bots[AGENTS[0]!],
+    people: MEMBERS.filter((person) => person !== GUEST).map((person) => people[person]!),
+    provider: "prova",
+    modelId,
+  });
+  await runAsSystem("misura dello scrittore: permesso nominativo degli agenti", async () => {
+    for (const agent of AGENTS.slice(1))
+      await prisma.$executeRaw`INSERT INTO koala_level_grants VALUES (${spaceId},'model',
+        koala_model_resource(${connectionId},${modelId}),'agent',${bots[agent]})`;
+  });
   await runAsTenant({ spaceId, userId: people[OWNER]! }, () =>
-    setKoalaMemoryWriter(prisma, { spaceId, userId: people[OWNER]! }, true),
+    setKoalaMemoryWriter(prisma, { spaceId, userId: people[OWNER]! }, true, {
+      connectionId,
+      modelId,
+    }),
   );
   const space: WriterProductSpace = { spaceId, people, bots, activity, chats: new Map() };
   for (const [key, readers] of Object.entries(START_CHATS))

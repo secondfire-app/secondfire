@@ -90,6 +90,7 @@ const johnny = [
   "29990155000000_koala_model_creation_and_installation_visibility",
   "29990156000000_koala_company_voice",
   "29990157000000_koala_levels_checks_and_practice_attachments",
+  "29990158000000_koala_writer_company_model",
 ];
 
 function copyInstalledHistory(destination: string) {

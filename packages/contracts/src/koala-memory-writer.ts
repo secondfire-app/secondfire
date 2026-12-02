@@ -13,14 +13,15 @@ export const KOALA_MEMORY_NOTES_PER_TURN = 5;
 
 /**
  * The space switch «Scrittore unico della memoria» (experimental, off by default), in Settings →
- * Labs. Only the owner and the company administrators see and change it. `lentByMe`: the writer
- * reaches a model through the connection of the person who is asking. `stopped`: the switch is
- * on and the writer cannot write, because the model of who turned it on is missing.
+ * Labs. Only the owner and administrators confirm the exact company model and receive suspension notices.
  */
+const modelChoice = z.object({ connectionId: z.string().min(1), modelId: z.string().min(1) });
 export const KoalaMemoryWriterSwitchSchema = z.object({
   enabled: z.boolean(),
   canManage: z.boolean(),
-  lentByMe: z.boolean(),
+  lentByMe: z.boolean(), // Compatibility with clients before company assignments.
+  modelChoice: modelChoice.nullable().optional(),
+  choices: z.array(modelChoice.extend({ label: z.string() })).optional(),
   stopped: z.boolean().default(false),
 });
 /** The refusal to turn the switch on without a connected model. */
@@ -57,7 +58,9 @@ const preview = z.object({ preview: KoalaMemoryWriterPreviewSchema.nullable() })
 
 export const koalaMemoryWriterContract = {
   get: oc.output(KoalaMemoryWriterSwitchSchema),
-  set: oc.input(z.object({ enabled: z.boolean() })).output(KoalaMemoryWriterSwitchSchema),
+  set: oc
+    .input(z.object({ enabled: z.boolean(), modelChoice: modelChoice.optional() }))
+    .output(KoalaMemoryWriterSwitchSchema),
   /** The last count of the space; null when none was ever asked, or for who may not manage. */
   preview: oc.output(preview),
   requestPreview: oc.output(preview),

@@ -38,7 +38,11 @@ import { IncomingCall } from "../components/call/IncomingCall";
 import { ComputerUpdateProgress } from "../components/computers/ComputerUpdateProgress";
 import { KoalaAccessCreationCommand } from "../components/koala-access-create";
 import { useKoalaAccessPanelLink } from "../components/koala-access-email";
-import { KoalaAccessNotices, KoalaPracticeModelNotice } from "../components/koala-access-notices";
+import {
+  KoalaAccessNotices,
+  KoalaPracticeModelNotice,
+  KoalaWriterModelNotice,
+} from "../components/koala-access-notices";
 import { PageLoading } from "../components/PageLoading";
 import { PageViewHost } from "../components/pages/PageViewHost";
 import { authClient } from "../lib/auth/auth";
@@ -1864,6 +1868,7 @@ function SpaceShell({
           <>
             <KoalaAccessNotices />
             <KoalaPracticeModelNotice />
+            {bootstrapMe?.koalaMemoryWriterAvailable && <KoalaWriterModelNotice />}
           </>
         ) : null}
         {initialBotsLoaded || initialLoadFailed ? (

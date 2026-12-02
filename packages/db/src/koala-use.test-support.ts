@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { createDb } from "./database/client.js";
 import { runAsSystem } from "./database/row-security.js";
+import { seedKoalaCompanyModel } from "./koala-access-fixtures.test-support.js";
 import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
 
 /** Real PostgreSQL identities and conversations shared by the origin-isolation suites. */
@@ -163,10 +164,27 @@ export async function createKoalaUseFixture() {
   };
 }
 
-/**
- * Gives an invented person a model connection of their own, as the single writer of the memory
- * asks of who turns its switch on. A row only: nothing can be reached through it.
- */
+/** Named synthetic company assignment. Works for every current fixture reader and only the specified agents. */
+export async function connectKoalaWriterTestModel(
+  fixture: Awaited<ReturnType<typeof createKoalaUseFixture>>,
+  bots = ["bot"],
+) {
+  const modelId = "modello-finto";
+  const { db, id } = fixture;
+  const connectionId = await seedKoalaCompanyModel(db, {
+    spaceId: id("space"),
+    botId: id(bots[0]!),
+    people: ["T", "A", "M", "N", "L", "H"].map(id),
+    provider: "prova",
+    modelId,
+  });
+  for (const agent of bots.slice(1))
+    await fixture.owner.query(
+      `INSERT INTO koala_level_grants VALUES ($1,'model',koala_model_resource($2,$3),'agent',$4)`,
+      [id("space"), connectionId, modelId, id(agent)],
+    );
+  return { connectionId, modelId };
+}
 export async function connectKoalaTestModel(
   owner: { query: (text: string, values?: unknown[]) => Promise<unknown> },
   userId: string,

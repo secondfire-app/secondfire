@@ -13,7 +13,12 @@ import {
   koalaWriterDocumentLines,
   koalaWriterPass,
 } from "@rakazo/core";
-import type { KoalaMemoryWriterJob, KoalaWriterChat, PrismaClient } from "@rakazo/db";
+import type {
+  KoalaMemoryWriterJob,
+  KoalaWriterChat,
+  KoalaWriterModelChoice,
+  PrismaClient,
+} from "@rakazo/db";
 import {
   claimKoalaMemoryWriter,
   failKoalaMemoryWriter,
@@ -24,6 +29,7 @@ import {
   koalaMemoryWriterNotes,
   koalaMemoryWriterSetting,
   koalaWriterChat,
+  koalaWriterModelAvailable,
   readKoalaMemoryWriterNotes,
   runAsSystem,
   storedMessageBlocks,
@@ -43,13 +49,18 @@ import { runKoalaMemoryWriterPreviews } from "./koala-memory-writer-preview.js";
  *
  * The writer works as the service, never as a person: who reads the chat is computed on the
  * database (`koalaWriterChat`), and the rule of the walls is in `packages/core/src/
- * koala-memory-writer`. It reaches a model through the connection of the person who turned the
- * space's switch on, through Koala Gateway, with no tools.
+ * koala-memory-writer`. The company model confirmed for the office runs through Koala Gateway without tools.
  */
+export type KoalaWriterModelScope = {
+  userId: string;
+  spaceId: string;
+  botId?: string;
+  choice: KoalaWriterModelChoice & { provider: string };
+};
 export type KoalaMemoryWriterDeps = {
   prisma: PrismaClient;
-  /** The model of the person who lent their connection; null when they have none. */
-  model: (scope: { userId: string; spaceId: string }) => Promise<KoalaKeeperModel | null>;
+  /** Only the explicitly assigned connection and model may fund this pass. */
+  model: (scope: KoalaWriterModelScope) => Promise<KoalaKeeperModel | null>;
   now?: () => Date;
   callTimeoutMs?: number;
   /** A seam for the tests: runs right before the documents are saved. */
@@ -338,6 +349,18 @@ export async function runKoalaMemoryWriterPass(
   try {
     return await runAsSystem("koala memory writer: one pass over a chat", async () => {
       const setting = await koalaMemoryWriterSetting(deps.prisma, job.spaceId);
+      if (
+        !setting.enabled ||
+        !setting.companyConnectionId ||
+        !setting.companyModelId ||
+        !setting.provider
+      )
+        return failed(KOALA_WRITER_NO_LENDER);
+      const choice = {
+        connectionId: setting.companyConnectionId,
+        modelId: setting.companyModelId,
+        provider: setting.provider,
+      };
       const chat = await koalaWriterChat(deps.prisma, job);
       const empty = (outcome: "closed" | "nothing", throughSeq = job.queuedSeq) =>
         deps.prisma
@@ -355,9 +378,30 @@ export async function runKoalaMemoryWriterPass(
       if (!chat?.readers.length) return empty("closed");
       const said = await conversation(deps.prisma, job);
       if (!said.pieces.length) return empty("nothing", said.throughSeq);
-      if (!setting.modelUserId) return failed(KOALA_WRITER_NO_LENDER);
-      const model = await deps.model({ userId: setting.modelUserId, spaceId: job.spaceId });
-      if (!model) return failed(KOALA_WRITER_NO_MODEL);
+      const allowed = async () => {
+        const current = await koalaWriterChat(deps.prisma, job);
+        return (
+          current &&
+          current.botId === chat.botId &&
+          sameReaders(current.readers, chat.readers) &&
+          sameReaders(current.members, chat.members) &&
+          sameReaders(current.agentReaders, chat.agentReaders) &&
+          (await koalaWriterModelAvailable(
+            deps.prisma,
+            job.spaceId,
+            choice,
+            current.readers,
+            current.botId,
+          ))
+        );
+      };
+      if (!(await allowed())) return failed(KOALA_WRITER_NO_MODEL);
+      const scope = {
+        userId: chat.readers[0]!,
+        spaceId: job.spaceId,
+        ...(chat.botId ? { botId: chat.botId } : {}),
+        choice,
+      };
       // Our own names, which no line needs in front of it.
       const named = await deps.prisma.space.findUnique({
         where: { id: job.spaceId },
@@ -367,6 +411,7 @@ export async function runKoalaMemoryWriterPass(
         Boolean(name?.trim()),
       );
       let calls = 0;
+      let sent = 0;
       // A page saved by a person between the last reading and the save: read again, once.
       for (let attempt = 0; attempt < 2; attempt++) {
         let stored = await documents(deps.prisma, chat);
@@ -381,15 +426,21 @@ export async function runKoalaMemoryWriterPass(
           },
           pieces: said.pieces,
           deposits: deposits(stored),
-          complete: (prompt) =>
-            model.complete(
+          complete: async (prompt) => {
+            if (!(await allowed())) throw new Error(KOALA_WRITER_NO_MODEL);
+            const model = await deps.model(scope);
+            // Decryption or an OAuth renewal may have yielded while a reader or grant changed.
+            if (!model || !(await allowed())) throw new Error(KOALA_WRITER_NO_MODEL);
+            sent++;
+            return model.complete(
               prompt,
               AbortSignal.any(
                 [signal, AbortSignal.timeout(deps.callTimeoutMs ?? CALL_TIMEOUT_MS)].filter(
                   (value): value is AbortSignal => Boolean(value),
                 ),
               ),
-            ),
+            );
+          },
           take: () => calls++ < KOALA_WRITER_CALLS_PER_PASS,
           reread: async () => {
             stored = await documents(deps.prisma, chat);
@@ -402,16 +453,17 @@ export async function runKoalaMemoryWriterPass(
           replaced: result.replaced,
           removed: result.removed,
           refused: result.refused.length,
-          modelCalls: result.calls,
+          modelCalls: sent,
           millis: Date.now() - started,
         };
         if (result.outcome === "failed" || result.outcome === "budget")
           return failed(
             result.failure ?? "Lo scrittore ha finito le chiamate di questo passaggio.",
-            result.calls,
+            sent,
           );
         try {
           await deps.beforeCommit?.();
+          if (!(await allowed())) return failed(KOALA_WRITER_NO_MODEL, sent);
           await save(
             deps,
             job,
@@ -419,10 +471,10 @@ export async function runKoalaMemoryWriterPass(
             result,
             pass,
             said.throughSeq,
-            setting.modelUserId,
+            setting.modelUserId ?? scope.userId,
             said.noteIds,
           );
-          return { ...pass, model: `${model.provider}/${model.id}` };
+          return { ...pass, model: `${choice.provider}/${choice.modelId}` };
         } catch (error) {
           if (!(error instanceof MemoryRevisionConflictError)) throw error;
         }

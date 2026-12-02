@@ -8,7 +8,10 @@ import {
   runAsTenant,
   setKoalaMemoryWriter,
 } from "@rakazo/db";
-import { connectKoalaTestModel, createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
+import {
+  connectKoalaWriterTestModel,
+  createKoalaUseFixture,
+} from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { KoalaMemoryWriterDeps } from "./koala-memory-writer.js";
 import { koalaMemoryWriterSweep, runKoalaMemoryWriterPass } from "./koala-memory-writer.js";
@@ -30,6 +33,7 @@ const asked = (prompt: KoalaWriterPrompt) => JSON.parse(prompt.user) as Asked;
 const reply = (ops: unknown[]) => JSON.stringify({ ops });
 
 suite("Koala memory writer: a pass inside the product", () => {
+  let choice: { connectionId: string; modelId: string };
   let fixture: Awaited<ReturnType<typeof createKoalaUseFixture>>;
   const id = (key: string) => fixture.id(key);
   let clock = T0;
@@ -39,8 +43,8 @@ suite("Koala memory writer: a pass inside the product", () => {
   const deps = (more: Partial<KoalaMemoryWriterDeps> = {}): KoalaMemoryWriterDeps => ({
     prisma: fixture.db,
     now: () => clock,
-    model: async ({ userId }) =>
-      userId === id("T")
+    model: async (scope) =>
+      scope.choice.connectionId === choice.connectionId && scope.choice.modelId === choice.modelId
         ? {
             provider: "prova",
             id: "modello-finto",
@@ -120,10 +124,10 @@ suite("Koala memory writer: a pass inside the product", () => {
 
   beforeAll(async () => {
     fixture = await createKoalaUseFixture();
-    await connectKoalaTestModel(fixture.owner, fixture.id("T"));
+    choice = await connectKoalaWriterTestModel(fixture, ["bot", "bot-all"]);
     const { owner } = fixture;
     await runAsTenant({ spaceId: id("space"), userId: id("T") }, () =>
-      setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("T") }, true),
+      setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("T") }, true, choice),
     );
     // An agent the whole company sees, with its activity chat.
     await owner.query(
@@ -402,15 +406,49 @@ suite("Koala memory writer: a pass inside the product", () => {
     expect(await lastPass("private")).toMatchObject({ outcome: "failed", modelCalls: 1 });
   });
 
-  it("waits, with the reason, when who turned it on has no model connected", async () => {
+  it("waits, with the reason, when the confirmed company model is unavailable", async () => {
     const seq = await message("private", "M", "Da ricordare: olmo-518.");
     const done = await runKoalaMemoryWriterPass(
       deps({ model: async () => null }),
       await queued("private", seq),
     );
     expect(done).toMatchObject({ outcome: "failed" });
-    expect((await due("private")).error).toMatch(/modello collegato/);
+    expect((await due("private")).error).toMatch(/modello aziendale/);
     expect(calls).toEqual([]);
+  });
+
+  it("stops a revoked pass before payment and keeps the message and notes for the next authorized pass", async () => {
+    const seq = await message("private", "M", "Da ricordare: ontano-714.");
+    const job = await queued("private", seq);
+    const resolve = deps().model;
+    const done = await runKoalaMemoryWriterPass(
+      deps({
+        model: async (scope) => {
+          await fixture.owner.query(
+            `DELETE FROM koala_level_grants WHERE "spaceId"=$1 AND kind='model'
+        AND resource=koala_model_resource($2,$3) AND recipient='person' AND who=$4`,
+            [id("space"), choice.connectionId, choice.modelId, id("M")],
+          );
+          return resolve(scope);
+        },
+      }),
+      job,
+    );
+    try {
+      expect(done).toMatchObject({ outcome: "failed", next: "retry" });
+      expect(calls).toHaveLength(0);
+      expect(await lastPass("private")).toMatchObject({ modelCalls: 0 });
+      expect(await due("private")).toMatchObject({
+        readSeq: job.readSeq,
+        status: "waiting",
+        attempts: 0,
+      });
+    } finally {
+      await fixture.owner.query(
+        `INSERT INTO koala_level_grants VALUES ($1,'model',koala_model_resource($2,$3),'person',$4)`,
+        [id("space"), choice.connectionId, choice.modelId, id("M")],
+      );
+    }
   });
 
   it("asks nothing about a chat nobody reads any more, and moves on", async () => {

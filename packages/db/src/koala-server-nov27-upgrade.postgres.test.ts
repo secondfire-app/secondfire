@@ -51,6 +51,7 @@ const incoming = new Set([
   "29990155000000_koala_model_creation_and_installation_visibility",
   "29990156000000_koala_company_voice",
   "29990157000000_koala_levels_checks_and_practice_attachments",
+  "29990158000000_koala_writer_company_model",
 ]);
 
 function copyInstalledHistory(destination: string) {
@@ -229,6 +230,25 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
         "INSERT INTO koala_level_grants VALUES ($1,'model','modello-storico','person',$2)",
         [legacy.space, legacy.person],
       );
+      await admin.query(
+        `INSERT INTO user_model_credentials (id,"userId",provider,label,"secretId","updatedAt")
+        VALUES ('modello-personale-storico',$1,'prova','Modello personale inventato','fittizio',now())`,
+        [legacy.person],
+      );
+      await admin.query(
+        `INSERT INTO koala_memory_writer_settings ("spaceId",enabled,"modelUserId","updatedByUserId")
+        VALUES ($1,true,$2,$2)`,
+        [legacy.space, legacy.person],
+      );
+      await admin.query(
+        `INSERT INTO threads (id,"spaceId","botId","userId") VALUES ('chat-storica-in-coda',$1,$2,$3)`,
+        [legacy.space, legacy.bot, legacy.person],
+      );
+      await admin.query(
+        `INSERT INTO koala_memory_writer_due ("threadId","spaceId","readSeq","queuedSeq","dueAt","firstAt",status)
+        VALUES ('chat-storica-in-coda',$1,2,7,now(),now(),'waiting')`,
+        [legacy.space],
+      );
       await deploy();
       await deploy();
       expect(
@@ -241,6 +261,21 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
           )
         ).rows,
       ).toEqual([{ modelId: "A" }]);
+      expect(
+        (
+          await admin.query(`SELECT s.enabled,s."companyConnectionId",s."companyModelId",d."readSeq",d."queuedSeq"
+        FROM koala_memory_writer_settings s JOIN koala_memory_writer_due d USING ("spaceId")
+        WHERE d."threadId"='chat-storica-in-coda'`)
+        ).rows,
+      ).toEqual([
+        {
+          enabled: true,
+          companyConnectionId: null,
+          companyModelId: null,
+          readSeq: 2,
+          queuedSeq: 7,
+        },
+      ]);
       expect(originalDigest()).toBe(before);
       const guard = await admin.query(
         "SELECT tgenabled FROM pg_trigger WHERE tgrelid='bots'::regclass AND tgname='koala_access_guard_bot_update'",

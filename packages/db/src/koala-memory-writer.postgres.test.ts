@@ -14,7 +14,11 @@ import {
   queueKoalaMemoryWriter,
   setKoalaMemoryWriter,
 } from "./koala-memory-writer.js";
-import { connectKoalaTestModel, createKoalaUseFixture } from "./koala-use.test-support.js";
+import {
+  connectKoalaTestModel,
+  connectKoalaWriterTestModel,
+  createKoalaUseFixture,
+} from "./koala-use.test-support.js";
 
 /**
  * Koala fork, scrittore unico, fase 1: the space switch and the queue, on a real database with
@@ -25,6 +29,7 @@ const T0 = new Date("2026-11-24T09:00:00Z");
 const at = (minutes: number) => new Date(T0.getTime() + minutes * 60_000);
 
 suite("Koala memory writer: the switch and the queue", () => {
+  let choice: { connectionId: string; modelId: string };
   let fixture: Awaited<ReturnType<typeof createKoalaUseFixture>>;
   const id = (key: string) => fixture.id(key);
   const as = <T>(person: string, action: () => Promise<T>, space = "space") =>
@@ -69,6 +74,7 @@ suite("Koala memory writer: the switch and the queue", () => {
 
   beforeAll(async () => {
     fixture = await createKoalaUseFixture();
+    choice = await connectKoalaWriterTestModel(fixture);
     for (const person of ["T", "A"]) await connectKoalaTestModel(fixture.owner, fixture.id(person));
   }, 120_000);
   afterAll(async () => {
@@ -101,17 +107,17 @@ suite("Koala memory writer: the switch and the queue", () => {
       expect(await koalaMemoryWriterEnabled(fixture.db, id("space"))).toBe(false);
     });
 
-    it("is refused to who has no model connected, by the app in plain words and by the database", async () => {
+    it("requires explicit company confirmation even when a personal connection exists", async () => {
       // Seen live on 24/11/2026: turned on without a model, the agents stopped writing the memory
       // and the writer wrote nothing.
-      await fixture.owner.query('DELETE FROM user_model_credentials WHERE "userId"=$1', [id("A")]);
+      await connectKoalaTestModel(fixture.owner, id("A"));
       await expect(
         as("A", () =>
           setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("A") }, true),
         ),
       ).rejects.toMatchObject({
         code: KOALA_WRITER_NEEDS_MODEL,
-        message: expect.stringContaining("modello collegato"),
+        message: expect.stringContaining("modello aziendale"),
       });
       await expect(
         as(
@@ -126,16 +132,21 @@ suite("Koala memory writer: the switch and the queue", () => {
       await connectKoalaTestModel(fixture.owner, id("A"));
     });
 
-    it("says it is stopped when the model of who turned it on goes away, until another manager lends theirs", async () => {
+    it("suspends when the exact company model is removed until an administrator confirms a new assignment", async () => {
       await as("T", () =>
-        setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("T") }, true),
+        setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("T") }, true, choice),
       );
       expect(await koalaMemoryWriterStopped(fixture.db, id("space"))).toBe(false);
-      await fixture.owner.query('DELETE FROM user_model_credentials WHERE "userId"=$1', [id("T")]);
+      await fixture.owner.query("DELETE FROM organization_model_connections WHERE id=$1", [
+        choice.connectionId,
+      ]);
+      expect(
+        (await koalaMemoryWriterSetting(fixture.db, id("space"))).companyConnectionId,
+      ).toBeNull();
       expect(await koalaMemoryWriterStopped(fixture.db, id("space"))).toBe(true);
-      // The administrator has a model: turning it on again lends theirs.
+      choice = await connectKoalaWriterTestModel(fixture);
       await as("A", () =>
-        setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("A") }, true),
+        setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("A") }, true, choice),
       );
       expect(await koalaMemoryWriterSetting(fixture.db, id("space"))).toMatchObject({
         enabled: true,
@@ -150,22 +161,22 @@ suite("Koala memory writer: the switch and the queue", () => {
       );
       expect(await koalaMemoryWriterStopped(fixture.db, id("space"))).toBe(true);
       await fixture.owner.query("DELETE FROM koala_memory_writer_passes WHERE id='prova-fermo'");
-      await connectKoalaTestModel(fixture.owner, id("T"));
+
       await as("A", () =>
         setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("A") }, false),
       );
       expect(await koalaMemoryWriterStopped(fixture.db, id("space"))).toBe(false);
     });
 
-    it("lets the owner and an administrator change it, and keeps whose connection it uses", async () => {
+    it("lets the owner and an administrator change it, and records who confirmed the named company model", async () => {
       await as("T", () =>
-        setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("T") }, true),
+        setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("T") }, true, choice),
       );
       expect(await koalaMemoryWriterSetting(fixture.db, id("space"))).toMatchObject({
         enabled: true,
         modelUserId: id("T"),
       });
-      // Turned off by the administrator: nobody's connection is lent any more.
+      // Switching off clears the assignment.
       await as("A", () =>
         setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("A") }, false),
       );
@@ -173,12 +184,12 @@ suite("Koala memory writer: the switch and the queue", () => {
         enabled: false,
         modelUserId: null,
       });
-      // Who turns it on again lends their own.
+      // The second confirmation keeps its own audit identity.
       await as("A", () =>
-        setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("A") }, true),
+        setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("A") }, true, choice),
       );
       expect((await koalaMemoryWriterSetting(fixture.db, id("space"))).modelUserId).toBe(id("A"));
-      // Nobody lends another person's connection, not even through the database.
+      // The database protects the identity of the manager who confirms.
       await expect(
         as(
           "A",

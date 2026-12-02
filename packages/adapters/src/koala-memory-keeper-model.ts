@@ -64,14 +64,18 @@ export type KoalaKeeperModelDeps = {
     registerSecrets?: (values: string[]) => void,
     requireStoredSecret?: boolean,
     thinkingLevel?: string | null,
+    credentialId?: string,
   ) => Promise<KoalaKeeperRunModel>;
   /** Tests name the model; production takes the cheapest connected one. */
-  candidates?: () => Array<{ provider: string; id: string }>;
+  candidates?: () => Array<{ provider: string; id: string; credentialId?: string }>;
 };
 
 export function koalaKeeperModelResolver(deps: KoalaKeeperModelDeps) {
   return async (scope: { userId: string; spaceId: string }) => {
-    for (const candidate of (deps.candidates ?? koalaModelsByPrice)()) {
+    const candidates: Array<{ provider: string; id: string; credentialId?: string }> = (
+      deps.candidates ?? koalaModelsByPrice
+    )();
+    for (const candidate of candidates) {
       let model: KoalaKeeperRunModel;
       try {
         model = await deps.resolveConnectedModel(
@@ -81,6 +85,7 @@ export function koalaKeeperModelResolver(deps: KoalaKeeperModelDeps) {
           undefined,
           false,
           "off",
+          ...(candidate.credentialId ? ([candidate.credentialId] as const) : []),
         );
       } catch {
         continue;

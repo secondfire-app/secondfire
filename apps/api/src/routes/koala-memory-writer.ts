@@ -1,4 +1,6 @@
+import { loadChatModelConnections } from "@rakazo/adapters";
 import type { KoalaMemoryWriterPreviewDto, KoalaMemoryWriterSwitchDto } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
 import {
   koalaMemoryWriterMayManage,
   koalaMemoryWriterSetting,
@@ -20,6 +22,19 @@ export function koalaMemoryWriterRoutes({ authed, deps }: RouterContext) {
     spaceId: actor.spaceId,
     userId: actor.userId,
   });
+  async function choices(actor: { spaceId: string; userId: string }) {
+    const { states } = await loadChatModelConnections(
+      { prisma: deps.prisma, secretStore: deps.secrets },
+      actor,
+    );
+    return [...states.values()].flatMap(({ credential, models }) =>
+      models.map(({ modelId }) => ({
+        connectionId: credential.id.slice("organization:".length),
+        modelId,
+        label: credential.label + " · " + modelId,
+      })),
+    );
+  }
   const status = async (actor: {
     spaceId: string;
     userId: string;
@@ -29,12 +44,21 @@ export function koalaMemoryWriterRoutes({ authed, deps }: RouterContext) {
       koalaMemoryWriterSetting(deps.prisma, own.spaceId),
       koalaMemoryWriterMayManage(deps.prisma, own),
     ]);
+    const available = canManage ? await choices(own) : [];
+    const selected = available.find(
+      (row) =>
+        row.connectionId === setting.companyConnectionId && row.modelId === setting.companyModelId,
+    );
     return {
       enabled: setting.enabled,
       canManage,
-      lentByMe: setting.enabled && setting.modelUserId === own.userId,
+      lentByMe: false,
+      ...(canManage ? { choices: available, modelChoice: selected ?? null } : {}),
       // Told to the people who manage the space only, and never inside a chat.
-      stopped: canManage && (await koalaMemoryWriterStopped(deps.prisma, own.spaceId)),
+      stopped:
+        canManage &&
+        setting.enabled &&
+        (!selected || (await koalaMemoryWriterStopped(deps.prisma, own.spaceId))),
     };
   };
   const preview = async (actor: {
@@ -61,8 +85,28 @@ export function koalaMemoryWriterRoutes({ authed, deps }: RouterContext) {
       set: authed.koalaMemoryWriter.set.handler(async ({ context, input }) => {
         const own = scope(context.actor);
         const before = await koalaMemoryWriterSetting(deps.prisma, own.spaceId);
-        await setKoalaMemoryWriter(deps.prisma, own, input.enabled);
-        if (before.enabled !== input.enabled)
+        if (input.enabled && (await koalaMemoryWriterMayManage(deps.prisma, own))) {
+          const selected = input.modelChoice;
+          if (
+            !selected ||
+            !(await choices(own)).some(
+              (row) =>
+                row.connectionId === selected.connectionId && row.modelId === selected.modelId,
+            )
+          )
+            throw new ClientError(
+              "BAD_REQUEST",
+              "Seleziona un modello aziendale disponibile per lo scrittore.",
+              "KOALA_WRITER_NEEDS_MODEL",
+            );
+        }
+        await setKoalaMemoryWriter(deps.prisma, own, input.enabled, input.modelChoice);
+        if (
+          before.enabled !== input.enabled ||
+          (input.enabled &&
+            (input.modelChoice?.modelId !== before.companyModelId ||
+              input.modelChoice?.connectionId !== before.companyConnectionId))
+        )
           await recordSecurityEvent({
             type: input.enabled ? "koala.memory.writer.enabled" : "koala.memory.writer.disabled",
             userId: own.userId,

@@ -69,9 +69,9 @@ Con la funzione accesa la memoria la scrive Koala, da solo e senza farsi vedere:
 - **Un dato trovato fuori** (un'email, un sito, un allegato) entra con i segni «trovato dall'agente» e «da confermare». Resta scritto nella memoria, ma gli agenti non lo leggono finché una persona non lo conferma in chat.
 - **Le tue modifiche vincono**: se cambi a mano un documento della memoria, Koala non lo annulla. La storia delle versioni e «Riporta indietro» restano.
 
-Da sapere prima di accenderla: per leggere le chat, anche quelle private delle altre persone, Koala usa il modello aziendale concesso a chi accende l’interruttore. Se manca un modello utilizzabile, la schermata lo segnala.
+Lo scrittore usa il modello aziendale assegnato anche per le chat private. Ogni passaggio verifica il permesso dell’agente e dei lettori di quella chat.
 
-Se il modello di chi l'ha accesa non c'è più, nella stessa schermata titolare e amministratori leggono «Lo scrittore è fermo: manca il modello di chi l'ha acceso». Finché è fermo nessuno scrive la memoria. Un altro amministratore che ha un modello collegato preme «Usa il mio modello» e lo scrittore riparte con il suo.
+Il titolare o un amministratore conferma in Labs la connessione aziendale e il modello preciso. Cambiare il modello del proprio menu lascia lo scrittore sul modello confermato. Se il modello viene revocato, esce dalla lista ammessa da Koala o manca il permesso per la chat, il passaggio si ferma prima della chiamata. Il titolare e gli amministratori vedono l’avviso e possono confermare il modello. La coda conserva messaggi e note. Anche gli scrittori accesi prima dell’aggiornamento aspettano questa conferma.
 
 Nella stessa schermata c'è «Conta che cosa cambierebbe». Conta che cosa cambierebbe un riordino unico della memoria di oggi: righe che restano, doppioni, righe superate. Mostra solo numeri e non scrive niente.
 

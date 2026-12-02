@@ -1,5 +1,8 @@
 import { runAsTenant, setKoalaMemoryWriter } from "@rakazo/db";
-import { connectKoalaTestModel, createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
+import {
+  connectKoalaWriterTestModel,
+  createKoalaUseFixture,
+} from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { koalaMemoryWriterAfterTurn } from "./koala-memory-writer-turn.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
@@ -12,6 +15,7 @@ import type { RunContext } from "./runs/assembly/run-context.js";
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 
 suite("Koala memory writer: the end of a turn queues the chat", () => {
+  let choice: { connectionId: string; modelId: string };
   let fixture: Awaited<ReturnType<typeof createKoalaUseFixture>>;
   type Run = Awaited<ReturnType<typeof createKoalaUseFixture>>["runs"]["M"];
   const id = (key: string) => fixture.id(key);
@@ -37,12 +41,12 @@ suite("Koala memory writer: the end of a turn queues the chat", () => {
     ]);
   const switchTo = (enabled: boolean) =>
     runAsTenant({ spaceId: id("space"), userId: id("T") }, () =>
-      setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("T") }, enabled),
+      setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("T") }, enabled, choice),
     );
 
   beforeAll(async () => {
     fixture = await createKoalaUseFixture();
-    await connectKoalaTestModel(fixture.owner, fixture.id("T"));
+    choice = await connectKoalaWriterTestModel(fixture);
   }, 120_000);
   afterAll(async () => {
     await fixture?.cleanup();

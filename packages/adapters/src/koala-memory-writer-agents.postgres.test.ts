@@ -2,7 +2,10 @@ import type { AdapterContext, ConnectorCall } from "@rakazo/adapter-kit";
 import { KOALA_MEMORY_NOTE_TOOL, KOALA_MEMORY_NOTES_PER_TURN } from "@rakazo/contracts";
 import { koalaWriterDocumentForAgents } from "@rakazo/core";
 import { koalaMemoryWriterNotes, runAsSystem, runAsTenant, setKoalaMemoryWriter } from "@rakazo/db";
-import { connectKoalaTestModel, createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
+import {
+  connectKoalaWriterTestModel,
+  createKoalaUseFixture,
+} from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { koalaMemoryNoteTools } from "./koala-memory-note-tool.js";
@@ -19,6 +22,7 @@ import type { ToolCall } from "./runs/tools/run-tool-gate.js";
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 
 suite("Koala memory writer: the agents of a space with the switch on", () => {
+  let choice: { connectionId: string; modelId: string };
   let fixture: Awaited<ReturnType<typeof createKoalaUseFixture>>;
   let memory: MarkdownMemoryStore;
   type Run = Awaited<ReturnType<typeof createKoalaUseFixture>>["runs"]["M"];
@@ -54,7 +58,7 @@ suite("Koala memory writer: the agents of a space with the switch on", () => {
     );
   const switchTo = (enabled: boolean) =>
     runAsTenant({ spaceId: id("space"), userId: id("T") }, () =>
-      setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("T") }, enabled),
+      setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("T") }, enabled, choice),
     );
   const sheetWrite = (run: Run) =>
     runAsSystem("exercise the sheet write guard", () =>
@@ -68,7 +72,7 @@ suite("Koala memory writer: the agents of a space with the switch on", () => {
 
   beforeAll(async () => {
     fixture = await createKoalaUseFixture();
-    await connectKoalaTestModel(fixture.owner, fixture.id("T"));
+    choice = await connectKoalaWriterTestModel(fixture);
     memory = new MarkdownMemoryStore(fixture.db);
     const { owner } = fixture;
     // A chat the whole company reads: the activity chat of an agent everyone sees.

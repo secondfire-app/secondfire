@@ -4,8 +4,12 @@ import {
   requestKoalaMemoryWriterPreview,
   runAsSystem,
   runAsTenant,
+  setKoalaMemoryWriter,
 } from "@rakazo/db";
-import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
+import {
+  connectKoalaWriterTestModel,
+  createKoalaUseFixture,
+} from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   countKoalaMemoryWriterPassage,
@@ -23,11 +27,14 @@ suite("Koala memory writer: the count before the passage", () => {
   const id = (key: string) => fixture.id(key);
   const as = <T>(person: string, action: () => Promise<T>) =>
     runAsTenant({ spaceId: id("space"), userId: id(person) }, action);
+  let choice: { connectionId: string; modelId: string };
   let calls: KoalaCleaningPrompt[] = [];
   const deps = (model = true) => ({
     prisma: fixture.db,
-    model: async ({ userId }: { userId: string }) =>
-      model && userId === id("T")
+    model: async (scope: { choice: { connectionId: string; modelId: string } }) =>
+      model &&
+      scope.choice.connectionId === choice.connectionId &&
+      scope.choice.modelId === choice.modelId
         ? {
             provider: "prova",
             id: "modello-finto",
@@ -61,6 +68,10 @@ suite("Koala memory writer: the count before the passage", () => {
 
   beforeAll(async () => {
     fixture = await createKoalaUseFixture();
+    choice = await connectKoalaWriterTestModel(fixture);
+    await as("T", () =>
+      setKoalaMemoryWriter(fixture.db, { spaceId: id("space"), userId: id("T") }, true, choice),
+    );
     await document(
       "bot",
       "MEMORY.md",
