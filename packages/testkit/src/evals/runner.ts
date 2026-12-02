@@ -24,6 +24,7 @@ import {
   readJsonColumn,
   storedMessageBlocks,
 } from "@rakazo/db";
+import { grantConnectedKoalaTestModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { z } from "zod";
 import { MailEmulator, address as mailAddress } from "../apps/mail.js";
 import type { HostedApp } from "../apps/mcp-host.js";
@@ -261,7 +262,14 @@ export async function runTrial(
       });
       if (!signup.ok) throw new EvalFailure("harness", `Fixture signup failed (${signup.status})`);
       cookie = sessionCookieHeader(signup);
-      if (!options.deploymentModel) await rpc(app, cookie, "models/connect", options.connection);
+      const company = options.deploymentModel
+        ? null
+        : await rpc<{ id: string; modelId?: string }>(
+            app,
+            cookie,
+            "models/connect",
+            options.connection,
+          );
       // Added the way a person adds a remote MCP server: an endpoint and a bearer token.
       for (const [index, service] of apps.entries())
         await rpc(app, cookie, "mcp/servers/create", {
@@ -289,9 +297,14 @@ export async function runTrial(
         where: { id: botId },
         select: { userId: true, spaceId: true },
       });
+      const grantModel = async (agentId: string) => {
+        if (company)
+          await grantConnectedKoalaTestModel(trial.prisma, persistedBot, company, agentId);
+      };
       // Register before discard so a timeout still reaches cleanupActors.
       actors.push({ botId, cookie, ...persistedBot });
       await discardBotIntroRun(trial, cookie, botId);
+      await grantModel(botId);
       primaryThreadId = (await prisma.thread.findUniqueOrThrow({ where: { primaryBotId: botId } }))
         .id;
       humanThreadId = (await rpc<{ threadId: string }>(app, cookie, "threads/get", { botId }))
@@ -369,6 +382,7 @@ export async function runTrial(
           ...(scenario.peer.ownComputer ? { computerMode: "dedicated" } : {}),
         });
         await discardBotIntroRun(trial, cookie, created.id);
+        await grantModel(created.id);
         await rpc(app, cookie, "bots/update", {
           botId: created.id,
           ...botModel,
@@ -408,11 +422,13 @@ export async function runTrial(
             notifyOnFinish: false,
           });
           await discardBotIntroRun(trial, cookie, member.id);
-          if (roles)
+          if (roles) {
+            await grantModel(member.id);
             await rpc(app, cookie, "bots/update", {
               botId: member.id,
               ...botModel,
             });
+          }
           memberIds.set(name, member.id);
         }
         const created = await rpc<{ id: string; threadId: string }>(app, cookie, "groups/create", {

@@ -204,7 +204,8 @@ suite("Koala: nobody opens content of another space by changing an identifier", 
     list
       .filter(
         (o) =>
-          normalized(o.real, valuesIn(o.input)) !== normalized(o.ghost, valuesIn(o.ghostInput)),
+          normalized(o.real, valuesIn(o.input), o.path) !==
+          normalized(o.ghost, valuesIn(o.ghostInput), o.path),
       )
       .map(
         (o) => `${o.path} ${o.mode}: ${o.real.text.slice(0, 160)} | ${o.ghost.text.slice(0, 160)}`,

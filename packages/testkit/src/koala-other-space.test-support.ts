@@ -345,8 +345,11 @@ export function valuesIn(input: unknown) {
 }
 
 /** A reply with the identifiers that were sent, fresh identifiers and times taken out. */
-export function normalized(reply: Answer, sent: string[]) {
+export function normalized(reply: Answer, sent: string[], procedure?: string) {
   let text = reply.text;
+  // This create route generates its own slug just like its fresh row ID; error replies stay exact.
+  if (procedure === "mcp/servers/createPostizProfile" && reply.status === 200)
+    text = text.replace(/"slug":"integration-[a-f0-9]{8}"/g, '"slug":"integration-<new>"');
   for (const id of sent) text = text.replaceAll(id, "<sent>");
   text = text
     .replace(
