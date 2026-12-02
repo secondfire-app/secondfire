@@ -392,31 +392,39 @@ export async function saveConnectionModelSettings(
         !enabledOpenAiCompatibleModelIds(secret, defaultModel).includes(input.modelId)
       )
         throw new ORPCError("BAD_REQUEST", { message: "Unknown model for that connection" });
-      const defaults = modelSettingsDefaults(
-        credential.provider,
-        catalogEntryFor(listPiCatalog(), credential.provider, input.modelId) ??
-          liveCatalogEntry(credential.provider, input.modelId),
-      );
-      if (
-        (input.settings.maxTokens !== undefined || input.settings.contextWindow !== undefined) &&
-        !modelOutputLeavesInputRoom(
-          input.settings.maxTokens ?? defaults.maxTokens,
-          input.settings.contextWindow ?? defaults.contextWindow,
-        )
-      )
-        throw new ORPCError("BAD_REQUEST", {
-          message: "Maximum output tokens must be below the context limit.",
-        });
-      const next = withModelSettings(secret, input.modelId, input.settings);
-      const count = (value: typeof secret) => Object.keys(value.models ?? {}).length;
-      if (count(next) > MAX_MODEL_SETTINGS_PER_CONNECTION && count(next) > count(secret))
-        throw new ORPCError("BAD_REQUEST", {
-          message: "Too many models on this connection have their own settings",
-        });
-      return next;
+      return checkedModelSettings(secret, credential.provider, input);
     },
   );
   if (!saved) throw new ORPCError("NOT_FOUND", { message: "Connection not found" });
+}
+
+export function checkedModelSettings(
+  secret: ReturnType<typeof parseModelSecret>,
+  provider: string,
+  input: ModelSettingsSave,
+) {
+  const defaults = modelSettingsDefaults(
+    provider,
+    catalogEntryFor(listPiCatalog(), provider, input.modelId) ??
+      liveCatalogEntry(provider, input.modelId),
+  );
+  if (
+    (input.settings.maxTokens !== undefined || input.settings.contextWindow !== undefined) &&
+    !modelOutputLeavesInputRoom(
+      input.settings.maxTokens ?? defaults.maxTokens,
+      input.settings.contextWindow ?? defaults.contextWindow,
+    )
+  )
+    throw new ORPCError("BAD_REQUEST", {
+      message: "Maximum output tokens must be below the context limit.",
+    });
+  const next = withModelSettings(secret, input.modelId, input.settings);
+  const count = (value: typeof secret) => Object.keys(value.models ?? {}).length;
+  if (count(next) > MAX_MODEL_SETTINGS_PER_CONNECTION && count(next) > count(secret))
+    throw new ORPCError("BAD_REQUEST", {
+      message: "Too many models on this connection have their own settings",
+    });
+  return next;
 }
 
 /** Keep settings and their source together so a reconnect cannot overwrite a newer save. */

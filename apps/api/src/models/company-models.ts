@@ -6,11 +6,10 @@ import {
   parseModelSecret,
   serializeModelSecret,
   validateModelAuthAvailability,
-  withModelSettings,
 } from "@rakazo/adapters";
 import type { ModelSettingsSave, ThinkingLevel } from "@rakazo/contracts";
-import { canonicalPiProviderId, modelOutputLeavesInputRoom } from "@rakazo/contracts";
-import { ClientError, catalogEntryFor, modelSettingsDefaults } from "@rakazo/core";
+import { canonicalPiProviderId } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import {
   lockOrganizationMembers,
@@ -22,7 +21,7 @@ import {
   writeModelRole,
 } from "@rakazo/db";
 import type { RouterDeps } from "../router.js";
-import { nextConnectionLabel } from "./model-credentials.js";
+import { checkedModelSettings, nextConnectionLabel } from "./model-credentials.js";
 
 export const connectionSummary = { id: true, provider: true, modelId: true, label: true } as const;
 
@@ -265,26 +264,15 @@ export async function changeCompanyModel(
         });
       } else {
         const { modelId, settings } = change.settings;
-        if (row.modelId !== modelId && !row.enabledModelIds.includes(modelId))
-          throw new ClientError("BAD_REQUEST", "Il modello non appartiene a questo collegamento.");
-        const defaults = modelSettingsDefaults(
-          row.provider,
-          catalogEntryFor(listPiCatalog(), row.provider, modelId),
-        );
         if (
-          (settings.maxTokens !== undefined || settings.contextWindow !== undefined) &&
-          !modelOutputLeavesInputRoom(
-            settings.maxTokens ?? defaults.maxTokens,
-            settings.contextWindow ?? defaults.contextWindow,
-          )
+          Object.keys(settings).length &&
+          row.modelId !== modelId &&
+          !row.enabledModelIds.includes(modelId)
         )
-          throw new ClientError(
-            "BAD_REQUEST",
-            "Il massimo di token della risposta deve restare sotto il limite di contesto.",
-          );
+          throw new ClientError("BAD_REQUEST", "Il modello non appartiene a questo collegamento.");
         const current = parseModelSecret(await deps.secrets.load(row.ciphertext, row.secretId));
         const encrypted = await deps.secrets.put(
-          serializeModelSecret(withModelSettings(current, modelId, settings)),
+          serializeModelSecret(checkedModelSettings(current, row.provider, change.settings)),
           {
             operationId: "company-model-settings",
             traceId: "company-model-settings",
@@ -295,7 +283,7 @@ export async function changeCompanyModel(
           { ephemeral: true },
         );
         const updated = await tx.organizationModelConnection.updateMany({
-          where: { id, organizationId: org, secretId: row.secretId },
+          where: { id, organizationId: org, secretId: row.secretId, ciphertext: row.ciphertext },
           data: { secretId: encrypted.id, ciphertext: encrypted.ciphertext },
         });
         if (!updated.count)

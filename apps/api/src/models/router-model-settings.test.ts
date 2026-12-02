@@ -160,7 +160,7 @@ describe("model setup gate", () => {
     });
   });
 
-  it("accepts a configured deployment model as model configuration", async () => {
+  it("requires a company grant even when the deployment configured a model", async () => {
     const { actor, handler } = modelGateDeps({
       agentRuntime: "pi",
       deploymentModelConfigured: true,
@@ -170,7 +170,11 @@ describe("model setup gate", () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
-      json: expect.objectContaining({ needsModel: false }),
+      json: expect.objectContaining({
+        needsModel: true,
+        defaultProvider: null,
+        defaultModel: null,
+      }),
     });
   });
 
@@ -199,7 +203,7 @@ describe("model setup gate", () => {
   });
 
   it.each([false, true])(
-    "shows a saved deployment model only while the deployment can run it (%s)",
+    "hides an ungranted installation model even when the deployment can run it (%s)",
     async (deploymentModelConfigured) => {
       const { actor, handler } = modelGateDeps({
         agentRuntime: "pi",
@@ -210,15 +214,13 @@ describe("model setup gate", () => {
       expect(role.status).toBe(200);
       await expect(role.json()).resolves.toMatchObject({
         json: {
-          deploymentPrimary: deploymentModelConfigured
-            ? { provider: "openrouter", modelId: "saved-model" }
-            : null,
+          deploymentPrimary: null,
         },
       });
     },
   );
 
-  it("names the provider the deployment default runs on with host credentials", async () => {
+  it("withholds default connection information for host and key installations without a grant", async () => {
     const hostCredentials = modelGateDeps({
       agentRuntime: "pi",
       deploymentModelConfigured: true,
@@ -231,8 +233,8 @@ describe("model setup gate", () => {
 
     await expect(withHost.json()).resolves.toEqual({
       json: expect.objectContaining({
-        hostCredentialProvider: "openrouter",
-        hostCredentialSource: "host",
+        hostCredentialProvider: null,
+        hostCredentialSource: null,
       }),
     });
     await expect(withKey.json()).resolves.toEqual({
@@ -240,24 +242,24 @@ describe("model setup gate", () => {
     });
   });
 
-  it("runs members without a model on the one an admin set, without an environment model", async () => {
+  it("keeps the installation administrator’s private default outside the member’s choices", async () => {
     const { actor, handler } = modelGateDeps({ agentRuntime: "pi", adminDeploymentModel: true });
 
     const me = await call(handler, actor, "me", null);
     await expect(me.json()).resolves.toEqual({
       json: expect.objectContaining({
-        needsModel: false,
-        defaultProvider: "anthropic",
-        defaultModel: "claude-sonnet-5",
+        needsModel: true,
+        defaultProvider: null,
+        defaultModel: null,
       }),
     });
     const role = await call(handler, actor, "models/role", { role: "main", scope: "account" });
     await expect(role.json()).resolves.toMatchObject({
-      json: { deploymentPrimary: { provider: "anthropic", modelId: "claude-sonnet-5" } },
+      json: { deploymentPrimary: null },
     });
   });
 
-  it("names host credentials while an admin's ignored model leaves the environment's running", async () => {
+  it("keeps host credentials out of the account when old credit settings exist", async () => {
     const { actor, handler } = modelGateDeps({
       agentRuntime: "pi",
       deploymentModelConfigured: true,
@@ -267,8 +269,8 @@ describe("model setup gate", () => {
     const me = await call(handler, actor, "me", null);
     await expect(me.json()).resolves.toEqual({
       json: expect.objectContaining({
-        defaultProvider: "openrouter",
-        hostCredentialProvider: "openrouter",
+        defaultProvider: null,
+        hostCredentialProvider: null,
       }),
     });
   });
@@ -388,6 +390,27 @@ describe("model settings", () => {
   function settingsDeps(stored: string, defaultModel = "served", provider = "zai") {
     let plaintext = stored;
     const tx = {
+      space: { findUnique: vi.fn(async () => ({ organizationId: "invented-company" })) },
+      member: { findFirst: vi.fn(async () => ({ role: "owner" })) },
+      $queryRaw: vi.fn(async () => []),
+      organizationModelConnection: {
+        findFirst: vi.fn(async ({ where }: { where: { id: string; organizationId: string } }) =>
+          where.id === "connection-1" && where.organizationId === "invented-company"
+            ? {
+                id: where.id,
+                provider,
+                modelId: defaultModel,
+                enabledModelIds:
+                  provider === "openai-compatible"
+                    ? [defaultModel]
+                    : ["glm-5.3-flashx", "model-new", "model-0"],
+                secretId: "secret-1",
+                ciphertext: "sealed",
+              }
+            : null,
+        ),
+        updateMany: vi.fn(async () => ({ count: 1 })),
+      },
       $executeRaw: vi.fn(async () => 0),
       secret: {
         findFirst: vi.fn(async () => ({ ciphertext: "sealed" })),
@@ -482,10 +505,16 @@ describe("model settings", () => {
       key: "sk-synthetic-key",
       models: { "glm-5.3-flashx": { images: true, maxTokens: 8000 } },
     });
-    expect(tx.secret.update).toHaveBeenCalledWith({
-      where: { id: "secret-1" },
-      data: { ciphertext: "sealed-again" },
+    expect(tx.organizationModelConnection.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "connection-1",
+        organizationId: "invented-company",
+        secretId: "secret-1",
+        ciphertext: "sealed",
+      },
+      data: { secretId: "secret-1", ciphertext: "sealed-again" },
     });
+    expect(tx.secret.update).not.toHaveBeenCalled();
   });
 
   it("rejects output-only overrides that fill the model's default context", async () => {

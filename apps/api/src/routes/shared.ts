@@ -3,7 +3,6 @@ import type { SavedDeploymentModel } from "@rakazo/adapters";
 import {
   adminDeploymentModel,
   companyModelForChoice,
-  hostCredentialSource,
   mcpStdioAvailable,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   resolveMemberMainModel,
@@ -34,12 +33,6 @@ import { koalaJohnnyReviewAvailable } from "../koala-johnny-review.js";
 import type { RouterDeps } from "../router.js";
 
 export { createAdapterContext as computerContext } from "@rakazo/adapter-kit";
-
-function hostCredentials(active: boolean, provider: string) {
-  return active
-    ? { hostCredentialProvider: provider, hostCredentialSource: hostCredentialSource(provider) }
-    : { hostCredentialProvider: null, hostCredentialSource: null };
-}
 
 export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
   const [user, setup, admin, memoryMember, meetingsEnabled, koalaMemoryWriterManager] =
@@ -114,16 +107,10 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     isDeploymentOwner: false,
     isAdmin: admin,
     needsModel: setup.needsModel,
-    defaultProvider: canonicalPiProviderId(setup.model?.provider ?? deps.env.defaultProvider),
-    defaultModel: setup.model?.modelId ?? deps.env.defaultModel,
-    // Set only while the active default is the deployment's own, running on host credentials.
-    ...hostCredentials(
-      !setup.main &&
-        !adminDeploymentModel(setup.settings) &&
-        !setup.settings?.defaultModelProvider &&
-        Boolean(deps.env.deploymentModelHostCredentials),
-      deps.env.defaultProvider,
-    ),
+    defaultProvider: setup.model ? canonicalPiProviderId(setup.model.provider) : null,
+    defaultModel: setup.model?.modelId ?? null,
+    hostCredentialProvider: null,
+    hostCredentialSource: null,
     computerHost: computerHostFor(setup.settings?.computerHost, sandboxProvider),
     canChooseHostComputer:
       Boolean(deps.env.desktopHostChoiceEnabled) &&
