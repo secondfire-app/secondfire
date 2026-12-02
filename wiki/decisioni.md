@@ -20,7 +20,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Fonte: chat di Curator, 02/12/2026, risposta alla domanda «Koala Team lo guida Koala Coordinator con un nome nuovo, o vuoi un bot in più accanto a lui?» (elemento 73 di Curator), dopo la richiesta dell'owner «Va creato un bot a questo punto che gestisca koala team e va cambiato nome su GitHub»; segnalazione `e309262d`.
 - Cambia: nessun bot nuovo. Koala Coordinator, che guida già il prodotto, diventa il bot di Koala Team e cambia nome. Il nome in Orca lo cambia l'owner dalle impostazioni del bot; poi vanno aggiornati gli indirizzi `bot:Koala Coordinator` usati dagli altri bot. Il nome su GitHub è una domanda a parte.
 - Applica: 02/12/2026, «Il prodotto dei bot si chiama Koala Team».
-- Applicata in: non ancora.
+- Applicata in: l'owner ha cambiato il nome in Orca il 02/12/2026: il bot ora è `bot:Koala Team` (controllato con `orca bot list`), con la descrizione già aggiornata.
 
 ## 02/12/2026 — I permessi presi dallo strumento di origine: se ne parla più avanti
 - Parole: «Se ne parla più avanti»
