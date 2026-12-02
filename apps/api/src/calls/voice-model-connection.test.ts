@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { VoiceAccountError } from "@rakazo/adapter-kit";
 import * as adapters from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
@@ -26,45 +27,50 @@ const xaiModelCredential = {
   updatedAt: new Date(0),
 };
 
-/** The account's model connections and stored secrets, keyed by secret id. */
+const named = (connectionId: string, model = "tts") =>
+  createHash("sha256")
+    .update(connectionId.length + ":" + connectionId + model)
+    .digest("hex");
+/** Each returned row is a granted company model. The personal table must stay unread. */
 function modelConnectionDeps(
   plaintexts: Record<string, string>,
-  prisma: Record<string, unknown> = {},
-  modelCredentials = [xaiModelCredential],
+  overrides: Record<string, unknown> = {},
+  rows = [xaiModelCredential],
 ) {
-  type Where = { id?: string; provider?: string | { in: string[] } };
-  const matches = (row: typeof xaiModelCredential, where: Where = {}) =>
-    (!where.id || row.id === where.id) &&
-    (!where.provider ||
-      (typeof where.provider === "string"
-        ? row.provider === where.provider
-        : where.provider.in.includes(row.provider)));
+  const match = (where: {
+    id?: string;
+    provider?: string;
+    grantedModels?: { some: { modelId: string } };
+  }) =>
+    rows
+      .filter(
+        (row) =>
+          (!where.id || row.id === where.id) &&
+          (!where.provider || where.provider === row.provider) &&
+          (!where.grantedModels || where.grantedModels.some.modelId === "tts"),
+      )
+      .map((row) => ({
+        ...row,
+        modelId: "tts",
+        grantedModels: [{ modelId: "tts" }],
+        ciphertext: "cipher:" + row.secretId,
+      }));
   return {
     prisma: {
-      userModelPreference: { findMany: vi.fn().mockResolvedValue([]) },
-      userModelCredential: {
-        findMany: vi.fn(async ({ where }: { where?: Where } = {}) =>
-          modelCredentials.filter((row) => matches(row, where)),
-        ),
-        findFirst: vi.fn(async ({ where }: { where?: Where } = {}) => {
-          const row = modelCredentials.find((credential) => matches(credential, where));
-          return row ? { ...row, userPreferences: [] } : null;
-        }),
+      organizationModelConnection: {
+        findMany: vi.fn(async ({ where }) => match(where)),
+        findFirst: vi.fn(async ({ where }) => match(where)[0] ?? null),
       },
-      secret: {
-        findFirst: vi.fn(async ({ where }: { where: { id: string } }) =>
-          where.id in plaintexts ? { id: where.id, ciphertext: `cipher:${where.id}` } : null,
-        ),
-      },
-      ...prisma,
+      secret: { findFirst: vi.fn() },
+      userModelCredential: { findMany: vi.fn() },
+      ...overrides,
     },
     secrets: {
-      load: vi.fn((ciphertext: string) => plaintexts[ciphertext.replace(/^cipher:/, "")]),
+      load: vi.fn(async (ciphertext: string) => plaintexts[ciphertext.replace(/^cipher:/, "")]),
       put: vi.fn().mockResolvedValue({ id: "voice-secret", ciphertext: "cipher:voice-secret" }),
     },
   };
 }
-
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
@@ -77,6 +83,7 @@ describe("synthesizeVoice through a model connection", () => {
     speechModel: null,
     credential: {
       id: "cred-1",
+      koalaVoiceModel: named("model-cred-1"),
       userId: actor.userId,
       provider: "xai",
       secretId: "voice-secret",
@@ -123,7 +130,15 @@ describe("synthesizeVoice through a model connection", () => {
         "model-secret-new": "xai-newest-key",
         "model-secret-old": "xai-linked-key",
       },
-      voicePrisma,
+      {
+        ...voicePrisma,
+        userVoicePreference: {
+          findFirst: async () => ({
+            ...linkedPreference,
+            credential: { ...linkedPreference.credential, koalaVoiceModel: named(linked.id) },
+          }),
+        },
+      },
       [newest, linked],
     ) as unknown as VoiceDeps;
 
@@ -156,7 +171,7 @@ describe("synthesizeVoice through a model connection", () => {
 
     expect(response.status).toBe(403);
     await expect(response.json()).resolves.toMatchObject({
-      error: "Connect xAI in Models settings.",
+      error: expect.stringContaining("azienda"),
     });
     expect(synthesize).not.toHaveBeenCalled();
   });
@@ -169,46 +184,27 @@ describe("voiceCredentialLink", () => {
     return { deps: deps as unknown as VoiceDeps, load: deps.secrets.load, raw: deps };
   };
 
-  it("tells a key from a link, and names the model connection a link uses", async () => {
-    const named = depsWith({ "voice-secret": adapters.modelConnectionVoiceSecret("model-1") });
-    expect(await voiceCredentialLink(named.deps, actor, linked)).toEqual({
-      hasKey: false,
-      modelCredentialId: "model-1",
-    });
-    const unnamed = depsWith({ "voice-secret": adapters.modelConnectionVoiceSecret() });
-    expect(await voiceCredentialLink(unnamed.deps, actor, linked)).toEqual({
-      hasKey: false,
-      modelCredentialId: undefined,
-    });
-    const keyed = depsWith({ "voice-secret": "xai-test-key" });
-    expect(await voiceCredentialLink(keyed.deps, actor, linked)).toEqual({ hasKey: true });
+  it("returns only the stored named company identifier", async () => {
+    const { deps, load } = depsWith({ "voice-secret": "invented-sensitive" });
+    await expect(
+      voiceCredentialLink(deps, actor, { ...linked, koalaVoiceModel: named("chosen") }),
+    ).resolves.toEqual({ hasKey: false, modelCredentialId: named("chosen") });
+    expect(load).not.toHaveBeenCalled();
   });
-
-  it("does not decrypt other providers' keys and counts an unreadable secret as a key", async () => {
-    const hosted = depsWith({ "voice-secret": adapters.modelConnectionVoiceSecret() });
-    expect(
-      await voiceCredentialLink(hosted.deps, actor, {
-        provider: "openai",
-        secretId: "voice-secret",
-      }),
-    ).toEqual({ hasKey: true });
-    expect(hosted.load).not.toHaveBeenCalled();
-
-    const broken = depsWith({ "voice-secret": adapters.modelConnectionVoiceSecret() });
-    broken.load.mockImplementation(() => {
-      throw new Error("bad ciphertext");
-    });
-    expect(await voiceCredentialLink(broken.deps, actor, linked)).toEqual({ hasKey: true });
-    const missing = depsWith({});
-    expect(await voiceCredentialLink(missing.deps, actor, linked)).toEqual({ hasKey: true });
-  });
-
-  it("lets the credentials read report a database failure", async () => {
-    const { deps, raw } = depsWith({});
-    const outage = new Error("database unavailable");
-    raw.prisma.secret.findFirst.mockRejectedValue(outage);
-    await expect(voiceCredentialLink(deps, actor, linked)).rejects.toBe(outage);
-  });
+  it.each(["openai", "xai"])(
+    "hides older saved keys and account links for %s",
+    async (provider) => {
+      const { deps, load, raw } = depsWith({
+        "voice-secret": adapters.modelConnectionVoiceSecret("old-account"),
+      });
+      raw.prisma.secret.findFirst.mockRejectedValue(new Error("unreadable old secret"));
+      expect(await voiceCredentialLink(deps, actor, { ...linked, provider })).toEqual({
+        hasKey: false,
+      });
+      expect(load).not.toHaveBeenCalled();
+      expect(raw.prisma.secret.findFirst).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("accountVoiceCatalog", () => {
@@ -220,53 +216,35 @@ describe("accountVoiceCatalog", () => {
   it("lists each of the account's model connections a provider can use for voice", async () => {
     const second = { ...xaiModelCredential, id: "model-cred-2", label: "xAI 2" };
     const catalog = await catalogFor([xaiModelCredential, second]);
-    expect(catalog.find((entry) => entry.id === "xai")).toMatchObject({
-      modelConnection: true,
-      modelConnections: [
-        { id: "model-cred-1", label: "xAI" },
-        { id: "model-cred-2", label: "xAI 2" },
-      ],
-    });
-    expect(catalog.find((entry) => entry.id === "xai")).not.toHaveProperty("modelSignIn");
-    expect(catalog.filter((entry) => entry.modelConnections)).toHaveLength(1);
-  });
-
-  it("names each connection as Models does", async () => {
-    const catalog = await catalogFor([
-      { ...xaiModelCredential, id: "unnamed", label: "xai" },
-      { ...xaiModelCredential, id: "blank", label: " " },
-      { ...xaiModelCredential, id: "email", label: "me@example.test" },
-    ]);
     expect(catalog.find((entry) => entry.id === "xai")?.modelConnections).toEqual([
-      { id: "unnamed", label: "xAI" },
-      { id: "blank", label: "xAI" },
-      { id: "email", label: "xAI (me@example.test)" },
+      { id: named(xaiModelCredential.id), label: "xAI · tts" },
+      { id: named(second.id), label: "xAI 2 · tts" },
     ]);
+    expect(catalog.filter((entry) => entry.modelConnections)).toHaveLength(1);
+    expect(catalog.some((entry) => entry.modelSignIn)).toBe(false);
   });
-
-  it("offers the Models sign-in when the account has no connection voice can use", async () => {
-    for (const credentials of [[], [{ ...xaiModelCredential, provider: "openai" }]]) {
-      const xai = (await catalogFor(credentials)).find((entry) => entry.id === "xai");
-      expect(xai).not.toHaveProperty("modelConnections");
-      expect(xai).not.toHaveProperty("modelConnection");
-      expect(xai?.modelSignIn).toBe(
-        adapters.listPiCatalog().find((model) => model.provider === "xai" && model.signIn)
-          ?.oauthLabel,
-      );
-      expect(xai?.modelSignIn).toBeTruthy();
-    }
-    const others = (await catalogFor([])).filter((entry) => entry.id !== "xai");
-    expect(others.some((entry) => entry.modelSignIn || entry.modelConnections)).toBe(false);
+  it("returns names of the exact company models without touching their secrets", async () => {
+    const raw = modelConnectionDeps({}, {}, [{ ...xaiModelCredential, label: "Voce logistica" }]);
+    const catalog = await accountVoiceCatalog(raw as unknown as VoiceDeps, actor);
+    expect(catalog.find((entry) => entry.id === "xai")?.modelConnections?.[0]?.label).toBe(
+      "Voce logistica · tts",
+    );
+    expect(raw.secrets.load).not.toHaveBeenCalled();
   });
-
-  it("offers neither connections nor a sign-in for a model provider the deployment refuses", async () => {
+  it("offers local voices only when the company has granted none", async () => {
+    expect((await catalogFor([])).every((entry) => entry.id === "macos")).toBe(true);
+  });
+  it("drops the provider when Koala or the deployment refuses it", async () => {
     vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
-    for (const credentials of [[], [xaiModelCredential]]) {
-      const xai = (await catalogFor(credentials)).find((entry) => entry.id === "xai");
-      expect(xai).toBeDefined();
-      expect(xai).not.toHaveProperty("modelConnections");
-      expect(xai).not.toHaveProperty("modelSignIn");
-    }
+    expect((await catalogFor([xaiModelCredential])).some((entry) => entry.id === "xai")).toBe(
+      false,
+    );
+  });
+  it("reports an unavailable company catalogue", async () => {
+    const raw = modelConnectionDeps({}, {});
+    const error = new Error("database unavailable");
+    raw.prisma.organizationModelConnection.findMany.mockRejectedValueOnce(error);
+    await expect(accountVoiceCatalog(raw as unknown as VoiceDeps, actor)).rejects.toBe(error);
   });
 });
 
@@ -300,142 +278,94 @@ describe("persistVoiceCredential through a model connection", () => {
     return { verify, listVoices };
   }
 
-  it("checks a blank key against the model connection but stores only the link", async () => {
-    const { verify, listVoices } = stubProvider();
+  const pick = (company = xaiModelCredential) => ({
+    provider: "xai",
+    plaintext: "",
+    modelCredentialId: named(company.id),
+  });
+  it("lists voices for the selected company model and stores only the link", async () => {
+    const { listVoices, verify } = stubProvider();
     const { deps, put } = linkedDeps();
-
-    const saved = await persistVoiceCredential(deps, actor, { provider: "xai", plaintext: "" });
-
-    expect(verify).toHaveBeenCalledWith("xai-model-key", expect.anything());
-    expect(listVoices).toHaveBeenCalledWith("xai-model-key", expect.anything(), {});
-    expect(put).toHaveBeenCalledWith(adapters.modelConnectionVoiceSecret(), expect.anything());
-    expect(JSON.stringify(put.mock.calls)).not.toContain("xai-model-key");
-    expect(saved).toMatchObject({ provider: "xai", hasKey: false, voiceId: "eve" });
-  });
-
-  it("lists the voices of the speech model it is connected with", async () => {
-    const { listVoices } = stubProvider();
-    const input = { provider: "openrouter", plaintext: "or-key-123", speechModel: "a/b" };
-    await persistVoiceCredential(linkedDeps().deps, actor, input);
-    expect(listVoices).toHaveBeenCalledWith("or-key-123", expect.anything(), { model: "a/b" });
-  });
-
-  it("links the model connection the user chose and checks it with that one's key", async () => {
-    const { verify } = stubProvider();
-    const chosen = { ...xaiModelCredential, id: "model-cred-2", secretId: "model-secret-2" };
-    const { deps, put } = linkedDeps([xaiModelCredential, chosen], {
-      "model-secret": "xai-model-key",
-      "model-secret-2": "xai-second-key",
-    });
-
-    const saved = await persistVoiceCredential(deps, actor, {
-      provider: "xai",
-      plaintext: "",
-      modelCredentialId: "model-cred-2",
-    });
-
-    expect(verify).toHaveBeenCalledWith("xai-second-key", expect.anything());
+    const saved = await persistVoiceCredential(deps, actor, pick());
+    expect(listVoices).toHaveBeenCalledWith("xai-model-key", expect.anything(), { model: "tts" });
+    expect(verify).not.toHaveBeenCalled();
     expect(put).toHaveBeenCalledWith(
-      adapters.modelConnectionVoiceSecret("model-cred-2"),
+      adapters.modelConnectionVoiceSecret(named(xaiModelCredential.id)),
       expect.anything(),
     );
-    expect(saved).toMatchObject({ hasKey: false, modelCredentialId: "model-cred-2" });
-  });
-
-  it("refuses a model connection that is not the account's connection to that provider", async () => {
-    const { verify } = stubProvider();
-    const { deps, put } = linkedDeps([
-      xaiModelCredential,
-      { ...xaiModelCredential, id: "openai-cred", provider: "openai" },
-    ]);
-
-    for (const modelCredentialId of ["openai-cred", "someone-elses"]) {
-      await expect(
-        persistVoiceCredential(deps, actor, {
-          provider: "xai",
-          plaintext: "",
-          modelCredentialId,
-        }),
-      ).rejects.toMatchObject({ message: "Connect xAI in Models settings." });
-    }
-    expect(verify).not.toHaveBeenCalled();
-    expect(put).not.toHaveBeenCalled();
-  });
-
-  it("uses a key the user enters instead of the model connection", async () => {
-    const { verify } = stubProvider();
-    const { deps, put } = linkedDeps();
-
-    const saved = await persistVoiceCredential(deps, actor, {
+    expect(JSON.stringify(put.mock.calls)).not.toContain("xai-model-key");
+    expect(saved).toMatchObject({
       provider: "xai",
-      plaintext: "xai-own-key",
+      hasKey: false,
+      voiceId: "eve",
+      speechModel: "tts",
     });
-
-    expect(verify).toHaveBeenCalledWith("xai-own-key", expect.anything());
-    expect(put).toHaveBeenCalledWith("xai-own-key", expect.anything());
-    expect(saved.hasKey).toBe(true);
   });
-
-  it("asks to connect the model provider first when there is no model connection", async () => {
-    const { verify } = stubProvider();
-    const { deps, put } = linkedDeps([]);
-
-    await expect(
-      persistVoiceCredential(deps, actor, { provider: "xai", plaintext: "" }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Connect xAI in Models settings." });
-    expect(verify).not.toHaveBeenCalled();
-    expect(put).not.toHaveBeenCalled();
-  });
-
-  it("explains a model connection that fails to refresh instead of failing silently", async () => {
-    const { verify } = stubProvider();
-    const { deps, put } = linkedDeps();
-    vi.spyOn(adapters, "resolveVoiceKey").mockRejectedValueOnce(new Error("refresh timed out"));
-
-    await expect(
-      persistVoiceCredential(deps, actor, { provider: "xai", plaintext: "" }),
-    ).rejects.toMatchObject({
-      code: "BAD_REQUEST",
-      message: "Couldn't use the xAI connection from Models. Try again.",
+  it("uses the chosen company connection when another grants the same model", async () => {
+    const { listVoices } = stubProvider();
+    const second = { ...xaiModelCredential, id: "other", secretId: "secret-other" };
+    const { deps, put } = linkedDeps([xaiModelCredential, second], {
+      "model-secret": "first",
+      "secret-other": "second",
     });
-    expect(verify).not.toHaveBeenCalled();
-    expect(put).not.toHaveBeenCalled();
-  });
-
-  it("asks for a key when xAI refuses the model connection, not to check a key never typed", async () => {
-    const { verify } = stubProvider();
-    verify.mockResolvedValueOnce({
-      ok: false,
-      message: "xAI rejected that key.",
-      code: "VOICE_KEY_REJECTED",
+    expect(await persistVoiceCredential(deps, actor, pick(second))).toMatchObject({
+      modelCredentialId: named(second.id),
     });
-    const { deps, put } = linkedDeps();
-
-    await expect(
-      persistVoiceCredential(deps, actor, { provider: "xai", plaintext: "" }),
-    ).rejects.toMatchObject({
-      message: "xAI didn't accept the Models connection for voice. Paste an API key.",
-    });
-    expect(put).not.toHaveBeenCalled();
+    expect(listVoices).toHaveBeenCalledWith("second", expect.anything(), { model: "tts" });
+    expect(put).toHaveBeenCalledWith(
+      adapters.modelConnectionVoiceSecret(named(second.id)),
+      expect.anything(),
+    );
   });
-
-  it.each([
-    {
-      name: "spent credit",
-      message: "You have run out of credits or need a Grok subscription",
-      code: "VOICE_OUT_OF_CREDIT" as const,
+  it.each(["own-key", "no-selection", "other-account", "other-provider", "other-model"])(
+    "refuses %s before saving",
+    async (which) => {
+      const { listVoices } = stubProvider();
+      const { deps, put } = linkedDeps();
+      const input =
+        which === "own-key"
+          ? { ...pick(), plaintext: "personal" }
+          : which === "no-selection"
+            ? { provider: "xai", plaintext: "" }
+            : which === "other-model"
+              ? { ...pick(), speechModel: "unassigned" }
+              : which === "other-provider"
+                ? { ...pick(), provider: "openai" }
+                : { ...pick(), modelCredentialId: named("unknown") };
+      await expect(persistVoiceCredential(deps, actor, input)).rejects.toThrow(/azienda|aziendale/);
+      expect(put).not.toHaveBeenCalled();
+      expect(listVoices).not.toHaveBeenCalled();
     },
-    { name: "a rate limit", message: "xAI is rate-limiting this account." },
-    { name: "an outage", message: "checking that key failed (503)" },
-  ])("keeps xAI's own words for $name", async ({ message, code }) => {
-    const { verify } = stubProvider();
-    verify.mockResolvedValueOnce({ ok: false, message, code });
-    const { deps } = linkedDeps();
-
-    await expect(
-      persistVoiceCredential(deps, actor, { provider: "xai", plaintext: "" }),
-    ).rejects.toMatchObject({ message });
+  );
+  it("hides raw errors while opening the company key", async () => {
+    const { listVoices } = stubProvider();
+    const { deps, put } = linkedDeps();
+    vi.spyOn(adapters, "resolveCompanyVoice").mockRejectedValueOnce(
+      new Error("private provider response"),
+    );
+    await expect(persistVoiceCredential(deps, actor, pick())).rejects.toThrow(/aziendale/);
+    expect(put).not.toHaveBeenCalled();
+    expect(listVoices).not.toHaveBeenCalled();
   });
+  it.each([
+    ["VOICE_KEY_REJECTED", /azienda/],
+    ["VOICE_OUT_OF_CREDIT", /credito/],
+    [undefined, /limite/],
+  ] as const)(
+    "reports a voice account failure without saving the choice (%s)",
+    async (code, message) => {
+      const { listVoices } = stubProvider();
+      const { deps, put } = linkedDeps();
+      listVoices.mockRejectedValueOnce(
+        new VoiceAccountError(
+          code,
+          code === "VOICE_OUT_OF_CREDIT" ? "credito esaurito" : "limite raggiunto",
+        ),
+      );
+      await expect(persistVoiceCredential(deps, actor, pick())).rejects.toThrow(message);
+      expect(put).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("linked voice failures", () => {
@@ -447,22 +377,21 @@ describe("linked voice failures", () => {
         withVoiceConnection("xai", true, async () => {
           throw new Error("private provider response");
         }),
-      ).rejects.toThrow("Couldn't use the xAI connection from Models. Try again.");
+      ).rejects.toThrow(/modello vocale aziendale/);
       expect(JSON.stringify(sink.events)).not.toContain("private provider response");
     } finally {
       installLogger(createLogger({ service: "test", level: "off", sinks: [] }));
     }
   });
 
-  it("offers disconnect and a key when a linked bearer is rejected", async () => {
+  it("asks the company to check a rejected bearer", async () => {
     await expect(
       withVoiceConnection("xai", true, async () => {
         throw new VoiceAccountError("VOICE_KEY_REJECTED", "check the key");
       }),
     ).rejects.toMatchObject({
       code: "VOICE_KEY_REJECTED",
-      message:
-        "xAI didn't accept the Models connection for voice. Disconnect and paste an API key.",
+      message: expect.stringContaining("Chiedi all’azienda"),
     });
   });
 });

@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import type { SecretStore } from "@rakazo/adapter-kit";
 import { VoiceAccountError } from "@rakazo/adapter-kit";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { testCompanyModelRow } from "../koala-access-executor.test-support.js";
 import { serializeModelSecret } from "../models/model-secret.js";
 import type { VoiceKeyDeps } from "./voice-model-connection.js";
 import {
@@ -11,158 +13,109 @@ import {
 
 const scope = { userId: "user-1", spaceId: "space-1" };
 
-function credential(id: string, updatedAt: number, provider = "xai") {
-  return {
-    id,
-    userId: scope.userId,
-    provider,
-    label: id,
-    secretId: `secret-${id}`,
-    createdAt: new Date(updatedAt),
-    updatedAt: new Date(updatedAt),
-  };
-}
+const modelFor = (provider: string) => (provider === "xai" ? "tts" : "openai/gpt-4o-mini-tts");
 
-function deps(options: {
-  credentials?: ReturnType<typeof credential>[];
-  secrets?: Record<string, string>;
-}) {
-  const secrets = options.secrets ?? {};
+function fixture(provider: string, plaintext?: string) {
+  const model = modelFor(provider);
+  const connection = "company-fixture";
+  const table = testCompanyModelRow(
+    scope,
+    { provider, modelId: model },
+    { id: "company-material", ciphertext: "sealed-fixture" },
+    connection,
+  );
   const prisma = {
+    organizationModelConnection: plaintext
+      ? table
+      : { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
+    userModelCredential: { findMany: vi.fn() },
+    secret: { findFirst: vi.fn() },
     $transaction: vi.fn(),
-    userModelPreference: { findMany: vi.fn(async () => []) },
-    userModelCredential: { findMany: vi.fn(async () => options.credentials ?? []) },
-    secret: {
-      findFirst: vi.fn(async ({ where }: { where: { id: string } }) =>
-        where.id in secrets ? { id: where.id, ciphertext: `cipher:${where.id}` } : null,
-      ),
-    },
   };
-  const secretStore: Pick<SecretStore, "load" | "put" | "delete"> = {
-    load: vi.fn(async (_ref: string, context: Parameters<SecretStore["load"]>[1]) => {
-      const id = typeof context === "string" ? context : context.recordId;
-      return secrets[id] ?? "";
-    }),
+  const secretStore: Pick<SecretStore, "load" | "put"> = {
+    load: vi.fn(async () => plaintext ?? ""),
     put: vi.fn(),
-    delete: vi.fn(),
   };
-  return { prisma, secretStore, deps: { prisma, secretStore } as unknown as VoiceKeyDeps };
+  const deps = { prisma, secretStore } as unknown as VoiceKeyDeps;
+  const id = createHash("sha256")
+    .update(connection.length + ":" + connection + model)
+    .digest("hex");
+  return {
+    prisma,
+    secretStore,
+    resolve: (marker = modelConnectionVoiceSecret(id)) =>
+      resolveVoiceKey(deps, scope, provider, marker),
+  };
 }
 
 describe("resolveVoiceKey", () => {
-  it("returns a stored key unchanged without reading the model connection", async () => {
-    const { prisma, deps: d } = deps({});
-    await expect(resolveVoiceKey(d, scope, "xai", "xai-own-voice-key")).resolves.toBe(
-      "xai-own-voice-key",
-    );
-    expect(prisma.userModelCredential.findMany).not.toHaveBeenCalled();
-    expect(prisma.secret.findFirst).not.toHaveBeenCalled();
-  });
-
-  it("treats the marker as a pasted key for a provider that cannot use the model connection", async () => {
-    const { prisma, deps: d } = deps({});
-    await expect(resolveVoiceKey(d, scope, "openai", modelConnectionVoiceSecret())).resolves.toBe(
-      modelConnectionVoiceSecret(),
-    );
-    expect(prisma.userModelCredential.findMany).not.toHaveBeenCalled();
-  });
-
-  it("uses the API key of the newest xAI model connection", async () => {
-    const { deps: d } = deps({
-      credentials: [credential("old", 1_000), credential("new", 2_000)],
-      secrets: { "secret-old": "xai-old-model-key", "secret-new": "xai-new-model-key" },
-    });
-    await expect(resolveVoiceKey(d, scope, "xai", modelConnectionVoiceSecret())).resolves.toBe(
-      "xai-new-model-key",
-    );
-  });
-
-  it("refuses a linked OpenRouter connection set to zero data retention", async () => {
-    const { deps: d } = deps({
-      credentials: [credential("zdr", 1_000, "openrouter")],
-      secrets: {
-        "secret-zdr": serializeModelSecret({
-          kind: "api_key",
-          key: "openrouter-zdr-key",
-          zeroDataRetention: true,
-        }),
-      },
-    });
-    await expect(
-      resolveVoiceKey(d, scope, "openrouter", modelConnectionVoiceSecret()),
-    ).rejects.toBeInstanceOf(VoiceAccountError);
-  });
-
-  it("uses a linked OpenRouter connection without zero data retention", async () => {
-    const { deps: d } = deps({
-      credentials: [credential("plain", 1_000, "openrouter")],
-      secrets: {
-        "secret-plain": serializeModelSecret({ kind: "api_key", key: "openrouter-key" }),
-      },
-    });
-    await expect(
-      resolveVoiceKey(d, scope, "openrouter", modelConnectionVoiceSecret()),
-    ).resolves.toBe("openrouter-key");
-  });
-
-  it("refuses a model connection the deployment allowlist leaves out", async () => {
-    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
-    try {
-      const { prisma, deps: d } = deps({
-        credentials: [credential("new", 2_000)],
-        secrets: { "secret-new": "xai-new-model-key" },
-      });
-      await expect(
-        resolveVoiceKey(d, scope, "xai", modelConnectionVoiceSecret()),
-      ).rejects.toBeInstanceOf(VoiceAccountError);
+  afterEach(() => vi.unstubAllEnvs());
+  it.each([
+    ["xai", "personal-voice-key"],
+    ["openai", modelConnectionVoiceSecret()],
+    ["xai", modelConnectionVoiceSecret()],
+    ["xai", modelConnectionVoiceSecret("old-account")],
+  ])(
+    "rejects a saved personal key or account link for %s without opening any secret",
+    async (provider, marker) => {
+      const { resolve, secretStore, prisma } = fixture(provider!, "invented-company-secret");
+      await expect(resolve(marker)).rejects.toThrow(/azienda/);
+      expect(secretStore.load).not.toHaveBeenCalled();
+      expect(prisma.userModelCredential.findMany).not.toHaveBeenCalled();
       expect(prisma.secret.findFirst).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    },
+  );
+
+  it("uses only the selected company's xAI key", async () => {
+    const { resolve, prisma } = fixture("xai", "company-xai-key");
+    await expect(resolve()).resolves.toBe("company-xai-key");
+    expect(prisma.userModelCredential.findMany).not.toHaveBeenCalled();
   });
 
-  // A due refresh takes a Postgres advisory lock and calls the provider, so only a current
-  // sign-in is covered here.
-  it("uses the access token of a current Grok sign-in", async () => {
-    const secret = serializeModelSecret({
-      kind: "oauth",
-      credential: {
-        type: "oauth",
-        access: "grok-access-token",
-        refresh: "grok-refresh-token",
-        expires: Date.now() + 60 * 60_000,
-      },
-    } as Parameters<typeof serializeModelSecret>[0]);
-    const { prisma, deps: d } = deps({
-      credentials: [credential("signin", 1_000)],
-      secrets: { "secret-signin": secret },
-    });
-    await expect(resolveVoiceKey(d, scope, "xai", modelConnectionVoiceSecret())).resolves.toBe(
-      "grok-access-token",
+  it.each([true, false])(
+    "enforces the company OpenRouter retention policy (ZDR: %s)",
+    async (zdr) => {
+      const { resolve } = fixture(
+        "openrouter",
+        serializeModelSecret({ kind: "api_key", key: "openrouter-key", zeroDataRetention: zdr }),
+      );
+      if (zdr) await expect(resolve()).rejects.toBeInstanceOf(VoiceAccountError);
+      else await expect(resolve()).resolves.toBe("openrouter-key");
+    },
+  );
+
+  it("refuses a named company model that leaves the deployment allowlist", async () => {
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
+    const { resolve, secretStore } = fixture("xai", "fixture");
+    await expect(resolve()).rejects.toBeInstanceOf(VoiceAccountError);
+    expect(secretStore.load).not.toHaveBeenCalled();
+  });
+
+  it("uses a current company Grok subscription without refreshing it", async () => {
+    const { resolve, prisma } = fixture(
+      "xai",
+      serializeModelSecret({
+        kind: "oauth",
+        credential: {
+          type: "oauth",
+          access: "invented-access",
+          refresh: "invented-refresh",
+          expires: Date.now() + 3600_000,
+        },
+      }),
     );
+    await expect(resolve()).resolves.toBe("invented-access");
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["no model connection", {}],
-    ["a model connection whose secret is gone", { credentials: [credential("gone", 1_000)] }],
-    [
-      "a model connection that needs reconnecting",
-      {
-        credentials: [credential("retired", 1_000)],
-        secrets: {
-          "secret-retired": serializeModelSecret({ kind: "oauth", reconnectRequired: true }),
-        },
-      },
-    ],
-  ])("asks to connect xAI in Models settings for %s", async (_name, options) => {
-    const { deps: d } = deps(options);
-    const error = await resolveVoiceKey(d, scope, "xai", modelConnectionVoiceSecret()).catch(
-      (caught: unknown) => caught,
-    );
-    expect(error).toBeInstanceOf(VoiceAccountError);
-    expect(error).toMatchObject({ code: undefined, message: "Connect xAI in Models settings." });
-  });
+  it.each([undefined, serializeModelSecret({ kind: "oauth", reconnectRequired: true })])(
+    "tells the member that the company must supply a usable connection",
+    async (secret) => {
+      const { resolve } = fixture("xai", secret);
+      await expect(resolve()).rejects.toBeInstanceOf(VoiceAccountError);
+      await expect(resolve()).rejects.toThrow(/azienda/);
+    },
+  );
 });
 
 describe("parseModelConnectionVoiceSecret", () => {
