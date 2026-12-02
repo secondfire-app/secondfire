@@ -26,6 +26,8 @@ const incoming = new Set([
   "20270102150000_organization_model_selection",
   "20270103120000_organization_skills_plugins",
   refresh,
+  // Koala fork, 02/12/2026: versions and approvals of procedures shared with the organization.
+  "29990139000000_koala_organization_procedures",
 ]);
 
 function copyInstalledHistory(destination: string) {

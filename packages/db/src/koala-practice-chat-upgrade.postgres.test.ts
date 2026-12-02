@@ -77,6 +77,8 @@ const practiceChat = [
   "29990137000000_koala_memory_writer_model",
   // Koala fork, 27/11/2026: protect the new organization login grants after the installed scans.
   "29990138000000_koala_refresh_organization_barriers",
+  // Koala fork, 02/12/2026: versions and approvals of procedures shared with the organization.
+  "29990139000000_koala_organization_procedures",
 ];
 
 function copyInstalledHistory(destination: string) {
