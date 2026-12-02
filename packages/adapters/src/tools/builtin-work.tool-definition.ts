@@ -17,7 +17,7 @@ const scheduleCreateProperties = {
   prompt: {
     type: "string",
     description:
-      'Concrete steps for when the schedule fires: what to use, what to extract, and how to report. Name the connected plugin tools to call when one covers the data (e.g. GITHUB_LIST_RELEASES for owner/repo), preferring them over the computer browser or web search; for a website without one, describe the pages and actions to take in the computer\'s browser. Write the prompt so it makes sense without this chat. It runs in new circumstances: write the user\'s lasting request in full, keeping every standing item and preference, including their swap and skip rules. A decision that only fit this time, such as an item swapped or skipped because it was out of stock or anything the user said "this week" or "this time" about, becomes a condition, never a permanent change ("skip sourdough if it is out of stock", not "skip sourdough").',
+      'Write steps that work without this chat: what to use, extract and report. Name the connected tool (e.g. GITHUB_LIST_RELEASES with owner/repo) before using browser or web search. For a site without a tool, specify browser pages and actions. Include every standing item, preference, swap and skip rule. Treat exceptions for "this week" or "this time" as conditions: "skip sourdough if out of stock", never "skip sourdough".',
   },
   timezone: { type: "string", description: "IANA timezone (default: the user's timezone)." },
   inChat: {
