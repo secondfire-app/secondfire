@@ -30,6 +30,7 @@ import {
   KOALA_CHECK_RUNS_PER_HOUR,
 } from "@rakazo/contracts";
 import { contentEncryptionOf, createThreadMessage, runAsTenant } from "@rakazo/db";
+import { grantConnectedKoalaTestModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "./index.js";
 import { asSystem } from "./system-db.js";
@@ -852,10 +853,14 @@ type Person = { cookie: string; actor: Actor };
   it("tries with the model the person saved for this agent's chat, through the real resolver", async () => {
     const person = await signup("Giulia");
     await join(person);
-    await rpc(person, "models/connect", {
-      provider: "anthropic",
-      apiKey: "placeholder-invented-key",
-    });
+    const input = { provider: "anthropic", apiKey: "placeholder-invented-key" };
+    expect((await call(person.cookie, "models/connect", input, owner.actor.spaceId)).status).toBe(
+      403,
+    );
+    const company = await rpc<{ id: string; modelId?: string }>(owner, "models/connect", input);
+    await grantConnectedKoalaTestModel(handles.prisma, owner.actor, company, botId, [
+      person.actor.userId,
+    ]);
     const view = await rpc<{
       connections: Array<{
         id: string;
@@ -891,8 +896,8 @@ type Person = { cookie: string; actor: Actor };
     });
     const done = await finished(person, check.id);
     expect(done.latest).toMatchObject({ verdict: "passed", modelId: model.modelId });
-    const call = fake.calls.find((request) => request.prompt.includes("Scelta del modello"));
-    expect(call?.model).toMatchObject({ provider: model.provider, id: model.modelId });
-    expect(call?.model.connectionId).toBe(connection!.id);
+    const recorded = fake.calls.find((request) => request.prompt.includes("Scelta del modello"));
+    expect(recorded?.model).toMatchObject({ provider: model.provider, id: model.modelId });
+    expect(recorded?.model.connectionId).toBe(connection!.id);
   });
 });

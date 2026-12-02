@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ComposioConnector, FakeComposioClient, PiAgentRuntime } from "@rakazo/adapters";
+import { grantConnectedKoalaTestModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { describe, expect, it } from "vitest";
 import { discardBotIntroRun } from "../discard-bot-intro.js";
 import { sessionCookieHeader } from "../index.js";
@@ -106,7 +107,7 @@ describe.skipIf(!enabled)("earlier files through history tools", () => {
           throw new Error(`${procedure}: ${body.error?.message ?? JSON.stringify(body)}`);
         return body.json;
       };
-      await rpc("models/connect", {
+      const company = await rpc<{ id: string; modelId?: string }>("models/connect", {
         provider: model.model.provider,
         modelId: model.model.id,
         baseUrl: model.baseUrl,
@@ -121,6 +122,8 @@ describe.skipIf(!enabled)("earlier files through history tools", () => {
         notifyOnFinish: false,
       });
       await discardBotIntroRun(handles, cookie, bot.id);
+      const actor = await rpc<{ spaceId: string; userId: string }>("me", {});
+      await grantConnectedKoalaTestModel(handles.prisma, actor, company, bot.id);
       await handles.awaitIdle?.();
       await rpc("bots/update", {
         botId: bot.id,

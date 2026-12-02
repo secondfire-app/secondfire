@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { ORGANIZATION_MODEL_CONNECTION_PREFIX } from "@rakazo/contracts";
 import type { PrismaClient } from "./database/client.js";
 import { runAsSystem } from "./database/row-security.js";
+import { koalaResourcePermissions } from "./koala-resource-permissions.js";
 
 type Db = Pick<PrismaClient, "member" | "spaceMember" | "$executeRaw">;
 type CompanyRole = "owner" | "member" | "guest";
@@ -104,4 +106,25 @@ export async function seedKoalaCompanyModel(
       return model.id;
     }),
   );
+}
+
+/** Grant the exact company model connected by a product test through the ordinary administrator service. */
+export async function grantConnectedKoalaTestModel(
+  prisma: PrismaClient,
+  admin: { spaceId: string; userId: string },
+  connection: { id: string; modelId?: string },
+  botId: string,
+  people = [admin.userId],
+) {
+  if (!connection.id.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX) || !connection.modelId)
+    throw new Error("La prova richiede un modello aziendale nominato.");
+  const cid = connection.id.slice(ORGANIZATION_MODEL_CONNECTION_PREFIX.length);
+  const [named] = await prisma.$queryRaw<
+    { resource: string }[]
+  >`SELECT koala_model_resource(${cid},${connection.modelId}) AS resource`;
+  const permissions = koalaResourcePermissions(prisma);
+  const grant = { kind: "model" as const, resource: named!.resource, allow: true };
+  for (const who of new Set(people))
+    await permissions.change(admin, { ...grant, recipient: "person", who });
+  await permissions.change(admin, { ...grant, recipient: "agent", who: botId });
 }

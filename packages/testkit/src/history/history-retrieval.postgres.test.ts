@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { ComposioConnector, FakeComposioClient, PiAgentRuntime } from "@rakazo/adapters";
 import type { PrismaClient } from "@rakazo/db";
+import { grantConnectedKoalaTestModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { describe, expect, it } from "vitest";
 import { discardBotIntroRun } from "../discard-bot-intro.js";
 import { sessionCookieHeader } from "../index.js";
@@ -252,7 +253,7 @@ describe.skipIf(!enabled)("history retrieval through executor", () => {
           throw new Error(`${procedure}: ${body.error?.message ?? response.status}`);
         return body.json;
       };
-      await rpc("models/connect", {
+      const company = await rpc<{ id: string; modelId?: string }>("models/connect", {
         provider: model.model.provider,
         modelId: model.model.id,
         baseUrl: model.baseUrl,
@@ -269,6 +270,8 @@ describe.skipIf(!enabled)("history retrieval through executor", () => {
         notifyOnFinish: false,
       });
       await discardBotIntroRun(handles, cookie, bot.id);
+      const actor = await rpc<{ spaceId: string; userId: string }>("me", {});
+      await grantConnectedKoalaTestModel(handles.prisma, actor, company, bot.id);
       await handles.awaitIdle?.();
       await rpc("bots/update", {
         botId: bot.id,
@@ -359,6 +362,7 @@ describe.skipIf(!enabled)("history retrieval through executor", () => {
         notifyOnFinish: false,
       });
       await discardBotIntroRun(handles, cookie, peer.id);
+      await grantConnectedKoalaTestModel(handles.prisma, actor, company, peer.id);
       const group = await rpc<{ id: string; threadId: string }>("groups/create", {
         name: "History group",
         botIds: [bot.id, peer.id],
