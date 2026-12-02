@@ -259,8 +259,16 @@ export const modelsRpc = {
           })
           .superRefine((input, ctx) => {
             // Hosted keys are checked by the server, which knows which providers are keyless.
-            if (input.provider === OPENAI_COMPATIBLE_PROVIDER_ID && !input.baseUrl?.trim()) {
-              ctx.addIssue({ code: "custom", path: ["baseUrl"], message: "Enter a server URL." });
+            if (
+              input.provider === OPENAI_COMPATIBLE_PROVIDER_ID &&
+              !input.modelCredentialId &&
+              !input.baseUrl?.trim()
+            ) {
+              ctx.addIssue({
+                code: "custom",
+                path: ["baseUrl"],
+                message: "Il servizio vocale lo configura l’azienda.",
+              });
             }
           }),
       )

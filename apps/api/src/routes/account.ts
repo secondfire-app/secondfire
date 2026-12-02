@@ -2,14 +2,17 @@ import { ORPCError } from "@orpc/server";
 import {
   changeUserTimezone,
   companyModelForChoice,
+  companyVoiceChoices,
   effectiveModelRole,
   isAutoReviewCheckerConfigured,
+  KOALA_COMPANY_VOICE_REQUIRED,
   koalaApprovalPreference,
   loadUserIncomingCalls,
   meetingCalendarScope,
   nativeCalendarScope,
   PushSessionEndedError,
   settleCallRequest,
+  usableVoiceSelection,
 } from "@rakazo/adapters";
 import type {
   ActionApprovalRule,
@@ -623,31 +626,38 @@ export function accountRoutes(ctx: RouterContext) {
       catalog: authed.voice.catalog.handler(async ({ context }) =>
         accountVoiceCatalog(deps, context.actor),
       ),
-      status: authed.voice.status.handler(async ({ context, input }) => {
-        const cred = await findDefaultVoiceCredential(deps.prisma, context.actor, input?.scope);
-        return toVoiceStatus(cred, deps.env.defaultTranscription);
-      }),
+      status: authed.voice.status.handler(({ context, input }) =>
+        effectiveVoiceStatus(deps, context.actor, input?.scope),
+      ),
       credentials: authed.voice.credentials.handler(async ({ context, input }) => {
         const target = await voicePreferenceTarget(deps.prisma, context.actor, input?.scope);
-        const [rows, preferences] = await Promise.all([
+        const [rows, preferences, choices] = await Promise.all([
           deps.prisma.userVoiceCredential.findMany({
             where: { userId: context.actor.userId },
             orderBy: newestVoiceCredentialOrder,
           }),
           listVoicePreferences(deps.prisma, target),
+          companyVoiceChoices(deps.prisma, context.actor),
         ]);
         return Promise.all(
-          rows.map(async (row) => {
-            const preference = preferences.find((saved) => saved.credentialId === row.id);
-            return toVoiceCredential({
-              ...row,
-              isDefault: preference?.isDefault ?? false,
-              voiceId: preference?.voiceId ?? "",
-              speechModel: preference?.speechModel ?? "",
-              server: await voiceCredentialServer(deps, context.actor, row),
-              ...(await voiceCredentialLink(deps, context.actor, row)),
-            });
-          }),
+          rows
+            .filter(
+              (row) =>
+                row.provider === "macos" ||
+                choices.some((c) => c.provider === row.provider && c.id === row.koalaVoiceModel),
+            )
+            .map(async (row) => {
+              const choice = choices.find((c) => c.id === row.koalaVoiceModel);
+              const preference = preferences.find((saved) => saved.credentialId === row.id);
+              return toVoiceCredential({
+                ...row,
+                isDefault: preference?.isDefault ?? false,
+                voiceId: preference?.voiceId ?? "",
+                speechModel: choice?.model ?? "",
+                server: await voiceCredentialServer(deps, context.actor, row),
+                ...(await voiceCredentialLink(deps, context.actor, row)),
+              });
+            }),
         );
       }),
       connect: authed.voice.connect.handler(async ({ context, input }) =>
@@ -671,6 +681,7 @@ export function accountRoutes(ctx: RouterContext) {
         disconnectVoiceCredential(deps, context.actor, { provider: input.provider }),
       ),
       setVoice: authed.voice.setVoice.handler(async ({ context, input }) => {
+        const choices = await companyVoiceChoices(deps.prisma, context.actor, input.provider);
         const cred = await withTransactionRetry(() =>
           deps.prisma.$transaction(
             async (tx) => {
@@ -682,8 +693,15 @@ export function accountRoutes(ctx: RouterContext) {
                     orderBy: newestVoiceCredentialOrder,
                   })
                 : await findDefaultVoiceCredential(tx, context.actor, target.scope);
-              if (!found) {
-                throw new ORPCError("BAD_REQUEST", { message: "Connect a voice provider first." });
+              if (
+                !found ||
+                !usableVoiceSelection(found) ||
+                (found.koalaVoiceModel &&
+                  !choices.some(
+                    (c) => c.id === found.koalaVoiceModel && c.provider === found.provider,
+                  ))
+              ) {
+                throw new ORPCError("FORBIDDEN", { message: KOALA_COMPANY_VOICE_REQUIRED });
               }
               // Picking a voice also makes its provider the one speak/transcribe use.
               await selectVoicePreference(tx, target, found.id, input.voiceId);
@@ -718,19 +736,8 @@ export function accountRoutes(ctx: RouterContext) {
         );
       }),
       models: authed.voice.models.handler(async ({ context, input }) => {
-        const row = await loadVoiceCredential(
-          deps,
-          context.actor,
-          input.provider,
-          input.scope,
-          context.signal,
-        );
-        if (!row) return [];
-        const provider = await voiceProviderFor(deps, row.cred.provider);
-        if (!provider.listModels) return [];
-        return withVoiceConnection(row.cred.provider, row.linked, () =>
-          provider.listModels!(row.apiKey, voiceContext(context.actor, context.signal)),
-        );
+        const choices = await companyVoiceChoices(deps.prisma, context.actor, input.provider);
+        return [...new Set(choices.map((c) => c.model))].map((id) => ({ id, label: id }));
       }),
       prepare: authed.voice.prepare.handler(async ({ context, input }) =>
         prepareVoice(deps, context.actor, { ...input, signal: context.signal }),

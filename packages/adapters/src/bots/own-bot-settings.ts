@@ -15,8 +15,8 @@ import { validateBotModelChange } from "../models/model-selection.js";
 import { OPENAI_COMPATIBLE_VOICE_PROVIDER_ID } from "../providers/voice/openai-compatible/openai-compatible-voice.js";
 import type { FleetPrepareDeps } from "../tools/fleet-tools.js";
 import { botModelLabel } from "../tools/fleet-tools.js";
+import { resolveCompanyVoice, usableVoiceSelection } from "../voice/koala-company-voice.js";
 import { createVoiceProvider } from "../voice/voice-factory.js";
-import { resolveVoiceKey } from "../voice/voice-model-connection.js";
 
 export type OwnBotSettingsRow = {
   name: string;
@@ -183,26 +183,24 @@ export async function listDefaultVoices(
   context: AdapterContext,
 ): Promise<VoiceInfo[] | null> {
   const credential = await findDefaultVoiceCredential(deps.prisma, scope);
-  const secret =
-    credential &&
-    (await deps.prisma.secret.findFirst({
-      where: { id: credential.secretId, userId: scope.userId, spaceId: null },
-    }));
-  if (!credential || !secret) return null;
+  if (!credential || !usableVoiceSelection(credential)) return null;
+  const company = credential.koalaVoiceModel
+    ? await resolveCompanyVoice(
+        deps,
+        { ...scope, botId: context.botId },
+        credential.provider,
+        credential.koalaVoiceModel,
+        "synthesize",
+        context.signal,
+      )
+    : undefined;
   const provider = createVoiceProvider(credential.provider, {
     allowPrivateEndpoint:
       credential.provider === OPENAI_COMPATIBLE_VOICE_PROVIDER_ID &&
       deps.mcpAllowPrivateEndpoint === true,
   });
-  const plaintext = await deps.secretStore.load(secret.ciphertext, secret.id);
-  const apiKey = await resolveVoiceKey(
-    deps,
-    { userId: scope.userId, spaceId: scope.spaceId },
-    credential.provider,
-    plaintext,
-    context.signal,
-  );
-  return provider.listVoices(apiKey, context, { model: credential.speechModel || undefined });
+  await company?.authorize();
+  return provider.listVoices(company?.apiKey ?? "macos", context, { model: company?.model });
 }
 
 const VOICES_SHOWN = 10;

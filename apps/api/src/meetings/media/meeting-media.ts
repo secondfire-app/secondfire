@@ -75,6 +75,7 @@ export function createMeetingMedia(
               const model = await meetingReplyModel(scope);
               if (!model) return { clip: null };
               const { text } = await transcribeVoice(deps, session.actor, {
+                botId: session.botId,
                 audio,
                 mimeType: "audio/wav",
                 callId: session.sessionId,
@@ -196,7 +197,7 @@ export function meetingVoiceReady(
     try {
       const [speaker, listener] = await Promise.all([
         resolveVoiceTarget(deps, actor, { botId, signal }),
-        loadDefaultVoiceCredential(deps, actor, undefined, signal, "transcribe"),
+        loadDefaultVoiceCredential(deps, { ...actor, botId }, undefined, signal, "transcribe"),
       ]);
       if (!listener || !(await voiceProviderFor(deps, listener.cred.provider)).transcribe) {
         return false;

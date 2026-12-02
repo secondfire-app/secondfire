@@ -839,7 +839,10 @@ export async function selectRunTools(
         !conversationThread.externalConversationId &&
         Boolean(
           await deps.prisma.userVoiceCredential.findFirst({
-            where: { userId: run.userId },
+            where: {
+              userId: run.userId,
+              OR: [{ provider: "macos" }, { koalaVoiceModel: { not: null } }],
+            },
             select: { id: true },
           }),
         ),

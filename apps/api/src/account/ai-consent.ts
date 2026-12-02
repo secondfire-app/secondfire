@@ -5,6 +5,7 @@ import {
   cloudAgentsEnabled,
   cloudAgentsForActor,
   companyModelForChoice,
+  companyVoiceChoices,
   externalMemoryProvidersEnabled,
   KoalaModelDeniedError,
   koalaCredentialTarget,
@@ -252,13 +253,23 @@ export async function aiConsentStatus(
       );
     }
   }
-  if (uses.includes("voice") && !voices.some((voice) => voice.isDefault)) {
+  const voiceChoices = voices.some((v) => v.credential.koalaVoiceModel)
+    ? await companyVoiceChoices(deps.prisma, actor)
+    : [];
+  const visibleVoices = voices.filter(
+    (v) =>
+      v.credential.provider === "macos" ||
+      voiceChoices.some(
+        (c) => c.provider === v.credential.provider && c.id === v.credential.koalaVoiceModel,
+      ),
+  );
+  if (uses.includes("voice") && !visibleVoices.some((voice) => voice.isDefault)) {
     const included = await includedVoice(deps, actor, query.settingsScope);
     if (included)
       for (const recipient of deploymentVoiceRecipients(included.deployment, included))
         add(recipient);
   }
-  for (const voice of voices) {
+  for (const voice of visibleVoices) {
     // A self-hosted server is disclosed by its own origin, like a custom model endpoint.
     const server = await voiceCredentialServer(deps, actor, voice.credential);
     add(

@@ -145,6 +145,7 @@ function withVoicePreference<
       userId: string;
       provider: string;
       secretId: string;
+      koalaVoiceModel: string | null;
       createdAt: Date;
       updatedAt: Date;
     };

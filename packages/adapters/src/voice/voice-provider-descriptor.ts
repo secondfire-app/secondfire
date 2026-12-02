@@ -4,6 +4,8 @@ import type { KoalaModelGateway } from "../koala-model-gateway.js";
 
 export interface VoiceProviderOptions {
   gateway?: KoalaModelGateway;
+  /** Recheck a company grant for the exact operation, model and destination about to receive data. */
+  companyVoice?: { model: string; endpoint?: string; authorize: () => Promise<void> };
   /** Configured by the operator. Personal URLs never supply this authority. */
   synthesisDestinations?: { provider: string; endpoint?: string; model: string }[];
   transcriptionDestinations?: { provider: string; endpoint?: string }[];

@@ -83,7 +83,7 @@ export async function startMessagingRuntime({
     koalaApprovals: (input) => koalaAnswerPendingApproval({ prisma, events, jobs }, input),
     acknowledge: receipts.acknowledge,
     storeAttachment: stores.direct,
-    transcribe: ({ spaceId, userId, audio, mimeType, signal }) =>
+    transcribe: ({ spaceId, userId, botId, audio, mimeType, signal }) =>
       transcribeInboundVoice(
         {
           prisma,
@@ -93,7 +93,7 @@ export async function startMessagingRuntime({
             deploymentVoice: env.deploymentVoice,
           },
         },
-        { spaceId, userId },
+        { spaceId, userId, botId },
         { audio, mimeType, signal },
       ),
   } satisfies Parameters<typeof createMessagingInboundHandler>[0];

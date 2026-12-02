@@ -52,6 +52,10 @@ export function withKoalaModelSubject<T>(subject: KoalaAccessSubject, work: () =
   if (!active) return withKoalaAccessSubject(subject, work);
   if (active.spaceId !== subject.spaceId || active.userId !== subject.userId)
     throw new Error("Il modello appartiene a un altro contesto di lavoro.");
+  if (subject.botId && active.botId !== subject.botId) {
+    if (active.botId) throw new Error("Il modello appartiene a un altro agente.");
+    return withKoalaAccessSubject({ ...active, botId: subject.botId }, work);
+  }
   return work();
 }
 export function readKoalaCompanyModels<T>(

@@ -17,6 +17,7 @@ import {
   modelCredentialDto,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   oauthAccountChange,
+  oauthCredentialAccountId,
   oauthCredentialEmail,
   offeredCatalog,
   parseModelSecret,
@@ -119,11 +120,16 @@ function companySignInSaver(ctx: RouterContext) {
         const previous = parseModelSecret(
           await ctx.deps.secrets.load(existing.ciphertext, existing.secretId),
         );
-        if (previous.kind === "oauth" && previous.reconnectRequired)
+        if (previous.kind === "oauth" && previous.reconnectRequired && !previous.previousAccountId)
           throw new ModelSignInError(
             "L’identità del vecchio account non è verificabile. Crea un nuovo collegamento aziendale.",
           );
-        if (previous.kind !== "oauth" || oauthAccountChange(previous.credential, login.credential))
+        if (
+          previous.kind !== "oauth" ||
+          (previous.reconnectRequired
+            ? previous.previousAccountId !== oauthCredentialAccountId(login.credential)
+            : oauthAccountChange(previous.credential, login.credential))
+        )
           throw new ModelSignInError(
             "Accedi con lo stesso account aziendale per rinnovare il collegamento.",
           );

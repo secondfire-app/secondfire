@@ -3,6 +3,17 @@ import { OPENAI_COMPATIBLE_PROVIDER_ID } from "./model-connections.js";
 import { normalizeOpenAiCompatibleBaseUrl } from "./openai-compatible-ui.js";
 import type { VoiceCatalogEntry, VoiceCredential } from "./voice.js";
 
+/** Older cached catalogs can contain references to a personal key or a sign-in. */
+export function companyVoiceCatalog(entries: readonly VoiceCatalogEntry[]) {
+  return entries.flatMap((entry) => {
+    if (entry.id === "macos") return [entry];
+    const modelConnections = entry.modelConnections?.filter((choice) =>
+      /^[a-f0-9]{64}$/.test(choice.id),
+    );
+    return modelConnections?.length ? [{ ...entry, modelConnections, modelSignIn: undefined }] : [];
+  });
+}
+
 /** Offers a Models connection or sign-in and omits the connection that already serves voice. */
 export function voiceConnectionForm(input: {
   entry: Pick<VoiceCatalogEntry, "id" | "keyless" | "modelConnections" | "modelSignIn"> | undefined;

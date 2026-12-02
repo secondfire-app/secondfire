@@ -12,7 +12,7 @@ import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@rakazo/contracts";
 import { MISSING_MODEL_RUN_ERROR, savedThinkingLevel } from "@rakazo/core";
-import { readKoalaCompanyModels, runAsSystem } from "@rakazo/db";
+import { readKoalaCompanyModels } from "@rakazo/db";
 import {
   approvedModelCreditOffering,
   modelCreditOfferings,
@@ -39,6 +39,7 @@ import {
   cloudflareProviderEnv,
 } from "../../models/endpoints/cloudflare-ai-gateway.js";
 import { assertAllowedOpenAiCompatibleUrl } from "../../models/endpoints/openai-compatible-url.js";
+import { companyOAuthCallbacks } from "../../models/koala-company-oauth.js";
 import {
   kickModelCredentialRefresh,
   persistRefreshedModelCredential,
@@ -60,12 +61,7 @@ import {
   selectedOrganizationModelConnection,
 } from "../../models/model-roles.js";
 import type { StoredModelSecret } from "../../models/model-secret.js";
-import {
-  modelBilling,
-  parseModelSecret,
-  secretValuesToRedact,
-  serializeModelSecret,
-} from "../../models/model-secret.js";
+import { modelBilling, parseModelSecret, secretValuesToRedact } from "../../models/model-secret.js";
 import type { findConnectedModelCredential } from "../../models/model-selection.js";
 import {
   enabledOpenAiCompatibleModelIds,
@@ -82,6 +78,8 @@ import { LOCAL_PROVIDER_ID } from "../../runtime/pi/models/pi-local-provider.js"
 import {
   CHATGPT_OAUTH_PROVIDER,
   isRetiredModelCredentialError,
+  loadProviderOAuth,
+  MIN_OAUTH_VALIDITY_MS,
 } from "../../runtime/pi/models/pi-oauth.js";
 import type { FleetPrepareDeps } from "../../tools/fleet-tools.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
@@ -343,8 +341,10 @@ type CompanyConnection = {
 };
 type CompanyModelDeps = Pick<
   ExecutorDeps,
-  "prisma" | "secretStore" | "mcpAllowPrivateEndpoint" | "codexCatalog"
->;
+  "prisma" | "mcpAllowPrivateEndpoint" | "codexCatalog"
+> & {
+  secretStore: Pick<ExecutorDeps["secretStore"], "load" | "put">;
+};
 type CompanyScope = { userId: string; spaceId: string };
 
 export async function resolvePracticeCompanyModel(
@@ -429,76 +429,31 @@ async function organizationModelMaterial(
   };
   if (secret.kind === "oauth") {
     if (secret.reconnectRequired)
-      throw new UnavailableModelForAuthError("L’azienda deve ricollegare l’abbonamento.");
+      throw new ModelConnectionGoneError("L’azienda deve ricollegare l’abbonamento.");
+    const callbacks = companyOAuthCallbacks(
+      deps,
+      scope,
+      connectionId,
+      modelId,
+      secret.credential,
+      stillAuthorized,
+      practiceId,
+    );
+    let credential = secret.credential;
+    if (credential.expires - Date.now() < MIN_OAUTH_VALIDITY_MS) {
+      const oauth = loadProviderOAuth(provider);
+      if (!oauth)
+        throw new UnavailableModelForAuthError("L’azienda deve ricollegare l’abbonamento.");
+      credential = await callbacks.refreshOAuth(credential, (held, signal) =>
+        oauth.refresh(held, signal),
+      );
+      registerSecrets?.([credential.access, credential.refresh]);
+    }
     return {
       ...fields,
-      oauth: secret.credential,
-      refreshOAuth: async (held, refresh) => {
-        if (!(await stillAuthorized()))
-          throw new ModelConnectionGoneError("Collegamento aziendale revocato.");
-        const id = connectionId.slice(ORGANIZATION_MODEL_CONNECTION_PREFIX.length);
-        const rotate = () =>
-          deps.prisma.$transaction(
-            async (tx) => {
-              type Material = { secretId: string; ciphertext: string };
-              const [current] = practiceId
-                ? await tx.$queryRaw<
-                    Material[]
-                  >`SELECT * FROM koala_lock_practice_model(${scope.spaceId},${practiceId},${id})`
-                : await tx.$queryRaw<
-                    Material[]
-                  >`SELECT c."secretId", c.ciphertext FROM organization_model_connections c WHERE c.id = ${id}
-                      AND EXISTS (SELECT 1 FROM koala_company_models m WHERE m."connectionId"=c.id AND m."modelId"=${modelId}) FOR UPDATE OF c`;
-              if (!current || !(await stillAuthorized()))
-                throw new ModelConnectionGoneError("Collegamento aziendale revocato.");
-              const opened = parseModelSecret(
-                await deps.secretStore.load(current.ciphertext, current.secretId),
-              );
-              if (opened.kind !== "oauth" || opened.reconnectRequired)
-                throw new UnavailableModelForAuthError("L’azienda deve ricollegare l’abbonamento.");
-              if (
-                opened.credential.access !== held.access ||
-                opened.credential.refresh !== held.refresh
-              )
-                return opened.credential;
-              const signal = AbortSignal.timeout(25_000);
-              const next = await refresh(opened.credential, signal);
-              if (!next) return opened.credential;
-              const stored = await deps.secretStore.put(
-                serializeModelSecret({ ...opened, credential: { ...next } }),
-                {
-                  operationId: "company-model-refresh",
-                  traceId: "company-model-refresh",
-                  ...scope,
-                  signal,
-                },
-                { ephemeral: true },
-              );
-              if (!(await stillAuthorized()))
-                throw new ModelConnectionGoneError("Collegamento aziendale revocato.");
-              if (practiceId) {
-                const [rotated] = await tx.$queryRaw<{ ok: boolean }[]>`
-                  SELECT koala_rotate_practice_model(${scope.spaceId},${practiceId},${id},${current.secretId},${stored.id},${stored.ciphertext}) AS ok`;
-                if (!rotated?.ok)
-                  throw new ModelConnectionGoneError("Collegamento aziendale revocato.");
-              } else {
-                await tx.organizationModelConnection.update({
-                  where: { id, secretId: current.secretId, grantedModels: { some: { modelId } } },
-                  data: { ciphertext: stored.ciphertext, secretId: stored.id },
-                });
-              }
-              return next;
-            },
-            { timeout: 30_000 },
-          );
-        return practiceId
-          ? runAsSystem("refresh the model designated for the authorized practice", rotate)
-          : readKoalaCompanyModels(
-              scope,
-              "rotate the granted company subscription under its database lock",
-              rotate,
-            );
-      },
+      oauth: credential,
+      ...callbacks,
+      redact: [...new Set([...fields.redact, credential.access, credential.refresh])],
     };
   }
   const apiKey = secret.kind === "api_key" ? secret.key : secret.apiKey;

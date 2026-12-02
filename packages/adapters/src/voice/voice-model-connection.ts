@@ -2,19 +2,7 @@ import type { SecretStore } from "@rakazo/adapter-kit";
 import { VoiceAccountError } from "@rakazo/adapter-kit";
 import { assertNoClaudeSubscriptionToken } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { findModelCredential, findModelCredentialById } from "@rakazo/db";
-import {
-  resolveStoredModelAuth,
-  withModelCredentialLock,
-} from "../models/model-credential-refresh.js";
-import {
-  MODEL_PROVIDER_NOT_ALLOWED_ERROR,
-  modelProviderAllowed,
-  modelProviderAllowlist,
-} from "../models/model-provider-allowlist.js";
-import { isRetiredModelCredentialError } from "../runtime/pi/models/pi-oauth.js";
-import type { SecretCleanupDeps } from "../secrets/secret-cleanup.js";
-import { voiceCatalogEntry } from "./voice-factory.js";
+import { KOALA_COMPANY_VOICE_REQUIRED, resolveCompanyVoice } from "./koala-company-voice.js";
 
 /**
  * A voice connection's secret when it authenticates with one of the account's model connections
@@ -56,70 +44,24 @@ export function isModelConnectionVoiceSecret(plaintext: string): boolean {
 }
 
 export type VoiceKeyDeps = {
-  prisma: Pick<PrismaClient, "$transaction" | "userModelCredential" | "userModelPreference"> &
-    SecretCleanupDeps["prisma"];
-  secretStore: Pick<SecretStore, "load" | "put" | "delete" | "isRemote">;
+  prisma: PrismaClient;
+  secretStore: Pick<SecretStore, "load" | "put">;
+  mcpAllowPrivateEndpoint?: boolean;
 };
 
-/**
- * The bearer a voice adapter sends: the stored key, or a current one from the account's model
- * connection to the provider, refreshed and retired under the same lock a model run uses.
- */
+/** A legacy personal key or account link never authorizes a voice request. */
 export async function resolveVoiceKey(
   deps: VoiceKeyDeps,
-  scope: { userId: string; spaceId: string },
+  scope: { userId: string; spaceId: string; botId?: string },
   provider: string,
   plaintext: string,
   signal?: AbortSignal,
 ): Promise<string> {
-  // A pasted key, or a self-hosted server's serialized secret, never carries a Claude token out.
   assertNoClaudeSubscriptionToken(plaintext);
-  // Only a provider the catalog lets use the model connection may; elsewhere it is a pasted key.
+  if (provider === "macos" && plaintext === "macos") return "macos";
   const link = parseModelConnectionVoiceSecret(plaintext);
-  if (!link || !voiceCatalogEntry(provider)?.modelConnection) return plaintext;
-  // A model connection the deployment's allowlist refuses is not borrowed for voice either.
-  if (!modelProviderAllowed(modelProviderAllowlist(), provider)) {
-    throw new VoiceAccountError(undefined, MODEL_PROVIDER_NOT_ALLOWED_ERROR);
-  }
-  const missing = () =>
-    new VoiceAccountError(
-      undefined,
-      `Connect ${voiceCatalogEntry(provider)?.name ?? provider} in Models settings.`,
-    );
-  const owner = { userId: scope.userId };
-  const credential = link.credentialId
-    ? await findModelCredentialById(deps.prisma, owner, link.credentialId, provider)
-    : await findModelCredential(deps.prisma, owner, provider);
-  if (!credential) throw missing();
-  return withModelCredentialLock(credential.secretId, async () => {
-    const row = await deps.prisma.secret.findFirst({
-      where: { id: credential.secretId, userId: scope.userId, spaceId: null },
-    });
-    if (!row) throw missing();
-    const stored = await deps.secretStore.load(row.ciphertext, row.id);
-    try {
-      const { secret, apiKey } = await resolveStoredModelAuth(
-        deps.prisma,
-        deps.secretStore,
-        scope,
-        credential,
-        stored,
-        provider,
-        { signal },
-      );
-      if (!apiKey) throw missing();
-      assertNoClaudeSubscriptionToken(apiKey);
-      // Audio requests carry no retention routing, so a protected connection is never borrowed.
-      if (secret.kind === "api_key" && secret.zeroDataRetention) {
-        throw new VoiceAccountError(
-          undefined,
-          "This model connection keeps zero data retention, which voice can't enforce. Add a separate key.",
-        );
-      }
-      return apiKey;
-    } catch (error) {
-      if (isRetiredModelCredentialError(error)) throw missing();
-      throw error;
-    }
-  });
+  if (!link?.credentialId || !/^[a-f0-9]{64}$/.test(link.credentialId))
+    throw new VoiceAccountError(undefined, KOALA_COMPANY_VOICE_REQUIRED);
+  return (await resolveCompanyVoice(deps, scope, provider, link.credentialId, "synthesize", signal))
+    .apiKey;
 }

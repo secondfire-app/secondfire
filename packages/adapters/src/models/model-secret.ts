@@ -85,7 +85,12 @@ export type StoredModelSecret =
       zeroDataRetention?: true;
     } & StoredModelLimits &
       StoredModelSettings)
-  | ({ kind: "oauth"; reconnectRequired: true; maxTokens?: number } & StoredModelSettings)
+  | ({
+      kind: "oauth";
+      reconnectRequired: true;
+      previousAccountId?: string;
+      maxTokens?: number;
+    } & StoredModelSettings)
   | ({
       kind: "oauth";
       reconnectRequired?: false;
@@ -234,6 +239,9 @@ export function parseModelSecret(plaintext: string): StoredModelSecret {
       return {
         kind: "oauth",
         reconnectRequired: true,
+        ...(typeof parsed.previousAccountId === "string" && parsed.previousAccountId
+          ? { previousAccountId: parsed.previousAccountId }
+          : {}),
         ...(maxTokens !== undefined ? { maxTokens } : {}),
         ...models,
       };
@@ -263,6 +271,7 @@ export function serializeModelSecret(secret: StoredModelSecret): string {
       return JSON.stringify({
         kind: "oauth",
         reconnectRequired: true,
+        ...(secret.previousAccountId ? { previousAccountId: secret.previousAccountId } : {}),
         ...(secret.maxTokens !== undefined ? { maxTokens: secret.maxTokens } : {}),
         ...models,
       });

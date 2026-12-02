@@ -117,6 +117,7 @@ export interface MessagingInboundDeps {
   transcribe?: (input: {
     spaceId: string;
     userId: string;
+    botId: string;
     audio: Uint8Array;
     mimeType: string;
     signal: AbortSignal;
@@ -921,7 +922,7 @@ async function storeInboundMedia(
  */
 async function withVoiceTranscript(
   deps: MessagingInboundDeps,
-  ids: Pick<ProvisionedMessagingIdentity, "spaceId" | "userId">,
+  ids: Pick<ProvisionedMessagingIdentity, "spaceId" | "userId" | "botId">,
   artifact: StoredAttachment,
   bytes: Uint8Array | undefined,
   deadline: number,
@@ -943,6 +944,7 @@ async function withVoiceTranscript(
     .transcribe({
       spaceId: ids.spaceId,
       userId: ids.userId,
+      botId: ids.botId,
       audio: bytes,
       mimeType: artifact.mimeType,
       signal: cancel.signal,
