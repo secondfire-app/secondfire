@@ -315,6 +315,59 @@ export function createKoalaChatsService(prisma: PrismaClient) {
     });
     return event.seq;
   };
+  const guestNotices = (tx: Tx, scope: KoalaAccessScope) =>
+    tx.$queryRaw<
+      {
+        threadId: string;
+        userId: string;
+        name: string;
+        title: string;
+        group: boolean;
+        createdAt: Date;
+      }[]
+    >`
+      SELECT r."threadId",r."userId",u.name,COALESCE(g.name,c.title,'') AS title,
+        g.id IS NOT NULL AS "group",t."createdAt"
+      FROM koala_chat_guest_reviews r JOIN threads t ON t.id=r."threadId" AND t."spaceId"=r."spaceId"
+      JOIN "user" u ON u.id=r."userId"
+      LEFT JOIN koala_chats c ON c."threadId"=t.id
+      LEFT JOIN chat_groups g ON g.id=t."groupId"
+      WHERE r."spaceId"=${scope.spaceId} AND r."openerId"=${scope.userId}
+        AND COALESCE(c."ownerUserId",g."userId")=${scope.userId}
+        AND r."suspendedAt" IS NOT NULL AND r."confirmedAt" IS NULL AND c."deletedAt" IS NULL AND g."archivedAt" IS NULL
+        AND NOT koala_levels_internal_member(r."spaceId",r."userId")
+        AND (koala_can_see_group(g.id,${scope.userId}) OR EXISTS (
+          SELECT 1 FROM koala_chats_access_rows(${scope.userId}) a WHERE a.thread_id=t.id AND a.writable))
+      ORDER BY r."suspendedAt",r."threadId",r."userId"`.then((rows) =>
+      Promise.all(
+        rows.map(async (row) => ({
+          threadId: row.threadId,
+          userId: row.userId,
+          name: row.name,
+          createdAt: row.createdAt.toISOString(),
+          title: row.group
+            ? row.title
+            : await koalaText(prisma, "koala_chats", row.threadId, scope.spaceId).open(
+                "title",
+                row.title,
+              ),
+        })),
+      ),
+    );
+  const confirmInvitations = (
+    tx: Tx,
+    scope: KoalaAccessScope,
+    threadId: string,
+    userIds: string[],
+  ) =>
+    tx.$executeRaw`WITH confirmed AS (
+      UPDATE koala_chat_guest_reviews SET "confirmedAt"=clock_timestamp()
+      WHERE "spaceId"=${scope.spaceId} AND "openerId"=${scope.userId} AND "threadId"=${threadId}
+        AND "userId"=ANY(${userIds}::text[]) AND basis<>'named' AND "confirmedAt" IS NULL RETURNING *)
+      INSERT INTO audit_events (id,"organizationId","spaceId","actorType","actorId",action,"targetType","targetId",outcome,"threadId",metadata)
+      SELECT gen_random_uuid()::text,sp."organizationId",r."spaceId",'user',${scope.userId},'chat.guest_reinvited','chat',
+        r."threadId",'success',r."threadId",jsonb_build_object('guestId',r."userId") FROM confirmed r
+        JOIN spaces sp ON sp.id=r."spaceId" WHERE r."suspendedAt" IS NOT NULL`;
   const sharing = async (tx: Tx, scope: KoalaAccessScope, threadId: string) => {
     const chat = await load(tx, scope, threadId);
     const candidates: KoalaChatCandidate[] = [];
@@ -359,7 +412,10 @@ export function createKoalaChatsService(prisma: PrismaClient) {
     }
     const grants = await tx.$queryRaw<
       KoalaChatRecipient[]
-    >`SELECT recipient AS kind,COALESCE("teamId","userId",'everyone') AS id FROM koala_chats_shares WHERE "threadId"=${threadId}`;
+    >`SELECT recipient AS kind,COALESCE("teamId","userId",'everyone') AS id FROM koala_chats_shares sh WHERE "threadId"=${threadId}
+      AND (recipient<>'user' OR koala_levels_internal_member("spaceId","userId") OR NOT EXISTS (
+        SELECT 1 FROM koala_chat_guest_reviews r WHERE r."threadId"=sh."threadId" AND r."userId"=sh."userId"
+          AND r."confirmedAt" IS NULL AND r.basis<>'named'))`;
     const { internalCount, ...office } = await company(tx, scope);
     const recipients = grants.flatMap((grant) => {
       if (grant.kind === "everyone")
@@ -512,6 +568,18 @@ export function createKoalaChatsService(prisma: PrismaClient) {
     for (const target of requested)
       await tx.$executeRaw`INSERT INTO koala_chats_shares (id,"spaceId","threadId",recipient,"teamId","userId")
     VALUES (${randomUUID()},${scope.spaceId},${input.threadId},${target.kind},${target.kind === "team" ? target.id : null},${target.kind === "user" ? target.id : null})`;
+    const namedAdditions = requested.filter(
+      (row) =>
+        row.kind === "user" &&
+        !view.recipients.some((existing) => recipientKey(existing) === recipientKey(row)),
+    );
+    if (namedAdditions.length)
+      await confirmInvitations(
+        tx,
+        scope,
+        input.threadId,
+        namedAdditions.map((row) => row.id),
+      );
     if (readded.length)
       await tx.$executeRaw`DELETE FROM koala_chats_exits WHERE "threadId"=${input.threadId} AND "userId"=ANY(${readded}::text[])`;
     await tx.$executeRaw`UPDATE koala_chats_exits SET "acknowledgedAt"=(clock_timestamp() AT TIME ZONE 'UTC') WHERE "threadId"=${input.threadId}`;
@@ -541,6 +609,68 @@ export function createKoalaChatsService(prisma: PrismaClient) {
     return recent?.threadId ?? null;
   };
   return {
+    guestNotices: (scope: KoalaAccessScope) => transaction(scope, (tx) => guestNotices(tx, scope)),
+    reinviteGuest: (
+      scope: KoalaAccessScope,
+      input: { threadId: string; userId: string; warningToken?: string },
+    ) =>
+      transaction(scope, async (tx): Promise<KoalaChatShareResult> => {
+        // Match the sharing editor's lock order. A notice confers no authority by itself.
+        await tx.$queryRaw`SELECT id FROM threads WHERE id=${input.threadId} AND "spaceId"=${scope.spaceId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT "threadId" FROM koala_chats WHERE "threadId"=${input.threadId} AND "spaceId"=${scope.spaceId} FOR UPDATE`;
+        const [row] = await tx.$queryRaw<
+          { kind: string | null; groupId: string | null; confirmedAt: Date | null }[]
+        >`
+          SELECT c.kind,t."groupId",r."confirmedAt" FROM koala_chat_guest_reviews r
+          JOIN threads t ON t.id=r."threadId" AND t."spaceId"=r."spaceId"
+          LEFT JOIN koala_chats c ON c."threadId"=t.id LEFT JOIN chat_groups g ON g.id=t."groupId"
+          WHERE r."spaceId"=${scope.spaceId} AND r."openerId"=${scope.userId} AND r."threadId"=${input.threadId}
+            AND r."userId"=${input.userId} AND r."suspendedAt" IS NOT NULL AND COALESCE(c."ownerUserId",g."userId")=${scope.userId}
+            AND c."deletedAt" IS NULL AND g."archivedAt" IS NULL AND NOT koala_levels_internal_member(r."spaceId",r."userId")
+            AND (koala_can_see_group(g.id,${scope.userId}) OR EXISTS (
+              SELECT 1 FROM koala_chats_access_rows(${scope.userId}) a WHERE a.thread_id=t.id AND a.writable))
+            FOR UPDATE OF r`;
+        if (!row) throw new IsolationError();
+        const restored = {
+          saved: true,
+          version: 0,
+          warnings: [],
+          warningToken: null,
+          provenance: "recorded_zero" as const,
+        };
+        if (row.confirmedAt) return restored;
+        if (row.kind === "personal") {
+          const view = await sharing(tx, scope, input.threadId);
+          return share(tx, scope, {
+            threadId: input.threadId,
+            version: view.chat.version,
+            recipients: [
+              ...view.recipients.map(({ kind, id }) => ({ kind, id })),
+              { kind: "user", id: input.userId },
+            ],
+            readdUserIds: [input.userId],
+            preview: false,
+            warningToken: input.warningToken,
+          });
+        }
+        if (!row.groupId) {
+          await tx.$executeRaw`INSERT INTO koala_chats_shares (id,"spaceId","threadId",recipient,"userId")
+            VALUES (${randomUUID()},${scope.spaceId},${input.threadId},'user',${input.userId}) ON CONFLICT DO NOTHING`;
+          await tx.$executeRaw`DELETE FROM koala_chats_exits WHERE "threadId"=${input.threadId} AND "userId"=${input.userId}`;
+        }
+        await confirmInvitations(tx, scope, input.threadId, [input.userId]);
+        const [access] = await tx.$queryRaw<
+          { allowed: boolean }[]
+        >`SELECT CASE WHEN ${row.groupId}::text IS NULL
+          THEN koala_can_write_thread(${input.threadId},${input.userId}) ELSE koala_can_see_group(${row.groupId},${input.userId}) END AS allowed`;
+        if (!access?.allowed)
+          throw new ClientError(
+            "FORBIDDEN",
+            "L’ospite deve poter usare tutti gli agenti della chat per rientrare.",
+          );
+        await notify(tx, scope);
+        return restored;
+      }),
     peekLegacyTarget: (scope: KoalaAccessScope, botId: string) =>
       transaction(scope, (tx) => existingTarget(tx, scope, botId)),
     legacyTarget: (scope: KoalaAccessScope, botId: string) =>

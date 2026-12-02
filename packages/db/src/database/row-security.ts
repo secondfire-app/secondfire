@@ -167,6 +167,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   ...KOALA_ACCESS_ROW_SECURITY_MODELS,
   "koala_chats",
   "koala_chats_shares",
+  "koala_chat_guest_reviews",
   // Koala fork, agenti nella chat (21/11/2026).
   "koala_chats_agents",
   // Koala fork, chat nella barra (21/11/2026): pinned, archived and moved chats of each person.

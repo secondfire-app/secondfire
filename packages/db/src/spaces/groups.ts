@@ -12,6 +12,7 @@ import {
   restoreBotUnderComputerQuota,
 } from "../computers/computers.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
+import { runAsSystemInTransaction } from "../database/row-security.js";
 import { IsolationError } from "../database/scope.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";
 import { requireKoalaCompanyManager } from "../koala-access.js";
@@ -426,7 +427,10 @@ export function createGroupRepos(prisma: PrismaClient) {
       return { ...group, members: presentMembers(group.members) };
     },
 
-    async createGroup(actor: Actor, input: { name: string; botIds: string[] }): Promise<Group> {
+    async createGroup(
+      actor: Actor,
+      input: { name: string; botIds: string[]; namedPeople?: readonly string[] },
+    ): Promise<Group> {
       const members = await assertSpaceBots(prisma, actor, input.botIds);
       const created = await prisma.$transaction(async (tx) => {
         await lockSpaceForContentCreation(tx, {
@@ -446,13 +450,31 @@ export function createGroupRepos(prisma: PrismaClient) {
             members.map((member) => member.botId),
           ),
         });
-        await tx.thread.create({
+        const thread = await tx.thread.create({
           data: {
             spaceId: actor.spaceId,
             groupId: group.id,
             userId: actor.userId,
           },
         });
+        if (input.namedPeople?.length) {
+          const names = [...new Set(input.namedPeople)];
+          await runAsSystemInTransaction(
+            tx,
+            "Attach named invitations to the group its manager just created",
+            async () => {
+              await requireKoalaCompanyManager(tx, actor);
+              const inserted =
+                await tx.$executeRaw`INSERT INTO koala_chat_guest_reviews ("spaceId","threadId","openerId","userId",basis)
+              SELECT sm."spaceId",${thread.id},${actor.userId},sm."userId",'named' FROM space_members sm
+              WHERE sm."spaceId"=${actor.spaceId} AND sm."userId"=ANY(${names}::text[])
+                AND koala_company_role(sm."spaceId",sm."userId") IS NOT NULL AND NOT EXISTS (
+                  SELECT 1 FROM chat_group_members gm WHERE gm."groupId"=${group.id}
+                    AND COALESCE(koala_effective_bot_access(gm."botId",sm."userId")->>'level','hidden')='hidden')`;
+              if (inserted !== names.length) throw new IsolationError();
+            },
+          );
+        }
         const loaded = await tx.chatGroup.findFirstOrThrow({
           where: { id: group.id },
           include: groupInclude(actor.userId),

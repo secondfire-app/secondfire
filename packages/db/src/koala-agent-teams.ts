@@ -290,6 +290,10 @@ export async function koalaConvertGroupToTeam(
         FROM "user" WHERE id=${group.userId}`;
       await tx.$executeRaw`INSERT INTO koala_chats_teams ("threadId","spaceId","teamId","addedByUserId","addedByName")
         SELECT ${thread.id},${input.spaceId},${teamId},${group.userId},name FROM "user" WHERE id=${group.userId}`;
+      // A group-wide viewer stays internal-only after conversion, even if later made a guest.
+      await tx.$executeRaw`INSERT INTO koala_chat_guest_reviews ("threadId","spaceId","openerId","userId",basis)
+        SELECT ${thread.id},${input.spaceId},${group.userId},unnest(${viewers}::text[]),'company'
+        ON CONFLICT ("threadId","userId") DO NOTHING`;
       for (const userId of viewers)
         await tx.$executeRaw`INSERT INTO koala_chats_shares (id,"spaceId","threadId",recipient,"userId")
           VALUES (${randomUUID()},${input.spaceId},${thread.id},'user',${userId})`;

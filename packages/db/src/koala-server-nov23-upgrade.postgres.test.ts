@@ -88,6 +88,7 @@ const added = [
   "29990157000000_koala_levels_checks_and_practice_attachments",
   "29990158000000_koala_writer_company_model",
   "29990159000000_koala_chat_internal_audience",
+  "29990160000000_koala_legacy_guest_invitations",
 ];
 const deferred = ["20261231160000_drop_speech_allowances"];
 

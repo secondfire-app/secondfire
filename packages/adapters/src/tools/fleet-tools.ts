@@ -28,6 +28,7 @@ import {
   InstructionConflictError,
   IsolationError,
   isRecordNotFound,
+  runAsSystem,
   SpaceDeletionInProgressError,
   storedMessageBlocks,
 } from "@rakazo/db";
@@ -756,6 +757,7 @@ export async function createFleetGroup(
   deps: FleetDeps,
   run: FleetRun,
   canonical: Record<string, unknown>,
+  namedPeople: readonly string[] = [],
 ): Promise<
   { groupId: string; threadId: string; name: string; members: Member[] } | { error: string }
 > {
@@ -776,9 +778,26 @@ export async function createFleetGroup(
       },
     },
   });
+  const candidateThreads = sameName.flatMap((group) => (group.thread ? [group.thread.id] : []));
+  const invitations = candidateThreads.length
+    ? await runAsSystem(
+        "Compare named group invitations within the requester's visible groups",
+        () => deps.prisma.$queryRaw<
+          { threadId: string; userId: string }[]
+        >`SELECT "threadId","userId"
+      FROM koala_chat_guest_reviews WHERE "spaceId"=${run.spaceId}
+        AND "threadId"=ANY(${candidateThreads}::text[]) AND (basis='named' OR "confirmedAt" IS NOT NULL)`,
+      )
+    : [];
+  const wantedPeople = new Set(namedPeople);
+  const sameInvitations = (threadId: string) => {
+    const saved = invitations.filter((row) => row.threadId === threadId);
+    return saved.length === wantedPeople.size && saved.every((row) => wantedPeople.has(row.userId));
+  };
   const existing = sameName.find(
     (group) =>
       group.thread &&
+      sameInvitations(group.thread.id) &&
       group.members.length === wanted.size &&
       group.members.every((member) => wanted.has(member.botId)),
   );
@@ -795,7 +814,11 @@ export async function createFleetGroup(
   }
   let group: Group;
   try {
-    group = await createGroupRepos(deps.prisma).createGroup(actorOf(run), { name, botIds });
+    group = await createGroupRepos(deps.prisma).createGroup(actorOf(run), {
+      name,
+      botIds,
+      ...(namedPeople.length ? { namedPeople } : {}),
+    });
   } catch (error) {
     return repoRefusal(error);
   }

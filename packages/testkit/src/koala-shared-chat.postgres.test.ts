@@ -287,6 +287,35 @@ type Person = { cookie: string; actor: Actor };
     );
   });
 
+  it("admits a named guest to exactly the intended multi-agent group", async () => {
+    const guest = await signup("Elena Ospite");
+    await join(guest);
+    const office = await db().space.findUniqueOrThrow({ where: { id: owner.actor.spaceId } });
+    await db().member.updateMany({
+      where: { organizationId: office.organizationId, userId: guest.actor.userId },
+      data: { role: "guest" },
+    });
+    const make = async (person: string) =>
+      ask(
+        owner,
+        "Coordinamento",
+        `create a shared chat named Lancio with ${person} and agents Coordinamento, Grafica`,
+      );
+    expect(await make("Ada Inventata")).toBe("succeeded");
+    const [internal] = await groupNamed("Lancio");
+    expect(internal?.thread).toBeTruthy();
+    expect(await make("Elena Ospite")).toBe("succeeded");
+    expect(await make("Elena Ospite")).toBe("succeeded");
+    const groups = await groupNamed("Lancio");
+    expect(groups).toHaveLength(2);
+    const named = groups.find((group) => group.id !== internal!.id)!;
+    const visible = await rpc<{ id: string }[]>(guest, "groups/list");
+    expect(visible.map((group) => group.id)).toContain(named.id);
+    expect(visible.map((group) => group.id)).not.toContain(internal!.id);
+    expect(await unread(named.thread!.id, guest)).toBe(true);
+    expect(await unread(internal!.thread!.id, guest)).toBe(false);
+  });
+
   it("lets a member share her own chat with a colleague who can use the agent", async () => {
     await ask(member, "Grafica", "create a shared chat named Bozze with Gino Inventato");
     const [chat] = await sharedChats(member, "Bozze");

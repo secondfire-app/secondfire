@@ -122,7 +122,21 @@ export const KoalaChatPlaceInputSchema = Thread.extend({
   sectionId: Id.nullable().optional(),
 });
 export type KoalaChatPlaceInput = z.infer<typeof KoalaChatPlaceInputSchema>;
+export const KoalaGuestNoticeSchema = z.object({
+  threadId: Id,
+  userId: Id,
+  name: z.string(),
+  title: z.string(),
+  createdAt: IsoDate,
+});
+export type KoalaGuestNotice = z.infer<typeof KoalaGuestNoticeSchema>;
 export const koalaChatsContract = {
+  guestNotices: oc.input(z.strictObject({})).output(z.array(KoalaGuestNoticeSchema)),
+  reinviteGuest: oc
+    .input(
+      z.strictObject({ threadId: Id, userId: Id, warningToken: z.string().max(128).optional() }),
+    )
+    .output(KoalaChatShareResultSchema),
   list: oc.input(z.object({ botId: Id.optional(), teamId: Id.optional() })).output(
     z.object({
       chats: z.array(KoalaChatSummarySchema),

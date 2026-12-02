@@ -12,6 +12,7 @@ import {
   KoalaChatHeading,
   KoalaChatRemoved,
   KoalaChatRow,
+  KoalaChatsDialogs,
   KoalaChatsEmptyAgents,
   KoalaChatsRows,
   KoalaChatTimelineLines,
@@ -98,6 +99,48 @@ async function click(text: string) {
 }
 
 describe("chat list and sharing", () => {
+  it("notifies the chat opener of the suspended guest and asks before sharing earlier tool replies", async () => {
+    const reinviteGuest = vi
+      .fn()
+      .mockResolvedValueOnce({ saved: false, provenance: "recorded", warningToken: "attesa" })
+      .mockResolvedValueOnce({ saved: true });
+    const refresh = vi.fn();
+    context.state = {
+      list: { data: { agents: [] } },
+      guestNotices: {
+        data: [
+          {
+            threadId: "storia",
+            userId: "ospite",
+            name: "Anna",
+            title: "Piano",
+            createdAt: chat.updatedAt,
+          },
+        ],
+      },
+      rpc: { koalaChats: { reinviteGuest } },
+      refresh,
+    };
+    await act(async () => root.render(<KoalaChatsDialogs />));
+    expect(host.textContent).toContain("L’accesso di Anna a «Piano» è sospeso");
+    expect(host.textContent).toContain("Potrà leggere anche la cronologia");
+    await click("Reinvita per nome");
+    expect(reinviteGuest).toHaveBeenNthCalledWith(1, {
+      threadId: "storia",
+      userId: "ospite",
+      warningToken: undefined,
+    });
+    expect(host.textContent).toContain("strumenti a cui l’ospite non ha accesso");
+    expect(refresh).not.toHaveBeenCalled();
+    await click("Conferma l’invito");
+    expect(reinviteGuest).toHaveBeenNthCalledWith(2, {
+      threadId: "storia",
+      userId: "ospite",
+      warningToken: "attesa",
+    });
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
   it("independent review: keeps migrated activity outside personal sharing and rename commands", async () => {
     const primary = {
       ...chat,

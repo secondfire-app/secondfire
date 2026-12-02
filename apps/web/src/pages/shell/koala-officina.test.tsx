@@ -175,6 +175,7 @@ describe("the list of chats", () => {
         key: () => ["koalaChats"],
         list: option("list", async () => ({ chats: [plain, app, ideas, shelved], agents: [] })),
         sharing: option("sharing", async () => null),
+        guestNotices: option("guestNotices", async () => []),
         traces: option("traces", async () => null),
       },
     } as unknown as SpaceQueries;

@@ -88,6 +88,7 @@ describe("reading a chat", () => {
         key: () => ["koalaChats"],
         list: option("list", list),
         sharing: option("sharing", async () => null),
+        guestNotices: option("guestNotices", async () => []),
         traces: option("traces", async () => null),
       },
     } as unknown as SpaceQueries;

@@ -178,7 +178,7 @@ suite("the bench of the writer inside the product", () => {
     expect(await reads(named)).toEqual([{ readable: false, writable: false }]);
     expect(await claimKoalaMemoryWriter(db.prisma, later)).toMatchObject({
       threadId: named,
-      readSeq: 0,
+      readSeq: -1,
     });
   }, 120_000);
 

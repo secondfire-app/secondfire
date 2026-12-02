@@ -136,7 +136,9 @@ describe("the prototype of the writer on the bench, with models that are not mod
     });
     await playTimeline(prototype.write);
     expect(prototype.steps.reduce((sum, step) => sum + step.calls, 0)).toBe(3);
-    expect(prototype.steps.filter((step) => step.outcome === "budget").length).toBe(26);
+    expect(prototype.steps.filter((step) => step.outcome === "budget").length).toBe(25);
+    for (const key of ["c09-omologazione", "c16-commercialista"])
+      expect(prototype.steps.find((step) => step.key === key)).toMatchObject({ calls: 0 });
   });
 
   it("makes an index for each agent, shorter with the date by month", () => {

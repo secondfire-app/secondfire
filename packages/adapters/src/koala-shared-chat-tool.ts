@@ -57,7 +57,7 @@ export async function koalaSharedChatRefusal(ctx: RunContext, name: string) {
   return null;
 }
 
-type Person = { id: string; name: string };
+type Person = { id: string; name: string; internal: boolean };
 type Agent = { id: string; name: string };
 
 const same = (a: string, b: string) =>
@@ -98,7 +98,7 @@ async function spacePeople(prisma: PrismaClient, spaceId: string): Promise<Perso
     "Koala shared chat: the people of the turn's space",
     () =>
       prisma.$queryRaw<Person[]>`
-      SELECT m."userId" AS id,u.name FROM space_members m JOIN "user" u ON u.id=m."userId"
+      SELECT m."userId" AS id,u.name,koala_levels_internal_member(m."spaceId",m."userId") AS internal FROM space_members m JOIN "user" u ON u.id=m."userId"
       WHERE m."spaceId"=${spaceId} ORDER BY lower(u.name),u.id`,
   );
 }
@@ -187,7 +187,8 @@ async function shareGroup(
       error:
         "Non ho creato la chat: per questo agente la gestione degli agenti e dei gruppi è spenta. Dillo alla persona e chiedi come procedere.",
     };
-  // A group is seen by every person who can see all its agents; nobody else can be invited.
+  // Among people who can see all agents, guests also need a named invitation.
+  const named = input.people === "everyone" ? [] : input.people.map((person) => person.id);
   const sees = (person: Person) =>
     runAsSystem("Koala shared chat: who would see the group", async () => {
       for (const agent of input.agents) {
@@ -197,7 +198,9 @@ async function shareGroup(
       return true;
     });
   const viewers: Person[] = [];
-  for (const person of everyone) if (await sees(person)) viewers.push(person);
+  for (const person of everyone)
+    if ((person.internal || named.includes(person.id)) && (await sees(person)))
+      viewers.push(person);
   if (input.people !== "everyone") {
     const refused = input.people.filter((person) => !viewers.some((row) => row.id === person.id));
     if (refused.length)
@@ -205,10 +208,15 @@ async function shareGroup(
         error: `Non ho creato la chat: ${listText(refused.map((person) => person.name))} non può vedere tutti questi agenti, quindi non vedrebbe il gruppo. Dillo alla persona e chiedi come procedere.`,
       };
   }
-  const group = await createFleetGroup(ctx.deps, ctx.fleetRun, {
-    name: input.title,
-    botIds: input.agents.map((agent) => agent.id),
-  });
+  const group = await createFleetGroup(
+    ctx.deps,
+    ctx.fleetRun,
+    {
+      name: input.title,
+      botIds: input.agents.map((agent) => agent.id),
+    },
+    named,
+  );
   if ("error" in group) return { error: `Non ho creato la chat: ${group.error}` };
   const invited = input.people === "everyone" ? viewers : input.people;
   // As a Share does for its new readers: the chat comes up unread in their list.

@@ -7,7 +7,7 @@ export function koalaChatsRoutes({ authed, deps }: RouterContext) {
   const service = createKoalaChatsService(deps.prisma);
   const reads = windowCounter(60_000),
     writes = windowCounter(60_000);
-  const readMethods = new Set(["list", "open", "sharing", "traces", "deleted"]);
+  const readMethods = new Set(["list", "open", "sharing", "traces", "deleted", "guestNotices"]);
   const api = authed.use(async ({ context, path, next }) => {
     const read = readMethods.has(path.at(-1) ?? "");
     if ((read ? reads : writes)(context.actor.userId) > (read ? 300 : 60))
@@ -18,6 +18,10 @@ export function koalaChatsRoutes({ authed, deps }: RouterContext) {
   }).koalaChats;
   return {
     koalaChats: {
+      guestNotices: api.guestNotices.handler(({ context }) => service.guestNotices(context.actor)),
+      reinviteGuest: api.reinviteGuest.handler(({ context, input }) =>
+        service.reinviteGuest(context.actor, input),
+      ),
       list: api.list.handler(({ context, input }) => service.list(context.actor, input)),
       create: api.create.handler(({ context, input }) => service.create(context.actor, input)),
       rename: api.rename.handler(({ context, input }) => service.rename(context.actor, input)),

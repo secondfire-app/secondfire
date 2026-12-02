@@ -28,6 +28,13 @@ export function useKoalaChats(input: {
   const list = useQuery(
     queries.koalaChats.list.queryOptions({ input: {}, enabled: input.enabled, staleTime: 0 }),
   );
+  const guestNotices = useQuery(
+    queries.koalaChats.guestNotices.queryOptions({
+      input: {},
+      enabled: input.enabled,
+      staleTime: 0,
+    }),
+  );
   const sharing = useQuery(
     queries.koalaChats.sharing.queryOptions({
       input: { threadId: input.threadId ?? "" },
@@ -147,6 +154,7 @@ export function useKoalaChats(input: {
     ...input,
     list: { ...list, data: others } as typeof list,
     tables,
+    guestNotices,
     sharing,
     traces,
     chat,

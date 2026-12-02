@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Bot, KoalaChatSummary } from "@rakazo/contracts";
+import type { Bot, KoalaChatSummary, KoalaGuestNotice } from "@rakazo/contracts";
 import { displayName } from "@rakazo/core";
 import { BotAvatar, Button, LogoAvatar } from "@rakazo/ui-web";
 import { List, Lock, MoreHorizontal, Plus, Users } from "lucide-react";
@@ -457,6 +457,49 @@ export function KoalaChatRemoved() {
   );
 }
 
+function GuestInvitation({ notice }: { notice: KoalaGuestNotice }) {
+  const state = useKoalaChatsContext();
+  const action = useKoalaAccessMutation();
+  const [warning, setWarning] = useState<{ token: string; message: string } | null>(null);
+  if (!state) return null;
+  const title =
+    notice.title || `Chat del ${new Date(notice.createdAt).toLocaleDateString("it-IT")}`;
+  return (
+    <section className="space-y-2 border-b border-border p-3" aria-label="Invito ospite sospeso">
+      <p>
+        L’accesso di {notice.name} a «{title}» è sospeso. Puoi reinvitare l’ospite per nome. Potrà
+        leggere anche la cronologia della chat.
+      </p>
+      {warning && <p role="status">{warning.message}</p>}
+      {action.error && <p role="alert">{action.error}</p>}
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={action.busy}
+        onClick={() =>
+          void action.run(async () => {
+            const result = await state.rpc.koalaChats.reinviteGuest({
+              threadId: notice.threadId,
+              userId: notice.userId,
+              warningToken: warning?.token,
+            });
+            if (result.saved) await state.refresh();
+            else if (result.warningToken)
+              setWarning({
+                token: result.warningToken,
+                message:
+                  result.provenance === "unrecorded"
+                    ? "Per i messaggi più vecchi manca il registro degli strumenti usati. Conferma se vuoi condividere tutta la cronologia."
+                    : "La cronologia contiene risposte create con strumenti a cui l’ospite non ha accesso. Conferma per condividerle.",
+              });
+          })
+        }
+      >
+        {warning ? "Conferma l’invito" : "Reinvita per nome"}
+      </Button>
+    </section>
+  );
+}
 export function KoalaChatsDialogs() {
   const state = useKoalaChatsContext();
   if (!state) return null;
@@ -467,6 +510,16 @@ export function KoalaChatsDialogs() {
     state.list.data?.agents.find((agent) => agent.id === notice?.botId)?.name ?? "";
   return (
     <>
+      {state.guestNotices?.data?.length ? (
+        <aside
+          aria-label="Accessi ospiti sospesi"
+          className="fixed inset-x-4 bottom-16 z-40 max-h-[50vh] overflow-auto rounded-lg border border-border bg-popover shadow-lg sm:inset-x-auto sm:right-5 sm:w-96"
+        >
+          {state.guestNotices.data.map((row) => (
+            <GuestInvitation key={JSON.stringify([row.threadId, row.userId])} notice={row} />
+          ))}
+        </aside>
+      ) : null}
       {state.sheet && state.sharing.data ? (
         <KoalaChatSharingSheet
           key={state.sharing.data.chat.threadId}

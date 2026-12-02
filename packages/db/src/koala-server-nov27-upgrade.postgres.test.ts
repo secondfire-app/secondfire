@@ -10,6 +10,10 @@ import { deployMigrations } from "./database/deferred-migrations.js";
 import { runAsSystem, runAsTenant } from "./database/row-security.js";
 import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
 import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
+import {
+  seedHistoricalGuests,
+  verifyHistoricalGuests,
+} from "./koala-guest-invitations-upgrade.test-support.js";
 import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
 import { seedKoalaPracticeCompany } from "./koala-practices.test-support.js";
 import { listKoalaProcedureVersions, restoreKoalaProcedureVersion } from "./koala-procedures.js";
@@ -53,6 +57,7 @@ const incoming = new Set([
   "29990157000000_koala_levels_checks_and_practice_attachments",
   "29990158000000_koala_writer_company_model",
   "29990159000000_koala_chat_internal_audience",
+  "29990160000000_koala_legacy_guest_invitations",
 ]);
 
 function copyInstalledHistory(destination: string) {
@@ -250,8 +255,10 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
         VALUES ('chat-storica-in-coda',$1,2,7,now(),now(),'waiting')`,
         [legacy.space],
       );
+      await seedHistoricalGuests(admin, legacy);
       await deploy();
       await deploy();
+      await verifyHistoricalGuests(admin, runtime.prisma, legacy);
       expect(
         (
           await admin.query(
