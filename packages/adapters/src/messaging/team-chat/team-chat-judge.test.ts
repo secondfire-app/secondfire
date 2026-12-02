@@ -1,6 +1,7 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
+import { testCompanyModelRow } from "../../koala-access-executor.test-support.js";
 import * as modelRoles from "../../models/model-roles.js";
 import { mainRole, withModelRoles } from "../../models/model-roles.test-support.js";
 import { resolveRuntimeModel } from "../../runtime/pi/pi-runtime-models.js";
@@ -14,6 +15,27 @@ class ModelTeamChatEngagementJudge extends Judge {
   constructor(deps: ConstructorParameters<typeof Judge>[0]) {
     super({ ...deps, prisma: withModelRoles(deps.prisma) });
   }
+}
+
+const testOffice = { spaceId: "space-fixture", userId: "user-fixture" };
+function grantJudgeModel(
+  prisma: object,
+  provider: string,
+  modelId: string,
+  scope = testOffice,
+  ciphertext = "encrypted",
+) {
+  Object.assign(prisma, {
+    organizationModelConnection: testCompanyModelRow(
+      scope,
+      { provider, modelId },
+      { id: "secret-fixture", ciphertext },
+      "judge",
+    ),
+  });
+  withModelRoles(prisma, [
+    { ...mainRole(scope, provider, modelId), organizationConnectionId: "judge" },
+  ]);
 }
 
 describe("team chat engagement judge", () => {
@@ -85,13 +107,7 @@ describe("team chat engagement judge", () => {
       },
       secret: { findFirst: vi.fn(async () => ({ id: "secret-fixture", ciphertext: "encrypted" })) },
     };
-    withModelRoles(prisma, [
-      mainRole(
-        { spaceId: "space-fixture", userId: "user-fixture" },
-        "google-vertex",
-        "gemini-4-hydrogen",
-      ),
-    ]);
+    grantJudgeModel(prisma, "google-vertex", "gemini-4-hydrogen");
     const run = vi.fn(async function* (request: AgentRunRequest) {
       expect(resolveRuntimeModel(request.model).model?.baseUrl).toBe(
         "https://aiplatform.googleapis.com/v1/projects/example-project/locations/global",
@@ -166,13 +182,7 @@ describe("team chat engagement judge", () => {
       },
       secret: { findFirst: vi.fn(async () => ({ id: "secret-fixture", ciphertext: "encrypted" })) },
     };
-    withModelRoles(prisma, [
-      mainRole(
-        { spaceId: "space-fixture", userId: "user-fixture" },
-        deps.memberProvider,
-        "fixture-model",
-      ),
-    ]);
+    if (!deps.organizationChoice) grantJudgeModel(prisma, deps.memberProvider, "fixture-model");
     const run = vi.fn(async function* (request: AgentRunRequest) {
       yield { type: "done", text: JSON.stringify({ act: true }) };
       expect(request.model.provider).toBeTruthy();
@@ -246,7 +256,7 @@ describe("team chat engagement judge", () => {
     }
   });
 
-  it("still uses the operator judge model when the allowlist leaves its provider out", async () => {
+  it("ignores an operator judge outside the permitted providers", async () => {
     const savedAllowlist = process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
     process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = "google-vertex";
     try {
@@ -257,8 +267,8 @@ describe("team chat engagement judge", () => {
         providerOverride: "anthropic",
         modelOverride: "claude-haiku-5-5",
       });
-      await expect(decide(null)).resolves.toEqual({ act: true });
-      expect(run).toHaveBeenCalledOnce();
+      await expect(decide(null)).resolves.toEqual({ act: false });
+      expect(run).not.toHaveBeenCalled();
       // The member's own key for the refused provider is never looked up.
       expect(JSON.stringify(prisma.userModelPreference.findFirst.mock.calls)).not.toContain(
         "anthropic",
@@ -337,13 +347,7 @@ describe("team chat engagement judge", () => {
       },
       secret: { findFirst: vi.fn(async () => ({ id: "secret-fixture", ciphertext: "encrypted" })) },
     };
-    withModelRoles(prisma, [
-      mainRole(
-        { spaceId: "space-fixture", userId: "user-fixture" },
-        "openai-compatible",
-        "model-fixture",
-      ),
-    ]);
+    grantJudgeModel(prisma, "openai-compatible", "model-fixture");
     const run = vi.fn((_request: unknown) => {
       throw new Error("upstream echoed route-value-fixture 12345678 us");
     });
@@ -423,14 +427,13 @@ describe("team chat engagement judge", () => {
         throw new Error("lock fixture");
       }),
     };
-    withModelRoles(prisma, [
-      mainRole(
-        { spaceId: "space-fixture", userId: "user-fixture" },
-        "openai-codex",
-        "model-fixture",
-      ),
-    ]);
-    const run = vi.fn();
+    grantJudgeModel(prisma, "openai-codex", "model-fixture");
+    const provider = vi.fn();
+    const run = vi.fn(async function* (request: AgentRunRequest) {
+      const oauth = request.model.oauth!;
+      await oauth.refresh!(oauth.credential, provider);
+      yield { type: "done", text: '{"act":true}' };
+    });
     const judge = new ModelTeamChatEngagementJudge({
       prisma: prisma as never,
       runtime: { run } as never,
@@ -466,7 +469,8 @@ describe("team chat engagement judge", () => {
       }),
     ).resolves.toEqual({ act: false });
     expect(prisma.$transaction).toHaveBeenCalledOnce();
-    expect(run).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledOnce();
+    expect(provider).not.toHaveBeenCalled();
   });
 
   it("refreshes a running judge's sign-in through the locked re-read, with its model's limits", async () => {
@@ -494,18 +498,13 @@ describe("team chat engagement judge", () => {
       secret: { findFirst: vi.fn(async () => ({ id: "secret-fixture", ciphertext })) },
       $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
         fn({
+          $queryRaw: vi.fn(async () => [{ secretId: "secret-fixture", ciphertext: "rotated" }]),
           $executeRaw: vi.fn(async () => 0),
           secret: { findUnique: vi.fn(async () => ({ ciphertext: "rotated" })) },
         }),
       ),
     };
-    withModelRoles(prisma, [
-      mainRole(
-        { spaceId: "space-fixture", userId: "user-fixture" },
-        "openai-codex",
-        "model-fixture",
-      ),
-    ]);
+    grantJudgeModel(prisma, "openai-codex", "model-fixture");
     const providerRefresh = vi.fn(async () => undefined);
     let midRun: unknown;
     let contextWindow: unknown;
@@ -565,6 +564,7 @@ describe("team chat engagement judge", () => {
       $transaction: async (work: (tx: unknown) => Promise<unknown>) =>
         work({ usageRecord: { createMany } }),
     };
+    grantJudgeModel(prisma, "google", "gemini-3.8-flash", { spaceId: "space-1", userId: "user-1" });
     const runtime = {
       run: async function* () {
         yield {
@@ -582,7 +582,7 @@ describe("team chat engagement judge", () => {
     const judge = new ModelTeamChatEngagementJudge({
       prisma: prisma as never,
       runtime: runtime as never,
-      secrets: {} as never,
+      secrets: { load: async () => "fixture-company-key" } as never,
       deploymentProvider: "google",
       deploymentModel: "gemini-3.8-flash",
       deploymentModelKey: "test-key",
@@ -642,7 +642,7 @@ describe("team chat engagement judge", () => {
     { provider: "amazon-bedrock", key: undefined, personal: true },
     { provider: "amazon-bedrock", key: undefined, personal: false },
   ])(
-    "uses $provider personal connection when present, otherwise meters host credentials",
+    "sends no chat data to an ungranted $provider (personal key present: $personal)",
     async ({ provider, key, personal }) => {
       vi.stubEnv("PI_DEFAULT_PROVIDER", provider);
       vi.stubEnv("PI_DEFAULT_MODEL", "fixture-model");
@@ -699,16 +699,8 @@ describe("team chat engagement judge", () => {
           rules: "",
           messages: [],
         });
-        expect(run).toHaveBeenCalledOnce();
-        if (personal) expect(run.mock.calls[0]?.[0]).not.toHaveProperty("model.callObserver");
-        else
-          expect(run.mock.calls[0]?.[0]).toMatchObject({
-            model: { callObserver: expect.any(Object) },
-          });
-        const expectedKey = personal ? "fixture-personal-key" : key;
-        if (expectedKey) expect(run.mock.calls[0]?.[0]).toHaveProperty("model.apiKey", expectedKey);
-        else expect(run.mock.calls[0]?.[0]).not.toHaveProperty("model.apiKey");
-        expect(load).toHaveBeenCalledTimes(personal ? 1 : 0);
+        expect(run).not.toHaveBeenCalled();
+        expect(load).not.toHaveBeenCalled();
       } finally {
         vi.unstubAllEnvs();
       }
@@ -764,6 +756,10 @@ describe("team chat engagement judge", () => {
         userModelPreference: { findFirst: vi.fn(async () => null) },
         usageRecord: { create: vi.fn(async () => ({ id: "usage-1" })) },
       };
+      grantJudgeModel(prisma, "google", "gemini-3.8-flash", {
+        spaceId: "space-1",
+        userId: "user-1",
+      });
       let instructions = "";
       const runtime = {
         run: async function* (request: { instructions: string }) {
@@ -774,7 +770,7 @@ describe("team chat engagement judge", () => {
       const judge = new ModelTeamChatEngagementJudge({
         prisma: prisma as never,
         runtime: runtime as never,
-        secrets: {} as never,
+        secrets: { load: async () => "fixture-company-key" } as never,
         deploymentProvider: "google",
         deploymentModel: "gemini-3.8-flash",
         deploymentModelKey: "test-key",
@@ -811,7 +807,7 @@ describe("team chat engagement judge", () => {
 });
 
 it.each(["personal-main", "legacy-main", "missing-personal-pin", "withdrawn-credit-pin"])(
-  "keeps team judging funded without replacing an explicit choice (%s)",
+  "never funds the team judge from an old personal or credit choice (%s)",
   async (mode) => {
     const personal = mode === "personal-main";
     const credential = {
@@ -905,18 +901,8 @@ it.each(["personal-main", "legacy-main", "missing-personal-pin", "withdrawn-cred
         rules: "",
         messages: [],
       });
-      if (!personal) {
-        expect(result).toEqual({ act: false });
-        expect(run).not.toHaveBeenCalled();
-      } else {
-        expect(result).toEqual({ act: true });
-        expect(run).toHaveBeenCalledOnce();
-        expect(run.mock.calls[0]?.[0].model).toMatchObject({
-          provider: "openrouter",
-          id: personal ? "personal-model" : "approved-model",
-          apiKey: personal ? "fake-personal-key" : "fake-operator-key",
-        });
-      }
+      expect(result).toEqual({ act: false });
+      expect(run).not.toHaveBeenCalled();
     } finally {
       member.mockRestore();
       vi.unstubAllEnvs();

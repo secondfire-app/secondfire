@@ -1,38 +1,20 @@
 import { randomUUID } from "node:crypto";
 import type { AgentRunModel, AgentRuntime, SecretStore } from "@rakazo/adapter-kit";
-import { redactSecrets, savedThinkingLevel } from "@rakazo/core";
+import { redactSecrets } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { findModelCredential, recordUsage } from "@rakazo/db";
+import { recordUsage, withKoalaModelSubject } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { modelCreditOfferings } from "../../model-credits/offerings.js";
-import { approvedModelCreditMaterial } from "../../model-credits/routing.js";
-import { hostedModelCreditObserver } from "../../models/credits/model-credit-observer.js";
-import {
-  loadAdminDeploymentModelKey,
-  matchingAdminDeploymentModel,
-} from "../../models/deployment-model.js";
-import {
-  persistRefreshedModelCredential,
-  refreshStoredModelCredential,
-  resolveStoredModelAuth,
-  retireToReconnectMarker,
-} from "../../models/model-credential-refresh.js";
 import { outermostJsonObject } from "../../models/model-json.js";
 import {
   modelProviderAllowed,
   modelProviderAllowlist,
 } from "../../models/model-provider-allowlist.js";
 import {
-  deploymentModelRole,
+  companyModelForChoice,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   resolveMemberMainModel,
 } from "../../models/model-roles.js";
-import { modelBilling, secretValuesToRedact } from "../../models/model-secret.js";
-import {
-  hasHostedModelCredits,
-  validateCreditOfferingChoice,
-} from "../../models/model-selection.js";
-import { connectionModelSettings } from "../../models/model-settings.js";
+import { secretValuesToRedact } from "../../models/model-secret.js";
 import { resolvedModelRunFields, resolveOrganizationModelKey } from "../../runs/turn/run-model.js";
 import {
   cleanLine,
@@ -214,42 +196,31 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
   ): Promise<{
     model: AgentRunModel;
   } | null> {
-    const settings = await this.deps.prisma.deploymentSettings.findUnique({
-      where: { id: "default" },
-    });
-    const scope = { userId: bot.userId, spaceId: bot.spaceId };
-    const member = await resolveMemberMainModel(
-      { prisma: this.deps.prisma, secretStore: this.deps.secrets },
-      scope,
-    );
-    const requestedProvider = this.deps.providerOverride ?? bot.modelProvider;
-    const requestedModel = this.deps.modelOverride ?? bot.modelId;
-    const explicitJudgeOverride = Boolean(this.deps.providerOverride && this.deps.modelOverride);
-    const refused = (provider: string | null | undefined) =>
-      provider != null && !modelProviderAllowed(modelProviderAllowlist(), provider);
-    const overrideCredential =
-      requestedProvider && !refused(requestedProvider)
-        ? await findModelCredential(this.deps.prisma, scope, requestedProvider)
-        : null;
-    const useOverride = Boolean(requestedProvider && requestedModel);
-    const main = member;
-    const fallback = deploymentModelRole("main", {
-      settings,
-      deployment: { provider: this.deps.deploymentProvider, model: this.deps.deploymentModel },
-    }).primary;
-    // The operator's own judge setting is deployment configuration, not a user choice, so
-    // the allowlist never refuses it. Any other pin the list refuses is skipped rather than
-    // failing the decision, so a member with an allowed main model still gets one.
-    const pinned = useOverride && (explicitJudgeOverride || !refused(requestedProvider));
-    // An unavailable organization choice cannot spend on the deployment fallback.
-    if (!pinned && member?.organizationConnectionId && refused(member.provider)) return null;
-    const mainModel = main && !refused(main.provider) ? main : null;
-    const credential = pinned ? overrideCredential : (mainModel?.credential ?? null);
-    const provider = pinned ? requestedProvider : (mainModel ?? fallback)?.provider;
-    const modelId = pinned ? requestedModel : (mainModel ?? fallback)?.modelId;
-    if (!provider || !modelId) return null;
-
-    if (!pinned && mainModel?.organizationConnectionId) {
+    const scope = { userId: bot.userId, spaceId: bot.spaceId, botId: bot.id };
+    return withKoalaModelSubject(scope, async () => {
+      const main = await resolveMemberMainModel({ prisma: this.deps.prisma }, scope);
+      const explicitOverride = Boolean(this.deps.providerOverride && this.deps.modelOverride);
+      const pinProvider = explicitOverride ? this.deps.providerOverride : bot.modelProvider;
+      const pinModel = explicitOverride ? this.deps.modelOverride : bot.modelId;
+      const allowed = modelProviderAllowlist();
+      const usablePin = pinProvider && pinModel && modelProviderAllowed(allowed, pinProvider);
+      if (explicitOverride && !usablePin) return null;
+      const provider = usablePin ? pinProvider : (main?.provider ?? this.deps.deploymentProvider);
+      const id = usablePin ? pinModel : (main?.modelId ?? this.deps.deploymentModel);
+      if (!id || !provider || !modelProviderAllowed(allowed, provider)) return null;
+      if (!usablePin && main && !main.organizationConnectionId) return null;
+      const requested =
+        main?.provider === provider && main.modelId === id && main.organizationConnectionId
+          ? ORGANIZATION_MODEL_CONNECTION_PREFIX + main.organizationConnectionId
+          : undefined;
+      const connection = await companyModelForChoice(
+        this.deps.prisma,
+        scope,
+        provider,
+        id,
+        requested,
+      );
+      if (!connection) return null;
       const resolved = await resolveOrganizationModelKey(
         {
           prisma: this.deps.prisma,
@@ -257,164 +228,22 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
           mcpAllowPrivateEndpoint: this.deps.allowPrivateEndpoint,
         },
         scope,
-        `${ORGANIZATION_MODEL_CONNECTION_PREFIX}${mainModel.organizationConnectionId}`,
-        mainModel.provider,
-        mainModel.modelId,
+        connection,
+        provider,
+        id,
         registerSecrets,
       );
       return {
         model: {
-          provider: mainModel.provider,
-          id: mainModel.modelId,
-          ...resolvedModelRunFields(resolved),
+          provider,
+          id,
+          ...resolvedModelRunFields(
+            resolved,
+            main?.provider === provider && main.modelId === id ? main.thinkingLevel : undefined,
+          ),
         },
       };
-    }
-
-    const hosted =
-      settings?.modelCreditsEnabled &&
-      (await hasHostedModelCredits(this.deps.prisma, scope, provider));
-    if (!pinned && mainModel?.credentialId && !credential) return null;
-    const offeringId = !pinned ? mainModel?.creditOfferingId : undefined;
-    if (
-      offeringId &&
-      (!settings?.modelCreditsEnabled ||
-        !(await validateCreditOfferingChoice(
-          this.deps.prisma,
-          this.deps.secrets,
-          scope,
-          provider,
-          modelId,
-          offeringId,
-        )))
-    )
-      return null;
-    if (!credential || hosted) {
-      if (modelCreditOfferings() && !settings?.modelCreditsEnabled) return null;
-      const material = await approvedModelCreditMaterial(
-        this.deps.prisma,
-        this.deps.secrets,
-        provider,
-        modelId,
-      );
-      const admin =
-        !hosted &&
-        !pinned &&
-        !mainModel &&
-        matchingAdminDeploymentModel(settings, provider, modelId);
-      const apiKey =
-        material?.apiKey ??
-        (admin
-          ? await loadAdminDeploymentModelKey(this.deps.secrets, admin.cipher)
-          : provider === this.deps.deploymentProvider
-            ? this.deps.deploymentModelKey
-            : undefined);
-      const callObserver = settings?.modelCreditsEnabled
-        ? await hostedModelCreditObserver(this.deps.prisma, scope)
-        : undefined;
-      return {
-        model: {
-          provider,
-          id: modelId,
-          ...material,
-          ...(apiKey ? { apiKey } : {}),
-          callObserver,
-          billing: modelBilling({ credits: Boolean(callObserver || material) }),
-        },
-      };
-    }
-
-    const secret = await this.deps.prisma.secret.findFirst({
-      where: { id: credential.secretId, userId: bot.userId, spaceId: null },
     });
-    if (!secret) return null;
-    const plaintext = await this.deps.secrets.load(secret.ciphertext, secret.id);
-    const retire = retireToReconnectMarker(
-      this.deps.prisma,
-      this.deps.secrets,
-      { userId: bot.userId, spaceId: bot.spaceId },
-      credential,
-    );
-    const auth = await resolveStoredModelAuth(
-      this.deps.prisma,
-      this.deps.secrets,
-      scope,
-      credential,
-      plaintext,
-      provider,
-    );
-    const parsed = auth.secret;
-    const modelSettings = connectionModelSettings(parsed, provider, modelId, credential);
-    const billing = modelBilling({ secret: parsed });
-    const limit = {
-      ...(modelSettings.maxTokens !== undefined ? { maxTokens: modelSettings.maxTokens } : {}),
-      ...(modelSettings.contextWindow !== undefined
-        ? { contextWindow: modelSettings.contextWindow }
-        : {}),
-      ...(modelSettings.reasoning !== undefined ? { reasoning: modelSettings.reasoning } : {}),
-      thinkingLevel: savedThinkingLevel(
-        modelSettings.thinkingLevel,
-        { modelId: credential.defaultModel, thinkingLevel: credential.thinkingLevel },
-        modelId,
-      ),
-    };
-    const context = parsed.kind === "oauth" ? {} : { cacheCapabilities: parsed.cacheCapabilities };
-    if (parsed.kind === "oauth") {
-      return {
-        model: {
-          provider,
-          id: modelId,
-          billing,
-          ...limit,
-          oauth: {
-            credential: { ...parsed.credential },
-            persist: persistRefreshedModelCredential(
-              this.deps.prisma,
-              this.deps.secrets,
-              scope,
-              secret.id,
-            ),
-            refresh: refreshStoredModelCredential(
-              this.deps.prisma,
-              this.deps.secrets,
-              scope,
-              credential,
-              provider,
-            ),
-            retire,
-          },
-        },
-      };
-    }
-    if (parsed.kind === "openai_compatible") {
-      return {
-        model: {
-          provider,
-          id: modelId,
-          billing,
-          apiKey: parsed.apiKey,
-          baseUrl: parsed.baseUrl,
-          headers: parsed.headers,
-          allowPrivateEndpoint: this.deps.allowPrivateEndpoint === true,
-
-          ...limit,
-          ...context,
-        },
-      };
-    }
-    return {
-      model: {
-        provider,
-        id: modelId,
-        billing,
-        apiKey: auth.apiKey,
-        projectId: parsed.projectId,
-        region: parsed.region,
-        zeroDataRetention: parsed.zeroDataRetention,
-        ...limit,
-        ...context,
-      },
-    };
   }
 }
 
