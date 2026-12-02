@@ -9,8 +9,8 @@ import {
   listPiCatalog,
   loadChatModelConnections,
   McpOAuthBroker,
+  memberOrganizationMainModel,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
-  resolveMemberMainModel,
 } from "@rakazo/adapters";
 import type {
   Actor,
@@ -160,10 +160,7 @@ export function createRouterContext(deps: RouterDeps) {
     role: ModelRole,
   ): Promise<Pick<ModelRoleView, "deploymentPrimary">> => {
     if (role !== "main") return { deploymentPrimary: null };
-    const selected = await resolveMemberMainModel(
-      { prisma: deps.prisma, secretStore: deps.secrets },
-      actor,
-    );
+    const selected = await memberOrganizationMainModel(deps.prisma, actor);
     if (!selected?.organizationConnectionId) return { deploymentPrimary: null };
     const id = ORGANIZATION_MODEL_CONNECTION_PREFIX + selected.organizationConnectionId;
     const available = await modelRoleCatalog(actor, role);
@@ -185,16 +182,16 @@ export function createRouterContext(deps: RouterDeps) {
     view: ModelRoleView,
   ): Promise<ModelRoleView> => {
     if (!view.primary && !view.deploymentPrimary && !view.backups.length) return view;
-    const entries = await modelRoleCatalog(actor, role);
-    const entryFor = (choice: NonNullable<ModelRoleView["primary"]>) =>
-      entries.find(
+    const entries = await modelRoleOptions(actor, role);
+    const entryFor = (choice: NonNullable<ModelRoleView["primary"]>) => {
+      const matches = entries.filter(
         (item) =>
-          item.provider === choice.provider &&
+          item.provider === canonicalPiProviderId(choice.provider) &&
           item.id === choice.modelId &&
-          (choice.credentialId
-            ? item.credentialIds?.includes(choice.credentialId)
-            : item.credentialIds?.length === 1),
+          (!choice.credentialId || item.credentialIds?.includes(choice.credentialId)),
       );
+      return matches.length === 1 ? matches[0] : undefined;
+    };
     // An account preference can refer to a model paid for by a different company.
     const primary = view.primary && entryFor(view.primary) ? view.primary : null;
     const backups = view.backups.filter((choice) => Boolean(entryFor(choice)));
@@ -221,7 +218,7 @@ export function createRouterContext(deps: RouterDeps) {
       },
     };
   };
-  const modelRoleCatalog = async (
+  const modelRoleOptions = async (
     actor: Actor,
     role?: ModelRole,
     secrets = catalogSecretReader(),
@@ -235,26 +232,37 @@ export function createRouterContext(deps: RouterDeps) {
       { prisma: deps.prisma, secretStore: secrets, catalog },
       actor,
     );
-    const entries = new Map<string, ModelCatalogEntry>();
+    const entries: ModelCatalogEntry[] = [];
     for (const state of states.values()) {
       for (const option of state.models) {
         const key = JSON.stringify([option.provider, option.modelId]);
         const original = catalogById.get(key);
-        const entry: ModelCatalogEntry = entries.get(key) ?? {
+        const entry: ModelCatalogEntry = {
           ...original,
           provider: option.provider,
           id: option.modelId,
           label: option.name,
           billing: "Azienda",
           thinkingLevels: option.thinkingLevels,
-          credentialIds: [],
-          images: state.supportsImages || original?.images,
+          credentialIds: [state.credential.id],
+          images: original?.images ?? state.imageModels?.has(option.modelId) ?? false,
         };
-        entry.credentialIds!.push(state.credential.id);
-        entries.set(key, entry);
+        if (!role || modelSupportsRole(entry, role)) entries.push(entry);
       }
     }
-    return [...entries.values()].filter((entry) => !role || modelSupportsRole(entry, role));
+    return entries;
+  };
+  const modelRoleCatalog = async (actor: Actor, role?: ModelRole): Promise<ModelCatalogEntry[]> => {
+    const models = new Map<string, ModelCatalogEntry>();
+    for (const option of await modelRoleOptions(actor, role)) {
+      const key = JSON.stringify([option.provider, option.id]);
+      const existing = models.get(key);
+      if (existing) {
+        existing.credentialIds!.push(...option.credentialIds!);
+        existing.images ||= option.images;
+      } else models.set(key, option);
+    }
+    return [...models.values()];
   };
   /** The connection serving each choice (null when deployment-managed), the one runs use. */
   const validateRoleChoices = async (

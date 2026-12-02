@@ -20,6 +20,7 @@ import {
   compatibleThinkingLevels,
   enabledOpenAiCompatibleModelIds,
 } from "./models/model-selection.js";
+import { connectionModelSettings } from "./models/model-settings.js";
 import type { ModelCredentialAuthKind } from "./runtime/pi/models/pi-catalog-availability.js";
 import {
   catalogModelAvailableForAuth,
@@ -38,6 +39,7 @@ export type ChatModelDeps = {
 };
 export type ChatConnectionState = {
   supportsImages?: boolean;
+  imageModels?: Set<string>;
   summary?: ReturnType<typeof modelCredentialDto>;
   credential: NonNullable<ModelCredential>;
   models: ChatModelOption[];
@@ -216,6 +218,17 @@ export async function loadChatModelConnections(deps: ChatModelDeps, scope: ChatM
       const granted = new Set(row.grantedModels.map((entry) => entry.modelId));
       state.models = state.models.filter((model) => granted.has(model.modelId));
       if (!state.models.length) continue;
+      if (state.authKind === "openai_compatible") {
+        const stored = parseModelSecret(plaintext);
+        state.imageModels = new Set(
+          state.models
+            .filter(
+              ({ modelId }) =>
+                connectionModelSettings(stored, row.provider, modelId, credential).images === true,
+            )
+            .map(({ modelId }) => modelId),
+        );
+      }
       const visible = new Set(state.models.map((model) => model.modelId));
       if (!visible.has(credential.defaultModel)) credential.defaultModel = state.models[0]!.modelId;
       if (state.modelSettings)

@@ -12,7 +12,7 @@ import {
 } from "./model-settings.test-support.js";
 
 describe("model catalog offered to pickers", () => {
-  it("leaves out models agents cannot run but keeps one the account saved", async () => {
+  it("leaves out a model remembered by a bot until the company grants that exact model", async () => {
     const { call, prisma } = setup();
     const saved = "openai/gpt-5.5-pro:batch";
     vi.mocked(prisma.bot.findMany).mockResolvedValue([
@@ -26,15 +26,13 @@ describe("model catalog offered to pickers", () => {
       json: Array<{ provider: string; id: string }>;
     };
     const openrouter = json.filter((entry) => entry.provider === "openrouter");
-    expect(
-      openrouter.filter((entry) => entry.id.endsWith(":batch")).map((entry) => entry.id),
-    ).toEqual([saved]);
-    expect(openrouter.some((entry) => entry.id === "anthropic/claude-haiku-5.5")).toBe(true);
+    expect(openrouter.map((entry) => entry.id)).toEqual([availableModel.id]);
+    expect(openrouter.some((entry) => entry.id === saved)).toBe(false);
   });
 });
 
 describe("model backup settings API", () => {
-  it("reads and saves a personal model when default-model billing is unavailable", async () => {
+  it("reads and saves the granted company model when default-model billing is unavailable", async () => {
     const { call, deps, roles } = setup();
     const primary = { provider: availableModel.provider, modelId: availableModel.id };
     deps.env.deploymentModelConfigured = true;
@@ -204,7 +202,7 @@ describe("model backup settings API", () => {
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toMatchObject({
-      json: { message: "Connect that model provider first" },
+      json: { message: "Scegli un collegamento aziendale disponibile per questo modello." },
     });
     expect(userModelRoleChoice.deleteMany).not.toHaveBeenCalled();
     expect(userModelRoleChoice.createMany).not.toHaveBeenCalled();
@@ -237,7 +235,7 @@ describe("model backup settings API", () => {
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toMatchObject({
-      json: { message: "Unknown model for that provider" },
+      json: { message: "Scegli un collegamento aziendale disponibile per questo modello." },
     });
     expect(userModelRoleChoice.deleteMany).not.toHaveBeenCalled();
   });
@@ -587,7 +585,7 @@ describe("role-based model settings API", () => {
   });
 
   it("saves a computer-use model only when it can see images", async () => {
-    const { call } = setup();
+    const { call } = setup({ grantedModelIds: [visionModel.id, textOnlyModel.id] });
     const accepted = await call("models/setRole", {
       role: "computer",
       primary: { provider: "openrouter", modelId: visionModel.id },
@@ -600,7 +598,7 @@ describe("role-based model settings API", () => {
     expect(refused.response.status).toBe(400);
   });
   it("says whether the main model reads images, as computer use decides it", async () => {
-    const { call } = setup();
+    const { call } = setup({ grantedModelIds: [visionModel.id, textOnlyModel.id] });
     const seesImages = async (modelId: string) => {
       const saved = await call("models/setRole", {
         role: "main",
@@ -615,26 +613,58 @@ describe("role-based model settings API", () => {
     const approval = await call("models/role", { role: "approval" });
     expect((await approval.response.json()).json.seesImages).toBeUndefined();
   });
+  it("restricts computer use to the named image model when a single company key serves two models", async () => {
+    const { call, deps } = setup({
+      compatible: { defaultModel: "text", enabledModelIds: ["text", "vision"] },
+    });
+    vi.mocked(deps.secrets.load).mockResolvedValue(
+      serializeModelSecret({
+        kind: "openai_compatible",
+        baseUrl: "http://127.0.0.1:11434/v1",
+        enabledModelIds: ["text", "vision"],
+        models: { text: { images: false }, vision: { images: true } },
+      }),
+    );
+    const choices = await call("models/forRole", { role: "computer" });
+    expect((await choices.response.json()).json.map((entry: { id: string }) => entry.id)).toEqual([
+      "vision",
+    ]);
+    for (const [modelId, status] of [
+      ["text", 400],
+      ["vision", 200],
+    ] as const) {
+      expect(
+        (
+          await call("models/setRole", {
+            role: "computer",
+            primary: { provider: "openai-compatible", modelId },
+          })
+        ).response.status,
+      ).toBe(status);
+    }
+  });
   it("offers only image-capable models for computer use", async () => {
-    const { call } = setup();
+    const { call } = setup({ grantedModelIds: [visionModel.id, textOnlyModel.id] });
     const { response } = await call("models/forRole", { role: "computer" });
     const entries: Array<{ id: string; images?: boolean }> = (await response.json()).json;
     expect(entries.some((entry) => entry.id === visionModel.id)).toBe(true);
     expect(entries.some((entry) => entry.images === false)).toBe(false);
   });
   it("accepts a decision model pinned to the provider's only connection", async () => {
-    const { call } = setup();
+    const { call } = setup({ grantedModelIds: [availableModel.id, "typesafe/jev-1.14"] });
     const primary = {
       provider: "openrouter",
       modelId: "typesafe/jev-1.14",
-      credentialId: "credential-one",
+      credentialId: "organization:company-model-one",
     };
     const { response } = await call("models/setRole", { role: "approval", primary });
     expect(response.status).toBe(200);
     expect((await response.json()).json.primary).toMatchObject(primary);
   });
   it("stores approval choices independently of main backups using the existing connection", async () => {
-    const { call, rows, prisma } = setup();
+    const { call, rows, prisma } = setup({
+      grantedModelIds: [availableModel.id, "typesafe/jev-1.14"],
+    });
     const primary = { provider: "openrouter", modelId: "typesafe/jev-1.14" };
     const { response } = await call("models/setRole", {
       role: "approval",
@@ -643,7 +673,10 @@ describe("role-based model settings API", () => {
     });
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body.json.primary).toEqual(primary);
+    expect(body.json.primary).toEqual({
+      ...primary,
+      credentialId: "organization:company-model-one",
+    });
     expect(prisma.userModelRoleChoice.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: owner.userId, role: "approval" } }),
     );
@@ -652,7 +685,7 @@ describe("role-based model settings API", () => {
     expect(rows()).toEqual([]);
   });
   it("filters decision models out of main choices and rejects saving them for main", async () => {
-    const { call } = setup();
+    const { call } = setup({ grantedModelIds: [availableModel.id, "typesafe/jev-1.14"] });
     const main = await call("models/forRole", { role: "main" });
     expect(
       (await main.response.json()).json.some(
@@ -1022,7 +1055,9 @@ describe("role-based model settings API", () => {
     const backups = [{ provider: availableModel.provider, modelId: availableModel.id }];
     expect((await call("models/setRole", { role: "main", backups })).response.status).toBe(200);
     const legacy = await call("models/backups", {});
-    expect((await legacy.response.json()).json).toEqual(backups);
+    expect((await legacy.response.json()).json).toEqual(
+      backups.map((choice) => ({ ...choice, credentialId: "organization:company-model-one" })),
+    );
   });
 });
 

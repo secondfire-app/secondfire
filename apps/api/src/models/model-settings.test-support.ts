@@ -22,6 +22,7 @@ export function setupModelSettings(
     actor?: Actor;
     grok?: boolean;
     credentialProvider?: string;
+    grantedModelIds?: string[];
     allowPrivateEndpoint?: boolean;
     codexCatalog?: RouterDeps["codexCatalog"];
     credits?: boolean;
@@ -112,24 +113,26 @@ export function setupModelSettings(
     $queryRaw: vi.fn().mockResolvedValue([{ locked: 1 }]),
   };
   const organizationId = "test-company";
-  const modelIds = options.compatible
-    ? options.compatible.enabledModelIds
-    : options.grok
-      ? listPiCatalog()
-          .filter((entry) => entry.provider === "xai" && !entry.placeholder)
-          .map((entry) => entry.id)
-      : [
-          listPiCatalog().find(
-            (entry) => entry.provider === credential.provider && !entry.placeholder,
-          )?.id,
-        ].filter((id): id is string => Boolean(id));
+  const modelIds =
+    options.grantedModelIds ??
+    (options.compatible
+      ? options.compatible.enabledModelIds
+      : options.grok
+        ? listPiCatalog()
+            .filter((entry) => entry.provider === "xai" && !entry.placeholder)
+            .map((entry) => entry.id)
+        : [
+            listPiCatalog().find(
+              (entry) => entry.provider === credential.provider && !entry.placeholder,
+            )?.id,
+          ].filter((id): id is string => Boolean(id)));
   const companyModels = options.credits
     ? []
-    : modelIds.map((modelId, index) => ({
-        id: index ? "company-model-" + index : "company-model-one",
+    : modelIds.slice(0, 1).map((modelId) => ({
+        id: "company-model-one",
         organizationId,
         modelId,
-        grantedModels: [{ modelId }],
+        grantedModels: modelIds.map((id) => ({ modelId: id })),
         provider: credential.provider,
         label: credential.label,
         createdAt: new Date(0),
@@ -148,7 +151,10 @@ export function setupModelSettings(
             (!where.provider || row.provider === where.provider) &&
             (!where.modelId || row.modelId === where.modelId) &&
             (!where.grantedModels ||
-              row.modelId === (where.grantedModels as { some: { modelId: string } }).some.modelId),
+              row.grantedModels.some(
+                ({ modelId }) =>
+                  modelId === (where.grantedModels as { some: { modelId: string } }).some.modelId,
+              )),
         )
       : [];
   }
