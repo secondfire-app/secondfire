@@ -1,5 +1,6 @@
 import { MISSING_MODEL_RUN_ERROR } from "@rakazo/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { testCompanyModelRow } from "../../koala-access-executor.test-support.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { resolveConnectedModelKey, resolveModelKey } from "./run-model.js";
 
@@ -11,11 +12,20 @@ const saved = {
   modelCreditsEnabled: false,
 };
 
-function setup(billingEnabled: boolean) {
+function setup(billingEnabled: boolean, granted = false) {
   const load = vi.fn(async () => JSON.stringify({ kind: "api_key", key: "fake-admin-key" }));
   const deps = {
     billingEnabled,
     prisma: {
+      spaceMember: { findUnique: async () => null },
+      spaceSettingOverride: { findUnique: async () => null },
+      userModelRoleChoice: { findMany: async () => [] },
+      organizationModelConnection: granted
+        ? testCompanyModelRow(scope, {
+            provider: saved.deploymentModelProvider,
+            modelId: saved.deploymentModelId,
+          })
+        : { findFirst: async () => null, findMany: async () => [] },
       deploymentSettings: { findUnique: vi.fn(async () => saved) },
       space: { findFirst: vi.fn(async () => null) },
       userModelPreference: { findFirst: vi.fn(async () => null) },
@@ -29,8 +39,8 @@ function setup(billingEnabled: boolean) {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("the model an admin set for everyone", () => {
-  it("runs on the admin's key and redacts it", async () => {
-    const { deps } = setup(false);
+  it("uses the granted company key and redacts it even with a legacy deployment choice", async () => {
+    const { deps } = setup(false, true);
     vi.mocked(deps.prisma.deploymentSettings.findUnique).mockResolvedValue(null);
     const registerSecrets = vi.fn();
     const resolved = await resolveModelKey(
@@ -46,11 +56,11 @@ describe("the model an admin set for everyone", () => {
     expect(resolved.apiKey).toBe("fake-admin-key");
     expect(resolved.redact).toContain("fake-admin-key");
     expect(registerSecrets).toHaveBeenCalledWith(["fake-admin-key"]);
-    expect(resolved.billing).toBe("deployment");
+    expect(resolved.billing).toBe("organization");
   });
 
   it("restores the current shared model without a personal connection", async () => {
-    const { deps, load } = setup(false);
+    const { deps, load } = setup(false, true);
     const result = await resolveConnectedModelKey(
       deps,
       scope,
@@ -65,7 +75,7 @@ describe("the model an admin set for everyone", () => {
   });
 
   it("serves only the model it was saved for", async () => {
-    const { deps, load } = setup(false);
+    const { deps, load } = setup(false, true);
     await expect(
       resolveModelKey(
         deps,
@@ -77,11 +87,11 @@ describe("the model an admin set for everyone", () => {
         undefined,
         { adminSettings: saved },
       ),
-    ).rejects.toThrow(MISSING_MODEL_RUN_ERROR);
+    ).rejects.toThrow("Manca un collegamento aziendale per questo modello");
     expect(load).not.toHaveBeenCalled();
   });
 
-  it("is never used for the operator's own checker", async () => {
+  it("never restores a legacy admin secret without a company grant", async () => {
     const { deps, load } = setup(false);
     await expect(
       resolveModelKey(
@@ -93,7 +103,7 @@ describe("the model an admin set for everyone", () => {
         "claude-sonnet-5",
         undefined,
       ),
-    ).rejects.toThrow(MISSING_MODEL_RUN_ERROR);
+    ).rejects.toThrow("Manca un collegamento aziendale per questo modello");
     expect(load).not.toHaveBeenCalled();
   });
 
@@ -110,7 +120,7 @@ describe("the model an admin set for everyone", () => {
         undefined,
         { adminSettings: saved },
       ),
-    ).rejects.toThrow(MISSING_MODEL_RUN_ERROR);
+    ).rejects.toThrow("Manca un collegamento aziendale per questo modello");
     expect(load).not.toHaveBeenCalled();
   });
 

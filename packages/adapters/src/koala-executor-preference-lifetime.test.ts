@@ -1,7 +1,7 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "./computers/computer-lifecycle.js";
-import { createRunExecutor } from "./koala-access-executor.test-support.js";
+import { createRunExecutor, testCompanyModelRow } from "./koala-access-executor.test-support.js";
 import { withModelRoles } from "./models/model-roles.test-support.js";
 import { serializeModelSecret } from "./models/model-secret.js";
 
@@ -53,7 +53,7 @@ function connection(provider: string, secretId: string): Credential {
 }
 
 const plaintexts: Record<string, string> = {
-  "secret-primary": serializeModelSecret({ kind: "api_key", key: "fake-personal-key" }),
+  "secret-primary": serializeModelSecret({ kind: "api_key", key: "fake-company-key" }),
   "secret-backup": serializeModelSecret({ kind: "api_key", key: "fake-backup-key" }),
 };
 
@@ -85,7 +85,7 @@ async function runTurn({
     spaceId: "space-1",
     botId: "bot-1",
     ...PRIMARY,
-    credentialId: `credential-${PRIMARY.provider}`,
+    credentialId: "organization:primary",
     thinkingLevel: null,
     modelName: "GPT-4o",
     unavailableModel: null,
@@ -144,10 +144,43 @@ async function runTurn({
     preference = null; // The person resets the choice while the selected model is working.
     yield { type: "done" as const, text: "Done" };
   });
+  const memberships = [
+    ...(primaryConnected
+      ? [
+          testCompanyModelRow(
+            { userId: USER_ID, spaceId: "space-1" },
+            PRIMARY,
+            { id: "secret-primary", ciphertext: "cipher-secret-primary" },
+            "primary",
+          ),
+        ]
+      : []),
+    ...(backupConnected
+      ? [
+          testCompanyModelRow(
+            { userId: USER_ID, spaceId: "space-1" },
+            BACKUP,
+            { id: "secret-backup", ciphertext: "cipher-secret-backup" },
+            "backup",
+          ),
+        ]
+      : []),
+  ];
+  const companyModels = {
+    findFirst: vi.fn(
+      async (args: { where: Record<string, unknown> }) =>
+        (await Promise.all(memberships.map((table) => table.findFirst(args)))).find(Boolean) ??
+        null,
+    ),
+    findMany: vi.fn(async (args: { where: Record<string, unknown> }) =>
+      (await Promise.all(memberships.map((table) => table.findMany(args)))).flat(),
+    ),
+  };
   const prisma = withModelRoles(
     {
       $queryRaw: vi.fn(async () => []),
       $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),
+      organizationModelConnection: companyModels,
       chatModelPreference: { findFirst: vi.fn(async () => preference) },
       user: { findUnique: vi.fn(async () => null) },
       spaceMember: { findUnique: async () => ({ id: "member-1" }) },
@@ -181,6 +214,7 @@ async function runTurn({
         findMany: vi.fn(async () => []),
       },
       attempt: {
+        findMany: vi.fn(async () => []),
         create: vi.fn(async () => ({ id: "attempt-1" })),
         update: vi.fn(),
         updateMany: vi.fn(async () => ({ count: 1 })),
@@ -234,7 +268,16 @@ async function runTurn({
       userActionAutoReviewPreference: { findUnique: vi.fn(async () => null) },
       artifact: { findMany: vi.fn(async () => []) },
     },
-    [{ userId: USER_ID, role: "main", position: 0, thinkingLevel: null, ...BACKUP }],
+    [
+      {
+        userId: USER_ID,
+        role: "main",
+        position: 0,
+        thinkingLevel: null,
+        organizationConnectionId: "backup",
+        ...BACKUP,
+      },
+    ],
   );
   // The run's lease runs in a transaction too.
   Object.assign(tx, {
@@ -279,12 +322,20 @@ it("finishes with the selected model when its preference is deleted mid-run, kee
   expect(result.request?.model).toMatchObject({
     provider: PRIMARY.provider,
     id: PRIMARY.modelId,
-    apiKey: "fake-personal-key",
+    apiKey: "fake-company-key",
   });
   expect(result.finalizeRun).toHaveBeenCalledWith(
     expect.objectContaining({ outcome: "completed" }),
   );
   expect(result.prisma.chatModelPreference.findFirst).toHaveBeenCalledOnce();
-  expect(result.prisma.userModelCredential.findFirst).toHaveBeenCalledOnce();
+  expect(result.prisma.userModelCredential.findFirst).not.toHaveBeenCalled();
+  expect(result.prisma.organizationModelConnection.findFirst).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({
+        id: "primary",
+        grantedModels: { some: { modelId: PRIMARY.modelId } },
+      }),
+    }),
+  );
   expect(result.load).toHaveBeenCalled();
 });

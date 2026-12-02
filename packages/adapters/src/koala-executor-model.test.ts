@@ -2,16 +2,15 @@ import type { PrismaClient } from "@rakazo/db";
 import { afterEach, expect, it, vi } from "vitest";
 import { createRunExecutor } from "./koala-access-executor.test-support.js";
 import type * as ChatModelModule from "./koala-chat-model.js";
-import type * as SelectionModule from "./models/model-selection.js";
 
-const probe = vi.hoisted(() => ({ resolve: vi.fn(), credential: vi.fn() }));
+const probe = vi.hoisted(() => ({ resolve: vi.fn(), start: vi.fn() }));
 vi.mock("./koala-chat-model.js", async (original) => ({
   ...(await original<typeof ChatModelModule>()),
   resolveChatModelPreference: probe.resolve,
 }));
-vi.mock("./models/model-selection.js", async (original) => ({
-  ...(await original<typeof SelectionModule>()),
-  findConnectedModelCredential: probe.credential,
+vi.mock("./runs/turn/run-model-start.js", async (original) => ({
+  ...(await original<typeof import("./runs/turn/run-model-start.js")>()),
+  startRunModel: probe.start,
 }));
 vi.mock("./models/model-roles.js", async (original) => ({
   ...(await original<typeof import("./models/model-roles.js")>()),
@@ -95,12 +94,14 @@ it.each([
       modelProvider: "openrouter",
       modelId: "chosen",
       thinkingLevel: "high",
-      credentialId: "personal-connection",
+      credentialId: "organization:company-a",
     });
-    probe.credential.mockRejectedValue(new Error("stop after model wiring"));
+    probe.start.mockRejectedValue(new Error("stop after model wiring"));
     const executor = createRunExecutor({
       prisma,
       secrets: [],
+      billingEnabled: false,
+      runtime: { describe: () => ({ capabilities: { scripted: false } }) },
       secretStore: { load: async () => "invented" },
       memoryProviders: { resolve: async () => null },
       jobs: { enqueue: async () => {} },
@@ -115,13 +116,18 @@ it.each([
         run: expect.objectContaining({ userId: run.userId }),
       }),
     );
-    expect(probe.credential).toHaveBeenCalledWith(
+    expect(probe.start).toHaveBeenCalledWith(
       expect.anything(),
+      expect.objectContaining({ userId: run.userId, spaceId: run.spaceId }),
+      expect.objectContaining({
+        provider: "openrouter",
+        id: "chosen",
+        connectionId: "organization:company-a",
+        thinkingLevel: "high",
+      }),
+      undefined,
       expect.anything(),
-      expect.objectContaining({ userId: run.userId }),
-      "openrouter",
-      "chosen",
-      expect.objectContaining({ credentialId: "personal-connection" }),
+      expect.any(Function),
     );
   },
 );
