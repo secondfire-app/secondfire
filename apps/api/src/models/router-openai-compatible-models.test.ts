@@ -1,5 +1,4 @@
 import { createRouterClient } from "@orpc/server";
-import { RPCHandler } from "@orpc/server/fetch";
 import * as adapters from "@rakazo/adapters";
 import {
   companyModelForChoice,
@@ -892,24 +891,21 @@ describe("openai-compatible enabled models", () => {
           ],
     );
     const readPrimary = async () => (await appliedModelRole(asPrisma, actor, "main")).primary;
-    const handler = new RPCHandler(
-      createRouter({
-        prisma,
-        secrets,
-        modelConnectionFetch: async () =>
-          new Response(JSON.stringify({ data: [] }), { status: 200 }),
-        events: { notify: vi.fn().mockResolvedValue(undefined) },
-        env: {
-          defaultProvider: "fake",
-          defaultModel: "fake-model",
-          webOrigin: "http://127.0.0.1:5173",
-          screenProxySecret: "fake-test-secret",
-          sandboxProvider: "fake",
-          agentRuntime: "pi",
-          mcpAllowPrivateEndpoint: true,
-        },
-      } as unknown as RouterDeps),
-    );
+    const handler = appHandler({
+      prisma,
+      secrets,
+      modelConnectionFetch: async () => new Response(JSON.stringify({ data: [] }), { status: 200 }),
+      events: { notify: vi.fn().mockResolvedValue(undefined) },
+      env: {
+        defaultProvider: "fake",
+        defaultModel: "fake-model",
+        webOrigin: "http://127.0.0.1:5173",
+        screenProxySecret: "fake-test-secret",
+        sandboxProvider: "fake",
+        agentRuntime: "pi",
+        mcpAllowPrivateEndpoint: true,
+      },
+    } as unknown as RouterDeps);
     const call = async (path: string, body: unknown) => {
       const response = await handle(
         handler,
@@ -1125,7 +1121,7 @@ describe("openai-compatible enabled models", () => {
 
   it("refuses disabling a catalog placeholder that a bot pins", async () => {
     const { call } = fixture({
-      plaintext: secretText(["m-a"]),
+      plaintext: secretText(["m-a", catalogId]),
       defaultModel: "m-a",
       bots: [{ name: "Ada", modelId: catalogId }],
     });

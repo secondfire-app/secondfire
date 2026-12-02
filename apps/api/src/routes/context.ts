@@ -4,6 +4,7 @@ import {
   assertUpstreamModelProviderAllowed,
   CodexCatalogCache,
   createFaviconResolver,
+  decisionModelCatalog,
   kickModelCredentialRefresh,
   listPiCatalog,
   loadChatModelConnections,
@@ -225,17 +226,20 @@ export function createRouterContext(deps: RouterDeps) {
     role?: ModelRole,
     secrets = catalogSecretReader(),
   ): Promise<ModelCatalogEntry[]> => {
+    const catalog: ModelCatalogEntry[] =
+      role === "approval" ? [...listPiCatalog(), ...decisionModelCatalog()] : listPiCatalog();
+    const catalogById = new Map(
+      catalog.map((entry) => [JSON.stringify([entry.provider, entry.id]), entry]),
+    );
     const { states } = await loadChatModelConnections(
-      { prisma: deps.prisma, secretStore: secrets },
+      { prisma: deps.prisma, secretStore: secrets, catalog },
       actor,
     );
     const entries = new Map<string, ModelCatalogEntry>();
     for (const state of states.values()) {
       for (const option of state.models) {
         const key = JSON.stringify([option.provider, option.modelId]);
-        const original = listPiCatalog().find(
-          (item) => item.provider === option.provider && item.id === option.modelId,
-        );
+        const original = catalogById.get(key);
         const entry: ModelCatalogEntry = entries.get(key) ?? {
           ...original,
           provider: option.provider,

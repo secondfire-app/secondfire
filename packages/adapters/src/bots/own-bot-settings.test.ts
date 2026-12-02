@@ -59,6 +59,23 @@ function deps({ withCustomServer = false, manyServers = 0 } = {}): FleetPrepareD
     });
   const credentials = [credential, ...(withCustomServer ? [customServer] : []), ...servers];
   const prisma = {
+    organizationModelConnection: {
+      findMany: vi.fn(async () =>
+        credentials.map((row) => {
+          const ids: string[] =
+            row === credential
+              ? ["gemini-3.7-flash", "gemini-3.8-flash"]
+              : JSON.parse(row === customServer ? customSecret : manySecret(row.secretId))
+                  .enabledModelIds;
+          return {
+            ...row,
+            modelId: ids[0],
+            ciphertext: row.secretId,
+            grantedModels: ids.map((modelId) => ({ modelId })),
+          };
+        }),
+      ),
+    },
     userModelCredential: { findMany: vi.fn(async () => credentials) },
     userModelPreference: { findMany: vi.fn(async () => []) },
     secret: {
@@ -338,9 +355,9 @@ describe("prepareOwnBotSettings", () => {
     expect(validate).not.toHaveBeenCalled();
   });
 
-  it("says which provider to connect for a model it cannot run", async () => {
+  it("refers a request for a model without a company grant to the administrator", async () => {
     expect(await prepareOwnBotSettings(deps(), scope, bot, { model: "Claude Sonnet" })).toEqual({
-      error: expect.stringContaining("Anthropic"),
+      error: expect.stringContaining("Chiedi al titolare o a un amministratore"),
     });
     expect(validate).not.toHaveBeenCalled();
   });

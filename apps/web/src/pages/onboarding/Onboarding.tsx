@@ -40,7 +40,7 @@ export function OnboardingPage() {
     void Promise.all([
       rpc.me(undefined, { signal }),
       rpc.models.organizationConnections.available(undefined, { signal }),
-      rpc.models.list(undefined, { signal }).catch(() => []),
+      rpc.models.list({ purpose: "setup" }, { signal }).catch(() => []),
     ])
       .then(([me, company, models]) => {
         if (signal.aborted) return;

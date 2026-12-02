@@ -7,6 +7,7 @@ import {
   assertUpstreamModelProviderAllowed,
   companyModelForChoice,
   compatibleEndpointPreset,
+  decisionModelCatalog,
   defaultCatalogModelId,
   listPiCatalog,
   loadChatModelConnections,
@@ -17,6 +18,7 @@ import {
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   oauthAccountChange,
   oauthCredentialEmail,
+  offeredCatalog,
   parseModelSecret,
   probeCatalogProviderModels,
   probeOpenAiCompatibleModels,
@@ -174,11 +176,15 @@ export function modelsRoutes(ctx: RouterContext) {
   return {
     models: {
       organizationConnections: organizationModelConnectionRoutes(ctx),
-      list: authed.models.list.handler(async ({ context }) =>
+      list: authed.models.list.handler(async ({ context, input }) =>
+        input?.purpose === "setup" &&
         (await runAsSystem("authorize the company model setup catalog", () =>
           managedOrganizationId(deps.prisma, context.actor),
         ))
-          ? allowedModelProviderCatalog(listPiCatalog())
+          ? allowedModelProviderCatalog([
+              ...offeredCatalog(listPiCatalog()),
+              ...decisionModelCatalog(),
+            ])
           : modelRoleCatalog(context.actor),
       ),
       credentials: authed.models.credentials.handler(async ({ context: { actor } }) => {

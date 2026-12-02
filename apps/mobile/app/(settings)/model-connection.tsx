@@ -178,7 +178,7 @@ export default function ModelConnection() {
       setError(null);
       const [nextMe, nextCatalog, nextCredentials] = await Promise.all([
         rpc("me"),
-        rpc("models/list"),
+        rpc("models/list", { purpose: "setup" }),
         rpc("models/credentials"),
       ]);
       if (generation !== loadGeneration.current) return nextMe;

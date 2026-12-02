@@ -71,8 +71,10 @@ export default function Models() {
   const me =
     useQuery({ ...rpcQuery("me", undefined, spaceId), enabled: false }, queryClient).data ?? null;
   const catalog =
-    useQuery({ ...rpcQuery("models/list", undefined, spaceId), enabled: false }, queryClient)
-      .data ?? noModels;
+    useQuery(
+      { ...rpcQuery("models/list", { purpose: "setup" }, spaceId), enabled: false },
+      queryClient,
+    ).data ?? noModels;
   const credentials =
     useQuery(
       {
@@ -106,7 +108,7 @@ export default function Models() {
       try {
         await Promise.all([
           fetchFresh(queryClient, rpcQuery("me", undefined, spaceId), { reuse }),
-          fetchFresh(queryClient, rpcQuery("models/list", undefined, spaceId), {
+          fetchFresh(queryClient, rpcQuery("models/list", { purpose: "setup" }, spaceId), {
             reuse,
           }),
           fetchFresh(queryClient, rpcQuery("models/credentials", undefined, spaceId), {

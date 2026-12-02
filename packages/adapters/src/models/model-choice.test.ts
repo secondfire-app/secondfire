@@ -131,6 +131,24 @@ function connected(providers: string[]) {
     userPreferences: [],
   }));
   const prisma = {
+    organizationModelConnection: {
+      findMany: vi.fn(async () =>
+        credentials.map((row) => {
+          const ids =
+            row.provider === "xai"
+              ? ["grok-4.6"]
+              : choices
+                  .filter((choice) => choice.provider === row.provider)
+                  .map((choice) => choice.id);
+          return {
+            ...row,
+            modelId: ids[0],
+            ciphertext: row.secretId,
+            grantedModels: ids.map((modelId) => ({ modelId })),
+          };
+        }),
+      ),
+    },
     userModelCredential: { findMany: vi.fn(async () => credentials) },
     secret: {
       findFirst: vi.fn(async ({ where }: { where: { id: string } }) => ({
@@ -157,26 +175,27 @@ describe("resolveModelChoice", () => {
     ).toEqual({ ok: true, provider: "google", model: "gemini-3.8-flash" });
   });
 
-  it("names the provider to connect when only another provider has the model", async () => {
+  it("refers the user to the office when the model lacks a company grant", async () => {
     const result = await resolveModelChoice(connected(["google"]), scope, {
       model: "Claude Sonnet",
     });
     expect(result).toMatchObject({
       ok: false,
-      error: expect.stringMatching(/connect .*Anthropic.* in Settings first/),
+      error: expect.stringContaining("Chiedi al titolare o a un amministratore dell’azienda"),
     });
   });
 
-  it("passes an exact provider/id through for the model check to judge", async () => {
+  it("refuses an ungranted model even by exact provider/id", async () => {
     expect(
       await resolveModelChoice(connected(["google"]), scope, { model: "google/gemini-live-x" }),
-    ).toEqual({ ok: true, provider: "google", model: "gemini-live-x" });
+    ).toMatchObject({ ok: false, error: expect.stringContaining("non è disponibile") });
   });
 
   it("says when no model anywhere matches", async () => {
     expect(await resolveModelChoice(connected([]), scope, { model: "zzz-unknown" })).toEqual({
       ok: false,
-      error: 'No model matches "zzz-unknown". The user can connect a model provider in Settings.',
+      error:
+        'Il modello "zzz-unknown" non è disponibile. Chiedi al titolare o a un amministratore dell’azienda.',
     });
   });
 
@@ -186,7 +205,7 @@ describe("resolveModelChoice", () => {
     });
     expect(elsewhere).toMatchObject({ ok: false });
     if (!elsewhere.ok) {
-      expect(elsewhere.error).toContain("No connected model matches");
+      expect(elsewhere.error).toContain("non è disponibile");
       expect(elsewhere.error.length).toBeLessThan(600);
     }
     const nowhere = await resolveModelChoice(connected([]), scope, {
@@ -197,7 +216,7 @@ describe("resolveModelChoice", () => {
   });
 });
 
-describe("personal provider policy in agent model choices", () => {
+describe("company provider policy in agent model choices", () => {
   afterEach(() => vi.unstubAllEnvs());
   it("excludes disabled saved providers and disabled connection types", async () => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key,xai:oauth");
@@ -210,9 +229,18 @@ describe("personal provider policy in agent model choices", () => {
     { provider: "xai", model: "grok-4.6" },
   ])("refuses explicit disabled model selection %j", async (input) => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key,xai:oauth");
-    expect(
-      await resolveModelChoice(connected(["google", "anthropic", "xai"]), scope, input),
-    ).toMatchObject({ ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_MESSAGE });
+    const result = await resolveModelChoice(
+      connected(["google", "anthropic", "xai"]),
+      scope,
+      input,
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      error:
+        input.provider === "xai"
+          ? expect.stringContaining("non è disponibile")
+          : MODEL_PROVIDER_NOT_ALLOWED_MESSAGE,
+    });
   });
   it("does not advise connecting a disabled provider", async () => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key");
@@ -221,19 +249,20 @@ describe("personal provider policy in agent model choices", () => {
     });
     expect(result).toEqual({
       ok: false,
-      error: 'No model matches "Claude Sonnet". The user can connect a model provider in Settings.',
+      error:
+        'Il modello "Claude Sonnet" non è disponibile. Chiedi al titolare o a un amministratore dell’azienda.',
     });
   });
 });
 
 it.each([{ provider: "google", model: "gemini-live-test" }, { model: "google/gemini-live-test" }])(
-  "asks to connect an allowed but disconnected provider: %j",
+  "directs a request for a disconnected model to an administrator: %j",
   async (input) => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key");
     try {
       expect(await resolveModelChoice(connected([]), scope, input)).toEqual({
         ok: false,
-        error: "Connect that model provider first",
+        error: expect.stringContaining("Chiedi al titolare o a un amministratore dell’azienda"),
       });
     } finally {
       vi.unstubAllEnvs();
@@ -241,7 +270,7 @@ it.each([{ provider: "google", model: "gemini-live-test" }, { model: "google/gem
   },
 );
 
-it("asks to reconnect an unreadable saved secret instead of reporting an excluded connection type", async () => {
+it("refers an unreadable company connection to the administrator", async () => {
   vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
   try {
     const deps = connected(["xai"]);
@@ -250,7 +279,7 @@ it("asks to reconnect an unreadable saved secret instead of reporting an exclude
     };
     expect(await resolveModelChoice(deps, scope, { provider: "xai", model: "grok-4.6" })).toEqual({
       ok: false,
-      error: "Connect that model provider first",
+      error: expect.stringContaining("Chiedi al titolare o a un amministratore dell’azienda"),
     });
   } finally {
     vi.unstubAllEnvs();
@@ -279,6 +308,16 @@ function customServer(
     ],
   };
   const prisma = {
+    organizationModelConnection: {
+      findMany: vi.fn(async () => [
+        {
+          ...credential,
+          modelId: "local-llama",
+          ciphertext: "fake",
+          grantedModels: ["local-llama", "local-qwen"].map((modelId) => ({ modelId })),
+        },
+      ]),
+    },
     userModelCredential: { findMany: vi.fn(async () => [credential]) },
     secret: { findMany: vi.fn(async () => [{ id: "secret-custom", ciphertext: "fake" }]) },
   };
@@ -337,6 +376,7 @@ describe("custom server models", () => {
     );
     expect(await listModelCredentials(deps, scope, { runnable: true })).toEqual([]);
     expect(await listModelCredentials(deps, scope)).toMatchObject([{ reconnectRequired: true }]);
+    expect(await connectedModelChoices(deps, scope)).toEqual([]);
   });
 
   it("skips a provider the deployment does not allow without loading its secret", async () => {

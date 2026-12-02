@@ -12,6 +12,7 @@ import { organizationModelConnectionIn, readKoalaCompanyModels } from "@rakazo/d
 import { getLogger } from "@rakazo/logging";
 import { isModelProviderAllowed, koalaPickerAdmits } from "./model-provider-policy.js";
 import { modelCredentialDto } from "./models/model-connect.js";
+import { modelProviderAllowed, modelProviderAllowlist } from "./models/model-provider-allowlist.js";
 import { ORGANIZATION_MODEL_CONNECTION_PREFIX } from "./models/model-roles.js";
 import { parseModelSecret } from "./models/model-secret.js";
 import type { ModelCredential } from "./models/model-selection.js";
@@ -75,7 +76,8 @@ export function chatConnectionModels(
   const kind = modelCredentialAuthKind(secret);
   const allowed = isModelProviderAllowed(provider, kind === "oauth" ? "oauth" : "api-key");
   const connection = { credential, allowed, authKind: kind, modelSettings: secret.models };
-  if (!allowed) return { ...connection, models: [] };
+  if (!allowed || (secret.kind === "oauth" && secret.reconnectRequired))
+    return { ...connection, models: [] };
   if (kind === "openai_compatible") {
     const models = enabledOpenAiCompatibleModelIds(secret, credential.defaultModel)
       // Koala fork: only what Koala Gateway sends, to this connection's own address.
@@ -110,6 +112,7 @@ export function chatConnectionModels(
         entry.provider === provider &&
         !entry.placeholder &&
         entry.personalConnectionAllowed !== false &&
+        catalogModelAvailableForAuth(provider, entry.id, kind, entry.auth) &&
         (!entry.credentialIds || entry.credentialIds.includes(credential.id)) &&
         (kind === "oauth" ? entry.auth !== "api-key" : entry.auth !== "oauth") &&
         // Koala fork: only what Koala Gateway sends with this connection's method.
@@ -192,7 +195,10 @@ export async function loadChatModelConnections(deps: ChatModelDeps, scope: ChatM
       }),
   );
   const states = new Map<string, ChatConnectionState>();
+  const providers = modelProviderAllowlist();
   for (const row of rows) {
+    if (!modelProviderAllowed(providers, row.provider) || !isModelProviderAllowed(row.provider))
+      continue;
     const id = ORGANIZATION_MODEL_CONNECTION_PREFIX + row.id;
     try {
       // A company connection may list several explicitly enabled models on one compatible endpoint.

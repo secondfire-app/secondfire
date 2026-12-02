@@ -65,8 +65,8 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   const catalogQuery = {
-    queryKey: queries.models.list.queryKey(),
-    queryFn: () => rpc.models.list(),
+    queryKey: queries.models.list.queryKey({ input: { purpose: "setup" } }),
+    queryFn: () => rpc.models.list({ purpose: "setup" }),
   };
   const credentialsQuery = {
     queryKey: queries.models.credentials.queryKey(),

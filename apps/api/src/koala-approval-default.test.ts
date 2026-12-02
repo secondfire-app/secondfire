@@ -46,6 +46,8 @@ function setup(
   };
   const prisma = {
     userModelCredential: { findFirst: async () => null },
+    spaceMember: { findUnique: async () => null },
+    organizationModelConnection: { findMany: async () => [] },
     spaceSettingOverride: { findUnique: async () => (spaceOverride ? { enabled: true } : null) },
     userActionAutoReviewPreference: table(initial),
     actionAutoReviewPreference: table(spaceInitial),

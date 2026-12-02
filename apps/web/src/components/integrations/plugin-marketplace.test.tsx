@@ -5,13 +5,15 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const office = vi.hoisted(() => ({ id: "company", role: "admin" }));
 vi.mock("../../lib/spaces/organizations", () => ({
-  useOrganizations: () => ({ organizations: [], activeOrganizationId: null }),
+  useOrganizations: () => ({ organizations: [office], activeOrganizationId: office.id }),
 }));
 
 const api = vi.hoisted(() => ({
   preview: vi.fn(),
   install: vi.fn(),
+  propose: vi.fn(),
   parts: vi.fn(),
   approve: vi.fn(),
   connect: vi.fn(),
@@ -29,7 +31,12 @@ vi.mock("./space-availability", () => ({
 
 vi.mock("../../lib/query/rpc", () => ({
   rpc: {
-    capabilities: { pluginPreview: api.preview, install: api.install, pluginParts: api.parts },
+    capabilities: {
+      pluginPreview: api.preview,
+      install: api.install,
+      propose: api.propose,
+      pluginParts: api.parts,
+    },
     mcp: { assignments: { approve: api.approve } },
     agentSkills: { list: api.skills, get: api.skill },
   },
@@ -57,6 +64,9 @@ vi.mock("@rakazo/ui-web", () => {
   );
   return {
     Disclosure: Container,
+    Field: Container,
+    FieldLabel: Container,
+    Checkbox: () => <input type="checkbox" />,
     Spinner: () => <span role="status" />,
     Button: ({
       variant: _variant,
@@ -161,6 +171,7 @@ async function render(
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.resetAllMocks();
+  office.role = "admin";
   api.preview.mockResolvedValue(preview);
   onChanged.mockResolvedValue(undefined);
   container = document.createElement("div");
@@ -194,11 +205,18 @@ describe("plugin detail", () => {
     expect(api.approve).not.toHaveBeenCalled();
   });
 
-  it("lets a member install a personal copy from the catalog when the organization has one", async () => {
+  it("lets a member propose a pinned catalog entry to an administrator when the organization has a copy", async () => {
+    office.role = "member";
     await render({ install: { ...install, organization: true, manageable: false } });
-    await click("Connect");
-    expect(api.install).toHaveBeenCalledWith(expect.objectContaining({ kind: "plugin" }));
-    expect(api.install.mock.calls[0]?.[0]).not.toHaveProperty("organization");
+    await click("Proponi all’ufficio");
+    expect(api.propose).toHaveBeenCalledWith({
+      kind: "plugin",
+      name: preview.name,
+      source: preview.pinnedSource,
+    });
+    expect(button("Proposta inviata").disabled).toBe(true);
+    expect(api.install).not.toHaveBeenCalled();
+    expect(api.parts).not.toHaveBeenCalled();
   });
 
   it("shows a rejected install without claiming it was added", async () => {

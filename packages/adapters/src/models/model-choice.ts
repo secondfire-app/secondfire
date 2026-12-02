@@ -21,9 +21,7 @@ export const echoedQuery = (query: string) =>
   query.length > ECHOED_QUERY_LIMIT ? `${query.slice(0, ECHOED_QUERY_LIMIT)}…` : query;
 
 /**
- * The models this user can run: the catalog models their connections, or hosted credits, can
- * run, then the models a connection names itself (a custom server's ids, or one typed in), as
- * the model pickers list them.
+ * Only company models granted to the calling subject and offered by the chat picker.
  */
 export async function connectedModelChoices(
   deps: Pick<BotModelChangeDeps, "prisma" | "secretStore" | "hostedProvider">,
@@ -43,7 +41,7 @@ export function companyChoicesFromConnections(
       const original = known.get(key);
       choices.set(key, {
         provider: option.provider,
-        providerName: original?.providerName ?? option.provider,
+        providerName: original?.providerName ?? connection.label ?? option.provider,
         id: option.modelId,
         label: original?.label ?? option.name,
       });
@@ -153,7 +151,13 @@ export async function resolveModelChoice(
         .map((choice) => `${choiceKey(choice)} (${choice.label})`)
         .join(", ")}.`,
     };
-  if (provider && !isModelProviderAllowed(provider))
+  const prefix = input.model.trim().split("/", 1)[0];
+  const explicitProvider =
+    provider ??
+    (input.model.includes("/") && listPiCatalog().some((entry) => entry.provider === prefix)
+      ? prefix
+      : undefined);
+  if (explicitProvider && !isModelProviderAllowed(explicitProvider))
     return { ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_MESSAGE };
   return {
     ok: false,

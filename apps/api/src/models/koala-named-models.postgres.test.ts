@@ -59,15 +59,25 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Modelli aziendali concessi
       allow: true,
     });
     const secrets = { load: vi.fn(async () => "chiave-di-prova-inventata") };
-    const api = createRouterClient(
-      createRouter({ prisma: fx.db, secrets, env: {} } as unknown as RouterDeps),
-      {
-        context: {
-          actor: { ...scope, email: "persona@example.test", isDeploymentOwner: false },
-          sessionId: "modelli-inventati",
+    const client = (person: typeof scope) =>
+      createRouterClient(
+        createRouter({ prisma: fx.db, secrets, env: {} } as unknown as RouterDeps),
+        {
+          context: {
+            actor: { ...person, email: "persona@example.test", isDeploymentOwner: false },
+            sessionId: "modelli-inventati",
+          },
         },
-      },
-    );
+      );
+    const api = client(scope);
+    const admin = client(owner);
+    expect((await api.models.list()).map((row) => row.id)).toEqual([a]);
+    expect((await api.models.list({ purpose: "setup" })).map((row) => row.id)).toEqual([a]);
+    const setup = await admin.models.list({ purpose: "setup" });
+    expect(setup.some((row) => row.id === b)).toBe(true);
+    const adminMenu = await admin.models.list();
+    expect(adminMenu.every((row) => row.id === a || row.id === b)).toBe(true);
+    expect(adminMenu.length).toBeLessThan(setup.length);
     const reference = "organization:" + cid;
     const available = () => api.models.organizationConnections.available();
     expect((await available()).modelOptions).toEqual([
