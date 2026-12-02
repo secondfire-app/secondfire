@@ -8,7 +8,7 @@ import {
   withModelSettings,
 } from "@rakazo/adapters";
 import type { ModelSettingsSave, ThinkingLevel } from "@rakazo/contracts";
-import { modelOutputLeavesInputRoom } from "@rakazo/contracts";
+import { canonicalPiProviderId, modelOutputLeavesInputRoom } from "@rakazo/contracts";
 import { ClientError, catalogEntryFor, modelSettingsDefaults } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import {
@@ -60,6 +60,15 @@ export async function prepareOrganizationModel(
   plaintext: string,
   signal?: AbortSignal,
 ) {
+  const provider = canonicalPiProviderId(input.provider);
+  if (
+    provider !== "openai-compatible" &&
+    !listPiCatalog().some((entry) => entry.provider === provider)
+  )
+    throw new ClientError(
+      "BAD_REQUEST",
+      "Scegli un fornitore presente nel catalogo dei modelli aziendali.",
+    );
   const credential = parseModelSecret(plaintext);
   const method = credential.kind === "oauth" ? "oauth" : "api-key";
   const endpoint = credential.kind === "openai_compatible" ? credential.baseUrl : undefined;
