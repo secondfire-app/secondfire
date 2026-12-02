@@ -2,6 +2,46 @@ import { KOALA_HIDDEN_ACCESS } from "@rakazo/contracts";
 
 const configured = new WeakMap<object, object>();
 
+/** Older in-memory clients store just the computer template. Model the new per-chat rows
+ * through the same upsert, stamp and lookup operations as PostgreSQL. Real Prisma has all three. */
+function addComputerRows(client: object) {
+  const table = Reflect.get(client, "computer") ?? {};
+  if (typeof table.upsert === "function" || typeof Reflect.get(client, "$extends") === "function")
+    return;
+  const rows = new Map<string, Record<string, unknown>>();
+  const originalFind = table.findUnique;
+  const originalUpdate = table.update;
+  table.findUnique = async (input: {
+    where: {
+      id?: string;
+      koalaBaseId_koalaAudienceKey?: { koalaBaseId: string; koalaAudienceKey: string };
+    };
+  }) => {
+    const pair = input.where.koalaBaseId_koalaAudienceKey;
+    if (pair)
+      return (
+        [...rows.values()].find(
+          (row) =>
+            row.koalaBaseId === pair.koalaBaseId && row.koalaAudienceKey === pair.koalaAudienceKey,
+        ) ?? null
+      );
+    return rows.get(input.where.id ?? "") ?? originalFind?.call(table, input) ?? null;
+  };
+  table.upsert = async ({ create }: { create: { scopeKey: string; homeKey: string } }) => {
+    if (!create.scopeKey.startsWith("bot:chat-")) throw new Error("Missing test computer upsert");
+    const id = create.scopeKey;
+    if (!rows.has(id)) rows.set(id, { id, ...create });
+    return rows.get(id);
+  };
+  table.update = async (input: { where: { id: string }; data: Record<string, unknown> }) => {
+    const row = rows.get(input.where.id);
+    if (row) return Object.assign(row, input.data);
+    if (originalUpdate) return originalUpdate.call(table, input);
+    throw new Error("Missing test computer row");
+  };
+  Reflect.set(client, "computer", table);
+}
+
 /** Explicit owner/full-access precondition for existing non-permission unit fixtures.
  * Security behavior is exercised against PostgreSQL, never through this fixture.
  * Only the new permission reads are answered here; existing SQL mocks keep their behavior.
@@ -9,6 +49,7 @@ const configured = new WeakMap<object, object>();
 export function withKoalaFullAccessFixture<T extends object>(client: T): T {
   const existing = configured.get(client);
   if (existing) return existing as T;
+  addComputerRows(client);
   const raw = Reflect.get(client, "$queryRaw");
   const fileLeases = new Map<unknown, unknown>();
   const query = (sql: TemplateStringsArray, ...values: unknown[]) => {

@@ -348,7 +348,11 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
       .poll(async () => (await api.completeOAuth({ loginId: begun.loginId })).status)
       .toBe("ready");
     const connection = await api.finishOAuth({ loginId: begun.loginId });
-    await api.organizationConnections.selectForPractices({ id: connection.id });
+    const oauthOption = (await api.organizationConnections.available()).practiceOptions?.find(
+      (option) => option.label.endsWith(" · " + input.modelId),
+    );
+    expect(oauthOption).toBeDefined();
+    await api.organizationConnections.selectForPractices({ id: oauthOption!.id });
     requests.length = 0;
     expect((await ask()).agent?.status).toBe("answered");
     expect(requests.length).toBeGreaterThan(0);
@@ -363,9 +367,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
       .poll(async () => (await api.completeOAuth({ loginId: renewal.loginId })).status)
       .toBe("ready");
     expect((await api.finishOAuth({ loginId: renewal.loginId })).id).toBe(connection.id);
-    expect((await api.organizationConnections.available()).practiceModelId).toBe(
-      connection.id.replace(/^organization:/, ""),
-    );
+    expect((await api.organizationConnections.available()).practiceModelId).toBe(oauthOption!.id);
     await api.organizationConnections.remove({ id: connection.id });
   });
 

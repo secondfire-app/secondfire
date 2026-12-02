@@ -263,11 +263,12 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
           }),
         );
       expect(await blocked()).toBe(false);
-      await fx.owner.query('UPDATE bots SET "modelProvider"=$2,"modelId"=$3 WHERE id=$1', [
-        fx.id("bot"),
-        provider,
-        "immagini",
-      ]);
+      await runAsTenant(owner, () =>
+        fx.db.bot.update({
+          where: { id: fx.id("bot") },
+          data: { modelProvider: provider, modelId: "immagini" },
+        }),
+      );
       expect(await blocked()).toBe(true);
       await fx.owner.query(
         'INSERT INTO organization_model_connections(id,"organizationId",provider,"modelId",label,"secretId",ciphertext) VALUES ($1,$2,$3,$4,$1,$5,$6)',
@@ -482,12 +483,29 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         source: "https://example.test/azienda/prova",
         name: "Raccolta inventata",
       };
-      const { id } = await proposeKoalaInstallation(fx.db, person("M"), input);
-      await proposeKoalaInstallation(
-        fx.db,
-        { ...fx.runs.N, runId: fx.runs.N.id },
-        { ...input, name: "Proposta agente" },
+      const member = person("M"),
+        agent = { ...fx.runs.N, runId: fx.runs.N.id };
+      const { id } = await withKoalaAccessSubject(member, () =>
+        proposeKoalaInstallation(fx.db, member, input),
       );
+      const proposed = await withKoalaAccessSubject(agent, () =>
+        proposeKoalaInstallation(fx.db, agent, { ...input, name: "Proposta agente" }),
+      );
+      const submitted = (actor: typeof member | typeof agent, target: string) =>
+        withKoalaAccessSubject(actor, () =>
+          runAsSystem(
+            "test signed proposal visibility",
+            () =>
+              fx.db.$queryRaw<
+                { id: string }[]
+              >`SELECT id FROM koala_installation_proposals WHERE id=${target}`,
+          ),
+        );
+      expect(await submitted(member, id)).toEqual([{ id }]);
+      expect(await submitted(agent, proposed.id)).toEqual([proposed]);
+      expect(await submitted(agent, id)).toEqual([]);
+      expect(await submitted(person("N"), id)).toEqual([]);
+      expect(await submitted(person("T"), id)).toEqual([{ id }]);
       expect(
         (await koalaInstallationList(fx.db, person("T"))).filter(
           (row) => row.source === input.source,

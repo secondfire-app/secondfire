@@ -666,7 +666,9 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
       const install = await prisma.capabilityInstall.findFirstOrThrow({
         where: { userId: actor.userId, kind: "plugin" },
       });
-      await client({ ...actor, userId: "other-user" }).capabilities.remove({ id: install.id });
+      await expect(
+        client({ ...actor, userId: "other-user" }).capabilities.remove({ id: install.id }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
       expect(
         await prisma.capabilityInstall.findUnique({ where: { id: install.id } }),
       ).not.toBeNull();

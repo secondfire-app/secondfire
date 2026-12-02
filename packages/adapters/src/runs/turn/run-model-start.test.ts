@@ -70,7 +70,7 @@ it("fails a removed organization selection before reading saved personal backups
     vi.fn(),
   );
   expect(result.failure?.message).toBe(
-    "Choose an available organization model or switch to your saved model.",
+    "Il collegamento aziendale non è disponibile. Chiedi al titolare o a un amministratore.",
   );
   expect(findPersonalChoices).not.toHaveBeenCalled();
 });

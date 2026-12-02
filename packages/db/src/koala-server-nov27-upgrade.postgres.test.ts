@@ -48,6 +48,7 @@ const incoming = new Set([
   "29990152000000_koala_company_compatible_models",
   "29990153000000_koala_guest_and_proposal_readers",
   "29990154000000_koala_named_model_grants",
+  "29990155000000_koala_model_creation_and_installation_visibility",
 ]);
 
 function copyInstalledHistory(destination: string) {
@@ -125,7 +126,7 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
         [legacy.space, legacy.person],
       );
       await admin.query(
-        `INSERT INTO space_members(id,"spaceId","organizationId","userId",role,"createdAt") VALUES('sm-archivio',$1,$1,$2,'owner',now())`,
+        `INSERT INTO space_members(id,"spaceId","organizationId","userId",role,"createdAt") VALUES('sm-archivio',$1,$1,$2,'owner',now()) ON CONFLICT ("spaceId","userId") DO UPDATE SET role='owner'`,
         [legacy.space, legacy.person],
       );
       await admin.query(
@@ -156,7 +157,11 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
         `INSERT INTO computers (id,"spaceId","userId",scope,"scopeKey","homeKey",kind,"updatedAt") VALUES($1,$2,$3,'team',$1,$1,'fake',now())`,
         [diskId, legacy.space, legacy.person],
       );
-      await admin.query('UPDATE bots SET "computerId"=$1 WHERE id=$2', [diskId, legacy.bot]);
+      await runAsTenant(
+        { spaceId: legacy.space, userId: legacy.person },
+        () =>
+          runtime.prisma.$executeRaw`UPDATE bots SET "computerId"=${diskId} WHERE id=${legacy.bot}`,
+      );
       const attachmentDigest = createHash("sha256")
         .update(readFileSync(join(archive, known)))
         .digest("hex");
@@ -175,7 +180,7 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
       for (const name of incoming) {
         if (
           name !== frozenFiles &&
-          name !== namedModels &&
+          name < namedModels &&
           name !== "29990141000000_koala_procedure_attachment_versions"
         )
           cpSync(join(migrations, name), join(old, name), { recursive: true });

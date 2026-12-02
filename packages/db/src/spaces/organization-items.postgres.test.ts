@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { createDb } from "../database/client.js";
 import { runAsSystem, runAsTenant } from "../database/row-security.js";
+import { koalaResourcePermissions } from "../koala-resource-permissions.js";
 import { assertNameFreeWhereAvailable } from "./name-claims.js";
 import {
   managedOrganizationId,
@@ -48,6 +49,12 @@ describe.skipIf(!enabled)("an organization's MCP servers (PostgreSQL)", () => {
       ).length,
     }));
 
+  const allowMember = (allow: boolean) =>
+    koalaResourcePermissions(prisma).change(
+      { spaceId: memberOwn, userId: admin },
+      { kind: "tool", resource: serverId, recipient: "person", who: member, allow },
+    );
+
   beforeAll(async () => {
     db = createDb(process.env.DATABASE_URL!);
     prisma = db.prisma;
@@ -89,6 +96,8 @@ describe.skipIf(!enabled)("an organization's MCP servers (PostgreSQL)", () => {
         },
       });
       for (const [userId, spaceId] of [
+        [admin, team],
+        [admin, memberOwn],
         [member, memberOwn],
         [guest, team],
       ] as const)
@@ -119,6 +128,7 @@ describe.skipIf(!enabled)("an organization's MCP servers (PostgreSQL)", () => {
         },
       });
     });
+    await allowMember(true);
   });
 
   afterAll(async () => {
@@ -133,10 +143,24 @@ describe.skipIf(!enabled)("an organization's MCP servers (PostgreSQL)", () => {
     await db.pool.end();
   });
 
-  it("reaches every member's agents, with its credential, in each of its Spaces", async () => {
+  it("reaches the administrator and the explicitly assigned member with its credential", async () => {
     const everything = { rows: 1, secrets: 1, servers: 1, serverSecrets: 1 };
     expect(await reachable(team, admin)).toEqual(everything);
     expect(await reachable(memberOwn, member)).toEqual(everything);
+  });
+
+  it("withdraws the shared server and its credential together when the office revokes access", async () => {
+    await allowMember(false);
+    try {
+      expect(await reachable(memberOwn, member)).toEqual({
+        rows: 0,
+        secrets: 0,
+        servers: 0,
+        serverSecrets: 0,
+      });
+    } finally {
+      await allowMember(true);
+    }
   });
 
   it("never reaches a guest or another organization", async () => {
