@@ -190,12 +190,12 @@ export function withKoalaFullAccessFixture<T extends object>(
   const wrapped =
     typeof transaction === "function"
       ? Object.assign(
-          (work: unknown, ...options: unknown[]) =>
+          (work: unknown, ...transactionOptions: unknown[]) =>
             Reflect.apply(transaction, client, [
               typeof work === "function"
                 ? (tx: object) => work(withKoalaFullAccessFixture(tx, options))
                 : work,
-              ...options,
+              ...transactionOptions,
             ]),
           transaction,
         )
