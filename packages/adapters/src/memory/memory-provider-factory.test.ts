@@ -78,7 +78,7 @@ afterEach(() => {
 describe("SpaceMemoryProviderResolver", () => {
   it("versions cleanup by stored records, without invalidating it for learning options", async () => {
     const { resolver, prisma } = resolverFor(JSON.stringify({ apiKey: "fake-key" }), {
-      provider: "hindsight",
+      provider: "supermemory",
     });
     const config = await prisma.spaceMemoryConfig.findUnique();
     const original = (await resolver.resolve("space-1"))!.provider.connectionIdentity;
@@ -109,7 +109,8 @@ describe("SpaceMemoryProviderResolver", () => {
       });
 
       await expect(resolver.resolve("workspace-1")).resolves.toBeNull();
-      expect(lookup).toHaveBeenCalled();
+      if (provider === "hindsight") expect(lookup).not.toHaveBeenCalled();
+      else expect(lookup).toHaveBeenCalled();
       expect(secrets.load).not.toHaveBeenCalled();
     },
   );

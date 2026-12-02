@@ -318,6 +318,7 @@ export const taskTools: ToolHandlers = {
         {
           name: args.name ? String(args.name) : undefined,
           skillId: args.skillId ? String(args.skillId) : undefined,
+          files: args.files,
           newName: args.newName ? String(args.newName) : undefined,
           description: args.description !== undefined ? String(args.description) : undefined,
           body: args.body !== undefined ? String(args.body) : undefined,

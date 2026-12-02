@@ -35,6 +35,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
     const rpc = (person: KoalaPracticePerson, tenant = company) =>
       createRouterClient(
         createRouter({
+          organizationSharingReady: true,
           prisma: db.prisma,
           events: createThreadEvents(db.prisma),
           jobs,

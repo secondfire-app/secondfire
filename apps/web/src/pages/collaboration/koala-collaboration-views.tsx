@@ -306,7 +306,10 @@ export function KoalaProcedureHistory({
                 ? t`Approved by ${version.approverName}, ${when(version.decidedAt ?? version.createdAt)}`
                 : when(version.createdAt)}
           </span>
-          {canDecide && version.status === "superseded" && version.change !== "delete" ? (
+          {canDecide &&
+          !version.attachmentsUnrecorded &&
+          version.status === "superseded" &&
+          version.change !== "delete" ? (
             <Button
               size="xs"
               variant="outline"
@@ -382,6 +385,18 @@ export function KoalaProcedureProposalsView({
           ) : (
             <Diff before={active?.content ?? ""} after={proposal.content} />
           )}
+          {Array.from(
+            new Set([...Object.keys(active?.files ?? {}), ...Object.keys(proposal.files ?? {})]),
+          )
+            .sort()
+            .map((path) =>
+              active?.files?.[path] === proposal.files?.[path] ? null : (
+                <details key={path} className="min-w-0">
+                  <summary className="cursor-pointer [overflow-wrap:anywhere]">{path}</summary>
+                  <Diff before={active?.files?.[path] ?? ""} after={proposal.files?.[path] ?? ""} />
+                </details>
+              ),
+            )}
           <div className="flex flex-wrap gap-2">
             {canDecide ? (
               <>

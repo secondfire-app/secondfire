@@ -4,7 +4,7 @@ titolo: Impostazioni
 pubblico: persone
 riassunto: Dove si trovano le impostazioni e che cosa c'è in ogni sezione.
 stato: pronto
-aggiornato: 2026-11-27
+aggiornato: 2026-12-02
 ---
 
 Le impostazioni si aprono dal menu dell'account, in fondo alla barra (sul telefono in alto a sinistra), voce «Impostazioni».
@@ -48,15 +48,13 @@ Se cerchi un collegamento in un elenco pubblico, controlla l'indirizzo mostrato 
 
 In «Generali» puoi scegliere se vedere il selettore del modello nella chat e se leggere una risposta mentre l'agente la scrive. Queste due scelte seguono il tuo account anche sugli altri dispositivi. Per esempio, puoi spegnere la comparsa progressiva del testo e leggere la risposta quando è completa.
 
-## Il modello predefinito dell'installazione
+## I modelli dell’azienda
 
-Chi gestisce l'installazione può impostare da «Modelli» il modello predefinito per le persone che non ne hanno scelto uno. Si possono scegliere soltanto fornitori e modelli ammessi da Koala. Se un collegamento non è più utilizzabile, Koala chiede di sistemarlo: non passa di nascosto a un'altra chiave. Collegare un abbonamento conserva il modello e l'impegno scelti.
+Il titolare o un amministratore collega per l’azienda un abbonamento con accesso OAuth oppure un servizio a consumo. Nella chat scegli fra i modelli collegati dall’azienda e ammessi da Koala. Puoi cambiare l’impegno per una risposta. Se una scelta salvata viene revocata, scegli un altro modello aziendale disponibile.
 
-Nelle impostazioni di un modello puoi scegliere anche l'impegno da usare quando una chat o una routine non ne indica uno. Per esempio, imposta un impegno medio come partenza e scegli un impegno maggiore soltanto per un lavoro complesso. Le scelte già salvate restano.
+Quando la generazione di immagini e video è abilitata per l’installazione, le relative scelte sono limitate ai modelli aziendali disponibili per quel lavoro.
 
-## Immagini e video
-
-La generazione con le chiavi personali resta spenta finché chi gestisce l'installazione non la abilita. Quando è abilitata e il collegamento offre modelli ammessi, in «Modelli» trovi «Immagini e video». Puoi scegliere quale usare, per esempio per chiedere «Prepara un'immagine per il volantino». Il costo è del servizio collegato; Koala continua a controllare quali richieste possono uscire.
+Il titolare o un amministratore sceglie in «Modelli» anche il modello per le pratiche del commercialista. L’azienda cliente della pratica sostiene il costo. Se il modello manca o viene revocato, il commercialista legge il motivo, la domanda si ferma senza addebiti e il titolare vede un avviso.
 
 ## Parole da riconoscere nella dettatura
 

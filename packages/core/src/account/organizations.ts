@@ -1,4 +1,5 @@
 import type { OrganizationList, SpaceMembers } from "@rakazo/contracts";
+import { KOALA_ORGANIZATION_SHARING_READY } from "@rakazo/contracts";
 
 type Organization = OrganizationList["organizations"][number];
 
@@ -52,14 +53,17 @@ export function canManageOrganizationMembers(organization: Organization): boolea
   return organization.role !== "member";
 }
 
-export function canShareWithOrganization(organization: Organization | undefined): boolean {
-  return organization !== undefined && canManageOrganizationMembers(organization);
+export function canShareWithOrganization(
+  organization: Organization | undefined,
+  ready = KOALA_ORGANIZATION_SHARING_READY,
+): boolean {
+  return ready && organization !== undefined && canManageOrganizationMembers(organization);
 }
 
 export function connectionSharingOrganization(
   organization: Organization | undefined,
 ): string | null {
-  return organization && organization.memberCount > 1 && canManageOrganizationMembers(organization)
+  return organization && organization.memberCount > 1 && canShareWithOrganization(organization)
     ? organization.name
     : null;
 }

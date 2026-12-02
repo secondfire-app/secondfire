@@ -2,17 +2,15 @@ import { ORPCError } from "@orpc/server";
 import type { SavedDeploymentModel } from "@rakazo/adapters";
 import {
   adminDeploymentModel,
-  deploymentModelRole,
-  findConnectedModelCredential,
-  hasHostedModelCredits,
+  companyModelForChoice,
   hostCredentialSource,
-  ModelProviderNotAllowedError,
   mcpStdioAvailable,
+  ORGANIZATION_MODEL_CONNECTION_PREFIX,
   resolveMemberMainModel,
   sandboxKindCapabilities,
-  selectConfiguredModel,
+  selectedOrganizationModelConnection,
 } from "@rakazo/adapters";
-import type { Actor, Me, ModelRoleChoice } from "@rakazo/contracts";
+import type { Actor, Me } from "@rakazo/contracts";
 import {
   AccountChatPreferencesSchema,
   attachmentMaxBytes,
@@ -178,40 +176,29 @@ export async function deploymentModelAccess(
   };
 }
 
-/** The main model chat runs: the member's while it can run, else the deployment's. */
+/** Chat can start when its company connection is still available. */
 export async function modelSetup(deps: RouterDeps, actor: Actor) {
   const [member, settings] = await Promise.all([
     resolveMemberMainModel({ prisma: deps.prisma, secretStore: deps.secrets }, actor),
     deps.prisma.deploymentSettings.findUnique({ where: { id: "default" } }),
   ]);
-  const main =
-    member &&
-    (member.credential ||
-      member.organizationConnectionId ||
-      (deps.billing?.modelCreditsEnabled &&
-        (await hasHostedModelCredits(deps.prisma, actor, member.provider))))
-      ? member
-      : null;
-  const deploymentAccess = await deploymentModelAccess(deps, actor, settings);
-  let model: ModelRoleChoice | null = main;
-  if (!model) {
-    try {
-      model = deploymentModelRole("main", {
-        settings,
-        deployment: { provider: deps.env.defaultProvider, model: deps.env.defaultModel },
-      }).primary;
-    } catch (error) {
-      if (!(error instanceof ModelProviderNotAllowedError)) throw error;
-      // Koala: let the person repair the connection without falling back to another server key.
-      deploymentAccess.hasDeployment = false;
-    }
-  }
+  const available = member?.organizationConnectionId
+    ? await selectedOrganizationModelConnection(
+        deps.prisma,
+        actor,
+        ORGANIZATION_MODEL_CONNECTION_PREFIX + member.organizationConnectionId,
+        member.provider,
+        member.modelId,
+      )
+    : null;
+  const main = available ? member : null;
   return {
     main,
-    model,
+    model: main,
     settings,
-    ...deploymentAccess,
-    needsModel: deps.env.agentRuntime !== "scripted" && !main && !deploymentAccess.hasDeployment,
+    creditsAvailable: false,
+    hasDeployment: false,
+    needsModel: deps.env.agentRuntime !== "scripted" && !main,
   };
 }
 
@@ -222,19 +209,11 @@ export async function botsRunOwnModels(deps: RouterDeps, actor: Actor, botIds: s
     select: { modelProvider: true, modelId: true, thinkingLevel: true },
   });
   const credentials = await Promise.all(
-    bots.map(async (bot) => {
-      const overrideCredential = bot.modelProvider
-        ? await findConnectedModelCredential(
-            deps.prisma,
-            deps.secrets,
-            actor,
-            bot.modelProvider,
-            bot.modelId,
-          )
-        : null;
-      return selectConfiguredModel({ override: bot, overrideCredential, main: null, defaults: {} })
-        .credential;
-    }),
+    bots.map((bot) =>
+      bot.modelProvider && bot.modelId
+        ? companyModelForChoice(deps.prisma, actor, bot.modelProvider, bot.modelId)
+        : null,
+    ),
   );
   return credentials.every(Boolean);
 }

@@ -508,6 +508,7 @@ model RateLimit {
 }
 
 model Organization {
+  practiceModelNoticeAt DateTime?
   id           String              @id
   name         String
   slug         String
@@ -546,6 +547,7 @@ model OrganizationModelConnection {
   label          String
   secretId       String
   ciphertext     String
+  forPractices   Boolean      @default(false)
   supportsImages Boolean      @default(false)
   createdAt      DateTime     @default(now())
 

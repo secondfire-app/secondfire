@@ -31,11 +31,7 @@ import { resolveChatModelPreference } from "../../koala-chat-model.js";
 import { koalaCompanyName } from "../../koala-identity.prompt.js";
 import { loadBotMessageContext } from "../../messaging/bot-messages.js";
 import { resolveMemberMainModel } from "../../models/model-roles.js";
-import {
-  findConnectedModelCredential,
-  runModelChoice,
-  UNKNOWN_PROVIDER_MODEL,
-} from "../../models/model-selection.js";
+import { runModelChoice, UNKNOWN_PROVIDER_MODEL } from "../../models/model-selection.js";
 import { loadPurchaseRedactions } from "../../payments/purchase-service.js";
 import {
   mergeConnectedPlugins,
@@ -338,19 +334,7 @@ export async function loadRunRecords(
   const modelChoice: Awaited<ReturnType<typeof resolveChatModelPreference>> = pinnedComputerModels
     ? runModelChoice(run, bot)
     : await resolveChatModelPreference(deps, { run, bot, groupId: thread.groupId, fromUser });
-  const hasModelOverride = Boolean(modelChoice.modelProvider && modelChoice.modelId);
-  const overrideCredential =
-    !pinnedComputerModels && hasModelOverride && modelChoice.modelProvider
-      ? (modelChoice.credential ??
-        (await findConnectedModelCredential(
-          deps.prisma,
-          deps.secretStore,
-          run,
-          modelChoice.modelProvider,
-          modelChoice.modelId,
-          { credentialId: modelChoice.credentialId },
-        )))
-      : null;
+  const overrideCredential = null;
   return {
     historyReach,
     ownerComputerRoutine,

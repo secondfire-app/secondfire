@@ -1,13 +1,8 @@
 import { createHash } from "node:crypto";
 import { ORPCError } from "@orpc/server";
 import { createAdapterContext } from "@rakazo/adapter-kit";
-import {
-  koalaPickerAdmits,
-  ModelProviderNotAllowedError,
-  ModelSignInError,
-} from "@rakazo/adapters";
+import { koalaPickerAdmits } from "@rakazo/adapters";
 import type {
-  Actor,
   KoalaPracticeActivityDto,
   KoalaPracticeChatDto,
   KoalaPracticeMessageDto,
@@ -23,7 +18,6 @@ import type {
 import {
   addKoalaPracticePerson,
   addKoalaSourceVersion,
-  appliedModelRole,
   ConsultantError,
   cancelKoalaPracticeInvite,
   claimKoalaPracticeInvites,
@@ -54,13 +48,7 @@ import {
 } from "@rakazo/db";
 import { windowCounter } from "../http/window-counter.js";
 import { askKoalaPracticeAgent } from "../koala-practice-chat-ask.js";
-import {
-  KOALA_CONSULTANT_MODEL_SPACE,
-  koalaConsultantModel,
-  koalaConsultantModelChoices,
-  koalaConsultantSubscriptions,
-} from "../koala-practice-chat-model.js";
-import { modelConnectionTarget } from "../models/model-credentials.js";
+import { companyPracticeModel } from "../koala-practice-chat-model.js";
 import type { RouterContext } from "./context.js";
 import {
   koalaDecodeSourceFile,
@@ -68,7 +56,6 @@ import {
   koalaSourceDto,
 } from "./koala-practice-memory.js";
 import { koalaPracticeCall } from "./koala-practices.js";
-import { assertAllowedConnection, koalaModelSignInSaver } from "./models.js";
 
 /** Koala fork, chat di pratica: who writes, and in which company's space. */
 export type KoalaPracticeChatScope = { spaceId: string; userId: string; consultant: boolean };
@@ -92,29 +79,12 @@ const activityDto = (activity: KoalaPracticeActivityView): KoalaPracticeActivity
 });
 
 export function practiceChatRoutes(ctx: RouterContext) {
-  const { authed, deps, connectModelCredential } = ctx;
-  const saveSignIn = koalaModelSignInSaver(ctx);
-  /**
-   * Blocco C, abbonamenti: the consultant's sign-ins live in this process only, keyed by their
-   * account outside any company (no row in a company's space). The company people's sign-ins
-   * keep their own `oauthLogins`.
-   */
-  const signIns = () => {
-    if (!deps.consultantOAuthLogins)
-      throw new ORPCError("FORBIDDEN", { message: "Accesso con abbonamento non disponibile" });
-    return deps.consultantOAuthLogins;
-  };
-  const consultantOwnAccount = async (actor: Actor) => {
-    if (!(await isConsultantAccount(deps.prisma, actor.userId)))
-      throw new ORPCError("FORBIDDEN", {
-        message: "Collega i tuoi modelli da Impostazioni, Modelli",
-      });
-    return { ...actor, spaceId: KOALA_CONSULTANT_MODEL_SPACE };
-  };
-  const signInRefusal = (error: unknown): never => {
-    if (error instanceof ModelSignInError || error instanceof ModelProviderNotAllowedError)
-      throw new ORPCError("BAD_REQUEST", { message: error.message, cause: error });
-    throw error;
+  const { authed, deps } = ctx;
+  const companyModelsOnly = () => {
+    throw new ORPCError("FORBIDDEN", {
+      message:
+        "Il modello delle pratiche lo sceglie l’azienda cliente. Non puoi collegare un modello personale.",
+    });
   };
   const consultants = createConsultantService(deps.prisma);
   // Per person, per minute: messages, questions to the agent, documents, invitations.
@@ -218,123 +188,33 @@ export function practiceChatRoutes(ctx: RouterContext) {
           };
         });
       }),
-      model: authed.practiceChat.model.handler(async ({ context }) => {
-        const actor = context.actor;
-        if (await isConsultantAccount(deps.prisma, actor.userId)) {
-          const own = await koalaConsultantModel(deps.prisma, actor.userId);
-          return {
-            side: "consultant" as const,
-            model: own
-              ? {
-                  provider: own.provider,
-                  modelId: own.modelId,
-                  label: own.label,
-                  // Koala fork: a saved model Koala Gateway refuses reads as unavailable.
-                  available: koalaPickerAdmits(own.provider, own.modelId),
-                }
-              : null,
-            choices: koalaConsultantModelChoices(),
-            subscriptions: koalaConsultantSubscriptions(),
-          };
-        }
-        // A company person writes with their own connections, as in any chat: shown, not set here.
-        const { primary } = await appliedModelRole(deps.prisma, actor, "main");
+      model: authed.practiceChat.model.handler(async ({ context, input }) => {
+        const consultant = await isConsultantAccount(deps.prisma, context.actor.userId);
+        const selected = input?.practiceId
+          ? await within(context.actor, input.spaceId, (scope) =>
+              companyPracticeModel(deps.prisma, scope, input.practiceId!),
+            )
+          : null;
         return {
-          side: "company" as const,
-          model: primary
+          side: consultant ? ("consultant" as const) : ("company" as const),
+          model: selected
             ? {
-                provider: primary.provider,
-                modelId: primary.modelId,
-                label: primary.provider,
-                available: koalaPickerAdmits(primary.provider, primary.modelId),
+                provider: selected.provider,
+                modelId: selected.modelId,
+                label: selected.label,
+                available: koalaPickerAdmits(selected.provider, selected.modelId),
               }
             : null,
           choices: [],
           subscriptions: [],
         };
       }),
-      beginOAuth: authed.practiceChat.beginOAuth.handler(async ({ context, input }) => {
-        const own = await consultantOwnAccount(context.actor);
-        const admitted = koalaConsultantSubscriptions().some(
-          (subscription) =>
-            subscription.provider === input.provider && subscription.models.includes(input.modelId),
-        );
-        if (!admitted)
-          throw new ORPCError("BAD_REQUEST", { message: "Abbonamento non ammesso da Koala" });
-        assertAllowedConnection(input.provider, "oauth");
-        // A new sign-in renews this provider's newest connection of their own account.
-        const target = await modelConnectionTarget(deps, own, input.provider, undefined);
-        return signIns()
-          .begin({
-            userId: own.userId,
-            spaceId: own.spaceId,
-            provider: input.provider,
-            credentialId: target?.id ?? null,
-            modelId: input.modelId,
-            makeDefault: true,
-            settingsScope: "account",
-            codePage: input.codePage,
-            signal: context.signal,
-            persist: saveSignIn(own),
-          })
-          .catch(signInRefusal);
-      }),
-      submitOAuthCode: authed.practiceChat.submitOAuthCode.handler(async ({ context, input }) => {
-        const own = await consultantOwnAccount(context.actor);
-        return signIns()
-          .submit(input.loginId, own, input.code, saveSignIn(own))
-          .catch(signInRefusal);
-      }),
-      completeOAuth: authed.practiceChat.completeOAuth.handler(async ({ context, input }) => {
-        const own = await consultantOwnAccount(context.actor);
-        const result = await signIns().complete(input.loginId, own).catch(signInRefusal);
-        if (result.status === "error") return { status: "error" as const, error: result.error };
-        return result.status === "connected"
-          ? { status: "ready" as const }
-          : { status: "pending" as const };
-      }),
-      finishOAuth: authed.practiceChat.finishOAuth.handler(async ({ context, input }) => {
-        const own = await consultantOwnAccount(context.actor);
-        const result = await signIns().finish(input.loginId, own).catch(signInRefusal);
-        if (result.status === "pending")
-          throw new ORPCError("CONFLICT", { message: "L'accesso non è ancora finito." });
-        if (result.status === "error") throw new ORPCError("NOT_FOUND", { message: result.error });
-        const model = await koalaConsultantModel(deps.prisma, own.userId);
-        if (!model) throw new ORPCError("BAD_REQUEST", { message: "Collegamento non riuscito" });
-        return { model: { provider: model.provider, modelId: model.modelId, label: model.label } };
-      }),
-      cancelOAuth: authed.practiceChat.cancelOAuth.handler(async ({ context, input }) => {
-        const own = await consultantOwnAccount(context.actor);
-        await signIns().cancel(input.loginId, own);
-        return { ok: true as const };
-      }),
-      connectModel: authed.practiceChat.connectModel.handler(async ({ context, input, signal }) => {
-        const actor = context.actor;
-        if (!(await isConsultantAccount(deps.prisma, actor.userId)))
-          throw new ORPCError("FORBIDDEN", {
-            message: "Collega i tuoi modelli da Impostazioni, Modelli",
-          });
-        const admitted = koalaConsultantModelChoices().some(
-          (choice) => choice.provider === input.provider && choice.models.includes(input.modelId),
-        );
-        if (!admitted)
-          throw new ORPCError("BAD_REQUEST", { message: "Modello non ammesso da Koala" });
-        // The consultant's own account: outside every company, as their session already is.
-        await connectModelCredential(
-          { ...actor, spaceId: KOALA_CONSULTANT_MODEL_SPACE },
-          {
-            provider: input.provider,
-            apiKey: input.apiKey,
-            modelId: input.modelId,
-            makeDefault: true,
-            scope: "account",
-          },
-          signal,
-        );
-        const own = await koalaConsultantModel(deps.prisma, actor.userId);
-        if (!own) throw new ORPCError("BAD_REQUEST", { message: "Collegamento non riuscito" });
-        return { model: { provider: own.provider, modelId: own.modelId, label: own.label } };
-      }),
+      beginOAuth: authed.practiceChat.beginOAuth.handler(companyModelsOnly),
+      submitOAuthCode: authed.practiceChat.submitOAuthCode.handler(companyModelsOnly),
+      completeOAuth: authed.practiceChat.completeOAuth.handler(companyModelsOnly),
+      finishOAuth: authed.practiceChat.finishOAuth.handler(companyModelsOnly),
+      cancelOAuth: authed.practiceChat.cancelOAuth.handler(companyModelsOnly),
+      connectModel: authed.practiceChat.connectModel.handler(companyModelsOnly),
       inviteConsultant: authed.practiceChat.inviteConsultant.handler(({ context, input }) => {
         limited(invitations(context.actor.userId), 10);
         return within(context.actor, undefined, async (scope) => {

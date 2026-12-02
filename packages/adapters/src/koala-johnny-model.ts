@@ -3,7 +3,6 @@ import { koalaJohnnyWrote, runAsTenant } from "@rakazo/db";
 import { resolveChatModelPreference } from "./koala-chat-model.js";
 import { resolveMemberMainModel } from "./models/model-roles.js";
 import type { ModelChoice } from "./models/model-selection.js";
-import { findConnectedModelCredential } from "./models/model-selection.js";
 import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
 
 /**
@@ -70,18 +69,6 @@ export async function koalaJohnnyOwnerModelRecords(
       resolveMemberMainModel(deps, modelRun),
       resolveChatModelPreference(deps, { run: modelRun, bot, groupId, fromUser: true }),
     ]);
-    const overrideCredential =
-      modelChoice.modelProvider && modelChoice.modelId
-        ? (modelChoice.credential ??
-          (await findConnectedModelCredential(
-            deps.prisma,
-            deps.secretStore,
-            modelRun,
-            modelChoice.modelProvider,
-            modelChoice.modelId,
-            { credentialId: modelChoice.credentialId },
-          )))
-        : null;
-    return { modelRun, main, modelChoice, overrideCredential };
+    return { modelRun, main, modelChoice, overrideCredential: null };
   });
 }

@@ -8,7 +8,6 @@ import {
   selectCompatibleModelCredential,
   usableModelId,
 } from "@rakazo/contracts";
-import { MODEL_UNPRICED_FOR_CREDITS_ERROR } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   chooseModelCredential,
@@ -18,6 +17,7 @@ import {
   modelCredentialProviderFilter,
   organizationForMember,
 } from "@rakazo/db";
+import { loadChatModelConnections } from "../koala-chat-model-catalog.js";
 import { approvedModelCreditOffering, modelCreditOfferings } from "../model-credits/offerings.js";
 import { availableModelCreditOfferings } from "../model-credits/routing.js";
 import {
@@ -875,125 +875,33 @@ export async function validateBotModelChange(
 ): Promise<BotModelChangeResult> {
   const scope = { userId: input.userId, spaceId: input.spaceId };
   const { provider, model } = input;
-  const changing = provider !== input.current?.provider || model !== input.current?.model;
-  if (!changing && modelProviderPolicy() && provider && model && provider !== deps.hostedProvider) {
-    const credential = await findConnectedModelCredential(
-      deps.prisma,
-      deps.secretStore,
-      scope,
-      provider,
-      model,
-    );
-    const error = await modelCredentialPolicyError(
-      deps.prisma,
-      deps.secretStore,
-      input.userId,
-      provider,
-      credential,
-    );
-    if (error) return { ok: false, error };
-  }
-  if (changing && provider && model) {
-    // Koala fork: a model Koala Gateway would refuse is not saved, whatever list offered it.
-    const gatewayError = koalaModelChoiceError(provider, model);
-    if (gatewayError) return { ok: false, error: gatewayError };
-    if (!modelProviderAllowed(modelProviderAllowlist(), provider)) {
-      return { ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_ERROR };
-    }
-    const hosted =
-      Boolean(deps.hostedProvider) && (await hasHostedModelCredits(deps.prisma, scope, provider));
-    const credential = hosted
-      ? null
-      : await findConnectedModelCredential(deps.prisma, deps.secretStore, scope, provider, model);
-    if (!credential) {
-      if (
-        hosted &&
-        (modelCreditOfferings()
-          ? approvedModelCreditOffering(provider, model)
-          : isCatalogModelChoice(provider, model))
-      ) {
-        if (!creditsCanPriceModel({ provider, id: model }))
-          return { ok: false, error: MODEL_UNPRICED_FOR_CREDITS_ERROR };
-        const allowed = listPiCatalog().find(
-          (entry) => entry.provider === provider && entry.id === model,
-        )?.thinkingLevels;
-        if (
-          input.thinkingLevel &&
-          allowed &&
-          !allowed.some((level) => level === input.thinkingLevel)
-        )
-          return { ok: false, error: "Unsupported thinking level" };
-        return { ok: true, provider, model, thinkingLevel: input.thinkingLevel ?? null };
-      }
-      return { ok: false, error: PINNED_PROVIDER_NOT_CONNECTED };
-    }
-    if (modelProviderPolicy()) {
-      const policyError = await validateStoredModelAuth(
-        deps.prisma,
-        deps.secretStore,
-        input.userId,
-        credential.secretId,
-        provider,
-        model,
-      );
-      if (policyError === MODEL_PROVIDER_NOT_ALLOWED_MESSAGE)
-        return { ok: false, error: policyError };
-    }
-    const inCatalog =
-      isCatalogModelChoice(provider, model) ||
-      (await credentialLiveListsModel(
-        deps.prisma,
-        deps.secretStore,
-        input.userId,
-        credential.secretId,
-        provider,
-        model,
-        deps.codexCatalog,
-      ));
-    if (provider === OPENAI_COMPATIBLE_PROVIDER_ID) {
-      const error = await validateConnectedModelChoice(
-        deps.prisma,
-        deps.secretStore,
-        scope,
-        provider,
-        model,
-      );
-      if (error) return { ok: false, error };
-    } else if (!inCatalog && credential.defaultModel !== model) {
-      return { ok: false, error: UNKNOWN_PROVIDER_MODEL };
-    }
-    if (inCatalog) {
-      const authError = await validateStoredModelAuth(
-        deps.prisma,
-        deps.secretStore,
-        input.userId,
-        credential.secretId,
-        provider,
-        model,
-        deps.codexCatalog,
-        {
-          onExpiredToken: () => deps.refreshExpiredCredential(scope, credential.secretId, provider),
-        },
-      );
-      if (authError) return { ok: false, error: authError };
-    }
-  }
   const thinkingLevel = input.thinkingLevel ?? null;
-  if (thinkingLevel) {
-    const defaults = provider && model ? null : await deps.defaultModel();
-    const effectiveProvider = provider ?? defaults?.provider;
-    const effectiveModelId = model ?? defaults?.model;
-    if (effectiveProvider && effectiveModelId) {
-      const { allowed } = await prepareAllowedThinkingLevels(
-        deps,
-        scope,
-        effectiveProvider,
-        effectiveModelId,
+  const changing = provider !== input.current?.provider || model !== input.current?.model;
+  const defaultModel = (!provider || !model) && thinkingLevel ? await deps.defaultModel() : null;
+  const selectedProvider = provider ?? defaultModel?.provider;
+  const selectedId = model ?? defaultModel?.model;
+  if (selectedProvider && selectedId && (changing || thinkingLevel || modelProviderPolicy())) {
+    const policy = koalaModelChoiceError(selectedProvider, selectedId);
+    if (policy) return { ok: false, error: policy };
+    if (!modelProviderAllowed(modelProviderAllowlist(), selectedProvider))
+      return { ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_ERROR };
+    const { connections } = await loadChatModelConnections(deps, scope);
+    const matches = connections
+      .flatMap((connection) => connection.models)
+      .filter(
+        (option) =>
+          option.provider === canonicalPiProviderId(selectedProvider) &&
+          option.modelId === selectedId,
       );
-      if (allowed && !allowed.includes(thinkingLevel)) {
-        return { ok: false, error: `Thinking level must be one of: ${allowed.join(", ")}` };
-      }
-    }
+    if (!matches.length) return { ok: false, error: "Scegli un modello collegato dall’azienda." };
+    if (
+      thinkingLevel &&
+      !matches.some((option) => option.thinkingLevels.some((level) => level === thinkingLevel))
+    )
+      return {
+        ok: false,
+        error: "Scegli un livello di impegno disponibile per il modello aziendale.",
+      };
   }
   return { ok: true, provider, model, thinkingLevel };
 }

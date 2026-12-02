@@ -21,6 +21,7 @@ const emptyDraft: Draft = { label: "", modelId: "", apiKey: "", baseUrl: "" };
 
 type Change =
   | { kind: "select"; id: string | null }
+  | { kind: "practice"; id: string | null }
   | { kind: "remove"; id: string }
   | { kind: "create"; input: OrganizationModelConnectInput };
 
@@ -43,6 +44,8 @@ export function OrganizationModelSettings({
     save: async (change: Change, send) => {
       if (change.kind === "select")
         await send("models/organizationConnections/select", { id: change.id });
+      else if (change.kind === "practice")
+        await send("models/organizationConnections/selectForPractices", { id: change.id });
       else if (change.kind === "remove")
         await send("models/organizationConnections/remove", { id: change.id });
       else await send("models/organizationConnections/create", change.input);
@@ -73,11 +76,11 @@ export function OrganizationModelSettings({
       {view.connections.length || view.selectedId ? (
         <View style={styles.card}>
           <MenuPicker
-            label={t`Organization override for this Space`}
+            label="Modello aziendale per questo spazio"
             value={view.selectedId ?? ""}
             placeholder={t`Unavailable organization model`}
             choices={[
-              { key: "", label: t`Use saved main model` },
+              { key: "", label: "Nessun modello aziendale selezionato" },
               ...view.connections.map((entry) => ({ key: entry.id, label: entry.label })),
             ]}
             disabled={save.pending}
@@ -87,6 +90,23 @@ export function OrganizationModelSettings({
       ) : null}
       {view.canManage ? (
         <>
+          <MenuPicker
+            label="Modello aziendale per le pratiche"
+            placeholder="Nessun modello"
+            value={view.practiceModelId ?? ""}
+            choices={[
+              { key: "", label: "Nessun modello" },
+              ...view.connections.map((item) => ({ key: item.id, label: item.label })),
+            ]}
+            disabled={save.pending}
+            onChange={(id) => save.run({ kind: "practice", id: id || null })}
+          />
+          {view.practiceModelNotice ? (
+            <Text accessibilityRole="alert">
+              Una domanda del commercialista si è fermata senza addebiti. Scegli un modello
+              aziendale disponibile per le pratiche.
+            </Text>
+          ) : null}
           <DisclosureRow
             label={t`Add organization model`}
             expanded={adding}

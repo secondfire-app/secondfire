@@ -58,6 +58,8 @@ function versionDto(
     name: version.name,
     description: version.description,
     content: version.content,
+    files: version.files,
+    attachmentsUnrecorded: Boolean(version.organizationId && version.files === null),
     change: version.change,
     status: version.status,
     origin: version.origin,

@@ -16,7 +16,7 @@ const model = listPiCatalog().find(
 const choice = {
   provider: model.provider,
   modelId: model.id,
-  credentialId: "connection-a",
+  credentialId: "organization:connection-a",
   thinkingLevel: "high" as const,
 };
 const bot = { modelProvider: null, modelId: null, thinkingLevel: null };
@@ -45,6 +45,22 @@ function setup(rows: Array<Record<string, unknown>> = [], connected = true) {
   };
   const prisma = {
     chatModelPreference: table,
+    organizationModelConnection: {
+      findMany: vi.fn(async ({ where }) =>
+        connected &&
+        where.organization.AND.some(
+          (clause: { spaces?: { some: { memberships: { some: { userId: string } } } } }) =>
+            clause.spaces?.some?.memberships?.some?.userId === scope.userId,
+        )
+          ? credentials.map((row) => ({
+              ...row,
+              modelId: model.id,
+              ciphertext: "invented-key",
+              label: "Azienda A",
+            }))
+          : [],
+      ),
+    },
     userModelCredential: {
       findFirst: vi.fn(async ({ where }) =>
         connected
@@ -89,7 +105,7 @@ describe("Koala personal chat model", () => {
       modelProvider: choice.provider,
       modelId: choice.modelId,
       thinkingLevel: "high",
-      credentialId: "connection-a",
+      credentialId: "organization:connection-a",
     });
   });
   it("preserves the existing full model selection without a preference", async () => {
@@ -110,7 +126,7 @@ describe("Koala personal chat model", () => {
       provider: model.provider,
       id: model.id,
       credential: { id: "main" },
-      connectionId: "connection-a",
+      connectionId: "organization:connection-a",
       thinkingLevel: "high",
     });
   });
@@ -187,7 +203,7 @@ describe("Koala personal chat model", () => {
         modelProvider: choice.provider,
         modelId: choice.modelId,
         thinkingLevel: "high",
-        credentialId: "connection-a",
+        credentialId: "organization:connection-a",
       });
       expect(deps.table.updateMany).not.toHaveBeenCalled();
       expect(deps.rows[0]).toMatchObject(choice);
@@ -309,7 +325,10 @@ it("does not clear a preference on a temporary secret-store failure", async () =
   // The established secret loader distinguishes unreadable material from explicit revocation.
   // A transient store outage must never delete the person's choice.
   await readChatModelPreference(deps, scope, { botId: run.botId }).catch(() => undefined);
-  expect(deps.rows[0]).toMatchObject({ modelId: model.id, credentialId: "connection-a" });
+  expect(deps.rows[0]).toMatchObject({
+    modelId: model.id,
+    credentialId: "organization:connection-a",
+  });
 });
 it("validates effort against the same available catalog used by the menu", async () => {
   const deps = { ...setup(), catalog: [{ ...model, thinkingLevels: ["low" as const] }] };
@@ -393,7 +412,7 @@ it("uses the person's group preference for an agent handoff, but never outside a
       groupId: "group-a",
       fromUser: false,
     }),
-  ).toMatchObject({ modelId: model.id, credentialId: "connection-a" });
+  ).toMatchObject({ modelId: model.id, credentialId: "organization:connection-a" });
   expect(
     await resolveChatModelPreference(deps, {
       run: { ...run, trigger: "follow_up" },
@@ -410,7 +429,11 @@ it("uses the person's group preference for an agent handoff, but never outside a
       groupId: "group-a",
       fromUser: false,
     }),
-  ).toMatchObject({ modelId: model.id, thinkingLevel: "high", credentialId: "connection-a" });
+  ).toMatchObject({
+    modelId: model.id,
+    thinkingLevel: "high",
+    credentialId: "organization:connection-a",
+  });
 });
 it("uses personal effort when the agent only specifies effort", async () => {
   const result = await resolveChatModelPreference(setup([saved()]), {
@@ -430,8 +453,9 @@ it("never overwrites a concurrent update on a menu read", async () => {
 it("loads a chosen credential and decrypts its secret only once for validation", async () => {
   const deps = setup();
   await validateChatModelChoice(deps, scope, choice);
-  expect(deps.prisma.userModelCredential.findFirst).toHaveBeenCalledTimes(1);
-  expect(deps.prisma.secret.findFirst).toHaveBeenCalledTimes(1);
+  expect(deps.prisma.organizationModelConnection.findMany).toHaveBeenCalledTimes(1);
+  expect(deps.prisma.userModelCredential.findFirst).not.toHaveBeenCalled();
+  expect(deps.prisma.secret.findFirst).not.toHaveBeenCalled();
   expect(deps.secretStore.load).toHaveBeenCalledTimes(1);
 });
 

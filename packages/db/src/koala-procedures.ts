@@ -4,6 +4,7 @@ import type { KoalaApprovalChannel } from "./koala-approvals.js";
 import { isKoalaApprovalChannel } from "./koala-approvals.js";
 import type { KoalaPracticeScope } from "./koala-practices.js";
 import { KoalaPracticeError } from "./koala-practices.js";
+import { koalaOriginalSharingActive } from "./spaces/organization-items.js";
 
 /**
  * Koala fork, memoria fase 5 blocco B: procedures (agent skills) with versions. The database
@@ -25,6 +26,7 @@ export type KoalaProcedureVersionView = {
   name: string;
   description: string;
   content: string;
+  files: Record<string, string> | null;
   contentSha256: string;
   change: "baseline" | "create" | "update" | "restore" | "delete";
   status: "proposed" | "active" | "superseded" | "rejected" | "retired";
@@ -49,6 +51,7 @@ export type KoalaProcedureVersionView = {
  * them). Row-level security still decides which of them the person sees.
  */
 export function koalaProcedureOwnedBy(scope: Pick<KoalaPracticeScope, "spaceId">): Prisma.Sql {
+  if (!koalaOriginalSharingActive()) return Prisma.sql`v."spaceId" = ${scope.spaceId}`;
   return Prisma.sql`(v."spaceId" = ${scope.spaceId}
     OR v."organizationId" = koala_procedure_space_organization(${scope.spaceId}))`;
 }
@@ -65,6 +68,14 @@ export function isKoalaProcedureApprovalError(error: unknown): boolean {
 }
 
 function refused(error: unknown): never {
+  const message = error instanceof Error ? error.message : String(error);
+  for (const reason of [
+    "La proposta precede la cronologia degli allegati. Presenta una nuova versione.",
+    "La procedura è cambiata. Controlla testo e allegati e ripresenta la proposta.",
+    "Per questa versione storica gli allegati non sono documentati.",
+  ]) {
+    if (message.includes(reason)) throw new KoalaPracticeError("BAD_REQUEST", reason);
+  }
   if (/koala procedures|koala approvals|42501/.test(String((error as Error)?.message)))
     throw new KoalaPracticeError("FORBIDDEN", "Non permesso");
   throw error;
@@ -80,6 +91,7 @@ export async function proposeKoalaProcedure(
     name: string;
     description: string;
     content: string;
+    files?: Record<string, string>;
     change: "create" | "update" | "delete";
     botId?: string | null;
     runId?: string | null;
@@ -91,7 +103,8 @@ export async function proposeKoalaProcedure(
     const [row] = await db.$queryRaw<Array<{ id: string }>>`
       SELECT koala_procedure_propose(${scope.spaceId}, ${input.skillId ?? null}, ${input.ownerUserId ?? null},
         ${input.name}, ${input.description}, ${input.content}, ${input.change},
-        ${input.botId ?? null}, ${input.runId ?? null}, ${input.organization ?? false}) AS id`;
+        ${input.botId ?? null}, ${input.runId ?? null}, ${input.organization ?? false},
+        ${input.files === undefined ? null : JSON.stringify(input.files)}::jsonb) AS id`;
     return row!.id;
   } catch (error) {
     return refused(error);
@@ -148,7 +161,7 @@ export function listKoalaProcedureVersions(
 ): Promise<KoalaProcedureVersionView[]> {
   return db.$queryRaw<KoalaProcedureVersionView[]>`
     SELECT v.id, v."skillId", v."organizationId", v."lineageId", v.version, v.name, v.description, v.content,
-      v."contentSha256", v.change, v.status, v.origin, v."byUserId", v."byBotId", v."runId",
+      v.files, v."contentSha256", v.change, v.status, v.origin, v."byUserId", v."byBotId", v."runId",
       v."basedOnId", v."approvalId", a."approverName", a.channel AS "approvalChannel",
       v."decidedByUserId", v."decidedAt", v."approvedAtInstallation", v."createdAt"
     FROM koala_procedure_versions v
@@ -164,7 +177,7 @@ export function listKoalaProcedureProposals(
 ): Promise<KoalaProcedureVersionView[]> {
   return db.$queryRaw<KoalaProcedureVersionView[]>`
     SELECT v.id, v."skillId", v."organizationId", v."lineageId", v.version, v.name, v.description, v.content,
-      v."contentSha256", v.change, v.status, v.origin, v."byUserId", v."byBotId", v."runId",
+      v.files, v."contentSha256", v.change, v.status, v.origin, v."byUserId", v."byBotId", v."runId",
       v."basedOnId", v."approvalId", NULL::text AS "approverName", NULL::text AS "approvalChannel",
       v."decidedByUserId", v."decidedAt", v."approvedAtInstallation", v."createdAt"
     FROM koala_procedure_versions v

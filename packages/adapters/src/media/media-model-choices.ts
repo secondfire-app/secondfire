@@ -15,7 +15,7 @@ import { mediaChoice, mediaConnections, ROLE_KIND } from "./media-sources.js";
 
 type ChoiceClient = Pick<
   PrismaClient,
-  "userModelCredential" | "userModelRoleChoice" | "spaceModelRoleChoice"
+  "organizationModelConnection" | "userModelRoleChoice" | "spaceModelRoleChoice"
 >;
 
 /** A media model that is not one the connection offers for that media. */
@@ -41,11 +41,13 @@ async function offeredModels(
   const list = connection.media[ROLE_KIND[role]];
   if (!list) return { models: [], listed: true };
   const read = await bestEffort(`read the ${role} model catalog`, list.models());
-  const models = read ?? [];
+  const models = (read ?? []).filter((model) => model.id === connection.modelId);
   return {
-    models: models.some((model) => model.id === list.defaultModel.id)
-      ? models
-      : [list.defaultModel, ...models],
+    models:
+      connection.modelId !== list.defaultModel.id ||
+      models.some((model) => model.id === list.defaultModel.id)
+        ? models
+        : [list.defaultModel, ...models],
     listed: read !== undefined,
   };
 }
@@ -96,7 +98,7 @@ export async function mediaModelsView(
   target: ModelRoleTarget,
 ): Promise<MediaModelsView> {
   const [connections, image, video] = await Promise.all([
-    mediaConnections(prisma, target.userId),
+    mediaConnections(prisma, target),
     getModelRole(prisma, target, "image"),
     getModelRole(prisma, target, "video"),
   ]);
@@ -114,10 +116,11 @@ export async function setMediaModel(
   role: MediaModelRole,
   choice: MediaModelChoice,
 ): Promise<void> {
-  const connection = (await mediaConnections(prisma, target.userId)).find(
+  const connection = (await mediaConnections(prisma, target)).find(
     (item) => item.id === choice.credentialId,
   );
-  if (!connection?.media[ROLE_KIND[role]]) throw new MediaModelUnavailableError();
+  if (!connection?.media[ROLE_KIND[role]] || connection.modelId !== choice.modelId)
+    throw new MediaModelUnavailableError();
   const { models, listed } = await offeredModels(role, connection);
   // While the catalog is unreadable, a pick from an earlier list is kept rather than refused.
   if (

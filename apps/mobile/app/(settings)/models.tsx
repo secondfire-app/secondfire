@@ -45,6 +45,7 @@ import { native, useThemedStyles } from "../../lib/native/native";
 import type { SaveSend } from "../../lib/query/query";
 import { queryClient, rpcQuery, useSave } from "../../lib/query/query";
 import { ACCOUNT_SETTINGS, settingsTarget } from "../../lib/query/settings-target";
+import { activeOrganization, useOrganizations } from "../../lib/spaces/organizations";
 
 const noModels: MobileModel[] = [];
 const noCredentials: MobileModelCredential[] = [];
@@ -63,6 +64,8 @@ export default function Models() {
   const styles = useThemedStyles(createModelsStyles);
   const router = useRouter();
   const { t } = useLingui();
+  const orgRole = activeOrganization(useOrganizations().data)?.role;
+  const canConnectCompanyModels = orgRole === "owner" || orgRole === "admin";
   const me =
     useQuery({ ...rpcQuery("me", undefined, spaceId), enabled: false }, queryClient).data ?? null;
   const catalog =
@@ -324,67 +327,73 @@ export default function Models() {
               spaceId={spaceId ?? me.spaceId}
               providers={allProviders}
             />
-            <ModelRoleSettings
-              {...shared}
-              modelRole="main"
-              title={firstConnection ? t`Connect a model` : t`Main model`}
-              hideHeading={firstConnection}
-              defaultLabel={firstConnection ? t`Connect a model` : t`Choose a model`}
-              onChanged={() => void load()}
-            />
-            {me.needsModel ? null : (
-              <SpaceBotsModel bots={bots} spaceId={spaceId} onSwitched={() => load()} />
+            {canConnectCompanyModels ? (
+              <>
+                <ModelRoleSettings
+                  {...shared}
+                  modelRole="main"
+                  title={firstConnection ? t`Connect a model` : t`Main model`}
+                  hideHeading={firstConnection}
+                  defaultLabel={firstConnection ? t`Connect a model` : t`Choose a model`}
+                  onChanged={() => void load()}
+                />
+                {me.needsModel ? null : (
+                  <SpaceBotsModel bots={bots} spaceId={spaceId} onSwitched={() => load()} />
+                )}
+                {firstConnection ? null : (
+                  <ModelRoleSettings
+                    {...shared}
+                    modelRole="approval"
+                    title={t`Approval model`}
+                    defaultLabel={t`Choose a model`}
+                  />
+                )}
+                {firstConnection ? null : (
+                  <ModelRoleSettings
+                    {...shared}
+                    modelRole="computer"
+                    title={t`Computer-use model`}
+                    defaultLabel={t`Same as main model`}
+                  />
+                )}
+                {media && !firstConnection ? (
+                  <MediaModelSettings
+                    view={media}
+                    target={target}
+                    scope={target.scope}
+                    readKey={mediaRead.queryKey}
+                    openPicker={pushModelPicker}
+                  />
+                ) : null}
+                {/* Connections are the account's in every Space, so a Space's override lists only its models. */}
+                {target.scope === "account" && !firstConnection ? (
+                  <ModelProviders
+                    catalog={catalog}
+                    credentials={credentials}
+                    onManage={manage}
+                    onAdd={addProvider}
+                    onRename={(credential, label) =>
+                      changeConnection(
+                        (send) => send("models/rename", { credentialId: credential.id, label }),
+                        t`Could not update name`,
+                      )
+                    }
+                    onDisconnect={(credential) =>
+                      changeConnection(
+                        (send) =>
+                          send("models/disconnect", {
+                            provider: credential.provider,
+                            credentialId: credential.id,
+                          }),
+                        t`Could not disconnect this provider`,
+                      )
+                    }
+                  />
+                ) : null}
+              </>
+            ) : (
+              <Text>I collegamenti ai modelli sono gestiti dall’azienda.</Text>
             )}
-            {firstConnection ? null : (
-              <ModelRoleSettings
-                {...shared}
-                modelRole="approval"
-                title={t`Approval model`}
-                defaultLabel={t`Choose a model`}
-              />
-            )}
-            {firstConnection ? null : (
-              <ModelRoleSettings
-                {...shared}
-                modelRole="computer"
-                title={t`Computer-use model`}
-                defaultLabel={t`Same as main model`}
-              />
-            )}
-            {media && !firstConnection ? (
-              <MediaModelSettings
-                view={media}
-                target={target}
-                scope={target.scope}
-                readKey={mediaRead.queryKey}
-                openPicker={pushModelPicker}
-              />
-            ) : null}
-            {/* Connections are the account's in every Space, so a Space's override lists only its models. */}
-            {target.scope === "account" && !firstConnection ? (
-              <ModelProviders
-                catalog={catalog}
-                credentials={credentials}
-                onManage={manage}
-                onAdd={addProvider}
-                onRename={(credential, label) =>
-                  changeConnection(
-                    (send) => send("models/rename", { credentialId: credential.id, label }),
-                    t`Could not update name`,
-                  )
-                }
-                onDisconnect={(credential) =>
-                  changeConnection(
-                    (send) =>
-                      send("models/disconnect", {
-                        provider: credential.provider,
-                        credentialId: credential.id,
-                      }),
-                    t`Could not disconnect this provider`,
-                  )
-                }
-              />
-            ) : null}
           </>
         ) : null}
       </ScrollView>

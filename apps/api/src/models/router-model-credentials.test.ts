@@ -7,13 +7,7 @@ import { MODEL_KEY_FORMAT_ERROR } from "@rakazo/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import type { RouterHandler } from "../router-test-support.js";
-import {
-  appHandler,
-  createRouter,
-  handle,
-  mainRole,
-  withModelRoles,
-} from "../router-test-support.js";
+import { appHandler, createRouter, handle, mainRole } from "../router-test-support.js";
 
 describe("model credential persistence", () => {
   const actor = {
@@ -49,13 +43,34 @@ describe("model credential persistence", () => {
       updateMany: vi.fn().mockResolvedValue({ count: 0 }),
       upsert,
     };
+    const company = {
+      space: { findUnique: vi.fn().mockResolvedValue({ organizationId: "company-1" }) },
+      member: { findFirst: vi.fn().mockResolvedValue({ role: "owner" }) },
+      spaceMember: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      organizationModelConnection: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        findMany: vi.fn().mockResolvedValue([]),
+        create: vi.fn(async ({ data }) => ({ ...data, id: "company-connection-1" })),
+        update: vi.fn(async ({ data, where }) => ({
+          ...data,
+          id: where.id,
+          organizationId: "company-1",
+        })),
+      },
+    };
     const tx = {
+      ...company,
       userModelCredential,
       secret: { create: vi.fn().mockResolvedValue({}) },
       userModelPreference,
     };
     const deps = {
       prisma: {
+        ...company,
         userModelCredential,
         userModelPreference,
         deploymentSettings: { findUnique: vi.fn().mockResolvedValue(null) },
@@ -77,7 +92,7 @@ describe("model credential persistence", () => {
         deploymentModelConfigured: options?.deploymentModelConfigured ?? false,
       },
     } as unknown as RouterDeps;
-    return { upsert, finish, deps, handler: appHandler(deps) };
+    return { company, upsert, finish, deps, handler: appHandler(deps) };
   }
 
   /** A sign-in whose provider exchange returned `login`: begin hands over the save, and
@@ -283,7 +298,7 @@ describe("model credential persistence", () => {
 
   it("does not persist a stringified null model id from subscription sign-in", async () => {
     const setup = persistDeps();
-    const { upsert } = setup;
+    const { company, upsert } = setup;
     const response = await finishSignIn(setup, {
       provider: "anthropic",
       modelId: "null",
@@ -296,84 +311,50 @@ describe("model credential persistence", () => {
       },
     });
     expect(response.status).toBe(200);
-    const persisted = upsert.mock.calls[0]?.[0] as {
-      create: { modelId: string | null };
-      update: { modelId: string | null };
-    };
-    expect(persisted.create.modelId).not.toBe("null");
-    expect(persisted.create.modelId).toBeTruthy();
-    expect(persisted.update.modelId).toBe(persisted.create.modelId);
+    const persisted = company.organizationModelConnection.create.mock.calls[0]?.[0].data;
+    expect(persisted.modelId).not.toBe("null");
+    expect(persisted.modelId).toBeTruthy();
+    expect(persisted.organizationId).toBe("company-1");
+    expect(upsert).not.toHaveBeenCalled();
     await expect(response.json()).resolves.toEqual({
       json: expect.objectContaining({
         provider: "anthropic",
-        modelId: persisted.create.modelId,
+        modelId: persisted.modelId,
       }),
     });
   });
 
-  it("updates a saved legacy Azure credential when replacing its key", async () => {
-    const { deps, handler } = persistDeps();
-    const existing = {
-      id: "cred-azure",
-      userId: actor.userId,
-      provider: "azure-openai-responses",
-      label: "Azure",
-      secretId: "old-secret",
-    };
-    const update = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
-      ...existing,
-      ...data,
-    }));
-    const findFirst = vi.fn(
-      async ({ where }: { where: { provider: string | { in: string[] } } }) => {
-        const provider = where.provider;
-        return provider === existing.provider ||
-          (typeof provider !== "string" && provider.in.includes(existing.provider))
-          ? existing
-          : null;
-      },
-    );
-    Object.assign(deps.prisma.userModelCredential, {
-      findFirst,
-      update,
-      count: vi.fn().mockResolvedValue(0),
-    });
-    // The fixture shares this client with the write transaction.
-    const transaction = deps.prisma.$transaction as unknown as ReturnType<typeof vi.fn>;
-    transaction.mockImplementation(async (fn) =>
-      fn(
-        withModelRoles({
-          userModelCredential: deps.prisma.userModelCredential,
-          userVoiceCredential: { count: vi.fn().mockResolvedValue(0) },
-          userModelPreference: deps.prisma.userModelPreference,
-          secret: {
-            findFirst: vi.fn().mockResolvedValue(null),
-            create: vi.fn().mockResolvedValue({ id: "new-secret" }),
-            deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
-          },
-        }),
-      ),
-    );
-    Object.assign(deps.prisma, {
-      secret: { findFirst: vi.fn().mockResolvedValue(null) },
-    });
-
+  it("preserves the legacy Azure personal key and puts the replacement in the company", async () => {
+    const { deps, company, handler } = persistDeps();
+    const update = vi.fn();
+    Object.assign(deps.prisma.userModelCredential, { update });
     const response = await call(handler, "models/connect", {
       provider: "azure",
       apiKey: "fake-replacement-key",
       modelId: "gpt-4o",
     });
-
     expect(response.status).toBe(200);
-    expect(update).toHaveBeenCalledWith({
-      where: { id: existing.id },
-      // An older app's connect replaces the provider's connection and keeps its name.
-      data: { secretId: "new-secret" },
-    });
+    expect(company.organizationModelConnection.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          organizationId: "company-1",
+          provider: "azure",
+          modelId: "gpt-4o",
+        }),
+      }),
+    );
+    expect(update).not.toHaveBeenCalled();
     expect(deps.prisma.userModelCredential.create).not.toHaveBeenCalled();
-    await expect(response.json()).resolves.toMatchObject({
-      json: { id: existing.id, provider: "azure" },
-    });
+    expect(
+      (
+        await call(handler, "models/connect", {
+          provider: "azure",
+          apiKey: "fake-replacement-key",
+          credentialId: "old-personal-azure",
+          modelId: "gpt-4o",
+        })
+      ).status,
+    ).toBe(404);
   });
 
   it("keeps another connection as the space default when makeDefault is false", async () => {
@@ -400,16 +381,18 @@ describe("model credential persistence", () => {
 
     expect(response.status).toBe(200);
     expect(preferences.updateMany).not.toHaveBeenCalled();
-    expect(upsert).toHaveBeenCalledWith(
+    expect(upsert).not.toHaveBeenCalled();
+    expect(deps.prisma.organizationModelConnection.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        update: { modelId: "fallback-model", thinkingLevel: null },
+        data: expect.objectContaining({ modelId: "fallback-model", organizationId: "company-1" }),
       }),
     );
+    expect(deps.prisma.spaceMember.updateMany).not.toHaveBeenCalled();
     await expect(response.json()).resolves.toMatchObject({ json: { isDefault: false } });
   });
 
   it("keeps a working deployment model when a fallback connection is added", async () => {
-    const { upsert, handler } = persistDeps({ deploymentModelConfigured: true });
+    const { company, upsert, handler } = persistDeps({ deploymentModelConfigured: true });
 
     const response = await call(handler, "models/connect", {
       provider: "test-provider",
@@ -419,14 +402,16 @@ describe("model credential persistence", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ create: expect.objectContaining({ modelId: "fallback-model" }) }),
+    expect(upsert).not.toHaveBeenCalled();
+    expect(company.spaceMember.updateMany).not.toHaveBeenCalled();
+    expect(company.organizationModelConnection.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ modelId: "fallback-model" }) }),
     );
     await expect(response.json()).resolves.toMatchObject({ json: { isDefault: false } });
   });
 
   it("leaves the main model's choice alone when its own connection is saved for another role", async () => {
-    const { upsert, handler } = persistDeps({ deploymentModelConfigured: true });
+    const { company, upsert, handler } = persistDeps({ deploymentModelConfigured: true });
     // This connection already runs chat.
     const chat = await call(handler, "models/connect", {
       provider: "test-provider",
@@ -436,6 +421,7 @@ describe("model credential persistence", () => {
     });
     expect(chat.status).toBe(200);
     upsert.mockClear();
+    company.spaceMember.updateMany.mockClear();
 
     const response = await call(handler, "models/connect", {
       provider: "test-provider",
@@ -446,7 +432,8 @@ describe("model credential persistence", () => {
 
     expect(response.status).toBe(200);
     expect(upsert).not.toHaveBeenCalled();
-    await expect(response.json()).resolves.toMatchObject({ json: { isDefault: true } });
+    expect(company.spaceMember.updateMany).not.toHaveBeenCalled();
+    await expect(response.json()).resolves.toMatchObject({ json: { isDefault: false } });
   });
 
   it("changes no model role for a first connection when makeDefault is false", async () => {
@@ -460,9 +447,11 @@ describe("model credential persistence", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ create: expect.objectContaining({ modelId: "only-model" }) }),
+    expect(upsert).not.toHaveBeenCalled();
+    expect(deps.prisma.organizationModelConnection.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ modelId: "only-model" }) }),
     );
+    expect(deps.prisma.spaceMember.updateMany).not.toHaveBeenCalled();
     const roles = deps.prisma.userModelRoleChoice as unknown as {
       createMany: ReturnType<typeof vi.fn>;
     };
@@ -479,15 +468,17 @@ describe("model credential persistence", () => {
     });
 
     expect(response.status).toBe(200);
-    const roles = deps.prisma.userModelRoleChoice as unknown as {
-      createMany: ReturnType<typeof vi.fn>;
-    };
-    expect(roles.createMany).toHaveBeenCalledWith({
-      data: [expect.objectContaining({ role: "main", modelId: "only-model" })],
+    expect(deps.prisma.spaceMember.updateMany).toHaveBeenCalledWith({
+      where: { userId: actor.userId, spaceId: actor.spaceId, organizationModelConnectionId: null },
+      data: {
+        organizationModelConnectionId: "company-connection-1",
+        organizationModelProvider: "test-provider",
+        organizationModelId: "only-model",
+      },
     });
   });
 
-  it("makes the connection's model the main model when asked, through the role table", async () => {
+  it("makes the company connection the main model for this member and space when asked", async () => {
     const { upsert, deps, handler } = persistDeps();
 
     const response = await call(handler, "models/connect", {
@@ -498,23 +489,15 @@ describe("model credential persistence", () => {
     });
 
     expect(response.status).toBe(200);
-    const roles = deps.prisma.userModelRoleChoice as unknown as {
-      createMany: ReturnType<typeof vi.fn>;
-    };
-    expect(roles.createMany).toHaveBeenCalledWith({
-      data: [
-        expect.objectContaining({
-          role: "main",
-          position: 0,
-          provider: "test-provider",
-          modelId: "only-model",
-        }),
-      ],
+    expect(deps.prisma.spaceMember.updateMany).toHaveBeenCalledWith({
+      where: { userId: actor.userId, spaceId: actor.spaceId },
+      data: {
+        organizationModelConnectionId: "company-connection-1",
+        organizationModelProvider: "test-provider",
+        organizationModelId: "only-model",
+      },
     });
-    // The connection's own model is the one it connected with.
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ update: { modelId: "only-model", thinkingLevel: null } }),
-    );
+    expect(upsert).not.toHaveBeenCalled();
     await expect(response.json()).resolves.toMatchObject({ json: { isDefault: true } });
   });
 
@@ -526,13 +509,11 @@ describe("model credential persistence", () => {
       apiKey: "sk-test-key-123",
       modelId: undefined,
     });
-    expect(response.status).toBe(200);
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        create: expect.objectContaining({ modelId: null }),
-        update: expect.objectContaining({ modelId: null }),
-      }),
-    );
+    expect(response.status).toBe(400);
+    expect(upsert).not.toHaveBeenCalled();
+    await expect(response.json()).resolves.toMatchObject({
+      json: { message: "Scegli un modello per l’azienda." },
+    });
   });
 
   it("saves what a compatible server's model list says about the enabled models", async () => {
@@ -668,6 +649,7 @@ describe("model credential persistence", () => {
         expect(deps.secrets.put).toHaveBeenCalledWith(
           "fixture-key",
           expect.objectContaining({ userId: actor.userId }),
+          { ephemeral: true },
         );
         expect(fetchImpl.mock.invocationCallOrder[0]).toBeLessThan(
           vi.mocked(deps.secrets.put).mock.invocationCallOrder[0]!,
@@ -709,6 +691,7 @@ describe("model credential persistence", () => {
     expect(deps.secrets.put).toHaveBeenCalledWith(
       "sk-test-key-123",
       expect.objectContaining({ userId: actor.userId }),
+      { ephemeral: true },
     );
   });
 
@@ -759,7 +742,8 @@ describe("model credential persistence", () => {
   });
 
   it("adds another connection when the save names none, numbering its name", async () => {
-    const { deps, handler } = persistDeps();
+    const { company, deps, handler } = persistDeps();
+    company.organizationModelConnection.findMany.mockResolvedValue([{ label: "Anthropic" }]);
     const existing = {
       id: "cred-personal",
       userId: actor.userId,
@@ -784,72 +768,49 @@ describe("model credential persistence", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(credentials.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ provider: "anthropic", label: "Anthropic 2" }),
-    });
+    expect(company.organizationModelConnection.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          organizationId: "company-1",
+          provider: "anthropic",
+          label: "Anthropic 2",
+        }),
+      }),
+    );
+    expect(credentials.create).not.toHaveBeenCalled();
     expect(credentials.update).not.toHaveBeenCalled();
   });
 
-  it("replaces only the connection a save names", async () => {
-    const { deps, handler } = persistDeps();
-    const work = {
-      id: "cred-work",
-      userId: actor.userId,
-      provider: "anthropic",
+  it("replaces only the named company connection and refuses a missing or personal connection", async () => {
+    const { deps, company, handler } = persistDeps();
+    company.organizationModelConnection.findFirst.mockResolvedValue({
+      id: "work",
+      modelId: "claude-sonnet-5",
       label: "Work",
-      secretId: "secret-work",
-    };
-    const credentials = deps.prisma.userModelCredential as unknown as Record<
-      string,
-      ReturnType<typeof vi.fn>
-    >;
-    credentials.findFirst!.mockImplementation(async ({ where }: { where: { id?: string } }) =>
-      where.id === work.id ? work : null,
-    );
-    credentials.update = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
-      ...work,
-      ...data,
-    }));
-    credentials.count = vi.fn().mockResolvedValue(0);
-    Object.assign(deps.prisma, { secret: { findFirst: vi.fn().mockResolvedValue(null) } });
-    const transaction = deps.prisma.$transaction as unknown as ReturnType<typeof vi.fn>;
-    transaction.mockImplementation(async (fn) =>
-      fn(
-        withModelRoles({
-          userModelCredential: credentials,
-          userVoiceCredential: { count: vi.fn().mockResolvedValue(0) },
-          userModelPreference: deps.prisma.userModelPreference,
-          secret: {
-            findFirst: vi.fn().mockResolvedValue(null),
-            create: vi.fn().mockResolvedValue({ id: "new-secret" }),
-            deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
-          },
-        }),
-      ),
-    );
-
-    const response = await call(handler, "models/connect", {
+    });
+    const input = {
       provider: "anthropic",
       apiKey: "sk-test-key-123",
-      credentialId: work.id,
+      credentialId: "organization:work",
       makeDefault: false,
-    });
-    expect(response.status).toBe(200);
-    expect(credentials.update).toHaveBeenCalledWith({
-      where: { id: work.id },
-      data: { secretId: "new-secret" },
-    });
-    expect(credentials.create).not.toHaveBeenCalled();
-
-    const missing = await call(handler, "models/connect", {
-      provider: "anthropic",
-      apiKey: "sk-test-key-123",
-      credentialId: "cred-removed",
-    });
-    expect(missing.status).toBe(404);
+    };
+    expect((await call(handler, "models/connect", input)).status).toBe(200);
+    expect(company.organizationModelConnection.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "work", organizationId: "company-1" },
+        data: expect.objectContaining({ secretId: "secret-1", label: "Work" }),
+      }),
+    );
+    expect(company.organizationModelConnection.create).not.toHaveBeenCalled();
+    expect(deps.prisma.userModelCredential.create).not.toHaveBeenCalled();
+    company.organizationModelConnection.findFirst.mockResolvedValue(null);
+    expect(
+      (await call(handler, "models/connect", { ...input, credentialId: "other" })).status,
+    ).toBe(404);
+    expect(company.organizationModelConnection.update).toHaveBeenCalledOnce();
   });
 
-  it("binds an older app's sign-in to the provider's newest connection when it begins", async () => {
+  it("begins a company sign-in from an older app without reading its most recent personal connection", async () => {
     const { deps, handler } = persistDeps();
     const begin = vi.fn(async () => ({
       loginId: "login-1",
@@ -874,9 +835,7 @@ describe("model credential persistence", () => {
     expect((await call(handler, "models/beginOAuth", { provider: "openai-codex" })).status).toBe(
       200,
     );
-    expect(begin).toHaveBeenLastCalledWith(
-      expect.objectContaining({ credentialId: "cred-newest" }),
-    );
+    expect(begin).toHaveBeenLastCalledWith(expect.objectContaining({ credentialId: null }));
 
     // A new account stays a new account.
     await call(handler, "models/beginOAuth", { provider: "openai-codex", credentialId: null });
@@ -973,7 +932,8 @@ describe("model credential persistence", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(deps.prisma.userModelCredential.create).toHaveBeenCalledWith(
+    expect(deps.prisma.userModelCredential.create).not.toHaveBeenCalled();
+    expect(deps.prisma.organizationModelConnection.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ provider: "openai-codex", label: "work@example.com" }),
       }),
@@ -998,7 +958,8 @@ describe("model credential persistence", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(deps.prisma.userModelCredential.create).toHaveBeenCalledWith(
+    expect(deps.prisma.userModelCredential.create).not.toHaveBeenCalled();
+    expect(deps.prisma.organizationModelConnection.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ provider, label }),
       }),

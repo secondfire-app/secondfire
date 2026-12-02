@@ -11,6 +11,7 @@ import {
   restoreKoalaProcedureVersion,
   runAsSystem,
   runAsTenant,
+  withOriginalOrganizationSharing,
 } from "@rakazo/db";
 import type {
   KoalaPracticeCompany,
@@ -177,7 +178,9 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         ),
       ).toMatchObject({ ok: true, proposed: true });
       const proposals = await as("owner", () =>
-        listKoalaProcedureProposals(db.prisma, scope("owner")),
+        withOriginalOrganizationSharing(true, () =>
+          listKoalaProcedureProposals(db.prisma, scope("owner")),
+        ),
       );
       expect(proposals.map((proposal) => proposal.change).sort()).toEqual(["delete", "update"]);
       expect(proposals.every((proposal) => proposal.origin === "agent")).toBe(true);
@@ -317,7 +320,9 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
     const skill = (id = skillId) =>
       runAsSystem("test read", () => db.prisma.agentSkill.findUnique({ where: { id } }));
     const versions = (person: KoalaPracticePerson = "owner", lineage = skillId) =>
-      as(person, () => listKoalaProcedureVersions(db.prisma, scope(person), lineage));
+      withOriginalOrganizationSharing(true, () =>
+        as(person, () => listKoalaProcedureVersions(db.prisma, scope(person), lineage)),
+      );
     const body = (name: string, text: string) =>
       buildSkillMd({ name, description: "Procedura condivisa inventata", body: text });
 
@@ -401,12 +406,15 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
           name: "accoglienza",
           description: "Procedura condivisa inventata",
           content: body("accoglienza", "Secondo testo proposto."),
+          files: { "passi.txt": "Passi approvati insieme al testo." },
           change: "update",
           botId: company.botId,
         }),
       );
       const waiting = await as("owner", () =>
-        listKoalaProcedureProposals(db.prisma, scope("owner")),
+        withOriginalOrganizationSharing(true, () =>
+          listKoalaProcedureProposals(db.prisma, scope("owner")),
+        ),
       );
       expect(waiting).toEqual([
         expect.objectContaining({
@@ -417,6 +425,10 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         }),
       ]);
       expect((await skill())?.content).toContain("Primo testo condiviso.");
+      expect((await versions())[0]?.files).toEqual({
+        "passi.txt": "Passi approvati insieme al testo.",
+      });
+      expect((await skill())?.files).toBeNull();
       // A member of the company sees it but does not decide; neither does a guest.
       await expect(
         as("memberA", () => decideKoalaProcedure(db.prisma, proposal, true, "chat")),
@@ -435,6 +447,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       const [latest] = await versions();
       expect(latest).toMatchObject({
         id: proposal,
+        files: { "passi.txt": "Passi approvati insieme al testo." },
         change: "update",
         status: "active",
         origin: "agent",
@@ -445,32 +458,71 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       });
     });
 
-    it("keeps a shared procedure unchanged when the agent tools propose an edit or a removal", async () => {
-      const before = await skill();
-      const actor = scope("memberA");
-      const source = { botId: company.botId };
-      const edited = await agent("memberA", () =>
-        skillUpdateFromTool(
-          db.prisma,
-          actor,
-          { skillId, body: "Proposta dello strumento." },
-          undefined,
-          source,
-        ),
+    it("keeps the active attachment snapshot when a proposal is stale or refused", async () => {
+      const current = await skill();
+      const change = {
+        skillId,
+        name: current!.name,
+        description: current!.description,
+        content: current!.content,
+        change: "update" as const,
+        files: { "passi.txt": "Prima proposta" },
+      };
+      const rejected = await agent("owner", () =>
+        proposeKoalaProcedure(db.prisma, scope("owner"), change),
       );
-      const removed = await agent("memberA", () =>
-        skillDeleteFromTool(db.prisma, actor, { skillId }, source),
+      await as("owner", () => decideKoalaProcedure(db.prisma, rejected, false));
+      expect((await skill())?.files).toEqual(current!.files);
+      const stale = await agent("owner", () =>
+        proposeKoalaProcedure(db.prisma, scope("owner"), change),
       );
-      for (const result of [edited, removed]) {
-        expect(result).toMatchObject({ ok: true, proposed: true, versionId: expect.any(String) });
-        expect(
-          await as("owner", () =>
-            decideKoalaProcedure(db.prisma, String(result.versionId), false, "app"),
-          ),
-        ).toBe("rejected");
-      }
-      expect(await skill()).toEqual(before);
+      await as("owner", () =>
+        db.prisma.agentSkill.update({
+          where: { id: skillId },
+          data: { files: { "nuovo.txt": "Ultime istruzioni approvate" } },
+        }),
+      );
+      const [saved] = await versions();
+      expect(saved).toMatchObject({
+        content: current!.content,
+        files: { "nuovo.txt": "Ultime istruzioni approvate" },
+        status: "active",
+        approverName: "Titolare Azienda",
+      });
+      await expect(as("owner", () => decideKoalaProcedure(db.prisma, stale, true))).rejects.toThrow(
+        "La procedura è cambiata",
+      );
+      expect((await skill())?.files).toEqual(saved!.files);
+      await as("owner", () => decideKoalaProcedure(db.prisma, stale, false));
     });
+
+    it("keeps a shared procedure unchanged when the agent tools propose an edit or a removal", async () =>
+      withOriginalOrganizationSharing(true, async () => {
+        const before = await skill();
+        const actor = scope("memberA");
+        const source = { botId: company.botId };
+        const edited = await agent("memberA", () =>
+          skillUpdateFromTool(
+            db.prisma,
+            actor,
+            { skillId, body: "Proposta dello strumento." },
+            undefined,
+            source,
+          ),
+        );
+        const removed = await agent("memberA", () =>
+          skillDeleteFromTool(db.prisma, actor, { skillId }, source),
+        );
+        for (const result of [edited, removed]) {
+          expect(result).toMatchObject({ ok: true, proposed: true, versionId: expect.any(String) });
+          expect(
+            await as("owner", () =>
+              decideKoalaProcedure(db.prisma, String(result.versionId), false, "app"),
+            ),
+          ).toBe("rejected");
+        }
+        expect(await skill()).toEqual(before);
+      }));
 
     it("a proposed new shared procedure becomes the organization's when the owner approves it", async () => {
       const content = body("chiusura-mese", "Testo inventato.");

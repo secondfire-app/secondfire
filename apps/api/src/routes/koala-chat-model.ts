@@ -2,12 +2,9 @@ import { ORPCError } from "@orpc/server";
 import {
   ChatModelUnavailableError,
   chatModelWhere,
-  findConnectedModelCredential,
-  koalaPickerAdmits,
   loadChatModelConnections,
   readChatModelPreference,
   resolveMemberMainModel,
-  selectConfiguredModel,
   validateChatModelChoice,
 } from "@rakazo/adapters";
 import type {
@@ -15,22 +12,17 @@ import type {
   ChatModelOption,
   ChatModelTarget,
   ChatModelView,
-  ModelCatalogEntry,
-  ModelRoleChoice,
   ThinkingLevel,
 } from "@rakazo/contracts";
 import { canonicalPiProviderId } from "@rakazo/contracts";
-import { clampCatalogThinkingLevel } from "@rakazo/core";
-import { IsolationError } from "@rakazo/db";
+import { appliedModelRole, IsolationError } from "@rakazo/db";
 import type { RouterContext } from "./context.js";
 
 export function chatModelRoutes(ctx: RouterContext) {
-  const { deps, authed, modelRoleCatalog } = ctx;
+  const { deps, authed } = ctx;
   const requestModelDeps = () => ({ prisma: deps.prisma, secretStore: ctx.catalogSecretReader() });
-  const menuFor = async (actor: Actor, modelDeps: ReturnType<typeof requestModelDeps>) => {
-    const catalog = await modelRoleCatalog(actor, "main", modelDeps.secretStore);
-    return { catalog, ...(await loadChatModelConnections({ ...modelDeps, catalog }, actor)) };
-  };
+  const menuFor = (actor: Actor, modelDeps: ReturnType<typeof requestModelDeps>) =>
+    loadChatModelConnections(modelDeps, actor);
   async function targetFor(actor: Actor, target: ChatModelTarget, expectedUserId?: string) {
     if (expectedUserId && expectedUserId !== actor.userId) throw new ORPCError("FORBIDDEN");
     if ("botId" in target) {
@@ -49,106 +41,49 @@ export function chatModelRoutes(ctx: RouterContext) {
     }
     return null;
   }
-  const option = (choice: ModelRoleChoice, entry?: ModelCatalogEntry): ChatModelOption => {
-    const thinkingLevels = (entry?.thinkingLevels ?? []).filter((level) => level !== "off");
-    return {
-      ...choice,
-      name: entry?.label ?? choice.modelId,
-      thinkingLevels,
-      thinkingLevel: clampCatalogThinkingLevel(
-        choice.thinkingLevel ?? "medium",
-        thinkingLevels,
-      ) as ThinkingLevel | null,
-    };
-  };
   return {
     chatModels: {
       get: authed.chatModels.get.handler(async ({ context, input }): Promise<ChatModelView> => {
         const actor = context.actor;
         const bot = await targetFor(actor, input.target, input.expectedUserId);
         const modelDeps = requestModelDeps();
-        const [{ catalog, connections, states }, main, settings] = await Promise.all([
+        const [{ connections, states }, main] = await Promise.all([
           menuFor(actor, modelDeps),
           resolveMemberMainModel(modelDeps, actor),
-          deps.prisma.deploymentSettings.findUnique({ where: { id: "default" } }),
         ]);
         const state = await readChatModelPreference(modelDeps, actor, input.target, states);
-        const find = (choice: { provider: string; modelId: string }) =>
-          catalog.find(
-            (entry) =>
-              entry.provider === canonicalPiProviderId(choice.provider) &&
-              entry.id === choice.modelId,
-          );
-        const overrideCredential =
-          bot?.modelProvider && bot.modelId
-            ? await findConnectedModelCredential(
-                deps.prisma,
-                modelDeps.secretStore,
-                actor,
-                bot.modelProvider,
-                bot.modelId,
-              )
-            : null;
-        const selected = selectConfiguredModel({
-          override: bot,
-          overrideCredential,
-          main,
-          hostedProvider: deps.billing?.modelCreditsEnabled ? deps.env.defaultProvider : undefined,
-          defaults: {
-            settings,
-            deployment: deps.env.deploymentModelConfigured
-              ? { provider: deps.env.defaultProvider, model: deps.env.defaultModel }
-              : null,
-          },
-        });
-        let defaultModel =
-          selected.provider && selected.id
-            ? option(
-                {
-                  provider: selected.provider,
-                  modelId: selected.id,
-                  credentialId: selected.credential?.id,
-                  thinkingLevel: selected.thinkingLevel,
-                },
-                find({ provider: selected.provider, modelId: selected.id }),
-              )
-            : null;
+        const choices = connections.flatMap((connection) => connection.models);
         const defaultFromAgent = Boolean(bot?.modelProvider && bot.modelId);
-        // Keep the agent default named even when its connection is absent.
-        if (bot?.modelProvider && bot.modelId) {
-          const entry = find({ provider: bot.modelProvider, modelId: bot.modelId });
-          const ownModel = connections
-            .flatMap((connection) => connection.models)
-            .find(
-              (model) =>
-                model.provider === canonicalPiProviderId(bot.modelProvider!) &&
-                model.modelId === bot.modelId &&
-                (!overrideCredential || model.credentialId === overrideCredential.id),
-            );
-          defaultModel = option(
-            {
-              provider: bot.modelProvider,
-              modelId: bot.modelId,
-              credentialId: overrideCredential?.id,
-              thinkingLevel: (bot.thinkingLevel ??
-                (selected.provider === canonicalPiProviderId(bot.modelProvider) &&
-                selected.id === bot.modelId
-                  ? selected.thinkingLevel
-                  : null)) as ThinkingLevel | null,
-            },
-            entry
-              ? {
-                  ...entry,
-                  thinkingLevels: (ownModel?.thinkingLevels ?? []) as ThinkingLevel[],
-                }
-              : undefined,
-          );
-        }
-        const effective = state.available && state.choice ? state.choice : defaultModel;
-        // Koala fork: a default Koala Gateway refuses is shown as unavailable, never as usable.
-        const defaultUnavailable = Boolean(
-          defaultModel && !koalaPickerAdmits(defaultModel.provider, defaultModel.modelId),
+        const matches = defaultFromAgent
+          ? choices.filter(
+              (item) =>
+                item.provider === canonicalPiProviderId(bot!.modelProvider!) &&
+                item.modelId === bot!.modelId,
+            )
+          : [];
+        const selected = choices.find(
+          (item) => item.credentialId === "organization:" + main?.organizationConnectionId,
         );
+        const candidate = defaultFromAgent
+          ? (matches.find((item) => item.credentialId === selected?.credentialId) ??
+            (matches.length === 1 ? matches[0]! : null))
+          : (selected ?? null);
+        const preference = candidate
+          ? (await appliedModelRole(deps.prisma, actor, "main")).primary
+          : null;
+        const effort =
+          (defaultFromAgent ? bot?.thinkingLevel : null) ??
+          (preference?.credentialId === candidate?.credentialId &&
+          preference?.provider === candidate?.provider &&
+          preference?.modelId === candidate?.modelId
+            ? preference?.thinkingLevel
+            : null);
+        const defaultModel =
+          candidate && effort && candidate.thinkingLevels.includes(effort as ThinkingLevel)
+            ? { ...candidate, thinkingLevel: effort as ThinkingLevel }
+            : candidate;
+        const defaultUnavailable = !defaultModel && Boolean(defaultFromAgent || main);
+        const effective = state.available && state.choice ? state.choice : defaultModel;
         return {
           choice: state.choice,
           defaultUnavailable,

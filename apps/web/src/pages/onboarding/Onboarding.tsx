@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { Button } from "@rakazo/ui-web";
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AccountMenu } from "../../components/account/AccountMenu";
@@ -7,6 +8,7 @@ import { useSignOut } from "../../lib/auth/sign-out";
 import type { ModelCatalogEntry } from "../../lib/models/model-auth";
 import { rpc } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
+import { OrganizationModelSettings } from "../model-settings/organization-model-settings";
 import { FirstBotRetry } from "./first-bot";
 import { ModelStep } from "./model-step";
 import { useOnboardingModel } from "./use-onboarding-model";
@@ -20,6 +22,7 @@ export function OnboardingPage() {
   const linkedStep = routeStep === "model" ? routeStep : undefined;
   const [creatingBot, setCreatingBot] = useState(false);
   const step = creatingBot ? "bot" : (linkedStep ?? "loading");
+  const [canConnect, setCanConnect] = useState<boolean | null>(null);
   const [billingEnabled, setBillingEnabled] = useState(false);
   const [catalog, setCatalog] = useState<ModelCatalogEntry[]>([]);
   const model = useOnboardingModel({
@@ -36,10 +39,12 @@ export function OnboardingPage() {
     const { signal } = leaving;
     void Promise.all([
       rpc.me(undefined, { signal }),
+      rpc.models.organizationConnections.available(undefined, { signal }),
       rpc.models.list(undefined, { signal }).catch(() => []),
     ])
-      .then(([me, models]) => {
+      .then(([me, company, models]) => {
         if (signal.aborted) return;
+        setCanConnect(company.canManage);
         setBillingEnabled(me.billingEnabled);
         setCatalog(models);
         const next = me.needsModel ? "model" : "bot";
@@ -47,6 +52,7 @@ export function OnboardingPage() {
       })
       .catch(() => {
         if (signal.aborted) return;
+        setCanConnect(false);
         if (!linkedStep) goTo("bot");
       });
     return () => {
@@ -80,13 +86,24 @@ export function OnboardingPage() {
     void createFirstBot();
   }, [step]);
 
-  if (step === "loading" || (step === "bot" && !error)) return <PageLoading />;
+  if ((step === "model" && canConnect === null) || step === "loading" || (step === "bot" && !error))
+    return <PageLoading />;
 
   return (
     <div className="min-h-full bg-background px-6 py-12" data-rakazo-surface="onboarding">
       <AccountMenu signingOut={signingOut} onLogOut={() => void logOut()} />
       <div className="mx-auto w-full max-w-[560px]">
-        {step === "model" ? <ModelStep model={model} fieldId={fieldId} /> : null}
+        {step === "model" && canConnect ? <ModelStep model={model} fieldId={fieldId} /> : null}
+        {step === "model" && !canConnect ? (
+          <div>
+            <p>
+              I modelli sono collegati dall’azienda. Se il modello che ti serve manca, chiedilo al
+              titolare o a un amministratore.
+            </p>
+            <OrganizationModelSettings providers={[]} />
+            <Button onClick={() => goTo("bot")}>Continua</Button>
+          </div>
+        ) : null}
         {step === "bot" ? (
           <FirstBotRetry error={error} onRetry={() => void createFirstBot()} />
         ) : null}

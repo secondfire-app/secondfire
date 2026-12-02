@@ -457,6 +457,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["models/credentials"],
       ["models/organizationConnections/available"],
       ["models/organizationConnections/select", { id: null }],
+      ["models/organizationConnections/selectForPractices", { id: null }],
       ["models/organizationConnections/list", {}],
       [
         "models/organizationConnections/create",

@@ -24,7 +24,7 @@ const FAILED = /^(?:I hit a problem:|Unknown model )/i;
 export type KoalaPracticeChatActor = { spaceId: string; userId: string; botId?: string };
 
 /**
- * A model of the asker's own connection, run by a runtime with no tools, no history and no
+ * The model designated by the client company, run by a runtime with no tools, no history and no
  * instructions beyond the chain's. `model` is already resolved for whoever pays.
  */
 export function koalaRuntimePracticeModel(

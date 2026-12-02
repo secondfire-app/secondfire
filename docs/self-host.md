@@ -119,9 +119,7 @@ If the installer, Compose downloads, or image pulls are blocked, use the
 ## Hosting platforms
 
 To run Rakazo without managing a server, [deploy on Railway](https://railway.com/new/template/rakazo-template)
-([setup guide](../infra/railway/README.md)) or
-[deploy to Render](https://render.com/deploy?repo=https://github.com/elie222/rakazo)
-([setup guide](../infra/render/README.md)).
+([setup guide](../infra/railway/README.md)).
 
 ## Any VPS: paste user data
 

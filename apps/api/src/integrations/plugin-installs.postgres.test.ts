@@ -9,7 +9,7 @@ import {
 import type { Actor } from "@rakazo/contracts";
 import { buildSkillMd } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { createDb, runAsSystem, runAsTenant } from "@rakazo/db";
+import { createDb, runAsSystem, runAsTenant, withOriginalOrganizationSharing } from "@rakazo/db";
 import {
   seedKoalaAgentGrant,
   seedKoalaCompanyMember,
@@ -64,9 +64,10 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
   const secrets = new EncryptedSecretStore("fake-plugin-test-encryption-key");
   const endpoint = vi.fn().mockResolvedValue(undefined);
   const deps = () => ({ prisma, secrets, fetcher, assertEndpoint: endpoint });
-  const client = (asActor = actor) =>
+  const client = (asActor = actor, organizationSharingReady = true) =>
     createRouterClient(
       createRouter({
+        organizationSharingReady,
         prisma,
         secrets,
         pluginRepoFetcher: fetcher,
@@ -202,6 +203,26 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
     );
 
     it(
+      "keeps the existing shared install hidden and prevents new shared installs before the access levels",
+      asActor(async () => {
+        const current = client(actor, false);
+        await expect(current.capabilities.install(await sharedRequest())).rejects.toMatchObject({
+          code: "FORBIDDEN",
+        });
+        await expect(
+          current.agentSkills.create({ name: "New company skill", organization: true }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN" });
+        expect(await client(teammate, false).capabilities.list()).not.toContainEqual(
+          expect.objectContaining({ id: sharedId }),
+        );
+        expect(
+          await runAsTenant(teammate, () =>
+            skillReadFromTool(prisma, teammate, { name: "plugin-test-skill" }),
+          ),
+        ).toMatchObject({ error: "Skill not found." });
+      }),
+    );
+    it(
       "rejects a second organization install",
       asActor(async () => {
         await expect(client().capabilities.install(await sharedRequest())).rejects.toMatchObject({
@@ -237,7 +258,9 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
       "lets a teammate read the installed skill",
       asMember(async () => {
         expect(
-          await skillReadFromTool(prisma, teammate, { name: "plugin-test-skill" }),
+          await withOriginalOrganizationSharing(true, () =>
+            skillReadFromTool(prisma, teammate, { name: "plugin-test-skill" }),
+          ),
         ).toMatchObject({
           content: expect.stringContaining("Follow these steps."),
         });
@@ -360,14 +383,15 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
       try {
         expect(skill).toMatchObject({ organization: true, readOnly: false });
         const fileEdit = { skillId: skill.id, file: { path: "note.md", content: "Nuovo testo" } };
-        const readOnly = {
-          code: "FORBIDDEN",
-          message: "Gli allegati delle competenze condivise sono in sola lettura.",
-        };
-        await expect(rpc.agentSkills.update(fileEdit)).rejects.toMatchObject(readOnly);
+        expect(await rpc.agentSkills.update(fileEdit)).toMatchObject({
+          organization: true,
+          readOnly: false,
+        });
         await runAsTenant(teammate, async () => {
           const member = client(teammate);
-          await expect(member.agentSkills.update(fileEdit)).rejects.toMatchObject(readOnly);
+          await expect(member.agentSkills.update(fileEdit)).rejects.toMatchObject({
+            code: "FORBIDDEN",
+          });
           expect(await member.agentSkills.get({ skillId: skill.id })).toMatchObject({
             organization: true,
             readOnly: true,

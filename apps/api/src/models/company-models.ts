@@ -1,0 +1,234 @@
+import {
+  koalaPickerAdmits,
+  listPiCatalog,
+  parseModelSecret,
+  serializeModelSecret,
+  validateModelAuthAvailability,
+  withModelSettings,
+} from "@rakazo/adapters";
+import type { ModelSettingsSave } from "@rakazo/contracts";
+import { modelOutputLeavesInputRoom } from "@rakazo/contracts";
+import { ClientError, catalogEntryFor, modelSettingsDefaults } from "@rakazo/core";
+import type { Prisma } from "@rakazo/db";
+import {
+  lockOrganizationMembers,
+  managedOrganizationId,
+  OrganizationAdminRequiredError,
+  runAsSystem,
+} from "@rakazo/db";
+import type { RouterDeps } from "../router.js";
+import { nextConnectionLabel } from "./model-credentials.js";
+
+export const connectionSummary = { id: true, provider: true, modelId: true, label: true } as const;
+
+type CompanyModelScope = { spaceId: string; userId: string };
+type CompanyModelInput = {
+  provider: string;
+  modelId: string;
+  label: string;
+  supportsImages?: boolean;
+  connectionId?: string;
+  defaultForActor?: "always" | "ifUnset";
+};
+
+export async function prepareOrganizationModel(
+  deps: RouterDeps,
+  actor: CompanyModelScope,
+  input: CompanyModelInput,
+  plaintext: string,
+  signal?: AbortSignal,
+) {
+  const credential = parseModelSecret(plaintext);
+  const method = credential.kind === "oauth" ? "oauth" : "api-key";
+  const endpoint = credential.kind === "openai_compatible" ? credential.baseUrl : undefined;
+  if (!koalaPickerAdmits(input.provider, input.modelId, [method], endpoint))
+    throw new ClientError(
+      "BAD_REQUEST",
+      "Koala non ammette questo modello con il collegamento scelto.",
+    );
+  const authError = validateModelAuthAvailability(input.provider, input.modelId, plaintext);
+  if (authError) throw new ClientError("BAD_REQUEST", authError);
+  const encrypted = await deps.secrets.put(
+    plaintext,
+    {
+      operationId: "organization-model-connection",
+      traceId: "organization-model-connection",
+      ...actor,
+      signal: signal ?? new AbortController().signal,
+    },
+    { ephemeral: true },
+  );
+  return { input, encrypted, signal };
+}
+
+/** The company and the role are rechecked under its membership lock, also for an agent import. */
+export async function writeOrganizationModel(
+  tx: Prisma.TransactionClient,
+  actor: CompanyModelScope,
+  prepared: Awaited<ReturnType<typeof prepareOrganizationModel>>,
+  imported = false,
+) {
+  const org = await managedOrganizationId(tx, actor);
+  if (!org) throw new OrganizationAdminRequiredError();
+  await lockOrganizationMembers(tx, org);
+  if ((await managedOrganizationId(tx, actor)) !== org) throw new OrganizationAdminRequiredError();
+  const { input, encrypted, signal } = prepared;
+  signal?.throwIfAborted();
+  if (
+    imported &&
+    (await tx.organizationModelConnection.findFirst({
+      where: { organizationId: org, provider: input.provider },
+      select: { id: true },
+    }))
+  )
+    return null;
+  const values = {
+    provider: input.provider,
+    modelId: input.modelId,
+    label: input.label,
+    secretId: encrypted.id,
+    ciphertext: encrypted.ciphertext,
+    ...(input.supportsImages === undefined ? {} : { supportsImages: input.supportsImages }),
+  };
+  const select = { ...connectionSummary, organizationId: true, secretId: true };
+  const id = input.connectionId;
+  let row: Prisma.OrganizationModelConnectionGetPayload<{ select: typeof select }>;
+  if (id) {
+    const current = await tx.organizationModelConnection.findFirst({
+      where: { id, organizationId: org, provider: input.provider },
+      select: { id: true },
+    });
+    if (!current)
+      throw new ClientError(
+        "NOT_FOUND",
+        "Il collegamento aziendale da aggiornare non è disponibile.",
+      );
+    row = await tx.organizationModelConnection.update({
+      where: { id, organizationId: org },
+      data: values,
+      select,
+    });
+  } else {
+    const names = await tx.organizationModelConnection.findMany({
+      where: { organizationId: org, provider: input.provider },
+      select: { label: true },
+    });
+    row = await tx.organizationModelConnection.create({
+      data: {
+        ...values,
+        organizationId: org,
+        label: nextConnectionLabel(
+          values.label,
+          names.map((entry) => entry.label),
+        ),
+      },
+      select,
+    });
+  }
+  const selected =
+    input.defaultForActor &&
+    (await tx.spaceMember.updateMany({
+      where: {
+        userId: actor.userId,
+        spaceId: actor.spaceId,
+        ...(input.defaultForActor === "ifUnset" ? { organizationModelConnectionId: null } : {}),
+      },
+      data: {
+        organizationModelConnectionId: row.id,
+        organizationModelProvider: row.provider,
+        organizationModelId: row.modelId,
+      },
+    }));
+  return { ...row, isDefault: Boolean(selected && selected.count) };
+}
+
+export async function saveOrganizationModel(
+  deps: RouterDeps,
+  actor: CompanyModelScope,
+  input: CompanyModelInput,
+  plaintext: string,
+  signal?: AbortSignal,
+) {
+  const prepared = await prepareOrganizationModel(deps, actor, input, plaintext, signal);
+  const result = await runAsSystem("save a model connection for an organization admin", () =>
+    deps.prisma.$transaction((tx) => writeOrganizationModel(tx, actor, prepared)),
+  );
+  if (!result) throw new ClientError("NOT_FOUND", "Il collegamento aziendale non è disponibile.");
+  await deps.events?.publishOrganizationChange?.(result.organizationId);
+  return {
+    id: result.id,
+    provider: result.provider,
+    modelId: result.modelId,
+    label: result.label,
+    isDefault: result.isDefault,
+  };
+}
+
+export async function changeCompanyModel(
+  deps: RouterDeps,
+  actor: CompanyModelScope,
+  connectionId: string,
+  change: { label: string } | { settings: ModelSettingsSave } | { remove: true },
+) {
+  const org = await runAsSystem("manage a model of this company", () =>
+    deps.prisma.$transaction(async (tx) => {
+      const org = await managedOrganizationId(tx, actor);
+      if (!org) throw new OrganizationAdminRequiredError();
+      await lockOrganizationMembers(tx, org);
+      if ((await managedOrganizationId(tx, actor)) !== org)
+        throw new OrganizationAdminRequiredError();
+      const id = connectionId.replace(/^organization:/, "");
+      const row = await tx.organizationModelConnection.findFirst({
+        where: { id, organizationId: org },
+      });
+      if (!row) throw new ClientError("NOT_FOUND", "Collegamento aziendale non disponibile.");
+      if ("remove" in change) {
+        await tx.organizationModelConnection.delete({ where: { id, organizationId: org } });
+      } else if ("label" in change) {
+        await tx.organizationModelConnection.update({
+          where: { id, organizationId: org },
+          data: { label: change.label },
+        });
+      } else {
+        const { modelId, settings } = change.settings;
+        if (row.modelId !== modelId)
+          throw new ClientError("BAD_REQUEST", "Il modello non appartiene a questo collegamento.");
+        const defaults = modelSettingsDefaults(
+          row.provider,
+          catalogEntryFor(listPiCatalog(), row.provider, modelId),
+        );
+        if (
+          (settings.maxTokens !== undefined || settings.contextWindow !== undefined) &&
+          !modelOutputLeavesInputRoom(
+            settings.maxTokens ?? defaults.maxTokens,
+            settings.contextWindow ?? defaults.contextWindow,
+          )
+        )
+          throw new ClientError(
+            "BAD_REQUEST",
+            "Il massimo di token della risposta deve restare sotto il limite di contesto.",
+          );
+        const current = parseModelSecret(await deps.secrets.load(row.ciphertext, row.secretId));
+        const encrypted = await deps.secrets.put(
+          serializeModelSecret(withModelSettings(current, modelId, settings)),
+          {
+            operationId: "company-model-settings",
+            traceId: "company-model-settings",
+            userId: actor.userId,
+            spaceId: actor.spaceId,
+            signal: new AbortController().signal,
+          },
+          { ephemeral: true },
+        );
+        const updated = await tx.organizationModelConnection.updateMany({
+          where: { id, organizationId: org, secretId: row.secretId },
+          data: { secretId: encrypted.id, ciphertext: encrypted.ciphertext },
+        });
+        if (!updated.count)
+          throw new ClientError("CONFLICT", "Il collegamento è cambiato. Riprova.");
+      }
+      return org;
+    }),
+  );
+  await deps.events?.publishOrganizationChange?.(org);
+}

@@ -20,6 +20,9 @@ vi.mock("../../lib/query/rpc", () => ({
       return account.promise;
     }),
     models: {
+      organizationConnections: {
+        available: vi.fn(async () => ({ canManage: true, selectedId: null, connections: [] })),
+      },
       list: vi.fn(async () => [
         {
           provider: "openai-compatible",

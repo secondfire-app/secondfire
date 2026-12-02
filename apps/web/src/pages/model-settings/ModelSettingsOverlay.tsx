@@ -160,6 +160,9 @@ export function ModelSettingsOverlay({
   // The approval model only judges actions in Auto, so it shows only then. A Space may
   // inherit Approvals from the account, so its page asks for whichever copy applies there.
   const queries = useSpaceQueries();
+  const canConnectCompanyModels =
+    useQuery(queries.models.organizationConnections.available.queryOptions()).data?.canManage ===
+    true;
   const approvalMode = useQuery(
     queries.autoReview.get.queryOptions({ input: scope === "account" ? { scope } : {} }),
   ).data?.mode;
@@ -518,7 +521,7 @@ export function ModelSettingsOverlay({
   useEffect(() => {
     if (modelRemoved && page) setPage({ kind: "provider", credentialId: page.credentialId });
   }, [modelRemoved, page]);
-  const body =
+  const adminBody =
     page && pageCredential ? (
       <div ref={pageRef}>
         {page.kind === "provider" || modelRemoved ? (
@@ -556,6 +559,14 @@ export function ModelSettingsOverlay({
       content
     );
 
+  const body = canConnectCompanyModels ? (
+    adminBody
+  ) : (
+    <div>
+      <OrganizationModelSettings providers={[]} />
+      <p className="text-body-sm">I collegamenti ai modelli sono gestiti dall’azienda.</p>
+    </div>
+  );
   if (embedded) {
     return (
       <div data-testid="model-settings">

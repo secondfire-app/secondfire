@@ -38,7 +38,7 @@ import { IncomingCall } from "../components/call/IncomingCall";
 import { ComputerUpdateProgress } from "../components/computers/ComputerUpdateProgress";
 import { KoalaAccessCreationCommand } from "../components/koala-access-create";
 import { useKoalaAccessPanelLink } from "../components/koala-access-email";
-import { KoalaAccessNotices } from "../components/koala-access-notices";
+import { KoalaAccessNotices, KoalaPracticeModelNotice } from "../components/koala-access-notices";
 import { PageLoading } from "../components/PageLoading";
 import { PageViewHost } from "../components/pages/PageViewHost";
 import { authClient } from "../lib/auth/auth";
@@ -46,8 +46,6 @@ import { peekBootstrapSeed } from "../lib/bootstrap";
 import { setCallMinimized, startCall, useCallSession } from "../lib/calls/call-session";
 import { toolActivityPreference } from "../lib/chat/tool-activity-preference";
 import { composerEnterToSendPreference } from "../lib/composer/composer-enter-to-send-pref";
-import { computersAreUnavailable } from "../lib/computers/computer-sandbox";
-import { composerModelPickerPreference } from "../lib/models/composer-model-picker-preference";
 import type { ArtifactTarget } from "../lib/pages/artifact-open";
 import { PagesProvider, usePagesForChat } from "../lib/pages/pages";
 import { desktopBridge } from "../lib/platform/desktop";
@@ -1862,7 +1860,12 @@ function SpaceShell({
     <SpaceRpcProvider spaceId={shellSpaceId}>
       <KoalaChatsContext.Provider value={koalaChats}>
         <KoalaChatsDialogs />
-        {initialBotsLoaded ? <KoalaAccessNotices /> : null}
+        {initialBotsLoaded ? (
+          <>
+            <KoalaAccessNotices />
+            <KoalaPracticeModelNotice />
+          </>
+        ) : null}
         {initialBotsLoaded || initialLoadFailed ? (
           <PersonCallsProvider value={personCalls}>
             <InboundOriginProvider value={bootstrapMe?.inboundOrigin}>

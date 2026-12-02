@@ -100,6 +100,9 @@ export const KoalaProcedureVersionSchema = z.object({
   version: z.number().int(),
   name: z.string(),
   description: z.string(),
+  files: z.record(z.string(), z.string()).nullable().optional(),
+  /** Shared history from before attachment snapshots can be read but cannot be restored. */
+  attachmentsUnrecorded: z.boolean().optional(),
   content: z.string(),
   change: z.enum(["baseline", "create", "update", "restore", "delete"]),
   status: z.enum(["proposed", "active", "superseded", "rejected", "retired"]),

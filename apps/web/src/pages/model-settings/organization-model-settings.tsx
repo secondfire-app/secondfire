@@ -26,6 +26,7 @@ import type { ConnectableProvider } from "./role-model-picker";
 
 type Change =
   | { kind: "select"; id: string | null }
+  | { kind: "practice"; id: string | null }
   | { kind: "remove"; id: string }
   | { kind: "create"; input: OrganizationModelConnectInput };
 
@@ -42,6 +43,7 @@ export function OrganizationModelSettings({ providers }: { providers: Connectabl
     save: async (change: Change, rpc) => {
       const actions = rpc.models.organizationConnections;
       if (change.kind === "select") await actions.select({ id: change.id });
+      else if (change.kind === "practice") await actions.selectForPractices({ id: change.id });
       else if (change.kind === "remove") await actions.remove({ id: change.id });
       else await actions.create(change.input);
     },
@@ -54,16 +56,37 @@ export function OrganizationModelSettings({ providers }: { providers: Connectabl
   const view = read.data;
   if (!view || (!view.connections.length && !view.selectedId && !view.canManage)) return null;
   const options = [
-    { value: "", label: t`Use saved main model` },
+    { value: "", label: "Nessun modello aziendale selezionato" },
     ...view.connections.map((entry) => ({ value: entry.id, label: entry.label })),
   ];
   if (view.selectedId && !options.some((option) => option.value === view.selectedId))
     options.push({ value: view.selectedId, label: t`Unavailable organization model` });
   return (
     <FieldGroup className="mb-6">
+      {view.canManage ? (
+        <Field>
+          <FieldLabel htmlFor={field + "-practice"}>Modello aziendale per le pratiche</FieldLabel>
+          <OptionSelect
+            id={field + "-practice"}
+            value={view.practiceModelId ?? ""}
+            disabled={save.pending}
+            options={[
+              { value: "", label: "Nessun modello" },
+              ...view.connections.map((item) => ({ value: item.id, label: item.label })),
+            ]}
+            onValueChange={(id) => save.run({ kind: "practice", id: id || null })}
+          />
+          {view.practiceModelNotice ? (
+            <p role="alert">
+              Una domanda del commercialista si è fermata senza addebiti. Scegli un modello
+              aziendale disponibile per le pratiche.
+            </p>
+          ) : null}
+        </Field>
+      ) : null}
       {view.connections.length || view.selectedId ? (
         <Field>
-          <FieldLabel htmlFor={field}>{t`Organization override for this Space`}</FieldLabel>
+          <FieldLabel htmlFor={field}>{"Modello aziendale per questo spazio"}</FieldLabel>
           <OptionSelect
             id={field}
             options={options}

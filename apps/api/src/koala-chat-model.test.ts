@@ -24,7 +24,7 @@ const model = listPiCatalog().find(
 const choice = {
   provider: model.provider,
   modelId: model.id,
-  credentialId: "alice-connection",
+  credentialId: "organization:alice-connection",
   thinkingLevel: "high",
 };
 function setup(
@@ -98,6 +98,21 @@ function setup(
               members: [{ bot: { id: "one" } }, { bot: { id: "two" } }],
             }
           : null,
+      ),
+    },
+    organizationModelConnection: {
+      findMany: vi.fn(async ({ where }) =>
+        JSON.stringify(where).includes('"userId":"' + actor.userId + '"')
+          ? [
+              {
+                ...connection,
+                organizationId: "azienda-a",
+                modelId: connectionModel.id,
+                label: "Azienda A",
+                ciphertext: "invented-key",
+              },
+            ]
+          : [],
       ),
     },
     userModelCredential: {
@@ -194,7 +209,8 @@ it("saves personal model and effort ahead of the agent, then restores its defaul
   expect((await h.call("set", { target, choice })).status).toBe(200);
   const menu = await h.call("get", { target });
   expect(menu.data.effective).toMatchObject(choice);
-  expect(menu.data.defaultModel).toMatchObject({ provider: "anthropic", modelId: "agent-model" });
+  expect(menu.data.defaultModel).toBeNull();
+  expect(menu.data.defaultUnavailable).toBe(true);
   expect(menu.data.defaultFromAgent).toBe(true);
   expect(menu.data).not.toHaveProperty("pinned");
   expect(menu.data).not.toHaveProperty("effortFixed");
@@ -220,14 +236,14 @@ it("stores one preference per group and resets it to default", async () => {
   expect((await h.call("set", { target: { groupId: "group" }, choice: null })).status).toBe(200);
   expect(h.rows()).toHaveLength(0);
 });
-it("returns only personal connections and the effective account default", async () => {
+it("returns only the company connections available to this member and their effective choice", async () => {
   const h = setup();
   await h.call("set", { target: { botId: "agent" }, choice });
   const own = await h.call("get", { target: { botId: "agent" } });
   expect(own.status).toBe(200);
   expect(own.data.effective).toMatchObject({ modelId: model.id, thinkingLevel: "high" });
   expect(own.data.connections.map((connection: { id: string }) => connection.id)).toEqual([
-    "alice-connection",
+    "organization:alice-connection",
   ]);
   const other = await h.call("get", { target: { botId: "agent" } }, { ...actor, userId: "bob" });
   expect(other.data.choice).toBeNull();
@@ -237,7 +253,7 @@ it("keeps the selected ID when a connection disappears, until the person clears 
   const h = setup();
   await h.call("set", { target: { botId: "agent" }, choice });
   vi.mocked(h.prisma.userModelCredential.findFirst).mockResolvedValue(null);
-  vi.mocked(h.prisma.userModelCredential.findMany).mockResolvedValue([]);
+  vi.mocked(h.prisma.organizationModelConnection.findMany).mockResolvedValue([]);
   const first = await h.call("get", { target: { botId: "agent" } });
   expect(first.data.choice).toMatchObject({ modelId: model.id });
   expect(first.data.unavailableModel).toBe(model.label);
@@ -264,15 +280,16 @@ it("shows the account effort when the agent model follows that same model's defa
   expect(result.data.effective.thinkingLevel).toBe("high");
 });
 
-it("hides free effort when the agent model has no personal connection", async () => {
+it("marks the agent model unavailable when its company connection is missing", async () => {
   const h = setup({ modelProvider: model.provider, modelId: model.id, thinkingLevel: null });
-  vi.mocked(h.prisma.userModelCredential.findMany).mockResolvedValue([]);
+  vi.mocked(h.prisma.organizationModelConnection.findMany).mockResolvedValue([]);
   vi.mocked(h.prisma.userModelCredential.findFirst).mockResolvedValue(null);
   const result = await h.call("get", { target: { botId: "agent" } });
   expect(result.status).toBe(200);
   expect(result.data.defaultFromAgent).toBe(true);
-  expect(result.data.defaultModel).toMatchObject({ provider: model.provider, modelId: model.id });
-  expect(result.data.effective.thinkingLevels).toEqual([]);
+  expect(result.data.defaultUnavailable).toBe(true);
+  expect(result.data.defaultModel).toBeNull();
+  expect(result.data.effective).toBeNull();
 });
 
 it("does not cache connection material across menu requests", async () => {
@@ -319,7 +336,12 @@ it("keeps a Grok id only the provider's live list names out of the menu and the 
   expect(offered.map((m: { modelId: string }) => m.modelId)).toContain(grok.id);
   const refused = await h.call("set", {
     target: { botId: "agent" },
-    choice: { provider: "xai", modelId, credentialId: "alice-connection", thinkingLevel: null },
+    choice: {
+      provider: "xai",
+      modelId,
+      credentialId: "organization:alice-connection",
+      thinkingLevel: null,
+    },
   });
   expect(refused.status).toBe(400);
   expect(h.rows()).toEqual([]);
@@ -353,7 +375,7 @@ it("saves and runs the Grok model offered by the menu (offline)", async () => {
   const saved = {
     provider: grok.provider,
     modelId,
-    credentialId: "alice-connection",
+    credentialId: "organization:alice-connection",
     thinkingLevel: offered.thinkingLevel,
   };
   expect((await h.call("set", { target: { botId: "agent" }, choice: saved })).status).toBe(200);
@@ -369,7 +391,7 @@ it("saves and runs the Grok model offered by the menu (offline)", async () => {
       },
     ),
   ).toMatchObject({ modelProvider: "xai", modelId });
-  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch).not.toHaveBeenCalled();
 });
 it("retains an unavailable preferred model in the menu until Default is chosen", async () => {
   const h = setup();
@@ -393,55 +415,41 @@ it("uses personal effort when the agent only specifies effort", async () => {
   expect(menu.data.effective).toMatchObject({ modelId: model.id, thinkingLevel: "high" });
 });
 
-it("saves a live-only model and uses the same local availability for the menu and execution", async () => {
+it("rejects a provider-listed model that the company has not connected, in the menu, on save and on a run", async () => {
   const provider = "openai";
   const modelId = "gpt-koala-live-only-test";
   const bundled = listPiCatalog().filter((entry) => entry.provider === provider);
   expect(bundled.some((entry) => entry.id === modelId)).toBe(false);
   expect(liveCatalogEntry(provider, modelId)).toBeDefined();
-  const providerCatalog = new ProviderCatalogCache({
-    enabled: true,
-    probe: async () => [...bundled.map((entry) => entry.id), modelId],
-  });
-  const h = setup(null, bundled[0]!, providerCatalog);
+  const probe = vi.fn(async () => [...bundled.map((entry) => entry.id), modelId]);
+  const h = setup(null, bundled[0]!, new ProviderCatalogCache({ enabled: true, probe }));
   const target = { botId: "agent" };
   const before = await h.call("get", { target });
-  const offered = before.data.connections
-    .flatMap((connection: { models: Array<{ modelId: string }> }) => connection.models)
-    .find((entry: { modelId: string }) => entry.modelId === modelId);
-  expect(offered).toBeTruthy();
   expect(
-    (
-      await h.call("set", {
-        target,
-        choice: { provider, modelId, credentialId: "alice-connection", thinkingLevel: null },
-      })
-    ).status,
-  ).toBe(200);
-  const fetch = vi.fn(async () => {
-    throw new Error("Network forbidden during selection");
-  });
-  vi.stubGlobal("fetch", fetch);
+    before.data.connections
+      .flatMap((connection: { models: Array<{ modelId: string }> }) => connection.models)
+      .map((model: { modelId: string }) => model.modelId),
+  ).not.toContain(modelId);
+  const choice = {
+    provider,
+    modelId,
+    credentialId: "organization:alice-connection",
+    thinkingLevel: null,
+  };
+  expect((await h.call("set", { target, choice })).status).toBe(400);
   const bot = { modelProvider: null, modelId: null, thinkingLevel: null };
-  const actual = await resolveChatModelPreference(
-    { prisma: h.prisma, secretStore: h.secrets },
-    {
-      run: { ...actor, ...bot, botId: "agent", trigger: "user" },
-      bot,
-      groupId: null,
-      fromUser: true,
-    },
-  );
-  expect(actual).toMatchObject({
-    modelProvider: "openai",
-    modelId: "gpt-koala-live-only-test",
-    credentialId: "alice-connection",
-  });
-  const menu = await h.call("get", { target });
-  expect(menu.data.effective.modelId).toBe(modelId);
-  expect(menu.data.unavailableChoice).toBeNull();
-  expect(h.table.updateMany).not.toHaveBeenCalled();
-  expect(fetch).not.toHaveBeenCalled();
+  expect(
+    await resolveChatModelPreference(
+      { prisma: h.prisma, secretStore: h.secrets },
+      {
+        run: { ...actor, ...bot, botId: "agent", trigger: "user" },
+        bot,
+        groupId: null,
+        fromUser: true,
+      },
+    ),
+  ).toEqual(bot);
+  expect(probe).not.toHaveBeenCalled();
 });
 it.each(
   [[], [{ bot: { id: "only-active-agent" } }], [{ bot: null }, { bot: { id: "remaining" } }]].map(

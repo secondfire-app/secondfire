@@ -12,6 +12,7 @@ import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@rakazo/contracts";
 import { MISSING_MODEL_RUN_ERROR, savedThinkingLevel } from "@rakazo/core";
+import { runAsSystem } from "@rakazo/db";
 import {
   approvedModelCreditOffering,
   modelCreditOfferings,
@@ -20,7 +21,7 @@ import {
   approvedModelCreditMaterial,
   ModelCreditConnectionUnavailableError,
 } from "../../model-credits/routing.js";
-import { ModelProviderNotAllowedError } from "../../model-provider-policy.js";
+import { koalaPickerAdmits, ModelProviderNotAllowedError } from "../../model-provider-policy.js";
 import {
   HostedModelCreditsRequiredError,
   hostedModelCreditObserver,
@@ -52,22 +53,26 @@ import {
   modelProviderAllowlist,
 } from "../../models/model-provider-allowlist.js";
 import {
+  companyModelForChoice,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   resolveMemberMainModel,
   selectConfiguredModel,
   selectedOrganizationModelConnection,
 } from "../../models/model-roles.js";
 import type { StoredModelSecret } from "../../models/model-secret.js";
-import { modelBilling, parseModelSecret, secretValuesToRedact } from "../../models/model-secret.js";
+import {
+  modelBilling,
+  parseModelSecret,
+  secretValuesToRedact,
+  serializeModelSecret,
+} from "../../models/model-secret.js";
+import type { findConnectedModelCredential } from "../../models/model-selection.js";
 import {
   enabledOpenAiCompatibleModelIds,
-  findConnectedModelCredential,
   hasHostedModelCredits,
   ModelConnectionGoneError,
-  PINNED_PROVIDER_NOT_CONNECTED,
   UNKNOWN_PROVIDER_MODEL,
   UnavailableModelForAuthError,
-  validateConnectedModelChoice,
   validateModelAuthAvailability,
 } from "../../models/model-selection.js";
 import { connectionModelSettings } from "../../models/model-settings.js";
@@ -194,6 +199,19 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
       args[6],
     );
   }
+  // Legacy personal and hosted-credit selections never acquire company funding implicitly.
+  if (
+    !args[7]?.operatorFunded &&
+    !(provider === "scripted" && deps.runtime?.describe().capabilities.scripted)
+  ) {
+    if (args[3] || selectedConnection || args[7]?.creditOfferingId || args[7]?.requireStoredSecret)
+      throw new UnavailableModelForAuthError("Seleziona un modello collegato dall’azienda.");
+    const scope = { userId, spaceId };
+    const id = await companyModelForChoice(deps.prisma, scope, provider, args[5]);
+    if (!id)
+      throw new UnavailableModelForAuthError("Manca un collegamento aziendale per questo modello.");
+    return resolveOrganizationModelKey(deps, scope, id, provider, args[5], args[6]);
+  }
   const operatorFunded = args[7]?.operatorFunded === true;
   if (operatorFunded && (args[3] || args[7]?.creditOfferingId || args[7]?.requireStoredSecret))
     throw new UnavailableModelForAuthError("Conflicting model funding sources");
@@ -284,28 +302,154 @@ export async function resolveOrganizationModelKey(
   );
   if (!row)
     throw new UnavailableModelForAuthError(
-      "Choose an available organization model or switch to your saved model.",
+      "Il collegamento aziendale non è disponibile. Chiedi al titolare o a un amministratore.",
     );
+  return organizationModelMaterial(
+    deps,
+    scope,
+    connectionId,
+    provider,
+    modelId,
+    row,
+    async () =>
+      Boolean(
+        await selectedOrganizationModelConnection(
+          deps.prisma,
+          scope,
+          connectionId,
+          provider,
+          modelId,
+        ),
+      ),
+    registerSecrets,
+  );
+}
+
+type CompanyConnection = {
+  id: string;
+  provider: string;
+  modelId: string;
+  secretId: string;
+  ciphertext: string;
+  supportsImages: boolean;
+};
+type CompanyModelDeps = Pick<ExecutorDeps, "prisma" | "secretStore" | "mcpAllowPrivateEndpoint">;
+type CompanyScope = { userId: string; spaceId: string };
+
+export async function resolvePracticeCompanyModel(
+  deps: CompanyModelDeps,
+  scope: CompanyScope,
+  row: CompanyConnection,
+  stillAuthorized: () => Promise<boolean>,
+): Promise<AgentRunRequest["model"]> {
+  const resolved = await organizationModelMaterial(
+    deps,
+    scope,
+    ORGANIZATION_MODEL_CONNECTION_PREFIX + row.id,
+    row.provider,
+    row.modelId,
+    row,
+    stillAuthorized,
+  );
+  return { provider: row.provider, id: row.modelId, ...resolvedModelRunFields(resolved, "off") };
+}
+
+async function organizationModelMaterial(
+  deps: CompanyModelDeps,
+  scope: CompanyScope,
+  connectionId: string,
+  provider: string,
+  modelId: string,
+  row: Pick<CompanyConnection, "ciphertext" | "secretId" | "supportsImages">,
+  stillAuthorized: () => Promise<boolean>,
+  registerSecrets?: (values: string[]) => void,
+): Promise<
+  Awaited<ReturnType<typeof resolveModelKeyMaterial>> & {
+    connectionId: string;
+    callObserver?: undefined;
+  }
+> {
   const plaintext = await deps.secretStore.load(row.ciphertext, row.secretId);
   const secret = parseModelSecret(plaintext);
-  const redact = secretValuesToRedact(secret);
-  registerSecrets?.(redact);
-  if (secret.kind === "oauth")
-    throw new UnavailableModelForAuthError("The organization model requires an API key.");
+  const method = secret.kind === "oauth" ? "oauth" : "api-key";
+  if (
+    !koalaPickerAdmits(
+      provider,
+      modelId,
+      [method],
+      secret.kind === "openai_compatible" ? secret.baseUrl : undefined,
+    )
+  )
+    throw new UnavailableModelForAuthError(MODEL_PROVIDER_NOT_ALLOWED_ERROR);
   const authError = validateModelAuthAvailability(provider, modelId, plaintext);
   if (authError) throw new UnavailableModelForAuthError(authError);
-  const apiKey = secret.kind === "api_key" ? secret.key : secret.apiKey;
-  if (!apiKey?.trim()) throw new UnavailableModelForAuthError(MISSING_MODEL_RUN_ERROR);
-  return {
+  const redact = secretValuesToRedact(secret);
+  registerSecrets?.(redact);
+  const fields = {
     ...storedModelRunFields(deps, secret, provider, modelId, {
       defaultModel: modelId,
       supportsImages: row.supportsImages,
     }),
-    apiKey,
-    billing: "organization",
+    billing: "organization" as const,
     redact,
     connectionId,
   };
+  if (secret.kind === "oauth") {
+    if (secret.reconnectRequired)
+      throw new UnavailableModelForAuthError("L’azienda deve ricollegare l’abbonamento.");
+    return {
+      ...fields,
+      oauth: secret.credential,
+      refreshOAuth: async (held, refresh) => {
+        if (!(await stillAuthorized()))
+          throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
+        const id = connectionId.slice(ORGANIZATION_MODEL_CONNECTION_PREFIX.length);
+        return runAsSystem("rotate only this company subscription under its database lock", () =>
+          deps.prisma.$transaction(
+            async (tx) => {
+              const [current] = await tx.$queryRaw<
+                { secretId: string; ciphertext: string }[]
+              >`SELECT "secretId", ciphertext FROM organization_model_connections WHERE id = ${id} FOR UPDATE`;
+              if (!current)
+                throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
+              const opened = parseModelSecret(
+                await deps.secretStore.load(current.ciphertext, current.secretId),
+              );
+              if (opened.kind !== "oauth" || opened.reconnectRequired)
+                throw new UnavailableModelForAuthError("L’azienda deve ricollegare l’abbonamento.");
+              if (
+                opened.credential.access !== held.access ||
+                opened.credential.refresh !== held.refresh
+              )
+                return opened.credential;
+              const signal = AbortSignal.timeout(25_000);
+              const next = await refresh(opened.credential, signal);
+              if (!next) return opened.credential;
+              const stored = await deps.secretStore.put(
+                serializeModelSecret({ ...opened, credential: { ...next } }),
+                {
+                  operationId: "company-model-refresh",
+                  traceId: "company-model-refresh",
+                  ...scope,
+                  signal,
+                },
+                { ephemeral: true },
+              );
+              await tx.organizationModelConnection.update({
+                where: { id },
+                data: { ciphertext: stored.ciphertext, secretId: stored.id },
+              });
+              return next;
+            },
+            { timeout: 30_000 },
+          ),
+        );
+      },
+    };
+  }
+  const apiKey = secret.kind === "api_key" ? secret.key : secret.apiKey;
+  if (!apiKey?.trim()) throw new UnavailableModelForAuthError(MISSING_MODEL_RUN_ERROR);
+  return { ...fields, apiKey };
 }
 
 function storedModelRunFields(
@@ -607,9 +751,12 @@ export async function resolveConnectedModelKey(
   provider: string,
   modelId: string,
   registerSecrets?: (values: string[]) => void,
-  requireStoredSecret = false,
+  _requireStoredSecret = false,
   credentialId?: string,
-) {
+): Promise<{
+  credential: Awaited<ReturnType<typeof findConnectedModelCredential>>;
+  resolved: Awaited<ReturnType<typeof resolveModelKey>>;
+}> {
   // Before validation, which can probe a stored connection's live catalog: a refused
   // provider is not contacted, and its refusal is not replaced by a failed probe.
   if (!modelProviderAllowed(modelProviderAllowlist(), provider)) {
@@ -627,71 +774,22 @@ export async function resolveConnectedModelKey(
         registerSecrets,
       ),
     };
-  const creditOfferingId = creditOfferingFromConnectionId(credentialId);
-  if (creditOfferingId) {
-    const resolved = await resolveModelKey(
+  if (credentialId)
+    throw new UnavailableModelForAuthError("Seleziona un modello collegato dall’azienda.");
+  const connected = await companyModelForChoice(deps.prisma, scope, provider, modelId);
+  if (!connected)
+    throw new UnavailableModelForAuthError("Manca un collegamento aziendale per questo modello.");
+  return {
+    credential: null,
+    resolved: await resolveOrganizationModelKey(
       deps,
-      scope.userId,
-      scope.spaceId,
-      null,
+      scope,
+      connected,
       provider,
       modelId,
       registerSecrets,
-      { creditOfferingId },
-    );
-    return { credential: null, resolved };
-  }
-  const billingEnabled = await modelCreditBillingEnabled(deps);
-  const hostedProvider = billingEnabled ? resolveDeploymentModel().provider : undefined;
-  const validationError = await validateConnectedModelChoice(
-    deps.prisma,
-    deps.secretStore,
-    scope,
-    provider,
-    modelId,
-    { hostedProvider, credentialId, codexCatalog: deps.codexCatalog },
-  );
-  if (validationError === PINNED_PROVIDER_NOT_CONNECTED && !credentialId && !billingEnabled) {
-    const adminSettings = await deps.prisma.deploymentSettings.findUnique({
-      where: { id: "default" },
-    });
-    if (matchingAdminDeploymentModel(adminSettings, provider, modelId)) {
-      const resolved = await resolveModelKey(
-        deps,
-        scope.userId,
-        scope.spaceId,
-        null,
-        provider,
-        modelId,
-        registerSecrets,
-        { adminSettings },
-      );
-      return { credential: null, resolved };
-    }
-  }
-  if (validationError) throw new Error(validationError);
-  const credential = await findConnectedModelCredential(
-    deps.prisma,
-    deps.secretStore,
-    scope,
-    provider,
-    modelId,
-    { credentialId },
-  );
-  if (credentialId && !credential) throw new Error(PINNED_PROVIDER_NOT_CONNECTED);
-  if (!credential && provider !== hostedProvider && !approvedModelCreditOffering(provider, modelId))
-    throw new Error(PINNED_PROVIDER_NOT_CONNECTED);
-  const resolved = await resolveModelKey(
-    deps,
-    scope.userId,
-    scope.spaceId,
-    credential,
-    provider,
-    modelId,
-    registerSecrets,
-    { requireStoredSecret: requireStoredSecret && Boolean(credentialId || credential) },
-  );
-  return { credential, resolved };
+    ),
+  };
 }
 
 export async function resolveConnectedRunModel(
@@ -731,24 +829,14 @@ export async function resolveRunModel(
     botId?: string;
   },
 ): Promise<AgentRunRequest["model"]> {
-  // The bot's model is shared config; the credential that runs it stays the run user's.
+  // The bot chooses a model. Its connection must belong to this company.
   const override = scope.botId
     ? await deps.prisma.bot.findFirst({
         where: { id: scope.botId, spaceId: scope.spaceId },
         select: { modelProvider: true, modelId: true, thinkingLevel: true },
       })
     : null;
-  const hasOverride = Boolean(override?.modelProvider && override.modelId);
-  const [overrideCredential, main, settings] = await Promise.all([
-    hasOverride
-      ? findConnectedModelCredential(
-          deps.prisma,
-          deps.secretStore,
-          scope,
-          override!.modelProvider!,
-          override!.modelId,
-        )
-      : Promise.resolve(null),
+  const [main, settings] = await Promise.all([
     resolveMemberMainModel(deps, scope),
     deps.prisma.deploymentSettings.findUnique({
       where: { id: "default" },
@@ -756,7 +844,7 @@ export async function resolveRunModel(
   ]);
   const selected = selectConfiguredModel({
     override,
-    overrideCredential,
+    overrideCredential: null,
     main,
     hostedProvider: (await modelCreditBillingEnabled(deps))
       ? resolveDeploymentModel().provider

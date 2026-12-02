@@ -1,83 +1,63 @@
 import { ORPCError } from "@orpc/server";
+import { isSignInRetryRequest, isTransientModelError } from "@rakazo/adapter-kit";
+import type { PiOAuthPersist } from "@rakazo/adapters";
 import {
-  isSignInRetryRequest,
-  isTransientModelError,
-  SecretStoreUnavailableError,
-} from "@rakazo/adapter-kit";
-import type { CatalogReads, PiOAuthPersist } from "@rakazo/adapters";
-import {
+  allowedModelProviderCatalog,
   assertModelProviderAllowed,
-  assertUpstreamModelProviderAllowed,
+  companyModelForChoice,
   compatibleEndpointPreset,
-  listModelCredentials,
+  defaultCatalogModelId,
   listPiCatalog,
+  loadChatModelConnections,
   ModelProviderNotAllowedError,
   ModelSignInError,
   mediaModelsView,
+  ORGANIZATION_MODEL_CONNECTION_PREFIX,
   oauthCredentialEmail,
-  prepareStoredModelAuth,
   probeCatalogProviderModels,
   probeOpenAiCompatibleModels,
   providerCatalogCache,
-  selectDefaultCredentialId,
   serializeModelSecret,
   setMediaModel,
   storedOpenAiCompatibleProbeHeaders,
   storedOpenAiCompatibleProbeKey,
   subscriptionSignInChoice,
-  UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE,
 } from "@rakazo/adapters";
-import type { Actor, ModelCredential, ThinkingLevel } from "@rakazo/contracts";
+import type { Actor, ModelCredential } from "@rakazo/contracts";
 import {
   backupChoiceKey,
   ConnectionSetupError,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   usableModelId,
 } from "@rakazo/contracts";
-import { ClientError, clampCatalogThinkingLevel } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import { ClientError } from "@rakazo/core";
 import {
   appliedModelRole,
-  defaultModelCredentialCandidates,
   deleteUnreferencedCredentialSecret,
   deploymentModelChangesScope,
-  findModelCredential,
   getModelRole,
+  managedOrganizationId,
   modelCredentialProviderFilter,
   modelRoleTarget,
+  organizationModelConnectionIn,
   Prisma,
+  runAsSystem,
   runAsSystemInTransaction,
-  saveModelPreference,
   updateModelRole,
   withTransactionRetry,
-  writeModelRole,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
-import {
-  assertCompatibleDefaultChange,
-  disconnectedModelChoices,
-  modelDisconnectPreview,
-} from "../bots/model-pins.js";
+import { disconnectedModelChoices, modelDisconnectPreview } from "../bots/model-pins.js";
 import { mayUsePrivateEndpoint } from "../integrations/mcp-servers.js";
+import { changeCompanyModel, saveOrganizationModel } from "../models/company-models.js";
 import {
   getDeploymentModelSettings,
   updateDeploymentModelSettings,
 } from "../models/deployment-model-settings.js";
 import {
-  recordSignInStep,
-  signInDurationMs,
-  signInFlow,
-  signInRecorder,
-  startModelConnect,
-} from "../models/model-connect-analytics.js";
-import {
+  createModelConnector,
   modelConnectionErrorMessage,
-  modelConnectionTarget,
-  persistModelCredential,
-  prepareAllowedThinkingLevels,
-  prepareModelReconnectSettings,
-  saveConnectionModelSettings,
   throwIfAborted,
 } from "../models/model-credentials.js";
 import type { RouterContext } from "./context.js";
@@ -89,13 +69,6 @@ export function assertAllowedConnection(provider: string, type: "oauth" | "api-k
   } catch (error) {
     throw new ORPCError("BAD_REQUEST", { message: (error as Error).message });
   }
-}
-
-/** A secret store outage is answered as one the member waits out; any other failure is unchanged. */
-function secretStoreOutage(error: unknown): unknown {
-  return error instanceof SecretStoreUnavailableError
-    ? new ClientError("SERVICE_UNAVAILABLE", "Service Unavailable", undefined, { cause: error })
-    : error;
 }
 
 /** What a probe found wrong with the server or its details is the member's to fix. */
@@ -111,52 +84,39 @@ function probeRefusal(
     : error;
 }
 
-/**
- * Saves a finished sign-in as the person's connection. Koala fork, chat di pratica: shared with
- * the consultant's own sign-in, which saves into their account only.
- */
-export function koalaModelSignInSaver(ctx: Pick<RouterContext, "deps" | "codexCatalog">) {
-  const { deps, codexCatalog } = ctx;
+/** Complete the company sign-in only while the person still manages this organization. */
+function companySignInSaver(ctx: RouterContext) {
   return (actor: Actor): PiOAuthPersist<ModelCredential> =>
     async (login) => {
-      try {
-        assertAllowedConnection(login.provider, "oauth");
-        const target = await modelConnectionTarget(deps, actor, login.provider, login.credentialId);
-        const retained = await prepareModelReconnectSettings(deps, actor, target);
-        const choice = target
-          ? { modelId: login.modelId, thinkingLevel: login.thinkingLevel }
-          : subscriptionSignInChoice(login.provider, login.modelId, login.thinkingLevel);
-        const saved = await persistModelCredential(
-          deps,
-          actor,
-          {
-            provider: login.provider,
-            credentialId: target?.id ?? null,
-            plaintext: serializeModelSecret({
-              kind: "oauth",
-              credential: login.credential,
-              ...retained.settings,
-            }),
-            expectedSecret: retained.expectedSecret,
-            // A second account is told apart by the email it signed in with.
-            label:
-              oauthCredentialEmail(login.credential) ??
-              login.label ??
-              listPiCatalog().find((entry) => entry.provider === login.provider)?.providerName,
-            modelId: choice.modelId,
-            thinkingLevel: choice.thinkingLevel,
-            makeDefault: login.makeDefault,
-            scope: login.settingsScope,
-            signal: login.signal,
-          },
-          codexCatalog,
-        );
-        return saved;
-      } catch (error) {
-        // The member is told why a save was refused; anything else is reported generically.
-        if (error instanceof ORPCError) throw new ModelSignInError(error.message);
-        throw error;
-      }
+      assertAllowedConnection(login.provider, "oauth");
+      const choice = subscriptionSignInChoice(login.provider, login.modelId, login.thinkingLevel);
+      const plaintext = serializeModelSecret({ kind: "oauth", credential: login.credential });
+      const modelId =
+        usableModelId(choice.modelId) ?? defaultCatalogModelId(login.provider, plaintext);
+      if (!modelId) throw new ModelSignInError("Scegli un modello per l’azienda.");
+      const saved = await saveOrganizationModel(
+        ctx.deps,
+        actor,
+        {
+          provider: login.provider,
+          modelId,
+          defaultForActor:
+            login.makeDefault === false ? undefined : login.makeDefault ? "always" : "ifUnset",
+          label:
+            login.label ??
+            oauthCredentialEmail(login.credential) ??
+            listPiCatalog().find((item) => item.provider === login.provider)?.providerName ??
+            login.provider,
+        },
+        plaintext,
+        login.signal,
+      );
+      return {
+        ...saved,
+        id: ORGANIZATION_MODEL_CONNECTION_PREFIX + saved.id,
+        hasKey: true,
+        authKind: "oauth",
+      };
     };
 }
 
@@ -164,31 +124,52 @@ export function modelsRoutes(ctx: RouterContext) {
   const {
     deps,
     codexCatalog,
-    connectModelCredential,
-    refreshExpiredCredential,
-    chatCatalog,
-    withServingConnections,
     deploymentDefault,
     withImageInput,
     modelRoleCatalog,
     validateRoleChoices,
     authed,
   } = ctx;
-  const saveSignIn = koalaModelSignInSaver(ctx);
+  const saveSignIn = companySignInSaver(ctx);
   return {
     models: {
       organizationConnections: organizationModelConnectionRoutes(ctx),
-      list: authed.models.list.handler(async ({ context }) => modelRoleCatalog(context.actor)),
-      credentials: authed.models.credentials.handler(async ({ context }) => {
-        try {
-          return await listModelCredentials(
-            { prisma: deps.prisma, secretStore: deps.secrets },
-            context.actor,
-            { showMainModel: true },
-          );
-        } catch (error) {
-          throw secretStoreOutage(error);
-        }
+      list: authed.models.list.handler(async ({ context }) =>
+        (await runAsSystem("authorize the company model setup catalog", () =>
+          managedOrganizationId(deps.prisma, context.actor),
+        ))
+          ? allowedModelProviderCatalog(listPiCatalog())
+          : modelRoleCatalog(context.actor),
+      ),
+      credentials: authed.models.credentials.handler(async ({ context: { actor } }) => {
+        const { states } = await loadChatModelConnections(
+          { prisma: deps.prisma, secretStore: deps.secrets },
+          actor,
+        );
+        const selected = await deps.prisma.spaceMember.findUnique({
+          where: { spaceId_userId: { userId: actor.userId, spaceId: actor.spaceId } },
+          select: { organizationModelConnectionId: true },
+        });
+        return [...states.values()].map(
+          ({ credential, authKind, modelSettings, supportsImages }) => ({
+            id: credential.id,
+            provider: credential.provider,
+            label: credential.label,
+            modelId: credential.defaultModel ?? undefined,
+            hasKey: true,
+            isDefault:
+              credential.id ===
+              ORGANIZATION_MODEL_CONNECTION_PREFIX + selected?.organizationModelConnectionId,
+            authKind:
+              authKind === "oauth"
+                ? ("oauth" as const)
+                : authKind === "openai_compatible"
+                  ? ("openai_compatible" as const)
+                  : ("api_key" as const),
+            modelSettings,
+            supportsImages,
+          }),
+        );
       }),
       forRole: authed.models.forRole.handler(async ({ context, input }) =>
         modelRoleCatalog(context.actor, input.role),
@@ -275,62 +256,98 @@ export function modelsRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       connect: authed.models.connect.handler(async ({ context, input }) => {
-        return connectModelCredential(context.actor, input, context.signal);
+        assertAllowedConnection(input.provider, "api-key");
+        if (
+          !(await runAsSystem("authorize company model setup", () =>
+            managedOrganizationId(deps.prisma, context.actor),
+          ))
+        )
+          throw new ClientError(
+            "FORBIDDEN",
+            "I modelli li collega il titolare o un amministratore dell’azienda.",
+          );
+        const connectionId = input.credentialId?.replace(/^organization:/, "");
+        const existing = connectionId
+          ? await runAsSystem(
+              "authorize a replacement company key before contacting its provider",
+              () =>
+                deps.prisma.organizationModelConnection.findFirst({
+                  where: {
+                    id: connectionId,
+                    provider: input.provider,
+                    ...organizationModelConnectionIn(context.actor),
+                  },
+                  select: { modelId: true, label: true },
+                }),
+            )
+          : undefined;
+        if (connectionId && !existing)
+          throw new ClientError("NOT_FOUND", "Il collegamento aziendale non è disponibile.");
+        if (connectionId && !input.apiKey?.trim())
+          throw new ClientError(
+            "BAD_REQUEST",
+            "Inserisci la nuova chiave del collegamento aziendale.",
+          );
+        const { plaintext } = await createModelConnector(deps, codexCatalog).verifyModelConnection(
+          context.actor,
+          { ...input, credentialId: null },
+          context.signal,
+        );
+        const modelId =
+          usableModelId(input.modelId) ??
+          existing?.modelId ??
+          defaultCatalogModelId(input.provider, plaintext);
+        if (!modelId) throw new ClientError("BAD_REQUEST", "Scegli un modello per l’azienda.");
+        const saved = await saveOrganizationModel(
+          deps,
+          context.actor,
+          {
+            ...input,
+            modelId,
+            label: input.label ?? existing?.label ?? input.provider,
+            connectionId,
+            defaultForActor:
+              input.makeDefault === false ? undefined : input.makeDefault ? "always" : "ifUnset",
+          },
+          plaintext,
+          context.signal,
+        );
+        return { ...saved, id: ORGANIZATION_MODEL_CONNECTION_PREFIX + saved.id, hasKey: true };
       }),
       probeOpenAiCompatible: authed.models.probeOpenAiCompatible.handler(
         async ({ context, input }) => {
           assertAllowedConnection(OPENAI_COMPATIBLE_PROVIDER_ID, "api-key");
+          const org = await runAsSystem("authorize the company model catalog probe", () =>
+            managedOrganizationId(deps.prisma, context.actor),
+          );
+          if (!org)
+            throw new ClientError(
+              "FORBIDDEN",
+              "I collegamenti ai modelli sono gestiti dall’azienda.",
+            );
           const preset = compatibleEndpointPreset(input.baseUrl);
           let apiKey = input.apiKey;
           let headers = input.headers;
-          if (!preset?.publicModels && (!apiKey?.trim() || headers === undefined)) {
-            try {
-              const preferred = await findModelCredential(
-                deps.prisma,
-                context.actor,
-                OPENAI_COMPATIBLE_PROVIDER_ID,
-              );
-              const credentials = await deps.prisma.userModelCredential.findMany({
-                where: { userId: context.actor.userId, provider: OPENAI_COMPATIBLE_PROVIDER_ID },
-                orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-              });
-              const candidates = input.credentialId
-                ? credentials.filter((credential) => credential.id === input.credentialId)
-                : preferred
-                  ? [
-                      preferred,
-                      ...credentials.filter((credential) => credential.id !== preferred.id),
-                    ]
-                  : credentials;
-              const secrets = await deps.prisma.secret.findMany({
+          if (
+            input.credentialId &&
+            !preset?.publicModels &&
+            (!apiKey?.trim() || headers === undefined)
+          ) {
+            const row = await runAsSystem("read only the named company's compatible endpoint", () =>
+              deps.prisma.organizationModelConnection.findFirst({
                 where: {
-                  id: { in: candidates.map((credential) => credential.secretId) },
-                  userId: context.actor.userId,
-                  spaceId: null,
+                  id: input.credentialId!.replace(/^organization:/, ""),
+                  organizationId: org,
+                  provider: OPENAI_COMPATIBLE_PROVIDER_ID,
                 },
-                select: { id: true, ciphertext: true },
-              });
-              const ciphertexts = new Map(secrets.map((secret) => [secret.id, secret.ciphertext]));
-              for (const credential of candidates) {
-                const ciphertext = ciphertexts.get(credential.secretId);
-                if (!ciphertext) continue;
-                try {
-                  const plaintext = await deps.secrets.load(ciphertext, credential.secretId);
-                  const savedKey = storedOpenAiCompatibleProbeKey(input.baseUrl, plaintext);
-                  const savedHeaders = storedOpenAiCompatibleProbeHeaders(input.baseUrl, plaintext);
-                  if (!savedKey && savedHeaders === undefined) continue;
-                  // A saved key and its routing headers are one credential. Explicit
-                  // replacements may override either field, but never borrow from another row.
-                  if (!apiKey?.trim()) apiKey = savedKey;
-                  headers ??= savedHeaders;
-                  break;
-                } catch {
-                  // An unreadable secret must not prevent trying the remaining credentials.
-                }
-              }
-            } catch {
-              // An unavailable saved key must not prevent a keyless probe.
-            }
+                select: { secretId: true, ciphertext: true },
+              }),
+            );
+            if (!row)
+              throw new ClientError("NOT_FOUND", "Il collegamento aziendale non è disponibile.");
+            const plaintext = await deps.secrets.load(row.ciphertext, row.secretId);
+            apiKey ||= storedOpenAiCompatibleProbeKey(input.baseUrl, plaintext);
+            headers ??= storedOpenAiCompatibleProbeHeaders(input.baseUrl, plaintext);
           }
           try {
             const models = await probeOpenAiCompatibleModels(
@@ -347,6 +364,15 @@ export function modelsRoutes(ctx: RouterContext) {
       ),
       probeCatalog: authed.models.probeCatalog.handler(async ({ context, input }) => {
         assertAllowedConnection(input.provider, "api-key");
+        if (
+          !(await runAsSystem("authorize the company provider catalog probe", () =>
+            managedOrganizationId(deps.prisma, context.actor),
+          ))
+        )
+          throw new ClientError(
+            "FORBIDDEN",
+            "I collegamenti ai modelli sono gestiti dall’azienda.",
+          );
         try {
           const models = await probeCatalogProviderModels(
             { provider: input.provider, apiKey: input.apiKey },
@@ -360,20 +386,23 @@ export function modelsRoutes(ctx: RouterContext) {
       }),
       beginOAuth: authed.models.beginOAuth.handler(async ({ context, input }) => {
         assertAllowedConnection(input.provider, "oauth");
-        // An older app's sign-in renews the provider's newest connection, bound now so a
-        // disconnect of that connection retires it and it never lands on another one.
-        const target = await modelConnectionTarget(
-          deps,
-          context.actor,
-          input.provider,
-          input.credentialId,
-        );
+        if (
+          !(await runAsSystem("authorize company subscription setup", () =>
+            managedOrganizationId(deps.prisma, context.actor),
+          ))
+        )
+          throw new ClientError(
+            "FORBIDDEN",
+            "I modelli li collega il titolare o un amministratore dell’azienda.",
+          );
+        if (input.credentialId)
+          throw new ClientError("BAD_REQUEST", "Collega l’abbonamento all’azienda.");
         return deps.oauthLogins
           .begin({
             userId: context.actor.userId,
             spaceId: context.actor.spaceId,
             provider: input.provider,
-            credentialId: target?.id ?? null,
+            credentialId: null,
             modelId: input.modelId,
             thinkingLevel: input.thinkingLevel,
             makeDefault: input.makeDefault,
@@ -443,206 +472,37 @@ export function modelsRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       setDefault: authed.models.setDefault.handler(async ({ context, input }) => {
-        assertUpstreamModelProviderAllowed(input.provider);
         const modelId = usableModelId(input.modelId);
-        if (!modelId) throw new ORPCError("BAD_REQUEST", { message: "Choose a model" });
-        // An omitted level keeps the one this model already has in the main list: on the
-        // chosen connection first, then on another, as writeModelRole does.
-        const savedChoices = async (
-          client: Pick<
-            PrismaClient,
-            "spaceModelRoleChoice" | "userModelRoleChoice" | "spaceSettingOverride"
-          >,
-        ) => {
-          const main = await appliedModelRole(client, context.actor, "main");
-          const key = backupChoiceKey({ provider: input.provider, modelId });
-          return [...(main.primary ? [main.primary] : []), ...main.backups].filter(
-            (choice) => backupChoiceKey(choice) === key,
-          );
+        if (!modelId) throw new ClientError("BAD_REQUEST", "Scegli un modello aziendale.");
+        const id = await companyModelForChoice(deps.prisma, context.actor, input.provider, modelId);
+        if (!id)
+          throw new ClientError("BAD_REQUEST", "Scegli un collegamento aziendale disponibile.");
+        const primary = {
+          provider: input.provider,
+          modelId,
+          credentialId: id,
+          thinkingLevel: input.thinkingLevel,
         };
-        const loadModelState = async (
-          client: Pick<PrismaClient, "userModelPreference" | "userModelCredential">,
-        ) => {
-          const [preferences, credentials] = await Promise.all([
-            client.userModelPreference.findMany({
-              where: {
-                userId: context.actor.userId,
-                credential: { provider: modelCredentialProviderFilter(input.provider) },
-              },
-              include: { credential: true },
-            }),
-            client.userModelCredential.findMany({
-              where: {
-                userId: context.actor.userId,
-                provider: modelCredentialProviderFilter(input.provider),
-              },
-            }),
-          ]);
-          return {
-            preferences,
-            candidates: defaultModelCredentialCandidates({
-              provider: input.provider,
-              modelId: input.modelId,
-              preferences,
-              credentials,
-            }),
-          };
-        };
-        await withTransactionRetry(async () => {
-          const preparedState = await loadModelState(deps.prisma);
-          const preparedAuth = new Map(
-            await Promise.all(
-              preparedState.candidates.map(
-                async (candidate) =>
-                  [
-                    candidate.secretId,
-                    await prepareStoredModelAuth(
-                      deps.prisma,
-                      deps.secrets,
-                      context.actor.userId,
-                      candidate.secretId,
-                      input.provider,
-                      input.modelId,
-                      codexCatalog,
-                      {
-                        xaiCatalog: deps.providerCatalog ?? providerCatalogCache,
-                        onExpiredToken: () =>
-                          refreshExpiredCredential(
-                            context.actor,
-                            candidate.secretId,
-                            input.provider,
-                          ),
-                      },
-                    ),
-                  ] as const,
-              ),
-            ),
-          );
-          const needsThinking =
-            input.thinkingLevel === undefined
-              ? (await savedChoices(deps.prisma)).some((choice) => Boolean(choice.thinkingLevel))
-              : Boolean(input.thinkingLevel);
-          const compatible = input.provider === OPENAI_COMPATIBLE_PROVIDER_ID;
-          // Compatible defaults always load the secret so the transaction rechecks it.
-          const thinking =
-            needsThinking || compatible
-              ? await prepareAllowedThinkingLevels(
-                  deps,
-                  context.actor,
-                  input.provider,
-                  input.modelId,
-                )
-              : { allowed: undefined, secret: undefined };
-          if (compatible) {
-            await assertCompatibleDefaultChange(deps, context.actor, modelId, thinking);
-          }
-          return deps.prisma.$transaction(
-            async (tx) => {
-              const { preferences, candidates } = await loadModelState(tx);
-              if (candidates.length === 0) {
-                throw new ORPCError("NOT_FOUND", {
-                  message: `No model credential is connected for ${input.provider}.`,
-                });
-              }
-              if (thinking.secret) {
-                const current = await tx.secret.findFirst({
-                  where: { id: thinking.secret.id, userId: context.actor.userId, spaceId: null },
-                  select: { ciphertext: true },
-                });
-                if (current?.ciphertext !== thinking.secret.ciphertext) {
-                  throw new ORPCError("CONFLICT", { message: "Model credentials changed; retry." });
-                }
-              }
-              const savedModelId = new Map(
-                preferences.map((preference) => [preference.credential.id, preference.modelId]),
-              );
-              const readyIds: string[] = [];
-              let authFailure: string | undefined;
-              let sawReadable = false;
-              for (const candidate of candidates) {
-                const prepared = preparedAuth.get(candidate.secretId);
-                const current = await tx.secret.findFirst({
-                  where: { id: candidate.secretId, userId: context.actor.userId, spaceId: null },
-                  select: { id: true, ciphertext: true },
-                });
-                if (!prepared || (current?.ciphertext ?? null) !== prepared.ref) {
-                  throw new ORPCError("CONFLICT", { message: "Model credentials changed; retry." });
-                }
-                const auth = prepared.auth;
-                if (auth.status === "unreadable") continue;
-                sawReadable = true;
-                if (auth.status === "rejected") {
-                  authFailure ??= auth.message;
-                  continue;
-                }
-                // The enabled-list check and execution must use the same connection.
-                if (compatible && thinking.secret && candidate.secretId !== thinking.secret.id)
-                  continue;
-                readyIds.push(candidate.id);
-              }
-              const chosenId = selectDefaultCredentialId({
-                provider: input.provider,
-                modelId: input.modelId,
-                orderedIds: candidates.map((candidate) => candidate.id),
-                readyIds,
-                savedModelId: (credentialId) => savedModelId.get(credentialId),
-              });
-              const fallbackId = !sawReadable ? candidates[0]?.id : undefined;
-              const credentialId = chosenId ?? fallbackId;
-              if (!credentialId) {
-                throw new ORPCError("BAD_REQUEST", {
-                  message: authFailure ?? UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE,
-                });
-              }
-              const saved = input.thinkingLevel === undefined ? await savedChoices(tx) : [];
-              let thinkingLevel: string | null =
-                input.thinkingLevel === undefined
-                  ? ((saved.find((choice) => choice.credentialId === credentialId) ?? saved[0])
-                      ?.thinkingLevel ?? null)
-                  : input.thinkingLevel;
-              if (thinkingLevel) {
-                if (!needsThinking) {
-                  throw new ORPCError("CONFLICT", { message: "Model preferences changed; retry." });
-                }
-                thinkingLevel = clampCatalogThinkingLevel(thinkingLevel, thinking.allowed);
-              }
-              await writeModelRole(tx, await modelRoleTarget(tx, context.actor), "main", {
-                primary: {
-                  provider: input.provider,
-                  modelId,
-                  thinkingLevel: thinkingLevel as ThinkingLevel | null,
-                  credentialId,
-                },
-              });
-              // Older apps edit one model per connection here, so it becomes the connection's own.
-              await saveModelPreference(tx, context.actor, credentialId, modelId, thinkingLevel);
-            },
-            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-          );
-        }).catch((error: unknown) => {
-          throw secretStoreOutage(error);
-        });
+        await validateRoleChoices(context.actor, "main", { primary });
+        await updateModelRole(deps.prisma, context.actor, "main", { primary });
         return { ok: true as const };
       }),
       saveModelSettings: authed.models.saveModelSettings.handler(async ({ context, input }) => {
-        await saveConnectionModelSettings(deps, context.actor, input).catch((error: unknown) => {
-          throw secretStoreOutage(error);
-        });
+        await changeCompanyModel(deps, context.actor, input.credentialId, { settings: input });
         return { ok: true as const };
       }),
       rename: authed.models.rename.handler(async ({ context, input }) => {
-        const renamed = await deps.prisma.userModelCredential.updateMany({
-          where: { id: input.credentialId, userId: context.actor.userId },
-          data: { label: input.label },
-        });
-        if (renamed.count === 0)
-          throw new ORPCError("NOT_FOUND", { message: "Connection not found" });
+        await changeCompanyModel(deps, context.actor, input.credentialId, { label: input.label });
         return { ok: true as const };
       }),
       disconnectPreview: authed.models.disconnectPreview.handler(async ({ context, input }) =>
         modelDisconnectPreview(deps, context.actor, input),
       ),
       disconnect: authed.models.disconnect.handler(async ({ context, input }) => {
+        if (input.credentialId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)) {
+          await changeCompanyModel(deps, context.actor, input.credentialId, { remove: true });
+          return { ok: true as const };
+        }
         // Retire pending sign-ins in every space first — the credentials are
         // account-wide, so a finishing OAuth session anywhere could otherwise
         // re-persist a credential the delete below just removed. Removing one

@@ -1,6 +1,4 @@
 import { createHmac } from "node:crypto";
-import { onError } from "@orpc/server";
-import { RPCHandler } from "@orpc/server/fetch";
 import type {
   AgentContextStrategy,
   AgentRuntime,
@@ -27,7 +25,6 @@ import type {
   UserDeviceGateway,
 } from "@rakazo/adapters";
 import {
-  BillingEmulator,
   CodexCatalogCache,
   closeServerFoundation,
   configuredMessaging,
@@ -65,9 +62,7 @@ import {
   resolveDeploymentModel,
   ScriptedAgentRuntime,
   SpaceMemoryProviderResolver,
-  StripeBillingProvider,
   startServerFoundation,
-  stripeBillingConfigFromEnv,
   UserDeviceHub,
   UserDevices,
   userDeviceForwardSecret,
@@ -77,11 +72,7 @@ import {
 } from "@rakazo/adapters";
 import { createAuth, emailCopyAvailable, isBlockedAuthPath } from "@rakazo/auth";
 import type { ModelCredential } from "@rakazo/contracts";
-import {
-  isLocalhostOrLoopbackIp,
-  PLUGIN_SUBMISSIONS_PATH,
-  SERVER_BUILD_HEADER,
-} from "@rakazo/contracts";
+import { PLUGIN_SUBMISSIONS_PATH, SERVER_BUILD_HEADER } from "@rakazo/contracts";
 import { encryptionKeyWarning } from "@rakazo/core/node/secrets-guard";
 import type { Pool, PrismaClient } from "@rakazo/db";
 import {
@@ -90,16 +81,8 @@ import {
   createDb,
   createKoalaJohnnyEvents,
   createPool,
-  createThreadEvents,
-  databaseOutage,
-  IsolationError,
-  installAuditEventStore,
-  installSecurityEventStore,
   listKoalaKeeperSpaces,
-  observeThreadChanges,
   parsePositiveInteger,
-  pushSessionExpiresAt,
-  requireMembership,
   requireRuntimeDatabaseAccess,
   runAsSystem,
 } from "@rakazo/db";
@@ -127,7 +110,7 @@ import {
   withAuthLibraryFailures,
 } from "./auth/auth-library-failures.js";
 import { scimDirectory } from "./auth/directory-route.js";
-import { actorFromMembership, requestSessions } from "./auth/request-session.js";
+import { requestSessions } from "./auth/request-session.js";
 import { createAuthResponseAudit } from "./auth/security-audit.js";
 import { accountLifecycleHooks } from "./auth/session-hooks.js";
 import { isTrustedOrigin, mobileAuthOrigins } from "./auth/trusted-origins.js";
@@ -152,7 +135,6 @@ import type { AppEnv } from "./env.js";
 import { loadEnv, withEnvOverrides } from "./env.js";
 import { mountAppAssociation } from "./http/app-association.js";
 import type { AppLifecycle } from "./http/app-lifecycle.js";
-import { clientBuildMiddleware, readDeployedWebBuild } from "./http/client-build.js";
 import {
   clientIpMiddleware,
   createClientIpResolver,
@@ -163,7 +145,7 @@ import {
 import { databaseProbe, healthRoutes } from "./http/health.js";
 import { startHourlySweep } from "./http/hourly-sweep.js";
 import { trackInFlightRequests } from "./http/in-flight-requests.js";
-import { mountApiRequestBodyLimits, rpcBodyLimit } from "./http/request-body-limit.js";
+import { mountApiRequestBodyLimits } from "./http/request-body-limit.js";
 import { mountRpcRoute } from "./http/rpc-route.js";
 import { mountScriptAssets } from "./http/script-assets.js";
 import { SYSTEM_CONTEXT_PATHS } from "./http/system-context-routes.js";
@@ -185,15 +167,8 @@ import { createMeetingAnswers } from "./meetings/meeting-answers.js";
 import { mountMeetingWebhook } from "./meetings/meeting-routes.js";
 import { startMessagingRuntime } from "./messaging/messaging-runtime.js";
 import { settleWithTimeout } from "./messaging/team-chat-startup.js";
-import { recordSignInEnded } from "./models/model-connect-analytics.js";
-import { createRouter, routerEnv } from "./router.js";
-import {
-  DATABASE_RETRY_AFTER_SECONDS,
-  failedOnDatabaseOutage,
-  handleHttpError,
-  handleRpcError,
-  requestHitDatabaseOutage,
-} from "./rpc-errors.js";
+import { createRouter } from "./router.js";
+import { handleHttpError } from "./rpc-errors.js";
 import { organizationLoginBrowser } from "./spaces/organization-login-browser.js";
 import type { SpaceDeletionDeps } from "./spaces/space-deletion.js";
 import { afterSpaceDeparture } from "./spaces/space-departure.js";
@@ -765,8 +740,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     practiceChatModel: koalaPracticeChatModelResolver({
       prisma,
       runtime: new PiAgentRuntime({ gateway: koalaGateway(prisma) }),
-      resolveModel: executor.resolveModel,
-      resolveConnectedModel: executor.resolveConnectedModel,
+      secretStore: secrets,
     }),
     organizationLoginBrowser: await organizationLoginBrowser(env.encryptionKey),
     // Only computers people paired: nothing clears a routine's "Use my computer" when this

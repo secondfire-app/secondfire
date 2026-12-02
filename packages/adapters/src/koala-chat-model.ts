@@ -6,17 +6,15 @@ import type {
 } from "@rakazo/contracts";
 import { canonicalPiProviderId } from "@rakazo/contracts";
 import { isKoalaPersonStartedRun } from "@rakazo/core";
-import { findModelCredential, findModelCredentialById } from "@rakazo/db";
 import type {
   ChatConnectionState,
   ChatModelDeps,
   ChatModelScope,
 } from "./koala-chat-model-catalog.js";
 import {
-  loadChatConnection,
+  loadChatModelConnections,
   logChatModelError,
   nearestChatThinkingLevel,
-  usableChatModel,
 } from "./koala-chat-model-catalog.js";
 import { isModelProviderAllowed } from "./model-provider-policy.js";
 import type { ModelChoice, ModelCredential } from "./models/model-selection.js";
@@ -30,11 +28,6 @@ export function chatModelWhere(scope: ChatModelScope, target: ChatModelTarget) {
     spaceId: scope.spaceId,
     ...("botId" in target ? { botId: target.botId } : { groupId: target.groupId }),
   };
-}
-async function connectionFor(deps: ChatModelDeps, scope: ChatModelScope, choice: ModelRoleChoice) {
-  return choice.credentialId
-    ? findModelCredentialById(deps.prisma, scope, choice.credentialId, choice.provider)
-    : findModelCredential(deps.prisma, scope, choice.provider, choice.modelId);
 }
 function matchingModel(state: ChatConnectionState | undefined, choice: ModelRoleChoice) {
   return state?.models.find(
@@ -51,15 +44,8 @@ export async function validateChatModelChoice(
 ): Promise<ChatModelOption> {
   if (!isModelProviderAllowed(choice.provider))
     throw new ChatModelUnavailableError("Questo fornitore non è ammesso.");
-  const credential =
-    states && choice.credentialId
-      ? states.get(choice.credentialId)?.credential
-      : await connectionFor(deps, scope, choice);
-  if (!credential || credential.userId !== scope.userId)
-    throw new ChatModelUnavailableError("Collega un abbonamento disponibile per te.");
-  const state = states
-    ? states.get(credential.id)
-    : await loadChatConnection(deps, scope, credential);
+  const available = states ?? (await loadChatModelConnections(deps, scope)).states;
+  const state = choice.credentialId ? available.get(choice.credentialId) : undefined;
   const model = matchingModel(state, choice);
   if (!model)
     throw new ChatModelUnavailableError(
@@ -102,24 +88,12 @@ export async function readChatModelPreference(
     name: row.modelName ?? row.modelId,
     thinkingLevels: [],
   };
-  let removed = !isModelProviderAllowed(row.provider);
-  let state: ChatConnectionState | undefined;
-  try {
-    const credential =
-      states && row.credentialId
-        ? states.get(row.credentialId)?.credential
-        : await connectionFor(deps, scope, saved);
-    removed ||= !credential;
-    if (!removed && credential)
-      state = states
-        ? states.get(credential.id)
-        : await loadChatConnection(deps, scope, credential);
-    removed ||= state?.allowed === false;
-  } catch (error) {
-    logChatModelError(error);
-  }
-  if (removed) return { ...empty, choice: saved, available: false, unavailableModel: saved.name };
-  const model = usableChatModel(state, saved, deps.catalog);
+  const available = states ?? (await loadChatModelConnections(deps, scope)).states;
+  const model = matchingModel(
+    row.credentialId ? available.get(row.credentialId) : undefined,
+    saved,
+  );
+  if (!model) return { ...empty, choice: saved, available: false, unavailableModel: saved.name };
   return {
     ...empty,
     choice: model
@@ -191,24 +165,17 @@ export async function resolveChatModelPreference(
   if (!isModelProviderAllowed(row.provider))
     return { ...selected, unavailableReason: "Il fornitore non è ammesso." };
   try {
-    const credential = await connectionFor(deps, run, choice);
-    if (!credential || credential.userId !== run.userId)
-      return {
-        ...selected,
-        unavailableReason: "La connessione personale scelta non è disponibile.",
-      };
-    const state = await loadChatConnection(deps, run, credential);
-    const model = usableChatModel(state, choice, deps.catalog);
+    const { states } = await loadChatModelConnections(deps, run);
+    const model = matchingModel(
+      row.credentialId ? states.get(row.credentialId) : undefined,
+      choice,
+    );
     if (!model)
-      return {
-        ...selected,
-        unavailableReason: "Il modello non è disponibile per la connessione scelta.",
-      };
+      return { ...selected, unavailableReason: "Il modello aziendale scelto non è disponibile." };
     return {
       ...selected,
       thinkingLevel: nearestChatThinkingLevel(row.thinkingLevel, model.thinkingLevels),
-      credentialId: credential.id,
-      credential,
+      credentialId: model.credentialId,
     };
   } catch (error) {
     logChatModelError(error);

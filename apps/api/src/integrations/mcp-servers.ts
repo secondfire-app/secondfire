@@ -153,8 +153,16 @@ export async function assertMcpStdioCommand(
 
 export async function assertMcpRemoteEndpoint(
   endpoint: string | null | undefined,
-  deps: Pick<RouterDeps, "remoteConnectors" | "env">,
+  deps: Pick<RouterDeps, "remoteConnectors" | "env" | "organizationSharingReady">,
 ): Promise<void> {
+  if (
+    !deps.organizationSharingReady &&
+    endpoint &&
+    URL.canParse(endpoint) &&
+    new URL(endpoint).hostname === "api.postiz.com"
+  )
+    throw new ClientError("FORBIDDEN", "Il collegamento a Postiz attende i livelli di accesso.");
+
   if (!endpoint) return;
   try {
     await assertSafeRemoteUrl(endpoint, deps.remoteConnectors?.resolveHostname, {

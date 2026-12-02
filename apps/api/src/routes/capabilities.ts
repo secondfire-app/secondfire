@@ -146,7 +146,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
         }));
       }),
       sourcePresets: authed.capabilities.sourcePresets.handler(() =>
-        mcpSourcePresetsFor(deps.env.webOrigin),
+        mcpSourcePresetsFor(deps.env.webOrigin, deps.organizationSharingReady),
       ),
       catalogSearch: authed.capabilities.catalogSearch.handler(async ({ context, input }) => {
         const baseUrl =

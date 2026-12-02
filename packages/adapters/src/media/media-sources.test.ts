@@ -6,20 +6,26 @@ import { mediaVideoProviderForSource, resolveRunMediaSources } from "./media-sou
 
 const scope = { userId: "owner", spaceId: "space" };
 
-type Connection = { id: string; provider: string };
+type Connection = { id: string; provider: string; modelId?: string };
 
 /** `connections` are newest first, as the lookup orders them. */
 function deps(
   connections: Connection | Connection[] | null,
   chosen: Array<{ role: string; credentialId: string; modelId: string }> = [],
 ): MediaSourceDeps {
-  const list = connections === null ? [] : [connections].flat();
+  const list = (connections === null ? [] : [connections].flat()).map((item) => ({
+    ...item,
+    modelId:
+      item.modelId ??
+      chosen.find((row) => row.credentialId === "organization:" + item.id)?.modelId ??
+      (item.provider === "openrouter" ? "google/veo-3.1-lite" : "gpt-image-2"),
+  }));
   return {
     prisma: {
-      userModelCredential: {
+      organizationModelConnection: {
         findFirst: vi.fn(async ({ where }: { where: { id?: string } }) => {
           const found = list.find((connection) => !where.id || connection.id === where.id);
-          return found ? { ...found, secretId: "secret" } : null;
+          return found ? { ...found, secretId: "secret", ciphertext: "sealed" } : null;
         }),
         findMany: vi.fn(async () => list.map((connection) => ({ ...connection, label: "Key" }))),
       },
@@ -31,7 +37,9 @@ function deps(
             .map((row) => ({
               ...row,
               position: 0,
-              provider: list.find((item) => item.id === row.credentialId)?.provider ?? "openai",
+              provider:
+                list.find((item) => "organization:" + item.id === row.credentialId)?.provider ??
+                "openai",
               thinkingLevel: null,
               creditOfferingId: null,
             })),
@@ -55,7 +63,7 @@ beforeEach(() => vi.stubEnv("KOALA_OWN_KEY_MEDIA_ENABLED", "true"));
 afterEach(() => vi.unstubAllEnvs());
 
 describe("run media sources", () => {
-  it("keeps personal media connections off until the installation opts in", async () => {
+  it("keeps company media connections off until the installation opts in", async () => {
     vi.stubEnv("KOALA_OWN_KEY_MEDIA_ENABLED", undefined);
     const setup = deps({ id: "connection", provider: "openai" });
     const sources = await resolveRunMediaSources(setup, scope);
@@ -63,7 +71,7 @@ describe("run media sources", () => {
     expect(setup.secretStore.load).not.toHaveBeenCalled();
   });
 
-  it("keeps a provider excluded by Koala out of personal media connections", async () => {
+  it("keeps a provider excluded by Koala out of company media connections", async () => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "anthropic:api-key");
     const setup = deps({ id: "connection", provider: "openai" });
     const sources = await resolveRunMediaSources(setup, scope);
@@ -76,7 +84,7 @@ describe("run media sources", () => {
       scope,
     );
     expect(await settle(sources.image)).toEqual({
-      record: { kind: "connection", connectionId: "connection", model: "gpt-image-2" },
+      record: { kind: "connection", connectionId: "organization:connection", model: "gpt-image-2" },
       provider: "openai",
     });
     expect(await settle(sources.video)).toEqual({ record: { kind: "hosted" }, provider: "fake" });
@@ -92,7 +100,11 @@ describe("run media sources", () => {
     );
     expect(await settle(sources.image)).toMatchObject({ provider: "openai" });
     expect(await settle(sources.video)).toEqual({
-      record: { kind: "connection", connectionId: "older", model: "google/veo-3.1-lite" },
+      record: {
+        kind: "connection",
+        connectionId: "organization:older",
+        model: "google/veo-3.1-lite",
+      },
       provider: "openrouter",
     });
   });
@@ -114,21 +126,28 @@ describe("run media sources", () => {
   it("makes media with the model the owner chose on that connection", async () => {
     const sources = await resolveRunMediaSources(
       deps({ id: "connection", provider: "openrouter" }, [
-        { role: "video", credentialId: "connection", modelId: "google/veo-3.1-fast" },
+        { role: "video", credentialId: "organization:connection", modelId: "google/veo-3.1-fast" },
       ]),
       scope,
     );
     expect((await sources.video?.())?.record).toEqual({
       kind: "connection",
-      connectionId: "connection",
+      connectionId: "organization:connection",
       model: "google/veo-3.1-fast",
     });
   });
 
   it("rebuilds a saved job's provider from its connection, and none once it is gone", async () => {
-    const source = { kind: "connection" as const, connectionId: "connection" };
+    const source = {
+      kind: "connection" as const,
+      connectionId: "organization:connection",
+      model: "gpt-image-2",
+    };
     const live = deps({ id: "connection", provider: "openai" });
-    expect((await mediaVideoProviderForSource(live, "owner", source))?.id).toBe("openai");
-    expect(await mediaVideoProviderForSource(deps(null), "owner", source)).toBeUndefined();
+    expect((await mediaVideoProviderForSource(live, scope, source))?.id).toBe("openai");
+    expect(await mediaVideoProviderForSource(deps(null), scope, source)).toBeUndefined();
+    expect(
+      await mediaVideoProviderForSource(live, scope, { ...source, connectionId: "connection" }),
+    ).toBeUndefined();
   });
 });

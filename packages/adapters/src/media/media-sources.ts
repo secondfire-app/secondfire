@@ -4,20 +4,22 @@ import type { PrismaClient } from "@rakazo/db";
 import {
   appliedModelRole,
   JsonColumnMismatchError,
-  newestModelCredentialOrder,
+  organizationModelConnectionIn,
   readJsonColumn,
   reportJsonColumnOnce,
+  runAsSystem,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { z } from "zod";
 import { koalaGateway } from "../koala-model-gateway.js";
-import { isModelProviderAllowed } from "../model-provider-policy.js";
+import { isModelProviderAllowed, koalaPickerAdmits } from "../model-provider-policy.js";
 import {
   modelProviderAllowed,
   modelProviderAllowlist,
 } from "../models/model-provider-allowlist.js";
 import type { ModelProviderDefinition } from "../models/model-provider-registry.js";
 import { modelProviderDefinition, modelProviders } from "../models/model-provider-registry.js";
+import { ORGANIZATION_MODEL_CONNECTION_PREFIX } from "../models/model-roles.js";
 import { parseModelSecret } from "../models/model-secret.js";
 import type { MediaKind } from "./media-models.js";
 
@@ -75,8 +77,7 @@ export interface RunMediaSources {
 export interface MediaSourceDeps {
   prisma: Pick<
     PrismaClient,
-    | "userModelCredential"
-    | "secret"
+    | "organizationModelConnection"
     | "spaceSettingOverride"
     | "userModelRoleChoice"
     | "spaceModelRoleChoice"
@@ -102,20 +103,29 @@ export const ROLE_KIND = { image: "images", video: "video" } as const satisfies 
   MediaKind
 >;
 
-/** The owner's connections whose provider makes some media, newest first. */
+type MediaScope = { userId: string; spaceId: string };
+
+/** Company connections registered for a concrete model in this member's space. */
 export async function mediaConnections(
-  prisma: Pick<PrismaClient, "userModelCredential">,
-  userId: string,
+  prisma: Pick<PrismaClient, "organizationModelConnection">,
+  scope: MediaScope,
 ) {
   if (process.env.KOALA_OWN_KEY_MEDIA_ENABLED !== "true") return [];
-  const connections = await prisma.userModelCredential.findMany({
-    where: { userId, provider: { in: Object.keys(modelProviders).filter(connectionMedia) } },
-    orderBy: newestModelCredentialOrder,
-    select: { id: true, provider: true, label: true },
-  });
-  return connections.flatMap((connection) => {
-    const media = connectionMedia(connection.provider);
-    return media ? [{ ...connection, media }] : [];
+  const connections = await runAsSystem("list the company's media models for this member", () =>
+    prisma.organizationModelConnection.findMany({
+      where: {
+        ...organizationModelConnectionIn(scope),
+        provider: { in: Object.keys(modelProviders).filter(connectionMedia) },
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { id: true, provider: true, label: true, modelId: true },
+    }),
+  );
+  return connections.flatMap((row) => {
+    const media = connectionMedia(row.provider);
+    return media && koalaPickerAdmits(row.provider, row.modelId, ["api-key"])
+      ? [{ ...row, id: ORGANIZATION_MODEL_CONNECTION_PREFIX + row.id, media }]
+      : [];
   });
 }
 export type MediaConnection = Awaited<ReturnType<typeof mediaConnections>>[number];
@@ -131,29 +141,40 @@ export function mediaChoice(
 ): { connection: MediaConnection; model: string } | undefined {
   const kind = ROLE_KIND[role];
   const pinned = connections.find((item) => item.id === chosen?.credentialId);
-  if (chosen && pinned?.media[kind]) return { connection: pinned, model: chosen.modelId };
-  const newest = connections.find((item) => item.media[kind]);
-  return newest && { connection: newest, model: newest.media[kind]!.defaultModel.id };
+  if (chosen)
+    return pinned?.media[kind] && pinned.modelId === chosen.modelId
+      ? { connection: pinned, model: chosen.modelId }
+      : undefined;
+  const newest = connections.find((item) => item.media[kind]?.defaultModel.id === item.modelId);
+  return newest && { connection: newest, model: newest.modelId };
 }
 
 /** Builds the connection's media provider from its stored key; undefined once it is gone. */
 async function connectionProvider(
   deps: MediaSourceDeps,
-  userId: string,
+  scope: MediaScope,
   connectionId: string,
   models: { imageModel?: string; videoModel?: string },
 ): Promise<MediaGenerationProvider | undefined> {
-  const connection = await deps.prisma.userModelCredential.findFirst({
-    where: { id: connectionId, userId },
-    select: { provider: true, secretId: true },
-  });
+  if (!connectionId.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)) return undefined;
+  const connection = await runAsSystem("load the registered company media model", () =>
+    deps.prisma.organizationModelConnection.findFirst({
+      where: {
+        id: connectionId.slice(ORGANIZATION_MODEL_CONNECTION_PREFIX.length),
+        modelId: models.imageModel ?? models.videoModel,
+        ...organizationModelConnectionIn(scope),
+      },
+      select: { provider: true, modelId: true, secretId: true, ciphertext: true },
+    }),
+  );
   const media = connection && connectionMedia(connection.provider);
-  if (!media) return undefined;
-  const row = await deps.prisma.secret.findFirst({
-    where: { id: connection.secretId, userId, spaceId: null },
-  });
-  if (!row) return undefined;
-  const plaintext = await deps.secretStore.load(row.ciphertext, row.id);
+  if (
+    !connection ||
+    !media ||
+    !koalaPickerAdmits(connection.provider, connection.modelId, ["api-key"])
+  )
+    return undefined;
+  const plaintext = await deps.secretStore.load(connection.ciphertext, connection.secretId);
   let secret: ReturnType<typeof parseModelSecret>;
   try {
     secret = parseModelSecret(plaintext);
@@ -175,12 +196,14 @@ async function connectionProvider(
 /** The provider that made, or will keep checking, a video job saved with this source. */
 export function mediaVideoProviderForSource(
   deps: MediaSourceDeps,
-  userId: string,
+  scope: MediaScope | string,
   source: MediaSourceRecord,
 ): Promise<MediaGenerationProvider | undefined> {
   return source.kind === "hosted"
     ? Promise.resolve(deps.mediaGeneration)
-    : connectionProvider(deps, userId, source.connectionId, { videoModel: source.model });
+    : typeof scope === "string" || !source.model
+      ? Promise.resolve(undefined)
+      : connectionProvider(deps, scope, source.connectionId, { videoModel: source.model });
 }
 
 /**
@@ -191,7 +214,7 @@ export async function resolveRunMediaSources(
   deps: MediaSourceDeps,
   scope: { userId: string; spaceId: string },
 ): Promise<RunMediaSources> {
-  const connections = await mediaConnections(deps.prisma, scope.userId);
+  const connections = await mediaConnections(deps.prisma, scope);
   // A choice can only name a connection, so without one there is nothing to read.
   const [image, video] = connections.length
     ? await Promise.all([
@@ -214,7 +237,7 @@ export async function resolveRunMediaSources(
       // A failed key lookup is not kept, so a later call in the same turn tries it again.
       own ??= connectionProvider(
         deps,
-        scope.userId,
+        scope,
         connection.id,
         role === "image" ? { imageModel: model } : { videoModel: model },
       ).catch((error: unknown) => {

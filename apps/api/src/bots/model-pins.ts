@@ -1,11 +1,10 @@
 import { ORPCError } from "@orpc/server";
 import type { CodexLiveCatalog, parseModelSecret } from "@rakazo/adapters";
 import {
-  assertModelProviderAllowed,
   assertUpstreamModelProviderAllowed,
   findConnectedModelCredential,
   koalaModelChoiceError,
-  validateConnectedModelChoice,
+  loadChatModelConnections,
 } from "@rakazo/adapters";
 import type { Actor, ModelDisconnectPreview } from "@rakazo/contracts";
 import {
@@ -220,20 +219,23 @@ export async function assertRoutineModel(
   deps: RouterDeps,
   actor: Actor,
   model: { modelProvider?: string | null; modelId?: string | null },
-  codexCatalog: CodexLiveCatalog,
+  _codexCatalog: CodexLiveCatalog,
 ) {
   if (!model.modelProvider || !model.modelId) return;
   // Koala fork: a model Koala Gateway would refuse is not saved on a routine.
   const refused = koalaModelChoiceError(model.modelProvider, model.modelId);
   if (refused) throw new ORPCError("BAD_REQUEST", { message: refused });
   assertUpstreamModelProviderAllowed(model.modelProvider);
-  const message = await validateConnectedModelChoice(
-    deps.prisma,
-    deps.secrets,
+  const { connections } = await loadChatModelConnections(
+    { prisma: deps.prisma, secretStore: deps.secrets },
     actor,
-    model.modelProvider,
-    model.modelId,
-    { codexCatalog },
   );
-  if (message) throw new ORPCError("BAD_REQUEST", { message });
+  if (
+    !connections.some((connection) =>
+      connection.models.some(
+        (option) => option.provider === model.modelProvider && option.modelId === model.modelId,
+      ),
+    )
+  )
+    throw new ORPCError("BAD_REQUEST", { message: "Scegli un modello collegato dall’azienda." });
 }

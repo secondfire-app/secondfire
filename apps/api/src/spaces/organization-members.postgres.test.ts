@@ -203,7 +203,7 @@ describePostgres("organization members and invitations (PostgreSQL)", () => {
       },
       dataDir: "/tmp/rakazo-organization-members-test",
     } as unknown as RouterDeps;
-    handler = new RPCHandler(createRouter(deps), {
+    handler = new RPCHandler(createRouter({ ...deps, organizationSharingReady: true }), {
       clientInterceptors: [
         onError((error, { path, signal }) => handleRpcError(error, path, signal)),
       ],

@@ -17,14 +17,18 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
 const target: ModelRoleTarget = { userId: "owner", spaceId: "space", scope: "account" };
 
 function prisma(
-  connections: Array<{ id: string; label: string; provider?: string }>,
+  connections: Array<{ id: string; label: string; provider?: string; modelId?: string }>,
   chosen: { credentialId: string; modelId: string } | null = null,
 ) {
   return {
-    userModelCredential: {
-      findMany: vi
-        .fn()
-        .mockResolvedValue(connections.map((row) => ({ provider: "openai", ...row }))),
+    organizationModelConnection: {
+      findMany: vi.fn().mockResolvedValue(
+        connections.map((row) => ({
+          provider: "openai",
+          modelId: chosen?.modelId ?? "gpt-image-2",
+          ...row,
+        })),
+      ),
     },
     userModelRoleChoice: {
       findMany: vi.fn(async ({ where }: { where: { role: string } }) =>
@@ -48,24 +52,35 @@ describe("media model choices", () => {
       ]),
       target,
     );
-    expect(view.image.selected).toEqual({ credentialId: "newer", modelId: "gpt-image-2" });
+    expect(view.image.selected).toEqual({
+      credentialId: "organization:newer",
+      modelId: "gpt-image-2",
+    });
     expect(view.image.options[0]).toEqual({
-      credentialId: "newer",
+      credentialId: "organization:newer",
       modelId: "gpt-image-2",
       label: "GPT Image 2",
       provider: "openai",
       connectionLabel: "Work",
     });
-    expect(view.image.options.some((option) => option.credentialId === "older")).toBe(true);
+    expect(view.image.options.some((option) => option.credentialId === "organization:older")).toBe(
+      true,
+    );
     expect(view.video).toEqual({ options: [], selected: null });
   });
 
   it("shows the chosen model as the one bots use", async () => {
     const view = await mediaModelsView(
-      prisma([{ id: "key", label: "Work" }], { credentialId: "key", modelId: "gpt-image-1-mini" }),
+      prisma([{ id: "key", label: "Work" }], {
+        credentialId: "organization:key",
+        modelId: "gpt-image-1-mini",
+      }),
       target,
     );
-    expect(view.image.selected).toEqual({ credentialId: "key", modelId: "gpt-image-1-mini" });
+    expect(view.image.selected).toEqual({
+      credentialId: "organization:key",
+      modelId: "gpt-image-1-mini",
+    });
     expect(view.image.options.map((option) => option.label)).toContain("GPT Image 1 Mini");
   });
 
@@ -76,7 +91,7 @@ describe("media model choices", () => {
       ["video", "gpt-image-2"],
     ] as const)
       await expect(
-        setMediaModel(db, target, role, { credentialId: "key", modelId }),
+        setMediaModel(db, target, role, { credentialId: "organization:key", modelId }),
       ).rejects.toBeInstanceOf(MediaModelUnavailableError);
   });
 
@@ -86,11 +101,14 @@ describe("media model choices", () => {
       "fetch",
       vi.fn(async () => new Response(null, { status: 503 })),
     );
-    const db = prisma([{ id: "key", label: "Work", provider: "openrouter" }]);
+    const db = prisma([{ id: "key", label: "Work", provider: "openrouter", modelId: "lab/draw" }]);
     try {
-      await setMediaModel(db, target, "image", { credentialId: "key", modelId: "lab/draw" });
+      await setMediaModel(db, target, "image", {
+        credentialId: "organization:key",
+        modelId: "lab/draw",
+      });
       expect(updateModelRole).toHaveBeenCalledWith(db, target, "image", {
-        primary: { provider: "openrouter", modelId: "lab/draw", credentialId: "key" },
+        primary: { provider: "openrouter", modelId: "lab/draw", credentialId: "organization:key" },
         backups: [],
       });
     } finally {

@@ -207,12 +207,9 @@ export function createAgentSkillsService(
           include: { availableIn: AVAILABILITY_SELECT },
         });
         if (!existing) throw new IsolationError();
-        if (existing.organizationId && existing.source === "user") {
-          throw new ClientError(
-            "FORBIDDEN",
-            "Gli allegati delle competenze condivise sono in sola lettura.",
-          );
-        }
+        const managedId = existing.organizationId
+          ? await requireManagedOrganizationId(tx, actor)
+          : null;
         if (existing.source !== "user") {
           throw new ClientError("BAD_REQUEST", "Only custom skills can have files updated.");
         }
@@ -226,7 +223,7 @@ export function createAgentSkillsService(
                 "reject",
               );
         if (Object.hasOwn(current, file.path) && current[file.path] === file.content) {
-          return mapAgentSkill(existing);
+          return mapAgentSkill(existing, managedId);
         }
 
         const files = { ...current, [file.path]: file.content };
@@ -251,7 +248,7 @@ export function createAgentSkillsService(
         const updated = await tx.agentSkill.updateMany({
           where: {
             id: skillId,
-            ...personalOrManagedOrganizationItemIn(actor, null),
+            ...personalOrManagedOrganizationItemIn(actor, managedId),
             source: "user",
             files: { equals: existing.files ?? Prisma.AnyNull },
           },
@@ -260,7 +257,7 @@ export function createAgentSkillsService(
         if (updated.count !== 1) {
           throw new TransactionConflictError("The skill changed while saving its file. Try again.");
         }
-        return mapAgentSkill(await visible(actor, skillId, tx));
+        return mapAgentSkill(await visible(actor, skillId, tx), managedId);
       }),
     );
   }
@@ -381,6 +378,11 @@ export function createAgentSkillsService(
       if (isSkillReadOnly(asSource(existing.source) as SkillSource)) {
         throw new ORPCError("BAD_REQUEST", { message: "Builtin and plugin skills are read-only." });
       }
+      if (input.files !== undefined && !existing.organizationId)
+        throw new ClientError(
+          "BAD_REQUEST",
+          "La versione con allegati richiede una competenza aziendale.",
+        );
       const resolved = resolveSkillContent({ ...input, prior: existing });
       const renamed = !findSkillByName([existing], resolved.name);
       const previousName = existing.name;
@@ -418,6 +420,7 @@ export function createAgentSkillsService(
               name: resolved.name,
               description: resolved.description,
               content: resolved.content,
+              ...(input.files !== undefined ? { files: input.files } : {}),
             },
           });
           if (result.count === 0) {
@@ -453,6 +456,7 @@ export function createAgentSkillsService(
           await proposeKoalaProcedure(prisma, actor, {
             skillId: existing.id,
             ...resolved,
+            files: input.files,
             change: "update",
           });
           throw new ClientError("FORBIDDEN", KOALA_PROCEDURE_PROPOSED_MESSAGE);

@@ -9,12 +9,11 @@ import { backupChoiceKey, modelRoleConnectionId, usableModelId } from "@rakazo/c
 import type { PrismaClient } from "@rakazo/db";
 import { appliedModelRole, organizationModelConnectionIn, runAsSystem } from "@rakazo/db";
 import { resolveAutoReviewChecker } from "../approvals/auto-review.js";
-import { approvedModelCreditOffering, modelCreditOfferings } from "../model-credits/offerings.js";
+import { modelCreditOfferings } from "../model-credits/offerings.js";
 import { ModelProviderNotAllowedError } from "../model-provider-policy.js";
 import type { SavedDeploymentModel } from "./deployment-model.js";
 import { adminDeploymentModel } from "./deployment-model.js";
 import type { ModelChoice, ModelCredential } from "./model-selection.js";
-import { findConnectedModelCredential } from "./model-selection.js";
 
 export const ORGANIZATION_MODEL_CONNECTION_PREFIX = "organization:";
 
@@ -113,10 +112,30 @@ export async function selectedOrganizationModelConnection(
   const id = connectionId.slice(ORGANIZATION_MODEL_CONNECTION_PREFIX.length);
   return runAsSystem("authorize the selected organization model", () =>
     prisma.organizationModelConnection.findFirst({
-      where: { id, provider, modelId, ...organizationModelConnectionIn(scope, id) },
+      where: { id, provider, modelId, ...organizationModelConnectionIn(scope) },
       select: { ciphertext: true, secretId: true, supportsImages: true },
     }),
   );
+}
+
+/** Resolve an unpinned bot or routine only to a company connection, without choosing between two payers. */
+export async function companyModelForChoice(
+  prisma: PrismaClient,
+  scope: { userId: string; spaceId: string },
+  provider: string,
+  modelId: string,
+) {
+  const preferred = await memberOrganizationMainModel(prisma, scope);
+  if (preferred?.provider === provider && preferred.modelId === modelId)
+    return ORGANIZATION_MODEL_CONNECTION_PREFIX + preferred.organizationConnectionId;
+  const rows = await runAsSystem("match the company connection serving this exact model", () =>
+    prisma.organizationModelConnection.findMany({
+      where: { provider, modelId, ...organizationModelConnectionIn(scope) },
+      select: { id: true },
+      take: 2,
+    }),
+  );
+  return rows.length === 1 ? ORGANIZATION_MODEL_CONNECTION_PREFIX + rows[0]!.id : null;
 }
 
 /** The member's explicit organization selection, before checking connection access. */
@@ -152,19 +171,17 @@ export async function resolveMemberMainModel(
   deps: { prisma: PrismaClient; secretStore: Pick<SecretStore, "load"> },
   scope: { userId: string; spaceId: string },
 ): Promise<MemberMainModel | null> {
-  const organization = await memberOrganizationMainModel(deps.prisma, scope);
-  if (organization) return organization;
+  const selected = await memberOrganizationMainModel(deps.prisma, scope);
+  if (selected) return selected;
   const { primary } = await appliedModelRole(deps.prisma, scope, "main");
-  if (!primary) return null;
-  const credential = await findConnectedModelCredential(
-    deps.prisma,
-    deps.secretStore,
-    scope,
-    primary.provider,
-    primary.modelId,
-    { credentialId: primary.credentialId },
-  );
-  return { ...primary, credential };
+  if (!primary?.credentialId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)) return null;
+  return {
+    ...primary,
+    organizationConnectionId: primary.credentialId.slice(
+      ORGANIZATION_MODEL_CONNECTION_PREFIX.length,
+    ),
+    credential: null,
+  };
 }
 
 /** Select configuration without loading secrets or applying a runtime-specific fallback. */

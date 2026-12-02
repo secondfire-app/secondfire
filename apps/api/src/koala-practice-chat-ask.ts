@@ -5,20 +5,20 @@ import {
   koalaPracticeChatAnswer,
 } from "@rakazo/adapters";
 import type { KoalaPracticeAgentStatus } from "@rakazo/contracts";
-import type { KoalaPracticeMessageView, PrismaClient } from "@rakazo/db";
+import type { KoalaPracticeMessageView, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   addKoalaPracticeAgentAnswer,
   koalaPracticeChatAgentCard,
   koalaPracticeChatAgentId,
+  runAsSystem,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { KoalaPracticeChatModelResolver } from "./koala-practice-chat-model.js";
+import { PracticeCompanyModelRevokedError } from "./koala-practice-chat-model.js";
 
 /**
- * Koala fork, chat di pratica, blocchi B e C: a question to the practice's agent. The writer's
- * own model answers (for a consultant, only a connection of their own account: never the
- * company's credentials, credits or connections, and no fallback). The agent reads only the
- * practice (koalaPracticeChatAnswer) and every call passes Koala Gateway.
+ * The client company's designated model answers. Access and evidence are scoped to this
+ * practice. Every model call passes Koala Gateway. No other payer is tried on failure.
  */
 export type KoalaPracticeAskOutcome = {
   reply: KoalaPracticeMessageView | null;
@@ -27,13 +27,17 @@ export type KoalaPracticeAskOutcome = {
 
 export const KOALA_PRACTICE_NO_MODEL = {
   consultant:
-    "Per far rispondere l'agente serve un modello collegato al tuo account. Collegalo dalla chat: «Collega il tuo modello». L'azienda non paga le tue domande.",
+    "La domanda si è fermata senza addebiti. Il modello scelto dall’azienda per le pratiche manca o non è disponibile. Il titolare riceve un avviso.",
   company:
-    "Per far rispondere l'agente serve un modello collegato al tuo account. Collegalo in Impostazioni, Modelli.",
+    "La domanda si è fermata senza addebiti. Il titolare o un amministratore deve scegliere un modello aziendale disponibile per le pratiche.",
 } as const;
 
 export async function askKoalaPracticeAgent(
-  deps: { prisma: PrismaClient; practiceChatModel?: KoalaPracticeChatModelResolver },
+  deps: {
+    prisma: PrismaClient;
+    practiceChatModel?: KoalaPracticeChatModelResolver;
+    events?: ThreadEvents;
+  },
   scope: { spaceId: string; userId: string; consultant: boolean },
   practiceId: string,
   question: KoalaPracticeMessageView,
@@ -46,12 +50,22 @@ export async function askKoalaPracticeAgent(
       agent: { status: "no_agent", detail: "Nessun agente partecipa a questa chat." },
     };
   const model = deps.practiceChatModel
-    ? await deps.practiceChatModel({ ...scope, botId }).catch((error: unknown) => {
-        getLogger().warn("practice chat: the writer's model is not available", { error });
+    ? await deps.practiceChatModel({ ...scope, botId, practiceId }).catch((error: unknown) => {
+        getLogger().warn("practice chat: the designated company model is unavailable", { error });
         return null;
       })
     : null;
-  if (!model)
+  const unavailable = async (): Promise<KoalaPracticeAskOutcome> => {
+    const notified = await runAsSystem(
+      "notify the company owner of an unanswered practice question",
+      () =>
+        deps.prisma.organization.updateManyAndReturn({
+          where: { practiceModelNoticeAt: null, spaces: { some: { id: scope.spaceId } } },
+          data: { practiceModelNoticeAt: new Date() },
+          select: { id: true },
+        }),
+    );
+    if (notified[0]) await deps.events?.publishOrganizationChange?.(notified[0].id);
     return {
       reply: null,
       agent: {
@@ -61,6 +75,8 @@ export async function askKoalaPracticeAgent(
           : KOALA_PRACTICE_NO_MODEL.company,
       },
     };
+  };
+  if (!model) return unavailable();
   try {
     const answer = await koalaPracticeChatAnswer(
       { prisma: deps.prisma, gateway: koalaGateway(deps.prisma), model },
@@ -78,6 +94,7 @@ export async function askKoalaPracticeAgent(
       agent: { status: "answered", detail: null },
     };
   } catch (error) {
+    if (error instanceof PracticeCompanyModelRevokedError) return unavailable();
     getLogger().warn("practice chat: the agent could not answer", { error });
     // Livelli: a refusal for the level says so, as in every chat; nothing left, no backup.
     const level =

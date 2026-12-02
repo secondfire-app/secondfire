@@ -22,7 +22,7 @@ const models = vi.hoisted(() => ({
   setMedia: vi.fn(),
   credentials: vi.fn(),
   organizationConnections: {
-    available: vi.fn(async () => ({ connections: [], canManage: false, selectedId: null })),
+    available: vi.fn(async () => ({ connections: [], canManage: true, selectedId: null })),
   },
   connect: vi.fn(),
   disconnect: vi.fn(),
@@ -423,6 +423,32 @@ it("reopens on cached models without a spinner and refreshes them behind it", as
   }
 });
 
+it("shows the company selector and hides all connection controls from an ordinary member", async () => {
+  models.organizationConnections.available.mockResolvedValue({
+    connections: [],
+    selectedId: null,
+    canManage: false,
+  });
+  const view = await renderSettings();
+  try {
+    expect(view.container.textContent).toContain(
+      "I collegamenti ai modelli sono gestiti dall’azienda.",
+    );
+    expect(view.container.querySelector('input[type="password"]')).toBeNull();
+    expect(
+      [...view.container.querySelectorAll("button")].some(
+        (button) => button.textContent === "Connect",
+      ),
+    ).toBe(false);
+  } finally {
+    await view.unmount();
+    models.organizationConnections.available.mockResolvedValue({
+      connections: [],
+      selectedId: null,
+      canManage: true,
+    });
+  }
+});
 it("shows a stored BYOK key when provider settings reopen", async () => {
   models.credentials.mockResolvedValue([deepseekCredential]);
 

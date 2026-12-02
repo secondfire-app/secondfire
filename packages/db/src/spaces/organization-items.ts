@@ -1,9 +1,18 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { ClientError } from "@rakazo/core";
 import { GUEST_ROLE, LIVE_ORGANIZATION } from "../billing/billing.js";
 import type { PrismaClient } from "../database/client.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { availableInSpace, itemSecretIn } from "./availability.js";
 import { lockOrganizationMembers, organizationRole } from "./organization-members.js";
+
+// Shared app accounts, tools and skills are dormant until Koala's access levels are built.
+// The server controls this capability. A request never selects it. Workers default to closed.
+const originalSharing = new AsyncLocalStorage<boolean>();
+export const koalaOriginalSharingActive = () => originalSharing.getStore() === true;
+export function withOriginalOrganizationSharing<T>(enabled: boolean, work: () => T): T {
+  return originalSharing.run(enabled, work);
+}
 
 type Scope = { spaceId: string; userId: string };
 
@@ -16,6 +25,7 @@ export function organizationItemIn(scope: Scope) {
     organization: {
       AND: [
         LIVE_ORGANIZATION,
+        ...(koalaOriginalSharingActive() ? [] : [{ id: { in: [] as string[] } }]),
         { spaces: { some: { id: scope.spaceId } } },
         { members: { some: { userId: scope.userId, role: { not: GUEST_ROLE } } } },
       ],
@@ -87,6 +97,7 @@ export async function managedOrganizationId(
 
 /** Hold authorization through an organization item write. */
 export async function lockManagedOrganization(tx: Prisma.TransactionClient, scope: Scope) {
+  if (!koalaOriginalSharingActive()) return null;
   const space = await tx.space.findUnique({
     where: { id: scope.spaceId },
     select: { organizationId: true },
@@ -104,7 +115,10 @@ export async function lockManagedOrganization(tx: Prisma.TransactionClient, scop
 /** The MCP servers a member can change: their own and, for an admin, the organization's. */
 export function personalOrManagedOrganizationItemIn(scope: Scope, organizationId: string | null) {
   return {
-    OR: [availableInSpace(scope), ...(organizationId ? [{ organizationId }] : [])],
+    OR: [
+      availableInSpace(scope),
+      ...(organizationId && koalaOriginalSharingActive() ? [{ organizationId }] : []),
+    ],
   };
 }
 
@@ -112,6 +126,8 @@ export async function requireManagedOrganizationId(
   db: Pick<PrismaClient, "space" | "member">,
   scope: Scope,
 ) {
+  if (!koalaOriginalSharingActive())
+    throw new ClientError("FORBIDDEN", "La condivisione aziendale attende i livelli di accesso.");
   const id = await managedOrganizationId(db, scope);
   if (!id) throw new ClientError("FORBIDDEN", "Only organization admins can share items.");
   return id;

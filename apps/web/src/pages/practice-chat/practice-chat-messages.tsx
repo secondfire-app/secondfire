@@ -12,7 +12,6 @@ import type { RpcClient } from "../../lib/query/rpc";
 import { KoalaLevelSelect } from "../shell/composer/koala-level-select";
 import type { PracticeChatTarget } from "./PracticeChat";
 import { PracticeLevelBadge } from "./practice-chat-level";
-import { PracticeConnectModel } from "./practice-chat-model";
 import { downloadPracticeFile, readFileBase64, usePracticeTime } from "./practice-chat-util";
 
 /** Koala fork, chat di pratica, blocco E: the conversation and the box to write in. */
@@ -111,9 +110,6 @@ export function PracticeChatMessages({
           role="status"
         >
           <p className="text-body-sm">{notice.detail}</p>
-          {notice.status === "no_model" && chat.side === "consultant" ? (
-            <PracticeConnectModel rpc={rpc} onConnected={() => setNotice(null)} />
-          ) : null}
         </div>
       ) : null}
       {archived ? (

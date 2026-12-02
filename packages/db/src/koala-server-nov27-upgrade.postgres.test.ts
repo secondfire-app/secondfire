@@ -13,6 +13,7 @@ import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.te
 import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
 import { seedKoalaPracticeCompany } from "./koala-practices.test-support.js";
 import { listKoalaProcedureVersions, restoreKoalaProcedureVersion } from "./koala-procedures.js";
+import { withOriginalOrganizationSharing } from "./spaces/organization-items.js";
 
 const dbPackageDir = fileURLToPath(new URL("..", import.meta.url));
 const migrations = join(dbPackageDir, "prisma/migrations");
@@ -33,6 +34,8 @@ const incoming = new Set([
   // Koala fork, 02/12/2026: versions and approvals of procedures shared with the organization.
   "29990139000000_koala_organization_procedures",
   frozenFiles,
+  "29990141000000_koala_procedure_attachment_versions",
+  "29990142000000_koala_organization_practice_model",
 ]);
 
 function copyInstalledHistory(destination: string) {
@@ -89,7 +92,7 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
           dbPackageDir,
         });
       for (const name of incoming) {
-        if (name !== frozenFiles)
+        if (name !== frozenFiles && name !== "29990141000000_koala_procedure_attachment_versions")
           cpSync(join(migrations, name), join(old, name), { recursive: true });
       }
       await deploy(old);
@@ -124,7 +127,7 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
       await runAsTenant({ spaceId: company.spaceId, userId: company.people.memberA }, async () => {
         expect(await readFiles()).toEqual({ files });
       });
-      for (const scope of [owner, { ...owner, workPractices: [] }]) {
+      for (const scope of [{ ...owner, workPractices: [] }]) {
         await expect(
           runAsTenant(scope, () =>
             runtime.prisma.agentSkill.update({
@@ -132,14 +135,24 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
               data: { files: { "istruzioni.md": "Altra istruzione." } },
             }),
           ),
-        ).rejects.toThrow("Gli allegati delle competenze condivise sono in sola lettura.");
+        ).rejects.toThrow(/approval of the owner or an administrator/);
       }
       await runAsTenant(owner, async () => {
-        const [original] = await listKoalaProcedureVersions(runtime.prisma, owner, skill.id);
+        const [original] = await withOriginalOrganizationSharing(true, () =>
+          listKoalaProcedureVersions(runtime.prisma, owner, skill.id),
+        );
         await runtime.prisma.agentSkill.update({
           where: { id: skill.id },
-          data: { content: "Secondo testo." },
+          data: { content: "Secondo testo.", files: { "nuovo.md": "Nuova istruzione." } },
         });
+        const [changed] = await withOriginalOrganizationSharing(true, () =>
+          listKoalaProcedureVersions(runtime.prisma, owner, skill.id),
+        );
+        expect(changed).toMatchObject({
+          content: "Secondo testo.",
+          files: { "nuovo.md": "Nuova istruzione." },
+        });
+        expect(changed!.contentSha256).not.toEqual(original!.contentSha256);
         await restoreKoalaProcedureVersion(runtime.prisma, original!.id, "app");
         expect(
           await runtime.prisma.agentSkill.findUniqueOrThrow({

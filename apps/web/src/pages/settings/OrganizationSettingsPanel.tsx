@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { KOALA_ORGANIZATION_SHARING_READY } from "@rakazo/contracts";
 import { canDeleteOrganization, canManageOrganizationMembers } from "@rakazo/core";
 import {
   Button,
@@ -150,7 +151,11 @@ function OrganizationSettings({
       />
     );
 
-  if (page === "vault" && canManageOrganizationMembers(organization))
+  if (
+    KOALA_ORGANIZATION_SHARING_READY &&
+    page === "vault" &&
+    canManageOrganizationMembers(organization)
+  )
     return (
       <SpaceRpcProvider spaceId={organization.defaultSpaceId}>
         <OrganizationVaultSettings onBack={() => onPageChange("main")} />
@@ -219,7 +224,7 @@ function OrganizationSettings({
             <ChevronRight aria-hidden="true" className="size-4 rtl:rotate-180" />
           </span>
         </button>
-        {canManageOrganizationMembers(organization) && (
+        {KOALA_ORGANIZATION_SHARING_READY && canManageOrganizationMembers(organization) && (
           <button
             type="button"
             className={settingsLinkClassName}

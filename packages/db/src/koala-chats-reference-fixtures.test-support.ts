@@ -73,6 +73,8 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
       subjectVersion: "0".repeat(64),
     },
     koala_procedure_versions: {
+      spaceId: common.spaceId,
+      organizationId: null,
       name: "procedura-inventata",
       content: "",
       contentSha256: "0".repeat(64),

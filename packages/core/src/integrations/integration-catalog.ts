@@ -40,10 +40,16 @@ export const MCP_SOURCE_PRESETS: SourcePreset[] = [
 ];
 
 /** The presets a deployment at `webOrigin` can connect. */
-export function mcpSourcePresetsFor(webOrigin: string): McpSourcePreset[] {
+export function mcpSourcePresetsFor(
+  webOrigin: string,
+  organizationSharingReady = false,
+): McpSourcePreset[] {
   const { origin, hostname } = new URL(webOrigin);
   return MCP_SOURCE_PRESETS.flatMap(({ signInOrigins, ...preset }) =>
-    !signInOrigins || signInOrigins.includes(origin) || isLoopbackHost(hostname) ? [preset] : [],
+    (preset.id !== "postiz" || organizationSharingReady) &&
+    (!signInOrigins || signInOrigins.includes(origin) || isLoopbackHost(hostname))
+      ? [preset]
+      : [],
   );
 }
 

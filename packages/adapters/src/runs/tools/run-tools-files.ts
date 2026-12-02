@@ -8,7 +8,6 @@ import {
 } from "@rakazo/core";
 import type { Artifact, Prisma } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { resolveBotWorkspacePath } from "../../computers/screens/computer-support.js";
 import { koalaUseReadFile, koalaUseWriteFile } from "../../koala-use-files.js";
 import {
   generateMediaFromTool,
@@ -89,7 +88,7 @@ async function savedJobSource(
   if (!record) return null;
   const deps = { ...ctx.deps, mediaGeneration: ctx.providers.mediaGeneration };
   return async () => {
-    const provider = await mediaVideoProviderForSource(deps, run.userId, record);
+    const provider = await mediaVideoProviderForSource(deps, run, record);
     return provider && { record, provider };
   };
 }

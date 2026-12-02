@@ -1,10 +1,6 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
-import {
-  disabledBuiltinToolSet,
-  koalaJohnnyDisabledTools,
-  modelRoleConnectionId,
-} from "@rakazo/contracts";
+import { disabledBuiltinToolSet, koalaJohnnyDisabledTools } from "@rakazo/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   chatAppConnectNote,
@@ -16,7 +12,6 @@ import {
   nonOwnerChatPrivacyBlock,
 } from "@rakazo/core";
 import {
-  availableInSpace,
   koalaMemoryWriterEnabled,
   koalaProjectInstruction,
   koalaProjectOfThread,
@@ -65,7 +60,6 @@ import {
 import { koalaUseFileInstructions } from "../../koala-use-files.js";
 import { koalaUseSheetMutation } from "../../koala-use-sheets.js";
 import type { RunMediaSources } from "../../media/media-sources.js";
-import { approvedModelCreditOffering } from "../../model-credits/offerings.js";
 import { koalaModelFailureMessage } from "../../model-provider-policy.js";
 import { resolveDeploymentModel } from "../../models/deployment-model.js";
 import {
@@ -75,7 +69,6 @@ import {
 import {
   findConnectedModelCredential,
   PINNED_PROVIDER_NOT_CONNECTED,
-  pinnedModelCredentialError,
 } from "../../models/model-selection.js";
 import { modelAcceptsImageInput } from "../../models/model-vision.js";
 import { paymentWalletConnected } from "../../payments/payment-wallets.js";
@@ -152,16 +145,10 @@ export async function startTurnModel(
   const runDeployment = deps.deploymentModelConfigured ? resolveDeploymentModel() : null;
   const runtimeFallback = runtimeFallbackModel(deps.runtime);
   const pinError =
-    !pinnedComputerModels &&
     run.modelPinned &&
-    !(
-      (await modelCreditBillingEnabled(deps)) &&
-      (modelChoice.modelProvider === runDeployment?.provider ||
-        (modelChoice.modelProvider &&
-          modelChoice.modelId &&
-          approvedModelCreditOffering(modelChoice.modelProvider, modelChoice.modelId)))
-    )
-      ? pinnedModelCredentialError(modelChoice, overrideCredential)
+    modelChoice.credentialId &&
+    !modelChoice.credentialId.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)
+      ? "Seleziona un modello collegato dall’azienda."
       : undefined;
   const selected = pinnedComputerModels
     ? {
@@ -208,7 +195,7 @@ export async function startTurnModel(
     return;
   }
   if (pinError) {
-    await failRunBeforeModel(pinError, pinError === PINNED_PROVIDER_NOT_CONNECTED);
+    await failRunBeforeModel(pinError, true);
     return;
   }
   if (

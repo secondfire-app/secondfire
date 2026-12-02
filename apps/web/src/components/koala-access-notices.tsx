@@ -101,3 +101,16 @@ export function KoalaAccessNotice({
     </div>
   );
 }
+
+/** Persistent owner notice, also visible after reconnecting on another device. */
+export function KoalaPracticeModelNotice() {
+  const queries = useSpaceQueries();
+  const state = useQuery(queries.models.organizationConnections.available.queryOptions());
+  if (!state.data?.practiceModelNotice) return null;
+  return (
+    <p role="alert" className="border-b bg-muted px-4 py-2 text-body-sm">
+      Una domanda nella chat del commercialista si è fermata senza addebiti. In Impostazioni,
+      Modelli, scegli un collegamento aziendale disponibile per le pratiche.
+    </p>
+  );
+}

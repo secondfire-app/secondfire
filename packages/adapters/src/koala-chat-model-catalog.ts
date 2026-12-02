@@ -8,8 +8,10 @@ import type {
 } from "@rakazo/contracts";
 import { canonicalPiProviderId } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
+import { organizationModelConnectionIn, runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { isModelProviderAllowed, koalaPickerAdmits } from "./model-provider-policy.js";
+import { ORGANIZATION_MODEL_CONNECTION_PREFIX } from "./models/model-roles.js";
 import { parseModelSecret } from "./models/model-secret.js";
 import type { ModelCredential } from "./models/model-selection.js";
 import {
@@ -32,6 +34,7 @@ export type ChatModelDeps = {
   catalog?: readonly ModelCatalogEntry[];
 };
 export type ChatConnectionState = {
+  supportsImages?: boolean;
   credential: NonNullable<ModelCredential>;
   models: ChatModelOption[];
   allowed?: boolean;
@@ -131,7 +134,12 @@ export function usableChatModel(
   catalog?: readonly ModelCatalogEntry[],
 ): ChatModelOption | undefined {
   try {
-    if (!state?.allowed || !state.authKind) return undefined;
+    if (
+      !state?.allowed ||
+      !state.authKind ||
+      !state.models.some((model) => model.modelId === choice.modelId)
+    )
+      return undefined;
     const provider = canonicalPiProviderId(choice.provider);
     if (canonicalPiProviderId(state.credential.provider) !== provider) return undefined;
     if (state.authKind === "openai_compatible")
@@ -168,46 +176,40 @@ export function usableChatModel(
   }
 }
 
-/** Each Koala call owns its loaded material. Failures and abort signals are never cached. */
-export async function loadChatConnection(
-  deps: ChatModelDeps,
-  scope: ChatModelScope,
-  credential: NonNullable<ModelCredential>,
-): Promise<ChatConnectionState> {
-  if (!isModelProviderAllowed(credential.provider))
-    return { credential, allowed: false, models: [] };
-  const secret = await deps.prisma.secret.findFirst({
-    where: { id: credential.secretId, userId: scope.userId, spaceId: null },
-  });
-  if (!secret) return { credential, models: [] };
-  const plaintext = await deps.secretStore.load(secret.ciphertext, secret.id);
-  return chatConnectionModels(credential, plaintext, deps.catalog);
-}
-
 /** One load per connection in this request; callers pass the resulting state explicitly. */
 export async function loadChatModelConnections(deps: ChatModelDeps, scope: ChatModelScope) {
-  const rows = await deps.prisma.userModelCredential.findMany({
-    where: { userId: scope.userId },
-    include: { userPreferences: { where: { userId: scope.userId } } },
-    orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-  });
+  const rows = await runAsSystem("list the model connections of this member’s company", () =>
+    deps.prisma.organizationModelConnection.findMany({
+      where: organizationModelConnectionIn(scope),
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    }),
+  );
   const states = new Map<string, ChatConnectionState>();
   for (const row of rows) {
-    const preference = row.userPreferences?.[0];
-    const credential = {
-      ...row,
-      defaultModel: preference?.modelId ?? null,
-      thinkingLevel: preference?.thinkingLevel ?? null,
-    };
+    const id = ORGANIZATION_MODEL_CONNECTION_PREFIX + row.id;
     try {
-      states.set(row.id, await loadChatConnection(deps, scope, credential));
+      // Only the model explicitly shared on this connection belongs in a company menu.
+      const plaintext = await deps.secretStore.load(row.ciphertext, row.secretId);
+      const credential = {
+        ...row,
+        id,
+        userId: scope.userId,
+        updatedAt: row.createdAt,
+        defaultModel: row.modelId,
+        thinkingLevel: null,
+      };
+      const state = chatConnectionModels(credential, plaintext, deps.catalog);
+      state.supportsImages = row.supportsImages;
+      state.models = state.models.filter((model) => model.modelId === row.modelId);
+      if (state.models.length) states.set(id, state);
     } catch (error) {
       logChatModelError(error);
-      states.set(row.id, { credential, models: [] });
     }
   }
-  const connections = [...states.values()]
-    .filter((state) => state.models.length)
-    .map(({ credential, models }) => ({ id: credential.id, label: credential.label, models }));
+  const connections = [...states.values()].map(({ credential, models }) => ({
+    id: credential.id,
+    label: credential.label,
+    models,
+  }));
   return { states, connections };
 }

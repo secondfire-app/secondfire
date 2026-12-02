@@ -65,6 +65,7 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
   const client = (role: (typeof people)[number], spaceId = main) =>
     createRouterClient(
       createRouter({
+        organizationSharingReady: true,
         prisma,
         connectors: new ConnectorRegistry([connector]),
         jobs: { enqueueIn, cancelIn: vi.fn() },

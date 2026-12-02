@@ -91,6 +91,12 @@ export const fleetTools: ConnectorTool[] = [
       properties: {
         name: { type: "string", description: "Current exact skill name." },
         skillId: { type: "string" },
+        files: {
+          type: "object",
+          additionalProperties: { type: "string" },
+          description:
+            "Optional complete set of text attachments for an organization skill proposal. Omit to keep existing files.",
+        },
         newName: { type: "string" },
         description: { type: "string" },
         body: { type: "string" },

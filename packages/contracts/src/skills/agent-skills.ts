@@ -98,6 +98,17 @@ const AgentSkillFileInput = z.strictObject({
     ),
 });
 
+/** Complete attachment snapshot for an organization procedure. An empty map removes all files. */
+export const SharedProcedureFiles = z
+  .record(AgentSkillFileInput.shape.path, AgentSkillFileInput.shape.content)
+  .refine((files) => Object.keys(files).length <= 40, "Sono ammessi al massimo 40 allegati.")
+  .refine(
+    (files) =>
+      Object.values(files).reduce((sum, text) => sum + new TextEncoder().encode(text).length, 0) <=
+      400_000,
+    "Gli allegati superano il limite complessivo di 400.000 byte.",
+  );
+
 export const UpdateAgentSkillInput = z
   .object({
     skillId: Id,
@@ -107,6 +118,7 @@ export const UpdateAgentSkillInput = z
     body: z.string().max(100_000).optional(),
     /** Add or replace one reference file. Keep document edits in a separate request. */
     file: AgentSkillFileInput.optional(),
+    files: SharedProcedureFiles.optional(),
   })
   .superRefine((input, ctx) => {
     const editsDocument =
@@ -114,14 +126,14 @@ export const UpdateAgentSkillInput = z
       input.name !== undefined ||
       input.description !== undefined ||
       input.body !== undefined;
-    if (input.file && editsDocument) {
+    if (input.file && (editsDocument || input.files !== undefined)) {
       ctx.addIssue({
         code: "custom",
         message: "Update the skill file separately from the skill document.",
         path: ["file"],
       });
     }
-    if (!input.file && !editsDocument) {
+    if (!input.file && input.files === undefined && !editsDocument) {
       ctx.addIssue({
         code: "custom",
         message: "Provide at least one field to update",

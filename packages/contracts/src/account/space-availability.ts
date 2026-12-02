@@ -7,3 +7,6 @@ export const SpaceAvailabilitySchema = z.object({
   spaceIds: z.array(Id).min(1),
 });
 export type SpaceAvailability = z.infer<typeof SpaceAvailabilitySchema>;
+
+/** Shared organization resources wait for Koala access levels (owner, 2 December). */
+export const KOALA_ORGANIZATION_SHARING_READY = false;

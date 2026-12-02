@@ -1,4 +1,4 @@
-import { validateModelAuthAvailability } from "@rakazo/adapters";
+import { loadChatModelConnections } from "@rakazo/adapters";
 import { ClientError } from "@rakazo/core";
 import {
   accountPreferencesChangesScope,
@@ -10,10 +10,13 @@ import {
   runAsSystem,
   withTransactionRetry,
 } from "@rakazo/db";
+import {
+  changeCompanyModel,
+  connectionSummary,
+  saveOrganizationModel,
+} from "../models/company-models.js";
 import { createModelConnector } from "../models/model-credentials.js";
 import type { RouterContext } from "./context.js";
-
-const connectionSummary = { id: true, provider: true, modelId: true, label: true } as const;
 
 class OrganizationModelConnectionNotFoundError extends ClientError {
   constructor() {
@@ -40,18 +43,70 @@ export function organizationModelConnectionRoutes({ deps, authed, codexCatalog }
           ? await Promise.all([
               deps.prisma.organizationModelConnection.findMany({
                 where: organizationModelConnectionIn(actor),
-                select: connectionSummary,
+                select: { ...connectionSummary, forPractices: true },
                 orderBy: [{ createdAt: "asc" }, { id: "asc" }],
               }),
               managedOrganizationId(deps.prisma, actor),
             ])
           : ([[], null] as const);
+        const usable = connections.length
+          ? (
+              await loadChatModelConnections(
+                { prisma: deps.prisma, secretStore: deps.secrets },
+                actor,
+              )
+            ).states
+          : new Map();
         return {
-          connections: [...connections],
+          connections: connections.filter((row) => usable.has("organization:" + row.id)),
           selectedId: membership?.organizationModelConnectionId ?? null,
           canManage: managed !== null,
+          ...(managed
+            ? {
+                practiceModelId: connections.find((row) => row.forPractices)?.id ?? null,
+                practiceModelNotice: Boolean(
+                  (
+                    await deps.prisma.organization.findUnique({
+                      where: { id: managed },
+                      select: { practiceModelNoticeAt: true },
+                    })
+                  )?.practiceModelNoticeAt,
+                ),
+              }
+            : {}),
         };
       }),
+    ),
+    selectForPractices: procedures.selectForPractices.handler(
+      async ({ context: { actor }, input }) => {
+        const org = await runAsSystem("select the company model for practice chats", () =>
+          deps.prisma.$transaction(async (tx) => {
+            const id = await managedOrganizationId(tx, actor);
+            if (!id) throw new OrganizationAdminRequiredError();
+            await lockOrganizationMembers(tx, id);
+            if ((await managedOrganizationId(tx, actor)) !== id)
+              throw new OrganizationAdminRequiredError();
+            await tx.organizationModelConnection.updateMany({
+              where: { organizationId: id, forPractices: true },
+              data: { forPractices: false },
+            });
+            if (input.id) {
+              const changed = await tx.organizationModelConnection.updateMany({
+                where: { id: input.id.replace(/^organization:/, ""), organizationId: id },
+                data: { forPractices: true },
+              });
+              if (!changed.count) throw new OrganizationModelConnectionNotFoundError();
+              await tx.organization.update({
+                where: { id },
+                data: { practiceModelNoticeAt: null },
+              });
+            }
+            return id;
+          }),
+        );
+        await deps.events?.publishOrganizationChange?.(org);
+        return { ok: true as const };
+      },
     ),
     select: procedures.select.handler(async ({ context: { actor }, input }) => {
       await runAsSystem("select an organization model for a Space member", () =>
@@ -110,75 +165,10 @@ export function organizationModelConnectionRoutes({ deps, authed, codexCatalog }
         { ...input, credentialId: null },
         signal,
       );
-      const authError = validateModelAuthAvailability(input.provider, input.modelId, plaintext);
-      if (authError) throw new ClientError("BAD_REQUEST", authError);
-
-      // Seal inline so an organization deletion can remove the key with its row.
-      const stored = await deps.secrets.put(
-        plaintext,
-        {
-          operationId: "organization-model-connection",
-          traceId: "organization-model-connection",
-          spaceId: actor.spaceId,
-          userId: actor.userId,
-          signal: signal ?? new AbortController().signal,
-        },
-        { ephemeral: true },
-      );
-
-      const connection = await runAsSystem(
-        "save a model connection for an organization admin",
-        () =>
-          deps.prisma.$transaction(
-            async (tx) => {
-              await lockOrganizationMembers(tx, organizationId);
-              if ((await managedOrganizationId(tx, actor)) !== organizationId)
-                throw new OrganizationAdminRequiredError();
-              signal?.throwIfAborted();
-              return tx.organizationModelConnection.create({
-                data: {
-                  organizationId,
-                  provider: input.provider,
-                  modelId: input.modelId,
-                  label: input.label,
-                  supportsImages: input.supportsImages ?? false,
-                  secretId: stored.id,
-                  ciphertext: stored.ciphertext,
-                },
-                select: connectionSummary,
-              });
-            },
-            { isolationLevel: "ReadCommitted" },
-          ),
-      );
-      await deps.events?.publishOrganizationChange?.(organizationId);
-      return connection;
+      return saveOrganizationModel(deps, actor, input, plaintext, signal);
     }),
     remove: procedures.remove.handler(async ({ context: { actor }, input }) => {
-      const organizationId = await runAsSystem(
-        "remove a model connection for an organization admin",
-        () =>
-          deps.prisma.$transaction(
-            async (tx) => {
-              const space = await tx.space.findUnique({
-                where: { id: actor.spaceId },
-                select: { organizationId: true },
-              });
-              if (!space) throw new OrganizationAdminRequiredError();
-              await lockOrganizationMembers(tx, space.organizationId);
-              const organizationId = await managedOrganizationId(tx, actor);
-              if (organizationId !== space.organizationId)
-                throw new OrganizationAdminRequiredError();
-              const removed = await tx.organizationModelConnection.deleteMany({
-                where: { organizationId, id: input.id },
-              });
-              if (!removed.count) throw new OrganizationModelConnectionNotFoundError();
-              return organizationId;
-            },
-            { isolationLevel: "ReadCommitted" },
-          ),
-      );
-      await deps.events?.publishOrganizationChange?.(organizationId);
+      await changeCompanyModel(deps, actor, input.id, { remove: true });
       return { ok: true as const };
     }),
   };

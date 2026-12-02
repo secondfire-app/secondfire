@@ -1,3 +1,4 @@
+import { SharedProcedureFiles } from "@rakazo/contracts";
 import type { SkillRecord, SkillSource } from "@rakazo/core";
 import {
   buildSkillMd,
@@ -17,7 +18,6 @@ import {
   isKoalaProcedureApprovalError,
   KOALA_PROCEDURE_PROPOSED_MESSAGE,
   lockOwner,
-  NameTakenError,
   personalOrOrganizationItemIn,
   proposeKoalaProcedure,
   runAsSystemInTransaction,
@@ -58,6 +58,7 @@ async function proposedChange(
     name: string;
     description: string;
     content: string;
+    files?: Record<string, string>;
     change: "create" | "update" | "delete";
   },
 ): Promise<Record<string, unknown>> {
@@ -402,6 +403,7 @@ export async function skillUpdateFromTool(
     description?: string;
     body?: string;
     content?: string;
+    files?: unknown;
   },
   events?: Pick<ThreadEvents, "publishSpaceChange">,
   source?: SkillChangeSource,
@@ -414,6 +416,11 @@ export async function skillUpdateFromTool(
   if (existing.source !== "user" || existing.id.startsWith("builtin:")) {
     return { error: "Builtin and plugin skills are read-only." };
   }
+
+  const attachments = SharedProcedureFiles.optional().safeParse(input.files);
+  if (!attachments.success) return { error: attachments.error.issues[0]?.message };
+  if (attachments.data && !existing.readOnly)
+    return { error: "La versione con allegati richiede una competenza aziendale." };
 
   let nextContent = existing.content;
   let nextName = existing.name;
@@ -455,6 +462,7 @@ export async function skillUpdateFromTool(
       name: nextName,
       description: nextDescription,
       content: nextContent,
+      ...(attachments.data !== undefined ? { files: attachments.data } : {}),
       change: "update",
     });
   }

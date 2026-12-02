@@ -164,17 +164,19 @@ export const practiceChatContract = {
    * The writer's own model for the chat's agent. For a consultant: the model of their own
    * account, and the models they may connect with a key of their own (Koala Gateway admits).
    */
-  model: oc.input(z.object({ spaceId: Id.optional() }).optional()).output(
-    z.object({
-      side: KoalaChatSideSchema,
-      model: KoalaPracticeChatModelSchema.nullable(),
-      choices: z.array(z.object({ provider: z.string(), models: z.array(z.string()) })),
-      /** Subscriptions the consultant may sign in to (Claude, ChatGPT, Grok…), as admitted. */
-      subscriptions: z.array(
-        z.object({ provider: z.string(), label: z.string(), models: z.array(z.string()) }),
-      ),
-    }),
-  ),
+  model: oc
+    .input(z.object({ spaceId: Id.optional(), practiceId: Id.optional() }).optional())
+    .output(
+      z.object({
+        side: KoalaChatSideSchema,
+        model: KoalaPracticeChatModelSchema.nullable(),
+        choices: z.array(z.object({ provider: z.string(), models: z.array(z.string()) })),
+        /** Subscriptions the consultant may sign in to (Claude, ChatGPT, Grok…), as admitted. */
+        subscriptions: z.array(
+          z.object({ provider: z.string(), label: z.string(), models: z.array(z.string()) }),
+        ),
+      }),
+    ),
   /**
    * Consultant side: sign in to a subscription of their own (OAuth), as company people do in
    * Settings. The connection is saved in their account; the company's are never used.

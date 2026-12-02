@@ -4,9 +4,10 @@ import { join } from "node:path";
 import { createRouterClient } from "@orpc/server";
 import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
 import {
-  createRunExecutor,
   EncryptedSecretStore,
   KOALA_PRACTICE_CHAT_PURPOSE,
+  koalaAllowedModels,
+  koalaTargetDenial,
   LocalArtifactStore,
   PiOAuthLogins,
 } from "@rakazo/adapters";
@@ -31,7 +32,7 @@ const COMPANY_KEY = "sk-chiave-inventata-dell-azienda-0001";
 const CONSULTANT_KEY = "sk-chiave-inventata-del-commercialista-0002";
 const OWNER_KEY = "sk-chiave-inventata-del-titolare-0003";
 /** The consultant's own subscription, signed in with OAuth (invented). */
-const CONSULTANT_OAUTH = {
+const COMPANY_OAUTH = {
   type: "oauth" as const,
   access: "sk-ant-oat-inventato-del-commercialista",
   refresh: "rinnovo-inventato-del-commercialista",
@@ -78,7 +79,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
       url: "https://claude.ai/oauth/authorize?inventato=1",
     });
     await interaction.prompt({ type: "manual_code", message: "Codice" } as never);
-    return CONSULTANT_OAUTH;
+    return COMPANY_OAUTH;
   });
   const saved = {
     providers: process.env.KOALA_MODEL_PROVIDERS,
@@ -88,28 +89,17 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
     model: process.env.RAKAZO_MODEL,
   };
   const router = () => {
-    const executor = createRunExecutor({
-      prisma: db.prisma,
-      secretStore: secrets,
-      secrets: [],
-      // The company's own key, for everything the deployment pays for.
-      deploymentModelKey: COMPANY_KEY,
-      deploymentModelConfigured: true,
-      runtime: recordingRuntime(requests),
-      dataDir: root,
-    } as never);
     return createRouter({
       prisma: db.prisma,
       secrets,
       artifacts,
       env: {},
       modelConnectionFetch: async () => new Response("{}", { status: 200 }),
-      consultantOAuthLogins,
+      oauthLogins: consultantOAuthLogins,
       practiceChatModel: koalaPracticeChatModelResolver({
         prisma: db.prisma,
         runtime: recordingRuntime(requests),
-        resolveModel: executor.resolveModel,
-        resolveConnectedModel: executor.resolveConnectedModel,
+        secretStore: secrets,
       }),
     } as unknown as RouterDeps);
   };
@@ -151,6 +141,12 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
     root = await mkdtemp(join(tmpdir(), "koala-chat-paga-"));
     artifacts = new LocalArtifactStore(root);
     a = await seedKoalaPracticeCompany(db.prisma, "chi-paga");
+    await runAsSystem("test: designate the company owner", () =>
+      db.prisma.member.updateMany({
+        where: { userId: a.people.owner, organizationId: a.organizationId },
+        data: { role: "owner" },
+      }),
+    );
     practiceId = (
       await company("owner").practices.create({
         clientName: "Cliente inventato",
@@ -182,189 +178,145 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
     if (root) await rm(root, { recursive: true, force: true });
   });
 
-  it("tells the consultant without a model how to connect one, and runs nothing", async () => {
-    const status = await consultant().practiceChat.model();
-    expect(status).toMatchObject({ side: "consultant", model: null });
-    expect(status.choices.map((choice) => choice.provider)).toEqual(["openai"]);
-    const sent = await consultant().practiceChat.send({
+  const selectedModel = (provider: string, method: "oauth" | "api-key") =>
+    koalaAllowedModels().find(
+      (item) => item.provider === provider && !koalaTargetDenial(provider, item.id, method),
+    )!.id;
+  const ask = () =>
+    consultant().practiceChat.send({
       spaceId: a.spaceId,
       practiceId,
       text: "Qual è il canone inventato?",
       askAgent: true,
     });
-    expect(sent.agent).toMatchObject({ status: "no_model" });
-    expect(sent.agent?.detail).toContain("Collega il tuo modello");
-    expect(sent.reply).toBeNull();
-    // Neither the company's deployment model nor its local model stood in.
+  let activeKey = "";
+
+  it("stops without a charge and leaves a durable notice for the owner when no company model is designated", async () => {
+    requests.length = 0;
+    expect(await consultant().practiceChat.model({ spaceId: a.spaceId, practiceId })).toMatchObject(
+      {
+        model: null,
+        choices: [],
+        subscriptions: [],
+      },
+    );
+    const answer = await ask();
+    expect(answer.agent).toMatchObject({ status: "no_model" });
+    expect(answer.agent?.detail).toContain("senza addebiti");
+    expect(answer.reply).toBeNull();
     expect(requests).toEqual([]);
     expect((await decisions()).filter((d) => d.userId === a.people.consultant)).toEqual([]);
+    expect(await company("owner").models.organizationConnections.available()).toMatchObject({
+      practiceModelNotice: true,
+    });
   });
 
-  it("lets a company person ask with their own connections, as in any chat today", async () => {
-    const { choices } = await consultant().practiceChat.model();
-    await company("owner").models.connect({
-      provider: "openai",
-      apiKey: OWNER_KEY,
-      modelId: choices[0]!.models[0]!,
+  it("allows only company managers to connect a key and choose it for the client’s practices", async () => {
+    const modelId = selectedModel("openai", "api-key");
+    const input = { provider: "openai", modelId, apiKey: COMPANY_KEY, label: "Cliente A" };
+    await expect(company("memberA").models.connect(input)).rejects.toMatchObject({
+      code: "FORBIDDEN",
     });
-    const sent = await company("owner").practiceChat.send({
-      practiceId,
-      text: "Qual è il canone inventato?",
-      askAgent: true,
-    });
-    expect(sent.agent?.status).toBe("answered");
-    expect(requests.length).toBeGreaterThan(0);
-    for (const request of requests) expect(request.model.apiKey).toBe(OWNER_KEY);
-    // Company people connect their models in Settings, not here.
     await expect(
-      company("owner").practiceChat.connectModel({
-        provider: "openai",
-        modelId: "gpt-inventato",
-        apiKey: "x",
-      }),
+      consultant().practiceChat.connectModel({ ...input, apiKey: CONSULTANT_KEY }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    const companyConnection = await company("owner").models.organizationConnections.create(input);
+    activeKey = companyConnection.id;
+    await expect(
+      company("memberA").models.organizationConnections.selectForPractices({ id: activeKey }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await company("owner").models.organizationConnections.selectForPractices({ id: activeKey });
+    expect(await company("owner").models.organizationConnections.available()).toMatchObject({
+      practiceModelNotice: false,
+    });
+    expect(
+      await runAsSystem("test: no personal credentials stored", () =>
+        db.prisma.userModelCredential.count({
+          where: { userId: { in: [a.people.owner, a.people.consultant] } },
+        }),
+      ),
+    ).toBe(0);
   });
 
-  it("runs the consultant's question on the consultant's own key only", async () => {
-    const { choices } = await consultant().practiceChat.model();
-    const modelId = choices[0]!.models[0]!;
-    await expect(
-      consultant().practiceChat.connectModel({ provider: "openai", modelId: LOCAL, apiKey: "x" }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    const connected = await consultant().practiceChat.connectModel({
-      provider: "openai",
-      modelId,
-      apiKey: CONSULTANT_KEY,
-    });
-    expect(connected.model).toMatchObject({ provider: "openai", modelId });
+  it("uses only the selected client connection for both writers and rejects another client’s practice", async () => {
     requests.length = 0;
-    const sent = await consultant().practiceChat.send({
-      spaceId: a.spaceId,
-      practiceId,
-      text: "Qual è il canone inventato?",
-      askAgent: true,
-    });
-    expect(sent.agent?.status).toBe("answered");
-    expect(sent.reply?.text).toContain("500 euro");
-    expect(requests.length).toBeGreaterThan(0);
-    const own = await runAsSystem("test: the consultant's connection", () =>
-      db.prisma.userModelCredential.findMany({
-        where: { userId: a.people.consultant },
-        select: { id: true, provider: true },
+    for (const result of [
+      await ask(),
+      await company("owner").practiceChat.send({
+        practiceId,
+        text: "Canone del cliente?",
+        askAgent: true,
       }),
-    );
-    expect(own).toEqual([{ id: expect.any(String), provider: "openai" }]);
+    ])
+      expect(result.agent?.status).toBe("answered");
+    expect(requests.length).toBeGreaterThan(0);
     for (const request of requests) {
       expect(request.model).toMatchObject({
-        provider: "openai",
-        id: modelId,
-        apiKey: CONSULTANT_KEY,
-        connectionId: own[0]!.id,
+        apiKey: COMPANY_KEY,
+        connectionId: "organization:" + activeKey,
+        billing: "organization",
       });
-      expect(JSON.stringify(request.model)).not.toContain(COMPANY_KEY);
-      expect(request.model.callObserver).toBeUndefined();
-      expect(request.gatewayPurpose).toBe(KOALA_PRACTICE_CHAT_PURPOSE);
+      expect(JSON.stringify(request.model)).not.toContain(CONSULTANT_KEY);
+      expect(JSON.stringify(request.model)).not.toContain(OWNER_KEY);
     }
-    // Koala Gateway recorded the consultant's calls under the chat's purpose, on their provider.
     const theirs = (await decisions()).filter((d) => d.userId === a.people.consultant);
     expect(theirs.length).toBeGreaterThan(0);
-    expect(new Set(theirs.map((d) => `${d.purpose}|${d.usedProvider}`))).toEqual(
-      new Set([`${KOALA_PRACTICE_CHAT_PURPOSE}|openai`]),
-    );
-    // The key sits in the consultant's own account, not in the company.
-    const stored = await runAsSystem("test: where the key is", () =>
-      db.prisma.secret.findMany({
-        where: { userId: a.people.consultant },
-        select: { spaceId: true },
-      }),
-    );
-    expect(stored).toEqual([{ spaceId: null }]);
+    expect(
+      theirs.every(
+        (row) => row.purpose === KOALA_PRACTICE_CHAT_PURPOSE && row.usedProvider === "openai",
+      ),
+    ).toBe(true);
+    const b = await seedKoalaPracticeCompany(db.prisma, "secondo-cliente");
+    const other = createRouterClient(router(), {
+      context: { actor: koalaPracticeActor(b, "owner"), sessionId: "cliente-b" },
+    });
+    const practiceB = (await other.practices.create({ clientName: "B", title: "Riservata B" }))
+      .practice.id;
+    await expect(
+      consultant().practiceChat.model({ spaceId: b.spaceId, practiceId: practiceB }),
+    ).rejects.toThrow();
+    await expect(
+      consultant().practiceChat.model({ spaceId: b.spaceId, practiceId }),
+    ).rejects.toThrow();
   });
 
-  it("lets the consultant sign in to a subscription of their own, never the company's", async () => {
-    const { subscriptions } = await consultant().practiceChat.model();
-    const claude = subscriptions.find((entry) => entry.provider === "anthropic");
-    expect(claude?.label).toBe("Claude");
-    // Company people sign in from Settings, not here.
-    await expect(
-      company("owner").practiceChat.beginOAuth({
-        provider: "anthropic",
-        modelId: claude!.models[0]!,
-      }),
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
-    const begun = await consultant().practiceChat.beginOAuth({
+  it("lets a company administrator sign in with OAuth, while the consultant and members cannot start their own sign-in", async () => {
+    const input = {
       provider: "anthropic",
-      modelId: claude!.models[0]!,
+      modelId: selectedModel("anthropic", "oauth"),
       codePage: true,
+    };
+    await expect(consultant().practiceChat.beginOAuth(input)).rejects.toMatchObject({
+      code: "FORBIDDEN",
     });
-    expect(begun.mode).toBe("auth-url");
-    // Another consultant session cannot touch this sign-in.
-    await consultant().practiceChat.submitOAuthCode({
-      loginId: begun.loginId,
-      code: "codice-inventato",
+    await expect(company("memberA").models.beginOAuth(input)).rejects.toMatchObject({
+      code: "FORBIDDEN",
     });
-    let state = await consultant().practiceChat.completeOAuth({ loginId: begun.loginId });
-    for (let tries = 0; state.status === "pending" && tries < 100; tries++) {
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      state = await consultant().practiceChat.completeOAuth({ loginId: begun.loginId });
-    }
-    expect(state.status).toBe("ready");
-    const finished = await consultant().practiceChat.finishOAuth({ loginId: begun.loginId });
-    expect(finished.model).toMatchObject({ provider: "anthropic", modelId: claude!.models[0] });
-    // Saved in the consultant's account; the sign-in left no row in the company's space.
-    const own = await runAsSystem("test: the consultant's subscription", async () => ({
-      credentials: await db.prisma.userModelCredential.findMany({
-        where: { userId: a.people.consultant, provider: "anthropic" },
-        select: { id: true },
-      }),
-      secrets: await db.prisma.secret.findMany({
-        where: { userId: a.people.consultant },
-        select: { spaceId: true },
-      }),
-      sessions: await db.prisma.modelOAuthSession.count({ where: { userId: a.people.consultant } }),
-      companySessions: await db.prisma.modelOAuthSession.count({ where: { spaceId: a.spaceId } }),
-    }));
-    expect(own.credentials).toHaveLength(1);
-    expect(own.secrets.every((secret) => secret.spaceId === null)).toBe(true);
-    expect([own.sessions, own.companySessions]).toEqual([0, 0]);
+    const api = company("owner").models;
+    const begun = await api.beginOAuth(input);
+    await api.submitOAuthCode({ loginId: begun.loginId, code: "codice-inventato" });
+    await expect
+      .poll(async () => (await api.completeOAuth({ loginId: begun.loginId })).status)
+      .toBe("ready");
+    const connection = await api.finishOAuth({ loginId: begun.loginId });
+    await api.organizationConnections.selectForPractices({ id: connection.id });
     requests.length = 0;
-    const sent = await consultant().practiceChat.send({
-      spaceId: a.spaceId,
-      practiceId,
-      text: "Qual è il canone inventato?",
-      askAgent: true,
-    });
-    expect(sent.agent?.status).toBe("answered");
+    expect((await ask()).agent?.status).toBe("answered");
     expect(requests.length).toBeGreaterThan(0);
     for (const request of requests) {
-      expect(request.model).toMatchObject({
-        provider: "anthropic",
-        connectionId: own.credentials[0]!.id,
-      });
-      expect(request.model.oauth?.credential.access).toBe(CONSULTANT_OAUTH.access);
-      const carried = JSON.stringify(request.model);
-      for (const other of [COMPANY_KEY, OWNER_KEY, CONSULTANT_KEY])
-        expect(carried).not.toContain(other);
+      expect(request.model.oauth?.credential.access).toBe(COMPANY_OAUTH.access);
+      expect(request.model.connectionId).toBe(connection.id);
+      expect(request.model.billing).toBe("organization");
     }
-    const theirs = (await decisions()).filter((d) => d.userId === a.people.consultant).at(-1);
-    expect(theirs).toMatchObject({
-      purpose: KOALA_PRACTICE_CHAT_PURPOSE,
-      usedProvider: "anthropic",
-    });
+    await api.organizationConnections.remove({ id: connection.id });
   });
 
-  it("never falls back on the company when the consultant's connection is gone", async () => {
-    await runAsSystem("test: the consultant removes their connection", () =>
-      db.prisma.userModelCredential.deleteMany({ where: { userId: a.people.consultant } }),
-    );
+  it("stops after revocation even when the company still has a different connected model", async () => {
     requests.length = 0;
-    const sent = await consultant().practiceChat.send({
-      spaceId: a.spaceId,
-      practiceId,
-      text: "E adesso?",
-      askAgent: true,
-    });
-    expect(sent.agent?.status).toBe("no_model");
+    expect((await ask()).agent?.status).toBe("no_model");
     expect(requests).toEqual([]);
+    expect(await company("owner").models.organizationConnections.available()).toMatchObject({
+      practiceModelNotice: true,
+    });
   });
 });
