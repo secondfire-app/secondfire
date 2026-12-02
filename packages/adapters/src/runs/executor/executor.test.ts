@@ -3833,7 +3833,12 @@ description: Prepare standup notes
         ),
       },
       userModelCredential: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
-      deploymentSettings: { findUnique: vi.fn(async () => null) },
+      deploymentSettings: {
+        findUnique: vi.fn(async () => ({
+          defaultModelProvider: "openrouter",
+          defaultModelId: "deepseek/deepseek-v4-flash-0731",
+        })),
+      },
       taughtSkill: { findMany: vi.fn(async () => []) },
       secret: { findMany: vi.fn(async () => []) },
       vaultCredential: { findMany: vi.fn(async () => []) },
@@ -4267,7 +4272,10 @@ description: Prepare standup notes
     );
 
     expect(finalizeRun).toHaveBeenCalledWith(
-      expect.objectContaining({ outcome: "failed", error: "Unknown model for that provider" }),
+      expect.objectContaining({
+        outcome: "failed",
+        error: "Manca un collegamento aziendale per questo modello.",
+      }),
     );
     expect(runtimeRun).not.toHaveBeenCalled();
     expect(enqueue).not.toHaveBeenCalled();
@@ -4288,12 +4296,23 @@ description: Prepare standup notes
     );
   });
 
-  it.each([compatibleSecret(["space-model", "second-model"]), compatibleSecret()])(
-    "lets a pinned routine use a non-default model on a listed or legacy connection",
-    async (plaintext) => {
-      const { finalizeRun } = await continuePinnedRoutineRun(plaintext, "second-model");
-
-      expect(finalizeRun).not.toHaveBeenCalled();
+  it.each([true, false])(
+    "a pinned routine uses a second model only with a named grant (granted: %s)",
+    async (granted) => {
+      const plaintext = granted
+        ? compatibleSecret(["space-model", "second-model"])
+        : compatibleSecret();
+      const { finalizeRun, runtimeRun } = await continuePinnedRoutineRun(plaintext, "second-model");
+      if (granted) expect(finalizeRun).not.toHaveBeenCalled();
+      else {
+        expect(finalizeRun).toHaveBeenCalledWith(
+          expect.objectContaining({
+            outcome: "failed",
+            error: "Manca un collegamento aziendale per questo modello.",
+          }),
+        );
+        expect(runtimeRun).not.toHaveBeenCalled();
+      }
     },
   );
 
@@ -4976,7 +4995,7 @@ description: Prepare standup notes
     } as unknown as Parameters<typeof createRunExecutor>[0]);
 
     await expect(executor.resolveModel({ userId: "user-1", spaceId: "ws-1" })).rejects.toThrow(
-      "Connect a model in Settings before running bots.",
+      "Manca un collegamento aziendale per questo modello.",
     );
   });
 

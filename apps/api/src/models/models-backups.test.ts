@@ -879,62 +879,51 @@ describe("role-based model settings API", () => {
       }
     },
   );
-  it("reads each connection's key and the saved choices once for the whole catalog", async () => {
-    const { call, prisma } = setup();
-    const connection = (id: string) => ({
-      id,
-      userId: owner.userId,
-      provider: "openrouter",
-      label: id,
-      secretId: `${id}-secret`,
-      createdAt: new Date(0),
-      updatedAt: new Date(0),
-      userPreferences: [],
-    });
-    Object.assign(prisma.userModelCredential, {
-      findMany: vi.fn(async () => [
-        connection("credential-personal"),
-        connection("credential-work"),
-      ]),
-      findFirst: vi.fn(async ({ where }: { where: { id: string } }) => connection(where.id)),
-    });
-    const secretRow = ({ where }: { where: { id: string } }) => ({
-      id: where.id,
-      ciphertext: `ciphertext-${where.id}`,
-    });
-    const findSecret = vi.fn(async (args: { where: { id: string } }) => secretRow(args));
-    Object.assign(prisma.secret, {
-      findFirst: findSecret,
-      findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
-        where.id.in.map((id) => secretRow({ where: { id } })),
-      ),
-    });
-    // The work account's live list adds models the personal one does not list.
+  it("reads both company keys once and offers only explicitly granted live models", async () => {
     const bundled = listPiCatalog()
       .filter((entry) => entry.provider === "openrouter" && !entry.placeholder)
       .map((entry) => entry.id);
-    const liveOnly = bundled.slice(0, 20).map((id) => `${id}-preview`);
+    const granted = bundled.slice(0, 20).map((id) => id + "-preview");
+    const ungranted = "never-granted-preview";
+    const { call, prisma, secrets } = setup({
+      companyConnections: ["a", "b"].map((id) => ({
+        id,
+        provider: "openrouter",
+        modelId: bundled[0]!,
+        granted: [bundled[0]!, ...granted],
+        ciphertext: "invented-" + id,
+      })),
+    });
     const lists = vi
       .spyOn(adapters.ProviderCatalogCache.prototype, "read")
       .mockImplementation(async ({ secretId }) =>
-        secretId === "credential-personal-secret" ? bundled : [...bundled, ...liveOnly],
+        secretId === "a-secret" ? bundled : [...bundled, ...granted, ungranted],
       );
-    vi.stubEnv("RAKAZO_LIVE_MODEL_CATALOG", "on");
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
     try {
-      const catalog = (await (await call("models/forRole", { role: "main" })).response.json())
-        .json as Array<{ id: string; credentialIds?: string[] }>;
-      expect(catalog.filter((entry) => liveOnly.includes(entry.id))).toHaveLength(20);
-      expect(catalog.find((entry) => entry.id === liveOnly[0])?.credentialIds).toEqual([
-        "credential-work",
+      const { response } = await call("models/forRole", { role: "main" });
+      expect(response.status).toBe(200);
+      const catalog = (await response.json()).json as Array<{
+        id: string;
+        credentialIds?: string[];
+      }>;
+      expect(catalog.filter((entry) => granted.includes(entry.id))).toHaveLength(20);
+      expect(catalog.find((entry) => entry.id === granted[0])?.credentialIds).toEqual([
+        "organization:b",
       ]);
-      expect(findSecret).toHaveBeenCalledTimes(2);
-      // Once for the catalog itself and once for the connections that may serve it.
-      expect(prisma.bot.findMany).toHaveBeenCalledTimes(2);
+      expect(catalog.some((entry) => entry.id === ungranted)).toBe(false);
+      expect(catalog.find((entry) => entry.id === bundled[0])?.credentialIds).toEqual([
+        "organization:a",
+        "organization:b",
+      ]);
+      expect(secrets.load).toHaveBeenCalledTimes(2);
+      expect(prisma.bot.findMany).not.toHaveBeenCalled();
     } finally {
-      vi.unstubAllEnvs();
       lists.mockRestore();
+      vi.unstubAllEnvs();
     }
   });
+
   it.each(["models/list", "models/forRole"])(
     "decrypts each Grok connection once per catalog request for %s",
     async (procedure) => {
@@ -956,28 +945,46 @@ describe("role-based model settings API", () => {
 
   it("checks the same Grok account list when an older client saves its default", async () => {
     const [offered, retired] = listPiCatalog().filter((entry) => entry.provider === "xai");
-    const { call, prisma } = setup({ grok: true });
+    const { call, prisma, roles } = setup({ grok: true });
     const save = async (modelId: string) =>
       (await call("models/setDefault", { provider: "xai", modelId })).response.status;
     expect(await save(offered!.id)).toBe(200);
     expect(await save(retired!.id)).toBe(400);
-    expect(prisma.userModelPreference.upsert).toHaveBeenCalledTimes(1);
+    expect(prisma.userModelPreference.upsert).not.toHaveBeenCalled();
+    expect(roles()).toEqual([
+      expect.objectContaining({
+        position: 0,
+        organizationConnectionId: "company-model-one",
+        modelId: offered!.id,
+      }),
+    ]);
   });
 
-  it("changes the primary with its retired Grok backup, but refuses a retired model as a new choice", async () => {
+  it("requires removal of a retired Grok backup before saving and refuses it as a new choice", async () => {
     const grok = listPiCatalog().filter((entry) => entry.provider === "xai");
     const backup = {
       provider: "xai",
       modelId: "grok-retired-in-fixture",
-      credentialId: "credential-one",
+      credentialId: companyConnection,
     };
-    const primary = { provider: "xai", modelId: grok[0]!.id, credentialId: "credential-one" };
+    const primary = { provider: "xai", modelId: grok[0]!.id, credentialId: companyConnection };
     const { call } = setup({
       grok: true,
-      existing: [{ ...backup, userId: owner.userId, position: 0 }],
+      existing: [
+        {
+          provider: backup.provider,
+          modelId: backup.modelId,
+          organizationConnectionId: "company-model-one",
+          userId: owner.userId,
+          position: 0,
+        },
+      ],
     });
     expect(
       (await call("models/setRole", { role: "main", primary, backups: [backup] })).response.status,
+    ).toBe(400);
+    expect(
+      (await call("models/setRole", { role: "main", primary, backups: [] })).response.status,
     ).toBe(200);
     expect((await call("models/setRole", { role: "main", primary: backup })).response.status).toBe(
       400,
@@ -1015,62 +1022,45 @@ describe("role-based model settings API", () => {
     const { response } = await call("models/setRole", { role: "main", primary, backups });
     expect(response.status).toBe(200);
 
-    expect((await response.json()).json.primary).toEqual({ ...primary, thinkingLevel: "high" });
+    expect((await response.json()).json.primary).toEqual({
+      ...primary,
+      credentialId: companyConnection,
+      thinkingLevel: "high",
+    });
     expect(roles()[0]).toMatchObject({ position: 0, thinkingLevel: "high" });
     // The main model lives only in its role; the connection's own choice is untouched.
     expect(preferences.upsert).not.toHaveBeenCalled();
   });
 
-  it("serves a compatible main model from the connection that enables it", async () => {
-    // Connection A owns the model; model B is enabled only on connection B.
+  it("serves a compatible main model from the company connection that enables it", async () => {
+    const provider = "openai-compatible";
     const { call, prisma, roles } = setup({
-      compatible: { enabledModelIds: ["model-a"], defaultModel: "model-a" },
+      companyConnections: ["a", "b"].map((id) => ({
+        id,
+        provider,
+        modelId: "model-" + id,
+        granted: ["model-" + id],
+        ciphertext: serializeModelSecret({
+          kind: "openai_compatible",
+          baseUrl: "http://127.0.0.1:11434/v1",
+          enabledModelIds: ["model-" + id],
+        }),
+      })),
     });
-    const preference = { modelId: "model-a", thinkingLevel: null, updatedAt: new Date(0) };
-    const connection = (id: string) => ({
-      id,
-      userId: owner.userId,
-      provider: "openai-compatible",
-      label: id,
-      secretId: `secret-${id}`,
-      createdAt: new Date(0),
-      updatedAt: new Date(0),
-      userPreferences: id === "a" ? [preference] : [],
-    });
-    const [connectionA, connectionB] = [connection("a"), connection("b")];
-    const client = prisma as unknown as {
-      userModelCredential: { findMany: ReturnType<typeof vi.fn> };
-      userModelPreference: {
-        findMany: ReturnType<typeof vi.fn>;
-        upsert: ReturnType<typeof vi.fn>;
-      };
-      secret: { findFirst: ReturnType<typeof vi.fn> };
-    };
-    client.userModelCredential.findMany.mockResolvedValue([connectionA, connectionB]);
-    client.userModelPreference.findMany.mockResolvedValue([
-      {
-        ...preference,
-        credential: connectionA,
-      },
-    ]);
-    client.secret.findFirst.mockImplementation(async ({ where }: { where: { id: string } }) => ({
-      id: where.id,
-      ciphertext: serializeModelSecret({
-        kind: "openai_compatible",
-        baseUrl: "http://127.0.0.1:11434/v1",
-        enabledModelIds: [where.id === connectionB.secretId ? "model-b" : "model-a"],
-      }),
-    }));
-    const { response } = await call("models/setRole", {
+    const primary = { provider, modelId: "model-b" };
+    const rejected = await call("models/setRole", {
       role: "main",
-      primary: { provider: "openai-compatible", modelId: "model-b" },
+      primary: { ...primary, credentialId: "organization:a" },
     });
-
+    expect(rejected.response.status).toBe(400);
+    const { response } = await call("models/setRole", { role: "main", primary });
     expect(response.status).toBe(200);
-    expect(roles()).toEqual([
-      expect.objectContaining({ position: 0, provider: "openai-compatible", modelId: "model-b" }),
-    ]);
-    expect(client.userModelPreference.upsert).not.toHaveBeenCalled();
+    expect((await response.json()).json.primary).toMatchObject({
+      ...primary,
+      credentialId: "organization:b",
+    });
+    expect(roles()[0]).toMatchObject({ position: 0, organizationConnectionId: "b" });
+    expect(prisma.userModelPreference.upsert).not.toHaveBeenCalled();
   });
 
   it("retains backwards-compatible main backup storage", async () => {
@@ -1116,7 +1106,7 @@ describe("operator model provider catalog policy", () => {
   // Koala fork (20/11/2026): a managed model outside KOALA_MODEL_PROVIDERS is one Koala Gateway
   // refuses (the deployment's key goes through the same check), so the pickers leave it out.
   it.each(["models/list", "models/forRole"])(
-    "filters personal choices in %s and leaves out managed models Koala Gateway refuses",
+    "exposes no models in %s when there is no company grant, even with sign-in providers enabled",
     async (procedure) => {
       vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,xai:oauth");
       vi.stubEnv("PI_DEFAULT_PROVIDER", "openrouter");
@@ -1130,15 +1120,17 @@ describe("operator model provider catalog policy", () => {
       const { json } = await response.json();
       expect(
         [...new Set(json.map((entry: { provider: string }) => entry.provider))].sort(),
-      ).toEqual(["openai-codex", "xai"]);
-      expect(
-        json
-          .filter((entry: { provider: string }) => entry.provider !== "openrouter")
-          .every(
-            (entry: { auth: string; signIn?: string }) =>
-              entry.auth === "oauth" && Boolean(entry.signIn),
-          ),
-      ).toBe(true);
+      ).toEqual([]);
+      const setupMenu = await call("models/list", { purpose: "setup" });
+      const providers = (await setupMenu.response.json()).json as Array<{
+        provider: string;
+        auth: string;
+        signIn?: string;
+      }>;
+      for (const id of ["openai-codex", "xai"])
+        expect(providers).toContainEqual(
+          expect.objectContaining({ provider: id, auth: "oauth", signIn: expect.any(String) }),
+        );
     },
   );
 
@@ -1209,7 +1201,7 @@ it("leaves the configured openrouter deployment out of catalogs when Koala Gatew
 });
 
 it.each(["local"])(
-  "retains the configured deployment provider %s in model catalogs",
+  "keeps the configured deployment provider %s outside company pickers without a grant",
   async (provider) => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
     try {
@@ -1226,9 +1218,7 @@ it.each(["local"])(
           procedure === "models/list" ? null : { role: "main" },
         );
         const { json } = await response.json();
-        expect(json).toContainEqual(
-          expect.objectContaining({ provider, personalConnectionAllowed: false }),
-        );
+        expect(json).not.toContainEqual(expect.objectContaining({ provider }));
       }
     } finally {
       vi.unstubAllEnvs();
@@ -1261,8 +1251,7 @@ it("rejects a saved personal key even when the same provider is offered with sub
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({
       json: {
-        message:
-          "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
+        message: "Scegli un collegamento aziendale disponibile per questo modello.",
       },
     });
   } finally {

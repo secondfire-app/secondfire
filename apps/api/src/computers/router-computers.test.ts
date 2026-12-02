@@ -517,6 +517,14 @@ describe("computer terminal and file transfer", () => {
 
   it("clears a reclaimed sandbox before boot attempts provisioning again", async () => {
     const { sandbox, prisma, call } = setup({ scope: "team" });
+    prisma.computer.findFirst = vi.fn().mockResolvedValue({
+      koalaBaseId: null,
+      koalaQuarantined: false,
+      id: "computer-1",
+      spaceId: actor.spaceId,
+      userId: actor.userId,
+      scope: "team",
+    });
     sandbox.execute.mockImplementation(async function* () {
       yield await Promise.reject(
         Object.assign(new Error("Sandbox is probably not running anymore"), {
