@@ -31,7 +31,6 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Modelli aziendali concessi
             (row) =>
               row.provider === "openai" &&
               !row.placeholder &&
-              row.personalConnectionAllowed !== false &&
               modelSupportsRole(row, "main") &&
               koalaPickerAdmits(row.provider, row.id, ["api-key"]),
           )

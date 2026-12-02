@@ -34,6 +34,7 @@ import {
   backupChoiceKey,
   ConnectionSetupError,
   OPENAI_COMPATIBLE_PROVIDER_ID,
+  ThinkingLevelSchema,
   usableModelId,
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
@@ -118,6 +119,10 @@ function companySignInSaver(ctx: RouterContext) {
         const previous = parseModelSecret(
           await ctx.deps.secrets.load(existing.ciphertext, existing.secretId),
         );
+        if (previous.kind === "oauth" && previous.reconnectRequired)
+          throw new ModelSignInError(
+            "L’identità del vecchio account non è verificabile. Crea un nuovo collegamento aziendale.",
+          );
         if (previous.kind !== "oauth" || oauthAccountChange(previous.credential, login.credential))
           throw new ModelSignInError(
             "Accedi con lo stesso account aziendale per rinnovare il collegamento.",
@@ -140,7 +145,7 @@ function companySignInSaver(ctx: RouterContext) {
           connectionId: existing?.id,
           expectedSecretId: existing?.secretId,
           modelId,
-          thinkingLevel: choice.thinkingLevel,
+          thinkingLevel: ThinkingLevelSchema.nullish().parse(choice.thinkingLevel),
           defaultForActor:
             login.makeDefault === false ? undefined : login.makeDefault ? "always" : "ifUnset",
           label:

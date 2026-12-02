@@ -8,7 +8,10 @@ import { personalOrOrganizationItemIn, RunHistoryWriteError } from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
 import { parseUpdateBotPatch } from "../../bots/update-bot-patch.js";
-import { createRunExecutor as createExecutor } from "../../koala-access-executor.test-support.js";
+import {
+  createRunExecutor as createExecutor,
+  testCompanyModelRow,
+} from "../../koala-access-executor.test-support.js";
 import { KOALA_JOHNNY_INSTRUCTION } from "../../koala-johnny-call.prompt.js";
 import { KOALA_REQUEST_INSTRUCTION, koalaTeamInstruction } from "../../koala-requests.prompt.js";
 import {
@@ -18,7 +21,7 @@ import {
 } from "../../models/endpoints/cloudflare-ai-gateway.js";
 import { PRIVATE_MODEL_ENDPOINT_MESSAGE } from "../../models/endpoints/openai-compatible-url.js";
 import { mainRole, withModelRoles } from "../../models/model-roles.test-support.js";
-import { serializeModelSecret } from "../../models/model-secret.js";
+import { parseModelSecret, serializeModelSecret } from "../../models/model-secret.js";
 import {
   UnavailableModelForAuthError,
   validateConnectedModelChoice,
@@ -1262,7 +1265,18 @@ function compatibleSecret(enabledModelIds?: string[]) {
 }
 
 // One compatible connection whose own model is `modelId`, which also runs as the main model.
-function compatiblePrismaParts(modelId: string, plaintext: string) {
+function compatiblePrismaParts(modelId: string, plaintext: string, spaceId = "ws-1") {
+  const credential = parseModelSecret(plaintext);
+  const scope = { userId: "user-1", spaceId };
+  const company = testCompanyModelRow(
+    scope,
+    {
+      provider: COMPATIBLE_PROVIDER,
+      modelId,
+      otherGrantedModels: credential.kind === "openai_compatible" ? credential.enabledModelIds : [],
+    },
+    { id: "secret-compat", ciphertext: plaintext },
+  );
   const findFirst = vi.fn(
     async (args: {
       where: {
@@ -1280,6 +1294,10 @@ function compatiblePrismaParts(modelId: string, plaintext: string) {
   );
   return withModelRoles(
     {
+      organizationModelConnection: {
+        findMany: vi.fn(company.findMany),
+        findFirst: vi.fn(company.findFirst),
+      },
       userModelPreference: { findFirst },
       userModelCredential: {
         findMany: vi.fn(async () => []),
@@ -1292,7 +1310,12 @@ function compatiblePrismaParts(modelId: string, plaintext: string) {
         findUnique: vi.fn(async () => null),
       },
     },
-    [mainRole({ userId: "user-1" }, COMPATIBLE_PROVIDER, modelId)],
+    [
+      {
+        ...mainRole(scope, COMPATIBLE_PROVIDER, modelId),
+        organizationConnectionId: "fixture-company-model",
+      },
+    ],
   );
 }
 
@@ -1354,6 +1377,7 @@ function pinnedRoutineRunPrisma(modelId: string, trigger = "routine") {
     },
     computer: { findUniqueOrThrow: vi.fn(async () => ({ scope: "private", state: "running" })) },
     attempt: {
+      findMany: vi.fn(async () => []),
       create: vi.fn(async () => ({ id: "attempt-1" })),
       updateMany: vi.fn(async () => ({ count: 1 })),
     },
@@ -3492,6 +3516,7 @@ description: Prepare standup notes
           findUniqueOrThrow: vi.fn(async () => ({ scope: "private", state: "running" })),
         },
         attempt: {
+          findMany: vi.fn(async () => []),
           create: vi.fn(async () => ({ id: "attempt-1" })),
           updateMany: vi.fn(async () => ({ count: 1 })),
         },
@@ -3634,6 +3659,7 @@ description: Prepare standup notes
         findUniqueOrThrow: vi.fn(async () => ({ scope: "private", state: "running" })),
       },
       attempt: {
+        findMany: vi.fn(async () => []),
         create: vi.fn(async () => ({ id: "attempt-1" })),
         updateMany: vi.fn(async () => ({ count: 1 })),
       },
@@ -3759,6 +3785,7 @@ description: Prepare standup notes
         findUniqueOrThrow: vi.fn(async () => ({ scope: "private", state: "running" })),
       },
       attempt: {
+        findMany: vi.fn(async () => []),
         create: vi.fn(async () => ({ id: "attempt-1" })),
         updateMany: vi.fn(async () => ({ count: 1 })),
       },
@@ -3940,7 +3967,7 @@ description: Prepare standup notes
     );
   });
 
-  it("rejects a free-form selection when the owning preference disappears on a listed connection", async () => {
+  it("rejects a free-form personal selection without a company grant", async () => {
     const preference = modelPreference({
       provider: "openai-compatible",
       secretId: "secret-compat",
@@ -3981,14 +4008,13 @@ description: Prepare standup notes
         "openai-compatible",
         "private-model",
       ),
-    ).rejects.toThrow("Unknown model for that provider");
+    ).rejects.toThrow("Manca un collegamento aziendale");
   });
 
   it("rejects a compatible lookup if its secret disappears after validation", async () => {
     const plaintext = compatibleSecret(["second-model"]);
     const prisma = compatiblePrismaParts("space-model", plaintext);
-    prisma.secret.findFirst.mockResolvedValueOnce({ id: "secret-compat", ciphertext: plaintext });
-    prisma.secret.findFirst.mockResolvedValueOnce(null as never);
+    prisma.organizationModelConnection.findFirst.mockResolvedValue(null);
     const executor = compatibleExecutor(prisma, plaintext);
     await expect(
       executor.resolveConnectedModel(
@@ -3996,7 +4022,7 @@ description: Prepare standup notes
         COMPATIBLE_PROVIDER,
         "second-model",
       ),
-    ).rejects.toThrow("Unknown model for that provider");
+    ).rejects.toThrow("Il collegamento aziendale non è disponibile");
   });
 
   it.each([false, true])(
@@ -4250,7 +4276,7 @@ description: Prepare standup notes
     },
   );
 
-  it("resolves a legacy-secret bot pinned on a non-default model, as before lists", async () => {
+  it("requires a new grant for a non-default pin on a legacy company connection", async () => {
     const plaintext = compatibleSecret();
     const executor = compatibleExecutor(
       {
@@ -4268,12 +4294,15 @@ description: Prepare standup notes
 
     await expect(
       executor.resolveModel({ userId: "user-1", spaceId: "ws-1", botId: "bot-1" }),
-    ).resolves.toMatchObject({ id: "other-model", baseUrl: COMPATIBLE_BASE_URL });
+    ).rejects.toThrow("Manca un collegamento aziendale");
   });
 
   it("keeps the connection's own model effective when the saved list omits it", async () => {
     const plaintext = compatibleSecret(["model-x"]);
-    const executor = compatibleExecutor(compatiblePrismaParts("model-y", plaintext), plaintext);
+    const executor = compatibleExecutor(
+      compatiblePrismaParts("model-y", plaintext, "ws-b"),
+      plaintext,
+    );
 
     await expect(
       executor.resolveModel({ userId: "user-1", spaceId: "ws-b" }),
@@ -4301,7 +4330,7 @@ description: Prepare standup notes
         COMPATIBLE_PROVIDER,
         "custom",
       ),
-    ).rejects.toThrow("Unknown model for that provider");
+    ).rejects.toThrow("Manca un collegamento aziendale");
   });
 
   it("keeps a bot's thinking level on a non-default enabled model", async () => {
@@ -4335,6 +4364,10 @@ description: Prepare standup notes
       expires: Date.now() + 60_000,
     });
     const prisma = {
+      organizationModelConnection: testCompanyModelRow(
+        { userId: "user-1", spaceId: "ws-1" },
+        { provider, modelId },
+      ),
       user: { findUnique: vi.fn(async () => null) },
       bot: {
         findFirst: vi.fn(async () => ({
@@ -4380,6 +4413,10 @@ description: Prepare standup notes
       accountId: "acct-live",
     });
     const prisma = {
+      organizationModelConnection: testCompanyModelRow(
+        { userId: "user-1", spaceId: "ws-1" },
+        { provider, modelId },
+      ),
       user: { findUnique: vi.fn(async () => null) },
       bot: {
         findFirst: vi.fn(async () => ({
@@ -4427,7 +4464,7 @@ description: Prepare standup notes
     expect(model).toMatchObject({ provider, id: modelId });
     expect(model?.oauth?.credential.access).toBe("access-token");
     expect(read).toHaveBeenCalledWith(
-      "user-1",
+      "organization:fixture-company-model",
       expect.objectContaining({ accountId: "acct-live" }),
       expect.objectContaining({ waitMs: expect.any(Number) }),
     );
@@ -4446,6 +4483,10 @@ description: Prepare standup notes
         accountId: "acct-live",
       });
       const prisma = {
+        organizationModelConnection: testCompanyModelRow(
+          { userId: "user-1", spaceId: "ws-1" },
+          { provider, modelId },
+        ),
         user: { findUnique: vi.fn(async () => null) },
         bot: {
           findFirst: vi.fn(async () => ({
@@ -4534,6 +4575,10 @@ description: Prepare standup notes
         models: { [modelId]: { contextWindow: savedContextWindow } },
       });
       const prisma = {
+        organizationModelConnection: testCompanyModelRow(
+          { userId: "user-1", spaceId: "ws-1" },
+          { provider, modelId },
+        ),
         user: { findUnique: vi.fn(async () => null) },
         bot: {
           findFirst: vi.fn(async () => ({
@@ -4613,6 +4658,10 @@ description: Prepare standup notes
       accountId: "acct-live",
     });
     const prisma = {
+      organizationModelConnection: testCompanyModelRow(
+        { userId: "user-1", spaceId: "ws-1" },
+        { provider, modelId },
+      ),
       user: { findUnique: vi.fn(async () => null) },
       bot: {
         findFirst: vi.fn(async () => ({
@@ -4663,6 +4712,10 @@ description: Prepare standup notes
       }),
     );
     const prisma = {
+      organizationModelConnection: testCompanyModelRow(
+        { userId: "user-1", spaceId: "ws-1" },
+        { provider, modelId: "scripted" },
+      ),
       user: { findUnique: vi.fn(async () => null) },
       bot: {
         findFirst: vi.fn(async () => ({
@@ -4719,6 +4772,14 @@ description: Prepare standup notes
       thinkingLevel: null,
     };
     const prisma = {
+      organizationModelConnection: testCompanyModelRow(
+        { userId: "user-1", spaceId: "ws-1" },
+        {
+          provider,
+          modelId: "space-model",
+          otherGrantedModels: ["bot-vision-model", "text-only-model"],
+        },
+      ),
       user: { findUnique: vi.fn(async () => null) },
       bot: { findFirst: vi.fn(async () => bot) },
       userModelPreference: { findFirst },
@@ -4807,7 +4868,7 @@ description: Prepare standup notes
   });
 
   it.each(["local", "scripted", "amazon-bedrock"])(
-    "preserves intentional keyless authentication for %s",
+    "prevents ungranted host credentials funding %s and permits the scripted fixture",
     async (provider) => {
       vi.stubEnv("PI_DEFAULT_PROVIDER", provider);
       vi.stubEnv("PI_DEFAULT_MODEL", "fixture-model");
@@ -4827,11 +4888,16 @@ description: Prepare standup notes
             },
           },
         } as unknown as Parameters<typeof createRunExecutor>[0]);
-        await expect(executor.resolveModel({ userId: "", spaceId: "" })).resolves.toMatchObject({
-          provider,
-          id: "fixture-model",
-          apiKey: undefined,
-        });
+        const result = executor.resolveModel({ userId: "", spaceId: "" });
+        if (provider === "scripted") {
+          await expect(result).resolves.toMatchObject({
+            provider,
+            id: "fixture-model",
+            apiKey: undefined,
+          });
+        } else {
+          await expect(result).rejects.toThrow("Manca un collegamento aziendale");
+        }
       } finally {
         vi.unstubAllEnvs();
       }
@@ -4890,7 +4956,17 @@ description: Prepare standup notes
         findUnique: vi.fn(async () => null),
       },
     } as unknown as PrismaClient;
-    withSpaceMain(prisma, "openrouter", "deepseek/deepseek-v4-flash-0731");
+    const scope = { userId: "user-1", spaceId: "ws-1" };
+    const id = "deepseek/deepseek-v4-flash-0731";
+    Object.assign(prisma, {
+      organizationModelConnection: testCompanyModelRow(scope, {
+        provider: "openrouter",
+        modelId: id,
+      }),
+    });
+    withModelRoles(prisma, [
+      { ...mainRole(scope, "openrouter", id), organizationConnectionId: "fixture-company-model" },
+    ]);
     const executor = createRunExecutor({
       prisma,
       secretStore: { load: vi.fn(async () => "fixture-model-key"), put: vi.fn() },

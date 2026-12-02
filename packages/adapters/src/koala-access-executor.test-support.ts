@@ -73,7 +73,12 @@ export async function testCompanyModel(
 
 export function testCompanyModelRow(
   scope: { spaceId: string; userId: string },
-  model: { provider: string; modelId: string; supportsImages?: boolean },
+  model: {
+    provider: string;
+    modelId: string;
+    supportsImages?: boolean;
+    otherGrantedModels?: readonly string[];
+  },
   encrypted = { id: "fixture-company-secret", ciphertext: "fixture-company-ciphertext" },
   connectionId = "fixture-company-model",
 ) {
@@ -85,7 +90,9 @@ export function testCompanyModelRow(
     ciphertext: encrypted.ciphertext,
     label: "Company model",
     supportsImages: model.supportsImages ?? false,
-    grantedModels: [{ modelId: model.modelId }],
+    grantedModels: [...new Set([model.modelId, ...(model.otherGrantedModels ?? [])])].map(
+      (modelId) => ({ modelId }),
+    ),
     createdAt: new Date(0),
   };
   const expected = organizationModelConnectionIn(scope).organization;
@@ -95,7 +102,7 @@ export function testCompanyModelRow(
     (!where.provider || where.provider === model.provider) &&
     (!where.modelId || where.modelId === model.modelId) &&
     (!where.grantedModels ||
-      isDeepStrictEqual(where.grantedModels, { some: { modelId: model.modelId } }));
+      row.grantedModels.some((grant) => isDeepStrictEqual(where.grantedModels, { some: grant })));
   return {
     findFirst: async (args: { where: Record<string, unknown> }) => (matches(args) ? row : null),
     findMany: async (args: { where: Record<string, unknown> }) => (matches(args) ? [row] : []),

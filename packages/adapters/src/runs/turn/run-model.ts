@@ -76,6 +76,7 @@ import {
   validateModelAuthAvailability,
 } from "../../models/model-selection.js";
 import { connectionModelSettings } from "../../models/model-settings.js";
+import { UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE } from "../../runtime/pi/models/pi-catalog-availability.js";
 import { codexLiveModel } from "../../runtime/pi/models/pi-codex-catalog.js";
 import { LOCAL_PROVIDER_ID } from "../../runtime/pi/models/pi-local-provider.js";
 import {
@@ -279,7 +280,7 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
 }
 
 export async function resolveOrganizationModelKey(
-  deps: Pick<ExecutorDeps, "prisma" | "secretStore" | "mcpAllowPrivateEndpoint">,
+  deps: CompanyModelDeps,
   scope: { userId: string; spaceId: string },
   connectionId: string,
   provider: string,
@@ -333,7 +334,10 @@ type CompanyConnection = {
   ciphertext: string;
   supportsImages: boolean;
 };
-type CompanyModelDeps = Pick<ExecutorDeps, "prisma" | "secretStore" | "mcpAllowPrivateEndpoint">;
+type CompanyModelDeps = Pick<
+  ExecutorDeps,
+  "prisma" | "secretStore" | "mcpAllowPrivateEndpoint" | "codexCatalog"
+>;
 type CompanyScope = { userId: string; spaceId: string };
 
 export async function resolvePracticeCompanyModel(
@@ -385,14 +389,28 @@ async function organizationModelMaterial(
   )
     throw new UnavailableModelForAuthError(MODEL_PROVIDER_NOT_ALLOWED_ERROR);
   const authError = validateModelAuthAvailability(provider, modelId, plaintext);
-  if (authError) throw new UnavailableModelForAuthError(authError);
+  if (authError && authError !== UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE)
+    throw new UnavailableModelForAuthError(authError);
+  const live =
+    provider === CHATGPT_OAUTH_PROVIDER && secret.kind === "oauth" && deps.codexCatalog
+      ? await codexLiveModel(deps.codexCatalog, connectionId, secret, modelId, {
+          waitMs: CODEX_LIVE_RUN_WAIT_MS,
+        })
+      : undefined;
+  if (authError && !live) throw new UnavailableModelForAuthError(authError);
+  if (live && !(await stillAuthorized()))
+    throw new UnavailableModelForAuthError("Collegamento aziendale revocato.");
   const redact = secretValuesToRedact(secret);
   registerSecrets?.(redact);
+  const stored = storedModelRunFields(deps, secret, provider, modelId, {
+    defaultModel: modelId,
+    supportsImages: row.supportsImages,
+  });
   const fields = {
-    ...storedModelRunFields(deps, secret, provider, modelId, {
-      defaultModel: modelId,
-      supportsImages: row.supportsImages,
-    }),
+    ...stored,
+    contextWindow: stored.contextWindow ?? live?.contextWindow,
+    reasoning: live?.reasoningEfforts.length ? true : stored.reasoning,
+    acceptsImages: live?.supportsImages ?? stored.acceptsImages,
     billing: "organization" as const,
     redact,
     connectionId,

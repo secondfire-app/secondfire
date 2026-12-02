@@ -315,7 +315,6 @@ it("follows the exact default model when two models share the same company conne
       entry.provider === model.provider &&
       entry.id !== model.id &&
       !entry.placeholder &&
-      entry.personalConnectionAllowed !== false &&
       entry.auth !== "oauth" &&
       entry.thinkingLevels?.includes("high"),
   )!;

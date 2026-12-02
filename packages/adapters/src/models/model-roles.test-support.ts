@@ -8,6 +8,7 @@ type RoleRow = {
   provider: string;
   modelId: string;
   thinkingLevel: string | null;
+  organizationConnectionId?: string;
 };
 type RoleWhere = { userId?: string; role?: string };
 type Preference = {
@@ -25,6 +26,7 @@ type MockClient = {
   spaceModelRoleChoice?: unknown;
   spaceSettingOverride?: unknown;
   spaceMember?: { findUnique?: (args: unknown) => Promise<unknown> };
+  organizationModelConnection?: unknown;
   $transaction?: ((...args: unknown[]) => Promise<unknown>) & { modelRoles?: true };
 };
 
@@ -100,6 +102,10 @@ export function withModelRoles<T>(prisma: T, rows: RoleRow[] = []): T {
             ),
           }
         : (own ?? roleTable);
+    target.organizationModelConnection ??= {
+      findMany: vi.fn(async () => []),
+      findFirst: vi.fn(async () => null),
+    };
     target.spaceMember ??= {};
     target.spaceMember.findUnique ??= vi.fn(async () => null);
     target.spaceSettingOverride ??= {
