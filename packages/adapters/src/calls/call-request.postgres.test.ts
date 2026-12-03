@@ -130,7 +130,7 @@ postgres("call isolation and cooldown (PostgreSQL)", () => {
       const setCallerGrant = (allow: boolean) =>
         koalaResourcePermissions(prisma).change(
           { spaceId, userId },
-          { kind: "model", resource: choice!.id, recipient: "agent", who: caller.botId, allow },
+          { kind: "model", resource: `model:${choice!.id}`, recipient: "agent", who: caller.botId, allow },
         );
       await setCallerGrant(false);
       expect(await ring(caller)).toEqual({ error: KOALA_COMPANY_VOICE_REQUIRED });
