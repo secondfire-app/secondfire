@@ -2,13 +2,15 @@ import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { Client } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
 
-// Invented fixtures on a database prepared by pnpm db:migrate, with the real runtime login.
+// Replaying historical access policies must never change the schema used by other tests.
 const suite =
   process.env.VERIFY_DATABASE && process.env.DATABASE_MIGRATION_URL ? describe : describe.skip;
 suite("Koala effective access (PostgreSQL runtime role)", () => {
-  const owner = new Client({ connectionString: process.env.DATABASE_MIGRATION_URL });
-  const app = new Client({ connectionString: process.env.DATABASE_URL });
+  let database: Awaited<ReturnType<typeof createIsolatedKoalaDatabase>> | undefined;
+  let owner: Client;
+  let app: Client;
   const prefix = `access-${randomUUID()}`;
   const id = (name: string) => `${prefix}-${name}`;
   const bounds = (overrides: Record<string, unknown> = {}) => ({
@@ -54,9 +56,12 @@ suite("Koala effective access (PostgreSQL runtime role)", () => {
     return result.rows[0].access;
   };
   beforeAll(async () => {
+    database = await createIsolatedKoalaDatabase();
+    owner = new Client({ connectionString: database.migrationUrl });
+    app = new Client({ connectionString: database.runtimeUrl });
     await owner.connect();
     await app.connect();
-  });
+  }, 120_000);
   beforeEach(async () => {
     await owner.query("DELETE FROM organization WHERE id IN ($1,$2)", [id("space"), id("other")]);
     await owner.query('DELETE FROM "user" WHERE id LIKE $1', [`${prefix}-%`]);
@@ -130,10 +135,11 @@ suite("Koala effective access (PostgreSQL runtime role)", () => {
     );
   });
   afterAll(async () => {
-    await owner.query("DELETE FROM organization WHERE id IN ($1,$2)", [id("space"), id("other")]);
-    await owner.query('DELETE FROM "user" WHERE id LIKE $1', [`${prefix}-%`]);
-    await app.end();
-    await owner.end();
+    try {
+      await Promise.all([app?.end(), owner?.end()]);
+    } finally {
+      await database?.drop();
+    }
   });
 
   it.each(["T", "A", "B"])("gives %s full access", async (person) => {
