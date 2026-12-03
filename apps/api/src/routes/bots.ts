@@ -65,12 +65,8 @@ import { getLogger } from "@rakazo/logging";
 import { managedAppCatalog } from "../account/onboarding.js";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import type { AgentImportServices } from "../bots/agent-import.js";
-import {
-  agentImportSetupState,
-  createImportedBot,
-  createImportedBots,
-  previewAgentImport,
-} from "../bots/agent-import.js";
+import { createImportedBot, createImportedBots, previewAgentImport } from "../bots/agent-import.js";
+import { agentImportSetupState } from "../bots/agent-import-setup-state.js";
 import { deleteAgentSecret, listAgentSecrets, putAgentSecret } from "../bots/agent-secrets.js";
 import { loadBotForRemoval } from "../bots/bot-removal.js";
 import { createBotFromTemplate, listBotTemplates } from "../bots/bot-templates.js";

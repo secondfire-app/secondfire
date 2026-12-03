@@ -27,8 +27,22 @@ export function organizationItemIn(scope: Scope) {
       AND: [
         LIVE_ORGANIZATION,
         ...(koalaOriginalSharingActive() ? [] : [{ id: { in: [] as string[] } }]),
-        { spaces: { some: { id: scope.spaceId } } },
-        { members: { some: { userId: scope.userId, role: { not: GUEST_ROLE } } } },
+        {
+          spaces: {
+            some: {
+              id: scope.spaceId,
+              deletingAt: null,
+              memberships: {
+                some: {
+                  userId: scope.userId,
+                  // Better Auth stores multiple role names as a comma-separated string.
+                  role: { not: { contains: GUEST_ROLE } },
+                  member: { role: { not: { contains: GUEST_ROLE } } },
+                },
+              },
+            },
+          },
+        },
       ],
     },
   };

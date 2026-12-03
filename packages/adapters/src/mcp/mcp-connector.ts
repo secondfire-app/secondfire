@@ -540,13 +540,12 @@ export class McpConnector implements ConnectorProvider {
       }),
     ]);
     const all = [...assigned, ...shared.map(sharedAssignment)];
-    // Tool names come from the slug, so a member's own server keeps a name the organization's
-    // server also uses, and that one waits until one of them is renamed.
-    const ownSlugs = new Set(
-      all.filter((item) => !item.server.organizationId).map((item) => item.server.slug),
+    // A personal server cannot shadow a visible organization server in the tool namespace.
+    const organizationSlugs = new Set(
+      all.filter((item) => item.server.organizationId).map((item) => item.server.slug),
     );
     const assignments = all.filter(
-      (item) => !item.server.organizationId || !ownSlugs.has(item.server.slug),
+      (item) => item.server.organizationId || !organizationSlugs.has(item.server.slug),
     );
     const catalogGroups = mcpCatalogGroups(assignments.map(({ server }) => server));
     const groups = await Promise.all(

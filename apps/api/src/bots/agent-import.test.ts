@@ -3,12 +3,12 @@ import { AgentImportCreateInput, GROK_BOT_EXPORT_PATH } from "@rakazo/contracts"
 import { describe, expect, it, vi } from "vitest";
 import type { AgentImportServices } from "./agent-import.js";
 import {
-  agentImportSetupState,
   createImportedBot,
   createImportedBots,
   previewAgentImport,
   requestDigest,
 } from "./agent-import.js";
+import { agentImportSetupState } from "./agent-import-setup-state.js";
 
 const actor: Actor = {
   userId: "user-1",

@@ -1,3 +1,4 @@
+import { isKoalaPostizHost } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./database/client.js";
 import { runAsSystem } from "./database/row-security.js";
@@ -36,6 +37,11 @@ export function koalaInstallationSource(source: string) {
 }
 export async function proposeKoalaInstallation(db: PrismaClient, scope: Scope, input: Request) {
   const source = koalaInstallationSource(input.source);
+  if (isKoalaPostizHost(source))
+    throw new ClientError(
+      "FORBIDDEN",
+      "Per Postiz collega il singolo profilo assegnato dall’ufficio.",
+    );
   const name = input.name.trim();
   if (!name || name.length > 120)
     throw new ClientError("BAD_REQUEST", "Inserisci un nome per il servizio.");

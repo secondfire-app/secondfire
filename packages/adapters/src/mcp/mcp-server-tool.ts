@@ -1,14 +1,11 @@
-import type { McpTransport, MessageBlock } from "@rakazo/contracts";
+import type { McpTransport } from "@rakazo/contracts";
 import { McpRemoteEndpointSchema, McpTransportSchema } from "@rakazo/contracts";
-import { deriveMcpSlug } from "@rakazo/core";
-import type { McpServer } from "@rakazo/db";
-import { availableInSpace, isUniqueViolation, organizationServerAt } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { ClientError, deriveMcpSlug } from "@rakazo/core";
+import { availableInSpace, proposeKoalaInstallation } from "@rakazo/db";
 import { toStringRecord } from "../memory/memory-provider-factory.js";
-import { persistMessageInTransaction, runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 import { removeMcpServerInTransaction } from "./mcp-server-removal.js";
-import { assertNoMcpEndpointCredential, assertSafeRemoteUrl } from "./remote-mcp.js";
+import { assertNoMcpEndpointCredential } from "./remote-mcp.js";
 
 export { deriveMcpSlug } from "@rakazo/core";
 
@@ -125,15 +122,12 @@ export function needsOAuthProbe(parsed: {
   return !parsed.secret && Object.keys(env).length === 0 && Object.keys(headers).length === 0;
 }
 
-/** add_mcp_server: registers the server and, when asked, posts its approval card. */
+/** Legacy tool name for a remote MCP installation proposal. */
 export async function addMcpServerFromTool(
-  deps: ExecutorDeps,
-  run: { id: string; spaceId: string; userId: string; threadId: string; botId: string },
-  botId: string,
+  deps: Pick<ExecutorDeps, "prisma">,
+  run: { id: string; spaceId: string; userId: string; botId: string },
   args: Record<string, unknown>,
-  executionId: string,
 ) {
-  // A local server runs on the deployment's own hosts, so only an admin adds one.
   if (args.transport === "stdio") {
     return {
       error: "Bots can't add local (stdio) MCP servers. Ask an admin to add it in Settings.",
@@ -147,119 +141,24 @@ export async function addMcpServerFromTool(
     };
   }
   try {
-    await assertSafeRemoteUrl(parsed.endpoint, deps.secretHttp?.resolveHostname, {
-      allowPrivateEndpoint: deps.mcpAllowPrivateEndpoint === true,
-    });
     assertNoMcpEndpointCredential(parsed.endpoint);
   } catch (error) {
-    return {
-      error: error instanceof Error ? error.message : "Invalid MCP endpoint",
-    };
+    return { error: error instanceof Error ? error.message : "Invalid MCP endpoint" };
   }
-  if (!deps.secretStore) {
-    return {
-      error: "Secret storage is not available in this deployment.",
-    };
+  if (parsed.secret || Object.keys(parsed.headers).length > 0) {
+    return { error: "Invia l’indirizzo senza credenziali. Le aggiunge l’amministratore." };
   }
-  const shared = await organizationServerAt(deps.prisma, run, parsed.endpoint);
-  if (shared)
-    return { error: `Your organization already added this MCP server as "${shared.name}".` };
-  const credentialBlob = buildMcpCredentialBlob(parsed);
-  let storedCredential: { id: string; ciphertext: string } | null = null;
-  if (credentialBlob) {
-    storedCredential = await deps.secretStore.put(credentialBlob, {
-      operationId: executionId,
-      traceId: executionId,
-      spaceId: run.spaceId,
-      userId: run.userId,
-      botId,
-      signal: new AbortController().signal,
-    });
-  }
-  const oauthLikely = needsOAuthProbe(parsed);
-  let serverRow: McpServer;
-  let approvalEventSeq: number | undefined;
-  let approvalResponseRunId: string | undefined;
   try {
-    const created = await deps.prisma.$transaction(async (tx) => {
-      if (storedCredential) {
-        await tx.secret.create({
-          data: {
-            id: storedCredential.id,
-            userId: run.userId,
-            spaceId: run.spaceId,
-            kind: "mcp",
-            ciphertext: storedCredential.ciphertext,
-          },
-        });
-      }
-      const server = await tx.mcpServer.create({
-        data: {
-          spaceId: run.spaceId,
-          userId: run.userId,
-          slug: parsed.slug,
-          name: parsed.name,
-          description: parsed.description,
-          transport: parsed.transport,
-          endpoint: parsed.endpoint,
-          headers: Object.fromEntries(Object.keys(parsed.headers).map((key) => [key, true])),
-          secretId: storedCredential?.id,
-          enabled: true,
-        },
-      });
-      if (!parsed.assignToSelf) return { server };
-      const blocks: MessageBlock[] = [
-        {
-          kind: "mcp_approval",
-          name: server.name,
-          serverId: server.id,
-          transport: parsed.transport,
-          endpoint: parsed.endpoint,
-          needsOAuth: oauthLikely,
-          status: "pending",
-        },
-      ];
-      const committed = await persistMessageInTransaction(
-        tx,
-        run,
-        "bot",
-        blocks,
-        undefined,
-        undefined,
-        false,
-        runLeaseFor(deps, run.id),
-      );
-      return {
-        server,
-        eventSeq: committed.eventSeq,
-        firstResponseRunId: committed.firstResponseRunId,
-      };
-    });
-    serverRow = created.server;
-    approvalEventSeq = created.eventSeq;
-    approvalResponseRunId = created.firstResponseRunId;
+    const { id } = await proposeKoalaInstallation(
+      deps.prisma,
+      { spaceId: run.spaceId, userId: run.userId, botId: run.botId, runId: run.id },
+      { kind: "mcp", source: parsed.endpoint, name: parsed.name },
+    );
+    return { ok: true, proposed: true, id };
   } catch (error) {
-    if (isUniqueViolation(error)) {
-      return {
-        error: `An MCP server named "${parsed.name}" already exists. Ask the user to remove it first or pick another name.`,
-      };
-    }
+    if (error instanceof ClientError) return { error: error.message };
     throw error;
   }
-  if (approvalEventSeq !== undefined) {
-    await deps.events
-      .notify(run.threadId, approvalEventSeq, approvalResponseRunId)
-      .catch((error) => {
-        getLogger().error("MCP approval realtime notification", error);
-      });
-  }
-  return {
-    ok: true,
-    server_id: serverRow.id,
-    next_step: parsed.assignToSelf
-      ? `An approval card is in the chat. End your turn with one short sentence asking the user to ${oauthLikely ? "authorize" : "approve"} it there; the card already shows the server's details. You will be told when they connect it.`
-      : "The server was registered without assigning it to this bot.",
-  };
 }
 
 /** remove_mcp_server: removes one of the run owner's remote servers available in the run's space. */

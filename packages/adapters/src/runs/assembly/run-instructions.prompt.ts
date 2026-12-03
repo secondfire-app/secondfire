@@ -547,7 +547,7 @@ export function userTurnInstructions(parts: {
     offeredBuiltinClause(
       parts.disabledBuiltinTools,
       "add_mcp_server",
-      "When the user asks you to add or connect an MCP server (and gives you its details), use add_mcp_server. When add_mcp_server posts an approval card, end with one short sentence asking the user to approve it. You will be told when they connect it.",
+      "Quando la persona chiede di aggiungere un server MCP e fornisce l’indirizzo, usa add_mcp_server per inviare la proposta all’amministratore.",
     ),
     "Never print API keys, access tokens, or secret values. Prefer tools over claiming you already did the work.",
     KOALA_REQUEST_INSTRUCTION,

@@ -201,9 +201,7 @@ export const integrationTools: ToolHandlers = {
     return call.finish(await callPaidService(ctx, call));
   },
   async add_mcp_server(ctx, call) {
-    const { deps, run, bot } = ctx;
-    const { args, executionId } = call;
-    return call.finish(await addMcpServerFromTool(deps, run, bot.id, args, executionId));
+    return call.finish(await addMcpServerFromTool(ctx.deps, ctx.run, call.args));
   },
   async remove_mcp_server(ctx, call) {
     return call.finish(await removeMcpServerFromTool(ctx.deps, ctx.run, call.args));

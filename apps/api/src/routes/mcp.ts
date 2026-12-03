@@ -30,6 +30,7 @@ import {
   OrganizationAdminRequiredError,
   personalOrManagedOrganizationItemIn,
   personalOrOrganizationItemIn,
+  requireKoalaCompanyManager,
   runAsSystemInTransaction,
   serverSecretIn,
   serverSecretOwner,
@@ -92,6 +93,7 @@ export function mcpRoutes(ctx: RouterContext) {
         threadId: input.threadId,
       },
       async (tx, decision) => {
+        await requireKoalaCompanyManager(tx, actor);
         if (!decision.assign) throw new IsolationError();
         const [bot, server] = await Promise.all([
           tx.bot.findFirst({
@@ -383,6 +385,7 @@ export function mcpRoutes(ctx: RouterContext) {
             await assertNotInOrganization(tx, actor, nextEndpoint, existing.id);
           }
           await lockMcpOAuthMaterial(tx, input.id);
+          if (access) await lockedKoalaManager(tx, actor);
           const current = await tx.mcpServer.findFirst({
             where: { id: input.id, ...managed },
           });
@@ -725,6 +728,7 @@ export function mcpRoutes(ctx: RouterContext) {
         agents: authed.mcp.servers.agents.handler(async ({ context, input }) => {
           const owner = { spaceId: context.actor.spaceId, userId: context.actor.userId };
           const { server, assignments, seqs } = await deps.prisma.$transaction(async (tx) => {
+            await lockedKoalaManager(tx, context.actor);
             const existing = await tx.mcpServer.findFirst({
               where: { id: input.id, ...availableInSpace(context.actor) },
               select: { id: true },

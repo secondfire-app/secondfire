@@ -1,16 +1,15 @@
+import { isKoalaPostizHost } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 
 export type KoalaPostizProfile = { externalWorkspaceId: string; externalProfileId: string };
-const hosts = new Set(["mcp.postiz.com", "api.postiz.com"]);
+export { isKoalaPostizHost } from "@rakazo/contracts";
 
-export function isKoalaPostizHost(endpoint: string | null | undefined) {
-  return Boolean(endpoint && URL.canParse(endpoint) && hosts.has(new URL(endpoint).hostname));
-}
 export function isKoalaPostizEndpoint(endpoint: string | null | undefined) {
   if (!isKoalaPostizHost(endpoint)) return false;
   const url = new URL(endpoint!);
   return (
     url.protocol === "https:" &&
+    !url.hostname.endsWith(".") &&
     !url.port &&
     !url.username &&
     !url.password &&

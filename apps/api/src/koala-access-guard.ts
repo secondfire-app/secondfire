@@ -19,6 +19,8 @@ export const KOALA_COMPANY_MANAGEMENT_RPC = new Set([
   "bots/claimEmailAddress",
   "bots/rotateWebhookSecret",
   "bots/revealWebhookSecret",
+  "mcp/servers/agents",
+  "mcp/servers/save",
   "mcp/assignments/approve",
   "mcp/assignments/dismiss",
   "mcp/assignments/replace",

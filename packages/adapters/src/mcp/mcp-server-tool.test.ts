@@ -87,16 +87,58 @@ describe("addMcpServerFromTool", () => {
       {
         prisma: { mcpServer: { create }, $transaction: create },
       } as unknown as ExecutorDeps,
-      { id: "run-1", spaceId: "space-1", userId: "user-1", threadId: "t-1", botId: "b-1" },
-      "b-1",
+      { id: "run-1", spaceId: "space-1", userId: "user-1", botId: "b-1" },
       { name: "Local", transport: "stdio", command: "node", args: ["-e", "1"] },
-      "exec-1",
     );
     expect(result).toEqual({
       error: "Bots can't add local (stdio) MCP servers. Ask an admin to add it in Settings.",
     });
     expect(create).not.toHaveBeenCalled();
   });
+
+  it("only writes a pending proposal for an agent", async () => {
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([{ ok: true }])
+      .mockResolvedValueOnce([{ id: "proposal" }]);
+    const create = vi.fn();
+    const tx = { $queryRaw: query, mcpServer: { create }, secret: { create } };
+    const prisma = {
+      $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),
+    };
+    await expect(
+      addMcpServerFromTool(
+        { prisma } as unknown as ExecutorDeps,
+        { id: "run", spaceId: "office", userId: "member", botId: "agent" },
+        {
+          name: "Brex",
+          transport: "streamable_http",
+          endpoint: "https://brex.example.test/mcp",
+          assign_to_self: true,
+        },
+      ),
+    ).resolves.toEqual({ ok: true, proposed: true, id: "proposal" });
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query.mock.calls[1]?.[0].join("")).toContain("INSERT INTO koala_installation_proposals");
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it.each(["mcp.postiz.com", "api.postiz.com", "mcp.postiz.com."])(
+    "refuses %s before touching the database",
+    async (host) => {
+      const transaction = vi.fn();
+      await expect(
+        addMcpServerFromTool(
+          { prisma: { $transaction: transaction } } as unknown as ExecutorDeps,
+          { id: "run", spaceId: "office", userId: "member", botId: "agent" },
+          { name: "Postiz", transport: "streamable_http", endpoint: `https://${host}/mcp` },
+        ),
+      ).resolves.toEqual({
+        error: "Per Postiz collega il singolo profilo assegnato dall’ufficio.",
+      });
+      expect(transaction).not.toHaveBeenCalled();
+    },
+  );
 
   it("refuses a credential in the endpoint query, which would be stored in plaintext", async () => {
     const run = {
@@ -106,13 +148,11 @@ describe("addMcpServerFromTool", () => {
       threadId: "t-1",
       botId: "b-1",
     };
-    const result = await addMcpServerFromTool(
-      { mcpAllowPrivateEndpoint: true } as ExecutorDeps,
-      run,
-      "b-1",
-      { name: "Brex", transport: "streamable_http", endpoint: "http://localhost/mcp?token=abc" },
-      "exec-1",
-    );
+    const result = await addMcpServerFromTool({} as ExecutorDeps, run, {
+      name: "Brex",
+      transport: "streamable_http",
+      endpoint: "http://localhost/mcp?token=abc",
+    });
     expect(result).toEqual({ error: "Put token in a header instead of the server URL" });
   });
 });

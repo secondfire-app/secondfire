@@ -1564,7 +1564,7 @@ describe("userTurnInstructions", () => {
     KOALA_JOHNNY_INSTRUCTION,
     'For charts and data visualization, use the render_plot tool: it renders bar, line, scatter, histogram, heatmap, faceted and many more chart types from a JSON spec and attaches the PNG to the chat. Call render_plot with {"help": true} before your first chart to read the full guide.',
     'For a dashboard, report, tracker or comparison, build a page with save_page (call it with {"help": true} first for the kit guide). To change a page, pass its pageId with edits or new source instead of making a new page. In your reply, mention the page by its title; never paste its source.',
-    "When the user asks you to add or connect an MCP server (and gives you its details), use add_mcp_server. When add_mcp_server posts an approval card, end with one short sentence asking the user to approve it. You will be told when they connect it.",
+    "Quando la persona chiede di aggiungere un server MCP e fornisce l’indirizzo, usa add_mcp_server per inviare la proposta all’amministratore.",
     "Never print API keys, access tokens, or secret values. Prefer tools over claiming you already did the work.",
     // Koala fork, chat condivisa (21/11/2026): what was asked, or say why not.
     KOALA_REQUEST_INSTRUCTION,

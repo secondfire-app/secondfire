@@ -34,8 +34,11 @@ import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
   koalaDelegatedOrganization,
   koalaPostizProfile,
+  lockedKoalaManager,
   personalOrOrganizationItemIn,
   runAsSystem,
+  runAsSystemInTransaction,
+  runAsTenant,
   serverSecretIn,
   serverSecretOwner,
 } from "@rakazo/db";
@@ -49,7 +52,11 @@ import type { SecretCleanup, SecretCleanupDeps } from "../secrets/secret-cleanup
 import { attemptSecretCleanup, cleanUpUnsavedSecret } from "../secrets/secret-cleanup.js";
 import { persistPreparedSecret } from "../secrets/secret-persistence.js";
 import { holdSecretNotifications } from "../secrets/secret-store-factory.js";
-import { isKoalaPostizEndpoint, verifyKoalaPostizAccount } from "./koala-postiz.js";
+import {
+  isKoalaPostizEndpoint,
+  isKoalaPostizHost,
+  verifyKoalaPostizAccount,
+} from "./koala-postiz.js";
 import type { FailedOAuthRequest } from "./mcp-server-health.js";
 import {
   MCP_DYNAMIC_REGISTRATION_UNSUPPORTED,
@@ -419,7 +426,13 @@ function boundClient(
   return information;
 }
 
-type ServerRef = { id: string; endpoint: string | null; secretId: string | null };
+type ServerRef = {
+  id: string;
+  endpoint: string | null;
+  secretId: string | null;
+  organizationId?: string | null;
+};
+type CredentialOperation = "sign-in" | "refresh";
 type ActorRef = { spaceId: string; userId: string };
 
 class McpCredentialRefusedError extends Error {}
@@ -1191,7 +1204,7 @@ function formatOAuthRejection(
 }
 
 type MaterialSnapshot = {
-  server: { endpoint: string | null; secretId: string | null };
+  server: Omit<ServerRef, "id">;
   secret: { id: string; ciphertext: string } | null;
 };
 
@@ -1330,6 +1343,79 @@ export class McpOAuthBroker {
     return this.createProvider(server, context, material, { onPersisted });
   }
 
+  /** RLS UPDATE hides this row from delegates. Lock it by exact ID and organization,
+   * then return to the caller's context before checking the operation's permissions. */
+  private async lockCompanyServer(
+    tx: Prisma.TransactionClient,
+    serverId: string,
+    organizationId: string,
+  ) {
+    const rows = await runAsSystemInTransaction(
+      tx,
+      "lock the visible company MCP credential row",
+      () =>
+        tx.$queryRaw<{ id: string }[]>`SELECT id FROM mcp_servers
+        WHERE id=${serverId} AND "organizationId"=${organizationId} FOR UPDATE`,
+    );
+    if (!rows.length) throw new McpCredentialRefusedError("MCP server is unavailable");
+  }
+
+  private async authorizeCompanySignIn(
+    tx: Prisma.TransactionClient,
+    serverId: string,
+    server: Pick<ServerRef, "endpoint" | "organizationId">,
+    context: ActorRef,
+    recordUse = false,
+  ) {
+    const [person] = await tx.$queryRaw<{ ok: boolean }[]>`
+      SELECT koala_approval_person(${context.spaceId})
+        AND (NULLIF(current_setting('app.koala_subject', true),'')::jsonb->>'botId') IS NULL
+        AND (NULLIF(current_setting('app.koala_subject', true),'')::jsonb->>'runId') IS NULL AS ok`;
+    if (!person?.ok) throw new McpCredentialRefusedError("MCP sign-in requires a person");
+    let organizationId: string;
+    if (isKoalaPostizHost(server.endpoint)) {
+      if (!isKoalaPostizEndpoint(server.endpoint))
+        throw new McpCredentialRefusedError("MCP server is unavailable");
+      organizationId = await koalaDelegatedOrganization(
+        tx,
+        context,
+        "postiz_connect",
+        serverId,
+        recordUse,
+      );
+    } else {
+      organizationId = await lockedKoalaManager(tx, context);
+    }
+    if (organizationId !== server.organizationId)
+      throw new McpCredentialRefusedError("MCP server is unavailable");
+  }
+
+  private async authorizeCompanyRefresh(
+    tx: Prisma.TransactionClient,
+    serverId: string,
+    organizationId: string,
+    context: ActorRef,
+  ) {
+    const [access] = await tx.$queryRaw<{ ok: boolean }[]>`
+      SELECT NOT app_rls_bypass()
+        AND koala_levels_internal_member(${context.spaceId},${context.userId})
+        AND koala_level_visible(${organizationId},'tool',${serverId}) AS ok`;
+    if (!access?.ok) throw new McpCredentialRefusedError("MCP server is unavailable");
+  }
+
+  private async checkCompanySignIn(server: ServerRef, context: ActorRef) {
+    if (!server.organizationId) return;
+    await runAsTenant(context, () =>
+      this.prisma.$transaction(async (tx) => {
+        await lockMcpOAuthMaterial(tx, server.id);
+        const snapshot = await this.snapshot(tx, server.id, context, server.endpoint, true);
+        if (snapshot.server.organizationId !== server.organizationId)
+          throw new McpCredentialRefusedError("MCP server is unavailable");
+        await this.authorizeCompanySignIn(tx, server.id, snapshot.server, context);
+      }),
+    );
+  }
+
   async begin(input: {
     serverId: string;
     spaceId: string;
@@ -1352,7 +1438,10 @@ export class McpOAuthBroker {
       },
     });
     if (!server) throw new McpOAuthRefusedError("MCP server endpoint is required for OAuth");
+    if (input.botId && isKoalaPostizHost(server.endpoint))
+      throw new McpOAuthRefusedError("Accedi al profilo Postiz assegnato dall’amministratore.");
     const context = { spaceId: input.spaceId, userId: input.userId };
+    await this.checkCompanySignIn(server, context);
     const loaded = await this.loadMaterial(server, context);
     // A stdio server has no MCP endpoint; OAuth runs against its authorization server.
     const target = server.endpoint ?? loaded.material.oauthClient?.authorization_server;
@@ -1574,12 +1663,16 @@ export class McpOAuthBroker {
     // the one this flow started with, in case an overlapping flow bound the client first.
     const current = await this.prisma.mcpServer.findFirst({
       where: { id: pending.serverId, ...personalOrOrganizationItemIn(input) },
-      select: { id: true, endpoint: true, secretId: true },
+      select: { id: true, endpoint: true, secretId: true, organizationId: true },
     });
-    if (current) {
-      const stored = await this.loadMaterial(current, input);
-      pending.provider.adoptClientBinding(stored.material.oauthClient);
-    }
+    if (!current) throw new McpOAuthRefusedError(SESSION_INVALID);
+    if (current.organizationId && current.endpoint !== (pending.stdio ? null : pending.endpoint))
+      throw new McpOAuthRefusedError(SESSION_INVALID);
+    if (pending.botId && isKoalaPostizHost(current.endpoint))
+      throw new McpOAuthRefusedError(SESSION_INVALID);
+    await this.checkCompanySignIn(current, input);
+    const stored = await this.loadMaterial(current, input);
+    pending.provider.adoptClientBinding(stored.material.oauthClient);
     const networkFetch = oauthFetch(
       pending.endpoint,
       this.network,
@@ -1619,17 +1712,25 @@ export class McpOAuthBroker {
       (tx) => lockMcpOAuthMaterial(tx, pending.serverId),
       async (tx) => {
         const endpoint = pending.stdio ? null : pending.endpoint;
-        const snapshot = await this.snapshot(tx, pending.serverId, input, endpoint);
+        const snapshot = await this.snapshot(tx, pending.serverId, input, endpoint, true);
         const material = snapshot.secret
           ? await this.read(snapshot.secret.ciphertext, snapshot.secret.id)
           : {};
         if ((material.oauthGeneration ?? 0) !== pending.generation)
           throw new McpOAuthRefusedError(SESSION_INVALID);
         if (!tokens) throw new McpOAuthRefusedError("MCP OAuth authorization failed");
-        return tx.mcpServer.update({
-          where: { id: pending.serverId },
-          data: { revision: { increment: 1 } },
-        });
+        const bump = () =>
+          tx.mcpServer.update({
+            where: { id: pending.serverId },
+            data: { revision: { increment: 1 } },
+          });
+        if (!snapshot.server.organizationId) return bump();
+        await this.authorizeCompanySignIn(tx, pending.serverId, snapshot.server, input);
+        return runAsSystemInTransaction(
+          tx,
+          "finish the authorized company MCP OAuth sign-in",
+          bump,
+        );
       },
     );
     return { serverId: pending.serverId, revision, botId: pending.botId };
@@ -1723,13 +1824,17 @@ export class McpOAuthBroker {
     return new StoredMcpOAuthProvider(
       server.id,
       loaded.material,
-      (material, storedGrantKey) =>
-        this.replaceMaterial(server.id, material, context, {
+      async (material, storedGrantKey) => {
+        // Runtime discovery and invalidation can change the session's local copy.
+        // On a company server only the locked refresh can persist runtime OAuth state.
+        if (server.organizationId && !options.state) return;
+        return this.replaceMaterial(server.id, material, context, {
           expectedEndpoint: endpoint,
           onPersisted: options.onPersisted,
-          postizSignIn: Boolean(options.state) && isKoalaPostizEndpoint(endpoint),
+          operation: options.state ? "sign-in" : undefined,
           storedGrantKey,
-        }),
+        });
+      },
       {
         ...(target
           ? {
@@ -1742,6 +1847,7 @@ export class McpOAuthBroker {
                     endpoint,
                     target,
                     context,
+                    Boolean(server.organizationId),
                     held,
                     options.onPersisted,
                   ),
@@ -1766,6 +1872,7 @@ export class McpOAuthBroker {
     endpoint: string | null,
     target: string,
     context: ActorRef,
+    company: boolean,
     held: string,
     onPersisted?: ProviderOptions["onPersisted"],
   ): Promise<TokenGrant> {
@@ -1774,53 +1881,72 @@ export class McpOAuthBroker {
     let stored: { id: string; ciphertext: string } | undefined;
     let rotated: { material: OAuthMaterial; grant: TokenGrant; spent: string | null } | undefined;
     try {
-      const result = await persistPreparedSecret(
-        this.prisma,
-        this.secrets,
-        undefined,
-        () =>
-          withRefreshLock(
-            this.prisma,
-            (tx) => lockMcpOAuthMaterial(tx, serverId),
-            async (tx) => {
-              const snapshot = await this.snapshot(tx, serverId, context, endpoint);
-              const material = snapshot.secret
-                ? await this.read(snapshot.secret.ciphertext, snapshot.secret.id)
-                : {};
-              const oauth = material.oauth;
-              const current = oauth?.tokens?.refresh_token;
-              if (!oauth || !current || (current !== held && !accessTokenExpired(oauth)))
-                return { grant: { tokens: oauth?.tokens, obtainedAt: oauth?.obtainedAt } };
-              let grant: TokenGrant;
-              try {
-                grant = {
-                  tokens: await requestRefresh(
-                    material,
-                    current,
-                    network.fetch,
-                    this.allowPrivateEndpoint,
-                  ),
-                };
-                grant.obtainedAt = Date.now();
-              } catch (error) {
-                // Under the lock `current` is the stored token, so a rejection
-                // means the grant is revoked, not rotated by another process.
-                if (!(error instanceof InvalidGrantError)) throw error;
-                grant = {};
-              }
-              const spent = grantKey(oauth.tokens);
-              applyGrant(oauth, grant);
-              if (grant.tokens) rotated = { material, grant, spent };
-              stored = await this.putMaterial(material, context);
-              if (!(await this.commitMaterial(tx, serverId, context, snapshot, stored)))
-                throw new Error("MCP credentials changed during refresh; retry");
-              return { grant, record: { id: stored.id, ref: stored.ciphertext, material } };
-            },
-          ),
-        (result) => {
-          if (result.record) onPersisted?.(result.record);
-        },
-      );
+      const renew = () =>
+        persistPreparedSecret(
+          this.prisma,
+          this.secrets,
+          undefined,
+          () =>
+            withRefreshLock(
+              this.prisma,
+              (tx) => lockMcpOAuthMaterial(tx, serverId),
+              async (tx) => {
+                const snapshot = await this.snapshot(tx, serverId, context, endpoint, true);
+                if (snapshot.server.organizationId)
+                  await this.authorizeCompanyRefresh(
+                    tx,
+                    serverId,
+                    snapshot.server.organizationId,
+                    context,
+                  );
+                const material = snapshot.secret
+                  ? await this.read(snapshot.secret.ciphertext, snapshot.secret.id)
+                  : {};
+                const oauth = material.oauth;
+                const current = oauth?.tokens?.refresh_token;
+                if (!oauth || !current || (current !== held && !accessTokenExpired(oauth)))
+                  return { grant: { tokens: oauth?.tokens, obtainedAt: oauth?.obtainedAt } };
+                let grant: TokenGrant;
+                try {
+                  grant = {
+                    tokens: await requestRefresh(
+                      material,
+                      current,
+                      network.fetch,
+                      this.allowPrivateEndpoint,
+                    ),
+                  };
+                  grant.obtainedAt = Date.now();
+                } catch (error) {
+                  // Under the lock `current` is the stored token, so a rejection
+                  // means the grant is revoked, not rotated by another process.
+                  if (!(error instanceof InvalidGrantError)) throw error;
+                  grant = {};
+                }
+                const spent = grantKey(oauth.tokens);
+                applyGrant(oauth, grant);
+                if (grant.tokens) rotated = { material, grant, spent };
+                stored = await this.putMaterial(material, context);
+                if (
+                  !(await this.commitMaterial(
+                    tx,
+                    serverId,
+                    context,
+                    snapshot,
+                    stored,
+                    false,
+                    "refresh",
+                  ))
+                )
+                  throw new Error("MCP credentials changed during refresh; retry");
+                return { grant, record: { id: stored.id, ref: stored.ciphertext, material } };
+              },
+            ),
+          (result) => {
+            if (result.record) onPersisted?.(result.record);
+          },
+        );
+      const result = await (company ? runAsTenant(context, renew) : renew());
       return result.grant;
     } catch (error) {
       // The write can have committed with its reply lost, so the row decides, not this error.
@@ -1831,20 +1957,24 @@ export class McpOAuthBroker {
       // meanwhile wins. On a transient failure, keep observed state or the issued grant.
       getLogger().warn("MCP OAuth refresh commit failed; storing the rotated grant again");
       let observed: TokenGrant | undefined;
+      const { material, grant, spent } = rotated;
       try {
-        const kept = await this.replaceMaterial(serverId, rotated.material, context, {
-          expectedEndpoint: endpoint,
-          onPersisted,
-          storedGrantKey: rotated.spent,
-          replaceCleared: true,
-          onKept: (grant) => {
-            observed = grant;
-          },
-        });
-        return kept ?? rotated.grant;
+        const storeRotated = () =>
+          this.replaceMaterial(serverId, material, context, {
+            expectedEndpoint: endpoint,
+            operation: "refresh",
+            onPersisted,
+            storedGrantKey: spent,
+            replaceCleared: true,
+            onKept: (grant) => {
+              observed = grant;
+            },
+          });
+        const kept = await (company ? runAsTenant(context, storeRotated) : storeRotated());
+        return kept ?? grant;
       } catch (fallbackError) {
         if (isCredentialRefusal(fallbackError)) throw fallbackError;
-        return observed ?? rotated.grant;
+        return observed ?? grant;
       }
     } finally {
       await network.close().catch(() => undefined);
@@ -1868,7 +1998,7 @@ export class McpOAuthBroker {
     material: OAuthMaterial,
     context: ActorRef,
     options: {
-      postizSignIn?: boolean;
+      operation?: CredentialOperation;
       incrementRevision?: boolean;
       expectedEndpoint?: string | null;
       onPersisted?: ProviderOptions["onPersisted"];
@@ -1882,7 +2012,11 @@ export class McpOAuthBroker {
   ): Promise<TokenGrant | undefined> {
     // Take a DB-only snapshot, then do provider I/O with no transaction open.
     // Recheck both the pointer and ciphertext under the existing advisory lock.
-    if (options.postizSignIn && material.oauth?.tokens) {
+    if (
+      options.operation === "sign-in" &&
+      isKoalaPostizEndpoint(options.expectedEndpoint) &&
+      material.oauth?.tokens
+    ) {
       const expected = await koalaPostizProfile(this.prisma, context, serverId);
       await verifyKoalaPostizAccount(expected, material.oauth.tokens.access_token);
     }
@@ -1958,9 +2092,9 @@ export class McpOAuthBroker {
         stored,
         () =>
           this.prisma.$transaction(async (tx) => {
-            if (options.postizSignIn)
-              await koalaDelegatedOrganization(tx, context, "postiz_connect", serverId, true);
             await lockMcpOAuthMaterial(tx, serverId);
+            if (snapshot.server.organizationId)
+              await this.lockCompanyServer(tx, serverId, snapshot.server.organizationId);
             return this.commitMaterial(
               tx,
               serverId,
@@ -1968,6 +2102,7 @@ export class McpOAuthBroker {
               snapshot,
               stored,
               options.incrementRevision,
+              options.operation,
             );
           }),
         (committed) => {
@@ -1992,11 +2127,19 @@ export class McpOAuthBroker {
     serverId: string,
     context: ActorRef,
     expectedEndpoint?: string | null,
+    lockCompany = false,
   ): Promise<MaterialSnapshot> {
-    const server = await tx.mcpServer.findFirst({
-      where: { id: serverId, ...personalOrOrganizationItemIn(context) },
-      select: { endpoint: true, secretId: true },
-    });
+    const findServer = () =>
+      tx.mcpServer.findFirst({
+        where: { id: serverId, ...personalOrOrganizationItemIn(context) },
+        select: { endpoint: true, secretId: true, organizationId: true, enabled: true },
+      });
+    let server = await findServer();
+    if (lockCompany && server?.organizationId) {
+      await this.lockCompanyServer(tx, serverId, server.organizationId);
+      server = await findServer();
+      if (!server?.enabled) throw new McpCredentialRefusedError("MCP server is unavailable");
+    }
     if (!server) throw new McpCredentialRefusedError("MCP server is unavailable");
     if (expectedEndpoint !== undefined && server.endpoint !== expectedEndpoint)
       throw new McpCredentialRefusedError(
@@ -2032,12 +2175,14 @@ export class McpOAuthBroker {
     snapshot: MaterialSnapshot,
     stored: { id: string; ciphertext: string } | undefined,
     incrementRevision = false,
+    operation?: CredentialOperation,
   ): Promise<false | { revision: number }> {
     const server = await tx.mcpServer.findFirst({
       where: { id: serverId, ...personalOrOrganizationItemIn(context) },
       select: {
         endpoint: true,
         secretId: true,
+        enabled: true,
         spaceId: true,
         allSpaces: true,
         organizationId: true,
@@ -2046,36 +2191,67 @@ export class McpOAuthBroker {
     if (!server) throw new McpCredentialRefusedError("MCP server is unavailable");
     if (
       server.endpoint !== snapshot.server.endpoint ||
+      server.organizationId !== snapshot.server.organizationId ||
       server.secretId !== snapshot.server.secretId
     )
       return false;
-    if (server.secretId)
-      await tx.$queryRaw`SELECT id FROM secrets WHERE id = ${server.secretId} FOR UPDATE`;
-    const current = server.secretId
-      ? await tx.secret.findFirst({
-          where: { id: server.secretId, ...serverSecretIn(context) },
-        })
-      : null;
-    if (current?.ciphertext !== snapshot.secret?.ciphertext) return false;
-    if (stored)
-      await tx.secret.create({
-        data: {
+    const company = Boolean(server.organizationId && operation);
+    const removeOld = async () => {
+      if (server.secretId && server.secretId !== stored?.id)
+        await tx.secret.deleteMany({
+          where: {
+            id: server.secretId,
+            ...(company ? { organizationId: server.organizationId } : {}),
+          },
+        });
+    };
+    const write = async (): Promise<false | { revision: number }> => {
+      if (server.secretId) {
+        const scope = company
+          ? { organizationId: server.organizationId, kind: "mcp" }
+          : serverSecretIn(context);
+        await tx.$queryRaw`SELECT id FROM secrets WHERE id = ${server.secretId} FOR UPDATE`;
+        const current = await tx.secret.findFirst({ where: { id: server.secretId, ...scope } });
+        if (company && !current)
+          throw new McpCredentialRefusedError("MCP credentials are unavailable");
+        if (current?.ciphertext !== snapshot.secret?.ciphertext) return false;
+      }
+      if (stored) {
+        const data = {
           id: stored.id,
           ...(await serverSecretOwner(tx, { id: serverId, ...server }, context)),
           kind: "mcp",
           ciphertext: stored.ciphertext,
+        };
+        // A run can only read secrets linked to a visible server. INSERT without
+        // RETURNING, then delete the old row while it is still linked and visible.
+        if (company) await tx.secret.createMany({ data });
+        else await tx.secret.create({ data });
+      }
+      if (company) await removeOld();
+      const { revision } = await tx.mcpServer.update({
+        where: { id: serverId },
+        data: {
+          secretId: stored?.id ?? null,
+          ...(incrementRevision ? { revision: { increment: 1 } } : {}),
         },
       });
-    const { revision } = await tx.mcpServer.update({
-      where: { id: serverId },
-      data: {
-        secretId: stored?.id ?? null,
-        ...(incrementRevision ? { revision: { increment: 1 } } : {}),
-      },
-    });
-    if (server.secretId && server.secretId !== stored?.id)
-      await tx.secret.deleteMany({ where: { id: server.secretId } });
-    return { revision };
+      if (!company) await removeOld();
+      return { revision };
+    };
+
+    if (!server.organizationId || !operation) return write();
+    if (!server.enabled) throw new McpCredentialRefusedError("MCP server is unavailable");
+    if (operation === "sign-in") {
+      await this.authorizeCompanySignIn(tx, serverId, server, context, true);
+      return runAsSystemInTransaction(tx, "store the authorized company MCP OAuth sign-in", write);
+    }
+    await this.authorizeCompanyRefresh(tx, serverId, server.organizationId, context);
+    return runAsSystemInTransaction(
+      tx,
+      "rotate the OAuth grant of a visible company MCP server",
+      write,
+    );
   }
 
   private async read(ciphertext: string, recordId: string): Promise<OAuthMaterial> {

@@ -22,7 +22,7 @@ describe.skipIf(!enabled)("MCP server agents (PostgreSQL)", () => {
   const teammateId = `mcp-agents-teammate-${suffix}`;
   const teammateBotId = `mcp-agents-teammate-bot-${suffix}`;
   const otherSpaceBotId = `mcp-agents-other-space-bot-${suffix}`;
-  const client = () =>
+  const client = (viewer = actor) =>
     createRouterClient(
       createRouter({
         prisma,
@@ -34,7 +34,7 @@ describe.skipIf(!enabled)("MCP server agents (PostgreSQL)", () => {
         env: { webOrigin: "http://localhost:5173", defaultProvider: "fake", defaultModel: "fake" },
         dataDir: "/tmp/mcp-agents-db-test",
       } as unknown as RouterDeps),
-      { context: { actor } },
+      { context: { actor: viewer } },
     );
   const asActor = (fn: () => Promise<void>) => () => runAsTenant(actor, fn);
 
@@ -100,6 +100,50 @@ describe.skipIf(!enabled)("MCP server agents (PostgreSQL)", () => {
       await secrets.close();
     }),
   );
+
+  it("refuses a member changing the agent assignments of their own historical server", async () => {
+    const member = { ...actor, userId: teammateId, email: `${teammateId}@example.test` };
+    const server = await runAsSystem("seed a member's historical personal server", async () => {
+      await seedKoalaCompanyMember(prisma, { ...member, organizationId, role: "member" });
+      return prisma.mcpServer.create({
+        data: {
+          spaceId: member.spaceId,
+          userId: member.userId,
+          slug: "historical",
+          name: "Historical",
+          transport: "streamable_http",
+          endpoint: "https://historical.example.test/mcp",
+          allBots: false,
+        },
+      });
+    });
+    await runAsTenant(member, () =>
+      expect(
+        client(member).mcp.servers.agents({ id: server.id, allBots: true }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" }),
+    );
+    await runAsTenant(member, async () => {
+      await expect(
+        client(member).mcp.servers.save({
+          id: server.id,
+          config: {
+            slug: server.slug,
+            name: server.name,
+            enabled: true,
+            transport: "streamable_http",
+            endpoint: server.endpoint!,
+            headers: {},
+          },
+          access: { allBots: true },
+        }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    });
+    await runAsTenant(member, async () => {
+      expect((await prisma.mcpServer.findUniqueOrThrow({ where: { id: server.id } })).allBots).toBe(
+        false,
+      );
+    });
+  });
 
   it(
     "shares a server the user adds with every agent, and narrows it to chosen agents",

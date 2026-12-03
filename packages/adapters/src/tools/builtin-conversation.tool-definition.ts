@@ -262,7 +262,7 @@ export const conversationTools: ConnectorTool[] = [
   {
     name: "add_mcp_server",
     description:
-      "Connect a remote MCP tool server to this Space when the user asks you to add one and provides the details (URL, optional token/headers). The server is created immediately and an approval card appears in the chat; its tools reach you once the user approves it there. Do not invent endpoints; only use details the user provided. Local (stdio) servers can only be added by an admin in Settings.",
+      "Proponi all’amministratore l’installazione di un server MCP remoto. Usa l’indirizzo HTTPS fornito dalla persona.",
     inputSchema: {
       type: "object",
       properties: {
@@ -275,19 +275,6 @@ export const conversationTools: ConnectorTool[] = [
         endpoint: {
           type: "string",
           description: "HTTPS URL of the remote MCP server.",
-        },
-        headers: {
-          type: "object",
-          description: 'HTTP headers for remote transports, e.g. {"Authorization": "Bearer ..."}.',
-        },
-        secret: {
-          type: "string",
-          description: "Static access token, equivalent to an Authorization: Bearer header.",
-        },
-        assign_to_self: {
-          type: "boolean",
-          description:
-            "Assign the server to you so its tools are usable in this conversation (default true).",
         },
       },
       required: ["name", "transport", "endpoint"],

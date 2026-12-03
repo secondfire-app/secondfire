@@ -717,6 +717,31 @@ describe("MCP connector session cache", () => {
     await connector.close();
   });
 
+  it("keeps the approved organization server when a personal server has the same slug", async () => {
+    const company = { ...SERVER, id: "company-server", organizationId: "company" };
+    const connector = new McpConnector(
+      {
+        mcpServer: { findMany: async () => [company] },
+        botMcpServer: { findMany: async () => [ASSIGNMENT] },
+      } as never,
+      {} as never,
+      { network: { ...TEST_NETWORK, fetch: mcpFetch({ failNext: false, initializations: 0 }) } },
+    );
+    try {
+      const tools = await connector.discoverTools({
+        spaceId: "w1",
+        userId: "u1",
+        botId: "bot-1",
+        signal: new AbortController().signal,
+      } as never);
+      expect(tools.map(({ name, route }) => [name, route?.resourceId])).toEqual([
+        ["mcp__demo__echo", company.id],
+      ]);
+    } finally {
+      await connector.close();
+    }
+  });
+
   it("uses distinct catalog groups for assigned servers with colliding names", async () => {
     const first = { ...SERVER, name: "Notion", slug: "slug-a" };
     const second = { ...first, id: "server-2", slug: "slug-b" };

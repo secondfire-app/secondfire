@@ -7,6 +7,7 @@ import { createRepos } from "./bots/bot-repository.js";
 import { createDb } from "./database/client.js";
 import { runAsSystem, runAsTenant } from "./database/row-security.js";
 import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
+import { organizationItemIn } from "./spaces/organization-items.js";
 import { followThreadEvents } from "./threads/event-stream.js";
 
 const enabled = Boolean(process.env.VERIFY_DATABASE && process.env.DATABASE_MIGRATION_URL);
@@ -246,6 +247,31 @@ suite("Koala hidden-agent database barrier", () => {
       seq: 1,
       role: "user",
       blocks: "[]",
+    });
+    const secret = id("server-secret");
+    const server = id("company-server");
+    await insert("secrets", {
+      id: secret,
+      organizationId: id("space"),
+      kind: "mcp",
+      ciphertext: "invented",
+    });
+    await insert("mcp_servers", {
+      id: server,
+      organizationId: id("space"),
+      slug: "company",
+      name: "Company",
+      transport: "streamable_http",
+      secretId: secret,
+      updatedAt: new Date(),
+    });
+    await insert("koala_level_resources", { spaceId: id("space"), kind: "tool", resource: server });
+    await insert("koala_level_grants", {
+      spaceId: id("space"),
+      kind: "tool",
+      resource: server,
+      recipient: "person",
+      who: id("E"),
     });
     await asE();
   });
@@ -534,6 +560,80 @@ suite("Koala hidden-agent database barrier", () => {
       await owner.query("DELETE FROM chat_groups WHERE id=$1", [id("created-group")]);
     }
   });
+  it("lets a granted member read an organization credential but refuses all tenant writes", async () => {
+    const secret = id("server-secret");
+    expect((await app.query("SELECT ciphertext FROM secrets WHERE id=$1", [secret])).rows).toEqual([
+      { ciphertext: "invented" },
+    ]);
+    // Roll back even if a regression permits the write, so all three checks see the same row.
+    await app.query("BEGIN");
+    try {
+      await expect(
+        app.query(
+          `INSERT INTO secrets (id,"organizationId",kind,ciphertext) VALUES ($1,$2,'mcp','invented')`,
+          [id("unapproved-secret"), id("space")],
+        ),
+      ).rejects.toMatchObject({ code: "42501" });
+    } finally {
+      await app.query("ROLLBACK");
+    }
+    await app.query("BEGIN");
+    try {
+      expect(
+        (await app.query("UPDATE secrets SET ciphertext='changed' WHERE id=$1", [secret])).rowCount,
+      ).toBe(0);
+      expect((await app.query("DELETE FROM secrets WHERE id=$1", [secret])).rowCount).toBe(0);
+    } finally {
+      await app.query("ROLLBACK");
+    }
+  });
+
+  it.each(["company guest,admin", "office guest,admin", "missing office", "deleting office"])(
+    "excludes %s from organization items in SQL and the Prisma scope",
+    async (scenario) => {
+      const org = id("space");
+      const actor = { spaceId: org, userId: id("E") };
+      const runtime = createDb(isolated!.runtimeUrl);
+      await owner.query("UPDATE member SET role='admin' WHERE id=$1", [id("member-E")]);
+      expect((await app.query("SELECT app_organization_item($1) AS ok", [org])).rows).toEqual([
+        { ok: true },
+      ]);
+      try {
+        if (scenario === "company guest,admin")
+          await owner.query("UPDATE member SET role='guest,admin' WHERE id=$1", [id("member-E")]);
+        if (scenario === "office guest,admin")
+          await owner.query("UPDATE space_members SET role='guest,admin' WHERE id=$1", [
+            id("sm-E"),
+          ]);
+        if (scenario === "missing office") {
+          // A different office of the same organization has no membership for this actor.
+          const spaceId = id("unjoined-office");
+          await insert("spaces", { id: spaceId, organizationId: org, name: "Unjoined" });
+          actor.spaceId = spaceId;
+          await app.query("SELECT set_config('app.space_id',$1,false)", [spaceId]);
+        }
+        if (scenario === "deleting office")
+          await owner.query('UPDATE spaces SET "deletingAt"=now() WHERE id=$1', [org]);
+        expect((await app.query("SELECT app_organization_item($1) AS ok", [org])).rows).toEqual([
+          { ok: false },
+        ]);
+        const found = await runAsSystem("exercise the Prisma filter independently of RLS", () =>
+          runtime.prisma.secret.findFirst({
+            where: { id: id("server-secret"), ...organizationItemIn(actor) },
+          }),
+        );
+        expect(found).toBeNull();
+      } finally {
+        await asE();
+        await owner.query("UPDATE member SET role='member' WHERE id=$1", [id("member-E")]);
+        await owner.query("UPDATE space_members SET role='member' WHERE id=$1", [id("sm-E")]);
+        await owner.query('UPDATE spaces SET "deletingAt"=NULL WHERE id=$1', [org]);
+        await runtime.prisma.$disconnect();
+        await runtime.pool.end();
+      }
+    },
+  );
+
   it("covers every direct bot/thread reference with a restrictive policy", async () => {
     const result = await owner.query(`SELECT DISTINCT c.table_name FROM information_schema.columns c
       WHERE c.table_schema='public' AND c.column_name IN ('botId','threadId','helperBotId')

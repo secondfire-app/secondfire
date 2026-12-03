@@ -6,6 +6,16 @@ import { MCP_OAUTH_CLIENT_REQUIRED } from "./connector-errors.js";
 export const McpTransportSchema = z.enum(["streamable_http", "sse", "stdio"]);
 export type McpTransport = z.infer<typeof McpTransportSchema>;
 
+const postizHosts = new Set(["mcp.postiz.com", "api.postiz.com"]);
+
+export function isKoalaPostizHost(endpoint: string | null | undefined) {
+  return Boolean(
+    endpoint &&
+      URL.canParse(endpoint) &&
+      postizHosts.has(new URL(endpoint).hostname.replace(/\.$/, "")),
+  );
+}
+
 export const McpRemoteEndpointSchema = z
   .string()
   .max(2048)
