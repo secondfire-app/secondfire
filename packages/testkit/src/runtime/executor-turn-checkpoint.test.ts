@@ -6,7 +6,7 @@ import type * as ComputerLifecycle from "../../../adapters/src/computers/compute
 import {
   createRunExecutor,
   testCompanyModelRow,
-} from "../../../adapters/src/koala-access-executor.test-support.js";
+} from "@rakazo/adapters/koala-access-executor-test-support";
 import { PiAgentRuntime } from "../../../adapters/src/runtime/pi/pi-runtime.js";
 import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 

@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { testCompanyModelRow } from "../../../packages/adapters/src/koala-access-executor.test-support.js";
+import { testCompanyModelRow } from "@rakazo/adapters/koala-access-executor-test-support";
 
 const mocks = vi.hoisted(() => ({
   modelSetup: vi.fn(),

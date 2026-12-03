@@ -5,7 +5,7 @@ import type * as ComputerLifecycle from "../../../adapters/src/computers/compute
 import {
   createRunExecutor,
   testCompanyModelRow,
-} from "../../../adapters/src/koala-access-executor.test-support.js";
+} from "@rakazo/adapters/koala-access-executor-test-support";
 import { parallelMcpFixture } from "../../../adapters/src/providers/web/parallel/parallel-web.test-support.js";
 import { resolveRuntimeModel } from "../../../adapters/src/runtime/pi/pi-runtime-models.js";
 import { emuModelGateway, startModelEmulator } from "../model-emulator.js";

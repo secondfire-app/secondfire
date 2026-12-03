@@ -8,7 +8,7 @@ import * as db from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { testCompanyModelRow } from "../../../../packages/adapters/src/koala-access-executor.test-support.js";
+import { testCompanyModelRow } from "@rakazo/adapters/koala-access-executor-test-support";
 import { isVoiceProviderFailure } from "../voice/http-errors.js";
 import type { VoiceDeps } from "./voice.js";
 import {

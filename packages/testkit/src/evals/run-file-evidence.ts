@@ -1,8 +1,7 @@
 import type { SandboxProvider } from "@rakazo/adapter-kit";
-import { toComputerRef } from "@rakazo/adapters";
+import { koalaUseReadFile, toComputerRef } from "@rakazo/adapters";
 import type { PrismaClient } from "@rakazo/db";
 import { koalaComputerForWork, parseComputerMode, runAsTenant } from "@rakazo/db";
-import { koalaUseReadFile } from "../../../adapters/src/koala-use-files.js";
 
 /** A trial observes the file where its run wrote it, using that run's audience and normal file policy. */
 export async function readEvalRunFileBytes(

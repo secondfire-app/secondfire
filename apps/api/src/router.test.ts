@@ -19,7 +19,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   testCompanyModelRow,
   testCompanyModelRows,
-} from "../../../packages/adapters/src/koala-access-executor.test-support.js";
+} from "@rakazo/adapters/koala-access-executor-test-support";
 import type { RouterDeps } from "./router.js";
 import { createRouter as createRouterWith } from "./router.js";
 import { appHandler, createRouter, handle } from "./router-test-support.js";

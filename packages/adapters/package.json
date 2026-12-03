@@ -14,6 +14,7 @@
     "./personal-cli-runtime": "./src/cli-models/personal-cli-runtime.ts",
     "./wuying-screen-policy": "./src/providers/computer/wuying/wuying-screen-policy.ts",
     "./user-device-client": "./src/computers/host/user-device-client.ts",
+    "./koala-access-executor-test-support": "./src/koala-access-executor.test-support.ts",
     "./koala-approvals-test-support": "./src/koala-approvals.test-support.ts"
   },
   "scripts": {

@@ -77,7 +77,6 @@
     "packages/testkit/src/product/usage-accounting.postgres.test.ts -> ../../../adapters/src/approvals/auto-review.js",
     "packages/testkit/src/product/usage-accounting.postgres.test.ts -> ../../../adapters/src/runtime/context/history-compaction.js",
     "packages/testkit/src/runtime/executor-turn-checkpoint.test.ts -> ../../../adapters/src/computers/computer-lifecycle.js",
-    "packages/testkit/src/runtime/executor-turn-checkpoint.test.ts -> ../../../adapters/src/runs/executor/executor.js",
     "packages/testkit/src/runtime/executor-turn-checkpoint.test.ts -> ../../../adapters/src/runtime/pi/pi-runtime.js",
     "packages/testkit/src/runtime/parallel-web.test.ts -> ../../../adapters/src/computers/computer-lifecycle.js",
     "packages/testkit/src/runtime/parallel-web.test.ts -> ../../../adapters/src/providers/web/parallel/parallel-web.test-support.js",
