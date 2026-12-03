@@ -118,6 +118,7 @@ const added = [
   "29990161000000_koala_claimed_space_files",
   "29990162000000_koala_page_revision_model",
   "29990163000000_koala_internal_appointments",
+  "29990164000000_koala_guest_review_policies",
 ];
 // Two upstream migrations are `-- deferred`: the first run after the install holds them back.
 // The 22/11 merge adds a third deferred migration, preserving the operator speech allowances.
