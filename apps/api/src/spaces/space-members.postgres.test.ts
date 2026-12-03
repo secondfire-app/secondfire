@@ -1148,11 +1148,39 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
         trigger: "helper",
       },
     });
+    const otherDiskRun = await system.run.create({
+      data: {
+        spaceId: home,
+        botId: bot.id,
+        threadId: thread.id,
+        taskId: task.id,
+        userId: owner.id,
+        status: "running",
+        trigger: "user",
+        leaseOwner: "worker-2",
+        leaseExpiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    await system.computerExecutionLease.create({
+      data: {
+        computerId: ownerDisk.id,
+        botId: bot.id,
+        runId: otherDiskRun.id,
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    const lesson = await call(asInvitee, "skills/start", {
+      botId: otherBot.id,
+      goal: "Book a table",
+    });
+    expect(lesson.status, JSON.stringify(lesson.json)).toBe(200);
+    expect(lesson.json.status).toBe("recording");
+    expect(await system.run.findUniqueOrThrow({ where: { id: otherDiskRun.id } })).toMatchObject({
+      status: "running",
+    });
     expect(
-      JSON.stringify(
-        await call(asInvitee, "skills/start", { botId: otherBot.id, goal: "Book a table" }),
-      ),
-    ).not.toContain("working for someone else");
+      await system.computer.findUniqueOrThrow({ where: { id: teachingDisk.id } }),
+    ).toMatchObject({ controlUserId: invitee.id });
     await expect(
       system.run.findUniqueOrThrow({ where: { id: ownHelper.id } }),
     ).resolves.toMatchObject({ status: "running" });

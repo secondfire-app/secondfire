@@ -452,6 +452,15 @@ describePages("pages", () => {
     const blocked = await raw(app, reviewer, "pageReviews/askRevision", reviewRequest);
     expect(blocked.status).toBe(403);
     expect(await blocked.text()).toContain("lo stesso modello");
+    expect(
+      await db().usageRecord.count({
+        where: {
+          spaceId: model.actor.spaceId,
+          botId: bot.id,
+          operationId: { startsWith: "page-revision:" },
+        },
+      }),
+    ).toBe(0);
     expect(await db().pageRevisionRequest.count({ where: { commentId } })).toBe(0);
     expect(revisionCalls).not.toHaveBeenCalled();
     await grantRevisionColleagues(model, [reviewerId]);
@@ -746,6 +755,15 @@ describePages("pages", () => {
         expect(row.status).toBe("failed");
       });
       expect(revisionCalls).toHaveBeenCalledTimes(dispatched);
+      expect(
+        await db().usageRecord.count({
+          where: {
+            spaceId: model.actor.spaceId,
+            botId: bot.id,
+            operationId: { startsWith: `page-revision:${creditRequest.id}:` },
+          },
+        }),
+      ).toBe(0);
     } finally {
       await db().deploymentSettings.update({
         where: { id: "default" },
