@@ -350,8 +350,31 @@ suite("Koala: nobody opens content of another space by changing an identifier", 
       expect(outcome.real.text).toContain("Il servizio vocale lo configura l’azienda.");
       expect(outcome.ghost.text).toBe(outcome.real.text);
     }
+    // Consent on the person's own readable page requires the named company model.
+    const pageRefusals = sweep.filter(
+      (o) =>
+        o.path === "aiConsent/status" &&
+        o.mode.startsWith("mixed:") &&
+        (o.input as { pageId?: string })?.pageId === own.pageId &&
+        (o.ghostInput as { pageId?: string })?.pageId === own.pageId &&
+        o.real.status === 403,
+    );
+    expect(own.pageId).toBeTruthy();
+    expect(pageRefusals.length).toBeGreaterThan(0);
+    for (const outcome of pageRefusals) {
+      expect(outcome.ghost).toEqual(outcome.real);
+      expect(JSON.parse(outcome.real.text).json).toEqual({
+        defined: false,
+        code: "FORBIDDEN",
+        status: 403,
+        message:
+          "Puoi leggere e commentare la pagina. Per farla riscrivere, l’azienda deve concedere lo stesso modello a te e all’agente.",
+      });
+    }
     const forbidden = sweep
-      .filter((o) => o.real.status === 403 && !ROLE_REFUSALS.has(o.path))
+      .filter(
+        (o) => o.real.status === 403 && !ROLE_REFUSALS.has(o.path) && !pageRefusals.includes(o),
+      )
       .map((o) => `${o.path} ${o.mode}: ${o.real.text.slice(0, 160)}`);
     expect(forbidden).toEqual([]);
     const failed = sweep
