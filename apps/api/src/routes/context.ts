@@ -1,5 +1,6 @@
 import { implement, ORPCError } from "@orpc/server";
 import type { SecretStore } from "@rakazo/adapter-kit";
+import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
 import {
   assertUpstreamModelProviderAllowed,
   CodexCatalogCache,
@@ -159,6 +160,13 @@ export function createRouterContext(deps: RouterDeps) {
     insertMcpServer,
     announceRoutine,
   });
+  // A settings view omits unverified accounts when the store is down. Saves that add a
+  // choice still require a live catalog and propagate the failure before writing.
+  const roleViewOptions = (actor: Actor, role: ModelRole) =>
+    modelRoleOptions(actor, role).catch((error: unknown) => {
+      if (error instanceof SecretStoreUnavailableError) return [];
+      throw error;
+    });
   const deploymentDefault = async (
     actor: Actor,
     role: ModelRole,
@@ -168,19 +176,19 @@ export function createRouterContext(deps: RouterDeps) {
         includedApproval: deps.billing?.modelCreditsEnabled,
       }).primary;
       if (!checker) return { deploymentPrimary: null };
-      const catalog = await modelRoleCatalog(actor, role);
-      const entry = catalog.find(
+      const catalog = await roleViewOptions(actor, role);
+      const matches = catalog.filter(
         (item) =>
           item.provider === canonicalPiProviderId(checker.provider) && item.id === checker.modelId,
       );
-      const connection = entry?.credentialIds?.length === 1 ? entry.credentialIds[0] : undefined;
+      const connection = matches.length === 1 ? matches[0]?.credentialIds?.[0] : undefined;
       return { deploymentPrimary: connection ? { ...checker, credentialId: connection } : null };
     }
     if (role !== "main") return { deploymentPrimary: null };
     const selected = await memberOrganizationMainModel(deps.prisma, actor);
     if (!selected?.organizationConnectionId) return { deploymentPrimary: null };
     const id = ORGANIZATION_MODEL_CONNECTION_PREFIX + selected.organizationConnectionId;
-    const available = await modelRoleCatalog(actor, role);
+    const available = await roleViewOptions(actor, role);
     const matches = available.some(
       (item) =>
         item.provider === selected.provider &&
@@ -199,7 +207,7 @@ export function createRouterContext(deps: RouterDeps) {
     view: ModelRoleView,
   ): Promise<ModelRoleView> => {
     if (!view.primary && !view.deploymentPrimary && !view.backups.length) return view;
-    const entries = await modelRoleOptions(actor, role);
+    const entries = await roleViewOptions(actor, role);
     const entryFor = (choice: NonNullable<ModelRoleView["primary"]>) => {
       const matches = entries.filter(
         (item) =>

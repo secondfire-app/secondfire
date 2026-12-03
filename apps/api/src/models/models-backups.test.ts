@@ -607,6 +607,9 @@ describe("role-based model settings API", () => {
         200,
       );
       vi.mocked(deps.secrets.load).mockRejectedValue(new SecretStoreUnavailableError());
+      const denied = await call("models/setRole", { role: "approval", primary });
+      expect(denied.response.status).toBe(503);
+      expect(roles().some((row) => row.role === "approval")).toBe(true);
       for (const procedure of ["models/role", "models/setRole"]) {
         const { response } = await call(procedure, {
           role: "approval",
