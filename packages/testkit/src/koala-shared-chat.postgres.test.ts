@@ -293,10 +293,12 @@ type Person = { cookie: string; actor: Actor };
     const guest = await signup("Elena Ospite");
     await join(guest);
     const office = await db().space.findUniqueOrThrow({ where: { id: owner.actor.spaceId } });
-    await db().member.updateMany({
-      where: { organizationId: office.organizationId, userId: guest.actor.userId },
-      data: { role: "guest" },
-    });
+    expect(
+      await db().member.updateMany({
+        where: { organizationId: office.organizationId, userId: guest.actor.userId },
+        data: { role: "guest" },
+      }),
+    ).toEqual({ count: 1 });
     const make = async (person: string) =>
       ask(
         owner,
@@ -311,6 +313,27 @@ type Person = { cookie: string; actor: Actor };
     const groups = await groupNamed("Lancio");
     expect(groups).toHaveLength(2);
     const named = groups.find((group) => group.id !== internal!.id)!;
+    const invitations = await db().$queryRaw<{ threadId: string; userId: string; basis: string }[]>`
+      SELECT "threadId","userId",basis FROM koala_chat_guest_reviews WHERE "spaceId"=${office.id}
+      AND "threadId"=ANY(${[internal!.thread!.id, named.thread!.id]}::text[])`;
+    expect(invitations).toHaveLength(2);
+    expect(invitations).toEqual(
+      expect.arrayContaining([
+        { threadId: internal!.thread!.id, userId: member.actor.userId, basis: "named" },
+        { threadId: named.thread!.id, userId: guest.actor.userId, basis: "named" },
+      ]),
+    );
+    expect(
+      await db().member.findUniqueOrThrow({
+        where: {
+          organizationId_userId: {
+            organizationId: office.organizationId,
+            userId: guest.actor.userId,
+          },
+        },
+        select: { role: true },
+      }),
+    ).toEqual({ role: "guest" });
     const visible = await rpc<{ id: string }[]>(guest, "groups/list");
     expect(visible.map((group) => group.id)).toContain(named.id);
     expect(visible.map((group) => group.id)).not.toContain(internal!.id);
