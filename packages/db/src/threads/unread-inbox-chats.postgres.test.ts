@@ -4,6 +4,8 @@ import type { PrismaClient } from "../database/client.js";
 import { createDb } from "../database/client.js";
 import { asSystem, runAsTenant } from "../database/row-security.js";
 import { seedKoalaAgentGrant } from "../koala-access-fixtures.test-support.js";
+import { createKoalaChatsService } from "../koala-chats-service.js";
+import { createThreadMessage } from "./messages.js";
 import { countUnreadInboxChats } from "./unread-inbox-chats.js";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -134,7 +136,8 @@ describePostgres("unread inbox chat count (PostgreSQL)", () => {
     await group(spaceId, 0);
     await bot(spaceId, otherUserId);
     await group(spaceId, 2, true, false, otherUserId);
-    await bot(spaceIds[2]!);
+    const otherSpace = spaceIds[2]!;
+    const otherBot = await bot(otherSpace, otherUserId);
     await bot(spaceIds[3]!);
     const externalBot = await bot(spaceId, userId, false);
     await asSystem(prisma).externalConversation.create({
@@ -170,11 +173,34 @@ describePostgres("unread inbox chat count (PostgreSQL)", () => {
     ).resolves.toBe(7);
     // Another organization's chats count only there, like its Spaces in the sidebar.
     await expect(countUnreadInboxChats(prisma, { spaceId: spaceIds[2]!, userId })).resolves.toBe(1);
-    // A Space shared with them as a guest shows, and counts, wherever they are.
+    // The guest loses company-wide activity even when its old unread row still exists.
     await asSystem(prisma).member.updateMany({
       where: { organizationId: organizationIds[1], userId },
       data: { role: "guest" },
     });
+    await expect(countUnreadInboxChats(prisma, { spaceId, userId })).resolves.toBe(7);
+    await expect(
+      asSystem(prisma).threadRead.count({
+        where: { threadId: otherBot.thread!.id, userId, unread: true },
+      }),
+    ).resolves.toBe(1);
+    // A new conversation that names the guest appears in their inbox across organizations.
+    await seedKoalaAgentGrant(prisma, { spaceId: otherSpace, botId: otherBot.id, userId });
+    const colleague = { spaceId: otherSpace, userId: otherUserId };
+    const named = await createKoalaChatsService(prisma).createShared(colleague, {
+      botId: otherBot.id,
+      clientNonce: randomUUID(),
+      title: "Lettura inventata",
+      people: [userId],
+    });
+    await runAsTenant(colleague, () =>
+      createThreadMessage(prisma, {
+        threadId: named.threadId,
+        role: "user",
+        authorUserId: otherUserId,
+        blocks: [{ kind: "text", text: "Messaggio per l’ospite invitato." }],
+      }),
+    );
     await expect(countUnreadInboxChats(prisma, { spaceId, userId })).resolves.toBe(8);
   });
 });
