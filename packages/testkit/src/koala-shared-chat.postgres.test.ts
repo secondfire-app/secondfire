@@ -125,8 +125,10 @@ type Person = { cookie: string; actor: Actor };
   const sharesOf = async (threadId: string) =>
     (
       await db().$queryRaw<Array<{ userId: string }>>`
-        SELECT "userId" FROM koala_chats_shares WHERE "threadId"=${threadId} ORDER BY "userId"`
-    ).map((row) => row.userId);
+        SELECT "userId" FROM koala_chats_shares WHERE "threadId"=${threadId}`
+    )
+      .map((row) => row.userId)
+      .sort();
   const unread = async (threadId: string, person: Person) =>
     (
       await db().threadRead.findUnique({
