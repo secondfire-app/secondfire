@@ -107,4 +107,16 @@ it("allows a colleague with model access to revise from another person's comment
     canAsk: true,
     draftId: null,
   });
+  const ready: PageComment = {
+    ...comment,
+    revision: { id: "draft", status: "ready", resultVersion: null },
+  };
+  const noModel = { ...page, revisionUnavailableReason: "Il modello è stato revocato." };
+  expect(pageCommentActions(noModel, ready).draftId).toBeNull();
+  expect(pageCommentActions({ ...noModel, owner: true, canReviewDrafts: true }, ready)).toEqual({
+    canResolve: true,
+    canAsk: false,
+    draftId: "draft",
+  });
+  expect(pageCommentActions({ ...page, owner: true }, ready).draftId).toBeNull();
 });

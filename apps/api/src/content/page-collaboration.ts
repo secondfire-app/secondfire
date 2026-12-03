@@ -148,6 +148,7 @@ export async function getPageReview(
   return {
     ...review,
     canRequestRevision: Boolean(granted),
+    ...(review.owner && activePage ? { canReviewDrafts: true } : {}),
     ...(activePage && !granted ? { revisionUnavailableReason: PAGE_REVISION_MODEL_REQUIRED } : {}),
   };
 }

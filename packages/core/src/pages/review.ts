@@ -49,16 +49,17 @@ export function pageCommentSubmission(
 export function pageCommentActions(page: PageReview, comment: PageComment) {
   const canResolve = page.owner || comment.mine;
   const revision = comment.revision;
-  const canRevise =
-    page.canRequestRevision &&
-    comment.version === page.version &&
-    page.version === page.currentVersion &&
-    !comment.resolvedAt;
+  const current =
+    comment.version === page.version && page.version === page.currentVersion && !comment.resolvedAt;
+  // A ready draft belongs to the Page. Reviewing it does not dispatch another model call.
+  const canReviewDraft = page.owner && current && (page.canReviewDrafts ?? page.canRequestRevision);
   return {
     canResolve,
     canAsk:
-      canRevise && (!revision || revision.status === "failed" || revision.status === "cancelled"),
-    draftId: page.owner && canRevise && revision?.status === "ready" ? revision.id : null,
+      page.canRequestRevision &&
+      current &&
+      (!revision || revision.status === "failed" || revision.status === "cancelled"),
+    draftId: canReviewDraft && revision?.status === "ready" ? revision.id : null,
   };
 }
 
