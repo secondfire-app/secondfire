@@ -291,6 +291,16 @@ type Block = { kind: string; text?: string; name?: string; artifactId?: string }
       expect(after.files.find((file) => file.artifactId === artifact.id)?.botId).toBe(made.botId);
     }
     expect(artifacts.map((artifact) => artifact.botId)).toContain(agents.Grafica);
+    const disks = await db().$queryRaw<{ botId: string; disk: string; assigned: boolean }[]>`
+      SELECT DISTINCT o."botId", c.id AS disk, c."koalaBaseId" = b."computerId" AS assigned
+      FROM koala_use_origins o JOIN computers c ON c.id=o."fileComputerId"
+      JOIN bots b ON b.id=o."botId"
+      WHERE o.kind='file' AND o."sourceThreadId"=${chat} AND o."spaceId"=${owner.actor.spaceId}`;
+    expect(disks.map((row) => row.botId).sort()).toEqual(
+      [agents.Amministrazione, agents.Grafica].sort(),
+    );
+    expect(new Set(disks.map((row) => row.disk)).size).toBe(2);
+    expect(disks.every((row) => row.assigned)).toBe(true);
   }, 60_000);
 
   it("reminds the agent once when it says «te l'ho allegato» with no file, then tells the person", async () => {

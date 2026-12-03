@@ -102,6 +102,7 @@ function allowedCanonical(value: string | null, privateRoot: string | null) {
   );
 }
 async function computerKey(workspace: KoalaUseFileWorkspace) {
+  if (workspace.context.storedComputerId) return workspace.context.storedComputerId;
   const [row] = await workspace.prisma!.$queryRaw<Array<{ id: string }>>`
     SELECT COALESCE("computerId",id) AS id /* koala_use_file_computer */ FROM bots
     WHERE id=${workspace.botId} AND "spaceId"=${workspace.context.spaceId}`;

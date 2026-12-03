@@ -98,7 +98,7 @@ function workspace(input: KoalaUseFileBrowser): KoalaUseFileWorkspace {
     botId: input.botId,
     computerMode: input.computerMode,
     computer: async () => input.computer,
-    context: input.context,
+    context: { ...input.context, storedComputerId: input.storedComputerId },
     human: true,
   };
 }

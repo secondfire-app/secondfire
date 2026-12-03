@@ -289,6 +289,7 @@ export async function prepareRunComputer(
   if (!bot.computer) throw new Error("Bot has no computer");
   const work = { spaceId: run.spaceId, userId: run.userId, botId: bot.id, runId };
   const storedComputer = await koalaComputerForWork(deps.prisma, work, bot.computer);
+  context.storedComputerId = storedComputer.id;
   const computerMode = parseComputerMode(storedComputer.scope);
   const artifacts = deps.artifacts;
   const recentFilesInput = {
