@@ -135,6 +135,17 @@ function createDeps(
   );
   const send = vi.fn(async (_lanes: OutboundLane[]) => undefined);
   const txMock = {
+    $executeRaw: vi.fn(async (sql: TemplateStringsArray) => {
+      const statement = sql.join("?");
+      // These channel threads do not have a Koala chat row. The real metadata update matches zero rows.
+      if (
+        statement.includes('UPDATE koala_chats SET "updatedAt"') &&
+        statement.includes('WHERE "threadId"=?')
+      )
+        return 0;
+      if (statement.includes("INSERT INTO koala_chats_run_features")) return 0;
+      throw new Error("Unexpected channel message metadata mutation");
+    }),
     thread: { update: vi.fn(async () => ({ nextMessageSeq: 2 })) },
     message: {
       create: vi.fn(async ({ data }: { data: unknown }) => ({
