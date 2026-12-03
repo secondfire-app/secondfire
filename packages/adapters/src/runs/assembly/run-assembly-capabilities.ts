@@ -89,6 +89,7 @@ import {
 import { backgroundHelpersAllowed } from "../../tasks/background-helpers.js";
 import { TASK_CATALOG_GUIDANCE } from "../../tasks/task-catalog.prompt.js";
 import { agentConnectionTools, builtinAgentTools } from "../../tools/builtin.tool-definition.js";
+import { canRingWithVoice } from "../../voice/koala-company-voice.js";
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { APPROVED_EFFECT_REPLAY_ORDER } from "../lifecycle/run-effects.js";
 import { createRunWorkspaceCheckpoint, failRunBeforeTurn } from "../lifecycle/run-lifecycle.js";
@@ -834,21 +835,12 @@ export async function selectRunTools(
       koalaMemoryWriter,
       koalaJohnny: await koalaJohnnyToolsAllowed(deps.prisma, run, bot.id),
       ticketBoardEnabled,
-      // A call rings the bot's own person in its own app chat, and only once they set up a voice
-      // provider; other members of a shared Space reach it by message for now.
+      // Calls ring the bot’s owner in their private app chat using local or currently granted company voice.
       phoneCallsEnabled:
         deps.phoneCallsEnabled &&
         run.userId === bot.userId &&
         !conversationThread.externalConversationId &&
-        Boolean(
-          await deps.prisma.userVoiceCredential.findFirst({
-            where: {
-              userId: run.userId,
-              OR: [{ provider: "macos" }, { koalaVoiceModel: { not: null } }],
-            },
-            select: { id: true },
-          }),
-        ),
+        (await canRingWithVoice(deps.prisma, { ...run, botId: bot.id })),
       historyRetrievalEnabled: contextStrategy !== "current" && !unknownChannelSourceId,
       historyMyChats: myChatsAllowed,
       ownPromptOnly: ownerComputerRoutine,

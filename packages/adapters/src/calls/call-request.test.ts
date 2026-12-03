@@ -36,7 +36,9 @@ function prismaWith(options: {
     thread: { update: vi.fn(async () => ({ nextEventSeq: 1 })) },
     event: { create: vi.fn(async () => ({ seq: 0 })) },
     userVoiceCredential: {
-      findFirst: vi.fn(async () => (options.voice === false ? null : { id: "voice-1" })),
+      findMany: vi.fn(async () =>
+        options.voice === false ? [] : [{ provider: "macos", koalaVoiceModel: null }],
+      ),
     },
     message: {
       findFirst: vi.fn(async () => (options.recent ? { id: "earlier" } : null)),
@@ -60,13 +62,19 @@ function prismaWith(options: {
 
 describe("call_user", () => {
   it("only rings a one-to-one chat with a voice provider, once per cooldown", async () => {
-    const input = { userId: "user-1", threadId: "thread-1", groupChat: false };
+    const input = {
+      userId: "user-1",
+      spaceId: "space-1",
+      botId: "bot-1",
+      threadId: "thread-1",
+      groupChat: false,
+    };
     await expect(callRequestRefusal(prismaWith({}), input)).resolves.toBeNull();
     await expect(
       callRequestRefusal(prismaWith({}), { ...input, groupChat: true }),
     ).resolves.toMatch(/one-to-one/);
     await expect(callRequestRefusal(prismaWith({ voice: false }), input)).resolves.toMatch(
-      /voice provider/,
+      /Il servizio vocale lo configura l’azienda/,
     );
     await expect(callRequestRefusal(prismaWith({ recent: true }), input)).resolves.toMatch(
       /last 2 minutes/,
@@ -77,6 +85,8 @@ describe("call_user", () => {
     const prisma = prismaWith({});
     await callRequestRefusal(prisma, {
       userId: "user-1",
+      spaceId: "space-1",
+      botId: "bot-1",
       groupChat: false,
       now: Date.parse("2026-10-14T18:30:00Z"),
     });
@@ -99,6 +109,8 @@ describe("call_user", () => {
       await expect(
         callRequestRefusal(prisma, {
           userId: "user-1",
+          spaceId: "space-1",
+          botId: "bot-1",
           groupChat: false,
           now,
           phoneCallCooldownMinutes: minutes,
@@ -294,7 +306,9 @@ describe("requestUserCall security", () => {
         findUnique: vi.fn(async () => ({ status: "running" })),
         updateMany: vi.fn(async () => ({ count: 1 })),
       },
-      userVoiceCredential: { findFirst: vi.fn(async () => ({ id: "voice-1" })) },
+      userVoiceCredential: {
+        findMany: vi.fn(async () => [{ provider: "macos", koalaVoiceModel: null }]),
+      },
       message: {
         findFirst: vi.fn(async () => saved),
         create: vi.fn(async ({ data }: { data: { blocks: unknown } }) => {

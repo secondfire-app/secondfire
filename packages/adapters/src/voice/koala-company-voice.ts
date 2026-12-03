@@ -34,7 +34,7 @@ export function usableVoiceSelection(row: { provider: string; koalaVoiceModel?: 
 
 /** Matches the digest in koala_model_resource. The picker needs no credential or secret identifiers. */
 export async function companyVoiceChoices(
-  prisma: PrismaClient,
+  prisma: Pick<PrismaClient, "organizationModelConnection">,
   scope: VoiceScope,
   provider?: string,
 ) {
@@ -78,6 +78,28 @@ export async function companyVoiceChoices(
         },
       ];
     }),
+  );
+}
+
+/** A saved company voice can ring only while this person and agent still share its grant. */
+export async function canRingWithVoice(
+  prisma: Pick<PrismaClient, "organizationModelConnection" | "userVoiceCredential">,
+  scope: VoiceScope & { botId: string },
+) {
+  const saved = await prisma.userVoiceCredential.findMany({
+    where: {
+      userId: scope.userId,
+      OR: [{ provider: "macos" }, { koalaVoiceModel: { not: null } }],
+    },
+    select: { provider: true, koalaVoiceModel: true },
+  });
+  if (saved.some((row) => row.provider === "macos")) return true;
+  if (!saved.length) return false;
+  const choices = await companyVoiceChoices(prisma, scope);
+  return choices.some(
+    (choice) =>
+      voiceOperationModel(choice.provider, "synthesize", choice.model) === choice.model &&
+      saved.some((row) => row.provider === choice.provider && row.koalaVoiceModel === choice.id),
   );
 }
 

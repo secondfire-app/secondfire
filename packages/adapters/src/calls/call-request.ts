@@ -23,11 +23,14 @@ import {
   runAsSystem,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
+  withKoalaModelSubject,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { advisoryLock } from "../locks/advisory-lock.js";
 import { publishMessage, runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
+
+import { canRingWithVoice, KOALA_COMPANY_VOICE_REQUIRED } from "../voice/koala-company-voice.js";
 
 const REASON_MAX = 120;
 const OPENING_MAX = 240;
@@ -36,20 +39,18 @@ type CallRequestStatus = CallRequestBlock["status"];
 
 /** Why the bot may not ring the user right now, or null when it may. */
 export async function callRequestRefusal(
-  prisma: Pick<PrismaClient, "message" | "userVoiceCredential">,
-  input: { userId: string; groupChat: boolean; now?: number; phoneCallCooldownMinutes?: number },
+  prisma: Pick<PrismaClient, "message" | "userVoiceCredential" | "organizationModelConnection">,
+  input: {
+    userId: string;
+    spaceId: string;
+    botId: string;
+    groupChat: boolean;
+    now?: number;
+    phoneCallCooldownMinutes?: number;
+  },
 ): Promise<string | null> {
   if (input.groupChat) return "Calls work in a one-to-one chat only. Send a message instead.";
-  const voice = await prisma.userVoiceCredential.findFirst({
-    where: {
-      userId: input.userId,
-      OR: [{ provider: "macos" }, { koalaVoiceModel: { not: null } }],
-    },
-    select: { id: true },
-  });
-  if (!voice) {
-    return "The user has not connected a voice provider, so they cannot take a call. Send a message instead.";
-  }
+  if (!(await canRingWithVoice(prisma, input))) return KOALA_COMPANY_VOICE_REQUIRED;
   const minutes = input.phoneCallCooldownMinutes ?? phoneCallSettings().phoneCallCooldownMinutes;
   const since = new Date((input.now ?? Date.now()) - minutes * 60_000);
   const recent = await prisma.message.findFirst({
@@ -213,7 +214,7 @@ export async function requestUserCall(
   if ("error" in request) return request;
   // The call cooldown is per person across all their Spaces; every other read and
   // write here names the run's own thread.
-  const result = await runAsSystem("check the call cooldown across the user's Spaces", () =>
+  const ring = () =>
     deps.prisma.$transaction(async (tx) => {
       await advisoryLock(tx, "call", run.userId, "joined");
       const target = await tx.thread.findFirst({
@@ -264,7 +265,9 @@ export async function requestUserCall(
         firstResponseRunId: event.firstResponse ? run.id : undefined,
         botName: target.bot.name,
       };
-    }, THREAD_LOCK_TRANSACTION_OPTIONS),
+    }, THREAD_LOCK_TRANSACTION_OPTIONS);
+  const result = await withKoalaModelSubject({ ...run, runId: run.id }, () =>
+    runAsSystem("check voice grants and the call cooldown across the user's Spaces", ring),
   );
   if ("error" in result) return result;
   await deps.events

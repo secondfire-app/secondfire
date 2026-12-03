@@ -166,7 +166,7 @@ suite("hosted speech dispatch (PostgreSQL, offline adapter)", () => {
         ).text,
       ).toBeTruthy();
       await expect(synthesizeVoice(deps, actor, { text: "Over allowance" })).rejects.toThrow(
-        "Add a voice provider key",
+        "Il servizio vocale lo configura l’azienda. Scegli la voce locale o un modello vocale aziendale disponibile.",
       );
     });
     const costs = await system.speechCost.findMany({
