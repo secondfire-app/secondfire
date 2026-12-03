@@ -6,6 +6,7 @@ import { ComposioConnector, FakeComposioClient } from "@rakazo/adapters";
 import { grantConnectedKoalaTestModel } from "@rakazo/db/koala-access-fixtures-test-support";
 import { describe, expect, it, vi } from "vitest";
 import { discardBotIntroRun } from "../discard-bot-intro.js";
+import { readEvalRunFileBytes } from "../evals/run-file-evidence.js";
 import { sessionCookieHeader } from "../index.js";
 import { startModelEmulator } from "../model-emulator.js";
 import { asSystem } from "../system-db.js";
@@ -21,6 +22,15 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
     const model = await startModelEmulator({
       apiKey: fixtureKey,
       steps: [
+        {
+          expect(request) {
+            expect(request.tools).toContainEqual(
+              expect.objectContaining({ function: expect.objectContaining({ name: "noop" }) }),
+            );
+            expect(JSON.stringify(request.messages)).toContain("OK?");
+          },
+          response: { type: "text", text: "OK" },
+        },
         {
           expect(request) {
             expect(JSON.stringify(request.messages)).toContain("image/png");
@@ -101,9 +111,8 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
         cookie,
         "models/connect",
         {
-          provider: model.model.provider,
+          provider: "local",
           modelId: model.model.id,
-          baseUrl: model.baseUrl,
           apiKey: fixtureKey,
           supportsImages: false,
         },
@@ -112,9 +121,10 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
       await grantConnectedKoalaTestModel(handles.prisma, actor, company, bot.id);
       await rpc(handles.app, cookie, "bots/update", {
         botId: bot.id,
-        modelProvider: model.model.provider,
+        modelProvider: "local",
         modelId: model.model.id,
       });
+      expect(model.requests).toHaveLength(1);
       const artifact = await rpc<{ id: string }>(handles.app, cookie, "artifacts/create", {
         botId: bot.id,
         name: "picture.png",
@@ -134,7 +144,7 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
         body: JSON.stringify({ json: { ...input, imageHandling: "confirm" } }),
       });
       expect(rejected.status, await rejected.text()).toBe(409);
-      expect(model.requests).toHaveLength(0);
+      expect(model.requests).toHaveLength(1);
       const sent = await rpc<{ runId: string }>(handles.app, cookie, "threads/send", {
         ...input,
         imageHandling: "file",
@@ -168,16 +178,24 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
           },
         ]),
       );
-      const imageFile = await rpc<{ contentBase64: string }>(
+      const imageFile = await readEvalRunFileBytes(
+        handles,
+        { ...actor, botId: bot.id },
+        sent.runId,
+        attachmentPath,
+      );
+      const downloaded = await rpc<{ contentBase64: string }>(
         handles.app,
         cookie,
-        "computer/downloadFile",
+        "artifacts/get",
         {
           botId: bot.id,
-          path: `attachments/${artifact.id}.png`,
+          artifactId: artifact.id,
         },
       );
-      expect(imageFile.contentBase64).toBe(Buffer.from([137, 80, 78, 71]).toString("base64"));
+      const expected = Buffer.from([137, 80, 78, 71]);
+      expect(Buffer.from(imageFile)).toEqual(expected);
+      expect(downloaded.contentBase64).toBe(expected.toString("base64"));
     } finally {
       try {
         await stop?.();

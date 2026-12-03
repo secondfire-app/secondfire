@@ -5,7 +5,7 @@ import { koalaComputerForWork, parseComputerMode, runAsTenant } from "@rakazo/db
 import { koalaUseReadFile } from "../../../adapters/src/koala-use-files.js";
 
 /** A trial observes the file where its run wrote it, using that run's audience and normal file policy. */
-export async function readEvalRunFile(
+export async function readEvalRunFileBytes(
   handles: { prisma: PrismaClient; sandbox: SandboxProvider },
   actor: { spaceId: string; userId: string; botId: string },
   runId: string,
@@ -20,7 +20,7 @@ export async function readEvalRunFile(
     });
     if (!run.bot.computer) throw new Error("The trial run has no computer");
     const disk = await koalaComputerForWork(handles.prisma, scope, run.bot.computer);
-    const bytes = await koalaUseReadFile(
+    return koalaUseReadFile(
       handles.sandbox,
       {
         prisma: handles.prisma,
@@ -29,6 +29,7 @@ export async function readEvalRunFile(
         computer: async () => toComputerRef(disk),
         context: {
           ...scope,
+          storedComputerId: disk.id,
           operationId: runId,
           traceId: runId,
           signal: new AbortController().signal,
@@ -37,6 +38,9 @@ export async function readEvalRunFile(
       path,
       { maxBytes: 2 * 1024 * 1024 },
     );
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   });
+}
+
+export async function readEvalRunFile(...args: Parameters<typeof readEvalRunFileBytes>) {
+  return new TextDecoder("utf-8", { fatal: true }).decode(await readEvalRunFileBytes(...args));
 }

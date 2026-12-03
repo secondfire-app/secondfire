@@ -1,4 +1,4 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
+import type { AdapterContext, AgentRunRequest } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import { disabledBuiltinToolSet, koalaJohnnyDisabledTools } from "@rakazo/contracts";
 import {
@@ -283,7 +283,8 @@ export async function prepareRunComputer(
 ) {
   const { deps, run, runId, computerUse } = hold;
   const { bot } = parts.records;
-  const { context, runAbortController } = parts.connected;
+  const { runAbortController } = parts.connected;
+  const context: AdapterContext = parts.connected.context;
   const { currentTurnMessage, history, historyMessages, turnBlocks } = parts.turnContext;
   const { resolved, runModelId, runModelProvider } = parts.model;
   if (!bot.computer) throw new Error("Bot has no computer");

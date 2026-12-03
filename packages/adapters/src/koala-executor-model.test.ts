@@ -49,6 +49,8 @@ it.each([
       findUnique: vi.fn(async () => null),
       findUniqueOrThrow: vi.fn(async () => ({})),
       updateMany: vi.fn(async () => ({ count: 1 })),
+      update: vi.fn(async () => ({})),
+      count: vi.fn(async () => 0),
       create: vi.fn(async () => ({ id: "attempt-a" })),
     });
     const tables: Record<string, ReturnType<typeof empty>> = {};
@@ -57,6 +59,7 @@ it.each([
         if (Reflect.has(target, key)) return Reflect.get(target, key, receiver);
         if (key === "$transaction") return async (fn: (tx: PrismaClient) => unknown) => fn(prisma);
         if (key === "$queryRaw") return async () => [];
+        if (key === "$executeRaw") return async () => 0;
         tables[String(key)] ??= empty();
         return tables[String(key)];
       },
@@ -123,7 +126,9 @@ it.each([
     } as never);
     const outcome = await executor
       .continueRun(run.id, "worker-a")
-      .catch((error: unknown) => String(error));
+      .catch((error: unknown) =>
+        error instanceof Error ? String(error.cause ?? error) : String(error),
+      );
     expect(probe.resolve).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
