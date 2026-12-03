@@ -1,9 +1,9 @@
 import type { PrismaClient } from "@rakazo/db";
-import { runAsTenant, withKoalaAccessSubject } from "@rakazo/db";
+import { appliedModelRole, runAsTenant, withKoalaAccessSubject } from "@rakazo/db";
 import {
   companyModelForChoice,
+  memberOrganizationMainModel,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
-  resolveMemberMainModel,
 } from "../models/model-roles.js";
 
 export const PAGE_REVISION_MODEL_REQUIRED =
@@ -30,25 +30,34 @@ export async function pageRevisionModel(prisma: PrismaClient, page: RevisionPage
   if (!page.bot) return null;
   const bot = page.bot;
   const owner = { spaceId: page.spaceId, userId: page.userId };
-  const payer = await withKoalaAccessSubject(owner, () =>
+  // The author's saved default identifies the agent's model when it does not have a pin.
+  // Entitlement to dispatch belongs to the requester and the Page agent in this office.
+  const selected = await withKoalaAccessSubject(owner, () =>
     runAsTenant(owner, async () => {
-      const main = await resolveMemberMainModel({ prisma }, owner);
-      const provider = bot.modelProvider ?? main?.provider;
-      const modelId = bot.modelId ?? main?.modelId;
-      if (!provider || !modelId) return null;
-      const selected =
-        main?.provider === provider && main.modelId === modelId && main.organizationConnectionId
-          ? ORGANIZATION_MODEL_CONNECTION_PREFIX + main.organizationConnectionId
-          : undefined;
-      const connectionId = await companyModelForChoice(prisma, owner, provider, modelId, selected);
-      return connectionId ? { connectionId, provider, modelId } : null;
+      const { primary } = await appliedModelRole(prisma, owner, "main");
+      if (primary?.credentialId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX)) return primary;
+      const former = await memberOrganizationMainModel(prisma, owner);
+      return former?.organizationConnectionId
+        ? {
+            provider: former.provider,
+            modelId: former.modelId,
+            credentialId: ORGANIZATION_MODEL_CONNECTION_PREFIX + former.organizationConnectionId,
+          }
+        : null;
     }),
   );
-  if (!payer) return null;
+  const provider = bot.modelProvider ?? selected?.provider;
+  const modelId = bot.modelId ?? selected?.modelId;
+  if (!provider || !modelId) return null;
+  const pinned =
+    selected?.provider === provider && selected.modelId === modelId
+      ? selected.credentialId
+      : undefined;
   const requester = { spaceId: page.spaceId, userId, botId: bot.id };
-  return (await withKoalaAccessSubject(requester, () =>
-    companyModelForChoice(prisma, requester, payer.provider, payer.modelId, payer.connectionId),
-  ))
-    ? payer
-    : null;
+  const connectionId = await withKoalaAccessSubject(requester, () =>
+    runAsTenant(requester, () =>
+      companyModelForChoice(prisma, requester, provider, modelId, pinned),
+    ),
+  );
+  return connectionId ? { connectionId, provider, modelId } : null;
 }

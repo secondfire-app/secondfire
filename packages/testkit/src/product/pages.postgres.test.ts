@@ -778,6 +778,11 @@ describePages("pages", () => {
     await db().user.update({ where: { id: colleagueId }, data: { emailVerified: true } });
     await rpc(app, owner, "pageReviews/grant", { pageId, email: colleagueEmail });
     await grantRevisionColleagues(model, [colleagueId]);
+    // The author receives the draft. Only the requesting colleague and the agent need spending rights.
+    await db()
+      .$executeRaw`DELETE FROM koala_level_grants WHERE "spaceId"=${model.actor.spaceId} AND kind='model'
+      AND recipient='person' AND who=${model.actor.userId} AND resource=koala_model_resource(${model.company.id.slice("organization:".length)},${model.company.modelId})`;
+    expect((await ask(owner)).status).toBe(403);
     await allowRevisionRecipient(colleague, pageId);
     revisionCalls.mockResolvedValueOnce(page("Consented revision"));
     expect(
