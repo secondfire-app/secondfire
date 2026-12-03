@@ -5,6 +5,7 @@ import type { PrismaClient } from "../database/client.js";
 import { createDb } from "../database/client.js";
 import { asSystem, runAsTenant } from "../database/row-security.js";
 import { seedKoalaAgentGrant } from "../koala-access-fixtures.test-support.js";
+import { createKoalaChatsService } from "../koala-chats-service.js";
 import { leaveSpace } from "../spaces/space-members.js";
 import { createThreadMessage } from "./messages.js";
 import {
@@ -109,9 +110,28 @@ describePostgres("each member's own read state (PostgreSQL)", () => {
       },
       include: { thread: true },
     });
-    threadId = bot.thread!.id;
-    // Koala: Ada shares the Space's bot with Bea; membership alone would not show her its chat.
     await seedKoalaAgentGrant(prisma, { spaceId: space, botId: bot.id, userId: bea });
+    const guest = { userId: bea, spaceId: space };
+    expect(
+      await runAsTenant(guest, () =>
+        prisma.thread.findFirst({
+          where: { id: bot.thread!.id },
+          select: { id: true },
+        }),
+      ),
+    ).toBeNull();
+    // Ada invites Bea to this conversation by name. Company-wide activity is for internal members.
+    const chat = await createKoalaChatsService(prisma).createShared(
+      { userId: ada, spaceId: space },
+      {
+        botId: bot.id,
+        clientNonce: randomUUID(),
+        title: "Cena di sabato",
+        people: [bea],
+      },
+    );
+    expect(chat.userIds).toEqual([bea]);
+    threadId = chat.threadId;
   });
 
   afterAll(async () => {
