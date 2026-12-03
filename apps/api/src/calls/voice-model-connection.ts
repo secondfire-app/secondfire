@@ -153,7 +153,12 @@ export async function voiceCredentialServer(
     actor,
     row.provider,
     row.koalaVoiceModel,
-  ).catch(() => undefined);
+  ).catch(() => {
+    getLogger().warn("company voice endpoint unavailable for disclosure", {
+      provider: row.provider,
+    });
+    return undefined;
+  });
   return company ? openAiCompatibleVoiceServer(company.apiKey) : undefined;
 }
 

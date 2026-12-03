@@ -43,7 +43,7 @@ import {
   voicePreferenceTarget,
   withTransactionRetry,
 } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import { getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context, Hono } from "hono";
 import type { isTrustedOrigin } from "../auth/trusted-origins.js";
@@ -683,10 +683,14 @@ export async function updateVoiceSpeechModel(
     ? await voiceProviderFor(deps, input.provider, company)
     : undefined;
   const voices = provider
-    ? await bestEffort(
-        "list the voices of the granted speech model",
-        provider.listVoices(company.apiKey, voiceContext(actor, input.signal), { model }),
-      )
+    ? await provider
+        .listVoices(company.apiKey, voiceContext(actor, input.signal), { model })
+        .catch(() => {
+          getLogger().warn("voice catalog unavailable when saving a granted model", {
+            provider: input.provider,
+          });
+          return undefined;
+        })
     : undefined;
   await company.authorize();
   const saved = await saveCompanySpeechPreference(
