@@ -10385,6 +10385,11 @@ msgstr "Zum Admin machen"
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
+msgid "Propose installation"
+msgstr "Installation vorschlagen"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
 msgid "Make common"
 msgstr "Allen zugänglich machen"
 

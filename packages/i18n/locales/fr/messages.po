@@ -10385,6 +10385,11 @@ msgstr "Nommer administrateur"
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
+msgid "Propose installation"
+msgstr "Proposer une installation"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
 msgid "Make common"
 msgstr "Rendre commun"
 

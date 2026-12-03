@@ -10385,6 +10385,11 @@ msgstr "Beheerder maken"
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
+msgid "Propose installation"
+msgstr "Installatie voorstellen"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
 msgid "Make common"
 msgstr "Gemeenschappelijk maken"
 

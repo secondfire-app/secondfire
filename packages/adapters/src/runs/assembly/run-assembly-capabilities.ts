@@ -284,7 +284,7 @@ export async function prepareRunComputer(
   const { deps, run, runId, computerUse } = hold;
   const { bot } = parts.records;
   const { runAbortController } = parts.connected;
-  const context: AdapterContext = parts.connected.context;
+  const context: AdapterContext & { botId: string; runId: string } = parts.connected.context;
   const { currentTurnMessage, history, historyMessages, turnBlocks } = parts.turnContext;
   const { resolved, runModelId, runModelProvider } = parts.model;
   if (!bot.computer) throw new Error("Bot has no computer");

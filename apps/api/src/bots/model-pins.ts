@@ -1,13 +1,22 @@
 import { ORPCError } from "@orpc/server";
 import type { parseModelSecret } from "@rakazo/adapters";
-import { findConnectedModelCredential } from "@rakazo/adapters";
+import {
+  assertUpstreamModelProviderAllowed,
+  findConnectedModelCredential,
+  koalaModelChoiceError,
+} from "@rakazo/adapters";
 import type { Actor, ModelDisconnectPreview } from "@rakazo/contracts";
 import {
   MAX_MODEL_DISCONNECT_NAMES,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   usableModelId,
 } from "@rakazo/contracts";
-import { modelCredentialProviderFilter, modelRoleTarget, runAsSystem } from "@rakazo/db";
+import {
+  modelCredentialProviderFilter,
+  modelRoleTarget,
+  runAsSystem,
+  withKoalaAccessSubject,
+} from "@rakazo/db";
 import type { RouterDeps } from "../router.js";
 
 /**
@@ -207,4 +216,26 @@ export async function modelDisconnectPreview(
     usedBy: names.slice(0, MAX_MODEL_DISCONNECT_NAMES),
     usedByTotal: botCount + routineCount,
   };
+}
+
+export async function assertRoutineModel(
+  actor: Actor,
+  botId: string,
+  model: { modelProvider?: string | null; modelId?: string | null },
+  modelRoleCatalog: (
+    actor: Actor,
+    role: "main",
+  ) => Promise<readonly { provider: string; id: string }[]>,
+) {
+  if (!model.modelProvider || !model.modelId) return;
+  const refused = koalaModelChoiceError(model.modelProvider, model.modelId);
+  if (refused) throw new ORPCError("BAD_REQUEST", { message: refused });
+  assertUpstreamModelProviderAllowed(model.modelProvider);
+  const options = await withKoalaAccessSubject({ ...actor, botId }, () =>
+    modelRoleCatalog(actor, "main"),
+  );
+  if (
+    !options.some((entry) => entry.provider === model.modelProvider && entry.id === model.modelId)
+  )
+    throw new ORPCError("BAD_REQUEST", { message: "Scegli un modello collegato dall’azienda." });
 }

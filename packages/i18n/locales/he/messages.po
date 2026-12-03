@@ -10385,6 +10385,11 @@ msgstr "הפיכה למנהל"
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
+msgid "Propose installation"
+msgstr "הצעת התקנה"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
 msgid "Make common"
 msgstr "להפוך למשותף"
 

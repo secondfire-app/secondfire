@@ -11,6 +11,7 @@ import type { BuiltinToolName } from "@rakazo/contracts";
  * label here fails the type check.
  */
 const TOOL_LABELS: Record<BuiltinToolName, () => string> = {
+  installation_propose: () => t({ context: "Koala tool name", message: "Propose installation" }),
   koala_make_common: () => t({ context: "Koala tool name", message: "Make common" }),
   koala_prepare_email: () => t({ context: "Koala tool name", message: "Koala prepare email" }),
   johnny_turn_errors: () => t({ context: "Koala tool name", message: "Johnny turn errors" }),

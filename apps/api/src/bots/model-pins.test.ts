@@ -1,6 +1,5 @@
 import type { Actor } from "@rakazo/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RouterDeps } from "../router.js";
 import { assertRoutineModel } from "./model-pins.js";
 
 const actor = { userId: "user-fixture", spaceId: "space-fixture" } as Actor;
@@ -14,32 +13,24 @@ afterEach(() => {
 describe("a routine's model pin", () => {
   it("refuses a provider the deployment allowlist leaves out, before reading credentials", async () => {
     process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = "openrouter";
-    const deps = {
-      prisma: {
-        userModelCredential: { findFirst: vi.fn() },
-        secret: { findFirst: vi.fn() },
-      },
-      secrets: { load: vi.fn() },
-    } as unknown as RouterDeps;
+    const catalog = vi.fn();
     await expect(
       assertRoutineModel(
-        deps,
         actor,
+        "invented-bot",
         { modelProvider: "anthropic", modelId: "claude-haiku-5-5" },
-        {} as never,
+        catalog,
       ),
     ).rejects.toThrow("This model provider is not allowed on this server.");
-    expect(deps.prisma.userModelCredential.findFirst).not.toHaveBeenCalled();
+    expect(catalog).not.toHaveBeenCalled();
   });
 
   it("leaves a routine without its own pin alone", async () => {
     process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = "openrouter";
-    const deps = {
-      prisma: {},
-      secrets: {},
-    } as unknown as RouterDeps;
+    const catalog = vi.fn();
     await expect(
-      assertRoutineModel(deps, actor, { modelProvider: null, modelId: null }, {} as never),
+      assertRoutineModel(actor, "invented-bot", { modelProvider: null, modelId: null }, catalog),
     ).resolves.toBeUndefined();
+    expect(catalog).not.toHaveBeenCalled();
   });
 });

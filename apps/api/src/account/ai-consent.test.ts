@@ -73,9 +73,11 @@ function grantModel(deps: RouterDeps, modelId: string) {
   vi.mocked(deps.prisma.organizationModelConnection.findMany).mockResolvedValue([
     connection,
   ] as never);
-  vi.mocked(deps.prisma.organizationModelConnection.findFirst).mockImplementation(
-    async ({ where }) => (where?.id === connection.id ? (connection as never) : null),
-  );
+  Object.assign(deps.prisma.organizationModelConnection, {
+    findFirst: vi.fn(async (args: { where?: { id?: string } }) =>
+      args.where?.id === connection.id ? connection : null,
+    ),
+  });
 }
 describe("consent grants", () => {
   it("omits an archived memory recipient without reading its saved configuration", async () => {

@@ -25,6 +25,7 @@ it("names every built-in tool in Italian", () => {
   i18n.load("it", italian as Messages);
   i18n.activate("it");
   expect(koalaToolLabel("remember")).toBe("Ricordare");
+  expect(koalaToolLabel("installation_propose")).toBe("Proporre un’installazione");
   expect(koalaToolLabel("save_shared_memory")).toBe("Salvare nella memoria condivisa");
   // None is left as the English technical name.
   expect(english.filter(([name, label]) => koalaToolLabel(name) === label)).toEqual([]);
