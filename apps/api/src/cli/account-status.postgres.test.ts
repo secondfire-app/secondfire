@@ -124,8 +124,8 @@ describePostgres("the operator's account status command (PostgreSQL)", { timeout
         createdAt: at,
       },
     });
-    await system.member.create({
-      data: { id: randomUUID(), organizationId, userId: mia.id, role: "guest", createdAt: at },
+    const membership = await system.member.create({
+      data: { id: randomUUID(), organizationId, userId: mia.id, role: "member", createdAt: at },
     });
     await system.spaceMember.create({
       data: {
@@ -143,6 +143,14 @@ describePostgres("the operator's account status command (PostgreSQL)", { timeout
       { userId: mia.id, spaceId, email: mia.email, isDeploymentOwner: false },
       { name: "Scout", description: "", instructions: "", notifyOnFinish: false },
     );
+
+    // Mia keeps the agent she created when she becomes a guest, but loses her appointment.
+    await system.member.update({ where: { id: membership.id }, data: { role: "guest" } });
+    expect(
+      await system.auditEvent.count({
+        where: { spaceId, targetId: mia.id, action: "access.guest_appointment_suspended" },
+      }),
+    ).toBe(1);
 
     expect((await command("deactivate", mia.email)).stdout.trim()).toBe("Deactivated");
     expect(await system.spaceMember.count({ where: { spaceId, userId: mia.id } })).toBe(0);
