@@ -43,7 +43,7 @@ import {
   voicePreferenceTarget,
   withTransactionRetry,
 } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context, Hono } from "hono";
 import type { isTrustedOrigin } from "../auth/trusted-origins.js";
@@ -55,6 +55,13 @@ import { hasDeploymentVoiceConsent } from "../voice/deployment-consent.js";
 import { voiceHttpError } from "../voice/http-errors.js";
 import { TRANSCRIBE, withSpeechCost } from "../voice/operator-cost.js";
 import type { SpeechSummarizer } from "./speech-summary.js";
+import {
+  resolveCompanyVoiceForSettings,
+  saveCompanySpeechPreference,
+  voiceModelDeps,
+} from "./voice-model-connection.js";
+
+export { voiceCredentialServer } from "./voice-model-connection.js";
 
 export interface VoiceDeps {
   prisma: PrismaClient;
@@ -177,31 +184,6 @@ export function toVoiceCredential(row: {
     ...(row.server?.transcriptionVocabulary
       ? { transcriptionVocabulary: row.server.transcriptionVocabulary }
       : {}),
-  };
-}
-
-/** Expose only the endpoint of the company model granted to this reader. */
-export async function voiceCredentialServer(
-  deps: VoiceDeps,
-  actor: Actor,
-  row: { provider: string; koalaVoiceModel?: string | null },
-) {
-  if (row.provider !== OPENAI_COMPATIBLE_VOICE_PROVIDER_ID || !row.koalaVoiceModel)
-    return undefined;
-  const company = await resolveCompanyVoice(
-    voiceModelDeps(deps),
-    actor,
-    row.provider,
-    row.koalaVoiceModel,
-  ).catch(() => undefined);
-  return company ? openAiCompatibleVoiceServer(company.apiKey) : undefined;
-}
-
-function voiceModelDeps(deps: VoiceDeps) {
-  return {
-    prisma: deps.prisma,
-    secretStore: deps.secrets,
-    mcpAllowPrivateEndpoint: deps.env?.mcpAllowPrivateEndpoint,
   };
 }
 
@@ -518,15 +500,12 @@ export async function persistVoiceCredential(
   }
   const company = local
     ? undefined
-    : await withVoiceConnection(input.provider, true, () =>
-        resolveCompanyVoice(
-          voiceModelDeps(deps),
-          actor,
-          input.provider,
-          input.modelCredentialId!,
-          undefined,
-          input.signal,
-        ),
+    : await resolveCompanyVoiceForSettings(
+        voiceModelDeps(deps),
+        actor,
+        input.provider,
+        input.modelCredentialId!,
+        input.signal,
       );
   if (input.speechModel && input.speechModel !== company?.model)
     throw new ORPCError("FORBIDDEN", { message: KOALA_COMPANY_VOICE_REQUIRED });
@@ -684,18 +663,46 @@ export async function updateVoiceSpeechModel(
   actor: Actor,
   input: { provider: string; speechModel: string; scope?: SettingsScope; signal?: AbortSignal },
 ): Promise<VoiceCredential> {
+  const entry = voiceCatalogEntry(input.provider);
+  if (!entry?.speechModel)
+    throw new ORPCError("BAD_REQUEST", {
+      message: "Questo servizio vocale non consente di scegliere il modello.",
+    });
+  const model = input.speechModel.trim();
   const loaded = await loadVoiceCredential(deps, actor, input.provider, input.scope, input.signal);
   if (
-    !loaded ||
-    !loaded.companyVoice ||
-    loaded.companyVoice.model !== input.speechModel.trim() ||
-    !("id" in loaded.cred)
+    !loaded?.companyVoice ||
+    loaded.companyVoice.model !== model ||
+    !("id" in loaded.cred) ||
+    !loaded.cred.koalaVoiceModel
   )
     throw new ORPCError("FORBIDDEN", { message: KOALA_COMPANY_VOICE_REQUIRED });
+  const company = loaded.companyVoice;
+  await company.authorize();
+  const provider = entry.speechModels
+    ? await voiceProviderFor(deps, input.provider, company)
+    : undefined;
+  const voices = provider
+    ? await bestEffort(
+        "list the voices of the granted speech model",
+        provider.listVoices(company.apiKey, voiceContext(actor, input.signal), { model }),
+      )
+    : undefined;
+  await company.authorize();
+  const saved = await saveCompanySpeechPreference(
+    deps.prisma,
+    actor,
+    input.scope,
+    loaded.cred.id,
+    loaded.cred.koalaVoiceModel,
+    model,
+    voices,
+  );
   return toVoiceCredential({
     ...loaded.cred,
+    ...saved,
     hasKey: false,
-    modelCredentialId: loaded.cred.koalaVoiceModel ?? undefined,
+    modelCredentialId: loaded.cred.koalaVoiceModel,
   });
 }
 

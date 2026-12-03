@@ -1,6 +1,7 @@
 import * as adapters from "@rakazo/adapters";
+import { testCompanyModelRow } from "@rakazo/adapters/koala-access-executor-test-support";
 import type { Actor } from "@rakazo/contracts";
-import * as db from "@rakazo/db";
+import type { PrismaClient } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { VoiceDeps } from "./voice.js";
 import { updateVoiceSpeechModel } from "./voice.js";
@@ -9,14 +10,27 @@ const actor = { userId: "user-1", spaceId: "space-1" } as Actor;
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe("updateVoiceSpeechModel", () => {
-  function speechDeps(
+  async function speechDeps(
     preference: { voiceId: string; isDefault: boolean } | null,
-    { overridden = false, provider = "fish-audio" } = {},
+    {
+      overridden = false,
+      provider = "fish-audio",
+      model = provider === "elevenlabs" ? "eleven_v4" : provider === "openrouter" ? "a/b" : "s1",
+    } = {},
   ) {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
+    const connection = testCompanyModelRow(actor, { provider, modelId: model });
+    const [grant] = await adapters.companyVoiceChoices(
+      { organizationModelConnection: connection } as unknown as PrismaClient,
+      actor,
+    );
+    if (!grant) throw new Error("Concessione vocale assente nel banco");
     const credential = {
+      koalaVoiceModel: grant.id,
       id: "cred-1",
       userId: actor.userId,
       provider,
@@ -24,6 +38,7 @@ describe("updateVoiceSpeechModel", () => {
     };
     const table = () => ({
       findUnique: vi.fn().mockResolvedValue(preference),
+      findFirst: vi.fn().mockResolvedValue(preference ? { ...preference, credential } : null),
       updateMany: vi.fn(),
       upsert: vi
         .fn()
@@ -34,6 +49,7 @@ describe("updateVoiceSpeechModel", () => {
         })),
     });
     const prisma = {
+      organizationModelConnection: connection,
       userVoiceCredential: { findFirst: vi.fn().mockResolvedValue(credential) },
       spaceSettingOverride: {
         findUnique: vi.fn().mockResolvedValue(overridden ? { setting: "voice" } : null),
@@ -58,7 +74,7 @@ describe("updateVoiceSpeechModel", () => {
   }
 
   it("stores the override without changing the selected voice", async () => {
-    const { deps, account, space } = speechDeps({ voiceId: "voice-1", isDefault: false });
+    const { deps, account, space } = await speechDeps({ voiceId: "voice-1", isDefault: false });
 
     await expect(
       updateVoiceSpeechModel(deps, actor, { provider: "fish-audio", speechModel: " s1 " }),
@@ -78,7 +94,7 @@ describe("updateVoiceSpeechModel", () => {
   });
 
   it("stores an ElevenLabs speech model", async () => {
-    const { deps, account } = speechDeps(
+    const { deps, account } = await speechDeps(
       { voiceId: "rachel", isDefault: true },
       { provider: "elevenlabs" },
     );
@@ -95,19 +111,19 @@ describe("updateVoiceSpeechModel", () => {
     );
   });
 
-  it("clears the override when the model is blank", async () => {
-    const { deps, account } = speechDeps({ voiceId: "voice-1", isDefault: true });
-
-    await expect(
-      updateVoiceSpeechModel(deps, actor, { provider: "fish-audio", speechModel: " " }),
-    ).resolves.toMatchObject({ speechModel: "" });
-    expect(account.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ update: { speechModel: null } }),
-    );
+  it("rejects a blank or different model without changing the selected grant", async () => {
+    const { deps, account } = await speechDeps({ voiceId: "voice-1", isDefault: true });
+    for (const speechModel of [" ", "s2"]) {
+      await expect(
+        updateVoiceSpeechModel(deps, actor, { provider: "fish-audio", speechModel }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    }
+    expect(account.upsert).not.toHaveBeenCalled();
+    expect(account.updateMany).not.toHaveBeenCalled();
   });
 
   it("stores a model before a voice is chosen without replacing the default", async () => {
-    const { deps, account } = speechDeps(null);
+    const { deps, account } = await speechDeps(null);
 
     await expect(
       updateVoiceSpeechModel(deps, actor, { provider: "fish-audio", speechModel: "s1" }),
@@ -122,7 +138,7 @@ describe("updateVoiceSpeechModel", () => {
   });
 
   it("writes the Space's own copy in a Space that overrides voice", async () => {
-    const { deps, account, space } = speechDeps(
+    const { deps, account, space } = await speechDeps(
       { voiceId: "voice-1", isDefault: true },
       { overridden: true },
     );
@@ -145,11 +161,11 @@ describe("updateVoiceSpeechModel", () => {
   });
 
   it("rejects speech models for other providers before writing", async () => {
-    const { deps, account } = speechDeps({ voiceId: "voice-1", isDefault: true });
+    const { deps, account } = await speechDeps({ voiceId: "voice-1", isDefault: true });
 
     await expect(
       updateVoiceSpeechModel(deps, actor, { provider: "openai", speechModel: "s1" }),
-    ).rejects.toThrow("This voice provider has no speech model.");
+    ).rejects.toThrow("Questo servizio vocale non consente di scegliere il modello.");
     expect(account.upsert).not.toHaveBeenCalled();
   });
 
@@ -157,18 +173,13 @@ describe("updateVoiceSpeechModel", () => {
     function modelVoices(...ids: string[]) {
       const listVoices = vi.fn().mockResolvedValue(ids.map((id) => ({ id, label: id })));
       vi.spyOn(adapters, "createVoiceProvider").mockReturnValue({ listVoices } as never);
-      vi.spyOn(db, "findVoiceCredential").mockResolvedValue({
-        id: "cred-1",
-        provider: "openrouter",
-        secretId: "secret-1",
-      } as never);
       return listVoices;
     }
 
     it("moves to the first voice of the new model when the current one is not listed", async () => {
-      const { deps, account } = speechDeps(
+      const { deps, account } = await speechDeps(
         { voiceId: "alloy", isDefault: true },
-        { provider: "openrouter" },
+        { provider: "openrouter", model: "mistral/v" },
       );
       const listVoices = modelVoices("en_paul", "fr_marie");
 
@@ -185,7 +196,7 @@ describe("updateVoiceSpeechModel", () => {
     });
 
     it("keeps the current voice when the new model has it", async () => {
-      const { deps, account } = speechDeps(
+      const { deps, account } = await speechDeps(
         { voiceId: "alloy", isDefault: true },
         { provider: "openrouter" },
       );
@@ -199,7 +210,7 @@ describe("updateVoiceSpeechModel", () => {
     });
 
     it("still saves the model when the voices cannot be listed", async () => {
-      const { deps, account } = speechDeps(
+      const { deps, account } = await speechDeps(
         { voiceId: "alloy", isDefault: true },
         { provider: "openrouter" },
       );
@@ -214,7 +225,7 @@ describe("updateVoiceSpeechModel", () => {
     });
 
     it("keeps the voice when the new model lists none", async () => {
-      const { deps, account } = speechDeps(
+      const { deps, account } = await speechDeps(
         { voiceId: "alloy", isDefault: true },
         { provider: "openrouter" },
       );

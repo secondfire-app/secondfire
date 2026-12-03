@@ -1,4 +1,5 @@
 import * as adapters from "@rakazo/adapters";
+import { testCompanyModelRow } from "@rakazo/adapters/koala-access-executor-test-support";
 import type { Actor } from "@rakazo/contracts";
 import { AI_DISCLOSURE_VERSION } from "@rakazo/contracts";
 import type * as Database from "@rakazo/db";
@@ -324,14 +325,31 @@ describe("deployment speech default", () => {
     expect(await effectiveVoiceStatus(deps(true), actor)).toMatchObject({ ready: false });
   });
   it("does not replace a broken explicit connection or decrypt it for status", async () => {
-    const d = deps(false, {
-      credential: { id: "saved", provider: "scripted", secretId: "missing" },
-      voiceId: "explicit",
-      isDefault: true,
-    });
-    expect(await effectiveVoiceStatus(d, actor)).toMatchObject({ voiceId: "explicit" });
-    expect(await loadDefaultVoiceCredential(d, actor)).toBeNull();
-    expect(d.secrets.load).not.toHaveBeenCalled();
+    const d = deps();
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
+    try {
+      const company = testCompanyModelRow(actor, { provider: "openai", modelId: "tts-1" });
+      Object.assign(d.prisma, { organizationModelConnection: company });
+      const [grant] = await adapters.companyVoiceChoices(d.prisma, actor);
+      if (!grant) throw new Error("Concessione vocale assente nel banco");
+      vi.mocked(d.prisma.userVoicePreference.findFirst).mockResolvedValue({
+        credential: { id: "saved", provider: "openai", koalaVoiceModel: grant.id },
+        voiceId: "explicit",
+        isDefault: true,
+      } as never);
+      vi.mocked(d.secrets.load).mockRejectedValue(new Error("Deposito inventato indisponibile"));
+      expect(await effectiveVoiceStatus(d, actor)).toMatchObject({
+        voiceId: "explicit",
+        provider: "openai",
+      });
+      expect(d.secrets.load).not.toHaveBeenCalled();
+      const charges = vi.mocked(admitSpeech).mock.calls.length;
+      await expect(loadDefaultVoiceCredential(d, actor)).rejects.toThrow();
+      expect(d.secrets.load).toHaveBeenCalled();
+      expect(admitSpeech).toHaveBeenCalledTimes(charges);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

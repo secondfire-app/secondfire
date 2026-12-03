@@ -144,9 +144,13 @@ describe("a self-hosted voice server's form", () => {
 describe("saving a voice connection linked to the model connection", () => {
   const save = (failure: unknown) => {
     vi.spyOn(adapters, "createVoiceProvider").mockReturnValue({ verify: vi.fn() } as never);
-    vi.spyOn(adapters, "resolveVoiceKey").mockRejectedValueOnce(failure);
+    vi.spyOn(adapters, "resolveCompanyVoice").mockRejectedValueOnce(failure);
     const deps = { prisma: {}, secrets: {} } as unknown as VoiceDeps;
-    return persistVoiceCredential(deps, actor, { provider: "xai", plaintext: "" });
+    return persistVoiceCredential(deps, actor, {
+      provider: "xai",
+      plaintext: "",
+      modelCredentialId: "a".repeat(64),
+    });
   };
 
   it.each([
@@ -164,7 +168,7 @@ describe("saving a voice connection linked to the model connection", () => {
   ])("explains a renewal that %s without quoting the provider", async (_case, failure) => {
     await expect(save(failure)).rejects.toMatchObject({
       code: "BAD_REQUEST",
-      message: "Couldn't use the xAI connection from Models. Try again.",
+      message: "Il modello vocale aziendale di xAI non è disponibile. Riprova.",
     });
   });
 
@@ -177,7 +181,7 @@ describe("saving a voice connection linked to the model connection", () => {
 
     expect(thrown).toMatchObject({
       code: "BAD_REQUEST",
-      message: "Couldn't use the xAI connection from Models. Try again.",
+      message: "Il modello vocale aziendale di xAI non è disponibile. Riprova.",
     });
     expect(thrown.cause).toBeUndefined();
   });

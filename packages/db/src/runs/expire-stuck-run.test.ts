@@ -193,19 +193,25 @@ describe("expireStuckRun", () => {
   describe("a takeover wait whose bot's screen someone holds", () => {
     function holdingScreen(controlUserId: string) {
       const client = tx({ status: "waiting_takeover" });
-      client.$queryRaw.mockImplementation((async (sql: TemplateStringsArray) =>
-        sql.join("").includes('"controlLeaseId"')
+      client.$queryRaw.mockImplementation((async (sql: TemplateStringsArray) => {
+        const query = sql.join("");
+        if (!query.includes('"controlLeaseId"')) return [];
+        expect(query).toContain('COALESCE(c."controlUserId",c."userId")=r."userId"');
+        expect(query).toContain('c."controlBotId"=r."botId"');
+        expect(query).toContain('NOT c."koalaQuarantined"');
+        return controlUserId === "user-1"
           ? [
               {
+                spaceId: "space-1",
                 botId: "bot-1",
                 userId: "user-1",
-                controlBotId: "bot-1",
-                controlLeaseId: "lease-1",
-                controlUserId,
-                computerUserId: "user-1",
+                koalaBaseId: null,
+                koalaAudienceKey: null,
+                koalaQuarantined: false,
               },
             ]
-          : []) as never);
+          : [];
+      }) as never);
       return client;
     }
     const expire = (client: ReturnType<typeof tx>) =>
