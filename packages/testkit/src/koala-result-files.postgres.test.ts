@@ -295,7 +295,8 @@ type Block = { kind: string; text?: string; name?: string; artifactId?: string }
       SELECT DISTINCT o."botId", c.id AS disk, c."koalaBaseId" = b."computerId" AS assigned
       FROM koala_use_origins o JOIN computers c ON c.id=o."fileComputerId"
       JOIN bots b ON b.id=o."botId"
-      WHERE o.kind='file' AND o."sourceThreadId"=${chat} AND o."spaceId"=${owner.actor.spaceId}`;
+      WHERE o.kind='file' AND o."sourceArtifactId" IS NULL
+        AND o."sourceThreadId"=${chat} AND o."spaceId"=${owner.actor.spaceId}`;
     expect(disks.map((row) => row.botId).sort()).toEqual(
       [agents.Amministrazione, agents.Grafica].sort(),
     );
