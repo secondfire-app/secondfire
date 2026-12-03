@@ -9,6 +9,59 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 02/12/2026 — Koala Team su tutti i dispositivi: si parte dall'app per Mac in Rust
+- Parole: «si dobbiamo dare un prodotto a tutti quindi app linux, window, iphone e android e web, non so se si può fare in rust per tutto»; poi «si sono d'accordo partiamo dal mac e credo che ci guadagniamo in velocità e memoria»; prima ancora, sulle novità dell'originale: «sono d'accordo di quelle spente o fuori puoi comunque prendere spunto e darmi delle idee anche se attualmente abbiamo un nostro server l'app per il mac sono daccordo anche io di farla in rust».
+- Fonte: chat Home del bot Koala Update, 02/12/2026 alle 13:47 UTC; chat Home del bot Koala Team, 02/12/2026 alle 13:58 UTC e nelle ore precedenti; segnalazioni `e262c09d` e `e91b1084` (fusa).
+- Cambia: Koala Team deve arrivare a tutti: Mac, Windows, Linux, iPhone, Android e web. Si parte dall'app per Mac in Rust, per guadagnare velocità e memoria, poi si allarga. Primo passo: un'indagine riletta, poi decide l'owner se e quando costruire. Nella lista delle novità dell'originale la voce 22 (app per Mac in Rust) era proposta «fuori»: l'owner l'ha ribaltata.
+- Applicata in: elemento 90 del bot Koala Team, «App di Koala Team su tutti i dispositivi: valutare Rust»; l'indagine è fatta e riletta da Grok 4.7 (rapporto `INDAGINE.md`, SHA-256 `75f8b4447da10f5e8812cf3e5682f8a3dab6c99054f2a6c3cbd3b8b777a0067e`): nessun rilievo residuo; misure di memoria e avvio ancora da fare. Nessuna costruzione autorizzata.
+
+## 02/12/2026 — Giro 12 dell'originale: chiavi personali per altri programmi, memorie esterne tolte, modelli collegati solo dall'azienda
+- Parole, risposte dell'owner nella chat Home di Koala Update:
+  - «dobbiamo accenderla e gestirla in maniera corretta anche su open ai posso creare una chiave e se me la rubano ... sono rischi dell user secondo me correggimi se sbaglio. eventualmente fammi una proposta di revisione ma è un ottima feature» (11:01 UTC), sulle chiavi personali con cui altri programmi usano gli agenti
+  - «1 ok 2 farei opzionale o con scadenza o illimitata 3 ok 4 ok 5 ok (cosa comporta? limita la funzionalità originale?) 6 ok» (11:51); «farei sempre opzionale anche quì» (11:52)
+  - «no questa va tolta dobbiamo per la memoria allinearci a koala build così da avere lo stesso meccanismo» (11:54); «anche supermemory e altri servizi vanno tolti» (11:55)
+  - «l'abbonamento viene gestito sempre e solo dall'azienda non può un utente dell'azienda inserire il proprio abbonamento o chiave in quanto koala team è pensato per le aziende» (12:16); «anche in build è uguale» (12:17)
+- Fonte: chat Home del bot Koala Update, 02/12/2026 dalle 11:01 alle 12:17 UTC, elemento 81; elenco delle scelte in `artifacts/koala-manager/aggiornamenti-rakazo/2026-11-27-scelte-owner.md` (il nome del file porta la data del giro, le scelte sono del 02/12); segnalazione `0349eb09`.
+- Cambia: (1) le chiavi personali per altri programmi restano accese come nell'originale, con una revisione Koala a parte: interruttore del titolare su chi può creare chiavi, scadenza scelta da chi crea la chiave (con scadenza o illimitata), chiavi limitate per agente e per lettura o lavoro, ogni uso nel Registro, «Avvisi solo verso indirizzi approvati» acceso di serie, notifica al titolare alla creazione di una chiave. (2) Da Koala Team si tolgono tutte le memorie esterne dell'originale (Supermemory, Honcho, Hindsight e quelle future) e la memoria si allinea a Koala Build, con lo stesso meccanismo. (3) I modelli li collega solo l'azienda, cioè il titolare e gli amministratori, con abbonamento OAuth o a consumo; nessun utente collega il proprio abbonamento o la propria chiave, in Koala Team e in Koala Build. Gli altri punti del giro sono nel file delle scelte.
+- Sostituisce in parte: 02/12/2026, «Modelli con il proprio abbonamento o a consumo, in Koala Team e in Koala Build»: resta l'abbonamento o il consumo, ma a collegarlo è solo l'azienda, non la persona.
+- Applicata in: due lavori separati in Koala Team (elementi 88 «Chiavi personali per altri programmi: regole di Koala Team» e 89 «Memoria di Koala Team: via le memorie esterne, allineata a Koala Build»), che partono dopo il giro 12 e sotto il tetto delle prove in attesa; la regola sui modelli è passata a Koala Build, che l'ha registrata nella sua memoria e nella sua architettura. Nessuna costruzione ancora.
+
+## 02/12/2026 — Guardia delle risorse: il disco libero scende da 40 a 30 GB
+- Parole: «cambia la regola da 40 a 30»
+- Fonte: chat Home del bot Koala Team, 02/12/2026 alle 12:20 UTC; segnalazione `8802a2ff`.
+- Cambia: il pavimento del disco libero passa da 40 a 30 GB (rosso sotto 30, giallo sotto 40), per tutti i progetti, non solo Koala.
+- Applicata in: `config/guardrails.yml` della skill director; scostamento del 03/12/2026: la modifica a 30 GB non è nella versione in uso, messa da parte in uno stash prima dell'unione della pull request #2 di Director, perché le soglie oggi sono in percentuale del disco (rosso 4% e almeno 15 GB, giallo 6,5% e almeno 25 GB, commit `1dd51ab` e `40db1f0`). Da confermare con l'owner se la regola dei 30 GB vale ancora o la sostituiscono le percentuali.
+
+## 02/12/2026 — Koala Build: approvata la specifica della memoria a spazi
+- Parole, risposte sull'elemento 72 di Koala Build:
+  - «Chi decide l'organizzazione di un progetto: la cartella nella barra laterale o un elenco a parte?» → «Barra laterale» (e1077)
+  - «Un computer collegato di un'altra persona riceve solo organizzazione e progetto, mai le tue regole personali: va bene?» → «Sì» (e1094)
+  - «Lavoro su un altro computer partito forse sì forse no: te lo segnalo e decidi tu, o lo rimando rischiando un doppione?» → «Me lo segnali, decido io» (e1112)
+  - «Sempre attiva, computer perso lo dichiaro io» (e1122)
+  - «Aggiungo alla specifica la protezione del computer perso?» → «Sì, cifratura e controllo del disco, blocco Touch ID facoltativo» (e1137)
+  - «Come ripristini la memoria su un computer nuovo?» → «Passkey, con codice di recupero di riserva» (e1200)
+  - «Si riapre da sola (A)» (e1251), sulla memoria dopo un riavvio
+  - «Riapprovi la specifica della memoria a spazi con queste aggiunte?» → «Sì, approvata» (e1305)
+- Fonte: elemento 72 del bot Koala Build, 02/12/2026, eventi e1077–e1305; segnalazione `54e20e6a`.
+- Cambia: la specifica della memoria a spazi, revisione 15 (commit `d1a263cf`, repository `koala-manager/koala-build`, ramo `matteoeusebi/spec-memoria-spazi`), è il riferimento per i lavori di codice. L'organizzazione di un progetto la decide la cartella nella barra laterale. Un computer collegato di un'altra persona riceve solo organizzazione e progetto, mai le regole personali. Un lavoro forse partito su un altro computer si segnala all'owner, che decide. La memoria resta sempre attiva anche senza rete; il computer perso lo dichiara l'owner. La memoria è cifrata sul disco, con controllo del disco cifrato e blocco Touch ID facoltativo. Su un computer nuovo si ripristina con la passkey, con un codice di recupero di riserva; il server non può leggere la memoria. Dopo un riavvio la memoria si riapre da sola.
+- Tocca: 02/12/2026, «Koala Build: approvato il piano della memoria e dei bot».
+
+## 02/12/2026 — Koala Build riparte da Orca 1.4.287 e si allinea ogni giorno con la versione intera
+- Parole: «dato che il grosso sono memoria e bot possiamo optare per versione intera una volta al giorno. consigli diu acciungere tutte le parti nuove a prescindere o di valutarne una a una?»; poi «adesso è memoria e bot ma se un domani modifichiamo qualcosaltro dobbiamo aggiungerlo»; poi «io partirei direttamente dalla versine 287 a questo punto».
+- Fonte: chat Home del bot Koala Build, 02/12/2026 alle 11:15 e 11:17 UTC; elemento 87, eventi e1279–e1288; segnalazione `00d9e852`.
+- Cambia: il fork di Koala Build riparte da Orca 1.4.287 intera e da lì si allinea una volta al giorno con la versione intera. Le funzioni nuove entrano tutte, tranne quelle che toccano le parti che modifichiamo noi, i servizi online di Orca e il marchio: su queste decide l'owner. Le parti nostre oggi sono memoria e bot; ogni altra parte che cambieremo si aggiunge all'elenco, che Koala Build calcola a ogni unione dai file cambiati.
+- Applicata in: worker di Koala Build che porta il fork a 1.4.287 con il ramo dell'originale e la procedura di unione giornaliera (elemento 87, e1288).
+
+## 02/12/2026 — I nostri prodotti si chiamano con il loro nome, non «versione di Orca» o «fork di Rakazo»
+- Parole: «non voglio che usiamo i nomi orca rakazo etc perchè è vero che abbiamo forkato i loro prodotti ma gli stiamo dando una nostra identità e voglio che si chiamino con il proprio nome»
+- Fonte: chat Home di Koala Team, 02/12/2026 alle 08:59 UTC; segnalazione `39f3977e`.
+- Cambia: in messaggi, documenti e rapporti si scrive Koala Team e Koala Build, mai «versione di Orca» o «fork di Rakazo»; per il progetto da cui arrivano gli aggiornamenti si dice «l'originale». I nomi tecnici restano solo dove servono al codice.
+
+## 02/12/2026 — Gli aggiornamenti dall'originale ripartono
+- Parole: «Sì, chiudi il giro e riaccendi»
+- Fonte: elemento 80 del bot Koala Team, 02/12/2026, evento e1176; segnalazione `5a95822a`.
+- Cambia: Koala Update chiude la corsa 12 (prove verdi e rilettura di un'altra casa), poi si riaccende l'automazione `koala-aggiornamento-rakazo`, spenta dal 27/11. Installare sul Koala vero resta un sì a parte dell'owner.
+
 ## 02/12/2026 — Koala Team: regole opposte, chi le sostituisce, chiavi all'importazione, avvisi e credito comune
 - Parole, cinque risposte alle domande sul confronto con l'architettura di Koala Build:
   - «Quando due persone insegnano agli agenti regole opposte, che cosa succede?» → «Chi ha titolo sostituisce la vecchia, gli altri hanno un'eccezione per sé»
@@ -22,7 +75,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 
 ## 02/12/2026 — Modelli con il proprio abbonamento o a consumo, in Koala Team e in Koala Build
 - Parole: «No al momento lasciamo due possibilità con abbonamento o a consumo»
-- Fonte: chat Home del bot Koala Server, 02/12/2026 alle 06:18 UTC; segnalazione `f1b35955`.
+- Fonte: chat Home del bot Koala Server, 02/12/2026 alle 06:18 UTC; segnalazione `f1b35955`. Confermata lo stesso giorno sull'elemento 77 di Koala Team (evento e1166): «Tutte e due: abbonamento proprio o consumo» (segnalazione `00193b13`, fusa); il credito comune ai due prodotti vale per la parte a consumo.
 - Cambia: in Koala Team e in Koala Build restano due possibilità per i modelli: l'abbonamento della persona, collegato con il login, oppure il consumo. Non vale più l'idea «Koala Team solo a consumo». Sul server di prova resta `KOALA_MODEL_PROVIDERS` con openai-codex, anthropic e xai collegati con il login.
 - Tocca: 02/12/2026, «Koala Build: approvata l'architettura di app e server» (Koala Build usa gli account dei modelli dell'utente); «Regole in vigore», qui sotto: «Gli abbonamenti sono per la prova», da rileggere alla luce di questa scelta.
 - Applicata in: configurazione del server di prova invariata (Koala Server, 02/12/2026).
