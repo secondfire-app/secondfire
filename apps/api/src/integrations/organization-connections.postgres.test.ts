@@ -229,18 +229,27 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
     expect(lookup).toHaveBeenCalledTimes(1);
   });
 
-  it("lets a member write a shared credential during use", async () => {
+  it("lets a member read the shared credential and reserves updates for admins", async () => {
+    const where = { id: `credential-${suffix}` };
     await runAsSystem("associate the test credential with the exact office mailbox", () =>
       prisma.connection.update({
         where: { id: sharedId },
-        data: { secretId: `credential-${suffix}` },
+        data: { secretId: where.id },
       }),
     );
-    const updated = await runAsTenant(identity("member", second), () =>
-      prisma.secret.update({
-        where: { id: `credential-${suffix}` },
-        data: { ciphertext: "refreshed" },
-      }),
+    await runAsTenant(identity("member", second), async () => {
+      await expect(prisma.secret.findUniqueOrThrow({ where })).resolves.toMatchObject({
+        ciphertext: "fixture",
+      });
+      await expect(
+        prisma.secret.update({ where, data: { ciphertext: "unauthorized" } }),
+      ).rejects.toMatchObject({ code: "P2025" });
+      await expect(prisma.secret.findUniqueOrThrow({ where })).resolves.toMatchObject({
+        ciphertext: "fixture",
+      });
+    });
+    const updated = await runAsTenant(identity("admin", second), () =>
+      prisma.secret.update({ where, data: { ciphertext: "refreshed" } }),
     );
     expect(updated.ciphertext).toBe("refreshed");
   });

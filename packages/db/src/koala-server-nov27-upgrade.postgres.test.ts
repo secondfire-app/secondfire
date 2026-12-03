@@ -64,6 +64,7 @@ const incoming = new Set([
   "29990162000000_koala_page_revision_model",
   "29990163000000_koala_internal_appointments",
   "29990164000000_koala_guest_review_policies",
+  "29990165000000_koala_organization_credential_barriers",
 ]);
 
 function copyInstalledHistory(destination: string) {
