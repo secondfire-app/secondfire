@@ -1,12 +1,12 @@
 import type { AgentRunModel } from "@rakazo/adapter-kit";
-import { APPROVED_ACTION_NOT_RUN_ERROR, isConversationalRun } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
-import { describe, expect, it, vi } from "vitest";
-import type * as ComputerLifecycle from "../../../adapters/src/computers/computer-lifecycle.js";
 import {
   createRunExecutor,
   testCompanyModelRow,
 } from "@rakazo/adapters/koala-access-executor-test-support";
+import { APPROVED_ACTION_NOT_RUN_ERROR, isConversationalRun } from "@rakazo/core";
+import { deferred } from "@rakazo/core/test-async";
+import { describe, expect, it, vi } from "vitest";
+import type * as ComputerLifecycle from "../../../adapters/src/computers/computer-lifecycle.js";
 import { PiAgentRuntime } from "../../../adapters/src/runtime/pi/pi-runtime.js";
 import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 

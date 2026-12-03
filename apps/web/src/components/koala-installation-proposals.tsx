@@ -106,9 +106,10 @@ export function KoalaOfficeRequests({ manager }: { manager: boolean }) {
               ) : (
                 <>
                   {preview?.id === row.id && (
-                    <p>
-                      {preview.detail} · {preview.digest}
-                    </p>
+                    <div>
+                      <p>{preview.detail}</p>
+                      <code>{preview.digest}</code>
+                    </div>
                   )}
                   <Button
                     disabled={change.busy}

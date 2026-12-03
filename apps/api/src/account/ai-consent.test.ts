@@ -1,3 +1,8 @@
+import { companyVoiceChoices, serializeModelSecret } from "@rakazo/adapters";
+import {
+  testCompanyModelRow,
+  testCompanyModelRows,
+} from "@rakazo/adapters/koala-access-executor-test-support";
 import type { Actor } from "@rakazo/contracts";
 import { AI_DISCLOSURE_VERSION } from "@rakazo/contracts";
 import type * as Database from "@rakazo/db";
@@ -78,6 +83,35 @@ function grantModel(deps: RouterDeps, modelId: string) {
       args.where?.id === connection.id ? connection : null,
     ),
   });
+}
+async function companyVoices(deps: RouterDeps, actor: Actor) {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
+  const models = [
+    { provider: "openai", modelId: "tts-1" },
+    { provider: "elevenlabs", modelId: "eleven_multilingual_v2" },
+    { provider: "openai-compatible", modelId: "kokoro" },
+  ];
+  const tables = models.map((model) =>
+    testCompanyModelRow(actor, model, undefined, "audio-" + model.provider),
+  );
+  Object.assign(deps.prisma.organizationModelConnection, testCompanyModelRows(tables));
+  const choices = await companyVoiceChoices(deps.prisma, actor);
+  const preference = (provider: string) => {
+    const choice = choices.find((row) => row.provider === provider);
+    if (!choice) throw new Error("Concessione vocale assente nel banco: " + provider);
+    return {
+      isDefault: true,
+      voiceId: "voce-inventata",
+      credential: { provider, koalaVoiceModel: choice.id },
+    };
+  };
+  vi.mocked(deps.prisma.userVoicePreference.findFirst).mockResolvedValue(
+    preference("openai") as never,
+  );
+  vi.mocked(deps.prisma.userVoicePreference.findMany).mockResolvedValue([
+    preference("openai"),
+  ] as never);
+  return preference;
 }
 describe("consent grants", () => {
   it("omits an archived memory recipient without reading its saved configuration", async () => {
@@ -327,9 +361,10 @@ describe("consent grants", () => {
   });
   it("discloses only the selected voice provider before a voice action", async () => {
     const { deps, actor } = setup();
+    const voice = await companyVoices(deps, actor);
     vi.mocked(deps.prisma.userVoicePreference.findMany).mockResolvedValue([
-      { credential: { provider: "openai" } },
-      { credential: { provider: "elevenlabs" } },
+      voice("openai"),
+      voice("elevenlabs"),
     ] as never);
     const status = await aiConsentStatus(deps, actor, { uses: ["voice"] });
     expect(status.recipients).toHaveLength(1);
@@ -343,6 +378,7 @@ describe("consent grants", () => {
   });
   it("rejects stale disclosures, unknown recipients, and a changed account or Space", async () => {
     const { deps, actor, upsert } = setup();
+    await companyVoices(deps, actor);
     const current = await aiConsentStatus(deps, actor);
     const input = {
       scope: current.scope,
@@ -373,21 +409,18 @@ describe("consent grants", () => {
 
 it("discloses the self-hosted voice origin without its encrypted key", async () => {
   const { deps, actor } = setup();
-  vi.mocked(deps.prisma.userVoicePreference.findFirst).mockResolvedValue({
-    credential: { provider: "openai-compatible", secretId: "voice-secret" },
-    voiceId: "af_heart",
-  } as never);
-  deps.prisma.secret.findFirst = vi
-    .fn()
-    .mockResolvedValue({ id: "voice-secret", ciphertext: "encrypted-fixture" });
+  const voice = await companyVoices(deps, actor);
+  vi.mocked(deps.prisma.userVoicePreference.findFirst).mockResolvedValue(
+    voice("openai-compatible") as never,
+  );
+  deps.env.mcpAllowPrivateEndpoint = true;
   deps.secrets = {
     load: vi.fn().mockResolvedValue(
-      JSON.stringify({
+      serializeModelSecret({
         kind: "openai_compatible",
         baseUrl: "http://100.64.0.10:8810/v1",
         apiKey: "local-test-key",
-        ttsModel: "kokoro",
-        sttModel: "whisper-1",
+        enabledModelIds: ["kokoro"],
       }),
     ),
     put: vi.fn(),
@@ -400,26 +433,11 @@ it("discloses the self-hosted voice origin without its encrypted key", async () 
 });
 
 it("discloses a separate self-hosted transcription server as its own recipient", async () => {
-  const { deps, actor } = setup();
-  vi.mocked(deps.prisma.userVoicePreference.findFirst).mockResolvedValue({
-    credential: { provider: "openai-compatible", secretId: "voice-secret" },
-    voiceId: "af_heart",
-  } as never);
-  deps.prisma.secret.findFirst = vi
-    .fn()
-    .mockResolvedValue({ id: "voice-secret", ciphertext: "encrypted-fixture" });
-  deps.secrets = {
-    load: vi.fn().mockResolvedValue(
-      JSON.stringify({
-        kind: "openai_compatible",
-        baseUrl: "http://100.64.0.10:8810/v1",
-        sttBaseUrl: "http://100.64.0.11:9000/v1",
-        ttsModel: "kokoro",
-        sttModel: "whisper-1",
-      }),
-    ),
-    put: vi.fn(),
-  } as never;
+  const { deps, actor } = includedSpeechSetup(
+    "http://100.64.0.10:8810/v1",
+    "http://100.64.0.11:9000/v1",
+    true,
+  );
   const status = await aiConsentStatus(deps, actor, { uses: ["voice"] });
   expect(status.recipients).toHaveLength(2);
   expect(JSON.stringify(status)).toContain("http://100.64.0.10:8810");
@@ -428,9 +446,10 @@ it("discloses a separate self-hosted transcription server as its own recipient",
 
 it("discloses the Space's own voices where it overrides voice", async () => {
   const { deps, actor } = setup();
+  const voice = await companyVoices(deps, actor);
   Object.assign(deps.prisma, {
     spaceVoicePreference: {
-      findMany: vi.fn(async () => [{ credential: { provider: "elevenlabs" } }]),
+      findMany: vi.fn(async () => [voice("elevenlabs")]),
     },
   });
   vi.mocked(deps.prisma.spaceSettingOverride.findUnique).mockResolvedValue({
@@ -443,9 +462,10 @@ it("discloses the Space's own voices where it overrides voice", async () => {
 
 it("asks about the account's voice provider when a voice action names the account copy", async () => {
   const { deps, actor } = setup();
+  const voice = await companyVoices(deps, actor);
   Object.assign(deps.prisma, {
     spaceVoicePreference: {
-      findFirst: vi.fn(async () => ({ credential: { provider: "elevenlabs" }, voiceId: "space" })),
+      findFirst: vi.fn(async () => voice("elevenlabs")),
     },
   });
   vi.mocked(deps.prisma.spaceSettingOverride.findUnique).mockResolvedValue({
@@ -462,9 +482,10 @@ it("asks about the account's voice provider when a voice action names the accoun
 
 it("grants the account's voice provider when the grant names the account copy", async () => {
   const { deps, actor, upsert } = setup();
+  const voice = await companyVoices(deps, actor);
   Object.assign(deps.prisma, {
     spaceVoicePreference: {
-      findMany: vi.fn(async () => [{ credential: { provider: "elevenlabs" } }]),
+      findMany: vi.fn(async () => [voice("elevenlabs")]),
     },
   });
   vi.mocked(deps.prisma.spaceSettingOverride.findUnique).mockResolvedValue({
@@ -487,7 +508,11 @@ it("grants the account's voice provider when the grant names the account copy", 
   expect(upsert).toHaveBeenCalled();
 });
 
-function includedSpeechSetup() {
+function includedSpeechSetup(
+  baseUrl = "https://speech.example/v1",
+  sttBaseUrl = "https://recognition.example/v1",
+  allowPrivateEndpoint = false,
+) {
   const fixture = setup();
   const { deps } = fixture;
   const price = {
@@ -505,14 +530,15 @@ function includedSpeechSetup() {
       voiceId: "fixture-voice",
       connection: {
         plaintext: "fake-operator-secret",
-        baseUrl: "https://speech.example/v1",
-        sttBaseUrl: "https://recognition.example/v1",
+        baseUrl,
+        sttBaseUrl,
       },
       pricing: {
         synthesize: price,
         transcribe: { ...price, model: "recognition", unit: "seconds" },
       },
     }),
+    allowPrivateEndpoint,
   );
   vi.mocked(deps.prisma.userVoicePreference.findFirst).mockResolvedValue(null);
   vi.mocked(deps.prisma.userVoicePreference.findMany).mockResolvedValue([]);
@@ -553,15 +579,22 @@ it("omits unavailable included speech and respects an explicitly empty Space voi
   ).toHaveLength(2);
 });
 
-it("discloses only the saved personal voice when it overrides included speech", async () => {
+it("ignores the saved personal key and discloses only operator endpoints for included speech", async () => {
   const { deps, actor } = includedSpeechSetup();
   vi.mocked(deps.prisma.userVoicePreference.findFirst).mockResolvedValue({
     credential: { provider: "openai" },
     voiceId: "alloy",
   } as never);
   const status = await aiConsentStatus(deps, actor, { uses: ["voice"] });
-  expect(status.recipients.map((recipient) => recipient.name)).toEqual(["OpenAI"]);
-  expect(remainingSpeechAllowance).not.toHaveBeenCalled();
+  expect(status.recipients).toHaveLength(2);
+  expect(status.recipients.map((recipient) => recipient.name).join(" ")).toContain(
+    "https://speech.example",
+  );
+  expect(status.recipients.map((recipient) => recipient.name).join(" ")).toContain(
+    "https://recognition.example",
+  );
+  expect(status.recipients.some((recipient) => recipient.name === "OpenAI")).toBe(false);
+  expect(remainingSpeechAllowance).toHaveBeenCalled();
 });
 
 it("allows included speech consent with saved non-default voice preferences", async () => {

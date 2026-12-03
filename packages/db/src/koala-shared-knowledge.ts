@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { KoalaDataLevel, MessageBlock } from "@rakazo/contracts";
+import type { KoalaDataLevel } from "@rakazo/contracts";
 import { koalaMaxDataLevel, SharedProcedureFiles } from "@rakazo/contracts";
 import { ClientError, selectableMessageText } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./database/client.js";
@@ -10,6 +10,8 @@ import { koalaTeamMembers, koalaUsesAgents } from "./koala-agent-teams.js";
 import { koalaArtifactsDataLevel } from "./koala-data-levels.js";
 import { proposeKoalaProcedure } from "./koala-procedures.js";
 import { koalaUseMetadata } from "./koala-use-metadata.js";
+
+import { readMessageBlocks } from "./threads/message-blocks.js";
 
 type Scope = { spaceId: string; userId: string; botId?: string; runId?: string };
 type Db = Pick<PrismaClient, "$queryRaw">;
@@ -224,14 +226,17 @@ async function source(tx: Prisma.TransactionClient, s: Scope, input: Share) {
   if (!owned || !input.confirmed || !(await internal(tx, s))) throw hidden();
   const msg = await tx.message.findUniqueOrThrow({
     where: { id: input.messageId },
-    select: { blocks: true, runId: true },
+    select: { id: true, blocks: true, runId: true },
   });
-  const blocks = msg.blocks as unknown as MessageBlock[];
+  const { blocks, intact } = readMessageBlocks(msg);
+  if (!intact) throw hidden();
   if (!input.text.trim() || !selectableMessageText({ blocks }).includes(input.text))
     throw new ClientError("BAD_REQUEST", "Seleziona un estratto presente nel messaggio.");
   const ids = new Set(
     blocks.flatMap((b) =>
-      (b.kind === "image" || b.kind === "file") && b.artifactId ? [b.artifactId] : [],
+      (b.kind === "image" || b.kind === "file") && typeof b.artifactId === "string"
+        ? [b.artifactId]
+        : [],
     ),
   );
   if (input.attachmentIds.some((id) => !ids.has(id))) throw hidden();

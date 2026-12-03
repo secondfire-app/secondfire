@@ -1,6 +1,7 @@
 import { Button } from "@rakazo/ui-web";
 import { useEffect, useState } from "react";
 import { useKoalaAccessMutation } from "../../components/koala-access-ui";
+import { decodeArtifactBase64, downloadArtifactBytes } from "../../lib/pages/artifact-open";
 import type { RpcClient } from "../../lib/query/rpc";
 
 export function KoalaSharedKnowledgeView({ rpc }: { rpc: RpcClient }) {
@@ -61,15 +62,11 @@ export function KoalaSharedKnowledgeView({ rpc }: { rpc: RpcClient }) {
                       entryId: entry.id,
                       id: file.id,
                     });
-                    const data = Uint8Array.from(atob(result.base64), (c) => c.charCodeAt(0));
-                    const url = URL.createObjectURL(
-                      new Blob([data], { type: "application/octet-stream" }),
+                    downloadArtifactBytes(
+                      result.name,
+                      "application/octet-stream",
+                      decodeArtifactBase64(result.base64),
                     );
-                    const link = document.createElement("a");
-                    link.href = url;
-                    link.download = result.name;
-                    link.click();
-                    setTimeout(() => URL.revokeObjectURL(url), 1000);
                   })
                 }
               >
@@ -80,7 +77,10 @@ export function KoalaSharedKnowledgeView({ rpc }: { rpc: RpcClient }) {
               <summary>Cronologia</summary>
               {entry.history.map((v) => (
                 <p key={v.revision}>
-                  Versione {v.revision} · {new Date(v.createdAt).toLocaleString("it-IT")}
+                  Versione {v.revision} del{" "}
+                  <time dateTime={v.createdAt}>
+                    {new Date(v.createdAt).toLocaleString("it-IT")}
+                  </time>
                   <br />
                   {v.body}
                 </p>

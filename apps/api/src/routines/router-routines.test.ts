@@ -1,7 +1,7 @@
 import { createRouterClient } from "@orpc/server";
+import { testCompanyModelRow } from "@rakazo/adapters/koala-access-executor-test-support";
 import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
-import { testCompanyModelRow } from "@rakazo/adapters/koala-access-executor-test-support";
 import type { RouterDeps } from "../router.js";
 import { appHandler, createRouter, handle } from "../router-test-support.js";
 

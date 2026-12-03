@@ -1,12 +1,12 @@
 import { RPCHandler } from "@orpc/server/fetch";
 import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
 import { listPiCatalog } from "@rakazo/adapters";
+import { testCompanyModelRow } from "@rakazo/adapters/koala-access-executor-test-support";
 import type { Actor, BillingStatus } from "@rakazo/contracts";
 import { MAX_MODEL_SETTINGS_PER_CONNECTION, REPLY_QUOTE_MAX_LENGTH } from "@rakazo/contracts";
 import { MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
-import { testCompanyModelRow } from "@rakazo/adapters/koala-access-executor-test-support";
 import * as koalaChats from "../koala-chats-target.js";
 import type { RouterDeps } from "../router.js";
 import type { RouterHandler } from "../router-test-support.js";

@@ -15,6 +15,32 @@ vi.mock("@lingui/react/macro", () => {
   };
 });
 vi.mock("@rakazo/ui-web", () => ({
+  OptionSelect: ({
+    value,
+    disabled,
+    onValueChange,
+    options,
+    "aria-label": label,
+  }: {
+    value: string;
+    disabled?: boolean;
+    onValueChange: (value: string) => void;
+    options: { value: string; label: string }[];
+    "aria-label"?: string;
+  }) => (
+    <select
+      aria-label={label}
+      value={value}
+      disabled={disabled}
+      onChange={(event) => onValueChange(event.target.value)}
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  ),
   Switch: ({
     checked,
     disabled,

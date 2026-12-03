@@ -1,11 +1,11 @@
 import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
 import { createWebProvider, PiAgentRuntime } from "@rakazo/adapters";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import type * as ComputerLifecycle from "../../../adapters/src/computers/computer-lifecycle.js";
 import {
   createRunExecutor,
   testCompanyModelRow,
 } from "@rakazo/adapters/koala-access-executor-test-support";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type * as ComputerLifecycle from "../../../adapters/src/computers/computer-lifecycle.js";
 import { parallelMcpFixture } from "../../../adapters/src/providers/web/parallel/parallel-web.test-support.js";
 import { resolveRuntimeModel } from "../../../adapters/src/runtime/pi/pi-runtime-models.js";
 import { emuModelGateway, startModelEmulator } from "../model-emulator.js";

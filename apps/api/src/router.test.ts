@@ -12,14 +12,14 @@ import {
 } from "@rakazo/adapter-kit";
 import * as adapters from "@rakazo/adapters";
 import { LocalAgentHomeStore, serializeModelSecret } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   testCompanyModelRow,
   testCompanyModelRows,
 } from "@rakazo/adapters/koala-access-executor-test-support";
+import type { Actor } from "@rakazo/contracts";
+import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
+import type { PrismaClient } from "@rakazo/db";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter as createRouterWith } from "./router.js";
 import { appHandler, createRouter, handle } from "./router-test-support.js";

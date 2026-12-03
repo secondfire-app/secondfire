@@ -1,10 +1,10 @@
 import { createRouterClient, onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { screenLeaseIdForRun } from "@rakazo/adapters";
+import { testCompanyModelRow } from "@rakazo/adapters/koala-access-executor-test-support";
 import type { Actor, Bot } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { testCompanyModelRow } from "@rakazo/adapters/koala-access-executor-test-support";
 import type { RouterDeps } from "../router.js";
 import { botIntroPrompt } from "../router.js";
 import type { RouterHandler } from "../router-test-support.js";

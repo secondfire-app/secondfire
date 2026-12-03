@@ -341,6 +341,48 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         );
       }
     });
+    it("mantiene privata una fonte storica con blocchi illeggibili", async () => {
+      const scope = person("M");
+      const source = await runAsSystem("test: create incomplete historical message", async () => {
+        const { threadId } = await fx.db.message.findUniqueOrThrow({
+          where: { id: fx.runs.M.sourceMessageId! },
+          select: { threadId: true },
+        });
+        return fx.db.message.create({
+          data: {
+            threadId,
+            seq: 90001,
+            role: "user",
+            authorUserId: scope.userId,
+            blocks: [{ kind: "text", text: "Estratto inventato" }, 7],
+          },
+        });
+      });
+      await expect(
+        shareKoalaKnowledge(
+          fx.db,
+          scope,
+          {
+            messageId: source.id,
+            kind: "extract",
+            teamId: null,
+            confirmed: true,
+            topic: "Fonte incompleta",
+            text: "Estratto inventato",
+            attachmentIds: [],
+          },
+          1024,
+          async () => {
+            throw new Error("Nessun allegato selezionato");
+          },
+        ),
+      ).rejects.toThrow("Questa voce non è disponibile");
+      expect(
+        (await koalaSharedKnowledge(fx.db, person("N"))).some(
+          (entry) => entry.topic === "Fonte incompleta",
+        ),
+      ).toBe(false);
+    });
     it("pubblica solo l’estratto confermato, conserva le correzioni, permette il ritiro solo all’autore", async () => {
       const share = {
         messageId: fx.runs.M.sourceMessageId!,

@@ -1,9 +1,11 @@
 import type { KoalaGuestAppointmentNotice, KoalaGuestNotice } from "@rakazo/contracts";
 import { guestAppointmentNoticeText } from "@rakazo/contracts";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { chatRpc } from "../../lib/inbox/chat-rpc";
+
+import { useSave } from "../../lib/query/query";
 
 function Invitation({
   spaceId,
@@ -14,23 +16,18 @@ function Invitation({
   notice: KoalaGuestNotice;
   onSaved: () => void;
 }) {
-  const pending = useRef(false);
-  const [busy, setBusy] = useState(false);
   const [warning, setWarning] = useState<{ token: string; message: string } | null>(null);
-  const [error, setError] = useState("");
   const title =
     notice.title || `Chat del ${new Date(notice.createdAt).toLocaleDateString("it-IT")}`;
-  async function reinvite() {
-    if (pending.current) return;
-    pending.current = true;
-    setBusy(true);
-    setError("");
-    try {
-      const response = await chatRpc(spaceId, "koalaChats/reinviteGuest", {
+  const reinvite = useSave({
+    target: { scope: "space", spaceId },
+    save: (_, send) =>
+      send("koalaChats/reinviteGuest", {
         threadId: notice.threadId,
         userId: notice.userId,
         warningToken: warning?.token,
-      });
+      }),
+    onSaved: (response) => {
       if (response.saved) onSaved();
       else if (response.warningToken)
         setWarning({
@@ -40,13 +37,8 @@ function Invitation({
               ? "Per i messaggi più vecchi manca il registro degli strumenti usati. Conferma se vuoi condividere tutta la cronologia."
               : "La cronologia contiene risposte create con strumenti a cui l’ospite non ha accesso. Conferma per condividerle.",
         });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Invito non riuscito. Riprova.");
-    } finally {
-      pending.current = false;
-      setBusy(false);
-    }
-  }
+    },
+  });
   return (
     <View style={{ padding: 12, gap: 6 }}>
       <Text>
@@ -54,8 +46,16 @@ function Invitation({
         leggere anche la cronologia della chat.
       </Text>
       {warning && <Text>{warning.message}</Text>}
-      {error ? <Text accessibilityRole="alert">{error}</Text> : null}
-      <Pressable accessibilityRole="button" disabled={busy} onPress={() => void reinvite()}>
+      {reinvite.error && (
+        <Text accessibilityRole="alert">
+          {reinvite.error.message || "Invito non riuscito. Riprova."}
+        </Text>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        disabled={reinvite.pending}
+        onPress={() => reinvite.run()}
+      >
         <Text>{warning ? "Conferma l’invito" : "Reinvita per nome"}</Text>
       </Pressable>
     </View>
@@ -96,8 +96,6 @@ export function GuestInvitations({ spaceId }: { spaceId: string }) {
 
 export function GuestAppointmentNotices({ spaceId }: { spaceId: string }) {
   const [notices, setNotices] = useState<KoalaGuestAppointmentNotice[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   useFocusEffect(
     useCallback(() => {
       let current = true;
@@ -113,25 +111,22 @@ export function GuestAppointmentNotices({ spaceId }: { spaceId: string }) {
       };
     }, [spaceId]),
   );
+  const dismiss = useSave({
+    target: { scope: "space", spaceId },
+    save: (id: string, send) => send("koalaAccess/guestAppointmentNoticeRead", { noticeId: id }),
+    onSaved: (_, id) => setNotices((rows) => rows.filter((row) => row.id !== id)),
+  });
   const notice = notices[0];
   if (!notice) return null;
-  async function dismiss(id: string) {
-    setBusy(true);
-    setError("");
-    try {
-      await chatRpc(spaceId, "koalaAccess/guestAppointmentNoticeRead", { noticeId: id });
-      setNotices((rows) => rows.filter((row) => row.id !== id));
-    } catch {
-      setError("L’avviso è ancora aperto. Riprova.");
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
     <View style={{ padding: 12, gap: 6 }}>
       <Text>{guestAppointmentNoticeText(notice)}</Text>
-      {error ? <Text accessibilityRole="alert">{error}</Text> : null}
-      <Pressable accessibilityRole="button" disabled={busy} onPress={() => void dismiss(notice.id)}>
+      {dismiss.error && <Text accessibilityRole="alert">L’avviso è ancora aperto. Riprova.</Text>}
+      <Pressable
+        accessibilityRole="button"
+        disabled={dismiss.pending}
+        onPress={() => dismiss.run(notice.id)}
+      >
         <Text>Ho letto</Text>
       </Pressable>
     </View>

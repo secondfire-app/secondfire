@@ -60,12 +60,12 @@ export function KoalaResourceAccess({ company }: { company: KoalaAccessCompany }
     ...company.teams.map((t) => ({
       recipient: "team" as const,
       who: t.id,
-      label: `Team · ${t.name}`,
+      label: `Team ${t.name}`,
     })),
     ...data.bots.map((b) => ({
       recipient: "agent" as const,
       who: b.id,
-      label: `Agente · ${b.name}`,
+      label: `Agente ${b.name}`,
     })),
   ];
   return (
@@ -82,7 +82,7 @@ export function KoalaResourceAccess({ company }: { company: KoalaAccessCompany }
             { value: "", label: "Scegli una risorsa" },
             ...data.resources.map((item) => ({
               value: key(item),
-              label: names[item.kind] + " · " + item.label,
+              label: `${names[item.kind]} (${item.label})`,
             })),
           ]}
         />
@@ -235,7 +235,9 @@ export function KoalaResourceAccess({ company }: { company: KoalaAccessCompany }
           .map((d) => (
             <div key={d.id} className="flex items-center justify-between">
               <span>
-                {company.people.find((p) => p.userId === d.userId)?.name} ·{" "}
+                <span className="block">
+                  {company.people.find((p) => p.userId === d.userId)?.name}
+                </span>
                 {d.action === "practice_model"
                   ? "Modello per le pratiche"
                   : data.profiles.find((p) => p.serverId === d.serverId)?.name}

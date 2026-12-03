@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { KoalaMemoryWriterPreviewDto, KoalaMemoryWriterSwitchDto } from "@rakazo/contracts";
-import { Button, Switch } from "@rakazo/ui-web";
+import { Button, OptionSelect, Switch } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
@@ -115,21 +115,19 @@ export function KoalaMemoryWriterSettings() {
           chat privata restano visibili ai suoi lettori. Gli agenti possono lasciare una nota. Il
           titolare o un amministratore conferma il modello aziendale per questo spazio.
         </p>
-        <label className="block pt-2 text-body-sm">
+        <label className="block pt-2 text-body-sm" htmlFor={`${id}-model`}>
           Modello aziendale dello scrittore
-          <select
-            className="block"
+          <OptionSelect
+            id={`${id}-model`}
+            aria-label="Modello aziendale dello scrittore"
             value={selectedKey}
-            onChange={(event) => setPicked(event.target.value)}
+            onValueChange={setPicked}
             disabled={pending}
-          >
-            <option value="">Scegli il modello</option>
-            {choices.map((option) => (
-              <option key={keyOf(option)} value={keyOf(option)}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: "Scegli il modello" },
+              ...choices.map((option) => ({ value: keyOf(option), label: option.label })),
+            ]}
+          />
         </label>
         {status.data.stopped ? (
           <p
