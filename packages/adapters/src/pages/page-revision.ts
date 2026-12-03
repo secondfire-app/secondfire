@@ -7,13 +7,12 @@ import type {
   JobPublisher,
 } from "@rakazo/adapter-kit";
 import { AI_DISCLOSURE_VERSION } from "@rakazo/contracts";
-import { containsSecret, deadlineSignal, withAbort } from "@rakazo/core";
+import { ClientError, containsSecret, deadlineSignal, withAbort } from "@rakazo/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   assertLeaseHeld,
   canPageRequestRevision,
   lockPage,
-  memberHasModelAccess,
   pageRevisionBotSelect,
   pageRevisionPendingCutoff,
   recordUsage,
@@ -21,12 +20,22 @@ import {
   runAsTenant,
   signalPage,
   verifiedPageAccount,
+  withKoalaAccessSubject,
   withLease,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { checkPageSource } from "@rakazo/page-kit/validate";
 import { aiRecipient } from "../models/ai-consent.js";
-import { modelCreditBillingEnabled } from "../runs/turn/run-model.js";
+import { UnavailableModelForAuthError } from "../models/model-selection.js";
+import type { RevisionModelChoice, RevisionPage } from "./page-revision-model.js";
+import {
+  PAGE_REVISION_MODEL_REQUIRED,
+  pageRevisionModel,
+  revisionModelKey,
+} from "./page-revision-model.js";
+
+export { PAGE_REVISION_MODEL_REQUIRED, pageRevisionModel } from "./page-revision-model.js";
+
 import { PAGE_REVISION_INSTRUCTIONS, pageRevisionPrompt } from "./page-revision.prompt.js";
 
 const MODEL_TIMEOUT = 90_000;
@@ -50,6 +59,7 @@ const revisionKey = (id: string) => `page-revision:${id}`;
 const requestSelect = {
   id: true,
   requesterId: true,
+  companyModelKey: true,
   consentSpaceId: true,
   createdAt: true,
   grantId: true,
@@ -118,12 +128,28 @@ type Dependencies = {
   jobs: JobPublisher;
   events: ThreadEvents;
   runtime: AgentRuntime;
-  resolveModel: (scope: {
-    spaceId: string;
-    userId: string;
-    botId: string;
-  }) => Promise<AgentRunRequest["model"]>;
+  resolveModel: (
+    scope: {
+      spaceId: string;
+      userId: string;
+      botId: string;
+    },
+    choice: RevisionModelChoice,
+  ) => Promise<AgentRunRequest["model"]>;
 };
+
+async function resolveRevisionModel(
+  deps: Dependencies,
+  scope: Parameters<Dependencies["resolveModel"]>[0],
+  choice: RevisionModelChoice,
+) {
+  try {
+    return await deps.resolveModel(scope, choice);
+  } catch (error) {
+    if (error instanceof UnavailableModelForAuthError) return null;
+    throw error;
+  }
+}
 
 export function createPageRevisions(deps: Dependencies) {
   const { prisma, jobs, events } = deps;
@@ -155,43 +181,55 @@ export function createPageRevisions(deps: Dependencies) {
               where: { pageId_version: { pageId: page.id, version: comment.version } },
               select: { source: true },
             });
-            if (source && page.bot) {
-              const scope = { spaceId: page.spaceId, userId: page.userId, botId: page.bot.id };
-              draft = await runAsTenant(scope, () =>
-                generateDraft(
-                  deps,
-                  scope,
-                  requestId,
-                  source.source,
-                  comment,
-                  lease.signal,
-                  (model) =>
-                    runAsSystem(
-                      "recheck page access and AI consent before model dispatch",
-                      async () => {
-                        const fresh = await read();
-                        if (
-                          fresh?.status !== "pending" ||
-                          fresh.createdAt < pageRevisionPendingCutoff() ||
-                          !(await pageRevisionAuthorized(prisma, fresh))
-                        )
-                          return false;
-                        const recipient = pageRevisionRecipient(page.id, model);
-                        if (!recipient) return true;
-                        if (!fresh.consentSpaceId) return false;
-                        return Boolean(
-                          await prisma.aiDataConsent.findFirst({
-                            where: {
-                              userId: fresh.requesterId,
-                              spaceId: fresh.consentSpaceId,
-                              recipientKey: recipient.key,
-                              version: AI_DISCLOSURE_VERSION,
-                            },
-                            select: { recipientKey: true },
-                          }),
-                        );
-                      },
-                    ),
+            const choice =
+              row.companyModelKey && (await pageRevisionModel(prisma, page, row.requesterId));
+            if (source && page.bot && choice && revisionModelKey(choice) === row.companyModelKey) {
+              const scope = { spaceId: page.spaceId, userId: row.requesterId, botId: page.bot.id };
+              draft = await withKoalaAccessSubject(scope, () =>
+                runAsTenant(scope, () =>
+                  generateDraft(
+                    deps,
+                    scope,
+                    choice,
+                    requestId,
+                    source.source,
+                    comment,
+                    lease.signal,
+                    (model) =>
+                      runAsSystem(
+                        "recheck page access and AI consent before model dispatch",
+                        async () => {
+                          const fresh = await read();
+                          if (
+                            fresh?.status !== "pending" ||
+                            fresh.createdAt < pageRevisionPendingCutoff() ||
+                            !(await pageRevisionAuthorized(prisma, fresh))
+                          )
+                            return false;
+                          const current = await pageRevisionModel(
+                            prisma,
+                            fresh.comment.page,
+                            fresh.requesterId,
+                          );
+                          if (!current || revisionModelKey(current) !== fresh.companyModelKey)
+                            return false;
+                          const recipient = pageRevisionRecipient(page.id, model);
+                          if (!recipient) return true;
+                          if (!fresh.consentSpaceId) return false;
+                          return Boolean(
+                            await prisma.aiDataConsent.findFirst({
+                              where: {
+                                userId: fresh.requesterId,
+                                spaceId: fresh.consentSpaceId,
+                                recipientKey: recipient.key,
+                                version: AI_DISCLOSURE_VERSION,
+                              },
+                              select: { recipientKey: true },
+                            }),
+                          );
+                        },
+                      ),
+                  ),
                 ),
               );
             }
@@ -238,10 +276,15 @@ export function createPageRevisions(deps: Dependencies) {
 
   return {
     work,
-    async recipient(pageId: string, scope: Parameters<Dependencies["resolveModel"]>[0]) {
-      return runAsTenant(scope, async () =>
-        pageRevisionRecipient(pageId, await deps.resolveModel(scope)),
+    async recipient(pageId: string, page: RevisionPage, userId: string) {
+      const choice = await pageRevisionModel(prisma, page, userId);
+      if (!choice || !page.bot) throw new ClientError("FORBIDDEN", PAGE_REVISION_MODEL_REQUIRED);
+      const scope = { spaceId: page.spaceId, botId: page.bot.id, userId };
+      const model = await withKoalaAccessSubject(scope, () =>
+        runAsTenant(scope, () => resolveRevisionModel(deps, scope, choice)),
       );
+      if (!model) throw new ClientError("FORBIDDEN", PAGE_REVISION_MODEL_REQUIRED);
+      return { key: revisionModelKey(choice), recipient: pageRevisionRecipient(pageId, model) };
     },
     start(requestId: string) {
       // The committed Graphile job covers a crash. The caller's process starts the model now.
@@ -264,6 +307,7 @@ export function createPageRevisions(deps: Dependencies) {
 async function generateDraft(
   deps: Dependencies,
   scope: { spaceId: string; userId: string; botId: string },
+  choice: RevisionModelChoice,
   requestId: string,
   source: string,
   comment: { section: string; sectionOccurrence: number | null; body: string },
@@ -271,13 +315,8 @@ async function generateDraft(
   authorized: (model: AgentRunRequest["model"]) => Promise<boolean>,
 ) {
   const signal = deadlineSignal(MODEL_TIMEOUT, parentSignal);
-  if (
-    (await modelCreditBillingEnabled({ prisma: deps.prisma })) &&
-    !(await memberHasModelAccess(deps.prisma, scope))
-  )
-    return;
-  const model = await withAbort(deps.resolveModel(scope), signal);
-  if (!(await authorized(model))) return;
+  const model = await withAbort(resolveRevisionModel(deps, scope, choice), signal);
+  if (!model || !(await authorized(model))) return;
   signal.throwIfAborted();
   const id = `${revisionKey(requestId)}:${randomUUID()}`;
   const onUsage: NonNullable<AgentRunRequest["onUsage"]> = async (event) => {
@@ -304,7 +343,7 @@ async function generateDraft(
     if (event.type === "done") text = event.text?.trim();
   }
   signal.throwIfAborted();
-  if (!text) return;
+  if (!text || !(await authorized(model))) return;
   const draftSource = /^```(?:tsx|jsx)?\s+([\s\S]*?)\s+```$/.exec(text)?.[1] ?? text;
   if (draftSource === source) return;
   const checked = checkPageSource(draftSource);

@@ -402,7 +402,16 @@ export function createRunRuntime(
     events: deps.events,
     jobs: deps.jobs,
     runtime: cliModelRuntime(env, pageRevisionRuntime, deps),
-    resolveModel: executor.resolveModel,
+    resolveModel: (scope, choice) =>
+      executor.resolveConnectedModel(
+        scope,
+        choice.provider,
+        choice.modelId,
+        undefined,
+        true,
+        undefined,
+        choice.connectionId,
+      ),
   });
   const jobHandlers = createBackgroundJobHandlers({
     pageRevisionWork: pageRevisions.work,

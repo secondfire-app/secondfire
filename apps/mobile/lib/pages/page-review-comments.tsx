@@ -97,6 +97,9 @@ export function PageReviewComments({
   const canPost = !save.pending && Boolean(anchor?.section.trim() && body.trim());
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+      {page.revisionUnavailableReason ? (
+        <Text style={{ color: tokens.mutedForeground }}>{page.revisionUnavailableReason}</Text>
+      ) : null}
       {current ? (
         <SettingsGroup>
           {sections.length ? (

@@ -41,31 +41,36 @@ import type { RouterDeps } from "../router.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import { deploymentVoiceRecipients } from "../voice/deployment-consent.js";
 
+export async function pageRevisionConsent(deps: RouterDeps, actor: Actor, pageId: string) {
+  const { key, recipient } = await getPageRevisionRecipient(deps, actor, pageId);
+  const allowed =
+    recipient &&
+    (await deps.prisma.aiDataConsent.findFirst({
+      where: {
+        userId: actor.userId,
+        spaceId: actor.spaceId,
+        recipientKey: recipient.key,
+        version: AI_DISCLOSURE_VERSION,
+      },
+      select: { recipientKey: true },
+    }));
+  return {
+    key,
+    status: {
+      scope: consentScope(actor, pageId),
+      version: AI_DISCLOSURE_VERSION,
+      privacyUrl: deps.env.privacyPolicyUrl || AI_PRIVACY_URL || undefined,
+      recipients: recipient ? [{ ...recipient, allowed: Boolean(allowed) }] : [],
+    } satisfies AiConsentStatus,
+  };
+}
+
 export async function aiConsentStatus(
   deps: RouterDeps,
   actor: Actor,
   query: AiConsentQuery = {},
 ): Promise<AiConsentStatus> {
-  if (query.pageId) {
-    const recipient = await getPageRevisionRecipient(deps, actor, query.pageId);
-    const allowed =
-      recipient &&
-      (await deps.prisma.aiDataConsent.findFirst({
-        where: {
-          userId: actor.userId,
-          spaceId: actor.spaceId,
-          recipientKey: recipient.key,
-          version: AI_DISCLOSURE_VERSION,
-        },
-        select: { recipientKey: true },
-      }));
-    return {
-      scope: consentScope(actor, query.pageId),
-      version: AI_DISCLOSURE_VERSION,
-      privacyUrl: deps.env.privacyPolicyUrl || AI_PRIVACY_URL || undefined,
-      recipients: recipient ? [{ ...recipient, allowed: Boolean(allowed) }] : [],
-    };
-  }
+  if (query.pageId) return (await pageRevisionConsent(deps, actor, query.pageId)).status;
   const uses = query.uses ?? ["model", "memory", "voice"];
   const modelsEnabled = uses.includes("model") && deps.env.agentRuntime !== "scripted";
   const target =

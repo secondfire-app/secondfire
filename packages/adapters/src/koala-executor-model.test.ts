@@ -88,7 +88,14 @@ it.each([
       space: { _count: { memberships: 1 } },
     } as never);
     vi.mocked(prisma.message.findMany).mockResolvedValue([
-      { id: run.sourceMessageId, role: scenario.role, seq: 1, blocks: [] },
+      {
+        id: run.sourceMessageId,
+        role: scenario.role,
+        seq: 1,
+        blocks: [],
+        steeringMessages: [],
+        createdAt: new Date(0),
+      },
     ] as never);
     // This deliberately differs from history: selection must reuse the already-loaded author.
     vi.mocked(prisma.message.findUnique).mockResolvedValue({
@@ -102,6 +109,7 @@ it.each([
       credentialId: "organization:company-a",
     });
     probe.start.mockRejectedValue(new Error("stop after model wiring"));
+    const finalizeRun = vi.fn(async () => {});
     const executor = createRunExecutor({
       prisma,
       secrets: [],
@@ -111,9 +119,11 @@ it.each([
       memory: { read: async () => ({ documents: [] }) },
       memoryProviders: { resolve: async () => null },
       jobs: { enqueue: async () => {} },
-      events: { append: async () => {}, notify: async () => {} },
+      events: { finalizeRun, append: async () => {}, notify: async () => {} },
     } as never);
-    await executor.continueRun(run.id, "worker-a").catch(() => undefined);
+    const outcome = await executor
+      .continueRun(run.id, "worker-a")
+      .catch((error: unknown) => String(error));
     expect(probe.resolve).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
@@ -122,7 +132,10 @@ it.each([
         run: expect.objectContaining({ userId: run.userId }),
       }),
     );
-    expect(probe.start).toHaveBeenCalledWith(
+    expect(
+      probe.start,
+      JSON.stringify({ outcome, finalized: finalizeRun.mock.calls }),
+    ).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ userId: run.userId, spaceId: run.spaceId }),
       expect.objectContaining({

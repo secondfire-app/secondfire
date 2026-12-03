@@ -222,6 +222,14 @@ export function modelsRoutes(ctx: RouterContext) {
               label: credential.label,
               hasKey: true,
               ...summary,
+              ...(main && summary?.enabledModelIds?.includes(main.modelId)
+                ? {
+                    enabledModelIds: [
+                      main.modelId,
+                      ...summary.enabledModelIds.filter((id) => id !== main.modelId),
+                    ],
+                  }
+                : {}),
               modelId: main?.modelId ?? credential.defaultModel ?? undefined,
               isDefault: Boolean(main),
               authKind:

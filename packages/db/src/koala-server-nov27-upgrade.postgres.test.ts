@@ -60,6 +60,7 @@ const incoming = new Set([
   "29990159000000_koala_chat_internal_audience",
   "29990160000000_koala_legacy_guest_invitations",
   "29990161000000_koala_claimed_space_files",
+  "29990162000000_koala_page_revision_model",
 ]);
 
 function copyInstalledHistory(destination: string) {

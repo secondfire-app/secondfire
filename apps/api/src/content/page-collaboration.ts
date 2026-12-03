@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { ArtifactStore } from "@rakazo/adapter-kit";
+import { PAGE_REVISION_MODEL_REQUIRED, pageRevisionModel } from "@rakazo/adapters";
 import type { Actor, PageComment, PageImageSource, PageReview, PageState } from "@rakazo/contracts";
 import { PageRevisionStatus } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
@@ -114,12 +115,12 @@ export function listPageReviews(prisma: PrismaClient, actor: Actor, cursor?: str
   });
 }
 
-export function getPageReview(
+export async function getPageReview(
   prisma: PrismaClient,
   actor: Actor,
   { pageId, version }: { pageId: string; version?: number },
 ): Promise<PageReview> {
-  return readPageReview(prisma, actor, pageId, async (tx, access) => {
+  const { review, activePage } = await readPageReview(prisma, actor, pageId, async (tx, access) => {
     const { page, owner, grant } = access;
     const reviewed = version ?? page.currentVersion;
     if (reviewed < (grant?.firstVersion ?? 1)) throw new IsolationError();
@@ -130,17 +131,25 @@ export function getPageReview(
     if (!stored) throw new IsolationError();
     const latest = reviewed === page.currentVersion;
     return {
-      id: pageId,
-      title: latest ? page.title : stored.title,
-      code: stored.code,
-      images: pageVersionImages(stored),
-      currentVersion: page.currentVersion,
-      version: reviewed,
-      owner,
-      canRequestRevision: await canPageRequestRevision(tx, page),
-      ...(latest ? { readerState: await readPageState(tx, pageId, actor.userId) } : {}),
+      activePage: (await canPageRequestRevision(tx, page)) ? page : null,
+      review: {
+        id: pageId,
+        title: latest ? page.title : stored.title,
+        code: stored.code,
+        images: pageVersionImages(stored),
+        currentVersion: page.currentVersion,
+        version: reviewed,
+        owner,
+        ...(latest ? { readerState: await readPageState(tx, pageId, actor.userId) } : {}),
+      },
     };
   });
+  const granted = activePage && (await pageRevisionModel(prisma, activePage, actor.userId));
+  return {
+    ...review,
+    canRequestRevision: Boolean(granted),
+    ...(activePage && !granted ? { revisionUnavailableReason: PAGE_REVISION_MODEL_REQUIRED } : {}),
+  };
 }
 
 export async function savePageReaderState(

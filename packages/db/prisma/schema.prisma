@@ -2349,6 +2349,8 @@ model PageRevisionRequest {
   consentSpaceId String?
   /// The exact grant at submission. A later grant does not reinstate work from this one.
   grantId     String?
+  /// Exact company connection, provider and model authorized when the request was submitted.
+  companyModelKey String?
   status      String @default("pending")
   createdAt   DateTime @default(now())
   draftSource String?

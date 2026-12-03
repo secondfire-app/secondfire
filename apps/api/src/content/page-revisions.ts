@@ -32,9 +32,9 @@ export async function getPageRevisionRecipient(deps: RouterDeps, actor: Actor, p
     throw new ClientError("SERVICE_UNAVAILABLE", "Page revisions are unavailable");
   const scope = await readPageReview(deps.prisma, actor, pageId, async (tx, { page }) => {
     if (!page.bot || !(await canPageRequestRevision(tx, page))) throw new IsolationError();
-    return { spaceId: page.spaceId, userId: page.userId, botId: page.bot.id };
+    return { spaceId: page.spaceId, userId: page.userId, bot: page.bot };
   });
-  return deps.pageRevisions.recipient(pageId, scope);
+  return deps.pageRevisions.recipient(pageId, scope, actor.userId);
 }
 
 export async function askPageRevision(
@@ -48,12 +48,13 @@ export async function askPageRevision(
     start: (id: string) => void;
   },
   actor: Actor,
+  companyModelKey: string,
   { pageId, commentId, retryOf }: { pageId: string; commentId: string; retryOf?: string },
 ) {
   const id = await writePageReview(prisma, actor, pageId, async (tx, { page, owner, grant }) => {
     const pendingCutoff = pageRevisionPendingCutoff();
     const comment = await tx.pageComment.findFirst({
-      where: { id: commentId, pageId, ...(owner ? {} : { authorId: actor.userId }) },
+      where: { id: commentId, pageId },
       select: {
         version: true,
         resolvedAt: true,
@@ -132,6 +133,7 @@ export async function askPageRevision(
         retryOf,
         requesterId: actor.userId,
         consentSpaceId: actor.spaceId,
+        companyModelKey,
         grantId: grant?.id,
         // Writes are serialized per page. Distinguish the latest even when two writes share a millisecond.
         createdAt: new Date(Math.max(Date.now(), (previous?.createdAt.getTime() ?? 0) + 1)),

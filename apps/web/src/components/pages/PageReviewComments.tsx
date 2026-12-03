@@ -106,6 +106,9 @@ export function PageReviewComments({
   const date = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
   return (
     <div className="flex flex-col gap-3">
+      {page.revisionUnavailableReason ? (
+        <p className="text-body-sm text-muted-foreground">{page.revisionUnavailableReason}</p>
+      ) : null}
       {current ? (
         <form
           className="flex flex-col gap-2"

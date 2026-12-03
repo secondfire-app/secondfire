@@ -57,9 +57,7 @@ export function pageCommentActions(page: PageReview, comment: PageComment) {
   return {
     canResolve,
     canAsk:
-      canResolve &&
-      canRevise &&
-      (!revision || revision.status === "failed" || revision.status === "cancelled"),
+      canRevise && (!revision || revision.status === "failed" || revision.status === "cancelled"),
     draftId: page.owner && canRevise && revision?.status === "ready" ? revision.id : null,
   };
 }

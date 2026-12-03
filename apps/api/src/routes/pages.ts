@@ -1,6 +1,6 @@
 import { AI_CONSENT_REQUIRED } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import { aiConsentStatus } from "../account/ai-consent.js";
+import { pageRevisionConsent } from "../account/ai-consent.js";
 import {
   addPageComment,
   getPageGrants,
@@ -62,10 +62,19 @@ export function pagesRoutes(ctx: RouterContext) {
       askRevision: authed.pageReviews.askRevision.handler(async ({ context, input }) => {
         if (!deps.pageRevisions)
           throw new ClientError("SERVICE_UNAVAILABLE", "Page revisions are unavailable");
-        const consent = await aiConsentStatus(deps, context.actor, { pageId: input.pageId });
+        const { key, status: consent } = await pageRevisionConsent(
+          deps,
+          context.actor,
+          input.pageId,
+        );
         if (consent.recipients.some((recipient) => !recipient.allowed))
           throw new ClientError("FORBIDDEN", AI_CONSENT_REQUIRED, "AI_CONSENT_REQUIRED");
-        return askPageRevision({ ...deps, start: deps.pageRevisions.start }, context.actor, input);
+        return askPageRevision(
+          { ...deps, start: deps.pageRevisions.start },
+          context.actor,
+          key,
+          input,
+        );
       }),
       draft: authed.pageReviews.draft.handler(({ context, input }) =>
         getPageDraft(deps.prisma, context.actor, input),

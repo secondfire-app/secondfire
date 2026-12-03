@@ -1,7 +1,12 @@
-import type { PageReview } from "@rakazo/contracts";
+import type { PageComment, PageReview } from "@rakazo/contracts";
 import { expect, it } from "vitest";
 import { pageReviewSections } from "../computers/artifact-sandbox.js";
-import { pageCommentSubmission, pageReviewContent, pageSectionChoices } from "./review.js";
+import {
+  pageCommentActions,
+  pageCommentSubmission,
+  pageReviewContent,
+  pageSectionChoices,
+} from "./review.js";
 
 it("reuses a lost comment submission only for the same normalized draft and revision", () => {
   const draft = { version: 1, section: "Summary", body: "Clarify the dates." };
@@ -68,4 +73,38 @@ it("offers distinct choices for repeated headings and accepts labels from older 
   ]);
   expect(choices[0]?.value).not.toBe(choices[1]?.value);
   expect(pageReviewSections({ type, sections })).toEqual([{ section: "Timeline" }]);
+});
+
+it("allows a colleague with model access to revise from another person's comment", () => {
+  const page: PageReview = {
+    id: "page",
+    title: "Test",
+    code: "",
+    images: {},
+    version: 1,
+    currentVersion: 1,
+    owner: false,
+    canRequestRevision: false,
+  };
+  const comment: PageComment = {
+    id: "comment",
+    version: 1,
+    section: "Titolo",
+    body: "Controlla",
+    author: "Ospite",
+    mine: false,
+    createdAt: new Date(0).toISOString(),
+    resolvedAt: null,
+    revision: null,
+  };
+  expect(pageCommentActions(page, comment)).toEqual({
+    canResolve: false,
+    canAsk: false,
+    draftId: null,
+  });
+  expect(pageCommentActions({ ...page, canRequestRevision: true }, comment)).toEqual({
+    canResolve: false,
+    canAsk: true,
+    draftId: null,
+  });
 });

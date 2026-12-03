@@ -411,7 +411,7 @@ describe("prepareFleetRequest set_child_bot_model", () => {
       },
       summary: {
         title: "Change the model of Scout?",
-        lines: ["From: claude-old (Anthropic)", "To: my-model (openai-compatible)"],
+        lines: ["From: claude-old (Anthropic)", "To: my-model (OpenAI-compatible)"],
       },
     });
   });
@@ -432,7 +432,7 @@ describe("prepareFleetRequest set_child_bot_model", () => {
     expect(prepared).toMatchObject({
       ok: true,
       summary: {
-        lines: ["From: unknown-model (Anthropic)", "To: unknown-model (openai-compatible)"],
+        lines: ["From: unknown-model (Anthropic)", "To: unknown-model (OpenAI-compatible)"],
       },
     });
   });
