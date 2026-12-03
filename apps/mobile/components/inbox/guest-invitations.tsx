@@ -1,4 +1,5 @@
-import type { KoalaGuestNotice } from "@rakazo/contracts";
+import type { KoalaGuestAppointmentNotice, KoalaGuestNotice } from "@rakazo/contracts";
+import { guestAppointmentNoticeText } from "@rakazo/contracts";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -91,4 +92,48 @@ export function GuestInvitations({ spaceId }: { spaceId: string }) {
       }
     />
   ) : null;
+}
+
+export function GuestAppointmentNotices({ spaceId }: { spaceId: string }) {
+  const [notices, setNotices] = useState<KoalaGuestAppointmentNotice[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useFocusEffect(
+    useCallback(() => {
+      let current = true;
+      void chatRpc(spaceId, "koalaAccess/guestAppointmentNotices", {})
+        .then((rows) => {
+          if (current) setNotices(rows);
+        })
+        .catch(() => {
+          if (current) setNotices([]);
+        });
+      return () => {
+        current = false;
+      };
+    }, [spaceId]),
+  );
+  const notice = notices[0];
+  if (!notice) return null;
+  async function dismiss(id: string) {
+    setBusy(true);
+    setError("");
+    try {
+      await chatRpc(spaceId, "koalaAccess/guestAppointmentNoticeRead", { noticeId: id });
+      setNotices((rows) => rows.filter((row) => row.id !== id));
+    } catch {
+      setError("L’avviso è ancora aperto. Riprova.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <View style={{ padding: 12, gap: 6 }}>
+      <Text>{guestAppointmentNoticeText(notice)}</Text>
+      {error ? <Text accessibilityRole="alert">{error}</Text> : null}
+      <Pressable accessibilityRole="button" disabled={busy} onPress={() => void dismiss(notice.id)}>
+        <Text>Ho letto</Text>
+      </Pressable>
+    </View>
+  );
 }

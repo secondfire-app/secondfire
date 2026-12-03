@@ -30,6 +30,7 @@ export function koalaAccessRoutes({ authed, deps }: RouterContext) {
     "agent",
     "team",
     "notices",
+    "guestAppointmentNotices",
     "removalPreview",
   ]);
   const api = authed.use(async ({ context, path, next }) => {
@@ -123,6 +124,12 @@ export function koalaAccessRoutes({ authed, deps }: RouterContext) {
         service.privacySet(context.actor, input.policy),
       ),
       notices: api.notices.handler(({ context }) => service.notices(context.actor)),
+      guestAppointmentNotices: api.guestAppointmentNotices.handler(({ context }) =>
+        service.guestAppointmentNotices(context.actor),
+      ),
+      guestAppointmentNoticeRead: api.guestAppointmentNoticeRead.handler(({ context, input }) =>
+        service.guestAppointmentNoticeRead(context.actor, input.noticeId),
+      ),
       noticeRead: api.noticeRead.handler(({ context, input }) =>
         service.noticeRead(context.actor, input.noticeId),
       ),

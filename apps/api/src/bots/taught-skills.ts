@@ -46,6 +46,7 @@ import {
   IsolationError,
   isUniqueViolation,
   koalaComputerForWork,
+  runAsSystem,
   storedMessageBlocks,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -183,15 +184,34 @@ async function assertComputerFreeFor(
   if (bot.computer && anotherPersonHoldsControl(bot.computer, actor.userId)) {
     throw new ORPCError("CONFLICT", { message: "Someone else is using this computer" });
   }
-  const othersWork = await deps.prisma.run.findFirst({
-    where: {
-      status: { in: [...ACTIVE_RUN_STATUSES] },
-      ...computerUsingRuns(),
-      userId: { not: actor.userId },
-      ...(bot.computerId ? { bot: { computerId: bot.computerId } } : { botId: bot.id }),
+  const othersWork = await runAsSystem(
+    "check active work on the authorized physical computer before teaching",
+    async () => {
+      const leases = bot.computerId
+        ? await deps.prisma.computerExecutionLease.findMany({
+            where: { computerId: bot.computerId, expiresAt: { gt: new Date() } },
+            select: { runId: true },
+          })
+        : [];
+      return deps.prisma.run.findFirst({
+        where: {
+          spaceId: actor.spaceId,
+          status: { in: [...ACTIVE_RUN_STATUSES] },
+          userId: { not: actor.userId },
+          AND: [
+            computerUsingRuns(),
+            {
+              OR: [
+                bot.computerId ? { bot: { computerId: bot.computerId } } : { botId: bot.id },
+                { id: { in: leases.map((lease) => lease.runId) } },
+              ],
+            },
+          ],
+        },
+        select: { id: true },
+      });
     },
-    select: { id: true },
-  });
+  );
   if (othersWork) {
     throw new ORPCError("CONFLICT", { message: "The computer is working for someone else" });
   }

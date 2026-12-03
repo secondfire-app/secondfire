@@ -137,6 +137,7 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
         defaultModel: "fake-model",
         webOrigin,
         screenProxySecret: "fake-test-secret",
+        invitationRecipientKey: "fixture-recipient-hash",
         sandboxProvider: "fake",
       },
       dataDir: "/tmp/rakazo-shared-spaces-test",
@@ -896,12 +897,26 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
   }
 
   /** Koala: the owner makes a member a company administrator, as the access screen does. */
-  async function makeCompanyAdmin(owner: { actor: Actor }, spaceId: string, userId: string) {
-    const promoted = await call(inSpace(owner.actor, spaceId), "koalaAccess/personRole", {
-      userId,
-      role: "companyAdmin",
+  async function makeCompanyAdmin(owner: Person, spaceId: string, invitee: Person) {
+    const actor = inSpace(owner.actor, spaceId);
+    const appoint = () =>
+      call(actor, "koalaAccess/personRole", { userId: invitee.id, role: "companyAdmin" });
+    const denied = await appoint();
+    expect(denied.status).toBe(403);
+    expect(denied.json.message).toContain("accettare l’invito aziendale");
+    const invited = await call(actor, "organizations/invitations/create", {
+      organizationId: owner.organizationId,
+      email: invitee.actor.email,
     });
-    expect(promoted.status).toBe(200);
+    expect(invited.status, JSON.stringify(invited.json)).toBe(200);
+    const invitationId = new URL(invited.json.url as string).pathname.split("/").at(-1)!;
+    expect((await appoint()).status).toBe(403);
+    const joined = await call(invitee.actor, "organizations/invitations/accept", { invitationId });
+    expect(joined.status, JSON.stringify(joined.json)).toBe(200);
+    expect((await call(inSpace(invitee.actor, spaceId), "koalaAccess/me", {})).json.role).toBe(
+      "member",
+    );
+    expect((await appoint()).status).toBe(200);
   }
 
   it("never hands one member's computer control to another", async () => {
@@ -1017,7 +1032,7 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     await expect(
       call(asInvitee, "skills/start", { botId: bot.id, goal: "Book a table" }),
     ).resolves.toMatchObject({ status: 403 });
-    await makeCompanyAdmin(owner, home, invitee.id);
+    await makeCompanyAdmin(owner, home, invitee);
     // Teaching cannot take the owner's screen either.
     await expect(
       call(asInvitee, "skills/start", { botId: bot.id, goal: "Book a table" }),
@@ -1059,7 +1074,7 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
         status: "running",
       },
     });
-    await system.run.create({
+    const busyRun = await system.run.create({
       data: {
         spaceId: home,
         botId: bot.id,
@@ -1078,7 +1093,26 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
         userId: invitee.id,
         name: "Planner",
         color: "test",
-        computerId: computer.id,
+        computerId: base.id,
+      },
+    });
+    const teachingDisk = await koalaComputerForWork(
+      system,
+      { spaceId: home, userId: invitee.id, botId: otherBot.id },
+      base,
+    );
+    expect(teachingDisk.id).not.toBe(ownerDisk.id);
+    await system.computer.update({
+      where: { id: teachingDisk.id },
+      data: { state: "running", providerRef: "fake-teaching-disk" },
+    });
+    // A legacy lease can still be active on this physical disk after its audience changed.
+    await system.computerExecutionLease.create({
+      data: {
+        computerId: teachingDisk.id,
+        botId: bot.id,
+        runId: busyRun.id,
+        expiresAt: new Date(Date.now() + 60_000),
       },
     });
     await expect(
@@ -1203,7 +1237,7 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     // Koala: an ordinary member does not create agents; a company administrator does.
     const refused = await call(inSpace(invitee.actor, home), "bots/create", { name: "Shopper" });
     expect(refused.status).toBe(403);
-    await makeCompanyAdmin(owner, home, invitee.id);
+    await makeCompanyAdmin(owner, home, invitee);
     const inviteeBot = await call(inSpace(invitee.actor, home), "bots/create", { name: "Shopper" });
     expect([ownerBot.status, inviteeBot.status], JSON.stringify(inviteeBot.json)).toEqual([
       200, 200,
@@ -1476,7 +1510,7 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     await expect(
       system.taughtSkill.findUniqueOrThrow({ where: { id: draft.id } }),
     ).resolves.toMatchObject({ userId: owner.id, recording: typed });
-    await makeCompanyAdmin(owner, home, invitee.id);
+    await makeCompanyAdmin(owner, home, invitee);
     const edited = await call(asInvitee, "skills/updateDraft", { skillId: draft.id, playbook });
     expect(edited.status).toBe(200);
     expect((edited.json as { recording: { events: unknown[] } }).recording.events).toEqual([]);

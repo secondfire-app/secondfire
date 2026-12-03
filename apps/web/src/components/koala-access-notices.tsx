@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { KoalaAccessCompany } from "@rakazo/contracts";
+import { guestAppointmentNoticeText } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useSpaceQueries } from "../lib/query/query";
@@ -127,5 +128,37 @@ export function KoalaWriterModelNotice() {
       Lo scrittore della memoria è sospeso. In Impostazioni, Labs, verifica i permessi della chat e
       conferma il modello aziendale. La coda è conservata.
     </p>
+  );
+}
+
+export function KoalaGuestAppointmentNotices() {
+  const queries = useSpaceQueries();
+  const notices = useQuery(
+    queries.koalaAccess.guestAppointmentNotices.queryOptions({
+      input: {},
+      refetchInterval: 60_000,
+    }),
+  );
+  const { api, onChanged } = useKoalaAccessActions();
+  const mutation = useKoalaAccessMutation();
+  const notice = notices.data?.[0];
+  if (!notice) return null;
+  return (
+    <aside role="status" className="border-b bg-muted px-4 py-2 text-body-sm">
+      <p>{guestAppointmentNoticeText(notice)}</p>
+      {mutation.error && <p role="alert">{mutation.error}</p>}
+      <Button
+        variant="outline"
+        disabled={mutation.busy}
+        onClick={() =>
+          void mutation.run(async () => {
+            await api.guestAppointmentNoticeRead({ noticeId: notice.id });
+            await onChanged();
+          })
+        }
+      >
+        Ho letto
+      </Button>
+    </aside>
   );
 }

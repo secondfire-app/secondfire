@@ -28,7 +28,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BotOrganizeModal } from "../components/inbox/bot-organize-modal";
-import { GuestInvitations } from "../components/inbox/guest-invitations";
+import { GuestAppointmentNotices, GuestInvitations } from "../components/inbox/guest-invitations";
 import { ActivitySection } from "../components/inbox/inbox-activity";
 import { InboxErrorState } from "../components/inbox/inbox-error-state";
 import { InboxFooter } from "../components/inbox/inbox-footer";
@@ -857,7 +857,10 @@ function Home({ embedded, onSelectSpace, onShareSelect }: InboxPaneProps & { emb
   return (
     <View style={styles.screen}>
       {me?.spaceId && !onShareSelect ? (
-        <GuestInvitations key={JSON.stringify([me.spaceId, userId])} spaceId={me.spaceId} />
+        <View key={JSON.stringify([me.spaceId, userId])}>
+          <GuestInvitations spaceId={me.spaceId} />
+          <GuestAppointmentNotices spaceId={me.spaceId} />
+        </View>
       ) : null}
       {showToolbar ? <InboxToolbar /> : null}
       {nativeHeader || onShareSelect ? null : (

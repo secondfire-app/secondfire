@@ -40,6 +40,7 @@ import { KoalaAccessCreationCommand } from "../components/koala-access-create";
 import { useKoalaAccessPanelLink } from "../components/koala-access-email";
 import {
   KoalaAccessNotices,
+  KoalaGuestAppointmentNotices,
   KoalaPracticeModelNotice,
   KoalaWriterModelNotice,
 } from "../components/koala-access-notices";
@@ -1867,6 +1868,7 @@ function SpaceShell({
         {initialBotsLoaded ? (
           <>
             <KoalaAccessNotices />
+            <KoalaGuestAppointmentNotices />
             <KoalaPracticeModelNotice />
             {bootstrapMe?.koalaMemoryWriterAvailable && <KoalaWriterModelNotice />}
           </>

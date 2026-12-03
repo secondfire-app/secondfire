@@ -1,7 +1,9 @@
+import { guestAppointmentNoticeText } from "@rakazo/contracts";
 import type { Client } from "pg";
 import { expect } from "vitest";
 import type { PrismaClient } from "./database/client.js";
 import { runAsTenant } from "./database/row-security.js";
+import { createKoalaAccessService } from "./koala-access-service.js";
 import { createKoalaChatsService } from "./koala-chats-service.js";
 
 type Company = { space: string; person: string; bot: string };
@@ -29,6 +31,19 @@ export async function seedHistoricalGuests(sql: Client, office: Company) {
     `INSERT INTO space_members (id,"spaceId","organizationId","userId",role,"createdAt")
     VALUES ('posto-ospite',$1,$1,$2,'guest',now()) ON CONFLICT ("spaceId","userId") DO UPDATE SET role='guest'`,
     [office.space, guest],
+  );
+  await sql.query('INSERT INTO koala_company_admins ("spaceId","userId") VALUES ($1,$2)', [
+    office.space,
+    guest,
+  ]);
+  await sql.query('INSERT INTO koala_access_teams (id,"spaceId",name) VALUES ($1,$2,$3)', [
+    "team-incarico-inventato",
+    office.space,
+    "Ufficio vendite",
+  ]);
+  await sql.query(
+    'INSERT INTO koala_access_team_members ("spaceId","teamId","userId","isLeader") VALUES ($1,$2,$3,true)',
+    [office.space, "team-incarico-inventato", guest],
   );
   await sql.query(`DELETE FROM koala_access_grants WHERE "botId"=$1 AND recipient='everyone'`, [
     office.bot,
@@ -207,4 +222,90 @@ export async function verifyHistoricalGuests(sql: Client, db: PrismaClient, offi
       blocks: [{ type: "text", text: "Cronologia inventata di " + threadId }],
     })),
   );
+}
+
+export async function verifyHistoricalAppointments(sql: Client, db: PrismaClient, office: Company) {
+  const service = createKoalaAccessService(db);
+  const owner = { spaceId: office.space, userId: office.person };
+  const visitor = { spaceId: office.space, userId: guest };
+  const notices = () => runAsTenant(owner, () => service.guestAppointmentNotices(owner));
+  const visitorNotices = () => runAsTenant(visitor, () => service.guestAppointmentNotices(visitor));
+  const role = () => runAsTenant(visitor, () => service.me(visitor)).then((value) => value.role);
+  const appoint = () =>
+    runAsTenant(owner, () => service.personRole(owner, { userId: guest, role: "companyAdmin" }));
+  const lead = () =>
+    runAsTenant(owner, () =>
+      service.teamLeader(owner, { teamId: "team-incarico-inventato", userId: guest }),
+    );
+  const receipts = await notices();
+  expect(receipts.map((n) => n.role).sort()).toEqual(["companyAdmin", "teamLeader"]);
+  expect(receipts.map((n) => n.team)).toContain("Ufficio vendite");
+  expect(
+    receipts.every(
+      (n) =>
+        n.person === "Ospite inventato" &&
+        guestAppointmentNoticeText(n).includes("accettazione dell’invito aziendale"),
+    ),
+  ).toBe(true);
+  expect(await visitorNotices()).toEqual([]);
+  await runAsTenant(visitor, () => service.guestAppointmentNoticeRead(visitor, receipts[0]!.id));
+  expect(await notices()).toHaveLength(2);
+  expect(await role()).toBe("member");
+  await expect(appoint()).rejects.toThrow("accettare l’invito aziendale");
+  await expect(lead()).rejects.toThrow("accettare l’invito aziendale");
+  await expect(
+    sql.query('INSERT INTO koala_company_admins ("spaceId","userId") VALUES($1,$2)', [
+      office.space,
+      guest,
+    ]),
+  ).rejects.toThrow("koala_appointment_internal_required");
+  for (const n of receipts) {
+    await runAsTenant(owner, () => service.guestAppointmentNoticeRead(owner, n.id));
+    await runAsTenant(owner, () => service.guestAppointmentNoticeRead(owner, n.id));
+  }
+  expect(await notices()).toEqual([]);
+  const events = () =>
+    sql.query(
+      `SELECT action,count(*)::int AS n FROM audit_events WHERE "spaceId"=$1
+    AND action IN ('access.guest_appointment_suspended','access.guest_appointment_notice_read') GROUP BY action ORDER BY action`,
+      [office.space],
+    );
+  expect((await events()).rows).toEqual([
+    { action: "access.guest_appointment_notice_read", n: 2 },
+    { action: "access.guest_appointment_suspended", n: 2 },
+  ]);
+  await sql.query('UPDATE member SET role=$1 WHERE "organizationId"=$2 AND "userId"=$3', [
+    "member",
+    office.space,
+    guest,
+  ]);
+  await expect(appoint()).rejects.toThrow("accettare l’invito aziendale"); // still an office guest
+  await sql.query('UPDATE space_members SET role=$1 WHERE "spaceId"=$2 AND "userId"=$3', [
+    "member",
+    office.space,
+    guest,
+  ]);
+  expect(await role()).toBe("member");
+  await lead();
+  expect(await role()).toBe("teamLeader");
+  await appoint();
+  expect(await role()).toBe("companyAdmin");
+  await sql.query('UPDATE member SET role=$1 WHERE "organizationId"=$2 AND "userId"=$3', [
+    "guest",
+    office.space,
+    guest,
+  ]);
+  expect(await role()).toBe("member");
+  expect((await notices()).map((n) => n.role)).toEqual(["companyAdmin"]);
+  await sql.query('UPDATE member SET role=$1 WHERE "organizationId"=$2 AND "userId"=$3', [
+    "member",
+    office.space,
+    guest,
+  ]);
+  expect(await role()).toBe("member");
+  await sql.query('UPDATE member SET role=$1 WHERE "organizationId"=$2 AND "userId"=$3', [
+    "guest",
+    office.space,
+    guest,
+  ]);
 }

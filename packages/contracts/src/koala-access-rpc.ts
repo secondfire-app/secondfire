@@ -10,6 +10,24 @@ import {
 } from "./koala-access.js";
 
 const Name = z.string().trim().min(1).max(100);
+const KoalaGuestAppointmentNoticeSchema = z.object({
+  id: Id,
+  person: z.string(),
+  role: z.enum(["companyAdmin", "teamLeader"]),
+  team: z.string().nullable(),
+  office: z.string().nullable(),
+});
+export type KoalaGuestAppointmentNotice = z.infer<typeof KoalaGuestAppointmentNoticeSchema>;
+export function guestAppointmentNoticeText(notice: KoalaGuestAppointmentNotice) {
+  const role =
+    notice.role === "companyAdmin"
+      ? "amministratore"
+      : notice.team
+        ? `capoteam di «${notice.team}»`
+        : "capoteam";
+  const place = notice.office ? ` nell’ufficio «${notice.office}»` : "";
+  return `L’incarico di ${role} di ${notice.person}${place} è stato disattivato perché la persona è ospite. Dopo l’accettazione dell’invito aziendale puoi nominarla di nuovo.`;
+}
 const Ok = z.object({ ok: z.literal(true) });
 export const KoalaAccessMeSchema = z.object({
   role: KoalaCompanyRoleSchema,
@@ -276,5 +294,9 @@ export const koalaAccessContract = {
   grantRemove: oc.input(z.object({ id: Id, botId: Id })).output(Ok),
   privacySet: oc.input(z.object({ policy: KoalaPrivateChatPolicySchema })).output(Ok),
   notices: oc.output(z.array(KoalaAccessHistorySchema.extend({ noticeId: Id }))),
+  guestAppointmentNotices: oc
+    .input(z.strictObject({}))
+    .output(z.array(KoalaGuestAppointmentNoticeSchema)),
+  guestAppointmentNoticeRead: oc.input(z.strictObject({ noticeId: Id })).output(Ok),
   noticeRead: oc.input(z.object({ noticeId: Id })).output(Ok),
 };

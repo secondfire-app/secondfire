@@ -7,6 +7,7 @@ import type {
   KoalaAccessPerson,
   KoalaAccessTeam,
   KoalaAccessTeamAgent,
+  KoalaGuestAppointmentNotice,
   KoalaPrivateChatPolicy,
 } from "@rakazo/contracts";
 import {
@@ -118,6 +119,22 @@ export function createKoalaAccessService(prisma: PrismaClient) {
       history: rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
     });
   };
+  const requireInternalAppointment = async (tx: Tx, scope: KoalaAccessScope, userId: string) => {
+    const row = await tx.spaceMember.findUnique({
+      where: { spaceId_userId: { spaceId: scope.spaceId, userId } },
+      select: { role: true, member: { select: { role: true } } },
+    });
+    if (!row) throw new IsolationError();
+    if (
+      [row.role, row.member.role].some((roles) =>
+        roles.split(",").some((role) => role.trim() === "guest"),
+      )
+    )
+      throw new ClientError(
+        "FORBIDDEN",
+        "La persona deve prima accettare l’invito aziendale. Poi potrai nominarla.",
+      );
+  };
   const setLeader = async (
     tx: Tx,
     scope: KoalaAccessScope,
@@ -125,7 +142,7 @@ export function createKoalaAccessService(prisma: PrismaClient) {
     userId: string | null,
   ) => {
     await team(tx, scope, teamId);
-    if (userId) await member(tx, scope, userId);
+    if (userId) await requireInternalAppointment(tx, scope, userId);
     await tx.$executeRaw`UPDATE koala_access_team_members SET "isLeader"=false WHERE "teamId"=${teamId} AND "isLeader"`;
     if (userId)
       await tx.$executeRaw`INSERT INTO koala_access_team_members ("spaceId","teamId","userId","isLeader") VALUES (${scope.spaceId},${teamId},${userId},true) ON CONFLICT ("teamId","userId") DO UPDATE SET "isLeader"=true`;
@@ -264,6 +281,8 @@ export function createKoalaAccessService(prisma: PrismaClient) {
           Array<{ userId: string }>
         >`SELECT "userId" FROM koala_company_admins WHERE "spaceId"=${scope.spaceId} AND "userId"=${input.userId}`;
         if (input.role === "companyAdmin" || administrator) await owner(tx, scope);
+        if (input.role === "companyAdmin" || input.role === "teamLeader")
+          await requireInternalAppointment(tx, scope, input.userId);
         if (input.role === "companyAdmin")
           await tx.$executeRaw`INSERT INTO koala_company_admins ("spaceId","userId") VALUES (${scope.spaceId},${input.userId}) ON CONFLICT DO NOTHING`;
         else if (administrator)
@@ -364,6 +383,19 @@ export function createKoalaAccessService(prisma: PrismaClient) {
         WHERE n."spaceId"=${scope.spaceId} AND n."userId"=${scope.userId} AND n."readAt" IS NULL ORDER BY h."createdAt" DESC,h.id DESC`;
       return rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
     },
+    guestAppointmentNotices: (scope: KoalaAccessScope) =>
+      transaction(
+        scope,
+        (tx) =>
+          tx.$queryRaw<
+            KoalaGuestAppointmentNotice[]
+          >`SELECT * FROM koala_guest_appointment_notices()`,
+      ),
+    guestAppointmentNoticeRead: (scope: KoalaAccessScope, noticeId: string) =>
+      transaction(scope, async (tx) => {
+        await tx.$executeRaw`SELECT koala_ack_guest_appointment(${noticeId})`;
+        return ok;
+      }),
     noticeRead: (scope: KoalaAccessScope, noticeId: string) =>
       transaction(scope, async (tx) => {
         await tx.$executeRaw`UPDATE koala_access_notices SET "readAt"=clock_timestamp() WHERE id=${noticeId} AND "spaceId"=${scope.spaceId} AND "userId"=${scope.userId}`;

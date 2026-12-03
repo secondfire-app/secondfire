@@ -102,6 +102,7 @@ const practiceChat = [
   "29990160000000_koala_legacy_guest_invitations",
   "29990161000000_koala_claimed_space_files",
   "29990162000000_koala_page_revision_model",
+  "29990163000000_koala_internal_appointments",
 ];
 
 function copyInstalledHistory(destination: string) {
