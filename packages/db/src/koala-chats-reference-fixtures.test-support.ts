@@ -46,6 +46,12 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
     external_conversations: { id: common.externalConversationId, provider: "slack" },
     memory_documents: { id: common.documentId, scope: "bot" },
     koala_chats_shares: { recipient: "user", userId: id("C") },
+    koala_chat_guest_reviews: {
+      userId: id("G"),
+      openerId: id("M"),
+      basis: "uncertain",
+      suspendedAt: new Date("2026-11-16T12:00:00Z"),
+    },
     koala_chats_exits: { userId: id("C") },
     koala_chats_changes: { kind: "created" },
     koala_person_calls: { userId: id("C") },

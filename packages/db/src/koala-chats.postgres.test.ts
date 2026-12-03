@@ -236,7 +236,7 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
     await database?.cleanup();
   });
 
-  it("gives an invited guest only the same agent and private-chat visibility as a member with the same grant", async () => {
+  async function acceptGuestInvite() {
     await runAsSystem("accept the space invitation for the guest fixture", async () => {
       const { token, email } = await createSpaceInvite(runtime.prisma, {
         spaceId: id("space"),
@@ -252,6 +252,10 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
         acceptSpaceInvite(runtime.prisma, { token, userId: id("G") }),
       ).resolves.toMatchObject({ joined: true });
     });
+  }
+
+  it("gives an invited guest only the same agent and private-chat visibility as a member with the same grant", async () => {
+    await acceptGuestInvite();
     const visibleAgents = async (person: string) => {
       await asPerson(person);
       return (
@@ -1633,13 +1637,14 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
   });
 
   it("independent review: hides real rows in every internal chat reference from nonrecipients", async () => {
+    await acceptGuestInvite();
     const fixtures = await seedKoalaChatReferenceRows(owner, id);
     expect(fixtures.length).toBeGreaterThan(30);
     for (const row of fixtures) {
       expect((await owner.query(row.query, row.values)).rows[0].count, row.table).toBeGreaterThan(
         0,
       );
-      for (const person of ["L", "H", "X", "K"]) {
+      for (const person of ["L", "H", "X", "K", "G"]) {
         await asPerson(person);
         expect((await app.query(row.query, row.values)).rows, `${person}:${row.table}`).toEqual([
           { count: 0 },
@@ -1650,6 +1655,7 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
   });
 
   it("independent review: applies the cutoff to populated child tables and their aggregates", async () => {
+    await acceptGuestInvite();
     const fixtures = await seedKoalaChatReferenceRows(owner, id);
     await policy("owner_and_admins");
     await owner.query(
