@@ -70,6 +70,8 @@ export function setupModelSettings(
       (copy === "space") === (row.spaceId !== undefined) &&
       Object.entries(where).every(([key, value]) => row[key] === value);
     return {
+      // This fixture owns both reads and writes for each settings scope.
+      modelRoles: true as const,
       findMany: vi.fn(async ({ where }: { where: Record<string, string> }) =>
         roleRows
           .filter((row) => owns(row, where))
