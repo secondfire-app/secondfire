@@ -77,18 +77,21 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
     // Seen on the test server (21/11/2026): a guest of the company also listed among its
     // administrators. The database never lets a guest change the switch, so the screen and the API
     // must say so in Italian instead of failing with an internal error.
-    it("tells a guest listed as administrator that only the owner or an administrator may", async () => {
-      await runAsSystem(
-        "test: un ospite segnato amministratore",
-        () =>
-          db.prisma.$executeRaw`INSERT INTO koala_company_admins ("spaceId", "userId")
-          VALUES (${a.spaceId}, ${a.people.guest}) ON CONFLICT DO NOTHING`,
-      );
+    it("refuses a guest appointment and reserves the web-reading switch for internal administrators", async () => {
+      const current = await rpc(a, "owner").koalaWebReading.get();
       try {
+        await expect(
+          runAsSystem(
+            "test: un ospite non può ricevere la nomina",
+            () => db.prisma.$executeRaw`INSERT INTO koala_company_admins ("spaceId", "userId")
+            VALUES (${a.spaceId}, ${a.people.guest}) ON CONFLICT DO NOTHING`,
+          ),
+        ).rejects.toThrow("koala_appointment_internal_required");
         expect(await rpc(a, "guest").koalaWebReading.get()).toMatchObject({ canManage: false });
-        await expect(rpc(a, "guest").koalaWebReading.set({ readAllSites: false })).rejects.toThrow(
-          /Solo il proprietario e gli amministratori/,
-        );
+        await expect(
+          rpc(a, "guest").koalaWebReading.set({ readAllSites: !current.readAllSites }),
+        ).rejects.toThrow(/Solo il proprietario e gli amministratori/);
+        expect(await rpc(a, "owner").koalaWebReading.get()).toEqual(current);
       } finally {
         await runAsSystem(
           "test: tolgo l'ospite dagli amministratori",
