@@ -224,6 +224,27 @@ describe("updateVoiceSpeechModel", () => {
       );
     });
 
+    it("abandons the save when the grant is revoked while reading the voice list", async () => {
+      const { deps, account, space } = await speechDeps(
+        { voiceId: "alloy", isDefault: true },
+        { provider: "openrouter" },
+      );
+      const voices = modelVoices();
+      voices.mockImplementationOnce(async () => {
+        vi.spyOn(deps.prisma.organizationModelConnection, "findFirst").mockResolvedValue(null);
+        return [{ id: "another", label: "Another voice" }];
+      });
+      await expect(
+        updateVoiceSpeechModel(deps, actor, {
+          provider: "openrouter",
+          speechModel: "a/b",
+        }),
+      ).rejects.toThrow();
+      expect(voices).toHaveBeenCalledOnce();
+      expect(account.upsert).not.toHaveBeenCalled();
+      expect(space.upsert).not.toHaveBeenCalled();
+    });
+
     it("keeps the voice when the new model lists none", async () => {
       const { deps, account } = await speechDeps(
         { voiceId: "alloy", isDefault: true },
