@@ -20,7 +20,7 @@ describe("updateVoiceSpeechModel", () => {
       overridden = false,
       provider = "fish-audio",
       model = provider === "elevenlabs" ? "eleven_v4" : provider === "openrouter" ? "a/b" : "s1",
-    } = {},
+    }: { overridden?: boolean; provider?: string; model?: string } = {},
   ) {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
     const connection = testCompanyModelRow(actor, { provider, modelId: model });
