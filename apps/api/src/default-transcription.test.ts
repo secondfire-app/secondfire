@@ -4,10 +4,13 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { createRouterClient } from "@orpc/server";
 import {
+  companyVoiceChoices,
   MAX_TRANSCRIBE_BYTES,
   runRuntimeEnvFromProcess,
+  serializeModelSecret,
   serializeOpenAiCompatibleVoiceSecret,
 } from "@rakazo/adapters";
+import { testCompanyModelRow } from "@rakazo/adapters/koala-access-executor-test-support";
 import type { Actor } from "@rakazo/contracts";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { Hono } from "hono";
@@ -104,7 +107,7 @@ describe("installation dictation through the real self-hosted adapter", () => {
       }).formData();
       requests.push({ path: req.url!, form, authorization: req.headers.authorization });
       notifyRequest?.();
-      if (response === "stall" && !req.url?.startsWith("/personal/")) {
+      if (response === "stall" && !req.url?.startsWith("/company/")) {
         return;
       }
       if (response === "redirect") {
@@ -186,6 +189,30 @@ describe("installation dictation through the real self-hosted adapter", () => {
     } as unknown as VoiceDeps;
   }
 
+  async function companyTranscription(subject: Actor) {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
+    const dependencies = deps({ private: true });
+    const model = { provider: "openai-compatible", modelId: "company-whisper" };
+    Object.assign(dependencies.prisma, {
+      organizationModelConnection: testCompanyModelRow(subject, model),
+    });
+    const [grant] = await companyVoiceChoices(dependencies.prisma, subject, model.provider);
+    if (!grant) throw new Error("Concessione vocale assente nel banco");
+    vi.mocked(dependencies.prisma.userVoicePreference.findFirst).mockResolvedValue({
+      credential: { provider: model.provider, koalaVoiceModel: grant.id },
+      isDefault: true,
+      voiceId: "",
+    } as never);
+    vi.mocked(dependencies.secrets.load).mockResolvedValue(
+      serializeModelSecret({
+        kind: "openai_compatible",
+        baseUrl: `${url}/company/v1`,
+        enabledModelIds: [model.modelId],
+      }),
+    );
+    return dependencies;
+  }
+
   function appFor(dependencies = deps(), authenticated: boolean | Actor = true) {
     const app = new Hono();
     mountVoiceHttpRoutes(
@@ -233,11 +260,11 @@ describe("installation dictation through the real self-hosted adapter", () => {
     },
   );
 
-  it("prefers the personal transcription provider even without a speech voice", async () => {
-    const result = await transcribe(appFor(deps({ provider: "openai-compatible", private: true })));
+  it("prefers the granted company transcription model even without a speech voice", async () => {
+    const result = await transcribe(appFor(await companyTranscription(actor)));
     expect(result.status).toBe(200);
-    expect(requests.map((request) => request.path)).toEqual(["/personal/v1/audio/transcriptions"]);
-    expect(requests[0]!.form.get("model")).toBe("personal-whisper");
+    expect(requests.map((request) => request.path)).toEqual(["/company/v1/audio/transcriptions"]);
+    expect(requests[0]!.form.get("model")).toBe("company-whisper");
   });
 
   it("does not grant private access to a user's settings or saved personal endpoint", async () => {
@@ -249,19 +276,24 @@ describe("installation dictation through the real self-hosted adapter", () => {
         allowPrivateEndpoint: false,
       }),
     ).toThrow("MCP_ALLOW_PRIVATE_ENDPOINT");
-    const result = await transcribe(appFor(deps({ provider: "openai-compatible" })));
-    expect(result.status).toBe(502);
-    expect(requests).toHaveLength(0);
+    const dependencies = deps({ provider: "openai-compatible" });
+    const result = await transcribe(appFor(dependencies));
+    expect(result.status).toBe(200);
+    expect(requests.map((request) => request.path)).toEqual(["/v1/audio/transcriptions"]);
+    expect(dependencies.secrets.load).not.toHaveBeenCalled();
   });
 
   it.each([
     [undefined, 409],
-    ["cartesia", 400],
-  ] as const)("keeps the previous response without the variable (%s)", async (provider, status) => {
-    const result = await transcribe(appFor(deps({ provider, fallback: false })));
-    expect(result.status).toBe(status);
-    expect(requests).toHaveLength(0);
-  });
+    ["cartesia", 409],
+  ] as const)(
+    "reports no configured voice when there is no installation service or granted model (%s)",
+    async (provider, status) => {
+      const result = await transcribe(appFor(deps({ provider, fallback: false })));
+      expect(result.status).toBe(status);
+      expect(requests).toHaveLength(0);
+    },
+  );
 
   it("rejects a missing session before contacting the server", async () => {
     expect((await transcribe(appFor(deps(), false))).status).toBe(401);
@@ -359,7 +391,7 @@ describe("installation dictation through the real self-hosted adapter", () => {
     },
   );
 
-  it("does not limit a personal provider while both installation slots are occupied", async () => {
+  it("keeps company transcription separate while both installation slots are occupied", async () => {
     response = "stall";
     const controllers = [new AbortController(), new AbortController()];
     const active = controllers.map((controller, index) =>
@@ -367,14 +399,16 @@ describe("installation dictation through the real self-hosted adapter", () => {
     );
     try {
       await vi.waitFor(() => expect(requests).toHaveLength(2));
-      const result = await transcribe(
-        appFor(deps({ provider: "openai-compatible", private: true }), {
-          ...actor,
-          userId: "user-0",
-        }),
-      );
+      const subject = { ...actor, userId: "user-0" };
+      const personal = deps({ provider: "openai-compatible", private: true });
+      const held = await transcribe(appFor(personal, subject));
+      expect(held.status).toBe(429);
+      expect(personal.secrets.load).not.toHaveBeenCalled();
+      expect(requests).toHaveLength(2);
+      const result = await transcribe(appFor(await companyTranscription(subject), subject));
       expect(result.status).toBe(200);
-      expect(requests.at(-1)?.path).toBe("/personal/v1/audio/transcriptions");
+      expect(requests.at(-1)?.path).toBe("/company/v1/audio/transcriptions");
+      expect(requests.at(-1)?.form.get("model")).toBe("company-whisper");
     } finally {
       for (const controller of controllers) controller.abort();
       await Promise.allSettled(active);

@@ -1,4 +1,8 @@
 import { createRouterClient } from "@orpc/server";
+import {
+  testCompanyModelRow,
+  testCompanyModelRows,
+} from "@rakazo/adapters/koala-access-executor-test-support";
 import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
@@ -56,13 +60,21 @@ describe("voice catalog", () => {
     "advertises self-hosted speech only with custom endpoint access (%s)",
     async (mcpAllowPrivateEndpoint) => {
       vi.stubEnv("RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC", "0");
+      vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
       try {
         const client = createRouterClient(
           createRouter({
             env: { mcpAllowPrivateEndpoint },
             prisma: {
-              userModelPreference: { findMany: vi.fn().mockResolvedValue([]) },
-              userModelCredential: { findMany: vi.fn().mockResolvedValue([]) },
+              organizationModelConnection: testCompanyModelRows(
+                [
+                  { provider: "openai-compatible", modelId: "kokoro" },
+                  { provider: "elevenlabs", modelId: "eleven_multilingual_v2" },
+                  { provider: "xai", modelId: "grok-voice-transcribe-2.0" },
+                ].map((model) =>
+                  testCompanyModelRow(actor, model, undefined, `audio-${model.provider}`),
+                ),
+              ),
             },
           } as unknown as RouterDeps),
           { context: { actor } },
@@ -71,7 +83,10 @@ describe("voice catalog", () => {
         expect(catalog.some((entry) => entry.id === "openai-compatible")).toBe(
           mcpAllowPrivateEndpoint,
         );
-        expect(catalog.some((entry) => entry.id === "elevenlabs")).toBe(true);
+        expect(catalog.find((entry) => entry.id === "elevenlabs")?.modelConnections).toEqual([
+          { id: expect.any(String), label: expect.stringContaining("eleven_multilingual_v2") },
+        ]);
+        expect(catalog.some((entry) => entry.id === "openai")).toBe(false);
         expect(catalog.find((entry) => entry.id === "xai")).toMatchObject({ transcribe: true });
       } finally {
         vi.unstubAllEnvs();

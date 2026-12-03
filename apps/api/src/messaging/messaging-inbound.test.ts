@@ -697,6 +697,7 @@ describe("createMessagingInboundHandler DM routing", () => {
     expect(transcribe).toHaveBeenCalledWith({
       spaceId: "ws-1",
       userId: "user-1",
+      botId: "bot-1",
       audio: bytes,
       mimeType: "audio/ogg",
       signal: expect.any(AbortSignal),
