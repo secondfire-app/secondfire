@@ -1,9 +1,11 @@
 import { ORPCError } from "@orpc/server";
 import { routineJobKey, routineWakeupJob } from "@rakazo/adapter-kit";
 import {
+  assertUpstreamModelProviderAllowed,
   botEventRoutines,
   firstWatchCheck,
   hasRoutineEvents,
+  koalaModelChoiceError,
   listAgentSkillRecords,
   lockOwnerComputerApproval,
   ownerComputerRefusal,
@@ -30,8 +32,14 @@ import {
   isOneShotRoutineCrons,
 } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { IsolationError, isRecordNotFound, koalaBotsWithFacet, Prisma } from "@rakazo/db";
-import { assertRoutineModel } from "../bots/model-pins.js";
+import {
+  IsolationError,
+  isRecordNotFound,
+  koalaBotsWithFacet,
+  Prisma,
+  withKoalaAccessSubject,
+} from "@rakazo/db";
+
 import { assertEmailTrigger } from "../email/bot-email-address.js";
 import { listRoutineRuns } from "../routines/routine-runs.js";
 import {
@@ -64,7 +72,25 @@ async function assertRoutineWatch(
 }
 
 export function routinesRoutes(ctx: RouterContext) {
-  const { deps, repos, announceRoutine, codexCatalog, agentSkills, authed } = ctx;
+  const { deps, repos, announceRoutine, modelRoleCatalog, agentSkills, authed } = ctx;
+
+  async function assertRoutineModel(
+    actor: Actor,
+    botId: string,
+    model: { modelProvider?: string | null; modelId?: string | null },
+  ) {
+    if (!model.modelProvider || !model.modelId) return;
+    const refused = koalaModelChoiceError(model.modelProvider, model.modelId);
+    if (refused) throw new ORPCError("BAD_REQUEST", { message: refused });
+    assertUpstreamModelProviderAllowed(model.modelProvider);
+    const options = await withKoalaAccessSubject({ ...actor, botId }, () =>
+      modelRoleCatalog(actor, "main"),
+    );
+    if (
+      !options.some((entry) => entry.provider === model.modelProvider && entry.id === model.modelId)
+    )
+      throw new ORPCError("BAD_REQUEST", { message: "Scegli un modello collegato dall’azienda." });
+  }
 
   /**
    * "Use my computer" on: the fingerprint of the prompt the owner's editor showed, which this same
@@ -162,7 +188,7 @@ export function routinesRoutes(ctx: RouterContext) {
         if (input.emailSenders) {
           await assertEmailTrigger(deps.prisma, deps.env.inboundEmailDomain, bot.id);
         }
-        await assertRoutineModel(deps, context.actor, input, codexCatalog);
+        await assertRoutineModel(context.actor, bot.id, input);
         const data = routineRowData(context.actor, input, routineNextRunAt(input));
         const endError = routineEndError(
           {
@@ -244,7 +270,7 @@ export function routinesRoutes(ctx: RouterContext) {
               : existing.thinkingLevel
             : input.thinkingLevel;
         if (modelChanged) {
-          await assertRoutineModel(deps, context.actor, { modelProvider, modelId }, codexCatalog);
+          await assertRoutineModel(context.actor, bot.id, { modelProvider, modelId });
         }
         const watch = input.watch === undefined ? parseRoutineWatch(existing.watch) : input.watch;
         if (input.watch) await assertRoutineWatch(input.watch, context.actor, bot);

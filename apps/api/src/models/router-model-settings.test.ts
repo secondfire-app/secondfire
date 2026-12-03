@@ -718,7 +718,8 @@ describe("model set default auth", () => {
     await f.userModelRoleChoice.createMany({
       data: [role("work", 0, "high"), role("secondary", 1, "low")],
     });
-    expect((await choose(f, luna)).response.status).toBe(200);
+    const selected = (await choose(f, luna)).response;
+    expect(selected.status, await selected.text()).toBe(200);
     expect(f.roles()).toContainEqual(
       expect.objectContaining({
         position: 0,

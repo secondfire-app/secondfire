@@ -1,6 +1,6 @@
 import type { OAuthCredential } from "@earendil-works/pi-ai";
 import type { SecretStore } from "@rakazo/adapter-kit";
-import type { ThinkingLevel } from "@rakazo/contracts";
+import type { ModelCatalogEntry, ThinkingLevel } from "@rakazo/contracts";
 import { ThinkingLevelSchema } from "@rakazo/contracts";
 import { readResponseWithin } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
@@ -495,20 +495,23 @@ export function applyCodexLiveCatalog(
     if (knownSlugs.has(id)) continue;
     const entry = liveCatalogEntry(CHATGPT_OAUTH_PROVIDER, id);
     const model = entry && resolve(entry)?.get(id);
-    if (entry && model) additions.push(withLiveFields(entry, model));
+    if (entry && model) additions.push(withCodexLiveFields(entry, model));
   }
   return overlayLiveCatalog(
     retained,
     listPiCatalog(),
     (entry) => {
       const model = resolve(entry)?.get(entry.id);
-      return model ? withLiveFields(entry, model) : undefined;
+      return model ? withCodexLiveFields(entry, model) : undefined;
     },
     additions,
   );
 }
 
-function withLiveFields(entry: PiCatalogEntry, model: CodexCatalogModel): PiCatalogEntry {
+export function withCodexLiveFields<T extends ModelCatalogEntry>(
+  entry: T,
+  model: CodexCatalogModel,
+): T {
   const thinkingLevels = liveThinkingLevels(model);
   // An explicit account answer decides image input. An omitted list keeps the entry's own.
   const withImages =

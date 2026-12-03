@@ -1,11 +1,6 @@
 import { ORPCError } from "@orpc/server";
-import type { CodexLiveCatalog, parseModelSecret } from "@rakazo/adapters";
-import {
-  assertUpstreamModelProviderAllowed,
-  findConnectedModelCredential,
-  koalaModelChoiceError,
-  loadChatModelConnections,
-} from "@rakazo/adapters";
+import type { parseModelSecret } from "@rakazo/adapters";
+import { findConnectedModelCredential } from "@rakazo/adapters";
 import type { Actor, ModelDisconnectPreview } from "@rakazo/contracts";
 import {
   MAX_MODEL_DISCONNECT_NAMES,
@@ -212,30 +207,4 @@ export async function modelDisconnectPreview(
     usedBy: names.slice(0, MAX_MODEL_DISCONNECT_NAMES),
     usedByTotal: botCount + routineCount,
   };
-}
-
-/** A routine may only name a model the space has connected. */
-export async function assertRoutineModel(
-  deps: RouterDeps,
-  actor: Actor,
-  model: { modelProvider?: string | null; modelId?: string | null },
-  _codexCatalog: CodexLiveCatalog,
-) {
-  if (!model.modelProvider || !model.modelId) return;
-  // Koala fork: a model Koala Gateway would refuse is not saved on a routine.
-  const refused = koalaModelChoiceError(model.modelProvider, model.modelId);
-  if (refused) throw new ORPCError("BAD_REQUEST", { message: refused });
-  assertUpstreamModelProviderAllowed(model.modelProvider);
-  const { connections } = await loadChatModelConnections(
-    { prisma: deps.prisma, secretStore: deps.secrets },
-    actor,
-  );
-  if (
-    !connections.some((connection) =>
-      connection.models.some(
-        (option) => option.provider === model.modelProvider && option.modelId === model.modelId,
-      ),
-    )
-  )
-    throw new ORPCError("BAD_REQUEST", { message: "Scegli un modello collegato dall’azienda." });
 }

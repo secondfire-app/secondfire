@@ -7,7 +7,7 @@ import {
 } from "./models/endpoints/openai-compatible-url.js";
 import { parseModelSecret } from "./models/model-secret.js";
 import type { CodexLiveCatalog } from "./runtime/pi/models/pi-codex-catalog.js";
-import { codexAccountModels } from "./runtime/pi/models/pi-codex-catalog.js";
+import { codexAccountModels, withCodexLiveFields } from "./runtime/pi/models/pi-codex-catalog.js";
 import type { ProviderCatalogCache } from "./runtime/pi/models/pi-live-catalog.js";
 import { liveCatalogEntry, readSecretCatalog } from "./runtime/pi/models/pi-live-catalog.js";
 
@@ -85,9 +85,7 @@ export async function companySettingsCatalog(
     if (!card) continue;
     const live = codex?.find((model) => model.slug === id);
     if (live) liveAuth.add(id);
-    entries.push(
-      live?.supportsImages === undefined ? card : { ...card, images: live.supportsImages },
-    );
+    entries.push(live ? withCodexLiveFields(card, live) : card);
   }
   return { entries, liveAuth };
 }

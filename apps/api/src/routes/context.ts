@@ -311,18 +311,16 @@ export function createRouterContext(deps: RouterDeps) {
     if (!choices.length) return { patch, reviewed };
     for (const choice of choices) assertUpstreamModelProviderAllowed(choice.provider);
     const sources = new Map<string, ReviewedCompanyConnection>();
-    const catalog = await modelRoleCatalog(actor, role, { choices, sources });
+    const catalog = await modelRoleOptions(actor, role, { choices, sources });
     const bind = (choice: NonNullable<ModelRoleSettings["primary"]>) => {
-      const entry = catalog.find(
+      const matches = catalog.filter(
         (item) =>
-          item.provider === canonicalPiProviderId(choice.provider) && item.id === choice.modelId,
+          item.provider === canonicalPiProviderId(choice.provider) &&
+          item.id === choice.modelId &&
+          (!choice.credentialId || item.credentialIds?.includes(choice.credentialId)),
       );
-      if (
-        !entry ||
-        (choice.credentialId
-          ? !entry.credentialIds?.includes(choice.credentialId)
-          : entry.credentialIds?.length !== 1)
-      )
+      const entry = matches.length === 1 ? matches[0] : undefined;
+      if (!entry)
         throw new ORPCError("BAD_REQUEST", {
           message: "Scegli un collegamento aziendale disponibile per questo modello.",
         });
