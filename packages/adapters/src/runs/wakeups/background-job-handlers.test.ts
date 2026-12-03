@@ -347,7 +347,7 @@ describe("createBackgroundJobHandlers", () => {
     const executor = createRunExecutor({
       prisma,
       secretStore: { load: vi.fn(async () => "local-fixture") },
-    } as Parameters<typeof createRunExecutor>[0]);
+    } as unknown as Parameters<typeof createRunExecutor>[0]);
 
     await expect(executor.resolveModel(scope)).resolves.toMatchObject({
       provider: "local",

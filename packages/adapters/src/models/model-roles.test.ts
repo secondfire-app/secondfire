@@ -299,9 +299,17 @@ describe("model roles", () => {
 
   it("serves a compatible main model from the connection that enables it", async () => {
     // Connection A is the provider's default; the main model is enabled only on B.
-    const connectionA = { ...credential("openai-compatible", "model-a"), id: "a", secretId: "a" };
-    const connectionB = { ...credential("openai-compatible", null), id: "b", secretId: "b" };
-    const secrets: Record<string, string> = {
+    const connectionA = {
+      ...credential("openai-compatible", "model-a"),
+      id: "a" as const,
+      secretId: "a",
+    };
+    const connectionB = {
+      ...credential("openai-compatible", null),
+      id: "b" as const,
+      secretId: "b",
+    };
+    const secrets = {
       a: JSON.stringify({
         kind: "openai_compatible",
         baseUrl: "https://a.example/v1",
@@ -334,7 +342,6 @@ describe("model roles", () => {
     );
     const findCompany = vi.fn(grants.findFirst);
     const prisma = {
-      organizationModelConnection: { ...grants, findFirst: findCompany },
       ...roleClient([
         {
           role: "main",
@@ -345,15 +352,11 @@ describe("model roles", () => {
           thinkingLevel: null,
         },
       ]),
+      organizationModelConnection: { ...grants, findFirst: findCompany },
       spaceMember: { findUnique: vi.fn(async () => null) },
       userModelPreference: { findMany: vi.fn(async () => preferences) },
       userModelCredential: { findMany: vi.fn(async () => [connectionA, connectionB]) },
-      secret: {
-        findFirst: vi.fn(async ({ where }: { where: { id: string } }) => ({
-          id: where.id,
-          ciphertext: secrets[where.id],
-        })),
-      },
+      secret: { findFirst: vi.fn() },
     } as unknown as PrismaClient;
 
     const resolved = await resolveMemberMainModel(

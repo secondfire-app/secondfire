@@ -888,7 +888,7 @@ export async function validateBotModelChange(
     if (policy) return { ok: false, error: policy };
     if (!modelProviderAllowed(modelProviderAllowlist(), selectedProvider))
       return { ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_ERROR };
-    const { connections } = await loadChatModelConnections(
+    const { states } = await loadChatModelConnections(
       changing
         ? {
             ...deps,
@@ -902,7 +902,7 @@ export async function validateBotModelChange(
         : deps,
       scope,
     );
-    const matches = connections.flatMap((connection) =>
+    const matches = [...states.values()].flatMap((connection) =>
       connection.models
         .filter(
           (option) =>
