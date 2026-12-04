@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { createApp } from "@rakazo/api/app";
+import { asSystem } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { discardBotIntroRun } from "../discard-bot-intro.js";
 import { sessionCookieHeader } from "../index.js";
@@ -17,6 +18,7 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
   let dataDir: string;
   let handles: AppHandles;
   let owner: Awaited<ReturnType<typeof signUp>>;
+  let other: Awaited<ReturnType<typeof signUp>>;
   let botId: string;
   let otherBotId: string;
   let key: { id: string; key: string };
@@ -103,7 +105,8 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
     });
     owner = await signUp("owner");
     botId = await owner.createBot("Scout");
-    otherBotId = await (await signUp("other")).createBot("Hidden");
+    other = await signUp("other");
+    otherBotId = await other.createBot("Hidden");
   });
 
   afterAll(async () => {
@@ -262,6 +265,9 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
       id: clientId,
       label: "client.example.test",
     });
+    expect((await other.call("mcpClients/list")).body).toEqual([]);
+    expect((await other.call("mcpClients/disconnect", { id: clientId })).status).toBe(404);
+    expect((await mcp(old.access_token)).status).toBe(200);
     expect((await owner.call("mcpClients/disconnect", { id: clientId })).status).toBe(200);
     const current = await authorize();
     expect((await mcp(current.access_token)).status).toBe(200);
@@ -278,10 +284,28 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
     expect(refresh.status).toBe(400);
   });
 
+  it("refreshes a live MCP authorization and accepts the newly signed token", async () => {
+    const { clientId, authorize, tokenUrl, resource } = await connectMcpClient();
+    const original = await authorize();
+    const refresh = await handles.app.request(tokenUrl, {
+      method: "POST",
+      body: new URLSearchParams({
+        client_id: clientId,
+        grant_type: "refresh_token",
+        resource,
+        refresh_token: original.refresh_token,
+      }),
+    });
+    expect(refresh.status).toBe(200);
+    const { access_token: token } = (await refresh.json()) as { access_token: string };
+    expect(token).toBeTruthy();
+    expect((await mcp(token)).status).toBe(200);
+  });
+
   it("revokes an MCP client's refresh token, with and without a token type hint", async () => {
     const revocations = async (clientId: string) =>
       (
-        await handles.prisma.oauthRefreshToken.findMany({
+        await asSystem(handles.prisma).oauthRefreshToken.findMany({
           where: { clientId },
           select: { revoked: true },
         })
@@ -369,7 +393,8 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
   });
 
   it("prunes abandoned anonymous client registrations when a new client registers", async () => {
-    const abandoned = await handles.prisma.oauthClient.create({
+    const fixtures = asSystem(handles.prisma);
+    const abandoned = await fixtures.oauthClient.create({
       data: {
         id: "abandoned-mcp-client",
         clientId: "abandoned-mcp-client-id",
@@ -386,6 +411,6 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
       }),
     });
     expect(response.status).toBe(201);
-    expect(await handles.prisma.oauthClient.findUnique({ where: { id: abandoned.id } })).toBeNull();
+    expect(await fixtures.oauthClient.findUnique({ where: { id: abandoned.id } })).toBeNull();
   });
 });

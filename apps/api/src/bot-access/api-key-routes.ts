@@ -2,7 +2,7 @@ import { MCP_SCOPE } from "@rakazo/auth/mcp-oauth-config";
 import type { ApiKey } from "@rakazo/contracts";
 import { mcpClientLabel } from "@rakazo/contracts/mcp-paths";
 import { ClientError } from "@rakazo/core";
-import { accountPreferencesChangesScope } from "@rakazo/db";
+import { accountPreferencesChangesScope, runAsSystem } from "@rakazo/db";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import type { RouterContext } from "../routes/context.js";
 
@@ -45,12 +45,14 @@ export function apiKeysRoutes(ctx: RouterContext) {
     }),
     mcpClients: {
       list: authed.mcpClients.list.handler(async ({ context }) => {
-        const consents = await deps.prisma.oauthConsent.findMany({
-          where: { userId: context.actor.userId, scopes: { has: MCP_SCOPE } },
-          distinct: ["clientId"],
-          orderBy: { updatedAt: "desc" },
-          select: { clientId: true, client: { select: { redirectUris: true } } },
-        });
+        const consents = await runAsSystem("list the signed-in user's MCP clients", () =>
+          deps.prisma.oauthConsent.findMany({
+            where: { userId: context.actor.userId, scopes: { has: MCP_SCOPE } },
+            distinct: ["clientId"],
+            orderBy: { updatedAt: "desc" },
+            select: { clientId: true, client: { select: { redirectUris: true } } },
+          }),
+        );
         return consents.map(({ clientId, client }) => ({
           id: clientId,
           label: mcpClientLabel(client.redirectUris[0]),
@@ -59,13 +61,15 @@ export function apiKeysRoutes(ctx: RouterContext) {
       disconnect: authed.mcpClients.disconnect.handler(async ({ context, input }) => {
         const userId = context.actor.userId;
         const where = { userId, clientId: input.id };
-        await deps.prisma.$transaction(async (tx) => {
-          const { count } = await tx.oauthConsent.deleteMany({ where });
-          if (!count) throw new ClientError("NOT_FOUND", "MCP client connection not found");
-          // Old refresh and access tokens must stay revoked if this client is approved again.
-          await tx.oauthRefreshToken.deleteMany({ where });
-          await tx.oauthAccessToken.deleteMany({ where });
-        });
+        await runAsSystem("disconnect the signed-in user's MCP client", () =>
+          deps.prisma.$transaction(async (tx) => {
+            const { count } = await tx.oauthConsent.deleteMany({ where });
+            if (!count) throw new ClientError("NOT_FOUND", "MCP client connection not found");
+            // Old refresh and access tokens must stay revoked if this client is approved again.
+            await tx.oauthRefreshToken.deleteMany({ where });
+            await tx.oauthAccessToken.deleteMany({ where });
+          }),
+        );
         await notify(userId);
         return { ok: true as const };
       }),

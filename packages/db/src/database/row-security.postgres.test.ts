@@ -323,6 +323,75 @@ describePostgres("row-level security (PostgreSQL)", () => {
     );
   });
 
+  it("keeps OAuth credentials and the signing key available only to the system context", async () => {
+    const id = `rls-mcp-${suffix}`;
+    const createdAt = new Date();
+    const expiresAt = new Date(createdAt.getTime() + 60_000);
+    const tokenFixture = { id, clientId: id, userId: a.userId, createdAt, expiresAt };
+    const o = owner.prisma;
+    await o.oauthClient.create({
+      data: { id, clientId: id, userId: a.userId, clientSecret: "client-fixture" },
+    });
+    const refresh = `refresh-fixture-${id}`;
+    const access = `access-fixture-${id}`;
+    await o.oauthRefreshToken.create({ data: { ...tokenFixture, token: refresh } });
+    await o.oauthAccessToken.create({ data: { ...tokenFixture, token: access } });
+    await o.jwks.create({
+      data: { id, createdAt, publicKey: "public-fixture", privateKey: "signing-fixture" },
+    });
+    const read = () =>
+      Promise.all([
+        db.oauthClient.findMany({ where: { id }, select: { clientSecret: true } }),
+        db.oauthRefreshToken.findMany({ where: { id }, select: { token: true } }),
+        db.oauthAccessToken.findMany({ where: { id }, select: { token: true } }),
+        db.jwks.findMany({ where: { id }, select: { privateKey: true } }),
+      ]);
+    try {
+      expect(await runAsTenant(b, read)).toEqual([[], [], [], []]);
+      expect(await runAsTenant(a, read)).toEqual([[], [], [], []]);
+      expect(await runAsSystem("MCP credential fixture", read)).toEqual([
+        [{ clientSecret: "client-fixture" }],
+        [{ token: refresh }],
+        [{ token: access }],
+        [{ privateKey: "signing-fixture" }],
+      ]);
+    } finally {
+      await o.jwks.delete({ where: { id } });
+      await o.oauthClient.delete({ where: { id } });
+    }
+  });
+
+  it("scopes phone grants to the device owner and AI data declines to their account and Space", async () => {
+    const o = owner.prisma;
+    const device = await o.userDevice.create({
+      data: {
+        userId: a.userId,
+        name: "Phone fixture",
+        platform: "ios",
+        kind: "mobile",
+        tokenHash: `rls-device-${suffix}`,
+        grants: { create: { action: "fixture" } },
+      },
+    });
+    const decline = { userId: a.userId, spaceId: a.spaceId, recipientKey: "fixture" };
+    const readGrants = () => db.deviceGrant.findMany({ where: { deviceId: device.id } });
+    const readDeclines = () => db.aiDataDecline.findMany({ where: { recipientKey: "fixture" } });
+
+    await runAsTenant(a, () =>
+      db.aiDataDecline.create({ data: { ...decline, version: "fixture" } }),
+    );
+    expect(await runAsTenant(a, readDeclines)).toMatchObject([decline]);
+    expect(await runAsTenant({ spaceId: a.spaceId, userId: b.userId }, readDeclines)).toEqual([]);
+    expect(await runAsTenant({ spaceId: b.spaceId, userId: a.userId }, readDeclines)).toEqual([]);
+    expect(await runAsTenant(b, readGrants)).toEqual([]);
+    const grant = { deviceId: device.id, action: "fixture" };
+    expect(await runAsTenant(a, readGrants)).toMatchObject([grant]);
+    expect(await runAsTenant(a, () => db.deviceGrant.deleteMany({ where: grant }))).toEqual({
+      count: 0,
+    });
+    expect(await runAsSystem("paired phone grant fixture", readGrants)).toMatchObject([grant]);
+  });
+
   it("keeps security events append-only and system-only for the runtime login", async () => {
     const id = `rls-security-event-${suffix}`;
     const system = <T>(fn: () => Promise<T>) => runAsSystem("row-level security test", fn);
