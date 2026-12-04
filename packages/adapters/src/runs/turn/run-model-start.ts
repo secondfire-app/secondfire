@@ -40,9 +40,15 @@ export function runModelBackups(
       scripted || lockedSelection
         ? Promise.resolve([])
         : effectiveModelRole(deps.prisma, run, "main", defaults)
-            .then((role) => withoutDeclinedModels(deps, run, role.backups.filter((choice) =>
-              modelRoleConnectionId(choice)?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX),
-            )))
+            .then((role) =>
+              withoutDeclinedModels(
+                deps,
+                run,
+                role.backups.filter((choice) =>
+                  modelRoleConnectionId(choice)?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX),
+                ),
+              ),
+            )
             .catch((error: unknown) => {
               getLogger().warn("Backup models could not be loaded", { runId: run.id, error });
               return [];

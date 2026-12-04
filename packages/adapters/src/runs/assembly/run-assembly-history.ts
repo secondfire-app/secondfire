@@ -1,10 +1,8 @@
-import { sliceWellFormed } from "@rakazo/core";
-import { loadCurrentRunImageMessages } from "@rakazo/db";
-import { reportRecallFailure } from "../../memory/memory-failures.js";
 import {
   botMessageAllowsSilence,
   escapePromptData,
   koalaWriterDocumentForAgents,
+  sliceWellFormed,
   truncateUtf8,
   userTurnMessageForRun,
 } from "@rakazo/core";
@@ -15,12 +13,14 @@ import {
   koalaRecordChatFeatures,
   koalaSharedKnowledge,
   koalaUseOperation,
+  loadCurrentRunImageMessages,
   storedMessageBlocks,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { koalaUseSemanticReadAllowed } from "../../koala-use-semantic.js";
 import { loadRunMemoryContext } from "../../memory/memory-context.js";
 import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
+import { reportRecallFailure } from "../../memory/memory-failures.js";
 import { PARTIAL_REPLY_NOTE } from "../../messaging/automated-messages.prompt.js";
 import {
   historyWindowSize,
@@ -79,7 +79,7 @@ export async function readThreadHistory(hold: RunHold, parts: { records: RunReco
   // tell the bots and the people apart. A personal space's direct chat stays plain turns.
   const people = await loadSpacePeople(
     deps.prisma,
-    thread.space?.memberships.length ?? 0,
+    thread.space?._count.memberships ?? 0,
     run.userId,
     readable,
   );

@@ -3,10 +3,10 @@ import { KOALA_MEMORY_NOTE_TOOL, modelRoleConnectionId } from "@rakazo/contracts
 import { BACKGROUND_HELPER_TRIGGER, isAppConnectionFollowUp, redactSecrets } from "@rakazo/core";
 import { isDatabaseUnavailable, recordUsage } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { noteToolLookup } from "../../credential-providers/external-login-use.js";
 import { koalaRunInstruction } from "../../koala-access-execution.js";
 import { koalaIdentityInstruction } from "../../koala-identity.prompt.js";
 import { koalaResultFilesBeforeStop } from "../../koala-result-files.js";
-import { noteToolLookup } from "../../credential-providers/external-login-use.js";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { personSpeaker } from "../../runtime/context/history-speakers.js";
 import { backgroundHelpersAllowed } from "../../tasks/background-helpers.js";

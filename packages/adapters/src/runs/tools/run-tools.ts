@@ -10,6 +10,8 @@ import {
   isTerminatingReplyResult,
 } from "../../approvals/approval-effect.js";
 import { argumentGiven } from "../../bots/update-bot-patch.js";
+import { phoneAppUsage } from "../../devices/tools/phone-app-usage.js";
+import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
 import { koalaEmailDraftTools } from "../../koala-access-email.js";
 import { koalaBeforeTool, koalaResolvedTool } from "../../koala-access-execution.js";
 import { koalaCompanyToolRefusal } from "../../koala-access-tools.js";
@@ -26,8 +28,6 @@ import { koalaSharedChatRefusal, koalaSharedChatTools } from "../../koala-shared
 import { koalaTeamRefusal, koalaTeamTools } from "../../koala-teams-tool.js";
 import { koalaUseConsentedCall, koalaUsePrepareConsent } from "../../koala-use-consent.js";
 import { koalaUsePromotionTools } from "../../koala-use-promotion.js";
-import { phoneAppUsage } from "../../devices/tools/phone-app-usage.js";
-import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
 import { listChatTranscripts, readChatMeeting } from "../../meetings/meeting-chat.js";
 import {
   meetingTranscriptArgs,

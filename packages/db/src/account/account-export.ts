@@ -1,6 +1,5 @@
 import type { AccountExportManifest, AccountExportRecord } from "@rakazo/contracts";
-import { readKoalaAppearance } from "@rakazo/contracts";
-import { PageIconColorSchema, ReplyQuotesSchema } from "@rakazo/contracts";
+import { PageIconColorSchema, ReplyQuotesSchema, readKoalaAppearance } from "@rakazo/contracts";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import {
   JsonColumnMismatchError,

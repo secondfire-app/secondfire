@@ -1,4 +1,3 @@
-import { serversAfterSwitch } from "./setup-config.js";
 import path from "node:path";
 import type { DesktopReachability, DesktopSetup } from "@rakazo/contracts";
 import { parseServerHeaders } from "@rakazo/contracts";
@@ -18,6 +17,7 @@ import {
   managedLocalOpenUrl,
   parseSetupInput,
   RAKAZO_CLOUD_URL,
+  serversAfterSwitch,
 } from "./setup-config.js";
 import { writeSetup } from "./setup-store.js";
 

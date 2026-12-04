@@ -22,8 +22,13 @@ import {
   SandboxUnresponsiveError,
 } from "@rakazo/adapter-kit";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { koalaWorkPractices, runAsSystem, runAsTenant } from "@rakazo/db";
-import { SpacePausedError, spacePaused } from "@rakazo/db";
+import {
+  koalaWorkPractices,
+  runAsSystem,
+  runAsTenant,
+  SpacePausedError,
+  spacePaused,
+} from "@rakazo/db";
 import { enrichLogContext, getLogger } from "@rakazo/logging";
 import { expireApprovalCard } from "../../approvals/approval-expiry.js";
 import { expireTaughtSkillTeaching } from "../../bots/teaching-session.js";

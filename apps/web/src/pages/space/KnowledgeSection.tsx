@@ -1,4 +1,3 @@
-import { omittedMemoryKilobytes } from "@rakazo/contracts/bot-memory";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import type { AgentSkill, AgentSkillCatalogEntry, MemoryDocument } from "@rakazo/contracts";
@@ -8,6 +7,7 @@ import {
   isSpaceRulesDocument,
   SPACE_RULES_MAX_BYTES,
 } from "@rakazo/contracts";
+import { omittedMemoryKilobytes } from "@rakazo/contracts/bot-memory";
 import { activeOrganizationForSpace, canShareWithOrganization } from "@rakazo/core";
 import { fetchFresh, writeSaved } from "@rakazo/core/query";
 import {
@@ -87,6 +87,23 @@ export function SharedNotesSettings() {
           </div>
         </SpaceRpcProvider>
       ))}
+    </section>
+  );
+}
+
+/** Shared memory for the current space, mounted in Koala's memory overlay. */
+export function SpaceMemorySection() {
+  return (
+    <section className="rounded-xl border border-border p-4" data-testid="space-memory-documents">
+      <SectionHeading variant="heading">
+        <Trans>Shared memory</Trans>
+      </SectionHeading>
+      <p className="mt-1 text-body-sm text-muted-foreground">
+        <Trans>Every bot in this space reads these notes and keeps them up to date.</Trans>
+      </p>
+      <div className="mt-3">
+        <MemoryDocumentList input={{ scope: "user" }} testId="space-memory-list" />
+      </div>
     </section>
   );
 }

@@ -76,7 +76,6 @@ const TOOL_LABELS: Record<BuiltinToolName, () => string> = {
   save_shared_memory: () => t({ context: "Koala tool name", message: "Save shared memory" }),
   web_search: () => t({ context: "Koala tool name", message: "Web search" }),
   web_fetch: () => t({ context: "Koala tool name", message: "Web fetch" }),
-  service_search: () => t({ context: "Koala tool name", message: "Service search" }),
   service_call: () => t({ context: "Koala tool name", message: "Service call" }),
   cloud_agent_launch: () => t({ context: "Koala tool name", message: "Cloud agent launch" }),
   cloud_agent_status: () => t({ context: "Koala tool name", message: "Cloud agent status" }),
@@ -136,6 +135,8 @@ const TOOL_LABELS: Record<BuiltinToolName, () => string> = {
   handoff_to_bot: () => t({ context: "Koala tool name", message: "Handoff to bot" }),
   update_preferences: () => t({ context: "Koala tool name", message: "Update preferences" }),
   feedback: () => t({ context: "Koala tool name", message: "Feedback" }),
+  phone_app_usage: () => t({ context: "Koala tool name", message: "Phone app usage" }),
+  show_products: () => t({ context: "Koala tool name", message: "Show products" }),
   connect_agent: () => t({ context: "Koala tool name", message: "Connect agent" }),
   respond_agent_connection: () =>
     t({ context: "Koala tool name", message: "Respond agent connection" }),

@@ -1,6 +1,10 @@
 import type { KoalaAppearance } from "@rakazo/contracts";
-import { BotAvatarValueSchema, KOALA_ONLY_AVATARS, parseBotAvatarValue } from "@rakazo/contracts";
-import { isBotAvatarFileUrl } from "@rakazo/contracts";
+import {
+  BotAvatarValueSchema,
+  isBotAvatarFileUrl,
+  KOALA_ONLY_AVATARS,
+  parseBotAvatarValue,
+} from "@rakazo/contracts";
 import { lightTokens } from "@rakazo/ui-tokens";
 import { koalaSvg } from "../koala-forms.js";
 import type { AvatarEyes } from "./avatar-shape.js";

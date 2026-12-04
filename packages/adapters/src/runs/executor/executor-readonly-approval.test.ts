@@ -1,8 +1,3 @@
-import type { ScopedBatchAction } from "@rakazo/contracts";
-import { CATALOG_APPROVAL_TOOL, connectionToolRuleValue } from "@rakazo/contracts";
-import { executorApprovalFields } from "../../providers/integration/executor/executor-approval.js";
-import { routineMcpEventNote } from "../../routines/routine-watch.prompt.js";
-import { LocalArtifactStore } from "../../storage/artifacts.js";
 import type {
   AgentRunRequest,
   ArtifactStore,
@@ -12,9 +7,16 @@ import type {
   ConnectorTool,
 } from "@rakazo/adapter-kit";
 import { MEMORY_REVISION_CONFLICT_ERROR, MemoryRevisionConflictError } from "@rakazo/adapter-kit";
-import type { ModelRoleSettings, ReplyMode, SpendingLimit } from "@rakazo/contracts";
+import type {
+  ModelRoleSettings,
+  ReplyMode,
+  ScopedBatchAction,
+  SpendingLimit,
+} from "@rakazo/contracts";
 import {
   BOT_INSTRUCTIONS_MAX_LENGTH,
+  CATALOG_APPROVAL_TOOL,
+  connectionToolRuleValue,
   KOALA_JOHNNY_BUILTIN_TOOL_NAMES,
   KOALA_JOHNNY_CALL_TOOL,
 } from "@rakazo/contracts";
@@ -40,9 +42,14 @@ import {
 } from "../../koala-access-executor.test-support.js";
 import { koalaDefaultApprovalMode } from "../../koala-approval-default.js";
 import { KOALA_JOHNNY_INSTRUCTION } from "../../koala-johnny-call.prompt.js";
+import { executorApprovalFields } from "../../providers/integration/executor/executor-approval.js";
 import { FakeWebProvider } from "../../providers/web/fake/fake-web.js";
 import { routineComputerFingerprint } from "../../routines/routine-owner-computer.js";
-import { ROUTINE_WATCH_NOTE_START } from "../../routines/routine-watch.prompt.js";
+import {
+  ROUTINE_WATCH_NOTE_START,
+  routineMcpEventNote,
+} from "../../routines/routine-watch.prompt.js";
+import { LocalArtifactStore } from "../../storage/artifacts.js";
 import { MAX_SHARED_MEMORY_CHARS } from "../../tools/builtin.tool-definition.js";
 import type * as FleetToolsModule from "../../tools/fleet-tools.js";
 import {

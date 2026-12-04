@@ -5,10 +5,10 @@ import { MEMORY_REVISION_CONFLICT_ERROR, MemoryRevisionConflictError } from "@ra
 import { HistoryReadInputSchema, HistorySearchInputSchema } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
+import { RememberInputSchema } from "../../tools/builtin-conversation.tool-definition.js";
 import type { RunContext } from "../assembly/run-context.js";
 import type { ToolCall } from "./run-tool-gate.js";
 import { fileTools } from "./run-tools-files.js";
-import { RememberInputSchema } from "../../tools/builtin-conversation.tool-definition.js";
 import { memoryTools, withoutBlankFields } from "./run-tools-memory.js";
 
 describe("history tool arguments", () => {

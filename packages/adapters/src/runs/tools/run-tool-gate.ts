@@ -38,9 +38,13 @@ import {
 } from "@rakazo/core";
 import { normalizedHttpUrl, urlSite } from "@rakazo/core/egress";
 import { approvalEffectKey, toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
-import { assertKoalaRunPermissionsCurrent, koalaPostizProfile, runSecretKind } from "@rakazo/db";
 import type { Prisma } from "@rakazo/db";
-import { readJsonColumn } from "@rakazo/db";
+import {
+  assertKoalaRunPermissionsCurrent,
+  koalaPostizProfile,
+  readJsonColumn,
+  runSecretKind,
+} from "@rakazo/db";
 import { z } from "zod";
 import type { ApprovalCardOptions } from "../../approvals/approval-ask.js";
 import {
@@ -63,12 +67,12 @@ import {
   resolveAutoReviewChecker,
 } from "../../approvals/auto-review.js";
 import { pagePaymentPrecheck, paysWithWallet } from "../../billing/spending-gate.js";
+import { resumeDeviceInvocation } from "../../devices/execution/device-invocations.js";
+import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
 import { koalaCardChoices } from "../../koala-approval-card.js";
 import { koalaJohnnyTeaches, koalaJohnnyTurn } from "../../koala-johnny-teaching.js";
 import { koalaOutsideThisTurn } from "../../koala-outside-this-turn.js";
 import { assertKoalaPostizPublish, isKoalaPostizEndpoint } from "../../mcp/koala-postiz.js";
-import { resumeDeviceInvocation } from "../../devices/execution/device-invocations.js";
-import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
 import { companyModelForChoice } from "../../models/model-roles.js";
 import { paidRequestEffect } from "../../payments/paid-request.js";

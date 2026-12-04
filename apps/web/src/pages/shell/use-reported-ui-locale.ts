@@ -24,26 +24,37 @@ export function useReportedUiLocale(
     const report = () => {
       // A different tab can choose a language while this tab still displays the account locale.
       const locale = getExplicitUiLocale();
-      if (reporting || !locale || locale === (reported.current ?? saved)) return;
+      const last = reported.current;
+      if (
+        reporting ||
+        !locale ||
+        (last ? last.locale === locale && !last.failed : locale === saved)
+      )
+        return;
       reporting = true;
-      void reportUiLocale(
+      const save = reportUiLocale(
         () => getExplicitUiLocale() ?? locale,
         (locale) => {
           if (!listening || !getExplicitUiLocale()) return Promise.resolve();
-          reported.current = locale;
-          return rpc.preferences.update({ locale });
+          const attempt = { locale, failed: false };
+          reported.current = attempt;
+          return rpc.preferences.update({ locale }).catch((error: unknown) => {
+            attempt.failed = true;
+            throw error;
+          });
         },
-      )
-        .catch(() => {})
-        .finally(() => {
-          reporting = false;
-          if (listening) report();
-        });
+      ).finally(() => {
+        reporting = false;
+        if (listening && getExplicitUiLocale() !== locale) report();
+      });
+      void bestEffort("save the reported UI locale", save);
     };
+    retry.current = report;
     report();
     const unsubscribe = i18n.on("change", report);
     return () => {
       listening = false;
+      retry.current = null;
       unsubscribe();
     };
   }, [rpc, saved]);

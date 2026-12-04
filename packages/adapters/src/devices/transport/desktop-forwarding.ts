@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { createSocket } from "node:dgram";
 import { lookup } from "node:dns/promises";
 import { networkInterfaces } from "node:os";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { getLogger } from "@rakazo/logging";
 import { z } from "zod";
 import type { HostComputerRequest } from "../../computers/host/host-computer-protocol.js";
@@ -15,12 +16,10 @@ import { userDeviceRevokeReason } from "../../computers/host/user-device-protoco
 /** Internal API endpoints other processes forward to. Not under /api, so the public proxy never routes them. */
 export const USER_DEVICE_FORWARD_PATH = "/internal/user-devices/request";
 export const USER_DEVICE_DISCONNECT_PATH = "/internal/user-devices/disconnect";
-export const USER_DEVICE_OFFLINE_MESSAGE =
-  "Your computer is not connected. Open the Rakazo desktop app.";
+export const USER_DEVICE_OFFLINE_MESSAGE = `Your computer is not connected. Open the ${BRAND_NAME} desktop app.`;
 export const DISCONNECTED_MESSAGE = "Your computer disconnected. Check the result before retrying.";
 export const MAX_MESSAGE_BYTES = HOST_COMPUTER_MAX_BYTES + 64 * 1024;
-const FORWARD_FAILED_MESSAGE =
-  "Rakazo could not reach your computer. Check the result before retrying.";
+const FORWARD_FAILED_MESSAGE = `${BRAND_NAME} could not reach your computer. Check the result before retrying.`;
 
 export class UserDeviceOfflineError extends Error {
   constructor(message = USER_DEVICE_OFFLINE_MESSAGE, options?: ErrorOptions) {

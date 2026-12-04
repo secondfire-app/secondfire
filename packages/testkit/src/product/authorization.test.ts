@@ -98,7 +98,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       routineInput(bot.id),
       actor.spaceId,
     );
-    const thread = await db.thread.findUniqueOrThrow({ where: { botId: bot.id } });
+    const thread = await db.thread.findUniqueOrThrow({ where: { primaryBotId: bot.id } });
     const target = {
       spaceId: actor.spaceId,
       botId: bot.id,
@@ -904,6 +904,9 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["pages/setVisibility"],
       ["pages/pin"],
       ["pages/remove"],
+      ["pages/ask"],
+      ["pageApps/install"],
+      ["pageApps/remove"],
       ["consultant/status"],
       ["consultant/profile"],
       ["consultant/companies"],
@@ -3354,6 +3357,6 @@ interface Bot {
 
 function exhaustiveProtectedCalls<
   const Calls extends ReadonlyArray<readonly [ProtectedRpcPath, unknown?]>,
->(calls: Calls & (ProtectedRpcPath extends Calls[number][0] ? unknown : never)): Calls {
+>(calls: Calls & Record<Exclude<ProtectedRpcPath, Calls[number][0]>, never>): Calls {
   return calls;
 }

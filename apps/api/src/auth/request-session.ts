@@ -1,10 +1,8 @@
-import { SpacePausedError, spacePaused } from "@rakazo/db";
-import { warnExpectedFailure } from "@rakazo/logging";
 import type { Auth } from "@rakazo/auth";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { IsolationError, requireMembership } from "@rakazo/db";
-import { enrichLogContext } from "@rakazo/logging";
+import { IsolationError, requireMembership, SpacePausedError, spacePaused } from "@rakazo/db";
+import { enrichLogContext, warnExpectedFailure } from "@rakazo/logging";
 import type { Hono, MiddlewareHandler } from "hono";
 import type { createConsultantBoundary } from "../consultant-http.js";
 
@@ -16,7 +14,6 @@ export function preventSessionResponseCaching(app: Hono) {
     });
   }
 }
-
 
 /**
  * No membership is no actor, which the RPC layer answers as 401. A database
@@ -79,7 +76,12 @@ export function requestSessions({
     const session = await consultant.session(request);
     if (!session?.user) return null;
     const actor = await actorFromMembership(
-      requireMembership(prisma, session.user, request.headers.get("x-rakazo-space-id"), session.session),
+      requireMembership(
+        prisma,
+        session.user,
+        request.headers.get("x-rakazo-space-id"),
+        session.session,
+      ),
     );
     return actor && { actor, sessionId: session.session.id };
   });

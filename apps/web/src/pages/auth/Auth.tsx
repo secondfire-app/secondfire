@@ -1,4 +1,3 @@
-import { Field, FieldGroup, FieldLabel } from "@rakazo/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { signInProviders } from "@rakazo/contracts";
 import {
@@ -10,6 +9,9 @@ import {
 } from "@rakazo/core";
 import {
   Button,
+  Field,
+  FieldGroup,
+  FieldLabel,
   Input,
   InputOTP,
   InputOTPGroup,

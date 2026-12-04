@@ -15,7 +15,7 @@ describe("the list of a person's computers while devices are off", () => {
   it("is empty for a person signed in, and never cached", async () => {
     const response = await app.request(USER_DEVICE_PATH, { headers: { cookie: "session=ok" } });
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ devices: [] });
+    expect(await response.json()).toEqual({ devices: [], phones: [] });
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 

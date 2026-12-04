@@ -8,10 +8,7 @@ import { newestModelsFirst } from "@rakazo/core";
 import { bundledDecisionTargets } from "./approvals/decision-models.js";
 import { modelProviderAllowed, modelProviderAllowlist } from "./models/model-provider-allowlist.js";
 import { localBaseUrl, localModelIds } from "./runtime/pi/models/pi-local-provider-id.js";
-import {
-  bundledPiCatalog,
-  isCatalogProviderBaseUrl,
-} from "./runtime/pi/models/pi-models.js";
+import { bundledPiCatalog, isCatalogProviderBaseUrl } from "./runtime/pi/models/pi-models.js";
 
 /** The catalog's existing connection kinds; stored secrets use api_key/openai_compatible. */
 export type ModelProviderConnectionType = "oauth" | "api-key";

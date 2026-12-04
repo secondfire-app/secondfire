@@ -1,4 +1,3 @@
-import { connectionIn } from "@rakazo/db";
 import { posix } from "node:path";
 import type {
   AdapterContext,
@@ -28,13 +27,14 @@ import {
 import type { ComputerMode, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
+  connectionIn,
   connectionListIn,
   createThreadMessageInTransaction,
   JsonColumnMismatchError,
   listApprovalRules,
   parseComputerMode,
-  withKoalaAccessSubject,
   reportJsonColumnOnce,
+  withKoalaAccessSubject,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { scheduleComputerSleep } from "../computers/computer-idle.js";

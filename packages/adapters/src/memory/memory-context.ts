@@ -1,9 +1,8 @@
-import { AGENT_MEMORY_MAX_BYTES } from "./memory-context.prompt.js";
 import type { AdapterContext, MemorySnapshot, MemoryStore } from "@rakazo/adapter-kit";
 import { MEMORY_ARCHIVE_PATH, SPACE_RULES_PATH } from "@rakazo/contracts";
 import { bestEffort } from "@rakazo/logging";
 import type { MemoryPromptDocument } from "./memory-context.prompt.js";
-import { buildAgentMemoryPrompt } from "./memory-context.prompt.js";
+import { AGENT_MEMORY_MAX_BYTES, buildAgentMemoryPrompt } from "./memory-context.prompt.js";
 import { splitEndedEntries } from "./memory-expiry.js";
 import { appendMemoryFact } from "./memory-tools.js";
 

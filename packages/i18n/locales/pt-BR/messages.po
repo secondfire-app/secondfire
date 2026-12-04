@@ -20707,3 +20707,13 @@ msgstr "Sua própria IA"
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 msgid "Your provider hasn't paired yet. Run the pairing command, then try again."
 msgstr "Seu provedor ainda não foi vinculado. Execute o comando de vinculação e tente novamente."
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Phone app usage"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Show products"
+msgstr ""

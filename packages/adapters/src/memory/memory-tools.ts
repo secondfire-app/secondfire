@@ -1,5 +1,5 @@
-import { BOT_MEMORY_MAX_BYTES } from "@rakazo/contracts";
 import type { ConnectorTool } from "@rakazo/adapter-kit";
+import { BOT_MEMORY_MAX_BYTES } from "@rakazo/contracts";
 import { byteLength, unescapePromptData } from "@rakazo/core";
 import { botMemoryMaxBytes } from "@rakazo/core/node/bot-memory-limit";
 import type { z } from "zod";

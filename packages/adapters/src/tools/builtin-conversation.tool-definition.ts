@@ -1,6 +1,6 @@
-import { BOT_MEMORY_MAX_BYTES } from "@rakazo/contracts";
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import {
+  BOT_MEMORY_MAX_BYTES,
   BotSecretName,
   botSecretDestinationSchema,
   GenerateSecretInput,

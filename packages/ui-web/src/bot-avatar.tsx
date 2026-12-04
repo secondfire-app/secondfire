@@ -1,7 +1,11 @@
 import type { BotAvatarSet, BotColorDef, KoalaAppearance } from "@rakazo/contracts";
-import { BOT_COLOR_LIST, BOT_COLORS, KOALA_ONLY_AVATARS } from "@rakazo/contracts";
+import {
+  BOT_COLOR_LIST,
+  BOT_COLORS,
+  isBotAvatarFileUrl,
+  KOALA_ONLY_AVATARS,
+} from "@rakazo/contracts";
 import type { AvatarEyes, KoalaState, LogoAvatarActivity } from "@rakazo/core";
-import { isBotAvatarFileUrl } from "@rakazo/contracts";
 import {
   avatarEyeRects,
   avatarIdentitySeed,

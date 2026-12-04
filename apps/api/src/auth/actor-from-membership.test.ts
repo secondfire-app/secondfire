@@ -1,7 +1,9 @@
 import type { Auth } from "@rakazo/auth";
 import type { PrismaClient } from "@rakazo/db";
 import { requireMembership } from "@rakazo/db";
+import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
+import { createConsultantBoundary } from "../consultant-http.js";
 import { actorFromMembership, requestSessions } from "./request-session.js";
 
 const actor = {
@@ -74,9 +76,15 @@ describe("sessionActor", () => {
         })),
       },
     } as unknown as Auth;
-    const { sessionActor } = requestSessions({ auth, prisma: db });
+    const webOrigin = "http://127.0.0.1";
+    const { sessionActor } = requestSessions({
+      auth,
+      prisma: db,
+      createBoundary: (read) =>
+        createConsultantBoundary(new Hono(), db, auth, { webOrigin }, () => undefined, read),
+    });
     await expect(
-      sessionActor(new Request("http://127.0.0.1/"), actor.spaceId),
+      sessionActor(new Request(webOrigin, { headers: { "x-rakazo-space-id": actor.spaceId } })),
     ).rejects.toMatchObject({ kind: "FORBIDDEN", code: "SPACE_PAUSED" });
   });
 });

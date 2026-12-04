@@ -1,7 +1,7 @@
 import { eventIterator, oc } from "@orpc/contract";
 import * as z from "zod";
-import { KoalaDataLevelSchema } from "../koala-data-levels.js";
 import { hasNoNulByte, Id, NO_NUL_MESSAGE } from "../ids.js";
+import { KoalaDataLevelSchema } from "../koala-data-levels.js";
 import { botId } from "../rpc/inputs.js";
 import {
   ARTIFACT_DESCRIPTION_MAX_LENGTH,

@@ -187,6 +187,7 @@ describe("pendingSignInOfRow", () => {
     ciphertext: "sealed",
     surface: "ios",
     connectNumber: 3,
+    leftAt: null,
     createdAt: new Date(0),
   };
 

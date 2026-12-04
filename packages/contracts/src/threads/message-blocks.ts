@@ -5,7 +5,7 @@ import {
   LoginFieldLabels,
   OneTimeCodeTarget,
 } from "../bots/bot-secrets.js";
-import { FEEDBACK_KINDS } from "../bots/builtin-tools.js";
+import { FEEDBACK_KINDS } from "../bots/feedback.js";
 import { Id, ThinkingLevelSchema } from "../ids.js";
 import { AgentImportSetupItemSchema } from "../integrations/agent-import-setup.js";
 import { McpTransportSchema } from "../integrations/mcp.js";
@@ -301,6 +301,12 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     answerConfirmed: z.literal(true).optional(),
     /** Connected time the user's client measured after answering. */
     durationSeconds: z.number().int().nonnegative().optional(),
+  }),
+  z.object({
+    kind: z.literal("feedback_receipt"),
+    reportId: Id,
+    reportKind: z.enum(FEEDBACK_KINDS),
+    description: z.string(),
   }),
   z.object({
     kind: z.literal("meta"),

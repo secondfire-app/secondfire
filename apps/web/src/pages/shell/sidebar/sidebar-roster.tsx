@@ -701,13 +701,12 @@ function headerName(group: { title?: string | null; subtitle?: string }): string
 }
 
 /** Koala: exported for the capsule menu's chats, which say their time as the list does. */
-export function formatRosterTime(isoDate?: string | null): string {
+export function formatRosterTime(isoDate?: string | null, now = new Date()): string {
   if (!isoDate) return "";
   try {
     const d = new Date(isoDate);
     if (Number.isNaN(d.getTime())) return "";
     const locale = i18n.locale || "it";
-    const now = new Date();
     const isToday =
       d.getDate() === now.getDate() &&
       d.getMonth() === now.getMonth() &&

@@ -1,11 +1,10 @@
-import { parseConnectionToolRuleValue } from "@rakazo/contracts";
 import type {
   EffectiveApprovalTarget,
   RpcInput,
   RpcOutput,
   ActionApprovalRule as StoredActionApprovalRule,
 } from "@rakazo/contracts";
-import { BUILTIN_TOOL_NAMES } from "@rakazo/contracts";
+import { BUILTIN_TOOL_NAMES, parseConnectionToolRuleValue } from "@rakazo/contracts";
 import { KOALA_ALWAYS_KIND, koalaCategoryMatches } from "../koala-approval-kind.js";
 
 export { isSecretAskBlock } from "../asks/ask-kind.js";

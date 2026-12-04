@@ -1,4 +1,3 @@
-import { OrganizationModelSettings } from "../../components/models/organization-model-settings";
 import { useLingui } from "@lingui/react/macro";
 import {
   canonicalPiProviderId,
@@ -28,6 +27,7 @@ import type {
   ModelConnectIntent,
 } from "../../components/models/model-role-settings";
 import { ModelRoleSettings } from "../../components/models/model-role-settings";
+import { OrganizationModelSettings } from "../../components/models/organization-model-settings";
 import { SpaceBotsModel } from "../../components/settings/space-bots-model";
 import { LoadFailure } from "../../components/ui/load-failure";
 import type { MobileBot, MobileModel, MobileModelCredential } from "../../lib/api/mobile-types";

@@ -214,6 +214,26 @@ function decodeCredentials(provider: string, plaintext: string): Record<string, 
   throw new Error(`Stored credentials for memory provider "${provider}" are invalid.`);
 }
 
+/** How a Space's own connection reads, from its row. */
+export function spaceMemoryConnection(
+  config: {
+    provider: string;
+    settings: unknown;
+    defaultMemoryScope: string;
+    secret: { id: string; ciphertext: string };
+  },
+  secrets: Pick<SecretStore, "load">,
+) {
+  return {
+    provider: config.provider,
+    settings: toStringRecord(config.settings),
+    defaultMemoryScope: (config.defaultMemoryScope === "shared" ? "shared" : "isolated") as
+      | "isolated"
+      | "shared",
+    loadCredentials: () => loadMemoryProviderCredentials(secrets, config.provider, config.secret),
+  };
+}
+
 /** Decrypts a Space's stored provider credentials. */
 export async function loadMemoryProviderCredentials(
   secrets: Pick<SecretStore, "load">,

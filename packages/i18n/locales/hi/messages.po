@@ -20707,3 +20707,13 @@ msgstr "आपका अपना AI"
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 msgid "Your provider hasn't paired yet. Run the pairing command, then try again."
 msgstr "आपका प्रोवाइडर अभी पेयर नहीं हुआ है। पेयरिंग कमांड चलाएं, फिर दोबारा कोशिश करें।"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Phone app usage"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Show products"
+msgstr ""

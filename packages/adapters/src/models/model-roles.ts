@@ -1,5 +1,3 @@
-import { holdsUnspentCreditGrant, organizationForMember } from "@rakazo/db";
-import { cheapestModelCreditOffering } from "../model-credits/offerings.js";
 import type { AgentRunRequest, SecretStore } from "@rakazo/adapter-kit";
 import type {
   ModelRole,
@@ -16,11 +14,13 @@ import {
 import type { PrismaClient } from "@rakazo/db";
 import {
   appliedModelRole,
+  holdsUnspentCreditGrant,
+  organizationForMember,
   organizationModelConnectionIn,
   readKoalaCompanyModels,
 } from "@rakazo/db";
 import { resolveAutoReviewChecker } from "../approvals/auto-review.js";
-import { modelCreditOfferings } from "../model-credits/offerings.js";
+import { cheapestModelCreditOffering, modelCreditOfferings } from "../model-credits/offerings.js";
 import { koalaPickerAdmits, ModelProviderNotAllowedError } from "../model-provider-policy.js";
 import type { SavedDeploymentModel } from "./deployment-model.js";
 import { adminDeploymentModel } from "./deployment-model.js";

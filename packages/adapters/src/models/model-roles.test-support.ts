@@ -23,6 +23,7 @@ type MockClient = {
     findMany?: (args: unknown) => Promise<unknown>;
   };
   userModelRoleChoice?: unknown;
+  aiDataDecline?: unknown;
   spaceModelRoleChoice?: unknown;
   spaceSettingOverride?: unknown;
   spaceMember?: { findUnique?: (args: unknown) => Promise<unknown> };

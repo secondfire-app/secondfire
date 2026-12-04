@@ -3,6 +3,7 @@ import { createReleaseFreshness } from "./release-freshness.js";
 
 const REVISION = "a".repeat(40);
 const RELEASED_AT = Date.parse("2026-12-02T12:00:00Z");
+const repositoryUrl = "https://github.com/example/koala-test";
 
 function github(builtAt: string, tag = "v0.18.0") {
   return vi.fn(async (url: string | URL | Request) =>
@@ -16,6 +17,7 @@ describe("createReleaseFreshness", () => {
   it("reports how many days a build is behind the latest release", async () => {
     const freshness = createReleaseFreshness({
       revision: REVISION,
+      repositoryUrl,
       fetch: github("2026-11-11T12:00:00Z"),
     });
     await expect(freshness()).resolves.toEqual({ latestRelease: "v0.18.0", daysBehind: 21 });
@@ -24,6 +26,7 @@ describe("createReleaseFreshness", () => {
   it("stays quiet for a recent build", async () => {
     const freshness = createReleaseFreshness({
       revision: REVISION,
+      repositoryUrl,
       fetch: github("2026-11-25T12:00:00Z"),
     });
     await expect(freshness()).resolves.toBeNull();
@@ -32,6 +35,7 @@ describe("createReleaseFreshness", () => {
   it("ignores a latest release that is not a stable version tag", async () => {
     const freshness = createReleaseFreshness({
       revision: REVISION,
+      repositoryUrl,
       fetch: github("2026-10-01T12:00:00Z", "android"),
     });
     await expect(freshness()).resolves.toBeNull();
@@ -39,7 +43,9 @@ describe("createReleaseFreshness", () => {
 
   it("never looks up a build without a full commit", async () => {
     const fetch = github("2026-10-01T12:00:00Z");
-    await expect(createReleaseFreshness({ revision: "unknown", fetch })()).resolves.toBeNull();
+    await expect(
+      createReleaseFreshness({ revision: "unknown", repositoryUrl, fetch })(),
+    ).resolves.toBeNull();
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -48,12 +54,23 @@ describe("createReleaseFreshness", () => {
       throw new TypeError("fetch failed");
     });
     let now = RELEASED_AT;
-    const freshness = createReleaseFreshness({ revision: REVISION, fetch, now: () => now });
+    const freshness = createReleaseFreshness({
+      revision: REVISION,
+      repositoryUrl,
+      fetch,
+      now: () => now,
+    });
     await expect(freshness()).resolves.toBeNull();
     await expect(freshness()).resolves.toBeNull();
     expect(fetch).toHaveBeenCalledTimes(2);
     now += 7 * 60 * 60 * 1000;
     await freshness();
     expect(fetch).toHaveBeenCalledTimes(4);
+  });
+
+  it("keeps the release check off without a configured repository", async () => {
+    const fetch = github("2026-10-01T12:00:00Z");
+    await expect(createReleaseFreshness({ revision: REVISION, fetch })()).resolves.toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

@@ -43,7 +43,7 @@ vi.mock("./AccountSettingsOverlay", () => ({
 
 vi.mock("./UsageSettingsPanel", () => ({ UsageSettingsPanel: () => null }));
 const { providerConfig, updaterStatus } = vi.hoisted(() => ({
-  providerConfig: vi.fn(async (_spaceId: string): Promise<unknown> => null),
+  providerConfig: vi.fn(async (_spaceId: string | null): Promise<unknown> => null),
   updaterStatus: vi.fn(async (): Promise<unknown> => ({ installKind: "compose" })),
 }));
 vi.mock("../../lib/query/rpc", () => ({

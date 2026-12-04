@@ -35,7 +35,7 @@ it.each(["supermemory", "serenity", "honcho", "hindsight"])(
     for (const call of [
       () => persistMemoryProviderConfig(configDeps, actor, input),
       () => updateMemoryProviderConfig(configDeps, actor, input),
-      () => updateMemoryProviderDefaultScope(configDeps, actor, "shared"),
+      () => updateMemoryProviderDefaultScope(configDeps, actor, { defaultMemoryScope: "shared" }),
       () => disconnectMemoryProvider(configDeps, actor),
     ])
       await expect(call()).rejects.toMatchObject(refusal);
@@ -827,6 +827,7 @@ describe("the account's connection", () => {
 
 describe("readMemoryProviderConfig", () => {
   it("does not read a stored account provider when external memory is disabled", async () => {
+    vi.stubEnv("KOALA_EXTERNAL_MEMORY_PROVIDERS", undefined);
     const { deps } = makeDeps();
     await expect(readMemoryProviderConfig(deps, actor)).resolves.toBeNull();
     expect(deps.prisma.secret.findFirst).not.toHaveBeenCalled();

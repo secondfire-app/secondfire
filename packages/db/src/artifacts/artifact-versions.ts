@@ -1,3 +1,4 @@
+import { escapeSearchWildcards } from "@rakazo/core";
 import { MCP_APP_MIME_TYPE, STEP_SCREENSHOT_MIME_TYPES } from "@rakazo/contracts";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
@@ -35,14 +36,48 @@ export async function resolveNextArtifactVersion(
     groupId?: string | null;
     name: string;
   },
-  conversation: Prisma.ArtifactWhereInput = {},
+): Promise<{ rootArtifactId: string | null; version: number }> {
+  const name = storedArtifactName(params.name);
+  const groupId = params.groupId ?? null;
+  const groupFilter =
+    groupId !== null ? Prisma.sql`"groupId" = ${groupId}` : Prisma.sql`"groupId" IS NULL`;
+  // Literal case-insensitive equality: Prisma's insensitive `equals` compiles to ILIKE, where `_`
+  // and `%` act as wildcards and can merge distinct filenames into one version family.
+  const [previous] = await prisma.$queryRaw<ArtifactVersionRow[]>(Prisma.sql`
+    SELECT "id", "rootArtifactId", "version"
+    FROM "artifacts"
+    WHERE "spaceId" = ${params.spaceId}
+      AND "botId" = ${params.botId}
+      AND ${groupFilter}
+      AND lower("name") = lower(${name})
+      AND "standalone" = false
+      AND "mimeType" NOT IN (${Prisma.join(HIDDEN_ARTIFACT_MIME_TYPES)})
+    ORDER BY "version" DESC, "createdAt" DESC
+    LIMIT 1
+  `);
+  if (!previous) return { rootArtifactId: null, version: 1 };
+  return {
+    rootArtifactId: previous.rootArtifactId ?? previous.id,
+    version: previous.version + 1,
+  };
+}
+
+async function resolveScopedArtifactVersion(
+  prisma: Pick<PrismaClient, "artifact">,
+  params: {
+    spaceId: string;
+    botId: string;
+    groupId?: string | null;
+    name: string;
+  },
+  conversation: Prisma.ArtifactWhereInput,
 ): Promise<{ rootArtifactId: string | null; version: number }> {
   const previous = await prisma.artifact.findFirst({
     where: {
       spaceId: params.spaceId,
       botId: params.botId,
       groupId: params.groupId ?? null,
-      name: { equals: params.name, mode: "insensitive" },
+      name: { equals: escapeSearchWildcards(params.name), mode: "insensitive" },
       standalone: false,
       // An MCP app's hidden HTML never starts or joins a file's version history.
       ...LISTED_ARTIFACT,
@@ -91,10 +126,13 @@ export async function withResolvedArtifactVersion<T>(
             hashtextextended(${lockPrefix} || lower(${name}), 0)
           )::text AS "lock"
         `);
-        const conversation = params.chat
-          ? await koalaChatArtifactVersionFilter(tx, { ...params, chat: params.chat })
-          : {};
-        const version = await resolveNextArtifactVersion(tx, params, conversation);
+        const version = params.chat
+          ? await resolveScopedArtifactVersion(
+              tx,
+              { ...params, name },
+              await koalaChatArtifactVersionFilter(tx, { ...params, chat: params.chat }),
+            )
+          : await resolveNextArtifactVersion(tx, params);
         return await attempt(tx, version);
       }, options);
     } catch (error) {
@@ -115,6 +153,6 @@ function artifactVersionLockPrefix(params: {
     params.spaceId,
     params.groupId ? "" : params.botId,
     params.groupId ?? "",
-    params.name.toLowerCase(),
+    "",
   ].join("\u001f");
 }

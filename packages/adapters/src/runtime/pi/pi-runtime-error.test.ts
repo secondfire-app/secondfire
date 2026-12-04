@@ -107,7 +107,12 @@ vi.mock("./models/pi-openai-compatible-provider.js", () => ({
 import { rejectedRequestsOf } from "../provider-request-shape.js";
 import { PiAgentRuntime } from "./pi-runtime.js";
 
-function consume(model = { provider: "openai-codex", id: "gpt-test" }) {
+function consume(
+  model: { provider: string; id: string; baseUrl?: string; allowPrivateEndpoint?: boolean } = {
+    provider: "openai-codex",
+    id: "gpt-test",
+  },
+) {
   const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
   return (async () => {
     for await (const _event of runtime.run(

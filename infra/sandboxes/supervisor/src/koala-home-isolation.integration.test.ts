@@ -1,11 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Docker from "dockerode";
 import { expect, it } from "vitest";
-import {
-  assertVolumeSubpathSupport,
-  computerHomeStorage,
-  containerCreateOptions,
-} from "./computer-spec.js";
+import { computerHomeStorage, containerCreateOptions } from "./computer-spec.js";
 
 /** A real local Engine checks the same named-volume subpaths the installed supervisor gives its computers. */
 it.skipIf(process.env.VERIFY_KOALA_COMPUTER_DOCKER !== "1")(
@@ -16,7 +12,7 @@ it.skipIf(process.env.VERIFY_KOALA_COMPUTER_DOCKER !== "1")(
     const docker = new Docker({ socketPath: socket.slice("unix://".length) });
     const image = "postgres:18";
     await docker.getImage(image).inspect(); // This test uses an existing local image; it never pulls one.
-    assertVolumeSubpathSupport((await docker.version()).ApiVersion);
+    const apiVersion = (await docker.version()).ApiVersion;
     const fixture = "koala-giro12-dischi-" + randomUUID();
     const volume = await docker.createVolume({ Name: fixture, Labels: { "koala.test": fixture } });
     const inspect = {
@@ -39,7 +35,12 @@ it.skipIf(process.env.VERIFY_KOALA_COMPUTER_DOCKER !== "1")(
       }
     };
     const inHome = async (home: string, entrypoint: string[], args: string[]) => {
-      const storage = computerHomeStorage("/koala-dati/homes/" + home, "/koala-dati", inspect);
+      const storage = await computerHomeStorage(
+        "/koala-dati/homes/" + home,
+        "/koala-dati",
+        inspect,
+        async () => apiVersion,
+      );
       const computer = containerCreateOptions({
         ...storage,
         name: fixture + "-" + home,

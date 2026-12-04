@@ -60,7 +60,7 @@ export async function koalaRunOnce<T>(
     throw uncertainEffectError(action.kind);
   }
   const result = await send();
-  await completeEffect(deps as ExecutorDeps, recorded.effect.id, "executing", result);
+  await completeEffect(deps.prisma, recorded.effect.id, "executing", result);
   return { effectId, status: "done", result };
 }
 

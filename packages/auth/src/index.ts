@@ -1,4 +1,3 @@
-import { EXACT_SIGN_IN_CALLBACK_URL } from "@rakazo/contracts";
 import { expo } from "@better-auth/expo";
 import { passkey } from "@better-auth/passkey";
 import type {
@@ -6,7 +5,12 @@ import type {
   ProductAnalytics,
   TransactionalEmailProvider,
 } from "@rakazo/adapter-kit";
-import { LAST_SIGN_IN_COOKIE, PartnerClickId, SignupAttribution } from "@rakazo/contracts";
+import {
+  EXACT_SIGN_IN_CALLBACK_URL,
+  LAST_SIGN_IN_COOKIE,
+  PartnerClickId,
+  SignupAttribution,
+} from "@rakazo/contracts";
 import { BRAND_FULL_NAME } from "@rakazo/contracts/brand";
 import {
   displayName,

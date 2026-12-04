@@ -14,6 +14,6 @@ export function mountKoalaUserDevicesOff(
   app.get(USER_DEVICE_PATH, async (c) => {
     c.header("cache-control", "no-store");
     if (!(await session(c.req.raw))) return c.json({ error: "Unauthorized" }, 401);
-    return c.json({ devices: [] } satisfies UserDeviceList);
+    return c.json({ devices: [], phones: [] } satisfies UserDeviceList);
   });
 }

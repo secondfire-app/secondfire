@@ -92,6 +92,8 @@ export function voiceConnectionForm(input: {
   return {
     linked,
     canConnect: input.entry?.id === "macos",
+    serverEndpoint: false,
+    minKeyLength: input.entry?.id === "macos" ? 0 : MIN_VOICE_API_KEY_LENGTH,
     modelConnections: linked ? choices.filter((choice) => choice.id !== bound) : choices,
     modelSignIn: undefined,
   };

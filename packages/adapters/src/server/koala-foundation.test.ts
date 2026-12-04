@@ -23,6 +23,7 @@ it.each(["runtime login bypasses row security", "Koala table has no access barri
         prisma,
         realtime: new InMemoryRealtimeFanout(),
         encryptionKey: "invented-encryption-key-at-least-32-characters",
+        runningExperiments: undefined,
       }),
     ).rejects.toBe(failure);
     expect(checks.access).toHaveBeenCalledExactlyOnceWith(prisma);

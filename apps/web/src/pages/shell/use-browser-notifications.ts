@@ -1,4 +1,3 @@
-import { organizationUnreadMayHaveChanged } from "../../lib/spaces/organizations";
 import type { Bot, ChatAlert, ProductEvent } from "@rakazo/contracts";
 import { chatAlertNeedsAttention } from "@rakazo/contracts";
 import { chatSnoozed } from "@rakazo/core";
@@ -17,7 +16,10 @@ import { followStream } from "../../lib/query/follow-stream";
 import { queryClient } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { isReadChangeKind, spaceChanged } from "../../lib/query/space-changes";
-import { organizationsChanged } from "../../lib/spaces/organizations";
+import {
+  organizationsChanged,
+  organizationUnreadMayHaveChanged,
+} from "../../lib/spaces/organizations";
 import { refreshPersonCallsOnFrame } from "./koala-person-call-cache";
 
 type PendingBrowserNotification = {

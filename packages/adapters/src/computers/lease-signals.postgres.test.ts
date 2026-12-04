@@ -69,8 +69,13 @@ describePostgres("lease change signals", () => {
 
   async function runningRun(extra: { computerUseStartedAt?: Date } = {}) {
     const thread = await prisma.thread.upsert({
-      where: { botId: identity.botId },
-      create: { spaceId: identity.spaceId, userId: identity.userId, botId: identity.botId },
+      where: { primaryBotId: identity.botId },
+      create: {
+        primaryBotId: identity.botId,
+        spaceId: identity.spaceId,
+        userId: identity.userId,
+        botId: identity.botId,
+      },
       update: {},
     });
     const task = await prisma.task.create({

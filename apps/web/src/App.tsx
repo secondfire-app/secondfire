@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { LinkFavicons } from "@rakazo/chat-ui/web";
@@ -11,7 +10,14 @@ import {
 } from "@rakazo/contracts";
 import { analyticsScreen } from "@rakazo/core";
 import { Button } from "@rakazo/ui-web";
-import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
 import { LoadingState } from "./components/ai/primitives";
 import { SubscriptionGate } from "./components/billing/SubscriptionGate";
@@ -50,9 +56,9 @@ import { lazyComponent } from "./lib/platform/preload-recovery";
 import { remoteImagesPreference } from "./lib/preferences/remote-images-preference";
 import { QueryUserProvider, setQueryUser } from "./lib/query/query";
 import { rpc } from "./lib/query/rpc";
+import { useLab } from "./lib/use-lab";
 import { ConsultantInvitePage } from "./pages/consultant/ConsultantInvite";
 import { ConsultantAccountBoundary } from "./pages/consultant/ConsultantShell";
-import { useLab } from "./lib/use-lab";
 import { IntegrationCallbackPage } from "./pages/integrations/IntegrationCallback";
 import { IntegrationSetupPage } from "./pages/integrations/IntegrationSetup";
 import { McpOAuthCallbackPage } from "./pages/integrations/McpOAuthCallback";
@@ -391,7 +397,7 @@ function SessionApp() {
                     )
                   }
                 >
-                  <Route element={<AppRailLayout enabled={boardEnabled} />}>
+                  <Route element={<AppRailLayout boardEnabled={boardEnabled} />}>
                     <Route path="/app" element={<ShellPage />} />
                     {memorySheetsEnabled ? (
                       <Route path="/app/memory" element={<ShellPage memory />} />

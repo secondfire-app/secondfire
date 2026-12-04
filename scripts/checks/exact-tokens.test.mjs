@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const exact = path.join(root, "apps/exact");
@@ -121,7 +121,24 @@ test("Exact screens use the shared radius, control height, colour and icon token
 });
 
 test("app.forma and the drawn icons hold the current @rakazo/ui-tokens", () => {
-  const run = spawnSync(process.execPath, [path.join(exact, "tools/sync-tokens.mjs"), "--check"], {
+  const generator = pathToFileURL(path.join(exact, "tools/sync-tokens.mjs")).href;
+  const webManifest = pathToFileURL(path.join(root, "apps/web/package.json")).href;
+  // Exact stays out of the workspace. Its check uses the same pinned packages installed for web.
+  const loader = `
+    import { registerHooks } from "node:module";
+    const generator = ${JSON.stringify(generator)};
+    const webManifest = ${JSON.stringify(webManifest)};
+    registerHooks({
+      resolve(specifier, context, nextResolve) {
+        return nextResolve(specifier, context.parentURL === generator
+          ? { ...context, parentURL: webManifest }
+          : context);
+      }
+    });
+    process.argv.push("--check");
+    await import(generator);
+  `;
+  const run = spawnSync(process.execPath, ["--input-type=module", "--eval", loader], {
     encoding: "utf8",
   });
   assert.equal(run.status, 0, run.stderr);

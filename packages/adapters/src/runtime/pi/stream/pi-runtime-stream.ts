@@ -10,9 +10,9 @@ import type {
   ProviderHeaders,
 } from "@earendil-works/pi-ai";
 import { AssistantMessageEventStream } from "@earendil-works/pi-ai/utils/event-stream";
+import type { Dispatcher } from "undici";
 import type { PiGatewayScope } from "../../../koala-model-gateway.js";
 import { koalaPiStream } from "../../../koala-model-gateway.js";
-import type { Dispatcher } from "undici";
 import { createNodeFetchDispatcher } from "../../../network/proxy-dispatcher.js";
 import { fetchPairedWithDispatcher, isNodeFetch } from "../../../network/undici-fetch.js";
 import { codexComputeResidency } from "../models/pi-oauth.js";

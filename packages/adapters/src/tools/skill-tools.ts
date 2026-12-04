@@ -19,8 +19,8 @@ import {
   KOALA_PROCEDURE_PROPOSED_MESSAGE,
   lockOwner,
   personalOrOrganizationItemIn,
-  proposeKoalaProcedure,
   personalOrOrganizationItemListIn,
+  proposeKoalaProcedure,
   runAsSystemInTransaction,
   spaceAvailability,
 } from "@rakazo/db";

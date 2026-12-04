@@ -1258,7 +1258,14 @@ export async function waitForRunComputerLease(
 
 async function waitForComputerLease(
   prisma: PrismaClient,
-  input: { computerId: string; botId: string; runId: string; workerId: string; runFence: number },
+  input: {
+    computerId: string;
+    baseComputerId?: string;
+    botId: string;
+    runId: string;
+    workerId: string;
+    runFence: number;
+  },
   signal: AbortSignal,
   options: { wake: WakeLatch; nextWaitMs: () => number },
 ): Promise<ComputerExecutionLease | null> {

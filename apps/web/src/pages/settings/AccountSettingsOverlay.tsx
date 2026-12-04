@@ -1,4 +1,3 @@
-import { SuccessPop } from "../../components/ai/primitives";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type {
   AccountChatPreferencesPatch,
@@ -33,6 +32,7 @@ import type { ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { AccountAccess, LinkSsoRow } from "../../components/account/AccountAccess";
 import { PasskeySettings } from "../../components/account/PasskeySettings";
+import { SuccessPop } from "../../components/ai/primitives";
 import { ComputerProviderSettings } from "../../components/computers/ComputerProviderSettings";
 import {
   ComputersUnavailableHint,

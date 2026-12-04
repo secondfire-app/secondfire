@@ -2,8 +2,8 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import type { UserDeviceSummary } from "@rakazo/contracts";
-import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { PAIRED_DEVICE_KIND, USER_DEVICE_CONNECT_PATH } from "@rakazo/contracts";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -46,11 +46,6 @@ export {
   validUserDeviceForwardSecret,
 } from "../../devices/transport/desktop-forwarding.js";
 
-/** Internal API endpoints other processes forward to. Not under /api, so the public proxy never routes them. */
-export const USER_DEVICE_FORWARD_PATH = "/internal/user-devices/request";
-export const USER_DEVICE_DISCONNECT_PATH = "/internal/user-devices/disconnect";
-export const USER_DEVICE_OFFLINE_MESSAGE = `Your computer is not connected. Open the ${BRAND_NAME} desktop app.`;
-const DISCONNECTED_MESSAGE = "Your computer disconnected. Check the result before retrying.";
 const REVOKED_MESSAGE = `This computer was disconnected from ${BRAND_NAME}.`;
 export const USER_DEVICE_LIMIT = 10;
 const PING_INTERVAL_MS = 25_000;

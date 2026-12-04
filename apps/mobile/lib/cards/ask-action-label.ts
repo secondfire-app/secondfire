@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
-import { koalaAlwaysKindLabel } from "@rakazo/i18n/koala-approval-summary";
 import { alwaysAllowActionLabel } from "@rakazo/i18n/approval-action";
+import { koalaAlwaysKindLabel } from "@rakazo/i18n/koala-approval-summary";
 
 export type AskAction = { id: string; label: string; outcome?: "created" | "cancelled" };
 

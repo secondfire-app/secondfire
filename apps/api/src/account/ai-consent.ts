@@ -1,4 +1,3 @@
-import { selectedOrganizationModelConnection } from "@rakazo/adapters";
 import { createHash } from "node:crypto";
 import {
   aiRecipient,
@@ -16,6 +15,7 @@ import {
   parseModelSecret,
   resolveMemberMainModel,
   selectConfiguredModel,
+  selectedOrganizationModelConnection,
 } from "@rakazo/adapters";
 import type {
   Actor,
@@ -81,71 +81,77 @@ export async function aiConsentStatus(
       ? [target.botId]
       : target.memberBotIds
     : undefined;
-  const [companyModels, roleChoices, main, bots, routines, voices, memory, settings, consents, declines] =
-    await Promise.all([
-      modelsEnabled
-        ? loadChatModelConnections({ prisma: deps.prisma, secretStore: deps.secrets }, actor)
-        : null,
-      modelsEnabled
-        ? modelRoleTarget(deps.prisma, actor).then((roles) =>
-            listModelRoleChoices(deps.prisma, roles),
+  const [
+    companyModels,
+    roleChoices,
+    main,
+    bots,
+    routines,
+    voices,
+    memory,
+    settings,
+    consents,
+    declines,
+  ] = await Promise.all([
+    modelsEnabled
+      ? loadChatModelConnections({ prisma: deps.prisma, secretStore: deps.secrets }, actor)
+      : null,
+    modelsEnabled
+      ? modelRoleTarget(deps.prisma, actor).then((roles) =>
+          listModelRoleChoices(deps.prisma, roles),
+        )
+      : [],
+    modelsEnabled
+      ? resolveMemberMainModel({ prisma: deps.prisma, secretStore: deps.secrets }, actor)
+      : null,
+    modelsEnabled
+      ? // Consult the company models assigned to bots this request can reach.
+        deps.prisma.bot.findMany({
+          where: {
+            spaceId: actor.spaceId,
+            archivedAt: null,
+            ...(botIds ? { id: { in: botIds } } : {}),
+          },
+          select: { modelProvider: true, modelId: true, thinkingLevel: true },
+        })
+      : [],
+    // An active routine with its own model is another recipient for this bot.
+    // A paused routine is included only when this check is for that routine,
+    // so it does not block an ordinary chat message.
+    modelsEnabled
+      ? deps.prisma.routine.findMany({
+          where: {
+            userId: actor.userId,
+            spaceId: actor.spaceId,
+            modelProvider: { not: null },
+            modelId: { not: null },
+            bot: { archivedAt: null },
+            ...(botIds ? { botId: { in: botIds } } : {}),
+            OR: query.routineId ? [{ active: true }, { id: query.routineId }] : [{ active: true }],
+          },
+          select: { modelProvider: true, modelId: true, thinkingLevel: true },
+        })
+      : [],
+    uses.includes("voice")
+      ? query.uses
+        ? findDefaultVoiceCredential(deps.prisma, actor, query.settingsScope).then((credential) =>
+            credential ? [{ credential, isDefault: true }] : [],
           )
-        : [],
-      modelsEnabled
-        ? resolveMemberMainModel({ prisma: deps.prisma, secretStore: deps.secrets }, actor)
-        : null,
-      modelsEnabled
-        ? // Consult the company models assigned to bots this request can reach.
-          deps.prisma.bot.findMany({
-            where: {
-              spaceId: actor.spaceId,
-              archivedAt: null,
-              ...(botIds ? { id: { in: botIds } } : {}),
-            },
-            select: { modelProvider: true, modelId: true, thinkingLevel: true },
-          })
-        : [],
-      // An active routine with its own model is another recipient for this bot.
-      // A paused routine is included only when this check is for that routine,
-      // so it does not block an ordinary chat message.
-      modelsEnabled
-        ? deps.prisma.routine.findMany({
-            where: {
-              userId: actor.userId,
-              spaceId: actor.spaceId,
-              modelProvider: { not: null },
-              modelId: { not: null },
-              bot: { archivedAt: null },
-              ...(botIds ? { botId: { in: botIds } } : {}),
-              OR: query.routineId
-                ? [{ active: true }, { id: query.routineId }]
-                : [{ active: true }],
-            },
-            select: { modelProvider: true, modelId: true, thinkingLevel: true },
-          })
-        : [],
-      uses.includes("voice")
-        ? query.uses
-          ? findDefaultVoiceCredential(deps.prisma, actor, query.settingsScope).then(
-              (credential) => (credential ? [{ credential, isDefault: true }] : []),
-            )
-          : voicePreferenceTarget(deps.prisma, actor, query.settingsScope).then((target) =>
-              listVoicePreferences(deps.prisma, target),
-            )
-        : [],
-      uses.includes("memory") && externalMemoryProvidersEnabled()
-        ? deps.prisma.spaceMemoryConfig.findUnique({ where: { spaceId: actor.spaceId } })
-        : null,
-      modelsEnabled
-        ? deps.prisma.deploymentSettings.findUnique({ where: { id: "default" } })
-        : null,
-      deps.prisma.aiDataConsent.findMany({
-        where: { userId: actor.userId, spaceId: actor.spaceId, version: AI_DISCLOSURE_VERSION },
-      }),
-      deps.prisma.aiDataDecline.findMany({
-        where: { userId: actor.userId, spaceId: actor.spaceId, version: AI_DISCLOSURE_VERSION },
-      }),
-    ]);
+        : voicePreferenceTarget(deps.prisma, actor, query.settingsScope).then((target) =>
+            listVoicePreferences(deps.prisma, target),
+          )
+      : [],
+    uses.includes("memory") && externalMemoryProvidersEnabled()
+      ? deps.prisma.spaceMemoryConfig.findUnique({ where: { spaceId: actor.spaceId } })
+      : null,
+    modelsEnabled ? deps.prisma.deploymentSettings.findUnique({ where: { id: "default" } }) : null,
+    deps.prisma.aiDataConsent.findMany({
+      where: { userId: actor.userId, spaceId: actor.spaceId, version: AI_DISCLOSURE_VERSION },
+    }),
+    deps.prisma.aiDataDecline.findMany({
+      where: { userId: actor.userId, spaceId: actor.spaceId, version: AI_DISCLOSURE_VERSION },
+    }),
+  ]);
   const allowed = new Set(consents.map((row) => row.recipientKey));
   const declined = new Set(declines.map((row) => row.recipientKey));
   const recipients = new Map<string, AiRecipient>();
@@ -164,7 +170,13 @@ export async function aiConsentStatus(
     const deployment = deps.env.deploymentModelConfigured
       ? { provider: deps.env.defaultProvider, model: deps.env.defaultModel }
       : null;
-    const selected: Array<ReturnType<typeof selectConfiguredModel> & { optional?: boolean }> = await Promise.all(
+    type SelectedModel = ReturnType<typeof selectConfiguredModel>;
+    const selected: Array<
+      Pick<SelectedModel, "provider" | "id" | "credential" | "thinkingLevel"> & {
+        connectionId?: string;
+        optional?: boolean;
+      }
+    > = await Promise.all(
       (target ? [...bots, ...routines] : [null, ...bots, ...routines]).map(async (override) => {
         const company =
           override?.modelProvider && override.modelId
@@ -315,7 +327,13 @@ export async function aiConsentStatus(
       aiRecipient({
         provider: memory.provider,
         use: "memory",
-        baseUrl: memory.settings.baseUrl,
+        baseUrl:
+          memory.settings &&
+          typeof memory.settings === "object" &&
+          !Array.isArray(memory.settings) &&
+          typeof memory.settings.baseUrl === "string"
+            ? memory.settings.baseUrl
+            : undefined,
       }),
     );
   // Each target agent's own connection and the deployment's, which takes over once that one

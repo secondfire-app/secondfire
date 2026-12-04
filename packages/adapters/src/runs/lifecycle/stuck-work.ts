@@ -46,7 +46,7 @@ const STUCK_CANDIDATE_SELECT = {
       notifyOnFinish: true,
     },
   },
-  thread: { select: { groupId: true } },
+  thread: { select: { groupId: true, externalConversationId: true } },
 } as const;
 
 type StuckCandidate<Status extends ExpirableWaitStatus = StuckWorkStatus> = {
@@ -65,7 +65,7 @@ type StuckCandidate<Status extends ExpirableWaitStatus = StuckWorkStatus> = {
     koalaAppearance?: unknown;
     notifyOnFinish: boolean;
   };
-  thread: { groupId: string | null };
+  thread: { groupId: string | null; externalConversationId?: string | null };
 };
 
 /**

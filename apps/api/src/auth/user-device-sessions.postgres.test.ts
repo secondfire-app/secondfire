@@ -37,6 +37,7 @@ describe.skipIf(!databaseUrl)("paired computers end with the sign-in that paired
       databaseUrl: databaseUrl!,
       dataDir,
       sandboxProvider: "fake",
+      userDevicesEnabled: true,
       sandbox: new FakeSandboxProvider(),
       agentRuntime: "scripted",
       wakeupDriver: "memory",

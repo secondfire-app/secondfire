@@ -47,7 +47,6 @@ export function ModelStep({ model, fieldId }: { model: OnboardingModel; fieldId:
     needsGateway,
     needsProject,
     needsRouting,
-    notice,
     preflightFailure,
     preflightSuccess,
     preflightTarget,

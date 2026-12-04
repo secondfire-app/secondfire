@@ -28,7 +28,7 @@ export function MemorySettingsOverlay({
           </div>
           <DialogClose
             aria-label={t`Close memory settings`}
-            render={<Button variant="ghost" size="icon-sm" />}
+            render={<Button variant="ghost" size="icon" />}
           >
             <XIcon />
           </DialogClose>

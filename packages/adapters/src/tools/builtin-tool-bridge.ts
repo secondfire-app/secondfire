@@ -1,5 +1,9 @@
-import type { ToolSearchResult } from "@rakazo/adapter-kit";
-import type { ConnectorTool, ToolSearchHit, ToolSearchRequest } from "@rakazo/adapter-kit";
+import type {
+  ConnectorTool,
+  ToolSearchHit,
+  ToolSearchRequest,
+  ToolSearchResult,
+} from "@rakazo/adapter-kit";
 import {
   FLEET_TOOL_NAMES,
   KOALA_CHAT_AGENT_ADD_TOOL,

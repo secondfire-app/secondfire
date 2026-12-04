@@ -13,6 +13,7 @@ import {
 } from "@rakazo/contracts";
 import { MISSING_MODEL_RUN_ERROR, savedThinkingLevel } from "@rakazo/core";
 import { readKoalaCompanyModels } from "@rakazo/db";
+import { personalCliAccessCheck } from "../../cli-models/personal-access.js";
 import {
   approvedModelCreditOffering,
   modelCreditOfferings,
@@ -26,11 +27,10 @@ import {
   HostedModelCreditsRequiredError,
   hostedModelCreditObserver,
 } from "../../models/credits/model-credit-observer.js";
-import { personalCliAccessCheck } from "../../cli-models/personal-access.js";
 import type { SavedDeploymentModel } from "../../models/deployment-model.js";
 import {
-  loadAdminDeploymentModelKey,
   hostCredentialSource,
+  loadAdminDeploymentModelKey,
   matchingAdminDeploymentModel,
   resolveDeploymentModel,
 } from "../../models/deployment-model.js";

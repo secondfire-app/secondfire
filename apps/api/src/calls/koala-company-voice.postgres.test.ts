@@ -39,7 +39,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Voce locale e aziendale", 
       operationId: "voce",
     };
     const store = vi.spyOn(secrets, "load");
-    const deps = { prisma: fx.db, secrets, env: {} };
+    const deps = { prisma: fx.db, secrets, env: {}, events: { publishSpaceChange: vi.fn() } };
     const client = createRouterClient(createRouter(deps as unknown as RouterDeps), {
       context: {
         actor: { ...scope, email: "voce@example.test", isDeploymentOwner: false },

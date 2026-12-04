@@ -31,6 +31,7 @@ describe.skipIf(!databaseUrl)("pairing holds the per-user device limit under rac
       databaseUrl: databaseUrl!,
       dataDir,
       sandboxProvider: "fake",
+      userDevicesEnabled: true,
       sandbox: new FakeSandboxProvider(),
       agentRuntime: "scripted",
       wakeupDriver: "memory",

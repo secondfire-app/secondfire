@@ -763,6 +763,7 @@ const ComposerBody = memo(function Composer({
       ) : null}
       <KoalaComposerNoticeSlot />
       <div
+        role="group"
         ref={composerBarRef}
         data-testid="composer-bar"
         data-koala-composer-bar={docked ? "docked" : "chat"}

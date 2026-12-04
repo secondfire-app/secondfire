@@ -7,8 +7,8 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import type { AgentImportServices } from "./agent-import.js";
 import { createImportedBot, createImportedBots, previewAgentImport } from "./agent-import.js";
-import { agentImportSetupState } from "./agent-import-setup-state.js";
 import { requestDigest } from "./agent-import-digest.js";
+import { agentImportSetupState } from "./agent-import-setup-state.js";
 
 const actor: Actor = {
   userId: "user-1",

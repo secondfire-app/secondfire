@@ -198,11 +198,9 @@ export function setupModelSettings(
           : null,
       ),
     },
-    spaceMember: { findUnique: vi.fn(async () => ({ organizationModelConnectionId: null })) },
     space: {
       findUnique: vi.fn(async () => ({ organizationId })),
       findFirst: vi.fn(async () => ({ organization: { modelCredits: { mode: "credits" } } })),
-      findUnique: vi.fn(async () => null),
     },
     userModelRoleChoice,
     spaceModelRoleChoice,

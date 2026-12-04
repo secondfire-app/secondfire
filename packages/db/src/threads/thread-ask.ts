@@ -563,7 +563,9 @@ async function commitAnswerRunInput(
     // "Always" on a card for a request to a site allows that site, never every site the tool can
     // reach, and on a batch allows each action in it, never every action the batch tool can run.
     const site = alwaysAllowedSite(approvalEffect!);
-    const tools = storedBatchActions(approvalEffect!.batchActions) ?? [approvalEffect!.kind];
+    const tools = storedBatchActions(approvalEffect!.batchActions, approvalEffect!.id) ?? [
+      approvalEffect!.kind,
+    ];
     // The kind of action is the one the server wrote on the card, never one the client chose.
     if (input.answer === KOALA_ALWAYS_KIND && pendingAsk.koalaKindRule) {
       await saveApprovalRule(

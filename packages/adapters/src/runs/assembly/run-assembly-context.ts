@@ -110,7 +110,8 @@ export async function createRunContext(
   } = parts.records;
   const { connectedPlugins, context, memoryScope, runAbortController, semanticMemory } =
     parts.connected;
-  const { allowSilentEmptyRun, emptyResponseText, groupReplyOptional, loadsSavedContext } = parts.turnContext;
+  const { allowSilentEmptyRun, emptyResponseText, groupReplyOptional, loadsSavedContext } =
+    parts.turnContext;
   // Koala fork, agenti nella chat: this agent was added to a person's chat with another agent.
   const koalaAddedAgent = Boolean(
     !conversationThread.groupId && conversationThread.botId && conversationThread.botId !== bot.id,

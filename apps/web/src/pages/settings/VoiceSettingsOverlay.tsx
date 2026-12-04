@@ -1,5 +1,3 @@
-import { SwitchField } from "@rakazo/ui-web";
-import { observeVoiceSettingsRead, selectVoiceProvider } from "@rakazo/contracts";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type {
   SettingsScope,
@@ -13,6 +11,8 @@ import {
   companyVoiceCatalog,
   companyVoiceCredentials,
   OPENAI_COMPATIBLE_PROVIDER_ID,
+  observeVoiceSettingsRead,
+  selectVoiceProvider,
 } from "@rakazo/contracts";
 import { fetchFresh } from "@rakazo/core/query";
 import { bestEffort } from "@rakazo/logging/best-effort";
@@ -27,6 +27,7 @@ import {
   Input,
   OptionSelect,
   Spinner,
+  SwitchField,
   toast,
 } from "@rakazo/ui-web";
 import { isCancelledError, useQueryClient } from "@tanstack/react-query";

@@ -1,4 +1,3 @@
-import { COMPUTER_TOOL_NAMES } from "../tools/run-tool-selection.js";
 import { createHash } from "node:crypto";
 import type { AgentRunRequest, ComputerRef } from "@rakazo/adapter-kit";
 import {
@@ -16,6 +15,7 @@ import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 import { NoneSandboxProvider } from "../../providers/computer/none/none-sandbox.js";
 import { VaultKeyUnavailableError } from "../../secrets/bot-secrets.js";
 import * as runMessages from "../assembly/run-messages.js";
+import { COMPUTER_TOOL_NAMES } from "../tools/run-tool-selection.js";
 
 const sink = createTestSink();
 

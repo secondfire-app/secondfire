@@ -20,6 +20,7 @@ const retiredConnectionMessages: Record<keyof typeof APP_LOCALE_LABELS, string> 
   "pt-BR": "Esta conexão não está mais disponível: use uma chave API",
   ru: "Это подключение больше недоступно: используйте ключ API",
   tr: "Bu bağlantı artık kullanılamıyor: bir API anahtarı kullan",
+  vi: "This connection is no longer available: use an API key",
   "zh-CN": "此连接已不再可用：请使用 API 密钥",
   "zh-TW": "此連線已無法使用：請使用 API 金鑰",
 };

@@ -19,8 +19,8 @@ import {
 } from "./i18n.js";
 import { CATALOGS } from "./locale-catalogs.js";
 import { ES_MESSAGES } from "./locales/es.js";
-import { IT_MESSAGES } from "./locales/it.js";
 import { HE_MESSAGES } from "./locales/he.js";
+import { IT_MESSAGES } from "./locales/it.js";
 import { PL_MESSAGES } from "./locales/pl.js";
 import { TH_MESSAGES } from "./locales/th.js";
 import { VI_MESSAGES } from "./locales/vi.js";

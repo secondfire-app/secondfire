@@ -72,4 +72,6 @@ export const it = {
   onThisPage: "In questa pagina",
   showFewer: "Mostra meno",
   showAll: "Mostra tutti ({count})",
+  nextPhoto: "Foto successiva",
+  previousPhoto: "Foto precedente",
 } satisfies Messages;

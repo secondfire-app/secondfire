@@ -44,7 +44,7 @@ function fixture(catalog: unknown[]) {
       managedProviders: () => [{ catalog: async () => catalog }],
       managed: vi.fn(() => ({ catalog: async () => catalog })),
     },
-  } as unknown as Parameters<typeof chooseFocus>[0];
+  } as unknown as Parameters<typeof markAppConnected>[0];
   deps.prisma = withKoalaFullAccessFixture(deps.prisma);
   const actor = {
     userId: "user",

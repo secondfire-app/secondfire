@@ -5,9 +5,9 @@ import type { McpOAuthAccess } from "@rakazo/auth/mcp-oauth";
 import type { PublicTask } from "@rakazo/contracts";
 import {
   BOT_MCP_ISSUER_METADATA_PATH,
-  BRAND_NAME,
   BOT_MCP_PATH,
   BOT_MCP_RESOURCE_METADATA_PATH,
+  BRAND_NAME,
 } from "@rakazo/contracts";
 import { runAsSystem } from "@rakazo/db";
 import type { Hono } from "hono";

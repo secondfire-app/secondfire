@@ -1,4 +1,3 @@
-import { lookupMcpApprovalActions, McpApprovalConnectionChanged } from "./mcp-action-approval.js";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -44,10 +43,10 @@ import {
   redactConnectorPayload,
   sanitizeConnectorError,
 } from "../integrations/connector-safety.js";
+import { mcpToolFields } from "../integrations/mcp-tool-metadata.js";
 import { koalaMemoryConnectorBoundary } from "../koala-access-memory-connector.js";
 import { koalaMcpCall } from "../koala-model-gateway.js";
 import { koalaUseSharedMemoryServer, koalaUseSheetWriteAllowed } from "../koala-use-sheets.js";
-import { mcpToolFields } from "../integrations/mcp-tool-metadata.js";
 import { appendToolCompletionAudit } from "../runs/turn/tool-completion-audit.js";
 import { credentialDigest } from "../secrets/credential-digest.js";
 import type { SpaceMemoryConfig } from "../space-memory-config.js";
@@ -69,6 +68,8 @@ import {
   isKoalaPostizEndpoint,
   isKoalaPostizHost,
 } from "./koala-postiz.js";
+import type { McpToolOutcome } from "./mcp-action-approval.js";
+import { lookupMcpApprovalActions, McpApprovalConnectionChanged } from "./mcp-action-approval.js";
 import { mcpToolAppResourceUri, readMcpApp } from "./mcp-app.js";
 import { closeMcpResource } from "./mcp-close.js";
 import {
@@ -808,6 +809,7 @@ export class McpConnector implements ConnectorProvider {
     let launchSecrets: string[] = [];
     const sessionKey = this.sessionKey(assignment.server, context);
     let used: McpSession | undefined;
+    const secrets = () => [...(material ? oauthMaterialSecrets(material) : []), ...launchSecrets];
     try {
       const toolName = call.route.toolName;
       const sharedMemory = koalaUseSharedMemoryServer(
@@ -880,11 +882,10 @@ export class McpConnector implements ConnectorProvider {
           },
         );
       });
-      const secrets = [...(material ? oauthMaterialSecrets(material) : []), ...launchSecrets];
       const visible = sharedMemory
         ? (await koalaMemoryConnectorBoundary(this.prisma, context)).filter(result, call.args)
         : result;
-      yield { type: "result", data: redactConnectorPayload(visible, secrets) };
+      yield { type: "result", data: redactConnectorPayload(visible, secrets()) };
       const app = sharedMemory
         ? undefined
         : await readMcpApp(
@@ -895,15 +896,55 @@ export class McpConnector implements ConnectorProvider {
               this.withSession(assignment.server, context, (session) =>
                 session.readResource(uri, { signal: context.signal }),
               ),
-            secrets,
+            secrets(),
           );
       if (app) yield { type: "app", app };
     } catch (error) {
-      if (error instanceof McpApprovalConnectionChanged) return { error: error.message };
+      if (error instanceof McpApprovalConnectionChanged) {
+        yield { type: "error", message: error.message };
+        return;
+      }
       // Drop broken connections. Leave a replacement session or an open session with a
       // cancellation or protocol error alone.
       const replaced = used !== undefined && this.sessions.get(sessionKey)?.session !== used;
       if (!replaced && !keepsMcpSession(used, error, context.signal)) await this.evict(sessionKey);
+      yield { type: "error", message: sanitizeConnectorError(error, secrets()) };
+    }
+  }
+
+  private async invokeMcpTool(
+    server: McpServer,
+    context: AdapterContext,
+    invoke: (session: McpSession) => Promise<CallToolResult>,
+    approvalBinding?: object,
+  ): Promise<McpToolOutcome> {
+    const key = this.sessionKey(server, context);
+    // Capture credentials before the call in case a concurrent call replaces the session.
+    // Read the material afterwards so redaction also covers in-place OAuth refresh.
+    let used: McpSession | undefined;
+    let material: OAuthMaterial | undefined;
+    let launchSecrets: string[] = [];
+    const secrets = () => [...(material ? oauthMaterialSecrets(material) : []), ...launchSecrets];
+    try {
+      return await this.withSession(server, context, async (session) => {
+        used = session;
+        if (approvalBinding && approvalBinding !== session)
+          throw new McpApprovalConnectionChanged();
+        const entry = this.sessions.get(key);
+        material = entry?.material;
+        launchSecrets = entry?.launchSecrets ?? [];
+        return {
+          result: await invoke(session),
+          binding: session,
+          secrets: secrets(),
+        };
+      });
+    } catch (error) {
+      if (error instanceof McpApprovalConnectionChanged) return { error: error.message };
+      // Drop broken connections. Leave a replacement session or an open session with a
+      // cancellation or protocol error alone.
+      const replaced = used !== undefined && this.sessions.get(key)?.session !== used;
+      if (!replaced && !keepsMcpSession(used, error, context.signal)) await this.evict(key);
       return { error: sanitizeConnectorError(error, secrets()) };
     }
   }

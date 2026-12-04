@@ -7,6 +7,7 @@ import {
   ModelPreflightFeedback,
   modelPreflightTestingLabel,
 } from "../../components/models/ModelConnectionPreflightNotice";
+import { SettingsCard } from "../../components/settings/SettingsRows";
 import { CompatibleKeyField } from "./compatible-key-field";
 
 import type { ModelSettingsState } from "./use-model-settings";
@@ -116,7 +117,7 @@ export function ConnectionControls({
       {subscriptionSignIn ? (
         <div className="mt-5 flex flex-wrap items-center gap-2 first:mt-0">
           {oauth ? (
-            <div className="w-full rounded-xl border border-border px-4 py-3">
+            <SettingsCard className="w-full px-4 py-3">
               {oauth.mode === "auth-url" ? (
                 <>
                   <p className="text-body-sm leading-[1.5] text-muted-foreground">
@@ -227,7 +228,7 @@ export function ConnectionControls({
               >
                 <Trans>Cancel</Trans>
               </Button>
-            </div>
+            </SettingsCard>
           ) : (
             <Button
               type="button"

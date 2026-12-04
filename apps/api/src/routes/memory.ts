@@ -1,5 +1,3 @@
-import { serializeSpaceMemoryConfig } from "../integrations/memory-provider-config.js";
-import { accountPreferencesChangesScope } from "@rakazo/db";
 import { ORPCError } from "@orpc/server";
 import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
 import {
@@ -16,6 +14,7 @@ import type { Actor, SettingsScope } from "@rakazo/contracts";
 import { isDeletableMemoryDocument } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import {
+  accountPreferencesChangesScope,
   ensureSpaceRulesDocument,
   findSpaceMemoryConfig,
   IsolationError,
@@ -25,6 +24,7 @@ import {
 import {
   disconnectMemoryProvider,
   persistMemoryProviderConfig,
+  serializeSpaceMemoryConfig,
   updateMemoryProviderConfig,
   updateMemoryProviderDefaultScope,
 } from "../integrations/memory-provider-config.js";
@@ -178,16 +178,16 @@ export function memoryRoutes(ctx: RouterContext) {
         externalMemoryProvidersEnabled() ? memoryProviderDescriptors() : [],
       ),
       connectProvider: authed.memory.connectProvider.handler(async ({ context, input }) =>
-        persistMemoryProviderConfig(deps, context.actor, input),
+        persistMemoryProviderConfig(deps, context.actor, { ...input, scope: "space" }),
       ),
       updateProvider: authed.memory.updateProvider.handler(async ({ context, input }) =>
-        updateMemoryProviderConfig(deps, context.actor, input),
+        updateMemoryProviderConfig(deps, context.actor, { ...input, scope: "space" }),
       ),
       setDefaultScope: authed.memory.setDefaultScope.handler(async ({ context, input }) =>
-        updateMemoryProviderDefaultScope(deps, context.actor, input.defaultMemoryScope),
+        updateMemoryProviderDefaultScope(deps, context.actor, { ...input, scope: "space" }),
       ),
       disconnectProvider: authed.memory.disconnectProvider.handler(async ({ context }) =>
-        disconnectMemoryProvider(deps, context.actor),
+        disconnectMemoryProvider(deps, context.actor, "space"),
       ),
     },
     scratchpad: {

@@ -26,21 +26,23 @@ export function SettingsGroup({
   "data-testid"?: string;
 }) {
   return (
-    <section data-testid={testId} data-koala-settings-group="">
-      {title ? (
+    <section data-testid={testId} data-koala-settings-group="" className={className}>
+      {title || action ? (
         <div className="mb-2 flex items-center justify-between gap-3 px-1">
-          <h3 data-koala-settings-group-title="" className="text-body font-medium text-foreground">
-            {title}
-          </h3>
+          {title ? (
+            <SectionHeading data-koala-settings-group-title="" className="text-body">
+              {title}
+            </SectionHeading>
+          ) : null}
           {action}
         </div>
       ) : null}
-      <div
+      <List
         data-koala-settings-card=""
         className="divide-y divide-border rounded-xl border border-border"
       >
         {children}
-      </div>
+      </List>
     </section>
   );
 }
@@ -85,7 +87,23 @@ export function SettingsRow({
   return (
     <div data-koala-settings-row="" className="px-4 py-3">
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0 text-body text-foreground">{label}</div>
+        <div className="min-w-0 text-body text-foreground">
+          {labelFor ? (
+            <Label htmlFor={labelFor} id={`${labelFor}-label`}>
+              {label}
+            </Label>
+          ) : (
+            label
+          )}
+          {description ? (
+            <div
+              id={labelFor ? `${labelFor}-description` : undefined}
+              className="text-body-sm text-muted-foreground"
+            >
+              {description}
+            </div>
+          ) : null}
+        </div>
         {control ? (
           <div className="flex max-w-full shrink-0 items-center gap-2">{control}</div>
         ) : null}

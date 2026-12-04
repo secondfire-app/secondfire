@@ -382,6 +382,7 @@ export async function claimRunSteering(
     hasImages: boolean;
     onUpload?: () => void;
     resumeAnswerReplyContexts?: ReadonlyMap<string, string>;
+    computerAvailable?: boolean;
   },
 ): Promise<AgentSteeringMessage[]> {
   const steering = await deps.events.claimSteering({ ...lease, seenIds });

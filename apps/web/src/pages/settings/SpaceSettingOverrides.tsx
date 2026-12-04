@@ -116,11 +116,7 @@ export function SpaceSettingOverrides({
     ) : null;
   }
   const customized = overrides.data;
-  if (
-    hideUntilCustomized &&
-    customized.length === 0 &&
-    !computerSize.data?.savedSize
-  ) {
+  if (hideUntilCustomized && customized.length === 0 && !computerSize.data?.savedSize) {
     return null;
   }
   const confirmTitle = settings.find(({ id }) => id === confirmingReset)?.resetConfirmation;

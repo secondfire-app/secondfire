@@ -92,6 +92,8 @@ describe("voiceConnectionForm", () => {
       ).toEqual({
         linked: false,
         canConnect: id === "macos",
+        serverEndpoint: false,
+        minKeyLength: id === "macos" ? 0 : 8,
         modelConnections: [],
         modelSignIn: undefined,
       });

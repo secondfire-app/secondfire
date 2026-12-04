@@ -1459,11 +1459,11 @@ describe("updateChildBot", () => {
       write({ $queryRaw: vi.fn(), bot: { update } }),
     );
     expect(
-      await updateChildBot(writeDeps(prisma), run, { bot_id: "bot-child", role: "Uno\nDue" }),
+      await updateChild(writeDeps(prisma), run, { bot_id: "bot-child", role: "Uno\nDue" }),
     ).toEqual({ error: "role must be one line." });
     expect(update).not.toHaveBeenCalled();
     await expect(
-      updateChildBot(writeDeps(prisma), run, {
+      updateChild(writeDeps(prisma), run, {
         bot_id: "bot-child",
         name: " Giulia ",
         role: " Designer ",
@@ -1482,13 +1482,13 @@ describe("updateChildBot", () => {
           "Provide at least one of name, description, notify_on_finish, color, or artifact_id. To read its settings, call list_fleet with its bot_id.",
       },
     );
+    expect(await updateChild(writeDeps(prisma), run, { bot_id: "bot-child", name: "   " })).toEqual(
+      {
+        error: "Provide at least one of name, role, description, notify_on_finish, or color.",
+      },
+    );
     expect(
-      await updateChildBot(writeDeps(prisma), run, { bot_id: "bot-child", name: "   " }),
-    ).toEqual({
-      error: "Provide at least one of name, role, description, notify_on_finish, or color.",
-    });
-    expect(
-      await updateChildBot(writeDeps(prisma), run, { bot_id: "bot-child", color: "red" }),
+      await updateChild(writeDeps(prisma), run, { bot_id: "bot-child", color: "red" }),
     ).toMatchObject({ error: expect.stringMatching(/^color must be/) });
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });

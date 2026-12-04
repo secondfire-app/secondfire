@@ -1,6 +1,11 @@
-import type { VoiceDraftField } from "@rakazo/contracts";
 import { useLingui } from "@lingui/react/macro";
-import type { VoiceCatalogEntry, VoiceCredential, VoiceInfo, VoiceStatus } from "@rakazo/contracts";
+import type {
+  VoiceCatalogEntry,
+  VoiceCredential,
+  VoiceDraftField,
+  VoiceInfo,
+  VoiceStatus,
+} from "@rakazo/contracts";
 import {
   companyVoiceCatalog,
   companyVoiceCredentials,

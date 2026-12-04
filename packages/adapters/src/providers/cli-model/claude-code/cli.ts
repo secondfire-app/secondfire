@@ -98,7 +98,8 @@ export function claudeCodeEnv(
       env[key] = value;
     }
   }
-  const token = source.RAKAZO_CLAUDE_CODE_SETUP_TOKEN === "1" ? source[SETUP_TOKEN_NAME] : undefined;
+  const token =
+    source.RAKAZO_CLAUDE_CODE_SETUP_TOKEN === "1" ? source[SETUP_TOKEN_NAME] : undefined;
   if (token) {
     env[SETUP_TOKEN_NAME] = token;
     if (emptyConfigDir) env.CLAUDE_CONFIG_DIR = emptyConfigDir;

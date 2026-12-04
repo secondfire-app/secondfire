@@ -35,6 +35,7 @@ async function runNotice(
 ): Promise<{
   enabled: boolean;
   groupId: string | null;
+  externalConversationId?: string | null;
   bot?: { id: string; name: string; color: string; avatarSet: string; koalaAppearance?: unknown };
 }> {
   // A routine carries its own notify setting, which decides on its failures.
@@ -59,7 +60,7 @@ async function runNotice(
           notifyOnFinish: true,
         },
       },
-      thread: { select: { groupId: true } },
+      thread: { select: { groupId: true, externalConversationId: true } },
     },
   });
   if (!source) return { enabled: false, groupId: null };
@@ -211,6 +212,7 @@ async function deliverChatNotice(
     recipients: string[];
     message: NotificationMessage;
     groupId: string | null;
+    externalConversationId?: string | null;
     bot?: { id: string; name: string; color: string; avatarSet: string; koalaAppearance?: unknown };
     retryOnFailure?: boolean;
     sourceMessageId?: string;

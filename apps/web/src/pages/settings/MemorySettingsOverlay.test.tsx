@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
-import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
+import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
 
 const memory = vi.hoisted(() => ({
   providers: vi.fn(),

@@ -32,8 +32,8 @@ import { errorText } from "../../lib/query/user-error";
 import { useNearViewport } from "../../lib/use-near-viewport";
 import { BuiCard } from "../ai/primitives";
 import { IconTooltip } from "../IconTooltip";
-import { FileCardName } from "./koala-file-card-name";
 import { Notice } from "../Notice";
+import { FileCardName } from "./koala-file-card-name";
 import { PdfViewer } from "./PdfViewer";
 import { SandboxedHtmlViewer } from "./SandboxedHtmlViewer";
 

@@ -1,4 +1,3 @@
-import { aiRecipient } from "../models/ai-consent.js";
 import { runContinueJob } from "@rakazo/adapter-kit";
 import { settleRunSubagents } from "@rakazo/core";
 import type * as Db from "@rakazo/db";
@@ -8,6 +7,7 @@ import {
   testCompanyModelRow,
   testCompanyModelRows,
 } from "../koala-access-executor.test-support.js";
+import { aiRecipient } from "../models/ai-consent.js";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import type { ToolCall } from "../runs/tools/run-tool-gate.js";
 import { messagingTools } from "../runs/tools/run-tools-messaging.js";

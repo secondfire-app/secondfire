@@ -1,5 +1,6 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import { FLEET_TOOL_NAMES, isSpaceRulesPath, SPACE_RULES_WRITE_ERROR } from "@rakazo/contracts";
+import { phoneAppUsageTool } from "../devices/tools/phone-app-usage.tool-definition.js";
 import { koalaEmailDraftDefinition } from "../koala-access-email-definition.js";
 import { koalaChatAgentDefinitions } from "../koala-chat-agents-tool.js";
 import { koalaJohnnyCallDefinition } from "../koala-johnny-call-tool.js";
@@ -11,7 +12,6 @@ import { koalaProjectDefinitions } from "../koala-projects-tool.js";
 import { koalaSharedChatDefinition } from "../koala-shared-chat-tool.js";
 import { koalaTeamDefinitions } from "../koala-teams-tool.js";
 import { koalaUsePromotionDefinition } from "../koala-use-definition.js";
-import { phoneAppUsageTool } from "../devices/tools/phone-app-usage.tool-definition.js";
 import { meetingTranscriptTool } from "../meetings/meeting-chat.tool-definition.js";
 import { personalCalendarTools } from "../personal-calendar/personal-calendar.tool-definition.js";
 import { computerTools } from "./builtin-computer.tool-definition.js";

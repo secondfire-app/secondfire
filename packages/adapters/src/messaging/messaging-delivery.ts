@@ -15,8 +15,8 @@ import {
   RetryJobLaterError,
 } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
-import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { externalConversationAsksPath, pageWebAppUrl } from "@rakazo/contracts";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import {
   BACKGROUND_HELPER_TRIGGER,
   BOT_MESSAGE_MAX_HOPS,

@@ -166,10 +166,13 @@ function routes(
       throw error;
     },
   });
-  const submit = (body: unknown, headers: Record<string, string> = {}) =>
-    app.request(PLUGIN_SUBMISSIONS_PATH, {
+  const submit = (body: unknown, headers: Record<string, string> | string = {}) =>
+    app.request(typeof headers === "string" ? headers : PLUGIN_SUBMISSIONS_PATH, {
       method: "POST",
-      headers: { "content-type": "application/json", ...headers },
+      headers: {
+        "content-type": "application/json",
+        ...(typeof headers === "string" ? {} : headers),
+      },
       body: JSON.stringify(body),
     });
   const open = (url: string) => app.request(url.replace("https://app.example.test", ""));

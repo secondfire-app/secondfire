@@ -25,10 +25,14 @@ describe("model provider policy", () => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,anthropic:oauth,xai:oauth");
     const catalog = allowedModelProviderCatalog(listPiCatalog());
     for (const provider of ["openai-codex", "anthropic", "xai", "github-copilot"]) {
-      expect(catalog.some((model) => model.provider === provider && Boolean(model.signIn))).toBe(true);
+      expect(catalog.some((model) => model.provider === provider && Boolean(model.signIn))).toBe(
+        true,
+      );
     }
     for (const provider of ["openai", "anthropic", "xai", "google"]) {
-      expect(catalog.some((model) => model.provider === provider && model.auth !== "oauth")).toBe(true);
+      expect(catalog.some((model) => model.provider === provider && model.auth !== "oauth")).toBe(
+        true,
+      );
     }
   });
 
@@ -54,7 +58,9 @@ describe("model provider policy", () => {
       JSON.parse(buildModelConnectPlaintext({ provider: "xai", maxTokens: 1000 }, stored)),
     ).toMatchObject({ kind: "oauth", maxTokens: 1000 });
     expect(
-      JSON.parse(buildModelConnectPlaintext({ provider: "xai", apiKey: "invented-new-key" }, stored)),
+      JSON.parse(
+        buildModelConnectPlaintext({ provider: "xai", apiKey: "invented-new-key" }, stored),
+      ),
     ).toMatchObject({ kind: "api_key" });
   });
 

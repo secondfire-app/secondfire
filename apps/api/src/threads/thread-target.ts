@@ -1,5 +1,3 @@
-import type { ReplyQuoteInput } from "@rakazo/contracts";
-import { pickReplyQuotes, verifiedQuote } from "./reply-quotes.js";
 import { ORPCError } from "@orpc/server";
 import type {
   JobPublisher,
@@ -8,7 +6,13 @@ import type {
   SandboxProvider,
 } from "@rakazo/adapter-kit";
 import { koalaGateway, notifyMemberMessage, wakeRun } from "@rakazo/adapters";
-import type { Actor, GroupMember, MessageBlock, ReplyPreview } from "@rakazo/contracts";
+import type {
+  Actor,
+  GroupMember,
+  MessageBlock,
+  ReplyPreview,
+  ReplyQuoteInput,
+} from "@rakazo/contracts";
 import {
   GROUP_MEMBER_MIN,
   MessageBlock as MessageBlockSchema,
@@ -28,8 +32,8 @@ import {
   QUEUE_HOLDING_RUN_STATUSES,
   runReadsThreadHistory,
 } from "@rakazo/core";
-import type { createRepos, Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import { messageReplyPreview } from "@rakazo/core/message-quote";
+import type { createRepos, Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   answerWaitingRunWithTextInTransaction,
   appendEventInTransaction,
@@ -66,6 +70,7 @@ import {
   personCallNeedsModel,
   personCallReceipt,
 } from "../koala-person-call-send.js";
+import { pickReplyQuotes, verifiedQuote } from "./reply-quotes.js";
 import type { ImageAdmissionRun } from "./thread-image-admission.js";
 import { assertThreadImageInput } from "./thread-image-admission.js";
 import { cancelThreadRuns, finishThreadStop, isStopMessage } from "./thread-stop.js";

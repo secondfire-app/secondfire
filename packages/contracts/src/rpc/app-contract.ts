@@ -1,4 +1,3 @@
-import { devicesRpc } from "../devices/devices-rpc.js";
 import type {
   AnyContractProcedure,
   InferContractRouterInputs,
@@ -16,6 +15,7 @@ import {
   consultantContract,
   consultantSharesContract,
 } from "../consultant.js";
+import { devicesRpc } from "../devices/devices-rpc.js";
 import { integrationsRpc } from "../integrations/integrations-rpc.js";
 import { koalaAccessContract } from "../koala-access-rpc.js";
 import { koalaAgentNamesContract } from "../koala-agent-names.js";

@@ -1,4 +1,3 @@
-import { secureHttpOrigin } from "@rakazo/contracts";
 import { lstatSync, readFileSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import type { WorkspaceExportLimits } from "@rakazo/adapter-kit";
@@ -38,6 +37,7 @@ import {
   parseInstallationDisabledBuiltinTools,
   parseMinimumClientBuilds,
   parseNavLinks,
+  secureHttpOrigin,
 } from "@rakazo/contracts";
 import { parseCrispWebsiteId } from "@rakazo/contracts/content-security-policy";
 import {

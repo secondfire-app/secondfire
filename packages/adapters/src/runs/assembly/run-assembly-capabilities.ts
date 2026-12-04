@@ -1,10 +1,10 @@
-import { bestEffort } from "@rakazo/logging";
-import { grantedPhones } from "../../devices/registry/paired-phones.js";
-import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
 import type { AdapterContext, AgentRunRequest } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
-import { disabledBuiltinToolSet, koalaJohnnyDisabledTools } from "@rakazo/contracts";
-import { APP_USAGE_TODAY } from "@rakazo/contracts";
+import {
+  APP_USAGE_TODAY,
+  disabledBuiltinToolSet,
+  koalaJohnnyDisabledTools,
+} from "@rakazo/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   chatAppConnectNote,
@@ -26,7 +26,7 @@ import {
   mayBeChannelMessage,
   parseComputerMode,
 } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import { createApprovedEffectReplayQueue } from "../../approvals/approval-effect.js";
 import { appendOutsideText, taskPromptIsOutside } from "../../approvals/review-target-sources.js";
 import { loadGroupContext } from "../../bots/group-handoff.js";
@@ -42,6 +42,8 @@ import { resolveComputerRunModel } from "../../computers/computer-model-settings
 import { checkpointRunComputerWorkspace } from "../../computers/computer-workspace.js";
 import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import { teamWorkspaceInstruction } from "../../computers/screens/computer-support.prompt.js";
+import { grantedPhones } from "../../devices/registry/paired-phones.js";
+import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
 import {
   koalaRunAccess,
   koalaRunConnectorAllowed,
@@ -502,6 +504,7 @@ export async function prepareRunComputer(
     currentTurnFiles,
     attachedFilesPrompt,
     graphical,
+    computerAvailable,
     modelSeesImages,
   };
 }
@@ -984,7 +987,8 @@ export async function selectRunTools(
   // Outbound destinations this run may reach without asking. See outboundSiteGate and
   // connectorReadRequiresApproval; approvals from earlier attempts are read back from effects.
   const searchResultUrls = new Set<string>();
-  const hasMcpEventInput = run.trigger === "routine" && task.prompt.includes(ROUTINE_MCP_EVENT_NOTE_START);
+  const hasMcpEventInput =
+    run.trigger === "routine" && task.prompt.includes(ROUTINE_MCP_EVENT_NOTE_START);
   const replayedIds = new Set(history.map((entry) => entry.id));
   const replayedUpload = parts.turnContext.historyMessages.some(
     (message) =>
@@ -992,6 +996,7 @@ export async function selectRunTools(
       replayedIds.has(message.id) &&
       hasUploadedAttachment(message.blocks),
   );
+  const replaysOutsideContent = historyReplaysOutsideContent(history);
   const initiallyTainted =
     run.trigger === BACKGROUND_HELPER_TRIGGER ||
     run.trigger === HELPER_RESULT_TRIGGER ||
@@ -1001,7 +1006,7 @@ export async function selectRunTools(
     Boolean(checkpointLoadError) ||
     hasUploadedAttachment(parts.turnContext.turnBlocks) ||
     replayedUpload ||
-    historyReplaysOutsideContent(history);
+    replaysOutsideContent;
   // What Auto Review checks a call's targets against: a run someone else started carries their
   // words in its task, and replayed history the results earlier turns read.
   const initialOutsideText = [
@@ -1041,6 +1046,7 @@ export async function selectRunTools(
     trustLoaders,
     searchResultUrls,
     initiallyTainted,
+    replaysOutsideContent,
     // Koala fork, Johnny: a file uploaded with this turn's message is outside content of the turn,
     // and so is whatever a resumed turn read before it paused (its checkpoint replays it).
     koalaUploadsThisTurn:

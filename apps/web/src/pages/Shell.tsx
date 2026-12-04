@@ -1,5 +1,3 @@
-import { bestEffort } from "@rakazo/logging/best-effort";
-import { useRailSpaceSwitch } from "./shell/app-rail";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { AgentSkillCatalogEntry, Bot, ThreadMessage, VoiceStatus } from "@rakazo/contracts";
 import { DEFAULT_NEW_BOT_AVATAR_SET, hasLab } from "@rakazo/contracts";
@@ -19,6 +17,7 @@ import {
   otherAuthor,
   workingRoutineName,
 } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import type { GroupAvatarMember } from "@rakazo/ui-web";
 import { Button } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
@@ -95,6 +94,7 @@ import {
   KoalaPractices,
   useKoalaPracticesRoute,
 } from "./practices/KoalaPractices";
+import { useRailSpaceSwitch } from "./shell/app-rail";
 import type { CreateBotDialogInput } from "./shell/bots/create-bot-dialog";
 import type { ImportSetupTarget } from "./shell/bots/import-setup-card";
 import { useTeaching } from "./shell/bots/use-teaching";
@@ -1008,13 +1008,13 @@ function SpaceShell({
     );
   }
 
-  const replyTargetName = composer.replyTarget
-    ? composer.replyTarget.role === "user"
-      ? (otherAuthor(composer.replyTarget.author, userId)?.name ??
-        channelMessageSender(composer.replyTarget.blocks) ??
+  const replyAuthor = (message: ThreadMessage) =>
+    message.role === "user"
+      ? (otherAuthor(message.author, userId)?.name ??
+        channelMessageSender(message.blocks) ??
         t`You`)
-      : (resolveTranscriptMemberName(composer.replyTarget.botId) ?? active?.name ?? t`Bot`)
-    : undefined;
+      : (resolveTranscriptMemberName(message.botId) ?? active?.name ?? t`Bot`);
+  const replyTargetName = composer.replyTarget ? replyAuthor(composer.replyTarget) : undefined;
   useRightPanelRestore({
     rightPanel,
     userId,
@@ -1057,13 +1057,12 @@ function SpaceShell({
   }, [setOverlay]);
   const replyToMessage = useCallback(
     (message: ThreadMessage) => {
-      composer.setReplyTarget(message);
-      composer.setReplyQuote(null);
+      composer.replyToMessage(message);
       // Koala, rispondere dal telefono: a drag of the bubble replies with no key to take the
       // focus from, and a phone opens its keyboard only inside the touch itself.
       focusComposer();
     },
-    [composer.setReplyQuote, composer.setReplyTarget, focusComposer],
+    [composer.replyToMessage, focusComposer],
   );
   const quoteMessage = useCallback(
     (message: ThreadMessage, quote: string, fromSheet = false) => {
@@ -1075,19 +1074,10 @@ function SpaceShell({
         (!fromSheet && hasOpenDialog(document, true))
       )
         return;
-      composer.setReplyTarget(message);
-      composer.setReplyQuote(quote);
+      composer.addQuote(message, quote);
       focusComposer();
     },
-    [
-      composer.setReplyQuote,
-      composer.setReplyTarget,
-      focusComposer,
-      computerOpen,
-      mobileSidebarOpen,
-      isMobileSidebar,
-      panel,
-    ],
+    [composer.addQuote, focusComposer, computerOpen, mobileSidebarOpen, isMobileSidebar, panel],
   );
   const markMessageUnread = useCallback(
     (message: ThreadMessage) => {
@@ -1611,7 +1601,12 @@ function SpaceShell({
               dictationServerOnly={voiceStatus?.dictationTranscribe === true}
               artifactTarget={transcriptArtifactTarget}
               replyTarget={composer.replyTarget}
-              replyQuote={composer.replyQuote}
+              replyQuotes={composer.replyQuotes}
+              quoteActions={{
+                authorOf: replyAuthor,
+                remove: composer.removeQuote,
+                comment: composer.setQuoteComment,
+              }}
               replyTargetName={replyTargetName}
               onClearReply={composer.clearReply}
               mentionTargets={composerMentionTargets}

@@ -284,7 +284,9 @@ export function buildApprovalAskBlock(
     preserveKoalaDetail,
     scopePreview,
   );
-  const safeDetail = detail ? truncate(redactSecrets(detail, secrets), MAX_APPROVAL_DETAIL_LENGTH) : undefined;
+  const safeDetail = detail
+    ? truncate(redactSecrets(detail, secrets), MAX_APPROVAL_DETAIL_LENGTH)
+    : undefined;
   const fullScopeShown = !scopePreview || safeDetail?.startsWith(scopePreview);
   const approvalSummary = koalaApprovalSummary(toolName, args, secrets);
   return {

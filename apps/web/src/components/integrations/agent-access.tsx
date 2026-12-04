@@ -17,6 +17,7 @@ type AccessBot = {
   id: string;
   name: string;
   color: string;
+  spaceName?: string;
   koalaAppearance?: KoalaAppearance;
   avatarSet?: BotAvatarSet;
 };

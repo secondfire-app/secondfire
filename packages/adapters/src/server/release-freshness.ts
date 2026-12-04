@@ -1,7 +1,7 @@
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { deadlineSignal, OFFICIAL_REPO_URL, readBoundedJsonResponse } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 
-const API = `https://api.github.com/repos${new URL(OFFICIAL_REPO_URL).pathname}`;
 const STABLE_TAG = /^v\d+\.\d+\.\d+$/;
 const COMMIT = /^[0-9a-f]{40}$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -17,6 +17,7 @@ export type ReleaseFreshness = { latestRelease: string; daysBehind: number };
 export type ReleaseFreshnessOptions = {
   /** The running build's full commit; anything else (unset, "unknown", a local build) skips the check. */
   revision: string | undefined;
+  repositoryUrl?: string;
   fetch?: typeof globalThis.fetch;
   now?: () => number;
 };
@@ -32,13 +33,18 @@ export function createReleaseFreshness(
   const fetchImpl = options.fetch ?? globalThis.fetch;
   const now = options.now ?? Date.now;
   const revision = options.revision?.toLowerCase();
+  const repository = options.repositoryUrl ?? OFFICIAL_REPO_URL;
+  const url = URL.canParse(repository) ? new URL(repository) : undefined;
+  if (url?.origin !== "https://github.com" || !/^\/[^/]+\/[^/]+\/?$/.test(url.pathname))
+    return async () => null;
+  const api = `https://api.github.com/repos${url.pathname.replace(/\/$/, "")}`;
   let cached: { value: Promise<ReleaseFreshness | null>; expiresAt: number } | undefined;
 
   const lookup = async (commit: string): Promise<ReleaseFreshness | null> => {
     const signal = deadlineSignal(TIMEOUT_MS);
     const read = async <T>(path: string): Promise<T> => {
-      const response = await fetchImpl(`${API}${path}`, {
-        headers: { accept: "application/vnd.github+json", "user-agent": "Rakazo" },
+      const response = await fetchImpl(`${api}${path}`, {
+        headers: { accept: "application/vnd.github+json", "user-agent": BRAND_NAME },
         signal,
       });
       if (!response.ok) throw new Error(`release lookup answered ${response.status}`);

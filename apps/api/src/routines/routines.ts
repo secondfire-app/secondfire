@@ -289,12 +289,17 @@ export async function routineView(
 }
 
 /** Only a routine's owner changes it; other members may turn it on or off (see routines.update). */
-export async function listRoutinesDto(deps: RouterDeps, actor: Actor, botId: string) {
+export async function listRoutinesDto(
+  deps: RouterDeps,
+  actor: Actor,
+  botId: string,
+  knownBotOwners?: ReadonlyMap<string, string>,
+) {
   if (!(await koalaAccessForBot(deps.prisma, actor, botId)).boundaries.activity) return [];
   const rows = await deps.prisma.routine.findMany({
     where: { botId, spaceId: actor.spaceId },
   });
-  return routineViews(deps, actor, rows);
+  return routineViews(deps, actor, rows, knownBotOwners);
 }
 
 export function createRoutineAnnouncer(deps: RouterDeps) {

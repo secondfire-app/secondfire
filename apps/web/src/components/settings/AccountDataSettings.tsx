@@ -1,9 +1,8 @@
-import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { KoalaUseArchiveSkipped } from "@rakazo/contracts";
 import { isIdentityConfirmationRequired, KoalaUseArchiveSkippedSchema } from "@rakazo/contracts";
 import { Button, Spinner, toast } from "@rakazo/ui-web";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { reportClientError } from "../../lib/platform/monitoring";
 import { useSave } from "../../lib/query/query";
 import { recheckSessionOnUnauthorized } from "../../lib/query/rpc";

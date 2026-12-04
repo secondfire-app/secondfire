@@ -87,7 +87,7 @@ function singleWebProvider(
       // A person's single-URL approval covers the destination itself, never a third-party relay.
       const direct = new KeylessHttpWebProvider(options);
       provider.fetchOnce = direct.fetchOnce.bind(direct);
-      return provider;
+      return ownReader(provider);
     }
     case "fake":
       return ownReader(new FakeWebProvider());

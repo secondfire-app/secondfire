@@ -56,8 +56,8 @@ import {
   isUniqueViolation,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import type { ImportRecord } from "./agent-import-setup-state.js";
 import { requestDigest } from "./agent-import-digest.js";
+import type { ImportRecord } from "./agent-import-setup-state.js";
 
 type Reader = Pick<Prisma.TransactionClient, "memoryDocument" | "agentSkill" | "mcpServer">;
 type Stored = Awaited<ReturnType<SecretStore["put"]>> | null;

@@ -247,7 +247,9 @@ export const MessageView = memo(function MessageView({
   // Anchored below the speaker and reply line so the rail centers on the bubble itself.
   // A message with text and attachments anchors it on its first text bubble.
   const textAnchorIndex = firstTextIndex;
-  const canReadAloud = textAnchorIndex !== -1 || message.blocks.some((block) => block.kind === "feedback_receipt" || block.kind === "products");
+  const canReadAloud =
+    textAnchorIndex !== -1 ||
+    message.blocks.some((block) => block.kind === "feedback_receipt" || block.kind === "products");
   const hoverAnchorIndex =
     textAnchorIndex === -1
       ? message.blocks.findIndex((block) => block.kind === "ask")
