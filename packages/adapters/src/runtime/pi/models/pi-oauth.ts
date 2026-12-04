@@ -4,7 +4,6 @@ import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type { SecretStore } from "@rakazo/adapter-kit";
 import type { ModelOAuthBegin, ModelSignInCancelReason, SettingsScope } from "@rakazo/contracts";
 import { withBrandName } from "@rakazo/contracts/brand";
-import { retry } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { runAsSystem, runAsTenant } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -20,7 +19,6 @@ import type { PiOAuthEnd, PiOAuthEnded, PiOAuthMeasure, PiOAuthPending } from ".
 import {
   PENDING_SIGN_IN_COLUMNS,
   pendingSignInOfRow,
-  SIGN_IN_EXPIRED,
   signInFailure,
   signInFailureText,
 } from "./pi-oauth-ended.js";
@@ -421,12 +419,10 @@ export class PiOAuthLogins<T = unknown> {
           session.expired = true;
           return;
         }
-        // A stored outcome stays for whichever process the client asks next.
-        if (session.state === "pending") void this.expire(session);
-        else {
-          session.abort.abort(new Error("Sign-in expired."));
-          this.detachSession(session);
-        }
+        session.abort.abort(new Error("Sign-in expired."));
+        // A completed or refused exchange keeps its outcome for the client.
+        if (session.state === "pending") this.removeSession(session, "timed_out");
+        else this.detachSession(session);
       }, started.expiresInSeconds * 1000);
       session.expiresTimer.unref?.();
       return {
@@ -719,44 +715,6 @@ export class PiOAuthLogins<T = unknown> {
     }
   }
 
-  /** The code ran out while waiting for the person. The sign-in reads as expired until the
-   *  client reads it; whichever process marks the row reports the end. */
-  private async expire(session: Session<T>): Promise<void> {
-    const owned = session.lease !== undefined;
-    const waiting = this.pendingOf(session);
-    session.abort.abort(new Error("Sign-in expired."));
-    session.state = "failed";
-    session.error = SIGN_IN_EXPIRED;
-    const handoff = this.handoff;
-    if (!handoff) {
-      this.report(waiting, { reason: "timed_out" }, session.id);
-      return;
-    }
-    this.detachSession(session);
-    if (!session.stored) return;
-    try {
-      // Unwritten, the row would read as pending and then as interrupted.
-      const expired = await retry(
-        () =>
-          runAsTenant({ userId: session.userId, spaceId: session.spaceId }, () =>
-            handoff.prisma.modelOAuthSession.updateMany({
-              // A pasted code another process received is that process's to finish.
-              where: owned ? { ...rowOf(session), status: "pending" } : unclaimedRow(session),
-              data: { status: "failed", error: SIGN_IN_EXPIRED, leaseExpiresAt: null },
-            }),
-          ),
-        {
-          attempts: OUTCOME_WRITE_ATTEMPTS,
-          delayMs: (attempt) => SAVE_WAIT_POLL_MS * (attempt + 1),
-        },
-      );
-      if (expired.count === 1)
-        this.report(await this.pendingAtEnd(session, waiting), { reason: "timed_out" }, session.id);
-    } catch (error) {
-      getLogger().error("model sign-in expiry not stored", error);
-    }
-  }
-
   private pendingOf(session: Session<T>): PiOAuthPending | undefined {
     const { userId, provider, mode, startedAt, measure, left } = session;
     return mode
@@ -946,10 +904,8 @@ export class PiOAuthLogins<T = unknown> {
         ? { status: "failed", provider, error: SIGN_IN_INTERRUPTED }
         : { status: "pending" };
     }
-    // A pasted-code sign-in nobody finished in time, on a process that has since stopped.
-    return row.createdAt < pastedCodeCutoff()
-      ? { status: "failed", provider, error: SIGN_IN_EXPIRED }
-      : { status: "pending" };
+    // A pasted-code sign-in nobody finished in time is gone.
+    return row.createdAt < pastedCodeCutoff() ? undefined : { status: "pending" };
   }
 
   /** Drop a sign-in whose outcome the client has read. */
@@ -1055,11 +1011,13 @@ export class PiOAuthLogins<T = unknown> {
         throwIfAborted(signal);
         continue;
       }
-      if (cause === "replacement" && session.state === "pending")
-        session.abort.abort(
-          new Error(cause === "replacement" ? "Sign-in replaced." : "Sign-in cancelled."),
-        );
-      this.removeSession(session, "cancelled");
+      if (cause === "replacement") {
+        session.abort.abort(new Error("Sign-in replaced."));
+        this.removeSession(session, "cancelled");
+      } else {
+        session.abort.abort(new Error("Sign-in cancelled."));
+        this.detachSession(session);
+      }
       return;
     }
   }
@@ -1106,7 +1064,6 @@ export class PiOAuthLogins<T = unknown> {
             : {}),
         };
         await runAsSystem("retire a disconnected provider's sign-ins in every Space", async () => {
-          await this.endRows(where, "cancelled");
           await handoff.prisma.modelOAuthSession.deleteMany({
             where: { ...where, status: { not: "saving" } },
           });

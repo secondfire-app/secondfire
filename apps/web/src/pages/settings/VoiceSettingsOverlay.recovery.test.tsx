@@ -185,11 +185,7 @@ describe("a save that succeeded stays a success when the read after it fails", (
       });
       await vi.waitFor(() => expect(voice.credentials).toHaveBeenCalledTimes(2));
       // The success survives a failed read after the company model was selected.
-      await vi.waitFor(() =>
-        expect(container.querySelector("p.text-success")?.textContent).toBe(
-          "Connected Self-hosted.",
-        ),
-      );
+      await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Connected Self-hosted."));
       expect(errorShown(container)).not.toBe("Could not connect this voice provider");
     } finally {
       await close();

@@ -113,7 +113,6 @@ export function VoiceSettingsOverlay({
   const [loading, setLoading] = useState(!cached);
   const [pending, setPending] = useState<"connect" | "disconnect" | "voice" | "test" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const busy = pending !== null;
 
   useEffect(() => {
@@ -170,11 +169,13 @@ export function VoiceSettingsOverlay({
 
   /** After a change (every call but the one on open) it never reuses a read sent before it. */
   async function refresh(nextProvider?: string, { keepForm = false, reuse = false } = {}) {
+    const version = ++readsVersion.current;
     const [rawCatalog, rawCredentials, nextStatus] = await Promise.all([
       fetchFresh(queryClient, queries.voice.catalog.queryOptions(), { reuse }),
       fetchFresh(queryClient, queries.voice.credentials.queryOptions(scoped), { reuse }),
       fetchFresh(queryClient, queries.voice.status.queryOptions(scoped), { reuse }),
     ]);
+    if (version !== readsVersion.current) return;
     const nextCatalog = companyVoiceCatalog(rawCatalog);
     const nextCredentials = companyVoiceCredentials(nextCatalog, rawCredentials);
     const current = providerRef.current;
@@ -255,7 +256,6 @@ export function VoiceSettingsOverlay({
   async function connect(modelCredentialId?: string): Promise<boolean> {
     if (!selected || (!modelCredentialId && !keyless)) return false;
     setError(null);
-    setNotice(null);
     markPending("connect");
     try {
       let connected: VoiceCredential;
@@ -272,7 +272,7 @@ export function VoiceSettingsOverlay({
         return false;
       }
       edited.current.delete("voiceId");
-      setNotice(t`Connected ${selected.name}.`);
+      toast.success(t`Connected ${selected.name}.`);
       // The saved connection (the server may have picked another voice for a new address) shows
       // at once in untouched fields, so a failed read after it cannot leave stale values to send.
       const nextCredentials = credentials.some((entry) => entry.provider === connected.provider)
@@ -378,8 +378,7 @@ export function VoiceSettingsOverlay({
           />
         </div>
       ) : null}
-      {error ? <p className="mb-4 text-body text-destructive">{error}</p> : null}
-      {notice ? <p className="mb-4 text-body text-success">{notice}</p> : null}
+      {error ? <Notice tone="error">{error}</Notice> : null}
       <p className="mb-4 text-body-sm">
         Il servizio vocale lo configura l’azienda. Puoi usare la voce locale o un modello vocale
         aziendale concesso.
@@ -515,6 +514,7 @@ export function VoiceSettingsOverlay({
           type="button"
           variant="secondary"
           className="mt-4"
+          aria-label={t`Hear a sample`}
           disabled={busy || !status?.ready || call !== null}
           onClick={() => void testVoice()}
         >

@@ -182,7 +182,7 @@ describe("selecting a named company voice model", () => {
           modelCredentialId: "a".repeat(64),
         }),
       );
-      await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Connected xAI"));
+      await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Connected xAI."));
       // Linked: the connection is all there is; no key to show or replace.
       expect(button(container, "Use SuperGrok")).toBeUndefined();
       expect(button(container, "Disconnect")).toBeTruthy();

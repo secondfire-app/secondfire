@@ -325,9 +325,7 @@ it("does not play a sample during a call", async () => {
 
 it("shows the new saved voice when preferences change while the pane is open", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  voice.catalog.mockResolvedValue([
-    { id: "elevenlabs", name: "ElevenLabs", description: "", transcribe: true },
-  ]);
+  voice.catalog.mockResolvedValue([elevenEntry]);
   voice.credentials.mockResolvedValue([eleven]);
   voice.status.mockResolvedValue({ ready: true, provider: "elevenlabs" });
   voice.voices.mockResolvedValue([
@@ -367,9 +365,7 @@ it("shows the new saved voice when preferences change while the pane is open", a
 
 it("removes old choices if a preference change cannot load its voice list", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  voice.catalog.mockResolvedValue([
-    { id: "elevenlabs", name: "ElevenLabs", description: "", transcribe: true },
-  ]);
+  voice.catalog.mockResolvedValue([elevenEntry]);
   voice.credentials.mockResolvedValue([eleven]);
   voice.status.mockResolvedValue({ ready: true, provider: "elevenlabs" });
   voice.voices.mockResolvedValue([{ id: "rachel", label: "Old voice label" }]);
@@ -398,21 +394,18 @@ it("removes old choices if a preference change cannot load its voice list", asyn
   }
 });
 
-it("reloads speech model choices on a preference change", async () => {
+it("reloads granted company model choices on a preference change", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   voice.catalog.mockResolvedValue([
     {
-      id: "elevenlabs",
-      name: "ElevenLabs",
-      transcribe: true,
-      speechModel: true,
-      speechModels: true,
+      ...elevenEntry,
+      modelConnections: [grantedEleven, { id: "1".repeat(64), label: "First model" }],
     },
   ]);
   voice.credentials.mockResolvedValue([{ ...eleven, speechModel: "first" }]);
   voice.status.mockResolvedValue({ ready: true, provider: "elevenlabs" });
   voice.voices.mockResolvedValue([]);
-  voice.models.mockReset().mockResolvedValueOnce([{ id: "first", label: "First model" }]);
+  voice.models.mockReset();
   const client = new QueryClient();
   const container = document.createElement("div");
   document.body.append(container);
@@ -428,9 +421,14 @@ it("reloads speech model choices on a preference change", async () => {
     });
     expect(container.textContent).toContain("First model");
     voice.credentials.mockResolvedValue([{ ...eleven, speechModel: "second" }]);
-    voice.models.mockResolvedValue([{ id: "second", label: "Second model" }]);
+    voice.catalog.mockResolvedValue([
+      {
+        ...elevenEntry,
+        modelConnections: [grantedEleven, { id: "2".repeat(64), label: "Second model" }],
+      },
+    ]);
     await act(async () => spaceChanged("preferences", client));
-    expect(voice.models).toHaveBeenCalledTimes(2);
+    expect(voice.models).not.toHaveBeenCalled();
     expect(container.textContent).toContain("Second model");
     expect(container.textContent).not.toContain("First model");
   } finally {
@@ -443,9 +441,7 @@ it("reloads speech model choices on a preference change", async () => {
 it("reads again when preferences change during the opening read", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const older = deferred<(typeof eleven)[]>();
-  voice.catalog.mockResolvedValue([
-    { id: "elevenlabs", name: "ElevenLabs", description: "", transcribe: true },
-  ]);
+  voice.catalog.mockResolvedValue([elevenEntry]);
   voice.credentials
     .mockReturnValueOnce(older.promise)
     .mockResolvedValue([{ ...eleven, voiceId: "sam" }]);

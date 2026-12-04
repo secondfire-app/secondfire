@@ -1715,13 +1715,12 @@ describe("PiOAuthLogins", () => {
     expect(promptSettled).toBe(true);
     await expect(logins.complete(started.loginId, actor)).resolves.toEqual({
       status: "error",
-      error: "Callback completed elsewhere",
+      error: "Sign-in failed. Start again.",
       provider: "anthropic",
-      measure: undefined,
     });
   });
 
-  it("preserves the fork provider failure response and its existing classification", async () => {
+  it("keeps the fork classification and omits the provider response body", async () => {
     const ended: PiOAuthEnded[] = [];
     const logins = new PiOAuthLogins<string>(
       async (_provider, _type, interaction) => {
@@ -1746,7 +1745,7 @@ describe("PiOAuthLogins", () => {
 
     await expect(logins.complete(started.loginId, actor)).resolves.toMatchObject({
       status: "error",
-      error: "Device auth failed with status 503: <html>upstream trace 7f3a</html>",
+      error: "Sign-in is unavailable right now. Try again in a minute.",
     });
     expect(ended).toMatchObject([{ reason: "provider_refused", errorClass: "unavailable" }]);
   });

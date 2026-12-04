@@ -281,11 +281,13 @@ async function runTurn(
               ]
             : [],
       ),
-      findUnique: vi.fn(async () =>
-        run.trigger === "messaging" && !options.directChat
-          ? { blocks: [{ kind: "channel_message", channelId: "channel-1" }] }
-          : null,
-      ),
+      findUnique: vi.fn(async () => {
+        if (run.trigger === "webhook")
+          return { blocks: [{ kind: "delivery", routineEvent: false }] };
+        if (run.trigger === "messaging" && !options.directChat)
+          return { blocks: [{ kind: "channel_message", channelId: "channel-1" }] };
+        return null;
+      }),
       findFirst: vi.fn(async ({ where }: { where?: { runId?: string; role?: string } } = {}) =>
         options.priorBotMessage && where?.runId === run.id && where.role === "bot"
           ? { id: "ask-1" }

@@ -13,6 +13,7 @@ import {
 import { createStreamingRedactor, isOwnerStartedRun } from "@rakazo/core";
 import type * as DbModule from "@rakazo/db";
 import { runLoginKind } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApprovedEffectReplayQueue } from "../approvals/approval-effect.js";
@@ -233,7 +234,7 @@ async function world(options: WorldOptions = {}) {
   const secrets: string[] = [];
   const ctx = {
     deps: {
-      prisma: {
+      prisma: withKoalaFullAccessFixture({
         ...db.prisma,
         taughtSkill: { findFirst: async () => null },
         computer: { findUnique: async () => null },
@@ -243,7 +244,7 @@ async function world(options: WorldOptions = {}) {
               payload: { name, executionId: `earlier-${index}` },
             })),
         },
-      },
+      }),
       secretStore,
       events: { append: vi.fn(async () => undefined) },
     },
