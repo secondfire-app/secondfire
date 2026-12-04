@@ -574,9 +574,6 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
       await sourcePool.query(`DELETE FROM koala_company_models WHERE "connectionId" = $1`, [
         seeded.modelConnection,
       ]);
-      // Grant changes advance the source permission revision even after undoing the grant.
-      bundle = await exportBundle();
-      end = JSON.parse(bundle.toString("utf8").trimEnd().split("\n").at(-1)!) as BundleEnd;
     }
   });
 
@@ -885,14 +882,24 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
         secretId: seeded.secretId,
       },
     });
-    await expect(remove(end.receipt!, false)).rejects.toThrow("connections (secretId)");
+    const receiptForCurrentSource = async () => {
+      const current = await exportBundle();
+      const last = JSON.parse(current.toString("utf8").trimEnd().split("\n").at(-1)!) as BundleEnd;
+      return last.receipt!;
+    };
+    // Permission revisions record changes even if the connections themselves stay on the source.
+    await expect(remove(end.receipt!, false)).rejects.toThrow("changed since they were exported");
+    await expect(remove(await receiptForCurrentSource(), false)).rejects.toThrow(
+      "connections (secretId)",
+    );
     await source.connection.delete({ where: { id: kept.id } });
-    const preview = await remove(end.receipt!, false);
+    const currentReceipt = await receiptForCurrentSource();
+    const preview = await remove(currentReceipt, false);
     expect(preview.deleted).toBe(false);
     expect(preview.counts).toMatchObject({ space_invites: 1 });
     expect(await source.space.count({ where: { id: seeded.team } })).toBe(1);
 
-    await remove(end.receipt!, true);
+    await remove(currentReceipt, true);
     expect(
       await source.space.count({ where: { id: { in: [seeded.team, seeded.defaultSpace] } } }),
     ).toBe(0);
