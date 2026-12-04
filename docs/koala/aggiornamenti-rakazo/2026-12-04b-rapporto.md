@@ -2,7 +2,7 @@
 
 **Exact ha pubblicato per Mac la versione di prova 0.1.0-alpha.4.** Il codice rimane fuori dalle costruzioni e dai rilasci di Koala. La testa esaminata ha un solo catalogo inglese e prevede l'installazione accanto all'app standard. [Pagina della versione di prova](https://github.com/elie222/rakazo/releases/tag/exact-v0.1.0-alpha.4)
 
-**FERMO.** La testa ufficiale è unita. Le verifiche complete richiedono le dipendenze del ramo e 32 controlli statici restano rossi. La consegna è un candidato locale per la rilettura di Koala Team.
+**FERMO: restano prove rosse dopo l’unione.** Il candidato locale compila, passa il lint e resta aperto per la rilettura di Koala Team. I lanci completi e le ripetizioni dei correttivi sono attribuiti ai rispettivi commit.
 
 - Giro 12 `a8fd265bbc3dd5fc75f30d2807700c3e29ec5a03`. Primo genitore dell'unione `15f8f907d`, che registrava la fermata sulle chiavi importate.
 - Testa ufficiale `a4cc9965c9c5fb3f504fefa39d0221a1c12abf41`, datata `2026-12-04T13:29:55+02:00`. Entrati 545 commit dall'originale, di cui 85 dopo il precontrollo della notte.
@@ -14,7 +14,7 @@
 - **Accesso dei programmi a Koala.** Montati il login OAuth del client MCP e le chiavi personali. Si mantengono le autorizzazioni ordinarie. I cinque controlli aggiuntivi di Koala restano rinviati secondo la decisione del 4 dicembre.
 - **Collegamento dei modelli.** Il catalogo segue la lista per fornitore dell'originale, aperta se assente. I due metodi seguono le disponibilità del fornitore. Il titolare o un amministratore collega ogni modello dell'azienda. I controlli delle destinazioni compatibili e la selezione delle connessioni aziendali restano nel percorso ordinario.
 - **Claude Code, OpenCode e Antigravity.** Il modello predefinito può usare il programma già configurato in un'installazione dedicata a un'azienda. Il controllo dell'originale rifiuta il secondo utente attivo e i server che fatturano l'uso dei modelli. Il gettone di Claude Code richiede l'opzione esplicita dell'originale. I profili separati per azienda su server condiviso restano da progettare quando l'owner avrà deciso crediti e abbonamenti.
-- **Scelte del fork.** Conservati i percorsi Koala per il commercialista, le autorizzazioni su chat e gruppi, la memoria, Aspetto, i controlli memorizzati e i componenti della chat. La prova del budget del prompt ora verifica il limite Koala di 32 KB. La prova del menu amministrativo verifica che i nuovi comandi commerciali siano esclusi. Le prove PostgreSQL per commercialista e protezione delle righe restano da eseguire.
+- **Scelte del fork.** Conservati i percorsi Koala per il commercialista, le autorizzazioni su chat e gruppi, la memoria, Aspetto, i controlli memorizzati e i componenti della chat. La prova del budget del prompt ora verifica il limite Koala di 32 KB. La prova del menu amministrativo verifica che i nuovi comandi commerciali siano esclusi. Passano su PostgreSQL le 48 prove del commercialista e le 25 della sicurezza per riga.
 
 ## Proposte del 2 dicembre
 
@@ -48,33 +48,58 @@ Fra le novità aggiunte dopo il precontrollo, fissaggio dei messaggi, archivio d
 
 ## Servizi esterni, istruzioni e dipendenze
 
-Nessun flusso di pubblicazione, rilascio o istruzione per agenti dell'originale è stato ripristinato. Il CLI resta privato. L'elenco dei flussi dell'originale è in `prospetto-workflow.txt`. Restano da verificare in esecuzione i percorsi dell'aggiornatore, la telemetria, i servizi facoltativi e le sorgenti delle immagini.
+Nessun flusso di pubblicazione, rilascio o istruzione per agenti dell'originale è stato ripristinato. Il CLI resta privato. L'elenco dei flussi dell'originale è in `prospetto-workflow.txt`. Le 274 prove dell'aggiornatore passano dopo l'allineamento di Compose. I servizi facoltativi restano spenti in partenza.
 
-Lockfile e workspace sono leggibili come YAML. L'elenco degli script ammessi resta identico al giro 12. Fra le dipendenze elencate in `allowBuilds`, `@google/genai` passa da 2.32.0 a 3.6.1 con script disabilitato. `@sentry/cli` ed `electron-winstaller` conservano le versioni e gli script disabilitati. `build-dipendenze-verifica.tsv` riporta il confronto completo di quelle voci. Rimane da verificare l'inventario degli script degli altri pacchetti transitivi e l'installazione da lockfile. Inclusi gli aggiornamenti di `ws`, `cross-spawn`, `minimatch`, `engine.io`, `tar` e le patch per `@daytona/sdk` e `node-gyp`.
+Lockfile e workspace sono leggibili come YAML. L'elenco degli script ammessi resta identico al giro 12. Fra le dipendenze elencate in `allowBuilds`, `@google/genai` passa da 2.32.0 a 3.6.1 con script disabilitato. `@sentry/cli` ed `electron-winstaller` conservano le versioni e gli script disabilitati. `build-dipendenze-verifica.tsv` riporta il confronto completo di quelle voci. L’installazione congelata è riuscita. Il confronto trova 58 nuove versioni nel lockfile. Sei manifesti dichiarano `prepare`: `@google/genai@3.6.1`, `@isaacs/nonrecursive-glob-match@1.1.0`, `cross-spawn@7.1.2`, `katex@0.19.1`, `minimatch@11.0.10` e `tar@8.0.3`. Nei 44 manifesti installati e nei 14 manifesti di altre piattaforme consultati nel registro npm non compaiono nuovi `preinstall`, `install` o `postinstall`. I riscontri sono in `script-dipendenze-installate.tsv` e `script-dipendenze-registry.tsv`. Inclusi gli aggiornamenti di `ws`, `cross-spawn`, `minimatch`, `engine.io`, `tar` e le patch per `@daytona/sdk` e `node-gyp`.
 
 ## Verifiche
 
-| Controllo                                                                              |       Codice | Esito                                                                                                              |
-| -------------------------------------------------------------------------------------- | -----------: | ------------------------------------------------------------------------------------------------------------------ |
-| `git fetch --no-tags rakazo-ufficiale main`                                            |            0 | Testa ufficiale fissata.                                                                                           |
-| `git merge-tree` e primo `git merge --no-ff --no-commit`                               |            1 | 283 conflitti, quindi risolti.                                                                                     |
-| Vitest 5.1.0, prova del selettore di importazione                                      |     1, poi 0 | La prova riproduceva il problema. Passa dopo il blocco.                                                            |
-| Vitest 5.1.0, importazione API e web                                                   |   1 ciascuna | Il pacchetto del workspace `@rakazo/contracts` e `jsdom` sono assenti. Nessuna prova eseguita in queste due serie. |
-| Vitest 5.1.0, `koala-guide.test.ts`                                                    |            0 | 8 prove passate.                                                                                                   |
-| Confronto autonomo dei cataloghi                                                       |            0 | 4.269 voci attive per ciascuna delle 18 lingue. 226 nuove traduzioni italiane.                                     |
-| Sei prove simulate dell'installatore                                                   |   0 ciascuna | `pull-never`, `image-cleanup`, `curl-proxy`, `env-proxy`, `egress`, `key-notice`.                                  |
-| `node --test --test-concurrency=1 scripts/checks/*.test.mjs`                           |            1 | 202 verdi su 234. Nomi e messaggi dei 32 rossi in `controlli-statici-finali.log`.                                  |
-| Scansioni sintattiche e delle importazioni locali                                      |            0 | Nessuna diagnosi di nome o sintassi. Le esportazioni da Prisma richiedono il client generato.                      |
-| `corepack pnpm check --concurrency=2` e `corepack pnpm lint`                           | 127 ciascuno | Turbo e Biome assenti nel workspace.                                                                               |
-| `corepack pnpm exec vitest run`, ordine normale e mescolato, e serie dell'aggiornatore |   1 ciascuna | Vitest assente nel workspace.                                                                                      |
-| Formattazione mirata con Biome già disponibile                                         |            0 | Versione locale 2.6.4. Il ramo dichiara 2.6.6.                                                                     |
-| `git diff --cached --check -- . ':!apps/exact'`                                        |            0 | L'originale di Exact ha una riga vuota finale in `apps-entry.contract`.                                            |
+La verifica completa sul candidato `142219e7c` ha usato Node 24, pnpm 12.18.0 e il seme `20261204`. Ogni comando è passato dalla coda di Director. PostgreSQL 18 ha girato in un contenitore dedicato su `127.0.0.1:55713`, con credenziali inventate. La serie larga ha usato il ruolo applicativo senza privilegi da superutente o di scavalco della sicurezza per riga.
 
-I controlli statici rossi includono dipendenze assenti (`yaml`, `@lingui/cli`, `@rakazo/ui-tokens`), vincoli dell'originale sui flussi Depot e sulle immagini Kubernetes, e vincoli di struttura e stile che rilevano codice Koala. Non sono state aggiornate le soglie per nascondere le violazioni. Le due scansioni con TypeScript locale sono parziali. Rilettura delle risoluzioni, prove applicative, parità con il compilatore Lingui, prove in PostgreSQL e verifica dei tipi restano aperte. Le prove sono state lanciate una alla volta senza installare dipendenze. Contenitori tolti: sì.
+| Controllo                           | Esito su `142219e7c`                                                   |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| Installazione congelata e tipi      | Installazione riuscita. 25 controlli dei tipi su 25 verdi.             |
+| Lint                                | Un errore nel compositore.                                             |
+| Vitest in ordine normale            | 37.116 verdi, 612 rossi, 3.750 ignorati dal filtro del banco unitario. |
+| Vitest mescolato                    | 37.021 verdi, 612 rossi, 3.750 ignorati.                               |
+| Aggiornatore                        | 267 verdi, sette rossi sulle variabili Compose.                        |
+| Sei controlli dell’installatore     | Tutti verdi.                                                           |
+| Controlli strutturali               | 208 verdi su 236.                                                      |
+| Migrazione PostgreSQL e ripetizione | Entrambe verdi.                                                        |
+| PostgreSQL, confronto largo         | 30 gruppi completati. 3.350 verdi, 35 rossi e 23 ignorati da Vitest.   |
+| PostgreSQL, serie del database      | 368 verdi, cinque rossi e uno ignorato.                                |
+| PostgreSQL, serie applicativa       | 1.152 verdi, quattro rossi e due ignorati.                             |
+
+Nella serie larga passano tutte le 25 prove di sicurezza per riga e le 48 del commercialista. I nomi e le diagnosi integrali sono nelle cartelle `verifica-completa-142219e7c` e `verifica-postgres-142219e7c`. Il confronto per nome con il giro 12 è in `verifica-completa-142219e7c/confronto-vitest.txt`.
+
+Il primo confronto strutturale segnava 32 rossi contro i 24 noti. Nove nomi erano nuovi e un controllo noto era nascosto dall’errore di caricamento nel suo file. L’installazione, l’uso degli stessi pacchetti web per la prova di Exact e le correzioni dei componenti hanno riportato il totale a 28. I quattro aggiunti applicano nuove regole dell’originale a codice già presente nel giro 12. I nomi e i riscontri sono in `confronto-strutturali.md`.
+
+Il correttivo `ac47b69bb` adatta l’originale alla cifratura del titolo delle app-pagina, ripristina la lettura del cursore per le routine MCP e applica il contrassegno di lettura al mittente. Controlla la sessione e l’assegnazione correnti per le azioni MCP. Usa la conferma esplicita dichiarata dal connettore, ricontrolla il consenso vocale prima dell’invio e tiene le note condivise nel percorso di memoria deciso dal fork. Il ciclo di accesso del modello conserva la scelta del 21 novembre sulle registrazioni aggiuntive. La lista fornitori del server vale anche quando un login riprende o conclude. Compose inoltra a ogni processo solo le variabili che legge.
+
+Le prove storiche continuano a confrontare conteggio e impronta delle 444, 463 e 482 migrazioni installate prima del giro. Le 31 migrazioni aggiunte dall’originale entrano nel passaggio di aggiornamento. I banchi di accesso usano membri, collegamenti e concessioni inventati, con i controlli aziendali attivi.
+
+| Ripetizione locale                   | Esito                                                                                                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tipi e lint                          | 25 controlli dei tipi su 25 verdi. Lint verde.                                                                                                                            |
+| Vitest mirato, seconda ripetizione   | 1.941 verdi, 31 rossi e 38 ignorati. I 198 fallimenti nel banco degli aggiornamenti mostrati dall’agente scendono a uno.                                                  |
+| Importazione, conferme MCP ed eventi | Verdi le 36 prove web di importazione, le 16 dell’API, le 95 del selettore comune, le nove del controllo delle conferme, le 152 del connettore MCP e le 183 degli eventi. |
+| Cataloghi, ripetizione finale        | 35 verdi su 35. Parità delle chiavi, italiano, Memoria e chiamate alle persone.                                                                                           |
+| Aggiornatore, seconda ripetizione    | 274 verdi su 274.                                                                                                                                                         |
+| Strutturali, seconda ripetizione     | 208 verdi su 236.                                                                                                                                                         |
+
+Le ripetizioni locali sono nelle cartelle `verifica-correttivi-1` fino a `verifica-correttivi-4`. Restano rossi i percorsi indicati nei registri, fra cui aggiornamenti dell’agente in un webhook, attese e annullamenti del login al modello, impostazioni vocali e classificazione degli strumenti del browser con credenziali. Il nuovo modo di allegare direttamente uno screenshot viene da `7e1950b03`, dopo le 23 proposte approvate. Il percorso per allegare un file resta disponibile. La scorciatoia resta fuori. Le tre prove PostgreSQL che la richiedono sono rimaste nel confronto.
+
+La ripetizione PostgreSQL su `ac47b69bb` ha registrato 340 passaggi, tre fallimenti e 20 casi saltati da Vitest per l’errore di preparazione del trasferimento spazi. Sono verdi i banchi per chat private, isolamento fra spazi, permessi, importazione di agenti, app-pagina, routine e connettori MCP. Passa anche la prova di aggiornamento dalla copia del 27 novembre. I tre fallimenti riguardavano le copie del 21 e del 23 novembre e l’esito di un accesso interrotto. Diagnosi per nome in `verifica-postgres-ac47b69bb/riepilogo.txt`.
+
+Il correttivo `901350c3e` conserva la risposta al client quando un processo si interrompe e rimuove la relativa registrazione aggiunta. Le due prove storiche confrontano ora l’ordine SQL e le tre migrazioni esplicitamente differite nel giro 13, conservando conteggio e impronta delle copie di partenza. I 25 controlli dei tipi e il lint passano. La ripetizione unitaria degli accessi dà 161 verdi e sei rossi, sui percorsi di annullamento, scadenza, ripresa e messaggi del fornitore. I nomi sono in `verifica-correttivi-5/oauth.log`.
+
+La ripetizione PostgreSQL su `901350c3e` dà 10 verdi su 10. Passano le due copie storiche e le otto prove degli accessi al modello tra processi. Entrambi i passaggi delle migrazioni sono verdi. Il registro è in `verifica-postgres-901350c3e`.
+
+Restano da chiudere gli esiti Vitest elencati nei registri e da ripetere le serie complete sul candidato corretto. Il banco `apps/api/src/cli/space-transfer/space-transfer.postgres.test.ts` si ferma con `No transfer plan` sulle tabelle Koala. La CLI richiede una decisione sulla portabilità dei dati e dei loro permessi prima di poter trasferire uno spazio. Le disponibilità del candidato seguono le 23 decisioni del 2 dicembre e le scelte del 4 dicembre. Contenitori tolti: sì.
 
 ## Migrazioni ufficiali
 
-31 migrazioni aggiunte dall'originale dopo il giro 12, comprese le tre arrivate dopo il precontrollo. Gli effetti e il ritorno sono valutati sul codice SQL. Nessuna migrazione o procedura di ritorno è stata provata.
+L'originale aggiunge 31 migrazioni dopo il giro 12, comprese le tre arrivate dopo il precontrollo. I passaggi in avanti sono stati eseguiti su PostgreSQL 18 isolato. Le possibilità di ritorno sono valutate sul codice SQL.
 
 | Migrazione                                                 | Effetto                                                                              | Ritorno                                                                                                                      |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
