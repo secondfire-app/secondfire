@@ -87,6 +87,14 @@ const MEMBER_REFUSALS = new Set([
   "mcp/assignments/approve",
   "mcp/assignments/dismiss",
 ]);
+/** A disabled route gives the same refusal for real and invented identifiers. */
+const disabledPinning = (outcome: Outcome) =>
+  outcome.path === "threads/setPin" &&
+  outcome.real.status === 403 &&
+  outcome.ghost.status === 403 &&
+  outcome.real.text === outcome.ghost.text &&
+  JSON.parse(outcome.real.text).json.message === "Message pinning unavailable.";
+
 /** The field a replaced identifier belongs to: `artifactIds.[]` is an item of `artifactIds`. */
 const fieldOf = (path: string) => path.replace(/\.\[\]$/, "");
 /** What belongs to one person's private chat: the rest of the agent is shared in space A. */
@@ -373,7 +381,11 @@ suite("Koala: nobody opens content of another space by changing an identifier", 
     }
     const forbidden = sweep
       .filter(
-        (o) => o.real.status === 403 && !ROLE_REFUSALS.has(o.path) && !pageRefusals.includes(o),
+        (o) =>
+          o.real.status === 403 &&
+          !ROLE_REFUSALS.has(o.path) &&
+          !pageRefusals.includes(o) &&
+          !disabledPinning(o),
       )
       .map((o) => `${o.path} ${o.mode}: ${o.real.text.slice(0, 160)}`);
     expect(forbidden).toEqual([]);
@@ -420,7 +432,7 @@ suite("Koala: nobody opens content of another space by changing an identifier", 
     // Bruno is a plain member: functions kept for the owner and administrators refuse him before
     // they look at any identifier.
     const forbidden = sweep
-      .filter((o) => o.real.status === 403 && !MEMBER_REFUSALS.has(o.path))
+      .filter((o) => o.real.status === 403 && !MEMBER_REFUSALS.has(o.path) && !disabledPinning(o))
       .map((o) => `${o.path} ${o.mode}: ${o.real.text.slice(0, 160)}`);
     expect(forbidden).toEqual([]);
     expect(sweep.filter((o) => o.real.status >= 500).map((o) => o.path)).toEqual([]);

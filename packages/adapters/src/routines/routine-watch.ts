@@ -201,6 +201,8 @@ export async function checkRoutineWatch(
   if (!watch) throw new RoutineWatchError("The change trigger's settings are not valid.");
   const boundaryRefusal = await koalaWatchRefusal(deps.prisma, routine, watch.kind);
   if (boundaryRefusal) throw new RoutineWatchError(boundaryRefusal);
+  if (watch.kind === "mcp")
+    return checkRoutineMcpWatch(deps.mcpEvents, routine, watch.mcpEvent, now);
   const previous = parseRoutineWatchState(routine.watchState);
   const reading =
     watch.kind === "http"

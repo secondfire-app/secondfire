@@ -229,20 +229,21 @@ describe("consent grants", () => {
   it("lets a targeted send decline a model only helpers and backups reach", async () => {
     const { deps, declineUpsert, actor } = setup();
     deps.env.agentRuntime = "pi";
+    const botModel = { provider: "anthropic", modelId: "claude-sonnet-4-6" };
     vi.mocked(deps.prisma.bot.findMany).mockResolvedValue([
-      { modelProvider: "anthropic", modelId: "bot-model", thinkingLevel: null },
+      { modelProvider: botModel.provider, modelId: botModel.modelId, thinkingLevel: null },
     ] as never);
-    vi.mocked(deps.prisma.userModelPreference.findMany).mockResolvedValue(
-      [
-        { modelId: "bot-model", credential: { provider: "anthropic", secretId: "bot-secret" } },
-        // Another connection to the bot's provider stays required.
-        { modelId: "other-model", credential: { provider: "anthropic", secretId: "other-secret" } },
-        { modelId: "helper-model", credential: { provider: "openai", secretId: "helper-secret" } },
-      ].map((preference, index) => ({
-        ...preference,
-        credentialId: preference.credential.secretId,
-        updatedAt: new Date(index),
-      })) as never,
+    const companyModels = [
+      botModel,
+      // Another connection to the bot's provider stays required.
+      { provider: "anthropic", modelId: "claude-haiku-4-5" },
+      { provider: "openai", modelId: "gpt-5.2" },
+    ];
+    Object.assign(
+      deps.prisma.organizationModelConnection,
+      testCompanyModelRows(
+        companyModels.map((model) => testCompanyModelRow(actor, model, undefined, model.modelId)),
+      ),
     );
     const status = await aiConsentStatus(deps, actor, { botId: "bot", uses: ["model"] });
     const byName = new Map(status.recipients.map((recipient) => [recipient.name, recipient]));

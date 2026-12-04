@@ -9,6 +9,7 @@ import {
   runAsTenant,
   storedMessageBlocks,
 } from "@rakazo/db";
+import { seedKoalaCompanyAdmin } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -50,7 +51,7 @@ describe.skipIf(!enabled)("approving an organization MCP server's card (PostgreS
       });
       for (const [id, role] of [
         [askerId, "owner"],
-        [otherId, "member"],
+        [otherId, "admin"],
       ] as const) {
         await prisma.user.create({
           data: { id, name: role, email: `${id}@example.test`, emailVerified: true },
@@ -68,6 +69,17 @@ describe.skipIf(!enabled)("approving an organization MCP server's card (PostgreS
           createdByUserId: askerId,
         },
       });
+      await prisma.spaceMember.createMany({
+        data: [askerId, otherId].map((userId) => ({
+          id: userId,
+          organizationId,
+          spaceId,
+          userId,
+          role: userId === askerId ? "owner" : "admin",
+          createdAt: new Date(),
+        })),
+      });
+      await seedKoalaCompanyAdmin(prisma, { spaceId, userId: otherId });
     }),
   );
   afterAll(() =>
@@ -247,7 +259,7 @@ describe.skipIf(!enabled)("approving an organization MCP server's card (PostgreS
     });
   });
 
-  it("gives a second member their own assignment and connects only their card from Settings", async () => {
+  it("gives a second administrator their own assignment and connects only their card from Settings", async () => {
     const chat = await reconnectCard();
     const theirs = await cardFrom(chat, otherId, "pending");
     const other = member(otherId);

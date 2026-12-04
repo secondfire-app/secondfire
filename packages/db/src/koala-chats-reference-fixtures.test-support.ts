@@ -72,6 +72,8 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
     koala_project_agents: { teamId: null },
     // Memoria fase 5: a named approval of an action, and the pending id its run waited on.
     external_effects: { id: id("reference-effect") },
+    user_devices: { id: id("reference-device"), platform: "ios" },
+    device_invocations: { deviceId: id("reference-device"), effectId: id("reference-effect") },
     koala_pending_approvals: {
       id: `kp_${createHash("sha256").update(id("reference-pending")).digest("hex").slice(0, 32)}`,
       effectId: id("reference-effect"),
@@ -177,6 +179,8 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
     "koala_clients",
     "koala_practices",
     "koala_agent_teams",
+    "external_effects",
+    "user_devices",
   ])
     await insert(table);
   const tables = await owner.query<{ table_name: string; columns: string[] }>(

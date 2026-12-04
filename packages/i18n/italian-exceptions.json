@@ -1,4 +1,7 @@
 {
+  "No": "Risposta negativa con la stessa grafia in italiano",
+  "Server: {title}": "Il termine tecnico server ha la stessa grafia in italiano",
+  "{0}: {1}": "Composizione di due segnaposto: non contiene parole da tradurre",
   "{0} {unitLabel}": "Segnaposto, unità o notazione invariata",
   "{0} GB": "Segnaposto, unità o notazione invariata",
   "{0} KB": "Segnaposto, unità o notazione invariata",

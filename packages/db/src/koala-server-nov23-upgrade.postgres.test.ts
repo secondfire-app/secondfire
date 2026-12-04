@@ -10,7 +10,10 @@ import { requireRuntimeDatabaseAccess } from "./database/database-access.js";
 import { deployMigrations } from "./database/deferred-migrations.js";
 import { runAsTenant } from "./database/row-security.js";
 import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
-import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
+import {
+  createIsolatedKoalaDatabase,
+  OFFICIAL_GIRO_13_MIGRATIONS,
+} from "./koala-access-isolated-database.test-support.js";
 import { koalaAssertChatCoverage } from "./koala-chats-coverage.js";
 import { upgradedComputerSnapshot } from "./koala-computer-upgrade.test-support.js";
 import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
@@ -21,6 +24,7 @@ const migrations = join(dbPackageDir, "prisma/migrations");
 // Only the seven incoming official migrations, the one of «Officina» and the memory index
 // added the same day are absent; existing SQL must stay byte-identical.
 const added = [
+  ...OFFICIAL_GIRO_13_MIGRATIONS,
   "20261231155000_speech_cost_organization",
   "20261231160000_drop_speech_allowances",
   "20261231160000_task_prompt_inert_plaintext",

@@ -14,7 +14,6 @@ import {
 } from "../../../model-provider-policy.js";
 import type { ModelProviderDefinition } from "../../../models/model-provider-registry.js";
 import { modelProviders } from "../../../models/model-provider-registry.js";
-import { logModelSignIn } from "./model-sign-in-log.js";
 import { createManualAnthropicOAuthLogin } from "./pi-anthropic-oauth.js";
 import { createChatGptDeviceCodeLogin } from "./pi-chatgpt-device-code.js";
 import type { PiOAuthEnd, PiOAuthEnded, PiOAuthMeasure, PiOAuthPending } from "./pi-oauth-ended.js";
@@ -242,9 +241,7 @@ export class PiOAuthLogins<T = unknown> {
     if (!session) return started;
     try {
       await this.store(session, input, started.mode, verifier);
-      if (this.pending.get(session.id) === session) logModelSignIn(session, "authorization_ready");
     } catch (error) {
-      logModelSignIn(session, "storage_failed");
       session.abort.abort();
       this.detachSession(session);
       throw error;
@@ -299,7 +296,6 @@ export class PiOAuthLogins<T = unknown> {
         setup: deferred<void>(),
       };
 
-      logModelSignIn(session, issuedAt ? "resumed" : "started");
       const signInStarted = deferred<PiOAuthStarted>();
 
       const done = this.loginFn(
@@ -439,15 +435,6 @@ export class PiOAuthLogins<T = unknown> {
         ...started,
       };
     } catch (error) {
-      logModelSignIn(
-        session,
-        "start_failed",
-        abort.signal.aborted
-          ? { reason: "cancelled" }
-          : error === startTimeout
-            ? { reason: "timed_out" }
-            : signInFailure(error instanceof Error ? error.message : ""),
-      );
       input.signal?.removeEventListener("abort", abortFromRequest);
       abort.abort();
       this.detachSession(session);
@@ -541,6 +528,7 @@ export class PiOAuthLogins<T = unknown> {
       const outcome = await this.outcome(loginId, actor);
       throw new ModelSignInError(outcome?.status === "failed" ? outcome.error : SIGN_IN_NOT_FOUND);
     }
+    assertModelProviderAllowed(session.provider, "oauth");
     if (session.error) throw new ModelSignInError(session.error);
     if (!normalizedCode) throw new ModelSignInError("Paste an authorization code or callback URL.");
     const resolve = session.submitCode;
@@ -556,7 +544,6 @@ export class PiOAuthLogins<T = unknown> {
       this.detachSession(session);
       return { ok: true };
     }
-    logModelSignIn(session, "code_submitted");
     resolve(normalizedCode);
     return { ok: true };
   }
@@ -582,16 +569,15 @@ export class PiOAuthLogins<T = unknown> {
     try {
       stored = JSON.parse(await handoff.secrets.load(row.ciphertext, loginId)) as HandedOffSignIn;
     } catch (error) {
-      logModelSignIn({ ...pending, id: loginId }, "handoff_unreadable");
       getLogger().error("model sign-in hand-off unreadable", error, {
         "model.sign_in.id": loginId,
       });
       return undefined;
     }
     if (typeof stored?.verifier !== "string" || typeof stored.provider !== "string") {
-      logModelSignIn({ ...pending, id: loginId }, "handoff_unreadable");
       return undefined;
     }
+    assertModelProviderAllowed(stored.provider, "oauth");
     if (!(await this.claim(ref, { createdAt: { gte: pastedCodeCutoff() } }))) return undefined;
     const { verifier, ...input } = stored;
     const { measure, startedAt } = pending;
@@ -645,7 +631,6 @@ export class PiOAuthLogins<T = unknown> {
       );
       // Cancelled, replaced or disconnected on another process.
       if (renewed.count === 0 && session.state === "pending") {
-        logModelSignIn(session, "handoff_lost");
         session.abort.abort(new Error("Sign-in cancelled."));
         this.detachSession(session);
       }
@@ -665,15 +650,13 @@ export class PiOAuthLogins<T = unknown> {
     const finishing = deferred<void>();
     session.finishing = finishing.promise;
     session.state = "finalizing";
-    logModelSignIn(session, "authorized");
     try {
+      assertModelProviderAllowed(session.provider, "oauth");
       if (session.stored && !(await this.markSaving(session))) {
-        logModelSignIn(session, "handoff_lost");
         session.abort.abort(new Error("Sign-in cancelled."));
         this.detachSession(session);
         return;
       }
-      logModelSignIn(session, "saving");
       // The request that started the sign-in may be long gone; save as its member.
       const value = await runAsTenant({ userId: session.userId, spaceId: session.spaceId }, () =>
         session.persist({
@@ -693,13 +676,10 @@ export class PiOAuthLogins<T = unknown> {
       );
       session.result = value;
       session.state = "connected";
-      if (
-        await this.writeOutcome(session, {
-          status: "connected",
-          result: value as Prisma.InputJsonValue,
-        })
-      )
-        logModelSignIn(session, "connected");
+      await this.writeOutcome(session, {
+        status: "connected",
+        result: value as Prisma.InputJsonValue,
+      });
     } catch (error) {
       // A refusal the person can act on keeps its own words; anything else is a server fault.
       const refusal =
@@ -796,7 +776,6 @@ export class PiOAuthLogins<T = unknown> {
   private report(pending: PiOAuthPending | undefined, ended: PiOAuthEnd, loginId: string): void {
     if (!pending) return;
     const end = pending.left ? endAfterLeaving(ended) : ended;
-    logModelSignIn({ ...pending, id: loginId }, "ended", end);
     if (!this.onEnded) return;
     try {
       this.onEnded({ ...pending, ...end });
@@ -813,11 +792,10 @@ export class PiOAuthLogins<T = unknown> {
   private async endRows(
     where: Prisma.ModelOAuthSessionWhereInput,
     reason: PiOAuthEnd["reason"],
-    statuses: string[] = ["pending"],
   ): Promise<void> {
     const handoff = this.handoff;
     if (!handoff) return;
-    const waiting = { ...where, status: { in: statuses } };
+    const waiting = { ...where, status: "pending" };
     const rows = await handoff.prisma.modelOAuthSession.findMany({
       where: waiting,
       select: PENDING_SIGN_IN_COLUMNS,
@@ -881,11 +859,9 @@ export class PiOAuthLogins<T = unknown> {
             }),
         );
         // No row: another process cancelled or replaced the sign-in, and reported that.
-        if (written.count === 0) logModelSignIn(session, "handoff_lost");
         return written.count > 0;
       } catch (error) {
         if (attempt >= OUTCOME_WRITE_ATTEMPTS) {
-          logModelSignIn(session, "storage_failed");
           getLogger().error("model sign-in outcome not stored", error, {
             "model.sign_in.id": session.id,
           });
@@ -928,6 +904,7 @@ export class PiOAuthLogins<T = unknown> {
     if (!handoff) {
       const session = this.ownSession(loginId, actor);
       if (!session) return undefined;
+      assertModelProviderAllowed(session.provider, "oauth");
       if (session.state === "connected") {
         return { status: "connected", provider: session.provider, value: session.result as T };
       }
@@ -955,6 +932,7 @@ export class PiOAuthLogins<T = unknown> {
     );
     if (!row) return undefined;
     const { provider } = row;
+    assertModelProviderAllowed(provider, "oauth");
     if (row.status === "connected") {
       return { status: "connected", provider, value: row.result as unknown as T };
     }
@@ -986,8 +964,6 @@ export class PiOAuthLogins<T = unknown> {
     const handoff = this.handoff;
     if (!handoff) return;
     await runAsTenant({ userId: actor.userId, spaceId: actor.spaceId }, async () => {
-      // A row still waiting or saving here outlived the process that held it.
-      await this.endRows(rowOf({ id: loginId, ...actor }), "interrupted", ["pending", "saving"]);
       await handoff.prisma.modelOAuthSession.deleteMany({
         where: rowOf({ id: loginId, ...actor }),
       });
@@ -1030,11 +1006,10 @@ export class PiOAuthLogins<T = unknown> {
       const waiting = session.state === "pending" || session.state === "finalizing";
       if (session.mode !== "device-code" || !waiting) return false;
       session.left = true;
-      logModelSignIn(session, "left");
     }
     if (!this.handoff) return session !== undefined;
     const ref = { id: loginId, userId: actor.userId, spaceId: actor.spaceId };
-    const marked = await markLeft(this.handoff.prisma, ref, !session);
+    const marked = await markLeft(this.handoff.prisma, ref);
     return session !== undefined || marked;
   }
 
@@ -1083,10 +1058,9 @@ export class PiOAuthLogins<T = unknown> {
         continue;
       }
       if (cause === "replacement" && session.state === "pending")
-        logModelSignIn(session, "replaced");
-      session.abort.abort(
-        new Error(cause === "replacement" ? "Sign-in replaced." : "Sign-in cancelled."),
-      );
+        session.abort.abort(
+          new Error(cause === "replacement" ? "Sign-in replaced." : "Sign-in cancelled."),
+        );
       this.removeSession(session, cause === "replacement" ? "replaced" : "cancelled");
       return;
     }
@@ -1216,7 +1190,6 @@ export class PiOAuthLogins<T = unknown> {
       session.abort.abort();
     }
     for (const session of this.handoff ? interrupted : sessions) {
-      if (session.state === "pending") logModelSignIn(session, "interrupted");
     }
     await Promise.all([
       ...saving,

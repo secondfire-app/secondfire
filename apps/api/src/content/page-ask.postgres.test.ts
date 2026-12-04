@@ -12,6 +12,7 @@ import {
 } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
+import { resolveThreadTarget } from "../threads/thread-target.js";
 import { askFromPage, PageAskNotAllowedError } from "./page-ask.js";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -73,7 +74,9 @@ describe.skipIf(!enabled)("asking a page's bot (PostgreSQL)", () => {
 
   it("sends the question into the page's chat and ends with the bot's reply", async () => {
     const page = await savePage(["ask"]);
-    const thread = await system.thread.findFirstOrThrow({ where: { botId } });
+    const { threadId } = await runAsTenant(actor, () =>
+      resolveThreadTarget(prisma, actor, { botId }),
+    );
     // As a signed-in request would, every read runs as this member.
     const events = askFromPage(deps, actor, {
       pageId: page.id,
@@ -84,14 +87,14 @@ describe.skipIf(!enabled)("asking a page's bot (PostgreSQL)", () => {
 
     expect(await next()).toEqual({ done: false, value: { kind: "working" } });
     const asked = await system.message.findFirstOrThrow({
-      where: { threadId: thread.id, role: "user" },
+      where: { threadId, role: "user" },
       select: { blocks: true, runId: true },
     });
     expect(asked.blocks).toEqual([{ kind: "text", text: `[Plan](page:${page.id})\nNext step?` }]);
 
     const answer = next();
     const reply = await createThreadMessage(system, {
-      threadId: thread.id,
+      threadId,
       role: "bot",
       botId,
       blocks: [{ kind: "text", text: "Ship the draft." }],
@@ -102,7 +105,7 @@ describe.skipIf(!enabled)("asking a page's bot (PostgreSQL)", () => {
     await runAsTenant(actor, () =>
       deps.events.append({
         spaceId: actor.spaceId,
-        threadId: thread.id,
+        threadId,
         botId,
         type: "thread.message.updated",
         payload: { messageId: reply.id },

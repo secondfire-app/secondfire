@@ -1,7 +1,7 @@
 import type { ComputerRef } from "@rakazo/adapter-kit";
 import { runCodeKind } from "@rakazo/db";
 import { addKoalaTestComputerRows } from "@rakazo/db/koala-access-test-support";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
 import { createRunExecutor, testCompanyModel } from "../../koala-access-executor.test-support.js";
 import { encodeRunCode } from "../../secrets/bot-secrets.js";
@@ -294,8 +294,12 @@ function world(printed = "") {
   return { attempt, userAnswers, effects, secrets, asked, calls, everythingWritten };
 }
 
+beforeEach(() => {
+  vi.stubEnv("RAKAZO_LOCAL_MODELS", "local-model");
+});
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe("request_secret for a one-time code", () => {

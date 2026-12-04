@@ -69,19 +69,13 @@ applications. Koala does not use a public model directory as proof of access to 
 
 ## Allowed model providers
 
-Set `KOALA_MODEL_PROVIDERS` on both API and worker. Compose forwards it to both processes. Each entry pairs a catalog provider with a connection method, either `oauth` or `api-key`. A blank list blocks remote response models. For example, the following configuration admits compiled models using three subscription connections.
+An owner or administrator connects models for the company. Its members then choose from those
+connections. Providers offer sign-in or API keys according to the provider catalog. If the deployment
+passes `RAKAZO_MODEL_PROVIDER_ALLOWLIST` to the API and worker, both read the same comma-separated
+list of provider IDs. A blank list leaves all providers available. Restart both processes after a change.
 
-```dotenv
-KOALA_MODEL_PROVIDERS=openai-codex:oauth,anthropic:oauth,xai:oauth
-```
-
-Both services validate the provider IDs and connection methods on startup. Values are case-sensitive. Whitespace around entries and duplicate entries are accepted. Restart both services after a change.
-
-`openai-codex` uses the ChatGPT subscription connection. `xai` uses SuperGrok or X Premium. Add `xai:api-key` separately for API keys. Anthropic’s subscription terms govern use in third-party applications. Subscription tokens pasted into API-key or custom-header fields are refused. [Anthropic legal and compliance documentation](https://code.claude.com/docs/en/legal-and-compliance)
-
-The gateway checks the actual model and credential method before sending content, including calls funded by deployment keys and calls routed through intermediaries. IDs supplied only by a live catalog require a reviewed catalog update before use. To narrow the list further, set `KOALA_MODEL_IDS` to comma-separated exact IDs. An empty ID list admits every compiled ID of each allowed pair. Saved credentials remain available for management. The setting also filters new personal connections and requires a supported connection method.
-
-Declared local models can run on the operator’s loopback server. A local-model endpoint on another host requires `local:api-key`. The optional model ID filter applies in both cases. The chat retains its selected model when it becomes unavailable. An explicitly saved backup is recorded and identified in the response.
+Declared local models use the endpoint configured by the operator. Koala preserves a selected model
+when it becomes unavailable. An explicitly saved backup is recorded and identified in the response.
 
 Transcription and speech synthesis use the operator’s voice configuration. Model decisions and speech requests are recorded without their content. See the [data recipient inventory](koala/memoria/destinatari-dei-dati.md).
 

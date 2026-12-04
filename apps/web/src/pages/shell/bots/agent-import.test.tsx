@@ -339,7 +339,7 @@ describe("an item whose text looks like it contains a key", () => {
     const memory = container!.querySelector('[data-testid="agent-import-memory"]')!;
     expect(memory.textContent).toContain("Looks like it contains a key");
     expect(box("notes").getAttribute("aria-checked")).toBe("false");
-    expect(box("notes").hasAttribute("disabled")).toBe(true);
+    expect(box("notes").hasAttribute("data-disabled")).toBe(true);
     // Everything else keeps its usual default, in a row that starts closed.
     expect(box("Instructions")).toBeNull();
     await press("Instructions");

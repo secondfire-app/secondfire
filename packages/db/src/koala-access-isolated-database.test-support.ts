@@ -6,6 +6,41 @@ import { deployMigrations } from "./database/deferred-migrations.js";
 
 const PREFIX = "koala_access_isolated_";
 
+/** Applied after the historical Koala installations used by the upgrade tests. */
+export const OFFICIAL_GIRO_13_MIGRATIONS = [
+  "20261231230000_ticket_archive",
+  "20270104120000_page_version_abilities",
+  "20270104130000_page_apps",
+  "20270104140000_paired_device_kind",
+  "20270105120000_usage_records_covering_idx",
+  "20270105120001_drop_usage_records_space_user_created_idx",
+  "20270105140000_lease_change_signals",
+  "20270105150000_mcp_oauth",
+  "20270105160000_computer_own_connection",
+  "20270105160000_member_mcp_assignments",
+  "20270105160001_retire_bot_wide_mcp_key",
+  "20270105160002_mcp_card_history",
+  "20270106090000_ai_data_declines",
+  "20270107000000_computer_size_settings",
+  "20270107000100_computers_user_idx",
+  "20270107000200_link_plugin_submissions_to_claims",
+  "20270108000000_space_pause",
+  "20270109000000_model_credit_audit_checkpoint",
+  "20270109000001_agent_skills_user_idx_concurrent",
+  "20270109000002_runs_bot_lease_fence_idx_concurrent",
+  "20270109000003_first_account_setup",
+  "20270110000000_model_credit_grant",
+  "20270110000000_model_oauth_session_left",
+  "20270111000000_device_invocations",
+  "20270111000000_routine_failure_paused",
+  "20270111100000_message_reply_quotes",
+  "20270112000000_message_pins",
+  "20270112000001_message_pins_idx_concurrent",
+  "20270112120000_message_history_search_with_products",
+  "20270112120100_drop_message_history_search_steps_idx",
+  "20270113120000_bot_model_credential",
+] as const;
+
 function withDatabase(url: string, name: string) {
   const parsed = new URL(url);
   parsed.pathname = `/${name}`;

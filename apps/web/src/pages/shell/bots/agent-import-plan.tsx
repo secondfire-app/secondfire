@@ -77,7 +77,9 @@ export function AgentImportPlanReview({
             aria-label={title}
             checked={!disabled && !unchecked.has(id)}
             disabled={disabled}
-            onCheckedChange={(checked) => toggle(id, checked)}
+            onCheckedChange={(checked) => {
+              if (!disabled) toggle(id, checked);
+            }}
           />
           <CollapsibleTrigger className="group flex min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-sm text-start text-body text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             <span className="truncate" dir="auto">

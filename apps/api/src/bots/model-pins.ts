@@ -228,9 +228,9 @@ export async function assertRoutineModel(
   ) => Promise<readonly { provider: string; id: string }[]>,
 ) {
   if (!model.modelProvider || !model.modelId) return;
+  assertUpstreamModelProviderAllowed(model.modelProvider);
   const refused = koalaModelChoiceError(model.modelProvider, model.modelId);
   if (refused) throw new ORPCError("BAD_REQUEST", { message: refused });
-  assertUpstreamModelProviderAllowed(model.modelProvider);
   const options = await withKoalaAccessSubject({ ...actor, botId }, () =>
     modelRoleCatalog(actor, "main"),
   );

@@ -75,6 +75,9 @@ const NOT_PASSED: Record<string, string> = {
   AWS_KMS_PROFILE: "for maintainer laptops; servers use AWS_KMS_ACCESS_KEY_ID and its secret",
   GIT_SHA: "baked into the image at build time; a pass-through entry would unset it",
   SHELL: "host shell for the desktop computer, which only the Electron app runs",
+  CLAUDE_CONFIG_DIR: "set by the bridge for an isolated setup-token sign-in",
+  USER_DEVICE_FORWARD_ORIGIN:
+    "the Compose stacks do not forward paired device calls to API replicas",
   CLOUDFLARE_ACCOUNT_ID: "written into Pi's environment from stored gateway settings",
   CLOUDFLARE_GATEWAY_ID: "written into Pi's environment from stored gateway settings",
   COMPOSE_PROJECT_NAME: "read by the updater sidecar, which has its own environment",
@@ -120,6 +123,8 @@ const INDIRECT = {
     // core/secrets-guard.ts resolves these by name.
     "SANDBOX_SUPERVISOR_TOKEN",
     "MEETING_SIGNING_KEY",
+    // The bridge reads this by name, and hands it to the CLI only with the operator's opt-in.
+    "CLAUDE_CODE_OAUTH_TOKEN",
     // pi-local-provider.ts reads these through a small helper.
     "RAKAZO_LOCAL_CONTEXT_WINDOW",
     "RAKAZO_LOCAL_MAX_TOKENS",

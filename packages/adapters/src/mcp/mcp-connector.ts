@@ -788,6 +788,10 @@ export class McpConnector implements ConnectorProvider {
       yield { type: "error", message: "MCP tool is not assigned to this bot" };
       return;
     }
+    if (call.approvalBinding && assignment.server.revision !== call.route.resourceRevision) {
+      yield { type: "error", message: new McpApprovalConnectionChanged().message };
+      return;
+    }
     if (
       koalaUseSharedMemoryServer(
         this.options.koalaSpaceMemory,
@@ -819,6 +823,18 @@ export class McpConnector implements ConnectorProvider {
       );
       const result = await this.withSession(assignment.server, context, async (session) => {
         used = session;
+        if (call.approvalBinding) {
+          if (call.approvalBinding !== session) throw new McpApprovalConnectionChanged();
+          if (assignment.server.organizationId) {
+            const current = await currentMcpAssignment(this.prisma, assignment.server.id, context);
+            if (
+              !current ||
+              current.server.revision !== assignment.server.revision ||
+              !mcpToolAllowed(current, toolName)
+            )
+              throw new McpApprovalConnectionChanged();
+          }
+        }
         material = this.sessions.get(sessionKey)?.material;
         launchSecrets = this.sessions.get(sessionKey)?.launchSecrets ?? [];
         let advertised = this.advertised.get(sessionKey);
@@ -882,9 +898,21 @@ export class McpConnector implements ConnectorProvider {
           },
         );
       });
+      const content = withoutDuplicatedStructuredText(
+        result.content,
+        result.structuredContent,
+        result.isError === true,
+      );
+      const modelResult =
+        content === result.content ||
+        (Array.isArray(content) &&
+          Array.isArray(result.content) &&
+          content.length === result.content.length)
+          ? result
+          : { ...result, content };
       const visible = sharedMemory
-        ? (await koalaMemoryConnectorBoundary(this.prisma, context)).filter(result, call.args)
-        : result;
+        ? (await koalaMemoryConnectorBoundary(this.prisma, context)).filter(modelResult, call.args)
+        : modelResult;
       yield { type: "result", data: redactConnectorPayload(visible, secrets()) };
       const app = sharedMemory
         ? undefined

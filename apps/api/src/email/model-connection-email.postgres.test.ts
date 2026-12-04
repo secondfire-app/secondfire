@@ -146,7 +146,9 @@ dbTests("model connection email", () => {
     expect(message!.subject).toBe("Test subject");
     expect(message!.text).toContain(`${WEB_ORIGIN}/app`);
     expect(message!.text).toContain(`${WEB_ORIGIN}/sign-in?next=%2Fonboarding%2Fmodel`);
-    expect(message!.text).toContain("Test connect ChatGPT o Claude");
+    expect(message!.text).toContain(
+      `Test connect ${WEB_ORIGIN}/sign-in?next=%2Fonboarding%2Fmodel`,
+    );
     expect(message!.headers).toEqual({
       "List-Unsubscribe": expect.stringContaining(
         `${WEB_ORIGIN}/api/v1/email/unsubscribe?user=${id}&token=`,

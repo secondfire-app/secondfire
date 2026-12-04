@@ -93,10 +93,11 @@ describe("runRuntimeEnvFromProcess", () => {
   });
 });
 
-it("rejects an unknown model provider when loading the worker environment", () => {
-  expect(() =>
+it("starts the worker with no legacy provider-and-method restriction", () => {
+  const ordinary = runRuntimeEnvFromProcess({ NODE_ENV: "test" });
+  expect(
     runRuntimeEnvFromProcess({ NODE_ENV: "test", KOALA_MODEL_PROVIDERS: "typo:oauth" }),
-  ).toThrow("typo:oauth");
+  ).toEqual(ordinary);
 });
 
 // Koala fork, unione 20/11/2026: Johnny is off unless the installation turns him on.

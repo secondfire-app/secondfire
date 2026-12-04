@@ -9,7 +9,10 @@ import { createDb } from "./database/client.js";
 import { deployMigrations } from "./database/deferred-migrations.js";
 import { runAsSystem, runAsTenant } from "./database/row-security.js";
 import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
-import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
+import {
+  createIsolatedKoalaDatabase,
+  OFFICIAL_GIRO_13_MIGRATIONS,
+} from "./koala-access-isolated-database.test-support.js";
 import { createKoalaChatsService } from "./koala-chats-service.js";
 import {
   seedHistoricalGuests,
@@ -26,6 +29,7 @@ const migrations = join(dbPackageDir, "prisma/migrations");
 const refresh = "29990138000000_koala_refresh_organization_barriers";
 const frozenFiles = "29990140000000_koala_shared_procedure_files";
 const incoming = new Set([
+  ...OFFICIAL_GIRO_13_MIGRATIONS,
   "20270101000400_free_byok_tiers",
   "20270101100000_bot_access",
   "20270102120000_organization_mcp_servers",

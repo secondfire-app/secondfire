@@ -301,7 +301,9 @@ it("asks for one thing in the model connection email: the connect step", async (
   );
   expect(message.subject).toBe("Test subject");
   expect(message.text).toContain("Ciao Ana,");
-  expect(message.text).toContain("Test connect ChatGPT o Claude");
+  expect(message.text).toContain(
+    "Test connect https://app.example.test/sign-in?next=%2Fonboarding%2Fmodel",
+  );
   const links = [...message.html!.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
   expect(links).toEqual([
     "https://app.example.test/app",

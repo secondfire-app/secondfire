@@ -395,6 +395,19 @@ const ComposerBody = memo(function Composer({
       talk.startHandsFree();
     }
   });
+  useEventListener(document, "mousedown", (event) => {
+    if (!composerBarRef.current || event.button !== 0 || disabled || talk.recording) return;
+    // Only the layout surfaces redirect focus. The textarea handles caret placement.
+    const target = event.target;
+    if (
+      target !== composerBarRef.current &&
+      target !== composerFieldRef.current &&
+      target !== composerActionsRef.current
+    )
+      return;
+    event.preventDefault();
+    textareaRef.current?.focus({ preventScroll: true });
+  });
   useLayoutEffect(() => {
     if (pendingCaret.current === null) return;
     const selection = pendingCaret.current;
@@ -763,24 +776,10 @@ const ComposerBody = memo(function Composer({
       ) : null}
       <KoalaComposerNoticeSlot />
       <div
-        role="group"
         ref={composerBarRef}
         data-testid="composer-bar"
         data-koala-composer-bar={docked ? "docked" : "chat"}
         data-expanded={expanded}
-        onMouseDown={(event) => {
-          if (event.button !== 0 || disabled || talk.recording) return;
-          // Only the layout surfaces redirect focus. The textarea handles caret placement.
-          const target = event.target;
-          if (
-            target !== event.currentTarget &&
-            target !== composerFieldRef.current &&
-            target !== composerActionsRef.current
-          )
-            return;
-          event.preventDefault();
-          textareaRef.current?.focus({ preventScroll: true });
-        }}
         className={`grid grid-cols-[auto_minmax(0,1fr)_auto] content-end items-center rounded-[26px] border border-border pe-2.5 ps-3 transition-colors focus-within:border-input [&_button:disabled]:pointer-events-auto ${
           docked ? "bg-card" : "bg-background dark:bg-card"
         } ${

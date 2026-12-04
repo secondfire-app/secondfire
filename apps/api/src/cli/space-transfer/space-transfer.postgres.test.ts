@@ -169,7 +169,8 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
 
   beforeAll(async () => {
     sourceSecrets = new EncryptedSecretStore(process.env.ENCRYPTION_KEY!);
-    sourceKeys = withLocalMasterKeys(keyManager, new LocalKeyProvider(masterKeysFromEnv()));
+    const legacyKeys = new LocalKeyProvider(masterKeysFromEnv());
+    sourceKeys = withLocalMasterKeys(keyManager, legacyKeys);
     const sourceRuntimeUrl = process.env.DATABASE_URL!;
     const destinationOwnerUrl = withDatabase(ownerUrl!, destinationName);
     const destinationRuntimeUrl = withDatabase(sourceRuntimeUrl, destinationName);
@@ -180,7 +181,9 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     } finally {
       await admin.end();
     }
-    legacy = createDb(sourceRuntimeUrl);
+    legacy = createDb(sourceRuntimeUrl, {
+      keyProvider: withLocalMasterKeys(legacyKeys, keyManager),
+    });
     managed = createDb(sourceRuntimeUrl, { keyProvider: sourceKeys });
     sourcePool = createPool(ownerUrl!);
     destinationPool = createPool(destinationOwnerUrl);

@@ -109,7 +109,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
     const saved = {
       models: process.env.RAKAZO_LOCAL_MODELS,
       url: process.env.RAKAZO_LOCAL_MODELS_URL,
-      ids: process.env.KOALA_MODEL_IDS,
+      allowlist: process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST,
     };
     const rpc = (company: KoalaPracticeCompany, person: KoalaPracticePerson) =>
       createRouterClient(
@@ -146,7 +146,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       emulator = await fakeModel(() => reply);
       process.env.RAKAZO_LOCAL_MODELS = MODEL;
       process.env.RAKAZO_LOCAL_MODELS_URL = emulator.baseUrl;
-      delete process.env.KOALA_MODEL_IDS;
+      delete process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
       db = createDb(process.env.DATABASE_URL!);
       a = await seedKoalaPracticeCompany(db.prisma, "custode-a");
       b = await seedKoalaPracticeCompany(db.prisma, "custode-b");
@@ -157,8 +157,8 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
     afterAll(async () => {
       process.env.RAKAZO_LOCAL_MODELS = saved.models;
       process.env.RAKAZO_LOCAL_MODELS_URL = saved.url;
-      if (saved.ids === undefined) delete process.env.KOALA_MODEL_IDS;
-      else process.env.KOALA_MODEL_IDS = saved.ids;
+      if (saved.allowlist === undefined) delete process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
+      else process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = saved.allowlist;
       await emulator?.close();
       await rm(sandbox, { recursive: true, force: true });
       await db?.pool.end();
@@ -548,7 +548,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       expect(emulator.requests.length).toBe(sent + 1);
 
       // The Gateway refuses the model: nothing is sent, and the loop stops on its own.
-      process.env.KOALA_MODEL_IDS = "un-altro-modello";
+      process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = "anthropic";
       try {
         for (const name of ["uno", "due", "tre"])
           await sheet(root, `budget/${name}.md`, `# Foglio ${name}\n\nVedi ancora [[README]].\n`);
@@ -563,7 +563,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         expect(refused.length).toBe(denied!.modelCalls);
         expect(refused.every((row) => row.purpose === KOALA_KEEPER_PURPOSE)).toBe(true);
       } finally {
-        delete process.env.KOALA_MODEL_IDS;
+        delete process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
       }
 
       for (const name of ["uno", "due", "tre"])

@@ -242,6 +242,19 @@ describe.skipIf(!enabled)("an organization's MCP servers (PostgreSQL)", () => {
       await connection("guest-own", { userId: guest, spaceId: team });
       await connection("shared", { organizationId });
       await connection("elsewhere", { organizationId: otherOrganizationId });
+      for (const [kind, name] of [
+        ["skill", "shared"],
+        ["skill", "Another shared"],
+        ["app", "shared"],
+      ]) {
+        const resource = `${name}-${suffix}`;
+        await prisma.$executeRaw`
+          INSERT INTO koala_level_resources ("spaceId", kind, resource)
+          VALUES (${memberOwn}, ${kind}, ${resource})`;
+        await prisma.$executeRaw`
+          INSERT INTO koala_level_grants ("spaceId", kind, resource, recipient, who)
+          VALUES (${memberOwn}, ${kind}, ${resource}, 'person', ${member})`;
+      }
     });
     const orderBy = [
       { organizationId: { sort: "asc", nulls: "first" } },

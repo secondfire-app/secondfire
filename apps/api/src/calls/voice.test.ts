@@ -511,6 +511,7 @@ describe("synthesizeVoice", () => {
     const company = voiceGrant("fish-audio", "s1");
     const prisma = {
       organizationModelConnection: company.table,
+      aiDataConsent: { findFirst: vi.fn().mockResolvedValue({ recipientKey: "allowed" }) },
       spaceSettingOverride: { findUnique: vi.fn().mockResolvedValue(null) },
       userVoicePreference: {
         findFirst: vi.fn().mockResolvedValue({
@@ -610,6 +611,7 @@ describe("synthesizeVoice", () => {
     });
     const prisma = {
       organizationModelConnection: company.table,
+      aiDataConsent: { findFirst: vi.fn().mockResolvedValue({ recipientKey: "allowed" }) },
       spaceSettingOverride: { findUnique: vi.fn().mockResolvedValue({ setting: "voice" }) },
       userVoicePreference: { findFirst: vi.fn().mockResolvedValue(preference("account-voice")) },
       spaceVoicePreference: { findFirst: vi.fn().mockResolvedValue(preference("space-voice")) },
@@ -644,6 +646,7 @@ describe("synthesizeVoice", () => {
     const company = voiceGrant("fish-audio", "s1");
     const prisma = {
       organizationModelConnection: company.table,
+      aiDataConsent: { findFirst: vi.fn().mockResolvedValue({ recipientKey: "allowed" }) },
       spaceSettingOverride: { findUnique: vi.fn().mockResolvedValue(null) },
       userVoicePreference: {
         findFirst: vi.fn().mockResolvedValue({
@@ -1056,11 +1059,16 @@ describe("voice transcription", () => {
     provider: string,
     overrides: { preference?: unknown | null; load?: () => string; consent?: boolean } = {},
   ) {
-    const model = adapters.voiceOperationModel(provider, "transcribe") ?? "ungranted-transcription";
+    const requested = provider === "openai-compatible" ? "synthetic-speech" : undefined;
+    const model =
+      adapters.voiceOperationModel(provider, "transcribe", requested) ?? "ungranted-transcription";
     const grant = voiceGrant(provider, model);
     return {
       prisma: {
         organizationModelConnection: grant.table,
+        aiDataConsent: {
+          findFirst: vi.fn(async () => (overrides.consent ? { recipientKey: "allowed" } : null)),
+        },
         spaceSettingOverride: { findUnique: vi.fn().mockResolvedValue(null) },
         userVoicePreference: {
           findFirst: vi.fn().mockResolvedValue(
@@ -1091,11 +1099,17 @@ describe("voice transcription", () => {
     } as unknown as VoiceDeps;
   }
 
+  const companySpeech = (baseUrl: string) =>
+    adapters.serializeModelSecret({
+      kind: "openai_compatible",
+      baseUrl,
+      enabledModelIds: ["synthetic-speech"],
+    });
+
   it("checks synthesis consent before each clip using the speech endpoint", async () => {
     const baseUrl = "https://speak.example.test/v1";
-    const sttBaseUrl = "https://transcribe.example.test/v1";
     const provider = "openai-compatible";
-    const settings = { consent: true, load: () => serializeAsOwner({ baseUrl, sttBaseUrl }) };
+    const settings = { consent: true, load: () => companySpeech(baseUrl) };
     const speech = deps(provider, settings);
     const synthesize = vi
       .fn()
@@ -1122,7 +1136,7 @@ describe("voice transcription", () => {
     const provider = "openai-compatible";
     const sttBaseUrl = "https://transcribe.example.test/v1";
     const speech = deps(provider, {
-      load: () => serializeAsOwner({ baseUrl: "https://speak.example.test/v1", sttBaseUrl }),
+      load: () => companySpeech(sttBaseUrl),
     });
     const createProvider = vi.spyOn(adapters, "createVoiceProvider");
 
@@ -1144,7 +1158,7 @@ describe("voice transcription", () => {
   it("uses the primary endpoint's consent when one server handles both speech operations", async () => {
     const provider = "openai-compatible";
     const baseUrl = "https://speech.example.test/v1";
-    const speech = deps(provider, { consent: true, load: () => serializeAsOwner({ baseUrl }) });
+    const speech = deps(provider, { consent: true, load: () => companySpeech(baseUrl) });
     const transcribe = vi.fn().mockResolvedValue({ text: "spoken words" });
     vi.spyOn(adapters, "createVoiceProvider").mockReturnValue({ transcribe } as never);
 

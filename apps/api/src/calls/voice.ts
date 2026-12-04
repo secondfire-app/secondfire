@@ -779,6 +779,18 @@ export async function synthesizeVoice(
   if (text.length > MAX_SPEAK_CHARS) {
     throw new ORPCError("BAD_REQUEST", { message: "That utterance is too long to speak." });
   }
+  if (
+    !target.deployment &&
+    !(await hasCredentialVoiceConsent(
+      deps.prisma,
+      actor,
+      target.cred.provider,
+      target.apiKey,
+      "synthesize",
+    ))
+  ) {
+    throw new ClientError("FORBIDDEN", AI_CONSENT_REQUIRED, "AI_CONSENT_REQUIRED");
+  }
   const provider = await voiceProviderFor(deps, target.cred.provider, target.companyVoice);
   const speech = { operation: "synthesize" as const, text };
   return withSpeechCost(deps, { ...actor, callId: input.callId }, target, speech, () =>
@@ -821,6 +833,12 @@ export async function transcribeVoice(
   const fallback = await transcribeDefault(deps, actor, input, loaded);
   if (fallback) return fallback;
   if (!loaded) throw new NoVoiceConfigured("key");
+  if (
+    !loaded.deployment &&
+    !(await hasCredentialVoiceConsent(deps.prisma, actor, loaded.cred.provider, loaded.apiKey))
+  ) {
+    throw new ClientError("FORBIDDEN", AI_CONSENT_REQUIRED, "AI_CONSENT_REQUIRED");
+  }
   const provider = await voiceProviderFor(deps, loaded.cred.provider, loaded.companyVoice);
   if (!provider.transcribe) {
     throw new ORPCError("BAD_REQUEST", {

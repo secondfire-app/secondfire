@@ -8,7 +8,10 @@ import { expect, it } from "vitest";
 import { createDb } from "./database/client.js";
 import { deployMigrations } from "./database/deferred-migrations.js";
 import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
-import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
+import {
+  createIsolatedKoalaDatabase,
+  OFFICIAL_GIRO_13_MIGRATIONS,
+} from "./koala-access-isolated-database.test-support.js";
 import { koalaAssertChatCoverage } from "./koala-chats-coverage.js";
 import { upgradedComputerSnapshot } from "./koala-computer-upgrade.test-support.js";
 import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
@@ -23,6 +26,7 @@ const migrations = join(dbPackageDir, "prisma/migrations");
 // The 22/11 merge adds three more upstream migrations. Keep the pinned server history
 // unchanged and exercise these migrations in the upgrade, including the deferred speech migration kept inert by Koala.
 const added = [
+  ...OFFICIAL_GIRO_13_MIGRATIONS,
   "20261230130400_computer_size_allowance",
   "20261230130400_native_calendar",
   "20261230130400_page_collaboration",

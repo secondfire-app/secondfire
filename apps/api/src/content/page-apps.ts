@@ -41,13 +41,15 @@ export async function installPageApp(
       // Serialize installs without blocking foreign-key references to the user during publication.
       await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${actor.userId} FOR NO KEY UPDATE`;
       // Publication and installation must agree on the version at the time of the write.
-      const [page] = await tx.$queryRaw<
-        Pick<Page, "id" | "title" | "icon" | "iconColor" | "currentVersion">[]
-      >`
-        SELECT "id", "title", "icon", "iconColor", "currentVersion" FROM "pages"
+      const [locked] = await tx.$queryRaw<Pick<Page, "id">[]>`
+        SELECT "id" FROM "pages"
         WHERE "id" = ${input.pageId} AND "spaceId" = ${actor.spaceId} AND "userId" = ${actor.userId}
         FOR NO KEY UPDATE`;
-      if (!page) throw new IsolationError();
+      if (!locked) throw new IsolationError();
+      const page = await tx.page.findUniqueOrThrow({
+        where: { id: locked.id },
+        select: { id: true, title: true, icon: true, iconColor: true, currentVersion: true },
+      });
       if ((await tx.pageApp.count({ where: { userId: actor.userId } })) >= MAX_APPS_PER_USER)
         throw new TooManyPageAppsError();
       const used = await tx.pageVersion.findUnique({

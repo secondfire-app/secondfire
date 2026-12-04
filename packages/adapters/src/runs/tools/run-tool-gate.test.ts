@@ -254,6 +254,7 @@ describe("MCP resume explicit approval", () => {
           effects: { consumedIds: new Set(), counts: new Map(), occurrences: [] },
         },
         trust: {
+          needsEventApproval: async () => false,
           loadApprovalRules: async () => [
             { effect: "always_allow", matchKind: "tool", matchValue: name },
           ],

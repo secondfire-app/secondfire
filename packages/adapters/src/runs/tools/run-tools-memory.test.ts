@@ -346,7 +346,7 @@ describe("remember arguments", () => {
     ]);
   });
 
-  it("returns the error as the tool result without saving", async () => {
+  it("rejects batch memory edits before reading or saving the memory", async () => {
     const memory = { read: vi.fn(), commit: vi.fn() };
     const result = await memoryTools.remember!(
       { deps: { memory } } as never,
@@ -355,7 +355,8 @@ describe("remember arguments", () => {
         finish: (value: unknown) => value,
       } as never,
     );
-    expect(result).toEqual({ error: `operations.0.content: ${replaceNeedsContent}` });
+    expect(result).toEqual({ error: "Save one fact at a time with content and old_text." });
     expect(memory.read).not.toHaveBeenCalled();
+    expect(memory.commit).not.toHaveBeenCalled();
   });
 });

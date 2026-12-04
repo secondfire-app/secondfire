@@ -19722,12 +19722,12 @@ msgstr "Allontana"
 #. placeholder {0}: filters.count
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "{0, plural, one {# filter} other {# filters}}"
-msgstr "{0, plural, one {# filtro} other {# filtri}}"
+msgstr "{0, plural, one {# filtro} many {# filtri} other {# filtri}}"
 
 #. placeholder {0}: picked.length
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "{0, plural, one {Import # bot} other {Import # bots}}"
-msgstr "{0, plural, one {Importa # agente} other {Importa # agenti}}"
+msgstr "{0, plural, one {Importa # agente} many {Importa # agenti} other {Importa # agenti}}"
 
 #. placeholder {0}: entry.label
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
@@ -19746,7 +19746,7 @@ msgstr "Lo sta usando {busyBotName}"
 
 #: apps/web/src/pages/auth/AdminPage.tsx
 msgid "{daysBehind, plural, one {This server is # day behind {latestRelease}.} other {This server is # days behind {latestRelease}.}}"
-msgstr "{daysBehind, plural, one {Il server è indietro di # giorno rispetto alla versione {latestRelease}.} other {Il server è indietro di # giorni rispetto alla versione {latestRelease}.}}"
+msgstr "{daysBehind, plural, one {Il server è indietro di # giorno rispetto alla versione {latestRelease}.} many {Il server è indietro di # giorni rispetto alla versione {latestRelease}.} other {Il server è indietro di # giorni rispetto alla versione {latestRelease}.}}"
 
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "{label} (optional)"
@@ -19754,7 +19754,7 @@ msgstr "{label} (facoltativo)"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "{moreSteps, plural, one {and # more} other {and # more}}"
-msgstr "{moreSteps, plural, one {e un altro} other {e altri #}}"
+msgstr "{moreSteps, plural, one {e # in più} many {e # in più} other {e # in più}}"
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "{name} (deleted)"
@@ -19775,7 +19775,7 @@ msgstr "{name}, chat da leggere in un’altra organizzazione"
 #: apps/mobile/components/thread/products-block.tsx
 #: apps/web/src/pages/shell/chat/products-block.tsx
 msgid "{reviews, plural, one {# review} other {# reviews}}"
-msgstr "{reviews, plural, one {# recensione} other {# recensioni}}"
+msgstr "{reviews, plural, one {# recensione} many {# recensioni} other {# recensioni}}"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "2. Get a sign-in code"

@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   loadBot: vi.fn(),
   back: vi.fn(),
   push: vi.fn(),
+  navigation: { setParams: vi.fn() },
   stopVoicePlayback: vi.fn(),
   stop: vi.fn(),
   speak: vi.fn(),
@@ -125,6 +126,7 @@ vi.mock("./platform/app-foreground", () => ({ useAppForeground: () => true }));
 vi.mock("expo-router", () => ({
   Stack: { Screen: () => null },
   useRouter: () => ({ back: mocks.back, push: mocks.push }),
+  useNavigation: () => mocks.navigation,
   useLocalSearchParams: () => ({ botId: "bot-fixture", focus: mocks.focus }),
   useFocusEffect: (effect: () => (() => void) | undefined) => useEffect(effect, [effect]),
 }));

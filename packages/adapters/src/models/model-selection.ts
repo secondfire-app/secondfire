@@ -888,10 +888,10 @@ export async function validateBotModelChange(
   const selectedProvider = provider ?? defaultModel?.provider;
   const selectedId = model ?? defaultModel?.model;
   if (selectedProvider && selectedId && (changing || thinkingLevel || modelProviderPolicy())) {
-    const policy = koalaModelChoiceError(selectedProvider, selectedId);
-    if (policy) return { ok: false, error: policy };
     if (!modelProviderAllowed(modelProviderAllowlist(), selectedProvider))
       return { ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_ERROR };
+    const policy = koalaModelChoiceError(selectedProvider, selectedId);
+    if (policy) return { ok: false, error: policy };
     const { states } = await loadChatModelConnections(
       changing
         ? {

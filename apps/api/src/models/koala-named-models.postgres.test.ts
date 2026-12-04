@@ -22,8 +22,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Modelli aziendali concessi
     await fx?.cleanup();
   });
   it("espone solo il modello concesso e ritira una scelta salvata quando Koala esclude il modello", async () => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai:api-key");
-    vi.stubEnv("KOALA_MODEL_IDS", "");
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai");
     const ids = [
       ...new Set(
         listAvailablePiCatalog({ openai: "api_key" })
@@ -123,7 +122,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Modelli aziendali concessi
       who: scope.userId,
       allow: true,
     });
-    vi.stubEnv("KOALA_MODEL_IDS", b);
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "anthropic");
     expect((await available()).modelOptions).toEqual([]);
     expect(await api.models.forRole({ role: "main" })).toEqual([]);
     expect(await api.models.credentials()).toEqual([]);

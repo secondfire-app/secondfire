@@ -149,9 +149,7 @@ async function runInSpace(space: Space, options: RunOptions = {}) {
         historyCompactionSummary: null,
         historyCompactedUpToSeq: null,
         nextMessageSeq: 5,
-        ...(space === "legacy"
-          ? {}
-          : { space: { memberships: Array.from({ length: space.members }, (_, id) => ({ id })) } }),
+        ...(space === "legacy" ? {} : { space: { _count: { memberships: space.members } } }),
       })),
     },
     steeringMessage: {

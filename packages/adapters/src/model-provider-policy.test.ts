@@ -58,10 +58,8 @@ describe("model provider policy", () => {
       JSON.parse(buildModelConnectPlaintext({ provider: "xai", maxTokens: 1000 }, stored)),
     ).toMatchObject({ kind: "oauth", maxTokens: 1000 });
     expect(
-      JSON.parse(
-        buildModelConnectPlaintext({ provider: "xai", apiKey: "invented-new-key" }, stored),
-      ),
-    ).toMatchObject({ kind: "api_key" });
+      buildModelConnectPlaintext({ provider: "xai", apiKey: "invented-new-key" }, stored),
+    ).toBe("invented-new-key");
   });
 
   it.each(["github-copilot", "xai"])(

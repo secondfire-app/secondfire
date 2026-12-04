@@ -40,7 +40,7 @@ it.each(readdirSync(directory).filter((locale) => !locale.startsWith(".")))(
       source.map((entry) => entry.key).sort(),
     );
     const missing = translated.filter((entry) => !entry.translation);
-    if (locale === "th") {
+    if (locale === "th" || locale === "vi") {
       const filename = new URL(`${locale}/messages.po`, directory);
       const catalog = await formatter().parse(readFileSync(filename, "utf8"), {
         locale,

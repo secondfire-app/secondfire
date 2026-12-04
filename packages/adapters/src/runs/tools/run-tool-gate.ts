@@ -471,7 +471,7 @@ export async function gateToolCall(
     unattendedWatch ||
     koalaPracticeEmail ||
     koalaAsksByName ||
-    toolRequiresExplicitApproval(name);
+    explicitApproval;
   // No allow rule skips these, and without them the tool needs no approval, so "Always allow"
   // on their card would save a rule that never takes effect.
   const ignoresAllowRules =
@@ -480,6 +480,7 @@ export async function gateToolCall(
     koalaAsksByName ||
     request.ignoresAllowRules;
   const asksEveryTime =
+    explicitApproval ||
     requiresHumanConsent ||
     koalaPracticeEmail ||
     koalaAsksByName ||

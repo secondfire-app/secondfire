@@ -3042,7 +3042,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
     }
     expect(await exports()).toBe(0);
 
-    const appOrigin = "http://127.0.0.1:5173";
+    const appOrigin = testOrigin;
     const allowed: Record<string, string>[] = [
       withSpace,
       { ...withSpace, origin: appOrigin },

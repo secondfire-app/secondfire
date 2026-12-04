@@ -35,7 +35,7 @@ it("provides every memory message in all supported catalogs, including Italian p
   for (const { locale, catalog } of catalogs)
     for (const message of messages) {
       const entry = Object.values(catalog).find((entry) => entry.message === message.message);
-      if (locale === "th" && !entry?.translation) {
+      if ((locale === "th" || locale === "vi") && !entry?.translation) {
         // The new upstream language has no Koala-specific translations yet.
         const pair = Object.entries(catalog).find(([, candidate]) => candidate === entry);
         expect(pair, message.message).toBeDefined();
@@ -89,7 +89,7 @@ it("translates neural map search and first-link guidance in every catalog", asyn
       const translated = Object.values(catalog).find(
         (entry) => entry.message === message,
       )?.translation;
-      if (locale === "th" && !translated) {
+      if ((locale === "th" || locale === "vi") && !translated) {
         const pair = Object.entries(catalog).find(([, entry]) => entry.message === message);
         expect(pair, message).toBeDefined();
         expect(translated, message).toBe("");

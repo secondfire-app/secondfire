@@ -179,6 +179,8 @@ export const memoryTools: ToolHandlers = {
   async remember(ctx, call) {
     const { deps, runId, bot, thread, context, run } = ctx;
     const { args } = call;
+    if (args.operations !== undefined || args.until !== undefined)
+      return call.finish({ error: "Save one fact at a time with content and old_text." });
     // One document per bot keeps the size cap meaningful.
     const path =
       typeof args.path === "string" && koalaUseExplicitMemoryPath(args.path.trim()) !== undefined

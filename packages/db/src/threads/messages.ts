@@ -9,7 +9,7 @@ import {
   withTransactionRetry,
 } from "../database/transaction-retry.js";
 import { koalaRecordChatMessage } from "../koala-chats-provenance.js";
-import { markThreadUnreadForMembers } from "./thread-reads.js";
+import { markThreadReadForAuthor, markThreadUnreadForMembers } from "./thread-reads.js";
 
 /** The passages a stored reply quotes, for showing it; none when the column is empty or unreadable. */
 export function storedReplyQuotes(message: { id: string; replyQuotes?: unknown }): ReplyQuote[] {
@@ -416,6 +416,13 @@ export async function createThreadMessageInTransaction(
       spaceId: thread.spaceId,
       seq: thread.nextMessageSeq - 1,
       exceptUserId: input.authorUserId,
+    });
+  }
+  if (input.role === "user" && input.authorUserId !== undefined) {
+    await markThreadReadForAuthor(tx, {
+      threadId: input.threadId,
+      userId: input.authorUserId,
+      seq: thread.nextMessageSeq - 1,
     });
   }
   return message;

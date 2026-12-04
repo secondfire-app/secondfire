@@ -9,12 +9,12 @@ const compiledCatalogs = import.meta.glob<{ messages: Record<string, unknown> }>
 const compiled = (locale: string) =>
   compiledCatalogs[`../../../../packages/i18n/locales/${locale}/messages.po`]!.messages;
 
-it("ships the two person-call messages in all 17 catalogs, with English fallback for new Thai entries", async () => {
+it("ships the two person-call messages in all 18 catalogs, with English fallback for new Thai and Vietnamese entries", async () => {
   const root = new URL("../../../../packages/i18n/locales/", import.meta.url);
   const locales = readdirSync(root, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
-  expect(locales).toHaveLength(17);
+  expect(locales).toHaveLength(18);
   for (const locale of locales) {
     const filename = new URL(`${locale}/messages.po`, root);
     const raw = readFileSync(filename, "utf8");
@@ -29,7 +29,7 @@ it("ships the two person-call messages in all 17 catalogs, with English fallback
     expect(catalog["koala.person"], locale).toBeDefined();
     expect(notice, locale).toBeDefined();
     for (const entry of [catalog["koala.person"]!, notice!]) {
-      if (locale === "th" && !entry.translation) {
+      if ((locale === "th" || locale === "vi") && !entry.translation) {
         const id = Object.entries(catalog).find(([, value]) => value === entry)![0];
         expect(entry.translation).toBe("");
         expect(compiled(locale)[id], entry.message).toBeDefined();

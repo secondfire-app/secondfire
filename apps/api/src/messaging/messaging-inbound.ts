@@ -1611,6 +1611,7 @@ async function handleChannelEvent(
       where: { id: member.identityId! },
     });
     if (!identity || (await accountDeactivated(deps.prisma, identity.userId))) continue;
+    if (await spacePaused(deps.prisma, identity.spaceId)) continue;
     const thread = await deps.prisma.thread.findFirst({ where: { primaryBotId: identity.botId } });
     if (!thread) continue;
     const target = {

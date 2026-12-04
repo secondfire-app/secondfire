@@ -85,6 +85,16 @@ describe.skipIf(!enabled)("MCP server health (PostgreSQL)", () => {
           createdByUserId: people.owner,
         },
       });
+      await prisma.spaceMember.createMany({
+        data: Object.entries(people).map(([role, userId]) => ({
+          id: userId,
+          organizationId,
+          spaceId,
+          userId,
+          role,
+          createdAt: new Date(),
+        })),
+      });
       const remote = {
         transport: "streamable_http",
         endpoint: "https://mcp.tracker.example.test/mcp",

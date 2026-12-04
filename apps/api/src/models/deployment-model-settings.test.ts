@@ -73,8 +73,8 @@ const choice = { provider: "anthropic", modelId: "claude-sonnet-5" };
 afterEach(() => vi.unstubAllEnvs());
 
 describe("the model an admin sets for everyone", () => {
-  it("refuses a connection type excluded by Koala before checking or saving its key", async () => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "anthropic:oauth");
+  it("refuses a provider outside the deployment allowlist before checking or saving its key", async () => {
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
     const { deps, secrets, modelConnectionCheck, row } = setup();
     const fetch = vi.fn();
     deps.modelConnectionFetch = fetch;
@@ -85,7 +85,9 @@ describe("the model an admin sets for everyone", () => {
     expect(modelConnectionCheck).not.toHaveBeenCalled();
     expect(secrets.put).not.toHaveBeenCalled();
     expect(row()).toBeNull();
-    expect((await getDeploymentModelSettings(deps, admin)).providers).toEqual([]);
+    expect((await getDeploymentModelSettings(deps, admin)).providers.map(({ id }) => id)).toEqual([
+      "openrouter",
+    ]);
   });
 
   it("refuses Claude subscription material before any network check or saved deployment change", async () => {

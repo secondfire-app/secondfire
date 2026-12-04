@@ -55,7 +55,7 @@ vi.mock("@lingui/react/macro", () => {
 });
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@rakazo/ui-web", async (importOriginal) => {
-  const { Disclosure, Label, OptionSelect, Switch, useCopyText } =
+  const { Disclosure, Label, OptionSelect, Switch, SwitchField, useCopyText } =
     await importOriginal<typeof UiWeb>();
   const Container = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
@@ -78,6 +78,7 @@ vi.mock("@rakazo/ui-web", async (importOriginal) => {
     Input: (props: ComponentProps<"input">) => <input {...props} />,
     OptionSelect,
     Switch,
+    SwitchField,
     Label,
     useCopyText,
   };

@@ -2,7 +2,7 @@ import type { ComputerRef } from "@rakazo/adapter-kit";
 import { encodeLoginSecret } from "@rakazo/contracts";
 import { runLoginKind } from "@rakazo/db";
 import { addKoalaTestComputerRows } from "@rakazo/db/koala-access-test-support";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
 import { createRunExecutor, testCompanyModel } from "../../koala-access-executor.test-support.js";
 import { encodeRunLogin } from "../../secrets/bot-secrets.js";
@@ -301,8 +301,12 @@ const requestLogin = (extra: Record<string, unknown> = {}) => ({
   args: { label: "Sign in", purpose: "password", credential: DESTINATION, ...extra },
 });
 
+beforeEach(() => {
+  vi.stubEnv("RAKAZO_LOCAL_MODELS", "local-model");
+});
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe("request_secret for a website login", () => {

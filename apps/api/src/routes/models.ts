@@ -3,7 +3,6 @@ import { isSignInRetryRequest, isTransientModelError } from "@rakazo/adapter-kit
 import type { PiOAuthPersist } from "@rakazo/adapters";
 import {
   allowedModelProviderCatalog,
-  assertModelProviderAllowed,
   assertUpstreamModelProviderAllowed,
   companyModelForChoice,
   compatibleEndpointPreset,
@@ -71,14 +70,6 @@ import {
 import type { RouterContext } from "./context.js";
 import { organizationModelConnectionRoutes } from "./organization-model-connections.js";
 
-export function assertAllowedConnection(provider: string, type: "oauth" | "api-key") {
-  try {
-    assertModelProviderAllowed(provider, type);
-  } catch (error) {
-    throw new ORPCError("BAD_REQUEST", { message: (error as Error).message });
-  }
-}
-
 /** What a probe found wrong with the server or its details is the member's to fix. */
 function probeRefusal(
   error: unknown,
@@ -96,7 +87,7 @@ function probeRefusal(
 function companySignInSaver(ctx: RouterContext) {
   return (actor: Actor): PiOAuthPersist<ModelCredential> =>
     async (login) => {
-      assertAllowedConnection(login.provider, "oauth");
+      assertUpstreamModelProviderAllowed(login.provider);
       const id = login.credentialId?.replace(/^organization:/, "");
       const existing = id
         ? await runAsSystem("recheck the organization sign-in before saving", async () => {
@@ -350,7 +341,7 @@ export function modelsRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       connect: authed.models.connect.handler(async ({ context, input }) => {
-        assertAllowedConnection(input.provider, "api-key");
+        assertUpstreamModelProviderAllowed(input.provider);
         const org = await runAsSystem("authorize company model setup", () =>
           managedOrganizationId(deps.prisma, context.actor),
         );
@@ -422,7 +413,7 @@ export function modelsRoutes(ctx: RouterContext) {
       }),
       probeOpenAiCompatible: authed.models.probeOpenAiCompatible.handler(
         async ({ context, input }) => {
-          assertAllowedConnection(OPENAI_COMPATIBLE_PROVIDER_ID, "api-key");
+          assertUpstreamModelProviderAllowed(OPENAI_COMPATIBLE_PROVIDER_ID);
           const org = await runAsSystem("authorize the company model catalog probe", () =>
             managedOrganizationId(deps.prisma, context.actor),
           );
@@ -492,7 +483,7 @@ export function modelsRoutes(ctx: RouterContext) {
         },
       ),
       probeCatalog: authed.models.probeCatalog.handler(async ({ context, input }) => {
-        assertAllowedConnection(input.provider, "api-key");
+        assertUpstreamModelProviderAllowed(input.provider);
         if (
           !(await runAsSystem("authorize the company provider catalog probe", () =>
             managedOrganizationId(deps.prisma, context.actor),
@@ -514,7 +505,7 @@ export function modelsRoutes(ctx: RouterContext) {
         }
       }),
       beginOAuth: authed.models.beginOAuth.handler(async ({ context, input }) => {
-        assertAllowedConnection(input.provider, "oauth");
+        assertUpstreamModelProviderAllowed(input.provider);
         const org = await runAsSystem("authorize company subscription setup", () =>
           managedOrganizationId(deps.prisma, context.actor),
         );
@@ -603,7 +594,7 @@ export function modelsRoutes(ctx: RouterContext) {
         if (result.status === "error") {
           throw new ORPCError("NOT_FOUND", { message: result.error });
         }
-        assertAllowedConnection(result.provider, "oauth");
+        assertUpstreamModelProviderAllowed(result.provider);
         // The save already counted the connection.
         return result.value;
       }),

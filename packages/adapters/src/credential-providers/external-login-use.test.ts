@@ -290,6 +290,7 @@ async function world(options: WorldOptions = {}) {
       loadTrustedSites: async () => new Set<string>(),
       loadTrustedConnectors: async () => new Set<string>(),
       receivedOutsideMessage: async () => options.outsideMessage ?? false,
+      needsEventApproval: async () => false,
     },
     providers: { browser },
     secrets,

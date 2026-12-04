@@ -478,16 +478,19 @@ describePostgres("background video delivery (PostgreSQL)", () => {
         },
       }),
     );
-    expect(await queuedMediaMicros(prisma, h.user.id)).toBe(40_000);
-    await prisma.$transaction((tx) =>
-      chargeMedia(tx, {
-        organizationId: h.user.id,
-        source: `media:${image.id}`,
-        kind: "image",
-        amountMicros: 40_000,
-      }),
+    const queued = () => runAsTenant(h.tenant, () => queuedMediaMicros(prisma, h.user.id));
+    expect(await queued()).toBe(40_000);
+    await runAsTenant(h.tenant, () =>
+      prisma.$transaction((tx) =>
+        chargeMedia(tx, {
+          organizationId: h.user.id,
+          source: `media:${image.id}`,
+          kind: "image",
+          amountMicros: 40_000,
+        }),
+      ),
     );
-    expect(await queuedMediaMicros(prisma, h.user.id)).toBe(0);
+    expect(await queued()).toBe(0);
   });
 
   it("counts only the image holds made before the one being checked", async () => {
@@ -516,7 +519,9 @@ describePostgres("background video delivery (PostgreSQL)", () => {
     await hold(0, new Date(now - 2_000));
     const middle = await hold(1, new Date(now - 1_000));
     await hold(2, new Date(now));
-    expect(await queuedMediaMicros(prisma, h.user.id, middle)).toBe(80_000);
+    expect(await runAsTenant(h.tenant, () => queuedMediaMicros(prisma, h.user.id, middle))).toBe(
+      80_000,
+    );
   });
 
   it("still delivers when the turn that asked was stopped or closed", async () => {

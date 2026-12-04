@@ -1,7 +1,6 @@
 import type { PrismaClient } from "@rakazo/db";
 import { runAsTenant } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { logModelSignIn } from "./model-sign-in-log.js";
 import type { PiOAuthEnd, PiOAuthPending } from "./pi-oauth-ended.js";
 import { PENDING_SIGN_IN_COLUMNS, pendingSignInOfRow } from "./pi-oauth-ended.js";
 
@@ -51,25 +50,18 @@ export function oauthProviderKey(userId: string, provider: string): string {
 }
 
 /** Marks a device-code sign-in its app left, on the row the process exchanging with the
- *  provider holds; false when no such row is waiting. Logs the leave when `log` is set. */
-export async function markLeft(prisma: SignInRows, ref: RowRef, log: boolean): Promise<boolean> {
+ *  provider holds; false when no such row is waiting. */
+export async function markLeft(prisma: SignInRows, ref: RowRef): Promise<boolean> {
   const held = {
     ...rowOf(ref),
     status: { in: ["pending", "saving"] },
     ciphertext: null,
     leaseExpiresAt: { gt: new Date() },
   };
-  const row = await runAsTenant(ref, async () => {
-    const marked = await prisma.modelOAuthSession.updateMany({
-      where: held,
-      data: { leftAt: new Date() },
-    });
-    return marked.count === 1
-      ? prisma.modelOAuthSession.findFirst({ where: rowOf(ref), select: PENDING_SIGN_IN_COLUMNS })
-      : null;
-  });
-  if (log && row) logModelSignIn({ ...pendingSignInOfRow(row), id: ref.id }, "left");
-  return row !== null;
+  const marked = await runAsTenant(ref, () =>
+    prisma.modelOAuthSession.updateMany({ where: held, data: { leftAt: new Date() } }),
+  );
+  return marked.count === 1;
 }
 
 /** The sign-in as it ended, marked left when its app left through another process. */

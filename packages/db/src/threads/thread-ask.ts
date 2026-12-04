@@ -428,6 +428,29 @@ async function commitAnswerRunInput(
       if (input.answer === KOALA_ALWAYS_KIND && !pendingAsk.koalaKindRule) return null;
       approvalUserId = input.answeredByUserId;
     }
+    if (input.answer === "always") {
+      if (run.userId !== input.answeredByUserId) return null;
+      // A request to a site allows only that site. A batch allows its individual actions.
+      const site = alwaysAllowedSite(approvalEffect);
+      let tools: NonNullable<ReturnType<typeof storedBatchActions>> = [];
+      if (!site && approvalEffect.kind !== "web_fetch") {
+        try {
+          const actions = storedBatchActions(approvalEffect.batchActions, approvalEffect.id) ?? [
+            approvalEffect.kind,
+          ];
+          tools = await currentBatchStandingApproval(
+            tx,
+            actions.filter((tool) => typeof tool !== "string" || toolAllowsStandingApproval(tool)),
+          );
+        } catch (error) {
+          if (!(error instanceof JsonColumnMismatchError)) throw error;
+          reportJsonColumnOnce("Skipping standing approval for invalid batch actions", error.row);
+        }
+      }
+      standingApproval = { site, tools };
+      // A legacy card can still acknowledge one call. Show what was actually approved.
+      if (!site && tools.length === 0) approvalAnswer = "allow";
+    }
   }
 
   // A composer reply to the creation intro or a daily check-in starts the user's turn.
@@ -560,12 +583,6 @@ async function commitAnswerRunInput(
         },
         approvalEffect!.request,
       );
-    // "Always" on a card for a request to a site allows that site, never every site the tool can
-    // reach, and on a batch allows each action in it, never every action the batch tool can run.
-    const site = alwaysAllowedSite(approvalEffect!);
-    const tools = storedBatchActions(approvalEffect!.batchActions, approvalEffect!.id) ?? [
-      approvalEffect!.kind,
-    ];
     // The kind of action is the one the server wrote on the card, never one the client chose.
     if (input.answer === KOALA_ALWAYS_KIND && pendingAsk.koalaKindRule) {
       await saveApprovalRule(
@@ -578,7 +595,8 @@ async function commitAnswerRunInput(
         },
       );
     }
-    if (input.answer === "always" && (site || approvalEffect!.kind !== "web_fetch")) {
+    if (standingApproval) {
+      const { site, tools } = standingApproval;
       // Saved where the member's confirmations apply in this Space: the account or its override.
       for (const tool of site ? [site] : tools) {
         const target =

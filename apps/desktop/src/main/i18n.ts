@@ -1,4 +1,5 @@
 import { BRAND_FULL_NAME, withBrandName } from "@rakazo/contracts/brand";
+import { registerTestLocaleReset } from "@rakazo/core/test-locale";
 import type { TextDirection } from "@rakazo/core/text-direction";
 import { textDirectionForLocale } from "@rakazo/core/text-direction";
 import { translate } from "@rakazo/core/translate";
@@ -12,11 +13,13 @@ export const SETUP_BRAND_MESSAGES: Readonly<Record<string, string>> = {
 };
 
 export type DesktopLocale = "en" | DesktopCatalogTag;
-const ENGLISH_MESSAGES: DesktopMessages = {};
+const ENGLISH_MESSAGES = Object.fromEntries(
+  Object.keys(loadDesktopCatalog("it") ?? {}).map((message) => [message, message]),
+) satisfies DesktopMessages;
 const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/;
 
 let activeLocale: DesktopLocale = "it";
-let activeMessages = loadDesktopCatalog("it") ?? ENGLISH_MESSAGES;
+let activeMessages = brandedMessages("it");
 let reportedLocale: string | null = null;
 /** The language last written to disk, so the same one is not written twice. */
 let writtenLocale: string | null = null;
@@ -30,15 +33,19 @@ export function desktopLocale(): DesktopLocale {
   return activeLocale;
 }
 
-/** The active translations, keyed by the English text; empty for English. */
+/** The active translations, keyed by the English text. */
 export function desktopMessages(): DesktopMessages {
-  return { ...activeMessages, ...SETUP_BRAND_MESSAGES };
+  return activeMessages;
+}
+
+function brandedMessages(locale: DesktopLocale): DesktopMessages {
+  const messages = locale === "en" ? ENGLISH_MESSAGES : loadDesktopCatalog(locale);
+  return { ...withBrandName(messages ?? ENGLISH_MESSAGES), ...SETUP_BRAND_MESSAGES };
 }
 
 function activateLocale(locale: DesktopLocale): void {
-  const messages = locale === "en" ? ENGLISH_MESSAGES : loadDesktopCatalog(locale);
-  activeLocale = messages === undefined ? "en" : locale;
-  activeMessages = messages ?? ENGLISH_MESSAGES;
+  activeLocale = locale !== "en" && loadDesktopCatalog(locale) === undefined ? "en" : locale;
+  activeMessages = brandedMessages(activeLocale);
 }
 
 export function desktopDirection(): TextDirection {
@@ -61,12 +68,12 @@ export function isLanguageTag(value: unknown): value is string {
   return typeof value === "string" && value.length <= 35 && LANGUAGE_TAG.test(value);
 }
 
-/** The language chosen in the app beats the system's; one the desktop has no catalog for is English. */
+/** Before the user chooses a language Koala starts in Italian. */
 export function resolveDesktopLocale(
   reported: string | null,
-  systemLanguage: string | undefined,
+  _systemLanguage: string | undefined,
 ): DesktopLocale {
-  return matchUiLocale(reported ?? systemLanguage ?? "it", desktopCatalogTags);
+  return matchUiLocale(reported ?? "it", desktopCatalogTags);
 }
 
 const localeListeners = new Set<() => void>();
@@ -79,7 +86,7 @@ export function onDesktopLocaleChange(listener: () => void): () => void {
   };
 }
 
-/** Before any server page loads: the last language the app reported, else the system's. */
+/** Before any server page loads, use the saved language or Italian. */
 export function startDesktopLocale(
   saved: string | null,
   systemLanguage: string | undefined,
@@ -118,3 +125,8 @@ export function createLocaleHandler(save: (locale: string) => Promise<void>, onC
     return saving;
   };
 }
+
+registerTestLocaleReset(() => {
+  startDesktopLocale(null, undefined);
+  saving = Promise.resolve();
+});

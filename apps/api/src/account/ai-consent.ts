@@ -206,10 +206,16 @@ export async function aiConsentStatus(
           credential: null,
           connectionId: connection.id,
           thinkingLevel: null,
+          optional: true,
         });
       }
     }
-    const otherChoices: ModelRoleChoice[] = [...roleChoices];
+    const otherChoices: Array<ModelRoleChoice & { optional?: boolean }> = roleChoices.map(
+      (choice) => ({
+        ...choice,
+        optional: choice.role === "main" && choice.position > 0,
+      }),
+    );
     if (deps.env.teamChatJudgeProvider && deps.env.teamChatJudgeModel)
       otherChoices.push({
         provider: deps.env.teamChatJudgeProvider,
@@ -231,13 +237,16 @@ export async function aiConsentStatus(
           connectionId: id,
           credential: null,
           thinkingLevel: null,
+          optional: choice.optional,
         });
     }
-    const models = new Map(
-      selected
-        .filter((model) => model.provider)
-        .map((model) => [JSON.stringify([model.provider, model.id, model.connectionId]), model]),
-    );
+    const models = new Map<string, (typeof selected)[number]>();
+    for (const model of selected) {
+      if (!model.provider) continue;
+      const key = JSON.stringify([model.provider, model.id, model.connectionId]);
+      const existing = models.get(key);
+      if (!existing || (existing.optional && !model.optional)) models.set(key, model);
+    }
     const gateway = koalaGateway(deps.prisma);
     for (const model of models.values()) {
       let credential: ReturnType<typeof parseModelSecret> | undefined;
@@ -279,6 +288,7 @@ export async function aiConsentStatus(
           baseUrl: target.endpoint,
           use: "model",
         }),
+        model.optional,
       );
     }
   }

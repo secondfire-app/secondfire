@@ -475,11 +475,11 @@ describe("OIDC environment", () => {
     );
   });
   it("reads USER_DEVICES_ENABLED strictly and refuses a value it can't read", () => {
-    expect(loadEnv(base).userDevicesEnabled).toBe(true);
-    for (const value of ["", "  ", "true", "TRUE", "1"]) {
+    expect(loadEnv(base).userDevicesEnabled).toBe(false);
+    for (const value of ["true", "TRUE", "1"]) {
       expect(loadEnv({ ...base, USER_DEVICES_ENABLED: value }).userDevicesEnabled).toBe(true);
     }
-    for (const value of ["false", "FALSE", "False", " false ", "0"]) {
+    for (const value of ["", "  ", "false", "FALSE", "False", " false ", "0"]) {
       expect(loadEnv({ ...base, USER_DEVICES_ENABLED: value }).userDevicesEnabled).toBe(false);
     }
     for (const value of ["no", "off", "flase"]) {
@@ -690,7 +690,7 @@ describe("RAKAZO_EXTRA_AUTH_ORIGINS", () => {
   });
 });
 
-describe("KOALA_MODEL_PROVIDERS startup validation", () => {
+describe("retired KOALA_MODEL_PROVIDERS setting", () => {
   it.each([
     "unknown:oauth",
     "xai:sign-in",
@@ -700,13 +700,8 @@ describe("KOALA_MODEL_PROVIDERS startup validation", () => {
     "xai:oauth,",
     ",",
     "openai:oauth",
-  ])("rejects the invalid entry %s before startup", (value) => {
-    expect(() => loadEnv({ ...base, KOALA_MODEL_PROVIDERS: value })).toThrow(
-      "KOALA_MODEL_PROVIDERS",
-    );
-    expect(() => loadEnv({ ...base, KOALA_MODEL_PROVIDERS: value })).toThrow(
-      `entry "${value.includes(",") ? "" : value}"`,
-    );
+  ])("starts the API without the obsolete restriction %s", (value) => {
+    expect(loadEnv({ ...base, KOALA_MODEL_PROVIDERS: value })).toEqual(loadEnv(base));
   });
 
   it.each([
@@ -716,8 +711,8 @@ describe("KOALA_MODEL_PROVIDERS startup validation", () => {
     " openai-codex:oauth , xai:oauth,xai:oauth ",
     "anthropic:api-key",
     "openai-codex:oauth,anthropic:oauth,xai:oauth",
-  ])("accepts the valid personal policy %j at startup", (value) => {
-    expect(() => loadEnv({ ...base, KOALA_MODEL_PROVIDERS: value })).not.toThrow();
+  ])("keeps the original provider settings with legacy value %j", (value) => {
+    expect(loadEnv({ ...base, KOALA_MODEL_PROVIDERS: value })).toEqual(loadEnv(base));
   });
 });
 

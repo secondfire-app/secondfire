@@ -153,7 +153,7 @@ it.each(["complete", "finish"] as const)(
       persist,
     });
     try {
-      vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+      vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "xai");
       control.resolve(0);
       await flushMicrotasks();
       await expect(control.logins[method](started.loginId, actor)).rejects.toThrow(
@@ -2530,7 +2530,7 @@ describe("PiOAuthLogins across API processes", () => {
     });
     await before.logins.abortAll();
     try {
-      vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth");
+      vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai-codex");
       await expect(
         after.logins.submit(started.loginId, member, "invented-code", persist),
       ).rejects.toThrow("This provider or connection type is not allowed.");

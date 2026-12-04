@@ -229,10 +229,9 @@ describePostgres("caller and tenant scoping (PostgreSQL)", () => {
             () => "admitted",
             () => "refused",
           );
-          expect(result).toBe(provider === "openai-codex" ? "admitted" : "refused");
+          expect(result).toBe("admitted");
           const opened = load.mock.calls.map((call) => call[1]);
-          if (provider === "openai-codex") expect(opened).toContain(material.id);
-          else expect(opened).not.toContain(material.id);
+          expect(opened).toContain(material.id);
           expect(opened).not.toContain(ownSecret);
         } finally {
           await system.organizationModelConnection.delete({ where: { id: companyId } });
