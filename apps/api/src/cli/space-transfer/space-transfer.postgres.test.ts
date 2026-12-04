@@ -574,6 +574,9 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
       await sourcePool.query(`DELETE FROM koala_company_models WHERE "connectionId" = $1`, [
         seeded.modelConnection,
       ]);
+      // Grant changes advance the source permission revision even after undoing the grant.
+      bundle = await exportBundle();
+      end = JSON.parse(bundle.toString("utf8").trimEnd().split("\n").at(-1)!) as BundleEnd;
     }
   });
 
