@@ -80,7 +80,7 @@ describe("run media sources", () => {
   });
 
   it("keeps a provider excluded by Koala out of company media connections", async () => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "anthropic:api-key");
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "anthropic");
     const setup = deps({ id: "connection", provider: "openai" });
     const sources = await resolveRunMediaSources(setup, scope);
     expect(await settle(sources.image)).toEqual({ record: { kind: "hosted" }, provider: "fake" });

@@ -516,9 +516,7 @@ export function botsRoutes(ctx: RouterContext) {
               ? {
                   modelProvider: provider,
                   modelId: model,
-                  ...(input.modelCredentialId !== undefined
-                    ? { modelCredentialId: input.modelCredentialId }
-                    : {}),
+                  modelCredentialId,
                 }
               : {}),
             ...(input.thinkingLevel !== undefined ? { thinkingLevel } : {}),

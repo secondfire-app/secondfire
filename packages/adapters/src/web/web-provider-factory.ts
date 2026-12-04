@@ -3,8 +3,6 @@ import { FakeWebProvider } from "../providers/web/fake/fake-web.js";
 import { KeenableWebProvider } from "../providers/web/keenable/keenable-web.js";
 import { KeylessHttpWebProvider } from "../providers/web/keyless-http/keyless-http-web.js";
 import { ParallelWebProvider } from "../providers/web/parallel/parallel-web.js";
-import type { JsonWebSearch } from "./json-web-search.js";
-import { webWithJsonSearch } from "./json-web-search.js";
 import { webWithFetchFallback, webWithProviderFallbacks } from "./web-fetch-fallback.js";
 
 type WebProviderOptions = ConstructorParameters<typeof KeylessHttpWebProvider>[0];
@@ -13,7 +11,6 @@ type WebProviderSelection = {
   provider: WebProvider;
   reader: WebProvider;
   directFallback?: boolean;
-  usesSharedSearchKey?: boolean;
 };
 
 /**
@@ -49,9 +46,6 @@ export function createWebProvider(
   }
 
   const fallbacks = fallbackKinds.map((name) => singleWebProvider(name, direct, options));
-  if ([primary, ...fallbacks].filter(({ usesSharedSearchKey }) => usesSharedSearchKey).length > 1) {
-    throw new Error("Choose only one of Brave, Exa, or Octen per WEB_SEARCH_API_KEY");
-  }
   const otherReaders = new Set([...fallbacks.map(({ reader }) => reader), direct]);
   otherReaders.delete(primary.reader);
   return webWithProviderFallbacks(
@@ -71,14 +65,6 @@ function singleWebProvider(
     reader: provider,
     directFallback,
   });
-  const jsonSearch = (
-    load: () => Promise<JsonWebSearch>,
-    usesSharedSearchKey: boolean,
-  ): WebProviderSelection => ({
-    provider: webWithJsonSearch({ id: kind, keyless: !usesSharedSearchKey }, direct, load, options),
-    reader: direct,
-    usesSharedSearchKey,
-  });
   switch (kind) {
     case "parallel":
     case "keenable": {
@@ -87,7 +73,7 @@ function singleWebProvider(
       // A person's single-URL approval covers the destination itself, never a third-party relay.
       const direct = new KeylessHttpWebProvider(options);
       provider.fetchOnce = direct.fetchOnce.bind(direct);
-      return ownReader(provider);
+      return ownReader(provider, true);
     }
     case "fake":
       return ownReader(new FakeWebProvider());

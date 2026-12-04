@@ -514,12 +514,10 @@ describe("a first load that sends an empty space to onboarding", () => {
     expect(pageShown).toBe("onboarding");
   });
 
-  it("carries the linked pricing plan into onboarding", async () => {
+  it("opens onboarding without taking the original pricing plan", async () => {
     await openApp("/app?plans=pro&interval=month");
     await act(async () => answerFirstLoad());
-    expect(window.location.pathname + window.location.search).toBe(
-      "/onboarding?plans=pro&interval=month",
-    );
+    expect(window.location.pathname + window.location.search).toBe("/onboarding");
   });
 
   it("stays on onboarding when the roster is re-read while onboarding's code loads", async () => {

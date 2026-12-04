@@ -5,6 +5,7 @@ import type { Dispatcher } from "undici";
 import { Agent, EnvHttpProxyAgent } from "undici";
 import { pacerTokensPerMinute } from "../../../models/endpoints/token-pacer.js";
 import { declaredVisionModelIds, inputModalities } from "../../../models/model-modalities.js";
+import { ADDRESS_ATTEMPT_TIMEOUT_MS } from "../../../network/proxy-dispatcher.js";
 import { fetchPairedWithDispatcher } from "../../../network/undici-fetch.js";
 import { MODEL_STREAM_AGENT_TIMEOUTS } from "../pi-runtime-limits.js";
 import { splitLeadingThinkBlock } from "../stream/pi-think-tags.js";
@@ -88,11 +89,15 @@ function nodeFetchUsesEnvProxy(): boolean {
 /** A queued local server can stay silent for minutes; the runtime's own timeouts bound it. */
 export function localModelFetch(baseFetch?: typeof globalThis.fetch): typeof globalThis.fetch {
   let dispatcher: Dispatcher;
+  const options = {
+    ...MODEL_STREAM_AGENT_TIMEOUTS,
+    connect: { autoSelectFamilyAttemptTimeout: ADDRESS_ATTEMPT_TIMEOUT_MS },
+  };
   if (!koalaLoopback(localBaseUrl()) && nodeFetchUsesEnvProxy()) {
-    proxyDispatcher ??= new EnvHttpProxyAgent(MODEL_STREAM_AGENT_TIMEOUTS);
+    proxyDispatcher ??= new EnvHttpProxyAgent(options);
     dispatcher = proxyDispatcher;
   } else {
-    directDispatcher ??= new Agent(MODEL_STREAM_AGENT_TIMEOUTS);
+    directDispatcher ??= new Agent(options);
     dispatcher = directDispatcher;
   }
   const transport = fetchPairedWithDispatcher(baseFetch);

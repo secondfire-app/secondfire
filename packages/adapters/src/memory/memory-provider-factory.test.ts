@@ -76,7 +76,7 @@ afterEach(() => {
 });
 
 describe("SpaceMemoryProviderResolver", () => {
-  it("uses the Space owner's account connection when the Space has none of its own", async () => {
+  it("does not inherit a legacy external memory connection from the Space owner", async () => {
     const { resolver, prisma, secrets } = resolverFor(
       JSON.stringify({
         provider: "supermemory",
@@ -101,18 +101,12 @@ describe("SpaceMemoryProviderResolver", () => {
     };
     Object.assign(prisma, { secret, spaceMember });
 
-    expect(await resolver.resolve("space-1")).toMatchObject({ defaultScope: "shared" });
-    expect(secret.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          userId: "owner",
-          spaceId: null,
-          organizationId: null,
-          kind: "memory-provider-account",
-        },
-      }),
+    expect(await resolver.resolve("space-1")).toBeNull();
+    expect(prisma.spaceMemoryConfig.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { spaceId: "space-1" } }),
     );
-    expect(secrets.load).toHaveBeenCalledWith("sealed", "account-secret");
+    expect(secret.findFirst).not.toHaveBeenCalled();
+    expect(secrets.load).not.toHaveBeenCalled();
   });
   it("runs without memory when the owner's account record no longer reads as a connection", async () => {
     const { resolver, prisma } = resolverFor("not json");

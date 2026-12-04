@@ -131,20 +131,14 @@ describe("ticket tools", () => {
     expect(listed.description).toBe(`${"x".repeat(198)}…`);
   });
 
-  it("can list archived tickets regardless of whether their status is closed", async () => {
+  it("refuses the archive without reading tickets even when they are closed", async () => {
     const findMany = vi.fn(async () => [ticket({ status: "closed", archivedAt: NOW })]);
     const prisma = { ...boardSpace(), ticket: { findMany } };
 
     await expect(
       listBoardTickets({ prisma } as never, { spaceId: "ws", archived: true }),
-    ).resolves.toEqual({
-      tickets: [expect.objectContaining({ status: "closed", archivedAt: NOW.toISOString() })],
-    });
-    expect(findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { spaceId: "ws", boardId: "board-1", archivedAt: { not: null } },
-      }),
-    );
+    ).resolves.toEqual({ error: "Ticket archive unavailable." });
+    expect(findMany).not.toHaveBeenCalled();
   });
 
   it("pages older tickets with a cursor and rejects a bad one", async () => {
@@ -180,7 +174,6 @@ describe("ticket tools", () => {
         ...visibleTicketWhere,
         spaceId: "ws",
         boardId: "board-1",
-        archivedAt: null,
         status: { not: "closed" },
         OR: [
           { createdAt: { lt: rows[49]!.createdAt } },
@@ -381,28 +374,24 @@ function mutationDeps(initial = ticket()) {
 }
 
 describe("ticket mutations", () => {
-  it("archives and restores a ticket without changing its status or reference", async () => {
+  it("refuses archiving and restoring a ticket when archive is unavailable", async () => {
     const { deps } = mutationDeps();
     const input = { spaceId: "ws", userId: "user-1", id: "t1" };
     const archived = await updateTicket(deps, { ...input, archived: true });
-    expect(archived).toHaveProperty("ticket.archivedAt", expect.any(String));
+    expect(archived).toEqual({ error: "Ticket archive unavailable." });
     await expect(updateTicket(deps, { ...input, archived: false })).resolves.toEqual({
-      ticket: expect.objectContaining({ ref: "RAK-1", status: "todo", archivedAt: null }),
+      error: "Ticket archive unavailable.",
     });
   });
 
-  it("wakes the existing assignee once when an archived ticket is restored", async () => {
+  it("does not wake an existing assignee on either refused restore", async () => {
     const { deps, changes } = mutationDeps(ticket({ archivedAt: NOW }));
     const restore = { spaceId: "ws", userId: "user-1", id: "t1", archived: false };
 
     await updateTicket(deps, restore);
     await updateTicket(deps, restore);
 
-    expect(changes).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({ assigneeBotId: "bot-1", wakeAssignee: true }),
-    );
-    expect(changes).toHaveBeenNthCalledWith(2, expect.objectContaining({ wakeAssignee: false }));
+    expect(changes).not.toHaveBeenCalled();
   });
 
   it.each([

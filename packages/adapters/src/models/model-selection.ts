@@ -883,7 +883,10 @@ export async function validateBotModelChange(
   const scope = { userId: input.userId, spaceId: input.spaceId };
   const { provider, model } = input;
   const thinkingLevel = input.thinkingLevel ?? null;
-  const changing = provider !== input.current?.provider || model !== input.current?.model;
+  const changing =
+    provider !== input.current?.provider ||
+    model !== input.current?.model ||
+    (input.credentialId ?? null) !== (input.current?.credentialId ?? null);
   const defaultModel = (!provider || !model) && thinkingLevel ? await deps.defaultModel() : null;
   const selectedProvider = provider ?? defaultModel?.provider;
   const selectedId = model ?? defaultModel?.model;
@@ -906,18 +909,20 @@ export async function validateBotModelChange(
         : deps,
       scope,
     );
-    const matches = [...states.values()].flatMap((connection) =>
-      connection.models
-        .filter(
-          (option) =>
-            option.provider === canonicalPiProviderId(selectedProvider) &&
-            option.modelId === selectedId,
-        )
-        .map((option) => ({
-          levels: option.thinkingLevels,
-          off: connection.modelsAllowingThinkingOff?.has(selectedId),
-        })),
-    );
+    const matches = [...states]
+      .filter(([connectionId]) => !input.credentialId || connectionId === input.credentialId)
+      .flatMap(([, connection]) =>
+        connection.models
+          .filter(
+            (option) =>
+              option.provider === canonicalPiProviderId(selectedProvider) &&
+              option.modelId === selectedId,
+          )
+          .map((option) => ({
+            levels: option.thinkingLevels,
+            off: connection.modelsAllowingThinkingOff?.has(selectedId),
+          })),
+      );
     if (!matches.length) return { ok: false, error: "Scegli un modello collegato dall’azienda." };
     if (
       thinkingLevel &&

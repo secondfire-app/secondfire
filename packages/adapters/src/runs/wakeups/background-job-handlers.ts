@@ -366,6 +366,7 @@ export function createBackgroundJobHandlers(deps: {
     "routine.wakeup": asOwner(
       routine,
       async (payload, _execution, { spaceId }) => {
+        await holdWhilePaused(spaceId);
         try {
           await deps.executor.wakeRoutine(payload.routineId, payload.scheduledFor);
         } finally {

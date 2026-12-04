@@ -31,7 +31,6 @@ import type { ComponentProps, ReactNode } from "react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { BotEmailAddressField } from "../../../components/BotEmailAddressField";
 import { ComputerHomeVersions } from "../../../components/computers/ComputerHomeVersions";
-import { LoginBotSettings } from "../../../components/credential-providers/LoginBotSettings";
 import { ErrorBoundary, SectionLoadFailed } from "../../../components/ErrorBoundary";
 import { KoalaAccessEntry, koalaAccessBotSettings } from "../../../components/koala-access-panel";
 import { PagesList } from "../../../components/pages/PagesList";

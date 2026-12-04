@@ -490,6 +490,7 @@ function fixture({
     attempt: {
       create: vi.fn(async () => ({ id: "attempt-1" })),
       count: vi.fn(async () => 1),
+      findMany: vi.fn(async () => []),
       update: vi.fn(),
       updateMany: vi.fn(async () => ({ count: 1 })),
     },
@@ -5369,11 +5370,11 @@ describe("user_computer_shell", () => {
     expect(gateway.connected).toHaveBeenCalledWith("user-1", undefined);
   });
 
-  it("tells the bot how to connect the owner's computer when none is paired", async () => {
+  it("keeps the owner's computer out of the prompt when none is paired", async () => {
     const f = fixture({ ...ownRun, trigger: "follow_up", userDevices: devices(false).gateway });
     await f.run();
     expect(f.offeredTools()).not.toContain("user_computer_shell");
-    expect(f.instructions()).toContain(offlineLine);
+    expect(f.instructions()).not.toContain(offlineLine);
     expect(f.instructions()).not.toContain(line);
   });
 
@@ -5756,7 +5757,7 @@ describe("user_computer_shell", () => {
         f.prisma.thread.findUniqueOrThrow.mockResolvedValue({
           id: "thread-1",
           groupId: null,
-          space: { memberships: [{ id: "member-1" }, { id: "member-2" }] },
+          space: { _count: { memberships: 2 } },
         } as never);
         Object.assign(f.prisma.spaceMember, {
           findMany: vi.fn(async () => [
@@ -5805,7 +5806,7 @@ describe("user_computer_shell", () => {
       await f.run();
       expect(f.results).toEqual([
         {
-          error: "A webhook joined this run, so the user's computer is off until the run ends.",
+          error: "A routine joined this run, so the user's computer is off until the run ends.",
         },
       ]);
       expect(f.pauseRunForInput).not.toHaveBeenCalled();
@@ -6776,7 +6777,7 @@ describe("a click that completes a purchase on a website", () => {
   });
 });
 
-it("refuses a screenshot requested by another bot in Never ask mode", async () => {
+it("refuses direct screenshot attachments requested by another bot in Never ask mode", async () => {
   const f = fixture({
     name: "attach_file",
     builtin: true,
@@ -6787,11 +6788,11 @@ it("refuses a screenshot requested by another bot in Never ask mode", async () =
   });
   f.setCalls([{ args: { screenshot: true }, executionId: "call-1" }]);
   await f.run();
-  expect(f.results).toEqual([{ error: expect.stringContaining("needs the owner's approval") }]);
+  expect(f.results).toEqual([{ error: "Screenshot attachments are unavailable in this run." }]);
   expect(f.pauseRunForInput).not.toHaveBeenCalled();
 });
 
-it("asks before a steered screenshot even when rules allow attachments and observations", async () => {
+it("refuses direct screenshots after steering even when rules allow attachments and observations", async () => {
   const f = fixture({
     name: "attach_file",
     builtin: true,
@@ -6806,19 +6807,11 @@ it("asks before a steered screenshot even when rules allow attachments and obser
   f.claimedOutsideSteering(true);
   f.setCalls([{ args: { screenshot: true }, executionId: "call-1" }]);
   await f.run();
-  expect(f.pauseRunForInput).toHaveBeenCalledWith(
-    expect.objectContaining({
-      blocks: [
-        expect.objectContaining({
-          text: "Allow sharing a screenshot of the bot's full display in this chat?",
-        }),
-      ],
-    }),
-  );
-  expect(pausedActionIds(f)).toEqual(["allow", "deny"]);
+  expect(f.results).toEqual([{ error: "Screenshot attachments are unavailable in this run." }]);
+  expect(f.pauseRunForInput).not.toHaveBeenCalled();
 });
 
-it("refuses to attach a screenshot when a Space rule blocks observing the screen", async () => {
+it("refuses direct screenshots when a Space rule blocks observing the screen", async () => {
   const f = fixture({
     name: "attach_file",
     builtin: true,
@@ -6828,10 +6821,10 @@ it("refuses to attach a screenshot when a Space rule blocks observing the screen
   });
   f.setCalls([{ args: { screenshot: true }, executionId: "call-1" }]);
   await f.run();
-  expect(f.results).toEqual([{ error: expect.stringContaining("blocked in this space") }]);
+  expect(f.results).toEqual([{ error: "Screenshot attachments are unavailable in this run." }]);
 });
 
-it("only offers one-time screenshot approval when the screen observation rule asks", async () => {
+it("refuses direct screenshots even when screen observation requires approval", async () => {
   const f = fixture({
     name: "attach_file",
     builtin: true,
@@ -6841,7 +6834,8 @@ it("only offers one-time screenshot approval when the screen observation rule as
   });
   f.setCalls([{ args: { screenshot: true }, executionId: "call-1" }]);
   await f.run();
-  expect(pausedActionIds(f)).toEqual(["allow", "deny"]);
+  expect(f.results).toEqual([{ error: "Screenshot attachments are unavailable in this run." }]);
+  expect(f.pauseRunForInput).not.toHaveBeenCalled();
 });
 
 it("does not blame the webhook on cards every run shows", async () => {

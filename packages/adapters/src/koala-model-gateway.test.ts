@@ -34,8 +34,7 @@ function fixture(rule: KoalaGatewayRule | null = koalaAdmitAllRule) {
   return { store, gateway, send };
 }
 beforeEach(() => {
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,anthropic:oauth,xai:oauth");
-  vi.stubEnv("KOALA_MODEL_IDS", "");
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai-codex,anthropic,xai,local");
   vi.stubEnv("RAKAZO_LOCAL_MODELS", "qwen3-64k");
   vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", "http://127.0.0.1:11434/v1");
 });
@@ -72,8 +71,8 @@ describe("Koala model gateway", () => {
   it.each([
     [{ userId: "" }, "identità mancante"],
     [{ spaceId: "" }, "spazio mancante"],
-    [{ model: "remote-only" }, "fuori catalogo"],
-    [{ provider: "openrouter", model: "remote-only" }, "fuori catalogo"],
+    [{ provider: "google", model: "remote-only" }, "fornitore o metodo non ammesso"],
+    [{ provider: "openrouter", model: "remote-only" }, "fornitore o metodo non ammesso"],
     [{ method: "api-key" }, "fornitore o metodo non ammesso"],
     [{ endpoint: "https://invented.example.test/v1" }, "destinatario fuori catalogo"],
     [{ method: undefined }, "credenziale non disponibile"],
@@ -218,10 +217,13 @@ describe("Koala model gateway", () => {
       expect.objectContaining({ usedModel: null, reason: null }),
     );
   });
-  it("enforces the ID filter on every credential", async () => {
-    vi.stubEnv("KOALA_MODEL_IDS", "gpt-6-astra");
+  it("enforces the provider allowlist on every credential", async () => {
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "anthropic");
     const { gateway, send } = fixture();
-    await expect(gateway.call(call, send)).rejects.toThrow("ID escluso");
+    for (const method of ["api-key", "oauth"] as const)
+      await expect(gateway.call({ ...call, method }, send)).rejects.toThrow(
+        "fornitore o metodo non ammesso",
+      );
     expect(send).not.toHaveBeenCalled();
   });
   it("admits declared local models on loopback and requires explicit approval for a remote server", async () => {
@@ -239,15 +241,16 @@ describe("Koala model gateway", () => {
       );
     }
     const endpoint = "https://invented.example/v1";
+    await expect(gateway.call({ ...target, endpoint }, send)).rejects.toThrow(
+      "destinatario fuori catalogo",
+    );
     vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", endpoint);
-    await expect(gateway.call({ ...target, endpoint }, send)).rejects.toThrow("locale non ammesso");
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "local:api-key");
     await gateway.call({ ...target, endpoint }, send);
     expect(store.begin).toHaveBeenLastCalledWith(
       expect.objectContaining({ destination: "esterno" }),
     );
     await expect(gateway.call({ ...target, endpoint: "http://localhost" }, send)).rejects.toThrow(
-      "non configurato",
+      "destinatario fuori catalogo",
     );
   });
   it("applies identity, destination and class policy before sending audio", async () => {
@@ -362,7 +365,7 @@ it("passes the physical SDK request through admission and records a successful s
   expect(store.begin).toHaveBeenCalledWith(
     expect.objectContaining({ reason: "fornitore o metodo non ammesso", usedModel: null }),
   );
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", "groq:api-key");
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "groq");
   expect(await invoke()).toContainEqual(
     expect.objectContaining({ type: "done", text: "Risposta sintetica." }),
   );

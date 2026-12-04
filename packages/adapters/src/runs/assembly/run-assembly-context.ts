@@ -462,6 +462,9 @@ export async function buildTurnPrompt(
       previousMessageAt(historyMessages, currentTurnMessage?.id),
     )}\n</current_time>`,
     replyLanguageInstruction(userLocale),
+    userComputerConnected === undefined
+      ? undefined
+      : `<user_computer>\n${userComputerTurnInstruction(userComputerConnected)}\n</user_computer>`,
     lateRoutineNote,
     sharedSpaceNote,
   ]

@@ -33,6 +33,7 @@ import {
   ComputerCommandSchema,
   foldComputerCommands,
 } from "@rakazo/contracts";
+import { COMPUTER_SCREEN_PATH } from "@rakazo/contracts/content-security-policy";
 import { ACTIVE_RUN_STATUSES, ClientError, computerUsingRuns, scrollDirection } from "@rakazo/core";
 import { addScreenProxyCapability } from "@rakazo/core/node/screen-capability";
 import type { ComputerRunEnd } from "@rakazo/db";
@@ -128,7 +129,7 @@ export function computerRoutes(ctx: RouterContext) {
         }
         const ctx = computerContext(context.actor, bot.id, "boot");
         const manualRunId = `boot:${randomUUID()}`;
-        const lease = await acquireBootLease(deps.prisma, {
+        const { lease, owned } = await acquireBootLease(deps.prisma, {
           computerId: bot.computer.id,
           audienceRunId: bot.koalaScreenRunId,
           runId: manualRunId,
@@ -150,7 +151,8 @@ export function computerRoutes(ctx: RouterContext) {
           }
           throw error;
         } finally {
-          await releaseComputerExecutionLease(deps.prisma, lease);
+          if (owned) await releaseComputerExecutionLease(deps.prisma, lease);
+          await deps.events.publishSpaceChange?.(context.actor.spaceId, "computerUpdates");
         }
         return computerStatus(deps, context.actor, input.botId);
       }),
@@ -391,7 +393,7 @@ export function computerRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       takeover: authed.computer.takeover.handler(async ({ context, input }) =>
-        takeComputerControl(deps, context.actor, input.botId),
+        takeComputerControl(deps, context.actor, input.botId, undefined, input.existingLease),
       ),
       release: authed.computer.release.handler(async ({ context, input }) => {
         // Handing back also ends a teaching recording made under this control, saved as a draft.
@@ -682,13 +684,16 @@ export function computerRoutes(ctx: RouterContext) {
           bot.id,
           holdsComputerControl(computer, bot.id, context.actor),
         );
+        if (input.controlLeaseId && (!holder || input.controlLeaseId !== computer.controlLeaseId))
+          throw new ClientError("CONFLICT", "Computer control ended.");
+        const interactive = holder && !input.viewOnly;
         const session = await deps.sandbox
           .connectScreen(
             await wakeableComputerRef(deps.prisma, computer),
             {
               view: "stream",
-              interactive: holder,
-              controlToken: holder ? (computer.controlLeaseId ?? undefined) : undefined,
+              interactive,
+              controlToken: interactive ? (computer.controlLeaseId ?? undefined) : undefined,
             },
             await computerScreenContext(deps.prisma, context.actor, computer.id, bot.id, "screen"),
           )
@@ -700,28 +705,40 @@ export function computerRoutes(ctx: RouterContext) {
           });
         if (!session?.url) return { url: null };
         if (!input.preview) scheduleComputerSleep(deps.jobs, bot.computer.id);
-        const viewUrl = withViewOnly(session.url, !holder);
+        const viewUrl = withViewOnly(session.url, !interactive);
+        const url = addScreenProxyCapability(
+          viewUrl,
+          deps.env.screenProxySecret,
+          deps.env.webOrigin,
+          {
+            botId: bot.id,
+            computerId: computer.id,
+            ...(computer.koalaBaseId ? { userId: context.actor.userId } : {}),
+            botGeneration: bot.screenGeneration,
+            computerGeneration: computer.screenGeneration,
+            controlLeaseId: computer.controlLeaseId,
+          },
+          undefined,
+          session.headers,
+          session.tunnel,
+        );
+        let externalUrl: string | undefined;
+        if (input.viewOnly && session.singleUseSignIn && url === viewUrl && URL.canParse(viewUrl)) {
+          const issued = new URL(viewUrl);
+          if (issued.protocol !== "http:" && issued.protocol !== "https:") {
+            const viewer = new URL(COMPUTER_SCREEN_PATH, deps.env.webOrigin);
+            viewer.hash = issued.searchParams.toString();
+            externalUrl = viewer.toString();
+          }
+        }
         return {
-          url: addScreenProxyCapability(
-            viewUrl,
-            deps.env.screenProxySecret,
-            deps.env.webOrigin,
-            {
-              botId: bot.id,
-              computerId: computer.id,
-              ...(computer.koalaBaseId ? { userId: context.actor.userId } : {}),
-              botGeneration: bot.screenGeneration,
-              computerGeneration: computer.screenGeneration,
-              controlLeaseId: computer.controlLeaseId,
-            },
-            undefined,
-            session.headers,
-          ),
+          url,
+          externalUrl,
           // The view is part of what a screen shows: taking or releasing control changes it.
           ...(session.singleUseSignIn
             ? {
                 singleUseSignIn: {
-                  screen: `${session.singleUseSignIn.screen}:${holder ? "control" : "view"}`,
+                  screen: `${session.singleUseSignIn.screen}:${interactive ? "control" : "view"}`,
                 },
               }
             : {}),
@@ -752,21 +769,26 @@ export function computerRoutes(ctx: RouterContext) {
       }),
       heartbeat: authed.computer.heartbeat.handler(async ({ context, input }) => {
         const bot = await koalaManualComputer(deps, context.actor, input.botId);
-        if (
-          bot.computer &&
+        const computer = bot.computer;
+        const holder =
+          computer &&
           (await koalaComputerScreenControl(
             deps.prisma,
             context.actor,
             bot.id,
-            holdsComputerControl(bot.computer, bot.id, context.actor),
-          ))
-        ) {
-          await renewComputerControl(
+            holdsComputerControl(computer, bot.id, context.actor),
+          ));
+        if (input.controlLeaseId && (!holder || input.controlLeaseId !== computer?.controlLeaseId))
+          throw new ClientError("CONFLICT", "Computer control ended.");
+        if (holder && computer.controlLeaseId) {
+          const renewed = await renewComputerControl(
             deps,
-            bot.computer.id,
-            bot.computer.controlLeaseId!,
+            computer.id,
+            computer.controlLeaseId,
             controlLeaseExpiresAt(),
           );
+          if (!renewed && input.controlLeaseId)
+            throw new ClientError("CONFLICT", "Computer control ended.");
         }
         if (bot.computer?.state === "running" && bot.computer.providerRef) {
           await deps.prisma.computer.updateMany({

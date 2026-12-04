@@ -54,7 +54,13 @@ vi.mock("./lib/preferences/remote-images-preference", () => ({
   remoteImagesPreference: { use: () => false },
 }));
 vi.mock("./lib/platform/performance", () => ({ markOnce: () => {}, markAfterPaint: () => {} }));
-vi.mock("./lib/query/rpc", () => ({ rpc: { analytics: { screen: capability.screen } } }));
+vi.mock("./lib/query/rpc", () => ({
+  selectedSpaceId: () => null,
+  rpc: {
+    analytics: { screen: capability.screen },
+    organizations: { list: async () => ({ organizations: [], activeOrganizationId: null }) },
+  },
+}));
 vi.mock("./components/billing/SubscriptionGate", () => ({
   SubscriptionGate: ({ children }: { children: ReactNode }) => children,
 }));

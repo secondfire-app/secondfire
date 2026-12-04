@@ -204,7 +204,11 @@ export const memoryTools: ToolHandlers = {
       );
       if ("error" in edit) return call.finish(edit);
       const { content } = edit;
-      if (content === (existing?.content ?? "")) return call.finish({ ok: true });
+      if (content === (existing?.content ?? ""))
+        return call.finish({
+          ok: true,
+          ...(edit.alreadySaved && { alreadySaved: edit.alreadySaved }),
+        });
       const done = edit.consolidate
         ? {
             ok: true,

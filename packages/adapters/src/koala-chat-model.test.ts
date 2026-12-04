@@ -283,11 +283,11 @@ describe("Koala personal chat model", () => {
     ).toMatchObject({ modelId: model.id, thinkingLevel: "high" });
   });
   it("rejects a provider disabled by the installation on the server", async () => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key");
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "google");
     await expect(validateChatModelChoice(setup(), scope, choice)).rejects.toThrow();
   });
   it("stops on the saved provider when a saved provider is no longer allowed", async () => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "anthropic:api-key");
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "anthropic");
     const deps = setup([saved()]);
     expect(
       await resolveChatModelPreference(deps, {

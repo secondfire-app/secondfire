@@ -137,17 +137,15 @@ const button = (label: string) =>
   );
 const render = () => act(async () => root.render(createElement(BoardScreen)));
 
-it("keeps an older server's board tickets out of the archive view", async () => {
+it("keeps the archive selector out of the board for older servers", async () => {
   rpc.mockResolvedValue({ tickets: [ticket] });
   await render();
   await vi.waitFor(() => expect(host.textContent).toContain("Example ticket"));
 
   header.mock.lastCall?.[0].action.onPress();
   const choices = alert.mock.lastCall?.[2] as { text: string; onPress: () => void }[];
-  await act(async () => choices.find((choice) => choice.text === "Archived")?.onPress());
-
-  await vi.waitFor(() => expect(host.textContent).toContain("No matching tickets"));
-  expect(host.textContent).not.toContain("Example ticket");
+  expect(choices.some((choice) => choice.text === "Archived")).toBe(false);
+  expect(host.textContent).toContain("Example ticket");
 });
 
 it("retries a failed first load without leaving the screen", async () => {

@@ -76,7 +76,7 @@ it("fails a removed organization selection before reading saved personal backups
   expect(findPersonalChoices).not.toHaveBeenCalled();
 });
 
-it("rifiuta il secondo modello della stessa chiave e un modello assegnato che esce dalla lista di Koala", async () => {
+it("rifiuta un modello senza concessione e un fornitore tolto dalla lista dell’installazione", async () => {
   const { resolveOrganizationModelKey } = await import("./run-model.js");
   const load = vi.fn(async () => "chiave-inventata");
   const deps = {
@@ -101,14 +101,13 @@ it("rifiuta il secondo modello della stessa chiave e un modello assegnato che es
       "openai",
       id,
     );
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
-  vi.stubEnv("KOALA_MODEL_IDS", "A,B");
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai");
   try {
     expect((await resolve("A")).billing).toBe("organization");
     load.mockClear();
     await expect(resolve("B")).rejects.toThrow("collegamento aziendale");
     expect(load).not.toHaveBeenCalled();
-    vi.stubEnv("KOALA_MODEL_IDS", "B");
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "google");
     await expect(resolve("A")).rejects.toThrow();
     expect(load).not.toHaveBeenCalled();
   } finally {

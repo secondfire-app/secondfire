@@ -1,5 +1,6 @@
 import type { AgentRunModel } from "@rakazo/adapter-kit";
 import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { deadlineSignal, isUnreachableModelServerError, normalizeRunError } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 import { localBaseUrl, localModelFetch } from "./pi-local-provider.js";
@@ -14,7 +15,7 @@ const MODEL_SERVER_CHECK_TIMEOUT_MS = 8_000;
  * read as a quota or billing word) and no status word next to a code (it would read as the run's
  * own status). The error above it already names the address.
  */
-const CHECKED = "Checked again from inside Rakazo:";
+const CHECKED = `Checked again from inside ${BRAND_NAME}:`;
 
 type CheckedModel = Pick<AgentRunModel, "provider" | "baseUrl" | "allowPrivateEndpoint">;
 

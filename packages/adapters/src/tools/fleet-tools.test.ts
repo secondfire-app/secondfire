@@ -1476,12 +1476,9 @@ describe("updateChildBot", () => {
 
   it("reuses the profile validation of update_bot", async () => {
     const { prisma } = fakeFleet({ bots });
-    expect(await updateChild(writeDeps(prisma), run, { bot_id: "bot-child", name: "   " })).toEqual(
-      {
-        error:
-          "Provide at least one of name, description, notify_on_finish, color, or artifact_id. To read its settings, call list_fleet with its bot_id.",
-      },
-    );
+    expect(await updateChild(writeDeps(prisma), run, { bot_id: "bot-child", name: "" })).toEqual({
+      error: "Provide at least one of name, role, description, notify_on_finish, or color.",
+    });
     expect(await updateChild(writeDeps(prisma), run, { bot_id: "bot-child", name: "   " })).toEqual(
       {
         error: "Provide at least one of name, role, description, notify_on_finish, or color.",

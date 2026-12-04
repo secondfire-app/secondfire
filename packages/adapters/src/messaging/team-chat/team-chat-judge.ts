@@ -216,9 +216,11 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
       if (!id || !provider || !modelProviderAllowed(allowed, provider)) return null;
       if (!usablePin && main && !main.organizationConnectionId) return null;
       const requested =
-        main?.provider === provider && main.modelId === id && main.organizationConnectionId
-          ? ORGANIZATION_MODEL_CONNECTION_PREFIX + main.organizationConnectionId
-          : undefined;
+        !explicitOverride && usablePin && bot.modelCredentialId
+          ? bot.modelCredentialId
+          : main?.provider === provider && main.modelId === id && main.organizationConnectionId
+            ? ORGANIZATION_MODEL_CONNECTION_PREFIX + main.organizationConnectionId
+            : undefined;
       const connection = await companyModelForChoice(
         this.deps.prisma,
         scope,

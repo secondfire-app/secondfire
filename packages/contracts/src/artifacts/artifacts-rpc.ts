@@ -94,7 +94,7 @@ export const artifactsRpc = {
             mimeType: z.string().min(1),
             contentBase64: z.string().min(1),
             /** Unique per upload; a retry with the same nonce returns the artifact it created. */
-            clientNonce: z.string().min(1).max(200).optional(),
+            clientNonce: Id.max(200).optional(),
             /** Koala fork: the level the uploader chose; absent means Privato. */
             level: KoalaDataLevelSchema.optional(),
           }),

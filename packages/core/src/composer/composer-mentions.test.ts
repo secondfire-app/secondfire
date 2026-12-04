@@ -67,7 +67,7 @@ describe("buildComposerMentionOptions", () => {
     ).toEqual(["everyone", "b10", "b11", ...bots.slice(0, 7).map(({ id }) => id)]);
   });
 
-  it("keeps workspace order for tied typed matches in a group", () => {
+  it("puts group members first for tied typed matches", () => {
     const options = buildComposerMentionOptions({
       query: "",
       currentGroupId: "g1",
@@ -81,8 +81,8 @@ describe("buildComposerMentionOptions", () => {
       connectors: [],
     });
     expect(filterComposerMentionTargets(options, "research").map(({ id }) => id)).toEqual([
-      "b1",
       "b2",
+      "b1",
     ]);
   });
 

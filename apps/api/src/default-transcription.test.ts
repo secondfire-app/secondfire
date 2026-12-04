@@ -194,6 +194,7 @@ describe("installation dictation through the real self-hosted adapter", () => {
     const dependencies = deps({ private: true });
     const model = { provider: "openai-compatible", modelId: "company-whisper" };
     Object.assign(dependencies.prisma, {
+      aiDataConsent: { findFirst: vi.fn().mockResolvedValue({ recipientKey: "allowed" }) },
       organizationModelConnection: testCompanyModelRow(subject, model),
     });
     const [grant] = await companyVoiceChoices(dependencies.prisma, subject, model.provider);

@@ -33,10 +33,9 @@ import { createRuntimeModels, modelsForRequest } from "./runtime/pi/pi-runtime-m
 
 // Koala fork (20/11/2026): the selector offers only what Koala Gateway admits, the catalog has the
 // subscriptions' current models, and a refused model is named with why and what instead.
-const SUBSCRIPTIONS = "openai-codex:oauth,anthropic:oauth,xai:oauth";
+const PROVIDERS = "openai-codex,anthropic,xai";
 beforeEach(() => {
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", SUBSCRIPTIONS);
-  vi.stubEnv("KOALA_MODEL_IDS", "");
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", PROVIDERS);
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -157,26 +156,24 @@ describe("selector aligned with Koala Gateway", () => {
 
   it("offers only what the Gateway admits, by its own check", () => {
     const catalog = allowedModelProviderCatalog([...listPiCatalog(), liveOnly]);
-    expect(catalog.some((item) => item.id === liveOnly.id)).toBe(false);
+    expect(catalog.some((item) => item.id === liveOnly.id)).toBe(true);
     expect(catalog.some((item) => item.id === "gpt-6.2-astra")).toBe(true);
     for (const item of catalog.filter((item) => !item.placeholder))
       expect(koalaGatewayAdmits(item.provider, item.id)).toBe(true);
-    vi.stubEnv("KOALA_MODEL_IDS", "gpt-6-astra");
-    expect(
-      allowedModelProviderCatalog(listPiCatalog())
-        .filter((item) => !item.placeholder)
-        .map((item) => item.id),
-    ).toEqual(["gpt-6-astra"]);
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai-codex");
+    const narrowed = allowedModelProviderCatalog([...listPiCatalog(), liveOnly]);
+    expect(new Set(narrowed.map((item) => item.provider))).toEqual(new Set(["openai-codex"]));
+    expect(narrowed.some((item) => item.id === liveOnly.id)).toBe(true);
   });
 
   it("keeps pickers unrestricted with no provider allowlist, as before", () => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "");
     expect(koalaPickerAdmits("openai-codex", liveOnly.id)).toBe(true);
     expect(koalaModelChoiceError("openai-codex", liveOnly.id)).toBeUndefined();
     expect(allowedModelProviderCatalog([liveOnly])).toEqual([liveOnly]);
   });
 
-  it("leaves a live-only model out of a connection's chat menu and its saved choice", () => {
+  it("keeps a live-only model in the chat menu while its provider is allowed", () => {
     const plaintext = serializeModelSecret({
       kind: "oauth",
       credential: { type: "oauth", access: "invented", refresh: "invented", expires: 1 },
@@ -191,19 +188,25 @@ describe("selector aligned with Koala Gateway", () => {
     const state = chatConnectionModels(credential, plaintext, [...listPiCatalog(), liveOnly]);
     const ids = state.models.map((model) => model.modelId);
     expect(ids).toContain("gpt-6.2-astra");
-    expect(ids).not.toContain(liveOnly.id);
+    expect(ids).toContain(liveOnly.id);
     const choice = { provider: "openai-codex", modelId: liveOnly.id, credentialId: credential.id };
-    expect(usableChatModel(state, choice, [...listPiCatalog(), liveOnly])).toBeUndefined();
+    expect(usableChatModel(state, choice, [...listPiCatalog(), liveOnly])).toMatchObject({
+      modelId: liveOnly.id,
+    });
     expect(
       usableChatModel(state, { ...choice, modelId: "gpt-6.2-astra" }, listPiCatalog()),
     ).toMatchObject({ modelId: "gpt-6.2-astra" });
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "anthropic");
+    const excluded = chatConnectionModels(credential, plaintext, [...listPiCatalog(), liveOnly]);
+    expect(usableChatModel(excluded, choice, [...listPiCatalog(), liveOnly])).toBeUndefined();
   });
 
   it("refuses to save a model the Gateway would refuse, saying why and what instead", () => {
     expect(koalaModelChoiceError("openai-codex", "gpt-6.2-astra")).toBeUndefined();
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "anthropic");
     const error = koalaModelChoiceError("openai-codex", liveOnly.id);
     expect(error).toMatch(
-      /^Koala Gateway non ammette questo modello\. Il modello openai-codex\/gpt-9-only-in-the-live-list non è nel catalogo di Koala/,
+      /^Koala Gateway non ammette questo modello.*openai-codex\/gpt-9-only-in-the-live-list/,
     );
     expect(error).toContain("Scegli al suo posto");
     expect(error).not.toContain("non gli ha mandato nulla");
@@ -229,14 +232,23 @@ describe("refusal message", () => {
     expect(choose).toContain("(e altri 2 nel menu del modello)");
   });
 
-  it("lists every admitted model when the provider has none", () => {
-    vi.stubEnv("KOALA_MODEL_IDS", "claude-opus-5");
-    const message = koalaModelDenialMessage("openai-codex", "gpt-6-astra", "ID escluso", "oauth");
-    expect(message).toContain("chi gestisce questa installazione");
-    expect(message).toContain(`questo modello: ${entry("anthropic", "claude-opus-5")!.label}.`);
+  it("offers allowed alternatives when the provider has none", () => {
+    const codexLabel = entry("openai-codex", "gpt-6-astra")!.label;
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "anthropic");
+    const message = koalaModelDenialMessage(
+      "openai-codex",
+      "gpt-6-astra",
+      "fornitore o metodo non ammesso",
+      "oauth",
+    );
+    expect(message).toContain("che questa installazione non ammette");
+    const choose = message.slice(message.indexOf("Scegli al suo posto"));
+    expect(choose).toContain(entry("anthropic", "claude-fable-5-2")!.label);
+    expect(choose).not.toContain(codexLabel);
   });
 
   it("is what the Gateway throws, while the log keeps the short reason", async () => {
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "anthropic");
     const store = {
       begin: vi.fn().mockResolvedValue(undefined),
       end: vi.fn().mockResolvedValue(undefined),
@@ -258,13 +270,22 @@ describe("refusal message", () => {
       .catch((error: unknown) => error);
     expect(refused).toBeInstanceOf(KoalaModelDeniedError);
     expect((refused as Error).message).toBe(
-      koalaModelDenialMessage("openai-codex", "gpt-9-future", "fuori catalogo", "oauth"),
+      koalaModelDenialMessage(
+        "openai-codex",
+        "gpt-9-future",
+        "fornitore o metodo non ammesso",
+        "oauth",
+      ),
     );
     expect(send).not.toHaveBeenCalled();
     expect(store.begin).toHaveBeenCalledWith(
-      expect.objectContaining({ reason: "fuori catalogo", requestedModel: "gpt-9-future" }),
+      expect.objectContaining({
+        reason: "fornitore o metodo non ammesso",
+        requestedModel: "gpt-9-future",
+      }),
     );
     // The same call with the added model goes.
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", PROVIDERS);
     await gateway.call(
       {
         userId: "invented-person",

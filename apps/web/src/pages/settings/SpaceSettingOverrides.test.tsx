@@ -294,43 +294,20 @@ it("keeps the row as it was when customizing fails", async () => {
   expect(panels).toEqual([]);
 });
 
-it("lets the Space's owner give it its own memory provider, and disconnects it only after asking", async () => {
+it("keeps a legacy external memory provider out of the owner's Space settings", async () => {
   spaceSettings.overrides.mockResolvedValue([]);
-  memory.providerConfig.mockResolvedValue(null);
-  memory.disconnectProvider.mockResolvedValue({ ok: true });
-  await render(<SpaceSettingOverrides ownsSpace onClose={() => undefined} />);
-  await vi.waitFor(() => expect(button("Customize Memory provider")).not.toBeNull());
-  expect(memory.providerConfig.mock.calls[0]?.[0]).toEqual({ scope: "space" });
-  expect(container.textContent?.match(/Same as your account/g)).toHaveLength(5);
-
-  // Nothing is saved until the Space's own provider connects, so customizing only opens it.
-  await click("Customize Memory provider");
-  expect(panels).toEqual(["memory:space"]);
-  await click("Use account settings for Memory provider");
-  expect(container.querySelector('[data-testid="memory-panel"]')).toBeNull();
-  expect(memory.disconnectProvider).not.toHaveBeenCalled();
-
   memory.providerConfig.mockResolvedValue({
     provider: "notes",
     settings: {},
     defaultMemoryScope: "isolated",
     updatedAt: "2026-11-01T00:00:00.000Z",
   });
-  await act(async () => root.unmount());
-  root = createRoot(container);
-  await render(<SpaceSettingOverrides ownsSpace hideUntilCustomized onClose={() => undefined} />);
-  await vi.waitFor(() =>
-    expect(container.querySelector('[data-testid="memory-panel"]')).not.toBeNull(),
-  );
-  await click("Use account settings for Memory provider");
-  const dialog = container.querySelector('[data-testid="confirm-dialog"]');
-  expect(dialog?.textContent).toContain("Disconnect this Space's memory provider?");
-  const confirm = [...(dialog?.querySelectorAll("button") ?? [])].find(
-    (item) => item.textContent === "Disconnect",
-  );
-  memory.providerConfig.mockResolvedValue(null);
-  await act(async () => confirm?.click());
-  expect(memory.disconnectProvider).toHaveBeenCalledWith({ scope: "space" });
+  await render(<SpaceSettingOverrides ownsSpace onClose={() => undefined} />);
+  await vi.waitFor(() => expect(button("Customize Models")).not.toBeNull());
+  expect(button("Customize Memory provider")).toBeNull();
+  expect(container.querySelector('[data-testid="memory-panel"]')).toBeNull();
+  expect(memory.providerConfig).not.toHaveBeenCalled();
+  expect(memory.disconnectProvider).not.toHaveBeenCalled();
 });
 
 it("leaves a member's Space following its owner's memory provider", async () => {
@@ -341,26 +318,23 @@ it("leaves a member's Space following its owner's memory provider", async () => 
   expect(memory.providerConfig).not.toHaveBeenCalled();
 });
 
-it("keeps settings open while the Space's own memory provider saves", async () => {
+it("leaves the settings available without starting an external memory save", async () => {
   spaceSettings.overrides.mockResolvedValue([]);
-  memory.providerConfig.mockResolvedValue(null);
   const onBusyChange = vi.fn();
   await render(
     <SpaceSettingOverrides ownsSpace onBusyChange={onBusyChange} onClose={() => undefined} />,
   );
-  await vi.waitFor(() => expect(button("Customize Memory provider")).not.toBeNull());
-  await click("Customize Memory provider");
-  await click("Start connecting");
-  expect(onBusyChange).toHaveBeenLastCalledWith(true);
-  expect(button("Use account settings for Memory provider")?.disabled).toBe(true);
-  await click("Finish connecting");
-  expect(onBusyChange).toHaveBeenLastCalledWith(false);
+  await vi.waitFor(() => expect(button("Customize Models")).not.toBeNull());
+  expect(button("Customize Memory provider")).toBeNull();
+  expect(onBusyChange).not.toHaveBeenCalledWith(true);
+  expect(memory.providerConfig).not.toHaveBeenCalled();
 });
 
-it("shows a lone Space's failed memory lookup with Retry", async () => {
+it("does not look up an external provider for a Space without customized settings", async () => {
   spaceSettings.overrides.mockResolvedValue([]);
   memory.providerConfig.mockRejectedValue(new Error("Memory is unavailable"));
   await render(<SpaceSettingOverrides ownsSpace hideUntilCustomized onClose={() => undefined} />);
-  await vi.waitFor(() => expect(container.textContent).toContain("Memory is unavailable"));
-  expect(container.querySelector('[role="alert"] button')?.textContent).toBe("Retry");
+  await vi.waitFor(() => expect(spaceSettings.overrides).toHaveBeenCalledOnce());
+  expect(memory.providerConfig).not.toHaveBeenCalled();
+  expect(button("Retry")).toBeNull();
 });

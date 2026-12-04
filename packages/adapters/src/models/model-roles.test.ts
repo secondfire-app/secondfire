@@ -521,7 +521,7 @@ describe("an admin's default for everyone", () => {
 });
 
 it("refuses a blocked saved deployment model instead of falling back to the environment", () => {
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key");
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "google");
   try {
     expect(() =>
       deploymentModelRole("main", {

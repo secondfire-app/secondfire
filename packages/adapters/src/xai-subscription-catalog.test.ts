@@ -298,8 +298,8 @@ describe("Grok subscription catalog", () => {
     expect(await read()).toEqual([first, future].sort());
   });
 
-  it("skips the secret store and transport when OAuth is disabled", async () => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:api-key");
+  it("skips the secret store and transport when xAI is excluded", async () => {
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai-codex");
     const fetch = vi.fn();
     expect(
       await withXaiSubscriptionModels(

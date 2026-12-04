@@ -51,7 +51,7 @@ import {
 import { textContentArg } from "../turn/tool-text.js";
 import { readStoppedRunFile } from "./run-stopped-file.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
-import { captureBotScreen, recordComputerAction } from "./run-tools-computer.js";
+import { recordComputerAction } from "./run-tools-computer.js";
 
 export type AttachmentBlock = Extract<MessageBlock, { kind: "image" | "file" }>;
 
@@ -329,14 +329,28 @@ export const fileTools: ToolHandlers = {
     };
     const result = (artifactId: string) => ({ ok: true, artifactId, ...pathResult });
     try {
+      if (!filePath.trim()) return fail("file path is required");
       const read = await readWorkspaceFile(ctx, call, filePath);
       if ("error" in read) return fail(read.error);
-      const saved = await postWorkspaceFile(ctx, call, filePath, read.bytes, {
-        name: typeof call.args.name === "string" ? call.args.name : undefined,
-        description: typeof call.args.description === "string" ? call.args.description : undefined,
-      });
+      const saved = await postWorkspaceFile(
+        ctx,
+        call,
+        filePath,
+        read.bytes,
+        {
+          name: typeof call.args.name === "string" ? call.args.name : undefined,
+          description:
+            typeof call.args.description === "string" ? call.args.description : undefined,
+        },
+        async (tx, artifact) => {
+          if (call.applied && !(await call.persistEffectResult(result(artifact.id), tx)))
+            throw new AttachmentEffectChangedError();
+        },
+      );
       await recordComputerAction(ctx, call, "attach_file", filePath);
-      return background ? call.finish(result(saved.artifactId)) : result(saved.artifactId);
+      return background && !call.applied
+        ? call.finish(result(saved.artifactId))
+        : result(saved.artifactId);
     } catch (error) {
       ctx.context.signal.throwIfAborted();
       if (error instanceof AttachmentEffectChangedError && call.applied) {
@@ -365,6 +379,7 @@ export async function postWorkspaceFile(
   filePath: string,
   bytes: Uint8Array,
   meta: { name?: string; description?: string } = {},
+  settle?: (tx: Prisma.TransactionClient, artifact: Artifact) => Promise<void>,
 ) {
   const { deps, run, bot } = ctx;
   // Background runs post no message (publishMessage drops attachment blocks).
@@ -380,20 +395,20 @@ export async function postWorkspaceFile(
     meta,
     // The message commits with the artifact row, so a post that fails leaves no artifact
     // the user was never shown.
-    background
-      ? undefined
-      : async (tx, artifact) => {
-          committed = await persistMessageInTransaction(
-            tx,
-            run,
-            "bot",
-            [messageBlockForArtifact(artifact)],
-            run.trigger === "bot_message" ? false : undefined,
-            undefined,
-            false,
-            lease,
-          );
-        },
+    async (tx, artifact) => {
+      if (!background)
+        committed = await persistMessageInTransaction(
+          tx,
+          run,
+          "bot",
+          [messageBlockForArtifact(artifact)],
+          run.trigger === "bot_message" ? false : undefined,
+          undefined,
+          false,
+          lease,
+        );
+      await settle?.(tx, artifact);
+    },
   );
   if (committed)
     await deps.events

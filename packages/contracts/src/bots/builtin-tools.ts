@@ -191,7 +191,7 @@ export const DisabledBuiltinToolsSchema = z
       }
     });
   })
-  .transform((names) => [...new Set(names)]);
+  .transform((names) => [...disabledBuiltinToolSet(names)]);
 
 /** Server policy: reject misspelled names instead of silently leaving tools enabled. */
 export function parseInstallationDisabledBuiltinTools(value: string | undefined): string[] {

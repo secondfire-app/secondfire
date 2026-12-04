@@ -896,8 +896,9 @@ describe("storeInboundAttachment", () => {
         sql.strings?.join(" ").includes("pg_advisory_xact_lock") ? [{ lock: "1" }] : [existing],
       ),
       artifact: {
-        // The nonce replay check finds nothing; the version lookup queries via $queryRaw.
-        findFirst: vi.fn().mockResolvedValue(null),
+        findFirst: vi.fn(async ({ where }: { where: { standalone?: boolean } }) =>
+          where.standalone === false ? existing : null,
+        ),
         create,
       },
     };

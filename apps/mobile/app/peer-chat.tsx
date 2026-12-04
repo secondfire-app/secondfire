@@ -212,6 +212,12 @@ export default function PeerChat() {
                         style={styles.muted}
                       >{t`[chart: ${ph({ name: block.name })}]`}</Text>
                     );
+                  if (block.kind === "products")
+                    return (
+                      <Text key={index} style={styles.muted}>
+                        {productTextLines(block, { links: false }).join("\n")}
+                      </Text>
+                    );
                   if (block.kind !== "file" && block.kind !== "image") return null;
                   if (isInlineImageBlock(block))
                     return (

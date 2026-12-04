@@ -84,7 +84,7 @@ const { push, back, replace, params, rpcCalls, saved, pinnedTo, focus } = vi.hoi
     organization: {
       connections: [] as { id: string; provider: string; modelId: string; label: string }[],
       selectedId: null as string | null,
-      canManage: false,
+      canManage: true,
     },
     /** Settings the Space keeps its own copy of. */
     overrides: [] as string[],
@@ -210,8 +210,14 @@ vi.mock("../api/api", () => ({
           personalConnectionAllowed: saved.managedPersonalAllowed,
         },
       ];
-    if (procedure === "models/organizationConnections/available")
-      return { connections: [], canManage: true, selectedId: null };
+    if (procedure === "models/organizationConnections/available") return { ...saved.organization };
+    if (procedure === "models/organizationConnections/select") {
+      saved.organization = {
+        ...saved.organization,
+        selectedId: (input as { id: string | null }).id,
+      };
+      return saved.organization;
+    }
     if (procedure === "models/credentials")
       return [
         ...saved.extraCredentials,
@@ -415,7 +421,7 @@ beforeEach(async () => {
   saved.roleCatalog = [];
   saved.roleSettings = { primary: null, backups: [] };
   saved.extraCredentials = [];
-  saved.organization = { connections: [], selectedId: null, canManage: false };
+  saved.organization = { connections: [], selectedId: null, canManage: true };
   saved.overrides = [];
   saved.media = { image: { options: [], selected: null }, video: { options: [], selected: null } };
   delete params.spaceId;
@@ -1415,10 +1421,15 @@ it("runs the main model on an organization model until another model is picked",
     await act(async () => root.render(createElement(Models)));
   });
   async function openPicker(title: string) {
-    const row = [...container.querySelectorAll("button")].find((button) =>
-      button.textContent?.startsWith(title),
+    const navigationCount = push.mock.calls.length;
+    const row = [...container.querySelectorAll("button")].find(
+      (button) =>
+        button.textContent?.startsWith(title) &&
+        (title !== "Shared" || button.textContent.includes("Organization")),
     );
+    expect(row).toBeDefined();
     await act(async () => row!.click());
+    expect(push).toHaveBeenCalledTimes(navigationCount + 1);
     return modelPickerRequest(
       (push.mock.calls.at(-1)![0] as { params: { requestId: string } }).params.requestId,
     )!;
@@ -1426,10 +1437,18 @@ it("runs the main model on an organization model until another model is picked",
 
   const first = await openPicker("Example");
   await act(async () => {
-    first.onSelect(first.choices.find((choice) => choice.providerLabel === "Organization")!);
+    first.onSelect(first.choices.find((choice) => choice.key === "organization:org-model")!);
   });
   expect(saved.organization.selectedId).toBe("org-model");
   expect(saved.roleSettings.primary).toEqual(personal);
+  await vi.waitFor(() =>
+    expect(
+      [...container.querySelectorAll("button")].some(
+        (button) =>
+          button.textContent?.startsWith("Shared") && button.textContent.includes("Organization"),
+      ),
+    ).toBe(true),
+  );
 
   const second = await openPicker("Shared");
   expect(second.selectedKey).toBe("organization:org-model");
@@ -1444,7 +1463,7 @@ it("runs the main model on an organization model until another model is picked",
   expect(saved.roleSettings.primary).toEqual(personal);
 });
 
-it("leaves organization models out of the account's list while the Space keeps its own", async () => {
+it("shows the assigned company model without provider management for an ordinary member", async () => {
   saved.organization = {
     connections: [
       { id: "org-model", provider: "anthropic", modelId: "shared-model", label: "Shared" },
@@ -1456,5 +1475,11 @@ it("leaves organization models out of the account's list while the Space keeps i
   await remount(async () => {
     await act(async () => root.render(createElement(Models)));
   });
-  expect(container.textContent).not.toContain("Shared");
+  expect(container.textContent).toContain("Shared");
+  expect(container.textContent).toContain("I collegamenti ai modelli sono gestiti dall’azienda.");
+  expect(
+    [...container.querySelectorAll("button")].some((button) =>
+      /connect provider/i.test(button.textContent ?? ""),
+    ),
+  ).toBe(false);
 });

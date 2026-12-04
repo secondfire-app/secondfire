@@ -209,7 +209,7 @@ it("rejects a foreign connection and foreign target", async () => {
 });
 it("rejects disabled providers and invalid effort before persisting", async () => {
   const h = setup();
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key");
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "google");
   expect((await h.call("set", { target: { botId: "agent" }, choice })).status).toBe(400);
   vi.unstubAllEnvs();
   const effort = ["minimal", "low", "medium", "high", "xhigh", "max"].find(

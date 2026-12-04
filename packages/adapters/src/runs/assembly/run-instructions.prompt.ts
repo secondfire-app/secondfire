@@ -367,7 +367,7 @@ function toolUsageLine(parts: {
     parts.koalaMemoryWriter
       ? "The company's memory is kept for you from what is said in the chats: do not try to save facts yourself. When something is worth keeping and is not written in the chat, leave one line with nota_per_la_memoria."
       : builtinOffered(disabled, "remember")
-        ? "Use remember for durable facts: one short dated line each, and when a saved fact changes replace its entry with old_text instead of adding another."
+        ? `Use remember for durable facts: one short dated line each, and when a saved fact changes replace its entry with old_text instead of adding another. If the person mentions lasting facts, save them with remember.${builtinOffered(disabled, "update_bot") ? " A standing rule for how you work goes in your instructions instead." : ""}`
         : undefined,
     scratchpadClause(disabled),
     parts.followUpsOffered ? FOLLOW_UP_INSTRUCTION : undefined,

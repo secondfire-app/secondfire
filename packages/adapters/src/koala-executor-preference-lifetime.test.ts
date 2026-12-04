@@ -177,6 +177,8 @@ async function runTurn({
       $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),
       organizationModelConnection: { ...companyModels, findFirst: vi.fn(companyModels.findFirst) },
       chatModelPreference: { findFirst: vi.fn(async () => preference) },
+      space: { findUnique: async () => null, findFirst: async () => null },
+      steeringMessage: { findMany: async () => [] },
       user: { findUnique: vi.fn(async () => null) },
       spaceMember: { findUnique: async () => ({ id: "member-1" }) },
       run: {

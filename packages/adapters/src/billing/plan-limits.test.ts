@@ -247,7 +247,7 @@ it.each([1, NOW + 3_600_000])(
 it.each([1, NOW + 3600000])(
   "does not read limits or schedule refresh for disabled subscriptions (%s)",
   async (expires) => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "xai");
     try {
       const fetch = vi.fn(async () => json(chatGptBody));
       const reader = new PlanLimitsReader(fetch, () => NOW);

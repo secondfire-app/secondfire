@@ -8,7 +8,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-// Bot settings render the login bot section. The section itself is tested on its own.
+// Koala's approved settings keep the login bot enrollment out. The original component has its own tests.
 
 vi.mock("../../../components/credential-providers/LoginBotSettings", () => ({
   LoginBotSettings: ({ botId }: { botId: string }) => (
@@ -21,11 +21,18 @@ vi.mock("../../../lib/query/rpc", () => {
     voice: { voices: vi.fn(async () => []) },
     models: { credentials: vi.fn(async () => []), list: vi.fn(async () => []) },
     me: vi.fn(async () => ({})),
+    koalaAccess: {
+      company: async () => ({ me: { shared: false } }),
+      agent: async () => ({ canManage: true, grants: [] }),
+    },
     bots: { emailAddress: vi.fn(async () => null), get: vi.fn(async () => ({})) },
   };
   return { rpc, rpcForSpace: () => rpc, createSpaceRpc: () => rpc, selectedSpaceId: () => null };
 });
 vi.mock("../../../components/pages/PagesList", () => ({ PagesList: () => null }));
+vi.mock("../../../components/computers/ComputerHomeVersions", () => ({
+  ComputerHomeVersions: () => null,
+}));
 vi.mock("../../space/ScratchpadSection", () => ({ ScratchpadSection: () => null }));
 vi.mock("../../space/KnowledgeSection", () => ({ KnowledgeSection: () => null }));
 vi.mock("@lingui/react/macro", () => {
@@ -125,7 +132,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it("offers the bot's login bot setting among its permissions", async () => {
+it("keeps login bot enrollment outside the bot settings", async () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
     root.render(
@@ -139,6 +146,8 @@ it("offers the bot's login bot setting among its permissions", async () => {
       </QueryClientProvider>,
     );
   });
-  const probe = container.querySelector('[data-testid="login-bot-probe"]');
-  expect(probe?.getAttribute("data-bot")).toBe("bot-1");
+  await vi.waitFor(() =>
+    expect(container.querySelector('[data-testid="bot-settings-advanced"]')).not.toBeNull(),
+  );
+  expect(container.querySelector('[data-testid="login-bot-probe"]')).toBeNull();
 });

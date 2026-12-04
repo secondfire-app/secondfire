@@ -12,7 +12,7 @@ import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { currentDbContext } from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerControl from "../../computers/screens/computer-control.js";
 import { expireComputerControl } from "../../computers/screens/computer-control.js";
 import {
@@ -46,6 +46,7 @@ const owner = { spaceId: "space-1", userId: "user-1" };
 const owned = () => ({ findUnique: vi.fn(async () => owner) });
 const unpaused = () => ({ findUnique: vi.fn(async () => ({ pausedAt: null })) });
 const missing = () => ({ findUnique: vi.fn(async () => null) });
+afterEach(() => vi.unstubAllEnvs());
 
 it("runs post-clear memory purge as its captured tenant after source rows are deleted", async () => {
   const purgeHistory = vi.fn(async () => {
@@ -94,7 +95,17 @@ describe("createBackgroundJobHandlers", () => {
     };
     const handlers = createBackgroundJobHandlers({
       executor: { continueRun },
-      prisma: { run: owned(), $queryRaw: vi.fn(async () => []) },
+      prisma: {
+        run: owned(),
+        thread: owned(),
+        space: unpaused(),
+        messagingOutbound: {
+          findUnique: vi.fn(async () => ({ threadId: "thread-1", identityId: null })),
+        },
+        externalMessage: { findUnique: vi.fn(async () => ({ externalConversation: owner })) },
+        externalConversation: owned(),
+        $queryRaw: vi.fn(async () => []),
+      },
       events: { publishSpaceChange },
       workerId: "worker-1",
       messagingDelivery: delivery,
@@ -282,6 +293,7 @@ describe("createBackgroundJobHandlers", () => {
           findUnique: vi.fn(async () => ({ threadId: "thread-1", identityId: null })),
         },
         space: { findUnique: vi.fn(async () => ({ pausedAt: new Date() })) },
+        $queryRaw: vi.fn(async () => []),
       } as unknown as PrismaClient,
       events: { publishSpaceChange: vi.fn(async () => undefined) } as unknown as ThreadEvents,
       workerId: "worker-1",
@@ -361,6 +373,7 @@ describe("createBackgroundJobHandlers", () => {
   });
 
   it("preserves a configured local model when resolving background compaction", async () => {
+    vi.stubEnv("RAKAZO_LOCAL_MODELS", "qwen3:4b");
     const scope = { userId: "user-1", spaceId: "workspace-1" };
     const prisma = {
       organizationModelConnection: testCompanyModelRow(scope, {

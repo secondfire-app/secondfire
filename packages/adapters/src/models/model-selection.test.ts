@@ -11,6 +11,7 @@ import { listAvailablePiCatalog } from "../runtime/pi/models/pi-catalog-availabi
 import type { CodexLiveCatalog } from "../runtime/pi/models/pi-codex-catalog.js";
 import { liveCatalogEntry, providerCatalogCache } from "../runtime/pi/models/pi-live-catalog.js";
 import { listPiCatalog } from "../runtime/pi/models/pi-models.js";
+import { MODEL_PROVIDER_NOT_ALLOWED_ERROR } from "./model-provider-allowlist.js";
 import { selectConfiguredModel } from "./model-roles.js";
 import { serializeModelSecret } from "./model-secret.js";
 import {
@@ -1614,7 +1615,7 @@ describe("bot model change validation", () => {
   });
 
   it("checks only policy for an unchanged Codex model without live reads or refresh", async () => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth");
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "xai");
     try {
       const model = "gpt-5.3-codex-spark";
       const deps = changeDeps({ "openai-codex": credential("openai-codex", model) });
@@ -1636,9 +1637,7 @@ describe("bot model change validation", () => {
       );
       expect(result).toMatchObject({
         ok: false,
-        error: expect.stringContaining(
-          `Il modello openai-codex/${model} non è nel catalogo di Koala`,
-        ),
+        error: MODEL_PROVIDER_NOT_ALLOWED_ERROR,
       });
       expect(read).not.toHaveBeenCalled();
       expect(deps.refreshExpiredCredential).not.toHaveBeenCalled();
@@ -1648,7 +1647,8 @@ describe("bot model change validation", () => {
   });
 
   it("rejects an unchanged installation model without charging exhausted credits", async () => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+    const model = listPiCatalog().find((entry) => entry.provider === "openrouter")!.id;
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "xai");
     vi.stubEnv("PI_DEFAULT_PROVIDER", "openrouter");
     vi.stubEnv("OPENROUTER_API_KEY", "invented-deployment-key");
     try {
@@ -1657,7 +1657,6 @@ describe("bot model change validation", () => {
         organization: { modelCredits: { mode: "byok", balanceMicros: 0n } },
       }));
       Object.assign(deps.prisma, { space: { findFirst } });
-      const model = listPiCatalog().find((entry) => entry.provider === "openrouter")!.id;
       expect(
         await validateBotModelChange(
           { ...deps, hostedProvider: "openrouter" },
@@ -1670,8 +1669,8 @@ describe("bot model change validation", () => {
     }
   });
 
-  it("still refuses an unchanged personal model when its connection type is disabled", async () => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  it("still refuses an unchanged model when its provider is excluded", async () => {
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai-codex");
     try {
       const deps = changeDeps({ xai: credential("xai", "grok-4.6") });
       deps.secretStore.load = async () => "invented-api-key";
@@ -1684,7 +1683,7 @@ describe("bot model change validation", () => {
         }),
       ).toMatchObject({
         ok: false,
-        error: "Scegli un modello collegato dall’azienda.",
+        error: MODEL_PROVIDER_NOT_ALLOWED_ERROR,
       });
       expect(deps.refreshExpiredCredential).not.toHaveBeenCalled();
     } finally {
@@ -1863,16 +1862,16 @@ describe("connectionServesModel", () => {
   });
 });
 
-it("does not advertise a saved key as serving a model after only subscription sign-in is allowed", async () => {
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+it("does not advertise a saved key as serving a model after its provider is excluded", async () => {
+  const modelId = listPiCatalog().find(
+    (entry) => entry.provider === "xai" && !entry.placeholder,
+  )!.id;
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai-codex");
   try {
     const prisma = {
       secret: { findFirst: vi.fn(async () => ({ id: "secret", ciphertext: "invented-key" })) },
     } as unknown as PrismaClient;
     const secretStore = { load: vi.fn(async () => "invented-key") };
-    const modelId = listPiCatalog().find(
-      (entry) => entry.provider === "xai" && !entry.placeholder,
-    )!.id;
     expect(
       await connectionServesModel(
         { prisma, secretStore },

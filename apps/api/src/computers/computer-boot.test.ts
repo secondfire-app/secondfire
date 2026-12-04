@@ -217,7 +217,12 @@ describe("computer boot", () => {
     lifecycle.provisionComputer.mockRejectedValue(new Error("stop after the lease"));
     const prisma = {
       spaceMember: { count: vi.fn(async () => 1) },
-      bot: { findFirst: vi.fn().mockResolvedValue(stoppedBot) },
+      bot: {
+        findFirst: vi.fn().mockResolvedValue({
+          ...stoppedBot,
+          computer: { ...stoppedBot.computer, ...koalaTestDiskAudience(actor, "bot-1", "chat") },
+        }),
+      },
       computerExecutionLease: {
         findUnique: vi.fn().mockResolvedValue({
           runId: "run-1",
@@ -225,7 +230,10 @@ describe("computer boot", () => {
           expiresAt: new Date(Date.now() + 60_000),
         }),
       },
-      run: { findUnique: vi.fn().mockResolvedValue({ status: "waiting_takeover" }) },
+      run: {
+        findFirst: vi.fn().mockResolvedValue({ id: "run-1" }),
+        findUnique: vi.fn().mockResolvedValue({ status: "waiting_takeover" }),
+      },
     } as unknown as PrismaClient;
 
     await boot(prisma);

@@ -218,17 +218,17 @@ describe("resolveModelChoice", () => {
 
 describe("company provider policy in agent model choices", () => {
   afterEach(() => vi.unstubAllEnvs());
-  it("excludes disabled saved providers and disabled connection types", async () => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key,xai:oauth");
+  it("excludes saved providers outside the deployment allowlist", async () => {
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "google,xai");
     const models = await connectedModelChoices(connected(["google", "anthropic", "xai"]), scope);
-    expect([...new Set(models.map((model) => model.provider))]).toEqual(["google"]);
+    expect([...new Set(models.map((model) => model.provider))]).toEqual(["google", "xai"]);
   });
   it.each([
     { provider: "anthropic", model: "claude-sonnet-5" },
     { model: "anthropic/claude-sonnet-5" },
     { provider: "xai", model: "grok-4.6" },
   ])("refuses explicit disabled model selection %j", async (input) => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key,xai:oauth");
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "google");
     const result = await resolveModelChoice(
       connected(["google", "anthropic", "xai"]),
       scope,
@@ -237,9 +237,9 @@ describe("company provider policy in agent model choices", () => {
     expect(result).toMatchObject({
       ok: false,
       error:
-        input.provider === "xai"
-          ? expect.stringContaining("non è disponibile")
-          : MODEL_PROVIDER_NOT_ALLOWED_MESSAGE,
+        "provider" in input
+          ? MODEL_PROVIDER_NOT_ALLOWED_MESSAGE
+          : expect.stringContaining("Chiedi al titolare o a un amministratore dell’azienda"),
     });
   });
   it("does not advise connecting a disabled provider", async () => {
@@ -399,8 +399,8 @@ describe("custom server models", () => {
   });
 });
 
-it("keeps a connection's own model ids behind the Koala Gateway catalog", async () => {
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", "anthropic:api-key");
+it("keeps a connection's own model ids behind the deployment provider allowlist", async () => {
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "google");
   try {
     const choices = await connectedModelChoices(
       customServer(async () => secret, "anthropic"),
@@ -408,6 +408,14 @@ it("keeps a connection's own model ids behind the Koala Gateway catalog", async 
     );
     expect(choices.map((entry) => entry.id)).not.toContain("local-llama");
     expect(choices.map((entry) => entry.id)).not.toContain("local-qwen");
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "anthropic");
+    const allowed = await connectedModelChoices(
+      customServer(async () => secret, "anthropic"),
+      scope,
+    );
+    expect(allowed.map((entry) => entry.id)).toEqual(
+      expect.arrayContaining(["local-llama", "local-qwen"]),
+    );
   } finally {
     vi.unstubAllEnvs();
   }

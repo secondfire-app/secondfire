@@ -241,7 +241,7 @@ describe("optional Parallel web provider", () => {
     await new ParallelWebProvider(peer.network).search({ query: "question" }, context);
     expect(peer.requests.length).toBeGreaterThan(1);
     for (const request of peer.requests) {
-      expect(request.url).toBe("https://mcp.parallel.ai/mcp");
+      expect(request.url).toBe("https://search.parallel.ai/mcp");
       expect(request.headers.get("authorization")).toBe("Bearer synthetic-key");
       expect(request.headers.get("user-agent")).toBe("Koala/0.1");
     }
@@ -298,7 +298,7 @@ describe("optional Parallel web provider", () => {
     });
     expect(response).toEqual({ error: expect.stringContaining(message as string) });
     expect(peer.calls).toHaveLength(1);
-    expect(peer.requests.every((request) => request.url === "https://mcp.parallel.ai/mcp")).toBe(
+    expect(peer.requests.every((request) => request.url === "https://search.parallel.ai/mcp")).toBe(
       true,
     );
   });

@@ -150,7 +150,10 @@ describe("feedback", () => {
     const { call, messages, markUnread } = fakeRun([], "bot_message");
     await call({ kind: "bug", description: "The preview stayed blank." });
     expect(messages).toHaveLength(1);
-    expect(markUnread).not.toHaveBeenCalled();
+    const writes = markUnread.mock.calls as unknown as Array<[TemplateStringsArray]>;
+    expect(writes.map(([sql]) => sql.join("?"))).toEqual([
+      expect.stringContaining("UPDATE koala_chats"),
+    ]);
   });
 
   it("is offered only on runs the user started, routines included", () => {

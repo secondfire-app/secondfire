@@ -1,7 +1,10 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
-import { testCompanyModelRow } from "../../koala-access-executor.test-support.js";
+import {
+  testCompanyModelRow,
+  testCompanyModelRows,
+} from "../../koala-access-executor.test-support.js";
 import * as modelRoles from "../../models/model-roles.js";
 import { mainRole, withModelRoles } from "../../models/model-roles.test-support.js";
 import { resolveRuntimeModel } from "../../runtime/pi/pi-runtime-models.js";
@@ -711,26 +714,21 @@ describe("team chat engagement judge", () => {
     const run = vi.fn(async function* (_request: unknown) {
       yield { type: "done", text: '{"act":false}' };
     });
-    const connection = (id: string) => ({
-      id,
-      provider: "openrouter",
-      secretId: id,
-      userPreferences: [],
-    });
+    const connection = (id: string) =>
+      testCompanyModelRow(
+        { spaceId: "space", userId: "user" },
+        { provider: "openrouter", modelId: "fixture-model" },
+        { id, ciphertext: `${id}-key` },
+        id,
+      );
     const judge = new ModelTeamChatEngagementJudge({
       prisma: {
         deploymentSettings: { findUnique: async () => null },
         userModelPreference: { findFirst: async () => null },
-        userModelCredential: {
-          findFirst: async ({ where }: { where: { id?: string } }) =>
-            connection(where.id ?? "usual"),
-        },
-        secret: {
-          findFirst: async ({ where }: { where: { id: string } }) => ({
-            id: where.id,
-            ciphertext: `${where.id}-key`,
-          }),
-        },
+        organizationModelConnection: testCompanyModelRows([
+          connection("usual"),
+          connection("chosen"),
+        ]),
       } as never,
       runtime: { run } as never,
       secrets: { load: async (ciphertext: string) => ciphertext } as never,
@@ -745,7 +743,7 @@ describe("team chat engagement judge", () => {
         name: "Fixture",
         modelProvider: "openrouter",
         modelId: "fixture-model",
-        modelCredentialId: "chosen",
+        modelCredentialId: "organization:chosen",
       },
       channelId: "channel",
       rules: "",

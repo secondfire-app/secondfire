@@ -1,13 +1,16 @@
 import { once } from "node:events";
 import type { ServerResponse } from "node:http";
 import { createServer } from "node:http";
-import type { AddressInfo, TcpNetConnectOpts } from "node:net";
+import type { AddressInfo } from "node:net";
 import net, { connect } from "node:net";
 import type { Api, Model } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type * as Undici from "undici";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { protocolFixtureGateway } from "../../../koala-protocol.test-support.js";
+import {
+  protocolFixtureGateway,
+  protocolFixtureScope,
+} from "../../../koala-protocol.test-support.js";
 
 const agentOptions = vi.hoisted(() => [] as Record<string, unknown>[]);
 
@@ -29,9 +32,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** The spy is typed from the last overload, `connect(path)`; undici passes options. */
-function firstAttemptTimeout(spy: { mock: { calls: unknown[][] } }) {
-  return (spy.mock.calls[0]?.[0] as TcpNetConnectOpts | undefined)?.autoSelectFamilyAttemptTimeout;
+function expectLongerAddressAttempt() {
+  expect(
+    agentOptions.some(({ connect }) => {
+      const timeout = (connect as { autoSelectFamilyAttemptTimeout?: number } | undefined)
+        ?.autoSelectFamilyAttemptTimeout;
+      return timeout !== undefined && timeout > net.getDefaultAutoSelectFamilyAttemptTimeout();
+    }),
+  ).toBe(true);
 }
 
 const finished = `data: ${JSON.stringify({ id: "fixture", choices: [{ index: 0, delta: { role: "assistant", content: "Ready" }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`;
@@ -100,14 +108,11 @@ describe.each(["local", "openai-compatible"] as const)("%s model stream transpor
   });
 
   it("gives each address of a connect longer than Node's default before trying the next", async () => {
-    const spy = vi.spyOn(net, "connect");
     await runTurn(provider, (response) => {
       response.writeHead(200, { "content-type": "text/event-stream" });
       response.end(finished);
     });
-    expect(firstAttemptTimeout(spy)).toBeGreaterThan(
-      net.getDefaultAutoSelectFamilyAttemptTimeout(),
-    );
+    expectLongerAddressAttempt();
   });
 
   it("still bounds the wait for response headers", async () => {
@@ -162,7 +167,6 @@ it("gives a hosted provider's connect the same longer wait per address", async (
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const { port } = server.address() as AddressInfo;
-  const spy = vi.spyOn(net, "connect");
   const { reliableModelStream } = await import("./pi-runtime-stream.js");
   const model: Model<Api> = {
     provider: "openai",
@@ -183,12 +187,14 @@ it("gives a hosted provider's connect the same longer wait per address", async (
       { messages: [{ role: "user", content: "Continue", timestamp: 0 }] },
       { apiKey: "fake-key", maxRetries: 0 },
       undefined,
+      undefined,
+      undefined,
+      undefined,
+      protocolFixtureScope,
     );
     await stream.result();
     expect(requests).toBe(1);
-    expect(firstAttemptTimeout(spy)).toBeGreaterThan(
-      net.getDefaultAutoSelectFamilyAttemptTimeout(),
-    );
+    expectLongerAddressAttempt();
   } finally {
     server.closeAllConnections();
     server.close();

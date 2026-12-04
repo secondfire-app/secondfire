@@ -38,9 +38,11 @@ vi.mock("./lib/preferences/remote-images-preference", () => ({
 }));
 vi.mock("./lib/platform/performance", () => ({ markOnce: () => {}, markAfterPaint: () => {} }));
 vi.mock("./lib/query/rpc", () => ({
+  selectedSpaceId: () => null,
   rpc: {
     analytics: { screen: async () => ({ ok: true }) },
     consultant: { status: fake.consultantStatus },
+    organizations: { list: async () => ({ organizations: [], activeOrganizationId: null }) },
   },
 }));
 vi.mock("./components/billing/SubscriptionGate", () => ({

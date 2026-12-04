@@ -1049,7 +1049,7 @@ describe("bot model auth on save", () => {
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
-      json: expect.objectContaining({ message: "Connect that model provider first" }),
+      json: expect.objectContaining({ message: "Scegli un modello collegato dall’azienda." }),
     });
     expect(botUpdate).not.toHaveBeenCalled();
   });

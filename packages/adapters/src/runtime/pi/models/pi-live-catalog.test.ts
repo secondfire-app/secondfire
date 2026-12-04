@@ -348,7 +348,7 @@ describe("provider catalog cache", () => {
 });
 
 it("does not decrypt or probe a personal key when its provider is disabled", async () => {
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "xai");
   const probe = vi.fn(async () => ids);
   const apiKey = vi.fn(async () => "invented-key");
   const cache = new ProviderCatalogCache({ enabled: true, probe });

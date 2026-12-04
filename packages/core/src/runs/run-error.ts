@@ -96,7 +96,9 @@ export function modelImageLimitError(limit: number): string {
 }
 
 const MODEL_IMAGE_LIMIT = new RegExp(
-  `^${MODEL_IMAGE_LIMIT_ERROR.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace("{limit}", "(\\d+)")}$`,
+  `^${MODEL_IMAGE_LIMIT_ERROR.split("{limit}")
+    .map((part) => part.replace(/[.*+?^$()|[\]\\]/g, "\\$&"))
+    .join("(\\d+)")}$`,
 );
 
 /** Recognize the send rejection across RPC errors and persisted outbox messages. */
@@ -337,6 +339,15 @@ export function normalizeRunError(
       details,
       recovery: "model",
       kind: "model",
+    };
+  }
+  const imageLimit = MODEL_IMAGE_LIMIT.exec(trimmed)?.[1];
+  if (imageLimit !== undefined) {
+    return {
+      summary: translate(MODEL_IMAGE_LIMIT_ERROR, { limit: Number(imageLimit) }),
+      details,
+      recovery: "model",
+      kind: "context",
     };
   }
   // Koala fork: Koala Gateway refused the model itself. Its message already says, in Italian,

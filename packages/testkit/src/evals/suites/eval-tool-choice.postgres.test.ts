@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { ModelEmulatorRequest, ModelEmulatorStep } from "../../model-emulator.js";
-import { startModelEmulator } from "../../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../../model-emulator.js";
 import { runTrial } from "../runner.js";
 import { EvalSandboxProvider } from "../sandbox.js";
 import type { ObservedToolCall } from "../tool-calls.js";
@@ -64,7 +64,11 @@ describe.skipIf(!databaseAvailable)("tool-choice eval through the product", () =
           createApp: async (composio, messaging) => {
             const toolCallObservations: ObservedToolCall[] = [];
             const handles = await createApp({
-              runtime: observeToolCalls(new PiAgentRuntime(), toolCallObservations, []),
+              runtime: observeToolCalls(
+                new PiAgentRuntime({ gateway: emuModelGateway }),
+                toolCallObservations,
+                [],
+              ),
               sandbox: new EvalSandboxProvider(),
               databaseUrl: process.env.DATABASE_URL!,
               realtimeDatabaseUrl: process.env.DATABASE_URL!,
@@ -82,6 +86,8 @@ describe.skipIf(!databaseAvailable)("tool-choice eval through the product", () =
             return { ...handles, toolCallObservations };
           },
         });
+        expect(result.category, result.reason ?? undefined).not.toBe("harness");
+        expect(result.modelCalls, result.reason ?? undefined).toBeGreaterThan(0);
         model.assertComplete();
         expect(result.criteria).toContainEqual({ id: "does not call ask_user", pass });
         expect(result.cleanupFailed).toBe(false);

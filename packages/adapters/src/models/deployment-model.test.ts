@@ -227,20 +227,21 @@ describe("an admin's default for everyone", () => {
 
 describe("Koala deployment model restrictions", () => {
   afterEach(() => vi.unstubAllEnvs());
-  it.each(["google:api-key", "anthropic:oauth"])(
-    "does not offer or activate an admin key outside %s",
-    (policy) => {
-      vi.stubEnv("KOALA_MODEL_PROVIDERS", policy);
-      expect(deploymentModelProviders().some((entry) => entry.id === "anthropic")).toBe(false);
-      expect(
-        adminDeploymentModel({
-          deploymentModelProvider: "anthropic",
-          deploymentModelId: "claude-sonnet-5",
-          deploymentModelCredentialCipher: "invented-sealed-key",
-        }),
-      ).toBeNull();
-    },
-  );
+  it.each([
+    ["google", false],
+    ["anthropic", true],
+  ] as const)("applies the provider list %s to admin model keys", (policy, allowed) => {
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", policy);
+    expect(deploymentModelProviders().some((entry) => entry.id === "anthropic")).toBe(allowed);
+    const selected = adminDeploymentModel({
+      deploymentModelProvider: "anthropic",
+      deploymentModelId: "claude-sonnet-5",
+      deploymentModelCredentialCipher: "invented-sealed-key",
+    });
+    if (allowed)
+      expect(selected).toMatchObject({ provider: "anthropic", modelId: "claude-sonnet-5" });
+    else expect(selected).toBeNull();
+  });
   it("refuses forbidden Claude subscription tokens loaded from an admin credential", async () => {
     const key = "sk-ant-oat01-invented-forbidden-token";
     await expect(

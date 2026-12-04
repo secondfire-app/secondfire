@@ -8,6 +8,7 @@ import {
 } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import { COMPUTER_DAMAGED_ERROR, COMPUTER_START_FAILED_ERROR } from "@rakazo/contracts";
+import { KOALA_NO_COMPUTER_TOOL_ERROR } from "@rakazo/core";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
@@ -896,8 +897,8 @@ describe("run computer provisioning", () => {
     expect(provisionComputer).not.toHaveBeenCalled();
     expect(finalizeRun).toHaveBeenCalledWith(expect.objectContaining({ outcome: "completed" }));
     expect(toolResults).toEqual([
-      { error: "shell is not available because no computer is configured for this bot." },
-      { error: "render_plot is not available because no computer is configured for this bot." },
+      { error: KOALA_NO_COMPUTER_TOOL_ERROR },
+      { error: KOALA_NO_COMPUTER_TOOL_ERROR },
     ]);
     const request = runtimeRun.mock.calls[0]?.[0] as AgentRunRequest;
     const offeredNames = request.tools.map((tool) => tool.name);

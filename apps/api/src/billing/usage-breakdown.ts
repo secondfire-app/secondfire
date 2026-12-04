@@ -94,7 +94,11 @@ async function breakdown(
   const localDay = (at: Date) => wallClock(at, timezone).slice(0, 10);
   const lastDay = localDay(now);
 
-  const owned = Prisma.sql`u."spaceId" = ${inSpaces} AND u."userId" = ${userId} AND u."fundingSource" = 'customer'`;
+  const owned = Prisma.sql`u."spaceId" = ${inSpaces} AND u."userId" = ${userId} AND u."fundingSource" = 'customer'
+    AND (COALESCE(u."parentRunId", u."runId") IS NULL OR EXISTS (
+      SELECT 1 FROM runs r JOIN visible_threads t ON t.thread_id = r."threadId"
+      WHERE r.id = COALESCE(u."parentRunId", u."runId") AND r."spaceId" = u."spaceId"
+    ))`;
   const selection = Prisma.sql`
     ${input.provider ? Prisma.sql`AND u.provider = ${input.provider}` : Prisma.empty}
     ${input.model ? Prisma.sql`AND u.model = ${input.model}` : Prisma.empty}
@@ -104,6 +108,9 @@ async function breakdown(
   let firstDay = lastDay;
   if (input.range === "all") {
     const [first] = await prisma.$queryRaw<{ at: Date | null }[]>(Prisma.sql`
+      WITH visible_threads AS MATERIALIZED (
+        SELECT thread_id FROM koala_chats_access_rows(${userId}) WHERE full_history
+      )
       SELECT MIN(u."createdAt") AS at FROM usage_records u
       WHERE ${owned} AND u."createdAt" <= ${now}::timestamp(3) ${selection}
     `);
@@ -139,7 +146,9 @@ async function breakdown(
   // One statement reads one snapshot, and its single pass over the member's calls folds them
   // into one row per run, day, model and bot before every section sums those.
   const [row] = await prisma.$queryRaw<BreakdownRow[]>(Prisma.sql`
-    WITH RECURSIVE calls AS (
+    WITH RECURSIVE visible_threads AS MATERIALIZED (
+      SELECT thread_id FROM koala_chats_access_rows(${userId}) WHERE full_history
+    ), calls AS (
       SELECT COALESCE(u."parentRunId", u."runId") AS "runId",
         width_bucket(u."createdAt", ${dayStarts}::timestamp(3)[]) AS day,
         u.provider, u.model, u."botId",

@@ -22,7 +22,8 @@ import {
   screenLeaseIdForRun,
 } from "@rakazo/adapters";
 import type { Actor, ComputerStatus } from "@rakazo/contracts";
-import { ACTIVE_RUN_STATUSES } from "@rakazo/core";
+import { COMPUTER_CONTROL_ALREADY_HELD } from "@rakazo/contracts";
+import { ACTIVE_RUN_STATUSES, ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   createRepos,
@@ -50,29 +51,37 @@ const BOOT_LEASE_ATTEMPTS = 20;
 export async function acquireBootLease(
   prisma: PrismaClient,
   input: { computerId: string; runId: string; botId: string; audienceRunId?: string },
-): Promise<ComputerExecutionLease | null> {
+): Promise<{ lease: ComputerExecutionLease | null; owned: boolean }> {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await acquireComputerExecutionLease(prisma, input);
+      return { lease: await acquireComputerExecutionLease(prisma, input), owned: true };
     } catch (error) {
       if (!(error instanceof ComputerBusyError) || attempt >= BOOT_LEASE_ATTEMPTS) throw error;
-      if (!(await leaseHeldByFinishedRun(prisma, input))) throw error;
+      const holder = await liveBotLeaseHolder(prisma, input);
+      if (holder?.status === "waiting_takeover" && holder.lease.runId === input.audienceRunId)
+        return { lease: holder.lease, owned: false };
+      if (!holder || (ACTIVE_RUN_STATUSES as readonly string[]).includes(holder.status))
+        throw error;
       await new Promise((resolve) => setTimeout(resolve, BOOT_LEASE_RETRY_MS));
     }
   }
 }
 
-async function leaseHeldByFinishedRun(
+async function liveBotLeaseHolder(
   prisma: PrismaClient,
   input: { computerId: string; botId: string },
-): Promise<boolean> {
+): Promise<{ lease: ComputerExecutionLease; status: string } | null> {
   const lease = await prisma.computerExecutionLease.findUnique({
     where: { computerId_botId: { computerId: input.computerId, botId: input.botId } },
-    select: { runId: true, expiresAt: true },
+    select: { runId: true, expiresAt: true, fence: true },
   });
-  if (!lease || lease.expiresAt.getTime() <= Date.now()) return false;
+  if (!lease || lease.expiresAt.getTime() <= Date.now()) return null;
   const run = await prisma.run.findUnique({ where: { id: lease.runId }, select: { status: true } });
-  return Boolean(run && !(ACTIVE_RUN_STATUSES as readonly string[]).includes(run.status));
+  if (!run) return null;
+  return {
+    lease: { ...input, runId: lease.runId, fence: lease.fence },
+    status: run.status,
+  };
 }
 
 export async function koalaManualComputer(
@@ -400,14 +409,28 @@ export async function takeComputerControl(
   actor: Actor,
   botId: string,
   work?: "manual",
+  existingLease?: "reject" | "replace",
 ): Promise<{ leaseId: string; expiresAt: string }> {
+  const assertCanTake = (computer: Parameters<typeof holdsComputerControl>[0]) => {
+    assertNotAnotherPersonsControl(computer, actor);
+    if (
+      existingLease === "reject" &&
+      hasActiveComputerControl(computer) &&
+      holdsUserControl(computer, actor.userId)
+    )
+      throw new ClientError(
+        "CONFLICT",
+        "You already control this computer.",
+        COMPUTER_CONTROL_ALREADY_HELD,
+      );
+  };
   await koalaComputerRpcGuard(deps.prisma, actor, "takeover", botId);
   let bot = await koalaManualComputer(deps, actor, botId, work);
   if (!bot.computer?.providerRef || bot.computer.state !== "running") {
     throw new ORPCError("BAD_REQUEST", { message: "computer must be running" });
   }
-  assertNotAnotherPersonsControl(bot.computer, actor);
-  if (holdsComputerControl(bot.computer, bot.id, actor)) {
+  assertCanTake(bot.computer);
+  if (!existingLease && holdsComputerControl(bot.computer, bot.id, actor)) {
     const expiresAt = controlLeaseExpiresAt();
     const leaseId = bot.computer.controlLeaseId!;
     if (await renewComputerControl(deps, bot.computer.id, leaseId, expiresAt)) {
@@ -416,6 +439,7 @@ export async function takeComputerControl(
     // The lease lapsed or was handed back meanwhile: take control afresh.
     bot = await koalaManualComputer(deps, actor, botId, work);
     if (!bot.computer) throw new IsolationError();
+    assertCanTake(bot.computer);
   }
   // This person's control of another bot's screen on a shared computer ends first.
   if (hasActiveComputerControl(bot.computer) && bot.computer.controlBotId) {
@@ -452,13 +476,13 @@ export async function takeComputerControl(
   if (granted.count !== 1) {
     const current = await deps.prisma.computer.findUniqueOrThrow({ where: { id: computerId } });
     // A second Take control from the holder, such as a double tap, keeps their lease.
-    if (holdsComputerControl(current, bot.id, actor)) {
+    assertCanTake(current);
+    if (!existingLease && holdsComputerControl(current, bot.id, actor)) {
       const renewed = controlLeaseExpiresAt();
       if (await renewComputerControl(deps, computerId, current.controlLeaseId!, renewed)) {
         return { leaseId: current.controlLeaseId!, expiresAt: renewed.toISOString() };
       }
     }
-    assertNotAnotherPersonsControl(current, actor);
     throw new ORPCError("CONFLICT", { message: "Computer is busy" });
   }
   try {

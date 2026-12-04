@@ -1,4 +1,5 @@
 import type { Message } from "@earendil-works/pi-ai";
+import { ModelAccountError } from "@rakazo/adapter-kit";
 import { modelImageLimitError } from "@rakazo/core";
 import {
   SCREENSHOT_REMOVED_NOTE,
@@ -10,7 +11,7 @@ type ToolResultMessage = Extract<Message, { role: "toolResult" }>;
 
 const DEFAULT_COMPUTER_SCREENSHOTS_TO_KEEP = 2;
 
-export class ModelImageLimitError extends Error {}
+export class ModelImageLimitError extends ModelAccountError {}
 
 /**
  * Tools whose result is a view of the current page or screen. Each new result supersedes the

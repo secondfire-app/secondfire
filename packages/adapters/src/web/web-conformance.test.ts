@@ -53,8 +53,7 @@ describe("web provider conformance", () => {
   });
 
   it("tries configured search providers in order when they return temporary errors", async () => {
-    vi.stubEnv("WEB_PROVIDER", " Parallel, brave, keyless ");
-    vi.stubEnv("WEB_SEARCH_API_KEY", "synthetic-key");
+    vi.stubEnv("WEB_PROVIDER", " Parallel, keyless ");
     const calls: string[] = [];
     const peer = parallelMcpFixture({
       call: async () => {
@@ -66,10 +65,6 @@ describe("web provider conformance", () => {
       ...peer.network,
       fetch: async (input, init) => {
         const url = new URL(new Request(input, init).url);
-        if (url.hostname === "api.search.brave.com") {
-          calls.push("brave");
-          return new Response(null, { status: 408 });
-        }
         if (url.hostname === "html.duckduckgo.com") {
           calls.push("keyless");
           return new Response(
@@ -84,76 +79,27 @@ describe("web provider conformance", () => {
       { url: "https://example.test/page", title: "Fallback", snippet: "" },
     ]);
     expect(peer.calls.map((call) => call.name)).toEqual(["web_search"]);
-    expect(calls).toEqual(["parallel", "brave", "keyless"]);
+    expect(calls).toEqual(["parallel", "keyless"]);
   });
 
-  it("rejects search providers that would share the same credential", () => {
-    expect(() => createWebProvider("parallel, brave, exa")).toThrow("WEB_SEARCH_API_KEY");
-  });
-
-  const source = { url: "https://example.test/page", title: "Source" };
-  const snippet = "Useful evidence";
-  it.each([
-    {
-      provider: "brave",
-      url: "https://api.search.brave.com/res/v1/llm/context",
-      keyHeader: "X-Subscription-Token",
-      body: { q: "q", maximum_number_of_urls: 3 },
-      response: { grounding: { generic: [{ ...source, snippets: [snippet] }] } },
-    },
-    {
-      provider: "exa",
-      url: "https://api.exa.ai/search",
-      keyHeader: "X-API-Key",
-      body: { query: "q", type: "auto", numResults: 3, contents: { highlights: true } },
-      response: { results: [{ ...source, highlights: [snippet] }] },
-    },
-    {
-      provider: "octen",
-      url: "https://api.octen.ai/search",
-      keyHeader: "X-API-Key",
-      body: { query: "q", count: 3 },
-      response: { code: 0, data: { results: [{ ...source, highlight: snippet }] } },
-    },
-    {
-      provider: "searxng",
-      url: "http://searxng.test/search?q=q&format=json",
-      keyHeader: undefined,
-      body: undefined,
-      response: { results: [{ ...source, content: snippet }] },
-    },
-  ])("holds for $provider with local page reading (offline)", async (fixture) => {
+  it("rejects an excluded provider even in a fallback list with a configured key", () => {
     vi.stubEnv("WEB_SEARCH_API_KEY", "synthetic-key");
-    vi.stubEnv("WEB_SEARCH_URL", "http://searxng.test/search");
-    const fetchMock: typeof fetch = async (input, init) => {
-      const request = new Request(input, init);
-      if (request.url === source.url) {
-        expect(request.headers.has("x-subscription-token")).toBe(false);
-        expect(request.headers.has("x-api-key")).toBe(false);
-        return new Response("<html><title>Page</title><body>Useful page text</body></html>", {
-          headers: { "Content-Type": "text/html" },
-        });
-      }
-      expect(request.url).toBe(fixture.url);
-      expect(request.redirect).toBe("error");
-      if (fixture.keyHeader) {
-        expect(request.headers.get(fixture.keyHeader)).toBe("synthetic-key");
-        expect(await request.json()).toEqual(fixture.body);
-      } else {
-        expect(request.method).toBe("GET");
-      }
-      return Response.json(fixture.response);
-    };
-    const provider = createWebProvider(fixture.provider, {
-      fetch: fetchMock,
-      resolveHostname: publicResolver,
-    });
-    expect(provider.describe().id).toBe(fixture.provider);
-    await assertWebConformance(provider);
-    expect(await provider.search({ query: "q", maxResults: 3 }, ctx)).toEqual([
-      { ...source, snippet },
-    ]);
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    expect(() => createWebProvider("parallel, brave, keyless", { fetch })).toThrow(
+      'Unknown web provider "brave"',
+    );
+    expect(fetch).not.toHaveBeenCalled();
   });
+
+  it.each(["brave", "exa", "octen", "searxng"])(
+    "refuses the unapproved %s provider before sending any request",
+    (name) => {
+      vi.stubEnv("WEB_SEARCH_API_KEY", "synthetic-key");
+      const fetch = vi.fn<typeof globalThis.fetch>();
+      expect(() => createWebProvider(name, { fetch })).toThrow(`Unknown web provider "${name}"`);
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
 
   it("holds for fake (offline)", async () => {
     const fake = new FakeWebProvider();

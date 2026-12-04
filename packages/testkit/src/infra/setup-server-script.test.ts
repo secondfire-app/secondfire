@@ -31,6 +31,7 @@ function setup(domain: string) {
       PATH: `${root}:${process.env.PATH}`,
       RAKAZO_INSTALL_DIR: path.join(root, "install"),
       RAKAZO_SETTINGS_FILE: path.join(root, "settings.env"),
+      RAKAZO_DOWNLOAD_BASE: "https://install.example.test",
     },
   });
 }

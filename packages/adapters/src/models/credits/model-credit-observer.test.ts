@@ -15,6 +15,7 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@rakazo/db")>()),
   organizationForMember: vi.fn(),
   creditAccount: vi.fn(),
+  claimFirstGrantSpend: vi.fn(),
   reserveModelCredits: vi.fn(),
   recordModelCreditReceipt: vi.fn(),
 }));

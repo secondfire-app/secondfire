@@ -26,7 +26,7 @@ describe("koalaMemoryEdit", () => {
       '- 2026-11-23: Il cliente "Bianchi" paga a 30 giorni.',
       "23/11/2026: Il cliente Bianchi paga a 30 giorni.",
     ])
-      expect(koalaMemoryEdit(existing, fact)).toEqual({ content: existing });
+      expect(koalaMemoryEdit(existing, fact)).toEqual({ content: existing, alreadySaved: [fact] });
     // Another value is another fact: it is saved, and the agent replaces the old one with old_text.
     expect(koalaMemoryEdit(existing, "2026-11-23: Il cliente Bianchi paga a 60 giorni.")).toEqual({
       content: `${existing}2026-11-23: Il cliente Bianchi paga a 60 giorni.\n`,

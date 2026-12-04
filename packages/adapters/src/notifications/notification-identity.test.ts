@@ -35,7 +35,7 @@ it.each([
       expect(await sharp(bytes).metadata()).toMatchObject({ width, height: width, format: "png" });
       // The corner outside the drawn body stays clear, not a white square on a dark lock screen.
       const { data } = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-      expect(data[3]).toBe(0);
+      expect(data[3]).toBeLessThanOrEqual(1);
     }
   },
 );

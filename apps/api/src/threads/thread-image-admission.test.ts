@@ -7,8 +7,7 @@ import type { ThreadTarget } from "./thread-target.js";
 import { sendThreadMessage } from "./thread-target.js";
 
 // Koala fork: the refusal names the model, why, and the admitted models to choose instead.
-const OUT_OF_CATALOG =
-  /^Koala Gateway: fuori catalogo\. Il modello \S+ non è nel catalogo di Koala[\s\S]*Scegli al suo posto/;
+const PROVIDER_EXCLUDED = /^Koala Gateway: fornitore o metodo non ammesso\./;
 
 // Exercise the shared production send entrypoint with an owned stored image.
 // No model transport or credential material is needed to reject known text-only input.
@@ -174,7 +173,7 @@ describe("current image send admission", () => {
   });
 
   it.each([false, true])(
-    "rejects a model absent from the build even with scoped image configuration (%s)",
+    "honors a granted compatible model's image settings (%s)",
     async (images) => {
       const { tx, send } = fixture();
       tx.bot.findFirst.mockResolvedValue({
@@ -196,16 +195,18 @@ describe("current image send admission", () => {
               kind: "openai_compatible",
               baseUrl: "https://model.example.test/v1",
               enabledModelIds: ["custom-model"],
-              visionModelIds: images ? ["custom-model"] : [],
+              models: { "custom-model": { images } },
             }),
           ),
         },
       };
-      await expect(send(configuration)).rejects.toMatchObject({
-        code: "BAD_REQUEST",
-        message: expect.stringMatching(OUT_OF_CATALOG),
-      });
-      expect(tx.message.create).not.toHaveBeenCalled();
+      if (images) {
+        await expect(send(configuration)).resolves.toMatchObject({ runId: "run-1" });
+        expect(tx.message.create).toHaveBeenCalled();
+      } else {
+        await expect(send(configuration)).rejects.toMatchObject({ code: "CONFLICT" });
+        expect(tx.message.create).not.toHaveBeenCalled();
+      }
     },
   );
 
@@ -335,7 +336,8 @@ describe("current image send admission", () => {
     );
   });
 
-  it("rejects a legacy custom connection absent from the compiled catalog", async () => {
+  it("rejects a legacy custom connection whose provider is excluded", async () => {
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
     const { tx, send } = fixture();
     tx.bot.findFirst.mockResolvedValue({
       id: "bot-1",
@@ -362,11 +364,11 @@ describe("current image send admission", () => {
     };
     await expect(send(configuration)).rejects.toMatchObject({
       code: "BAD_REQUEST",
-      message: expect.stringMatching(OUT_OF_CATALOG),
+      message: expect.stringMatching(PROVIDER_EXCLUDED),
     });
   });
 
-  it("refuses live-only models and preserves the compiled text-only capability", async () => {
+  it("uses image settings for live-only models and preserves the compiled text-only capability", async () => {
     const { tx, send } = fixture();
     const settingsFor = (modelId: string, images: boolean) => ({
       deployment: null,
@@ -385,12 +387,12 @@ describe("current image send admission", () => {
       modelProvider: "openrouter",
       modelId: "fixture/future-model",
     });
-    for (const declared of [true, false]) {
-      await expect(send(settingsFor("fixture/future-model", declared))).rejects.toMatchObject({
-        code: "BAD_REQUEST",
-        message: expect.stringMatching(OUT_OF_CATALOG),
-      });
-    }
+    await expect(send(settingsFor("fixture/future-model", false))).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+    await expect(send(settingsFor("fixture/future-model", true))).resolves.toMatchObject({
+      runId: "run-1",
+    });
     tx.bot.findFirst.mockResolvedValue({
       id: "bot-1",
       modelProvider: "openrouter",
@@ -461,7 +463,8 @@ describe("current image send admission", () => {
     expect(tx.message.create).not.toHaveBeenCalled();
   });
 
-  it("refuses an unlisted legacy image default even with whitespace", async () => {
+  it("refuses a legacy image default outside the provider list even with whitespace", async () => {
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
     const { tx, send } = fixture();
     const stored = " custom-model ";
     tx.bot.findFirst.mockResolvedValue({
@@ -517,7 +520,7 @@ describe("current image send admission", () => {
     };
     await expect(send(configuration)).rejects.toMatchObject({
       code: "BAD_REQUEST",
-      message: expect.stringMatching(OUT_OF_CATALOG),
+      message: expect.stringMatching(PROVIDER_EXCLUDED),
     });
     expect(tx.message.create).not.toHaveBeenCalled();
   });
@@ -612,16 +615,18 @@ describe("current image send admission", () => {
     await expect(send()).resolves.toMatchObject({ runId: "run-1" });
   });
   it("refuses an unknown transport before storing an image", async () => {
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
     const { tx, send } = fixture();
     tx.bot.findFirst.mockResolvedValue({
       id: "bot-1",
-      modelProvider: "openrouter",
+      modelProvider: "unknown-fixture-transport",
       modelId: "fixture/future-model",
     });
     await expect(send()).rejects.toMatchObject({
       code: "BAD_REQUEST",
-      message: expect.stringMatching(OUT_OF_CATALOG),
+      message: expect.stringMatching(PROVIDER_EXCLUDED),
     });
+    expect(tx.message.create).not.toHaveBeenCalled();
   });
   it("follows the member's main model when the bot has none", async () => {
     const { tx, send } = fixture();

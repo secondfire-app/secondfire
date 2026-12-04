@@ -1,6 +1,5 @@
 import { createRouterClient } from "@orpc/server";
 import type { Actor } from "@rakazo/contracts";
-import { accountPreferencesChangesScope } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -12,66 +11,50 @@ const actor: Actor = {
   isDeploymentOwner: true,
 };
 
-const unpausedSpace = { findUnique: async () => null };
+function company() {
+  const publishOrganizationChange = vi.fn(async () => {});
+  const connection = {
+    findFirst: vi.fn(async () => ({ id: "cred-1" })),
+    update: vi.fn(async () => ({})),
+    deleteMany: vi.fn(async () => ({ count: 1 })),
+  };
+  const tx = {
+    space: { findUnique: async () => ({ organizationId: "org-1" }) },
+    member: { findFirst: async () => ({ role: "owner", spaceMemberships: [] }) },
+    organizationModelConnection: connection,
+    $queryRaw: vi.fn(async () => []),
+    $executeRaw: vi.fn(async () => 0),
+  };
+  const client = createRouterClient(
+    createRouter({
+      prisma: {
+        ...tx,
+        $transaction: async (work: (client: typeof tx) => Promise<unknown>) => work(tx),
+      },
+      events: { publishOrganizationChange },
+    } as unknown as RouterDeps),
+    { context: { actor } },
+  );
+  return { client, connection, publishOrganizationChange };
+}
 
-describe("models preference change signals", () => {
-  it("signals account preferences after renaming a model connection", async () => {
-    const publishSpaceChange = vi.fn(async () => {});
-    const client = createRouterClient(
-      createRouter({
-        prisma: {
-          space: unpausedSpace,
-          userModelCredential: {
-            updateMany: vi.fn(async () => ({ count: 1 })),
-          },
-        },
-        events: { publishSpaceChange },
-      } as unknown as RouterDeps),
-      { context: { actor } },
-    );
-
-    await client.models.rename({ credentialId: "cred-1", label: "Work OpenAI" });
-
-    expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
-      accountPreferencesChangesScope(actor.userId),
-      "preferences",
-    );
+describe("model change signals", () => {
+  it("signals the company after renaming its model connection", async () => {
+    const { client, connection, publishOrganizationChange } = company();
+    await client.models.rename({ credentialId: "organization:cred-1", label: "Work OpenAI" });
+    expect(connection.update).toHaveBeenCalledWith({
+      where: { id: "cred-1", organizationId: "org-1" },
+      data: { label: "Work OpenAI" },
+    });
+    expect(publishOrganizationChange).toHaveBeenCalledExactlyOnceWith("org-1");
   });
 
-  it("signals account preferences after disconnecting a model connection", async () => {
-    const publishSpaceChange = vi.fn(async () => {});
-    const tx = {
-      userModelCredential: {
-        findMany: vi.fn(async () => []),
-      },
-      userModelRoleChoice: {
-        deleteMany: vi.fn(async () => ({ count: 0 })),
-      },
-      spaceModelRoleChoice: {
-        deleteMany: vi.fn(async () => ({ count: 0 })),
-      },
-      $queryRaw: vi.fn(async () => [{ bypass: null, key: null, login: "app" }]),
-      $executeRaw: vi.fn(async () => 0),
-    };
-    const client = createRouterClient(
-      createRouter({
-        prisma: {
-          space: unpausedSpace,
-          $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),
-        },
-        oauthLogins: {
-          cancelProvider: vi.fn(async () => {}),
-        },
-        events: { publishSpaceChange },
-      } as unknown as RouterDeps),
-      { context: { actor } },
-    );
-
-    await client.models.disconnect({ provider: "openai" });
-
-    expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
-      accountPreferencesChangesScope(actor.userId),
-      "preferences",
-    );
+  it("signals the company after disconnecting its model connection", async () => {
+    const { client, connection, publishOrganizationChange } = company();
+    await client.models.disconnect({ provider: "openai", credentialId: "organization:cred-1" });
+    expect(connection.deleteMany).toHaveBeenCalledWith({
+      where: { id: "cred-1", organizationId: "org-1" },
+    });
+    expect(publishOrganizationChange).toHaveBeenCalledExactlyOnceWith("org-1");
   });
 });

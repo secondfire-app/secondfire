@@ -27,6 +27,7 @@ export const KOALA_MEMORY_CONSOLIDATE = `Salvato. La memoria ha superato ${BOT_M
 export type KoalaMemoryEdit =
   | {
       content: string;
+      alreadySaved?: string[];
       consolidate?: string;
       entries?: string[];
       /** Entries left out of `entries`: the memory itself is in the agent's context. */
@@ -120,7 +121,8 @@ function archiveOldest(content: string, keep: string) {
 /** A remember edit that never fails for room and forgives small quoting differences. */
 export function koalaMemoryEdit(existing: string, fact: string, oldText = ""): KoalaMemoryEdit {
   // Memoria pulita: the same fact is never saved a second time.
-  if (!oldText.trim() && alreadySaved(existing, fact)) return { content: existing };
+  if (!oldText.trim() && alreadySaved(existing, fact))
+    return { content: existing, alreadySaved: [fact.trim()] };
   const strict = editMemory(existing, fact, oldText, Number.POSITIVE_INFINITY);
   let content: string;
   if ("error" in strict) {

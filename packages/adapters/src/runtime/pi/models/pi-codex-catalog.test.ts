@@ -1365,7 +1365,7 @@ describe("applyCodexLiveCatalog", () => {
 });
 
 it("never reads or refreshes disabled Codex subscriptions, including an injected catalog", async () => {
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "xai");
   try {
     const fetch = vi.fn(async () => okResponse(catalogPayload([])));
     const accessToken = vi.fn(async () => "invented-access");

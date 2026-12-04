@@ -39,6 +39,7 @@ export function webWithFetchFallback(
   return {
     describe: () => primary.describe(),
     search: primary.search.bind(primary),
+    fetchOnce: direct.fetchOnce?.bind(direct),
     fetch: withFallback("fetch", [primary, direct], (provider) => provider.fetch.bind(provider), {
       now,
       originReader: direct,
@@ -55,6 +56,7 @@ export function webWithProviderFallbacks(
   const providerCooldowns = new Map<object, number>();
   return {
     describe: () => providers[0].describe(),
+    fetchOnce: direct.fetchOnce?.bind(direct),
     search: withFallback("search", providers, (provider) => provider.search.bind(provider), {
       now,
       providerCooldowns,

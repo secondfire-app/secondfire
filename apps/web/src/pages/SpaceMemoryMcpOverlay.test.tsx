@@ -9,6 +9,8 @@ import { McpServersOverlay } from "./integrations/McpServersOverlay";
 const api = vi.hoisted(() => ({
   mcp: { servers: { list: vi.fn() }, assignments: { all: async () => [] } },
   bots: { list: async () => [] },
+  me: async () => ({}),
+  organizations: { list: async () => ({ organizations: [], activeOrganizationId: null }) },
 }));
 vi.mock("../lib/query/rpc", () => ({
   rpc: api,

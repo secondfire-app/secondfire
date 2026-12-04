@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 
 import type { RakazoDesktop } from "@rakazo/contracts";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SidebarHeader } from "./sidebar-header";
 
@@ -17,16 +19,19 @@ vi.mock("../../../components/IconTooltip", () => ({
 
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
+let client: QueryClient;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 
 afterEach(() => {
   act(() => root.unmount());
+  client.clear();
   host.remove();
   delete window.rakazoDesktop;
   vi.unstubAllGlobals();
@@ -37,21 +42,25 @@ const noop = () => undefined;
 function renderHeader(mini = false) {
   act(() =>
     root.render(
-      <SidebarHeader
-        mini={mini}
-        createMenuOpen={false}
-        setCreateMenuOpen={noop}
-        activityMode={false}
-        toggleActivityMode={noop}
-        setBotsSidebarCollapsedPref={noop}
-        bots={[]}
-        setMobileSidebarOpen={noop}
-        setPanel={noop}
-        navigate={noop}
-        setNewSpaceOpen={noop}
-        openAgentImport={noop}
-        setCreateBotOpen={noop}
-      />,
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <SidebarHeader
+            mini={mini}
+            createMenuOpen={false}
+            setCreateMenuOpen={noop}
+            activityMode={false}
+            toggleActivityMode={noop}
+            setBotsSidebarCollapsedPref={noop}
+            bots={[]}
+            setMobileSidebarOpen={noop}
+            setPanel={noop}
+            navigate={noop}
+            setNewSpaceOpen={noop}
+            openAgentImport={noop}
+            setCreateBotOpen={noop}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
     ),
   );
   return host.firstElementChild!;
@@ -63,9 +72,8 @@ it.each([
 ] as const)("uses the compact header %s", (_surface, desktop) => {
   window.rakazoDesktop = desktop;
   const header = renderHeader();
-  const leadingActions = header.firstElementChild!;
-  expect(leadingActions.children).toHaveLength(1);
-  expect(leadingActions.firstElementChild?.getAttribute("aria-label")).toBe("Minimize bots");
+  expect(header.querySelectorAll('[aria-label="Minimize bots"]')).toHaveLength(1);
+  expect(header.querySelector('div.app-drag[aria-hidden="true"]')).toBeNull();
 
   const miniHeader = renderHeader(true);
   expect(miniHeader.classList).toContain("pt-2");
@@ -78,7 +86,9 @@ it("clears the macOS traffic lights with the rail disabled", () => {
   const spacer = header.querySelector<HTMLDivElement>('div.app-drag[aria-hidden="true"]');
   expect(spacer?.style.width).toBe("72px");
 
-  expect(renderHeader(true).classList).toContain("pt-5");
+  const miniHeader = renderHeader(true);
+  expect(miniHeader.classList).toContain("pt-4");
+  expect(miniHeader.querySelector('[aria-label="Show bots"]')).not.toBeNull();
 });
 
 it("shows frameless Linux controls with the rail disabled", () => {
@@ -92,5 +102,7 @@ it("shows frameless Linux controls with the rail disabled", () => {
     "Fullscreen",
   ]);
 
-  expect(renderHeader(true).classList).toContain("pt-5");
+  const miniHeader = renderHeader(true);
+  expect(miniHeader.classList).toContain("pt-4");
+  expect(miniHeader.querySelector('[aria-label="Show bots"]')).not.toBeNull();
 });

@@ -71,7 +71,7 @@ function testWindow(executeJavaScript = vi.fn<(script: string) => Promise<unknow
 
 function chooseQuickAsk() {
   const [items] = native.buildMenu.mock.lastCall!;
-  const quickAsk = items.find((item) => item.label === "Quick Ask");
+  const quickAsk = items.find((item) => item.label === "Domanda veloce");
   expect(quickAsk?.click).toBeDefined();
   quickAsk?.click?.(null as never, undefined, {} as never);
 }

@@ -212,7 +212,7 @@ it("shows a failed account read as a row of the group", async () => {
   account.get.mockRejectedValue(new Error("offline"));
   await act(async () => root.render(settings({ scope: "account" })));
   await vi.waitFor(() => expect(host.querySelector('[role="alert"]')).not.toBeNull());
-  expect(host.querySelector('[data-slot="settings-row"]')?.textContent).toContain("Provider");
+  expect(host.querySelector("[data-koala-settings-row]")?.textContent).toContain("Provider");
 });
 
 it("hides the account form when no provider supports accounts", async () => {

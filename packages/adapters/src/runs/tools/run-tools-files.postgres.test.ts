@@ -5,7 +5,6 @@ import path from "node:path";
 import { deferred } from "@rakazo/core/test-async";
 import { createDb, createThreadEvents, runAsSystem } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { placeholderObservation } from "../../computers/screens/computer-support.js";
 import { LocalArtifactStore } from "../../storage/artifacts.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { withRunLease } from "../assembly/run-messages.js";
@@ -27,7 +26,7 @@ postgres("attach_file (PostgreSQL)", () => {
   let root = "";
   let run: { id: string; spaceId: string; userId: string; threadId: string; botId: string };
   let bytes = new Uint8Array();
-  const observe = vi.fn(async () => placeholderObservation("routine screenshot"));
+  const readFile = vi.fn(async (): Promise<Uint8Array> => bytes);
 
   beforeAll(async () => {
     root = await mkdtemp(path.join(tmpdir(), "rakazo-attach-file-"));
@@ -89,13 +88,14 @@ postgres("attach_file (PostgreSQL)", () => {
     args: { path: string } | { screenshot: true },
     lease: { owner: string; fence: number },
     client: typeof prisma = prisma,
+    settleEffect = "screenshot" in args,
   ) => {
     const deps = withRunLease(
       {
         prisma: client,
         artifacts: new LocalArtifactStore(root),
         sandbox: {
-          readFile: async () => bytes,
+          readFile,
           // Koala: this in-memory file double has no links or provider shell.
           koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
         },
@@ -129,21 +129,20 @@ postgres("attach_file (PostgreSQL)", () => {
       },
       state: { screen: { turn: { mustLook: false } } },
     } as unknown as RunContext;
-    const effect =
-      "screenshot" in args
-        ? await fixture(() =>
-            prisma.externalEffect.create({
-              data: {
-                spaceId,
-                runId: run.id,
-                kind: "attach_file",
-                idempotencyKey: randomUUID(),
-                request: args,
-                status: "intended",
-              },
-            }),
-          )
-        : undefined;
+    const effect = settleEffect
+      ? await fixture(() =>
+          prisma.externalEffect.create({
+            data: {
+              spaceId,
+              runId: run.id,
+              kind: "attach_file",
+              idempotencyKey: randomUUID(),
+              request: args,
+              status: "intended",
+            },
+          }),
+        )
+      : undefined;
     const persistEffectResult = async (result: unknown, tx = client) =>
       effect ? completeEffect(tx, effect.id, "intended", result) : true;
     const call = {
@@ -191,38 +190,32 @@ postgres("attach_file (PostgreSQL)", () => {
     ]);
   });
 
-  it("posts a fresh screen image as a routine's chat attachment", async () => {
+  it("rejects direct screenshot requests from a routine without reading a file", async () => {
     const before = await state();
-    const posted = await attach({ screenshot: true }, { owner: "worker-1", fence: 1 });
-    expect(posted).toMatchObject({ ok: true, artifactId: expect.any(String) });
-    const after = await state();
-    expect(after.messages.slice(before.messages.length).map((message) => message.blocks)).toEqual([
-      [
-        expect.objectContaining({
-          kind: "image",
-          artifactId: (posted as { artifactId: string }).artifactId,
-          mimeType: "image/png",
-        }),
-      ],
-    ]);
+    readFile.mockClear();
+    const rejected = await attach({ screenshot: true }, { owner: "worker-1", fence: 1 });
+    expect(rejected).toEqual({ error: "file path is required", path: "" });
+    expect(readFile).not.toHaveBeenCalled();
+    expect(await state()).toEqual(before);
     const effect = await fixture(() =>
       prisma.externalEffect.findFirst({ where: { runId: run.id, kind: "attach_file" } }),
     );
-    expect(effect).toMatchObject({ status: "completed", result: posted });
+    expect(effect).toMatchObject({ status: "completed", result: rejected });
   });
 
-  it("settles a failed capture without posting an attachment", async () => {
-    observe.mockRejectedValueOnce(new Error("capture unavailable"));
+  it("settles a failed file read without posting an attachment", async () => {
+    readFile.mockRejectedValueOnce(new Error("read unavailable"));
     const before = await state();
-    const result = await attach({ screenshot: true }, { owner: "worker-1", fence: 1 });
-    expect(result).toEqual({ error: "capture unavailable" });
+    const file = { path: "shots/first.png" };
+    const result = await attach(file, { owner: "worker-1", fence: 1 }, prisma, true);
+    expect(result).toEqual({ error: "file not found or unreadable", path: file.path });
     expect(await state()).toEqual(before);
     const effect = await fixture(() =>
       prisma.externalEffect.findFirst({
         where: {
           runId: run.id,
           kind: "attach_file",
-          result: { path: ["error"], equals: "capture unavailable" },
+          result: { path: ["error"], equals: "file not found or unreadable" },
         },
       }),
     );
@@ -231,13 +224,18 @@ postgres("attach_file (PostgreSQL)", () => {
 
   it("returns the completed result when another attempt settles the attachment first", async () => {
     const started = deferred();
-    const captured = deferred<Awaited<ReturnType<typeof observe>>>();
-    observe.mockImplementationOnce(() => {
+    const read = deferred<Uint8Array>();
+    readFile.mockImplementationOnce(() => {
       started.resolve();
-      return captured.promise;
+      return read.promise;
     });
     const before = await state();
-    const pending = attach({ screenshot: true }, { owner: "worker-1", fence: 1 });
+    const pending = attach(
+      { path: "shots/first.png" },
+      { owner: "worker-1", fence: 1 },
+      prisma,
+      true,
+    );
     await started.promise;
     const posted = { ok: true, artifactId: "winning-attachment" };
     try {
@@ -249,7 +247,7 @@ postgres("attach_file (PostgreSQL)", () => {
         expect(changed.count).toBe(1);
       });
     } finally {
-      captured.resolve(placeholderObservation("routine screenshot"));
+      read.resolve(bytes);
     }
     await expect(pending).resolves.toEqual(posted);
     expect(await state()).toEqual(before);
