@@ -10,6 +10,7 @@ import { deployMigrations } from "./database/deferred-migrations.js";
 import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
 import {
   createIsolatedKoalaDatabase,
+  DEFERRED_GIRO_13_MIGRATIONS,
   OFFICIAL_GIRO_13_MIGRATIONS,
 } from "./koala-access-isolated-database.test-support.js";
 import { koalaAssertChatCoverage } from "./koala-chats-coverage.js";
@@ -124,13 +125,13 @@ const added = [
   "29990163000000_koala_internal_appointments",
   "29990164000000_koala_guest_review_policies",
   "29990165000000_koala_organization_credential_barriers",
-];
-// Two upstream migrations are `-- deferred`: the first run after the install holds them back.
-// The 22/11 merge adds a third deferred migration, preserving the operator speech allowances.
+].sort();
+// The first deploy holds back the three earlier cleanup migrations and the giro 13 follow-ups.
 const deferred = [
   "20261231130100_drop_push_registrations_unmirror",
   "20261231140100_drop_organization_computer_size",
   "20261231160000_drop_speech_allowances",
+  ...DEFERRED_GIRO_13_MIGRATIONS,
 ];
 
 function copyServerHistory(destination: string) {
@@ -263,8 +264,7 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
             [added],
           )
         ).rows.map((row) => row.migration_name);
-      // The install's run: everything but the two deferred migrations, which wait one release.
-      // The additional speech drop from 22/11 waits with them.
+      // The first deploy preserves the data and indexes scheduled for deferred cleanup.
       await deploy();
       expect(await appliedAfter()).toEqual(added.filter((name) => !deferred.includes(name)));
       expect(

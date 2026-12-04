@@ -41,6 +41,13 @@ export const OFFICIAL_GIRO_13_MIGRATIONS = [
   "20270113120000_bot_model_credential",
 ] as const;
 
+/** Destructive follow-ups held until the second deploy on an existing installation. */
+export const DEFERRED_GIRO_13_MIGRATIONS = [
+  "20270105120001_drop_usage_records_space_user_created_idx",
+  "20270105160001_retire_bot_wide_mcp_key",
+  "20270112120100_drop_message_history_search_steps_idx",
+] as const;
+
 function withDatabase(url: string, name: string) {
   const parsed = new URL(url);
   parsed.pathname = `/${name}`;

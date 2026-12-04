@@ -502,7 +502,7 @@ export class PiOAuthLogins<T = unknown> {
       // This sign-in replaces older ones for the same connection left open elsewhere, so
       // an older code cannot come back and retire it. A newer one is never touched.
       const older = { ...actor, scope: session.scope, createdAt: { lt: created.createdAt } };
-      await this.endRows(older, "replaced");
+      await this.endRows(older, "cancelled");
       await handoff.prisma.modelOAuthSession.deleteMany({
         where: { ...older, status: { not: "saving" } },
       });
@@ -690,9 +690,7 @@ export class PiOAuthLogins<T = unknown> {
         getLogger().error("model sign-in not saved", error, { "model.sign_in.id": session.id });
       session.state = "failed";
       session.error = refusal ? refusal.message : SIGN_IN_SAVE_FAILED;
-      if (await this.writeOutcome(session, { status: "failed", error: session.error })) {
-        this.report(this.pendingOf(session), { reason: "save_failed" }, session.id);
-      }
+      await this.writeOutcome(session, { status: "failed", error: session.error });
     } finally {
       this.releaseLease(session);
       session.finishing = undefined;
@@ -1061,7 +1059,7 @@ export class PiOAuthLogins<T = unknown> {
         session.abort.abort(
           new Error(cause === "replacement" ? "Sign-in replaced." : "Sign-in cancelled."),
         );
-      this.removeSession(session, cause === "replacement" ? "replaced" : "cancelled");
+      this.removeSession(session, "cancelled");
       return;
     }
   }
@@ -1185,19 +1183,15 @@ export class PiOAuthLogins<T = unknown> {
     );
     for (const session of sessions) {
       if (session.state === "finalizing") continue;
-      session.stoppedAs = "interrupted";
+      session.stoppedAs = session.stored ? "interrupted" : "cancelled";
       this.detachSession(session);
       session.abort.abort();
-    }
-    for (const session of this.handoff ? interrupted : sessions) {
     }
     await Promise.all([
       ...saving,
       ...interrupted.map(async (session) => {
         const failed = { status: "failed", error: SIGN_IN_INTERRUPTED } as const;
-        if (await this.writeOutcome(session, failed, "pending")) {
-          this.report(await this.pendingAtEnd(session), { reason: "interrupted" }, session.id);
-        }
+        await this.writeOutcome(session, failed, "pending");
       }),
     ]);
     for (const session of sessions) {

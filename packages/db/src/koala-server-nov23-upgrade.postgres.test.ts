@@ -12,6 +12,7 @@ import { runAsTenant } from "./database/row-security.js";
 import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
 import {
   createIsolatedKoalaDatabase,
+  DEFERRED_GIRO_13_MIGRATIONS,
   OFFICIAL_GIRO_13_MIGRATIONS,
 } from "./koala-access-isolated-database.test-support.js";
 import { koalaAssertChatCoverage } from "./koala-chats-coverage.js";
@@ -99,8 +100,8 @@ const added = [
   "29990163000000_koala_internal_appointments",
   "29990164000000_koala_guest_review_policies",
   "29990165000000_koala_organization_credential_barriers",
-];
-const deferred = ["20261231160000_drop_speech_allowances"];
+].sort();
+const deferred = ["20261231160000_drop_speech_allowances", ...DEFERRED_GIRO_13_MIGRATIONS];
 
 function copyServerHistory(destination: string) {
   cpSync(join(migrations, "migration_lock.toml"), join(destination, "migration_lock.toml"));
@@ -273,7 +274,7 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
             [added],
           )
         ).rows.map((row) => row.migration_name);
-      // First run: only the approved, inert speech migration is deferred.
+      // The approved speech migration and the giro 13 follow-ups wait for the next deploy.
       await deploy();
       expect(await appliedAfter()).toEqual(added.filter((name) => !deferred.includes(name)));
       expect(await snapshot(admin)).toEqual(await upgradedComputerSnapshot(admin, before));
