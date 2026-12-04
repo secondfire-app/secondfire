@@ -14,6 +14,7 @@ import {
   LocalKeyProvider,
   masterKeysFromEnv,
   runAsSystem,
+  runAsTenant,
   withLocalMasterKeys,
 } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -107,6 +108,7 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     organization: string;
     elsewhere: string;
     threadId: string;
+    privateThreadId: string;
     secretId: string;
     connectionSecretId: string;
     vaultSpace: string;
@@ -128,6 +130,7 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     keys = destinationKeys,
     rehearsal = false,
     storage: ObjectStorage = sourceStorage,
+    spaceIds = [seeded.team, seeded.defaultSpace],
   ) => {
     const parts: Buffer[] = [];
     const out = new Writable({
@@ -139,7 +142,7 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     await runAsSystem("test export", () =>
       exportSpaces({
         pool: sourcePool,
-        spaceIds: [seeded.team, seeded.defaultSpace],
+        spaceIds,
         seals: new SealTranslator(
           { secrets: sourceSecrets, spaceKeys: sourceKeys },
           new DestinationSeals(keys),
@@ -272,6 +275,23 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
       data: { spaceId: seeded.team, userId: ids.a, botId: bot.id },
     });
     seeded.threadId = thread.id;
+    const privateThread = await current.thread.create({
+      data: { spaceId: seeded.team, userId: ids.b, botId: bot.id, isPrimary: false },
+    });
+    seeded.privateThreadId = privateThread.id;
+    await sourcePool.query(
+      `INSERT INTO koala_chats ("threadId","spaceId","botId","ownerUserId","ownerName",kind,title)
+       VALUES ($1,$2,$3,$4,'Private owner','personal','Private example')`,
+      [privateThread.id, seeded.team, bot.id, ids.b],
+    );
+    await current.message.create({
+      data: {
+        threadId: privateThread.id,
+        seq: 1,
+        role: "user",
+        blocks: [{ type: "text", text: "private project notes" }],
+      },
+    });
     await current.message.create({
       data: {
         threadId: thread.id,
@@ -538,6 +558,59 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     }
   });
 
+  it("keeps the company model grants with all of their organization's Spaces", async () => {
+    await sourcePool.query(
+      `INSERT INTO koala_company_models ("connectionId", "modelId", "organizationId")
+       VALUES ($1, 'fixture-model', $2)`,
+      [seeded.modelConnection, seeded.organization],
+    );
+    try {
+      await expect(
+        exportBundle(destinationKeys, false, sourceStorage, [seeded.defaultSpace]),
+      ).rejects.toThrow("Include every Space of an organization with Koala company settings");
+      const wholeCompany = await exportBundle();
+      expect(wholeCompany.toString("utf8")).toContain('"table":"koala_company_models"');
+    } finally {
+      await sourcePool.query(`DELETE FROM koala_company_models WHERE "connectionId" = $1`, [
+        seeded.modelConnection,
+      ]);
+    }
+  });
+
+  it("leaves a quarantined computer's data on the source", async () => {
+    const computerId = randomUUID();
+    const archiveKey = `homes/${computerId}/1`;
+    await sourcePool.query(
+      `INSERT INTO computers (id,"spaceId","userId",kind,"scopeKey","homeKey","updatedAt",
+             "koalaQuarantined","providerRef","homeStorageId","homeStorageKey","homeStorageRevision")
+       VALUES ($1,$2,$3,'example',$1,$1,now(),true,'source-archive-vm',$1,'archive-seal','1')`,
+      [computerId, seeded.team, ids.a],
+    );
+    await sourceStorage.put(archiveKey, Readable.from([Buffer.from("quarantined")]));
+    try {
+      const archive = (await exportBundle()).toString("utf8");
+      expect(archive).toContain(`archived-${computerId}`);
+      expect(archive).not.toContain("source-archive-vm");
+      expect(archive).not.toContain("archive-seal");
+      expect(archive).not.toContain(archiveKey);
+      await expect(
+        deleteSource({
+          pool: sourcePool,
+          spaceIds: [seeded.team, seeded.defaultSpace],
+          receipt: end.receipt!,
+          confirm: false,
+          storage: sourceStorage,
+          dataDir: "/nonexistent",
+          log: () => undefined,
+        }),
+      ).rejects.toThrow("quarantined Koala computer archives");
+      expect(sourceStorage.objects.has(archiveKey)).toBe(true);
+    } finally {
+      await sourcePool.query("DELETE FROM computers WHERE id = $1", [computerId]);
+      await sourceStorage.delete([archiveKey]);
+    }
+  });
+
   describe("a rehearsal", () => {
     let practice: Buffer;
     let practiceEnd: BundleEnd;
@@ -657,6 +730,16 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     expect(
       await asSystem(destination.prisma).space.count({ where: { id: seeded.elsewhere } }),
     ).toBe(0);
+  });
+
+  it("keeps a personal chat readable only by its original audience", async () => {
+    const count = (userId: string) =>
+      runAsTenant({ spaceId: seeded.team, userId }, () =>
+        destination.prisma.message.count({ where: { threadId: seeded.privateThreadId } }),
+      );
+    expect(await count(ids.b)).toBe(1);
+    expect(await count(ids.c)).toBe(0);
+    expect(await count(ids.a)).toBe(0);
   });
 
   it("opens moved content with Space keys wrapped for the destination", async () => {

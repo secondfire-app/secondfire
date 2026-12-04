@@ -88,6 +88,14 @@ export async function deleteSource(input: {
     const catalog = await readCatalog(client);
     const scope = await resolveScope(client, input.spaceIds);
     await assertNoWorkInFlight(client, scope);
+    const { rows: archives } = await client.query<{ id: string }>(
+      `SELECT id FROM computers WHERE "spaceId" = ANY($1) AND "koalaQuarantined" LIMIT 1`,
+      [scope.spaceIds],
+    );
+    if (archives.length)
+      throw new TransferError(
+        "These Spaces contain quarantined Koala computer archives. Keep the source database and files intact.",
+      );
     const { leaving } = await organizationsLeaving(client, catalog, scope);
     const scanned = await receiptDigest(
       leavingRows(client, catalog, scope, leaving, true),

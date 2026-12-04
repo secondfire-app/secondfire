@@ -154,6 +154,24 @@ export async function resolveScope(client: PoolClient, spaceIds: string[]): Prom
     throw new TransferError(
       `Add the organization's default Space ${defaults.map((space) => space.id).join(", ")}: an organization needs its default Space`,
     );
+  const { rows: companySpaces } = await client.query<{ id: string }>(
+    `WITH company_scope AS (
+       SELECT "organizationId" FROM koala_company_models
+       UNION SELECT "organizationId" FROM koala_postiz_profiles
+       UNION SELECT "organizationId" FROM koala_operational_delegations
+       UNION SELECT "organizationId" FROM koala_procedure_versions
+       UNION SELECT "organizationId" FROM koala_levels_audit
+     )
+     SELECT s.id FROM spaces s
+     JOIN company_scope c ON c."organizationId" = s."organizationId"
+     WHERE s."organizationId" = ANY($1) AND NOT (s.id = ANY($2))
+     ORDER BY s.id`,
+    [organizationIds, unique],
+  );
+  if (companySpaces.length)
+    throw new TransferError(
+      `Include every Space of an organization with Koala company settings. Missing Spaces: ${companySpaces.map(({ id }) => id).join(", ")}`,
+    );
   // An organization member in none of its Spaces still belongs to the organization that moves.
   const { rows: members } = await client.query<{ userId: string }>(
     `SELECT "userId" FROM space_members WHERE "spaceId" = ANY($1)

@@ -31,7 +31,7 @@ export class TransferFiles {
       const keys = this.artifacts.get(spaceId) ?? new Set();
       keys.add(`artifacts/${spaceId}/${id}`);
       this.artifacts.set(spaceId, keys);
-    } else if (table === "computers") {
+    } else if (table === "computers" && row.koalaQuarantined !== true) {
       if (typeof row.homeStorageId === "string")
         this.homes.push({
           storageId: row.homeStorageId,

@@ -47,13 +47,17 @@ export function isSkipped(plan: TablePlan): plan is SkippedTable {
 }
 
 const IN_SPACES = `"spaceId" = ANY($1)`;
+const IN_ORGANIZATIONS = `"organizationId" = ANY($3)`;
 const OWN = `"userId" = ANY($2)`;
 const bySpace = { space: IN_SPACES } as const;
+const byOrganization = { organization: IN_ORGANIZATIONS } as const;
 const byUser = { user: OWN } as const;
 const SPACE_BOTS = `SELECT b.id FROM bots b WHERE b."spaceId" = ANY($1)`;
 const SPACE_THREADS = `SELECT th.id FROM threads th WHERE th."spaceId" = ANY($1)`;
 const SPACE_COMPUTERS = `SELECT c.id FROM computers c WHERE c."spaceId" = ANY($1)`;
 const SPACE_PAGES = `SELECT p.id FROM pages p WHERE p."spaceId" = ANY($1)`;
+const SPACE_KNOWLEDGE = `SELECT id FROM koala_shared_knowledge WHERE ${IN_SPACES}`;
+const SPACE_CONSULTANT_SHARES = `SELECT id FROM koala_consultant_shares WHERE ${IN_SPACES}`;
 /** Plugins, servers and skills homed in a Space, shared with an organization, or a member's own. */
 const SHARED_ITEM = {
   space: IN_SPACES,
@@ -206,7 +210,9 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   // Computers
   computers: bySpace,
   computer_updates: { space: `"computerId" IN (${SPACE_COMPUTERS})` },
-  computer_home_versions: { space: `"computerId" IN (${SPACE_COMPUTERS})` },
+  computer_home_versions: {
+    space: `"computerId" IN (SELECT id FROM computers WHERE ${IN_SPACES} AND NOT "koalaQuarantined")`,
+  },
   home_deletion_notices: { space: `"computerId" IN (${SPACE_COMPUTERS})` },
   computer_runs: bySpace,
   agent_homes: bySpace,
@@ -254,6 +260,140 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   meeting_calendar_bookings: {
     space: `"connectionId" IN (SELECT mcc.id FROM meeting_calendar_connections mcc WHERE mcc."spaceId" = ANY($1))`,
   },
+
+  // Koala audiences and permissions. Keep named recipients, revocations and audit history.
+  koala_access_boundaries: bySpace,
+  koala_access_grants: bySpace,
+  koala_access_installation: { skip: INSTALL },
+  koala_access_memory_folders: bySpace,
+  koala_access_notices: bySpace,
+  koala_access_privacy_history: bySpace,
+  koala_access_team_members: bySpace,
+  koala_access_teams: bySpace,
+  koala_agent_team_members: bySpace,
+  koala_agent_teams: bySpace,
+  koala_approvals: bySpace,
+  koala_artifact_level_events: bySpace,
+  koala_artifact_levels: bySpace,
+  koala_chat_guest_reviews: bySpace,
+  koala_chat_model_preferences: bySpace,
+  koala_chats: bySpace,
+  koala_chats_agents: bySpace,
+  koala_chats_artifacts: { space: `"threadId" IN (${SPACE_THREADS})` },
+  koala_chats_changes: bySpace,
+  koala_chats_exits: bySpace,
+  koala_chats_installation: { skip: INSTALL },
+  koala_chats_places: bySpace,
+  koala_chats_reads: bySpace,
+  koala_chats_response_features: { space: `"threadId" IN (${SPACE_THREADS})` },
+  koala_chats_role_periods: bySpace,
+  koala_chats_run_features: { space: `"threadId" IN (${SPACE_THREADS})` },
+  koala_chats_shares: bySpace,
+  koala_chats_summaries: { space: `"threadId" IN (${SPACE_THREADS})` },
+  koala_chats_teams: bySpace,
+  koala_company_admins: bySpace,
+  koala_company_models: byOrganization,
+  koala_installation_proposals: bySpace,
+  koala_level_grants: bySpace,
+  koala_level_resources: bySpace,
+  koala_level_rules: bySpace,
+  koala_levels_audit: byOrganization,
+  koala_operational_delegations: byOrganization,
+  koala_pending_approvals: bySpace,
+  koala_permission_revisions: bySpace,
+  koala_postiz_profiles: byOrganization,
+  koala_procedure_versions: {
+    space: IN_SPACES,
+    organization: `"spaceId" IS NULL AND ${IN_ORGANIZATIONS}`,
+  },
+  koala_run_levels: bySpace,
+  koala_shared_attachments: { space: `"entryId" IN (${SPACE_KNOWLEDGE})` },
+  koala_shared_knowledge: bySpace,
+  koala_shared_versions: { space: `"entryId" IN (${SPACE_KNOWLEDGE})` },
+
+  // Practices and named external consultants. Accounts shared by several clients stay behind.
+  koala_clients: bySpace,
+  koala_consultant_accounts: {
+    user: `"userId" IN (SELECT "consultantId" FROM koala_consultant_assignments WHERE ${IN_SPACES})`,
+  },
+  koala_consultant_assignments: bySpace,
+  koala_consultant_comments: { space: `"shareId" IN (${SPACE_CONSULTANT_SHARES})` },
+  koala_consultant_invites: {
+    space: `${IN_SPACES} AND ("usedAt" IS NOT NULL OR "cancelledAt" IS NOT NULL)`,
+    leaves: `${IN_SPACES} AND "usedAt" IS NULL AND "cancelledAt" IS NULL`,
+  },
+  koala_consultant_reads: { space: `"shareId" IN (${SPACE_CONSULTANT_SHARES})` },
+  koala_consultant_shares: bySpace,
+  koala_exam_questions: bySpace,
+  koala_lessons: bySpace,
+  koala_outcomes: bySpace,
+  koala_practice_chats: bySpace,
+  koala_practice_invites: {
+    space: `${IN_SPACES} AND ("claimedAt" IS NOT NULL OR "cancelledAt" IS NOT NULL)`,
+    leaves: `${IN_SPACES} AND "claimedAt" IS NULL AND "cancelledAt" IS NULL`,
+    cleared: ["consultantInviteId"],
+  },
+  koala_practice_members: bySpace,
+  koala_practice_messages: bySpace,
+  koala_practice_requests: bySpace,
+  koala_practice_work: bySpace,
+  koala_practices: bySpace,
+  koala_project_agents: bySpace,
+  koala_project_pins: bySpace,
+  koala_source_passages: bySpace,
+  koala_source_versions: bySpace,
+  koala_sources: bySpace,
+
+  // Koala memory, work history and local settings.
+  koala_away_summary_reads: bySpace,
+  koala_check_results: bySpace,
+  koala_checks: bySpace,
+  koala_johnny_follows: bySpace,
+  koala_johnny_review_checks: bySpace,
+  koala_johnny_review_settings: bySpace,
+  koala_johnny_reviews: bySpace,
+  koala_memory_answer_settings: bySpace,
+  koala_memory_cleaning_due: bySpace,
+  koala_memory_cleanings: bySpace,
+  koala_memory_conflict_facts: bySpace,
+  koala_memory_conflicts: bySpace,
+  koala_memory_derivations: bySpace,
+  koala_memory_episodes: bySpace,
+  koala_memory_fact_events: bySpace,
+  koala_memory_facts: bySpace,
+  koala_memory_index_chats: bySpace,
+  koala_memory_keeper_requests: bySpace,
+  koala_memory_keeper_runs: bySpace,
+  koala_memory_keeper_settings: bySpace,
+  koala_memory_links: bySpace,
+  koala_memory_pieces: bySpace,
+  koala_memory_receipts: bySpace,
+  koala_memory_search_terms: bySpace,
+  koala_memory_writer_due: bySpace,
+  koala_memory_writer_notes: bySpace,
+  koala_memory_writer_passes: bySpace,
+  koala_memory_writer_previews: bySpace,
+  koala_memory_writer_settings: bySpace,
+  koala_model_decisions: bySpace,
+  koala_news: { skip: INSTALL },
+  koala_news_people: { skip: INSTALL, count: OWN },
+  koala_news_reads: { skip: INSTALL, count: OWN },
+  koala_officina_notices: bySpace,
+  koala_person_calls: bySpace,
+  koala_result_file_settings: bySpace,
+  koala_space_looks: bySpace,
+  koala_support_agents: bySpace,
+  koala_support_people: { space: IN_SPACES, cleared: ["bridgeSeenAt", "bridgeConnection"] },
+  koala_support_requests: bySpace,
+  koala_use_file_cleanup: { skip: QUEUED, ...leftWith(IN_SPACES) },
+  koala_use_file_writes: { skip: TRANSIENT, ...leftWith(IN_SPACES) },
+  koala_use_origins: bySpace,
+  koala_use_wake_origins: bySpace,
+  koala_web_reading_settings: bySpace,
+  koala_work_events: bySpace,
+  koala_work_loop_rounds: bySpace,
+  koala_work_loops: bySpace,
+  speech_allowances: { skip: BILLING, count: OWN },
 
   // Left behind
   session: { skip: SIGN_IN, count: OWN },

@@ -1,0 +1,14 @@
+# Trasferimento degli spazi Koala
+
+Il trasferimento fra installazioni conserva gli identificativi e i confini di accesso del disegno approvato il 2 dicembre. Esportazione e importazione usano lo stesso schema. Le prove usano spazi, persone e credenziali inventati.
+
+| Dati                                          | Regola                                                                                                                                                                                                                                    |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chat, memoria, allegati e conoscenza          | Viaggiano con lo spazio. Le tabelle senza spazio seguono la chat o la voce di conoscenza di origine. Restano proprietari, destinatari, livelli, fonti, versioni, conferme e revoche.                                                      |
+| Agenzia, team e permessi                      | Viaggiano con lo spazio insieme ai membri, ai limiti e alle revisioni dei permessi. La destinazione applica le stesse regole per riga.                                                                                                    |
+| Modelli, Postiz, deleghe e registro aziendale | I dati dell’azienda viaggiano solo con tutti i suoi spazi. Restano le concessioni per singolo modello, account, profilo e destinatario. Le credenziali aziendali seguono la ricifratura prevista dal trasferimento.                       |
+| Pratiche e commercialisti                     | Pratiche, assegnazioni, cronologia e condivisioni esplicite viaggiano con lo spazio. Le anagrafiche dei commercialisti seguono le assegnazioni. Gli inviti in attesa si emettono di nuovo sulla destinazione.                             |
+| Configurazione dell’installazione             | Rimangono nella propria installazione i registri di predisposizione, le novità di prodotto e i limiti di spesa della voce. Il collegamento del ponte di assistenza si stabilisce di nuovo.                                                |
+| Dischi storici isolati                        | I dischi in quarantena e le loro versioni restano sulla sorgente. Viaggia solo il riferimento storico inerte, privo dei dati per riaprire il disco. La rimozione della sorgente si ferma se lo spazio contiene un archivio da conservare. |
+
+Il controllo del catalogo ferma l’operazione se compare una nuova tabella senza regola. PostgreSQL verifica i riferimenti prima di confermare l’importazione. L’operazione mantiene le relazioni fra file condiviso, concessione e fonte, e mantiene separato il costo già contabilizzato sulla sorgente.

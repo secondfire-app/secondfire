@@ -90,9 +90,21 @@ export async function exportSpaces(input: {
       const changes = Boolean(plan.secrets || plan.cleared || plan.rewrap);
       for (const [index, row] of rows.entries()) {
         input.signal.throwIfAborted();
+        const archived = table.name === "computers" && row.koalaQuarantined === true;
+        if (archived)
+          Object.assign(row, {
+            homeKey: `archived-${row.id}`,
+            homeRevision: "empty",
+            homeRevisionAt: null,
+            homeStorageId: null,
+            homeStorageKey: null,
+            homeStorageRevision: null,
+            providerRef: null,
+            screenUrl: null,
+          });
         followUps.add(table.name, row);
         if (changes) await translate(row, plan, input.seals);
-        await writer.row(table.name, changes ? JSON.stringify(row) : texts[index]!);
+        await writer.row(table.name, changes || archived ? JSON.stringify(row) : texts[index]!);
       }
     }
     await writer.flush();
