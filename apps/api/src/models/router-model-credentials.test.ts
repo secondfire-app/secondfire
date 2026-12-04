@@ -153,9 +153,9 @@ describe("model credential persistence", () => {
     afterEach(() => vi.unstubAllEnvs());
 
     it.each(["anthropic", "xai", "openai-codex"])(
-      "rejects direct API-key connection for %s",
+      "rejects direct API-key connection for an excluded provider %s",
       async (provider) => {
-        vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,xai:oauth");
+        vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "google");
         const { deps, handler } = persistDeps();
         const response = await call(handler, "models/connect", {
           provider,
@@ -164,16 +164,15 @@ describe("model credential persistence", () => {
         expect(response.status).toBe(400);
         expect(await response.json()).toMatchObject({
           json: {
-            message:
-              "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
+            message: "This model provider is not allowed on this server.",
           },
         });
         expect(deps.secrets.put).not.toHaveBeenCalled();
       },
     );
 
-    it("rejects direct OAuth when only the provider API key is allowed", async () => {
-      vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:api-key");
+    it("rejects direct OAuth when the provider is excluded", async () => {
+      vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "google");
       const { deps, handler } = persistDeps();
       deps.oauthLogins.begin = vi.fn(async () => {
         throw new Error("unexpected login");
@@ -182,15 +181,14 @@ describe("model credential persistence", () => {
       expect(response.status).toBe(400);
       expect(await response.json()).toMatchObject({
         json: {
-          message:
-            "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
+          message: "This model provider is not allowed on this server.",
         },
       });
       expect(deps.oauthLogins.begin).not.toHaveBeenCalled();
     });
 
     it("refuses to finish an OAuth login begun before the provider was disabled", async () => {
-      vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth");
+      vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai-codex");
       const { deps, finish, handler } = persistDeps();
       finish.mockResolvedValue({
         status: "connected",
@@ -201,15 +199,14 @@ describe("model credential persistence", () => {
       expect(response.status).toBe(400);
       expect(await response.json()).toMatchObject({
         json: {
-          message:
-            "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
+          message: "This model provider is not allowed on this server.",
         },
       });
       expect(deps.secrets.put).not.toHaveBeenCalled();
     });
 
     it("blocks catalog probes for a disallowed API key before network access", async () => {
-      vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+      vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai-codex");
       const { deps, handler } = persistDeps();
       deps.modelConnectionFetch = vi.fn(async () => Response.json({ data: [] }));
       const response = await call(handler, "models/probeCatalog", {
@@ -875,7 +872,7 @@ describe("model credential persistence", () => {
   });
 
   it("returns 400 when a persisted OAuth sign-in resumes after the provider is disabled", async () => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth");
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai-codex");
     try {
       const { deps } = persistDeps();
       const login = vi.fn();
@@ -910,7 +907,7 @@ describe("model credential persistence", () => {
     }
   });
 
-  it("keeps the fork cancellation call for both newer and older app payloads", async () => {
+  it("passes the newer app's reason and accepts the older cancellation payload", async () => {
     const { deps, handler } = persistDeps();
     const cancel = vi.fn().mockResolvedValue(undefined);
     Object.assign(deps.oauthLogins, { cancel });
@@ -919,8 +916,8 @@ describe("model credential persistence", () => {
     await call(handler, "models/cancelOAuth", { loginId: "login-2" });
 
     expect(cancel.mock.calls).toEqual([
-      ["login-1", expect.objectContaining({ userId: actor.userId })],
-      ["login-2", expect.objectContaining({ userId: actor.userId })],
+      ["login-1", expect.objectContaining({ userId: actor.userId }), "left"],
+      ["login-2", expect.objectContaining({ userId: actor.userId }), undefined],
     ]);
   });
 

@@ -97,6 +97,19 @@ export function ArtifactFileCard(props: ArtifactFileCardProps) {
   }
 
   const kind = artifactPreviewKind(props.mimeType);
+  if (kind === "video") {
+    return (
+      <div className={FILE_CARD_WIDTH}>
+        <VideoArtifactPreview
+          key={JSON.stringify([props.target, props.artifactId, props.mimeType])}
+          {...props}
+          onDownload={startDownload}
+        />
+        {downloadError ? <DownloadError message={downloadError} /> : null}
+      </div>
+    );
+  }
+
   return (
     <>
       <div className={FILE_CARD_WIDTH}>

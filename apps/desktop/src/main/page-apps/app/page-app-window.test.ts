@@ -24,8 +24,8 @@ describe("pageAppMenu", () => {
     expect(appMenu).toEqual([
       "about",
       "separator",
-      "Open in Rakazo",
-      "Uninstall…",
+      "Apri in Koala",
+      "Disinstalla…",
       "separator",
       "quit",
     ]);

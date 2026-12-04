@@ -115,7 +115,10 @@ export function setupModelSettings(
       return where.spaceId_userId_setting;
     }),
   };
-  const spaceMember = { updateMany: vi.fn(async () => ({ count: 0 })) };
+  const spaceMember = {
+    findUnique: vi.fn(async () => null),
+    updateMany: vi.fn(async () => ({ count: 0 })),
+  };
   const tx = {
     userModelRoleChoice,
     spaceModelRoleChoice,

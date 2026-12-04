@@ -345,31 +345,32 @@ describe("editMemory", () => {
 
   describe("bot memory limit", () => {
     afterEach(() => vi.unstubAllEnvs());
-    const fiveKilobytes = "x".repeat(5 * 1024);
+    const seventeenKilobytes = "x".repeat(17 * 1024);
     const rememberDescription = () =>
       builtinAgentTools.find((entry) => entry.name === "remember")?.description;
 
-    it("refuses a save over 4 KB by default", () => {
+    it("refuses a save over the Koala limit of 16 KB", () => {
       vi.stubEnv("RAKAZO_BOT_MEMORY_MAX_KB", undefined);
-      expect(editMemory("", [add(fiveKilobytes)])).toMatchObject({
-        error: expect.stringContaining("over the 4096-byte limit"),
+      expect(editMemory("", [add(seventeenKilobytes)])).toMatchObject({
+        error: expect.stringContaining("over the 16384-byte limit"),
       });
-      expect(rememberDescription()).toContain("the 4 KB limit");
+      expect(rememberDescription()).toContain("(16 KB)");
     });
 
-    it("takes RAKAZO_BOT_MEMORY_MAX_KB for saves and the remember description", () => {
+    it("retains the Koala limit in saves and the tool description despite a higher upstream setting", () => {
       vi.stubEnv("RAKAZO_BOT_MEMORY_MAX_KB", " 32 ");
+      const fiveKilobytes = "x".repeat(5 * 1024);
       expect(editMemory("", [add(fiveKilobytes)])).toEqual({ content: `${fiveKilobytes}\n` });
-      expect(editMemory("", [add("x".repeat(33 * 1024))])).toMatchObject({
-        error: expect.stringContaining("over the 32768-byte limit"),
+      expect(editMemory("", [add(seventeenKilobytes)])).toMatchObject({
+        error: expect.stringContaining("over the 16384-byte limit"),
       });
-      expect(rememberDescription()).toContain("the 32 KB limit");
+      expect(rememberDescription()).toContain("(16 KB)");
     });
 
-    it.each(["0", "-5", "12.5", "lots"])("keeps 4 KB for RAKAZO_BOT_MEMORY_MAX_KB=%j", (value) => {
+    it.each(["0", "-5", "12.5", "lots"])("keeps 16 KB for RAKAZO_BOT_MEMORY_MAX_KB=%j", (value) => {
       vi.stubEnv("RAKAZO_BOT_MEMORY_MAX_KB", value);
-      expect(editMemory("", [add(fiveKilobytes)])).toMatchObject({
-        error: expect.stringContaining("over the 4096-byte limit"),
+      expect(editMemory("", [add(seventeenKilobytes)])).toMatchObject({
+        error: expect.stringContaining("over the 16384-byte limit"),
       });
     });
   });

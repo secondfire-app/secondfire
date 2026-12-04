@@ -51,10 +51,21 @@ export function renderBotDirectory(
     "<teammate_directory>",
     ...formatBotRosterLines(bots),
     "</teammate_directory>",
-    "Use message_bot for useful updates, questions, and results. Delivery is async and does not end your turn. Continue independent work; do not poll or send ack-only messages. Later updates only if they add something new.",
-    // Koala fork: the person reads every message to a teammate in the chat.
-    PEOPLE_READ_TEAMMATE_MESSAGES,
-  ].join("\n");
+  ];
+  if (canMessage) {
+    const work = canSchedule ? "recurring or computer-heavy" : "computer-heavy";
+    const route = canSchedule
+      ? "message_bot, or create_child_routine for a schedule"
+      : "message_bot";
+    lines.push(
+      "Use message_bot for questions, blockers and results, not each step. Delivery is async and does not end your turn. Continue independent work; do not send ack-only messages.",
+      `Bots on a Team Computer share the computer and have separate screens. Your subagents share your screen. Give ${work} work, including independent parts of parallel computer work, to the teammate whose area it is (${route}). To wait on a teammate, ask it to message you when ready instead of polling or watching its files.`,
+    );
+  } else if (canSchedule) {
+    lines.push("Use create_child_routine to schedule recurring work on the teammate who owns it.");
+  }
+  lines.push(PEOPLE_READ_TEAMMATE_MESSAGES);
+  return lines.join("\n");
 }
 
 /** Let bots address their groups from outside the group thread. */

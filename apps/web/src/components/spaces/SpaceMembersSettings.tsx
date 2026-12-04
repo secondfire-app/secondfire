@@ -183,12 +183,14 @@ export function SpaceMembersSettings({
   }
   // Koala: the collaborator dialog needs the created URL, while ordinary invitations use useSave.
   async function invite() {
-    if (invitingCollaborator.current) return;
+    if (cancelRunning || invitingCollaborator.current) return;
     invitingCollaborator.current = true;
     const invitedSpaceId = space.id;
     setCollaboratorError(null);
     try {
-      const link = await rpc.spaces.invites.create({ spaceId: invitedSpaceId });
+      const link = await requests.track("creating", () =>
+        rpc.spaces.invites.create({ spaceId: invitedSpaceId }),
+      );
       await queryClient.invalidateQueries({ queryKey: membersQuery(invitedSpaceId).queryKey });
       if (shownSpace.current !== invitedSpaceId) return;
       await copyLink(link.url);
@@ -237,15 +239,10 @@ export function SpaceMembersSettings({
             <Mail />
             <Trans>Invite by email</Trans>
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={consultants.openInvite}>
+          <DropdownMenuItem disabled={cancelRunning} onClick={consultants.openInvite}>
             Commercialista o collaboratore
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              forgetFailures();
-              linking.run({ spaceId: space.id });
-            }}
-          >
+          <DropdownMenuItem disabled={cancelRunning || linking.pending} onClick={copyInviteLink}>
             <Link />
             <Trans>Copy invite link</Trans>
           </DropdownMenuItem>

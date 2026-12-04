@@ -105,12 +105,9 @@ const invitation = {
 
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
-let queryClient: QueryClient;
-
 let client: QueryClient;
 let userId: string | null = null;
 beforeEach(() => {
-  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
   host = document.createElement("div");
@@ -154,13 +151,7 @@ function settings(
 
 async function renderWith(members: SpaceMembers, onLeft = vi.fn()) {
   rpc.spaces.members.list.mockResolvedValue(members);
-  await act(async () =>
-    root.render(
-      <QueryClientProvider client={queryClient}>
-        <SpaceMembersSettings space={space} onLeft={onLeft} />
-      </QueryClientProvider>,
-    ),
-  );
+  await act(async () => root.render(settings(space, client, onLeft)));
   await vi.waitFor(() => expect(host.querySelector('ul[aria-label="Members"]')).not.toBeNull());
   return onLeft;
 }
@@ -495,7 +486,7 @@ it("keeps the fork invitation links separate and clears them when the space chan
   expect(rpc.consultantAdmin.invite).toHaveBeenCalledWith({ email: "giulia@example.test" });
   await act(async () =>
     root.render(
-      <QueryClientProvider client={queryClient}>
+      <QueryClientProvider client={client}>
         <SpaceMembersSettings space={{ id: "another", name: "Another" }} onLeft={vi.fn()} />
       </QueryClientProvider>,
     ),
@@ -577,7 +568,7 @@ it("never shows a Space's people once another Space is open, even after an add",
   rpc.spaces.members.list.mockReturnValue(loading.promise);
   await act(async () =>
     root.render(
-      <QueryClientProvider client={queryClient}>
+      <QueryClientProvider client={client}>
         <SpaceMembersSettings space={{ id: "space-other", name: "Work" }} onLeft={vi.fn()} />
       </QueryClientProvider>,
     ),

@@ -66,6 +66,7 @@ describe("sessionActor", () => {
   it("refuses a member of a paused Space with the paused error", async () => {
     const db = {
       spaceMember: { findFirst: vi.fn(async () => ({ spaceId: actor.spaceId })) },
+      consultantAccount: { findUnique: vi.fn(async () => null) },
       space: { findUnique: vi.fn(async () => ({ pausedAt: new Date() })) },
     } as unknown as PrismaClient;
     const auth = {
@@ -84,7 +85,14 @@ describe("sessionActor", () => {
         createConsultantBoundary(new Hono(), db, auth, { webOrigin }, () => undefined, read),
     });
     await expect(
-      sessionActor(new Request(webOrigin, { headers: { "x-rakazo-space-id": actor.spaceId } })),
+      sessionActor(
+        new Request(webOrigin, {
+          headers: {
+            cookie: "better-auth.session_token=invented-session",
+            "x-rakazo-space-id": actor.spaceId,
+          },
+        }),
+      ),
     ).rejects.toMatchObject({ kind: "FORBIDDEN", code: "SPACE_PAUSED" });
   });
 });

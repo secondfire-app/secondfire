@@ -1140,7 +1140,7 @@ describe("operator model provider catalog policy", () => {
   it.each(["models/list", "models/forRole"])(
     "exposes no models in %s when there is no company grant, even with sign-in providers enabled",
     async (procedure) => {
-      vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,xai:oauth");
+      vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai-codex,xai");
       vi.stubEnv("PI_DEFAULT_PROVIDER", "openrouter");
       vi.stubEnv("OPENROUTER_API_KEY", "fake-hosted-key");
       const { call } = setup({ credits: true });
@@ -1161,26 +1161,22 @@ describe("operator model provider catalog policy", () => {
       }>;
       for (const id of ["openai-codex", "xai"])
         expect(providers).toContainEqual(
-          expect.objectContaining({ provider: id, auth: "oauth", signIn: expect.any(String) }),
+          expect.objectContaining({ provider: id, signIn: expect.any(String) }),
         );
     },
   );
 
-  it("hides subscription sign-in when only the provider API key is allowed", async () => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:api-key");
+  it("offers both supported connection methods for an allowed provider", async () => {
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "xai");
     const { call } = setup();
     const { response } = await call("models/list", { purpose: "setup" });
     const { json } = await response.json();
     expect(json.length).toBeGreaterThan(0);
-    expect(
-      json.every(
-        (entry: { provider: string; auth: string; signIn?: string; subscription?: boolean }) =>
-          entry.provider === "xai" &&
-          entry.auth === "api-key" &&
-          !entry.signIn &&
-          !entry.subscription,
-      ),
-    ).toBe(true);
+    expect(json.every((entry: { provider: string }) => entry.provider === "xai")).toBe(true);
+    expect(json).toContainEqual(
+      expect.objectContaining({ provider: "xai", signIn: expect.any(String) }),
+    );
+    expect(json.some((entry: { auth: string }) => entry.auth !== "oauth")).toBe(true);
   });
 
   it.each([undefined, "", " "])("preserves the unrestricted catalog for %j", async (value) => {
@@ -1211,7 +1207,7 @@ it("refuses a deployment-managed model Koala Gateway refuses under a personal-on
 });
 
 it("leaves the configured openrouter deployment out of catalogs when Koala Gateway refuses it", async () => {
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "xai");
   try {
     vi.resetModules();
     const { createRouter: routerFactory } = await import("../router.js");

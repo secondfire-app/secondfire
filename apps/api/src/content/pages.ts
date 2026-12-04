@@ -170,6 +170,8 @@ export async function listPages(
   actor: Actor,
   input: { botId?: string; groupId?: string; cursor?: string; limit?: number; query?: string },
 ) {
+  let cursor = input.cursor ? decodeCursor(input.cursor) : undefined;
+  if (input.query?.includes("\u0000")) return { items: [], nextCursor: null };
   const limit = input.limit ?? DEFAULT_LIST_LIMIT;
   const encryptedSearch = Boolean(input.query && contentEncryptionOf(prisma));
   const where: Prisma.PageWhereInput = {
@@ -184,7 +186,6 @@ export async function listPages(
   };
   const rows: SummaryRow[] = [];
   const take = encryptedSearch ? Math.max(64, limit + 1) : limit + 1;
-  let cursor = input.cursor ? decodeCursor(input.cursor) : undefined;
   do {
     const batch = await prisma.page.findMany({
       where: cursor ? { ...where, AND: [afterCursor(cursor)] } : where,
