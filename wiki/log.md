@@ -420,3 +420,5 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 - 02/12 — Koala Build: l'owner approva il piano della memoria e dei bot; il fork aspetta ancora il suo via. Voce del 02/12 in [decisioni](./decisioni.md). Il server di prova a cpx42 è fatto, secondo Koala Build.
 
 - 02/12 — L'owner sceglie le novità del giro 12 dell'originale (chiavi personali per altri programmi, memorie esterne tolte, modelli collegati solo dall'azienda), approva di partire dall'app per Mac di Koala Team in Rust e porta il pavimento del disco da 40 a 30 GB. Voci del 02/12 in [decisioni](./decisioni.md).
+
+- 04/12 — L'owner dice no alla prova isolata anticipata dell'app per Mac in Rust: aspetta le tre condizioni del 30/11. L'indagine è chiusa. Voce del 04/12 in [decisioni](./decisioni.md).

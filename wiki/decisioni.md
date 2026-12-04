@@ -9,6 +9,12 @@ tags:
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 04/12/2026 — App per Mac in Rust: la prova anticipata non è autorizzata
+- Parole: «No»
+- Fonte: elemento 90 del bot Koala Team, risposta dell'owner (evento e1900) alla domanda «Autorizzi la prova isolata su Mac prima che siano soddisfatte le tre condizioni del 30 novembre?» (scelte: «Sì…», «Aspetta le tre condizioni»; evento e1896); segnalazione `6fc7bbb1`.
+- Cambia: l'indagine sull'app per Mac in Rust è chiusa: riletta, senza rilievi residui; il rapporto resta allegato alla domanda. La prova isolata su Mac con dati inventati, che l'indagine proponeva, non è autorizzata prima che si avverino le tre condizioni per Rakazo Exact. Dati dell'indagine: download dell'anteprima per Apple silicon 17,1 MB contro 264,4 MB (il 93,5% in meno); memoria e avvio da misurare; 29 funzioni complete su 82 (35,4%).
+- Tocca: 30/11/2026, «Di Rakazo Exact si riparla quando si avverano tre condizioni»; 02/12/2026, «Koala Team su tutti i dispositivi: si parte dall'app per Mac in Rust» (resta la direzione, senza costruire).
+
 ## 02/12/2026 — Koala Team su tutti i dispositivi: si parte dall'app per Mac in Rust
 - Parole: «si dobbiamo dare un prodotto a tutti quindi app linux, window, iphone e android e web, non so se si può fare in rust per tutto»; poi «si sono d'accordo partiamo dal mac e credo che ci guadagniamo in velocità e memoria»; prima ancora, sulle novità dell'originale: «sono d'accordo di quelle spente o fuori puoi comunque prendere spunto e darmi delle idee anche se attualmente abbiamo un nostro server l'app per il mac sono daccordo anche io di farla in rust».
 - Fonte: chat Home del bot Koala Update, 02/12/2026 alle 13:47 UTC; chat Home del bot Koala Team, 02/12/2026 alle 13:58 UTC e nelle ore precedenti; segnalazioni `e262c09d` e `e91b1084` (fusa).
