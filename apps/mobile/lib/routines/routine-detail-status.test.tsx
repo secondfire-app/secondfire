@@ -7,9 +7,11 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import RoutineDetail from "../../app/routine";
 import { resetI18nForTests } from "../i18n/i18n";
+import { WebhookKeyForbiddenError } from "./routine-draft";
 
 const state = vi.hoisted(() => ({
   useBotRoutines: vi.fn(),
+  saveBotRoutine: vi.fn(),
   removeBotRoutine: vi.fn(),
   back: vi.fn(),
   alert: vi.fn(),
@@ -24,7 +26,7 @@ const element =
 
 vi.mock("./routine-store", () => ({
   useBotRoutines: state.useBotRoutines,
-  saveBotRoutine: vi.fn(),
+  saveBotRoutine: state.saveBotRoutine,
   removeBotRoutine: state.removeBotRoutine,
   setRoutineActive: vi.fn(),
 }));
@@ -38,11 +40,18 @@ vi.mock("../api/session", () => ({ currentSessionGeneration: () => 1 }));
 vi.mock("../native/native", () => ({ native: {}, useMobileTokens: () => ({}) }));
 vi.mock("./cron", () => ({ cronLabels: () => ({}) }));
 vi.mock("../layout/side-insets", () => ({ useSideInsets: () => ({}) }));
-vi.mock("../api/user-error", () => ({ errorText: (_: unknown, fallback: string) => fallback }));
+vi.mock("../api/user-error", () => ({
+  errorText: (cause: unknown, fallback: string) =>
+    cause instanceof Error && cause.message ? cause.message : fallback,
+}));
 vi.mock("./routine", () => ({
   deviceTimeZone: () => "UTC",
-  routineTriggerRows: () => ["Every day at 9:00 AM"],
-  routineWebTriggers: () => [],
+  routineTriggerRows: (routine: { webhookEnabled?: boolean }) => [
+    "Every day at 9:00 AM",
+    ...(routine.webhookEnabled ? ["Webhook"] : []),
+  ],
+  routineWebTriggers: (routine: { webhookEnabled?: boolean }) =>
+    routine.webhookEnabled ? [{ key: "webhookEnabled", label: "Webhook" }] : [],
 }));
 vi.mock("../../components/settings/settings-group", () => ({
   SettingsGroup: ({ children, footer }: { children?: ReactNode; footer?: string }) =>
@@ -53,14 +62,41 @@ vi.mock("../../components/settings/settings-group", () => ({
     title,
     value,
     onPress,
+    trailing,
   }: {
     title: string;
     value?: string;
     onPress?: () => void;
-  }) => createElement("button", { type: "button", onClick: onPress }, title, value),
+    trailing?: ReactNode;
+  }) => [
+    createElement("button", { key: "row", type: "button", onClick: onPress }, title, value),
+    trailing,
+  ],
   SettingsSwitch: () => null,
 }));
-vi.mock("../../components/ui/menu-picker", () => ({ MenuPickerMenu: () => null }));
+vi.mock("../../components/ui/menu-picker", () => ({
+  MenuPickerMenu: ({
+    choices,
+    onChange,
+    children,
+  }: {
+    choices: Array<{ key: string; label: string }>;
+    onChange: (key: string) => void;
+    children?: ReactNode;
+  }) => [
+    children,
+    ...choices.map((choice) =>
+      createElement(
+        "button",
+        { key: choice.key, type: "button", onClick: () => onChange(choice.key) },
+        choice.label,
+      ),
+    ),
+  ],
+}));
+vi.mock("../../components/thread/routine-event-row", () => ({
+  WebhookKeyButton: () => createElement("span", null, "Show webhook key"),
+}));
 vi.mock("../../components/ui/growing-text-input", () => ({ GrowingTextInput: () => null }));
 vi.mock("../../components/routines/routine-end-date", () => ({ RoutineEndDate: () => null }));
 vi.mock("../../components/routines/routine-email-trigger", () => ({
@@ -74,10 +110,23 @@ vi.mock("../../components/routines/routine-schedule-editor", () => ({
   RoutineScheduleEditor: () => null,
 }));
 vi.mock("../../components/native/glass-icon-button", () => ({ GlassIconButton: () => null }));
-vi.mock("../../components/native/native-action-button", () => ({ NativeActionButton: () => null }));
+vi.mock("../../components/native/native-action-button", () => ({
+  NativeActionButton: ({
+    label,
+    disabled,
+    onPress,
+  }: {
+    label: string;
+    disabled?: boolean;
+    onPress: () => void;
+  }) => createElement("button", { type: "button", disabled, onClick: onPress }, label),
+}));
 vi.mock("../../components/routines/routine-run-history", () => ({ RoutineRunHistory: () => null }));
 vi.mock("expo-router", () => ({
-  Stack: { Screen: () => null },
+  Stack: {
+    Screen: ({ options }: { options?: { headerRight?: () => ReactNode } }) =>
+      options?.headerRight?.() ?? null,
+  },
   useLocalSearchParams: () => state.params,
   useFocusEffect: (effect: () => () => void) =>
     useEffect(() => {
@@ -117,6 +166,7 @@ beforeEach(async () => {
   state.back.mockReset();
   state.alert.mockReset();
   state.removeBotRoutine.mockReset();
+  state.saveBotRoutine.mockReset().mockImplementation(async () => routine);
   state.params = { botId: "bot-1", routineId: "routine-1", origin: "profile" };
   state.useBotRoutines
     .mockReset()
@@ -172,13 +222,6 @@ beforeEach(() => resetI18nForTests("en"));
 async function startDelete() {
   const held = deferred();
   state.removeBotRoutine.mockReturnValue(held.promise);
-  const press = async (label: string) => {
-    const button = [...container.querySelectorAll("button")].find(
-      (node) => node.textContent === label,
-    );
-    expect(button).toBeDefined();
-    await act(async () => button?.click());
-  };
   await press("Edit routine");
   await press("Delete routine");
   await act(async () =>
@@ -234,3 +277,11 @@ it("still leaves the detail when the store removes the editor before completion"
   await act(async () => resolve());
   expect(state.back).toHaveBeenCalledTimes(1);
 });
+
+async function press(label: string) {
+  const button = [...container.querySelectorAll("button")].find(
+    (node) => node.textContent === label,
+  );
+  expect(button).toBeDefined();
+  await act(async () => button?.click());
+}

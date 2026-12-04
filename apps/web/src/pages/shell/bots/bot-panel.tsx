@@ -5,10 +5,11 @@ import type {
   ComputerMode,
   KoalaAppearance,
   ModelCatalogEntry,
+  ReplyMode,
   ThinkingLevel,
 } from "@rakazo/contracts";
 import { BOT_NAME_MAX_LENGTH, isBuiltinToolName, resolveBotAvatarSet } from "@rakazo/contracts";
-import { botModelState, modelOptionKey } from "@rakazo/core";
+import { botModelKey, botModelState } from "@rakazo/core";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import {
   Button,
@@ -30,10 +31,12 @@ import type { ComponentProps, ReactNode } from "react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { BotEmailAddressField } from "../../../components/BotEmailAddressField";
 import { ComputerHomeVersions } from "../../../components/computers/ComputerHomeVersions";
+import { LoginBotSettings } from "../../../components/credential-providers/LoginBotSettings";
 import { ErrorBoundary, SectionLoadFailed } from "../../../components/ErrorBoundary";
 import { KoalaAccessEntry, koalaAccessBotSettings } from "../../../components/koala-access-panel";
 import { PagesList } from "../../../components/pages/PagesList";
 import { botProfilePatch } from "../../../lib/bots/bot-profile-patch";
+import { composerDraftKey, offerComposerText } from "../../../lib/composer/composer-draft";
 import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { useSpaceQueries } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
@@ -77,7 +80,7 @@ const KnowledgeSection = lazyComponent(() =>
 /** The fields saved together as soon as one changes, in the order their saved snapshot keeps them. */
 function advancedValues(bot: Bot) {
   return [
-    bot.modelProvider && bot.modelId ? modelOptionKey(bot.modelProvider, bot.modelId) : "",
+    botModelKey(bot),
     bot.thinkingLevel ?? "",
     bot.computerMode,
     bot.autoSpeak,
@@ -127,6 +130,7 @@ function BotManagementSettings({
     fleetManagement?: boolean;
     crossSpaceCommunication?: boolean;
     dailyCheckIns?: boolean;
+    replyMode?: ReplyMode;
     voiceId?: string | null;
     modelProvider?: string | null;
     modelId?: string | null;
@@ -179,6 +183,8 @@ function BotManagementSettings({
   useEffect(() => setDailyCheckIns(bot.dailyCheckIns ?? true), [bot.dailyCheckIns]);
   const [fleetManagement, setFleetManagement] = useState(bot.fleetManagement);
   useEffect(() => setFleetManagement(bot.fleetManagement), [bot.fleetManagement]);
+  const [replyMode, setReplyMode] = useState(bot.replyMode);
+  useEffect(() => setReplyMode(bot.replyMode), [bot.replyMode]);
   // A setting this panel no longer offers still shows while the bot has it changed from the
   // default, so it can be put back. Decided once, so the row stays to undo a change.
   const changedNow = {
@@ -187,6 +193,7 @@ function BotManagementSettings({
     crossSpaceCommunication: bot.crossSpaceCommunication === false,
     fleetManagement: !bot.fleetManagement,
     tools: (bot.disabledBuiltinTools ?? []).length > 0,
+    replyMode: bot.replyMode === "messages",
   };
   // Once shown, a row stays, so newer bot data can reveal one but never hide one mid-edit.
   const [changedBefore, setChangedBefore] = useState(changedNow);
@@ -197,6 +204,7 @@ function BotManagementSettings({
       changedBefore.crossSpaceCommunication || changedNow.crossSpaceCommunication,
     fleetManagement: changedBefore.fleetManagement || changedNow.fleetManagement,
     tools: changedBefore.tools || changedNow.tools,
+    replyMode: changedBefore.replyMode || changedNow.replyMode,
   };
   if (
     Object.entries(changed).some(([key, on]) => on !== changedBefore[key as keyof typeof changed])
@@ -211,9 +219,7 @@ function BotManagementSettings({
   }, [settingsOpen, view, focusModel]);
   const [claimingEmail, setClaimingEmail] = useState(false);
   const [voiceId, setVoiceId] = useState(bot.voiceId ?? "");
-  const [modelKey, setModelKey] = useState(
-    bot.modelProvider && bot.modelId ? modelOptionKey(bot.modelProvider, bot.modelId) : "",
-  );
+  const [modelKey, setModelKey] = useState(botModelKey(bot));
   const [thinkingLevel, setThinkingLevel] = useState(bot.thinkingLevel ?? "");
   const [disabledBuiltinTools, setDisabledBuiltinTools] = useState<string[]>(
     bot.disabledBuiltinTools ?? [],
@@ -268,6 +274,7 @@ function BotManagementSettings({
         fleetManagement?: boolean;
         crossSpaceCommunication?: boolean;
         dailyCheckIns?: boolean;
+        replyMode?: ReplyMode;
         disabledBuiltinTools?: string[];
         baseDisabledBuiltinTools?: string[];
       },
@@ -336,6 +343,7 @@ function BotManagementSettings({
       fleetManagement?: boolean;
       crossSpaceCommunication?: boolean;
       dailyCheckIns?: boolean;
+      replyMode?: ReplyMode;
       disabledBuiltinTools?: string[];
       baseDisabledBuiltinTools?: string[];
     },
@@ -368,6 +376,10 @@ function BotManagementSettings({
         await onSave({ fleetManagement: patchOverrides.fleetManagement });
         return;
       }
+      if (patchOverrides?.replyMode !== undefined) {
+        await onSave({ replyMode: patchOverrides.replyMode });
+        return;
+      }
       const selected = selectedModel;
       const nextName = (patchOverrides?.name !== undefined ? patchOverrides.name : name).trim();
       const nextDescription = (
@@ -398,10 +410,12 @@ function BotManagementSettings({
         voiceId: voiceId || null,
         modelProvider: selected?.provider ?? null,
         modelId: selected?.modelId ?? null,
+        modelCredentialId: selected?.credentialId ?? null,
         ...(modelMetaReady &&
         (thinkingOptions.length > 0 ||
           (selected?.provider ?? null) !== bot.modelProvider ||
-          (selected?.modelId ?? null) !== bot.modelId)
+          (selected?.modelId ?? null) !== bot.modelId ||
+          (selected?.credentialId ?? null) !== (bot.modelCredentialId ?? null))
           ? {
               thinkingLevel: thinkingOptions.length
                 ? ((thinkingLevel || null) as ThinkingLevel | null)
@@ -471,6 +485,8 @@ function BotManagementSettings({
         setDailyCheckIns(!patchOverrides.dailyCheckIns);
       if (patchOverrides?.fleetManagement !== undefined)
         setFleetManagement(!patchOverrides.fleetManagement);
+      if (patchOverrides?.replyMode !== undefined)
+        setReplyMode(patchOverrides.replyMode === "messages" ? "chat" : "messages");
       // A refused model, computer or voice change goes back to what the server still holds.
       if (!patchOverrides) {
         const saved = JSON.parse(savedAdvanced) as ReturnType<typeof advancedValues>;
@@ -513,6 +529,7 @@ function BotManagementSettings({
     fleetManagement?: boolean;
     crossSpaceCommunication?: boolean;
     dailyCheckIns?: boolean;
+    replyMode?: ReplyMode;
     disabledBuiltinTools?: string[];
   }) {
     // Serialize full-object auto-saves so an older in-flight request cannot
@@ -542,6 +559,14 @@ function BotManagementSettings({
   }, [advancedSnapshot]);
 
   const email = useQuery(queries.bots.emailAddress.queryOptions({ input: { botId: bot.id } })).data;
+  const canGenerateAvatar = useQuery(queries.botAvatars.generation.queryOptions()).data?.available;
+  const askForPictures = () => {
+    offerComposerText(
+      composerDraftKey({ botId: bot.id }),
+      t`Make four options for your profile picture, all at once, and show them to me. Base them on what you do. When I pick one, set it as your picture.`,
+    );
+    onClose?.();
+  };
   const routineCount = routines?.routines.length ?? 0;
   const koalaCardKoala = useKoalaCardKoala();
   useKoalaCardHome(view, onViewChange);

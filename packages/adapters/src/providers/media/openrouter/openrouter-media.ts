@@ -66,6 +66,7 @@ export class OpenRouterMediaGenerationProvider implements MediaGenerationProvide
   readonly id = "openrouter";
   readonly capabilities;
   readonly prices;
+  readonly pricesListed;
   private readonly baseUrl: string;
   constructor(
     private readonly options: {
@@ -91,6 +92,10 @@ export class OpenRouterMediaGenerationProvider implements MediaGenerationProvide
     this.prices = {
       imageMicros: IMAGE_MICROS.get(options.imageModel ?? "") ?? UNKNOWN_MODEL_PRICES.imageMicros,
       videoMicros: VIDEO_MICROS.get(options.videoModel ?? "") ?? UNKNOWN_MODEL_PRICES.videoMicros,
+    };
+    this.pricesListed = {
+      image: IMAGE_MICROS.has(options.imageModel ?? ""),
+      video: VIDEO_MICROS.has(options.videoModel ?? ""),
     };
   }
   async generateImage(

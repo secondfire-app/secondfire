@@ -705,6 +705,8 @@ export type ConnectedModelResolution = {
   ignoreDisabled?: boolean;
   /** The connection a role row is pinned to; nothing else may serve it. */
   credentialId?: string | null;
+  /** A bot's connection: it serves the model when the member owns it, else selection runs as usual. */
+  preferredCredentialId?: string | null;
   hostedProvider?: string;
   codexCatalog?: CodexLiveCatalog;
   reads?: CatalogReads;
@@ -873,7 +875,9 @@ export async function validateBotModelChange(
     provider: string | null;
     model: string | null;
     thinkingLevel?: string | null;
-    current?: { provider: string | null; model: string | null };
+    /** The member's own connection to run the model on. */
+    credentialId?: string | null;
+    current?: { provider: string | null; model: string | null; credentialId?: string | null };
   },
 ): Promise<BotModelChangeResult> {
   const scope = { userId: input.userId, spaceId: input.spaceId };
@@ -1116,6 +1120,8 @@ export type ModelChoice = {
   modelProvider: string | null;
   modelId: string | null;
   thinkingLevel: string | null;
+  /** The bot's preferred connection for its model. */
+  modelCredentialId?: string | null;
 };
 
 /**
@@ -1138,6 +1144,7 @@ export function runModelChoice(
     modelProvider: bot.modelProvider,
     modelId: bot.modelId,
     thinkingLevel: bot.thinkingLevel,
+    ...(bot.modelCredentialId ? { modelCredentialId: bot.modelCredentialId } : {}),
   };
 }
 

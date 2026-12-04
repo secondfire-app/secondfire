@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { aiRecipient } from "../../models/ai-consent.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { runModelBackups, startRunModel } from "./run-model-start.js";
 

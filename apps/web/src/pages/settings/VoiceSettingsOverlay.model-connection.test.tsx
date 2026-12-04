@@ -52,11 +52,13 @@ vi.mock("@lingui/react/macro", () => {
       (value === 1 ? one : other).replace("#", String(value)),
   };
 });
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@rakazo/ui-web", async (importOriginal) => {
-  const { buttonVariants, Disclosure, OptionSelect, Stepper, SwitchField, useCopyText } =
+  const { buttonVariants, Disclosure, Label, OptionSelect, Stepper, Switch, useCopyText } =
     await importOriginal<typeof UiWeb>();
   const Container = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
+    toast,
     Spinner: (props: ComponentProps<"svg">) => <svg role="status" {...props} />,
     Button: ({
       variant: _variant,
@@ -76,7 +78,8 @@ vi.mock("@rakazo/ui-web", async (importOriginal) => {
     Input: (props: ComponentProps<"input">) => <input {...props} />,
     OptionSelect,
     Stepper,
-    SwitchField,
+    Switch,
+    Label,
     useCopyText,
   };
 });
@@ -170,7 +173,7 @@ describe("selecting a named company voice model", () => {
           modelCredentialId: "a".repeat(64),
         }),
       );
-      await vi.waitFor(() => expect(container.textContent).toContain("Connected xAI."));
+      await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Connected xAI"));
       // Linked: the connection is all there is; no key to show or replace.
       expect(button(container, "Use SuperGrok")).toBeUndefined();
       expect(button(container, "Disconnect")).toBeTruthy();

@@ -13,7 +13,7 @@ import {
 import { ATTACHMENT_MAX_COUNT } from "@rakazo/contracts";
 import { withBrandName } from "@rakazo/contracts/brand";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { isUniqueViolation } from "@rakazo/db";
+import { isUniqueViolation, spacePaused } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { InboundAttachmentStore } from "./inbound-attachments.js";
 import { storeInboundAttachments } from "./inbound-attachments.js";
@@ -59,6 +59,15 @@ export class TeamChatBridge {
   /** Provider used for ExternalConversation rows and routine wake nonces. */
   get providerId(): string {
     return this.deps.providerId;
+  }
+
+  /** Whether the bot's Space is paused, so its workspace's messages are dropped unrecorded. */
+  async paused(): Promise<boolean> {
+    const bot = await this.deps.prisma.bot.findUnique({
+      where: { id: this.deps.botId },
+      select: { spaceId: true },
+    });
+    return Boolean(bot && (await spacePaused(this.deps.prisma, bot.spaceId)));
   }
 
   async receive(

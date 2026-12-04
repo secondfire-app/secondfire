@@ -8,6 +8,7 @@ import type {
 import {
   BOT_INSTRUCTIONS_MAX_LENGTH,
   BOT_SECRET_VALUE_MAX_LENGTH,
+  connectionToolRuleValue,
   encodeLoginSecret,
   loginAnswerValue,
   MessageBlock as MessageBlockSchema,
@@ -26,14 +27,24 @@ import {
   messageReaction,
   resolveAskChoice,
   SITE_SENDING_TOOLS,
+  toolAllowsStandingApproval,
 } from "@rakazo/core";
 import { httpRequestHost, urlSite } from "@rakazo/core/egress";
 import { approvalEffectKey } from "@rakazo/core/node/approval-effect-key";
 import { recordSecurityEvent } from "../account/security-events.js";
-import { saveApprovalRule, storedBatchActions } from "../bots/approval-settings.js";
+import {
+  currentBatchStandingApproval,
+  saveApprovalRule,
+  storedBatchActions,
+} from "../bots/approval-settings.js";
 import { expireComputerExecutionLeases } from "../computers/computers.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
-import { JsonObject, readJsonColumn } from "../database/json-column.js";
+import {
+  JsonColumnMismatchError,
+  JsonObject,
+  readJsonColumn,
+  reportJsonColumnOnce,
+} from "../database/json-column.js";
 import { THREAD_LOCK_TRANSACTION_OPTIONS } from "../database/transaction-retry.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
 import { koalaAccessForBot } from "../koala-access.js";
@@ -196,7 +207,7 @@ export interface RunSecretWriter {
  * schema rejects cannot hide the card. `entry` is the row's own object, so a write-back can replace
  * exactly that block with `changeMessageBlocks` and leave the rest as they were stored.
  */
-function pendingAskIn(message: { id: string; blocks: unknown }) {
+export function pendingAskIn(message: { id: string; blocks: unknown }) {
   for (const block of readMessageBlocks(message).blocks) {
     if (block.kind !== "ask" || block.status === "answered") continue;
     const parsed = MessageBlockSchema.safeParse(block);
@@ -205,6 +216,14 @@ function pendingAskIn(message: { id: string; blocks: unknown }) {
     }
   }
   return undefined;
+}
+
+/** How many of a run's newest bot messages a card lookup scans. */
+export const PENDING_ASK_SCAN = 50;
+
+/** True when typed text can answer the ask: a question, not an approval or a request for a secret. */
+export function isTextAnswerableAsk(ask: Extract<MessageBlock, { kind: "ask" }>) {
+  return !isApprovalAskBlock(ask) && !isSecretAskBlock(ask);
 }
 
 async function findPendingAsk(
@@ -218,7 +237,7 @@ async function findPendingAsk(
       role: "bot",
     },
     orderBy: { seq: "desc" },
-    take: 50,
+    take: PENDING_ASK_SCAN,
     select: { id: true, blocks: true },
   });
   for (const message of messages) {
@@ -338,6 +357,7 @@ async function commitAnswerRunInput(
   let editedInstructions: string | undefined;
   let editedDraft: ReturnType<typeof editOutgoingDraft>;
   let approvalAnswer = input.answer;
+  let approvalUserId: string | null = null;
   if (approvalAsk && pendingAsk.instructionUpdate && input.answer.startsWith("{")) {
     try {
       const edited = JSON.parse(input.answer);
@@ -353,7 +373,9 @@ async function commitAnswerRunInput(
       return null;
     }
   }
-  let approvalUserId: string | null = null;
+  let standingApproval:
+    | { site: string | undefined; tools: NonNullable<ReturnType<typeof storedBatchActions>> }
+    | undefined;
 
   if (approvalAsk) {
     if (pendingAsk.outgoingDraft && input.answer !== "deny") approvalAnswer = "allow";
@@ -557,10 +579,17 @@ async function commitAnswerRunInput(
     if (input.answer === "always" && (site || approvalEffect!.kind !== "web_fetch")) {
       // Saved where the member's confirmations apply in this Space: the account or its override.
       for (const tool of site ? [site] : tools) {
+        const target =
+          typeof tool === "string"
+            ? { matchKind: site ? "site" : "tool", matchValue: tool }
+            : {
+                matchKind: "connection_tool",
+                matchValue: connectionToolRuleValue(tool),
+              };
         await saveApprovalRule(
           tx,
-          { userId: approvalUserId!, spaceId: input.spaceId },
-          { effect: "always_allow", matchKind: site ? "site" : "tool", matchValue: tool },
+          { userId: input.answeredByUserId, spaceId: input.spaceId },
+          { effect: "always_allow", ...target },
         );
       }
     }
@@ -809,6 +838,51 @@ export async function retireWaitingQuestionInTransaction(
   return true;
 }
 
+/**
+ * The card a waiting run waits on when a typed message can answer it: a question, never an
+ * approval or a request for a secret. Composer eligibility and a group's choice of the member a
+ * plain message answers read the same card, so a message never targets what its text cannot answer.
+ */
+export async function findTextAnswerableAsk(
+  tx: Prisma.TransactionClient,
+  input: { threadId: string; runId: string },
+) {
+  const found = await findPendingAsk(tx, input);
+  return found && isTextAnswerableAsk(found.pendingAsk) ? found : null;
+}
+
+/** A waiting run's card that typed text can answer, with the message row that stores it. */
+export type TextAnswerableAsk = NonNullable<Awaited<ReturnType<typeof findTextAnswerableAsk>>>;
+
+/**
+ * True for a bot card that only asks a typed question of another group member. Plain messages
+ * from this sender never answer it, so it is not conversation that moved past the sender's card.
+ */
+async function waitsOnAnotherMember(
+  tx: Prisma.TransactionClient,
+  input: { spaceId: string; answeredByUserId: string },
+  message: { role: string; runId: string | null },
+  blocks: MessageBlock[],
+) {
+  if (
+    message.role !== "bot" ||
+    !message.runId ||
+    !blocks.every((block) => block.kind === "ask" && isTextAnswerableAsk(block)) ||
+    !blocks.some((block) => block.kind === "ask" && block.status !== "answered")
+  )
+    return false;
+  const run = await tx.run.findFirst({
+    where: {
+      id: message.runId,
+      spaceId: input.spaceId,
+      status: "waiting_input",
+      userId: { not: input.answeredByUserId },
+    },
+    select: { id: true },
+  });
+  return Boolean(run);
+}
+
 /** Read-only eligibility shared by image admission and composer free-text answers. */
 export async function eligibleWaitingTextAnswer(
   tx: Prisma.TransactionClient,
@@ -829,13 +903,13 @@ export async function eligibleWaitingTextAnswer(
 ): Promise<string | null> {
   const answer = input.answer.trim();
   if (!answer) return null;
-  const found = await findPendingAsk(tx, input);
+  const found = await findTextAnswerableAsk(tx, input);
   if (!found) return null;
-  if (isApprovalAskBlock(found.pendingAsk) || isSecretAskBlock(found.pendingAsk)) return null;
   if (input.messageId !== undefined) {
     if (input.messageId !== found.messageId) return null;
   } else if (input.replyToMessageId !== found.messageId) {
-    // Reactions are projected beneath their target, not new transcript messages.
+    // Reactions are projected beneath their target, not new transcript messages, and an unquoted
+    // message also passes over newer questions that wait on other members.
     let beforeSeq = input.beforeMessageSeq;
     while (true) {
       const latest = await tx.message.findFirst({
@@ -844,15 +918,25 @@ export async function eligibleWaitingTextAnswer(
           ...(beforeSeq === undefined ? {} : { seq: { lt: beforeSeq } }),
         },
         orderBy: { seq: "desc" },
-        select: { id: true, seq: true, role: true, blocks: true, replyToMessageId: true },
+        select: {
+          id: true,
+          seq: true,
+          role: true,
+          runId: true,
+          blocks: true,
+          replyToMessageId: true,
+        },
       });
       if (!latest) return null;
       // A row that lost entries held more than the one emoji a reaction is.
       const { blocks, intact } = readMessageBlocks(latest);
-      if (!intact || !messageReaction({ ...latest, blocks })) {
-        if (latest.id !== found.messageId) return null;
-        break;
-      }
+      if (latest.id === found.messageId) break;
+      const passedOver =
+        intact &&
+        (messageReaction({ ...latest, blocks }) ||
+          (input.replyToMessageId === undefined &&
+            (await waitsOnAnotherMember(tx, input, latest, blocks))));
+      if (!passedOver) return null;
       beforeSeq = latest.seq;
     }
   }

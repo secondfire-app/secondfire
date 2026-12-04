@@ -3,6 +3,7 @@ import type { AgentRunModel, AgentRuntime, SecretStore } from "@rakazo/adapter-k
 import { redactSecrets } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { recordUsage, withKoalaModelSubject } from "@rakazo/db";
+import { findModelCredential, findModelCredentialById } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { outermostJsonObject } from "../../models/model-json.js";
 import {
@@ -41,6 +42,7 @@ export interface TeamChatEngagementInput {
     name: string;
     modelProvider: string | null;
     modelId: string | null;
+    modelCredentialId?: string | null;
   };
   channelId: string;
   channelName?: string;

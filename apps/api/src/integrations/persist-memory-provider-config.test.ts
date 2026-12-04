@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   disconnectMemoryProvider,
   persistMemoryProviderConfig,
+  readMemoryProviderConfig,
   serializeSpaceMemoryConfig,
   updateMemoryProviderConfig,
   updateMemoryProviderDefaultScope,
@@ -73,6 +74,7 @@ function makeDeps(
       id: string;
       secretId: string;
       provider?: string;
+      updatedAt?: Date;
       defaultMemoryScope?: string;
       settings?: Record<string, string>;
       secret?: { id: string; ciphertext: string };
@@ -93,9 +95,17 @@ function makeDeps(
     memberRole?: string;
   } = {},
 ) {
-  const secretCreate = vi.fn().mockResolvedValue({ id: "secret-new" });
+  const secretCreate = vi
+    .fn()
+    .mockResolvedValue({ id: "secret-new", createdAt: new Date("2026-08-19T00:00:00.000Z") });
   const secretDeleteMany = vi.fn().mockResolvedValue({ count: 1 });
-  const findUnique = vi.fn().mockResolvedValue(overrides.existing ?? null);
+  const findUnique = vi
+    .fn()
+    .mockResolvedValue(
+      overrides.existing
+        ? { updatedAt: new Date("2026-08-19T00:00:00.000Z"), ...overrides.existing }
+        : null,
+    );
   const upsert = vi.fn().mockResolvedValue(
     overrides.upsertResult ?? {
       provider: "supermemory",
@@ -127,6 +137,8 @@ function makeDeps(
       update: vi.fn().mockResolvedValue({ id: "secret-old" }),
       deleteMany: secretDeleteMany,
       findUnique: vi.fn().mockResolvedValue({ id: "secret-old", ciphertext: "old-cipher" }),
+      findFirst: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
     },
     $transaction: vi.fn(),
   };
@@ -163,6 +175,36 @@ function connectionInput(mode: "cloud" | "local", baseUrl?: string) {
 }
 
 describe("persistMemoryProviderConfig", () => {
+  it("keeps a provider that connected after an empty Space settings read", async () => {
+    const { deps, upsert } = makeDeps({ existing: { id: "cfg-new", secretId: "secret-newer" } });
+    const settings = { mode: "cloud", baseUrl: "https://api.supermemory.ai" };
+    const input = {
+      scope: "space",
+      provider: "supermemory",
+      settings,
+      credentials: { apiKey: "fixture-entered-key" },
+      defaultMemoryScope: "isolated",
+      expectedEmpty: true,
+    } as const;
+    await expect(
+      persistMemoryProviderConfig(
+        {
+          ...deps,
+          classifySettings: async () => settings,
+          prepareConnection: async ({ provider, settings, credentials }) => ({
+            provider,
+            settings,
+            credentials,
+          }),
+        },
+        actor,
+        input,
+      ),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
   it("does not trust a legacy owner flag for private-network access", async () => {
     const { deps } = makeDeps();
     await expect(
@@ -193,6 +235,7 @@ describe("persistMemoryProviderConfig", () => {
     });
     try {
       const result = await persistMemoryProviderConfig(deps, actor, {
+        scope: "space",
         provider: "honcho",
         settings: { ...settings, apiKey: "discard", baseUrl: "http://localhost" },
         credentials: { apiKey: "hch-test-key" },
@@ -294,7 +337,7 @@ describe("persistMemoryProviderConfig", () => {
         persistMemoryProviderConfig(
           { ...deps, env: { mcpAllowPrivateEndpoint: true } },
           deploymentOwner,
-          connectionInput("local", "http://localhost:6767"),
+          { ...connectionInput("local", "http://localhost:6767"), scope: "space" },
         ),
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
       expect(fetchMock).not.toHaveBeenCalled();
@@ -310,7 +353,7 @@ describe("persistMemoryProviderConfig", () => {
     const { deps, upsert } = makeDeps({ spaceOwner: false });
 
     await expect(
-      persistMemoryProviderConfig(deps, actor, connectionInput("cloud")),
+      persistMemoryProviderConfig(deps, actor, { ...connectionInput("cloud"), scope: "space" }),
     ).rejects.toThrow();
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -370,7 +413,7 @@ describe("persistMemoryProviderConfig", () => {
     await persistMemoryProviderConfig(
       { ...deps, env: { mcpAllowPrivateEndpoint: true } },
       deploymentOwner,
-      connectionInput("local", "http://10.0.0.8:6767"),
+      { ...connectionInput("local", "http://10.0.0.8:6767"), scope: "space" },
     );
 
     expect(fetchMock.mock.calls[0]![0]).toBe("http://10.0.0.8:6767/namespaces?limit=1");
@@ -398,11 +441,10 @@ describe("persistMemoryProviderConfig", () => {
     }));
     const { deps, upsert } = makeDeps();
 
-    await persistMemoryProviderConfig(
-      { ...deps, prepareConnection },
-      actor,
-      connectionInput("local", "https://memory.example.test"),
-    );
+    await persistMemoryProviderConfig({ ...deps, prepareConnection }, actor, {
+      ...connectionInput("local", "https://memory.example.test"),
+      scope: "space",
+    });
 
     expect(prepareConnection).toHaveBeenCalledWith(
       expect.objectContaining({ settings: saved, allowPrivateEndpoint: false }),
@@ -457,7 +499,7 @@ describe("persistMemoryProviderConfig", () => {
     await persistMemoryProviderConfig(
       { ...deps, env: { mcpAllowPrivateEndpoint: true } },
       deploymentOwner,
-      connectionInput("local", "http://[::1]:6767"),
+      { ...connectionInput("local", "http://[::1]:6767"), scope: "space" },
     );
 
     expect(fetchMock.mock.calls[0]![0]).toBe("http://[::1]:6767/namespaces?limit=1");
@@ -468,7 +510,10 @@ describe("persistMemoryProviderConfig", () => {
   it("connects cloud mode, defaulting the base URL, and returns the serialized config", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("[]", { status: 200 })));
     const { deps, upsert, transaction } = makeDeps();
-    const result = await persistMemoryProviderConfig(deps, actor, connectionInput("cloud"));
+    const result = await persistMemoryProviderConfig(deps, actor, {
+      ...connectionInput("cloud"),
+      scope: "space",
+    });
     expect(upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { spaceId: "ws-1" },
@@ -486,6 +531,33 @@ describe("persistMemoryProviderConfig", () => {
       connectionLabel: "Supermemory Cloud",
     });
     expect(transaction).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+
+  it("seals the account's connection for every Space, without asking for Space ownership", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("[]", { status: 200 })));
+    const { deps, upsert, secretCreate, secretDeleteMany } = makeDeps({ spaceOwner: false });
+    vi.mocked(deps.prisma.secret.findMany).mockResolvedValue([
+      { id: "account-old", ciphertext: "account-old-cipher" },
+    ] as never);
+    const result = await persistMemoryProviderConfig(deps, actor, connectionInput("cloud"));
+    expect(upsert).not.toHaveBeenCalled();
+    expect(secretCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        userId: "user-1",
+        spaceId: null,
+        kind: "memory-provider-account",
+      }),
+    });
+    expect(JSON.parse(vi.mocked(deps.secrets.put).mock.calls[0]![0])).toEqual({
+      provider: "supermemory",
+      settings: { mode: "cloud", baseUrl: "https://api.supermemory.ai" },
+      credentials: { apiKey: "sm_test_key_12345" },
+      defaultMemoryScope: "isolated",
+    });
+    expect(secretDeleteMany).toHaveBeenCalledWith({ where: { id: { in: ["account-old"] } } });
+    expect(deps.secrets.delete).toHaveBeenCalledWith("account-old-cipher", "account-old");
+    expect(result).not.toHaveProperty("credentials");
     vi.unstubAllGlobals();
   });
 
@@ -559,10 +631,32 @@ describe("persistMemoryProviderConfig", () => {
 });
 
 describe("disconnectMemoryProvider", () => {
+  it("keeps a replacement Space connection when the disconnect dialog is stale", async () => {
+    const replacement = {
+      id: "cfg-new",
+      secretId: "secret-newer",
+      provider: "supermemory",
+      updatedAt: new Date("2026-08-20T00:00:00.000Z"),
+    };
+    const { deps, deleteConfig } = makeDeps({ existing: replacement });
+
+    const stale = serializeSpaceMemoryConfig({
+      ...replacement,
+      settings: {},
+      defaultMemoryScope: "isolated",
+      secretId: "secret-previous",
+    });
+    await expect(
+      disconnectMemoryProvider(deps, actor, "space", stale.connectionVersion),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+
+    expect(deleteConfig).not.toHaveBeenCalled();
+  });
+
   it("rejects non-owners before opening a transaction", async () => {
     const { deps, transaction, secretDeleteMany } = makeDeps({ spaceOwner: false });
 
-    await expect(disconnectMemoryProvider(deps, actor)).rejects.toThrow();
+    await expect(disconnectMemoryProvider(deps, actor, "space")).rejects.toThrow();
 
     expect(transaction).not.toHaveBeenCalled();
     expect(secretDeleteMany).not.toHaveBeenCalled();
@@ -585,7 +679,7 @@ describe("disconnectMemoryProvider", () => {
   it("leaves secrets untouched when no provider is configured", async () => {
     const { deps, deleteConfig, secretDeleteMany } = makeDeps();
 
-    await expect(disconnectMemoryProvider(deps, actor)).resolves.toEqual({ ok: true });
+    await expect(disconnectMemoryProvider(deps, actor, "space")).resolves.toEqual({ ok: true });
 
     expect(deleteConfig).not.toHaveBeenCalled();
     expect(secretDeleteMany).not.toHaveBeenCalled();
@@ -593,13 +687,39 @@ describe("disconnectMemoryProvider", () => {
 });
 
 describe("updateMemoryProviderDefaultScope", () => {
+  it("refuses a stale default-scope edit inside the Space transaction", async () => {
+    const replacement = {
+      id: "cfg-new",
+      secretId: "secret-newer",
+      provider: "supermemory",
+      updatedAt: new Date("2026-08-20T00:00:00.000Z"),
+    };
+    const { deps, update, transaction } = makeDeps({ existing: replacement });
+
+    await expect(
+      updateMemoryProviderDefaultScope(deps, actor, {
+        scope: "space",
+        defaultMemoryScope: "shared",
+        expectedConnection: serializeSpaceMemoryConfig({
+          ...replacement,
+          settings: {},
+          defaultMemoryScope: "isolated",
+          updatedAt: new Date("2026-08-19T00:00:00.000Z"),
+        }).connectionVersion,
+      }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("accepts owners with additional Better Auth roles", async () => {
     const { deps, update } = makeDeps({
       existing: { id: "cfg-1", secretId: "secret-existing" },
       memberRole: "owner,admin",
     });
 
-    await updateMemoryProviderDefaultScope(deps, actor, "shared");
+    await updateMemoryProviderDefaultScope(deps, actor, { defaultMemoryScope: "shared" });
 
     expect(update).toHaveBeenCalled();
   });
@@ -609,11 +729,13 @@ describe("updateMemoryProviderDefaultScope", () => {
       existing: { id: "cfg-1", secretId: "secret-existing" },
     });
 
-    const result = await updateMemoryProviderDefaultScope(deps, actor, "shared");
+    const result = await updateMemoryProviderDefaultScope(deps, actor, {
+      defaultMemoryScope: "shared",
+    });
 
     expect(update).toHaveBeenCalledWith({
       where: { id: "cfg-1" },
-      data: { defaultMemoryScope: "shared" },
+      data: { defaultMemoryScope: "shared", updatedAt: expect.any(Date) },
     });
     expect(secretCreate).not.toHaveBeenCalled();
     expect(secretDeleteMany).not.toHaveBeenCalled();
@@ -626,8 +748,89 @@ describe("updateMemoryProviderDefaultScope", () => {
       spaceOwner: false,
     });
 
-    await expect(updateMemoryProviderDefaultScope(deps, actor, "shared")).rejects.toThrow();
+    await expect(
+      updateMemoryProviderDefaultScope(deps, actor, { defaultMemoryScope: "shared" }),
+    ).rejects.toThrow();
     expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe("the account's connection", () => {
+  it("reconnects when the account record no longer reads as a connection", async () => {
+    const { deps, secretDeleteMany } = makeDeps();
+    const damaged = {
+      id: "account-damaged",
+      ciphertext: "sealed-damaged",
+      createdAt: new Date("2026-08-19T00:00:00.000Z"),
+    };
+    vi.mocked(deps.prisma.secret.findFirst).mockResolvedValue(damaged as never);
+    vi.mocked(deps.prisma.secret.findMany).mockResolvedValue([damaged] as never);
+    vi.mocked(deps.secrets.load).mockResolvedValue("invalid record");
+    const input = { ...connectionInput("cloud"), scope: "account", expectedEmpty: true } as const;
+    const configured: Parameters<typeof persistMemoryProviderConfig>[0] = {
+      ...deps,
+      classifySettings: async (_provider: string, settings: Record<string, string>) => settings,
+      prepareConnection: async ({ provider, settings, credentials }) => ({
+        provider,
+        settings,
+        credentials,
+      }),
+    };
+    await expect(persistMemoryProviderConfig(configured, actor, input)).resolves.toMatchObject({
+      provider: input.provider,
+    });
+    expect(secretDeleteMany).toHaveBeenCalledWith({ where: { id: { in: [damaged.id] } } });
+  });
+
+  it("reseals it with a new default scope, refusing a save that another one replaced", async () => {
+    const { deps, secretCreate } = makeDeps();
+    const sealed = {
+      provider: "supermemory",
+      settings: { mode: "cloud", baseUrl: "https://api.supermemory.ai" },
+      credentials: { apiKey: "sm_stored_key_12345" },
+      defaultMemoryScope: "isolated",
+    };
+    vi.mocked(deps.secrets.load).mockResolvedValue(JSON.stringify(sealed));
+    vi.mocked(deps.prisma.secret.findFirst).mockResolvedValue({
+      id: "account-1",
+      ciphertext: "sealed-1",
+      createdAt: new Date(),
+    } as never);
+    vi.mocked(deps.prisma.secret.findMany).mockResolvedValue([
+      { id: "account-1", ciphertext: "sealed-1" },
+    ] as never);
+
+    const result = await updateMemoryProviderDefaultScope(deps, actor, {
+      scope: "account",
+      defaultMemoryScope: "shared",
+    });
+    expect(JSON.parse(vi.mocked(deps.secrets.put).mock.calls[0]![0])).toEqual({
+      ...sealed,
+      defaultMemoryScope: "shared",
+    });
+    expect(result).toMatchObject({ provider: "supermemory", defaultMemoryScope: "shared" });
+
+    vi.mocked(deps.prisma.secret.findMany).mockResolvedValue([
+      { id: "account-2", ciphertext: "sealed-2" },
+    ] as never);
+    secretCreate.mockClear();
+    await expect(
+      updateMemoryProviderDefaultScope(deps, actor, {
+        scope: "account",
+        defaultMemoryScope: "isolated",
+      }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(secretCreate).not.toHaveBeenCalled();
+    expect(deps.secrets.delete).toHaveBeenLastCalledWith("cipher", "secret-new");
+  });
+});
+
+describe("readMemoryProviderConfig", () => {
+  it("does not read a stored account provider when external memory is disabled", async () => {
+    const { deps } = makeDeps();
+    await expect(readMemoryProviderConfig(deps, actor)).resolves.toBeNull();
+    expect(deps.prisma.secret.findFirst).not.toHaveBeenCalled();
+    expect(deps.secrets.load).not.toHaveBeenCalled();
   });
 });
 
@@ -699,6 +902,22 @@ describe("updateMemoryProviderConfig", () => {
       }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(deps.secrets.load).not.toHaveBeenCalled();
+  });
+
+  it("refuses a stale connection edit before sending the replacement credential", async () => {
+    const { deps, prepareConnection } = updateDeps();
+    await expect(
+      updateMemoryProviderConfig(deps, actor, {
+        scope: "space",
+        settings,
+        credentials: { apiKey: "fixture-replacement-key" },
+        expectedConnection: serializeSpaceMemoryConfig({
+          ...connected,
+          updatedAt: new Date("2026-08-18T00:00:00.000Z"),
+        }).connectionVersion,
+      }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(prepareConnection).not.toHaveBeenCalled();
   });
 
   it("keeps stored credentials when the update leaves them empty", async () => {

@@ -1,6 +1,7 @@
-import { formatCron } from "@rakazo/core";
+import { CRON_FREQ_LABELS, CRON_FREQS, formatCron } from "@rakazo/core";
 import { cronLabels } from "@rakazo/i18n/cron";
 import { describe, expect, it } from "vitest";
+import { cronFreqLabel } from "./cron";
 
 describe("cronLabels", () => {
   it.each([
@@ -32,4 +33,8 @@ it.each([
   ["0 0 */5 * *", "Ogni 5 giorni"],
 ])("uses Italian interval forms for %s", (cron, expected) => {
   expect(formatCron(cron, cronLabels("it"))).toBe(expected);
+});
+
+it("each frequency label is core's wording, which native clients show", () => {
+  expect(CRON_FREQS.map(cronFreqLabel)).toEqual(CRON_FREQS.map((freq) => CRON_FREQ_LABELS[freq]));
 });

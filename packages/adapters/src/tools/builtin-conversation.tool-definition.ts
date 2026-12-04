@@ -1,33 +1,56 @@
+import { BOT_MEMORY_MAX_BYTES } from "@rakazo/contracts";
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import {
-  BOT_MEMORY_MAX_BYTES,
   BotSecretName,
   botSecretDestinationSchema,
   GenerateSecretInput,
   LOGIN_FIELD_LIMIT,
   MEMORY_INDEX_PATH,
+  PAGE_ICON_COLORS,
+  PAGE_LIST_MAX_LIMIT,
+  ProductsInputSchema,
   SecretAskPurpose,
   SecretHttpRequest,
 } from "@rakazo/contracts";
 import { BRAND_NAME } from "@rakazo/contracts/brand";
+import { botMemoryMaxBytes } from "@rakazo/core/node/bot-memory-limit";
 import { z } from "zod";
 import { messageUserMaxLength } from "../runs/lifecycle/user-progress.js";
 import { allowPrivateHttpSecretOrigins } from "../secrets/bot-secrets.js";
 
+const memoryEntryUntil = z
+  .string()
+  .optional()
+  .describe(
+    "For an instruction or state the user set for a period: the last date it holds (YYYY-MM-DD) or the event that ends it. Omit for lasting facts.",
+  );
+const memoryEntryOldText = (action: string) =>
+  z
+    .string({ error: `${action} needs old_text, the entry to change.` })
+    .min(1, `${action} needs old_text, the entry to change.`);
+const replaceContentError =
+  "replace needs content, the entry's new text. Use remove to drop an entry.";
+
 export const RememberInputSchema = z.object({
   operations: z
     .array(
-      z.object({
-        action: z.enum(["add", "replace", "remove"]),
-        content: z.string().optional(),
-        old_text: z.string().optional(),
-        until: z
-          .string()
-          .optional()
-          .describe(
-            "For an instruction or state the user set for a period: the last date it holds (YYYY-MM-DD) or the event that ends it. Omit for lasting facts.",
-          ),
-      }),
+      z.discriminatedUnion("action", [
+        z.object({
+          action: z.literal("add"),
+          content: z.string({ error: "add needs content." }).min(1, "add needs content."),
+          until: memoryEntryUntil,
+        }),
+        z.object({
+          action: z.literal("replace"),
+          old_text: memoryEntryOldText("replace"),
+          content: z
+            .string({ error: replaceContentError })
+            .min(1, replaceContentError)
+            .describe("The entry's new text."),
+          until: memoryEntryUntil,
+        }),
+        z.object({ action: z.literal("remove"), old_text: memoryEntryOldText("remove") }),
+      ]),
     )
     .min(1),
   path: z
@@ -232,12 +255,32 @@ export const conversationTools: ConnectorTool[] = [
     },
   },
   {
+    name: "show_products",
+    description:
+      "Show product cards when the answer is a set of products to compare or buy. Use real product photos (images, best first) and links (href) from what you found. Each product needs at least one photo. Never invent prices. The cards show only these details, so say why you picked each one in your reply.",
+    inputSchema: z.toJSONSchema(ProductsInputSchema, { io: "input" }),
+  },
+  {
     name: "save_page",
     description: `Save a dashboard, report, tracker or comparison the user opens from chat. Use JSX from the ${BRAND_NAME} page kit; call {"help": true} first for its guide. Errors include line numbers; nothing is saved. Update with pageId and atomic edits or full source; pageId alone reads source and readerState (the user's saved control values). If sharedByLink is true, anyone with the link sees every save immediately.`,
     inputSchema: {
       type: "object",
       properties: {
         help: { type: "boolean", description: "Return the page kit guide instead of saving." },
+        list: {
+          type: "boolean",
+          description: `List up to ${PAGE_LIST_MAX_LIMIT} matching pages with their pageIds, newest first.`,
+        },
+        query: {
+          type: "string",
+          description: "When listing pages, search by part of the title.",
+        },
+        cursor: {
+          type: "object",
+          description: "Pass nextCursor from the previous page list with the same query.",
+          properties: { pageId: { type: "string" }, updatedAt: { type: "string" } },
+          required: ["pageId", "updatedAt"],
+        },
         pageId: { type: "string", description: "The page to read or update." },
         title: { type: "string", description: "Page title; required for a new page." },
         source: { type: "string", description: "The whole page as JSX." },
@@ -250,6 +293,11 @@ export const conversationTools: ConnectorTool[] = [
             required: ["find", "replace"],
           },
         },
+        icon: {
+          type: "string",
+          description: "The page's app icon: one of the kit's icon names. Set it on a new page.",
+        },
+        iconColor: { type: "string", enum: [...PAGE_ICON_COLORS] },
         images: {
           type: "object",
           description:

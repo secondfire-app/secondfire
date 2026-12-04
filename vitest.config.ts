@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { lingui } from "@lingui/vite-plugin";
 import { defineConfig } from "vitest/config";
+import { isolatedTestFiles } from "./scripts/vitest-project-paths.ts";
 
 const include = [
   ".agents/skills/*/*.test.ts",

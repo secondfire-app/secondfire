@@ -112,7 +112,13 @@ describe("built-in tool bridge", () => {
       38_343 + 651 + 806 + 580 + 102 + 1 + 512 + 54 + 245 + 107,
     );
     expect(deferred.map((tool) => tool.name)).toEqual(
-      expect.arrayContaining(["render_plot", "create_space", "generate_secret", "scratchpad_add"]),
+      expect.arrayContaining([
+        "render_plot",
+        "show_products",
+        "create_space",
+        "generate_secret",
+        "scratchpad_add",
+      ]),
     );
   });
 
@@ -125,11 +131,27 @@ describe("built-in tool bridge", () => {
     expect(partitionTools(core)).toEqual({ listed: core, deferred: [] });
   });
 
+  it("offers search when paid services are enabled and there are no deferred tools", () => {
+    const paidTool = selectBuiltinToolsForRun({
+      graphicalToolsAllowed: false,
+      groupId: null,
+      trigger: "user",
+      semanticMemoryEnabled: false,
+      messagingChannelRun: false,
+      paidServicesEnabled: true,
+    }).filter((tool) => tool.name === "service_call");
+    expect(partitionTools(paidTool).listed.map((tool) => tool.name)).toEqual([
+      "service_call",
+      FIND_TOOL,
+    ]);
+  });
+
   it("names deferred tools by area in find_tool, without schemas", () => {
     const { listed, deferred } = partitionTools(ownerChat);
     const description = listed.find((tool) => tool.name === FIND_TOOL)!.description;
     for (const tool of deferred) expect(description).toContain(tool.name);
     expect(description).toContain("secrets:\n");
+    expect(description).toMatch(/media:\n {2}[^\n]*\bshow_products\b/);
     expect(description).not.toContain("inputSchema");
     expect(listed.some((tool) => tool.name === USE_TOOL)).toBe(true);
   });
@@ -145,6 +167,7 @@ describe("built-in tool bridge", () => {
 
     const names = async (query: string) =>
       (await find(deferred, { query })).tools.map((tool) => tool.name);
+    expect(await names("products")).toContain("show_products");
     expect(await names("chart")).toContain("render_plot");
     expect((await names("new space"))[0]).toBe("create_space");
     expect((await names("generate password"))[0]).toBe("generate_secret");

@@ -17,6 +17,7 @@ import { messages as ptBR } from "@rakazo/i18n/locales/pt-BR/messages.po";
 import { messages as ru } from "@rakazo/i18n/locales/ru/messages.po";
 import { messages as th } from "@rakazo/i18n/locales/th/messages.po";
 import { messages as tr } from "@rakazo/i18n/locales/tr/messages.po";
+import { messages as vi } from "@rakazo/i18n/locales/vi/messages.po";
 import { messages as zhCN } from "@rakazo/i18n/locales/zh-CN/messages.po";
 import { messages as zhTW } from "@rakazo/i18n/locales/zh-TW/messages.po";
 import { bestEffort } from "@rakazo/logging/best-effort";
@@ -48,6 +49,7 @@ const catalogs: Record<UiLocale, Messages> = {
   "pt-BR": ptBR,
   tr,
   th,
+  vi,
 };
 
 installPluralRules();

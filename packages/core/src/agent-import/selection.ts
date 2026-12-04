@@ -3,7 +3,6 @@ import type {
   AgentImportMemoryDestination,
   AgentImportPlan,
 } from "@rakazo/contracts";
-import { looksLikeCredential } from "./credentials.js";
 
 /**
  * Everything starts ticked but the untouched defaults the source wrote. Routines arrive
@@ -18,9 +17,9 @@ export function agentImportUncheckedByDefault(plan: AgentImportPlan): string[] {
     ),
     ...plan.instructions.filter((item) => item.stock),
     ...plan.memory.filter((item) => item.stock),
-    // Key-looking text reaches a bot only when the user ticks it.
-    ...[...plan.instructions, ...plan.memory, ...plan.skills].filter((item) => item.containsKey),
-    ...plan.routines.filter((item) => looksLikeCredential(item.content)),
+    ...[...plan.instructions, ...plan.memory, ...plan.skills, ...plan.routines].filter(
+      (item) => item.containsKey,
+    ),
   ].map((item) => item.id);
 }
 
@@ -34,8 +33,8 @@ export function agentImportSelection(
   },
 ): AgentImportCreateInput["selection"] {
   const { unchecked, destinations } = choices;
-  const chosen = <T extends { id: string }>(items: T[]) =>
-    items.filter((item) => !unchecked.has(item.id));
+  const chosen = <T extends { id: string }>(items: readonly (T & { containsKey?: boolean })[]) =>
+    items.filter((item) => !item.containsKey && !unchecked.has(item.id));
   const works = (item: { status: { kind: string }; warnings: readonly string[] }) =>
     item.status.kind !== "unsupported" && !item.warnings.includes("unsupported_command");
   return {

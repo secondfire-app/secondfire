@@ -6,7 +6,7 @@ import { asSystem, runAsTenant } from "../database/row-security.js";
 import { seedKoalaAgentGrant } from "../koala-access-fixtures.test-support.js";
 import { createKoalaChatsService } from "../koala-chats-service.js";
 import { createThreadMessage } from "./messages.js";
-import { countUnreadInboxChats } from "./unread-inbox-chats.js";
+import { countUnreadInboxChats, organizationsWithUnread } from "./unread-inbox-chats.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 const describePostgres = process.env.VERIFY_DATABASE && databaseUrl ? describe : describe.skip;
@@ -202,5 +202,19 @@ describePostgres("unread inbox chat count (PostgreSQL)", () => {
       }),
     );
     await expect(countUnreadInboxChats(prisma, { spaceId, userId })).resolves.toBe(8);
+  });
+
+  it("names each organization with an unread chat, leaving out Spaces being deleted", async () => {
+    const spaceId = spaceIds[2]!;
+    const hasUnread = async () =>
+      (await organizationsWithUnread(prisma, userId)).has(organizationIds[1]!);
+    await bot(spaceId);
+    expect(await hasUnread()).toBe(true);
+    await asSystem(prisma).space.update({
+      where: { id: spaceId },
+      data: { deletingAt: new Date() },
+    });
+    expect(await hasUnread()).toBe(false);
+    await asSystem(prisma).space.update({ where: { id: spaceId }, data: { deletingAt: null } });
   });
 });

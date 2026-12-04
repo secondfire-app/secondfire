@@ -706,7 +706,7 @@ export function formatRosterTime(isoDate?: string | null): string {
   try {
     const d = new Date(isoDate);
     if (Number.isNaN(d.getTime())) return "";
-    const locale = i18n.locale || "en";
+    const locale = i18n.locale || "it";
     const now = new Date();
     const isToday =
       d.getDate() === now.getDate() &&
@@ -722,8 +722,10 @@ export function formatRosterTime(isoDate?: string | null): string {
       d.getMonth() === yesterday.getMonth() &&
       d.getFullYear() === yesterday.getFullYear();
     if (isYesterday) return t`Yesterday`;
-    const diffDays = Math.floor((now.getTime() - d.getTime()) / (1000 * 60 * 60 * 24));
-    if (diffDays < 7) {
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startOfThatDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const dayDiff = Math.round((startOfToday - startOfThatDay) / (1000 * 60 * 60 * 24));
+    if (dayDiff >= 2 && dayDiff < 7) {
       return d.toLocaleDateString(locale, { weekday: "short" });
     }
     return d.toLocaleDateString(locale, { month: "short", day: "numeric" });

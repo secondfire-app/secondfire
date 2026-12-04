@@ -1,3 +1,4 @@
+import { secureHttpOrigin } from "@rakazo/contracts";
 import { lstatSync, readFileSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import type { WorkspaceExportLimits } from "@rakazo/adapter-kit";
@@ -17,7 +18,6 @@ import {
   liveModelCatalogEnabled,
   mcpStdioOptionsFromEnv,
   messagingEnvFromProcess,
-  modelProviderPolicy,
   openAiCompatAllowPublicHosts,
   resolveCloudAgentProvider,
   resolveDeploymentModel,
@@ -45,6 +45,7 @@ import {
   parseEnvFlag,
   phoneCallSettings,
   SIGNUPS_ENABLED_VALUES,
+  signupsOpen,
   uploadSizeFromEnv,
 } from "@rakazo/core";
 import {
@@ -66,6 +67,7 @@ import type { DeploymentVoice } from "./voice/deployment-config.js";
 export { resolveCloudAgentProvider, resolveSandboxProvider } from "@rakazo/adapters";
 
 export interface AppEnv extends MessagingEnvironmentValues {
+  firstAccountSetup?: boolean;
   deploymentVoice?: DeploymentVoice;
   /** Filesystem sheets, enabled only with both KOALA_MEMORY_* values. */
   memorySheets?: { directory: string; spaceId: string };
@@ -113,8 +115,10 @@ export interface AppEnv extends MessagingEnvironmentValues {
   koalaJohnnyReviewerUserId?: string;
   /** Labs features this deployment turns on for every account. */
   deploymentLabs: LabFeature[];
-  /** USER_DEVICES_ENABLED=false stops users connecting their own computers. Default on. */
+  /** Users can connect their own computers only when the operator opts in. */
   userDevicesEnabled: boolean;
+  /** Private address peers use to reach this instance's desktop sockets, if different from its bind address. */
+  userDeviceForwardOrigin?: string;
   /** COMPUTER_SETTINGS_ENABLED=true lets Settings choose where computers run. Default off. */
   computerSettingsEnabled: boolean;
   /** Operator menu links that frame a same-origin page (RAKAZO_NAV_LINKS). */
@@ -161,6 +165,7 @@ export interface AppEnv extends MessagingEnvironmentValues {
   pipedreamClientSecret: string | undefined;
   pipedreamProjectId: string | undefined;
   pipedreamEnvironment: "development" | "production";
+  digitaloceanActionGatewayToken: string | undefined;
   expoAccessToken: string | undefined;
   apnsVoip?: ApnsVoipConfig;
   smtpUrl: string | undefined;
@@ -221,6 +226,24 @@ export function withEnvOverrides(env: AppEnv, overrides: Partial<AppEnv>): AppEn
   };
 }
 
+function userDeviceForwardOrigin(value: string | undefined): string | undefined {
+  const configured = optional(value);
+  if (!configured) return undefined;
+  const url = URL.parse(configured);
+  if (
+    !url ||
+    (url.protocol !== "http:" && url.protocol !== "https:") ||
+    url.username ||
+    url.password ||
+    url.pathname !== "/" ||
+    url.search ||
+    url.hash
+  ) {
+    throw new Error("USER_DEVICE_FORWARD_ORIGIN must be an HTTP(S) origin without credentials");
+  }
+  return url.origin;
+}
+
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const directory = source.KOALA_MEMORY_DIR?.trim();
   const spaceId = source.KOALA_MEMORY_SPACE_ID?.trim();
@@ -254,7 +277,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const koalaJohnnyReviewerUserId = koalaJohnnyReviewerFromEnv(
     source.KOALA_JOHNNY_REVIEWER_USER_ID,
   );
-  modelProviderPolicy(source.KOALA_MODEL_PROVIDERS ?? "");
   secretStoreOptionsFromEnv(source);
   if (sandboxCommandTimeoutExceedsMax(source)) {
     getLogger().warn("SANDBOX_COMMAND_TIMEOUT_MS is above the maximum; using the maximum", {
@@ -280,6 +302,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     }
   }
   for (const key of [
+    "RAKAZO_FIRST_ACCOUNT_SETUP",
     "AUTH_PASSWORD_ENABLED",
     "AUTH_BREACHED_PASSWORD_CHECK_ENABLED",
     "OIDC_ALLOW_SIGNUP_BYPASS",
@@ -299,6 +322,18 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   autoReviewMinConfidence(source);
   liveModelCatalogEnabled(source);
   const passwordAuth = source.AUTH_PASSWORD_ENABLED !== "false";
+  const firstAccountSetup = source.RAKAZO_FIRST_ACCOUNT_SETUP === "true";
+  if (
+    firstAccountSetup &&
+    (signupsOpen(signupsEnabled) || !passwordAuth || source.RAKAZO_DESKTOP_STACK_TOKEN)
+  ) {
+    throw new Error(
+      "RAKAZO_FIRST_ACCOUNT_SETUP requires password sign-in and closed signups on a self-hosted server",
+    );
+  }
+  if (firstAccountSetup && !secureHttpOrigin(webOriginFromEnv(source))) {
+    throw new Error("RAKAZO_FIRST_ACCOUNT_SETUP requires HTTPS or a loopback web origin");
+  }
   if (!passwordAuth && !issuer)
     throw new Error("AUTH_PASSWORD_ENABLED=false requires OIDC configuration");
   const oidc =
@@ -360,6 +395,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
       .map((value) => value.trim())
       .filter(Boolean),
     clientIpHeader: optional(source.CLIENT_IP_HEADER)?.toLowerCase() ?? "x-forwarded-for",
+    firstAccountSetup,
     signupsEnabled: source.SIGNUPS_ENABLED,
     signupAllowlist: source.SIGNUP_ALLOWLIST,
     encryptionKey: resolveEncryptionKey(source),
@@ -373,7 +409,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     ...(spaceMemory ? { spaceMemory } : {}),
     ...(defaultTranscription ? { defaultTranscription } : {}),
     deploymentLabs: deploymentLabsFromEnv(source),
-    userDevicesEnabled: parseEnvFlag("USER_DEVICES_ENABLED", source.USER_DEVICES_ENABLED, true),
+    userDevicesEnabled: parseEnvFlag("USER_DEVICES_ENABLED", source.USER_DEVICES_ENABLED, false),
+    userDeviceForwardOrigin: userDeviceForwardOrigin(source.USER_DEVICE_FORWARD_ORIGIN),
     computerSettingsEnabled: source.COMPUTER_SETTINGS_ENABLED === "true",
     navLinks: parseNavLinks(source.RAKAZO_NAV_LINKS),
     adminEmails: list(source.RAKAZO_ADMIN_EMAILS).map((email) => email.toLowerCase()),
@@ -410,6 +447,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     pipedreamProjectId: optional(source.PIPEDREAM_PROJECT_ID),
     pipedreamEnvironment:
       source.PIPEDREAM_ENVIRONMENT === "production" ? "production" : "development",
+    digitaloceanActionGatewayToken: optional(source.DIGITALOCEAN_ACTION_GATEWAY_TOKEN),
     expoAccessToken: optional(source.EXPO_ACCESS_TOKEN),
     apnsVoip: apnsVoipConfig(source),
     smtpUrl: optional(source.SMTP_URL),
@@ -510,7 +548,12 @@ function inboundEmailFromEnv(source: NodeJS.ProcessEnv): AppEnv["inboundEmail"] 
   if (!domain || !secret) {
     throw new Error("Set INBOUND_EMAIL_DOMAIN and INBOUND_EMAIL_SECRET together");
   }
-  if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain)) {
+  // The last label is letters, or the ASCII form of an internationalized one.
+  if (
+    !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{0,58}[a-z0-9])$/.test(
+      domain,
+    )
+  ) {
     throw new Error("INBOUND_EMAIL_DOMAIN must be a domain name such as bots.example.com");
   }
   if (secret.length < 32) throw new Error("INBOUND_EMAIL_SECRET must be at least 32 characters");

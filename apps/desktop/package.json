@@ -1,7 +1,7 @@
 {
   "name": "@rakazo/desktop",
   "productName": "Koala Manager",
-  "version": "0.16.0",
+  "version": "0.20.0",
   "author": {
     "name": "Rakazo"
   },
@@ -40,7 +40,6 @@
   },
   "build": {
     "appId": "com.koalamanager.desktop",
-    "copyright": "Koala Manager. Include software con licenza Apache 2.0.",
     "protocols": [
       {
         "name": "Koala Manager",
@@ -156,6 +155,7 @@
         "AppImage"
       ]
     },
-    "publish": []
+    "publish": [],
+    "copyright": "Koala Manager. Include software con licenza Apache 2.0."
   }
 }

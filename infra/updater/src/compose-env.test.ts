@@ -307,12 +307,12 @@ describe("api and worker environment allowlists", () => {
   );
 
   it.each(STACKS.map((files) => [files.join(" + "), files] as const))(
-    "%s keeps Claude Code tokens and the disabled upstream opt-in out of both processes",
+    "%s passes the operator's Claude Code opt-in and token to both processes",
     (_name, files) => {
       for (const service of ["api", "worker"]) {
         const environment = stackEnvironment(files, service);
-        expect(environment).not.toHaveProperty("CLAUDE_CODE_OAUTH_TOKEN");
-        expect(environment).not.toHaveProperty("RAKAZO_CLAUDE_CODE_SETUP_TOKEN");
+        expect(environment).toHaveProperty("CLAUDE_CODE_OAUTH_TOKEN");
+        expect(environment).toHaveProperty("RAKAZO_CLAUDE_CODE_SETUP_TOKEN");
       }
     },
   );

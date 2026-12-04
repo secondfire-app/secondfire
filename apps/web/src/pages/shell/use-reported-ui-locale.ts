@@ -1,8 +1,10 @@
 import { reportUiLocale } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { useEffect, useRef } from "react";
 import { activateUiLocale, getExplicitUiLocale, i18n } from "../../lib/locale/i18n";
 import { normalizeUiLocale } from "../../lib/locale/ui-locale";
 import type { createSpaceRpc } from "../../lib/query/rpc";
+import { useEventListener } from "../../lib/use-event-listener";
 
 /**
  * Adopts the account language unless the person chose one locally; only choices are reported. `saved` is
@@ -12,7 +14,8 @@ export function useReportedUiLocale(
   rpc: ReturnType<typeof createSpaceRpc>,
   saved: string | null | undefined,
 ): void {
-  const reported = useRef<string | null>(null);
+  const reported = useRef<{ locale: string; failed: boolean } | null>(null);
+  const retry = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (saved === undefined) return;
     if (!getExplicitUiLocale() && saved) void activateUiLocale(normalizeUiLocale(saved));
@@ -44,4 +47,8 @@ export function useReportedUiLocale(
       unsubscribe();
     };
   }, [rpc, saved]);
+  // A failed save is retried when the connection or the user comes back.
+  const retryReport = () => retry.current?.();
+  useEventListener(window, "online", retryReport);
+  useEventListener(window, "focus", retryReport);
 }

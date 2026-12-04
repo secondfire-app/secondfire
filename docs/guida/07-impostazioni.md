@@ -4,7 +4,7 @@ titolo: Impostazioni
 pubblico: persone
 riassunto: Dove si trovano le impostazioni e che cosa c'è in ogni sezione.
 stato: pronto
-aggiornato: 2026-12-02
+aggiornato: 2026-12-04
 ---
 
 Le impostazioni si aprono dal menu dell'account, in fondo alla barra (sul telefono in alto a sinistra), voce «Impostazioni».
@@ -95,3 +95,5 @@ Salvare una sessione richiede che il gestore abbia configurato il browser protet
 Nelle impostazioni dell'account, «Chiavi API» permette di creare una chiave personale per un programma che deve usare i tuoi agenti. Per esempio, un programma interno può mandare un testo all'agente Preventivi e leggere quando il lavoro finisce. Il programma agisce con i tuoi permessi.
 
 Dai un nome riconoscibile alla chiave, copiala quando viene mostrata e conservala nel posto protetto previsto dal programma. Puoi revocarla dalla stessa sezione. Nessuna chiave viene creata automaticamente.
+
+Se il programma supporta l'accesso MCP con il browser, avvia il collegamento dal programma stesso. Si apre la pagina di Koala dove puoi leggere quali permessi chiede e decidere se concederli. Per esempio, puoi permettere al programma di elencare i tuoi agenti, scrivere a Preventivi e leggere lo stato del lavoro.

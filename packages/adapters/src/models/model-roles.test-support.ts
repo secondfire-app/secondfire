@@ -116,6 +116,8 @@ export function withModelRoles<T>(prisma: T, rows: RoleRow[] = []): T {
       findMany: vi.fn(async () => []),
       deleteMany: vi.fn(async () => ({ count: 0 })),
     };
+    // Backups skip the providers a member declined.
+    target.aiDataDecline ??= { findMany: vi.fn(async () => []) };
     return target;
   };
   augment(client);

@@ -109,6 +109,7 @@ export const modelsRpc = {
           role: ModelRoleSchema,
           expectedUserId: Id.optional(),
           scope: SettingsScopeSchema.optional(),
+          requireActiveOverride: z.literal(true).optional(),
         }),
       )
       .output(ModelRoleViewSchema),
@@ -121,6 +122,7 @@ export const modelsRpc = {
           role: MediaModelRoleSchema,
           expectedUserId: Id.optional(),
           scope: SettingsScopeSchema.optional(),
+          requireActiveOverride: z.literal(true).optional(),
         }),
       )
       .output(MediaModelsViewSchema),

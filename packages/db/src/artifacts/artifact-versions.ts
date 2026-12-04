@@ -3,6 +3,7 @@ import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { koalaChatArtifactVersionFilter } from "../koala-chats-artifact-versions.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
+import { storedText } from "../database/text-sanitization.js";
 
 /**
  * Files people and bots see. An MCP app's HTML is kept as an artifact only for its chat card, and
@@ -13,8 +14,21 @@ export const LISTED_ARTIFACT = {
   mimeType: { notIn: HIDDEN_ARTIFACT_MIME_TYPES },
 } satisfies Prisma.ArtifactWhereInput;
 
+/**
+ * The name as its row stores it: the write repairs it, and the lock and the lookup go by that.
+ */
+function storedArtifactName(name: string): string {
+  return storedText(name, "name");
+}
+
+type ArtifactVersionRow = {
+  id: string;
+  rootArtifactId: string | null;
+  version: number;
+};
+
 export async function resolveNextArtifactVersion(
-  prisma: Pick<PrismaClient, "artifact">,
+  prisma: Pick<PrismaClient, "$queryRaw">,
   params: {
     spaceId: string;
     botId: string;
@@ -65,12 +79,17 @@ export async function withResolvedArtifactVersion<T>(
   attempt: (db: Prisma.TransactionClient, version: ArtifactVersionWrite) => Promise<T>,
   options?: { timeout?: number },
 ): Promise<T> {
+  const lockPrefix = artifactVersionLockPrefix(params);
+  const name = storedArtifactName(params.name);
   let lastError: unknown;
   for (let i = 0; i < MAX_VERSION_ALLOCATION_ATTEMPTS; i++) {
     try {
       return await prisma.$transaction(async (tx) => {
+        // Same database `lower()` case fold as the lookup, so matching names serialize on one lock.
         await tx.$queryRaw(Prisma.sql`
-          SELECT pg_advisory_xact_lock(hashtextextended(${artifactVersionLockKey(params)}, 0))::text AS "lock"
+          SELECT pg_advisory_xact_lock(
+            hashtextextended(${lockPrefix} || lower(${name}), 0)
+          )::text AS "lock"
         `);
         const conversation = params.chat
           ? await koalaChatArtifactVersionFilter(tx, { ...params, chat: params.chat })
@@ -86,12 +105,11 @@ export async function withResolvedArtifactVersion<T>(
   throw lastError;
 }
 
-// Same identity as the name lookup, so those publishes share one lock.
-function artifactVersionLockKey(params: {
+// Prefix before the database-folded name, keeping the lock identity aligned with the lookup.
+function artifactVersionLockPrefix(params: {
   spaceId: string;
   botId: string;
   groupId?: string | null;
-  name: string;
 }): string {
   return [
     params.spaceId,

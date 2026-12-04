@@ -6,8 +6,8 @@ import { withBrandName } from "@rakazo/contracts/brand";
 import { deferred } from "@rakazo/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  CATALOGS,
   createLocaleHandler,
+  desktopDirection,
   desktopLocale,
   desktopMessages,
   errorDetail,
@@ -17,10 +17,13 @@ import {
   t,
   withDetail,
 } from "./i18n.js";
+import { CATALOGS } from "./locale-catalogs.js";
 import { ES_MESSAGES } from "./locales/es.js";
 import { IT_MESSAGES } from "./locales/it.js";
+import { HE_MESSAGES } from "./locales/he.js";
 import { PL_MESSAGES } from "./locales/pl.js";
 import { TH_MESSAGES } from "./locales/th.js";
+import { VI_MESSAGES } from "./locales/vi.js";
 import { readUiLocale, writeUiLocale } from "./setup/setup-store.js";
 
 const srcDir = path.resolve(import.meta.dirname, "..");
@@ -128,6 +131,22 @@ describe("desktop language", () => {
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
       "Koala 1.2.0 พร้อมติดตั้งแล้ว",
     );
+  });
+
+  it("uses the Vietnamese catalog at startup and interpolates native messages", () => {
+    expect(startDesktopLocale("vi-VN", "en-US")).toBe("vi");
+    expect(desktopMessages()).toBe(VI_MESSAGES);
+    expect(t("Check for Updates…")).toBe("Kiểm tra cập nhật…");
+    expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
+      "Rakazo 1.2.0 đã sẵn sàng để cài.",
+    );
+  });
+
+  it("uses Hebrew text and rtl when that catalog loads", () => {
+    expect(startDesktopLocale("he", "en-US")).toBe("he");
+    expect(desktopDirection()).toBe("rtl");
+    expect(desktopMessages()).toBe(HE_MESSAGES);
+    expect(t("Check for Updates…")).toBe("בדיקת עדכונים…");
   });
 
   it("saves a language the app window reports and rebuilds the menus when it changes", async () => {

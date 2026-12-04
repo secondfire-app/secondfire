@@ -222,6 +222,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "MeetingCalendarConnection",
   "MeetingCalendarRule",
   "NativeCalendarRequest",
+  "DeviceInvocation",
   "MemoryRevision",
   "Artifact",
   "Secret",
@@ -384,6 +385,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "PageGrant",
   "PageComment",
   "PageReaderState",
+  "PageApp",
   "PageRevisionRequest",
 ]);
 

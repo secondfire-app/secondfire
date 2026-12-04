@@ -483,6 +483,7 @@ function decodeArtifactListCursor(value: string): ArtifactListCursor {
     typeof record.createdAt !== "string" ||
     typeof record.id !== "string" ||
     !record.id ||
+    record.id.includes("\u0000") ||
     typeof record.asOf !== "string"
   ) {
     throw new ArtifactListCursorError();
@@ -505,7 +506,7 @@ function decodeArtifactListCursor(value: string): ArtifactListCursor {
 }
 
 function cursorBotId(value: unknown): string | null {
-  if (value === null || typeof value === "string") return value;
+  if (value === null || (typeof value === "string" && !value.includes("\u0000"))) return value;
   throw new ArtifactListCursorError();
 }
 

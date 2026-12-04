@@ -1,6 +1,6 @@
 import type { AdapterContext, MemorySnapshot, MemoryStore } from "@rakazo/adapter-kit";
 import { BOT_MEMORY_MAX_BYTES, MEMORY_ARCHIVE_PATH } from "@rakazo/contracts";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadAgentMemoryContext } from "./memory-context.js";
 import { AGENT_MEMORY_MAX_BYTES, buildAgentMemoryPrompt } from "./memory-context.prompt.js";
 
@@ -442,8 +442,19 @@ describe("memory prompt budget", () => {
     });
   });
 
-  it("keeps the shared prompt budget unchanged for callers that pass none", () => {
-    expect(AGENT_MEMORY_MAX_BYTES).toBe(32 * 1024);
+  describe("prompt budget", () => {
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("is 32 KB for callers that pass none", () => {
+      vi.stubEnv("RAKAZO_BOT_MEMORY_MAX_KB", undefined);
+      expect(AGENT_MEMORY_MAX_BYTES).toBe(32 * 1024);
+      expect(buildAgentMemoryPrompt([]).plan.limitBytes).toBe(32 * 1024);
+    });
+
+    it("preserves Koala's 32 KB prompt budget when the stored memory limit is raised", () => {
+      vi.stubEnv("RAKAZO_BOT_MEMORY_MAX_KB", "32");
+      expect(buildAgentMemoryPrompt([]).plan.limitBytes).toBe(32 * 1024);
+    });
   });
 });
 

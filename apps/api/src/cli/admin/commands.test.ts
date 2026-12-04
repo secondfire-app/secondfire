@@ -18,6 +18,12 @@ describe("parseAdminArgs", () => {
     expect(parseAdminArgs([...args, "--confirm", "--json"])).toMatchObject({ json: true });
   });
 
+  it("does not register the upstream commercial billing commands", () => {
+    expect(parseAdminArgs(["billing", "analytics-backfill"])).toBeNull();
+    expect(parseAdminArgs(["billing", "analytics-backfill", "--dry-run"])).toBeNull();
+    expect(parseAdminArgs(["billing", "model-credit-requeue", "2026-12-01"])).toBeNull();
+  });
+
   it("previews a refund without naming the invoice", () => {
     expect(parseAdminArgs(["billing", "refund", "person@example.test"])).toMatchObject({
       json: false,
@@ -36,6 +42,7 @@ describe("parseAdminArgs", () => {
     [["account", "delete", "bad-email", "--confirm"]],
     [["billing", "cancel", "person@example.test", "a", "b", "--confirm"]],
     [["billing", "refund", "person@example.test", "--confirm"]],
+    [["billing", "analytics-backfill", "org_1"]],
     [["access", "grant", "person@example.test", "13"]],
     [["access", "grant", "person@example.test", "6", "premium"]],
   ])("refuses %j", (argv) => {

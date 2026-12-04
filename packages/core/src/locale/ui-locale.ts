@@ -19,6 +19,7 @@ export const APP_LOCALE_LABELS: Record<(typeof AppLocaleSchema.options)[number],
   pl: "Polski",
   it: "Italiano",
   th: "ไทย",
+  vi: "Tiếng Việt",
 };
 
 /**

@@ -18,6 +18,7 @@ import {
   resolveScreenNetworkMode,
   resolveTeamScreenLimit,
 } from "./computer-spec.js";
+import { resolveComputerSubnets } from "./computer-subnets.js";
 
 loadRootEnv();
 
@@ -36,6 +37,7 @@ export const supervisorToken = resolveSupervisorToken(process.env);
 export const screenNetworkMode = resolveScreenNetworkMode(process.env.SANDBOX_SCREEN_NETWORK);
 export const computerEgressSetting = resolveComputerEgressMode();
 export const computerDns = resolveComputerDns();
+export const computerSubnets = resolveComputerSubnets();
 export const computerComputeGpus = resolveComputerComputeGpus();
 // Koala does not contact a PAC endpoint or forward browser proxy scripts.
 export const computerBrowserProxyPacUrl = undefined;

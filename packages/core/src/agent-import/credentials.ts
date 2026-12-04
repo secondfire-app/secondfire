@@ -1,12 +1,12 @@
 /**
  * Text shaped like a well-known credential. Imported Markdown sometimes holds a key someone
- * pasted into a prompt or a note; an item with one starts unticked and says so, so it never
- * reaches a bot without the user choosing it. The text itself is never changed.
+ * pasted into a prompt or a note; an item with one stays excluded from the import. The text
+ * itself is never changed.
  *
  * Deterministic: each shape needs its provider's prefix and a minimum length. Only the two
  * generic shapes (`sk-` and `Bearer`) must also look random, so words and placeholders
  * ("sk-...", "sk-your-key-here", "Bearer <token>") do not count. A hyphenated word long
- * enough and with a digit ("sk-learn-…-v2-…") still does: over-flagging only unticks an item.
+ * enough and with a digit ("sk-learn-…-v2-…") still does.
  */
 const SHAPES: { pattern: RegExp; random?: boolean }[] = [
   // OpenAI, Anthropic, OpenRouter and other `sk-` keys (`sk-proj-`, `sk-ant-`, `sk-or-v1-`).

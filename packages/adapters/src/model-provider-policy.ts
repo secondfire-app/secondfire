@@ -6,61 +6,22 @@ import {
 } from "@rakazo/contracts";
 import { newestModelsFirst } from "@rakazo/core";
 import { bundledDecisionTargets } from "./approvals/decision-models.js";
-import {
-  koalaLoopback,
-  localBaseUrl,
-  localModelIds,
-} from "./runtime/pi/models/pi-local-provider-id.js";
+import { modelProviderAllowed, modelProviderAllowlist } from "./models/model-provider-allowlist.js";
+import { localBaseUrl, localModelIds } from "./runtime/pi/models/pi-local-provider-id.js";
 import {
   bundledPiCatalog,
   isCatalogProviderBaseUrl,
-  listPiCatalog,
 } from "./runtime/pi/models/pi-models.js";
 
 /** The catalog's existing connection kinds; stored secrets use api_key/openai_compatible. */
 export type ModelProviderConnectionType = "oauth" | "api-key";
 
-let cachedPolicy:
-  | { value: string | undefined; allowed: ReadonlySet<string> | undefined }
-  | undefined;
-
-/** Reuse startup validation until configuration changes; failed parses never enter the cache. */
-export function modelProviderPolicy(
-  value = process.env.KOALA_MODEL_PROVIDERS,
-): ReadonlySet<string> | undefined {
-  if (cachedPolicy && cachedPolicy.value === value) return cachedPolicy.allowed;
-  const allowed = parseModelProviderPolicy(value);
-  cachedPolicy = { value, allowed };
-  return allowed;
-}
-
-/** Empty means unrestricted. Validate against connection methods actually offered by the app. */
-function parseModelProviderPolicy(value: string | undefined): ReadonlySet<string> | undefined {
-  if (!value?.trim()) return undefined;
-  const catalog = [...listPiCatalog(), ...bundledDecisionTargets()];
-  const allowed = new Set<string>();
-  for (const raw of value.split(",")) {
-    const entry = raw.trim();
-    const parts = entry.split(":");
-    const [provider, type] = parts;
-    const known =
-      parts.length === 2 &&
-      catalog.some(
-        (model) =>
-          model.provider === provider &&
-          (type === "oauth"
-            ? "signIn" in model &&
-              Boolean(model.signIn) &&
-              (model.auth === "oauth" || model.auth === "both")
-            : type === "api-key" && (model.auth === "api-key" || model.auth === "both")),
-      );
-    if (!known)
-      throw new Error(
-        `Invalid KOALA_MODEL_PROVIDERS entry "${entry}": expected a supported provider:oauth or provider:api-key.`,
-      );
-    allowed.add(entry);
-  }
-  return allowed;
+/** The original provider allowlist applies equally to both connection methods. */
+export function modelProviderPolicy(): ReadonlySet<string> | undefined {
+  const providers = modelProviderAllowlist();
+  return providers
+    ? new Set([...providers].flatMap((provider) => [provider + ":oauth", provider + ":api-key"]))
+    : undefined;
 }
 
 export class ModelProviderNotAllowedError extends Error {
@@ -143,15 +104,7 @@ function compiledModelAuth(provider: string, id: string) {
   return index.get(`${provider}/${id}`);
 }
 
-function modelIdAllowedByKoala(model: string) {
-  const ids = (process.env.KOALA_MODEL_IDS ?? "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
-  return !ids.length || ids.includes(model);
-}
-
-/** These checks apply to the final provider and its actual authentication method. */
+/** Check the selected target without restricting the provider to Koala's former catalog. */
 export function koalaTargetDenial(
   providerId: string,
   model: string,
@@ -159,30 +112,30 @@ export function koalaTargetDenial(
   endpoint?: string,
 ) {
   const provider = canonicalPiProviderId(providerId);
-  if (!modelIdAllowedByKoala(model)) return "ID escluso";
-  const allowed = modelProviderPolicy();
-  if (provider === "local" && localModelIds().includes(model)) {
-    const configured = localBaseUrl();
-    if (endpoint !== undefined && endpoint !== configured)
-      return "destinatario locale non configurato";
+  if (!modelProviderAllowed(modelProviderAllowlist(), provider))
+    return "fornitore o metodo non ammesso";
+  if (provider === "local") {
+    if (!localModelIds().includes(model)) return "fuori catalogo";
+    if (endpoint !== undefined && endpoint !== localBaseUrl()) return "destinatario fuori catalogo";
     if (method !== "api-key") return "fornitore o metodo non ammesso";
-    if (koalaLoopback(configured) || allowed?.has("local:api-key")) return;
-    return "destinatario locale non ammesso";
+    return;
   }
   const auth = compiledModelAuth(provider, model);
-  if (!auth) return "fuori catalogo";
-  if ((auth !== "both" && auth !== method) || !allowed?.has(`${provider}:${method}`))
-    return "fornitore o metodo non ammesso";
-  if (endpoint && !isCatalogProviderBaseUrl(provider, endpoint))
+  if (auth && auth !== "both" && auth !== method) return "fornitore o metodo non ammesso";
+  // Compatible endpoints are checked by the original URL policy at connection and at use.
+  if (
+    auth &&
+    endpoint &&
+    provider !== "openai-compatible" &&
+    !isCatalogProviderBaseUrl(provider, endpoint)
+  )
     return "destinatario fuori catalogo";
 }
 
 const BOTH_METHODS: readonly ModelProviderConnectionType[] = ["oauth", "api-key"];
 
 /**
- * Koala fork (20/11/2026): whether Koala Gateway lets this model go by one of these methods. It is
- * the Gateway's own check (koalaTargetDenial), so every picker that asks it offers exactly what
- * the Gateway sends: a model only a provider's remote list names is not offered.
+ * Match the Gateway's provider and authentication checks when showing a model.
  */
 export function koalaGatewayAdmits(
   provider: string,
@@ -193,19 +146,14 @@ export function koalaGatewayAdmits(
   return methods.some((method) => !koalaTargetDenial(provider, id, method, endpoint));
 }
 
-/**
- * For a picker: with KOALA_MODEL_PROVIDERS empty the pickers stay unrestricted, as before Koala
- * Gateway; otherwise only what the Gateway admits.
- */
+/** The picker follows the configured provider list and original catalog. */
 export function koalaPickerAdmits(
   provider: string,
   id: string,
   methods: readonly ModelProviderConnectionType[] = BOTH_METHODS,
   endpoint?: string,
 ): boolean {
-  return modelProviderPolicy()
-    ? koalaGatewayAdmits(provider, id, methods, endpoint)
-    : modelIdAllowedByKoala(id);
+  return koalaGatewayAdmits(provider, id, methods, endpoint);
 }
 
 export function koalaAllowedModels() {
@@ -281,14 +229,13 @@ export function koalaModelDenialMessage(
 
 /**
  * Why a model cannot be chosen, when Koala Gateway would refuse it by every given method; nothing
- * when it admits it, or when KOALA_MODEL_PROVIDERS is empty (pickers unrestricted, as before).
+ * when it admits it.
  */
 export function koalaModelChoiceError(
   provider: string,
   model: string,
   methods: readonly ModelProviderConnectionType[] = BOTH_METHODS,
 ): string | undefined {
-  if (!modelProviderPolicy()) return undefined;
   const reasons = methods.map((method) => koalaTargetDenial(provider, model, method));
   if (reasons.some((reason) => !reason)) return undefined;
   const reason = reasons.find((found) => found && isKoalaModelDenialReason(found)) ?? reasons[0];

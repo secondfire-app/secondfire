@@ -351,3 +351,12 @@ export async function disconnectMemoryProvider(deps: MemoryProviderConfigDeps, a
   );
   return { ok: true as const };
 }
+
+export async function readMemoryProviderConfig(
+  deps: Pick<MemoryProviderConfigDeps, "prisma">,
+  actor: Actor,
+) {
+  if (!externalMemoryProvidersEnabled()) return null;
+  const config = await findSpaceMemoryConfig(deps.prisma, actor.spaceId);
+  return config ? serializeSpaceMemoryConfig(config) : null;
+}

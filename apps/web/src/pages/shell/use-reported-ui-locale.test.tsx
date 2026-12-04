@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-
+import { deferred } from "@rakazo/core/test-async";
+import { installConsoleLogger } from "@rakazo/logging/console-logger";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
@@ -42,6 +43,8 @@ function Reporter({
 
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  installConsoleLogger("web");
   setCatalogLoadersForTests(
     Object.fromEntries(
       UI_LOCALES.map((locale) => [locale, async () => ({ messages: {} })]),

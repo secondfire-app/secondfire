@@ -1,0 +1,55 @@
+import { useLingui } from "@lingui/react/macro";
+import { KOALA_MESSAGE_PINS_ENABLED } from "@rakazo/contracts";
+import { useCallback, useMemo } from "react";
+import { Alert } from "react-native";
+import { useSpaceChanges } from "../../lib/api/roster-signals";
+import { errorText } from "../../lib/api/user-error";
+import { presentMessageActionSheet } from "../../lib/messages/message-action-sheet";
+import { useResolvedAppearance } from "../../lib/native/native";
+import { refreshRpcQueries, rpcQuery, useSave } from "../../lib/query/query";
+import { useScreenQuery } from "../../lib/query/screen-query";
+
+export function useThreadPins({
+  target,
+  enabled,
+  focused,
+  readOnly,
+  jump,
+}: {
+  target: { botId?: string; groupId?: string };
+  enabled: boolean;
+  focused: boolean;
+  readOnly: boolean;
+  jump: (messageId: string) => void;
+}) {
+  const { t } = useLingui();
+  const colorScheme = useResolvedAppearance();
+  const read = rpcQuery("threads/pins", target);
+  const active = KOALA_MESSAGE_PINS_ENABLED && enabled;
+  const { data } = useScreenQuery(read, { enabled: active });
+  useSpaceChanges("messagePins", () => refreshRpcQueries("threads/pins"), active && focused);
+  const save = useSave<{ messageId: string; pinned: boolean }>({
+    save: (input, send) => send("threads/setPin", { ...target, ...input }),
+    stale: [read.queryKey],
+    onFailed: (error) => Alert.alert(t`Could not save`, errorText(error, t`Try again.`)),
+  });
+  const ids = useMemo(() => data && new Set(data.map((pin) => pin.messageId)), [data]);
+  const show = useCallback(() => {
+    if (!data?.length) return;
+    presentMessageActionSheet({
+      title: t`Pinned messages`,
+      colorScheme,
+      cancel: t`Cancel`,
+      more: t`More`,
+      actions: data.map((pin) => ({
+        text: pin.text || (pin.image ? t`Image` : t`Message`),
+        onPress: () => jump(pin.messageId),
+      })),
+    });
+  }, [colorScheme, data, jump, t]);
+  return {
+    ids: active && !readOnly && !save.pending ? ids : undefined,
+    set: save.run,
+    show: active && data?.length ? show : undefined,
+  };
+}

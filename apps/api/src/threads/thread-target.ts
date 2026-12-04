@@ -1,3 +1,5 @@
+import type { ReplyQuoteInput } from "@rakazo/contracts";
+import { pickReplyQuotes, verifiedQuote } from "./reply-quotes.js";
 import { ORPCError } from "@orpc/server";
 import type {
   JobPublisher,
@@ -26,8 +28,8 @@ import {
   QUEUE_HOLDING_RUN_STATUSES,
   runReadsThreadHistory,
 } from "@rakazo/core";
-import { deriveMessageQuote, messageReplyPreview } from "@rakazo/core/message-quote";
 import type { createRepos, Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+import { messageReplyPreview } from "@rakazo/core/message-quote";
 import {
   answerWaitingRunWithTextInTransaction,
   appendEventInTransaction,
@@ -36,6 +38,7 @@ import {
   createGroupRepos,
   createThreadMessageInTransaction,
   eligibleWaitingTextAnswer,
+  findTextAnswerableAsks,
   IsolationError,
   koalaRequireWritableThread,
   loadMessageAuthor,
@@ -363,15 +366,35 @@ export function latestWaitingRun<T extends { id: string; status: string; updated
     );
 }
 
+/**
+ * The runs among `runs` whose waiting card a typed message can answer. A card that waits for a
+ * click, such as an approval or a request for a secret, is left out: it keeps waiting while the
+ * message answers a question or reaches every member. One batched read covers every waiting run,
+ * so the group and thread locks are not held for one message query per run.
+ */
+async function runsWaitingOnText<T extends { id: string; status: string; updatedAt: Date }>(
+  tx: Prisma.TransactionClient,
+  threadId: string,
+  runs: T[],
+): Promise<T[]> {
+  const waiting = runs.filter((run) => run.status === "waiting_input");
+  const answerable = await findTextAnswerableAsks(tx, {
+    threadId,
+    runIds: waiting.map((run) => run.id),
+  });
+  return waiting.filter((run) => answerable.has(run.id));
+}
+
 /** The bot whose message a send replies to, if any. */
 export async function replyParentBotId(
   prisma: Pick<PrismaClient, "message">,
   target: { threadId: string },
-  input: { replyToMessageId?: string },
+  input: { replyToMessageId?: string; replyQuotes?: Array<{ messageId: string }> },
 ): Promise<string | undefined> {
-  if (!input.replyToMessageId) return undefined;
+  const id = input.replyToMessageId ?? input.replyQuotes?.[0]?.messageId;
+  if (!id) return undefined;
   const reply = await prisma.message.findFirst({
-    where: { id: input.replyToMessageId, threadId: target.threadId, role: "bot" },
+    where: { id, threadId: target.threadId, role: "bot" },
     select: { botId: true },
   });
   return reply?.botId ?? undefined;
@@ -446,6 +469,8 @@ async function assertImageRecipients(
     runs: Array<ImageAdmissionRun & { id: string; userId: string }>;
     auditClient: PrismaClient;
     imageAdmission: Parameters<typeof assertThreadImageInput>[5];
+    /** The quote the send resolved, so image admission picks the run the text itself answers. */
+    replyToMessageId?: string;
   },
 ) {
   if (!attachmentBlocks.some((block) => block.kind === "image")) return;
@@ -460,6 +485,7 @@ async function assertImageRecipients(
       runId: run.id,
       answeredByUserId: actor.userId,
       answer: text ?? "",
+      ...(recipient.replyToMessageId ? { replyToMessageId: recipient.replyToMessageId } : {}),
     });
     if (eligible) answered.push(run);
   }
@@ -522,6 +548,7 @@ export async function sendThreadMessage(
     routineIds?: string[];
     replyToMessageId?: string;
     replyQuote?: string;
+    replyQuotes?: ReplyQuoteInput[];
     fromPage?: true;
     clientNonce?: string;
     nativeCalendarSessionId?: string;
@@ -564,14 +591,28 @@ export async function sendThreadMessage(
       if (!(await spaceTakesWork(tx, actor.spaceId))) throw new SpaceDeletionInProgressError();
       const author = await loadMessageAuthor(tx, actor.userId);
       let routineRuns: Array<{ id: string; status: string }> = [];
+      const picked = input.replyQuotes
+        ? await pickReplyQuotes(
+            tx,
+            target.threadId,
+            input.replyQuotes,
+            input.text,
+            Boolean(input.artifactIds?.length),
+          )
+        : undefined;
+      const replyToMessageIdInput = picked
+        ? (picked.quotes[0]?.messageId ?? input.replyQuotes?.[0]?.messageId)
+        : input.replyToMessageId;
+      const text = picked ? picked.text : routedInput.text;
+      const replyQuotes = picked?.quotes.length ? picked.quotes : undefined;
       let replyToMessageId: string | undefined;
       let replyQuote: string | undefined;
       let replyPreview: ReplyPreview | null | undefined;
       let repliedBotId: string | undefined;
       let repliedQuestionRunId: string | undefined;
-      if (input.replyToMessageId) {
+      if (replyToMessageIdInput) {
         const reply = await tx.message.findFirst({
-          where: { id: input.replyToMessageId, threadId: target.threadId },
+          where: { id: replyToMessageIdInput, threadId: target.threadId },
           select: {
             id: true,
             blocks: true,
@@ -587,7 +628,7 @@ export async function sendThreadMessage(
           replyQuote = "";
           replyPreview = null;
         } else {
-          replyToMessageId = input.replyToMessageId;
+          replyToMessageId = replyToMessageIdInput;
           if (reply.role === "bot" && reply.botId) repliedBotId = reply.botId;
           const parsed = MessageBlockSchema.array().safeParse(reply.blocks);
           replyPreview = null;
@@ -610,6 +651,7 @@ export async function sendThreadMessage(
             // Attachment labels stay in the preview; only selected text is persisted as a quote.
             if (
               !requestedReplyQuote &&
+              !picked &&
               !replyPreview.attachment &&
               !(input.fromPage && replyPreview.page)
             ) {
@@ -619,17 +661,9 @@ export async function sendThreadMessage(
           // Persist only text derived from the authoritative parent. A
           // mismatch or a derivation failure still sends a plain reply so
           // quote verification cannot lose a message.
-          if (requestedReplyQuote && parsed.success) {
-            try {
-              replyQuote = deriveMessageQuote(
-                parsed.data,
-                requestedReplyQuote,
-                reply.role === "user" ? "plain-text" : "markdown",
-              );
-            } catch (error) {
-              getLogger().error("thread send quote derivation", error);
-              replyQuote = undefined;
-            }
+          if (picked) replyQuote = picked.quotes[0]?.quote;
+          else if (requestedReplyQuote && parsed.success) {
+            replyQuote = verifiedQuote(parsed.data, reply.role, requestedReplyQuote);
           }
         }
       }
@@ -638,7 +672,7 @@ export async function sendThreadMessage(
         spaceId: actor.spaceId,
         threadId: target.threadId,
         answeredByUserId: actor.userId,
-        answer: input.text ?? "",
+        answer: text ?? "",
         beforeMessageSeq: message.seq,
         ...(replyToMessageId ? { replyToMessageId } : {}),
         answerMessageId: message.id,
@@ -690,15 +724,16 @@ export async function sendThreadMessage(
           },
         });
         if (input.imageHandling === "confirm") {
-          await assertImageRecipients(tx, actor, target, input.text, attachmentBlocks, {
+          await assertImageRecipients(tx, actor, target, text, attachmentBlocks, {
             botId: target.botId,
             runs: activeRuns,
             auditClient: deps.prisma,
             imageAdmission: deps.imageAdmission,
+            replyToMessageId,
           });
         }
         const blocks = buildUserMessageBlocks(
-          input.text,
+          text,
           sendAttachmentBlocks(attachmentBlocks, artifacts, input.imageHandling),
         );
         const message = await createThreadMessageInTransaction(tx, {
@@ -708,6 +743,7 @@ export async function sendThreadMessage(
           blocks,
           replyToMessageId,
           replyQuote,
+          replyQuotes,
           clientNonce: input.clientNonce,
           nativeCalendarSessionId: input.nativeCalendarSessionId,
           nativeCalendarDeviceDigest: input.nativeCalendarDeviceDigest,
@@ -822,6 +858,7 @@ export async function sendThreadMessage(
               runIds: answered.map((run) => run.id),
               replyToMessageId,
               replyQuote,
+              replyQuotes,
               replyPreview,
             },
           });
@@ -869,6 +906,7 @@ export async function sendThreadMessage(
               callId,
               replyToMessageId,
               replyQuote,
+              replyQuotes,
               replyPreview,
             },
           });
@@ -884,7 +922,11 @@ export async function sendThreadMessage(
             botId: target.botId,
             threadId: target.threadId,
             userId: actor.userId,
-            prompt: buildSendPrompt(input.text, artifacts, connectorNames),
+            prompt: buildSendPrompt(
+              picked ? picked.ownText : input.text,
+              artifacts,
+              connectorNames,
+            ),
             status: "queued",
           },
         });
@@ -923,6 +965,7 @@ export async function sendThreadMessage(
             runIds: [run.id],
             replyToMessageId,
             replyQuote,
+            replyQuotes,
             replyPreview,
           },
         });
@@ -974,8 +1017,18 @@ export async function sendThreadMessage(
           updatedAt: true,
         },
       });
-      // A plain message while members wait on the user answers the latest question only.
-      const asking = namesNobody ? latestWaitingRun(activeRuns) : undefined;
+      // A plain message while members wait on the sender answers the sender's latest question
+      // only; questions waiting on someone else stay on their cards, and so does a card that
+      // waits for a click, which typed text cannot answer.
+      const asking = namesNobody
+        ? latestWaitingRun(
+            await runsWaitingOnText(
+              tx,
+              target.threadId,
+              activeRuns.filter((run) => run.userId === actor.userId),
+            ),
+          )
+        : undefined;
       if (asking) {
         targetBotIds = [asking.botId];
         namesNobody = false;
@@ -983,16 +1036,17 @@ export async function sendThreadMessage(
       }
       if (input.imageHandling === "confirm") {
         for (const botId of targetBotIds) {
-          await assertImageRecipients(tx, actor, target, input.text, attachmentBlocks, {
+          await assertImageRecipients(tx, actor, target, text, attachmentBlocks, {
             botId,
             runs: activeRuns.filter((run) => run.botId === botId),
             auditClient: deps.prisma,
             imageAdmission: deps.imageAdmission,
+            replyToMessageId,
           });
         }
       }
       const blocks = buildUserMessageBlocks(
-        input.text,
+        text,
         sendAttachmentBlocks(attachmentBlocks, artifacts, input.imageHandling),
       );
       const message = await createThreadMessageInTransaction(tx, {
@@ -1002,6 +1056,7 @@ export async function sendThreadMessage(
         blocks,
         replyToMessageId,
         replyQuote,
+        replyQuotes,
         clientNonce: input.clientNonce,
       });
       // Koala fork, «Johnny segue questa chat»: a message that names no member wakes none.
@@ -1010,7 +1065,7 @@ export async function sendThreadMessage(
       // A bare "stop" while any member, or a helper it started, works is the Stop button,
       // as in a bot's own chat.
       const working =
-        !routineRuns.length && isStopMessage(input)
+        !routineRuns.length && !input.replyQuotes && isStopMessage(input)
           ? await tx.run.findFirst({
               where: {
                 OR: [
@@ -1043,6 +1098,7 @@ export async function sendThreadMessage(
             runIds: [working.id],
             replyToMessageId,
             replyQuote,
+            replyQuotes,
             replyPreview,
           },
         });
@@ -1142,7 +1198,11 @@ export async function sendThreadMessage(
             botId,
             threadId: target.threadId,
             userId: actor.userId,
-            prompt: buildSendPrompt(input.text, artifacts, connectorNames),
+            prompt: buildSendPrompt(
+              picked ? picked.ownText : input.text,
+              artifacts,
+              connectorNames,
+            ),
             status: "queued",
           },
         });
@@ -1200,6 +1260,7 @@ export async function sendThreadMessage(
           runIds: runs.map((run) => run.id),
           replyToMessageId,
           replyQuote,
+          replyQuotes,
           replyPreview,
         },
       });

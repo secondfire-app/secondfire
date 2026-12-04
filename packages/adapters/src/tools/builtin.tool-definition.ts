@@ -11,6 +11,7 @@ import { koalaProjectDefinitions } from "../koala-projects-tool.js";
 import { koalaSharedChatDefinition } from "../koala-shared-chat-tool.js";
 import { koalaTeamDefinitions } from "../koala-teams-tool.js";
 import { koalaUsePromotionDefinition } from "../koala-use-definition.js";
+import { phoneAppUsageTool } from "../devices/tools/phone-app-usage.tool-definition.js";
 import { meetingTranscriptTool } from "../meetings/meeting-chat.tool-definition.js";
 import { personalCalendarTools } from "../personal-calendar/personal-calendar.tool-definition.js";
 import { computerTools } from "./builtin-computer.tool-definition.js";
@@ -58,6 +59,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   ...memoryTools,
   ...workTools,
   ...personalCalendarTools,
+  phoneAppUsageTool,
   ...fleetTools,
 ];
 
@@ -65,16 +67,26 @@ export const FIND_TOOL = "find_tool";
 export const USE_TOOL = "use_tool";
 
 /** The two tools that reach built-ins left out of the tool list; `nameIndex` lists those by area. */
-export function bridgeToolDefinitions(nameIndex: string): ConnectorTool[] {
+export function bridgeToolDefinitions(
+  nameIndex: string,
+  paidServices: boolean,
+): [ConnectorTool, ConnectorTool] {
   return [
     {
       name: FIND_TOOL,
-      description: `Find tools, apps and paid services by name or query. Each result's next is the tool to call.\n${nameIndex}`,
+      description: `Find tools, apps and paid services by name or query. Each result's next is the tool to call.${nameIndex ? `\n${nameIndex}` : ""}`,
       inputSchema: {
         type: "object",
         properties: {
           names: { type: "array", items: { type: "string" }, maxItems: 5 },
           query: { type: "string", maxLength: 200, description: "Words describing the task" },
+          ...(paidServices && {
+            source: {
+              type: "string",
+              enum: ["paid_services"],
+              description: "Limit the search to paid services.",
+            },
+          }),
         },
       },
       readOnly: true,

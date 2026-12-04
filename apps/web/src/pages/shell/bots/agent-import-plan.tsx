@@ -139,7 +139,10 @@ export function AgentImportPlanReview({
       default: defaultNote,
       reconnect: t`Connect it again`,
       contains_key: keyNote,
+      not_copied: "",
     })[reason];
+  const skippedLabel = ({ path, reason }: { path: string; reason: AgentImportSkipReason }) =>
+    reason !== "not_copied" ? path : path === "files" ? t`Workspace files` : t`Chat history`;
   const warningText = (warning: AgentImportWarning) =>
     warning === "runs_code"
       ? t`Contains code to run`
@@ -250,6 +253,7 @@ export function AgentImportPlanReview({
                         .join(", "),
                     ),
                     mentions ? t`Mentions: ${mentions}` : undefined,
+                    entry.containsKey,
                   );
                 })}
               </ul>,
@@ -292,7 +296,7 @@ export function AgentImportPlanReview({
                         className="w-fit"
                         aria-label={t`Memory for ${title}`}
                         value={destination}
-                        disabled={unchecked.has(entry.id)}
+                        disabled={entry.containsKey || unchecked.has(entry.id)}
                         onValueChange={(value) =>
                           setDestinations((current) => ({ ...current, [entry.id]: value }))
                         }
@@ -309,6 +313,8 @@ export function AgentImportPlanReview({
                           )
                         : null}
                     </>,
+                    undefined,
+                    entry.containsKey,
                   );
                 })}
               </ul>,
@@ -347,7 +353,7 @@ export function AgentImportPlanReview({
                         {statusNote(status, warnings)}
                       </>,
                       description,
-                      status.kind === "unsupported",
+                      containsKey || status.kind === "unsupported",
                     ),
                 )}
               </ul>,
@@ -415,15 +421,17 @@ export function AgentImportPlanReview({
               <Trans>Routines</Trans>,
               plan.routines,
               <ul>
-                {plan.routines.map((entry) =>
+                {plan.routines.map((entry, index) =>
                   item(
                     entry.id,
-                    entry.title,
+                    safeLabel(entry.title, entry.containsKey, t`Routine ${index + 1}`),
                     entry.content,
                     <>
-                      {looksLikeCredential(entry.content) ? note(keyNote) : null}
+                      {entry.containsKey ? note(keyNote) : null}
                       {statusNote(entry.status, entry.warnings)}
                     </>,
+                    undefined,
+                    entry.containsKey,
                   ),
                 )}
               </ul>,
@@ -453,7 +461,11 @@ export function AgentImportPlanReview({
           </section>
         ) : null}
         {plan.skipped.length ? (
-          <Collapsible className={sectionClass} data-testid="agent-import-skipped">
+          <Collapsible
+            className={sectionClass}
+            data-testid="agent-import-skipped"
+            defaultOpen={plan.skipped.some((entry) => entry.reason === "not_copied")}
+          >
             <div className="flex items-center gap-3">
               <h3 className={`min-w-0 flex-1 ${headingClass}`}>
                 <CollapsibleTrigger className={triggerClass}>
@@ -470,7 +482,7 @@ export function AgentImportPlanReview({
               <ul className="pb-3 text-body-sm text-muted-foreground">
                 {plan.skipped.map((entry, index) => (
                   <li key={`${index}:${entry.path}`} className="py-1">
-                    <span>{entry.path}</span>
+                    <span>{skippedLabel(entry)}</span>
                     <span className="ml-2 text-muted-foreground/70">
                       {skipReason(entry.reason)}
                     </span>

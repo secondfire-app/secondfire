@@ -124,7 +124,6 @@ export function useModelConnectionForm({
     resetOpenAiCompatibleProbe();
     invalidatePreflight();
     setError(null);
-    setNotice(null);
   }
 
   function updateBaseUrl(nextBaseUrl: string) {
@@ -135,7 +134,6 @@ export function useModelConnectionForm({
     resetOpenAiCompatibleProbe();
     invalidatePreflight();
     setError(null);
-    setNotice(null);
   }
 
   function updateApiKey(nextApiKey: string) {
@@ -265,7 +263,6 @@ export function useModelConnectionForm({
     modelId,
     modelProbe,
     modelsForProvider,
-    notice,
     openConnection,
     preflightFailure,
     preflightSuccess,
@@ -289,7 +286,6 @@ export function useModelConnectionForm({
     zeroDataRetention,
     setHeaderRows,
     setModelId,
-    setNotice,
     setProvider,
     setThinkingLevel,
     testApiKeyConnection,

@@ -13,6 +13,7 @@ import {
   Prisma,
   runAsSystem,
   runAsSystemInTransaction,
+  serverSecretIn,
   withTransactionRetry,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -63,7 +64,7 @@ export function createAgentImportServices({
       ),
     mcpCredentialValues: async (actor, server) => {
       const secret = await deps.prisma.secret.findFirst({
-        where: { id: server.secretId, spaceId: actor.spaceId, userId: actor.userId },
+        where: { id: server.secretId, ...serverSecretIn(actor) },
       });
       if (!secret) return null;
       // A decrypt or parse error can quote the secret, so it is neither rethrown nor logged.

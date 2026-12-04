@@ -1,9 +1,10 @@
 import { z } from "zod";
 
 /** Finished features each account opts into from Settings, so they stay out of everyone's way. */
-export const LAB_FEATURES = ["board"] as const;
-export const LabFeatureSchema = z.enum(LAB_FEATURES);
+export const LabFeatureSchema = z.enum(["board", "brief_updates"]);
 export type LabFeature = z.infer<typeof LabFeatureSchema>;
+// Keep existing wire values readable while only offering the approved feature.
+export const LAB_FEATURES: readonly LabFeature[] = ["board"];
 
 /** The saved list, keeping only features this release still knows. */
 export function parseLabs(stored: readonly string[] | null | undefined): LabFeature[] {

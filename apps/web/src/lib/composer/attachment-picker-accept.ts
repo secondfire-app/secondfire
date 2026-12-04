@@ -13,6 +13,7 @@ export function attachmentPickerAccept(userAgent: string): string {
     ".rar",
     ".7z",
     ".csv",
+    ".log",
     ".xls",
     ".xlsx",
     // Koala fork, file dei risultati in chat (22/11/2026).

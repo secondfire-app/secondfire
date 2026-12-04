@@ -17,6 +17,7 @@ import { redactConnectorPayload } from "../../integrations/connector-safety.js";
 import { koalaJohnnyTaughtContent } from "../../koala-johnny-teaching.js";
 import { koalaMemoryEdit } from "../../koala-memory-room.js";
 import { koalaUseSemanticReadAllowed } from "../../koala-use-semantic.js";
+import { reportRecallFailure } from "../../memory/memory-failures.js";
 import { MAX_RECALLED_MEMORIES } from "../../runtime/context/history-compaction.prompt.js";
 import { sharedMemorySaveError } from "../../tools/builtin.tool-definition.js";
 import type { RunContext } from "../assembly/run-context.js";
@@ -295,6 +296,7 @@ export const memoryTools: ToolHandlers = {
       },
       context,
     );
+    if (!response.ok) reportRecallFailure(response);
     // All recalled knowledge is derived data; an omitted provider marker cannot certify it.
     if (response.ok && response.value.length > 0) {
       await markReadOutsideContent(ctx, response.value);

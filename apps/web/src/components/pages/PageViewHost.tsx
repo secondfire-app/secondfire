@@ -4,20 +4,24 @@ import { pageReviewPath } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageSquare } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { usePageStateSaver } from "../../lib/pages/page-state";
 import type { PageSession } from "../../lib/pages/pages";
 import {
+  askPageBot,
   PAGE_PARAM,
+  pageAskChat,
   useMedia,
   usePageDocument,
   usePageSession,
   useReviewedPageContent,
 } from "../../lib/pages/pages";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
+import { useSpaceRpc } from "../../lib/query/space-rpc";
 import { errorCode } from "../../lib/query/user-error";
 import { useConsultantPage } from "../../pages/consultant/ConsultantCompany";
+import { PageAppButton } from "./PageAppButton";
 import { PageNotice } from "./PageNotice";
 import { PagePeople } from "./PagePeople";
 import { PageView } from "./PageView";
@@ -70,6 +74,18 @@ function OpenPage({
   });
   const savedState = pageId === null ? undefined : page.data?.readerState;
   const content = useReviewedPageContent(shownId, page.data);
+  const rpc = useSpaceRpc();
+  // Questions still waiting end when the page closes, which happens before it animates out.
+  const asking = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    asking.current = controller;
+    return () => controller.abort();
+  }, [pageId]);
+  const askChat =
+    pageId !== null &&
+    page.data?.abilities.includes("ask") === true &&
+    pageAskChat(page.data) !== null;
   const viewer = usePageDocument(
     content,
     sheet ? "background" : "card",
@@ -78,6 +94,7 @@ function OpenPage({
     false,
     undefined,
     savedState,
+    askChat,
   );
   const [shareOpen, setShareOpen] = useState(false);
   const link = useQuery({
@@ -196,6 +213,7 @@ function OpenPage({
       share={
         data ? (
           <>
+            <PageAppButton page={data} />
             <SharePopover
               compact={compact}
               title={data.title}

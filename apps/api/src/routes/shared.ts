@@ -5,6 +5,7 @@ import {
   companyModelForChoice,
   mcpStdioAvailable,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
+  memberHoldsUnspentCreditGrant,
   resolveMemberMainModel,
   sandboxKindCapabilities,
   selectedOrganizationModelConnection,

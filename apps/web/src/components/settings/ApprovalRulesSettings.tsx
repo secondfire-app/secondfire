@@ -14,6 +14,8 @@ import {
   approvalRuleChoices,
   approvalRuleEffectChoices,
   approvalRuleLabel,
+  approvalRulePath,
+  withSavedApprovalRule,
 } from "@rakazo/core";
 import { writeSaved } from "@rakazo/core/query";
 import {
@@ -26,20 +28,20 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  SectionHeading,
   ToggleGroup,
   ToggleGroupItem,
+  toast,
 } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
 import { SpendingLimitSettings } from "../billing/SpendingLimitSettings";
+import { Notice } from "../Notice";
 import { SettingsGroup, SettingsRow } from "./SettingsRows";
-
-const segmented = "rounded-lg bg-muted p-1";
-const segment = "h-7 px-3 text-body-sm aria-pressed:bg-background aria-pressed:shadow-sm";
 
 type Change =
   | { kind: "mode"; mode: ApprovalMode }
@@ -58,7 +60,13 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
   const autoReview = autoReviewQuery.data ?? null;
   const loading = rulesQuery.isPending || autoReviewQuery.isPending;
   const loadFailed = rulesQuery.error ?? autoReviewQuery.error;
+  const failures: Record<Change["kind"], string> = {
+    mode: t`Could not save Auto Review`,
+    rule: t`Could not save rule`,
+    remove: t`Could not remove rule`,
+  };
   const change = useSave({
+    onFailed: (error, next: Change) => toast.error(errorText(error, failures[next.kind])),
     save: async (next: Change, rpc) => {
       if (next.kind === "mode") {
         return setAutoReview(await rpc.autoReview.set({ scope, mode: next.mode }));
@@ -69,15 +77,6 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
     },
   });
   const saving = change.pending;
-  const failures: Record<Change["kind"], string> = {
-    mode: t`Could not save Auto Review`,
-    rule: t`Could not save rule`,
-    remove: t`Could not remove rule`,
-  };
-  const actionError =
-    change.error && change.input ? errorText(change.error, failures[change.input.kind]) : null;
-  const error =
-    actionError ?? (loadFailed ? errorText(loadFailed, t`Could not load approval rules`) : null);
   const modes: Array<{ mode: ApprovalMode; label: string }> = [
     { mode: "never", label: t`Never ask` },
     // Auto needs an approval model; it stays listed while chosen so the choice is visible.
@@ -108,15 +107,7 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
       matchKind: rule.matchKind,
       matchValue: rule.matchValue,
     });
-    // Saving replaces any other effect on the same match.
-    await setRules((current) => [
-      ...current.filter(
-        (other) =>
-          other.matchKind !== saved.matchKind ||
-          other.matchValue.toLowerCase() !== saved.matchValue.toLowerCase(),
-      ),
-      saved,
-    ]);
+    await setRules((current) => withSavedApprovalRule(current, saved));
   }
 
   const modeDetail =
@@ -152,10 +143,11 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
               }}
               disabled={loading || saving || !autoReview}
               spacing={1}
-              className={segmented}
+              variant="segmented"
+              size="sm"
             >
               {modes.map(({ mode, label }) => (
-                <ToggleGroupItem key={mode} value={mode} className={segment}>
+                <ToggleGroupItem key={mode} value={mode}>
                   {label}
                 </ToggleGroupItem>
               ))}
@@ -207,11 +199,6 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
           </div>
         );
       })}
-      {error ? (
-        <p role="alert" className="text-body-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -254,12 +241,13 @@ function AddRulePicker({
       }}
     >
       <PopoverTrigger
-        render={<Button variant="outline" size="sm" disabled={disabled} />}
+        render={<Button variant="secondary" disabled={disabled} />}
         data-testid="approval-rule-add"
       >
+        <Plus aria-hidden data-icon="inline-start" />
         <Trans>Add rule</Trans>
       </PopoverTrigger>
-      <PopoverContent initialFocus={searchRef} className="w-72 gap-0 p-0" align="start">
+      <PopoverContent initialFocus={searchRef} className="w-72 gap-0 p-0" align="end">
         <Command label={t`Search tools`} shouldFilter={false}>
           <ListSearchInput
             command
@@ -315,10 +303,11 @@ function RuleControls({
           }}
           disabled={disabled}
           spacing={1}
-          className={segmented}
+          variant="segmented"
+          size="sm"
         >
           {effects.map((effect) => (
-            <ToggleGroupItem key={effect} value={effect} className={segment}>
+            <ToggleGroupItem key={effect} value={effect}>
               {options[effect]}
             </ToggleGroupItem>
           ))}
@@ -326,9 +315,9 @@ function RuleControls({
       )}
       <Button
         variant="ghost"
-        size="icon-sm"
+        size="icon"
         aria-label={t`Remove ${label}`}
-        className="text-destructive hover:text-destructive"
+        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive active:bg-destructive/20 dark:hover:bg-destructive/20 dark:active:bg-destructive/30"
         disabled={disabled}
         onClick={onRemove}
       >

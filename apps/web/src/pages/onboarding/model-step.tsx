@@ -238,11 +238,6 @@ export function ModelStep({ model, fieldId }: { model: OnboardingModel; fieldId:
           ) : null}
         </>
       ) : null}
-      {notice ? (
-        <p className="mt-3 text-body text-success" role="status">
-          {notice}
-        </p>
-      ) : null}
       {error ? <p className="mt-3 text-body text-destructive">{error}</p> : null}
       <Button
         className="mt-6"

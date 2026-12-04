@@ -1,3 +1,4 @@
+import { devicesRpc } from "../devices/devices-rpc.js";
 import type {
   AnyContractProcedure,
   InferContractRouterInputs,
@@ -107,6 +108,7 @@ export const appContract = {
   ...spacesRpc,
   ...serverRpc,
   ...computersRpc,
+  ...devicesRpc,
   ...modelsRpc,
   ...botsRpc,
   ...threadsRpc,

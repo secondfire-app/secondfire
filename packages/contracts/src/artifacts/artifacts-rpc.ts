@@ -1,7 +1,7 @@
 import { eventIterator, oc } from "@orpc/contract";
 import * as z from "zod";
-import { Id } from "../ids.js";
 import { KoalaDataLevelSchema } from "../koala-data-levels.js";
+import { hasNoNulByte, Id, NO_NUL_MESSAGE } from "../ids.js";
 import { botId } from "../rpc/inputs.js";
 import {
   ARTIFACT_DESCRIPTION_MAX_LENGTH,
@@ -23,6 +23,8 @@ import {
   TicketSchema,
   UpdateTicketInput,
 } from "./board.js";
+import { PageAskEventSchema, PageAskInputSchema } from "./page-abilities.js";
+import { PageAppInstallInputSchema, PageAppInstallSchema } from "./page-apps.js";
 import {
   PageAccessInput,
   PageCommentBody,
@@ -193,5 +195,15 @@ export const artifactsRpc = {
       ),
     pin: oc.input(z.strictObject({ pageId: Id, pinned: z.boolean() })).output(PageSummarySchema),
     remove: oc.input(z.strictObject({ pageId: Id })).output(z.object({ ok: z.literal(true) })),
+    /** A page's question to its bot, sent in the page's chat; ends with the bot's answer. */
+    ask: oc
+      .input(PageAskInputSchema.extend({ pageId: Id }))
+      .output(eventIterator(PageAskEventSchema)),
+  },
+  /** The caller's own pages installed as apps on their devices. */
+  pageApps: {
+    /** Issues the app's token, which the response carries once. */
+    install: oc.input(PageAppInstallInputSchema).output(PageAppInstallSchema),
+    remove: oc.input(z.strictObject({ appId: Id })).output(z.object({ ok: z.literal(true) })),
   },
 };

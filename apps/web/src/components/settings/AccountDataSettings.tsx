@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { KoalaUseArchiveSkipped } from "@rakazo/contracts";
 import { isIdentityConfirmationRequired, KoalaUseArchiveSkippedSchema } from "@rakazo/contracts";
-import { Button, Spinner } from "@rakazo/ui-web";
-import { useRef, useState } from "react";
+import { Button, Spinner, toast } from "@rakazo/ui-web";
+import { useRef } from "react";
 import { reportClientError } from "../../lib/platform/monitoring";
 import { useSave } from "../../lib/query/query";
 import { recheckSessionOnUnauthorized } from "../../lib/query/rpc";
@@ -62,13 +63,15 @@ export function AccountDataSettings({
       );
       return true;
     },
-    onSaved: setImported,
+    onSaved: (imported) => {
+      if (imported) toast.success(t`Imported`);
+    },
+    onFailed: (error) => {
+      if (!isIdentityConfirmationRequired(error))
+        toast.error(errorText(error, t`Could not continue`));
+    },
   });
   const pending = transfer.pending ? (transfer.input === "export" ? "export" : "import") : null;
-  const error =
-    !transfer.error || isIdentityConfirmationRequired(transfer.error)
-      ? null
-      : errorText(transfer.error, t`Could not continue`);
 
   function start(action: "export" | File) {
     if (pending) return;
@@ -83,7 +86,6 @@ export function AccountDataSettings({
         label={<Trans>Your data</Trans>}
         control={
           <>
-            {imported ? <SuccessPop label={t`Done`} /> : null}
             <Button
               variant="secondary"
               size="sm"
@@ -124,11 +126,6 @@ export function AccountDataSettings({
         }
       >
         <KoalaUseImportResult skipped={skipped} />
-        {error ? (
-          <p role="alert" className="mt-2 text-body-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
       </SettingsRow>
       {onImportAgent ? (
         <SettingsRow

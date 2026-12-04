@@ -31,6 +31,7 @@ type ModelChoice = {
   modelProvider: string | null;
   modelId: string | null;
   thinkingLevel: string | null;
+  modelCredentialId?: string | null;
 };
 export type ImageAdmissionRun = ModelChoice & {
   status: string;

@@ -1,3 +1,5 @@
+import { bestEffort } from "@rakazo/logging/best-effort";
+import { useRailSpaceSwitch } from "./shell/app-rail";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { AgentSkillCatalogEntry, Bot, ThreadMessage, VoiceStatus } from "@rakazo/contracts";
 import { DEFAULT_NEW_BOT_AVATAR_SET, hasLab } from "@rakazo/contracts";
@@ -172,7 +174,7 @@ import { usePaletteActions } from "./shell/use-palette-actions";
 import { useReportedUiLocale } from "./shell/use-reported-ui-locale";
 import { useRightPanel, useRightPanelRestore } from "./shell/use-right-panel";
 import { useRoutineEditor } from "./shell/use-routine-editor";
-import { useShellNavigation } from "./shell/use-shell-navigation";
+import { chatAlertRoute, useShellNavigation } from "./shell/use-shell-navigation";
 import { useSpaceActions } from "./shell/use-space-actions";
 import { useOpenSpaceChat } from "./shell/use-space-switch";
 
@@ -634,7 +636,7 @@ function SpaceShell({
       notificationSounds: me?.chatPreferences?.notificationSounds,
       openChat: (alert) => {
         setMobileSidebarOpen(false);
-        navigate(alert.groupId ? `/app/g/${alert.groupId}` : `/app/${alert.botId}`);
+        navigate(chatAlertRoute(alert));
       },
       meId: userId,
       groupsRef,
@@ -800,6 +802,7 @@ function SpaceShell({
   useLayoutEffect(() => {
     openSpaceChatRef.current = openSpaceChat;
   }, [openSpaceChat]);
+  useRailSpaceSwitch(openSpaceChat);
 
   const activeSnapshot = inGroup
     ? snapshot?.groupId === groupId
@@ -1817,6 +1820,10 @@ function SpaceShell({
           active={active}
           peerBot={resolveTranscriptBot}
           openNewSpace={() => dialogs.setNewSpaceOpen(true)}
+          onOpenBot={(bot) => {
+            openCreatedBot(bot);
+            void bestEffort("refresh bots after opening one", refreshBots());
+          }}
         />
       </Suspense>
 

@@ -66,6 +66,7 @@ async function runNotice(
   return {
     enabled: routine ? routine.notify : Boolean(source.thread.groupId || source.bot.notifyOnFinish),
     groupId: source.thread.groupId,
+    externalConversationId: source.thread.externalConversationId,
     bot: source.bot,
   };
 }
@@ -120,6 +121,7 @@ export async function notifyRun(
     recipients,
     message,
     groupId: notice.groupId,
+    externalConversationId: notice.externalConversationId,
     bot: notice.bot,
     retryOnFailure: options.retryOnFailure,
   });
@@ -233,7 +235,13 @@ async function deliverChatNotice(
     })
   ).filter((userId) => !snoozing.has(userId));
   for (const userId of recipients) {
-    publishChatAlert(deps.events, { spaceId, userId }, message, groupId);
+    publishChatAlert(
+      deps.events,
+      { spaceId, userId },
+      message,
+      groupId,
+      input.externalConversationId,
+    );
   }
   const notifications = deps.notifications;
   if (!notifications || !recipients.length) return;
@@ -286,6 +294,8 @@ export function publishChatAlert(
   run: { spaceId: string; userId: string },
   message: NotificationMessage,
   groupId: string | null,
+  /** A team-chat conversation's thread, whose page answers what its runs ask. */
+  externalConversationId?: string | null,
 ) {
   void (async () =>
     events?.publishChatAlert?.(run.userId, {
@@ -296,6 +306,8 @@ export function publishChatAlert(
       botId: message.botId,
       threadId: message.threadId,
       ...(groupId ? { groupId } : {}),
+      // Only a question goes to that page: it answers asks, and only the run's own person sees it.
+      ...(externalConversationId && message.kind === "help" ? { externalConversationId } : {}),
     }))().catch((error) => getLogger().error("chat alert publish", error));
 }
 

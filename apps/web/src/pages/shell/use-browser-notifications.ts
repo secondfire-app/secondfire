@@ -1,3 +1,4 @@
+import { organizationUnreadMayHaveChanged } from "../../lib/spaces/organizations";
 import type { Bot, ChatAlert, ProductEvent } from "@rakazo/contracts";
 import { chatAlertNeedsAttention } from "@rakazo/contracts";
 import { chatSnoozed } from "@rakazo/core";
@@ -32,7 +33,10 @@ type ChatAlertOptions = {
   rpc: Pick<RpcClient, "notifications">;
   activeBotId: RefObject<string | undefined>;
   activeGroupId: RefObject<string | undefined>;
-  openChat: (chat: Pick<ChatAlert, "botId" | "groupId">) => void;
+  openChat: (
+    chat: Pick<ChatAlert, "botId" | "groupId"> &
+      Partial<Pick<ChatAlert, "spaceId" | "externalConversationId">>,
+  ) => void;
   /** The signed-in person, whose own messages never notify them. */
   meId: string | undefined;
   notificationSounds?: boolean;
@@ -114,9 +118,12 @@ export function useBrowserNotifications(
   useEffect(() => {
     const show = (alert: ChatAlert) => {
       if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-      const isOpen = alert.groupId
-        ? alert.groupId === activeGroupId.current
-        : !activeGroupId.current && alert.botId === activeBotId.current;
+      // A team-chat conversation's thread is never the chat on screen.
+      const isOpen =
+        !alert.externalConversationId &&
+        (alert.groupId
+          ? alert.groupId === activeGroupId.current
+          : !activeGroupId.current && alert.botId === activeBotId.current);
       const desktop = Boolean(desktopBridge());
       const playSound = desktop && soundEnabled.current && chatAlertNeedsAttention(alert.kind);
       // Leave the open chat to its thread stream, except for takeovers and opted-in sounds
@@ -154,9 +161,12 @@ export function useBrowserNotifications(
         void refreshKoalaAccessOnFrame(queryClient, meIdRef.current, frame);
         if (frame.type === "roster") {
           rosterRef.current?.changed();
+          void organizationUnreadMayHaveChanged();
+        } else if (frame.type === "organizations") {
+          void organizationsChanged();
+          // A new role can change which shared skills and plugins the person manages.
           void spaceChanged("capabilities");
-        } else if (frame.type === "organizations") void organizationsChanged();
-        else if (frame.type === "computerUpdates") computerUpdates.signalled();
+        } else if (frame.type === "computerUpdates") computerUpdates.signalled();
         else if (isReadChangeKind(frame.type)) void spaceChanged(frame.type);
         else if (frame.alert) show(frame.alert);
       },

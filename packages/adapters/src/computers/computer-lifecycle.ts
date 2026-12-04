@@ -4,6 +4,7 @@ import type {
   AgentHomeStore,
   ComputerRef,
   JobPublisher,
+  RealtimeFanout,
   SandboxProvider,
 } from "@rakazo/adapter-kit";
 import {
@@ -16,7 +17,7 @@ import {
   SandboxUnresponsiveError,
 } from "@rakazo/adapter-kit";
 import type { ComputerSize, ComputerUpdate } from "@rakazo/contracts";
-import { COMPUTER_RECOVERY_REQUIRED_ERROR } from "@rakazo/contracts";
+import { COMPUTER_BUSY_ERROR, COMPUTER_RECOVERY_REQUIRED_ERROR } from "@rakazo/contracts";
 import {
   ACTIVE_RUN_STATUSES,
   abortableDelay,
@@ -25,10 +26,12 @@ import {
   isRetryableError,
   PERSON_RUN_TRIGGERS,
   pollUntil,
+  WakeLatch,
 } from "@rakazo/core";
 import { parseScreenLeaseId, screenLeaseId } from "@rakazo/core/node/screen-lease";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
+  computerLeaseTopic,
   expireComputerExecutionLeases,
   isUniqueViolation,
   parseComputerMode,
@@ -46,6 +49,7 @@ import {
 } from "../koala-use-computer-lease.js";
 import { resolveAgentHomePath } from "../storage/home.js";
 import { ObjectAgentHomeStore } from "../storage/home-object-store.js";
+import { announceComputerStatus } from "./computer-status-events.js";
 import {
   checkpointComputerWorkspace,
   ensureComputerWorkspaceLayout,
@@ -173,7 +177,7 @@ async function hasLiveForeignRunLease(
 
 export class ComputerBusyError extends ClientError {
   constructor(message = "Computer is busy") {
-    super("CONFLICT", message);
+    super("CONFLICT", message, COMPUTER_BUSY_ERROR);
     this.name = "ComputerBusyError";
   }
 }
@@ -360,7 +364,14 @@ export async function provisionComputer(
 
   // A computer that bills starts only while its organization has allowance left this period.
   const startKind = (await deps.sandbox.provisionKind?.(existing.homeKey)) ?? existing.kind;
-  if (await sandboxAllowanceUsedUp(deps, { spaceId: existing.spaceId, kind: startKind }))
+  const ownConnection = (await deps.sandbox.ownConnection?.(existing.homeKey)) ?? false;
+  if (
+    await sandboxAllowanceUsedUp(deps, {
+      spaceId: existing.spaceId,
+      kind: startKind,
+      ownConnection,
+    })
+  )
     throw new SandboxAllowanceUsedError();
 
   // If we first observe abandoned "booting", remember that stamp before waiting. A concurrent
@@ -587,6 +598,17 @@ export async function provisionComputer(
     };
     let ref = await provision();
     provisioned = ref;
+    // The account may have disconnected its own connection since the allowance check above.
+    if (
+      ownConnection &&
+      ref.ownConnection !== true &&
+      (await sandboxAllowanceUsedUp(deps, {
+        spaceId: existing.spaceId,
+        kind: ref.kind,
+        ownConnection: false,
+      }))
+    )
+      throw new SandboxAllowanceUsedError();
     await markReplacement(ref);
     let replacement: boolean;
     try {
@@ -624,7 +646,8 @@ export async function provisionComputer(
     }
     // Bots deleted while this computer was not running could not remove their folders then.
     // Skip only plain reconnects; a provider may start or replace the computer during one.
-    if (existing.scope === "team" && (!reconnecting || replacement || ref.started === true)) {
+    const startedComputer = !reconnecting || replacement || ref.started === true;
+    if (existing.scope === "team" && startedComputer) {
       await removeDeletedBotWorkspaces(deps, ref, existing.spaceId, context).catch((error) => {
         // The run's cancellation cut it short; the next boot retries the cleanup.
         if (context.signal.aborted && isCancellation(error, context.signal)) return;
@@ -658,6 +681,7 @@ export async function provisionComputer(
           state: "running",
           providerRef: ref.providerRef,
           kind: ref.kind,
+          ownConnection: ref.ownConnection === true,
           restorePending: false,
           runningSince,
           ...sizing,
@@ -683,6 +707,12 @@ export async function provisionComputer(
     if (activated.count !== 1) {
       throw busy("activation_lost");
     }
+    if (context.runId && startedComputer) {
+      await bestEffort(
+        "announce running computer",
+        announceComputerStatus(deps, existing, "running"),
+      );
+    }
     // A start clears a lapsed lease it found; the recording made under it ends with it.
     if (!reconnecting && !activeControl) {
       await endTeachingWithLease(deps, existing.spaceId, existing.controlLeaseId);
@@ -691,7 +721,13 @@ export async function provisionComputer(
     // or lost at the provider without us.
     await recordComputerRunStart(
       deps.prisma,
-      { ...existing, ...sizing, kind: ref.kind, providerRef: ref.providerRef },
+      {
+        ...existing,
+        ...sizing,
+        kind: ref.kind,
+        providerRef: ref.providerRef,
+        ownConnection: ref.ownConnection === true,
+      },
       runningSince,
       existing.state === "running" ? "gone" : "reconciled",
     );
@@ -741,6 +777,7 @@ export async function provisionComputer(
               ? {
                   providerRef: kept.providerRef,
                   kind: kept.kind,
+                  ownConnection: kept.ownConnection === true,
                   restorePending: replaces(kept),
                 }
               : {}),
@@ -848,7 +885,11 @@ async function waitForComputerReady(
   return prisma.computer.findUniqueOrThrow({ where: { id: computerId } });
 }
 
-/** The row once a live suspend has finished or turned back, or null when its claim is abandoned first. */
+/**
+ * The row once a live suspend has finished or turned back, or null when its claim is abandoned
+ * first. Writes that leave the claim in place, such as recording a save's revision or renewing
+ * control, also move updatedAt, so only a state change ends the wait.
+ */
 async function waitForSuspendToSettle(
   prisma: PrismaClient,
   suspending: { id: string; updatedAt: Date },
@@ -857,10 +898,7 @@ async function waitForSuspendToSettle(
   return pollUntil(
     async () => {
       const current = await prisma.computer.findUniqueOrThrow({ where: { id: suspending.id } });
-      const settled =
-        current.state !== "suspending" ||
-        current.updatedAt.getTime() !== suspending.updatedAt.getTime();
-      return settled ? current : undefined;
+      return current.state === "suspending" ? undefined : current;
     },
     {
       intervalMs: SUSPEND_WAIT_MS,
@@ -871,28 +909,34 @@ async function waitForSuspendToSettle(
   );
 }
 
+const ROLLBACK_TIMEOUT_MS = 30_000;
+
 async function rollbackProvisionedComputer(
   sandbox: SandboxProvider,
   computer: ComputerRef,
   context: AdapterContext,
   cause: unknown,
 ): Promise<unknown | undefined> {
+  // Never pass an already-aborted run signal to rollback; otherwise a cancelled provision leaks the sandbox.
+  const cleanupContext = context.signal.aborted
+    ? { ...context, signal: AbortSignal.timeout(ROLLBACK_TIMEOUT_MS) }
+    : context;
   try {
-    await sandbox.releaseScreen?.(computer, context).catch(() => undefined);
+    await sandbox.releaseScreen?.(computer, cleanupContext).catch(() => undefined);
     if (computer.fresh) {
-      await sandbox.destroy(computer, context);
+      await sandbox.destroy(computer, cleanupContext);
     } else if (cause instanceof ComputerBusyError) {
       try {
-        await sandbox.stop(computer, context);
+        await sandbox.stop(computer, cleanupContext);
       } catch {
-        await sandbox.destroy(computer, context);
+        await sandbox.destroy(computer, cleanupContext);
       }
     } else {
       // Nothing on a damaged computer can be read, so only the provider's last good copy is left.
       if (isSandboxDamagedError(cause)) {
-        await sandbox.stop(computer, context, { discardUnsaved: true });
+        await sandbox.stop(computer, cleanupContext, { discardUnsaved: true });
       } else {
-        await sandbox.stop(computer, context);
+        await sandbox.stop(computer, cleanupContext);
       }
     }
     return undefined;
@@ -975,11 +1019,19 @@ export async function acquireDedicatedScreenLeaseFence(
         };
       }
 
-      const history = await tx.run.aggregate({
-        where: { botId: input.botId },
-        _max: { leaseFence: true },
+      // The row is another run's unexpired lease; only a computer's first lease needs the fence.
+      const held = await tx.computerExecutionLease.findUnique({
+        where: { computerId_botId: { computerId: input.computerId, botId: input.botId } },
+        select: { id: true },
       });
-      const fence = Math.max(input.runFence, history._max.leaseFence ?? 0) + 1;
+      if (held) throw new ComputerBusyError();
+      // Ordered and limited rather than aggregated, so Postgres reads one entry of the index.
+      const latest = await tx.run.findFirst({
+        where: { botId: input.botId },
+        orderBy: { leaseFence: "desc" },
+        select: { leaseFence: true },
+      });
+      const fence = Math.max(input.runFence, latest?.leaseFence ?? 0) + 1;
       try {
         const created = await tx.computerExecutionLease.create({
           data: {
@@ -1166,6 +1218,11 @@ async function validateAcquiredComputerLease(
   throw new ComputerBusyError();
 }
 
+/** Without a database-backed signal, the longest a waiting run goes between looks. */
+const UNSIGNALLED_COMPUTER_WAIT_MAX_MS = 5_000;
+/** The signal wakes a waiting run; this slow look is the backup, such as for an expired lease. */
+const SIGNALLED_COMPUTER_WAIT_MAX_MS = 30_000;
+
 /** Wait only for this bot's computer; model and connector work never acquires this lease. */
 export async function waitForRunComputerLease(
   prisma: PrismaClient,
@@ -1178,6 +1235,32 @@ export async function waitForRunComputerLease(
     runFence: number;
   },
   signal: AbortSignal,
+  realtime?: RealtimeFanout,
+): Promise<ComputerExecutionLease | null> {
+  const wake = new WakeLatch();
+  // A release wakes every waiter at once and only one can win, so the rest start their
+  // backoff over: the winner may yield the computer rather than take it.
+  let looksSinceWake = 0;
+  const unsubscribe = await realtime?.subscribe(computerLeaseTopic(input.computerId), () => {
+    looksSinceWake = 0;
+    wake.wake();
+  });
+  const maxWaitMs = realtime?.describe().capabilities.distributed
+    ? SIGNALLED_COMPUTER_WAIT_MAX_MS
+    : UNSIGNALLED_COMPUTER_WAIT_MAX_MS;
+  const nextWaitMs = () => Math.min(250 * 2 ** Math.min(looksSinceWake++, 7), maxWaitMs);
+  try {
+    return await waitForComputerLease(prisma, input, signal, { wake, nextWaitMs });
+  } finally {
+    if (unsubscribe) await bestEffort("stop watching computer lease", unsubscribe());
+  }
+}
+
+async function waitForComputerLease(
+  prisma: PrismaClient,
+  input: { computerId: string; botId: string; runId: string; workerId: string; runFence: number },
+  signal: AbortSignal,
+  options: { wake: WakeLatch; nextWaitMs: () => number },
 ): Promise<ComputerExecutionLease | null> {
   let marked = false;
   const outcome = await pollUntil(
@@ -1213,9 +1296,10 @@ export async function waitForRunComputerLease(
       }
     },
     {
-      intervalMs: (attempt) => Math.min(250 * 2 ** Math.min(attempt - 1, 5), 5_000),
+      intervalMs: options.nextWaitMs,
       timeoutMs: Number.POSITIVE_INFINITY,
       signal,
+      wake: options.wake,
       waitingFor: "the bot's computer",
     },
   );

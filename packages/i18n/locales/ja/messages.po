@@ -13,6 +13,7 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: apps/web/src/pages/shell/app-rail.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid " (unread)"
 msgstr "（未読）"
@@ -62,10 +63,8 @@ msgstr "{0, plural, other {#件のチェック、未試行}}"
 msgid "{0, plural, one {# connector} other {# connectors}}"
 msgstr "{0, plural, other {#個のコネクタ}}"
 
-#. placeholder {0}: project.fileCount
 #. placeholder {0}: skill.files.length
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
-#: apps/web/src/pages/projects/koala-projects-section.tsx
 msgid "{0, plural, one {# file} other {# files}}"
 msgstr "{0, plural, other {#個のファイル}}"
 
@@ -87,7 +86,7 @@ msgstr "{0, plural, other {#か月分の無料期間}}"
 #. placeholder {0}: images.length
 #: apps/mobile/components/media/image-attachment-deck.tsx
 msgid "{0, plural, one {# image} other {# images}}"
-msgstr ""
+msgstr "{0, plural, other {# 枚の画像}}"
 
 #. placeholder {0}: run.modelCalls
 #: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
@@ -134,9 +133,7 @@ msgstr "{0, plural, other {#個のスペース}}"
 msgid "{0, plural, one {# team or person} other {# teams and people}}"
 msgstr "{0, plural, other {#件のチームと人}}"
 
-#. placeholder {0}: health.toolCount
 #. placeholder {0}: server.health.toolCount
-#: apps/web/src/components/SpaceMemoryServerRow.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "{0, plural, one {# tool} other {# tools}}"
 msgstr "{0, plural, other {#個のツール}}"
@@ -147,14 +144,14 @@ msgid "{0, plural, one {Cleaning: # entry removed} other {Cleaning: # entries re
 msgstr "{0, plural, other {クリーンアップ: # 件の項目を削除}}"
 
 #. placeholder {0}: picked.length
-#: apps/web/src/pages/shell/bots/grok-bot-picker.tsx
+#: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "{0, plural, one {Import # Bot} other {Import # Bots}}"
-msgstr ""
+msgstr "{0, plural, other {#件のボットをインポート}}"
 
 #. placeholder {0}: images.length
 #: apps/web/src/pages/shell/chat/image-gallery.tsx
 msgid "{0, plural, one {Show all # picture} other {Show all # pictures}}"
-msgstr ""
+msgstr "{0, plural, other {# 枚の画像をすべて表示}}"
 
 #. placeholder {0}: Math.ceil(oauth.expiresInSeconds / 60)
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
@@ -172,11 +169,6 @@ msgstr "{0, plural, one {ログインを待っています。コードの有効�
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "{0, plural, one {Waiting for sign-in — the link expires in about # minute.} other {Waiting for sign-in — the link expires in about # minutes.}}"
 msgstr "{0, plural, one {ログインを待っています。リンクの有効期限はあと約#分です。} other {ログインを待っています。リンクの有効期限はあと約#分です。}}"
-
-#. placeholder {0}: bot.name
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "{0} (deleted)"
-msgstr "{0}（削除済み）"
 
 #. placeholder {0}: file.name
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
@@ -238,7 +230,7 @@ msgstr "{0}の対応方法"
 #. placeholder {0}: formatBillingAmount(added, "USD", i18n.locale)
 #: apps/web/src/pages/auth/Redeem.tsx
 msgid "{0} in credits added"
-msgstr ""
+msgstr "{0}分のクレジットを追加しました"
 
 #. placeholder {0}: preview.data.name
 #: apps/web/src/pages/consultant/ConsultantInvite.tsx
@@ -294,7 +286,7 @@ msgstr "{0}回"
 #. placeholder {1}: usd(media.limitCents / 100)
 #: apps/web/src/components/billing/PlanUsage.tsx
 msgid "{0} of {1} left"
-msgstr ""
+msgstr "残り{0}（{1}中）"
 
 #. placeholder {0}: chat.openRequests
 #: apps/web/src/pages/practice-chat/ConsultantPractices.tsx
@@ -374,7 +366,7 @@ msgstr "{0}、オンにするまで一時停止中"
 #. placeholder {2}: cost(point.costUsd)
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "{0}: {1} tokens, {2}"
-msgstr ""
+msgstr "{0}: {1}トークン、{2}"
 
 #. placeholder {0}: Math.round(used)
 #: apps/web/src/components/billing/PlanUsage.tsx
@@ -563,7 +555,7 @@ msgstr "{count}か月分の無料期間を獲得"
 #. js-lingui-explicit-id
 #: packages/i18n/src/billing.ts
 msgid "/RQB8K"
-msgstr ""
+msgstr "{count}か月"
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/components/cards/ask-receipt.tsx
@@ -592,8 +584,6 @@ msgid "{count} projects"
 msgstr ""
 
 #: apps/mobile/components/inbox/unread-jump-overlay.tsx
-#: apps/web/src/pages/projects/koala-projects-section.tsx
-#: apps/web/src/pages/shell/koala-chat-actions.tsx
 msgid "{count} unread"
 msgstr "未読{count}件"
 
@@ -704,7 +694,7 @@ msgstr "{label}、空"
 
 #: apps/mobile/app/(settings)/account.tsx
 msgid "{left} of {limit} left"
-msgstr ""
+msgstr "残り{left}（{limit}中）"
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
@@ -822,12 +812,12 @@ msgstr "{name}のコンピューター"
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-disconnect.ts
 msgid "{names} and {more} more may stop until you reconnect."
-msgstr ""
+msgstr "再接続するまで、{names}とほか{more}件が停止する可能性があります。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-disconnect.ts
 msgid "{names} may stop until you reconnect."
-msgstr ""
+msgstr "再接続するまで、{names}が停止する可能性があります。"
 
 #: apps/web/src/pages/projects/koala-project-new-chat.tsx
 msgid "{names} see the files and the memory folder of the project <0>{projectName}</0>. The chat stays in the project."
@@ -888,6 +878,7 @@ msgid "{price} / month. Cancel anytime."
 msgstr "月額 {price}。いつでも解約できます。"
 
 #: apps/mobile/app/(settings)/billing.tsx
+#: apps/mobile/app/paywall.tsx
 msgid "{price} / year"
 msgstr "年額 {price}"
 
@@ -1169,7 +1160,7 @@ msgstr "@{0}"
 #. placeholder {0}: mention.name
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 msgid "@{0}, {details}"
-msgstr ""
+msgstr "@{0}、{details}"
 
 #: apps/mobile/components/composer/composer-mention-picker.tsx
 msgid "@{name}"
@@ -1405,7 +1396,7 @@ msgstr ""
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "A sandbox limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
-msgstr ""
+msgstr "サンドボックスはセキュリティを高めるため、コンピューターへのアクセスを制限します。{hostLabel}を使用すると、ボットがローカルのファイルやツールを使えるようになります。"
 
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "A sheet cannot exceed 256 KB."
@@ -1571,6 +1562,7 @@ msgstr "アカウント"
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
+#: apps/web/src/pages/space/board-views.tsx
 msgid "Actions for {0}"
 msgstr "{0}の操作"
 
@@ -1579,9 +1571,6 @@ msgid "Actions for {label}"
 msgstr "{label}の操作"
 
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
-#: apps/web/src/pages/projects/koala-project-page.tsx
-#: apps/web/src/pages/projects/koala-projects-section.tsx
-#: apps/web/src/pages/shell/koala-menu.tsx
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
 msgid "Actions for {name}"
 msgstr "{name}の操作"
@@ -1596,7 +1585,6 @@ msgid "Actions performed"
 msgstr "Actions performed"
 
 #: apps/mobile/app/routine.tsx
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 #: apps/web/src/pages/routines/RoutineEditor.tsx
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
 #: packages/i18n/src/routine-approval.ts
@@ -1615,10 +1603,7 @@ msgstr "activity"
 #: apps/mobile/components/inbox/inbox-header.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/mobile/lib/inbox/use-inbox-header.ts
-#: apps/web/src/components/koala-access-boundaries.tsx
-#: apps/web/src/components/koala-access-create.tsx
 #: apps/web/src/components/vault/VaultItemActivity.tsx
-#: apps/web/src/pages/practice-chat/PracticeChat.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-header.tsx
 msgid "Activity"
 msgstr "アクティビティ"
@@ -1628,16 +1613,15 @@ msgstr "アクティビティ"
 msgid "Activity log"
 msgstr "アクティビティログ"
 
+#: apps/mobile/app/(settings)/organization/models.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
-#: apps/web/src/components/koala-access-teams.tsx
 #: apps/web/src/components/pages/PagePeople.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/plugins/domain-search.tsx
-#: apps/web/src/pages/projects/koala-project-dialogs.tsx
-#: apps/web/src/pages/shell/koala-card-identity.tsx
+#: apps/web/src/pages/plugins/parts.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Add"
 msgstr "追加"
@@ -1668,6 +1652,7 @@ msgstr "監視するファイルまたはフォルダーを追加"
 msgid "Add a model in Settings to use this."
 msgstr "これを使用するには、設定でモデルを追加してください。"
 
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Add a note"
 msgstr "メモを追加"
@@ -1761,10 +1746,6 @@ msgstr "クレジットを追加"
 msgid "Add custom"
 msgstr "カスタムを追加"
 
-#: apps/mobile/app/routine.tsx
-msgid "Add email trigger"
-msgstr "メールトリガーを追加"
-
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Add fallback"
@@ -1786,7 +1767,7 @@ msgstr "項目を追加"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Add login"
-msgstr ""
+msgstr "ログインを追加"
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
@@ -1797,9 +1778,11 @@ msgstr "Add mcp server"
 msgid "Add MCP server"
 msgstr "MCPサーバーを追加"
 
+#: apps/mobile/app/(settings)/organization/models.tsx
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/mobile/lib/models/model-settings.ts
+#: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 msgid "Add model"
 msgstr "モデルを追加"
 
@@ -1849,10 +1832,6 @@ msgstr "リマインダーを追加しますか？"
 msgid "Add rule"
 msgstr "ルールを追加"
 
-#: apps/mobile/app/routine.tsx
-msgid "Add schedule"
-msgstr "スケジュールを追加"
-
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "Add server"
@@ -1888,6 +1867,7 @@ msgstr "Add to {0}"
 msgid "Add to routine"
 msgstr "ルーティンに追加"
 
+#: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Add trigger"
 msgstr "トリガーを追加"
@@ -1908,6 +1888,7 @@ msgstr "追加済み"
 #: apps/mobile/components/integrations/integration-catalog-search.tsx
 #: apps/mobile/components/integrations/integration-plugins.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
+#: apps/web/src/pages/plugins/parts.tsx
 msgid "Added"
 msgstr "追加済み"
 
@@ -1919,11 +1900,14 @@ msgstr "追加済み: {name}"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
+#: apps/web/src/pages/plugins/parts.tsx
 msgid "Adding…"
 msgstr "追加中…"
 
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Address"
@@ -1947,8 +1931,9 @@ msgstr "Adds and removes people from the teams they lead."
 msgid "Adds and removes people from this team."
 msgstr "Adds and removes people from this team."
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
+#: apps/web/src/pages/auth/AdminPage.tsx
 msgid "Admin"
 msgstr "管理者"
 
@@ -1965,8 +1950,8 @@ msgstr "administrator"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
-#: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Advanced"
 msgstr "詳細設定"
 
@@ -1975,10 +1960,6 @@ msgid "Advanced..."
 msgstr "詳細設定..."
 
 #: apps/mobile/components/thread/thread-list-controls.tsx
-#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
-#: apps/web/src/pages/shell/koala-chat-actions.tsx
-#: apps/web/src/pages/shell/koala-composer-mentions.ts
-#: apps/web/src/pages/shell/koala-officina.tsx
 msgid "Agent"
 msgstr "エージェント"
 
@@ -2188,7 +2169,7 @@ msgstr "書き込みを許可"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Allowed agents"
-msgstr ""
+msgstr "許可するエージェント"
 
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -2243,8 +2224,7 @@ msgstr "常に対応する"
 msgid "Always allow"
 msgstr "常に許可"
 
-#: apps/mobile/lib/cards/ask-action-label.ts
-#: apps/web/src/components/messages/AskCard.tsx
+#: packages/i18n/src/approval-action.ts
 msgid "Always allow {site}"
 msgstr "{site}を常に許可"
 
@@ -2254,14 +2234,13 @@ msgstr ""
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Always allow routine updates"
-msgstr ""
+msgstr "ルーティンの更新を常に許可"
 
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Always allow this kind of action"
 msgstr ""
 
-#: apps/mobile/lib/cards/ask-action-label.ts
-#: apps/web/src/components/messages/AskCard.tsx
+#: packages/i18n/src/approval-action.ts
 msgid "Always allow this tool"
 msgstr "このツールを常に許可"
 
@@ -2360,7 +2339,7 @@ msgid "Another assistant"
 msgstr "他のアシスタント"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Another bot"
 msgstr "他のボット"
 
@@ -2426,12 +2405,12 @@ msgstr "リンクを知っている全員"
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Anything using this key stops working."
-msgstr ""
+msgstr "このキーを使っているものはすべて動作しなくなります。"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/organization/models.tsx
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/mobile/components/integrations/add-custom-integration.tsx
-#: apps/mobile/components/models/organization-model-settings.tsx
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/mobile/lib/vault/vault.ts
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
@@ -2442,8 +2421,8 @@ msgstr ""
 #: apps/web/src/pages/model-settings/compatible-key-field.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/deployment-model-settings.tsx
-#: apps/web/src/pages/model-settings/organization-model-settings.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "API key"
 msgstr "APIキー"
@@ -2479,23 +2458,16 @@ msgstr "API URL"
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AppIconPicker.tsx
 msgid "App icon"
-msgstr ""
+msgstr "アプリアイコン"
 
 #: apps/mobile/app/(settings)/general.tsx
-#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Appearance"
 msgstr "外観"
 
 #: apps/web/src/pages/shell/use-palette-actions.ts
 msgid "Appearance: {label}"
 msgstr "外観: {label}"
-
-#: apps/mobile/app/(settings)/computers.tsx
-#: apps/web/src/components/computers/CloudComputerSizes.tsx
-msgid "Applies on its next start."
-msgstr "次回の起動時に適用されます。"
 
 #: apps/web/src/pages/settings/koala-johnny-review-settings.tsx
 #: apps/web/src/pages/settings/koala-result-files-settings.tsx
@@ -2504,7 +2476,6 @@ msgid "Applies to the whole space. Only an administrator can change it."
 msgstr ""
 
 #: apps/mobile/components/cards/AskActions.tsx
-#: apps/web/src/components/koala-access-boundaries.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Apply"
 msgstr "適用"
@@ -2512,15 +2483,11 @@ msgstr "適用"
 #: apps/mobile/lib/cards/ask-action-label.ts
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Apply now"
-msgstr ""
+msgstr "今すぐ適用"
 
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 msgid "Approval asked"
 msgstr ""
-
-#: apps/web/src/components/teach/SkillDraftCard.tsx
-msgid "Approval boundaries"
-msgstr "承認の範囲"
 
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
@@ -2537,15 +2504,12 @@ msgstr ""
 
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/mobile/components/settings/approval-settings-rows.tsx
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
-#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
 msgid "Approvals"
 msgstr "承認"
 
 #: apps/mobile/components/cards/McpApprovalCard.tsx
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Approve"
@@ -2553,7 +2517,7 @@ msgstr "承認"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Approve once"
-msgstr ""
+msgstr "今回のみ承認"
 
 #: apps/mobile/lib/calls/call-session.ts
 #: apps/web/src/lib/calls/call-session.ts
@@ -2567,7 +2531,6 @@ msgstr "このサーバーを承認すると、エージェントがそのツー
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Approved"
 msgstr "承認済み"
@@ -2606,9 +2569,7 @@ msgstr "アプリ"
 
 #: apps/mobile/components/bots/bot-profile-menu.tsx
 #: apps/mobile/lib/inbox/inbox-swipe.ts
-#: apps/web/src/pages/projects/koala-project-actions.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
-#: apps/web/src/pages/shell/koala-chat-actions.tsx
 msgid "Archive"
 msgstr "アーカイブ"
 
@@ -2634,9 +2595,11 @@ msgstr "アーカイブ済み"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/vault.tsx
+#: apps/mobile/app/board.tsx
 #: apps/mobile/components/inbox/inbox-rows.tsx
 #: apps/web/src/components/vault/VaultItemAccess.tsx
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+#: apps/web/src/pages/space/Board.tsx
 msgid "Archived"
 msgstr "アーカイブ済み"
 
@@ -2667,9 +2630,7 @@ msgstr "成果物"
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-#: apps/web/src/pages/memory/MemoryAsk.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
-#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx
 msgid "Ask"
 msgstr "確認"
 
@@ -2723,7 +2684,6 @@ msgstr "購入時とコンピューターの初回使用時のみ確認します
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
-#: apps/web/src/pages/shell/koala-card.tsx
 msgid "Asleep"
 msgstr "スリープ中"
 
@@ -2733,7 +2693,7 @@ msgstr "{time}に"
 
 #: packages/i18n/src/cron.ts
 msgid "at {times} and {last}"
-msgstr ""
+msgstr "{times}と{last}に"
 
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
 msgid "at {timeSelect}"
@@ -2850,7 +2810,7 @@ msgstr "利用可能な場所"
 #: apps/web/src/components/integrations/connection-owner-picker.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Available to"
-msgstr ""
+msgstr "利用できる人"
 
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Available to shell commands as {commandVariable}"
@@ -2874,26 +2834,24 @@ msgstr "起動中"
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
-#: apps/web/src/components/koala-access-agent.tsx
-#: apps/web/src/components/koala-use-files.tsx
+#: apps/web/src/components/pages/PageReviewHost.tsx
 #: apps/web/src/components/settings/SettingsPageHeader.tsx
 #: apps/web/src/pages/auth/AdminAccessPage.tsx
+#: apps/web/src/pages/auth/AdminDefaultsPage.tsx
+#: apps/web/src/pages/auth/AdminPage.tsx
 #: apps/web/src/pages/auth/Auth.tsx
+#: apps/web/src/pages/ConversationAsksPage.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
-#: apps/web/src/pages/koala-settings-sheet.tsx
 #: apps/web/src/pages/NavLinkPage.tsx
 #: apps/web/src/pages/plugins/AdminPluginsPage.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/plugins/parts.tsx
-#: apps/web/src/pages/practice-chat/PracticeChat.tsx
-#: apps/web/src/pages/projects/koala-project-new-chat.tsx
-#: apps/web/src/pages/projects/koala-project-page.tsx
-#: apps/web/src/pages/projects/koala-projects-archive.tsx
 #: apps/web/src/pages/routines/RoutineEditor.tsx
+#: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
-#: apps/web/src/pages/shell/koala-card.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 #: apps/web/src/pages/space/Board.tsx
 msgid "Back"
@@ -2968,9 +2926,9 @@ msgstr ""
 msgid "Back under the agent"
 msgstr ""
 
-#: apps/mobile/components/models/organization-model-settings.tsx
+#: apps/mobile/app/(settings)/organization/models.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-#: apps/web/src/pages/model-settings/organization-model-settings.tsx
+#: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 msgid "Base URL"
 msgstr "ベースURL"
 
@@ -2995,7 +2953,7 @@ msgstr "Basic認証（{username}）"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Beanie"
-msgstr ""
+msgstr "ニット帽"
 
 #: apps/mobile/components/integrations/add-custom-integration.tsx
 msgid "Bearer"
@@ -3014,7 +2972,7 @@ msgstr "Bearerトークン"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 msgid "Bearer token (optional)"
-msgstr ""
+msgstr "Bearerトークン（任意）"
 
 #: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
 msgid "Before turning it on: counts what a one-time tidy-up of today's memory would change. Numbers only, nothing is written."
@@ -3056,7 +3014,6 @@ msgstr "ブロック"
 #: apps/mobile/app/(settings)/approvals.tsx
 #: apps/mobile/lib/board/board.ts
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 #: apps/web/src/pages/space/ticket-status.ts
 msgid "Blocked"
 msgstr "ブロック中"
@@ -3115,7 +3072,6 @@ msgstr "ボット"
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-#: apps/web/src/pages/Shell.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
@@ -3203,7 +3159,7 @@ msgstr "ボットとブラウザ自動化"
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-disconnect.ts
 msgid "Bots and routines that rely on this connection may stop."
-msgstr ""
+msgstr "この接続を使用しているボットとルーティンが停止する可能性があります。"
 
 #: apps/mobile/lib/bots/bot-lifecycle.ts
 msgid "Bots and their own chats stay."
@@ -3244,7 +3200,7 @@ msgstr "Boundary name"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Bow tie"
-msgstr ""
+msgstr "蝶ネクタイ"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Brain label"
@@ -3293,6 +3249,7 @@ msgstr "Browser snapshot"
 msgid "budget used up"
 msgstr ""
 
+#: apps/web/src/components/computers/ComputerProviderSettings.tsx
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Built-in"
@@ -3342,7 +3299,7 @@ msgstr ""
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "Cached"
-msgstr ""
+msgstr "キャッシュ"
 
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Calendar options"
@@ -3444,8 +3401,8 @@ msgstr "画像を読み取れません"
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
-#: apps/mobile/app/(settings)/model-connection.tsx
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
+#: apps/mobile/app/(settings)/organization/models.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/(settings)/skill.tsx
@@ -3456,6 +3413,7 @@ msgstr "画像を読み取れません"
 #: apps/mobile/app/(settings)/wallet.tsx
 #: apps/mobile/app/artifact.tsx
 #: apps/mobile/app/artifacts.tsx
+#: apps/mobile/app/board.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/index.tsx
 #: apps/mobile/app/meeting-calendar.tsx
@@ -3468,24 +3426,28 @@ msgstr "画像を読み取れません"
 #: apps/mobile/app/routines.tsx
 #: apps/mobile/app/server.tsx
 #: apps/mobile/app/space-members.tsx
+#: apps/mobile/components/bots/login-bot-group.tsx
 #: apps/mobile/components/bots/profile-edit-dialog.tsx
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/mobile/components/computers/computer-home-versions.tsx
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
+#: apps/mobile/components/computers/computer-size-row.tsx
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/integrations/add-custom-integration.tsx
 #: apps/mobile/components/messages/message-action-menu.tsx
 #: apps/mobile/components/models/model-providers.tsx
-#: apps/mobile/components/models/organization-model-settings.tsx
 #: apps/mobile/components/settings/account-deletion.tsx
 #: apps/mobile/components/settings/space-bots-model.tsx
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/mobile/components/thread/quote-sheet.tsx
 #: apps/mobile/components/thread/selection-bar.tsx
+#: apps/mobile/components/thread/thread-pins.ts
 #: apps/mobile/components/ui/name-dialog-compose.tsx
 #: apps/mobile/components/ui/name-dialog.tsx
 #: apps/mobile/components/vault/confirm-identity.tsx
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
+#: apps/mobile/components/vault/credential-provider-vault.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/mobile/lib/bots/bot-lifecycle.ts
 #: apps/mobile/lib/cards/ask-action-label.ts
@@ -3500,37 +3462,23 @@ msgstr "画像を読み取れません"
 #: apps/web/src/components/billing/ModelCredits.tsx
 #: apps/web/src/components/billing/SpendingLimitSettings.tsx
 #: apps/web/src/components/ConfirmDialog.tsx
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
-#: apps/web/src/components/koala-access-boundaries.tsx
-#: apps/web/src/components/koala-access-ui.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/markdown-link-prompt.tsx
+#: apps/web/src/components/pages/PageAppButton.tsx
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
-#: apps/web/src/pages/consultant/ConsultantSettings.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
-#: apps/web/src/pages/model-settings/connection-controls.tsx
-#: apps/web/src/pages/model-settings/organization-model-settings.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx
-#: apps/web/src/pages/practice-chat/practice-chat-model.tsx
-#: apps/web/src/pages/projects/koala-project-dialogs.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
-#: apps/web/src/pages/shell/koala-card-identity.tsx
-#: apps/web/src/pages/shell/koala-chat-actions.tsx
-#: apps/web/src/pages/shell/koala-chats-agents.tsx
-#: apps/web/src/pages/shell/koala-chats-sharing.tsx
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
-#: apps/web/src/pages/shell/koala-check-dialog.tsx
-#: apps/web/src/pages/shell/koala-name-sheet.tsx
-#: apps/web/src/pages/shell/koala-teams.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Cancel"
@@ -3540,7 +3488,7 @@ msgstr "キャンセル"
 msgid "Cancel dictation"
 msgstr "音声入力をキャンセル"
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 msgid "Cancel invitation"
 msgstr "招待を取り消す"
@@ -3596,7 +3544,7 @@ msgstr "キャンセルしたトライアルにはコンピューター時間が
 
 #: packages/i18n/src/app-icon.ts
 msgid "Cap"
-msgstr ""
+msgstr "キャップ"
 
 #: apps/mobile/lib/vault/secret-destination.ts
 #: apps/mobile/lib/vault/vault.ts
@@ -3641,7 +3589,7 @@ msgstr "Change “{0}” everywhere?"
 #. placeholder {0}: titles[role]
 #: apps/web/src/pages/model-settings/media-model-settings.tsx
 msgid "Change {0}"
-msgstr ""
+msgstr "{0}を変更"
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Change {name}"
@@ -3673,7 +3621,6 @@ msgstr ""
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/change-password.tsx
 #: apps/mobile/app/(settings)/profile.tsx
-#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Change password"
 msgstr "パスワードを変更"
@@ -3716,13 +3663,7 @@ msgstr "変更中…"
 msgid "Chart failed to render: {error}"
 msgstr "チャートを表示できませんでした: {error}"
 
-#: apps/web/src/components/koala-use-files.tsx
-#: apps/web/src/pages/memory/MemoryAsk.tsx
-#: apps/web/src/pages/practice-chat/PracticeChat.tsx
-#: apps/web/src/pages/projects/koala-project-page.tsx
-#: apps/web/src/pages/projects/koala-projects-section.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/shell/koala-card.tsx
 msgid "Chat"
 msgstr "チャット"
 
@@ -3802,11 +3743,10 @@ msgstr "他のアプリからボットとチャットします。"
 msgid "Chat, {day}"
 msgstr "チャット、{day}"
 
-#: apps/web/src/lib/models/localized-provider-hint.ts
+#: packages/adapters/src/models/model-provider-registry.ts
 msgid "ChatGPT subscription"
 msgstr "ChatGPTサブスクリプション"
 
-#: apps/web/src/pages/projects/koala-project-page.tsx
 #: apps/web/src/pages/shell/app-rail.tsx
 #: packages/i18n/src/identity-display.ts
 msgid "Chats"
@@ -3814,7 +3754,7 @@ msgstr "チャット"
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "Chats and other work"
-msgstr ""
+msgstr "チャットとその他の作業"
 
 #: apps/web/src/pages/shell/koala-chat-shelves.tsx
 msgid "Chats in this section"
@@ -3856,7 +3796,7 @@ msgstr "確認に失敗しました: {0}"
 msgid "Check for updates"
 msgstr "アップデートを確認"
 
-#: apps/web/src/pages/shell/use-routine-editor.ts
+#: apps/web/src/lib/routines/routine-draft.ts
 msgid "Check in."
 msgstr "状況を確認してください。"
 
@@ -3873,14 +3813,16 @@ msgstr "サーバーのURLとネットワークを確認してから、もう一
 msgid "Check this yourself"
 msgstr "ご自身で確認してください"
 
+#: apps/web/src/components/pages/PageDrawing.tsx
 #: apps/web/src/components/pages/PageReviewHost.tsx
-#: apps/web/src/components/pages/PageView.tsx
 #: apps/web/src/components/pages/PageViewHost.tsx
+#: apps/web/src/pages/PageAppPage.tsx
 msgid "Check your connection and try again."
 msgstr "接続を確認して、もう一度お試しください。"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
+#: apps/web/src/pages/auth/Redeem.tsx
 msgid "Check your email"
 msgstr "メールを確認してください"
 
@@ -3942,7 +3884,7 @@ msgstr "新しいパスワードを設定"
 msgid "Choose a plan"
 msgstr "プランを選択"
 
-#: apps/mobile/components/models/organization-model-settings.tsx
+#: apps/mobile/app/(settings)/organization/models.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Choose a provider"
 msgstr "プロバイダーを選択"
@@ -3970,7 +3912,6 @@ msgstr "エージェントの耳、鼻、毛、色を選んでください。"
 
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Choose file"
 msgstr "ファイルを選択"
 
@@ -4046,7 +3987,7 @@ msgctxt "Koala nose"
 msgid "Classic nose"
 msgstr ""
 
-#: apps/web/src/lib/models/localized-provider-hint.ts
+#: packages/adapters/src/models/model-provider-registry.ts
 msgid "Claude subscription"
 msgstr "Claudeサブスクリプション"
 
@@ -4112,22 +4053,14 @@ msgstr ""
 #: apps/mobile/components/native/sheet-close-button.tsx
 #: apps/web/src/components/ErrorBoundary.tsx
 #: apps/web/src/components/I18nBootstrap.tsx
-#: apps/web/src/components/koala-access-ui.tsx
-#: apps/web/src/components/messages/ArtifactFileCard.tsx
 #: apps/web/src/components/WindowChrome.tsx
-#: apps/web/src/pages/consultant/ConsultantProfile.tsx
-#: apps/web/src/pages/memory/MemoryBottomSheet.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
-#: apps/web/src/pages/news/koala-news-entry-points.tsx
 #: apps/web/src/pages/routines/RoutineEditor.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/settings/PeerMessagesOverlay.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/chat/chat-find-bar.tsx
-#: apps/web/src/pages/shell/koala-chats-sharing.tsx
-#: apps/web/src/pages/shell/koala-sheet.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Close"
 msgstr "閉じる"
@@ -4169,7 +4102,6 @@ msgstr "連携を閉じる"
 msgid "Close MCP servers"
 msgstr "MCPサーバーを閉じる"
 
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 msgid "Close memory settings"
 msgstr "メモリ設定を閉じる"
@@ -4187,7 +4119,6 @@ msgstr "ナビゲーションを閉じる"
 msgid "Close page"
 msgstr "ページを閉じる"
 
-#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/side-panel.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
@@ -4251,11 +4182,6 @@ msgctxt "Koala tool name"
 msgid "Cloud agent status"
 msgstr "Cloud agent status"
 
-#: apps/mobile/app/(settings)/computers.tsx
-#: apps/web/src/components/computers/CloudComputerSizes.tsx
-msgid "Cloud computers"
-msgstr "クラウドコンピューター"
-
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/mobile/components/vault/confirm-identity.tsx
@@ -4265,11 +4191,12 @@ msgstr "クラウドコンピューター"
 msgid "Code"
 msgstr "コード"
 
-#: apps/web/src/pages/auth/Auth.tsx
+#: apps/web/src/components/account/EmailCodeInput.tsx
 msgctxt "email sign-in"
 msgid "Code"
 msgstr "コード"
 
+#: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Code from {host}"
 msgstr "{host}からのコード"
@@ -4297,9 +4224,7 @@ msgid "Collapse {name}"
 msgstr "{name}を折りたたむ"
 
 #: apps/mobile/components/bots/bot-look-picker.tsx
-#: apps/mobile/components/koala-appearance-picker.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
 msgid "Color"
 msgstr "色"
 
@@ -4375,7 +4300,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Communication"
-msgstr ""
+msgstr "コミュニケーション"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Compact"
@@ -4444,7 +4369,6 @@ msgstr "完了"
 #: apps/mobile/components/computers/computer-mode-picker.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
-#: apps/web/src/pages/shell/koala-card.tsx
 msgid "Computer"
 msgstr "コンピューター"
 
@@ -4585,19 +4509,20 @@ msgstr "このブラウザセッションからURLにアクセスできること
 #: apps/mobile/components/integrations/integration-catalog-search.tsx
 #: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/mobile/components/models/model-picker-list.tsx
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
+#: apps/mobile/components/vault/credential-provider-vault.tsx
 #: apps/mobile/lib/cards/app-connect.ts
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
-#: apps/web/src/pages/plugins/parts.tsx
-#: apps/web/src/pages/plugins/plugin-browse.tsx
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
-#: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Connect"
 msgstr "接続"
 
@@ -4651,7 +4576,7 @@ msgstr "先に音声プロバイダーを接続してください。"
 #: apps/mobile/lib/calls/call-language-preference.ts
 #: apps/web/src/lib/calls/dictation.ts
 msgid "Connect a voice provider that transcribes, or turn off automatic language detection in Voice settings."
-msgstr ""
+msgstr "文字起こしに対応した音声プロバイダーを接続するか、音声設定で言語の自動検出をオフにしてください。"
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
@@ -4724,7 +4649,7 @@ msgstr "このチャットでモデルを選ぶには、設定でサブスクリ
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Connected"
-msgstr ""
+msgstr "接続済み"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/computers.tsx
@@ -4735,17 +4660,11 @@ msgstr ""
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
-#: apps/web/src/pages/plugins/parts.tsx
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
-#: apps/web/src/pages/shell/koala-composer-mentions.ts
 msgid "Connected"
 msgstr "接続済み"
-
-#. placeholder {0}: selected.name
-#: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
-msgid "Connected {0}."
-msgstr "{0}を接続しました。"
 
 #: apps/mobile/components/cards/McpApprovalCard.tsx
 msgid "Connected."
@@ -4769,7 +4688,6 @@ msgstr "画面に接続中…"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
-#: apps/web/src/pages/plugins/parts.tsx
 #: apps/web/src/pages/plugins/source-form.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
@@ -4786,7 +4704,6 @@ msgid "Connection name"
 msgstr ""
 
 #: apps/mobile/app/(settings)/model-settings.tsx
-#: packages/i18n/src/koala-rpc-error.ts
 msgid "Connection not found"
 msgstr "接続が見つかりません"
 
@@ -4881,7 +4798,6 @@ msgstr "コンテキスト上限"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
-#: apps/web/src/pages/practice-chat/practice-chat-model.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Continue"
@@ -4932,11 +4848,10 @@ msgstr "コンテキストの保存と参照のために、会話、名前、検
 msgid "Conversations, names, memories, searches and bot and Space IDs are sent to store and recall context."
 msgstr "コンテキストの保存と参照のために、会話、名前、メモリ、検索内容、ボットとSpaceのIDが送信されます。"
 
-#: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/components/bots/bot-email.tsx
 #: apps/mobile/components/messages/code-copy-button.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
-#: apps/web/src/components/koala-access-email.tsx
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 #: apps/web/src/components/messages/ArtifactFileCard.tsx
 #: apps/web/src/components/messages/markdown-copy.tsx
 #: apps/web/src/components/pages/PagePeople.tsx
@@ -4946,11 +4861,8 @@ msgstr "コンテキストの保存と参照のために、会話、名前、メ
 #: apps/web/src/components/spaces/InviteDialog.tsx
 #: apps/web/src/components/vault/BotEmailAddresses.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
-#: apps/web/src/pages/model-settings/connection-controls.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
-#: apps/web/src/pages/shell/chat/koala-message-sheet.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Copied"
@@ -4960,17 +4872,14 @@ msgstr "コピーしました"
 msgid "Copied, open again"
 msgstr "コピーしました。もう一度開く"
 
-#: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/components/cards/run-error-sheet.tsx
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/mobile/components/thread/selection-bar.tsx
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
-#: apps/web/src/components/koala-access-email.tsx
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
-#: apps/web/src/pages/model-settings/connection-controls.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
-#: apps/web/src/pages/shell/chat/koala-message-sheet.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Copy"
 msgstr "コピー"
@@ -5001,6 +4910,7 @@ msgstr "{name}をコピー"
 msgid "Copy code"
 msgstr "コードをコピー"
 
+#: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Copy code and open"
 msgstr "コードをコピーして開く"
@@ -5016,7 +4926,7 @@ msgstr "招待リンクをコピー"
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Copy it now. It won't be shown again."
-msgstr ""
+msgstr "今すぐコピーしてください。再表示されません。"
 
 #: apps/mobile/components/thread/routine-event-row.tsx
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
@@ -5028,7 +4938,6 @@ msgstr "キーをコピー"
 #: apps/web/src/components/pages/PublicPageShell.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
 #: apps/web/src/components/spaces/InviteDialog.tsx
-#: apps/web/src/pages/guide/KoalaGuidePage.tsx
 msgid "Copy link"
 msgstr "リンクをコピー"
 
@@ -5124,7 +5033,7 @@ msgstr "このアプリを承認できませんでした"
 msgid "Could not bring the cleaning back. Try again."
 msgstr "クリーンアップを元に戻せませんでした。もう一度お試しください。"
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 msgid "Could not cancel invitation"
 msgstr "招待を取り消せませんでした"
 
@@ -5141,7 +5050,7 @@ msgstr ""
 msgid "Could not change"
 msgstr "変更できませんでした"
 
-#: apps/mobile/app/(settings)/computers.tsx
+#: apps/mobile/components/computers/computer-size-row.tsx
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Could not change computer size"
 msgstr "コンピューターのサイズを変更できませんでした"
@@ -5160,7 +5069,7 @@ msgstr "言語を変更できませんでした"
 msgid "Could not change password"
 msgstr "パスワードを変更できませんでした"
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 msgid "Could not change role"
 msgstr "役割を変更できませんでした"
 
@@ -5274,7 +5183,7 @@ msgstr "アップデートを完了できませんでした。もう一度お試
 #: apps/mobile/components/integrations/integration-catalog-search.tsx
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
-#: apps/web/src/pages/integrations/SlackInstallCallback.tsx
+#: apps/web/src/pages/integrations/ConnectionCallback.tsx
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Could not connect"
 msgstr "接続できませんでした"
@@ -5318,6 +5227,7 @@ msgstr "コンピューターの画面に接続できませんでした"
 #: apps/web/src/lib/auth/account-security.ts
 #: apps/web/src/lib/auth/sso-flow.ts
 #: apps/web/src/pages/auth/Auth.tsx
+#: apps/web/src/pages/auth/Redeem.tsx
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 #: packages/i18n/src/user-error.ts
 msgid "Could not continue"
@@ -5325,7 +5235,6 @@ msgstr "続行できませんでした"
 
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/app/pages.tsx
-#: apps/web/src/pages/guide/KoalaGuidePage.tsx
 msgid "Could not copy the link."
 msgstr "リンクをコピーできませんでした。"
 
@@ -5341,7 +5250,7 @@ msgstr "ボットを作成できませんでした"
 
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Could not create bots"
-msgstr ""
+msgstr "ボットを作成できませんでした"
 
 #: apps/mobile/app/new-group.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
@@ -5459,6 +5368,7 @@ msgstr "このアーティファクトを削除できませんでした"
 msgid "Could not delete this artifact."
 msgstr "このアーティファクトを削除できませんでした。"
 
+#: apps/mobile/app/meeting-transcript.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
 msgid "Could not delete transcript"
 msgstr "文字起こしを削除できませんでした"
@@ -5468,6 +5378,7 @@ msgid "Could not dictate"
 msgstr "音声入力できませんでした"
 
 #: apps/mobile/app/(settings)/voice.tsx
+#: apps/web/src/components/settings/McpClientsSettings.tsx
 msgid "Could not disconnect"
 msgstr "切断できませんでした"
 
@@ -5504,15 +5415,15 @@ msgstr "{name}をダウンロードできませんでした。もう一度お試
 
 #: apps/mobile/components/media/image-artifact-viewer.tsx
 msgid "Could not download image"
-msgstr ""
+msgstr "画像をダウンロードできませんでした"
 
 #: apps/mobile/app/artifact.tsx
 msgid "Could not download this artifact"
-msgstr ""
+msgstr "このアーティファクトをダウンロードできませんでした"
 
 #: apps/mobile/components/bots/bot-profile-menu.tsx
 msgid "Could not duplicate bot"
-msgstr ""
+msgstr "ボットを複製できませんでした"
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
@@ -5557,7 +5468,7 @@ msgstr "コネクタをインストールできませんでした"
 msgid "Could not install plugin"
 msgstr "プラグインをインストールできませんでした"
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
@@ -5570,6 +5481,7 @@ msgid "Could not leave space"
 msgstr "スペースから退出できませんでした"
 
 #: apps/mobile/app/(settings)/computers.tsx
+#: apps/mobile/app/(settings)/space.tsx
 #: apps/mobile/components/ui/app-error-boundary.tsx
 #: apps/mobile/lib/account/user-devices.ts
 #: apps/web/src/components/account/PasskeySettings.tsx
@@ -5651,6 +5563,7 @@ msgstr "コンピューターの設定を読み込めませんでした"
 msgid "Could not load consultants."
 msgstr ""
 
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "Could not load credentials."
 msgstr "認証情報を読み込めませんでした。"
@@ -5694,14 +5607,15 @@ msgstr "連携を読み込めませんでした"
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Could not load MCP servers"
 msgstr "MCPサーバーを読み込めませんでした"
 
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Could not load MCP servers."
-msgstr ""
+msgstr "MCPサーバーを読み込めませんでした。"
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
@@ -5746,7 +5660,7 @@ msgstr "Could not load people. Try again."
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
 msgid "Could not load permissions"
-msgstr ""
+msgstr "権限を読み込めませんでした"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Could not load permissions."
@@ -5823,7 +5737,6 @@ msgid "Could not load this chat."
 msgstr "このチャットを読み込めませんでした。"
 
 #: apps/web/src/components/messages/ArtifactFileCard.tsx
-#: apps/web/src/components/messages/PdfViewer.tsx
 msgid "Could not load this file."
 msgstr "このファイルを読み込めませんでした。"
 
@@ -5934,7 +5847,9 @@ msgid "Could not play a test clip"
 msgstr "テスト音声を再生できませんでした"
 
 #: apps/mobile/components/media/audio-attachment.tsx
+#: apps/mobile/components/media/video-attachment.tsx
 #: apps/mobile/lib/voice/voice.ts
+#: apps/web/src/components/messages/ArtifactFileCard.tsx
 #: apps/web/src/lib/calls/tts.ts
 msgid "Could not play that clip."
 msgstr "そのクリップを再生できませんでした。"
@@ -5960,13 +5875,13 @@ msgstr "モデルサーバーに接続できませんでした。"
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 #: apps/web/src/lib/computers/computer-sandbox.ts
 #: apps/web/src/pages/auth/Auth.tsx
-#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: packages/i18n/src/user-error.ts
 msgid "Could not reach the server"
 msgstr "サーバーに接続できませんでした"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/web/src/pages/model-settings/use-model-connection-form.ts
 msgid "Could not reach this model server"
 msgstr "このモデルサーバーに接続できませんでした"
 
@@ -5977,7 +5892,7 @@ msgstr "これらのファイルを読み込めませんでした"
 
 #: apps/web/src/pages/auth/Redeem.tsx
 msgid "Could not redeem the code"
-msgstr ""
+msgstr "コードを引き換えられませんでした"
 
 #: apps/mobile/lib/board/board.ts
 msgid "Could not refresh the board. {detail}"
@@ -6000,7 +5915,7 @@ msgstr "削除できませんでした"
 msgid "Could not remove connector"
 msgstr "コネクタを削除できませんでした"
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
@@ -6034,6 +5949,7 @@ msgid "Could not remove the credential"
 msgstr "認証情報を削除できませんでした"
 
 #: apps/mobile/app/(settings)/vault.tsx
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
 msgid "Could not remove the item"
 msgstr "項目を削除できませんでした"
 
@@ -6114,14 +6030,16 @@ msgstr "ルーティンを実行できませんでした"
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/team-conversation.tsx
-#: apps/mobile/app/bot-settings.tsx
+#: apps/mobile/app/(settings)/this-phone.tsx
+#: apps/mobile/components/thread/thread-pins.ts
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
+#: apps/web/src/pages/shell/chat/message-pins.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
 #: apps/web/src/pages/space/KnowledgeSection.tsx
@@ -6156,15 +6074,17 @@ msgstr "モデルを保存できませんでした"
 msgid "Could not save model settings"
 msgstr "モデルの設定を保存できませんでした"
 
-#: apps/mobile/components/models/organization-model-settings.tsx
-#: apps/web/src/pages/model-settings/organization-model-settings.tsx
+#: apps/mobile/app/(settings)/organization/models.tsx
+#: apps/mobile/components/models/model-role-settings.tsx
+#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
+#: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 msgid "Could not save organization model"
-msgstr ""
+msgstr "組織モデルを保存できませんでした"
 
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
 msgid "Could not save permission"
-msgstr ""
+msgstr "権限を保存できませんでした"
 
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/shell/use-routine-editor.ts
@@ -6221,6 +6141,7 @@ msgstr "回答を保存できませんでした。もう一度お試しくださ
 msgid "Could not save the check. Try again."
 msgstr "チェックを保存できませんでした。もう一度お試しください。"
 
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "Could not save the credential"
 msgstr "認証情報を保存できませんでした"
@@ -6285,6 +6206,7 @@ msgid "Could not send the message."
 msgstr ""
 
 #: apps/mobile/components/media/audio-attachment.tsx
+#: apps/mobile/components/media/video-attachment.tsx
 msgid "Could not share file"
 msgstr "ファイルを共有できませんでした"
 
@@ -6292,7 +6214,7 @@ msgstr "ファイルを共有できませんでした"
 msgid "Could not share image"
 msgstr "画像を共有できませんでした"
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 msgid "Could not share invite link"
 msgstr "招待リンクを共有できませんでした"
 
@@ -6361,7 +6283,7 @@ msgstr "ティーチングを開始できませんでした"
 
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Could not start the call"
-msgstr ""
+msgstr "通話を開始できませんでした"
 
 #: apps/web/src/pages/projects/koala-project-new-chat.tsx
 msgid "Could not start the chat."
@@ -6429,7 +6351,7 @@ msgstr "文字起こしできませんでした。"
 
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Could not try again"
-msgstr ""
+msgstr "再試行できませんでした"
 
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Could not update"
@@ -6518,7 +6440,7 @@ msgstr ""
 #: apps/mobile/app/(settings)/app-icon.tsx
 #: apps/web/src/pages/settings/AppIconPicker.tsx
 msgid "Couldn't change the app icon"
-msgstr ""
+msgstr "アプリアイコンを変更できませんでした"
 
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Couldn't copy. Select the link and copy it."
@@ -6550,7 +6472,7 @@ msgstr "ウォレットを読み込めませんでした"
 
 #: apps/mobile/components/thread/thread-error-notice.tsx
 msgid "Couldn't refresh. Showing the last loaded messages."
-msgstr ""
+msgstr "更新できませんでした。最後に読み込んだメッセージを表示しています。"
 
 #: apps/mobile/app/computer.tsx
 msgid "Couldn't start the computer"
@@ -6626,7 +6548,7 @@ msgstr ""
 #: apps/mobile/components/integrations/add-custom-integration.tsx
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "Create a personal access token"
-msgstr ""
+msgstr "個人アクセストークンを作成"
 
 #. placeholder {0}: bot.name
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
@@ -6679,7 +6601,7 @@ msgstr ""
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Create key"
-msgstr ""
+msgstr "キーを作成"
 
 #: apps/mobile/app/new-organization.tsx
 #: apps/web/src/components/spaces/CreateOrganizationDialog.tsx
@@ -6823,7 +6745,6 @@ msgstr "現在"
 #: apps/mobile/app/(settings)/change-password.tsx
 #: apps/mobile/components/settings/account-deletion.tsx
 #: apps/web/src/components/account/AccountAccess.tsx
-#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Current password"
 msgstr "現在のパスワード"
@@ -6867,7 +6788,6 @@ msgid "Customize {setting}"
 msgstr "{setting}をカスタマイズ"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Customize bot avatar"
 msgstr "ボットのアバターをカスタマイズ"
 
@@ -6895,7 +6815,7 @@ msgstr "ダーク"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Data"
-msgstr ""
+msgstr "データ"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Data"
@@ -6908,7 +6828,7 @@ msgstr "期間"
 #. js-lingui-explicit-id
 #: packages/i18n/src/billing.ts
 msgid "/ITcnz"
-msgstr ""
+msgstr "日"
 
 #: packages/i18n/src/cron.ts
 msgid "day"
@@ -6960,8 +6880,6 @@ msgstr "拒否済み"
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
-#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Default"
 msgstr "デフォルト"
 
@@ -6969,16 +6887,6 @@ msgstr "デフォルト"
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 msgid "Default ({0})"
 msgstr "デフォルト（{0}）"
-
-#~ msgid "Default ({defaultLabel})"
-#~ msgstr "デフォルト（{defaultLabel}）"
-
-#~ msgid "Default ({level})"
-#~ msgstr "デフォルト（{level}）"
-
-#: apps/web/src/pages/model-settings/deployment-model-settings.tsx
-msgid "Default for everyone"
-msgstr "全員のデフォルト"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Default from Hermes"
@@ -6990,7 +6898,7 @@ msgstr "OpenClawの初期設定"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
-#: apps/mobile/app/(settings)/organization.tsx
+#: apps/mobile/app/(settings)/organization/index.tsx
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/(settings)/skill.tsx
 #: apps/mobile/app/(settings)/space.tsx
@@ -7013,16 +6921,11 @@ msgstr "OpenClawの初期設定"
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
-#: apps/web/src/pages/projects/koala-project-actions.tsx
-#: apps/web/src/pages/projects/koala-project-dialogs.tsx
 #: apps/web/src/pages/routines/RoutineEditor.tsx
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
-#: apps/web/src/pages/shell/koala-chat-actions.tsx
-#: apps/web/src/pages/shell/koala-check-row.tsx
-#: apps/web/src/pages/shell/koala-check-tab.tsx
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
@@ -7063,11 +6966,9 @@ msgstr "{0}を削除"
 #. placeholder {0}: bot.name
 #. placeholder {0}: deleting.name
 #. placeholder {0}: item.name
-#: apps/web/src/components/koala-access-teams.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
-#: apps/web/src/pages/shell/koala-teams.tsx
 msgid "Delete {0}?"
 msgstr "{0}を削除しますか？"
 
@@ -7122,14 +7023,14 @@ msgstr "グループを削除"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Delete login"
-msgstr ""
+msgstr "ログインを削除"
 
 #: apps/mobile/lib/bots/bot-lifecycle.ts
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Delete memories too"
 msgstr "メモリも削除"
 
-#: apps/mobile/app/(settings)/organization.tsx
+#: apps/mobile/app/(settings)/organization/index.tsx
 #: apps/mobile/app/paywall.tsx
 #: apps/web/src/components/account/AccountMenu.tsx
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
@@ -7176,7 +7077,7 @@ msgstr "この共有項目を削除しますか？"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Delete this shared login and its session?"
-msgstr ""
+msgstr "この共有ログインとそのセッションを削除しますか？"
 
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
@@ -7245,7 +7146,6 @@ msgstr "削除コード"
 
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/web/src/components/messages/AskCard.tsx
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 msgid "Denied"
 msgstr "拒否済み"
 
@@ -7255,7 +7155,7 @@ msgstr ""
 
 #: apps/mobile/lib/cards/ask-action-label.ts
 #: apps/web/src/components/messages/AskCard.tsx
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
+#: apps/web/src/pages/auth/McpConsent.tsx
 msgid "Deny"
 msgstr "拒否"
 
@@ -7266,7 +7166,7 @@ msgstr "説明"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Design"
-msgstr ""
+msgstr "デザイン"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Desktop app"
@@ -7281,7 +7181,6 @@ msgid "Desktop update"
 msgstr "デスクトップの更新"
 
 #: apps/mobile/components/thread/thread-error-notice.tsx
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Details"
@@ -7290,12 +7189,12 @@ msgstr "詳細"
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Detect call language automatically"
-msgstr ""
+msgstr "通話の言語を自動で検出"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Developer"
-msgstr ""
+msgstr "開発者"
 
 #: apps/mobile/app/bot-settings.tsx
 msgid "Device voice"
@@ -7345,7 +7244,7 @@ msgstr "ツールを無効にする"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Disabled"
-msgstr ""
+msgstr "無効"
 
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
 msgid "Disabled for this entire installation."
@@ -7373,7 +7272,7 @@ msgstr "録音を破棄"
 
 #: apps/web/src/pages/routines/RoutineEditor.tsx
 msgid "Discard unsaved changes?"
-msgstr ""
+msgstr "保存されていない変更を破棄しますか？"
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
@@ -7386,11 +7285,17 @@ msgstr "破棄済み"
 #: apps/mobile/app/(settings)/wallet.tsx
 #: apps/mobile/app/meeting-calendar.tsx
 #: apps/mobile/components/models/model-providers.tsx
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/lib/models/model-disconnect.ts
+#: apps/web/src/components/computers/ComputerProviderSettings.tsx
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+#: apps/web/src/components/settings/McpClientsSettings.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
+#: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Disconnect"
 msgstr "切断"
@@ -7400,7 +7305,9 @@ msgid "Disconnect {disconnectName}?"
 msgstr "{disconnectName}を切断しますか？"
 
 #: apps/mobile/app/(settings)/wallet.tsx
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/lib/models/model-disconnect.ts
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
 msgid "Disconnect {name}?"
 msgstr "{name}を切断しますか？"
@@ -7420,10 +7327,6 @@ msgstr "カレンダーを切断しますか？"
 msgid "Disconnect Self-hosted"
 msgstr "セルフホストを切断"
 
-#: apps/web/src/pages/model-settings/use-model-settings.ts
-msgid "Disconnected {disconnectName}."
-msgstr "{disconnectName}を切断しました。"
-
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "Disconnected {provider}."
 msgstr "{provider}を切断しました。"
@@ -7436,6 +7339,7 @@ msgstr "カレンダーを切断中…"
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Disconnecting…"
 msgstr "切断中…"
@@ -7453,8 +7357,6 @@ msgstr "切断中…"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
-#: apps/web/src/pages/shell/koala-chat-top.tsx
-#: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Dismiss"
 msgstr "閉じる"
 
@@ -7466,7 +7368,7 @@ msgstr "エラーを閉じる"
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Dismiss request"
-msgstr ""
+msgstr "リクエストを閉じる"
 
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/mobile/components/thread/message-bubble.tsx
@@ -7599,25 +7501,24 @@ msgid "done"
 msgstr ""
 
 #: apps/mobile/app/(settings)/vault.tsx
+#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/cards/ComputerCard.tsx
 #: apps/mobile/components/cards/ImportSetupCard.tsx
 #: apps/mobile/components/messages/select-text-sheet.tsx
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/mobile/components/thread/routine-event-row.tsx
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/mobile/lib/board/board.ts
 #: apps/web/src/components/computers/ComputerCard.tsx
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 #: apps/web/src/components/messages/ToolActivityDisclosure.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
-#: apps/web/src/components/settings/AccountDataSettings.tsx
+#: apps/web/src/components/teach/SkillDraftCard.tsx
 #: apps/web/src/components/vault/VaultImport.tsx
-#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
-#: apps/web/src/pages/projects/koala-project-dialogs.tsx
-#: apps/web/src/pages/projects/koala-project-stage.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/bots/grok-bot-picker.tsx
+#: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
-#: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/space/ticket-status.ts
 #: packages/i18n/src/activity.ts
 msgid "Done"
@@ -7643,17 +7544,13 @@ msgid "Downgrade at renewal"
 msgstr "更新時にダウングレード"
 
 #: apps/mobile/app/artifact.tsx
-#: apps/web/src/components/koala-use-files.tsx
-#: apps/web/src/components/messages/ArtifactFileCard.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Download"
 msgstr "ダウンロード"
 
 #. placeholder {0}: props.name
-#. placeholder {0}: source.title
 #: apps/web/src/components/messages/ArtifactFileCard.tsx
-#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx
 msgid "Download {0}"
 msgstr "{0}をダウンロード"
 
@@ -7682,10 +7579,6 @@ msgstr "下書きの準備完了"
 msgid "Draft revision"
 msgstr "改訂版の下書き"
 
-#: apps/web/src/components/teach/SkillDraftCard.tsx
-msgid "Draft skill"
-msgstr "スキルの下書き"
-
 #: apps/web/src/components/koala-access-email.tsx
 msgid "Draft, not sent"
 msgstr "Draft, not sent"
@@ -7695,7 +7588,6 @@ msgid "Drafts without sending"
 msgstr "Drafts without sending"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Drag, drop, or paste an image"
 msgstr "画像をドラッグ＆ドロップまたは貼り付け"
 
@@ -7765,13 +7657,14 @@ msgstr "耳: {0}"
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/web/src/components/billing/SpendingLimitSettings.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/messages/AskCard.tsx
+#: apps/web/src/components/teach/SkillDraftCard.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/shell/koala-card.tsx
-#: apps/web/src/pages/shell/koala-check-row.tsx
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Edit"
 msgstr "編集"
 
@@ -7811,7 +7704,7 @@ msgstr "ルーティンを編集"
 msgid "Edit the check"
 msgstr "チェックを編集"
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/app/space-members.tsx
@@ -7823,11 +7716,10 @@ msgstr "チェックを編集"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/pages/auth/AdminAccessPage.tsx
 #: apps/web/src/pages/auth/Auth.tsx
-#: apps/web/src/pages/consultant/ConsultantInvite.tsx
-#: apps/web/src/pages/consultant/ConsultantProfile.tsx
 msgid "Email"
 msgstr "メールアドレス"
 
+#: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgctxt "routine trigger"
@@ -7885,7 +7777,7 @@ msgstr "End call"
 
 #: apps/mobile/components/routines/routine-end-date.tsx
 msgid "End date"
-msgstr ""
+msgstr "終了日"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "End user ID"
@@ -7991,7 +7883,6 @@ msgid "erased in {days} days"
 msgstr ""
 
 #: apps/web/src/lib/chat/roster-status.ts
-#: apps/web/src/pages/shell/koala-card.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "Error"
 msgstr "エラー"
@@ -8034,10 +7925,6 @@ msgstr "{n}時間ごと、{minute}分"
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Every action of {app}"
 msgstr ""
-
-#: apps/web/src/pages/space/KnowledgeSection.tsx
-msgid "Every bot in this space reads these notes and keeps them up to date."
-msgstr "このスペースのすべてのボットがこのメモを読み、最新の状態に保ちます。"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/lib/routines/cron.ts
@@ -8198,11 +8085,8 @@ msgstr "有効期限"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/components/audit/AuditLog.tsx
-#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/components/settings/AccountDataSettings.tsx
-#: apps/web/src/pages/projects/koala-project-actions.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
-#: apps/web/src/pages/shell/koala-chat-actions.tsx
 msgid "Export"
 msgstr "エクスポート"
 
@@ -8274,7 +8158,6 @@ msgstr ""
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
-#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 #: packages/i18n/src/activity.ts
 msgid "Failed"
 msgstr "失敗"
@@ -8294,10 +8177,6 @@ msgstr "停止できませんでした"
 msgid "Failed."
 msgstr "失敗しました。"
 
-#: apps/web/src/components/teach/SkillDraftCard.tsx
-msgid "Failure handling"
-msgstr "失敗時の対応"
-
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
 msgid "Feedback"
@@ -8305,7 +8184,7 @@ msgstr "Feedback"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Feet"
-msgstr ""
+msgstr "足"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Fields to compare (optional)"
@@ -8377,7 +8256,7 @@ msgstr "フィルター"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Finance"
-msgstr ""
+msgstr "財務"
 
 #: apps/web/src/components/pages/PagesList.tsx
 msgid "Find a page"
@@ -8406,7 +8285,7 @@ msgstr "ブラウザで接続を完了してから、このページを更新し
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 msgid "Finish connecting in the browser. If the connection stays pending, select Reconnect."
-msgstr ""
+msgstr "ブラウザで接続を完了してください。接続が保留中のままの場合は、「再接続」を選択してください。"
 
 #: apps/mobile/components/cards/McpApprovalCard.tsx
 msgid "Finish MCP authorization in the web app."
@@ -8424,7 +8303,7 @@ msgstr "ブラウザでログインを完了してください:"
 #. placeholder {0}: item.name
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Finish signing in to {0} in the browser. If the connection stays pending, select Reconnect."
-msgstr ""
+msgstr "ブラウザで{0}へのログインを完了してください。接続が保留中のままの場合は、「再接続」を選択してください。"
 
 #: apps/web/src/lib/models/model-connection-preflight.ts
 msgid "Finish subscription sign-in, then test again."
@@ -8455,7 +8334,7 @@ msgstr ""
 
 #: packages/i18n/src/app-icon.ts
 msgid "Flower"
-msgstr ""
+msgstr "花"
 
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Focus message"
@@ -8535,6 +8414,7 @@ msgid "Free"
 msgstr "無料"
 
 #: apps/web/src/pages/auth/AdminAccessPage.tsx
+#: apps/web/src/pages/auth/AdminPage.tsx
 msgid "Free access"
 msgstr "無料アクセス"
 
@@ -8571,7 +8451,6 @@ msgctxt "Koala ears"
 msgid "Fringed"
 msgstr "ふさふさの耳"
 
-#: apps/web/src/pages/consultant/ConsultantShell.tsx
 #: apps/web/src/pages/space/ActivityList.tsx
 msgid "From"
 msgstr "開始日"
@@ -8630,7 +8509,6 @@ msgstr "すべての機能を無料で利用"
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
-#: apps/web/src/pages/consultant/ConsultantInvite.tsx
 msgid "Full name"
 msgstr "氏名"
 
@@ -8689,6 +8567,7 @@ msgstr "Generate video"
 msgid "Get a free month for each friend who starts a trial."
 msgstr "友だちがトライアルを開始するたびに、1か月無料になります。"
 
+#: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Get a new code"
 msgstr "新しいコードを取得"
@@ -8804,7 +8683,6 @@ msgstr ""
 #: apps/mobile/lib/thread/send/thread-send.ts
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/shell/chat/chat-header.tsx
-#: apps/web/src/pages/shell/koala-composer-mentions.ts
 #: apps/web/src/pages/shell/side-panel.tsx
 #: packages/i18n/src/identity-display.ts
 #: packages/i18n/src/search.ts
@@ -8823,7 +8701,6 @@ msgstr "グループが見つかりません"
 #: apps/mobile/app/group-settings.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
 #: apps/mobile/components/thread/header/thread-header-right.tsx
-#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 msgid "Group settings"
 msgstr "グループ設定"
@@ -8884,7 +8761,7 @@ msgstr "触覚フィードバック"
 
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Hardware keyboard"
-msgstr ""
+msgstr "ハードウェアキーボード"
 
 #: apps/web/src/pages/settings/koala-johnny-review-settings.tsx
 msgid "Have Johnny check now"
@@ -8927,11 +8804,11 @@ msgstr "ヘッダー"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Heading after sign-in"
-msgstr ""
+msgstr "ログイン後の見出し"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Headphones"
-msgstr ""
+msgstr "ヘッドホン"
 
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
@@ -8972,7 +8849,6 @@ msgid "Hi, this is how I'll sound."
 msgstr "こんにちは、私の声はこんな感じです。"
 
 #: apps/mobile/components/vault/login-fields-editor.tsx
-#: apps/web/src/components/koala-access-agent.tsx
 #: apps/web/src/components/vault/LoginFieldsInput.tsx
 msgid "Hidden"
 msgstr "非表示"
@@ -8983,7 +8859,7 @@ msgstr "非表示"
 
 #: apps/mobile/components/vault/login-fields-editor.tsx
 msgid "Hide {field}"
-msgstr ""
+msgstr "{field}を非表示"
 
 #: apps/mobile/components/thread/message-bubble.tsx
 msgid "Hide {label}"
@@ -9093,10 +8969,6 @@ msgstr "頻度"
 msgid "How other bots see it"
 msgstr "他のボットからの見え方"
 
-#: apps/web/src/components/teach/SkillDraftCard.tsx
-msgid "How to check"
-msgstr "確認方法"
-
 #: apps/web/src/pages/news/KoalaNews.tsx
 msgid "How to use it"
 msgstr ""
@@ -9141,6 +9013,7 @@ msgstr ""
 msgid "I’m done"
 msgstr "完了しました"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Icon set"
 msgstr "アイコンセット"
@@ -9171,6 +9044,8 @@ msgid "Ignore"
 msgstr "無視"
 
 #: apps/mobile/components/thread/message-bubble.tsx
+#: apps/mobile/components/thread/thread-pins.ts
+#: apps/web/src/pages/shell/chat/message-pins.tsx
 msgid "Image"
 msgstr "画像"
 
@@ -9186,17 +9061,16 @@ msgstr "このモデルでは画像入力が設定されていません。"
 #: apps/mobile/components/models/media-model-settings.tsx
 #: apps/web/src/pages/model-settings/media-model-settings.tsx
 msgid "Image model"
-msgstr ""
+msgstr "画像モデル"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Image upload area"
 msgstr "画像アップロードエリア"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/components/billing/PlanUsage.tsx
 msgid "Images and video"
-msgstr ""
+msgstr "画像と動画"
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/web/src/components/settings/AccountDataSettings.tsx
@@ -9207,6 +9081,7 @@ msgstr "インポート"
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 #: apps/web/src/pages/shell/bots/agent-import-dialog.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
+#: apps/web/src/pages/shell/bots/bot-picker.tsx
 #: apps/web/src/pages/shell/use-palette-actions.ts
 msgid "Import an agent"
 msgstr "エージェントをインポート"
@@ -9225,17 +9100,18 @@ msgstr "データをインポート"
 msgid "Important outcomes"
 msgstr ""
 
-#: apps/web/src/pages/shell/bots/grok-bot-picker.tsx
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+#: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Imported"
-msgstr ""
+msgstr "インポート済み"
 
 #: apps/web/src/components/koala-use-archive-title.ts
 msgid "Imported private archive"
 msgstr "インポートされた非公開アーカイブ"
 
-#: apps/web/src/pages/shell/bots/grok-bot-picker.tsx
+#: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Importing…"
-msgstr ""
+msgstr "インポート中…"
 
 #: apps/web/src/pages/projects/koala-project-page.tsx
 msgid "in {days} days"
@@ -9255,7 +9131,6 @@ msgid "in progress"
 msgstr ""
 
 #: apps/mobile/lib/board/board.ts
-#: apps/web/src/pages/projects/koala-project-stage.tsx
 #: apps/web/src/pages/space/ticket-status.ts
 msgid "In progress"
 msgstr "進行中"
@@ -9266,7 +9141,7 @@ msgid "In review"
 msgstr "レビュー中"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "In the meeting"
 msgstr "会議に参加中"
 
@@ -9281,7 +9156,7 @@ msgstr "このボット内"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "In this chat"
-msgstr ""
+msgstr "このチャット内"
 
 #: apps/web/src/pages/practice-chat/practice-chat-manage.tsx
 msgid "In this chat the agent reads only this practice, and only what the accountant may read too. The client company pays with the model it selected for practices."
@@ -9293,7 +9168,7 @@ msgstr ""
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 msgid "In use"
-msgstr ""
+msgstr "使用中"
 
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
 msgid "Inactive"
@@ -9330,14 +9205,10 @@ msgstr ""
 msgid "Input"
 msgstr "入力"
 
-#: apps/web/src/components/teach/SkillDraftCard.tsx
-msgid "Inputs"
-msgstr "入力"
-
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "Install for organization"
-msgstr ""
+msgstr "組織にインストール"
 
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Install update"
@@ -9369,8 +9240,6 @@ msgstr "instructions"
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
-#: apps/web/src/components/koala-access-boundaries.tsx
-#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
@@ -9453,12 +9322,10 @@ msgstr "招待を送信しました"
 msgid "Invitations waiting"
 msgstr ""
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/mobile/app/space-members.tsx
-#: apps/web/src/components/koala-access-company.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
-#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx
 msgid "Invite"
 msgstr "招待"
 
@@ -9491,7 +9358,7 @@ msgstr "招待リンク"
 msgid "Invite link copied"
 msgstr "招待リンクをコピーしました"
 
-#: apps/mobile/app/(settings)/organization.tsx
+#: apps/mobile/app/(settings)/organization/index.tsx
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 msgid "Invite people"
 msgstr "メンバーを招待"
@@ -9500,14 +9367,14 @@ msgstr "メンバーを招待"
 msgid "Invite the accountant"
 msgstr ""
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 msgid "Invited"
 msgstr "招待済み"
 
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Isolated preview: no access to your account"
-msgstr ""
+msgstr "分離されたプレビュー: アカウントにはアクセスできません"
 
 #: apps/web/src/components/koala-access-boundaries.tsx
 msgid "It can do only the checked things."
@@ -9548,6 +9415,7 @@ msgid "It is using your model."
 msgstr ""
 
 #: apps/web/src/components/pages/PageViewHost.tsx
+#: apps/web/src/pages/PageAppPage.tsx
 msgid "It may have been deleted, or it belongs to someone else."
 msgstr "削除されたか、別のユーザーのページの可能性があります。"
 
@@ -9698,17 +9566,17 @@ msgid "Join meeting"
 msgstr "会議に参加"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Join this meeting"
 msgstr "この会議に参加"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Join this series"
 msgstr "このシリーズに参加"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Joining…"
 msgstr "参加中…"
 
@@ -9733,7 +9601,7 @@ msgstr "返信元のメッセージへ移動: {excerpt}"
 #: apps/web/src/components/integrations/connection-owner-picker.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Just me"
-msgstr ""
+msgstr "自分のみ"
 
 #: packages/i18n/src/activity.ts
 msgid "just now"
@@ -9769,7 +9637,7 @@ msgstr "ツールの結果をそのまま保持"
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Key name"
-msgstr ""
+msgstr "キー名"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Key options"
@@ -9919,7 +9787,6 @@ msgstr "会話から学習"
 #: apps/mobile/app/space-members.tsx
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
-#: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "Leave"
 msgstr "退出"
 
@@ -9955,7 +9822,7 @@ msgid "Leave this chat?"
 msgstr "Leave this chat?"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Leaving…"
 msgstr "退出中…"
 
@@ -10188,7 +10055,7 @@ msgstr "モデルカタログを読み込み中…"
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "Loading model name…"
-msgstr ""
+msgstr "モデル名を読み込み中…"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Loading models…"
@@ -10202,15 +10069,15 @@ msgstr "ページを読み込み中…"
 msgid "Loading plugins…"
 msgstr "プラグインを読み込み中…"
 
+#: apps/mobile/components/media/video-attachment.tsx
 #: apps/web/src/components/messages/ArtifactFileCard.tsx
-#: apps/web/src/components/messages/PdfViewer.tsx
 msgid "Loading preview…"
 msgstr "プレビューを読み込み中…"
 
 #: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 msgid "Loading tool permissions…"
-msgstr ""
+msgstr "ツールの権限を読み込み中…"
 
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
@@ -10245,26 +10112,17 @@ msgstr "読み込み中..."
 #: apps/mobile/components/integrations/integration-plugins.tsx
 #: apps/mobile/components/thread/thread-list-controls.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
-#: apps/web/src/components/koala-access-panel.tsx
-#: apps/web/src/components/koala-use-files.tsx
 #: apps/web/src/components/PageLoading.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
 #: apps/web/src/pages/auth/AdminAccessPage.tsx
 #: apps/web/src/pages/auth/Invite.tsx
 #: apps/web/src/pages/auth/JoinOrganization.tsx
-#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
-#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx
-#: apps/web/src/pages/consultant/ConsultantCompany.tsx
-#: apps/web/src/pages/consultant/ConsultantInvite.tsx
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
-#: apps/web/src/pages/news/KoalaNews.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-#: apps/web/src/pages/practice-chat/ConsultantPractices.tsx
-#: apps/web/src/pages/practice-chat/PracticeChat.tsx
-#: apps/web/src/pages/projects/koala-project-page.tsx
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 #: apps/web/src/pages/settings/PeerMessagesOverlay.tsx
@@ -10288,6 +10146,7 @@ msgstr "ローカルコンピューターへのアクセスには最新のデス
 msgid "Log out"
 msgstr "ログアウト"
 
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/lib/vault/vault.ts
 #: apps/web/src/components/vault/kinds.tsx
 msgid "Login"
@@ -10378,7 +10237,7 @@ msgstr "Make {0} a company administrator"
 msgid "Make a copy"
 msgstr "コピーを作成"
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 msgid "Make admin"
 msgstr "管理者にする"
@@ -10397,7 +10256,7 @@ msgstr "共通にする"
 msgid "Make company administrator"
 msgstr "Make company administrator"
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 msgid "Make member"
 msgstr "メンバーにする"
@@ -10433,7 +10292,7 @@ msgstr "{0} を管理"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Manage access"
-msgstr ""
+msgstr "アクセスを管理"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/app/paywall.tsx
@@ -10473,7 +10332,7 @@ msgstr ""
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Managed apps haven’t been enabled on this server."
-msgstr ""
+msgstr "このサーバーでは管理対象アプリが有効になっていません。"
 
 #: apps/web/src/pages/plugins/domain-search.tsx
 msgid "Manual"
@@ -10505,7 +10364,6 @@ msgid "Mark as seen"
 msgstr ""
 
 #: apps/mobile/components/thread/message-row.tsx
-#: apps/web/src/pages/shell/chat/koala-message-sheet.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Mark as unread"
 msgstr "未読にする"
@@ -10522,7 +10380,7 @@ msgstr "Markdown テーブル"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Marketing"
-msgstr ""
+msgstr "マーケティング"
 
 #: packages/i18n/src/thinking-level.ts
 msgid "Max"
@@ -10544,7 +10402,6 @@ msgstr "最大出力トークン数"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
-#: packages/i18n/src/koala-rpc-error.ts
 msgid "Maximum output tokens must be below the context limit."
 msgstr "最大出力トークン数はコンテキスト上限より小さくしてください。"
 
@@ -10574,12 +10431,12 @@ msgid "Medium"
 msgstr "中間"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Meeting ended"
 msgstr "会議終了"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Meeting failed"
 msgstr "会議に失敗しました"
 
@@ -10601,15 +10458,14 @@ msgstr "会議のリンク"
 msgid "Meetings"
 msgstr "会議"
 
-#: apps/web/src/components/koala-access-company.tsx
 #: packages/i18n/src/identity-display.ts
 msgid "Member"
 msgstr "メンバー"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/_layout.tsx
-#: apps/mobile/app/(settings)/organization-members.tsx
-#: apps/mobile/app/(settings)/organization.tsx
+#: apps/mobile/app/(settings)/organization/index.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/mobile/app/(settings)/spaces.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/components/inbox/inbox-render-item.tsx
@@ -10640,11 +10496,8 @@ msgstr "memory"
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/components/bots/bot-context-cards.tsx
-#: apps/web/src/components/koala-access-boundaries.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
+#: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
-#: apps/web/src/pages/shell/koala-card.tsx
-#: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Memory"
 msgstr "メモリ"
@@ -10703,10 +10556,11 @@ msgid "Mentions: {mentions}"
 msgstr "言及: {mentions}"
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
+#: apps/mobile/components/thread/thread-pins.ts
 #: apps/mobile/lib/thread/thread-message-text.ts
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
-#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx
 #: apps/web/src/pages/shell/chat/chat-shared.ts
+#: apps/web/src/pages/shell/chat/message-pins.tsx
 #: apps/web/src/pages/shell/composer/composer.tsx
 #: packages/i18n/src/search.ts
 msgid "Message"
@@ -10727,19 +10581,19 @@ msgstr "{name}にメッセージ"
 
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Message actions"
-msgstr ""
+msgstr "メッセージの操作"
 
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Message actions, {speakerName}"
-msgstr ""
+msgstr "メッセージの操作、{speakerName}"
 
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Message actions, {speakerName}, {when}"
-msgstr ""
+msgstr "メッセージの操作、{speakerName}、{when}"
 
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Message actions, {when}"
-msgstr ""
+msgstr "メッセージの操作、{when}"
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
@@ -10862,17 +10716,14 @@ msgstr "モード"
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
+#: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/deployment-model-settings.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
-#: apps/web/src/pages/practice-chat/practice-chat-model.tsx
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/chat/chat-model-picker.tsx
 #: apps/web/src/pages/shell/composer/composer-model-picker.tsx
-#: apps/web/src/pages/shell/koala-card.tsx
-#: apps/web/src/pages/shell/koala-chat-top.tsx
-#: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Model"
 msgstr "モデル"
 
@@ -10902,14 +10753,14 @@ msgstr ""
 msgid "Model id"
 msgstr "モデルID"
 
-#: apps/mobile/components/models/organization-model-settings.tsx
-#: apps/web/src/pages/model-settings/organization-model-settings.tsx
+#: apps/mobile/app/(settings)/organization/models.tsx
+#: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 msgid "Model ID"
-msgstr ""
+msgstr "モデルID"
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "Model name unavailable"
-msgstr ""
+msgstr "モデル名を取得できません"
 
 #: apps/web/src/components/models/FoundModelPicker.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
@@ -10936,10 +10787,14 @@ msgstr "モデル: {model}、{detail}"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
+#: apps/mobile/app/(settings)/organization/index.tsx
+#: apps/mobile/app/(settings)/organization/models.tsx
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/mobile/components/models/connection-model-list.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/model-settings/provider-page.tsx
+#: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
+#: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
 msgid "Models"
@@ -10976,6 +10831,7 @@ msgid "month"
 msgstr "月"
 
 #: apps/mobile/app/(settings)/account.tsx
+#: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
 #: apps/mobile/app/paywall.tsx
 #: apps/web/src/components/billing/PlanControls.tsx
@@ -11005,12 +10861,13 @@ msgstr "毎月1日"
 #: apps/mobile/app/artifact.tsx
 #: apps/mobile/components/integrations/integration-plugins.tsx
 #: apps/mobile/components/thread/message-row.tsx
+#: apps/mobile/components/thread/thread-pins.ts
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
-#: apps/web/src/pages/shell/koala-chat-top.tsx
-#: apps/web/src/pages/shell/koala-menu.tsx
 msgid "More"
 msgstr "その他"
 
@@ -11021,7 +10878,7 @@ msgstr "その他の操作"
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "More approval options"
-msgstr ""
+msgstr "その他の承認オプション"
 
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "More apps"
@@ -11052,7 +10909,7 @@ msgstr "下へ移動"
 
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Move from another assistant"
-msgstr ""
+msgstr "他のアシスタントから移行"
 
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Move them to your shared memory."
@@ -11061,8 +10918,6 @@ msgstr "共有メモリに移動します。"
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx
 #: apps/mobile/lib/board/board-list.ios.tsx
-#: apps/mobile/lib/board/board-list.tsx
-#: apps/web/src/pages/projects/koala-project-move.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Move to"
 msgstr "移動先"
@@ -11085,12 +10940,9 @@ msgstr "ミュート"
 msgid "Muted"
 msgstr "ミュート中"
 
-#: apps/web/src/components/computers/ComputerProviderSettings.tsx
-msgid "My computers"
-msgstr "マイコンピューター"
-
 #: apps/mobile/app/(settings)/mcp-server.tsx
-#: apps/mobile/app/(settings)/organization.tsx
+#: apps/mobile/app/(settings)/organization/index.tsx
+#: apps/mobile/app/(settings)/organization/models.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/group-settings.tsx
 #: apps/mobile/app/new-bot.tsx
@@ -11100,18 +10952,20 @@ msgstr "マイコンピューター"
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/ui/name-dialog-compose.tsx
 #: apps/mobile/components/ui/name-dialog.tsx
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/spaces/CreateOrganizationDialog.tsx
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/pages/auth/Auth.tsx
-#: apps/web/src/pages/consultant/ConsultantProfile.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/plugins/source-form.tsx
-#: apps/web/src/pages/projects/koala-project-dialogs.tsx
 #: apps/web/src/pages/routines/RoutineEditor.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 #: apps/web/src/pages/settings/SpaceSettingsPanel.tsx
@@ -11119,9 +10973,6 @@ msgstr "マイコンピューター"
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
-#: apps/web/src/pages/shell/koala-card-identity.tsx
-#: apps/web/src/pages/shell/koala-name-sheet.tsx
-#: apps/web/src/pages/shell/koala-teams.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 #: packages/i18n/src/routine-approval.ts
 msgid "Name"
@@ -11151,6 +11002,7 @@ msgid "Name this routine."
 msgstr "ルーティンに名前を付けてください。"
 
 #: apps/mobile/app/new-bot.tsx
+#: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
 msgid "Name your Bot"
 msgstr "ボットに名前を付ける"
 
@@ -11160,7 +11012,6 @@ msgid "Names and terms (optional)"
 msgstr "名前と用語（任意）"
 
 #: apps/web/src/lib/chat/roster-status.ts
-#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "Needs an answer"
 msgstr "回答が必要"
 
@@ -11172,7 +11023,7 @@ msgstr "メールアドレスが必要です"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Needs an OAuth client ID"
-msgstr ""
+msgstr "OAuthクライアントIDが必要"
 
 #: apps/web/src/components/integrations/McpServerHealthLine.tsx
 #: packages/i18n/src/user-error.ts
@@ -11183,6 +11034,7 @@ msgstr "OAuth クライアント ID が必要です"
 #: apps/mobile/components/inbox/inbox-activity.tsx
 #: apps/mobile/components/inbox/inbox-rows.tsx
 #: apps/mobile/components/inbox/unread-jump-overlay.tsx
+#: apps/web/src/pages/space/ActivityList.tsx
 msgid "Needs attention"
 msgstr "要対応"
 
@@ -11198,13 +11050,12 @@ msgstr "入力が必要"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Needs sign-in"
-msgstr ""
+msgstr "ログインが必要"
 
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
-#: apps/web/src/pages/shell/koala-composer-mentions.ts
 msgid "Needs sign-in"
 msgstr "ログインが必要"
 
@@ -11234,7 +11085,7 @@ msgstr "未試行"
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Never used"
-msgstr ""
+msgstr "未使用"
 
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "new"
@@ -11257,7 +11108,7 @@ msgstr "新しいAPIキー"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 msgid "New bearer token"
-msgstr ""
+msgstr "新しいBearerトークン"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/inbox/inbox-render-item.tsx
@@ -11294,10 +11145,6 @@ msgstr ""
 msgid "New chat with {name}"
 msgstr ""
 
-#: apps/web/src/components/computers/ComputerProviderSettings.tsx
-msgid "New computers run on"
-msgstr "新しいコンピューターの実行先"
-
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New contact"
 msgstr "新しい連絡先"
@@ -11317,16 +11164,17 @@ msgstr "新しいグループチャット"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 msgid "New header value"
-msgstr ""
+msgstr "新しいヘッダー値"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "New instructions"
-msgstr ""
+msgstr "新しい指示"
 
 #: apps/mobile/app/(settings)/vault.tsx
 msgid "New item"
 msgstr "新しい項目"
 
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New login"
 msgstr "新しいログイン"
@@ -11351,7 +11199,6 @@ msgstr "新しい組織"
 
 #: apps/mobile/app/(settings)/change-password.tsx
 #: apps/web/src/pages/auth/Auth.tsx
-#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "New password"
 msgstr "新しいパスワード"
@@ -11407,7 +11254,6 @@ msgid "New skill"
 msgstr "新しいスキル"
 
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
-#: apps/web/src/pages/shell/koala-space-pill.tsx
 msgid "New space"
 msgstr "新しいスペース"
 
@@ -11438,13 +11284,12 @@ msgid "News"
 msgstr ""
 
 #: apps/mobile/app/new-group.tsx
-#: apps/web/src/components/koala-access-agent.tsx
 msgid "Next"
 msgstr "次へ"
 
 #: apps/web/src/pages/shell/chat/image-gallery.tsx
 msgid "Next image"
-msgstr ""
+msgstr "次の画像"
 
 #: apps/web/src/pages/shell/chat/chat-find-bar.tsx
 msgid "Next match"
@@ -11460,7 +11305,7 @@ msgstr "次のページ"
 
 #: apps/mobile/components/media/image-artifact-viewer.tsx
 msgid "Next picture"
-msgstr ""
+msgstr "次の画像"
 
 #: apps/mobile/app/routine.tsx
 #: packages/i18n/src/routine-approval.ts
@@ -11540,6 +11385,7 @@ msgstr "ボットなし"
 msgid "No bots"
 msgstr "ボットなし"
 
+#: apps/web/src/pages/shell/bots/bot-picker.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 msgid "No bots match"
 msgstr "一致するボットはありません"
@@ -11626,7 +11472,7 @@ msgstr "一致なし"
 
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "No matches in your current catalogs."
-msgstr ""
+msgstr "現在のカタログに一致するものはありません。"
 
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -11667,7 +11513,6 @@ msgstr "{peerBotName}とのメッセージはまだありません。"
 #: apps/mobile/components/inbox/inbox-chat-preview.tsx
 #: apps/mobile/components/inbox/inbox-rows.tsx
 #: apps/mobile/lib/search/search-sheet.ts
-#: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "No messages yet"
 msgstr "まだメッセージはありません"
 
@@ -11778,6 +11623,7 @@ msgstr "このフィルターに一致する実行はありません。"
 
 #: apps/mobile/components/inbox/inbox-activity.tsx
 #: apps/mobile/components/routines/routine-run-history.tsx
+#: apps/web/src/pages/space/ActivityList.tsx
 msgid "No runs yet"
 msgstr "実行はまだありません"
 
@@ -11792,7 +11638,7 @@ msgstr ""
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "No session"
-msgstr ""
+msgstr "セッションなし"
 
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "No sheet has this name. Press Enter to ask the memory."
@@ -11947,7 +11793,7 @@ msgstr "未確認"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Not connected"
-msgstr ""
+msgstr "未接続"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Not imported"
@@ -11977,6 +11823,7 @@ msgstr "プラグインカタログにありません"
 #: apps/mobile/lib/settings/ai-consent.ts
 #: apps/mobile/lib/thread/thread-voice.ts
 #: apps/web/src/pages/shell/chat/message-cards.tsx
+#: apps/web/src/pages/shell/composer/github-star-prompt.tsx
 msgid "Not now"
 msgstr "今はしない"
 
@@ -11999,7 +11846,7 @@ msgstr "未遵守"
 
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "Not reviewed by Rakazo. Only add it if you trust this address."
-msgstr ""
+msgstr "Rakazoによる審査は行われていません。このアドレスを信頼できる場合にのみ追加してください。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -12038,7 +11885,7 @@ msgstr "Rakazoでは使用しません"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Not working"
-msgstr ""
+msgstr "動作していません"
 
 #: apps/web/src/components/integrations/McpServerHealthLine.tsx
 msgid "Not working"
@@ -12099,7 +11946,7 @@ msgstr "通知設定"
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/shell/koala-card.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Notifications"
 msgstr "通知"
 
@@ -12130,7 +11977,7 @@ msgstr "OAuth認証がキャンセルされました。"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 msgid "OAuth client"
-msgstr ""
+msgstr "OAuthクライアント"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
@@ -12152,7 +11999,7 @@ msgstr "このチャットのもの"
 
 #: packages/i18n/src/thinking-level.ts
 msgid "Off"
-msgstr ""
+msgstr "オフ"
 
 #: apps/web/src/pages/shell/koala-officina-parts.tsx
 msgid "Officina"
@@ -12176,6 +12023,7 @@ msgstr "以前のコメント"
 msgid "On a call with {name}"
 msgstr "{name}と通話中"
 
+#: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
 msgid "On a schedule"
@@ -12229,7 +12077,7 @@ msgstr "Only answers and prepares drafts"
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
 msgid "Only Block rules apply in Never ask."
-msgstr ""
+msgstr "「確認しない」では「ブロック」ルールのみが適用されます。"
 
 #: apps/web/src/components/messages/SecretAskCard.tsx
 msgid "Only enter a code {codeHost} sent you."
@@ -12266,6 +12114,7 @@ msgstr ""
 msgid "Only the bot's creator can see its webhook key."
 msgstr "Webhookキーを表示できるのはボットの作成者のみです。"
 
+#: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Only the bot's creator can set its webhook key."
 msgstr "Webhookキーを設定できるのはボットの作成者のみです。"
@@ -12352,8 +12201,6 @@ msgstr "Only you read this private chat. You can share it with teams and people.
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
-#: apps/web/src/pages/shell/koala-check-dialog.tsx
 msgid "Open"
 msgstr "開く"
 
@@ -12363,14 +12210,11 @@ msgid "Open"
 msgstr ""
 
 #. placeholder {0}: headerName(group)
-#. placeholder {0}: props.name
-#. placeholder {0}: row.name
-#: apps/web/src/components/koala-access-teams.tsx
-#: apps/web/src/components/messages/ArtifactFileCard.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "Open {0}"
 msgstr "{0}を開く"
 
+#: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Open {host}"
 msgstr "{host}を開く"
@@ -12448,9 +12292,6 @@ msgstr "メモリーシートを開く"
 msgid "Open message"
 msgstr "メッセージを開く"
 
-#: apps/web/src/pages/guide/KoalaGuidePage.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
-#: apps/web/src/pages/news/KoalaNews.tsx
 #: apps/web/src/pages/shell/chat/chat-header.tsx
 msgid "Open navigation"
 msgstr "ナビゲーションを開く"
@@ -12464,7 +12305,7 @@ msgstr "Open path"
 #. placeholder {1}: images.length
 #: apps/mobile/components/media/image-attachment-deck.tsx
 msgid "Open photo {0} of {1}"
-msgstr ""
+msgstr "写真 {0}/{1} を開く"
 
 #: apps/web/src/components/pages/PublicPageShell.tsx
 #: apps/web/src/pages/auth/Invite.tsx
@@ -12512,7 +12353,7 @@ msgstr "音声を開く"
 
 #: apps/web/src/pages/shell/chat/use-read-aloud.ts
 msgid "Open Voice settings"
-msgstr ""
+msgstr "音声設定を開く"
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
@@ -12594,10 +12435,12 @@ msgstr ""
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/connected-apps.tsx
 #: apps/mobile/components/integrations/integration-detail.tsx
+#: apps/mobile/components/models/model-role-settings.tsx
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
+#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/plugins/manage-view.tsx
 #: apps/web/src/pages/plugins/parts.tsx
@@ -12630,6 +12473,7 @@ msgid "Organize bot"
 msgstr "Organize bot"
 
 #: apps/mobile/app/(settings)/general.tsx
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: packages/i18n/src/app-icon.ts
@@ -12652,12 +12496,12 @@ msgstr "OTA {id}, {date}"
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
 msgid "Other actions"
-msgstr ""
+msgstr "その他の操作"
 
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
 msgid "Other approval rules still apply."
-msgstr ""
+msgstr "その他の承認ルールは引き続き適用されます。"
 
 #: apps/web/src/pages/guide/KoalaGuidePage.tsx
 msgid "Other chapters"
@@ -12722,11 +12566,10 @@ msgstr "専用コンピューター"
 msgid "owner"
 msgstr "owner"
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/app/space-members.tsx
-#: apps/web/src/components/koala-access-company.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
@@ -12772,7 +12615,6 @@ msgid "Page · Updated below"
 msgstr "ページ · 下で更新済み"
 
 #: apps/web/src/components/messages/markdown-copy.tsx
-#: apps/web/src/components/messages/PdfViewer.tsx
 msgid "Page {page} of {count}"
 msgstr "{page} / {count} ページ"
 
@@ -12799,7 +12641,6 @@ msgstr "ページのタイトル"
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/command-palette.tsx
-#: apps/web/src/pages/shell/koala-card.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 msgid "Pages"
 msgstr "ページ"
@@ -12874,7 +12715,6 @@ msgstr "パスキー"
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/pages/auth/Auth.tsx
-#: apps/web/src/pages/consultant/ConsultantInvite.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Password"
@@ -12886,7 +12726,7 @@ msgstr ""
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Password field label"
-msgstr ""
+msgstr "パスワード欄のラベル"
 
 #: packages/i18n/src/user-error.ts
 msgid "Password must be {max} characters or fewer"
@@ -12908,7 +12748,6 @@ msgstr "パスワードを更新しました"
 
 #: apps/mobile/app/(settings)/change-password.tsx
 #: apps/web/src/pages/auth/Auth.tsx
-#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Passwords do not match"
 msgstr "パスワードが一致しません"
@@ -12924,6 +12763,7 @@ msgstr "支払い期限超過"
 msgid "Paste a replacement key"
 msgstr "新しいキーを貼り付け"
 
+#: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Paste code"
 msgstr "コードを貼り付け"
@@ -13045,10 +12885,11 @@ msgstr "Personal access still takes priority; otherwise company access applies a
 #: apps/mobile/components/integrations/add-custom-integration.tsx
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "Personal access token"
-msgstr ""
+msgstr "個人アクセストークン"
 
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
+#: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Phone"
@@ -13100,7 +12941,6 @@ msgstr "確認するツールを選択"
 #: apps/mobile/lib/inbox/inbox-swipe.ts
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
-#: apps/web/src/pages/shell/koala-chat-actions.tsx
 msgid "Pin"
 msgstr "ピン留め"
 
@@ -13122,8 +12962,6 @@ msgstr ""
 #: apps/mobile/app/pages.tsx
 #: apps/mobile/lib/inbox/inbox-spaces.ts
 #: apps/web/src/components/pages/PagesList.tsx
-#: apps/web/src/pages/projects/koala-projects-section.tsx
-#: apps/web/src/pages/Shell.tsx
 #: apps/web/src/pages/shell/sidebar/use-sidebar-view.ts
 msgid "Pinned"
 msgstr "ピン留め済み"
@@ -13142,7 +12980,7 @@ msgid "Plain HTTP does not pair this computer. Use HTTPS, or a loopback server."
 msgstr "通常のHTTPではこのコンピューターをペアリングできません。HTTPSまたはループバックサーバーを使用してください。"
 
 #: apps/mobile/app/(settings)/billing.tsx
-#: apps/web/src/components/billing/ModelCredits.tsx
+#: apps/web/src/components/billing/PlanControls.tsx
 msgid "Plan"
 msgstr "プラン"
 
@@ -13152,6 +12990,7 @@ msgid "Play"
 msgstr "再生"
 
 #: apps/mobile/components/media/audio-attachment.tsx
+#: apps/mobile/components/media/video-attachment.tsx
 #: apps/web/src/components/messages/ArtifactFileCard.tsx
 msgid "Play {name}"
 msgstr "{name}を再生"
@@ -13177,6 +13016,7 @@ msgstr "プラグイン"
 msgid "Plugin GitHub URL"
 msgstr "プラグインのGitHub URL"
 
+#: apps/web/src/pages/auth/AdminPage.tsx
 #: apps/web/src/pages/plugins/AdminPluginsPage.tsx
 msgid "Plugin submissions"
 msgstr "プラグインの申請"
@@ -13222,13 +13062,12 @@ msgstr ""
 msgid "Practices"
 msgstr ""
 
-#: apps/web/src/pages/koala-settings-sheet.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Preferences"
 msgstr "環境設定"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Preparing transcript…"
 msgstr "文字起こしを準備中…"
 
@@ -13260,11 +13099,11 @@ msgstr "このファイル形式はプレビューできません。ダウンロ
 
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Preview isn't available for this file type. Download it to view it."
-msgstr ""
+msgstr "このファイル形式はプレビューできません。ダウンロードして表示してください。"
 
 #: apps/web/src/components/pages/PageCard.tsx
 msgid "Preview of {title}"
-msgstr ""
+msgstr "{title}のプレビュー"
 
 #: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
 msgid "Preview the cleaning"
@@ -13272,12 +13111,12 @@ msgstr ""
 
 #: apps/web/src/pages/shell/chat/image-gallery.tsx
 msgid "Previous image"
-msgstr ""
+msgstr "前の画像"
 
 #: apps/mobile/components/cards/routine-approval-detail.tsx
 #: apps/web/src/components/messages/RoutineApprovalDetail.tsx
 msgid "Previous instructions"
-msgstr ""
+msgstr "以前の指示"
 
 #: apps/web/src/pages/shell/chat/chat-find-bar.tsx
 msgid "Previous match"
@@ -13289,7 +13128,7 @@ msgstr "前のページ"
 
 #: apps/mobile/components/media/image-artifact-viewer.tsx
 msgid "Previous picture"
-msgstr ""
+msgstr "前の画像"
 
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 msgid "Previous settings sections"
@@ -13297,7 +13136,7 @@ msgstr "前の設定セクション"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Previously: {value}"
-msgstr ""
+msgstr "以前: {value}"
 
 #: apps/web/src/pages/space/board-views.tsx
 #: apps/web/src/pages/space/Board.tsx
@@ -13309,7 +13148,6 @@ msgid "Priority support for $100 / month"
 msgstr "優先サポート 月額$100"
 
 #: apps/mobile/app/paywall.tsx
-#: apps/web/src/components/koala-access-company.tsx
 msgid "Privacy"
 msgstr "プライバシー"
 
@@ -13363,7 +13201,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Productivity"
-msgstr ""
+msgstr "生産性"
 
 #: apps/web/src/pages/consultant/ConsultantInvite.tsx
 #: apps/web/src/pages/consultant/ConsultantProfile.tsx
@@ -13372,9 +13210,6 @@ msgstr ""
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
-#: apps/web/src/components/koala-access-company.tsx
-#: apps/web/src/pages/consultant/ConsultantProfile.tsx
-#: apps/web/src/pages/consultant/ConsultantShell.tsx
 msgid "Profile"
 msgstr "プロフィール"
 
@@ -13469,26 +13304,27 @@ msgstr "保護された入力"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Protected sign-in is unavailable."
-msgstr ""
+msgstr "保護されたログインは利用できません。"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Protocol"
 msgstr "プロトコル"
 
+#: apps/mobile/app/(settings)/organization/models.tsx
 #: apps/mobile/app/(settings)/voice.tsx
-#: apps/mobile/components/models/organization-model-settings.tsx
+#: apps/web/src/components/computers/ComputerProviderSettings.tsx
 #: apps/web/src/pages/model-settings/deployment-model-settings.tsx
-#: apps/web/src/pages/model-settings/organization-model-settings.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
-#: apps/web/src/pages/practice-chat/practice-chat-model.tsx
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Provider"
 msgstr "プロバイダー"
 
 #: apps/mobile/components/models/model-role-settings.tsx
 msgid "Provider connected. Choose a model."
-msgstr ""
+msgstr "プロバイダーを接続しました。モデルを選択してください。"
 
 #: apps/mobile/components/cards/run-error-sheet.tsx
 msgid "Provider message"
@@ -13510,7 +13346,7 @@ msgstr ""
 
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Public MCP directory"
-msgstr ""
+msgstr "公開MCPディレクトリ"
 
 #: apps/mobile/lib/api/endpoint.ts
 msgid "Public servers need https://. HTTP only works on your local network."
@@ -13566,7 +13402,9 @@ msgstr "選択範囲を引用"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/general.tsx
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Rakazo"
 msgstr "Rakazo"
@@ -13583,7 +13421,6 @@ msgid "Rakazo is free to self-host. If you'd like to support it, subscribers can
 msgstr "Rakazoは無料でセルフホストできます。支援していただける場合、サブスクライバーは support@rakazo.com にメールでサポートを依頼できます。"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-#: packages/i18n/src/koala-rpc-error.ts
 msgid "rakazo-shared and IDs starting with bot- are reserved for Rakazo."
 msgstr "rakazo-sharedおよびbot-で始まるIDはRakazo用に予約されています。"
 
@@ -13596,15 +13433,13 @@ msgstr "Rakazoを評価"
 msgid "React"
 msgstr "リアクション"
 
-#: apps/web/src/pages/shell/chat/koala-message-sheet.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Reactions"
 msgstr "リアクション"
 
-#: apps/web/src/pages/shell/chat/koala-message-sheet.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Read aloud"
-msgstr ""
+msgstr "読み上げ"
 
 #: apps/mobile/lib/personal-calendar/device-calendar.ts
 msgid "Read calendar events?"
@@ -13652,7 +13487,7 @@ msgstr "返信を読み上げる"
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
 msgid "Reads"
-msgstr ""
+msgstr "読み取り"
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 msgid "Ready"
@@ -13760,17 +13595,17 @@ msgstr "再接続中"
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-disconnect.ts
 msgid "Reconnecting will not restore saved model choices that use this connection."
-msgstr ""
+msgstr "再接続しても、この接続を使用している保存済みのモデル選択は復元されません。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-disconnect.ts
 msgid "Reconnecting will not restore the main model choice or other choices that use this connection."
-msgstr ""
+msgstr "再接続しても、この接続を使用しているメインモデルの選択やその他の選択は復元されません。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-disconnect.ts
 msgid "Reconnecting will not restore the main model choice that uses this connection."
-msgstr ""
+msgstr "再接続しても、この接続を使用しているメインモデルの選択は復元されません。"
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Recording may have started, but the view could not refresh"
@@ -13841,7 +13676,7 @@ msgstr "コンピューターを再作成中"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Recruiting & HR"
-msgstr ""
+msgstr "採用・人事"
 
 #: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala color"
@@ -13855,11 +13690,11 @@ msgstr ""
 
 #: apps/web/src/pages/auth/Redeem.tsx
 msgid "Redeem"
-msgstr ""
+msgstr "引き換える"
 
 #: apps/web/src/pages/auth/Redeem.tsx
 msgid "Redeem a code"
-msgstr ""
+msgstr "コードを引き換える"
 
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Redirect URI"
@@ -13899,7 +13734,6 @@ msgstr "リージョン"
 msgid "Registration is closed"
 msgstr "新規登録は締め切られています"
 
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Reject"
 msgstr "却下"
@@ -13909,7 +13743,6 @@ msgstr "却下"
 msgid "Reject {0}"
 msgstr "{0}を却下"
 
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Rejected"
 msgstr "却下済み"
@@ -13946,7 +13779,8 @@ msgstr ""
 
 #: apps/mobile/app/(settings)/approvals.tsx
 #: apps/mobile/app/(settings)/computers.tsx
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
+#: apps/mobile/app/(settings)/organization/models.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
@@ -13956,25 +13790,22 @@ msgstr ""
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/mobile/components/models/model-role-settings.tsx
-#: apps/mobile/components/models/organization-model-settings.tsx
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/login-fields-editor.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/web/src/components/billing/SpendingLimitSettings.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/settings/TrustedLinkSitesSettings.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
 #: apps/web/src/components/vault/LoginFieldsInput.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
-#: apps/web/src/pages/consultant/ConsultantCompany.tsx
-#: apps/web/src/pages/consultant/ConsultantSettings.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
-#: apps/web/src/pages/model-settings/organization-model-settings.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/plugins/manage-view.tsx
-#: apps/web/src/pages/shell/koala-chats-agents.tsx
-#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+#: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Remove"
 msgstr "削除"
@@ -13984,24 +13815,18 @@ msgctxt "Koala team membership"
 msgid "Remove"
 msgstr "Remove"
 
-#. placeholder {0}: agent.name
 #. placeholder {0}: attachment.file.name
 #. placeholder {0}: device.name
+#. placeholder {0}: phone.name
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
-#: apps/web/src/components/koala-access-teams.tsx
-#: apps/web/src/pages/model-settings/organization-model-settings.tsx
-#: apps/web/src/pages/projects/koala-project-dialogs.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
-#: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "Remove {0}"
 msgstr "{0}を削除"
 
-#. placeholder {0}: connection.label
 #. placeholder {0}: removing.label
-#: apps/mobile/components/models/organization-model-settings.tsx
-#: apps/web/src/pages/model-settings/organization-model-settings.tsx
+#: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 msgid "Remove {0} for everyone in the organization?"
-msgstr ""
+msgstr "組織の全員から{0}を削除しますか？"
 
 #. placeholder {0}: person.name
 #. placeholder {1}: team.name
@@ -14050,11 +13875,12 @@ msgstr "{memberName}を削除しますか？"
 msgid "Remove {name}"
 msgstr "{name}を削除"
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/tool-source.tsx
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/app/space-members.tsx
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
 msgid "Remove {name}?"
 msgstr "{name}を削除しますか？"
 
@@ -14062,6 +13888,7 @@ msgstr "{name}を削除しますか？"
 msgid "Remove {removingName}?"
 msgstr "{removingName}を削除しますか？"
 
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Remove {secretName}? Bots will no longer be able to use it."
 msgstr "{secretName}を削除しますか？ボットはこれを使用できなくなります。"
@@ -14071,7 +13898,6 @@ msgid "Remove {site}"
 msgstr "{site} を削除"
 
 #: apps/mobile/app/page-share.tsx
-#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx
 msgid "Remove access"
 msgstr "アクセスを削除"
 
@@ -14100,7 +13926,7 @@ msgstr "メールトリガーを削除"
 
 #: apps/web/src/pages/routines/RoutineEditor.tsx
 msgid "Remove end date"
-msgstr ""
+msgstr "終了日を削除"
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/tool-source.tsx
@@ -14167,7 +13993,7 @@ msgstr "Remove this chat from {0}?"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Remove this saved session?"
-msgstr ""
+msgstr "この保存済みセッションを削除しますか？"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Remove webhook"
@@ -14196,9 +14022,6 @@ msgstr "削除中…"
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/components/pages/PageView.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
-#: apps/web/src/pages/projects/koala-project-actions.tsx
-#: apps/web/src/pages/projects/koala-projects-section.tsx
-#: apps/web/src/pages/shell/koala-chat-actions.tsx
 msgid "Rename"
 msgstr "名前を変更"
 
@@ -14253,8 +14076,6 @@ msgstr "{day}に更新"
 #: apps/mobile/components/bots/bot-context-cards.tsx
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
-#: apps/web/src/pages/projects/koala-project-actions.tsx
-#: apps/web/src/pages/projects/koala-projects-archive.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "再度開く"
@@ -14325,7 +14146,6 @@ msgid "Replies to"
 msgstr "返信対象"
 
 #: apps/mobile/components/thread/message-row.tsx
-#: apps/web/src/pages/shell/chat/koala-message-sheet.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 #: apps/web/src/pages/shell/chat/quote-selection-button.tsx
 msgid "Reply"
@@ -14387,9 +14207,6 @@ msgid "Request timed out"
 msgstr "リクエストがタイムアウトしました"
 
 #: apps/mobile/app/(settings)/messaging.tsx
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
-#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx
-#: apps/web/src/pages/practice-chat/PracticeChat.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Requests"
 msgstr "リクエスト"
@@ -14407,7 +14224,6 @@ msgstr "リサーチと執筆"
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Reset"
 msgstr "リセット"
 
@@ -14504,12 +14320,9 @@ msgstr "再起動してアップデート"
 #: apps/mobile/components/computers/computer-home-versions.tsx
 #: apps/mobile/components/inbox/archived-bot-list.ios.tsx
 #: apps/mobile/components/inbox/archived-bot-list.tsx
-#: apps/mobile/components/thread/header/chat-route-header.tsx
-#: apps/mobile/components/thread/thread-header.tsx
+#: apps/mobile/components/thread/header/thread-header-right.tsx
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
-#: apps/web/src/pages/projects/koala-projects-archive.tsx
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
-#: apps/web/src/pages/shell/koala-chats-archive.tsx
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
 msgid "Restore"
 msgstr "復元"
@@ -14565,12 +14378,14 @@ msgstr "通知を再開"
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/(settings)/skill.tsx
 #: apps/mobile/app/(settings)/skills.tsx
+#: apps/mobile/app/(settings)/space.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/integrations/connected-apps.tsx
 #: apps/mobile/components/integrations/integration-plugins.tsx
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/mobile/components/ui/load-failure.tsx
+#: apps/mobile/components/vault/credential-provider-vault.tsx
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
@@ -14580,6 +14395,8 @@ msgstr "通知を再開"
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/components/vault/VaultItemActivity.tsx
 #: apps/web/src/pages/auth/AdminAccessPage.tsx
+#: apps/web/src/pages/auth/AdminDefaultsPage.tsx
+#: apps/web/src/pages/auth/AdminPage.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/auth/Invite.tsx
 #: apps/web/src/pages/auth/JoinOrganization.tsx
@@ -14588,6 +14405,8 @@ msgstr "通知を再開"
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
 msgid "Retry"
 msgstr "再試行"
@@ -14611,15 +14430,15 @@ msgstr "{0}との通話に戻る"
 msgid "Return to inbox"
 msgstr "受信トレイに戻る"
 
+#: apps/web/src/pages/integrations/ConnectionCallback.tsx
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
-#: apps/web/src/pages/integrations/SlackInstallCallback.tsx
 msgid "Return to Rakazo"
 msgstr "Rakazoに戻る"
 
 #. placeholder {0}: bot.name
-#: apps/web/src/pages/shell/bots/grok-bot-picker.tsx
+#: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Review {0}"
-msgstr ""
+msgstr "{0}を確認"
 
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Review before {action}"
@@ -14673,7 +14492,7 @@ msgstr "取り消す"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Revoke session"
-msgstr ""
+msgstr "セッションを取り消す"
 
 #: apps/web/src/pages/auth/AdminAccessPage.tsx
 msgid "Revoked"
@@ -14712,10 +14531,10 @@ msgstr "丸い耳"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/routine.tsx
+#: apps/web/src/lib/routines/routine-draft.ts
 #: apps/web/src/pages/routines/RoutineEditor.tsx
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
-#: apps/web/src/pages/shell/use-routine-editor.ts
 #: packages/i18n/src/identity-display.ts
 #: packages/i18n/src/search.ts
 msgid "Routine"
@@ -14724,7 +14543,7 @@ msgstr "ルーティン"
 #: apps/mobile/lib/messages/routine-event-label.ts
 #: apps/web/src/pages/shell/chat/routine-event-row.tsx
 msgid "Routine \"{name}\" ended"
-msgstr ""
+msgstr "ルーティン「{name}」が終了しました"
 
 #: apps/mobile/app/routine.tsx
 msgid "Routine link is incomplete"
@@ -14734,7 +14553,6 @@ msgstr "ルーティンのリンクが不完全です"
 #: apps/mobile/app/bot-profile.tsx
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
-#: apps/web/src/pages/shell/koala-card.tsx
 msgid "Routines"
 msgstr "ルーティン"
 
@@ -14767,6 +14585,7 @@ msgstr "エージェントへの提案ルール"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Rules"
 msgstr "ルール"
 
@@ -14843,7 +14662,7 @@ msgstr "発言者"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Sales & CRM"
-msgstr ""
+msgstr "営業・CRM"
 
 #: apps/mobile/app/(settings)/team-conversation.tsx
 msgid "Same as {bot}"
@@ -14865,7 +14684,7 @@ msgstr "アカウントと同じ"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Sandbox"
-msgstr ""
+msgstr "サンドボックス"
 
 #: packages/i18n/src/cron.ts
 msgid "Saturday"
@@ -14890,37 +14709,26 @@ msgstr "土曜日"
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/mobile/components/ui/name-dialog-compose.tsx
 #: apps/mobile/components/ui/name-dialog.tsx
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/mobile/lib/dialogs/text-prompt.ts
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 #: apps/web/src/components/account/PasskeySettings.tsx
 #: apps/web/src/components/billing/SpendingLimitSettings.tsx
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
-#: apps/web/src/components/koala-access-company.tsx
-#: apps/web/src/components/koala-access-ui.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-#: apps/web/src/components/teach/SkillDraftCard.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
-#: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/deployment-model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
-#: apps/web/src/pages/projects/koala-project-dialogs.tsx
 #: apps/web/src/pages/routines/RoutineEditor.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
-#: apps/web/src/pages/shell/koala-card-identity.tsx
-#: apps/web/src/pages/shell/koala-chats-sharing.tsx
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
-#: apps/web/src/pages/shell/koala-check-dialog.tsx
-#: apps/web/src/pages/shell/koala-name-sheet.tsx
-#: apps/web/src/pages/shell/koala-teams.tsx
 #: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
@@ -14929,7 +14737,7 @@ msgstr "保存"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Save access"
-msgstr ""
+msgstr "アクセスを保存"
 
 #: apps/mobile/components/integrations/add-custom-integration.tsx
 #: apps/web/src/pages/plugins/source-form.tsx
@@ -14964,7 +14772,7 @@ msgstr "セクション名を保存"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Save session"
-msgstr ""
+msgstr "セッションを保存"
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
@@ -14990,6 +14798,8 @@ msgstr "Save with another name"
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 #: apps/web/src/pages/model-settings/deployment-model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
+#: apps/web/src/pages/model-settings/use-model-settings.ts
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 msgid "Saved"
 msgstr "保存しました"
@@ -15009,7 +14819,7 @@ msgstr "{name}のチェックに保存しました"
 #: apps/mobile/app/artifact.tsx
 #: apps/mobile/components/media/image-artifact-viewer.tsx
 msgid "Saved to Photos"
-msgstr ""
+msgstr "写真に保存しました"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -15038,9 +14848,6 @@ msgstr "保存しましたが、このサーバーはログインを本来のサ
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/model-settings.tsx
-#: apps/mobile/lib/auth/use-subscription-sign-in.ts
-#: apps/web/src/pages/model-settings/model-settings-panel.tsx
-#: apps/web/src/pages/model-settings/use-model-settings.ts
 msgid "Saved."
 msgstr "保存しました。"
 
@@ -15057,6 +14864,7 @@ msgstr "保存中..."
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/group-settings.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/components/teach/SkillDraftCard.tsx
@@ -15078,11 +14886,11 @@ msgstr "「はい」か「いいえ」、または文章で答えてください
 
 #: packages/i18n/src/app-icon.ts
 msgid "Scarf"
-msgstr ""
+msgstr "マフラー"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Schedule"
-msgstr ""
+msgstr "スケジュール"
 
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Schedule “{name}” for {agent}?"
@@ -15115,7 +14923,7 @@ msgid "Schedule update"
 msgstr "Schedule update"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Scheduled"
 msgstr "予定済み"
 
@@ -15186,6 +14994,7 @@ msgstr "画面が接続されていません"
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/plugins/domain-search.tsx
+#: apps/web/src/pages/shell/bots/bot-picker.tsx
 #: apps/web/src/pages/shell/chat/chat-model-picker.tsx
 #: apps/web/src/pages/shell/command-palette.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
@@ -15259,11 +15068,11 @@ msgstr "Search people"
 
 #: apps/mobile/components/integrations/integration-catalog-search.tsx
 msgid "Search public MCP directory"
-msgstr ""
+msgstr "公開MCPディレクトリを検索"
 
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Search public MCP directory for “{term}”"
-msgstr ""
+msgstr "公開MCPディレクトリで「{term}」を検索"
 
 #: apps/web/src/pages/guide/KoalaGuidePage.tsx
 msgid "Search results"
@@ -15343,7 +15152,6 @@ msgstr "{name}のセクション操作"
 msgid "Section name"
 msgstr "セクション名"
 
-#: apps/web/src/pages/consultant/ConsultantShell.tsx
 #: apps/web/src/pages/shell/app-rail.tsx
 msgid "Sections"
 msgstr "セクション"
@@ -15352,7 +15160,6 @@ msgstr "セクション"
 msgid "Sections of the chat"
 msgstr ""
 
-#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Security"
 msgstr "セキュリティ"
@@ -15360,7 +15167,7 @@ msgstr "セキュリティ"
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Security & Ops"
-msgstr ""
+msgstr "セキュリティ・運用"
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
@@ -15383,13 +15190,11 @@ msgid "Select part of the text to quote it in your reply."
 msgstr ""
 
 #: apps/mobile/components/thread/message-row.tsx
-#: apps/web/src/pages/shell/chat/koala-message-sheet.tsx
-#: apps/web/src/pages/shell/chat/koala-message-text-sheet.tsx
 msgid "Select text"
 msgstr "テキストを選択"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Selected"
 msgstr "選択済み"
 
@@ -15404,13 +15209,11 @@ msgstr "セルフホスト"
 
 #: apps/mobile/app/paywall.tsx
 msgid "Self-hosting guide"
-msgstr ""
+msgstr "セルフホストガイド"
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/composer/thread-composer.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
-#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx
-#: apps/web/src/pages/projects/koala-project-new-chat.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 msgid "Send"
 msgstr "送信"
@@ -15510,13 +15313,12 @@ msgstr "Sends email"
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/messages/ToolQuestionCard.tsx
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 msgid "Sent"
 msgstr "送信済み"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Separately from this chat"
-msgstr ""
+msgstr "このチャットとは別に"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/mcp-server.tsx
@@ -15560,7 +15362,7 @@ msgstr "セッション"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Session saved"
-msgstr ""
+msgstr "セッション保存済み"
 
 #: apps/web/src/components/billing/SpendingLimitSettings.tsx
 msgid "Set"
@@ -15581,9 +15383,9 @@ msgstr "Set child instructions"
 #: apps/mobile/components/inbox/inbox-footer.tsx
 #: apps/mobile/components/inbox/inbox-render-item.tsx
 #: apps/web/src/components/call/CallCard.tsx
-#: apps/web/src/pages/koala-settings-sheet.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Settings"
@@ -15624,7 +15426,7 @@ msgstr "設定: 使用量"
 msgid "Setup complete"
 msgstr "セットアップ完了"
 
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
+#: apps/web/src/components/computers/ComputersUnavailableHint.tsx
 msgid "Setup help"
 msgstr "設定ヘルプ"
 
@@ -15649,9 +15451,7 @@ msgstr "形状{number}"
 #: apps/mobile/app/page.tsx
 #: apps/mobile/app/pages.tsx
 #: apps/web/src/components/pages/PagesList.tsx
-#: apps/web/src/pages/consultant/ConsultantCompany.tsx
-#: apps/web/src/pages/projects/koala-project-actions.tsx
-#: apps/web/src/pages/shell/koala-chat-actions.tsx
+#: apps/web/src/components/pages/SharePopover.tsx
 msgid "Share"
 msgstr "共有"
 
@@ -15661,6 +15461,7 @@ msgstr "「{title}」を共有"
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/image-artifact-viewer.tsx
+#: apps/mobile/components/media/video-attachment.tsx
 msgid "Share {name}"
 msgstr "{name}を共有"
 
@@ -15676,7 +15477,7 @@ msgstr "Share anyway"
 msgid "Share data with {name}?"
 msgstr "{name}とデータを共有しますか？"
 
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/mobile/app/space-members.tsx
 msgid "Share invite link"
 msgstr "招待リンクを共有"
@@ -15710,9 +15511,9 @@ msgstr ""
 #: apps/mobile/app/(settings)/skill.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Share with organization"
-msgstr ""
+msgstr "組織と共有"
 
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: packages/i18n/src/page-review.ts
 msgid "Shared"
 msgstr "共有"
@@ -15733,7 +15534,7 @@ msgstr ""
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Shared logins"
-msgstr ""
+msgstr "共有ログイン"
 
 #: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
@@ -15805,11 +15606,11 @@ msgstr "表示"
 #. placeholder {0}: image.name
 #: apps/web/src/pages/shell/chat/image-gallery.tsx
 msgid "Show {0}"
-msgstr ""
+msgstr "{0}を表示"
 
 #: apps/mobile/components/vault/login-fields-editor.tsx
 msgid "Show {field}"
-msgstr ""
+msgstr "{field}を表示"
 
 #: apps/mobile/components/thread/message-bubble.tsx
 msgid "Show {label}"
@@ -15825,8 +15626,6 @@ msgstr ""
 
 #: apps/mobile/components/bots/bot-member-picker.tsx
 #: apps/web/src/components/billing/SpendingLimitSettings.tsx
-#: apps/web/src/pages/memory/MemoryMap.tsx
-#: apps/web/src/pages/shell/koala-check-row.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 msgid "Show all"
 msgstr "すべて表示"
@@ -15969,12 +15768,9 @@ msgid "Sign in to {site} with {login}?"
 msgstr ""
 
 #: apps/mobile/app/sign-in.tsx
+#: apps/web/src/pages/auth/Auth.tsx
 msgid "Sign in to Rakazo"
 msgstr "Rakazoにログイン"
-
-#: packages/i18n/src/user-error.ts
-msgid "Sign in to your account, then link this provider in settings"
-msgstr "アカウントにログインしてから、設定でこのプロバイダーをリンクしてください"
 
 #. placeholder {0}: subscription.label
 #: apps/web/src/pages/practice-chat/practice-chat-model.tsx
@@ -16000,7 +15796,6 @@ msgstr ""
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/paywall.tsx
-#: apps/web/src/pages/consultant/ConsultantShell.tsx
 msgid "Sign out"
 msgstr "ログアウト"
 
@@ -16027,7 +15822,7 @@ msgstr "Rakazoに新規登録"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Sign-in button label"
-msgstr ""
+msgstr "ログインボタンのラベル"
 
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 msgid "Sign-in cancelled. Retry in Manage MCP servers."
@@ -16045,7 +15840,7 @@ msgstr "ログインでセッションが返されませんでした"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Sign-in page"
-msgstr ""
+msgstr "ログインページ"
 
 #: apps/mobile/lib/auth/api-auth.ts
 msgid "Sign-up did not return a session"
@@ -16104,8 +15899,10 @@ msgstr ""
 msgid "Single writer of the memory (experimental)"
 msgstr ""
 
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Site"
@@ -16119,10 +15916,6 @@ msgstr "ログインしたサイトは、このスペースの全員に対して
 #: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
 msgid "Size before and after"
 msgstr ""
-
-#: apps/web/src/components/computers/CloudComputerSizes.tsx
-msgid "Size of {name}"
-msgstr "{name}のサイズ"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "sk-…"
@@ -16190,7 +15983,7 @@ msgid "Skip or deploy key"
 msgstr "スキップまたはデプロイキーを使用"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Skip this meeting"
 msgstr "この会議をスキップ"
 
@@ -16199,7 +15992,7 @@ msgid "Skip unrelated memories"
 msgstr "無関係なメモリをスキップ"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Skipped"
 msgstr "スキップ済み"
 
@@ -16294,6 +16087,7 @@ msgstr "問題が発生しました。もう一度お試しください。"
 #: apps/mobile/app/new-organization.tsx
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/components/calls/IncomingCall.tsx
+#: apps/mobile/components/vault/credential-provider-vault.tsx
 #: apps/mobile/lib/api/api.ts
 #: apps/mobile/lib/api/verified-scope.ts
 #: apps/mobile/lib/calls/call-deps.ts
@@ -16301,6 +16095,10 @@ msgstr "問題が発生しました。もう一度お試しください。"
 #: apps/mobile/lib/query/query.ts
 #: apps/mobile/lib/settings/approval-settings.ts
 #: apps/web/src/App.tsx
+#: apps/web/src/pages/model-settings/media-model-settings.tsx
+#: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
+#: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
+#: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
 #: packages/i18n/src/user-error.ts
 msgid "Something went wrong. Try again."
 msgstr "問題が発生しました。もう一度お試しください。"
@@ -16337,7 +16135,7 @@ msgstr "新着メールを仕分けて返信の下書きを作成"
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Sound for alerts that need attention"
-msgstr ""
+msgstr "要対応の通知音"
 
 #: apps/web/src/pages/memory/MemoryAsk.tsx
 msgid "Sources"
@@ -16345,6 +16143,7 @@ msgstr "出典"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: packages/i18n/src/identity-display.ts
 msgid "Space"
 msgstr "スペース"
@@ -16363,7 +16162,7 @@ msgid "Space default"
 msgstr "スペースのデフォルト"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Space limit reached"
 msgstr "スペースの上限に達しました"
 
@@ -16390,7 +16189,6 @@ msgstr ""
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
-#: apps/web/src/pages/shell/koala-space-pill.tsx
 msgid "Spaces"
 msgstr "スペース"
 
@@ -16408,15 +16206,9 @@ msgctxt "Koala tool name"
 msgid "Spawn bot"
 msgstr "Spawn bot"
 
-#~ msgid "Speak"
-#~ msgstr "読み上げ"
-
 #: apps/mobile/components/thread/message-row.tsx
 msgid "Speak message"
 msgstr "メッセージを読み上げ"
-
-#~ msgid "Speak this reply"
-#~ msgstr "この返信を読み上げ"
 
 #: apps/web/src/components/call/CallCard.tsx
 msgid "Speaking"
@@ -16442,7 +16234,7 @@ msgstr "支出上限"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Sprout"
-msgstr ""
+msgstr "新芽"
 
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/web/src/components/account/AccountAccess.tsx
@@ -16475,6 +16267,7 @@ msgstr "{trialDays}日間の無料トライアルを開始"
 msgid "Start free trial"
 msgstr "無料トライアルを開始"
 
+#: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Start over"
 msgstr "最初からやり直す"
@@ -16524,9 +16317,6 @@ msgstr "開始中"
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/lib/chat/roster-status.ts
-#: apps/web/src/pages/model-settings/connection-controls.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
-#: apps/web/src/pages/shell/koala-card.tsx
 msgid "Starting…"
 msgstr "開始中…"
 
@@ -16541,7 +16331,6 @@ msgstr "都道府県・地域"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/cards/run-error-sheet.tsx
-#: apps/web/src/pages/projects/koala-project-stage.tsx
 #: apps/web/src/pages/space/ActivityList.tsx
 #: apps/web/src/pages/space/board-views.tsx
 #: apps/web/src/pages/space/Board.tsx
@@ -16563,7 +16352,6 @@ msgstr "まだ文字起こし中です。しばらくしてからもう一度お
 #: apps/web/src/pages/routines/RoutineList.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
-#: apps/web/src/pages/shell/koala-check-tab.tsx
 msgid "Stop"
 msgstr "停止"
 
@@ -16572,17 +16360,13 @@ msgid "Stop dictating"
 msgstr "音声入力を停止"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Stop joining this series"
 msgstr "このシリーズへの参加をやめる"
 
-#: apps/web/src/pages/shell/chat/koala-message-sheet.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Stop reading aloud"
-msgstr ""
-
-#~ msgid "Stop speaking"
-#~ msgstr "読み上げを停止"
+msgstr "読み上げを停止"
 
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "Stop teaching"
@@ -16635,8 +16419,6 @@ msgstr ""
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
-#: apps/web/src/pages/model-settings/connection-controls.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Submit"
 msgstr "送信"
 
@@ -16698,7 +16480,7 @@ msgstr "日曜日"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Sunglasses"
-msgstr ""
+msgstr "サングラス"
 
 #: apps/web/src/pages/memory/MemoryAsk.tsx
 msgid "Superseded"
@@ -16823,13 +16605,11 @@ msgstr "Task catalog"
 msgid "Teach a task"
 msgstr "タスクを教える"
 
-#: apps/web/src/pages/Shell.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 msgid "Teaching in progress. Stop teaching before sending a new message."
 msgstr "ティーチング中です。新しいメッセージを送信する前にティーチングを停止してください。"
 
 #: apps/mobile/components/computers/computer-mode-picker.tsx
-#: apps/web/src/components/koala-access-agent.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
 msgid "Team"
 msgstr "チーム"
@@ -16909,23 +16689,14 @@ msgstr "テンプレート"
 msgid "Terms"
 msgstr "利用規約"
 
-#: apps/web/src/components/teach/SkillDraftCard.tsx
-msgid "Test"
-msgstr "テスト"
-
 #: apps/web/src/components/models/ModelConnectionPreflightNotice.tsx
 msgid "Test API key"
 msgstr "APIキーをテスト"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
-#: apps/web/src/components/models/ModelConnectionPreflightNotice.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "Test connection"
 msgstr "接続をテスト"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Testing"
-msgstr "テスト中"
 
 #: apps/web/src/components/models/ModelConnectionPreflightNotice.tsx
 msgid "Testing…"
@@ -16937,11 +16708,11 @@ msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
-msgstr ""
+msgstr "早期からご利用いただきありがとうございます。Rakazoをクラウドで運用するには実際の費用がかかるため、有料になりました。<0>セルフホスト</0>なら引き続き無料です。"
 
 #: apps/mobile/app/paywall.tsx
 msgid "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host."
-msgstr ""
+msgstr "早期からご利用いただきありがとうございます。Rakazoをクラウドで運用するには実際の費用がかかるため、有料になりました。セルフホストなら引き続き無料です。"
 
 #: apps/mobile/components/bots/bot-email.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
@@ -17233,10 +17004,13 @@ msgid "The screen link expired."
 msgstr "画面リンクの有効期限が切れました。"
 
 #: apps/mobile/lib/api/api.ts
+#: apps/mobile/lib/devices/paired-phone.ts
 msgid "The server changed while starting the request"
 msgstr "リクエストの開始中にサーバーが変更されました"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
+#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
+#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "The server didn’t list this model."
 msgstr "サーバーにこのモデルは掲載されていませんでした。"
 
@@ -17391,7 +17165,7 @@ msgstr "思考: {level}"
 #: apps/mobile/components/thread/thread-screen.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
 msgid "Thinking…"
-msgstr ""
+msgstr "思考中…"
 
 #: packages/i18n/src/user-error.ts
 msgid "This account is deactivated"
@@ -17667,9 +17441,10 @@ msgstr "このページを表示できませんでした。"
 
 #: apps/mobile/lib/pages/page-card.tsx
 #: apps/web/src/components/pages/PageCard.tsx
+#: apps/web/src/components/pages/PageDrawing.tsx
 #: apps/web/src/components/pages/PageReviewHost.tsx
-#: apps/web/src/components/pages/PageView.tsx
 #: apps/web/src/components/pages/PageViewHost.tsx
+#: apps/web/src/pages/PageAppPage.tsx
 msgid "This page couldn't load"
 msgstr "このページを読み込めませんでした"
 
@@ -17678,6 +17453,7 @@ msgstr "このページを読み込めませんでした"
 #: apps/mobile/app/page.tsx
 #: apps/web/src/components/pages/PageReviewHost.tsx
 #: apps/web/src/components/pages/PageViewHost.tsx
+#: apps/web/src/pages/PageAppPage.tsx
 #: apps/web/src/pages/SharedPage.tsx
 msgid "This page isn't available"
 msgstr "このページは利用できません"
@@ -17780,7 +17556,7 @@ msgstr "このサブスクリプションでのログインはRakazoではまだ
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "This template is no longer available."
-msgstr ""
+msgstr "このテンプレートは利用できなくなりました。"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
@@ -17839,7 +17615,7 @@ msgstr "チケット"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Tie"
-msgstr ""
+msgstr "ネクタイ"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -17848,7 +17624,7 @@ msgstr "時刻"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Time zone"
-msgstr ""
+msgstr "タイムゾーン"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Timezone"
@@ -17858,6 +17634,7 @@ msgstr "タイムゾーン"
 msgid "Timing may differ"
 msgstr "実行タイミングが異なる場合があります"
 
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/pages/space/Board.tsx
 msgid "Title"
@@ -17888,7 +17665,6 @@ msgid "To approve"
 msgstr ""
 
 #: apps/mobile/lib/board/board.ts
-#: apps/web/src/pages/projects/koala-project-stage.tsx
 #: apps/web/src/pages/space/ticket-status.ts
 msgid "To do"
 msgstr "未着手"
@@ -17910,7 +17686,7 @@ msgid "To turn this off, use Withdraw all permissions in Account → AI data sha
 msgstr "オフにするには、アカウント → AIデータ共有 で「すべての許可を取り消す」を使用してください。"
 
 #: apps/mobile/components/composer/bot-chip-picker.tsx
-#: apps/web/src/components/koala-access-email.tsx
+#: apps/web/src/pages/shell/bots/bot-picker.tsx
 msgid "To:"
 msgstr "宛先:"
 
@@ -17924,7 +17700,6 @@ msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 #: apps/mobile/components/thread/time-separator.tsx
-#: apps/web/src/pages/koala-activity.ts
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/chat/chat-context.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -17989,7 +17764,7 @@ msgstr "ツール名"
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
 msgid "Tool permissions"
-msgstr ""
+msgstr "ツールの権限"
 
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
@@ -18029,7 +17804,7 @@ msgid "Transcript"
 msgstr "文字起こし"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Transcript ready"
 msgstr "文字起こし完了"
 
@@ -18071,7 +17846,7 @@ msgstr "文字起こしの語彙"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 msgid "Transport"
-msgstr ""
+msgstr "トランスポート"
 
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
@@ -18085,7 +17860,7 @@ msgstr "トライアル"
 #. js-lingui-explicit-id
 #: packages/i18n/src/billing.ts
 msgid "Nlt+k3"
-msgstr ""
+msgstr "{day}に試用期間終了"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -18125,17 +17900,16 @@ msgstr "試行 {current}/{total}"
 #: apps/mobile/components/thread/thread-error-notice.tsx
 #: apps/mobile/components/ui/app-error-boundary.tsx
 #: apps/mobile/lib/pages/page-load-failure.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/pages/PageNotice.tsx
 #: apps/web/src/components/pages/PageReviewHost.tsx
 #: apps/web/src/components/pages/PagesList.tsx
-#: apps/web/src/pages/consultant/ConsultantShell.tsx
-#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
+#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/onboarding/first-bot.tsx
+#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/SharedPage.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
-#: apps/web/src/pages/shell/koala-check-row.tsx
-#: apps/web/src/pages/shell/koala-sidebar-read.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 #: apps/web/src/pages/space/ActivityList.tsx
 #: apps/web/src/pages/space/SpaceSearch.tsx
@@ -18144,7 +17918,7 @@ msgstr "再試行"
 
 #: apps/mobile/app/(settings)/archived-bots.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
-#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/artifact.tsx
 #: apps/mobile/app/artifacts.tsx
@@ -18163,8 +17937,10 @@ msgstr "再試行"
 #: apps/mobile/components/media/attachment-file.tsx
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/image-artifact-viewer.tsx
+#: apps/mobile/components/media/video-attachment.tsx
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/mobile/components/thread/thread-header.tsx
+#: apps/mobile/components/thread/thread-pins.ts
 #: apps/mobile/lib/bots/bot-lifecycle.ts
 #: apps/mobile/lib/composer/composer-dictation.ts
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
@@ -18232,7 +18008,7 @@ msgstr "2 つのシートの内容が食い違っています"
 msgid "Type"
 msgstr "種類"
 
-#: apps/mobile/app/(settings)/organization.tsx
+#: apps/mobile/app/(settings)/organization/index.tsx
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 msgid "Type {name} to confirm"
 msgstr "確認のため{name}と入力してください"
@@ -18248,7 +18024,6 @@ msgstr "回答を入力"
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx
 #: apps/mobile/lib/inbox/inbox-spaces.ts
-#: apps/web/src/pages/Shell.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 #: apps/web/src/pages/shell/sidebar/use-sidebar-view.ts
 msgid "Unassigned"
@@ -18259,10 +18034,10 @@ msgstr "未割り当て"
 msgid "Unavailable"
 msgstr "利用不可"
 
-#: apps/mobile/components/models/organization-model-settings.tsx
-#: apps/web/src/pages/model-settings/organization-model-settings.tsx
+#: apps/mobile/components/models/model-role-settings.tsx
+#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Unavailable organization model"
-msgstr ""
+msgstr "利用できない組織モデル"
 
 #: apps/web/src/pages/shell/koala-card.tsx
 #: apps/web/src/pages/shell/koala-chat-top.tsx
@@ -18305,7 +18080,7 @@ msgstr "リンクを解除"
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "Unlisted model"
-msgstr ""
+msgstr "未掲載のモデル"
 
 #: apps/mobile/components/calls/CallCard.tsx
 #: apps/web/src/components/call/CallCard.tsx
@@ -18316,9 +18091,7 @@ msgstr "ミュート解除"
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/lib/inbox/inbox-swipe.ts
 #: apps/web/src/components/pages/PagesList.tsx
-#: apps/web/src/pages/projects/koala-project-actions.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
-#: apps/web/src/pages/shell/koala-chat-actions.tsx
 msgid "Unpin"
 msgstr "ピン留めを解除"
 
@@ -18327,12 +18100,6 @@ msgid "unread"
 msgstr "未読"
 
 #: apps/mobile/components/inbox/inbox-activity.tsx
-#: apps/web/src/pages/projects/koala-project-page.tsx
-#: apps/web/src/pages/projects/koala-projects-section.tsx
-#: apps/web/src/pages/shell/koala-chat-actions.tsx
-#: apps/web/src/pages/shell/koala-chat-top.tsx
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
-#: apps/web/src/pages/shell/koala-menu.tsx
 #: apps/web/src/pages/space/ActivityList.tsx
 msgid "Unread"
 msgstr "未読"
@@ -18366,7 +18133,7 @@ msgstr "サポートされていないファイル形式です: {0}"
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "until {end}"
-msgstr ""
+msgstr "{end}まで"
 
 #: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
 msgid "Until it starts again nobody writes the memory. If you have a model connected you can lend yours."
@@ -18518,8 +18285,8 @@ msgstr "{name}のコンピューターを更新中"
 msgid "Updating Team Computer"
 msgstr "チームのコンピューターを更新中"
 
-#: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/app/computer.tsx
+#: apps/mobile/components/computers/computer-size-row.tsx
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -18533,7 +18300,6 @@ msgstr "アップグレード"
 msgid "Upgrade now"
 msgstr "今すぐアップグレード"
 
-#: apps/web/src/components/koala-use-files.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Upload"
 msgstr "アップロード"
@@ -18577,7 +18343,7 @@ msgstr "{hostLabel}を使用"
 #: apps/mobile/components/models/voice-model-connection-actions.tsx
 #: apps/web/src/pages/settings/voice-model-connection-actions.tsx
 msgid "Use {label}"
-msgstr ""
+msgstr "{label}を使用"
 
 #: apps/mobile/lib/dialogs/text-prompt.ts
 msgid "Use {maxLength} characters or fewer"
@@ -18663,7 +18429,7 @@ msgstr "メインモデルを使用"
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 msgid "Use my computer"
-msgstr ""
+msgstr "自分のコンピューターを使用"
 
 #: apps/web/src/pages/settings/koala-memory-writer-settings.tsx
 msgid "Use my model"
@@ -18701,7 +18467,7 @@ msgstr "英数字、_、-のみで512文字以内で入力してください。"
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Use your bots from scripts and other agents"
-msgstr ""
+msgstr "スクリプトや他のエージェントからボットを使用"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "Use your own key"
@@ -18710,7 +18476,7 @@ msgstr "自分のキーを使用"
 #. placeholder {0}: formatRelativeTime(key.lastUsedAt)
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Used {0}"
-msgstr ""
+msgstr "{0}に使用"
 
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemActivity.tsx
@@ -18753,7 +18519,7 @@ msgstr "ユーザー名"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Username field label"
-msgstr ""
+msgstr "ユーザー名欄のラベル"
 
 #: apps/mobile/lib/cards/import-setup.ts
 #: apps/web/src/pages/shell/bots/import-status.ts
@@ -18850,14 +18616,13 @@ msgid "version {0}"
 msgstr ""
 
 #: apps/mobile/app/artifact.tsx
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 msgid "Versions"
 msgstr "バージョン"
 
 #: apps/mobile/components/models/media-model-settings.tsx
 #: apps/web/src/pages/model-settings/media-model-settings.tsx
 msgid "Video model"
-msgstr ""
+msgstr "動画モデル"
 
 #: apps/mobile/components/integrations/integration-plugins.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
@@ -18936,7 +18701,7 @@ msgid "Waiting"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: packages/i18n/src/meeting-status.ts
 msgid "Waiting for admission"
 msgstr "入室の許可を待っています"
 
@@ -19083,6 +18848,7 @@ msgstr "Web、デスクトップ、モバイル"
 msgid "Web, desktop and mobile apps"
 msgstr "Web、デスクトップ、モバイルアプリ"
 
+#: apps/mobile/app/routine.tsx
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Webhook"
@@ -19090,7 +18856,7 @@ msgstr "Webhook"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Website"
-msgstr ""
+msgstr "ウェブサイト"
 
 #: packages/i18n/src/cron.ts
 msgid "Wednesday"
@@ -19230,10 +18996,6 @@ msgstr "このボットの用途"
 msgid "What to recall"
 msgstr "参照する内容"
 
-#: apps/web/src/components/teach/SkillDraftCard.tsx
-msgid "What to return"
-msgstr "返す内容"
-
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "What to watch"
 msgstr "監視する対象"
@@ -19302,9 +19064,10 @@ msgstr "変更があったとき"
 msgid "When to run"
 msgstr "実行タイミング"
 
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
-#: apps/web/src/components/teach/SkillDraftCard.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "When to use"
@@ -19312,7 +19075,7 @@ msgstr "使用するタイミング"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Where it runs"
-msgstr ""
+msgstr "実行場所"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Where should bots run?"
@@ -19325,9 +19088,6 @@ msgstr "ボットの支払い元。"
 #: apps/web/src/components/koala-access-agent.tsx
 msgid "Which access takes priority?"
 msgstr "Which access takes priority?"
-
-#~ msgid "Which Bot?"
-#~ msgstr "どのボットですか？"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Which LLMs your bots use."
@@ -19581,6 +19341,7 @@ msgstr "記入者"
 msgid "year"
 msgstr "年"
 
+#: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Yearly"
 msgstr "年払い"
@@ -19600,7 +19361,6 @@ msgid "yesterday"
 msgstr ""
 
 #: apps/mobile/components/thread/time-separator.tsx
-#: apps/web/src/pages/koala-activity.ts
 #: apps/web/src/pages/shell/chat/chat-context.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
@@ -19625,10 +19385,7 @@ msgstr "you"
 #: apps/mobile/components/thread/thread-rows.tsx
 #: apps/mobile/components/thread/thread-screen.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
-#: apps/web/src/pages/koala-settings-sheet.tsx
-#: apps/web/src/pages/projects/koala-project-page.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/Shell.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
@@ -19803,15 +19560,15 @@ msgstr "カードへの請求は行われていません"
 #: apps/mobile/app/page.tsx
 #: apps/web/src/components/pages/PageReviewHost.tsx
 #: apps/web/src/components/pages/PageViewHost.tsx
+#: apps/web/src/pages/PageAppPage.tsx
 msgid "Your changes aren't saved. Check your connection."
-msgstr ""
+msgstr "変更は保存されていません。接続を確認してください。"
 
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "Your comment was not sent. Try again."
 msgstr ""
 
 #: apps/mobile/app/computer.tsx
-#: apps/web/src/pages/Shell.tsx
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Your computer's disk is nearly full. Free up space by removing build output and caches you no longer need."
 msgstr "コンピューターのディスクがほぼいっぱいです。不要になったビルド出力やキャッシュを削除して空き容量を確保してください。"
@@ -19883,7 +19640,7 @@ msgstr "トライアル終了後、プランは {price} になります。"
 msgid "Your plan becomes {tierTargetLabel} when your trial ends."
 msgstr "トライアル終了後、プランは {tierTargetLabel} になります。"
 
-#: apps/mobile/app/(settings)/computers.tsx
+#: apps/mobile/components/computers/computer-size-row.tsx
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Your plan does not include this size."
 msgstr "このサイズはご利用のプランに含まれていません。"
@@ -19912,7 +19669,6 @@ msgstr "あなたのスキル"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/app/paywall.tsx
-#: apps/web/src/components/billing/CreditChoice.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Your subscription or API key"
 msgstr "自分のサブスクリプションまたはAPIキー"
@@ -19935,7 +19691,7 @@ msgstr "トライアルのコンピューター時間を使い切りました。
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Your Vault is full. Remove items you no longer need, then try again."
-msgstr ""
+msgstr "保管庫がいっぱいです。不要な項目を削除してから、もう一度お試しください。"
 
 #: packages/i18n/src/user-error.ts
 msgid "Your voice provider is out of credit."
@@ -19962,3 +19718,992 @@ msgstr "拡大"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "縮小"
+
+#. placeholder {0}: filters.count
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "{0, plural, one {# filter} other {# filters}}"
+msgstr "{0, plural, other {#個のフィルター}}"
+
+#. placeholder {0}: picked.length
+#: apps/web/src/pages/shell/bots/bot-export-picker.tsx
+msgid "{0, plural, one {Import # bot} other {Import # bots}}"
+msgstr "{0, plural, other {#件のボットをインポート}}"
+
+#. placeholder {0}: entry.label
+#: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
+msgid "{0} options"
+msgstr "{0} のオプション"
+
+#. placeholder {0}: filters.single.label
+#. placeholder {1}: filters.single.value
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: apps/web/src/pages/shell/computers/use-computer-controls.tsx
+msgid "{busyBotName} is using it"
+msgstr "{busyBotName}が使用中"
+
+#: apps/web/src/pages/auth/AdminPage.tsx
+msgid "{daysBehind, plural, one {This server is # day behind {latestRelease}.} other {This server is # days behind {latestRelease}.}}"
+msgstr "{daysBehind, plural, other {このサーバーは{latestRelease}より#日遅れています。}}"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "{label} (optional)"
+msgstr "{label}（任意）"
+
+#: apps/web/src/components/teach/SkillDraftCard.tsx
+msgid "{moreSteps, plural, one {and # more} other {and # more}}"
+msgstr "{moreSteps, plural, other {他#件}}"
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "{name} (deleted)"
+msgstr "{name}（削除済み）"
+
+#: apps/mobile/app/(settings)/billing.tsx
+msgid "{name}, {price} / month"
+msgstr "{name}、月額 {price}"
+
+#: apps/mobile/app/(settings)/billing.tsx
+msgid "{name}, {price} / year"
+msgstr "{name}、年額 {price}"
+
+#: apps/mobile/components/inbox/organization-menu.tsx
+msgid "{name}, unread chats in another organization"
+msgstr "{name}、別の組織に未読のチャットがあります"
+
+#: apps/mobile/components/thread/products-block.tsx
+#: apps/web/src/pages/shell/chat/products-block.tsx
+msgid "{reviews, plural, one {# review} other {# reviews}}"
+msgstr "{reviews, plural, other {#件のレビュー}}"
+
+#: apps/mobile/app/(settings)/model-connection.tsx
+msgid "2. Get a sign-in code"
+msgstr "2. ログインコードを取得"
+
+#: apps/mobile/app/(settings)/labs.tsx
+#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
+msgid "A bot setting that keeps its working out of chat apart from short updates"
+msgstr "短い進捗報告以外、作業の過程をチャットに表示しないボットの設定"
+
+#: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "A reply can quote up to {MAX_REPLY_QUOTES} passages."
+msgstr "返信で引用できる箇所は最大{MAX_REPLY_QUOTES}件までです。"
+
+#: apps/mobile/app/paywall.tsx
+msgid "A subscription is required to use Rakazo."
+msgstr "Rakazoを利用するにはサブスクリプションが必要です。"
+
+#: apps/mobile/components/thread/thread-composer-dock.tsx
+#: apps/web/src/pages/shell/composer/composer-quotes.tsx
+msgid "Add a comment"
+msgstr "コメントを追加"
+
+#: apps/mobile/components/inbox/server-menu.tsx
+msgid "Add server…"
+msgstr "サーバーを追加…"
+
+#: apps/mobile/app/board.tsx
+#: apps/web/src/pages/space/Board.tsx
+msgid "All on board"
+msgstr "ボード上のすべて"
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "All Spaces"
+msgstr "すべてのスペース"
+
+#: apps/web/src/pages/auth/McpConsent.tsx
+msgid "Allow {client} to list your bots, send them messages, and read your tasks?"
+msgstr "{client}に、ボットの一覧表示、ボットへのメッセージ送信、タスクの読み取りを許可しますか？"
+
+#: apps/web/src/pages/auth/McpConsent.tsx
+msgid "Allow access"
+msgstr "アクセスを許可"
+
+#: apps/mobile/app/(settings)/this-phone.tsx
+msgid "Allow usage access"
+msgstr "使用状況へのアクセスを許可"
+
+#: packages/i18n/src/approval-action.ts
+msgid "Always allow these tools"
+msgstr "これらのツールを常に許可"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+msgid "An external memory service for storing and recalling context across chats."
+msgstr "チャットをまたいでコンテキストを保存・参照する外部のメモリサービスです。"
+
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "An MCP event"
+msgstr "MCPイベント"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "Any"
+msgstr "すべて"
+
+#: apps/mobile/components/computers/computer-size-row.tsx
+#: apps/web/src/components/computers/CloudComputerSizes.tsx
+msgid "Applies on next start."
+msgstr "次回の起動時に適用されます。"
+
+#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+msgid "Approve claim"
+msgstr "所有権の申請を承認"
+
+#: apps/mobile/lib/board/board-list.ios.tsx
+#: apps/mobile/lib/board/board-list.tsx
+#: apps/web/src/pages/space/board-views.tsx
+msgid "Archive ticket"
+msgstr "チケットをアーカイブ"
+
+#: apps/web/src/components/pages/PageAppButton.tsx
+msgid "Ask the bot questions"
+msgstr "ボットに質問する"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "Assign an MCP server to this bot first"
+msgstr "先にこのボットにMCPサーバーを割り当ててください"
+
+#: apps/web/src/pages/auth/AdminDefaultsPage.tsx
+msgid "Bot computers"
+msgstr "ボットのコンピューター"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+msgid "Bots in every Space without their own provider stop using it."
+msgstr "独自のプロバイダーがないすべてのスペースのボットは、これを使用しなくなります。"
+
+#: apps/mobile/app/(settings)/labs.tsx
+#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
+msgid "Brief updates"
+msgstr "簡潔な進捗報告"
+
+#: apps/mobile/components/cards/feedback-receipt-card.tsx
+#: apps/web/src/pages/shell/chat/message-view.tsx
+msgid "Bug report sent"
+msgstr "バグレポートを送信しました"
+
+#: apps/web/src/pages/shell/bots/agent-import-plan.tsx
+msgid "Chat history"
+msgstr "チャット履歴"
+
+#: apps/web/src/lib/routines/routine-draft.ts
+msgid "Check the MCP event arguments"
+msgstr "MCPイベントの引数を確認してください"
+
+#: apps/web/src/components/teach/SkillDraftCard.tsx
+msgid "Check with me before"
+msgstr "事前に確認が必要なこと"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "Choose a value"
+msgstr "値を選択"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "Choose an event"
+msgstr "イベントを選択"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "Choose an MCP server"
+msgstr "MCPサーバーを選択"
+
+#: apps/web/src/pages/shell/bots/use-agent-import-source.ts
+msgid "Choose at most {max} exports at a time."
+msgstr "一度に選択できるエクスポートは最大{max}件です。"
+
+#: apps/web/src/pages/shell/bots/agent-import.tsx
+msgid "Choose bot exports"
+msgstr "ボットのエクスポートを選択"
+
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+msgid "Cloud computer"
+msgstr "クラウドコンピューター"
+
+#: apps/web/src/pages/shell/composer/composer-quotes.tsx
+msgid "Comment on: {excerpt}"
+msgstr "次へのコメント: {excerpt}"
+
+#: apps/mobile/app/(settings)/space.tsx
+#: apps/mobile/components/computers/computer-size-row.tsx
+#: apps/web/src/components/computers/CloudComputerSizes.tsx
+#: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
+msgid "Computer size"
+msgstr "コンピューターのサイズ"
+
+#: apps/web/src/pages/auth/McpConsent.tsx
+msgid "Connect an MCP client"
+msgstr "MCPクライアントを接続"
+
+#. placeholder {0}: selected.name
+#: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+msgid "Connected {0}"
+msgstr "{0}を接続しました"
+
+#: apps/mobile/app/board.tsx
+msgid "Could not archive the ticket"
+msgstr "チケットをアーカイブできませんでした"
+
+#: apps/web/src/pages/auth/AdminDefaultsPage.tsx
+#: apps/web/src/pages/auth/AdminPage.tsx
+msgid "Could not check admin access"
+msgstr "管理者権限を確認できませんでした"
+
+#. placeholder {0}: nameOf(failed.provider)
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+msgid "Could not connect {0}"
+msgstr "{0}に接続できませんでした"
+
+#: apps/web/src/pages/auth/McpConsent.tsx
+msgid "Could not connect. Start again from your MCP client."
+msgstr "接続できませんでした。MCPクライアントからやり直してください。"
+
+#: apps/mobile/lib/auth/use-subscription-sign-in.ts
+msgid "Could not copy the code. Try again."
+msgstr "コードをコピーできませんでした。もう一度お試しください。"
+
+#: apps/web/src/pages/auth/Auth.tsx
+msgid "Could not create your account"
+msgstr "アカウントを作成できませんでした"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+msgid "Could not disconnect memory provider"
+msgstr "メモリプロバイダーを切断できませんでした"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "Could not load MCP events"
+msgstr "MCPイベントを読み込めませんでした"
+
+#: apps/mobile/components/models/model-role-settings.tsx
+#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
+msgid "Could not load organization models"
+msgstr "組織モデルを読み込めませんでした"
+
+#: apps/mobile/app/(settings)/skills.tsx
+msgid "Could not load your skills"
+msgstr "スキルを読み込めませんでした"
+
+#: apps/mobile/app/(settings)/model-connection.tsx
+msgid "Could not open security settings. Try again."
+msgstr "セキュリティ設定を開けませんでした。もう一度お試しください。"
+
+#: apps/mobile/lib/auth/use-subscription-sign-in.ts
+msgid "Could not open the sign-in page. Try again."
+msgstr "ログインページを開けませんでした。もう一度お試しください。"
+
+#: apps/mobile/lib/devices/paired-phone.ts
+msgid "Could not pair this phone"
+msgstr "このスマートフォンをペアリングできませんでした"
+
+#: apps/mobile/app/board.tsx
+msgid "Could not restore the ticket"
+msgstr "チケットを復元できませんでした"
+
+#. placeholder {0}: nameOf(config?.provider)
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+msgid "Could not save {0}"
+msgstr "{0}を保存できませんでした"
+
+#: apps/web/src/components/computers/ComputerProviderSettings.tsx
+msgid "Could not start signing in"
+msgstr "ログインを開始できませんでした"
+
+#: apps/mobile/components/inbox/server-menu.tsx
+msgid "Could not switch servers"
+msgstr "サーバーを切り替えられませんでした"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+msgid "Could not update the default memory scope"
+msgstr "デフォルトのメモリ範囲を更新できませんでした"
+
+#: apps/web/src/components/pages/PageAppButton.tsx
+msgid "Couldn't install this app. Try again."
+msgstr "このアプリをインストールできませんでした。もう一度お試しください。"
+
+#: apps/web/src/pages/shell/bots/custom-avatars-option.tsx
+msgid "Couldn't start generating avatars"
+msgstr "アバターの生成を開始できませんでした"
+
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
+#: apps/mobile/components/vault/credential-provider-vault.tsx
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+msgid "Credential providers"
+msgstr "認証情報プロバイダー"
+
+#: apps/web/src/pages/shell/bots/custom-avatars-option.tsx
+msgid "Custom"
+msgstr "カスタム"
+
+#: apps/web/src/pages/model-settings/deployment-model-settings.tsx
+msgid "Default model"
+msgstr "デフォルトのモデル"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+msgid "Default scope"
+msgstr "デフォルトの範囲"
+
+#. placeholder {0}: selected.label
+#: apps/web/src/components/settings/McpClientsSettings.tsx
+msgid "Disconnect {0}?"
+msgstr "{0}を切断しますか？"
+
+#: apps/web/src/components/settings/McpClientsSettings.tsx
+msgid "Disconnect {name}"
+msgstr "{name}を切断"
+
+#: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
+msgid "Disconnect this Space's memory provider?"
+msgstr "このスペースのメモリプロバイダーを切断しますか？"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+msgid "Disconnect your memory provider?"
+msgstr "メモリプロバイダーを切断しますか？"
+
+#: apps/web/src/pages/model-settings/use-model-settings.ts
+msgid "Disconnected {disconnectName}"
+msgstr "{disconnectName}を切断しました"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+msgid "Docs"
+msgstr "ドキュメント"
+
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+msgid "Done clears what you copied from the clipboard."
+msgstr "「完了」を押すと、コピーした内容がクリップボードから消去されます。"
+
+#: packages/i18n/src/user-error.ts
+msgid "Email is not available"
+msgstr "このメールアドレスは使用できません"
+
+#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
+msgid "Enabled models"
+msgstr "有効なモデル"
+
+#: apps/web/src/pages/shell/composer/github-star-prompt.tsx
+msgid "Enjoying Rakazo?"
+msgstr "Rakazoを気に入っていただけましたか？"
+
+#: apps/web/src/pages/auth/Redeem.tsx
+msgid "Enter the code sent to {email}"
+msgstr "{email}に送信されたコードを入力してください"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "Event"
+msgstr "イベント"
+
+#: apps/web/src/lib/routines/routine-draft.ts
+msgid "Event arguments must be a JSON object"
+msgstr "イベントの引数はJSONオブジェクトである必要があります"
+
+#: apps/web/src/lib/routines/routine-draft.ts
+msgid "Event arguments must be JSON"
+msgstr "イベントの引数はJSONである必要があります"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "Event filters (JSON)"
+msgstr "イベントフィルター（JSON）"
+
+#: apps/web/src/pages/space/KnowledgeSection.tsx
+msgid "Every bot in a space reads its notes and keeps them up to date."
+msgstr "スペース内のすべてのボットがノートを読み、最新の状態に保ちます。"
+
+#: apps/web/src/components/computers/ComputerProviderSettings.tsx
+msgid "Everyone's computers run on"
+msgstr "全員のコンピューターの実行先"
+
+#: apps/mobile/components/cards/feedback-receipt-card.tsx
+#: apps/web/src/pages/shell/chat/message-view.tsx
+msgid "Feedback sent"
+msgstr "フィードバックを送信しました"
+
+#: apps/mobile/app/board.tsx
+#: apps/web/src/pages/space/Board.tsx
+msgid "Filter tickets"
+msgstr "チケットを絞り込む"
+
+#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
+msgid "Generate"
+msgstr "生成"
+
+#: apps/web/src/pages/auth/Auth.tsx
+msgid "Get a setup link"
+msgstr "セットアップリンクを取得"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+msgid "Get the mobile app"
+msgstr "モバイルアプリを入手"
+
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
+msgid "Hidden from the bot"
+msgstr "ボットには非表示"
+
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "Hide trigger settings"
+msgstr "トリガー設定を隠す"
+
+#: apps/web/src/components/teach/SkillDraftCard.tsx
+msgid "How to know it worked"
+msgstr "成功の確認方法"
+
+#: apps/web/src/pages/auth/AdminPage.tsx
+msgid "How to upgrade"
+msgstr "アップグレード方法"
+
+#: apps/web/src/components/teach/SkillDraftCard.tsx
+msgid "If something goes wrong"
+msgstr "問題が起きた場合"
+
+#: apps/mobile/app/(settings)/model-connection.tsx
+msgid "In your browser, sign in and paste this code when asked. Then return to Rakazo."
+msgstr "ブラウザでログインし、求められたらこのコードを貼り付けてください。その後、Rakazoに戻ってください。"
+
+#: apps/web/src/components/pages/PageAppButton.tsx
+#: apps/web/src/pages/PageAppPage.tsx
+msgid "Install"
+msgstr "インストール"
+
+#. placeholder {0}: page.title
+#: apps/web/src/components/pages/PageAppButton.tsx
+msgid "Install {0}?"
+msgstr "{0}をインストールしますか？"
+
+#: apps/web/src/components/pages/PageAppButton.tsx
+msgid "Install app"
+msgstr "アプリをインストール"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+msgid "Isolated"
+msgstr "分離"
+
+#: apps/web/src/components/pages/PageAppButton.tsx
+msgid "It can:"
+msgstr "できること:"
+
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
+msgid "Item"
+msgstr "項目"
+
+#: apps/web/src/components/vault/VaultSettings.tsx
+msgid "Items"
+msgstr "項目"
+
+#: apps/web/src/lib/bots/agent-import-errors.ts
+msgid "Its instructions are longer than a bot can have."
+msgstr "指示がボットに設定できる長さを超えています。"
+
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+msgid "Its logins stop filling. Also run your provider's unpair command."
+msgstr "このプロバイダーのログインは自動入力されなくなります。プロバイダーのペアリング解除コマンドも実行してください。"
+
+#. placeholder {0}: excerpt.slice(0, 120)
+#: apps/web/src/pages/shell/chat/chat-context.tsx
+msgid "Jump to quoted message: {0}"
+msgstr "引用したメッセージへ移動: {0}"
+
+#: apps/mobile/lib/vault/credential-providers.ts
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+msgid "Last synced {synced}"
+msgstr "最終同期: {synced}"
+
+#: apps/mobile/app/(settings)/this-phone.tsx
+msgid "Let bots read app usage"
+msgstr "ボットにアプリの使用状況の読み取りを許可"
+
+#: apps/web/src/pages/space/Board.tsx
+msgid "Live board updates are unavailable."
+msgstr "ボードのリアルタイム更新は利用できません。"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "Loading MCP events…"
+msgstr "MCPイベントを読み込み中…"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "Loading MCP servers…"
+msgstr "MCPサーバーを読み込み中…"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+msgid "Loading memory settings…"
+msgstr "メモリ設定を読み込み中…"
+
+#: apps/mobile/components/bots/login-bot-group.tsx
+#: apps/web/src/components/credential-providers/LoginBotSettings.tsx
+msgid "Login bot"
+msgstr "ログインボット"
+
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
+#: apps/mobile/components/vault/credential-provider-vault.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
+msgid "Login from {label}"
+msgstr "{label}のログイン"
+
+#: apps/web/src/pages/shell/bots/custom-avatars-option.tsx
+msgid "Make a matching set of profile pictures for every other bot in this space. Ask me what style I'd like first. Then make one picture per bot, all at once, and show me the set. Once I'm happy, set each one as that bot's picture. Keep them here so I can swap one later."
+msgstr "このスペースにいる他のすべてのボット向けに、統一感のあるプロフィール画像のセットを作成してください。まず希望のスタイルを私に尋ねてください。その後、ボットごとに1枚ずつ一度に画像を作成し、セットとして見せてください。問題なければ、それぞれを各ボットの画像に設定してください。あとで差し替えられるよう、ここにも残しておいてください。"
+
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
+msgid "Make four options for your profile picture, all at once, and show them to me. Base them on what you do. When I pick one, set it as your picture."
+msgstr "あなたのプロフィール画像の候補を一度に4つ作成して見せてください。あなたの役割を踏まえてデザインしてください。私が1つ選んだら、それをあなたの画像に設定してください。"
+
+#: apps/mobile/components/bots/login-bot-group.tsx
+#: apps/web/src/components/credential-providers/LoginBotSettings.tsx
+msgid "Make this a login bot"
+msgstr "ログインボットにする"
+
+#: apps/web/src/components/settings/McpClientsSettings.tsx
+msgid "MCP client"
+msgstr "MCPクライアント"
+
+#: apps/web/src/components/settings/McpClientsSettings.tsx
+msgid "MCP clients"
+msgstr "MCPクライアント"
+
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "MCP events"
+msgstr "MCPイベント"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
+msgid "Memory provider"
+msgstr "メモリプロバイダー"
+
+#: apps/mobile/lib/settings/ai-consent.ts
+msgid "Messages, files, bot instructions, memories and connected-app content are sent when a helper or backup model uses it. Not now: bots in this Space won't use it."
+msgstr "補助モデルまたは予備のモデルがこのプロバイダーを使うと、メッセージ、ファイル、ボットの指示、メモリ、接続アプリのコンテンツが送信されます。「今はしない」を選ぶと、このスペースのボットはこのプロバイダーを使用しません。"
+
+#: apps/mobile/components/bots/login-bot-group.tsx
+#: apps/web/src/components/credential-providers/LoginBotSettings.tsx
+msgid "Needs its own Private computer in a Space you don't share, and no run in progress."
+msgstr "共有していないスペースに専用のプライベートコンピューターがあり、実行中の処理がないことが必要です。"
+
+#: apps/web/src/pages/shell/chat/products-block.tsx
+msgid "Next products"
+msgstr "次の商品"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "No"
+msgstr "いいえ"
+
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
+msgid "No items yet."
+msgstr "項目はまだありません。"
+
+#: apps/mobile/app/board.tsx
+#: apps/web/src/pages/space/Board.tsx
+msgid "No matching tickets"
+msgstr "一致するチケットはありません"
+
+#: apps/mobile/lib/vault/credential-providers.ts
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+msgid "Not available here"
+msgstr "ここでは利用できません"
+
+#: apps/mobile/lib/vault/credential-providers.ts
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+msgid "Not connected"
+msgstr "未接続"
+
+#: apps/web/src/pages/ConversationAsksPage.tsx
+msgid "Nothing is waiting on you here."
+msgstr "ここであなたの対応を待っているものはありません。"
+
+#: apps/mobile/components/bots/login-bot-group.tsx
+#: apps/web/src/components/credential-providers/LoginBotSettings.tsx
+msgid "On since {since}"
+msgstr "{since}からオン"
+
+#: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
+msgid "Only brief updates while working"
+msgstr "作業中は簡潔な進捗報告のみ"
+
+#: apps/web/src/components/pages/PageAppButton.tsx
+msgid "Open app"
+msgstr "アプリを開く"
+
+#: apps/web/src/pages/auth/Auth.tsx
+msgid "Open the setup link from your server."
+msgstr "サーバーのセットアップリンクを開いてください。"
+
+#: apps/mobile/app/board.tsx
+#: apps/web/src/pages/space/Board.tsx
+msgid "Open tickets"
+msgstr "未完了のチケット"
+
+#: apps/mobile/app/(settings)/organization/models.tsx
+msgid "Organization not found"
+msgstr "組織が見つかりません"
+
+#: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
+msgid "Own shape"
+msgstr "元の形"
+
+#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+msgid "Page claim approved"
+msgstr "ページの所有権の申請は承認済み"
+
+#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+msgid "Page claim awaiting email confirmation"
+msgstr "ページの所有権の申請はメール確認待ち"
+
+#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+msgid "Page claim awaiting review"
+msgstr "ページの所有権の申請は審査待ち"
+
+#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+msgid "Page claim rejected"
+msgstr "ページの所有権の申請は却下済み"
+
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+msgid "Pair"
+msgstr "ペアリング"
+
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+msgid "Paste this into your provider's pairing command. It won't be shown again."
+msgstr "これをプロバイダーのペアリングコマンドに貼り付けてください。再表示はされません。"
+
+#. placeholder {0}: index + 1
+#. placeholder {1}: photos.length
+#: apps/web/src/pages/shell/chat/products-block.tsx
+msgid "Photo {0} of {1}"
+msgstr "写真 {0}/{1}"
+
+#: apps/web/src/lib/routines/routine-draft.ts
+msgid "Pick an MCP event"
+msgstr "MCPイベントを選択してください"
+
+#: apps/web/src/lib/routines/routine-draft.ts
+msgid "Pick an MCP server"
+msgstr "MCPサーバーを選択してください"
+
+#: apps/mobile/components/thread/message-row.tsx
+#: apps/web/src/pages/shell/chat/message-hover-actions.tsx
+msgid "Pin message"
+msgstr "メッセージをピン留め"
+
+#: apps/mobile/components/thread/header/thread-header-right.tsx
+#: apps/mobile/components/thread/thread-pins.ts
+#: apps/web/src/pages/shell/chat/message-pins.tsx
+msgid "Pinned messages"
+msgstr "ピン留めしたメッセージ"
+
+#: apps/web/src/pages/shell/chat/products-block.tsx
+msgid "Previous products"
+msgstr "前の商品"
+
+#: apps/web/src/pages/shell/chat/products-block.tsx
+msgid "Products"
+msgstr "商品"
+
+#: apps/web/src/pages/shell/chat/chat-context.tsx
+#: apps/web/src/pages/shell/composer/composer-quotes.tsx
+msgid "Quotes"
+msgstr "引用"
+
+#. placeholder {0}: number.format(rating)
+#: apps/mobile/components/thread/products-block.tsx
+#: apps/web/src/pages/shell/chat/products-block.tsx
+msgid "Rated {0} out of 5"
+msgstr "5段階中{0}の評価"
+
+#. placeholder {0}: block.reportId
+#: apps/mobile/components/cards/feedback-receipt-card.tsx
+#: apps/web/src/pages/shell/chat/message-view.tsx
+msgid "Receipt {0}"
+msgstr "受付番号 {0}"
+
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
+msgid "Refresh items"
+msgstr "項目を更新"
+
+#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+msgid "Reject claim"
+msgstr "所有権の申請を却下"
+
+#: apps/mobile/app/(settings)/organization/models.tsx
+msgid "Remove {label} for everyone in the organization?"
+msgstr "組織の全員から{label}を削除しますか？"
+
+#: apps/mobile/lib/devices/paired-phone.ts
+msgid "Remove a phone before adding another"
+msgstr "別のスマートフォンを追加する前に1台削除してください"
+
+#: apps/web/src/pages/shell/composer/composer-quotes.tsx
+msgid "Remove quote: {excerpt}"
+msgstr "引用を削除: {excerpt}"
+
+#: apps/web/src/components/billing/ModelCredits.tsx
+msgid "Renew for {price}"
+msgstr "{price}で更新"
+
+#. placeholder {0}: requiredInJson.join(", ")
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "Required fields: {0}"
+msgstr "必須フィールド: {0}"
+
+#: apps/mobile/lib/board/board-list.ios.tsx
+#: apps/mobile/lib/board/board-list.tsx
+#: apps/web/src/pages/space/board-views.tsx
+msgid "Restore ticket"
+msgstr "チケットを復元"
+
+#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+msgid "Reviewer notes"
+msgstr "審査メモ"
+
+#. placeholder {0}: descriptor.displayName
+#: apps/web/src/components/computers/ComputerProviderSettings.tsx
+msgid "Runs on your {0} account."
+msgstr "あなたの{0}アカウントで実行されます。"
+
+#: apps/mobile/components/computers/computer-size-row.tsx
+#: apps/web/src/components/computers/CloudComputerSizes.tsx
+msgid "Same as yours"
+msgstr "あなたと同じ"
+
+#: apps/web/src/components/teach/SkillDraftCard.tsx
+msgid "Save skill"
+msgstr "スキルを保存"
+
+#: apps/web/src/pages/auth/Redeem.tsx
+msgid "Send a new code"
+msgstr "新しいコードを送信"
+
+#: apps/web/src/pages/auth/AdminDefaultsPage.tsx
+#: apps/web/src/pages/auth/AdminPage.tsx
+msgid "Server defaults"
+msgstr "サーバーのデフォルト"
+
+#: apps/mobile/components/inbox/server-menu.tsx
+msgid "Server: {title}"
+msgstr "サーバー: {title}"
+
+#: apps/mobile/components/inbox/server-menu.tsx
+msgid "Server: {title}, unread chats in another organization"
+msgstr "サーバー: {title}、別の組織に未読のチャットがあります"
+
+#: apps/web/src/pages/auth/Auth.tsx
+msgid "Set up Rakazo"
+msgstr "Rakazoをセットアップ"
+
+#: apps/web/src/pages/auth/Auth.tsx
+msgid "Setup is busy. Try again shortly."
+msgstr "セットアップ処理中です。しばらくしてからもう一度お試しください。"
+
+#: apps/web/src/components/pages/SharePopover.tsx
+msgid "Share, anyone with the link can view"
+msgstr "共有、リンクを知っている人は誰でも閲覧可能"
+
+#: apps/web/src/pages/space/KnowledgeSection.tsx
+msgid "Shared notes"
+msgstr "共有ノート"
+
+#: apps/web/src/components/pages/PageAppButton.tsx
+msgid "Show notifications"
+msgstr "通知を表示する"
+
+#: apps/mobile/components/thread/products-block.tsx
+#: apps/web/src/pages/shell/chat/products-block.tsx
+msgid "Show photos"
+msgstr "写真を表示"
+
+#: apps/mobile/app/(settings)/model-connection.tsx
+msgid "Sign in at {host}, then paste the code it shows you here."
+msgstr "{host}でログインし、表示されたコードをここに貼り付けてください。"
+
+#. placeholder {0}: descriptor.displayName
+#: apps/web/src/components/computers/ComputerProviderSettings.tsx
+msgid "Sign in to {0}"
+msgstr "{0}にログイン"
+
+#. placeholder {0}: descriptor.displayName
+#: apps/web/src/components/computers/ComputerProviderSettings.tsx
+msgid "Sign in to {0} again"
+msgstr "{0}に再ログイン"
+
+#: apps/web/src/components/computers/ComputerDeviceSettings.tsx
+msgid "Sign in to the desktop app on a computer to let your bots use it."
+msgstr "ボットがコンピューターを使えるようにするには、そのコンピューターでデスクトップアプリにログインしてください。"
+
+#: apps/web/src/components/computers/CloudComputerSizes.tsx
+msgid "Size"
+msgstr "サイズ"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "Source"
+msgstr "ソース"
+
+#: apps/mobile/app/(settings)/organization/members.tsx
+#: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
+msgid "Spaces only they use pass to you."
+msgstr "このメンバーだけが使っているスペースはあなたに引き継がれます。"
+
+#: apps/web/src/pages/shell/composer/github-star-prompt.tsx
+msgid "Star on GitHub"
+msgstr "GitHubでスターを付ける"
+
+#: apps/web/src/pages/auth/McpConsent.tsx
+msgid "Start the connection from your MCP client."
+msgstr "MCPクライアントから接続を開始してください。"
+
+#: apps/mobile/lib/auth/use-subscription-sign-in.ts
+msgid "Subscription connected."
+msgstr "サブスクリプションを接続しました。"
+
+#: apps/mobile/components/inbox/server-menu.tsx
+msgid "Switch servers"
+msgstr "サーバーを切り替え"
+
+#: apps/web/src/lib/bots/agent-import-errors.ts
+msgid "That isn't a bot export from Rakazo."
+msgstr "これはRakazoのボットのエクスポートではありません。"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "The saved MCP event is unavailable"
+msgstr "保存されたMCPイベントは利用できません"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "The saved MCP server is unavailable"
+msgstr "保存されたMCPサーバーは利用できません"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+msgid "The selected memory provider is not available in this build."
+msgstr "選択したメモリプロバイダーはこのビルドでは利用できません。"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
+msgid "The sign-in token expired or was revoked. Connect that model provider again."
+msgstr "ログイントークンの有効期限が切れたか、取り消されました。そのモデルプロバイダーを再接続してください。"
+
+#: apps/web/src/lib/bots/agent-import-errors.ts
+msgid "This bot has no name. Review it to give it one."
+msgstr "このボットには名前がありません。確認して名前を付けてください。"
+
+#: apps/mobile/lib/auth/use-subscription-sign-in.ts
+#: apps/web/src/lib/models/use-model-oauth-signin.ts
+msgid "This code expired. Start again."
+msgstr "このコードは期限切れです。もう一度やり直してください。"
+
+#: apps/web/src/pages/ConversationAsksPage.tsx
+msgid "This conversation isn't available."
+msgstr "この会話は利用できません。"
+
+#: packages/i18n/src/user-error.ts
+msgid "This email already has an account. Sign in the way you did before, then link this sign-in method in settings."
+msgstr "このメールアドレスにはすでにアカウントがあります。以前と同じ方法でログインしてから、設定でこのログイン方法をリンクしてください。"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
+msgid "This model's image limit is {limit}. Send fewer images or choose another model."
+msgstr "このモデルの画像の上限は{limit}枚です。画像を減らすか、別のモデルを選択してください。"
+
+#: packages/i18n/src/page-review.ts
+msgid "This page may not be shared with your account, or the link may be outdated. Ask the sender to check your access and the link."
+msgstr "このページがあなたのアカウントと共有されていないか、リンクが古い可能性があります。送信者にアクセス権とリンクを確認してもらってください。"
+
+#: packages/i18n/src/user-error.ts
+msgid "This password appeared in a data breach. Choose another."
+msgstr "このパスワードはデータ漏洩で流出しています。別のパスワードを選んでください。"
+
+#: apps/mobile/app/(settings)/_layout.tsx
+#: apps/mobile/app/(settings)/account.tsx
+#: apps/mobile/app/(settings)/this-phone.tsx
+msgid "This phone"
+msgstr "このスマートフォン"
+
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "This routine checks a connected service for new events and runs when it finds a match."
+msgstr "このルーティンは接続済みのサービスで新しいイベントを確認し、一致するものが見つかると実行されます。"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "This server has no events Rakazo can watch"
+msgstr "このサーバーにはRakazoが監視できるイベントがありません"
+
+#: apps/web/src/pages/auth/Auth.tsx
+msgid "This setup link is invalid or expired."
+msgstr "このセットアップリンクは無効か、期限切れです。"
+
+#: apps/mobile/components/bots/login-bot-group.tsx
+#: apps/web/src/components/credential-providers/LoginBotSettings.tsx
+msgid "This turns off its shell, file-writing, desktop and image tools, and deletes the files on its computer. Credential providers then fill logins on it."
+msgstr "シェル、ファイル書き込み、デスクトップ、画像の各ツールがオフになり、コンピューター上のファイルが削除されます。その後、認証情報プロバイダーがこのボットでログインを入力します。"
+
+#: apps/mobile/lib/board/board-list.tsx
+msgid "Ticket actions"
+msgstr "チケットの操作"
+
+#: apps/web/src/pages/shell/bots/bot-export-picker.tsx
+msgid "Too many for one import. Untick some, then import the rest after."
+msgstr "一度にインポートできる数を超えています。いくつかのチェックを外し、残りは後でインポートしてください。"
+
+#: apps/web/src/components/teach/SkillDraftCard.tsx
+msgid "Try it"
+msgstr "試す"
+
+#: apps/mobile/components/thread/message-row.tsx
+#: apps/web/src/pages/shell/chat/message-hover-actions.tsx
+msgid "Unpin message"
+msgstr "メッセージのピン留めを解除"
+
+#: apps/web/src/components/teach/SkillDraftCard.tsx
+msgid "Use it when: {when}"
+msgstr "使う場面: {when}"
+
+#. placeholder {0}: server.name
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "Via {0}"
+msgstr "{0}経由"
+
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
+msgid "Visible to the bot"
+msgstr "ボットに表示"
+
+#: apps/mobile/app/(settings)/model-connection.tsx
+msgid "Waiting for you to sign in. The code expires in about {minutes} minutes."
+msgstr "ログインを待っています。コードの有効期限は約{minutes}分です。"
+
+#: apps/mobile/lib/vault/credential-providers.ts
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+msgid "Waiting for your provider"
+msgstr "プロバイダーの応答を待っています"
+
+#: apps/web/src/components/teach/SkillDraftCard.tsx
+msgid "What it needs"
+msgstr "必要なもの"
+
+#: apps/web/src/components/teach/SkillDraftCard.tsx
+msgid "What you get back"
+msgstr "得られる結果"
+
+#: apps/web/src/components/teach/SkillDraftCard.tsx
+msgid "When to use it"
+msgstr "使う場面"
+
+#: apps/web/src/pages/shell/bots/agent-import-plan.tsx
+msgid "Workspace files"
+msgstr "ワークスペースのファイル"
+
+#: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
+msgid "Yes"
+msgstr "はい"
+
+#: apps/web/src/pages/auth/Auth.tsx
+msgid "Your account was created."
+msgstr "アカウントを作成しました。"
+
+#: apps/web/src/components/billing/CreditChoice.tsx
+msgid "Your own AI"
+msgstr "自分のAI"
+
+#: apps/mobile/components/vault/credential-provider-sheets.tsx
+#: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+#: apps/web/src/components/credential-providers/ProviderLogins.tsx
+msgid "Your provider hasn't paired yet. Run the pairing command, then try again."
+msgstr "プロバイダーがまだペアリングされていません。ペアリングコマンドを実行してから、もう一度お試しください。"

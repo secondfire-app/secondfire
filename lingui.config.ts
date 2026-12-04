@@ -23,6 +23,7 @@ export default defineConfig({
     "pl",
     "it",
     "th",
+    "vi",
   ],
   catalogs: [
     {

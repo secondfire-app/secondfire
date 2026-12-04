@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import { stringify } from "yaml";
 
 const script = path.resolve(import.meta.dirname, "../../../scripts/release-feed.mjs");
+// Workflow steps run from the repository root, whichever folder the tests start in.
+const repoRoot = path.resolve(import.meta.dirname, "../../../../..");
 
 it("keeps automatic release publication and its default feed absent", () => {
   expect(

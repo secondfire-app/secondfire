@@ -12,6 +12,7 @@ import {
 } from "@rakazo/ui-web";
 import { ModelPreflightFeedback } from "../../components/models/ModelConnectionPreflightNotice";
 import { ModelHeadersEditor } from "../../components/models/ModelHeadersEditor";
+import { Notice } from "../../components/Notice";
 
 import type { ModelSettingsState } from "./use-model-settings";
 
@@ -41,7 +42,6 @@ export function CompatibleModelFields({
   selectionRevisionRef,
   setEnabledModelIds,
   setError,
-  setNotice,
   updateApiProtocol,
   updateBaseUrl,
 }: Pick<
@@ -71,7 +71,6 @@ export function CompatibleModelFields({
   | "selectionRevisionRef"
   | "setEnabledModelIds"
   | "setError"
-  | "setNotice"
   | "updateApiProtocol"
   | "updateBaseUrl"
 >) {
@@ -137,7 +136,6 @@ export function CompatibleModelFields({
               selectionRevisionRef.current += 1;
               updateApiProtocol(value);
               setError(null);
-              setNotice(null);
             }}
             aria-label={t`Protocol`}
             options={[
@@ -166,7 +164,6 @@ export function CompatibleModelFields({
               invalidatePreflight();
               setModelId(value);
               setError(null);
-              setNotice(null);
             }}
             aria-label={t`Models from server`}
             options={[
@@ -183,7 +180,6 @@ export function CompatibleModelFields({
               invalidatePreflight();
               setModelId(event.target.value);
               setError(null);
-              setNotice(null);
             }}
             aria-label={t`Model id`}
             placeholder="exact-model-id"
@@ -218,7 +214,6 @@ export function CompatibleModelFields({
                   onCheckedChange={(checked) => {
                     selectionRevisionRef.current += 1;
                     setEnabledModelIds((current) => toggleEnabledModelId(current, id, checked));
-                    setNotice(null);
                   }}
                 />
                 <span className="min-w-0 break-all">{id}</span>
@@ -254,7 +249,6 @@ export function CompatibleModelFields({
             setHeaderRows(rows);
             resetOpenAiCompatibleProbe();
             invalidatePreflight();
-            setNotice(null);
           }}
         />
       </Disclosure>

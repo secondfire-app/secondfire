@@ -1,5 +1,6 @@
 import type { Board, Ticket, TicketComment, TicketPriority, TicketStatus } from "@rakazo/contracts";
 import {
+  KOALA_TICKET_ARCHIVE_ENABLED,
   parseTicketRef,
   TicketPrioritySchema,
   TicketStatusSchema,
@@ -122,6 +123,7 @@ export function toTicketDto(row: TicketRow, ticketPrefix: string): Ticket {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     completedAt: row.completedAt ? row.completedAt.toISOString() : null,
+    ...(KOALA_TICKET_ARCHIVE_ENABLED ? { archivedAt: row.archivedAt?.toISOString() ?? null } : {}),
   };
 }
 

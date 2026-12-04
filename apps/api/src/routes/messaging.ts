@@ -12,6 +12,14 @@ import {
 import { koalaIssueMessagingLinkCode } from "../koala-access-messaging.js";
 import type { RouterContext } from "./context.js";
 
+function ownedMessagingBots(userId: string) {
+  return {
+    userId,
+    archivedAt: null,
+    space: { memberships: { some: { userId } } },
+  };
+}
+
 export function messagingRoutes(ctx: RouterContext) {
   const { deps, authed } = ctx;
   return {
@@ -47,13 +55,24 @@ export function messagingRoutes(ctx: RouterContext) {
           return { ok: true as const };
         }),
       },
-      status: authed.messaging.status.handler(async ({ context }) => {
+      status: authed.messaging.status.handler(async ({ context, input }) => {
+        const userId = context.actor.userId;
         const identities = await acrossChatIdentities(() =>
           deps.prisma.messagingIdentity.findMany({
-            where: { userId: context.actor.userId },
+            where: { userId },
             orderBy: { createdAt: "asc" },
           }),
         );
+        const bots = input?.includeLinkableBots
+          ? await runAsSystem("list a person's bots available to messaging", () =>
+              deps.prisma.bot.findMany({
+                where: ownedMessagingBots(userId),
+                select: { id: true, name: true, spaceId: true, space: { select: { name: true } } },
+                orderBy: [{ name: "asc" }, { id: "asc" }],
+              }),
+            )
+          : undefined;
+        const linked = new Set(identities.map((identity) => identity.botId));
         return {
           enabled: deps.messaging?.enabled ?? false,
           providers: deps.messaging?.providers ?? [],
@@ -64,6 +83,17 @@ export function messagingRoutes(ctx: RouterContext) {
               (identity) => messagingIdentityDto(deps.prisma, identity),
             ),
           ),
+          ...(bots && {
+            linkableBots: bots
+              .filter(({ id }) => !linked.has(id))
+              .map(({ id, name, spaceId, space }) => ({
+                id,
+                name,
+                spaceId,
+                spaceName: space.name,
+              })),
+            hasWorkspaceBot: bots.some(({ spaceId }) => spaceId === context.actor.spaceId),
+          }),
         };
       }),
       link: {
@@ -73,9 +103,7 @@ export function messagingRoutes(ctx: RouterContext) {
             deps.prisma.bot.findFirst({
               where: {
                 id: input.botId,
-                userId: context.actor.userId,
-                archivedAt: null,
-                space: { memberships: { some: { userId: context.actor.userId } } },
+                ...ownedMessagingBots(context.actor.userId),
               },
               select: { id: true, spaceId: true },
             }),
@@ -403,7 +431,14 @@ function acrossChatIdentities<T>(fn: () => Promise<T>): Promise<T> {
 
 async function messagingIdentityDto(
   prisma: PrismaClient,
-  identity: { id: string; provider: string; address: string; botId: string },
+  identity: {
+    id: string;
+    provider: string;
+    address: string;
+    botId: string;
+    installationId: string | null;
+    spaceId: string;
+  },
 ) {
   const bot = await acrossChatIdentities(() =>
     prisma.bot.findUnique({
@@ -417,6 +452,7 @@ async function messagingIdentityDto(
     address: identity.address,
     botId: identity.botId,
     botName: bot?.name ?? "",
+    ...(identity.installationId && { workspaceSpaceId: identity.spaceId }),
   };
 }
 

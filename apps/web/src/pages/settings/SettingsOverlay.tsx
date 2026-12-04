@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { BotAvatarSet, LabFeature } from "@rakazo/contracts";
+import type { Bot, BotAvatarSet, LabFeature } from "@rakazo/contracts";
 import {
   Button,
   Dialog,
@@ -30,6 +30,7 @@ import { canChooseOwnComputer } from "../../lib/computers/computer-sandbox";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useQueryUserId } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
+import { selectedSpaceId } from "../../lib/query/rpc";
 import { SpaceRpcProvider } from "../../lib/query/space-rpc";
 import { useEventListener } from "../../lib/use-event-listener";
 import {
@@ -81,6 +82,7 @@ export function SettingsOverlay({
   onBotAvatarSetChange,
   onAccountImported,
   onImportAgent,
+  onOpenBot,
   labs,
   labsAvailable,
   onLabsChange,
@@ -90,7 +92,6 @@ export function SettingsOverlay({
   billingEnabled = false,
   sandboxProvider,
   onSandboxProviderChange,
-  canConfigureComputers = false,
   computerSettingsEnabled = false,
   messagingEnabled = false,
   paymentWalletProvider = null,
@@ -118,6 +119,7 @@ export function SettingsOverlay({
   onBotAvatarSetChange?: (set: BotAvatarSet) => Promise<void>;
   onAccountImported?: () => Promise<void>;
   onImportAgent?: () => void;
+  onOpenBot?: (bot: Bot) => void;
   labs: readonly LabFeature[];
   /** The Labs features this account can switch; Labs is hidden when there are none. */
   labsAvailable: readonly LabFeature[];
@@ -132,7 +134,6 @@ export function SettingsOverlay({
   sandboxProvider?: string | null;
   onSandboxProviderChange?: (sandboxProvider: string) => void;
   /** Admins choose where new computers run. */
-  canConfigureComputers?: boolean;
   computerSettingsEnabled?: boolean;
   messagingEnabled?: boolean;
   /** The wallet this deployment lets bots spend from; none hides Wallet. */
@@ -158,18 +159,20 @@ export function SettingsOverlay({
   const keepComputerRecovery = recoveryHold !== null;
   const showComputerSetup =
     computerSettingsEnabled &&
-    (canConfigureComputers ||
-      canChooseOwnComputer(sandboxProvider) ||
+    (canChooseOwnComputer(sandboxProvider) ||
       keepComputerRecovery ||
       computersAreUnavailable(sandboxProvider));
   const cloud = useCloudComputers();
   const devices = useQuery(userDevicesQuery(useQueryUserId()));
   const { thisComputer, plainHttp } = useThisComputer();
+  // With computer settings on, the tab always shows, so someone with none can see how to add one.
   const showComputer =
+    computerSettingsEnabled ||
     showComputerSetup ||
-    (cloud.data?.computers.length ?? 0) > 0 ||
+    Boolean(cloud.data) ||
     cloud.isError ||
-    (devices.data?.length ?? 0) > 0 ||
+    (devices.data?.devices.length ?? 0) > 0 ||
+    (devices.data?.phones.length ?? 0) > 0 ||
     devices.isError ||
     thisComputer !== null ||
     plainHttp;
@@ -315,7 +318,7 @@ export function SettingsOverlay({
         initialFocus={() =>
           section === "usage" ? (usageRef.current ?? panelRef.current) : panelRef.current
         }
-        className="flex h-[min(760px,calc(100%-2rem))] max-h-[calc(100%-2rem)] w-[min(1080px,calc(100%-2rem))] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-h-[calc(100%-5rem)] sm:max-w-[1080px]"
+        className="flex h-[min(760px,calc(100%-2rem))] max-h-[calc(100%-2rem)] w-[min(936px,calc(100%-2rem))] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-h-[calc(100%-5rem)] sm:max-w-[936px]"
       >
         {koalaSheet.list ? (
           <KoalaSettingsList
@@ -463,6 +466,7 @@ export function SettingsOverlay({
                       onBotAvatarSetChange={onBotAvatarSetChange}
                       onAccountImported={onAccountImported}
                       onImportAgent={onImportAgent}
+                      onOpenBot={onOpenBot}
                     />
                   ) : null}
                   {section === "spaces" ? (
@@ -512,21 +516,20 @@ export function SettingsOverlay({
                   ) : null}
                   {section === "computer" && showComputer ? (
                     <div className="space-y-8">
-                      {showComputerSetup ? (
-                        <ComputerSettingsPanel
-                          sandboxProvider={sandboxProvider}
-                          onSandboxProviderChange={(next) => {
-                            onSandboxProviderChange?.(next);
-                            holdComputerRecovery();
-                          }}
-                          onRecoveryDismissed={releaseComputerRecovery}
-                          canConfigureComputers={canConfigureComputers}
-                          computerSettingsEnabled={computerSettingsEnabled}
+                      <ComputerSettingsPanel
+                        setup={showComputerSetup}
+                        sandboxProvider={sandboxProvider}
+                        onSandboxProviderChange={(next) => {
+                          onSandboxProviderChange?.(next);
+                          holdComputerRecovery();
+                        }}
+                        onRecoveryDismissed={releaseComputerRecovery}
+                        computerSettingsEnabled={computerSettingsEnabled}
+                      >
+                        <CloudComputerSizes
+                          onUpgrade={billingEnabled ? () => onSectionChange("billing") : undefined}
                         />
-                      ) : null}
-                      <CloudComputerSizes
-                        onUpgrade={billingEnabled ? () => onSectionChange("billing") : undefined}
-                      />
+                      </ComputerSettingsPanel>
                       <ComputerDeviceSettings />
                     </div>
                   ) : null}

@@ -26,9 +26,11 @@ import {
   HostedModelCreditsRequiredError,
   hostedModelCreditObserver,
 } from "../../models/credits/model-credit-observer.js";
+import { personalCliAccessCheck } from "../../cli-models/personal-access.js";
 import type { SavedDeploymentModel } from "../../models/deployment-model.js";
 import {
   loadAdminDeploymentModelKey,
+  hostCredentialSource,
   matchingAdminDeploymentModel,
   resolveDeploymentModel,
 } from "../../models/deployment-model.js";
@@ -55,6 +57,7 @@ import {
 } from "../../models/model-provider-allowlist.js";
 import {
   companyModelForChoice,
+  memberHoldsUnspentCreditGrant,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   resolveMemberMainModel,
   selectConfiguredModel,
@@ -137,6 +140,8 @@ export async function fleetPrepareDeps(
           defaults: {
             settings,
             deployment: deps.deploymentModelConfigured ? resolveDeploymentModel() : null,
+            unspentCreditGrant:
+              Boolean(hostedProvider) && (await memberHoldsUnspentCreditGrant(deps.prisma, scope)),
           },
         });
         return { provider: selected.provider ?? null, model: selected.id ?? null };
@@ -201,6 +206,26 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
       args[6],
     );
   }
+  // The operator of a dedicated installation can configure its own signed-in CLI as the
+  // deployment model. Keep the original refusal for billing or a second active account.
+  const configured = resolveDeploymentModel();
+  if (
+    deps.deploymentModelConfigured &&
+    configured.hostCredentials &&
+    hostCredentialSource(provider) === "CLI" &&
+    configured.provider === provider &&
+    configured.model === args[5] &&
+    !args[3] &&
+    !selectedConnection &&
+    !args[7]?.creditOfferingId &&
+    !args[7]?.requireStoredSecret
+  ) {
+    if (!modelProviderAllowed(modelProviderAllowlist(), provider))
+      throw new UnavailableModelForAuthError(MODEL_PROVIDER_NOT_ALLOWED_ERROR);
+    const refusal = await personalCliAccessCheck(deps)();
+    if (refusal) throw new UnavailableModelForAuthError(refusal);
+    args[7] = { ...args[7], operatorFunded: true };
+  }
   // Legacy personal and hosted-credit selections never acquire company funding implicitly.
   if (
     !args[7]?.operatorFunded &&
@@ -263,7 +288,9 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
   const apiKey = material.apiKey ?? runtimeKey;
   if (apiKey) args[6]?.([apiKey]);
   const callObserver =
-    !credential && billingEnabled ? await hostedModelCreditObserver(deps.prisma, scope) : undefined;
+    !credential && billingEnabled
+      ? await hostedModelCreditObserver(deps.prisma, scope, deps.analytics)
+      : undefined;
   const fundingOfferingId =
     creditOfferingId ??
     (!operatorFunded && !credential
@@ -844,7 +871,12 @@ export async function resolveRunModel(
   const override = scope.botId
     ? await deps.prisma.bot.findFirst({
         where: { id: scope.botId, spaceId: scope.spaceId },
-        select: { modelProvider: true, modelId: true, thinkingLevel: true },
+        select: {
+          modelProvider: true,
+          modelId: true,
+          modelCredentialId: true,
+          thinkingLevel: true,
+        },
       })
     : null;
   const [main, settings] = await Promise.all([
@@ -863,6 +895,9 @@ export async function resolveRunModel(
     defaults: {
       settings,
       deployment: deps.deploymentModelConfigured ? resolveDeploymentModel() : null,
+      unspentCreditGrant:
+        (await modelCreditBillingEnabled(deps)) &&
+        (await memberHoldsUnspentCreditGrant(deps.prisma, scope)),
     },
   });
   const { credential, thinkingLevel } = selected;

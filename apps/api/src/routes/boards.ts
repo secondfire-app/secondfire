@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server";
 import { commentTicket, createTicket, updateTicket } from "@rakazo/adapters";
-import { parseTicketRef } from "@rakazo/contracts";
+import { KOALA_TICKET_ARCHIVE_ENABLED, parseTicketRef } from "@rakazo/contracts";
 import { escapeSearchWildcards } from "@rakazo/core";
 import type { Board as BoardRow, Prisma, PrismaClient } from "@rakazo/db";
 import {
@@ -112,6 +112,9 @@ export function boardsRoutes(ctx: RouterContext) {
     },
     tickets: {
       list: boardEnabled.tickets.list.handler(async ({ context, input }) => {
+        if (!KOALA_TICKET_ARCHIVE_ENABLED && input.scope === "archived") {
+          throw new ORPCError("FORBIDDEN", { message: "Ticket archive unavailable." });
+        }
         const board = await resolveSpaceBoard(deps.prisma, context.actor.spaceId, input.boardId);
         const q = input.q?.trim();
         // The database side has to match the text the user typed: a `%` or `_`

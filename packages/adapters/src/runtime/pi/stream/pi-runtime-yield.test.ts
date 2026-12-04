@@ -51,7 +51,7 @@ function script(steps: Array<string | undefined>) {
     const path = steps.shift();
     const call: Pick<ToolCall, "name" | "arguments"> =
       path === "ask"
-        ? { name: "ask_user", arguments: { question: "Which?", options: ["a", "b"] } }
+        ? { name: "ask_user", arguments: { question: "Which plan?", options: ["Basic", "Pro"] } }
         : { name: "list_files", arguments: { path: path ?? "" } };
     const message: AssistantMessage = {
       role: "assistant",
@@ -368,7 +368,12 @@ it.each(["user", "routine", "follow_up", "helper"])(
           threadId: "thread",
           botId: "bot",
         },
-        deps: { prisma: { message: { findMany: vi.fn(async () => [card]) } } },
+        deps: {
+          prisma: {
+            message: { findMany: vi.fn(async () => [card]) },
+            thread: { findUniqueOrThrow: async () => parts.records.thread },
+          },
+        },
       } as never,
       parts as never,
     );

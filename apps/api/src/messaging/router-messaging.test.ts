@@ -76,6 +76,7 @@ function messagingDeps(
   const defaultChannel = { id: "ch-1", provider: "sendblue", name: "Family", members: [] };
   const connectionState = connection ? { ...connection } : null;
   const prisma = {
+    space: { findUnique: vi.fn(async () => null) },
     spaceMember: { count: vi.fn(async () => 1) },
     messagingIdentity: {
       findFirst: vi.fn(async () => resolvedIdentity),
@@ -196,6 +197,10 @@ function messagingDeps(
       findUniqueOrThrow: vi.fn(async () => connectionState),
     },
     bot: {
+      findMany: vi.fn(async () => [
+        { id: "bot-1", name: "Research", spaceId: "space-1", space: { name: "Personal" } },
+        { id: "bot-2", name: "Planning", spaceId: "space-2", space: { name: "Work" } },
+      ]),
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => ({
         id: where.id,
         name: where.id === "bot-9" ? "Helper" : "Assistant",
@@ -384,6 +389,23 @@ describe("messaging.status", () => {
         identities: [],
       },
     });
+  });
+
+  it("offers only the caller's unlinked bots in Spaces they belong to", async () => {
+    const { handler, actor, prisma } = messagingDeps({ enabled: true });
+    const response = await call(handler, actor, "messaging/status", { includeLinkableBots: true });
+    expect((await response.json()).json.linkableBots).toEqual([
+      { id: "bot-2", name: "Planning", spaceId: "space-2", spaceName: "Work" },
+    ]);
+    expect(prisma.bot.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: actor.userId,
+          archivedAt: null,
+          space: { memberships: { some: { userId: actor.userId } } },
+        },
+      }),
+    );
   });
 });
 

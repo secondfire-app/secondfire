@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -34,7 +35,7 @@ vi.mock("@lingui/react/macro", () => ({
 }));
 vi.mock("../space/KnowledgeSection", () => ({ SpaceMemorySection: () => <div>Shared notes</div> }));
 
-import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
+import type { SettingsScope } from "@rakazo/contracts";
 
 it.each([false, true])(
   "keeps shared notes and sheets visible without external memory controls (embedded: %s)",

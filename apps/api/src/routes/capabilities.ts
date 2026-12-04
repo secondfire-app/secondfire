@@ -4,6 +4,7 @@ import {
   applyMcpSourcePreset,
   createPluginMarketplace,
   isKoalaPostizHost,
+  installsInPart,
   isTransientFetchError,
   pluginPreviewDto,
   prepareApiInstall,
@@ -347,9 +348,8 @@ export function capabilitiesRoutes(ctx: RouterContext) {
           for (const server of preview.mcpServers) {
             await assertMcpRemoteEndpoint(server.endpoint, deps);
           }
-          // Browse lists only plugins that install completely; one that turns out partial leaves it.
-          if (preview.skipped.some((part) => part.kind !== "unsupported_field"))
-            pluginMarketplace.markUnreadable(input.source);
+          // Browse lists only plugins that install everything they run; one that turns out partial leaves it.
+          if (installsInPart(preview)) pluginMarketplace.markUnreadable(input.source);
           else pluginMarketplace.clearUnreadable(input.source);
           return {
             ...pluginPreviewDto(preview),

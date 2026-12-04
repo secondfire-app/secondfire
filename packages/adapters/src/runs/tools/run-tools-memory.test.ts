@@ -8,6 +8,7 @@ import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
 import type { RunContext } from "../assembly/run-context.js";
 import type { ToolCall } from "./run-tool-gate.js";
 import { fileTools } from "./run-tools-files.js";
+import { RememberInputSchema } from "../../tools/builtin-conversation.tool-definition.js";
 import { memoryTools, withoutBlankFields } from "./run-tools-memory.js";
 
 describe("history tool arguments", () => {
@@ -303,5 +304,58 @@ describe("remembering in Koala chat memory documents", () => {
       }),
       {},
     );
+  });
+});
+
+describe("remember arguments", () => {
+  const issues = (operation: Record<string, unknown>) =>
+    RememberInputSchema.safeParse({ operations: [operation] }).error?.issues.map((issue) => ({
+      path: issue.path.join("."),
+      message: issue.message,
+    }));
+  const replaceNeedsContent =
+    "replace needs content, the entry's new text. Use remove to drop an entry.";
+
+  it("requires content for replace and names the field", () => {
+    for (const content of [undefined, ""]) {
+      expect(issues({ action: "replace", old_text: "Lives in Paris", content })).toEqual([
+        { path: "operations.0.content", message: replaceNeedsContent },
+      ]);
+    }
+  });
+
+  it("accepts each action with the fields it needs", () => {
+    for (const operation of [
+      { action: "add", content: "Works at Combient.", until: "2026-03-19" },
+      { action: "replace", old_text: "Paris", content: "Lives in Berlin." },
+      { action: "remove", old_text: "Likes tea" },
+    ]) {
+      expect(issues(operation)).toBeUndefined();
+    }
+  });
+
+  it("still requires content for add and old_text for replace and remove", () => {
+    expect(issues({ action: "add" })).toEqual([
+      { path: "operations.0.content", message: "add needs content." },
+    ]);
+    expect(issues({ action: "replace", content: "x" })).toEqual([
+      { path: "operations.0.old_text", message: "replace needs old_text, the entry to change." },
+    ]);
+    expect(issues({ action: "remove" })).toEqual([
+      { path: "operations.0.old_text", message: "remove needs old_text, the entry to change." },
+    ]);
+  });
+
+  it("returns the error as the tool result without saving", async () => {
+    const memory = { read: vi.fn(), commit: vi.fn() };
+    const result = await memoryTools.remember!(
+      { deps: { memory } } as never,
+      {
+        args: { operations: [{ action: "replace", old_text: "Lives in Paris" }] },
+        finish: (value: unknown) => value,
+      } as never,
+    );
+    expect(result).toEqual({ error: `operations.0.content: ${replaceNeedsContent}` });
+    expect(memory.read).not.toHaveBeenCalled();
   });
 });

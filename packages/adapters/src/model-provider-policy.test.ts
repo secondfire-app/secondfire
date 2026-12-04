@@ -20,43 +20,22 @@ afterEach(() => {
 });
 
 describe("model provider policy", () => {
-  it("offers only the three Koala subscriptions, without API-key fallbacks", async () => {
+  it("offers the upstream subscription and API-key providers when unrestricted", () => {
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", undefined);
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,anthropic:oauth,xai:oauth");
     const catalog = allowedModelProviderCatalog(listPiCatalog());
-    expect([...new Set(catalog.map((model) => model.provider))].sort()).toEqual([
-      "anthropic",
-      "openai-codex",
-      "xai",
-    ]);
-    expect(catalog.every((model) => model.auth === "oauth" && Boolean(model.signIn))).toBe(true);
-    const logins = new PiOAuthLogins();
-    const actor = { userId: "fixture-user", spaceId: "fixture-space" };
-    const login = await logins.begin({
-      ...actor,
-      provider: "anthropic",
-      codePage: true,
-      persist: async () => ({}),
-    });
-    try {
-      expect(login.mode).toBe("auth-url");
-      expect(new URL(login.verificationUri).origin).toBe("https://claude.ai");
-    } finally {
-      await logins.cancel(login.loginId, actor);
+    for (const provider of ["openai-codex", "anthropic", "xai", "github-copilot"]) {
+      expect(catalog.some((model) => model.provider === provider && Boolean(model.signIn))).toBe(true);
     }
-    await expect(
-      logins.begin({ ...actor, provider: "github-copilot", persist: async () => ({}) }),
-    ).rejects.toThrow(message);
-    for (const provider of ["openai-codex", "anthropic", "xai"]) {
-      expect(() => buildModelConnectPlaintext({ provider, apiKey: "invented-key" })).toThrow(
-        message,
-      );
+    for (const provider of ["openai", "anthropic", "xai", "google"]) {
+      expect(catalog.some((model) => model.provider === provider && model.auth !== "oauth")).toBe(true);
     }
   });
 
-  it.each(["anthropic", "xai", "openai-codex", "openai-compatible"])(
+  it.each(["anthropic", "xai", "google", "openai-compatible"])(
     "rejects new %s API keys before verifying or saving",
     (provider) => {
-      vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,xai:oauth");
+      vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai-codex");
       expect(() =>
         buildModelConnectPlaintext({
           provider,
@@ -68,21 +47,21 @@ describe("model provider policy", () => {
     },
   );
 
-  it("allows settings-only edits for an allowed subscription, but refuses replacing it with a key", () => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  it("uses the same provider rule for a subscription and a key", () => {
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "xai");
     const stored = serializeModelSecret({ kind: "oauth", credential });
     expect(
       JSON.parse(buildModelConnectPlaintext({ provider: "xai", maxTokens: 1000 }, stored)),
     ).toMatchObject({ kind: "oauth", maxTokens: 1000 });
-    expect(() =>
-      buildModelConnectPlaintext({ provider: "xai", apiKey: "invented-new-key" }, stored),
-    ).toThrow(message);
+    expect(
+      JSON.parse(buildModelConnectPlaintext({ provider: "xai", apiKey: "invented-new-key" }, stored)),
+    ).toMatchObject({ kind: "api_key" });
   });
 
   it.each(["github-copilot", "xai"])(
     "rejects disabled subscription %s before beginning OAuth",
     async (provider) => {
-      vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,xai:api-key");
+      vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai-codex");
       const login = vi.fn(async () => {
         throw new Error("unexpected login");
       });
@@ -112,7 +91,7 @@ describe("model provider policy", () => {
   ])(
     "blocks stored %s credentials without refresh or deletion and offers connection recovery",
     async (provider, plaintext) => {
-      vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,xai:oauth");
+      vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai-codex");
       const refresh = vi.fn();
       const persist = vi.fn();
       const retire = vi.fn();
@@ -133,41 +112,27 @@ describe("model provider policy", () => {
   );
 });
 
-it("reuses the parsed policy until the configured value changes", () => {
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key");
-  const policy = modelProviderPolicy();
-  expect(modelProviderPolicy()).toBe(policy);
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
-  expect(modelProviderPolicy()).toEqual(new Set(["xai:oauth"]));
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", "invalid-provider:api-key");
-  expect(() => modelProviderPolicy()).toThrow('entry "invalid-provider:api-key"');
-  expect(() => modelProviderPolicy()).toThrow('entry "invalid-provider:api-key"');
+it("tracks the original allowlist and allows both methods for each provider", () => {
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "google");
+  expect(modelProviderPolicy()).toEqual(new Set(["google:oauth", "google:api-key"]));
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "xai");
+  expect(modelProviderPolicy()).toEqual(new Set(["xai:oauth", "xai:api-key"]));
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "");
+  expect(modelProviderPolicy()).toBeUndefined();
 });
 
-it("lists only exact bundled alternatives for the configured subscriptions", async () => {
+it("suggests catalog models for the configured providers", async () => {
   const { koalaAllowedModels, koalaModelFailureMessage } = await import(
     "./model-provider-policy.js"
   );
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,anthropic:oauth,xai:oauth");
-  vi.stubEnv("KOALA_MODEL_IDS", "");
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai-codex,anthropic,xai");
   const catalog = koalaAllowedModels();
   expect(new Set(catalog.map((entry) => entry.provider))).toEqual(
     new Set(["openai-codex", "anthropic", "xai"]),
   );
-  expect(catalog).toContainEqual(
-    expect.objectContaining({ provider: "openai-codex", id: "gpt-6-astra" }),
-  );
-  expect(catalog).toContainEqual(
-    expect.objectContaining({ provider: "anthropic", id: "claude-opus-5" }),
-  );
   const id = catalog.find((entry) => entry.provider === "anthropic")!.id;
-  vi.stubEnv("KOALA_MODEL_IDS", ` ${id}, only-in-a-remote-catalog `);
-  expect(koalaAllowedModels().map((entry) => entry.id)).toEqual([id]);
   const message = koalaModelFailureMessage("anthropic", "previous-model", "Abbonamento scaduto.");
   expect(message).toContain("anthropic/previous-model");
   expect(message).toContain("Abbonamento scaduto.");
-  expect(message).toContain(`Modelli ammessi: anthropic/${id}.`);
-  expect(message).not.toContain("only-in-a-remote-catalog");
-  vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
-  expect(koalaAllowedModels()).toEqual([]);
+  expect(message).toContain("anthropic/" + id);
 });

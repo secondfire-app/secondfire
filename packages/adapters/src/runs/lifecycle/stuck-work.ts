@@ -251,7 +251,13 @@ async function remindStuckRun(
   const delivery = await sendStuckNotice(deps.notifications, run, message);
   if (delivery === "delivered") {
     // After the push, so a failed push that is retried does not alert open apps twice.
-    publishChatAlert(deps.events, run, message, run.thread.groupId);
+    publishChatAlert(
+      deps.events,
+      run,
+      message,
+      run.thread.groupId,
+      run.thread.externalConversationId,
+    );
     await withTransactionRetry(() =>
       deps.prisma.$transaction(
         (tx) => markStuckNoticeDelivered(tx, claimId, run),
@@ -407,7 +413,13 @@ async function expireOne(
     botId: run.botId,
     threadId: run.threadId,
   };
-  publishChatAlert(deps.events, run, message, run.thread.groupId);
+  publishChatAlert(
+    deps.events,
+    run,
+    message,
+    run.thread.groupId,
+    run.thread.externalConversationId,
+  );
   if (deps.notifications) await sendStuckNotice(deps.notifications, run, message);
 }
 

@@ -1,4 +1,5 @@
 import type { Actor, AgentImportSetupState } from "@rakazo/contracts";
+import { mapConcurrent } from "@rakazo/core";
 import { JsonColumnMismatchError, readJsonColumn, reportJsonColumnOnce } from "@rakazo/db";
 import { z } from "zod";
 import type { AgentImportServices } from "./agent-import.js";
@@ -90,7 +91,7 @@ export async function agentImportSetupState(
   };
   const serverIds = [...new Set(input.serverIds)];
   const serverStates = Object.fromEntries(
-    await Promise.all(serverIds.map(async (id) => [id, await serverState(id)] as const)),
+    await mapConcurrent(serverIds, 8, async (id) => [id, await serverState(id)] as const),
   );
   const providers = [...new Set(input.providers)];
   const connected = await services.connectedProviders(actor, providers);

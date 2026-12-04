@@ -49,6 +49,7 @@ export type {
   CreateLoggerOptions,
   EmitLevel,
   JobCorrelation,
+  JobDeferral,
   LogBindings,
   LogEvent,
   LogFormat,

@@ -45,6 +45,7 @@ export class OpenAIMediaGenerationProvider implements MediaGenerationProvider {
   readonly id = "openai";
   readonly capabilities = { images: true, video: false, offline: false };
   readonly prices;
+  readonly pricesListed;
   private readonly endpoint: string;
   constructor(
     private readonly options: {
@@ -62,6 +63,7 @@ export class OpenAIMediaGenerationProvider implements MediaGenerationProvider {
       imageMicros: MODELS.get(options.imageModel)?.imageMicros ?? UNKNOWN_MODEL_PRICES.imageMicros,
       videoMicros: 0,
     };
+    this.pricesListed = { image: MODELS.has(options.imageModel), video: false };
   }
   async generateImage(
     input: MediaGenerationInput,

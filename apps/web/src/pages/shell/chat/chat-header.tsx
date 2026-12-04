@@ -16,6 +16,7 @@ import { useKoalaChatsContext } from "../koala-chats-data";
 import type { KoalaTeamFaceBot } from "../koala-team-faces";
 import { koalaTeamFaces } from "../koala-team-faces";
 import { useKoalaTeams } from "../koala-teams";
+import { MessagePinsMenu } from "./message-pins";
 
 const MeetingsDialog = lazy(() => import("../meetings/meetings-dialog"));
 
@@ -83,6 +84,7 @@ export function ChatHeader({
           {/* Koala: on a phone the list of agents is a whole page; this key goes back to it. */}
           <ChevronLeft aria-hidden="true" />
         </Button>
+        <MessagePinsMenu />
       </div>
       {/* Koala: the capsule opens «Nuova chat», the agent's chats and the panel. */}
       <div data-koala-chat-title="">

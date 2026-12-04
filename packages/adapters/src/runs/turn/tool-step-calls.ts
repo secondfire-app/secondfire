@@ -2,7 +2,8 @@ import type { AgentRunRequest, AgentToolCompletion } from "@rakazo/adapter-kit";
 import type { ToolStepCall } from "@rakazo/contracts";
 import { storedImageMimeType } from "@rakazo/contracts";
 import { redactSecrets } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import { isForeignKeyViolation } from "@rakazo/db";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import { redactToolArgsForReview } from "../../approvals/auto-review.js";
 import { sanitizeConnectorError } from "../../integrations/connector-safety.js";
 import { PICTURE_READING_TOOLS } from "../../media/tool-result-image.js";
@@ -93,19 +94,26 @@ export function keptToolArguments(args: unknown, secrets: string[]): ToolStepCal
 /** Tools whose results carry secret values or their names are not kept. */
 const SECRET_TOOL = /secret/i;
 
+// Re-read meeting transcripts through their access policy, including after deletion.
+const resultNeverKept = (completion: AgentToolCompletion) =>
+  Boolean(completion.paused) ||
+  SECRET_TOOL.test(completion.name) ||
+  completion.name === READ_MEETING_TRANSCRIPT;
+
+/** Whether a call whose result may be kept returned an image. */
+function returnedImage(completion: AgentToolCompletion): boolean {
+  if (resultNeverKept(completion) || completion.error !== undefined) return false;
+  const content = (completion.result as { content?: unknown } | undefined)?.content;
+  return Array.isArray(content) && content.some((part) => part?.type === "image");
+}
+
 /** What the model read back from a call (or its error), redacted and bounded to `max`. */
 export function keptToolResult(
   completion: AgentToolCompletion,
   secrets: string[],
   max = TOOL_CALL_TEXT_MAX_CHARS,
 ): string | undefined {
-  // Re-read meeting transcripts through their access policy, including after deletion.
-  if (
-    completion.paused ||
-    SECRET_TOOL.test(completion.name) ||
-    completion.name === READ_MEETING_TRANSCRIPT
-  )
-    return undefined;
+  if (resultNeverKept(completion)) return undefined;
   let text: string;
   if (completion.error !== undefined) text = sanitizeConnectorError(completion.error, secrets);
   else {
@@ -129,8 +137,9 @@ export function keptToolResult(
 /**
  * Whether a run may replay what this bot's earlier replies' tools were sent and returned. Only a
  * run the owner started themselves, directly in their own chat or with their own team-chat
- * message, gets them. Every other run (other bots, connected agents, channels, schedules,
- * webhooks, other members, guests, and any trigger added later) sees those replies as everyone
+ * message, gets them, and so does an inbound event (a webhook, email, GitHub or chat-app event)
+ * for the owner's own routine. Every other run (other bots, connected agents, channels,
+ * schedules, other members, guests, and any trigger added later) sees those replies as everyone
  * did, so tool output never reaches someone it wasn't for.
  */
 export function runReplaysToolHistory(
@@ -146,6 +155,11 @@ export function runReplaysToolHistory(
       return source.fromUser;
     case "messaging":
       // Only the owner's own message: a channel or another person is nonOwnerChat above.
+      return true;
+    // Its reply stays in the owner's chat, read by those who could already ask there, and the
+    // event already counts as outside content, so replay adds no reader and lifts no guard.
+    // Without its real calls, a model answering many events copies their text summary instead.
+    case "webhook":
       return true;
     // A run resumed after its question or a takeover is the same run, keeping its own trigger and
     // source, so it inherits the original's answer here. A run recorded as "resume" names no
@@ -191,11 +205,15 @@ export function keepToolStepResult(
   // An error, an error result or a non-zero exit, as the step's outcome counts it.
   const failed = toolCompletionOutcome(completion) === "failed" ? ({ failed: true } as const) : {};
   const left = TOOL_REPLY_RESULTS_MAX_CHARS - reply.keptResultChars;
-  // Once the reply's budget is spent, later calls keep how they ended but not what they returned.
+  // Once the reply's budget is spent, later calls keep how they ended but not what they returned,
+  // except that one returned an image: without that, a later turn reads a picture the bot looked
+  // at as one that never came back.
   const result =
     left >= TOOL_RESULT_MIN_CHARS
       ? keptToolResult(completion, secrets, Math.min(TOOL_CALL_TEXT_MAX_CHARS, left))
-      : undefined;
+      : returnedImage(completion)
+        ? IMAGE_NOT_KEPT
+        : undefined;
   if (result !== undefined) reply.keptResultChars += result.length;
   const image = screenshotOf(completion);
   if (image) reply.latestScreenshot = { executionId: completion.executionId, ...image };
@@ -291,6 +309,16 @@ export async function saveLatestStepScreenshot(ctx: RunContext): Promise<void> {
     );
     reply.toolStepCalls.set(shot.executionId, { ...call, image: { artifactId } });
   } catch (error) {
+    if (isForeignKeyViolation(error)) {
+      const bot = await bestEffort(
+        "check the screenshot's bot after a rejected save",
+        ctx.deps.prisma.bot.findUnique({
+          where: { id: ctx.bot.id, spaceId: ctx.run.spaceId },
+          select: { id: true },
+        }),
+      );
+      if (bot === null) return;
+    }
     getLogger().error("step screenshot save", error);
   }
 }

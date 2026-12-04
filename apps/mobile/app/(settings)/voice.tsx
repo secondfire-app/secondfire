@@ -1,3 +1,4 @@
+import type { VoiceDraftField } from "@rakazo/contracts";
 import { useLingui } from "@lingui/react/macro";
 import type { VoiceCatalogEntry, VoiceCredential, VoiceInfo, VoiceStatus } from "@rakazo/contracts";
 import {
@@ -102,7 +103,7 @@ export default function VoiceSettings() {
   const [voiceId, setVoiceId] = useState(cached?.credential?.voiceId ?? "");
   // Fields typed into since the last load; an opening refresh keeps them only while their
   // provider stays selected.
-  const edited = useRef(new Set<VoiceField>());
+  const edited = useRef(new Set<VoiceDraftField>());
   // The provider chosen last, ahead of the render that shows it, so a field still showing the
   // previous provider cannot type into the next one.
   const selectedProvider = useRef(provider);
@@ -166,7 +167,7 @@ export default function VoiceSettings() {
     [target],
   );
 
-  const edit = (field: VoiceField, set: (value: string) => void) => (value: string) => {
+  const edit = (field: VoiceDraftField, set: (value: string) => void) => (value: string) => {
     if (provider !== selectedProvider.current) return;
     edited.current.add(field);
     set(value);

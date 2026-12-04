@@ -69,8 +69,11 @@ import {
   PendingAttachmentChips,
   SlashPicker,
 } from "./composer-parts";
+import type { QuoteActions } from "./composer-quotes";
+import { ComposerQuotes } from "./composer-quotes";
 import { recordMessageSent } from "./github-star-prompt";
 import { HoldToTalkStrip, useHoldToTalk } from "./hold-to-talk";
+import type { ArmedQuote } from "./use-composer-actions";
 import { useComposerFileDrop } from "./use-composer-file-drop";
 import { useComposerLayout } from "./use-composer-layout";
 import { useComposerTriggers } from "./use-composer-triggers";
@@ -109,7 +112,8 @@ const ComposerBody = memo(function Composer({
   dictationTranscribe,
   dictationServerOnly,
   replyTarget,
-  replyQuote,
+  replyQuotes,
+  quoteActions,
   replyTargetName,
   onClearReply,
   mentionTargets,
@@ -159,7 +163,8 @@ const ComposerBody = memo(function Composer({
   dictationServerOnly?: boolean;
   artifactTarget: ArtifactTarget;
   replyTarget?: ThreadMessage | null;
-  replyQuote?: string | null;
+  replyQuotes?: readonly ArmedQuote[];
+  quoteActions?: QuoteActions;
   replyTargetName?: string;
   onClearReply?: () => void;
   mentionTargets?: ComposerMention[];
@@ -335,7 +340,7 @@ const ComposerBody = memo(function Composer({
     markEdited();
   }, [openPageId]);
   const replyId = replyTarget?.id ?? null;
-  const quote = replyTarget ? (replyQuote ?? null) : null;
+  const quote = replyTarget ? (replyQuotes ?? null) : null;
   const previousReply = useRef({ id: replyId, quote });
   useEffect(() => {
     if (previousReply.current.id !== replyId || previousReply.current.quote !== quote) {
@@ -432,8 +437,9 @@ const ComposerBody = memo(function Composer({
     disabled,
     onDropFiles: pickAttachments,
   });
+  const quoted = Boolean(replyTarget && replyQuotes?.length);
   const canSend =
-    draft.trim().length > 0 || selectedSkill !== null || pendingAttachments.length > 0;
+    draft.trim().length > 0 || selectedSkill !== null || pendingAttachments.length > 0 || quoted;
 
   function markEdited() {
     setLargePaste(null);
@@ -655,6 +661,13 @@ const ComposerBody = memo(function Composer({
       setPendingAnnounce({});
     }
   }, [replyTarget, replyName, t]);
+  const cancelReply = () => {
+    replyAnnouncementKind.current = "cancelled";
+    setPendingAnnounce(null);
+    onClearReply?.();
+    setReplyAnnouncement(t`Reply cancelled`);
+    textareaRef.current?.focus();
+  };
 
   return (
     <KoalaComposerSpace
@@ -683,20 +696,15 @@ const ComposerBody = memo(function Composer({
         onRetryRun={onRetryRun}
         textareaRef={textareaRef}
       />
-      {replyTarget ? (
+      {quoted && quoteActions ? (
+        <ComposerQuotes quotes={replyQuotes!} actions={quoteActions} onCancel={cancelReply} />
+      ) : replyTarget ? (
         <ComposerReplyPreview
           author={replyName}
           text={previewMessageText(replyTarget)}
-          quote={replyQuote}
           attachment={replyAttachment(replyTarget.blocks)}
           target={artifactTarget}
-          onDismiss={() => {
-            replyAnnouncementKind.current = "cancelled";
-            setPendingAnnounce(null);
-            onClearReply?.();
-            setReplyAnnouncement(t`Reply cancelled`);
-            textareaRef.current?.focus();
-          }}
+          onDismiss={cancelReply}
         />
       ) : null}
       {attachmentNotice ? (
@@ -759,7 +767,20 @@ const ComposerBody = memo(function Composer({
         data-testid="composer-bar"
         data-koala-composer-bar={docked ? "docked" : "chat"}
         data-expanded={expanded}
-        className={`grid grid-cols-[auto_minmax(0,1fr)_auto] content-end items-center rounded-[26px] border border-border pe-2.5 ps-3 transition-colors focus-within:border-input ${
+        onMouseDown={(event) => {
+          if (event.button !== 0 || disabled || talk.recording) return;
+          // Only the layout surfaces redirect focus. The textarea handles caret placement.
+          const target = event.target;
+          if (
+            target !== event.currentTarget &&
+            target !== composerFieldRef.current &&
+            target !== composerActionsRef.current
+          )
+            return;
+          event.preventDefault();
+          textareaRef.current?.focus({ preventScroll: true });
+        }}
+        className={`grid grid-cols-[auto_minmax(0,1fr)_auto] content-end items-center rounded-[26px] border border-border pe-2.5 ps-3 transition-colors focus-within:border-input [&_button:disabled]:pointer-events-auto ${
           docked ? "bg-card" : "bg-background dark:bg-card"
         } ${
           expanded

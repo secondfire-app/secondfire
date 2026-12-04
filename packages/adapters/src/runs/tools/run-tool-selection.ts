@@ -17,12 +17,17 @@ import {
 import { selectCloudAgentTools } from "../../cloud-agents/cloud-agent-tools-select.js";
 import { koalaMemorySearchOn } from "../../koala-memory-tools.js";
 import { koalaUseCompanyDefinitions } from "../../koala-use-definition.js";
+import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
 import { READ_MEETING_TRANSCRIPT } from "../../meetings/meeting-chat.tool-definition.js";
 import { selectMemoryTools } from "../../memory/memory-tools.js";
 import { filterImageReturningComputerTools } from "../../models/model-vision.js";
 import { agentConnectionTools, builtinAgentTools } from "../../tools/builtin.tool-definition.js";
-import { shellDescription } from "../../tools/builtin-computer.tool-definition.js";
+import {
+  attachFileWithScreenshot,
+  shellDescription,
+} from "../../tools/builtin-computer.tool-definition.js";
 import { searchHistoryThisChat } from "../../tools/builtin-memory.tool-definition.js";
+import { scheduleCreateWithTeammates } from "../../tools/builtin-work.tool-definition.js";
 import {
   filterBuiltinToolsForRun,
   filterBuiltinToolsForThread,
@@ -32,6 +37,7 @@ import {
 import { SKILL_TOOL_NAMES } from "../../tools/skill-tools.js";
 import {
   backgroundRunToolUnavailableReason,
+  computerUnavailableToolReason,
   createdRunToolUnavailableReason,
   disabledBuiltinToolUnavailableReason,
   groupMessageBotUnavailableReason,
@@ -71,7 +77,6 @@ export const READ_ONLY_AGENT_TOOLS = new Set([
   "skill_read",
   "web_search",
   "web_fetch",
-  "service_search",
   "browser_snapshot",
   "list_secrets",
   "cloud_agent_status",
@@ -93,8 +98,8 @@ const OWN_PROMPT_ONLY_TOOLS: ReadonlySet<string> = new Set([
 ]);
 
 /** The bot's own inbox, offered only in its owner's runs outside groups and channels. */
-const EMAIL_INBOX_TOOL_NAMES = new Set(["read_email", "delete_email"]);
 const PAID_SERVICE_TOOL_NAMES = new Set(["service_search", "service_call"]);
+const EMAIL_INBOX_TOOL_NAMES = new Set(["read_email", "delete_email"]);
 
 /** Offered only to a user who connected a wallet. */
 const PURCHASE_TOOL_NAMES = new Set(["request_purchase", "purchase_status", "paid_request"]);
@@ -189,7 +194,10 @@ export function selectBuiltinToolsForRun(options: {
   /** A routine with its owner's computer: only OWN_PROMPT_ONLY_TOOLS. */
   ownPromptOnly?: boolean;
   meetingTranscriptsAvailable?: boolean;
+  /** False when the bot's computer provider is unavailable (e.g. SANDBOX_PROVIDER=none). */
+  computerAvailable?: boolean;
   graphicalToolsAllowed: boolean;
+  computerScreenshotAllowed?: boolean;
   /** Page browser tools need a graphical computer (Chrome), not model vision. */
   pageBrowserAllowed?: boolean;
   groupId: string | null;
@@ -223,6 +231,8 @@ export function selectBuiltinToolsForRun(options: {
   userComputer?: boolean;
   /** Their connected desktop can look at and drive its apps. */
   userComputerScreen?: boolean;
+  /** One of their paired phones lets bots read its app usage. */
+  phoneAppUsage?: boolean;
   /** The bot has an email address and this run is its owner's own, outside any group or channel. */
   emailInbox?: boolean;
   /** This server receives email and the bot has no address yet. */
@@ -338,7 +348,13 @@ export function selectBuiltinToolsForRun(options: {
     ),
     options.koalaUseSharedCompany,
   );
-  return withShellScreenTool(offered);
+  const routed =
+    options.hasTeammates !== false && offered.some((tool) => tool.name === "create_child_routine")
+      ? offered.map((tool) =>
+          tool.name === "schedule_create" ? scheduleCreateWithTeammates : tool,
+        )
+      : offered;
+  return withShellScreenTool(routed);
 }
 
 /** Tools that open this bot's own screen, in the order the shell names them. */
@@ -368,6 +384,7 @@ export function unavailableBuiltinToolReasons(
     groupId: string | null;
     trigger: string;
     disabledBuiltinTools?: readonly string[];
+    computerAvailable?: boolean;
   },
   offered: readonly { name: string }[],
 ): Record<string, string> {
@@ -380,6 +397,8 @@ export function unavailableBuiltinToolReasons(
       reasons[name] = createdRunToolUnavailableReason(name);
     } else if (disabled.has(name)) {
       reasons[name] = disabledBuiltinToolUnavailableReason(name);
+    } else if (options.computerAvailable === false && COMPUTER_TOOL_NAMES.has(name)) {
+      reasons[name] = computerUnavailableToolReason(name);
     } else if (options.groupId && name === "message_bot") {
       reasons[name] = groupMessageBotUnavailableReason(offeredNames.has("handoff_to_bot"));
     } else if (isBackgroundRunTrigger(options.trigger) && BACKGROUND_DROPPED_TOOL_NAMES.has(name)) {
@@ -395,6 +414,22 @@ export const PAGE_BROWSER_TOOL_NAMES = new Set([
   "browser_navigate",
   "browser_snapshot",
   "browser_act",
+]);
+
+/** Built-in tools that run on, read from, or write to the bot's own computer. */
+export const COMPUTER_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "computer_observe",
+  "computer_act",
+  ...PAGE_BROWSER_TOOL_NAMES,
+  "open_path",
+  "launch_app",
+  "list_files",
+  "read_file",
+  "write_file",
+  "shell",
+  "attach_file",
+  "render_plot",
+  "request_takeover",
 ]);
 
 export function filterPageBrowserTools<T extends { name: string }>(

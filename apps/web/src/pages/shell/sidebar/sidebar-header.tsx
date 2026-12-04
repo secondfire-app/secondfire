@@ -50,7 +50,8 @@ export function SidebarHeader({
   setCreateBotOpen: (open: boolean) => void;
 }) {
   const { t } = useLingui();
-  const hasWindowChrome = Boolean(desktopBridge());
+  const chromeKind = windowChromeKind(desktopBridge());
+  const hasWindowChrome = chromeKind !== "none";
   // The rail holds the window controls from md up; the phone drawer still needs them.
   const rail = useAppRail();
   const toggleLabel = mini ? t`Show bots` : t`Minimize bots`;

@@ -34,6 +34,7 @@ vi.mock("../../../lib/query/rpc", async () => {
       // This server receives no email, so the panel offers no address.
       emailAddress: vi.fn(async () => null),
     },
+    botAvatars: { generation: vi.fn(async () => ({ available: false })) },
     voice: { voices: vi.fn().mockResolvedValue([]) },
     models: {
       credentials: vi.fn().mockResolvedValue([]),

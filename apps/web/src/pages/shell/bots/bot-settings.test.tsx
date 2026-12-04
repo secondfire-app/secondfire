@@ -10,6 +10,8 @@ import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setLabs } from "../../../lib/bootstrap";
+import { subscribeComposerOffer } from "../../../lib/composer/composer-draft";
 
 vi.mock("../../../lib/query/rpc", async () => {
   const { koalaOwnerCompany, koalaOwnerAgent } = await import(
@@ -22,6 +24,7 @@ vi.mock("../../../lib/query/rpc", async () => {
     },
     // No earlier versions of the computer's files to restore.
     computer: { homeVersions: vi.fn(async () => []) },
+    botAvatars: { generation: vi.fn(async () => ({ available: false })) },
     voice: { voices: vi.fn(async () => []) },
     models: {
       credentials: vi.fn(async () => []),
@@ -88,7 +91,14 @@ vi.mock("@rakazo/ui-web", async () => ({
 }));
 vi.mock("../../space/ScratchpadSection", () => ({ ScratchpadSection: () => null }));
 vi.mock("../../space/KnowledgeSection", () => ({ KnowledgeSection: () => null }));
-vi.mock("./avatar-studio-popover", () => ({ AvatarStudioPopover: () => null }));
+vi.mock("./avatar-studio-popover", () => ({
+  AvatarStudioPopover: ({ onGenerate }: { onGenerate?: () => void }) =>
+    onGenerate ? (
+      <button type="button" onClick={onGenerate}>
+        Generate
+      </button>
+    ) : null,
+}));
 vi.mock("../../../components/pages/PagesList", () => ({ PagesList: () => null }));
 
 import { rpc } from "../../../lib/query/rpc";
@@ -191,7 +201,13 @@ async function renderSettings(onSave: (patch: SavePatch) => Promise<void>, curre
 }
 
 describe("BotSettings rarely changed settings", () => {
-  const rows = ["-auto-speak", "-daily-check-ins", "-cross-space", "-fleet-management"];
+  const rows = [
+    "-auto-speak",
+    "-daily-check-ins",
+    "-cross-space",
+    "-fleet-management",
+    "-brief-updates",
+  ];
 
   it("hides them while the bot keeps the defaults", async () => {
     await renderSettings(
@@ -230,6 +246,16 @@ describe("BotSettings rarely changed settings", () => {
       expect(onSave).toHaveBeenLastCalledWith(patch);
       expect(container.querySelector(`[id$="${row}"]`)?.getAttribute("aria-checked")).toBe("true");
     }
+  });
+
+  it("keeps brief updates unavailable even if a saved account has the lab", async () => {
+    const onSave = vi.fn<(patch: SavePatch) => Promise<void>>(async () => undefined);
+    await renderSettings(onSave);
+    expect(container.querySelector('[id$="-brief-updates"]')).toBeNull();
+    await act(async () => setLabs(["brief_updates"]));
+    expect(container.querySelector('[id$="-brief-updates"]')).toBeNull();
+    expect(onSave).not.toHaveBeenCalled();
+    setLabs([]);
   });
 });
 

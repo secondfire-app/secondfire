@@ -1,3 +1,5 @@
+import { serializeSpaceMemoryConfig } from "../integrations/memory-provider-config.js";
+import { accountPreferencesChangesScope } from "@rakazo/db";
 import { ORPCError } from "@orpc/server";
 import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
 import {
@@ -10,6 +12,7 @@ import {
   memoryProviderDescriptors,
   readAgentMemory,
 } from "@rakazo/adapters";
+import type { Actor, SettingsScope } from "@rakazo/contracts";
 import { isDeletableMemoryDocument } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import {
@@ -22,7 +25,6 @@ import {
 import {
   disconnectMemoryProvider,
   persistMemoryProviderConfig,
-  serializeSpaceMemoryConfig,
   updateMemoryProviderConfig,
   updateMemoryProviderDefaultScope,
 } from "../integrations/memory-provider-config.js";
@@ -30,6 +32,11 @@ import type { RouterContext } from "./context.js";
 
 export function memoryRoutes(ctx: RouterContext) {
   const { deps, repos, taughtSkills, agentSkills, authed } = ctx;
+  const memoryChanged = (actor: Actor, scope: SettingsScope | undefined) =>
+    Promise.all([
+      deps.events.publishSpaceChange?.(accountPreferencesChangesScope(actor.userId), "memory"),
+      scope === "account" ? undefined : deps.events.publishSpaceChange?.(actor.spaceId, "memory"),
+    ]);
   return {
     memory: {
       list: authed.memory.list.handler(async ({ context, input }) => {

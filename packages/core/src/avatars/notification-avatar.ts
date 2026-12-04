@@ -1,5 +1,6 @@
 import type { KoalaAppearance } from "@rakazo/contracts";
 import { BotAvatarValueSchema, KOALA_ONLY_AVATARS, parseBotAvatarValue } from "@rakazo/contracts";
+import { isBotAvatarFileUrl } from "@rakazo/contracts";
 import { lightTokens } from "@rakazo/ui-tokens";
 import { koalaSvg } from "../koala-forms.js";
 import type { AvatarEyes } from "./avatar-shape.js";
@@ -26,6 +27,7 @@ export function notificationAvatarSource(bot: {
   avatarSet?: string | null;
   koalaAppearance?: KoalaAppearance;
 }): string {
+  if (isBotAvatarFileUrl(bot.color)) return bot.color;
   const parsed = BotAvatarValueSchema.safeParse(bot.color).success
     ? parseBotAvatarValue(bot.color)
     : null;
@@ -34,7 +36,7 @@ export function notificationAvatarSource(bot: {
     bot.id,
     parsed && "color" in parsed ? parsed.color : bot.color,
   ).hex;
-  // The push is flattened onto white, so the eyes are inked for a light page.
+  // A push has no page behind cut-out eyes, so the eyes are inked as on a light page.
   let viewBox: string;
   let body: string;
   if (!KOALA_ONLY_AVATARS && parsed?.kind === "shape") {

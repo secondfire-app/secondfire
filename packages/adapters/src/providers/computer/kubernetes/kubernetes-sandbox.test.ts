@@ -1,16 +1,22 @@
 import { execFileSync } from "node:child_process";
+import { once } from "node:events";
 import { link, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { Exec, V1Pod } from "@kubernetes/client-node";
+import type { Readable } from "node:stream";
+import { PassThrough } from "node:stream";
+import type { V1Pod } from "@kubernetes/client-node";
+import { Exec, KubeConfig } from "@kubernetes/client-node";
 import type { AdapterContext, ComputerRef, ProcessEvent } from "@rakazo/adapter-kit";
 import { shellQuote } from "@rakazo/core/node/desktop-runtime";
 import type { Deferred } from "@rakazo/core/test-async";
 import { deferred } from "@rakazo/core/test-async";
 import { describe, expect, it, vi } from "vitest";
+import { WebSocketServer } from "ws";
 import { encodeTarEntry, TarReader } from "../../../computers/sandbox/exec-computer.js";
 import { isSandboxGoneError } from "../../../computers/sandbox/sandbox-errors.js";
 import { settleMachineCleanup } from "../../../computers/sandbox/sandbox-test-support.js";
+import { ComputerBrowserProvider } from "../../../computers/screens/computer-browser.js";
 import type { KubernetesSandboxSdk } from "./kubernetes-sandbox.js";
 import { KubernetesSandboxProvider } from "./kubernetes-sandbox.js";
 import { providerFor, readyPod } from "./kubernetes-sandbox.test-support.js";
@@ -892,6 +898,21 @@ describe("KubernetesSandboxProvider", () => {
     ]);
   });
 
+  it("reports a connection closing before status when importing a workspace", async () => {
+    const socket = execSocket();
+    const exec = vi.fn(async () => asExecSocket(socket));
+    async function* files() {
+      yield { path: "one", content: Buffer.from("1") };
+    }
+    const importing = providerFor({}, exec).importWorkspace(computer, files(), context);
+    const rejection = expect(importing).rejects.toThrow(
+      "Kubernetes exec connection closed before the command reported a status (close code 1000)",
+    );
+    await vi.waitFor(() => expect(socket.onclose).toBeTypeOf("function"));
+    socket.onclose?.({ code: 1000 });
+    await rejection;
+  });
+
   it("stops importing on cancellation", async () => {
     const controller = new AbortController();
     async function* files() {
@@ -982,6 +1003,23 @@ describe("KubernetesSandboxProvider", () => {
         multiScreen: true,
       },
     });
+  });
+  it("offers the page tools and runs them on the computer", async () => {
+    // The run offers browser_navigate, browser_snapshot and browser_act only when the sandbox
+    // provider implements pageBrowser; that is also what makes fill_secret reachable.
+    const provider = providerFor();
+    expect(new ComputerBrowserProvider({ sandbox: provider }).describe().capabilities.page).toBe(
+      true,
+    );
+    const desktops = (
+      provider as unknown as {
+        desktops: { pageBrowser: (...args: unknown[]) => Promise<unknown> };
+      }
+    ).desktops;
+    const run = vi.spyOn(desktops, "pageBrowser").mockResolvedValue({ ok: true });
+    const request = { command: "snapshot" as const };
+    await expect(provider.pageBrowser(computer, request, context)).resolves.toEqual({ ok: true });
+    expect(run).toHaveBeenCalledWith(computer, request, context);
   });
   it("waits for a terminating pod before creating its replacement", async () => {
     const dying = {
@@ -1288,3 +1326,17 @@ describe("KubernetesSandboxProvider", () => {
 it("requires explicit kubernetes image configuration before using the remote service", () => {
   expect(() => new KubernetesSandboxProvider({})).toThrow("KUBERNETES_SANDBOX_COMPUTER_IMAGE");
 });
+
+function execSocket() {
+  return {
+    close: vi.fn(),
+    pause: vi.fn(),
+    resume: vi.fn(),
+    onclose: null as ((event?: { code: number; reason?: string }) => void) | null,
+    onerror: null as ((event: unknown) => void) | null,
+  };
+}
+
+function asExecSocket(socket: ReturnType<typeof execSocket>): Awaited<ReturnType<Exec["exec"]>> {
+  return socket as unknown as Awaited<ReturnType<Exec["exec"]>>;
+}

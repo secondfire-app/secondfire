@@ -1,78 +1,76 @@
 # Giro 13 — ripresa del 4 dicembre 2026
 
-**L'originale ha pubblicato Exact 0.1.0-alpha.4 per Mac.** La testa esaminata ha un solo catalogo inglese e documenta l'installazione accanto all'app standard. Exact resta fuori dalle costruzioni e dai rilasci di Koala Team. [Pagina della versione di prova](https://github.com/elie222/rakazo/releases/tag/exact-v0.1.0-alpha.4)
+**Exact ha pubblicato per Mac la versione di prova 0.1.0-alpha.4.** Il codice rimane fuori dalle costruzioni e dai rilasci di Koala. La testa esaminata ha un solo catalogo inglese e prevede l'installazione accanto all'app standard. [Pagina della versione di prova](https://github.com/elie222/rakazo/releases/tag/exact-v0.1.0-alpha.4)
 
-**FERMO.** L'importazione di agenti da esportazione tocca la decisione separata sulle chiavi nei testi importati. La fermata è scattata prima dell'unione.
+**FERMO.** La testa ufficiale è unita. Le verifiche complete richiedono le dipendenze del ramo e 32 controlli statici restano rossi. La consegna è un candidato locale per la rilettura di Koala Team.
 
-- Giro 12 `a8fd265bbc3dd5fc75f30d2807700c3e29ec5a03`. Il ramo di lavoro partiva da `e59690e6d4af1f0b2a3853fcd7690151ee44ce4b`, che aggiungeva i rapporti del precontrollo.
-- Testa ufficiale fissata a `a4cc9965c9c5fb3f504fefa39d0221a1c12abf41`, datata `2026-12-04T13:29:55+02:00`. 545 commit nuovi, di cui 85 dopo il precontrollo della notte. Nessuna testa unita.
-- Simulazione sul ramo di lavoro con 283 file in conflitto. Zero risoluzioni applicate.
-- Riscontri in `/Users/matteolavoro/orca/artifacts/koala-manager/aggiornamenti-rakazo/2026-12-04b-prove`.
+- Giro 12 `a8fd265bbc3dd5fc75f30d2807700c3e29ec5a03`. Primo genitore dell'unione `15f8f907d`, che registrava la fermata sulle chiavi importate.
+- Testa ufficiale `a4cc9965c9c5fb3f504fefa39d0221a1c12abf41`, datata `2026-12-04T13:29:55+02:00`. Entrati 545 commit dall'originale, di cui 85 dopo il precontrollo della notte.
+- 283 file in conflitto, tutti risolti nell'indice. I registri di supporto sono nella cartella `2026-12-04b-prove` accanto all'esito.
 
-## Decisione coinvolta
+## Decisioni applicate
 
-La proposta 5 consente l'importazione di un agente da un'esportazione. Il 2 dicembre l'owner ha deciso separatamente che un testo riconosciuto come possibile chiave resta bloccato e la chiave si inserisce a parte. La decisione è in `wiki/decisioni.md`, sezione «Koala Team: regole opposte, chi le sostituisce, chiavi all'importazione, avvisi e credito comune», evento `e1107` dell'elemento 74.
+- **Chiavi nell'importazione.** La proposta 5 resta accesa. La decisione del 2 dicembre mantiene deselezionati e disabilitati i testi riconosciuti come possibili chiavi. Il selettore comune li esclude e il server respinge gli identificativi bloccati inviati esplicitamente. La regola vale anche per le routine del nuovo formato. La chiave si inserisce a parte. Aggiunte prove per selettore, interfaccia e scrittura lato server.
+- **Accesso dei programmi a Koala.** Montati il login OAuth del client MCP e le chiavi personali. Si mantengono le autorizzazioni ordinarie. I cinque controlli aggiuntivi di Koala restano rinviati secondo la decisione del 4 dicembre.
+- **Collegamento dei modelli.** Il catalogo segue la lista per fornitore dell'originale, aperta se assente. I due metodi seguono le disponibilità del fornitore. Il titolare o un amministratore collega ogni modello dell'azienda. I controlli delle destinazioni compatibili e la selezione delle connessioni aziendali restano nel percorso ordinario.
+- **Claude Code, OpenCode e Antigravity.** Il modello predefinito può usare il programma già configurato in un'installazione dedicata a un'azienda. Il controllo dell'originale rifiuta il secondo utente attivo e i server che fatturano l'uso dei modelli. Il gettone di Claude Code richiede l'opzione esplicita dell'originale. I profili separati per azienda su server condiviso restano da progettare quando l'owner avrà deciso crediti e abbonamenti.
+- **Scelte del fork.** Conservati i percorsi Koala per il commercialista, le autorizzazioni su chat e gruppi, la memoria, Aspetto, i controlli memorizzati e i componenti della chat. La prova del budget del prompt ora verifica il limite Koala di 32 KB. La prova del menu amministrativo verifica che i nuovi comandi commerciali siano esclusi. Le prove PostgreSQL per commercialista e protezione delle righe restano da eseguire.
 
-Il commit `1ec41e90499699ebb6be9b273d0f4bc9e5396618` aggiunge al percorso normale il formato di esportazione dell'originale. Le istruzioni e le memorie passano per il rilevatore, che aggiunge `containsKey` senza cambiare il testo (`packages/core/src/agent-import/index.ts:374`). Nel selettore comune le voci rilevate partono deselezionate, ma possono essere riselezionate (`packages/core/src/agent-import/selection.ts:12`, `apps/web/src/pages/shell/bots/agent-import-plan.tsx:65` e `:239`). Sul server la funzione `selected` verifica gli identificativi e lo stato, poi usa le istruzioni selezionate e salva il testo delle memorie scelte (`apps/api/src/bots/agent-import.ts:369`, `:504`, `:628` e `:809`). Il comportamento di deselezione iniziale esisteva per altri formati sul giro 12. Il nuovo formato lo riusa.
+## Proposte del 2 dicembre
 
-Alla ripresa, Koala Team può assegnare l'importazione con il blocco sia nella schermata sia nella scrittura lato server, oppure tenere spento il nuovo percorso di importazione finché il blocco non è pronto. Il punto 5 resta sospeso in questo giro. La decisione del 4 dicembre sull'accesso MCP risolve la fermata della notte.
+| Voce                             | Stato nel candidato                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 1 — Exact                        | Codice conservato fuori da workspace, costruzioni e rilasci principali. Escluse le istruzioni per agenti dell'originale.        |
+| 2 — Pagine come app              | Codice integrato con capacità per versione. Prova end-to-end pendente.                                                          |
+| 3 — Routine ed eventi            | Codice integrato conservando gli accessi Koala ai servizi condivisi. Prova end-to-end pendente.                                 |
+| 4 — Email lunghe                 | Lettura completa integrata.                                                                                                     |
+| 5 — Importazione da esportazione | Integrata con blocco dei testi riconosciuti come chiavi. Prova del selettore verde.                                             |
+| 6 — Allegati e chat              | EPUB, riproduzione e miniature video, formule e gallerie integrate.                                                             |
+| 7 — Gruppi                       | Modifiche integrate con i controlli di chat Koala. Prova end-to-end pendente.                                                   |
+| 8 — Approvazioni                 | Integrate le schede e la conferma esplicita per riprendere il lavoro.                                                           |
+| 9 — Lavoro fra agenti            | Cambi integrati con i controlli di accesso del fork.                                                                            |
+| 10 — Menu modelli                | Modelli dell'azienda nel percorso normale.                                                                                      |
+| 11 — Ordine dei fornitori        | Catalogo e login dell'originale nel percorso di configurazione aziendale.                                                       |
+| 12 — Impostazioni dell'account   | Conciliazione delle impostazioni comuni con Aspetto e Memoria Koala.                                                            |
+| 13 — Memorie esterne             | Escluse dalla configurazione attiva.                                                                                            |
+| 14 — Computer esterni            | Nuovi fornitori e computer personali spenti in partenza.                                                                        |
+| 15 — Integrazione DigitalOcean   | Spenta in partenza.                                                                                                             |
+| 16 — Pausa di uno spazio         | Integrata per il gestore del server.                                                                                            |
+| 17 — Tailscale                   | Spento in partenza.                                                                                                             |
+| 18 — App per computer            | Cambi integrati. Conservate le sorgenti di aggiornamento di Koala.                                                              |
+| 19 — Programmi in ingresso       | Integrati CLI privato, MCP con login e chiavi personali.                                                                        |
+| 20 — Vietnamita                  | Catalogo incluso. Confronto delle chiavi verde.                                                                                 |
+| 21 — Commerciale                 | Fatturazione e affiliazione dell'autore fuori dal percorso attivo. Rimossi dal menu amministrativo i nuovi comandi commerciali. |
+| 22 — Distribuzione               | Flussi dell'autore esclusi. Rilascio desktop vuoto.                                                                             |
+| 23 — Correzioni                  | Integrati gli aggiornamenti di sicurezza delle dipendenze e le correzioni dell'originale compatibili con le regole del fork.    |
 
-## Decisioni da applicare alla ripresa
+Fra le novità aggiunte dopo il precontrollo, fissaggio dei messaggi, archivio dei ticket e aggiornamenti brevi sperimentali restano spenti. Le tabelle dell'originale restano nello schema. Le voci tecniche di Exact rimangono nella sua cartella inattiva.
 
-- Accesso MCP con credenziali OAuth del client e chiavi personali entrambi attivi. Conciliare `apps/api/src/bot-access/mcp-route.ts` e `apps/api/src/app.ts` mantenendo i due ingressi. I cinque controlli specifici di Koala rimangono nel lavoro separato deciso dall'owner.
-- Ripristinare fornitori con login e a chiave, compresi quelli compatibili con OpenAI secondo i controlli dell'originale. Rendere disponibili Claude Code, OpenCode e Antigravity nel percorso cliente e ripristinare il gettone Claude Code. Mantenere il collegamento dei modelli a cura del titolare o dell'amministratore dell'azienda. Riferimento `2026-12-04-accessi-agenti.md`.
-- Mantenere le barriere di accesso per chat, gruppi, routine e connettori, incluse quelle del commercialista. Mantenere la memoria di Koala, le impostazioni del marchio e le regole del fork che l'owner non ha cambiato.
+## Servizi esterni, istruzioni e dipendenze
 
-| Voce del 2 dicembre              | Indicazione per la ripresa                                                                                                        |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| 1 — Exact                        | Conservare la cartella fuori dalle costruzioni e dai rilasci.                                                                     |
-| 2 — Pagine come app              | Accendere. Includere il controllo aggiunto sulla versione che concede le capacità.                                                |
-| 3 — Routine ed eventi            | Accendere secondo i livelli di accesso ai servizi condivisi.                                                                      |
-| 4 — Email lunghe                 | Accendere la lettura per intero.                                                                                                  |
-| 5 — Importazione da esportazione | Sospesa per la decisione sulle chiavi nei testi.                                                                                  |
-| 6 — Allegati e chat              | Accendere EPUB, riproduzione e miniature video, formule e gallerie.                                                               |
-| 7 — Gruppi                       | Accendere con le barriere delle chat Koala.                                                                                       |
-| 8 — Approvazioni                 | Accendere schede più chiare e conferma esplicita per riprendere il lavoro.                                                        |
-| 9 — Lavoro fra agenti            | Accendere sotto i livelli di accesso.                                                                                             |
-| 10 — Menu modelli                | Accendere i modelli dell'azienda.                                                                                                 |
-| 11 — Ordine dei fornitori        | Accendere nella configurazione aziendale.                                                                                         |
-| 12 — Impostazioni dell'account   | Integrare salvaguardando Aspetto, Memoria e modelli dell'azienda.                                                                 |
-| 13 — Memorie esterne             | Escludere Serenity e le altre memorie esterne.                                                                                    |
-| 14 — Computer esterni            | Lasciare spenti i nuovi fornitori e i collegamenti a computer personali.                                                          |
-| 15 — Integrazione DigitalOcean   | Lasciare spenta.                                                                                                                  |
-| 16 — Pausa di uno spazio         | Accendere per il gestore del server.                                                                                              |
-| 17 — Tailscale                   | Lasciare spento.                                                                                                                  |
-| 18 — App per computer            | Accendere chat non lette, domanda veloce e navigazione. Conservare le regole Koala sulle sorgenti degli aggiornamenti.            |
-| 19 — Programmi in ingresso       | Accendere CLI e MCP con login e chiave personale. Escludere la pubblicazione su npm dell'originale.                               |
-| 20 — Vietnamita                  | Includere il catalogo e verificarne la parità.                                                                                    |
-| 21 — Commerciale                 | Escludere offerte, affiliazione, hosting e collegamenti commerciali dell'originale.                                               |
-| 22 — Distribuzione               | Escludere Snap Store, winget e nuovi flussi di rilascio. La prova dell'app Mac in Rust è rinviata dalla decisione del 4 dicembre. |
-| 23 — Correzioni                  | Integrare correzioni di sicurezza e funzionamento compatibili con le scelte del fork.                                             |
+Nessun flusso di pubblicazione, rilascio o istruzione per agenti dell'originale è stato ripristinato. Il CLI resta privato. L'elenco dei flussi dell'originale è in `prospetto-workflow.txt`. Restano da verificare in esecuzione i percorsi dell'aggiornatore, la telemetria, i servizi facoltativi e le sorgenti delle immagini.
 
-Tra gli 85 commit successivi al precontrollo ci sono il fissaggio dei messaggi, l'archiviazione dei ticket e gli aggiornamenti brevi sperimentali. Sono funzioni distinte dalle proposte approvate e restano fuori dalle attivazioni di questo giro. Vanno tenuti fuori anche il nuovo comando per attribuire crediti commerciali e i nuovi collegamenti ai siti e agli store dell'originale.
-
-## Servizi esterni, istruzioni e flussi
-
-Restano da tenere spenti i servizi dell'autore e l'aggiornatore verso le sue immagini e repository, i nuovi computer DigitalOcean ed exe.dev, Kubernetes, Boat, i computer personali, l'integrazione DigitalOcean e Tailscale. Restano da escludere Serenity, le altre memorie esterne e la parte commerciale dell'originale. Il precontrollo del passo 1a resta il riferimento per i collegamenti esistenti, l'isolamento dell'aggiornatore e le sorgenti delle immagini.
-
-L'originale aggiunge `publish-cli.yml`, `release-exact.yml` e, dopo il precontrollo, `pr-metadata.yml`. Modifica anche flussi eliminati dal fork. Nessun flusso è stato ripristinato. Le istruzioni per agenti e le skill dell'originale, comprese quelle modificate da `2ba72e370`, sono state trattate come dati.
-
-Il lockfile ufficiale include gli aggiornamenti `ws`, `cross-spawn`, `minimatch`, `engine.io` e `tar` e le patch per `@daytona/sdk` e `node-gyp`. Fra le voci con controllo di build in `pnpm-workspace.yaml`, il confronto delle versioni mostra `@google/genai` da `2.32.0` a `3.6.1`, con build disabilitata. Per `@sentry/cli` ed `electron-winstaller` le versioni già presenti sono le stesse, ma l'originale abilita i loro script. Il fork li lascia disabilitati. La verifica degli script di tutte le dipendenze del lockfile finale resta da fare quando esisterà il candidato.
+Lockfile e workspace sono leggibili come YAML. L'elenco degli script ammessi resta identico al giro 12. Fra le dipendenze elencate in `allowBuilds`, `@google/genai` passa da 2.32.0 a 3.6.1 con script disabilitato. `@sentry/cli` ed `electron-winstaller` conservano le versioni e gli script disabilitati. `build-dipendenze-verifica.tsv` riporta il confronto completo di quelle voci. Rimane da verificare l'inventario degli script degli altri pacchetti transitivi e l'installazione da lockfile. Inclusi gli aggiornamenti di `ws`, `cross-spawn`, `minimatch`, `engine.io`, `tar` e le patch per `@daytona/sdk` e `node-gyp`.
 
 ## Verifiche
 
-| Comando                                                                                               | Codice | Esito                                                                   |
-| ----------------------------------------------------------------------------------------------------- | -----: | ----------------------------------------------------------------------- |
-| `director.py risorse`                                                                                 |      0 | Semaforo verde.                                                         |
-| `git fetch --no-tags rakazo-ufficiale main`                                                           |      0 | Testa ufficiale recuperata.                                             |
-| `git rev-parse --verify FETCH_HEAD`                                                                   |      0 | Stesso identificativo della testa ufficiale fissata.                    |
-| `git rev-list --count HEAD..rakazo-ufficiale/main`                                                    |      0 | 545 commit nuovi.                                                       |
-| `git merge-tree --write-tree --name-only --no-messages HEAD a4cc9965c9c5fb3f504fefa39d0221a1c12abf41` |      1 | 283 file in conflitto. Simulazione senza modifica all'albero di lavoro. |
-| `git ls-remote --tags rakazo-ufficiale '*exact*'`                                                     |      0 | Tag `exact-v0.1.0-alpha.4` confermato.                                  |
+| Controllo                                                                              |       Codice | Esito                                                                                                              |
+| -------------------------------------------------------------------------------------- | -----------: | ------------------------------------------------------------------------------------------------------------------ |
+| `git fetch --no-tags rakazo-ufficiale main`                                            |            0 | Testa ufficiale fissata.                                                                                           |
+| `git merge-tree` e primo `git merge --no-ff --no-commit`                               |            1 | 283 conflitti, quindi risolti.                                                                                     |
+| Vitest 5.1.0, prova del selettore di importazione                                      |     1, poi 0 | La prova riproduceva il problema. Passa dopo il blocco.                                                            |
+| Vitest 5.1.0, importazione API e web                                                   |   1 ciascuna | Il pacchetto del workspace `@rakazo/contracts` e `jsdom` sono assenti. Nessuna prova eseguita in queste due serie. |
+| Vitest 5.1.0, `koala-guide.test.ts`                                                    |            0 | 8 prove passate.                                                                                                   |
+| Confronto autonomo dei cataloghi                                                       |            0 | 4.269 voci attive per ciascuna delle 18 lingue. 226 nuove traduzioni italiane.                                     |
+| Sei prove simulate dell'installatore                                                   |   0 ciascuna | `pull-never`, `image-cleanup`, `curl-proxy`, `env-proxy`, `egress`, `key-notice`.                                  |
+| `node --test --test-concurrency=1 scripts/checks/*.test.mjs`                           |            1 | 202 verdi su 234. Nomi e messaggi dei 32 rossi in `controlli-statici-finali.log`.                                  |
+| Scansioni sintattiche e delle importazioni locali                                      |            0 | Nessuna diagnosi di nome o sintassi. Le esportazioni da Prisma richiedono il client generato.                      |
+| `corepack pnpm check --concurrency=2` e `corepack pnpm lint`                           | 127 ciascuno | Turbo e Biome assenti nel workspace.                                                                               |
+| `corepack pnpm exec vitest run`, ordine normale e mescolato, e serie dell'aggiornatore |   1 ciascuna | Vitest assente nel workspace.                                                                                      |
+| Formattazione mirata con Biome già disponibile                                         |            0 | Versione locale 2.6.4. Il ramo dichiara 2.6.6.                                                                     |
+| `git diff --cached --check -- . ':!apps/exact'`                                        |            0 | L'originale di Exact ha una riga vuota finale in `apps-entry.contract`.                                            |
 
-`biome format --write` sui due rapporti ha dato codice 0 con il binario 2.6.4 già presente sul Mac. La configurazione del ramo dichiara 2.6.6 e il comando segnala la differenza di versione.
-
-La fermata precede l'unione e quindi anche verifica dei tipi, lint completo, Vitest, parità delle lingue, prove degli installatori e confronto su PostgreSQL. Lo script completo comprende un'installazione delle dipendenze, vietata nell'incarico di ripresa. La rilettura indipendente spetta a Koala Team. Nessun contenitore, server o programma di prodotto è stato avviato.
+I controlli statici rossi includono dipendenze assenti (`yaml`, `@lingui/cli`, `@rakazo/ui-tokens`), vincoli dell'originale sui flussi Depot e sulle immagini Kubernetes, e vincoli di struttura e stile che rilevano codice Koala. Non sono state aggiornate le soglie per nascondere le violazioni. Le due scansioni con TypeScript locale sono parziali. Rilettura delle risoluzioni, prove applicative, parità con il compilatore Lingui, prove in PostgreSQL e verifica dei tipi restano aperte. Le prove sono state lanciate una alla volta senza installare dipendenze. Contenitori tolti: sì.
 
 ## Migrazioni ufficiali
 
@@ -112,292 +110,290 @@ La fermata precede l'unione e quindi anche verifica dei tipi, lint completo, Vit
 | `20270112120100_drop_message_history_search_steps_idx`     | Rimuove l'indice della ricerca precedente.                                           | Ricreazione indice.                                                                                                          |
 | `20270113120000_bot_model_credential`                      | Collega un agente a una credenziale per il modello nell'originale.                   | Rimozione del collegamento con perdita delle assegnazioni nuove. Il comportamento Koala va mantenuto durante l'integrazione. |
 
-## Conflitti simulati
+## Conflitti risolti
 
-Ogni esito è sospeso per la fermata sull'importazione. Le scelte già indicate sopra restano valide per la ripresa.
-
-| File                                                                             | Esito    |
-| -------------------------------------------------------------------------------- | -------- |
-| `.agents/skills/pr-watch/SKILL.md`                                               | Sospeso. |
-| `.agents/skills/pr-watch/pr-digest`                                              | Sospeso. |
-| `.agents/skills/pr-watch/pr-digest.test.ts`                                      | Sospeso. |
-| `.agents/skills/translate/catalog-gaps.test.ts`                                  | Sospeso. |
-| `.agents/skills/translate/catalog-gaps.ts`                                       | Sospeso. |
-| `.agents/skills/ux-declutter/SKILL.md`                                           | Sospeso. |
-| `.depot/workflows/test-suites.yml`                                               | Sospeso. |
-| `.env.example`                                                                   | Sospeso. |
-| `.github/scripts/changed-areas.sh`                                               | Sospeso. |
-| `.github/scripts/changed-areas.test.py`                                          | Sospeso. |
-| `.github/workflows/ci.yml`                                                       | Sospeso. |
-| `.github/workflows/dependency-security.yml`                                      | Sospeso. |
-| `.github/workflows/issue-triage.yml`                                             | Sospeso. |
-| `.github/workflows/pr-screenshots.yml`                                           | Sospeso. |
-| `.github/workflows/publish-server-image.yml`                                     | Sospeso. |
-| `.github/workflows/release-desktop.yml`                                          | Sospeso. |
-| `.github/workflows/release-google-play.yml`                                      | Sospeso. |
-| `.github/workflows/review-bot.yml`                                               | Sospeso. |
-| `.github/workflows/security.yml`                                                 | Sospeso. |
-| `.github/workflows/test-suites.yml`                                              | Sospeso. |
-| `AGENTS.md`                                                                      | Sospeso. |
-| `apps/api/package.json`                                                          | Sospeso. |
-| `apps/api/src/account/ai-consent.test.ts`                                        | Sospeso. |
-| `apps/api/src/account/ai-consent.ts`                                             | Sospeso. |
-| `apps/api/src/account/onboarding.test.ts`                                        | Sospeso. |
-| `apps/api/src/app.ts`                                                            | Sospeso. |
-| `apps/api/src/auth/request-session.ts`                                           | Sospeso. |
-| `apps/api/src/bot-access/mcp-route.ts`                                           | Sospeso. |
-| `apps/api/src/bots/agent-import-services.ts`                                     | Sospeso. |
-| `apps/api/src/bots/agent-import.test.ts`                                         | Sospeso. |
-| `apps/api/src/bots/agent-import.ts`                                              | Sospeso. |
-| `apps/api/src/bots/agent-skills.ts`                                              | Sospeso. |
-| `apps/api/src/calls/calls.test.ts`                                               | Sospeso. |
-| `apps/api/src/calls/voice.test.ts`                                               | Sospeso. |
-| `apps/api/src/calls/voice.ts`                                                    | Sospeso. |
-| `apps/api/src/computers/computer-boot.test.ts`                                   | Sospeso. |
-| `apps/api/src/computers/computer-control.ts`                                     | Sospeso. |
-| `apps/api/src/content/pages.ts`                                                  | Sospeso. |
-| `apps/api/src/content/search.test.ts`                                            | Sospeso. |
-| `apps/api/src/database-outage-errors.test.ts`                                    | Sospeso. |
-| `apps/api/src/email/model-connection-email.postgres.test.ts`                     | Sospeso. |
-| `apps/api/src/env.ts`                                                            | Sospeso. |
-| `apps/api/src/integrations/memory-provider-config.ts`                            | Sospeso. |
-| `apps/api/src/integrations/plugin-installs.test.ts`                              | Sospeso. |
-| `apps/api/src/integrations/plugin-submissions.test.ts`                           | Sospeso. |
-| `apps/api/src/messaging/messaging-inbound.postgres.test.ts`                      | Sospeso. |
-| `apps/api/src/messaging/messaging-inbound.ts`                                    | Sospeso. |
-| `apps/api/src/models/router-model-credentials.test.ts`                           | Sospeso. |
-| `apps/api/src/router-test-support.ts`                                            | Sospeso. |
-| `apps/api/src/router.test.ts`                                                    | Sospeso. |
-| `apps/api/src/router.ts`                                                         | Sospeso. |
-| `apps/api/src/routes/account.ts`                                                 | Sospeso. |
-| `apps/api/src/routes/boards.ts`                                                  | Sospeso. |
-| `apps/api/src/routes/capabilities.ts`                                            | Sospeso. |
-| `apps/api/src/routes/computer.ts`                                                | Sospeso. |
-| `apps/api/src/routes/content.ts`                                                 | Sospeso. |
-| `apps/api/src/routes/context.ts`                                                 | Sospeso. |
-| `apps/api/src/routes/mcp.ts`                                                     | Sospeso. |
-| `apps/api/src/routes/memory.ts`                                                  | Sospeso. |
-| `apps/api/src/routes/models.ts`                                                  | Sospeso. |
-| `apps/api/src/routes/pages.ts`                                                   | Sospeso. |
-| `apps/api/src/routes/shared.ts`                                                  | Sospeso. |
-| `apps/api/src/routes/threads-react.test.ts`                                      | Sospeso. |
-| `apps/api/src/routes/threads.ts`                                                 | Sospeso. |
-| `apps/api/src/routines/routines.ts`                                              | Sospeso. |
-| `apps/api/src/threads/thread-image-admission.ts`                                 | Sospeso. |
-| `apps/api/src/threads/thread-target.ts`                                          | Sospeso. |
-| `apps/cli/package.json`                                                          | Sospeso. |
-| `apps/cli/src/main.ts`                                                           | Sospeso. |
-| `apps/desktop/package.json`                                                      | Sospeso. |
-| `apps/desktop/src/main/i18n.test.ts`                                             | Sospeso. |
-| `apps/desktop/src/main/i18n.ts`                                                  | Sospeso. |
-| `apps/desktop/src/main/setup/setup-config.test.ts`                               | Sospeso. |
-| `apps/desktop/src/main/setup/setup-config.ts`                                    | Sospeso. |
-| `apps/desktop/src/main/setup/setup-window.ts`                                    | Sospeso. |
-| `apps/desktop/src/main/updates/release-feed.test.ts`                             | Sospeso. |
-| `apps/mobile/app/(settings)/models.tsx`                                          | Sospeso. |
-| `apps/mobile/app/(settings)/voice.tsx`                                           | Sospeso. |
-| `apps/mobile/app/bot-settings.tsx`                                               | Sospeso. |
-| `apps/mobile/app/peer-chat.tsx`                                                  | Sospeso. |
-| `apps/mobile/components/bots/group-avatar.tsx`                                   | Sospeso. |
-| `apps/mobile/components/models/organization-model-settings.tsx`                  | Sospeso. |
-| `apps/mobile/lib/auth/api-auth.ts`                                               | Sospeso. |
-| `apps/mobile/lib/cards/ask-action-label.ts`                                      | Sospeso. |
-| `apps/mobile/lib/models/model-settings.test.tsx`                                 | Sospeso. |
-| `apps/mobile/lib/routines/routine-detail-status.test.tsx`                        | Sospeso. |
-| `apps/web/e2e/bots/avatar-studio.spec.ts`                                        | Sospeso. |
-| `apps/web/e2e/golden.spec.ts`                                                    | Sospeso. |
-| `apps/web/e2e/settings/settings-shell.spec.ts`                                   | Sospeso. |
-| `apps/web/package.json`                                                          | Sospeso. |
-| `apps/web/src/App.tsx`                                                           | Sospeso. |
-| `apps/web/src/components/integrations/agent-access.tsx`                          | Sospeso. |
-| `apps/web/src/components/messages/ArtifactFileCard.tsx`                          | Sospeso. |
-| `apps/web/src/components/messages/AskCard.tsx`                                   | Sospeso. |
-| `apps/web/src/components/pages/PageViewHost.tsx`                                 | Sospeso. |
-| `apps/web/src/components/settings/AccountDataSettings.tsx`                       | Sospeso. |
-| `apps/web/src/components/settings/ApprovalRulesSettings.tsx`                     | Sospeso. |
-| `apps/web/src/components/settings/SettingsRows.tsx`                              | Sospeso. |
-| `apps/web/src/components/spaces/SpaceMembersSettings.test.tsx`                   | Sospeso. |
-| `apps/web/src/components/spaces/SpaceMembersSettings.tsx`                        | Sospeso. |
-| `apps/web/src/lib/composer/attachment-picker-accept.ts`                          | Sospeso. |
-| `apps/web/src/lib/locale/relative-time.test.ts`                                  | Sospeso. |
-| `apps/web/src/lib/routines/cron.test.ts`                                         | Sospeso. |
-| `apps/web/src/pages/Shell.tsx`                                                   | Sospeso. |
-| `apps/web/src/pages/auth/Auth.tsx`                                               | Sospeso. |
-| `apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx`                     | Sospeso. |
-| `apps/web/src/pages/model-settings/compatible-model-fields.tsx`                  | Sospeso. |
-| `apps/web/src/pages/model-settings/organization-model-settings.tsx`              | Sospeso. |
-| `apps/web/src/pages/model-settings/use-model-connection-form.ts`                 | Sospeso. |
-| `apps/web/src/pages/model-settings/use-model-settings.ts`                        | Sospeso. |
-| `apps/web/src/pages/onboarding/Onboarding.test.tsx`                              | Sospeso. |
-| `apps/web/src/pages/onboarding/Onboarding.tsx`                                   | Sospeso. |
-| `apps/web/src/pages/onboarding/model-step.tsx`                                   | Sospeso. |
-| `apps/web/src/pages/onboarding/use-onboarding-model.ts`                          | Sospeso. |
-| `apps/web/src/pages/settings/AccountSettingsOverlay.tsx`                         | Sospeso. |
-| `apps/web/src/pages/settings/MemorySettingsOverlay.test.tsx`                     | Sospeso. |
-| `apps/web/src/pages/settings/MemorySettingsOverlay.tsx`                          | Sospeso. |
-| `apps/web/src/pages/settings/SettingsOverlay.test.tsx`                           | Sospeso. |
-| `apps/web/src/pages/settings/SettingsOverlay.tsx`                                | Sospeso. |
-| `apps/web/src/pages/settings/UsageSettingsPanel.tsx`                             | Sospeso. |
-| `apps/web/src/pages/settings/VoiceSettingsOverlay.model-connection.test.tsx`     | Sospeso. |
-| `apps/web/src/pages/settings/VoiceSettingsOverlay.recovery.test.tsx`             | Sospeso. |
-| `apps/web/src/pages/settings/VoiceSettingsOverlay.tsx`                           | Sospeso. |
-| `apps/web/src/pages/shell/bots/avatar-studio-popover.tsx`                        | Sospeso. |
-| `apps/web/src/pages/shell/bots/bot-panel.tsx`                                    | Sospeso. |
-| `apps/web/src/pages/shell/bots/bot-settings.test.tsx`                            | Sospeso. |
-| `apps/web/src/pages/shell/chat/chat-header.tsx`                                  | Sospeso. |
-| `apps/web/src/pages/shell/chat/message-view.tsx`                                 | Sospeso. |
-| `apps/web/src/pages/shell/chat/transcript.tsx`                                   | Sospeso. |
-| `apps/web/src/pages/shell/composer/composer.tsx`                                 | Sospeso. |
-| `apps/web/src/pages/shell/composer/use-composer-actions.ts`                      | Sospeso. |
-| `apps/web/src/pages/shell/shell-overlays.tsx`                                    | Sospeso. |
-| `apps/web/src/pages/shell/sidebar/sidebar-header.tsx`                            | Sospeso. |
-| `apps/web/src/pages/shell/sidebar/sidebar-roster.tsx`                            | Sospeso. |
-| `apps/web/src/pages/shell/sidebar/use-space-roster.ts`                           | Sospeso. |
-| `apps/web/src/pages/shell/use-browser-notifications.ts`                          | Sospeso. |
-| `apps/web/src/pages/shell/use-reported-ui-locale.test.tsx`                       | Sospeso. |
-| `apps/web/src/pages/shell/use-reported-ui-locale.ts`                             | Sospeso. |
-| `apps/web/src/pages/space/KnowledgeSection.tsx`                                  | Sospeso. |
-| `apps/worker/src/index.ts`                                                       | Sospeso. |
-| `apps/www/vercel.json`                                                           | Sospeso. |
-| `infra/compose/docker-compose.images.yml`                                        | Sospeso. |
-| `infra/compose/docker-compose.prod.docker.yml`                                   | Sospeso. |
-| `infra/compose/docker-compose.standalone.yml`                                    | Sospeso. |
-| `infra/compose/docker-compose.yml`                                               | Sospeso. |
-| `infra/sandboxes/computer/rakazo-page-browser`                                   | Sospeso. |
-| `infra/sandboxes/supervisor/src/computer-gpu.test.ts`                            | Sospeso. |
-| `infra/sandboxes/supervisor/src/computer-spec.test.ts`                           | Sospeso. |
-| `infra/updater/src/compose-env.test.ts`                                          | Sospeso. |
-| `packages/adapters/package.json`                                                 | Sospeso. |
-| `packages/adapters/src/approvals/approval-ask.ts`                                | Sospeso. |
-| `packages/adapters/src/bots/child-bot-settings.ts`                               | Sospeso. |
-| `packages/adapters/src/computers/host/user-device-gateway.ts`                    | Sospeso. |
-| `packages/adapters/src/index.ts`                                                 | Sospeso. |
-| `packages/adapters/src/mcp/mcp-connector.test.ts`                                | Sospeso. |
-| `packages/adapters/src/mcp/mcp-connector.ts`                                     | Sospeso. |
-| `packages/adapters/src/media/media-sources.test.ts`                              | Sospeso. |
-| `packages/adapters/src/memory/memory-context.prompt.ts`                          | Sospeso. |
-| `packages/adapters/src/memory/memory-context.test.ts`                            | Sospeso. |
-| `packages/adapters/src/memory/memory-context.ts`                                 | Sospeso. |
-| `packages/adapters/src/memory/memory-provider-factory.ts`                        | Sospeso. |
-| `packages/adapters/src/memory/memory-tools.ts`                                   | Sospeso. |
-| `packages/adapters/src/messaging/messaging-delivery.ts`                          | Sospeso. |
-| `packages/adapters/src/messaging/team-chat/team-chat-judge.ts`                   | Sospeso. |
-| `packages/adapters/src/models/credits/model-credit-observer.test.ts`             | Sospeso. |
-| `packages/adapters/src/models/model-roles.test-support.ts`                       | Sospeso. |
-| `packages/adapters/src/models/model-roles.test.ts`                               | Sospeso. |
-| `packages/adapters/src/models/model-roles.ts`                                    | Sospeso. |
-| `packages/adapters/src/models/model-selection.test.ts`                           | Sospeso. |
-| `packages/adapters/src/models/model-selection.ts`                                | Sospeso. |
-| `packages/adapters/src/pages/page-revision.ts`                                   | Sospeso. |
-| `packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.ts`     | Sospeso. |
-| `packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts` | Sospeso. |
-| `packages/adapters/src/providers/web/keenable/keenable-web.ts`                   | Sospeso. |
-| `packages/adapters/src/providers/web/keyless-http/keyless-http-web.ts`           | Sospeso. |
-| `packages/adapters/src/providers/web/parallel/parallel-web.test.ts`              | Sospeso. |
-| `packages/adapters/src/providers/web/parallel/parallel-web.ts`                   | Sospeso. |
-| `packages/adapters/src/routines/routine-watch.test.ts`                           | Sospeso. |
-| `packages/adapters/src/routines/routine-watch.ts`                                | Sospeso. |
-| `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts`               | Sospeso. |
-| `packages/adapters/src/runs/assembly/run-assembly-context.ts`                    | Sospeso. |
-| `packages/adapters/src/runs/assembly/run-assembly-history.ts`                    | Sospeso. |
-| `packages/adapters/src/runs/assembly/run-assembly-records.ts`                    | Sospeso. |
-| `packages/adapters/src/runs/assembly/run-instructions.prompt.ts`                 | Sospeso. |
-| `packages/adapters/src/runs/assembly/run-runtime.ts`                             | Sospeso. |
-| `packages/adapters/src/runs/assembly/run-trust.ts`                               | Sospeso. |
-| `packages/adapters/src/runs/executor/executor-backup-start.test.ts`              | Sospeso. |
-| `packages/adapters/src/runs/executor/executor-lazy-computer.test.ts`             | Sospeso. |
-| `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts`         | Sospeso. |
-| `packages/adapters/src/runs/executor/executor-shared-space-authors.test.ts`      | Sospeso. |
-| `packages/adapters/src/runs/executor/executor-user-progress.test.ts`             | Sospeso. |
-| `packages/adapters/src/runs/executor/executor.test.ts`                           | Sospeso. |
-| `packages/adapters/src/runs/lifecycle/run-notifications.ts`                      | Sospeso. |
-| `packages/adapters/src/runs/lifecycle/stuck-work.ts`                             | Sospeso. |
-| `packages/adapters/src/runs/tools/run-tool-gate.ts`                              | Sospeso. |
-| `packages/adapters/src/runs/tools/run-tool-selection.ts`                         | Sospeso. |
-| `packages/adapters/src/runs/tools/run-tools-files.postgres.test.ts`              | Sospeso. |
-| `packages/adapters/src/runs/tools/run-tools-files.ts`                            | Sospeso. |
-| `packages/adapters/src/runs/tools/run-tools-memory.test.ts`                      | Sospeso. |
-| `packages/adapters/src/runs/tools/run-tools-memory.ts`                           | Sospeso. |
-| `packages/adapters/src/runs/tools/run-tools-tasks.ts`                            | Sospeso. |
-| `packages/adapters/src/runs/tools/run-tools.ts`                                  | Sospeso. |
-| `packages/adapters/src/runs/turn/run-model-start.test.ts`                        | Sospeso. |
-| `packages/adapters/src/runs/turn/run-model-start.ts`                             | Sospeso. |
-| `packages/adapters/src/runs/turn/run-model-turn.ts`                              | Sospeso. |
-| `packages/adapters/src/runs/turn/run-model.ts`                                   | Sospeso. |
-| `packages/adapters/src/runs/turn/run-turn-images.ts`                             | Sospeso. |
-| `packages/adapters/src/runs/wakeups/background-job-handlers.test.ts`             | Sospeso. |
-| `packages/adapters/src/runs/wakeups/background-job-handlers.ts`                  | Sospeso. |
-| `packages/adapters/src/runtime/pi/models/model-auth-resolution.ts`               | Sospeso. |
-| `packages/adapters/src/runtime/pi/models/pi-local-provider.ts`                   | Sospeso. |
-| `packages/adapters/src/runtime/pi/models/pi-oauth-ended.test.ts`                 | Sospeso. |
-| `packages/adapters/src/runtime/pi/models/pi-oauth.ts`                            | Sospeso. |
-| `packages/adapters/src/runtime/pi/pi-runtime-error.test.ts`                      | Sospeso. |
-| `packages/adapters/src/runtime/pi/stream/pi-runtime-stream.ts`                   | Sospeso. |
-| `packages/adapters/src/tasks/background-helpers.test.ts`                         | Sospeso. |
-| `packages/adapters/src/tasks/ticket-changes.ts`                                  | Sospeso. |
-| `packages/adapters/src/tasks/ticket-context.ts`                                  | Sospeso. |
-| `packages/adapters/src/tasks/ticket-tools.test.ts`                               | Sospeso. |
-| `packages/adapters/src/tasks/ticket-tools.ts`                                    | Sospeso. |
-| `packages/adapters/src/tools/builtin-conversation.tool-definition.ts`            | Sospeso. |
-| `packages/adapters/src/tools/builtin-fleet.tool-definition.ts`                   | Sospeso. |
-| `packages/adapters/src/tools/builtin-tool-bridge.test.ts`                        | Sospeso. |
-| `packages/adapters/src/tools/builtin-tool-bridge.ts`                             | Sospeso. |
-| `packages/adapters/src/tools/builtin.tool-definition.ts`                         | Sospeso. |
-| `packages/adapters/src/tools/fleet-tools.test.ts`                                | Sospeso. |
-| `packages/adapters/src/tools/skill-tools.ts`                                     | Sospeso. |
-| `packages/adapters/src/web/web-provider-factory.ts`                              | Sospeso. |
-| `packages/adapters/src/web/web-ssrf.ts`                                          | Sospeso. |
-| `packages/auth/package.json`                                                     | Sospeso. |
-| `packages/auth/src/email.test.ts`                                                | Sospeso. |
-| `packages/auth/src/index.ts`                                                     | Sospeso. |
-| `packages/contracts/package.json`                                                | Sospeso. |
-| `packages/contracts/src/account/app-locale.test.ts`                              | Sospeso. |
-| `packages/contracts/src/artifacts/artifacts-rpc.ts`                              | Sospeso. |
-| `packages/contracts/src/bots/bot-memory.ts`                                      | Sospeso. |
-| `packages/contracts/src/bots/builtin-tools.ts`                                   | Sospeso. |
-| `packages/contracts/src/index.ts`                                                | Sospeso. |
-| `packages/contracts/src/integrations/agent-import.ts`                            | Sospeso. |
-| `packages/contracts/src/models/voice-connection-ui.ts`                           | Sospeso. |
-| `packages/contracts/src/rpc/app-contract.ts`                                     | Sospeso. |
-| `packages/contracts/src/threads/message-blocks.ts`                               | Sospeso. |
-| `packages/core/src/avatars/notification-avatar.ts`                               | Sospeso. |
-| `packages/core/src/bots/bot-messages.prompt.ts`                                  | Sospeso. |
-| `packages/core/src/bots/bot-messages.test.ts`                                    | Sospeso. |
-| `packages/core/src/composer/composer-mentions.ts`                                | Sospeso. |
-| `packages/core/src/index.ts`                                                     | Sospeso. |
-| `packages/core/src/runs/action-approval.ts`                                      | Sospeso. |
-| `packages/core/src/runs/run-error.test.ts`                                       | Sospeso. |
-| `packages/core/src/runs/run-error.ts`                                            | Sospeso. |
-| `packages/db/prisma/schema.prisma`                                               | Sospeso. |
-| `packages/db/src/account/account-export.ts`                                      | Sospeso. |
-| `packages/db/src/artifacts/artifact-versions.ts`                                 | Sospeso. |
-| `packages/db/src/speech/costs.ts`                                                | Sospeso. |
-| `packages/db/src/threads/messages.ts`                                            | Sospeso. |
-| `packages/db/src/threads/thread-ask.ts`                                          | Sospeso. |
-| `packages/db/src/threads/unread-inbox-chats.postgres.test.ts`                    | Sospeso. |
-| `packages/db/src/threads/unread-inbox-chats.ts`                                  | Sospeso. |
-| `packages/i18n/locales/de/messages.po`                                           | Sospeso. |
-| `packages/i18n/locales/en/messages.po`                                           | Sospeso. |
-| `packages/i18n/locales/es/messages.po`                                           | Sospeso. |
-| `packages/i18n/locales/fr/messages.po`                                           | Sospeso. |
-| `packages/i18n/locales/he/messages.po`                                           | Sospeso. |
-| `packages/i18n/locales/hi/messages.po`                                           | Sospeso. |
-| `packages/i18n/locales/ja/messages.po`                                           | Sospeso. |
-| `packages/i18n/locales/ko/messages.po`                                           | Sospeso. |
-| `packages/i18n/locales/nl/messages.po`                                           | Sospeso. |
-| `packages/i18n/locales/pl/messages.po`                                           | Sospeso. |
-| `packages/i18n/locales/pt-BR/messages.po`                                        | Sospeso. |
-| `packages/i18n/locales/ru/messages.po`                                           | Sospeso. |
-| `packages/i18n/locales/th/messages.po`                                           | Sospeso. |
-| `packages/i18n/locales/tr/messages.po`                                           | Sospeso. |
-| `packages/i18n/locales/zh-CN/messages.po`                                        | Sospeso. |
-| `packages/i18n/locales/zh-TW/messages.po`                                        | Sospeso. |
-| `packages/testkit/src/evals/suites/memory.test.ts`                               | Sospeso. |
-| `packages/testkit/src/evals/suites/memory.ts`                                    | Sospeso. |
-| `packages/testkit/src/product/authorization.test.ts`                             | Sospeso. |
-| `packages/testkit/src/runtime/parallel-web.test.ts`                              | Sospeso. |
-| `packages/ui-web/src/bot-avatar.tsx`                                             | Sospeso. |
-| `packages/ui-web/src/group-avatar.tsx`                                           | Sospeso. |
-| `pnpm-lock.yaml`                                                                 | Sospeso. |
-| `scripts/checks/import-boundaries.allowlist.json`                                | Sospeso. |
-| `vitest.config.ts`                                                               | Sospeso. |
+| File                                                                             | Versione adottata   | Motivo                                                                                                                                             |
+| -------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.agents/skills/pr-watch/SKILL.md`                                               | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.agents/skills/pr-watch/pr-digest`                                              | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.agents/skills/pr-watch/pr-digest.test.ts`                                      | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.agents/skills/translate/catalog-gaps.test.ts`                                  | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.agents/skills/translate/catalog-gaps.ts`                                       | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.agents/skills/ux-declutter/SKILL.md`                                           | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.depot/workflows/test-suites.yml`                                               | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.env.example`                                                                   | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `.github/scripts/changed-areas.sh`                                               | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.github/scripts/changed-areas.test.py`                                          | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.github/workflows/ci.yml`                                                       | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.github/workflows/dependency-security.yml`                                      | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.github/workflows/issue-triage.yml`                                             | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.github/workflows/pr-screenshots.yml`                                           | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.github/workflows/publish-server-image.yml`                                     | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.github/workflows/release-desktop.yml`                                          | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.github/workflows/release-google-play.yml`                                      | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.github/workflows/review-bot.yml`                                               | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.github/workflows/security.yml`                                                 | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `.github/workflows/test-suites.yml`                                              | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `AGENTS.md`                                                                      | Koala               | Istruzioni e automazioni escluse per decisione del fork.                                                                                           |
+| `apps/api/package.json`                                                          | Entrambi            | Dipendenze combinate; impostazioni Koala per gli script; Exact fuori dallo spazio pnpm.                                                            |
+| `apps/api/src/account/ai-consent.test.ts`                                        | Koala 3             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/account/ai-consent.ts`                                             | Koala 8             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/account/onboarding.test.ts`                                        | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/app.ts`                                                            | Entrambi            | MCP con client OAuth e chiavi; pagine app; priorità e filtri Koala per il commercialista, memoria e progetti.                                      |
+| `apps/api/src/auth/request-session.ts`                                           | Koala 3             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/bot-access/mcp-route.ts`                                           | Entrambi            | MCP OAuth insieme alle chiavi personali; preservato il marchio.                                                                                    |
+| `apps/api/src/bots/agent-import-services.ts`                                     | Entrambi            | La connessione dei modelli resta aziendale; resta il controllo sui segreti MCP condivisi.                                                          |
+| `apps/api/src/bots/agent-import.test.ts`                                         | Entrambi            | Conservate le prove della configurazione Koala e quelle del formato ufficiale; aggiunta prova sulle chiavi.                                        |
+| `apps/api/src/bots/agent-import.ts`                                              | Entrambi            | Nuovo formato, blocco delle chiavi, Aspetto e separazione della verifica di configurazione Koala.                                                  |
+| `apps/api/src/bots/agent-skills.ts`                                              | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/calls/calls.test.ts`                                               | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/calls/voice.test.ts`                                               | Koala 4             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/calls/voice.ts`                                                    | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/computers/computer-boot.test.ts`                                   | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/computers/computer-control.ts`                                     | Koala               | I comandi al computer ospite non vengono ampliati.                                                                                                 |
+| `apps/api/src/content/pages.ts`                                                  | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/content/search.test.ts`                                            | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/database-outage-errors.test.ts`                                    | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/email/model-connection-email.postgres.test.ts`                     | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/env.ts`                                                            | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/integrations/memory-provider-config.ts`                            | Koala               | Le memorie di fornitori esterni restano escluse.                                                                                                   |
+| `apps/api/src/integrations/plugin-installs.test.ts`                              | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/integrations/plugin-submissions.test.ts`                           | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/messaging/messaging-inbound.postgres.test.ts`                      | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/messaging/messaging-inbound.ts`                                    | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/models/router-model-credentials.test.ts`                           | Entrambi            | La connessione e l’amministrazione dei modelli restano aziendali.                                                                                  |
+| `apps/api/src/router-test-support.ts`                                            | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/router.test.ts`                                                    | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/router.ts`                                                         | Entrambi            | Mantiene le rotte Koala e aggiunge le dipendenze in comune per gli eventi MCP.                                                                     |
+| `apps/api/src/routes/account.ts`                                                 | entrambi 1, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/routes/boards.ts`                                                  | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/routes/capabilities.ts`                                            | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/routes/computer.ts`                                                | Koala               | Mantiene permessi al computer, alle cartelle e alla visualizzazione.                                                                               |
+| `apps/api/src/routes/content.ts`                                                 | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/routes/context.ts`                                                 | Koala 5             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/routes/mcp.ts`                                                     | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/routes/memory.ts`                                                  | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/routes/models.ts`                                                  | Entrambi            | La connessione e l’amministrazione dei modelli restano aziendali.                                                                                  |
+| `apps/api/src/routes/pages.ts`                                                   | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/routes/shared.ts`                                                  | entrambi 1, Koala 6 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/routes/threads-react.test.ts`                                      | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/routes/threads.ts`                                                 | Koala 5             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/routines/routines.ts`                                              | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/threads/thread-image-admission.ts`                                 | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/api/src/threads/thread-target.ts`                                          | Koala 5, entrambi 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/cli/package.json`                                                          | Entrambi            | Dipendenze combinate; impostazioni Koala per gli script; Exact fuori dallo spazio pnpm.                                                            |
+| `apps/cli/src/main.ts`                                                           | Entrambi            | CLI aggiornato con riconnessioni e interfaccia Koala.                                                                                              |
+| `apps/desktop/package.json`                                                      | Entrambi            | Dipendenze combinate; impostazioni Koala per gli script; Exact fuori dallo spazio pnpm.                                                            |
+| `apps/desktop/src/main/i18n.test.ts`                                             | entrambi 1, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/desktop/src/main/i18n.ts`                                                  | Entrambi            | Cataloghi caricati dall’app desktop e italiano iniziale.                                                                                           |
+| `apps/desktop/src/main/setup/setup-config.test.ts`                               | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/desktop/src/main/setup/setup-config.ts`                                    | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/desktop/src/main/setup/setup-window.ts`                                    | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/desktop/src/main/updates/release-feed.test.ts`                             | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/mobile/app/(settings)/models.tsx`                                          | Entrambi            | La connessione e l’amministrazione dei modelli restano aziendali.                                                                                  |
+| `apps/mobile/app/(settings)/voice.tsx`                                           | Koala 6             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/mobile/app/bot-settings.tsx`                                               | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/mobile/app/peer-chat.tsx`                                                  | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/mobile/components/bots/group-avatar.tsx`                                   | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/mobile/components/models/organization-model-settings.tsx`                  | Koala               | Interfaccia per i modelli che amministra l’azienda.                                                                                                |
+| `apps/mobile/lib/auth/api-auth.ts`                                               | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/mobile/lib/cards/ask-action-label.ts`                                      | entrambi 1, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/mobile/lib/models/model-settings.test.tsx`                                 | Entrambi            | La connessione e l’amministrazione dei modelli restano aziendali.                                                                                  |
+| `apps/mobile/lib/routines/routine-detail-status.test.tsx`                        | entrambi 1, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/e2e/bots/avatar-studio.spec.ts`                                        | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/e2e/golden.spec.ts`                                                    | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/e2e/settings/settings-shell.spec.ts`                                   | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/package.json`                                                          | Entrambi            | Dipendenze combinate; impostazioni Koala per gli script; Exact fuori dallo spazio pnpm.                                                            |
+| `apps/web/src/App.tsx`                                                           | Koala 3, entrambi 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/components/integrations/agent-access.tsx`                          | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/components/messages/ArtifactFileCard.tsx`                          | entrambi 2, Koala 3 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/components/messages/AskCard.tsx`                                   | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/components/pages/PageViewHost.tsx`                                 | entrambi 1, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/components/settings/AccountDataSettings.tsx`                       | entrambi 1, Koala 4 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/components/settings/ApprovalRulesSettings.tsx`                     | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/components/settings/SettingsRows.tsx`                              | Koala 3             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/components/spaces/SpaceMembersSettings.test.tsx`                   | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/components/spaces/SpaceMembersSettings.tsx`                        | entrambi 2, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/lib/composer/attachment-picker-accept.ts`                          | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/lib/locale/relative-time.test.ts`                                  | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/lib/routines/cron.test.ts`                                         | Entrambi            | Prove dei testi del calendario conservate insieme alla parità dei client.                                                                          |
+| `apps/web/src/pages/Shell.tsx`                                                   | Koala 4, entrambi 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/auth/Auth.tsx`                                               | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx`                     | Entrambi            | La connessione e l’amministrazione dei modelli restano aziendali.                                                                                  |
+| `apps/web/src/pages/model-settings/compatible-model-fields.tsx`                  | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/model-settings/organization-model-settings.tsx`              | Koala               | Interfaccia per i modelli che amministra l’azienda.                                                                                                |
+| `apps/web/src/pages/model-settings/use-model-connection-form.ts`                 | Entrambi            | La connessione e l’amministrazione dei modelli restano aziendali.                                                                                  |
+| `apps/web/src/pages/model-settings/use-model-settings.ts`                        | Entrambi            | La connessione e l’amministrazione dei modelli restano aziendali.                                                                                  |
+| `apps/web/src/pages/onboarding/Onboarding.test.tsx`                              | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/onboarding/Onboarding.tsx`                                   | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/onboarding/model-step.tsx`                                   | Entrambi            | La connessione e l’amministrazione dei modelli restano aziendali.                                                                                  |
+| `apps/web/src/pages/onboarding/use-onboarding-model.ts`                          | Entrambi            | La connessione e l’amministrazione dei modelli restano aziendali.                                                                                  |
+| `apps/web/src/pages/settings/AccountSettingsOverlay.tsx`                         | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/settings/MemorySettingsOverlay.test.tsx`                     | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/settings/MemorySettingsOverlay.tsx`                          | Koala               | Conserva la memoria e i controlli Koala, senza voce per memorie esterne.                                                                           |
+| `apps/web/src/pages/settings/SettingsOverlay.test.tsx`                           | Koala 4             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/settings/SettingsOverlay.tsx`                                | entrambi 1, Koala 5 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/settings/UsageSettingsPanel.tsx`                             | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/settings/VoiceSettingsOverlay.model-connection.test.tsx`     | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/settings/VoiceSettingsOverlay.recovery.test.tsx`             | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/settings/VoiceSettingsOverlay.tsx`                           | Koala 18            | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/shell/bots/avatar-studio-popover.tsx`                        | Koala               | La figura Koala resta l’unica scelta prevista.                                                                                                     |
+| `apps/web/src/pages/shell/bots/bot-panel.tsx`                                    | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/shell/bots/bot-settings.test.tsx`                            | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/shell/chat/chat-header.tsx`                                  | entrambi 1, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/shell/chat/message-view.tsx`                                 | entrambi 1, Koala 2 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/shell/chat/transcript.tsx`                                   | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/shell/composer/composer.tsx`                                 | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/shell/composer/use-composer-actions.ts`                      | entrambi 2, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/shell/shell-overlays.tsx`                                    | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/shell/sidebar/sidebar-header.tsx`                            | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/shell/sidebar/sidebar-roster.tsx`                            | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/shell/sidebar/use-space-roster.ts`                           | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/shell/use-browser-notifications.ts`                          | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/shell/use-reported-ui-locale.test.tsx`                       | entrambi 1, Koala 4 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/shell/use-reported-ui-locale.ts`                             | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/web/src/pages/space/KnowledgeSection.tsx`                                  | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/worker/src/index.ts`                                                       | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `apps/www/vercel.json`                                                           | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `infra/compose/docker-compose.images.yml`                                        | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `infra/compose/docker-compose.prod.docker.yml`                                   | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `infra/compose/docker-compose.standalone.yml`                                    | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `infra/compose/docker-compose.yml`                                               | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `infra/sandboxes/computer/rakazo-page-browser`                                   | Entrambi            | Conteggio delle schede aggiornato e risposta all’evento di navigazione Koala conservata.                                                           |
+| `infra/sandboxes/supervisor/src/computer-gpu.test.ts`                            | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `infra/sandboxes/supervisor/src/computer-spec.test.ts`                           | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `infra/updater/src/compose-env.test.ts`                                          | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/package.json`                                                 | Entrambi            | Dipendenze combinate; impostazioni Koala per gli script; Exact fuori dallo spazio pnpm.                                                            |
+| `packages/adapters/src/approvals/approval-ask.ts`                                | Koala 6             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/bots/child-bot-settings.ts`                               | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/computers/host/user-device-gateway.ts`                    | entrambi 1, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/index.ts`                                                 | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/mcp/mcp-connector.test.ts`                                | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/mcp/mcp-connector.ts`                                     | entrambi 1, Koala 5 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/media/media-sources.test.ts`                              | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/memory/memory-context.prompt.ts`                          | Koala               | La memoria di Koala mantiene contenuto e limiti del fork.                                                                                          |
+| `packages/adapters/src/memory/memory-context.test.ts`                            | entrambi 1, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/memory/memory-context.ts`                                 | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/memory/memory-provider-factory.ts`                        | Koala               | Le memorie esterne restano escluse.                                                                                                                |
+| `packages/adapters/src/memory/memory-tools.ts`                                   | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/messaging/messaging-delivery.ts`                          | entrambi 1, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/messaging/team-chat/team-chat-judge.ts`                   | entrambi 1, Koala 2 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/models/credits/model-credit-observer.test.ts`             | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/models/model-roles.test-support.ts`                       | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/models/model-roles.test.ts`                               | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/models/model-roles.ts`                                    | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/models/model-selection.test.ts`                           | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/models/model-selection.ts`                                | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/pages/page-revision.ts`                                   | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.ts`     | Entrambi            | Profilo Antigravity dedicato dell'originale e supporto HTTP MCP; messaggi con marchio Koala.                                                       |
+| `packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts` | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/providers/web/keenable/keenable-web.ts`                   | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/providers/web/keyless-http/keyless-http-web.ts`           | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/providers/web/parallel/parallel-web.test.ts`              | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/providers/web/parallel/parallel-web.ts`                   | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/routines/routine-watch.test.ts`                           | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/routines/routine-watch.ts`                                | entrambi 1, Koala 2 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts`               | entrambi 2, Koala 9 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/assembly/run-assembly-context.ts`                    | Koala 4             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/assembly/run-assembly-history.ts`                    | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/assembly/run-assembly-records.ts`                    | Koala 4             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/assembly/run-instructions.prompt.ts`                 | Koala 3             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/assembly/run-runtime.ts`                             | Entrambi            | Eventi MCP e memoria Koala; integrazione DigitalOcean senza credenziali di serie.                                                                  |
+| `packages/adapters/src/runs/assembly/run-trust.ts`                               | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/executor/executor-backup-start.test.ts`              | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/executor/executor-lazy-computer.test.ts`             | entrambi 1, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts`         | Koala 4             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/executor/executor-shared-space-authors.test.ts`      | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/executor/executor-user-progress.test.ts`             | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/executor/executor.test.ts`                           | Koala 3             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/lifecycle/run-notifications.ts`                      | Koala 3             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/lifecycle/stuck-work.ts`                             | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/tools/run-tool-gate.ts`                              | entrambi 2, Koala 4 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/tools/run-tool-selection.ts`                         | entrambi 1, Koala 2 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/tools/run-tools-files.postgres.test.ts`              | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/tools/run-tools-files.ts`                            | Koala 4             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/tools/run-tools-memory.test.ts`                      | entrambi 1, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/tools/run-tools-memory.ts`                           | entrambi 1, Koala 2 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/tools/run-tools-tasks.ts`                            | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/tools/run-tools.ts`                                  | entrambi 1, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/turn/run-model-start.test.ts`                        | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/turn/run-model-start.ts`                             | Entrambi            | Esclude un modello il cui consenso è stato negato; i modelli di riserva restano aziendali.                                                         |
+| `packages/adapters/src/runs/turn/run-model-turn.ts`                              | Entrambi            | Conserva livelli, memoria e registrazione Koala, con le informazioni del nuovo avvio da connessione.                                               |
+| `packages/adapters/src/runs/turn/run-model.ts`                                   | Entrambi            | Resta aziendale la risoluzione delle credenziali; conservati i controlli dell’originale sul credito.                                               |
+| `packages/adapters/src/runs/turn/run-turn-images.ts`                             | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/wakeups/background-job-handlers.test.ts`             | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runs/wakeups/background-job-handlers.ts`                  | entrambi 1, Koala 2 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runtime/pi/models/model-auth-resolution.ts`               | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runtime/pi/models/pi-local-provider.ts`                   | Koala               | Conservato il percorso locale del Gateway mentre si verifica la nuova configurazione del proxy.                                                    |
+| `packages/adapters/src/runtime/pi/models/pi-oauth-ended.test.ts`                 | Koala               | Conserva le prove del ciclo di vita OAuth adottato dal fork.                                                                                       |
+| `packages/adapters/src/runtime/pi/models/pi-oauth.ts`                            | Koala               | Conserva ciclo di vita, revoca e salvataggio dei collegamenti aziendali, senza nuove analisi.                                                      |
+| `packages/adapters/src/runtime/pi/pi-runtime-error.test.ts`                      | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/runtime/pi/stream/pi-runtime-stream.ts`                   | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/tasks/background-helpers.test.ts`                         | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/tasks/ticket-changes.ts`                                  | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/tasks/ticket-context.ts`                                  | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/tasks/ticket-tools.test.ts`                               | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/tasks/ticket-tools.ts`                                    | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/tools/builtin-conversation.tool-definition.ts`            | entrambi 1, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/tools/builtin-fleet.tool-definition.ts`                   | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/tools/builtin-tool-bridge.test.ts`                        | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/tools/builtin-tool-bridge.ts`                             | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/tools/builtin.tool-definition.ts`                         | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/tools/fleet-tools.test.ts`                                | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/tools/skill-tools.ts`                                     | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/web/web-provider-factory.ts`                              | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/adapters/src/web/web-ssrf.ts`                                          | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/auth/package.json`                                                     | Entrambi            | Dipendenze combinate; impostazioni Koala per gli script; Exact fuori dallo spazio pnpm.                                                            |
+| `packages/auth/src/email.test.ts`                                                | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/auth/src/index.ts`                                                     | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/contracts/package.json`                                                | Entrambi            | Dipendenze combinate; impostazioni Koala per gli script; Exact fuori dallo spazio pnpm.                                                            |
+| `packages/contracts/src/account/app-locale.test.ts`                              | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/contracts/src/artifacts/artifacts-rpc.ts`                              | entrambi 1, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/contracts/src/bots/bot-memory.ts`                                      | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/contracts/src/bots/builtin-tools.ts`                                   | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/contracts/src/index.ts`                                                | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/contracts/src/integrations/agent-import.ts`                            | Entrambi            | Preservato Aspetto e aggiunto il limite per il formato di esportazione ufficiale.                                                                  |
+| `packages/contracts/src/models/voice-connection-ui.ts`                           | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/contracts/src/rpc/app-contract.ts`                                     | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/contracts/src/threads/message-blocks.ts`                               | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/core/src/avatars/notification-avatar.ts`                               | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/core/src/bots/bot-messages.prompt.ts`                                  | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/core/src/bots/bot-messages.test.ts`                                    | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/core/src/composer/composer-mentions.ts`                                | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/core/src/index.ts`                                                     | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/core/src/runs/action-approval.ts`                                      | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/core/src/runs/run-error.test.ts`                                       | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/core/src/runs/run-error.ts`                                            | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/db/prisma/schema.prisma`                                               | Entrambi            | Relazioni OAuth e indici ufficiali insieme alle relazioni e agli indici Koala.                                                                     |
+| `packages/db/src/account/account-export.ts`                                      | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/db/src/artifacts/artifact-versions.ts`                                 | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/db/src/speech/costs.ts`                                                | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/db/src/threads/messages.ts`                                            | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/db/src/threads/thread-ask.ts`                                          | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/db/src/threads/unread-inbox-chats.postgres.test.ts`                    | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/db/src/threads/unread-inbox-chats.ts`                                  | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/i18n/locales/de/messages.po`                                           | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/i18n/locales/en/messages.po`                                           | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/i18n/locales/es/messages.po`                                           | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/i18n/locales/fr/messages.po`                                           | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/i18n/locales/he/messages.po`                                           | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/i18n/locales/hi/messages.po`                                           | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/i18n/locales/ja/messages.po`                                           | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/i18n/locales/ko/messages.po`                                           | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/i18n/locales/nl/messages.po`                                           | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/i18n/locales/pl/messages.po`                                           | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/i18n/locales/pt-BR/messages.po`                                        | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/i18n/locales/ru/messages.po`                                           | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/i18n/locales/th/messages.po`                                           | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/i18n/locales/tr/messages.po`                                           | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/i18n/locales/zh-CN/messages.po`                                        | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/i18n/locales/zh-TW/messages.po`                                        | Entrambi            | Chiavi allineate all’inglese; traduzioni esistenti conservate e nuove voci italiane tradotte.                                                      |
+| `packages/testkit/src/evals/suites/memory.test.ts`                               | Koala               | Conservate le prove della memoria Koala.                                                                                                           |
+| `packages/testkit/src/evals/suites/memory.ts`                                    | Koala               | Conservate le prove della memoria Koala.                                                                                                           |
+| `packages/testkit/src/product/authorization.test.ts`                             | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/testkit/src/runtime/parallel-web.test.ts`                              | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/ui-web/src/bot-avatar.tsx`                                             | entrambi 1, Koala 1 | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `packages/ui-web/src/group-avatar.tsx`                                           | entrambi 1          | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `pnpm-lock.yaml`                                                                 | Entrambi            | Dipendenze combinate; impostazioni Koala per gli script; Exact fuori dallo spazio pnpm.                                                            |
+| `scripts/checks/import-boundaries.allowlist.json`                                | Koala 1             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |
+| `vitest.config.ts`                                                               | Koala 2             | Modifiche compatibili mantenute; negli spezzoni sovrapposti restano i controlli, i testi e le impostazioni del fork, salvo integrazioni esplicite. |

@@ -16,6 +16,7 @@ import { ptBR } from "./locales/pt-BR.js";
 import { ru } from "./locales/ru.js";
 import { th } from "./locales/th.js";
 import { tr } from "./locales/tr.js";
+import { vi } from "./locales/vi.js";
 import { zhCN } from "./locales/zh-CN.js";
 import { zhTW } from "./locales/zh-TW.js";
 
@@ -43,6 +44,7 @@ export const PAGE_LOCALES = [
   "ru",
   "th",
   "tr",
+  "vi",
   "zh-CN",
   "zh-TW",
 ] as const satisfies readonly PageLocale[];
@@ -63,6 +65,7 @@ export const PAGE_MESSAGES: Record<PageLocale, Messages> = {
   ru,
   th,
   tr,
+  vi,
   "zh-CN": zhCN,
   "zh-TW": zhTW,
 };

@@ -1,3 +1,4 @@
+import { selectedOrganizationModelConnection } from "@rakazo/adapters";
 import { createHash } from "node:crypto";
 import {
   aiRecipient,
@@ -15,8 +16,6 @@ import {
   parseModelSecret,
   resolveMemberMainModel,
   selectConfiguredModel,
-  selectedOrganizationModelConnection,
-  toStringRecord,
 } from "@rakazo/adapters";
 import type {
   Actor,
@@ -72,6 +71,8 @@ export async function aiConsentStatus(
 ): Promise<AiConsentStatus> {
   if (query.pageId) return (await pageRevisionConsent(deps, actor, query.pageId)).status;
   const uses = query.uses ?? ["model", "memory", "voice"];
+  const transcribeOnly = query.voiceOperation === "transcribe";
+  const synthesizeOnly = query.voiceOperation === "synthesize";
   const modelsEnabled = uses.includes("model") && deps.env.agentRuntime !== "scripted";
   const target =
     query.botId || query.groupId ? await resolveThreadTarget(deps.prisma, actor, query) : null;
@@ -80,7 +81,7 @@ export async function aiConsentStatus(
       ? [target.botId]
       : target.memberBotIds
     : undefined;
-  const [companyModels, roleChoices, main, bots, routines, voices, memory, settings, consents] =
+  const [companyModels, roleChoices, main, bots, routines, voices, memory, settings, consents, declines] =
     await Promise.all([
       modelsEnabled
         ? loadChatModelConnections({ prisma: deps.prisma, secretStore: deps.secrets }, actor)
@@ -141,18 +142,29 @@ export async function aiConsentStatus(
       deps.prisma.aiDataConsent.findMany({
         where: { userId: actor.userId, spaceId: actor.spaceId, version: AI_DISCLOSURE_VERSION },
       }),
+      deps.prisma.aiDataDecline.findMany({
+        where: { userId: actor.userId, spaceId: actor.spaceId, version: AI_DISCLOSURE_VERSION },
+      }),
     ]);
   const allowed = new Set(consents.map((row) => row.recipientKey));
+  const declined = new Set(declines.map((row) => row.recipientKey));
   const recipients = new Map<string, AiRecipient>();
-  const add = (recipient: ReturnType<typeof aiRecipient>) => {
-    if (recipient)
-      recipients.set(recipient.key, { ...recipient, allowed: allowed.has(recipient.key) });
+  const add = (recipient: ReturnType<typeof aiRecipient>, optional = false) => {
+    if (!recipient) return;
+    // A recipient the request needs anywhere is needed, whatever else can also use it.
+    const existing = recipients.get(recipient.key);
+    const required = !optional || (existing !== undefined && !existing.optional);
+    recipients.set(recipient.key, {
+      ...recipient,
+      allowed: allowed.has(recipient.key),
+      ...(required ? {} : { optional: true, declined: declined.has(recipient.key) }),
+    });
   };
   if (modelsEnabled) {
     const deployment = deps.env.deploymentModelConfigured
       ? { provider: deps.env.defaultProvider, model: deps.env.defaultModel }
       : null;
-    const selected = await Promise.all(
+    const selected: Array<ReturnType<typeof selectConfiguredModel> & { optional?: boolean }> = await Promise.all(
       (target ? [...bots, ...routines] : [null, ...bots, ...routines]).map(async (override) => {
         const company =
           override?.modelProvider && override.modelId
@@ -271,20 +283,24 @@ export async function aiConsentStatus(
   if (uses.includes("voice") && !visibleVoices.some((voice) => voice.isDefault)) {
     const included = await includedVoice(deps, actor, query.settingsScope);
     if (included)
-      for (const recipient of deploymentVoiceRecipients(included.deployment, included))
+      for (const recipient of deploymentVoiceRecipients(included.deployment, {
+        synthesize: included.synthesize && !transcribeOnly,
+        transcribe: included.transcribe && !synthesizeOnly,
+      }))
         add(recipient);
   }
   for (const voice of visibleVoices) {
     // A self-hosted server is disclosed by its own origin, like a custom model endpoint.
     const server = await voiceCredentialServer(deps, actor, voice.credential);
+    const baseUrl = transcribeOnly ? server?.sttEndpoint || server?.endpoint : server?.endpoint;
     add(
       aiRecipient({
         provider: voice.credential.provider,
         use: "voice",
-        ...(server?.endpoint ? { baseUrl: server.endpoint } : {}),
+        baseUrl,
       }),
     );
-    if (server?.sttEndpoint) {
+    if (!query.voiceOperation && server?.sttEndpoint) {
       add(
         aiRecipient({
           provider: voice.credential.provider,
@@ -299,7 +315,7 @@ export async function aiConsentStatus(
       aiRecipient({
         provider: memory.provider,
         use: "memory",
-        baseUrl: toStringRecord(memory.settings).baseUrl,
+        baseUrl: memory.settings.baseUrl,
       }),
     );
   // Each target agent's own connection and the deployment's, which takes over once that one
@@ -366,6 +382,9 @@ export async function allowAiConsent(
   }
   // Interactive rather than a batch: a batch cannot carry the request's database context.
   await deps.prisma.$transaction(async (tx) => {
+    await tx.aiDataDecline.deleteMany({
+      where: { userId: actor.userId, spaceId: actor.spaceId, recipientKey: { in: input.keys } },
+    });
     for (const recipientKey of input.keys)
       await tx.aiDataConsent.upsert({
         where: {
@@ -390,4 +409,51 @@ export async function allowAiConsent(
       input.keys.includes(recipient.key) ? { ...recipient, allowed: true } : recipient,
     ),
   };
+}
+
+/** "Not now" for recipients only helpers and backup models use, so they skip them here. */
+export async function declineAiConsent(
+  deps: RouterDeps,
+  actor: Actor,
+  input: {
+    scope: string;
+    version: string;
+    keys: string[];
+    botId?: string;
+    groupId?: string;
+    routineId?: string;
+  },
+) {
+  const { botId, groupId, routineId } = input;
+  const current = await aiConsentStatus(deps, actor, { botId, groupId, routineId });
+  const optional = new Set(
+    current.recipients.filter((recipient) => recipient.optional).map((recipient) => recipient.key),
+  );
+  if (
+    input.scope !== current.scope ||
+    input.version !== current.version ||
+    input.keys.some((key) => !optional.has(key))
+  ) {
+    throw new ClientError("CONFLICT", "AI data sharing changed. Review it again.");
+  }
+  await deps.prisma.$transaction(async (tx) => {
+    for (const recipientKey of input.keys)
+      await tx.aiDataDecline.upsert({
+        where: {
+          userId_spaceId_recipientKey: {
+            userId: actor.userId,
+            spaceId: actor.spaceId,
+            recipientKey,
+          },
+        },
+        create: {
+          userId: actor.userId,
+          spaceId: actor.spaceId,
+          recipientKey,
+          version: current.version,
+        },
+        update: { version: current.version, declinedAt: new Date() },
+      });
+  });
+  return { ok: true as const };
 }

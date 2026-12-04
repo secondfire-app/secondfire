@@ -322,16 +322,16 @@ describe.skipIf(process.platform === "win32")("Claude Code CLI provider", () => 
     });
   });
 
-  it("keeps every server token out even when the upstream opt-in is set", async () => {
+  it("passes only the CLI setup token when the operator opts in", async () => {
     vi.stubEnv("RAKAZO_CLAUDE_CODE_SETUP_TOKEN", "1");
     try {
       const cli = fakeClaude("reply");
       await run(hello);
       const { env } = cli.read();
 
-      expect(env).not.toHaveProperty("CLAUDE_CODE_OAUTH_TOKEN");
+      expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBe(SERVER_SECRETS.CLAUDE_CODE_OAUTH_TOKEN);
       expect(env).not.toHaveProperty("RAKAZO_CLAUDE_CODE_SETUP_TOKEN");
-      const others = SERVER_SECRETS;
+      const { CLAUDE_CODE_OAUTH_TOKEN: _setupToken, ...others } = SERVER_SECRETS;
       for (const name of Object.keys(others)) expect(env).not.toHaveProperty(name);
       const values = Object.values(env).join("\n");
       for (const secret of Object.values(others)) expect(values).not.toContain(secret);
@@ -340,7 +340,7 @@ describe.skipIf(process.platform === "win32")("Claude Code CLI provider", () => 
     }
   });
 
-  it("keeps the operator config directory when the disabled upstream token switch is set", async () => {
+  it("uses a private config directory for the CLI setup token", async () => {
     vi.stubEnv("CLAUDE_CONFIG_DIR", "/operator/claude");
     try {
       const cli = fakeClaude("reply");
@@ -350,8 +350,9 @@ describe.skipIf(process.platform === "win32")("Claude Code CLI provider", () => 
       vi.stubEnv("RAKAZO_CLAUDE_CODE_SETUP_TOKEN", "1");
       await run(hello);
       const { env } = cli.read();
-      expect(env.CLAUDE_CONFIG_DIR).toBe("/operator/claude");
-      expect(env).not.toHaveProperty("CLAUDE_CODE_OAUTH_TOKEN");
+      expect(env.CLAUDE_CONFIG_DIR).toBeTruthy();
+      expect(env.CLAUDE_CONFIG_DIR).not.toBe("/operator/claude");
+      expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBe(SERVER_SECRETS.CLAUDE_CODE_OAUTH_TOKEN);
       expect(env).not.toHaveProperty("RAKAZO_CLAUDE_CODE_SETUP_TOKEN");
     } finally {
       vi.stubEnv("RAKAZO_CLAUDE_CODE_SETUP_TOKEN", "");
@@ -810,7 +811,7 @@ describe("personalCliAccessCheck", () => {
 describe("claudeCodeEnv", () => {
   const server = { PATH: "/usr/bin", HOME: "/home/operator", ...SERVER_SECRETS };
 
-  it("never adds the CLI token, including with the upstream opt-in", () => {
+  it("adds the CLI token only with an explicit opt-in", () => {
     const off = claudeCodeEnv(server);
     expect(off).not.toHaveProperty("CLAUDE_CODE_OAUTH_TOKEN");
     for (const value of ["", "0", "true", "yes"]) {
@@ -818,7 +819,7 @@ describe("claudeCodeEnv", () => {
     }
 
     const on = claudeCodeEnv({ ...server, RAKAZO_CLAUDE_CODE_SETUP_TOKEN: "1" });
-    expect(on).toEqual(off);
+    expect(on).toEqual({ ...off, CLAUDE_CODE_OAUTH_TOKEN: SERVER_SECRETS.CLAUDE_CODE_OAUTH_TOKEN });
   });
 
   it("adds nothing when the operator opts in without a token", () => {
@@ -830,7 +831,7 @@ describe("claudeCodeEnv", () => {
 });
 
 describe("Claude Code bridge sources", () => {
-  it("never read or copy the CLI's sign-in or pass a server token", () => {
+  it("never reads or copies the CLI's stored sign-in or passes model API keys", () => {
     const sources = [
       "provider-id.ts",
       "provider.ts",
@@ -843,7 +844,7 @@ describe("Claude Code bridge sources", () => {
     });
     for (const source of sources) {
       expect(source).not.toMatch(
-        /\.credentials\.json|keychain|find-generic-password|setup-token|CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_(?:API_KEY|AUTH_TOKEN|BASE_URL)|sk-ant-|homedir\(|["'`~/]\.claude\b/i,
+        /\.credentials\.json|keychain|find-generic-password|ANTHROPIC_(?:API_KEY|AUTH_TOKEN|BASE_URL)|sk-ant-|homedir\(|["'`~/]\.claude\b/i,
       );
     }
   });

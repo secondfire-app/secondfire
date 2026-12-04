@@ -41,6 +41,7 @@ import type { RemoteConnectorDependencies } from "../../integrations/installed-c
 import { InstalledConnectorProvider } from "../../integrations/installed-connectors.js";
 import { IntegrationProviderSettings } from "../../integrations/integration-provider-settings.js";
 import { koalaDefaultApprovalMode } from "../../koala-approval-default.js";
+import { McpEventClient } from "../../mcp/events/event-client.js";
 import { McpConnector, mcpStdioOptionsFromEnv } from "../../mcp/mcp-connector.js";
 import { McpOAuthBroker } from "../../mcp/mcp-oauth.js";
 import { reconcileMediaVideos } from "../../media/media-video-poll.js";
@@ -49,7 +50,6 @@ import { MessagingDelivery } from "../../messaging/messaging-delivery.js";
 import { TeamChat } from "../../messaging/team-chat/team-chat.js";
 import { ModelTeamChatEngagementJudge } from "../../messaging/team-chat/team-chat-judge.js";
 import { modelCreditUsageLookup } from "../../model-credits/routing.js";
-import { modelProviderPolicy } from "../../model-provider-policy.js";
 import { createModelCreditReconciler } from "../../models/credits/model-credit-reconciler.js";
 import {
   deploymentModelUsageLookup,
@@ -65,6 +65,12 @@ import {
   ComposioConnector,
   isComposioEnabled,
 } from "../../providers/integration/composio/composio-connector.js";
+import type { DigitalOceanEnvironmentValues } from "../../providers/integration/digitalocean/digitalocean-connector.js";
+import {
+  DigitalOceanConnector,
+  digitalOceanConfigFromEnv,
+  isDigitalOceanEnabled,
+} from "../../providers/integration/digitalocean/digitalocean-connector.js";
 import type { PipedreamEnvironmentValues } from "../../providers/integration/pipedream/pipedream-connector.js";
 import {
   isPipedreamEnabled,
@@ -93,7 +99,7 @@ import { createJobReconciler } from "../wakeups/job-reconciler.js";
  * Settings the run runtime reads. The API passes its parsed env, so its test overrides apply;
  * the worker passes `runRuntimeEnvFromProcess`.
  */
-export interface RunRuntimeEnv extends PipedreamEnvironmentValues {
+export interface RunRuntimeEnv extends PipedreamEnvironmentValues, DigitalOceanEnvironmentValues {
   dataDir: string;
   composioApiKey: string | undefined;
   cursorApiKey: string | undefined;
@@ -137,7 +143,6 @@ export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeE
     source.KOALA_DISABLED_BUILTIN_TOOLS,
   );
   const koalaJohnnyEnabled = koalaJohnnyEnabledFromEnv(source.KOALA_JOHNNY_ENABLED);
-  modelProviderPolicy(source.KOALA_MODEL_PROVIDERS ?? "");
   // Same resolver the API uses, so both processes agree on provider, model and key.
   const deploymentModel = resolveDeploymentModel(source);
   return {
@@ -220,10 +225,21 @@ export function createConnectorRuntime(
     },
     mcpOAuth,
   );
+  const mcpEvents = new McpEventClient(
+    prisma,
+    secrets,
+    mcpOAuth,
+    network,
+    env.mcpAllowPrivateEndpoint,
+  );
   const pipedreamConfig = pipedreamConfigFromEnv(env);
   const pipedream =
     overrides.pipedream ??
     (isPipedreamEnabled(pipedreamConfig) ? new PipedreamConnector(pipedreamConfig) : undefined);
+  const digitalOceanConfig = digitalOceanConfigFromEnv(env);
+  const digitalocean = isDigitalOceanEnabled(digitalOceanConfig)
+    ? new DigitalOceanConnector(digitalOceanConfig)
+    : undefined;
   const installed = new InstalledConnectorProvider(
     prisma,
     secrets,
@@ -237,6 +253,7 @@ export function createConnectorRuntime(
         ? new ComposioConnector({ apiKey: env.composioApiKey })
         : undefined),
     pipedream,
+    digitalocean,
   });
   const spaceMemory = env.spaceMemory
     ? new SpaceMemoryConnector(env.spaceMemory, prisma, {
@@ -261,8 +278,10 @@ export function createConnectorRuntime(
   return {
     mcpOAuth,
     mcp,
-    spaceMemory,
+    mcpEvents,
     pipedream,
+    digitalocean,
+    spaceMemory,
     installed,
     integrationSettings,
     stack,
@@ -275,6 +294,7 @@ export type ConnectorRuntime = ReturnType<typeof createConnectorRuntime>;
 type SetByRunRuntime =
   | "connector"
   | "connectors"
+  | "mcpEvents"
   | "userCloudAgents"
   | "listConnectedPlugins"
   | "secrets"
@@ -363,6 +383,7 @@ export function createRunRuntime(
     maxAttachmentsPerMessage: env.maxAttachmentsPerMessage,
     connector: connectors.stack.connector,
     connectors: connectors.stack.connector,
+    mcpEvents: connectors.mcpEvents,
     userCloudAgents: connectors.userCloudAgents,
     listConnectedPlugins: (userId) => connectors.integrationSettings.listConnectedPlugins(userId),
     secrets: [
@@ -507,7 +528,11 @@ export function createRunReconciler(
     ),
     reconcileAuditLog: createAuditLogReconciler(prisma, auditLogConfig()),
     reconcileChatHistoryRetention:
-      chatHistoryDays === null ? undefined : createChatHistoryPruner(prisma, chatHistoryDays),
+      chatHistoryDays === null
+        ? undefined
+        : createChatHistoryPruner(prisma, chatHistoryDays, {
+            onPinsRemoved: (spaceId) => deps.events.publishSpaceChange?.(spaceId, "messagePins"),
+          }),
     reconcileNativeCalendarRetention: createRetentionPruner(
       "native_calendar_requests",
       (now) => pruneExpiredNativeCalendarRequests(prisma, now),

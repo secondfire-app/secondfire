@@ -14,6 +14,8 @@ export const CLAUDE_CODE_COMMAND = "claude";
 /** The oldest CLI whose stream-json history replay and tool switches this bridge relies on. */
 export const CLAUDE_CODE_MIN_VERSION = "2.1.280";
 
+const SETUP_TOKEN_NAME = "CLAUDE_CODE_OAUTH_TOKEN";
+
 /** What the CLI needs to find its own sign-in, reach the network and run; nothing else. */
 const PASSTHROUGH_ENV = new Set([
   "PATH",
@@ -83,8 +85,7 @@ const BRIDGE_ENV = {
 
 /**
  * The child's whole environment, built from an allowlist. API keys, OAuth tokens and every other
- * server secret stay out. Koala keeps the upstream token opt-in disabled; the CLI can only use
- * the sign-in its operator made.
+ * server secret stay out. An operator can explicitly enable the CLI's own setup token.
  */
 export function claudeCodeEnv(
   source: NodeJS.ProcessEnv = process.env,
@@ -96,6 +97,11 @@ export function claudeCodeEnv(
     if (value !== undefined && PASSTHROUGH_ENV.has(key)) {
       env[key] = value;
     }
+  }
+  const token = source.RAKAZO_CLAUDE_CODE_SETUP_TOKEN === "1" ? source[SETUP_TOKEN_NAME] : undefined;
+  if (token) {
+    env[SETUP_TOKEN_NAME] = token;
+    if (emptyConfigDir) env.CLAUDE_CONFIG_DIR = emptyConfigDir;
   }
   return { ...env, ...BRIDGE_ENV, ...extra };
 }

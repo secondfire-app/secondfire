@@ -153,16 +153,16 @@ describe("addressing", () => {
 describe("directory", () => {
   it("lists teammates with ids and says delivery is asynchronous", () => {
     const directory =
-      renderBotDirectory([
-        { ...bots[0]!, description: "Investigates source-backed questions" },
-        bots[1]!,
-      ]) ?? "";
+      renderBotDirectory(
+        [{ ...bots[0]!, description: "Investigates source-backed questions" }, bots[1]!],
+        [{ name: "message_bot" }, { name: "create_child_routine" }],
+      ) ?? "";
     expect(directory).toContain("Researcher (id: b_1): Investigates source-backed questions");
     expect(directory).toContain("Investigates source-backed questions");
     expect(directory).toContain("Analyst (id: b_2)");
     expect(directory).toContain("async");
     expect(directory).toContain("does not end your turn");
-    expect(directory).toContain("Later updates only if they add something new");
+    expect(directory).toContain("not each step");
   });
 
   // Koala fork: the person reads these messages in the chat (owner's photo, 19/11/2026).

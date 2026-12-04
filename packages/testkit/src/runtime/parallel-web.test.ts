@@ -49,7 +49,7 @@ function executorFixture(
       ? testCompanyModelRow(run, companyModel)
       : { findFirst: async () => null, findMany: async () => [] },
     $queryRaw: vi.fn(async () => []),
-    space: { findUnique: vi.fn(async () => null) },
+    space: { findUnique: vi.fn(async () => null), findFirst: vi.fn(async () => null) },
     user: {
       findUnique: vi.fn<
         (args: { select?: Record<string, boolean> }) => Promise<{ timezone: string } | null>
@@ -83,6 +83,7 @@ function executorFixture(
       updateMany: async () => ({ count: 1 }),
     },
     thread: { findUniqueOrThrow: async () => ({ id: "thread", groupId: null }) },
+    steeringMessage: { findMany: async () => [] },
     message: { findMany: async () => [] },
     task: {
       findUniqueOrThrow: async () => ({

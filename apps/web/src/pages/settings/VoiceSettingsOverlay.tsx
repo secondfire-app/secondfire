@@ -1,8 +1,11 @@
+import { SwitchField } from "@rakazo/ui-web";
+import { observeVoiceSettingsRead, selectVoiceProvider } from "@rakazo/contracts";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type {
   SettingsScope,
   VoiceCatalogEntry,
   VoiceCredential,
+  VoiceDraftField,
   VoiceInfo,
   VoiceStatus,
 } from "@rakazo/contracts";
@@ -12,6 +15,7 @@ import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@rakazo/contracts";
 import { fetchFresh } from "@rakazo/core/query";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import {
   Button,
   Dialog,
@@ -23,17 +27,25 @@ import {
   Input,
   OptionSelect,
   Spinner,
-  SwitchField,
+  toast,
 } from "@rakazo/ui-web";
-import { useQueryClient } from "@tanstack/react-query";
-import { XIcon } from "lucide-react";
+import { isCancelledError, useQueryClient } from "@tanstack/react-query";
+import { Play, XIcon } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Notice } from "../../components/Notice";
+import {
+  SettingsGroup,
+  SettingsRow,
+  SettingsSwitchRow,
+} from "../../components/settings/SettingsRows";
 import { callAutoLanguage } from "../../lib/calls/call-language-preference";
 import { useCallSession } from "../../lib/calls/call-session";
 import { speaker } from "../../lib/calls/tts";
 import { useSpaceQueries } from "../../lib/query/query";
+import { preferencesChanges } from "../../lib/query/space-changes";
 import { useBoundSpaceId, useSpaceRpc } from "../../lib/query/space-rpc";
 import { errorText } from "../../lib/query/user-error";
+import { useEventListener } from "../../lib/use-event-listener";
 import { VoiceModelConnectionActions } from "./voice-model-connection-actions";
 
 export function VoiceSettingsOverlay({
@@ -65,7 +77,7 @@ export function VoiceSettingsOverlay({
     const status = queryClient.getQueryData(queries.voice.status.queryKey(scoped));
     if (!catalog || !savedCredentials || !status) return null;
     const credentials = companyVoiceCredentials(catalog, savedCredentials);
-    const provider = selectedProvider(catalog, [status.provider]);
+    const provider = status.provider ?? catalog[0]?.id ?? "";
     const credential = credentials.find((entry) => entry.provider === provider);
     const voices = credential
       ? (queryClient.getQueryData(queries.voice.voices.queryKey({ input: { provider, scope } })) ??
@@ -96,6 +108,7 @@ export function VoiceSettingsOverlay({
     cached?.credential?.voiceId || (cached?.credential ? (cached.voices[0]?.id ?? "") : ""),
   );
   const voicesRequest = useRef(0);
+  const readsVersion = useRef(0);
   const [loading, setLoading] = useState(!cached);
   const [pending, setPending] = useState<"connect" | "disconnect" | "voice" | "test" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -147,7 +160,9 @@ export function VoiceSettingsOverlay({
           if (!keep("voiceId") && !activeVoice && listed[0]) setVoiceId(listed[0].id);
         },
         (err: unknown) => {
-          if (request === voicesRequest.current) throw err;
+          if (request !== voicesRequest.current) return;
+          if (!isCancelledError(err)) setVoiceList({ provider: nextProvider, voices: [] });
+          throw err;
         },
       );
   }
@@ -162,7 +177,7 @@ export function VoiceSettingsOverlay({
     const nextCatalog = companyVoiceCatalog(rawCatalog);
     const nextCredentials = companyVoiceCredentials(nextCatalog, rawCredentials);
     const current = providerRef.current;
-    const selected = selectedProvider(nextCatalog, [nextProvider, current, nextStatus.provider]);
+    const selected = selectVoiceProvider(nextCatalog, nextProvider, current, nextStatus.provider);
     setCatalog(nextCatalog);
     setCredentials(nextCredentials);
     setStatus(nextStatus);
@@ -171,7 +186,6 @@ export function VoiceSettingsOverlay({
 
   async function chooseProvider(nextProvider: string) {
     setError(null);
-    setNotice(null);
     const cred = credentials.find((entry) => entry.provider === nextProvider);
     if (
       catalog.find((entry) => entry.id === nextProvider)?.keyless &&
@@ -199,11 +213,24 @@ export function VoiceSettingsOverlay({
     );
   }
 
+  function reloadVoice(keepForm: boolean, reuse: boolean) {
+    const read = refresh(undefined, { keepForm, reuse });
+    const version = readsVersion.current;
+    observeVoiceSettingsRead(read, {
+      isCurrent: () => version === readsVersion.current,
+      isCancelled: isCancelledError,
+      bestEffort,
+      onError: (err) => setError(errorText(err, t`Could not load voice settings`)),
+      onSettled: () => setLoading(false),
+    });
+  }
+
   useEffect(() => {
-    void refresh(undefined, { keepForm: Boolean(cached), reuse: true })
-      .catch((err: unknown) => setError(errorText(err, t`Could not load voice settings`)))
-      .finally(() => setLoading(false));
+    reloadVoice(Boolean(cached), true);
   }, []);
+  useEventListener(preferencesChanges, "change", () => {
+    reloadVoice(true, false);
+  });
 
   const selected = catalog.find((entry) => entry.id === provider) ?? catalog[0];
   const credential = credentials.find((entry) => entry.provider === provider);
@@ -266,7 +293,6 @@ export function VoiceSettingsOverlay({
   async function disconnectProvider(providerId = credential?.provider) {
     if (!providerId) return;
     setError(null);
-    setNotice(null);
     markPending("disconnect");
     try {
       try {
@@ -318,7 +344,6 @@ export function VoiceSettingsOverlay({
     // The sample uses the call's speaker, so it would cut off the reply.
     if (call) return;
     setError(null);
-    setNotice(null);
     markPending("test");
     try {
       await speaker.speak(t`Hi, this is how I'll sound when I read replies out loud.`, {
@@ -330,7 +355,7 @@ export function VoiceSettingsOverlay({
         return;
       }
       const served = speaker.substitutedVoice;
-      setNotice(
+      toast.success(
         served
           ? t`That voice isn't offered by this server, so it used ${served} instead.`
           : t`If you heard that, voice is ready.`,
@@ -343,7 +368,7 @@ export function VoiceSettingsOverlay({
   }
 
   const content = (
-    <>
+    <div className="space-y-4">
       {loading && !catalog.length ? (
         <div className="grid place-items-center py-10">
           <Spinner
@@ -503,7 +528,7 @@ export function VoiceSettingsOverlay({
           onCheckedChange={(checked) => callAutoLanguage.set(checked)}
         />
       ) : null}
-    </>
+    </div>
   );
 
   if (embedded) {
@@ -546,13 +571,6 @@ export function VoiceSettingsOverlay({
       </DialogContent>
     </Dialog>
   );
-}
-
-function selectedProvider(
-  catalog: VoiceCatalogEntry[],
-  preferred: Array<string | null | undefined>,
-): string {
-  return preferred.find((id) => catalog.some((entry) => entry.id === id)) ?? catalog[0]?.id ?? "";
 }
 
 const NO_VOICES: VoiceInfo[] = [];
