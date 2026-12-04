@@ -3,7 +3,6 @@ import type { AuthInteraction, Credential, OAuthCredential } from "@earendil-wor
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type { SecretStore } from "@rakazo/adapter-kit";
 import type { ModelOAuthBegin, ModelSignInCancelReason, SettingsScope } from "@rakazo/contracts";
-import { withBrandName } from "@rakazo/contracts/brand";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { runAsSystem, runAsTenant } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -11,8 +10,7 @@ import {
   assertModelProviderAllowed,
   ModelProviderNotAllowedError,
 } from "../../../model-provider-policy.js";
-import type { ModelProviderDefinition } from "../../../models/model-provider-registry.js";
-import { modelProviders } from "../../../models/model-provider-registry.js";
+import { modelProviderDefinition } from "../../../models/model-provider-registry.js";
 import { createManualAnthropicOAuthLogin } from "./pi-anthropic-oauth.js";
 import { createChatGptDeviceCodeLogin } from "./pi-chatgpt-device-code.js";
 import type { PiOAuthEnd, PiOAuthEnded, PiOAuthMeasure, PiOAuthPending } from "./pi-oauth-ended.js";
@@ -41,14 +39,6 @@ export const CHATGPT_OAUTH_PROVIDER = "openai-codex";
 export const COPILOT_OAUTH_PROVIDER = "github-copilot";
 export const XAI_OAUTH_PROVIDER = "xai";
 export const ANTHROPIC_OAUTH_PROVIDER = "anthropic";
-
-/** Providers Rakazo offers a subscription sign-in for, by id. */
-export const SUBSCRIPTION_SIGN_IN_PROVIDERS = Object.fromEntries(
-  Object.entries(modelProviders as Record<string, ModelProviderDefinition>).flatMap(
-    ([id, { signIn }]) =>
-      signIn ? [[id, { ...signIn, billing: withBrandName(signIn.billing) }]] : [],
-  ),
-) as Record<string, NonNullable<ModelProviderDefinition["signIn"]>>;
 
 const SIGN_IN_START_WAIT_MS = 30_000;
 /** Outcomes outlive the longest provider code, so a slow client can still read one. */
@@ -231,7 +221,7 @@ export class PiOAuthLogins<T = unknown> {
     // The pasted code can reach another API process (a deploy replaces this one), which
     // then needs this verifier to exchange it.
     const verifier =
-      this.handoff && SUBSCRIPTION_SIGN_IN_PROVIDERS[input.provider]?.mode === "auth-url"
+      this.handoff && modelProviderDefinition(input.provider)?.signIn?.mode === "auth-url"
         ? randomBytes(32).toString("base64url")
         : undefined;
     const started = await this.start(input, randomUUID(), verifier);
@@ -257,7 +247,7 @@ export class PiOAuthLogins<T = unknown> {
     issuedAt?: Date,
   ): Promise<PiOAuthBegin> {
     assertModelProviderAllowed(input.provider, "oauth");
-    if (!SUBSCRIPTION_SIGN_IN_PROVIDERS[input.provider]) {
+    if (!modelProviderDefinition(input.provider)?.signIn) {
       throw new Error(
         "In-app subscription sign-in is only available for ChatGPT Plus/Pro, Claude Pro/Max, GitHub Copilot, and SuperGrok.",
       );

@@ -2,6 +2,7 @@ import { ModelConnectInputSchema, UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@raka
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveDeploymentModel } from "./models/deployment-model.js";
 import { buildModelConnectPlaintext, modelCredentialDto } from "./models/model-connect.js";
+import { modelProviderDefinition } from "./models/model-provider-registry.js";
 import { serializeModelSecret } from "./models/model-secret.js";
 import { PiRuntimeCredentialStore } from "./runtime/pi/models/pi-credentials.js";
 import {
@@ -13,7 +14,6 @@ import {
   loadProviderOAuth,
   RetiredModelCredentialError,
   resolveModelAuth,
-  SUBSCRIPTION_SIGN_IN_PROVIDERS,
 } from "./runtime/pi/models/pi-oauth.js";
 import {
   createOpenAiCompatibleFetch,
@@ -113,7 +113,7 @@ describe("Claude subscription credential boundaries", () => {
       expect(entry.auth).toBe("both");
       expect(entry.signIn).toBe("auth-url");
     }
-    expect(SUBSCRIPTION_SIGN_IN_PROVIDERS.anthropic?.mode).toBe("auth-url");
+    expect(modelProviderDefinition("anthropic")?.signIn?.mode).toBe("auth-url");
     expect(loadProviderOAuth("anthropic")).toBeDefined();
   });
   it.each([0, Date.now() + 3600000])(
