@@ -1814,6 +1814,11 @@ describeIntegration("run executor lifecycle", () => {
     if (!response.ok || payload.error) {
       throw new Error(payload.error?.message ?? `${procedure} failed (${response.status})`);
     }
-    return discardBotIntroFromCreate({ ...handles, webOrigin }, cookie, procedure, payload.json as T);
+    return discardBotIntroFromCreate(
+      { ...handles, webOrigin },
+      cookie,
+      procedure,
+      payload.json as T,
+    );
   }
 });
