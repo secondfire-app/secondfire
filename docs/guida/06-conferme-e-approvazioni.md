@@ -4,7 +4,7 @@ titolo: Conferme e Approvazioni
 pubblico: persone
 riassunto: Le schede di conferma con tre scelte, le regole «sempre», la lettura dei siti e la pagina Approvazioni.
 stato: pronto
-aggiornato: 2026-11-25
+aggiornato: 2026-12-05
 ---
 
 Prima di un'azione importante l'agente si ferma e ti chiede il permesso con una scheda di conferma, nella chat. Tu decidi; il lavoro riprende da dove si era fermato.
@@ -56,3 +56,7 @@ Quando un agente propone di cambiare una routine, la scheda mostra i campi modif
 ## Permessi di un collegamento
 
 Apri «Collegamenti», scegli un'app e apri «Permessi degli strumenti». Puoi lasciare la scelta predefinita oppure scegliere «Consenti», «Chiedi» o «Blocca» per una singola azione. Per esempio, puoi consentire una lettura e chiedere conferma per una modifica. Le altre regole di approvazione continuano a valere; con «Non chiedere mai» valgono solo le regole «Blocca».
+
+## Permessi per gli strumenti collegati
+
+Per un collegamento MCP che gestisci, apri «Strumenti» e scegli la regola per ciascuno strumento. Per esempio, puoi chiedere sempre conferma per lo strumento che invia un messaggio e lasciare la regola predefinita per quello che lo legge.

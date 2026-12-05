@@ -31,6 +31,11 @@
       "development": "./src/messaging/messaging-providers.ts",
       "default": "./src/messaging/messaging-providers.ts"
     },
+    "./activity-filters": {
+      "types": "./src/runs/activity-filters.ts",
+      "development": "./src/runs/activity-filters.ts",
+      "default": "./src/runs/activity-filters.ts"
+    },
     "./activity-sections": {
       "types": "./src/runs/activity-sections.ts",
       "development": "./src/runs/activity-sections.ts",
@@ -220,6 +225,16 @@
       "types": "./src/calls/call-client.ts",
       "development": "./src/calls/call-client.ts",
       "default": "./src/calls/call-client.ts"
+    },
+    "./display-name": {
+      "types": "./src/bots/display-name.ts",
+      "development": "./src/bots/display-name.ts",
+      "default": "./src/bots/display-name.ts"
+    },
+    "./speech-locale": {
+      "types": "./src/calls/speech-locale.ts",
+      "development": "./src/calls/speech-locale.ts",
+      "default": "./src/calls/speech-locale.ts"
     },
     "./speech-text": {
       "types": "./src/calls/speech-text.ts",

@@ -527,6 +527,7 @@ import {
 import { toolCompletionAuditPayload } from "../../../runs/turn/tool-completion-audit.js";
 import { serializeTurnCheckpoint } from "../../../runs/turn/turn-checkpoint.js";
 import { CATALOG_EXECUTE, lazyCatalogTools } from "../../../tools/lazy-tool-catalog.js";
+import { READ_TOOL_RESULT } from "../../context/tool-result-recovery.tool-definition.js";
 import { MISSING_TOOL_FINAL_RESPONSE_ERROR, PiAgentRuntime } from "../pi-runtime.js";
 import { providerFailureText } from "../pi-runtime-errors.js";
 import { TOOL_RESULT_TEXT_LIMIT } from "../pi-runtime-limits.js";
@@ -1049,7 +1050,10 @@ describe("Pi connector tool dispatch", () => {
       // Exhaust the runtime event stream so tool execution completes.
     }
 
-    expect(fakeAgentState.tools.map((tool) => tool.name)).toEqual(["destination_write"]);
+    expect(fakeAgentState.tools.map((tool) => tool.name)).toEqual([
+      READ_TOOL_RESULT,
+      "destination_write",
+    ]);
     expect(executeTool).toHaveBeenCalledWith(
       "destination.write",
       { collection: "notes", title: "Result", body: "Done" },
@@ -2915,7 +2919,7 @@ describe("Pi connector tool dispatch", () => {
         prompt: "write it",
         instructions: "Use the destination.",
         history: [],
-        tools: [destinationTool],
+        tools: [{ ...destinationTool, route: undefined }],
         model: { provider: "test", id: "dispatch-test-model" },
         executeTool,
       },

@@ -108,8 +108,22 @@ describe("built-in tool bridge", () => {
     // Originale 25/11: budget 37,791 for routine end dates, screen recovery and tool descriptions;
     // keep the existing Koala allowances on top of the new upstream budget.
     // Originale 27/11: budget 38,343 per trovare app e servizi; maggiorazioni Koala invariate.
+    // routine can start on, saying a Git event needs no connected app, and the words that limit
+    // those events; schedule_list reaches a
+    // managed bot's routines; update_bot carries the settings its owner can change and says
+    // another bot's are read with list_fleet;
+    // update_preferences includes the chat model picker and reply streaming; remember takes a
+    // list of operations so one call can make room and add, each with the fields its action needs
+    // and an optional end, and edits
+    // the Space's shared memory too, and says what stays out of memory and how to make room
+    // without abbreviating; shell says to open the bot's screen when a graphical program
+    // finds no display; schedule_create takes an end date for a repeat or watch, so a limited
+    // stretch is one routine; find_tool also finds apps and paid services; attach_file says to
+    // read a file the bot did not make before sending it; with create_child_routine offered,
+    // schedule_create says a job in a teammate's area goes on that teammate; find_tool's name
+    // index lists show_products.
     expect(definitionBytes(listed)).toBeLessThanOrEqual(
-      38_343 + 651 + 806 + 580 + 102 + 1 + 512 + 54 + 245 + 107,
+      39_400 + 651 + 806 + 580 + 102 + 1 + 512 + 54 + 245 + 107,
     );
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining([

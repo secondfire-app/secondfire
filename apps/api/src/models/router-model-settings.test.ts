@@ -100,6 +100,17 @@ describe("model setup gate", () => {
     return response;
   }
 
+  it("rejects Exact’s fallback replacement for an authenticated deployment owner", async () => {
+    const { actor, handler } = modelGateDeps({ agentRuntime: "scripted" });
+    const response = await call(handler, actor, "models/replaceFallback", {
+      role: "main",
+      key: "fallback",
+      choice: { provider: "anthropic", modelId: "test-model" },
+    });
+
+    expect(response.status).toBe(403);
+  });
+
   it.each([undefined, 8])(
     "advertises the effective attachment count (%s)",
     async (maxAttachmentsPerMessage) => {

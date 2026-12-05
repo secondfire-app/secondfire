@@ -39,6 +39,7 @@ import {
   ModelRoleSchema,
   ModelRoleUpdateSchema,
   ModelRoleViewSchema,
+  ReplaceModelFallbackSchema,
 } from "./model-roles.js";
 import {
   MAX_TRANSCRIPTION_VOCABULARY_LENGTH,
@@ -113,6 +114,16 @@ export const modelsRpc = {
         }),
       )
       .output(ModelRoleViewSchema),
+    replaceFallback: oc
+      .input(
+        ReplaceModelFallbackSchema.extend({
+          role: ModelRoleSchema,
+          expectedUserId: Id.optional(),
+          scope: SettingsScopeSchema.optional(),
+          requireActiveOverride: z.literal(true).optional(),
+        }),
+      )
+      .output(z.object({ ok: z.literal(true) })),
     media: oc
       .input(z.object({ expectedUserId: Id.optional(), scope: SettingsScopeSchema.optional() }))
       .output(MediaModelsViewSchema),

@@ -7,7 +7,9 @@ import {
   canPinMessage,
   copyableMessageText,
   formatTimeSeparator,
+  skippableMessageImages,
 } from "@rakazo/core";
+import { imageSkipActionLabel, imageSkipFailedLabel } from "@rakazo/i18n/image-skip";
 import {
   CopyTextFallback,
   DropdownMenu,
@@ -22,6 +24,7 @@ import {
 import {
   Check,
   Copy,
+  ImageOff,
   MessageSquareDot,
   MoreHorizontal,
   Pin,
@@ -36,6 +39,9 @@ import { useRef, useState } from "react";
 import { KoalaShareKnowledge } from "../../../components/koala-share-knowledge";
 import { MessageHoverMetadata } from "../../../components/messages/MessageHoverMetadata";
 import { isPendingSendMessage } from "../../../lib/composer/pending-send";
+import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
+import { useSave } from "../../../lib/query/query";
+
 import { useKoalaBubblePress } from "../koala-bubble-press";
 import { useKoalaBubbleSwipe } from "../koala-bubble-swipe";
 import { useKoalaChatsContext } from "../koala-chats-data";
@@ -44,6 +50,8 @@ import { useKoalaTouchScreen } from "../koala-touch-screen";
 import { KoalaMessageSheet } from "./koala-message-sheet";
 import { KoalaMessageTextSheet } from "./koala-message-text-sheet";
 import { koalaSaveImage } from "./koala-save-image";
+
+import { useMessagePins } from "./message-pins";
 
 /** The drawn picture of a message that «Salva immagine» saves: the pressed one, or the first. */
 function pressedPicture(
@@ -64,21 +72,7 @@ function pressedPicture(
   return null;
 }
 
-import { useMessagePins } from "./message-pins";
-
-export function MessageHoverActions({
-  message,
-  side,
-  speakerName,
-  onReply,
-  onMarkUnread,
-  markedUnread = false,
-  onReact,
-  onQuote,
-  ownReactions,
-  selectableText,
-  speech,
-}: {
+type MessageHoverActionsProps = {
   message: ThreadMessage;
   side: "start" | "end";
   /** Names whose message this is, when the chat names speakers. */
@@ -86,6 +80,7 @@ export function MessageHoverActions({
   onReply: (message: ThreadMessage) => void;
   onMarkUnread: (message: ThreadMessage) => void;
   markedUnread?: boolean;
+  skipImageTarget?: ArtifactTarget;
   onReact: (message: ThreadMessage, reaction: MessageReaction) => Promise<void>;
   /** Replies quoting a part of the message; the phone's «Seleziona testo» offers it. */
   onQuote?: (message: ThreadMessage, quote: string) => void;
@@ -94,6 +89,53 @@ export function MessageHoverActions({
   /** The message's text drawn as its bubble draws it, for the phone's «Seleziona testo». */
   selectableText?: () => ReactNode;
   speech?: { speaking: boolean; disabled: boolean; onSpeak: () => void };
+};
+
+export function MessageHoverActions(props: MessageHoverActionsProps) {
+  const { message, skipImageTarget } = props;
+  const images = skippableMessageImages(message, Boolean(skipImageTarget));
+  return skipImageTarget && images.length ? (
+    <MessageHoverActionsWithSkip {...props} target={skipImageTarget} images={images} />
+  ) : (
+    <MessageActions {...props} />
+  );
+}
+
+function MessageHoverActionsWithSkip({
+  target,
+  images,
+  ...props
+}: MessageHoverActionsProps & {
+  target: ArtifactTarget;
+  images: ReturnType<typeof skippableMessageImages>;
+}) {
+  const save = useSave({
+    save: (artifactId: string, rpc) =>
+      rpc.threads.skipImage({ ...target, messageId: props.message.id, artifactId }),
+    failed: imageSkipFailedLabel(),
+  });
+  return <MessageActions {...props} skipImage={{ ...save, images }} />;
+}
+
+function MessageActions({
+  message,
+  side,
+  speakerName,
+  onReply,
+  onMarkUnread,
+  markedUnread = false,
+  skipImage,
+  onReact,
+  onQuote,
+  ownReactions,
+  selectableText,
+  speech,
+}: MessageHoverActionsProps & {
+  skipImage?: {
+    run: (artifactId: string) => void;
+    pending: boolean;
+    images: ReturnType<typeof skippableMessageImages>;
+  };
 }) {
   const { t } = useLingui();
   const messagePins = useMessagePins();
@@ -270,6 +312,18 @@ export function MessageHoverActions({
                 {pinned ? <Trans>Unpin message</Trans> : <Trans>Pin message</Trans>}
               </DropdownMenuItem>
             ) : null}
+            {skipImage
+              ? skipImage.images.map((image) => (
+                  <DropdownMenuItem
+                    key={image.artifactId}
+                    disabled={skipImage.pending}
+                    onClick={() => skipImage.run(image.artifactId)}
+                  >
+                    <ImageOff size={14} />
+                    {imageSkipActionLabel(image.name)}
+                  </DropdownMenuItem>
+                ))
+              : null}
             <DropdownMenuItem onClick={copyMessage}>
               <Copy size={14} strokeWidth={1.7} />
               <Trans>Copy</Trans>

@@ -4,7 +4,7 @@ titolo: Chat
 pubblico: persone
 riassunto: Chat nuova, chat condivisa con i colleghi, agenti e team nella chat, rispondere a un messaggio, scrivere dal telefono, azioni sulle chat.
 stato: pronto
-aggiornato: 2026-12-02
+aggiornato: 2026-12-05
 ---
 
 Ogni agente ha la sua chat principale, «Attività dell'agente», e le chat nuove che apri con lui. Una chat è privata finché non la condividi.
@@ -59,6 +59,12 @@ Puoi rispondere a un messaggio preciso: chi legge capisce subito a che cosa ti r
 - **Dal computer:** passa il mouse sul messaggio e usa i comandi accanto alla nuvoletta (la reazione, «Rispondi», «…»). Se selezioni una parte del testo compare «Rispondi», che cita le parole selezionate.
 
 Esempio: l'agente scrive «È della Ferramenta Lucciola: 1.240 euro, scadenza 30 novembre». Trascini la nuvoletta verso destra e scrivi «Mandale un promemoria il 25».
+
+## Immagini e risposte da riprovare
+
+Nel menu «…» di un tuo messaggio, puoi escludere un’immagine dalle prossime risposte dell’agente. L’immagine resta visibile nella chat. Per esempio, se hai inviato due foto di un preventivo, puoi escludere la foto vecchia prima di chiedere un confronto.
+
+Se l’agente ha restituito una risposta vuota o illeggibile e vedi «Riprova», puoi rilanciare la richiesta dalla chat. Per esempio, riprova dopo che una richiesta di riepilogo è tornata senza testo.
 
 ## Scrivere dal telefono
 

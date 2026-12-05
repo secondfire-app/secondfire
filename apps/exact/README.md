@@ -147,7 +147,7 @@ notarization credentials. The iOS and web alpha still use their own build and di
 ## Run the macOS alpha
 
 Use an Apple silicon Mac with Xcode, Rust and Bun 1.4.2. See the
-[Exact prerequisites](https://github.com/expo/exact/blob/1d0eb53700fa3e540574761bd2b278408d02f3e6/README.md#quick-start)
+[Exact prerequisites](https://github.com/expo/exact/blob/dd58f7527a7c7357dba3a450870738cd4c41bb30/README.md#quick-start)
 for the SDKs and toolchain. The local demo API also needs Docker and Rakazo's Node and pnpm
 toolchain.
 
@@ -156,7 +156,7 @@ Set up Exact once. Use the tested revision below, since Exact is still changing 
 ```sh
 git clone https://github.com/expo/exact.git
 cd exact
-git checkout 1d0eb53700fa3e540574761bd2b278408d02f3e6
+git checkout dd58f7527a7c7357dba3a450870738cd4c41bb30
 bun scripts/exact.mjs setup
 ```
 
@@ -197,5 +197,4 @@ The Exact alpha builds with its own toolchain and is outside Rakazo's production
 ## Not here yet
 
 Voice and calls, meetings, push notifications while the app is closed, signing in or adding a passkey (an iPhone app may use one only for a domain that names it), sign-in providers on the web build (its page cannot receive the app's return link), choosing a plan during onboarding,
-translations, Android and Windows. In a transcript: charts, MCP app views, computer cards and the import checklist are not drawn, and a page card shows no preview. A page's own reply, ask, copy and link buttons do nothing here. A file to send is at most
-2.9 MB, since it travels inside one request and a native request holds 4 MiB.
+translations, Android and Windows. In a transcript: charts, MCP app views, computer cards and the import checklist are not drawn, and a page card shows no preview. A page's own reply, ask, copy and link buttons do nothing here. Files follow the server's attachment size setting up to just under 12 MiB, the Exact file reader's limit.

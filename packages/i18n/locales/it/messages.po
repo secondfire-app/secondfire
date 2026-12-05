@@ -20717,3 +20717,189 @@ msgstr "Uso delle app sul telefono"
 msgctxt "Koala tool name"
 msgid "Show products"
 msgstr "Mostra prodotti"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "{label} has {accepted}"
+msgstr "{label} contiene {accepted}"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "{label} is {accepted}"
+msgstr "{label} è {accepted}"
+
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "{label} with {words}"
+msgstr "{label} con {words}"
+
+#: packages/i18n/src/image-skip.ts
+msgid "{name} will be skipped in future turns"
+msgstr "{name} sarà ignorata nelle risposte future"
+
+#: packages/i18n/src/routine-event.ts
+msgid "{text}; {part}"
+msgstr "{text} · {part}"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "action"
+msgstr "azione"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "attachments"
+msgstr "allegati"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "branch"
+msgstr "ramo"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Cancelled"
+msgstr "Annullata"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "channel"
+msgstr "canale"
+
+#: apps/mobile/lib/api/client-update.ts
+msgid "Choose where you installed Rakazo."
+msgstr "Scegli da dove hai installato Koala."
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "CI result"
+msgstr "esito dei controlli automatici"
+
+#. placeholder {0}: selected.name
+#: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+msgid "Connected {0}."
+msgstr "{0} collegato."
+
+#: packages/i18n/src/image-skip.ts
+msgid "Could not skip image"
+msgstr "Impossibile escludere l’immagine"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Done"
+msgstr "Completata"
+
+#: apps/web/src/pages/space/KnowledgeSection.tsx
+msgid "Every bot in this space reads these notes and keeps them up to date."
+msgstr "Tutti gli agenti dello spazio leggono queste note e le tengono aggiornate."
+
+#: apps/web/src/pages/settings/AccountDataPage.tsx
+msgid "Export account data"
+msgstr "Esporta i dati dell’account"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Failed"
+msgstr "Non riuscita"
+
+#: apps/mobile/lib/api/client-update.ts
+msgid "GitHub APK"
+msgstr "APK da GitHub"
+
+#: apps/mobile/lib/api/client-update.ts
+msgid "Google Play"
+msgstr "Google Play"
+
+#: apps/web/src/pages/settings/AccountDataPage.tsx
+msgid "Import account data"
+msgstr "Importa i dati dell’account"
+
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "invoice, past due"
+msgstr "fattura, scaduta"
+
+#. placeholder {0}: state.detail
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "Last check {checkedAt}: {0}"
+msgstr "Ultimo controllo {checkedAt}: {0}"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Needs input"
+msgstr "In attesa di una risposta"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Needs takeover"
+msgstr "Richiede il tuo intervento"
+
+#: apps/mobile/app/(settings)/mcp-server.tsx
+#: apps/web/src/pages/integrations/McpServersOverlay.tsx
+msgid "No configurable tools."
+msgstr "Nessuno strumento da configurare."
+
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "Only when it contains"
+msgstr "Solo se contiene"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "pull request"
+msgstr "richiesta di unione"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Queued"
+msgstr "In coda"
+
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "Remove the condition {condition}"
+msgstr "Rimuovi la condizione {condition}"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "reply"
+msgstr "risposta"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "repository"
+msgstr "repository"
+
+#. placeholder {0}: index + 1
+#: apps/web/src/pages/shell/bots/agent-import-plan.tsx
+msgid "Routine {0}"
+msgstr "Attività ricorrente {0}"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Running"
+msgstr "In corso"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "sender"
+msgstr "mittente"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "signed"
+msgstr "firmata"
+
+#: apps/web/src/pages/settings/AccountApiKeysPage.tsx
+#: apps/web/src/pages/settings/AccountDataPage.tsx
+msgid "Signed in as {email}"
+msgstr "Hai effettuato l’accesso come {email}"
+
+#: packages/i18n/src/image-skip.ts
+msgid "Skip {name} for the model"
+msgstr "Escludi {name} dalle prossime risposte"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "Specific sender"
+msgstr "Mittente specifico"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Starting"
+msgstr "In avvio"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "subject"
+msgstr "oggetto"
+
+#: apps/web/src/lib/routines/routine-draft.ts
+msgid "Use up to {ROUTINE_EVENT_CONTAINS_MAX} words or phrases of at most {ROUTINE_EVENT_PHRASE_MAX_LENGTH} characters each."
+msgstr "Inserisci fino a {ROUTINE_EVENT_CONTAINS_MAX} parole o frasi, con al massimo {ROUTINE_EVENT_PHRASE_MAX_LENGTH} caratteri ciascuna."
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "user"
+msgstr "utente"

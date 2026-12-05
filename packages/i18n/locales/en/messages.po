@@ -20717,3 +20717,189 @@ msgstr "Phone app usage"
 msgctxt "Koala tool name"
 msgid "Show products"
 msgstr "Show products"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "{label} has {accepted}"
+msgstr "{label} has {accepted}"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "{label} is {accepted}"
+msgstr "{label} is {accepted}"
+
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "{label} with {words}"
+msgstr "{label} with {words}"
+
+#: packages/i18n/src/image-skip.ts
+msgid "{name} will be skipped in future turns"
+msgstr "{name} will be skipped in future turns"
+
+#: packages/i18n/src/routine-event.ts
+msgid "{text}; {part}"
+msgstr "{text}; {part}"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "action"
+msgstr "action"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "attachments"
+msgstr "attachments"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "branch"
+msgstr "branch"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Cancelled"
+msgstr "Cancelled"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "channel"
+msgstr "channel"
+
+#: apps/mobile/lib/api/client-update.ts
+msgid "Choose where you installed Rakazo."
+msgstr "Choose where you installed Rakazo."
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "CI result"
+msgstr "CI result"
+
+#. placeholder {0}: selected.name
+#: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+msgid "Connected {0}."
+msgstr "Connected {0}."
+
+#: packages/i18n/src/image-skip.ts
+msgid "Could not skip image"
+msgstr "Could not skip image"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Done"
+msgstr "Done"
+
+#: apps/web/src/pages/space/KnowledgeSection.tsx
+msgid "Every bot in this space reads these notes and keeps them up to date."
+msgstr "Every bot in this space reads these notes and keeps them up to date."
+
+#: apps/web/src/pages/settings/AccountDataPage.tsx
+msgid "Export account data"
+msgstr "Export account data"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Failed"
+msgstr "Failed"
+
+#: apps/mobile/lib/api/client-update.ts
+msgid "GitHub APK"
+msgstr "GitHub APK"
+
+#: apps/mobile/lib/api/client-update.ts
+msgid "Google Play"
+msgstr "Google Play"
+
+#: apps/web/src/pages/settings/AccountDataPage.tsx
+msgid "Import account data"
+msgstr "Import account data"
+
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "invoice, past due"
+msgstr "invoice, past due"
+
+#. placeholder {0}: state.detail
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "Last check {checkedAt}: {0}"
+msgstr "Last check {checkedAt}: {0}"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Needs input"
+msgstr "Needs input"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Needs takeover"
+msgstr "Needs takeover"
+
+#: apps/mobile/app/(settings)/mcp-server.tsx
+#: apps/web/src/pages/integrations/McpServersOverlay.tsx
+msgid "No configurable tools."
+msgstr "No configurable tools."
+
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "Only when it contains"
+msgstr "Only when it contains"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "pull request"
+msgstr "pull request"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Queued"
+msgstr "Queued"
+
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "Remove the condition {condition}"
+msgstr "Remove the condition {condition}"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "reply"
+msgstr "reply"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "repository"
+msgstr "repository"
+
+#. placeholder {0}: index + 1
+#: apps/web/src/pages/shell/bots/agent-import-plan.tsx
+msgid "Routine {0}"
+msgstr "Routine {0}"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Running"
+msgstr "Running"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "sender"
+msgstr "sender"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "signed"
+msgstr "signed"
+
+#: apps/web/src/pages/settings/AccountApiKeysPage.tsx
+#: apps/web/src/pages/settings/AccountDataPage.tsx
+msgid "Signed in as {email}"
+msgstr "Signed in as {email}"
+
+#: packages/i18n/src/image-skip.ts
+msgid "Skip {name} for the model"
+msgstr "Skip {name} for the model"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "Specific sender"
+msgstr "Specific sender"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Starting"
+msgstr "Starting"
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "subject"
+msgstr "subject"
+
+#: apps/web/src/lib/routines/routine-draft.ts
+msgid "Use up to {ROUTINE_EVENT_CONTAINS_MAX} words or phrases of at most {ROUTINE_EVENT_PHRASE_MAX_LENGTH} characters each."
+msgstr "Use up to {ROUTINE_EVENT_CONTAINS_MAX} words or phrases of at most {ROUTINE_EVENT_PHRASE_MAX_LENGTH} characters each."
+
+#: packages/i18n/src/routine-event-messages.ts
+msgid "user"
+msgstr "user"

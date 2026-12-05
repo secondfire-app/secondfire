@@ -1,5 +1,9 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { KOALA_MEMORY_NOTE_TOOL, modelRoleConnectionId } from "@rakazo/contracts";
+import {
+  isModelImageBlock,
+  KOALA_MEMORY_NOTE_TOOL,
+  modelRoleConnectionId,
+} from "@rakazo/contracts";
 import { BACKGROUND_HELPER_TRIGGER, isAppConnectionFollowUp, redactSecrets } from "@rakazo/core";
 import { isDatabaseUnavailable, recordUsage } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -311,7 +315,7 @@ function modelTurnRequest(
     currentTurnImageFileFallback: Boolean(
       currentTurnImages?.length &&
         currentTurnFiles.length &&
-        !turnBlocks?.some((block) => block.kind === "image" && block.imageHandling === "confirm"),
+        !turnBlocks?.some((block) => isModelImageBlock(block) && block.imageHandling === "confirm"),
     ),
     tools,
     unavailableToolReasons,

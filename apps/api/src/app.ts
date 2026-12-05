@@ -1027,7 +1027,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   );
   mountAccountImportRoute(
     app,
-    { ...spaceDeletionDeps, maxArtifactBytes: env.maxUploadSizeBytes },
+    { ...spaceDeletionDeps, maxArtifactBytes: env.maxUploadSizeBytes, realtime },
     sessionActor,
   );
   if (meetingProvider) mountMeetingWebhook(app, meetings);

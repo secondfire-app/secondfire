@@ -33,6 +33,7 @@ interface Scenario {
   userLocale?: string | null;
   error?: Error;
   trigger?: string;
+  continuationRunId?: string;
   retryOfRunId?: string | null;
   routineNotify?: boolean;
   notifyOnFinish?: boolean;
@@ -270,7 +271,9 @@ async function failRun(scenario: Scenario) {
     space: { findUnique: vi.fn(async () => null), findFirst: vi.fn(async () => null) },
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
   };
-  const finalizeRun = vi.fn(async () => ({ continuationRunId: null }));
+  const finalizeRun = vi.fn(async () => ({
+    continuationRunId: scenario.continuationRunId ?? null,
+  }));
   const enqueue = vi.fn(async (job: { name: string }) => {
     if (job.name === "routine.retry" && scenario.retryEnqueueFails) throw new Error("queue down");
   });
@@ -589,6 +592,12 @@ describe("retrying a routine run after a transient model failure", () => {
       },
     ]);
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("keeps the routine retry when finalization queues a human follow-up", async () => {
+    const { retries } = await failRun({ error: overloaded(), continuationRunId: "follow-up" });
+
+    expect(retries).toEqual([expect.objectContaining({ payload: { runId: "run-1" } })]);
   });
 
   it.each([

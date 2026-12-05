@@ -19,6 +19,7 @@ import {
   messageAuthorName,
   otherAuthor,
 } from "@rakazo/core";
+import { skippedImageLabel } from "@rakazo/i18n/image-skip";
 import { BotAvatar, cn, resolvePersonaColorDef } from "@rakazo/ui-web";
 import { UserRound } from "lucide-react";
 import { memo, useCallback, useMemo } from "react";
@@ -263,6 +264,7 @@ export const MessageView = memo(function MessageView({
       onReply={onReply}
       onMarkUnread={onMarkUnread}
       markedUnread={markedUnread}
+      skipImageTarget={meId && message.author?.id === meId ? artifactTarget : undefined}
       onReact={onReact}
       onQuote={onQuote}
       ownReactions={ownReactions}
@@ -686,7 +688,10 @@ export const MessageView = memo(function MessageView({
             return (
               <div
                 key={i}
-                className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
+                className={cn(
+                  "flex flex-col gap-1",
+                  message.role === "user" ? "items-end" : "items-start",
+                )}
               >
                 {pictures.length === 1 ? (
                   <ArtifactImage
@@ -697,6 +702,16 @@ export const MessageView = memo(function MessageView({
                 ) : (
                   <MessageImageRow images={pictures} />
                 )}
+                {run
+                  .filter((image) => image.skipModel)
+                  .map((image) => (
+                    <span
+                      key={image.artifactId}
+                      className="max-w-full wrap-anywhere text-label text-muted-foreground"
+                    >
+                      {skippedImageLabel(image.name)}
+                    </span>
+                  ))}
               </div>
             );
           }
