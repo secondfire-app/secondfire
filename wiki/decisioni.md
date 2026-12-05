@@ -312,7 +312,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 
 ## Parole dell'owner
 
-Le fonti sono STATO, cioè `wiki/STATO.md` di Koala Manager com'era il 29/11/2026 prima del taglio, conservato intero fuori da git, perché contiene dati privati, nella copia locale `/Users/matteolavoro/orca/artifacts/director/taglio-copie/2026-11-29-koala-manager-STATO.md` (rimando in [archivio dello stato](compiti/2026-11-29-stato-fino-al-29-11.md)), e il registro `wiki/log.md`. I numeri indicano le righe della fonte. Le date sono del 2026. Le domande, gli estratti e i permessi riferiti a un singolo lavoro conservano il loro ambito.
+Le fonti sono STATO, cioè `wiki/STATO.md` di Koala Manager com'era il 29/11/2026 prima del taglio, conservato intero fuori da git, perché conteneva dati privati, in una copia locale che dal 05/12/2026 non esiste più (rimando in [archivio dello stato](compiti/2026-11-29-stato-fino-al-29-11.md)), e il registro `wiki/log.md`. I numeri indicano le righe della fonte. Le date sono del 2026. Le domande, gli estratti e i permessi riferiti a un singolo lavoro conservano il loro ambito.
 
 | Data | Fonte e contesto | Parole alla lettera |
 |---|---|---|
