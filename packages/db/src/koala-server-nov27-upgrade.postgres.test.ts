@@ -40,6 +40,7 @@ const incoming = new Set([
   "20270102150000_organization_login_session",
   "20270102150000_organization_model_selection",
   "20270103120000_organization_skills_plugins",
+  "20270114120000_routine_event_contains",
   refresh,
   // Koala fork, 02/12/2026: versions and approvals of procedures shared with the organization.
   "29990139000000_koala_organization_procedures",
@@ -69,6 +70,7 @@ const incoming = new Set([
   "29990163000000_koala_internal_appointments",
   "29990164000000_koala_guest_review_policies",
   "29990165000000_koala_organization_credential_barriers",
+  "29990166000000_koala_mcp_login_row_security",
 ]);
 
 function copyInstalledHistory(destination: string) {

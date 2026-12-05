@@ -53,6 +53,7 @@ const added = [
   "20270102150000_organization_login_session",
   "20270102150000_organization_model_selection",
   "20270103120000_organization_skills_plugins",
+  "20270114120000_routine_event_contains",
   // Koala fork, «Officina» (23/11/2026): not in the base either. A new table and a function;
   // rows are only added (who had already written in a followed chat counts as told).
   "29990132000000_koala_officina",
@@ -100,6 +101,7 @@ const added = [
   "29990163000000_koala_internal_appointments",
   "29990164000000_koala_guest_review_policies",
   "29990165000000_koala_organization_credential_barriers",
+  "29990166000000_koala_mcp_login_row_security",
 ].sort();
 const deferred = ["20261231160000_drop_speech_allowances", ...DEFERRED_GIRO_13_MIGRATIONS];
 

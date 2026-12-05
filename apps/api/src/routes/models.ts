@@ -273,7 +273,7 @@ export function modelsRoutes(ctx: RouterContext) {
         return withImageInput(context.actor, role, { ...settings, ...deployment });
       }),
       replaceFallback: authed.models.replaceFallback.handler(() => {
-        throw new ORPCError("FORBIDDEN");
+        throw new ORPCError("NOT_FOUND");
       }),
       media: authed.models.media.handler(async ({ context, input }) => {
         if (input.expectedUserId && input.expectedUserId !== context.actor.userId)

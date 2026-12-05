@@ -37,6 +37,7 @@ describeIntegration("run executor lifecycle", () => {
   let db: Awaited<ReturnType<typeof createApp>>["prisma"];
   const destination = new DestinationEmulator();
   let dataDir = "";
+  const webOrigin = process.env.WEB_ORIGIN ?? "http://localhost";
   const stamp = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
   beforeAll(async () => {
@@ -44,6 +45,7 @@ describeIntegration("run executor lifecycle", () => {
     const { createApp } = await import("@rakazo/api/app");
     handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
+      webOrigin,
       dataDir,
       sandboxProvider: "fake",
       agentRuntime: "scripted",
@@ -1788,7 +1790,7 @@ describeIntegration("run executor lifecycle", () => {
   async function signup(email: string, name: string) {
     const response = await handles.app.request("/api/auth/sign-up/email", {
       method: "POST",
-      headers: { "content-type": "application/json", origin: "http://127.0.0.1:5173" },
+      headers: { "content-type": "application/json", origin: webOrigin },
       body: JSON.stringify({ email, password: "password12", name }),
     });
     expect(response.status).toBeLessThan(400);
@@ -1803,7 +1805,7 @@ describeIntegration("run executor lifecycle", () => {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        origin: "http://127.0.0.1:5173",
+        origin: webOrigin,
         cookie,
       },
       body: JSON.stringify({ json: body }),
@@ -1812,6 +1814,6 @@ describeIntegration("run executor lifecycle", () => {
     if (!response.ok || payload.error) {
       throw new Error(payload.error?.message ?? `${procedure} failed (${response.status})`);
     }
-    return discardBotIntroFromCreate(handles, cookie, procedure, payload.json as T);
+    return discardBotIntroFromCreate({ ...handles, webOrigin }, cookie, procedure, payload.json as T);
   }
 });

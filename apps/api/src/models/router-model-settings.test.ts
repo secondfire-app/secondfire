@@ -108,7 +108,7 @@ describe("model setup gate", () => {
       choice: { provider: "anthropic", modelId: "test-model" },
     });
 
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(404);
   });
 
   it.each([undefined, 8])(

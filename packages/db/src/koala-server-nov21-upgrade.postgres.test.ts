@@ -70,6 +70,7 @@ const added = [
   "20270102150000_organization_login_session",
   "20270102150000_organization_model_selection",
   "20270103120000_organization_skills_plugins",
+  "20270114120000_routine_event_contains",
   "29990125050000_koala_refresh_upstream_barriers",
   // Koala fork, 22/11/2026, after the server's history of 21/11: file dei risultati in chat and
   // «Johnny segue questa chat».
@@ -125,6 +126,7 @@ const added = [
   "29990163000000_koala_internal_appointments",
   "29990164000000_koala_guest_review_policies",
   "29990165000000_koala_organization_credential_barriers",
+  "29990166000000_koala_mcp_login_row_security",
 ].sort();
 // The first deploy holds back the three earlier cleanup migrations and the giro 13 follow-ups.
 const deferred = [
