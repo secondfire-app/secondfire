@@ -200,8 +200,8 @@ due account inventati con i loro spazi (pratica, squadra, routine, ricetta inven
 
 ## Comandi ed esiti
 
-Ambiente: Node 24, `corepack pnpm`, telemetrie spente; ogni corsa pesante passa dalla coda del
-director (`director.py risorse esegui`). Esiti in
+Ambiente: Node 24, `corepack pnpm`, telemetrie spente; ogni corsa pesante passa dalla coda dei
+lavori pesanti. Esiti in
 `/Users/matteolavoro/orca/artifacts/koala-manager/altro-spazio/`.
 
 | Comando                                                                | Commit      | Esito                                                                                                                                  |

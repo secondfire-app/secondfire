@@ -53,7 +53,7 @@ Esito: uscita 0, 113 file passati e 10 saltati, 2669 prove passate e 85 saltate.
 
 ## Verifiche
 
-Su `f157185e5`, una alla volta, con la coda di Director.
+Su `f157185e5`, una alla volta, con la coda dei lavori pesanti.
 
 `verifica.sh` (seme `20261120`, esiti in `/Users/matteolavoro/orca/artifacts/koala-manager/computer-spento/verifica/`):
 

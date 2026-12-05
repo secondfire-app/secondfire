@@ -78,7 +78,7 @@ scaduti vale per i codici email, la verifica dell'indirizzo e il ripristino dell
 
 ## Prove
 
-Tutte con Node 24 e dalla coda di Director.
+Tutte con Node 24 e dalla coda dei lavori pesanti.
 
 | Prova                                   | Uscita | Risultato                               |
 | --------------------------------------- | ------ | --------------------------------------- |
