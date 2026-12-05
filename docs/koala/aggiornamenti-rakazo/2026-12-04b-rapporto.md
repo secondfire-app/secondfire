@@ -54,7 +54,7 @@ Lockfile e workspace sono leggibili come YAML. L'elenco degli script ammessi res
 
 ## Verifiche
 
-La verifica completa sul candidato `142219e7c` ha usato Node 24, pnpm 12.18.0 e il seme `20261204`. Ogni comando è passato dalla coda di Director. PostgreSQL 18 ha girato in un contenitore dedicato su `127.0.0.1:55713`, con credenziali inventate. La serie larga ha usato il ruolo applicativo senza privilegi da superutente o di scavalco della sicurezza per riga.
+La verifica completa sul candidato `142219e7c` ha usato Node 24, pnpm 12.18.0 e il seme `20261204`. Ogni comando è passato dalla coda dei lavori pesanti. PostgreSQL 18 ha girato in un contenitore dedicato su `127.0.0.1:55713`, con credenziali inventate. La serie larga ha usato il ruolo applicativo senza privilegi da superutente o di scavalco della sicurezza per riga.
 
 | Controllo                           | Esito su `142219e7c`                                                   |
 | ----------------------------------- | ---------------------------------------------------------------------- |

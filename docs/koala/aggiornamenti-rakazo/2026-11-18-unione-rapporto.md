@@ -53,7 +53,7 @@ La transazione in `packages/db/src/spaces/organization-members.ts` controlla gli
 
 ## Verifiche sul lavoro in corso
 
-Le prove usano Node 24.22.3 e pnpm 12.18.0. I comandi pesanti sono passati dalla coda del Director. Gli artefatti si trovano in `/Users/matteolavoro/orca/artifacts/koala-manager/aggiornamenti-rakazo/unione-20261118/`.
+Le prove usano Node 24.22.3 e pnpm 12.18.0. I comandi pesanti sono passati dalla coda dei lavori pesanti. Gli artefatti si trovano in `/Users/matteolavoro/orca/artifacts/koala-manager/aggiornamenti-rakazo/unione-20261118/`.
 
 | Verifica                                                                             | Codice | Riscontro                                                                                                                                                        |
 | ------------------------------------------------------------------------------------ | -----: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -2,7 +2,7 @@
 
 Questo repository è la base di Koala Manager: una copia privata di Rakazo (https://github.com/elie222/rakazo, licenza Apache-2.0) presa al commit `5c57f459c759839b86f3c52590a667b17ed5b9db` del 12/11/2026, su cui si aggiungono le funzioni di Koala.
 
-Il processo di lavoro sta nella wiki del director: `/Users/matteolavoro/orca/director/wiki/regolamento.md`.
+Il processo di lavoro sta nell'`AGENTS.md` del ramo `main` e nella wiki del progetto.
 
 ## Regole
 
