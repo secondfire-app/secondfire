@@ -2,13 +2,13 @@ ARCHIVIO. Decisioni delle tre versioni del primo giro (V1 calda, V2, V3), fermat
 Le decisioni correnti sono in design-decisions.txt (V1 nella cornice di Claude).
 
 [NOME] · AI MANAGER AGENTICA · TRE VERSIONI · DECISIONI DI DISEGNO
-Esplorazione del 4 novembre 2026, task task_25a3c8ab1dba. Unico writer: Claude Opus 5.5. Valutazione grafica riservata a director e owner.
+Esplorazione del 4 novembre 2026, task task_25a3c8ab1dba. Unico writer: Claude Opus 5.5. Valutazione grafica riservata a coordinatore e owner.
 Tutto ciò che qui non viene dal contratto del motore è una PROPOSTA da valutare, non una decisione dell'owner.
 
 
 0. STORIA DEL BRIEF
 Primo brief: cruscotto della piattaforma in tre direzioni (A «Torre di controllo», B «Manager conversazionale», C «Catena di montaggio»).
-Consegnate e mandate al director le tre panoramiche, chiare e scure. Le tavole 02-04 erano già esportate al primo giro quando è arrivato
+Consegnate e mandate al coordinatore le tre panoramiche, chiare e scure. Le tavole 02-04 erano già esportate al primo giro quando è arrivato
 il cambio di brief dell'owner: si sono fermate lì, non rifinite. Tutto il cruscotto resta come storico in ../ai-manager-dashboard/
 (file nativi rigenerati una volta interi, perché ogni build riparte da un documento nuovo e i file contenevano solo l'ultimo gruppo).
 Nuovo brief: scheletro dell'app «AI manager agentica» impostata come chatbot, con team di agenti verticali e cervello condiviso multiutente,
@@ -54,7 +54,7 @@ aspettano il responsabile d'area»; la regola dei solleciti; il manager che prop
 contratto del motore: il contratto copre solo il passaggio di una richiesta.
 
 Esempio legale: il D.Lgs. 231/2002 compare solo come esempio dimostrativo («Interessi di mora: non inclusi, decide il Legale»), con la
-didascalia fuori frame «esempio, non consulenza legale»; nessun tasso né importo di interessi è calcolato o mostrato (nota del director).
+didascalia fuori frame «esempio, non consulenza legale»; nessun tasso né importo di interessi è calcolato o mostrato (nota del coordinatore).
 
 
 2. V1 «CHAT CON TEAM A LATO»

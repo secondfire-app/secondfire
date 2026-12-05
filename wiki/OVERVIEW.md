@@ -50,7 +50,7 @@ I PNG esportati restano fuori da git, nell'archivio `/Users/matteolavoro/orca/ar
 ## Mappa
 
 - [README.md](../README.md): presentazione e punto di ingresso.
-- [AGENTS.md](../AGENTS.md): istruzioni per gli agenti e rimando al processo del director.
+- [AGENTS.md](../AGENTS.md): istruzioni per gli agenti e processo di lavoro.
 - [CLAUDE.md](../CLAUDE.md): importazione di `AGENTS.md`.
 - [wiki/OVERVIEW.md](OVERVIEW.md): prodotto, stato, design e decisioni.
 - [Decisioni](decisioni.md): le parole e le decisioni dell'owner, con la fonte, e le regole in vigore.

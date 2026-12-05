@@ -170,7 +170,7 @@ TEXT_PAIRS = {
 }
 
 # Known limits, measured and declared rather than hidden: light text on the orange primary buttons, as in the
-# reference app (director's note of 4 November). To be solved in the design system, not in this exploration.
+# reference app (coordinator's note of 4 November). To be solved in the design system, not in this exploration.
 CONTRAST_EXCEPTIONS = {"V1C": [("su-arancio", "arancio")]}
 
 

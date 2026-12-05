@@ -4,11 +4,11 @@ Le decisioni del primo giro (V1 calda, V2, V3) sono archiviate in design-decisio
 Tutto ciò che qui non viene dal contratto o dal codice del motore è una PROPOSTA da valutare, non una decisione dell'owner.
 
 0. COSA È CAMBIATO
-- Seconda correzione dell'owner, arrivata tramite il director: una sola versione, «esattamente stile Claude». V2 e V3 sono ferme;
+- Seconda correzione dell'owner, arrivata tramite il coordinatore: una sola versione, «esattamente stile Claude». V2 e V3 sono ferme;
   la V1 è rifatta nella cornice di Claude Desktop e lascia la variante calda olivastra. Le tre versioni del primo giro restano storico:
   i PNG v1-*, v2-* e v3-* in exports/, i file nativi nelle loro cartelle, la sezione storica della galleria.
 - File nuovo, dichiarato: V1-claude/V1-claude.figcraft. V1-chat/V1-chat.figcraft resta com'era, come storico.
-- Checkpoint di cinque righe approvato dal director; 01 e 02 mandate appena pronte, poi il resto.
+- Checkpoint di cinque righe approvato dal coordinatore; 01 e 02 mandate appena pronte, poi il resto.
 
 1. LA CORNICE: COSA VIENE DAL RIFERIMENTO E COSA È NOSTRO
 Dal riferimento, cioè dalla descrizione e dai valori dell'owner:
@@ -70,7 +70,7 @@ gli stati degli agenti, i conteggi d'uso, le persone e i loro ruoli.
 
 5. LIMITI NOTI
 - Pulsanti primari arancio con testo chiaro: contrasto 3,12:1, sotto il minimo di 4,5:1. È una scelta di fedeltà alla cornice, su nota
-  del director, ed è un limite da risolvere nel sistema, non nell'esplorazione. evidence.json lo riporta a parte (knownContrastLimits) e
+  del coordinatore, ed è un limite da risolvere nel sistema, non nell'esplorazione. evidence.json lo riporta a parte (knownContrastLimits) e
   lo esclude dal minimo. La freccia di invio usa lo stesso arancio: per un elemento non testuale 3,12:1 supera la soglia di 3:1.
   Tutte le altre coppie di testo stanno a 4,68:1 o più, in entrambi i modi.
 - Link nella prosa: FigCraft non lega una variabile di colore a un intervallo di testo. Il link ha quindi un colore fisso, #6BA3E8, e

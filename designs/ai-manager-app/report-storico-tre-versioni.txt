@@ -16,8 +16,8 @@ src/, tests/, config/, docs/, wiki/; nessun commit, push o merge. git status: so
 ESITO
 Fase esplorazione, app chat agentica (brief cambiato dall'owner a metà lavoro). Tre versioni indipendenti, cinque tavole ciascuna
 (01 Home, 02 Solleciti di pagamento, 03 Il team, 04 Cervello e dati, 05 Home scura), 1440 × 900, PNG a 2x. I 17 controlli misurati
-per versione passano in headless (evidence-storico-tre-versioni.json, allPassed true). Checkpoint e Home mandati al director durante il lavoro; le note del
-director (font da file, didascalia legale) sono applicate.
+per versione passano in headless (evidence-storico-tre-versioni.json, allPassed true). Checkpoint e Home mandati al coordinatore durante il lavoro; le note del
+coordinatore (font da file, didascalia legale) sono applicate.
 
 FILE, in designs/ai-manager-app/
 V1-chat/V1-chat.figcraft        96.737 B   f529463dc435b7de4f6f16fcdec6f495677c97e47e8fb499bd19d921c05d9513
@@ -98,10 +98,10 @@ B-manager/B-manager.figcraft bdf96ff9fdf6bb8e755495150d65e3f06c56a3567b44fb18a88
 C-catena/C-catena.figcraft  ca6771a7351e69da2c2f1d9e0fa1acb13aa931ecc3148e9a44346fc9b7720d8c
 exports/ 15 PNG (panoramiche 01 e 05 per A, B, C più le 02-04 del primo giro); scripts/ per ricostruirli (build.py A|B|C).
 I file nativi sono stati rigenerati interi alla fine, una volta, perché ogni build riparte da zero e contenevano solo l'ultimo gruppo di
-tavole. Una differenza rispetto a quanto visto dal director: la A01 mandata mostrava «7 in volo», incoerente con C01; quella rigenerata
+tavole. Una differenza rispetto a quanto visto dal coordinatore: la A01 mandata mostrava «7 in volo», incoerente con C01; quella rigenerata
 mostra 3 richieste in volo come C01 (stessi dati). Le 02-04 non sono rifinite: sui banchi di C03 e C04 e in qualche tabella restano colonne
 strette note. Il cruscotto usa Merriweather (B) e Roboto Condensed (C), font integrati nel binario di FigCraft, non file su disco: per questo
-l'app usa solo font da file, come chiesto dal director. Lo storico non è stato riverificato con verify_app.py.
+l'app usa solo font da file, come chiesto dal coordinatore. Lo storico non è stato riverificato con verify_app.py.
 
 STATO DEL RESTO
 Nessuna modifica fuori da designs/. File temporanei solo nella cartella di sessione fuori dal repository; la cartella .playwright-mcp creata

@@ -12,8 +12,8 @@ Non ho guardato la finestra dell'app e non ho chiuso né salvato altro lavoro ap
 ESITO
 Seconda correzione dell'owner applicata: una sola versione, la V1 nella cornice di Claude Desktop. Cinque tavole 1440 × 900, PNG a 2x:
 01 Home, 02 Solleciti di pagamento, 03 Agenti e 04 Cervello aziendale in tema scuro, 05 Home in tema chiaro. I 19 controlli misurati
-passano in headless (evidence.json, allPassed true). Checkpoint approvato dal director; 01 e 02 mandate appena pronte; la nota del
-director sul testo chiaro dei pulsanti arancio è applicata e dichiarata come limite noto.
+passano in headless (evidence.json, allPassed true). Checkpoint approvato dal coordinatore; 01 e 02 mandate appena pronte; la nota del
+coordinatore sul testo chiaro dei pulsanti arancio è applicata e dichiarata come limite noto.
 
 FILE, in designs/ai-manager-app/
 V1-claude/V1-claude.figcraft   122.715 B   51844c929663b3d94c89e3986ecb55ed23e1c9c83aeadfd609addb006aad7b19
