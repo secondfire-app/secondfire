@@ -339,7 +339,7 @@ test("an email trigger claims the bot's address and saves who can start it", asy
     eventFilters: { email: { contains: ["invoice", "past due"], where: { subject: ["billing"] } } },
   });
   await page.reload();
-  await openBotPanel(page);
+  await openBotRoutines(page);
   await page.getByRole("button", { name: /Inbox triage/ }).click();
   const removeCondition = page.getByRole("button", {
     name: 'Remove the condition subject has "billing"',
