@@ -18,7 +18,7 @@ const scheduleCreateProperties = {
   prompt: {
     type: "string",
     description:
-      'Write steps that work without this chat: what to use, extract and report. Name the connected tool (e.g. GITHUB_LIST_RELEASES with owner/repo) before using browser or web search. For a site without a tool, specify browser pages and actions. Include every standing item, preference, swap and skip rule. Treat exceptions for "this week" or "this time" as conditions: "skip sourdough if out of stock", never "skip sourdough".',
+      'Give standalone steps: what to use, extract and report. Prefer a named connected tool with its arguments, otherwise give browser pages and actions. Keep standing items, preferences, swaps and skip rules. Phrase one-off exceptions as conditions, e.g. "skip sourdough if out of stock".',
   },
   timezone: { type: "string", description: "IANA timezone (default: the user's timezone)." },
   inChat: {
@@ -60,7 +60,7 @@ const scheduleTimingSpecs = {
   watch: {
     type: "object",
     description:
-      'Run when something changes; quiet checks use no model. everyMinutes: 5–1440 (default 15). Do not combine watch with cron/every/startAt. files: computer paths. command: shell command in your folder, repeated without per-run approval; compare its output. tool: read-only connected tool + args; an arg {{today}} or {{today+2d}} is that date. http: public HTTPS url, GET only; no headers, auth, body or redirects. Prefer tool/http for network checks: no computer; files/command wake it. Watch one named resource, not a whole account. For JSON lists, track names the identity then changed fields: mail search ["id"], Drive folder ["id","modifiedTime"], ClickUp list ["id","date_updated"]. contains/where as for on, by item.',
+      'Check one resource for changes without using a model. everyMinutes: 5–1440 (default 15). Incompatible with cron/every/startAt. files: computer paths. command: compare output in your folder without per-run approval. tool: read-only tool + args (dates: {{today}} or {{today+2d}}). http: public HTTPS GET; no headers, auth, body or redirects. Prefer tool/http for network checks because files/command wake the computer. For JSON, track identity then change fields, e.g. ["id","modifiedTime"]. contains/where match each changed item.',
     properties: {
       kind: { type: "string", enum: ["files", "command", "tool", "http"] },
       paths: { type: "array", items: { type: "string" } },

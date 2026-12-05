@@ -20801,7 +20801,7 @@ msgstr "APK da GitHub"
 
 #: apps/mobile/lib/api/client-update.ts
 msgid "Google Play"
-msgstr "Google Play"
+msgstr "Store Google Play"
 
 #: apps/web/src/pages/settings/AccountDataPage.tsx
 msgid "Import account data"
@@ -20854,7 +20854,7 @@ msgstr "risposta"
 
 #: packages/i18n/src/routine-event-messages.ts
 msgid "repository"
-msgstr "repository"
+msgstr "archivio del codice"
 
 #. placeholder {0}: index + 1
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
