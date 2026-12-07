@@ -288,3 +288,14 @@ Ho ricostruito ciascun albero dei modelli dalle patch Johnny e Modelli del 7 dic
 Lavoro di trapianto con indici Git temporanei. Dopo avere applicato le due patch precedenti a ogni base con `git apply --cached`, ho usato `git apply --3way --cached` per ciascun percorso nuovo. Nelle sovrapposizioni ho mantenuto i blocchi indipendenti della base e preso il lato del pilota. Sul 15 ho riportato giudice, runtime, tipi e avatar mobili e menu web ai percorsi dell’epoca. Il segnale dello spazio e il rilettore per quel segnale sono assenti sul 15. Il trapianto lascia fuori quei due agganci su quella base. La misura riguarda l’unione Git. Il collaudo usa la base corrente.
 
 Ho salvato patch, liste dei conflitti e comando di ricostruzione negli artefatti del 7 dicembre, cartella `2026-12-07-misura-aspetto`. Il conteggio considera ogni percorso una volta per base.
+
+## Prima unione reale
+
+Il ramo locale `koala-nuovo/unione-1` parte da `d0afaf721`. L'unione `88327b926` ha per secondo genitore `0781f049b`, dieci modifiche dell'originale dopo la base comune `1fda55a92`. Ho contato i percorsi non risolti nell'indice subito dopo `git merge --no-ff --no-commit rakazo-ufficiale/main`. Sono **2 file**, senza lockfile o cataloghi. Sono trascorsi **19 secondi** dall'avvio di Git al commit locale di unione. La misura esclude la lettura anticipata delle modifiche, il riporto dei tre commit di collaudo e le prove.
+
+| File in conflitto | Risoluzione |
+| --- | --- |
+| `apps/api/src/routes/bots.ts` | La route mantiene il nuovo validatore dell'originale e il confronto con le impostazioni salvate. `apps/api/src/bots/bot-model-update.ts` passa l'identificativo dell'agente al controllo Koala. |
+| `apps/mobile/components/thread/thread-screen.tsx` | Gli import comprendono il nuovo effetto per misurare il compositore e il testo dell'avviso di Johnny. Entrambi i comportamenti restano nella schermata. |
+
+`apps/api/src/routes/context.ts`, `packages/adapters/src/models/model-selection.ts`, `packages/adapters/package.json` e `pnpm-lock.yaml` avevano modifiche da entrambe le parti e sono entrati senza conflitti. L'originale aggiornato aggiunge quattro righe al lockfile, senza coinvolgere i cataloghi. Il confronto con i 18, 27 e 42 file delle prove storiche misura intervalli diversi. [Rapporto finale](./rapporto-finale.md)
