@@ -660,8 +660,10 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       );
       expect(guestChange.status).toBe(403);
       await expect(
-        runAsTenant({ spaceId: outside.id, userId: guest.user.id }, () =>
-          app.prisma.$executeRaw`
+        runAsTenant(
+          { spaceId: outside.id, userId: guest.user.id },
+          () =>
+            app.prisma.$executeRaw`
             INSERT INTO koala_document_levels (artifact_id, level)
             VALUES (${guestFile.id}, 'pubblico')
           `,
