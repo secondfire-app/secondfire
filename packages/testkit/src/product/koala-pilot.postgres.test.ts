@@ -659,6 +659,14 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         outside.id,
       );
       expect(guestChange.status).toBe(403);
+      await expect(
+        runAsTenant({ spaceId: outside.id, userId: guest.user.id }, () =>
+          app.prisma.$executeRaw`
+            INSERT INTO koala_document_levels (artifact_id, level)
+            VALUES (${guestFile.id}, 'pubblico')
+          `,
+        ),
+      ).rejects.toThrow('row-level security policy for table "koala_document_levels"');
       expect(
         (await koala("model-levels/riservato", "PUT", admin.cookie, { blocked: true })).status,
       ).toBe(200);
