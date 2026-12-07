@@ -1,0 +1,24 @@
+# Agganci all’originale
+
+14 file già presenti, di cui 8 punti nel codice e 6 file di dipendenze o prova. Le righe si riferiscono al pilota.
+
+| File                                                           | Righe                                                      | Perché                                                             | Se cambia nell’originale                                             |
+| -------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `apps/api/package.json`                                        | 29                                                         | Dipendenza dai permessi Koala.                                     | Rifare il collegamento se cambia il packaging API.                   |
+| `apps/api/src/app.ts`                                          | 88, 812                                                    | Monta la route di concessione con la sessione originale.           | Ricontrollare sessione, origine e ordine del montaggio.              |
+| `apps/api/src/cli/migrate-database.ts`                         | 26                                                         | Passa l’albero di migrazioni scelto al comando ufficiale.          | Verificare il deploy da vuoto e il rinvio delle migrazioni.          |
+| `apps/api/src/models/model-credentials.ts`                     | 64–65, 484                                                 | Nel pilota rifiuta i collegamenti originali prima delle sonde.     | Verificare che nuovi percorsi di collegamento passino dal controllo. |
+| `apps/web/package.json`                                        | 15                                                         | Importa il pacchetto della Guida.                                  | Rifare il collegamento se cambia il packaging web.                   |
+| `apps/web/vite.config.ts`                                      | 9, 60–68                                                   | Serve la Guida come pagina separata in dev e preview.              | Verificare ordine del middleware, URL e ripiego della SPA.           |
+| `packages/adapters/package.json`                               | 57                                                         | Dipendenza dai controlli Koala.                                    | Rifare il collegamento se cambia il packaging dell’esecutore.        |
+| `packages/adapters/src/runs/assembly/run-routines.ts`          | 25, 202–208                                                | Ferma nel pilota i lavori che sondano fonti prima del turno.       | Verificare che i nuovi tipi di monitoraggio passino dal controllo.   |
+| `packages/adapters/src/runs/assembly/run-runtime.ts`           | 32–33, 326–328, 405                                        | Applica i permessi al motore comune di API e worker.               | Verificare dove sono creati il motore e i suoi contesti.             |
+| `packages/adapters/src/runs/tools/run-tools.ts`                | 3, 246–247                                                 | Rifiuta gli strumenti prima di prepararli o invocarli.             | Verificare rifiuto e audit sia in chat sia dalla coda.               |
+| `packages/adapters/src/runtime/pi/models/pi-local-provider.ts` | 5, 111–114, 118–121                                        | Verifica concessione e destinazione prima di ogni chiamata locale. | Riprovare trasporto, reindirizzamenti e chiamate senza contesto.     |
+| `packages/testkit/package.json`                                | 31                                                         | Collega il pacchetto Koala alla prova di integrazione.             | Aggiornare la dipendenza se si sposta il testkit.                    |
+| `pnpm-lock.yaml`                                               | 275–277, 433–434, 699–701, 1104–1106, 1517–1534, 1664–1666 | Registra i collegamenti locali e le dipendenze già presenti.       | Ricalcolare le voci workspace se cambia il lockfile.                 |
+| `vitest.processes.json`                                        | 25–26                                                      | Isola la prova che avvia API ed emulatore.                         | Spostare la voce se cambia la struttura delle prove.                 |
+
+La prova di integrazione è un file nuovo nel testkit dell’originale, come richiesto dal controllo dei confini tra pacchetti. Il codice del pilota vive in `packages/koala-pilot` e `apps/koala-pilot`.
+
+Proposte per l’originale: montaggio di route autenticate per installazione, origine dichiarata per pagine locali e verifica dei permessi prima di un modello, di un attrezzo o di un monitoraggio. Nessuna proposta è stata inviata.

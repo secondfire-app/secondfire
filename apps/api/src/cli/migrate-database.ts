@@ -23,6 +23,7 @@ const urls = databaseUrls(process.env);
 const sourceDbPackageDir = fileURLToPath(new URL("../../../../packages/db/", import.meta.url));
 await deployMigrations({
   migrationUrl: urls.migrationUrl,
+  migrationsDir: process.env.RAKAZO_MIGRATIONS_PATH || undefined,
   previousMigrations: process.env.RAKAZO_DEPLOYED_MIGRATIONS?.split(","),
   // A packaged server has no pnpm, so it names the database package's folder itself.
   dbPackageDir: process.env.RAKAZO_DB_PACKAGE_DIR

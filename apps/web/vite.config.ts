@@ -6,6 +6,7 @@ import {
   COMPUTER_SCREEN_RUNTIME_PATH,
   contentSecurityPolicyFor,
 } from "@rakazo/contracts/content-security-policy";
+import { pilotGuideMiddleware } from "@rakazo/koala-pilot-guide";
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -56,6 +57,15 @@ export default defineConfig(({ command, mode }) => {
     },
     define: { "import.meta.env.RAKAZO_BUILD": JSON.stringify(buildId) },
     plugins: [
+      (process.env.KOALA_PILOT ?? rootEnv.KOALA_PILOT) === "1" && {
+        name: "koala-pilot-guide",
+        configureServer(server) {
+          server.middlewares.use(pilotGuideMiddleware());
+        },
+        configurePreviewServer(server) {
+          server.middlewares.use(pilotGuideMiddleware());
+        },
+      },
       // Rolldown pastes tldts's suffix trie into every charCodeAt call.
       dedupeTldtsTrie(),
       {

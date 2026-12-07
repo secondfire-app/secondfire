@@ -1,0 +1,5 @@
+{
+  "light": { "background": "#faf9f7", "foreground": "#222222" },
+  "dark": { "background": "#181818", "foreground": "#f1f0ee" },
+  "radius": "0.5rem"
+}

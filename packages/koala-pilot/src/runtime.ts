@@ -1,0 +1,118 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import type { AgentRuntime } from "@rakazo/adapter-kit";
+import { ClientError } from "@rakazo/core";
+
+type ModelUse = { userId: string; spaceId: string; botId: string; modelId: string };
+type Authorize = (use: ModelUse) => Promise<boolean>;
+type Settings = { enabled: false } | { enabled: true; endpoint: string };
+const modelScope = new AsyncLocalStorage<{
+  endpoint: string;
+  authorize: (id: string) => Promise<void>;
+}>();
+
+export const pilotEnabled = () => process.env.KOALA_PILOT === "1";
+
+function pilotSettings(): Settings {
+  if (!pilotEnabled()) return { enabled: false };
+  const url = new URL(process.env.RAKAZO_LOCAL_MODELS_URL ?? "");
+  if (
+    url.protocol !== "http:" ||
+    url.hostname !== "127.0.0.1" ||
+    !url.port ||
+    url.pathname !== "/v1" ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  ) {
+    throw new Error("Koala pilot requires a loopback model URL with explicit port and /v1 path");
+  }
+  if (process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST !== "local") {
+    throw new Error("Koala pilot requires RAKAZO_MODEL_PROVIDER_ALLOWLIST=local");
+  }
+  return { enabled: true, endpoint: url.href };
+}
+
+class PilotModelForbiddenError extends ClientError {
+  constructor() {
+    super(
+      "FORBIDDEN",
+      "Questo modello non è concesso alla persona e all’agente.",
+      "KOALA_MODEL_FORBIDDEN",
+    );
+  }
+}
+
+export function guardedPilotRuntime(
+  runtime: AgentRuntime,
+  canUse: Authorize,
+  settings = pilotSettings(),
+): AgentRuntime {
+  if (!settings.enabled) return runtime;
+  return {
+    describe: () => runtime.describe(),
+    abort: (runId) => runtime.abort(runId),
+    async *run(request, context) {
+      if (request.model.provider !== "local" || !context?.userId || !context.spaceId) {
+        throw new PilotModelForbiddenError();
+      }
+      const { userId, spaceId } = context;
+      const authorize = async (modelId: string) => {
+        if (!(await canUse({ userId, spaceId, botId: request.botId, modelId }))) {
+          throw new PilotModelForbiddenError();
+        }
+      };
+      await authorize(request.model.id);
+      const scope = { endpoint: settings.endpoint, authorize };
+      const stream = modelScope.run(scope, () =>
+        runtime
+          .run(
+            {
+              ...request,
+              computerModel: undefined,
+              fallbackModels: undefined,
+              resolveFallbackModel: undefined,
+              resolveModel: undefined,
+            },
+            context,
+          )
+          [Symbol.asyncIterator](),
+      );
+      try {
+        for (;;) {
+          const next = await modelScope.run(scope, () => stream.next());
+          if (next.done) return;
+          yield next.value;
+        }
+      } finally {
+        await modelScope.run(scope, () => stream.return?.());
+      }
+    },
+  };
+}
+
+export function pilotModelFetch(
+  transport: typeof fetch,
+  modelId: string,
+  enabled = pilotEnabled(),
+): typeof fetch {
+  if (!enabled) return transport;
+  return async (input, init) => {
+    const scope = modelScope.getStore();
+    const url = input instanceof Request ? input.url : String(input);
+    if (!scope || url !== `${scope.endpoint}/chat/completions`) {
+      throw new PilotModelForbiddenError();
+    }
+    await scope.authorize(modelId);
+    return transport(input, { ...init, redirect: "error" });
+  };
+}
+
+export function pilotToolRefusal(enabled = pilotEnabled()) {
+  if (enabled) {
+    return {
+      code: "koala_pilot_tool_forbidden",
+      message: "Questo strumento è bloccato nella prova di Koala Team.",
+    };
+  }
+}

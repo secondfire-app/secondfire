@@ -85,6 +85,7 @@ import {
   parsePositiveInteger,
   runAsSystem,
 } from "@rakazo/db";
+import { mountPilotModelGrants } from "@rakazo/koala-pilot/model-grants";
 import type { Logger } from "@rakazo/logging";
 import {
   bestEffort,
@@ -808,6 +809,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   );
   app.route("/", marketingEmailRoutes(prisma, env.authSecret));
   mountApiRequestBodyLimits(app);
+  mountPilotModelGrants(app, { prisma, sessionActor, origin: env.webOrigin });
   mountScreenTarget(app, prisma, env.screenProxySecret);
   mountScriptAssets(app);
   mountBotAvatarFiles(app, prisma, async (request) => (await readSession(request, true))?.user.id);

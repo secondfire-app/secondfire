@@ -1,5 +1,6 @@
 import type { AgentToolExecutionObserver } from "@rakazo/adapter-kit";
 import { BACKGROUND_HELPER_TRIGGER, toolResultTaintsRun } from "@rakazo/core";
+import { pilotToolRefusal } from "@rakazo/koala-pilot/runtime";
 import {
   isInternalTermination,
   isTerminatingReplyResult,
@@ -242,6 +243,8 @@ async function dispatchTool(
     return refused;
   };
   const refuse = logRefusal;
+  const pilot = pilotToolRefusal();
+  if (pilot) return refuse(refusal(pilot.code, pilot.message));
   if (!strategicInitiativeToolAllowed(name, ctx.run)) {
     return refuse(
       refusal(

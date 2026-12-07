@@ -1,0 +1,7 @@
+{
+  "name": "@rakazo/koala-pilot-guide",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./guide-middleware.ts"
+}

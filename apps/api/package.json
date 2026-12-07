@@ -26,6 +26,7 @@
     "@hono/node-server": "2.1.6",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@orpc/server": "1.16.2",
+    "@rakazo/koala-pilot": "workspace:*",
     "@rakazo/adapter-kit": "workspace:*",
     "@rakazo/adapters": "workspace:*",
     "@rakazo/auth": "workspace:*",

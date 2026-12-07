@@ -22,6 +22,7 @@ import {
   spaceTakesWork,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { getLogger } from "@rakazo/logging";
 import { routineRunModelPin } from "../../models/model-selection.js";
 import { protectedComputerLifecycleRefusal } from "../../providers/computer/desktop/desktop-command-guard.js";
@@ -198,6 +199,13 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
   if (!bot?.thread) return;
   const targetThreadId = await routineGroupThreadId(deps.prisma, routine, bot.id);
   const thread = targetThreadId ? { id: targetThreadId } : bot.thread;
+  if (routine.watch != null && pilotEnabled()) {
+    await deps.prisma.routine.updateMany({
+      where: { id: routine.id, nextRunAt: scheduledAt },
+      data: { active: false, nextRunAt: null },
+    });
+    return;
+  }
   const mcpEvent = parseRoutineWatch(routine.watch)?.mcpEvent;
   // A change trigger checks first, without a model; only news becomes a run.
   const watchTick =

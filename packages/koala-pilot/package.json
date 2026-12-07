@@ -1,0 +1,17 @@
+{
+  "name": "@rakazo/koala-pilot",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./model-grants": "./src/model-grants.ts",
+    "./runtime": "./src/runtime.ts"
+  },
+  "dependencies": {
+    "@rakazo/adapter-kit": "workspace:*",
+    "@rakazo/core": "workspace:*",
+    "@rakazo/db": "workspace:*",
+    "hono": "4.13.17",
+    "zod": "4.6.7"
+  }
+}

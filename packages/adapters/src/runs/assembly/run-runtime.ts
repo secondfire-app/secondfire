@@ -29,6 +29,8 @@ import {
   pruneRoutineItems,
   securityEventRetentionDays,
 } from "@rakazo/db";
+import { canUsePilotModel } from "@rakazo/koala-pilot/model-grants";
+import { guardedPilotRuntime } from "@rakazo/koala-pilot/runtime";
 import { cliModelRuntime } from "../../cli-models/runtime.js";
 import { reconcileCloudAgents } from "../../cloud-agents/cloud-agent-service.js";
 import { createIdleComputerSweeper } from "../../computers/computer-idle.js";
@@ -321,7 +323,9 @@ export function createRunRuntime(
     pageRevisionRuntime,
     ...executorDeps
   } = deps;
-  const runtime = cliModelRuntime(env, deps.runtime, deps);
+  const guard = (runtime: AgentRuntime) =>
+    guardedPilotRuntime(runtime, (use) => canUsePilotModel(deps.prisma, use));
+  const runtime = guard(cliModelRuntime(env, deps.runtime, deps));
   const messagingDelivery = messaging
     ? new MessagingDelivery({
         prisma: deps.prisma,
@@ -398,7 +402,7 @@ export function createRunRuntime(
     prisma: deps.prisma,
     events: deps.events,
     jobs: deps.jobs,
-    runtime: cliModelRuntime(env, pageRevisionRuntime, deps),
+    runtime: guard(cliModelRuntime(env, pageRevisionRuntime, deps)),
     resolveModel: executor.resolveModel,
   });
   const jobHandlers = createBackgroundJobHandlers({
