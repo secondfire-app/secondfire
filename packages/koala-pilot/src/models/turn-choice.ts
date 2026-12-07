@@ -37,7 +37,7 @@ export async function pilotRunChoice(
 export async function validatePilotBotModel(
   prisma: PrismaClient,
   actor: { userId: string; spaceId: string },
-  botId: string,
+  botId: string | undefined,
   input: {
     provider: string | null;
     model: string | null;
@@ -45,7 +45,7 @@ export async function validatePilotBotModel(
     credentialId?: string | null;
   },
 ): Promise<
-  | { ok: true; thinkingLevel: AgentRunModel["thinkingLevel"] }
+  | { ok: true; thinkingLevel: NonNullable<AgentRunModel["thinkingLevel"]> | null }
   | { ok: false; error: string }
   | undefined
 > {
@@ -55,12 +55,13 @@ export async function validatePilotBotModel(
     credentialId ||
     (model &&
       (provider !== "local" ||
+        !botId ||
         !(await canUsePilotModel(prisma, { ...actor, botId, modelId: model }))))
   ) {
     return { ok: false, error: "Il modello deve essere concesso alla persona e all’agente." };
   }
   const level = levels.find((value) => value === thinkingLevel);
-  const effective = model ?? (await pilotRunChoice(prisma, { ...actor, botId }, {}))?.id;
+  const effective = model ?? (botId && (await pilotRunChoice(prisma, { ...actor, botId }, {}))?.id);
   if (thinkingLevel && (!level || !effective || !configuredReasoningModels().includes(effective))) {
     return { ok: false, error: "Lo sforzo scelto non è disponibile per questo modello." };
   }

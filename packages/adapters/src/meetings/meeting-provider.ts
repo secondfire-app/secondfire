@@ -1,10 +1,12 @@
 import type { MeetingCalendarProvider, MeetingProvider } from "@rakazo/adapter-kit";
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 
 /** Select transports here; meeting and calendar services receive only their interfaces. */
 export async function configuredMeetingProviders(source = process.env): Promise<{
   meeting?: MeetingProvider;
   calendar?: MeetingCalendarProvider;
 }> {
+  if (pilotEnabled()) return {};
   const provider = source.MEETING_PROVIDER?.trim();
   if (!provider) return {};
   if (provider === "emulator") {

@@ -1,5 +1,7 @@
+import type { ModelRoleChoice } from "@rakazo/contracts";
 import { modelRoleConnectionId } from "@rakazo/contracts";
 import { personalOrOrganizationItemIn } from "@rakazo/db";
+import { pilotBackupModel, pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import type { RunHold } from "../lifecycle/run-attempt.js";
 import type { RunCapabilities, StartedTurnModel } from "./run-assembly-capabilities.js";
@@ -38,7 +40,14 @@ export async function loadModelFallbacks(
     userId: run.userId,
   });
   // The running model is not its own backup, unless another account serves it.
-  const fallbackModels = (await backups.load()).filter(
+  const pilot = pilotEnabled();
+  const backup = pilot && runModelProvider === "local" ? pilotBackupModel(runModelId) : undefined;
+  const choices: ModelRoleChoice[] = pilot
+    ? backup
+      ? [{ provider: "local", modelId: backup }]
+      : []
+    : await backups.load();
+  const fallbackModels = choices.filter(
     (candidate) =>
       !backups.unavailable.has(candidate) &&
       (candidate.provider !== runModelProvider ||

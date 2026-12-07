@@ -8,12 +8,34 @@ import { gatewayModel, loopbackEndpoint } from "./models/config.js";
 type ModelUse = { userId: string; spaceId: string; botId: string; modelId: string };
 type Authorize = (use: ModelUse) => Promise<boolean>;
 type Settings = { enabled: false } | { enabled: true; endpoint: string };
+type RecordModelResponse = (status: number | null) => Promise<void>;
 const modelScope = new AsyncLocalStorage<{
   endpoint: string;
-  authorize: (id: string) => Promise<void>;
+  authorize: (id: string) => Promise<RecordModelResponse | undefined>;
 }>();
 
 export const pilotEnabled = () => process.env.KOALA_PILOT === "1";
+
+export function pilotBackupModel(id: string) {
+  const backup = gatewayModel(id)?.backup;
+  return backup && backup !== id ? backup : undefined;
+}
+export const PILOT_VOICE_DISABLED = "Le funzioni vocali sono disattivate nel pilota Koala.";
+
+export function assertPilotFeatureAvailable(
+  feature: "voice" | "phone" | "media" | "meetings" | "systemModel",
+) {
+  if (!pilotEnabled()) return;
+  const messages = {
+    voice: PILOT_VOICE_DISABLED,
+    phone: "Le chiamate telefoniche sono disattivate nel pilota Koala.",
+    media: "La generazione di immagini e video è disattivata nel pilota Koala.",
+    meetings: "Le funzioni di riunione sono disattivate nel pilota Koala.",
+    systemModel: "Questa chiamata di sistema a un modello è disattivata nel pilota Koala.",
+  };
+  throw new ClientError("FORBIDDEN", messages[feature], "KOALA_FEATURE_UNAVAILABLE");
+}
+
 export const isJohnnyAccount = (userId: string) => pilotEnabled() && userId === johnnyReviewer();
 
 export function pilotNavLinks<T extends { id: string }>(links: T[] | undefined) {
@@ -74,7 +96,11 @@ export function guardedPilotRuntime(
   runtime: AgentRuntime,
   canUse: Authorize,
   settings = pilotSettings(),
-  authorizeCall?: (use: ModelUse, request: AgentRunRequest, dispatching: boolean) => Promise<void>,
+  authorizeCall?: (
+    use: ModelUse,
+    request: AgentRunRequest,
+    dispatching: boolean,
+  ) => Promise<RecordModelResponse | undefined>,
 ): AgentRuntime {
   if (!settings.enabled) return runtime;
   return {
@@ -97,12 +123,11 @@ export function guardedPilotRuntime(
         endpoint: settings.endpoint,
         async authorize(modelId: string) {
           await authorize(modelId);
-          await authorizeCall?.({ ...use, modelId }, request, true);
+          return authorizeCall?.({ ...use, modelId }, request, true);
         },
       };
-      const backup = gatewayModel(request.model.id)?.backup;
-      const fallbackModels =
-        backup && backup !== request.model.id ? [{ provider: "local", id: backup }] : undefined;
+      const backup = pilotBackupModel(request.model.id);
+      const fallbackModels = backup ? [{ provider: "local", id: backup }] : undefined;
       const stream = modelScope.run(scope, () =>
         runtime
           .run(
@@ -153,13 +178,21 @@ export function pilotModelFetch(
     if (!scope || url !== `${scope.endpoint}/chat/completions`) {
       throw new PilotModelForbiddenError();
     }
-    await scope.authorize(modelId);
+    const record = await scope.authorize(modelId);
     const token = process.env.KOALA_GATEWAY_MODELS && process.env.RAKAZO_LOCAL_MODELS_API_KEY;
     const headers = new Headers(
       init?.headers ?? (input instanceof Request ? input.headers : undefined),
     );
     if (token) headers.set("authorization", `Bearer ${token}`);
-    return transport(input, { ...init, headers, redirect: "error" });
+    let response: Response;
+    try {
+      response = await transport(input, { ...init, headers, redirect: "error" });
+    } catch (error) {
+      await record?.(null);
+      throw error;
+    }
+    await record?.(response.status);
+    return response;
   };
 }
 

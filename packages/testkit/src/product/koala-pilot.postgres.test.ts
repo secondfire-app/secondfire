@@ -219,13 +219,15 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         token: "fake-api-key",
       },
     };
-    const gatewayReceipts: Array<{ model: string; method?: string; status: number }> = [];
+    const gatewayReceipts: Array<{ model: string | null; method?: string; status: number }> = [];
+    let forwarded = 0;
     const gateway = createKoalaGateway({
       token: "gateway-fixture-token",
       models: connections,
       allowedProviders: new Set(["local", "openai-codex", "anthropic"]),
       record: (receipt) => gatewayReceipts.push(receipt),
       async transport(input, init) {
+        forwarded += 1;
         if (
           typeof init?.body === "string" &&
           String(input).startsWith(model.baseUrl) &&
@@ -240,14 +242,17 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       await new Promise<void>((resolve) => gatewayServer.once("listening", resolve));
     const gatewayBase = `http://127.0.0.1:${(gatewayServer.address() as AddressInfo).port}/v1`;
     const received: string[] = [];
+    const outsideGatewayCalls: string[] = [];
     const receiver = createServer(async (request, response) => {
       const chunks: Buffer[] = [];
       for await (const chunk of request) chunks.push(chunk);
-      if (request.url === "/v1/audio/transcriptions") {
-        const multipart = Buffer.concat(chunks).toString();
-        response.writeHead(multipart.includes("audio-finto") ? 200 : 400, {
-          "content-type": "application/json",
-        });
+      if (
+        request.url?.startsWith("/v1/audio/") ||
+        request.url?.startsWith("/v1/images/") ||
+        request.url === "/v1/models"
+      ) {
+        outsideGatewayCalls.push(request.url);
+        response.writeHead(200, { "content-type": "application/json" });
         response.end(JSON.stringify({ text: "Controlla la pratica Acero." }));
         return;
       }
@@ -283,6 +288,13 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         "KOALA_DEFAULT_TRANSCRIPTION_URL",
         new URL("/v1/audio/transcriptions", destination).href,
       );
+      vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "true");
+      vi.stubEnv("MEDIA_GENERATION_PROVIDER", "openai");
+      vi.stubEnv("MEDIA_GENERATION_API_KEY", "fake-media-key");
+      vi.stubEnv("MEDIA_GENERATION_IMAGE_MODEL", "fake-image-model");
+      vi.stubEnv("MEDIA_GENERATION_BASE_URL", new URL("/v1", destination).href);
+      vi.stubEnv("TELEPHONY_PROVIDER", "emulator");
+      vi.stubEnv("MEETING_PROVIDER", "emulator");
       vi.stubEnv(
         "KOALA_PILOT_DELIVERY_URLS",
         `${destination},${destination}/seconda,${destination}/redirect,${destination}/fallita`,
@@ -466,8 +478,52 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           mimeType: "audio/webm",
         }),
       });
-      expect(dictation.status, await dictation.clone().text()).toBe(200);
-      expect(await dictation.json()).toEqual({ text: "Controlla la pratica Acero." });
+      expect(dictation.status, await dictation.clone().text()).toBe(403);
+      expect(await dictation.json()).toMatchObject({ code: "KOALA_FEATURE_UNAVAILABLE" });
+      const speak = await app.app.request("/api/voice/speak", {
+        method: "POST",
+        headers: headers(member.cookie),
+        body: JSON.stringify({ text: "Testo inventato" }),
+      });
+      expect(speak.status, await speak.clone().text()).toBe(403);
+      for (const [route, input] of [
+        [
+          "voice/connect",
+          {
+            provider: "openai-compatible",
+            apiKey: "fake-voice-key",
+            baseUrl: new URL("/v1", destination).href,
+          },
+        ],
+        ["voice/voices", { provider: "openai-compatible" }],
+        ["voice/models", { provider: "openai-compatible" }],
+        ["voice/setSpeechModel", { provider: "openai-compatible", speechModel: "fake-model" }],
+        ["voice/setVoice", { provider: "openai-compatible", voiceId: "fake-voice" }],
+        ["voice/prepare", { text: "Testo inventato" }],
+        ["phoneCalls/end", { callId: randomUUID() }],
+        ["threads/answerCall", { botId, callId: randomUUID() }],
+        [
+          "threads/send",
+          { botId, text: "Audio inventato", clientNonce: `call:${randomUUID()}:${randomUUID()}` },
+        ],
+        ["botAvatars/createDesigner", {}],
+      ] as const) {
+        const refused = await rpc(route, member.cookie, input);
+        expect(refused.status, await refused.clone().text()).toBe(403);
+        expect(await refused.json()).toMatchObject({
+          json: { message: expect.stringContaining("pilota") },
+        });
+      }
+      const avatar = await rpc("botAvatars/generation", member.cookie, {});
+      expect(await avatar.json()).toMatchObject({ json: { available: false } });
+      expect(await (await rpc("voice/status", member.cookie, {})).json()).toMatchObject({
+        json: {
+          ready: false,
+          transcribe: false,
+          disabledReason: expect.stringContaining("pilota"),
+        },
+      });
+      expect(outsideGatewayCalls).toEqual([]);
       for (const [route, input] of [
         ["models/probeOpenAiCompatible", { baseUrl: model.baseUrl, apiKey: "fake-key" }],
         ["models/probeCatalog", { provider: "anthropic", apiKey: "fake-key" }],
@@ -1337,6 +1393,18 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           { label: "Olmo Studio", method: "consumption", supportsImages: true },
         ],
       });
+      const gatewayRequest = (body: string, token?: string) =>
+        fetch(`${gatewayBase}/chat/completions`, {
+          method: "POST",
+          headers: {
+            ...(token && { authorization: `Bearer ${token}` }),
+            "content-type": "application/json",
+          },
+          body,
+        });
+      const beforeRefusals = forwarded;
+      expect((await gatewayRequest('{"model":"cedro"}')).status).toBe(401);
+      expect((await gatewayRequest("{", "gateway-fixture-token")).status).toBe(400);
       const refusedDestination = await fetch(`${gatewayBase}/chat/completions`, {
         method: "POST",
         headers: {
@@ -1346,6 +1414,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         body: JSON.stringify({ model: "abete" }),
       });
       expect(refusedDestination.status).toBe(403);
+      expect(forwarded).toBe(beforeRefusals);
       expect((await select("cedro", null)).status).toBe(200);
       const backup = await rpc("threads/send", member.cookie, {
         botId,
@@ -1378,9 +1447,31 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           { model: "cedro", provider: "openai-codex", method: "subscription", status: 200 },
           { model: "cedro", provider: "openai-codex", method: "subscription", status: 503 },
           { model: "olmo", provider: "anthropic", method: "consumption", status: 200 },
-          { model: "abete", status: 403 },
+          { model: null, status: 403 },
+          { model: null, status: 401 },
+          { model: null, status: 400 },
         ]),
       );
+      expect(
+        await db.auditEvent.findMany({
+          where: { runId: backupRun.runId, action: "koala.model_call" },
+          select: { targetId: true, outcome: true, metadata: true },
+        }),
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            targetId: "cedro",
+            outcome: "failure",
+            metadata: expect.objectContaining({ status: 503 }),
+          }),
+          expect.objectContaining({
+            targetId: "olmo",
+            outcome: "success",
+            metadata: expect.objectContaining({ status: 200 }),
+          }),
+        ]),
+      );
+      expect(outsideGatewayCalls).toEqual([]);
       expect(
         await db.usageRecord.findFirst({ where: { runId: backupRun.runId, model: "olmo" } }),
       ).toMatchObject({

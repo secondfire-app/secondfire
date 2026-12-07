@@ -17,6 +17,7 @@ import {
   modelCredentialProviderFilter,
   organizationForMember,
 } from "@rakazo/db";
+import { validatePilotBotModel } from "@rakazo/koala-pilot/turn-choice";
 import { approvedModelCreditOffering, modelCreditOfferings } from "../model-credits/offerings.js";
 import { availableModelCreditOfferings } from "../model-credits/routing.js";
 import type { ModelCredentialAuthKind } from "../runtime/pi/models/pi-catalog-availability.js";
@@ -818,6 +819,7 @@ export async function validateBotModelChange(
   input: {
     userId: string;
     spaceId: string;
+    botId?: string;
     provider: string | null;
     model: string | null;
     thinkingLevel?: string | null;
@@ -833,6 +835,10 @@ export async function validateBotModelChange(
     provider !== input.current?.provider ||
     model !== input.current?.model ||
     credentialId !== (input.current?.credentialId ?? null);
+  if (changing || input.thinkingLevel !== undefined) {
+    const pilot = await validatePilotBotModel(deps.prisma, scope, input.botId, input);
+    if (pilot) return pilot.ok ? { ...pilot, provider, model } : pilot;
+  }
   if (changing && provider && model) {
     if (!modelProviderAllowed(modelProviderAllowlist(), provider)) {
       return { ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_ERROR };

@@ -289,15 +289,12 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         ),
       );
     else {
-      const {
-        autoLanguage,
-        autoLanguageChoices,
-        result: voiceForAutomaticLanguage,
-      } = await setupWithCallAutoLanguage(async (autoLanguage) =>
-        autoLanguage ? await rpc("voice/status", {}, { requestContext: context }) : undefined,
+      const voice = await rpc("voice/status", {}, { requestContext: context });
+      if (voice.disabledReason) throw new Error(voice.disabledReason);
+      const { autoLanguage, autoLanguageChoices } = await setupWithCallAutoLanguage(
+        async () => undefined,
       );
-      if (voiceForAutomaticLanguage?.transcribe === false)
-        throw new Error(autoLanguageNeedsTranscription());
+      if (autoLanguage && !voice.transcribe) throw new Error(autoLanguageNeedsTranscription());
       if (generation !== currentSessionGeneration())
         throw new Error(t`Something went wrong. Try again.`);
       if (nativeEnded.has(target.callId)) throw new Error(t`This call is no longer ringing.`);
@@ -309,8 +306,6 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
       // context belongs to the old generation, so the server keeps the call answered.
       if (generation !== currentSessionGeneration())
         throw new Error(t`Something went wrong. Try again.`);
-      const voice =
-        voiceForAutomaticLanguage ?? (await rpc("voice/status", {}, { requestContext: context }));
       if (generation !== currentSessionGeneration())
         throw new Error(t`Something went wrong. Try again.`);
       if (nativeEnded.has(target.callId)) throw new Error(t`This call is no longer ringing.`);

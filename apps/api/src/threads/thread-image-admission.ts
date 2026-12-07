@@ -21,9 +21,10 @@ import {
 } from "@rakazo/adapters";
 import type { Actor, MessageBlock } from "@rakazo/contracts";
 import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
-import { MODEL_IMAGE_INPUT_ERROR, MODEL_IMAGE_INPUT_UNKNOWN } from "@rakazo/core";
+import { ClientError, MODEL_IMAGE_INPUT_ERROR, MODEL_IMAGE_INPUT_UNKNOWN } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { appliedModelRole, findModelCredential, findModelCredentialById } from "@rakazo/db";
+import { pilotRunChoice } from "@rakazo/koala-pilot/turn-choice";
 
 type ModelChoice = {
   modelProvider: string | null;
@@ -60,6 +61,21 @@ export async function assertThreadImageInput(
   // A running turn has already selected its model, including any backup switch.
   const running = run?.status === "running" && run.modelProvider && run.modelId;
   const override = run ? runModelChoice(run, bot) : bot;
+  const pilot = await pilotRunChoice(
+    prisma,
+    { ...actor, botId },
+    running ? { modelProvider: run.modelProvider, modelId: run.modelId } : override,
+  );
+  if (pilot) {
+    if (!pilot.id) throw new ClientError("FORBIDDEN", pilot.error ?? "Modello non concesso.");
+    if (!runtimeModelAcceptsImages("local", pilot.id)) {
+      throw new ORPCError("CONFLICT", {
+        message: MODEL_IMAGE_INPUT_ERROR,
+        data: { reason: "model_image_input_unsupported" },
+      });
+    }
+    return;
+  }
   const credentialFor = (choice: ModelChoice) =>
     choice.modelProvider && choice.modelId
       ? configuration

@@ -12,6 +12,7 @@ import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@rakazo/contracts";
 import { MISSING_MODEL_RUN_ERROR, savedThinkingLevel } from "@rakazo/core";
+import { assertPilotFeatureAvailable } from "@rakazo/koala-pilot/runtime";
 import {
   approvedModelCreditOffering,
   modelCreditOfferings,
@@ -733,6 +734,7 @@ export async function resolveRunModel(
     botId?: string;
   },
 ): Promise<AgentRunRequest["model"]> {
+  assertPilotFeatureAvailable("systemModel");
   // The bot's model is shared config; the credential that runs it stays the run user's.
   const override = scope.botId
     ? await deps.prisma.bot.findFirst({

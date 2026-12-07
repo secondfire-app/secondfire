@@ -36,19 +36,6 @@ export function canUsePilotModel(
   });
 }
 
-export async function pilotBackupAllowed(
-  prisma: PrismaClient,
-  use: Scope & { botId: string; modelId: string },
-  main: { provider: string; id: string },
-) {
-  return (
-    pilotEnabled() &&
-    main.provider === "local" &&
-    gatewayModel(main.id)?.backup === use.modelId &&
-    canUsePilotModel(prisma, use)
-  );
-}
-
 const grants = z
   .object({
     modelId: z.string().min(1).max(160),

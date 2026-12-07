@@ -52,7 +52,8 @@ import {
   withTransactionRetry,
   writeModelRole,
 } from "@rakazo/db";
-import { assertPilotModelSetupAllowed, pilotCatalog } from "@rakazo/koala-pilot/model-grants";
+import { assertPilotModelSetupAllowed } from "@rakazo/koala-pilot/model-grants";
+import { assertPilotFeatureAvailable } from "@rakazo/koala-pilot/runtime";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import {
@@ -178,11 +179,7 @@ export function modelsRoutes(ctx: RouterContext) {
     models: {
       organizationConnections: organizationModelConnectionRoutes(ctx),
       list: authed.models.list.handler(async ({ context }) =>
-        pilotCatalog(
-          deps.prisma,
-          context.actor,
-          await withServingConnections(context.actor, await chatCatalog(context.actor)),
-        ),
+        withServingConnections(context.actor, await chatCatalog(context.actor)),
       ),
       credentials: authed.models.credentials.handler(async ({ context }) => {
         try {
@@ -272,6 +269,7 @@ export function modelsRoutes(ctx: RouterContext) {
         return mediaModelsView(deps.prisma, target);
       }),
       setMedia: authed.models.setMedia.handler(async ({ context, input }) => {
+        assertPilotFeatureAvailable("media");
         if (input.expectedUserId && input.expectedUserId !== context.actor.userId)
           throw new ORPCError("FORBIDDEN");
         const { actor } = context;

@@ -30,6 +30,11 @@ import { promptAiConsent } from "../settings/ai-consent";
 import { botVoiceChoices, voiceForBot } from "./bot-voices";
 import { loadDeviceVoiceEnabled, subscribeDeviceVoiceChoice } from "./device-voice";
 
+async function checkDeviceSpeech(requestContext: ApiRequestContext) {
+  const { disabledReason } = await rpc("voice/status", {}, { requestContext });
+  if (disabledReason) throw new Error(disabledReason);
+}
+
 /** Who is speaking, for the dock: it is mounted outside any one thread's bot list. */
 export type PlaybackSpeaker = { name?: string; color?: string };
 /** Who started a speech, so their Stop call reaches only their own playback. */
@@ -336,6 +341,9 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
     }
     if (!isCurrentSpeech(epoch)) return false;
     if (useDeviceVoice) {
+      const requestContext = opts.requestContext ?? (await captureApiRequestContext());
+      await checkDeviceSpeech(requestContext);
+      if (!isCurrentSpeech(epoch)) return false;
       const spoken = await speakOnDevice(text, opts.botId, opts.messageId, epoch);
       if (!isCurrentSpeech(epoch)) return false;
       if (!spoken && playback.status !== "idle") setPlayback(IDLE_PLAYBACK, null);
@@ -491,6 +499,7 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
   const context = opts.requestContext
     ? Promise.resolve(opts.requestContext)
     : captureApiRequestContext();
+  let deviceCheck: Promise<void> | undefined;
   const session = new HostedSession(startHostedSpeechSession());
   let engine: Promise<{ Speech: typeof ExpoSpeech; voice?: string }> | undefined;
   let engineChoices = botVoiceChoices();
@@ -509,7 +518,11 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
   // The device voice plays an utterance itself; a hosted voice plays the audio rendered for it.
   const feed = createSpeechFeed<string | Uint8Array>({
     prepare: async (text, signal) => {
-      if (await onDevice) return toUtterances(text);
+      if (await onDevice) {
+        deviceCheck ??= context.then(checkDeviceSpeech);
+        await deviceCheck;
+        return toUtterances(text);
+      }
       const prepared = await rpc(
         "voice/prepare",
         { text, voiceId: opts.voiceId, botId: opts.botId, scope: opts.scope },
@@ -559,7 +572,11 @@ export async function speakWithDeviceVoice(
   botId?: string,
   messageId?: string,
 ): Promise<boolean> {
-  return speakOnDevice(text, botId, messageId);
+  if (toUtterances(text).length === 0) return false;
+  const epoch = beginSpeech();
+  await checkDeviceSpeech(await captureApiRequestContext());
+  if (!isCurrentSpeech(epoch)) return false;
+  return speakOnDevice(text, botId, messageId, epoch);
 }
 
 async function speakOnDevice(

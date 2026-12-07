@@ -3,6 +3,7 @@ import type { AgentRunModel, AgentRuntime, SecretStore } from "@rakazo/adapter-k
 import { redactSecrets, savedThinkingLevel } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { findModelCredential, findModelCredentialById, recordUsage } from "@rakazo/db";
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { getLogger } from "@rakazo/logging";
 import {
   approvedModelCreditOffering,
@@ -126,6 +127,7 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
   constructor(private readonly deps: ModelTeamChatEngagementJudgeDeps) {}
 
   async decide(input: TeamChatEngagementInput): Promise<TeamChatEngagementDecision> {
+    if (pilotEnabled()) return { act: false };
     const secretsToRedact: string[] = [];
     try {
       const resolved = await this.resolveModel(input.bot, (values) =>

@@ -1,5 +1,5 @@
 import { displayName } from "@rakazo/core";
-export type VoiceCallStatus = { ready: boolean; transcribe: boolean };
+export type VoiceCallStatus = { ready: boolean; transcribe: boolean; disabledReason?: string };
 
 export type VoiceCallPlan =
   | { kind: "device"; transcribe: boolean }
@@ -23,6 +23,8 @@ export async function resolveVoiceCallPlan(
   deps: VoiceCallPlanDeps,
   purpose: "call" | "dictation" = "call",
 ): Promise<VoiceCallPlan> {
+  const status = await deps.loadVoiceStatus();
+  if (status.disabledReason) throw new Error(status.disabledReason);
   let deviceVoiceEnabled = false;
   try {
     deviceVoiceEnabled = await deps.loadDeviceVoiceEnabled();
@@ -37,7 +39,6 @@ export async function resolveVoiceCallPlan(
     return { kind: "device", transcribe: false };
   }
 
-  const status = await deps.loadVoiceStatus();
   if (autoLanguage && !status.transcribe) return { kind: "dictation" };
   if (deviceVoiceEnabled && autoLanguage) {
     return { kind: "device", transcribe: status.transcribe };

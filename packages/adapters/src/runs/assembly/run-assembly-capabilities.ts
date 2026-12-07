@@ -199,7 +199,7 @@ export async function startTurnModel(
     deps,
     run,
     defaults,
-    scripted,
+    Boolean(pilot) || scripted,
     registerRunSecrets,
     selected.fixedPersonalConnection ||
       selected.connectionId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX),

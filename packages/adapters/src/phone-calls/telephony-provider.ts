@@ -1,4 +1,5 @@
 import type { TelephonyProvider } from "@rakazo/adapter-kit";
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { inboundOrigin } from "../ingress/ingress-factory.js";
 import type { PhoneCallServiceDeps } from "./phone-call-service.js";
 import { PhoneCallService } from "./phone-call-service.js";
@@ -14,6 +15,7 @@ export async function configuredPhoneCalls(
   > & { publicOrigin?: string },
   source = process.env,
 ): Promise<PhoneCallService | undefined> {
+  if (pilotEnabled()) return undefined;
   const telephony = await configuredTelephony(source);
   if (!telephony) return undefined;
   const { id, capabilities } = telephony.describe();

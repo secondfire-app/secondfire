@@ -59,6 +59,7 @@ import {
   voicePreferenceTarget,
   withTransactionRetry,
 } from "@rakazo/db";
+import { assertPilotFeatureAvailable, pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { aiConsentStatus, allowAiConsent, declineAiConsent } from "../account/ai-consent.js";
 import { createAccessGrant, listAccessGrants, revokeAccessGrant } from "../auth/access-grants.js";
@@ -569,6 +570,7 @@ export function accountRoutes(ctx: RouterContext) {
         }
       }),
       subscribeCalls: authed.notifications.subscribeCalls.handler(async function* ({ context }) {
+        assertPilotFeatureAvailable("voice");
         const { followIncomingCalls } = deps.events;
         if (!deps.env?.phoneCallsEnabled || !followIncomingCalls) throw new ORPCError("NOT_FOUND");
         const { userId } = context.actor;
@@ -685,7 +687,7 @@ export function accountRoutes(ctx: RouterContext) {
     },
     voice: {
       catalog: authed.voice.catalog.handler(async ({ context }) =>
-        accountVoiceCatalog(deps, context.actor),
+        pilotEnabled() ? [] : accountVoiceCatalog(deps, context.actor),
       ),
       status: authed.voice.status.handler(async ({ context, input }) => {
         return effectiveVoiceStatus(deps, context.actor, input?.scope);
@@ -740,6 +742,7 @@ export function accountRoutes(ctx: RouterContext) {
         return result;
       }),
       setVoice: authed.voice.setVoice.handler(async ({ context, input }) => {
+        assertPilotFeatureAvailable("voice");
         const cred = await withTransactionRetry(() =>
           deps.prisma.$transaction(
             async (tx) => {

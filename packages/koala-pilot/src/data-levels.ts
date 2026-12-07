@@ -227,8 +227,8 @@ export function pilotRuntimeWithPermissions(
         };
       });
       const model = gatewayModel(use.modelId);
-      if (dispatching || blocked)
-        await recordAuditEvent({
+      const record = (outcome: "success" | "failure" | "denied", status?: number | null) =>
+        recordAuditEvent({
           action: "koala.model_call",
           actor: { type: "user", id: chat?.actor.userId ?? johnny ?? use.userId },
           spaceId: use.spaceId,
@@ -237,6 +237,7 @@ export function pilotRuntimeWithPermissions(
           target: { type: "model", id: use.modelId },
           metadata: {
             level,
+            ...(status != null && { status }),
             provider: model?.provider ?? "local",
             method: model?.method ?? "consumption",
             model: companyModelLabel(use.modelId),
@@ -244,10 +245,19 @@ export function pilotRuntimeWithPermissions(
             ...(johnny && { purpose: "risposta a Johnny", modelOwner: use.userId }),
             ...(chat && { chatId: request.threadId }),
           },
-          outcome: blocked ? "denied" : "success",
+          outcome,
         });
-      if (blocked)
+      if (blocked) {
+        await record("denied");
         throw new PilotPermissionError("FORBIDDEN", "Il livello dei dati blocca questo modello.");
+      }
+      if (dispatching)
+        return async (status) => {
+          await record(
+            status !== null && status >= 200 && status < 300 ? "success" : "failure",
+            status,
+          );
+        };
     },
   );
 }

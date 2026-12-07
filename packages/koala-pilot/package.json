@@ -9,7 +9,6 @@
     "./model-grants": "./src/model-grants.ts",
     "./permissions-routes": "./src/permissions-routes.ts",
     "./runtime": "./src/runtime.ts",
-    "./transcription": "./src/models/transcription.ts",
     "./gateway": "./src/models/gateway.ts",
     "./turn-choice": "./src/models/turn-choice.ts"
   },

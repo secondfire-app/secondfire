@@ -1,12 +1,14 @@
 import type { PhoneCallService } from "@rakazo/adapters";
 import { PHONE_CALL_ROUTES, PHONE_LINE_INBOUND_MESSAGE } from "@rakazo/adapters";
 import { ClientError } from "@rakazo/core";
+import { assertPilotFeatureAvailable } from "@rakazo/koala-pilot/runtime";
 import type { Hono } from "hono";
 import { readBoundedBody } from "../http/http-body.js";
 import type { RouterContext } from "../routes/context.js";
 
 export function phoneCallRoutes({ authed, deps }: RouterContext) {
   function requirePhoneCalls() {
+    assertPilotFeatureAvailable("phone");
     if (!deps.phoneCalls) throw new ClientError("NOT_FOUND", "Phone calls are unavailable.");
     return deps.phoneCalls;
   }

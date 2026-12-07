@@ -31,7 +31,7 @@ vi.mock("../notifications/live-notifications", () => ({
 }));
 vi.mock("./send/thread-feedback", () => ({ clearFailedSends: vi.fn() }));
 vi.mock("../api/network-cache", () => ({ clearNetworkCache: vi.fn() }));
-// Signed out, every request fails; device voice needs none of them to start the microphone.
+// An installation can allow device voice without a provider connection.
 vi.mock("../api/mobile-types", () => ({
   blockText: vi.fn(),
 }));
@@ -41,7 +41,8 @@ vi.mock("../api/api", () => ({
     headers: { "x-rakazo-space-id": "space-riley" },
     sessionGeneration: currentSessionGeneration(),
   })),
-  rpc: vi.fn(async () => {
+  rpc: vi.fn(async (proc: string) => {
+    if (proc === "voice/status") return { ready: false, transcribe: false };
     throw new Error("Unauthorized");
   }),
   selectedSpaceId: () => "space-riley",
@@ -149,7 +150,7 @@ describe("useThreadVoiceCall hand-over", () => {
   });
 
   it("shows why a call could not start instead of opening Voice settings", async () => {
-    vi.mocked(loadDeviceVoiceEnabled).mockResolvedValueOnce(false);
+    vi.mocked(rpc).mockRejectedValueOnce(new Error("Unauthorized"));
     render("riley");
     await act(async () => {
       await startVoiceCall?.();
@@ -170,7 +171,12 @@ describe("useThreadVoiceCall hand-over", () => {
     await act(async () => {
       await startVoiceCall?.();
     });
-    vi.mocked(rpc).mockReset().mockRejectedValue(new Error("Unauthorized"));
+    vi.mocked(rpc)
+      .mockReset()
+      .mockImplementation((async (proc: string) => {
+        if (proc === "voice/status") return { ready: false, transcribe: false };
+        throw new Error("Unauthorized");
+      }) as typeof rpc);
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/voice",
       params: { spaceId: "space-riley" },

@@ -30,6 +30,7 @@ import {
   securityEventRetentionDays,
 } from "@rakazo/db";
 import { pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels";
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { cliModelRuntime } from "../../cli-models/runtime.js";
 import { reconcileCloudAgents } from "../../cloud-agents/cloud-agent-service.js";
 import { createIdleComputerSweeper } from "../../computers/computer-idle.js";
@@ -254,10 +255,12 @@ export function createConnectorRuntime(
     ...(overrides.connectors ?? []),
   ]);
   integrationSettings.warmDirectories();
-  const userCloudAgents = new T3CodeConnections(prisma, mcpOAuth, {
-    ...network,
-    allowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
-  });
+  const userCloudAgents = pilotEnabled()
+    ? undefined
+    : new T3CodeConnections(prisma, mcpOAuth, {
+        ...network,
+        allowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
+      });
   return {
     mcpOAuth,
     mcpOAuthDefaults,
@@ -478,11 +481,14 @@ export function createRunReconciler(
             await teamChat.sweepStalled();
           }
         : undefined,
-    reconcileModelCredits: createModelCreditReconciler({
-      prisma,
-      lookup: deploymentModelUsageLookup(),
-      lookupForOffering: (offering) => modelCreditUsageLookup(prisma, deps.secretStore, offering),
-    }),
+    reconcileModelCredits: pilotEnabled()
+      ? undefined
+      : createModelCreditReconciler({
+          prisma,
+          lookup: deploymentModelUsageLookup(),
+          lookupForOffering: (offering) =>
+            modelCreditUsageLookup(prisma, deps.secretStore, offering),
+        }),
     reconcileStrategicInitiatives: createStrategicInitiativeReconciler({
       prisma,
       jobs,

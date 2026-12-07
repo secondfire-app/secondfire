@@ -163,14 +163,110 @@ Ogni percorso Git conta una sola volta. Le unioni storiche misurano il trapianto
 
 ## Modelli aziendali sulle stesse basi
 
-Ho ripreso i tre alberi della correzione di Johnny, rifatto il trapianto con indici Git temporanei e rieseguito `git merge-tree --write-tree --name-only --no-messages <trapianto> 1fda55a92`. Ciascun percorso conta una volta. Tutte le unioni storiche escono con codice 1. Le prove funzionali girano sulla base attuale.
+Ho ripreso i tre alberi della correzione di Johnny e ricontato anche il punto di partenza. Ho applicato il diff binario da `70b21b4b1` con `git apply --3way --cached` in indici temporanei, risolto i blocchi e salvato gli alberi con `git write-tree` e `git commit-tree`. Il trapianto misura il percorso Git. Il collaudo funzionale usa il pilota sulla base attuale.
 
-| Prima del  | Base        | Johnny corretto | Modelli | Differenza | Lockfile | Codice | Cataloghi |
-| ---------- | ----------- | --------------: | ------: | ---------: | -------: | -----: | --------: |
-| 30/11/2026 | `f3fa7c2e4` |              10 |       9 |         −1 |        1 |      8 |         0 |
-| 23/11/2026 | `c37b382a4` |              12 |      12 |          0 |        1 |     11 |         0 |
-| 15/11/2026 | `b7226f70a` |              23 |      25 |         +2 |        1 |     24 |         0 |
+| Prima del | Base | Johnny corretto | Modelli corretti | Differenza | Lockfile | Altri file | Cataloghi |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 30/11/2026 | `f3fa7c2e4` | 10 | 17 | +7 | 1 | 16 | 0 |
+| 23/11/2026 | `c37b382a4` | 12 | 26 | +14 | 1 | 25 | 0 |
+| 15/11/2026 | `b7226f70a` | 23 | 38 | +15 | 1 | 37 | 0 |
 
-Il 30 novembre escono la route delle chat e il contratto. Entra il salvataggio del modello dell’agente. Il 23 novembre la route delle chat resta in conflitto per l’invio a Johnny, esce il contratto e entra il salvataggio del modello. Il 15 novembre esce il contratto storico `domain.ts`. Entrano voce, salvataggio del modello e selezione nell’esecutore. La route delle chat resta in conflitto per l’invio.
+Il 30 novembre escono la route delle chat e il contratto del riepilogo. Il 23 e il 15 la route storica conserva l’invio a Johnny, presente solo in quegli alberi precedenti. Sul 15 novembre il contratto aggregato `domain.ts` perde il campo di Johnny e riceve lo stato vocale. Sul ramo attuale `routes/threads.ts` e `contracts/src/threads/thread.ts` sono identici a `1fda55a92`. L’avvio di Johnny si collega nella sessione.
 
-Sul 15 novembre ho adattato i trasporti del telefono e della voce e ho messo l’avvio di Johnny in `app.ts` e la riserva in `executor.ts`, i punti che allora ospitavano quei flussi. Il selettore permanente usa una preferenza del compositore che quella versione non aveva ancora. Sul ramo attuale non restano cambiamenti alla route e al contratto dello stato della chat.
+Sul 15 novembre ho riportato l’aggancio di sessione in `app.ts`, scelta e riserva in `executor.ts`, e spostato le protezioni di voce, dettatura, media, agenti remoti e risolutori nei percorsi dell’epoca. I servizi assenti su una base restano esclusi dal suo trapianto. Per gli altri blocchi del diff ho conservato i cambiamenti distinti dell’albero storico e preso il lato corretto nelle sovrapposizioni. I percorsi sotto sono quelli che Git segnala durante l’aggiornamento alla base attuale, compresi quelli rinominati.
+
+Per ripetere, impostare `GIT_INDEX_FILE` su un file temporaneo per ogni base. Caricare il commit Johnny con `git read-tree`, poi applicare il diff di ogni percorso con `git apply --3way --cached`. Per i blocchi sovrapposti, usare le tre versioni dell’indice e risolvere come sopra. Il comando finale per ognuno dei sei commit è `git merge-tree --write-tree --name-only --no-messages <commit> 1fda55a92`. Tutti e sei escono con codice 1. Il controllo della testa corrente contro `rakazo-ufficiale/main` esce con codice 0.
+
+I sei diff risolti e l’output Git completo sono conservati con gli artefatti della misura del 7 dicembre. Per ricostruire gli alberi senza i rami temporanei, partire da ciascuna base storica, applicare prima il diff `<giorno>-johnny.patch` e poi `<giorno>-modelli.patch`, con un commit locale dopo ciascuna applicazione.
+
+### Percorsi segnalati
+
+**30 novembre** · Johnny `9f6462644`, Modelli `33bdd8361`
+
+- `apps/api/src/app.ts`
+- `apps/api/src/auth/request-session.ts`
+- `apps/api/src/calls/voice.ts`
+- `apps/api/src/routes/bots.ts`
+- `apps/api/src/routes/context.ts`
+- `apps/api/src/routes/models.ts`
+- `apps/mobile/components/thread/thread-screen.tsx`
+- `apps/mobile/lib/calls/incoming-calls.ts`
+- `apps/web/src/pages/shell/composer/chat-composer-area.tsx`
+- `packages/adapters/src/memory/memory-provider-factory.ts`
+- `packages/adapters/src/messaging/team-chat/team-chat-judge.ts`
+- `packages/adapters/src/models/model-selection.ts`
+- `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts`
+- `packages/adapters/src/runs/assembly/run-assembly-records.ts`
+- `packages/adapters/src/runs/tools/run-tools.ts`
+- `packages/contracts/src/spaces/space.ts`
+- `pnpm-lock.yaml`
+
+**23 novembre** · Johnny `bbc1d130a`, Modelli `354edf933`
+
+- `apps/api/src/app.ts`
+- `apps/api/src/auth/request-session.ts`
+- `apps/api/src/calls/voice.ts`
+- `apps/api/src/routes/bots.ts`
+- `apps/api/src/routes/context.ts`
+- `apps/api/src/routes/models.ts`
+- `apps/api/src/routes/threads.ts`
+- `apps/api/src/threads/thread-image-admission.ts`
+- `apps/mobile/components/thread/thread-screen.tsx`
+- `apps/mobile/lib/calls/incoming-calls.ts`
+- `apps/mobile/lib/calls/voice-call-entry.ts`
+- `apps/mobile/lib/thread/thread-voice.test.tsx`
+- `apps/web/src/lib/calls/dictation.ts`
+- `apps/web/src/pages/shell/composer/chat-composer-area.tsx`
+- `apps/web/vite.config.ts`
+- `packages/adapters/src/memory/memory-provider-factory.ts`
+- `packages/adapters/src/messaging/team-chat/team-chat-judge.ts`
+- `packages/adapters/src/models/model-selection.ts`
+- `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts`
+- `packages/adapters/src/runs/assembly/run-assembly-records.ts`
+- `packages/adapters/src/runs/assembly/run-routines.ts`
+- `packages/adapters/src/runs/assembly/run-runtime.ts`
+- `packages/adapters/src/runs/tools/run-tools.ts`
+- `packages/adapters/src/runs/turn/run-model.ts`
+- `packages/contracts/src/spaces/space.ts`
+- `pnpm-lock.yaml`
+
+**15 novembre** · Johnny `be9611d6e`, Modelli `35accc44e`
+
+- `apps/api/src/app.ts`
+- `apps/api/src/calls/voice.ts`
+- `apps/api/src/models/model-credentials.ts`
+- `apps/api/src/routes/account.ts`
+- `apps/api/src/routes/bots.ts`
+- `apps/api/src/routes/context.ts`
+- `apps/api/src/routes/models.ts`
+- `apps/api/src/routes/shared.ts`
+- `apps/api/src/routes/threads.ts`
+- `apps/api/src/threads/thread-target.ts`
+- `apps/mobile/app/bot-settings.tsx`
+- `apps/mobile/components/thread/thread-screen.tsx`
+- `apps/mobile/lib/api/api-live.ts`
+- `apps/mobile/lib/calls/incoming-calls.ts`
+- `apps/mobile/lib/calls/voice-call-entry.ts`
+- `apps/mobile/lib/roster-signals.ts`
+- `apps/mobile/lib/voice/voice.ts`
+- `apps/web/src/lib/calls/dictation.ts`
+- `apps/web/src/pages/NavLinkPage.tsx`
+- `apps/web/src/pages/Shell.tsx`
+- `apps/web/src/pages/shell/composer/use-composer-actions.ts`
+- `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx`
+- `apps/web/vite.config.ts`
+- `packages/adapters/src/cloud-agents/cloud-agent-factory.ts`
+- `packages/adapters/src/executor.ts`
+- `packages/adapters/src/media-generation-factory.ts`
+- `packages/adapters/src/memory-provider-factory.ts`
+- `packages/adapters/src/messaging/team-chat/team-chat-judge.ts`
+- `packages/adapters/src/models/model-selection.ts`
+- `packages/adapters/src/run-model.ts`
+- `packages/adapters/src/run-tools.ts`
+- `packages/adapters/src/runs/assembly/run-routines.ts`
+- `packages/adapters/src/runs/assembly/run-runtime.ts`
+- `packages/adapters/src/runtime/pi/models/pi-local-provider.ts`
+- `packages/contracts/src/domain.ts`
+- `packages/contracts/src/rpc.ts`
+- `packages/db/src/threads/events.ts`
+- `pnpm-lock.yaml`
