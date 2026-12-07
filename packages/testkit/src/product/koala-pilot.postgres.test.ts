@@ -571,10 +571,16 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         ),
       ).rejects.toThrow(/row-level security/);
 
-      const koala = (route: string, method: string, cookie: string, input?: unknown) =>
+      const koala = (
+        route: string,
+        method: string,
+        cookie: string,
+        input?: unknown,
+        spaceId = inside.id,
+      ) =>
         app.app.request(`/api/koala-pilot/${route}`, {
           method,
-          headers: headers(cookie),
+          headers: headers(cookie, spaceId),
           ...(input === undefined ? {} : { body: JSON.stringify(input) }),
         });
       async function upload(name: string) {
@@ -606,6 +612,53 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       expect(await (await koala(`documents/${privateFile}`, "GET", member.cookie)).json()).toEqual({
         level: "privato",
       });
+      for (const [reader, canChangeLevel] of [
+        [member, true],
+        [admin, true],
+        [orgOwner, false],
+      ] as const) {
+        const levels = await koala("levels-and-approvals", "GET", reader.cookie);
+        expect(levels.status).toBe(200);
+        expect(await levels.json()).toMatchObject({
+          documents: expect.arrayContaining([
+            { id: privateFile, name: "appunti.txt", level: "privato", canChangeLevel },
+          ]),
+        });
+      }
+      const refusedLevel = await koala(`documents/${privateFile}`, "PUT", orgOwner.cookie, {
+        level: "pubblico",
+      });
+      expect(refusedLevel.status).toBe(403);
+      const guestFile = await db.artifact.create({
+        data: {
+          spaceId: outside.id,
+          userId: guest.user.id,
+          name: "promemoria.txt",
+          mimeType: "text/plain",
+          size: 12,
+          hash: "fake-hash",
+          storageKey: "fake-storage-key",
+        },
+      });
+      const guestLevels = await koala(
+        "levels-and-approvals",
+        "GET",
+        guest.cookie,
+        undefined,
+        outside.id,
+      );
+      expect(guestLevels.status).toBe(200);
+      expect(await guestLevels.json()).toMatchObject({
+        documents: [{ id: guestFile.id, canChangeLevel: false }],
+      });
+      const guestChange = await koala(
+        `documents/${guestFile.id}`,
+        "PUT",
+        guest.cookie,
+        { level: "pubblico" },
+        outside.id,
+      );
+      expect(guestChange.status).toBe(403);
       expect(
         (await koala("model-levels/riservato", "PUT", admin.cookie, { blocked: true })).status,
       ).toBe(200);
@@ -862,7 +915,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         client: "Studio Betulla",
       });
       expect(await json("projects", "GET", member.cookie, 200)).toMatchObject({
-        projects: [{ id: acero.id }],
+        projects: [{ id: acero.id, canCreatePracticeChat: true }],
       });
       const practice = await json("chats", "POST", member.cookie, 201, {
         name: "Pratica Acero",
@@ -914,6 +967,24 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       });
       const invite = { email: consultant.user.email };
       await json(`chats/${practice.id}/invites`, "POST", member.cookie, 204, invite);
+      await json(`projects/${acero.id}/people/${orgOwner.user.id}`, "PUT", member.cookie, 204);
+      expect(await json("projects", "GET", orgOwner.cookie, 200)).toMatchObject({
+        projects: expect.arrayContaining([
+          expect.objectContaining({ id: acero.id, canCreatePracticeChat: false }),
+        ]),
+      });
+      expect(await json("chats", "GET", orgOwner.cookie, 200)).toMatchObject({
+        chats: expect.arrayContaining([
+          expect.objectContaining({ id: practice.id, canManageInvites: false }),
+        ]),
+      });
+      await json("chats", "POST", orgOwner.cookie, 404, {
+        name: "Altra pratica Acero",
+        projectId: acero.id,
+        practice: true,
+      });
+      await json(`chats/${practice.id}/invites`, "POST", orgOwner.cookie, 404, invite);
+      await json(`projects/${acero.id}/people/${orgOwner.user.id}`, "DELETE", member.cookie, 204);
       await json(`chats/${practice.id}`, "GET", consultant.cookie, 404);
       expect(await json("workspace", "GET", consultant.cookie, 200)).toEqual({
         access: { manage: false, member: false },

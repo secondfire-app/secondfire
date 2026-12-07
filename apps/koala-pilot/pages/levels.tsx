@@ -16,7 +16,7 @@ const statuses = {
   uncertain: "Esito incerto",
 };
 type Data = {
-  documents: (Named & { level: Level })[];
+  documents: (Named & { level: Level; canChangeLevel: boolean })[];
   deliveries: (Named & { destination: string; level: Level; status: keyof typeof statuses })[];
   blocked: { level: Level }[];
 };
@@ -118,18 +118,27 @@ export function Levels({ page, manage }: { page: PilotPage; manage: boolean }) {
         <ul className="space-y-3">
           {documents.map((doc) => (
             <li key={doc.id} className="border-b pb-3">
-              <Picker
-                label={doc.name}
-                value={doc.level}
-                options={levels}
-                onChange={(level) =>
-                  page.write.mutate({
-                    path: `documents/${encodeURIComponent(doc.id)}`,
-                    method: "PUT",
-                    data: { level },
-                  })
-                }
-              />
+              {doc.canChangeLevel ? (
+                <Picker
+                  label={doc.name}
+                  value={doc.level}
+                  options={levels}
+                  onChange={(level) =>
+                    page.write.mutate({
+                      path: `documents/${encodeURIComponent(doc.id)}`,
+                      method: "PUT",
+                      data: { level },
+                    })
+                  }
+                />
+              ) : (
+                <div className="flex flex-wrap justify-between gap-2 text-sm">
+                  <span className="font-medium">{doc.name}</span>
+                  <span className="text-muted-foreground">
+                    {levels.find(({ value }) => value === doc.level)?.label}
+                  </span>
+                </div>
+              )}
             </li>
           ))}
         </ul>

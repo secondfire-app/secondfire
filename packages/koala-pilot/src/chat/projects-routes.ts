@@ -34,7 +34,9 @@ export function mountPilotProjects(app: Hono, deps: ChatDependencies) {
     `${chatPath}/projects`,
     member(async (c) => {
       const projects = await prisma.$queryRaw`
-      SELECT id, name, client_name AS client FROM koala_pilot_projects ORDER BY name, id LIMIT 200
+      SELECT id, name, client_name AS client,
+        koala_pilot_project_manager(id) AS "canCreatePracticeChat"
+      FROM koala_pilot_projects ORDER BY name, id LIMIT 200
     `;
       return c.json({ projects });
     }),

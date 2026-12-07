@@ -4,9 +4,14 @@ import { ActionForm, BodyField, optionsOf, Picker, Result, TextField } from "../
 import type { Named, PilotPage, Workspace } from "../page-data.js";
 import { usePilotRead } from "../page-data.js";
 
-type Project = Named & { client: string | null };
+type Project = Named & { client: string | null; canCreatePracticeChat: boolean };
 type Team = Named & { leaderId: string; agents: (Named & { role: string | null })[] };
-type Room = Named & { practice: boolean; projectId: string | null; teamId: string | null };
+type Room = Named & {
+  practice: boolean;
+  projectId: string | null;
+  teamId: string | null;
+  canManageInvites: boolean;
+};
 type PageProps = { page: PilotPage; workspace: Workspace };
 type Invite = { email: string; accepted: boolean };
 type Source = Named & { versionId: string; version: number; level: string };
@@ -269,7 +274,7 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
   const invites = usePilotRead<{ invites: Invite[] }>(
     page,
     `${path}/invites`,
-    room.practice && workspace.access.member,
+    room.canManageInvites,
   );
   const [replyTo, setReply] = useState<string>();
   const [inviteStatus, setInviteStatus] = useState("");
@@ -404,7 +409,7 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
           </div>
         </details>
       )}
-      {room.practice && workspace.access.member && (
+      {room.canManageInvites && (
         <details>
           <summary className="cursor-pointer">Inviti alla pratica</summary>
           <div className="mt-3 space-y-3">
@@ -491,7 +496,12 @@ export function Chats({ page, workspace }: PageProps) {
   const [projectId, setProject] = useState<string | null>(null);
   const [teamId, setTeam] = useState<string | null>(null);
   const [agentId, setAgent] = useState<string | null>(null);
-  const [practice, setPractice] = useState(true);
+  const [practiceSelected, setPractice] = useState(true);
+  const practiceProjects =
+    projects.data?.projects.filter(({ canCreatePracticeChat }) => canCreatePracticeChat) ?? [];
+  const canCreatePracticeChat = practiceProjects.length > 0;
+  const practice = canCreatePracticeChat && practiceSelected;
+  const selectedProject = practiceProjects.find(({ id }) => id === projectId);
   if (!read.data) return <Result pending={read.isPending} error={read.error} />;
   const room = read.data.chats.find(({ id }) => id === selected);
   const pendingInvite = !room && selected && /^[a-f0-9-]{36}$/i.test(selected);
@@ -526,7 +536,7 @@ export function Chats({ page, workspace }: PageProps) {
             <ActionForm
               page={page}
               label="Apri chat"
-              disabled={practice ? !projectId : !teamId}
+              disabled={practice ? !selectedProject : !teamId}
               submit={async (data) => {
                 const room = (await page.write.mutateAsync({
                   path: "chats",
@@ -534,7 +544,7 @@ export function Chats({ page, workspace }: PageProps) {
                   data: {
                     name: formValue(data, "name"),
                     practice,
-                    projectId: practice ? projectId : undefined,
+                    projectId: practice ? selectedProject?.id : undefined,
                     teamId: practice ? undefined : teamId,
                     agents: practice && agentId ? [agentId] : undefined,
                   },
@@ -543,21 +553,23 @@ export function Chats({ page, workspace }: PageProps) {
               }}
             >
               <TextField name="name" label="Nome" />
-              <Picker
-                label="Tipo di chat"
-                value={practice ? "practice" : "team"}
-                options={[
-                  { value: "practice", label: "Pratica" },
-                  { value: "team", label: "Squadra" },
-                ]}
-                onChange={(value) => setPractice(value === "practice")}
-              />
+              {canCreatePracticeChat && (
+                <Picker
+                  label="Tipo di chat"
+                  value={practice ? "practice" : "team"}
+                  options={[
+                    { value: "practice", label: "Pratica" },
+                    { value: "team", label: "Squadra" },
+                  ]}
+                  onChange={(value) => setPractice(value === "practice")}
+                />
+              )}
               {practice ? (
                 <>
                   <Picker
                     label="Progetto"
-                    value={projectId}
-                    options={optionsOf(projects.data?.projects ?? [])}
+                    value={selectedProject?.id ?? null}
+                    options={optionsOf(practiceProjects)}
                     onChange={setProject}
                   />
                   <Picker

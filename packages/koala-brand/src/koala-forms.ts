@@ -3,8 +3,7 @@ import { convertKoalaAppearance, DEFAULT_KOALA_APPEARANCE } from "./koala-appear
 
 /**
  * The definitive koala (Leonardo, 17 November 2026): faceted fur, a soft nose, four ears,
- * five noses, two fur tones. Every number comes from koala-definitivo.txt; the reference
- * drawings in assets-koala/koala-definitivo are what the tests compare this file with.
+ * five noses, two fur tones. Every number comes from koala-definitivo.txt.
  */
 
 /** The 56 x 56 grid sits inside a tile of 65.333: the koala fills 86% of the side. */

@@ -2,7 +2,7 @@ import type { Hono } from "hono";
 import * as z from "zod";
 import type { ChatDependencies } from "./chat/http.js";
 import { chatPath, chatRequest, parseBody, resourceId } from "./chat/http.js";
-import { requireManager } from "./data-levels.js";
+import { canChangeDocumentLevel, requireManager } from "./data-levels.js";
 import {
   companyModelLabel,
   configuredLocalModels,
@@ -95,7 +95,8 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
     member(async (c, actor) => {
       const [documents, deliveries, blocked] = await Promise.all([
         prisma.$queryRaw`
-        SELECT a.id, a.name, COALESCE(l.level, 'privato')::text AS level
+        SELECT a.id, a.name, COALESCE(l.level, 'privato')::text AS level,
+          ${canChangeDocumentLevel} AS "canChangeLevel"
         FROM artifacts a LEFT JOIN koala_document_levels l ON l.artifact_id = a.id
         WHERE a."spaceId" = ${actor.spaceId} ORDER BY a."createdAt" DESC, a.id LIMIT 100
       `,

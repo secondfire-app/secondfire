@@ -54,7 +54,8 @@ export function mountPilotChats(
       const chats = await prisma.$queryRaw`
       SELECT id, name, practice,
         CASE WHEN koala_pilot_project_reader(project_id) THEN project_id END AS "projectId",
-        CASE WHEN koala_pilot_insider(space_id) THEN team_id END AS "teamId"
+        CASE WHEN koala_pilot_insider(space_id) THEN team_id END AS "teamId",
+        (practice AND koala_pilot_chat_manager(id)) AS "canManageInvites"
       FROM koala_pilot_chats ORDER BY name, id LIMIT 200
     `;
       return c.json({ chats });

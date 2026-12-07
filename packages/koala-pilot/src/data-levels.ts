@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { recordAuditEvent, runAsTenant, storedMessageBlocks } from "@rakazo/db";
+import { Prisma, recordAuditEvent, runAsTenant, storedMessageBlocks } from "@rakazo/db";
 import * as z from "zod";
 import { readPilotSpaceRules } from "./chat/content.js";
 import type { JohnnyEvents } from "./johnny/cases.js";
@@ -51,10 +51,14 @@ export async function visibleArtifact(prisma: Pick<PrismaClient, "$queryRaw">, i
   return artifact;
 }
 
+export const canChangeDocumentLevel = Prisma.sql`
+  (koala_pilot_insider(a."spaceId")
+    AND (a."userId" = koala_pilot_actor_user() OR koala_pilot_manages(a."spaceId")))
+`;
+
 export async function setDocumentLevel(prisma: PrismaClient, id: string, level: DataLevel) {
   const [allowed] = await prisma.$queryRaw<{ allowed: boolean }[]>`
-    SELECT ("userId" = koala_pilot_actor_user() OR koala_pilot_manages("spaceId")) AS allowed
-    FROM artifacts WHERE id = ${id}
+    SELECT ${canChangeDocumentLevel} AS allowed FROM artifacts a WHERE a.id = ${id}
   `;
   if (!allowed?.allowed)
     throw new PilotPermissionError(
