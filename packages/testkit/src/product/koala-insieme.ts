@@ -9,13 +9,14 @@ import { startModelEmulator } from "../model-emulator.js";
 
 const [dir, screenshots, phase] = process.argv.slice(2);
 assert(dir && screenshots && phase && /^[a-z0-9-]+$/.test(phase));
+const screenshotDir = resolve(screenshots);
 const [apiPort, webPort] = readFileSync(join(dir, "ports"), "utf8").trim().split(" ");
 const [inside, outside] = readFileSync(join(dir, "spaces"), "utf8").trim().split(" ");
 assert(apiPort && webPort && inside && outside);
 const origin = `http://127.0.0.1:${webPort}`;
 const apiOrigin = `http://127.0.0.1:${apiPort}`;
-const db = process.env.DATABASE_MIGRATION_URL;
-assert(db?.startsWith("postgresql://pilot_owner@127.0.0.1:"));
+const db = process.env.DATABASE_MIGRATION_URL ?? "";
+assert(db.startsWith("postgresql://pilot_owner@127.0.0.1:"));
 const sql = (query: string, value: string) =>
   execFileSync("psql", [db, "-XAt", "-v", "ON_ERROR_STOP=1", "-v", `value=${value}`], {
     input: query,
@@ -50,7 +51,7 @@ const model = await startModelEmulator({
 const configuredModel = (id: string, label: string) => ({
   label,
   provider: "local",
-  method: "consumption",
+  method: "consumption" as const,
   upstream: model.baseUrl,
   upstreamModel: id,
   token: "fixture-model-key",
@@ -393,7 +394,7 @@ try {
     "INSIEME Johnny: consegna, presa in carico e risposta in chat tramite i comandi della regia.",
   );
 
-  mkdirSync(screenshots, { recursive: true });
+  mkdirSync(screenshotDir, { recursive: true });
   for (const [size, viewport, colorScheme] of [
     ["computer", { width: 1280, height: 900 }, "light"],
     ["telefono", { width: 390, height: 844 }, "dark"],
@@ -429,7 +430,7 @@ try {
       );
       assert.deepEqual(errors, []);
       await page.screenshot({
-        path: join(screenshots, `insieme-${phase}-${name}-${size}-${colorScheme}.png`),
+        path: join(screenshotDir, `insieme-${phase}-${name}-${size}-${colorScheme}.png`),
         animations: "disabled",
       });
     }
