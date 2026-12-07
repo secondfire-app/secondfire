@@ -6,7 +6,9 @@ La prova ha fatto parlare l’agente **Cedro** con un modello finto, su una copi
 
 Sul web si apre la Guida come pagina a parte. Ho verificato la pagina e l’italiano in tema chiaro e scuro. Il collegamento e le concessioni del modello sono disponibili via API per questa prova. Il pannello di gestione e la voce Guida nelle app native fanno parte del lavoro rimanente.
 
-La prova modifica **13 file dell’originale**, con **7 agganci nel codice** e 6 file di dipendenze o prova. I cataloghi sono quelli dell’originale. La testa ufficiale del 7 dicembre coincide ancora con la base. Il controllo dà zero conflitti con la base e restano **zero aggiornamenti misurabili**. Il confronto con i 26–70 conflitti dei giri brevi precedenti va fatto sulle prossime teste.
+La prova modifica **13 file dell’originale**, con **7 agganci nel codice** e 6 file di dipendenze o prova. I cataloghi sono quelli dell’originale. La testa ufficiale del 7 dicembre coincide ancora con la base. Il controllo dà zero conflitti con la base e la prima misura su un aggiornamento successivo resta da fare.
+
+Ho rimesso lo stesso pilota su tre versioni di novembre e le ho fatte avanzare fino alla base attuale. Sono emersi **2, 4 e 8 file in conflitto**. In ogni giro uno era il lockfile delle dipendenze. Prima di simulare le unioni sono servite rispettivamente **7, 26 e 49 righe di adattamento**. Nei giri brevi del Koala di oggi si erano contati **26–70 conflitti**. La misura riguarda le funzioni del pilota. [Misura delle unioni](./misura.md)
 
 **Stima aggiornata per arrivare al passaggio: 11–17 giri futuri.** Un giro consegna una parte provabile. Il pilota delimita i primi agganci, mentre chat, pratiche, permessi completi e parità delle app richiedono ancora verifiche proprie.
 
