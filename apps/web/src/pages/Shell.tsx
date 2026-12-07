@@ -782,7 +782,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
             onBotSaved={(updated) =>
               setBots((current) => current.map((bot) => (bot.id === updated.id ? updated : bot)))
             }
-            phoneCallsEnabled={bootstrapMe?.phoneCallsEnabled === true}
+            space={bootstrapMe}
             dictationTranscribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
             artifactTarget={view.artifactTarget}
             mentionTargets={composerMentionTargets}

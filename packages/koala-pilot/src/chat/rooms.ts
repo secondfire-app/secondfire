@@ -25,6 +25,7 @@ export async function roomMessages(
   chatId: string,
   limit: number,
   messageId?: string,
+  reviewSince?: Date,
 ) {
   const rows = await prisma.$queryRaw<
     {
@@ -43,6 +44,8 @@ export async function roomMessages(
       reply_id AS "replyTo", created_at AS "createdAt", level::text, citations
     FROM koala_pilot_chat_messages WHERE chat_id = ${chatId}::uuid
       AND (${messageId ?? null}::uuid IS NULL OR id = ${messageId ?? null}::uuid)
+      AND (${reviewSince ?? null}::timestamptz IS NULL OR
+        (created_at >= ${reviewSince ?? null}::timestamptz AND level <> 'riservato' AND cardinality(citations) = 0))
     ORDER BY created_at DESC, id DESC LIMIT ${limit}
   `;
   const content = chatContent(prisma, actor);

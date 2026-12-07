@@ -3,12 +3,15 @@ import type {
   AgentSkillCatalogEntry,
   Bot,
   Group,
+  NavLink,
   ThreadMessage,
   ThreadSnapshot,
 } from "@rakazo/contracts";
 import { messageAuthorName } from "@rakazo/core";
 import type { ComponentProps } from "react";
+import { lazy, Suspense } from "react";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
+import { watchJohnny } from "../chat/watch-johnny";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
 import { Composer } from "./composer";
@@ -16,6 +19,7 @@ import { ComposerModelPicker } from "./composer-model-picker";
 import type { useComposerActions } from "./use-composer-actions";
 
 type ComposerProps = ComponentProps<typeof Composer>;
+const JohnnyStatus = lazy(() => import("@rakazo/koala-pilot-guide/johnny-status"));
 
 /** The open chat's composer, under the transcript, with the teaching notice above it. */
 export function ChatComposerArea({
@@ -33,7 +37,7 @@ export function ChatComposerArea({
   sendColors,
   modelPicker,
   onBotSaved,
-  phoneCallsEnabled,
+  space,
   dictationTranscribe,
   artifactTarget,
   mentionTargets,
@@ -62,7 +66,7 @@ export function ChatComposerArea({
     "bot" | "disabled" | "onSaved" | "onConnect"
   > | null;
   onBotSaved: (bot: Bot) => void;
-  phoneCallsEnabled: boolean;
+  space?: { spaceId: string; navLinks?: NavLink[]; phoneCallsEnabled?: boolean } | null;
   dictationTranscribe: boolean | undefined;
   artifactTarget: ArtifactTarget;
   mentionTargets: ComposerProps["mentionTargets"];
@@ -83,9 +87,22 @@ export function ChatComposerArea({
     });
   const replyTargetName = replyTarget ? authorOf(replyTarget) : undefined;
   const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;
+  const johnnySpaceId = space?.navLinks?.some(({ id }) => id === "koala-officina")
+    ? space.spaceId
+    : undefined;
   return (
     // Let messages continue behind the composer's rounded top corners.
     <div className="pointer-events-none relative z-30 -mt-7">
+      {johnnySpaceId && activeSnapshot?.threadId && (
+        <Suspense fallback={null}>
+          <JohnnyStatus
+            key={activeSnapshot.threadId}
+            spaceId={johnnySpaceId}
+            threadId={activeSnapshot.threadId}
+            watch={watchJohnny}
+          />
+        </Suspense>
+      )}
       {recordingSkill ? (
         <div className="pointer-events-auto bg-background px-6 pb-2 text-center text-body-sm text-destructive">
           <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
@@ -140,7 +157,7 @@ export function ChatComposerArea({
         onRemoveAttachment={composer.removeAttachment}
         onSend={composer.sendMessage}
         onStop={composer.stopRun}
-        phoneCallsEnabled={phoneCallsEnabled}
+        phoneCallsEnabled={space?.phoneCallsEnabled === true}
         dictationTranscribe={dictationTranscribe}
         artifactTarget={artifactTarget}
         replyTarget={replyTarget}

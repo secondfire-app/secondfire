@@ -4,6 +4,12 @@ import { nativeCalendarDeviceDigest } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { AttachmentValidationError, ClientError, MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
+import {
+  johnnyMessageKind,
+  keepNativeJohnnyMessage,
+  changed as notifyJohnny,
+  prepareNativeCase,
+} from "@rakazo/koala-pilot/johnny";
 import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import type { RouterDeps } from "../router.js";
 import { botsRunOwnModels, modelSetup } from "../routes/shared.js";
@@ -33,8 +39,12 @@ export async function sendAsUser(
   startRoutines?: Parameters<typeof sendThreadMessage>[5],
   nativeSessionId?: string,
 ) {
-  const setup = await modelSetup(deps, actor);
   const target = await resolveThreadTarget(deps.prisma, actor, input);
+  const chat = { kind: "native" as const, id: target.threadId };
+  const johnny = await johnnyMessageKind(deps.prisma, actor, chat, input);
+  if (johnny === "follow" && !startRoutines && !input.mentions?.length)
+    return keepNativeJohnnyMessage(deps, actor, chat, input, johnny);
+  const setup = await modelSetup(deps, actor);
   // A bot with its own runnable model needs no main model, and stopping work needs none.
   const replied =
     target.kind === "group" ? await replyParentBotId(deps.prisma, target, input) : undefined;
@@ -42,6 +52,7 @@ export async function sendAsUser(
     setup.needsModel &&
     !(await botsRunOwnModels(deps, actor, sendTargetBotIds(target, input, replied)));
   if (noModel && !isStopMessage(input)) {
+    if (johnny && !startRoutines) return keepNativeJohnnyMessage(deps, actor, chat, input, johnny);
     throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
   }
   if (target.kind === "bot") {
@@ -53,7 +64,8 @@ export async function sendAsUser(
     ? { provider: deps.env.defaultProvider, model: deps.env.defaultModel }
     : null;
   const deviceKey = nativeSessionId && target.kind === "bot" && input.nativeCalendarDeviceKey;
-  return sendThreadMessage(
+  const saveJohnny = johnny && prepareNativeCase(deps.prisma, actor, chat, input, johnny);
+  const sent = await sendThreadMessage(
     {
       ...deps,
       maxAttachmentsPerMessage: deps.env.maxAttachmentsPerMessage,
@@ -75,13 +87,21 @@ export async function sendAsUser(
       nativeCalendarDeviceDigest: deviceKey ? nativeCalendarDeviceDigest(deviceKey) : undefined,
     },
     takeoverReleaser(deps, actor, target),
-    startRoutines,
+    saveJohnny
+      ? async (tx) => {
+          const runs = await startRoutines?.(tx);
+          await saveJohnny(tx);
+          return runs ?? [];
+        }
+      : startRoutines,
   ).catch((error: unknown) => {
     if (error instanceof AttachmentValidationError) {
       throw new ClientError("BAD_REQUEST", error.message);
     }
     throw error;
   });
+  if (saveJohnny) await notifyJohnny(deps.events, actor);
+  return sent;
 }
 
 /** Thread events after which a task may read differently. Progress and activity change nothing. */

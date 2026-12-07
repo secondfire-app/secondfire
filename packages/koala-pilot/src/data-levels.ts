@@ -5,6 +5,8 @@ import type { PrismaClient } from "@rakazo/db";
 import { recordAuditEvent, runAsTenant, storedMessageBlocks } from "@rakazo/db";
 import * as z from "zod";
 import { readPilotSpaceRules } from "./chat/content.js";
+import type { JohnnyEvents } from "./johnny/cases.js";
+import { withJohnnyTurn } from "./johnny/turn-tools.js";
 import { readMemoryRules } from "./memory/entries.js";
 import { pilotMemoryRunAllowed, withMemoryTurnTools } from "./memory/turn-tools.js";
 import { canUsePilotModel } from "./model-grants.js";
@@ -110,6 +112,7 @@ type ChatModelScope = {
   runId: string;
   actor: PilotActor;
   practice: boolean;
+  hasOutsideContent: () => boolean;
   level: () => DataLevel;
   check: () => Promise<void>;
   onMemoryRead: (level: DataLevel, version?: string) => string | undefined;
@@ -145,7 +148,11 @@ function chatModelPolicy(request: AgentRunRequest) {
   return scope?.runId === request.runId ? scope : undefined;
 }
 
-export function pilotRuntimeWithPermissions(prisma: PrismaClient, runtime: AgentRuntime) {
+export function pilotRuntimeWithPermissions(
+  prisma: PrismaClient,
+  runtime: AgentRuntime,
+  events?: JohnnyEvents,
+) {
   if (!pilotEnabled()) return runtime;
   const withRules: AgentRuntime = {
     describe: () => runtime.describe(),
@@ -192,8 +199,9 @@ export function pilotRuntimeWithPermissions(prisma: PrismaClient, runtime: Agent
               },
             }
           : undefined;
+      const prepared = withMemoryTurnTools(prisma, { ...request, instructions }, memory);
       yield* runtime.run(
-        withMemoryTurnTools(prisma, { ...request, instructions }, memory),
+        actor ? await withJohnnyTurn(prisma, events, prepared, actor, chat) : prepared,
         context,
       );
     },

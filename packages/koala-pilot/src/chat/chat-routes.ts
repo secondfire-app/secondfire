@@ -3,6 +3,8 @@ import type { AgentRuntime } from "@rakazo/adapter-kit";
 import type { Hono } from "hono";
 import * as z from "zod";
 import { PilotPermissionError, requireManager } from "../data-levels.js";
+import type { JohnnyEvents } from "../johnny/cases.js";
+import { changed, johnnyMessageKind, openCase } from "../johnny/cases.js";
 import { mountPilotAnswers } from "./answers.js";
 import { chatContent } from "./content.js";
 import type { ChatDependencies } from "./http.js";
@@ -37,7 +39,10 @@ const chatSchema = z
         people.length === 0),
   );
 
-export function mountPilotChats(app: Hono, deps: ChatDependencies & { runtime: AgentRuntime }) {
+export function mountPilotChats(
+  app: Hono,
+  deps: ChatDependencies & { runtime: AgentRuntime; events: JohnnyEvents },
+) {
   const { prisma } = deps;
   const member = chatRequest(deps);
   const participant = chatRequest(deps, true);
@@ -151,10 +156,18 @@ export function mountPilotChats(app: Hono, deps: ChatDependencies & { runtime: A
         chatId,
         body,
       );
-      await prisma.$executeRaw`
-      INSERT INTO koala_pilot_chat_messages (id, chat_id, author_id, author_name, body, reply_id)
-      VALUES (${id}::uuid, ${chatId}::uuid, ${actor.userId}, ${actor.name}, ${sealed}, ${replyTo ?? null}::uuid)
-    `;
+      const forwarded = await prisma.$transaction(async (tx) => {
+        const chat = { id: chatId, kind: "room" as const };
+        const kind = await johnnyMessageKind(tx, actor, chat, { text: body });
+        await tx.$executeRaw`
+          INSERT INTO koala_pilot_chat_messages (id, chat_id, author_id, author_name, body, reply_id)
+          VALUES (${id}::uuid, ${chatId}::uuid, ${actor.userId}, ${actor.name}, ${sealed}, ${replyTo ?? null}::uuid)
+        `;
+        return (
+          kind && openCase(tx, prisma, actor, chat, { kind, text: body, source: `message:${id}` })
+        );
+      });
+      if (forwarded) await changed(deps.events, actor);
       return c.json({ id, body, replyTo }, 201);
     }),
   );

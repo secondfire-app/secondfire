@@ -9,6 +9,9 @@ import {
   pilotModelLevelBlocked,
   runPilotChatModel,
 } from "../data-levels.js";
+import { followState } from "../johnny/cases.js";
+import { johnnyEnabled } from "../johnny/protocol.js";
+import { recordJohnnyRoomFailure } from "../johnny/review.js";
 import { canUsePilotModel } from "../model-grants.js";
 import { chatAnswerInstructions } from "./answer.prompt.js";
 import { chatContent } from "./content.js";
@@ -47,6 +50,14 @@ export function mountPilotAnswers(
     participant(async (c, actor) => {
       const chatId = pathId(c, "chat");
       const room = await visibleRoom(prisma, chatId);
+      const follow = johnnyEnabled()
+        ? await followState(prisma, { id: chatId, kind: "room" })
+        : undefined;
+      if (follow?.table && !follow.acknowledged)
+        throw new PilotPermissionError(
+          "FORBIDDEN",
+          "Conferma «Ho capito» prima di scrivere al tavolo.",
+        );
       const input = await parseBody(c, answerSchema);
       const agents = await prisma.$queryRaw<
         Agent[]
@@ -149,43 +160,54 @@ export function mountPilotAnswers(
         AbortSignal.timeout(30_000),
       ]);
       const citations = new Set(sourceIds);
+      let outsideContent = Boolean(
+        sources.length || history.some(({ citations }) => citations.length),
+      );
       let answer: string | undefined;
-      for await (const event of runPilotChatModel(
-        deps.runtime,
-        {
-          actor,
-          practice: room.practice,
-          level: () => level,
-          check,
-          onMemoryRead(sourceLevel, version) {
-            level = maximumDataLevel([level, sourceLevel]);
-            if (!version) return;
-            citations.add(version);
-            return `[${[...citations].indexOf(version) + 1}]`;
+      try {
+        for await (const event of runPilotChatModel(
+          deps.runtime,
+          {
+            actor,
+            practice: room.practice,
+            hasOutsideContent: () => outsideContent,
+            level: () => level,
+            check,
+            onMemoryRead(sourceLevel, version) {
+              outsideContent = true;
+              level = maximumDataLevel([level, sourceLevel]);
+              if (!version) return;
+              citations.add(version);
+              return `[${[...citations].indexOf(version) + 1}]`;
+            },
           },
-        },
-        {
-          botId,
-          threadId: chatId,
-          runId: id,
-          model: { provider: "local", id: modelId, maxTokens: 1024, billing: "organization" },
-          instructions: chatAnswerInstructions,
-          prompt: wirePrompt,
-          history: [],
-          tools: [],
-          onUsage,
-          allowSilentEmpty: true,
-          usageOperationKind: "answer",
-        },
-        { ...payer, operationId: id, traceId: id, signal },
-      )) {
-        if (event.type === "usage" && !event.accounted) await onUsage(event);
-        if (event.type === "done") answer = event.text?.trim();
+          {
+            botId,
+            threadId: chatId,
+            runId: id,
+            model: { provider: "local", id: modelId, maxTokens: 1024, billing: "organization" },
+            instructions: chatAnswerInstructions,
+            prompt: wirePrompt,
+            history: [],
+            tools: [],
+            onUsage,
+            allowSilentEmpty: true,
+            usageOperationKind: "answer",
+          },
+          { ...payer, operationId: id, traceId: id, signal },
+        )) {
+          if (event.type === "usage" && !event.accounted) await onUsage(event);
+          if (event.type === "done") answer = event.text?.trim();
+        }
+        signal.throwIfAborted();
+        await check();
+        if (!answer)
+          throw new PilotPermissionError("CONFLICT", "L’agente non ha restituito una risposta.");
+      } catch (error) {
+        if (follow && !c.req.raw.signal.aborted)
+          await recordJohnnyRoomFailure(prisma, actor, id).catch(() => undefined);
+        throw error;
       }
-      signal.throwIfAborted();
-      await check();
-      if (!answer)
-        throw new PilotPermissionError("CONFLICT", "L’agente non ha restituito una risposta.");
       await saveAnswer(prisma, actor, chatId, {
         id,
         botId,

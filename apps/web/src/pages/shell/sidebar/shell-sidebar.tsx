@@ -3,6 +3,7 @@ import type { Bot, Group, NavLink, SwitchableAccount } from "@rakazo/contracts";
 import { MAX_SIGNED_IN_ACCOUNTS } from "@rakazo/contracts";
 import { accountDisplay } from "@rakazo/core";
 import { formatBillingDate } from "@rakazo/i18n/billing";
+import { OfficinaLink } from "@rakazo/koala-pilot-guide/officina-link";
 import {
   Button,
   InputGroup,
@@ -306,7 +307,17 @@ export function ShellSidebar({
               }}
             />
           ) : (
-            roster
+            <>
+              {!mini && navLinks.some(({ id }) => id === "koala-officina") && (
+                <OfficinaLink
+                  onOpen={() => {
+                    setMobileOpen(false);
+                    navigate("/app/x/koala-officina");
+                  }}
+                />
+              )}
+              {roster}
+            </>
           )}
         </div>
         {/* One height limit for every shelf, so open shelves never squeeze out the chat list. */}
@@ -449,7 +460,10 @@ function ShellSidebarFooter({
               }
             : undefined
         }
-        links={navLinks.filter((link) => !desktopBridge() || link.id === "koala-memoria")}
+        links={navLinks.filter(
+          (link) =>
+            link.id !== "koala-officina" && (!desktopBridge() || link.id === "koala-memoria"),
+        )}
         onLink={(link) => {
           setMenuOpen(false);
           closeMobileSidebar();

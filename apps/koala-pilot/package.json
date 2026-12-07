@@ -5,7 +5,10 @@
   "type": "module",
   "exports": {
     ".": "./guide-middleware.ts",
-    "./memory": "./memory-host.tsx"
+    "./memory": "./memory-host.tsx",
+    "./johnny-status": "./johnny-status.tsx",
+    "./officina-link": "./officina-link.tsx",
+    "./officina": "./officina.tsx"
   },
   "dependencies": {
     "@rakazo/ui-web": "workspace:*",

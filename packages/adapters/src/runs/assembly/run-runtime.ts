@@ -322,7 +322,8 @@ export function createRunRuntime(
     pageRevisionRuntime,
     ...executorDeps
   } = deps;
-  const guard = (runtime: AgentRuntime) => pilotRuntimeWithPermissions(deps.prisma, runtime);
+  const guard = (runtime: AgentRuntime) =>
+    pilotRuntimeWithPermissions(deps.prisma, runtime, deps.events);
   const runtime = guard(cliModelRuntime(env, deps.runtime, deps));
   const messagingDelivery = messaging
     ? new MessagingDelivery({

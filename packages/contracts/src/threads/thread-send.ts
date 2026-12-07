@@ -108,12 +108,22 @@ export const threadSendInput = threadSendFields.superRefine((input, ctx) => {
   }
 });
 
-export const threadSendOutput = z.object({
-  taskId: Id,
-  runId: Id,
-  seq: z.number().int(),
-  runIds: z.array(Id).optional(),
-});
+export const threadSendOutput = z.union([
+  z.object({
+    taskId: Id,
+    runId: Id,
+    seq: z.number().int(),
+    runIds: z.array(Id).optional(),
+    personCallOnly: z.undefined().optional(),
+  }),
+  z.object({
+    taskId: z.literal(""),
+    runId: z.literal(""),
+    seq: z.number().int(),
+    runIds: z.array(Id).max(0),
+    personCallOnly: z.literal(true),
+  }),
+]);
 
 /** Without text or attachments, only the routines run and no message is saved. */
 export const threadSendWithRoutinesInput = threadSendFields.safeExtend({

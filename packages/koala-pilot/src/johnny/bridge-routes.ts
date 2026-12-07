@@ -1,0 +1,342 @@
+import { randomUUID } from "node:crypto";
+import { redactSecrets, WakeLatch } from "@rakazo/core";
+import type { PrismaClient } from "@rakazo/db";
+import { runAsTenant } from "@rakazo/db";
+import type { Context, Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { streamSSE } from "hono/streaming";
+import * as z from "zod";
+import { chatContent } from "../chat/content.js";
+import type { ChatDependencies } from "../chat/http.js";
+import { chatRequest, found, parseBody, resourceId, uuid } from "../chat/http.js";
+import { visibleRoom } from "../chat/rooms.js";
+import type { PilotActor } from "../data-levels.js";
+import { PilotPermissionError, requireManager } from "../data-levels.js";
+import type { JohnnyCase, JohnnyEvents } from "./cases.js";
+import {
+  answerCase,
+  changed,
+  chatReadable,
+  followState,
+  postNative,
+  readCases,
+  targetOf,
+} from "./cases.js";
+import { johnnyHeartbeat, johnnyPresenceTtl, johnnyReviewer } from "./protocol.js";
+import {
+  followedTarget,
+  markReview,
+  readFollowedChat,
+  requireReviewer,
+  reviewDay,
+} from "./review.js";
+
+type Dependencies = ChatDependencies & { events: JohnnyEvents };
+const rpcPath = "/rpc/koalaJohnny";
+const reply = z
+  .string()
+  .trim()
+  .min(1)
+  .max(4000)
+  .refine((value) => !value.includes("\u0000"));
+const cleanNote = (note: string) =>
+  [
+    ...note
+      .replace(/[\p{Cc}\p{Cf}\s]/gu, " ")
+      .replace(/ +/g, " ")
+      .trim(),
+  ]
+    .slice(0, 80)
+    .join("");
+
+type Pulse = { checkId: string; requestedAt: Date; source: "button" | "mention" };
+async function pendingReview(prisma: PrismaClient, actor: PilotActor) {
+  const [row] = await prisma.$queryRaw<Pulse[]>`
+    SELECT check_id AS "checkId", requested_at AS "requestedAt", check_source AS source
+    FROM koala_johnny_settings WHERE space_id = ${actor.spaceId} AND review_enabled
+      AND check_state = 'running' AND requested_at > statement_timestamp() - interval '15 minutes'
+  `;
+  return row;
+}
+
+async function caseFrame(prisma: PrismaClient, actor: PilotActor, row: JohnnyCase, origin: string) {
+  const target = targetOf(row);
+  if (
+    !(await runAsTenant({ ...actor, userId: row.requesterId }, () => chatReadable(prisma, target)))
+  )
+    return;
+  const summary = await chatContent(prisma, actor).open(
+    "koala_johnny_cases",
+    row.id,
+    actor.spaceId,
+    row.body,
+  );
+  const title =
+    target.kind === "room"
+      ? (await visibleRoom(prisma, target.id).catch(() => undefined))?.name
+      : undefined;
+  const native =
+    target.kind === "native" &&
+    (await prisma.thread.findFirst({
+      where: { id: target.id },
+      select: { botId: true, groupId: true },
+    }));
+  const link =
+    target.kind === "room"
+      ? `/app/x/koala-officina?tavolo=${target.id}`
+      : native &&
+        (native.groupId
+          ? `/app/g/${native.groupId}`
+          : native.botId
+            ? `/app/${native.botId}`
+            : null);
+  const bot =
+    row.callerBotId &&
+    (await prisma.bot.findFirst({
+      where: { id: row.callerBotId, spaceId: actor.spaceId },
+      select: { name: true },
+    }));
+  return {
+    type: "case",
+    case: {
+      id: row.id,
+      spaceId: actor.spaceId,
+      kind: row.kind === "follow" ? "mention" : row.kind,
+      status: "open",
+      requestedByName: row.requesterName,
+      summary,
+      checked: title ?? "chat Koala",
+      callerName: bot ? bot.name : null,
+      turnRunRef: null,
+      turnAt: null,
+      turnError: null,
+      chatLink: link ? new URL(link, origin).href : null,
+      createdAt: row.createdAt.toISOString(),
+      deliveredAt: row.deliveredAt?.toISOString() ?? null,
+    },
+  };
+}
+
+async function writePresence(prisma: PrismaClient, actor: PilotActor, id: string) {
+  await prisma.$executeRaw`
+    INSERT INTO koala_johnny_connections (id, space_id, user_id, expires_at)
+    VALUES (${id}::uuid, ${actor.spaceId}, ${actor.userId},
+      statement_timestamp() + ${johnnyPresenceTtl} * interval '1 millisecond')
+    ON CONFLICT (id) DO UPDATE SET expires_at = EXCLUDED.expires_at
+  `;
+}
+
+function subscribe(c: Context, actor: PilotActor, deps: Dependencies) {
+  const { prisma, events } = deps;
+  const beat = { type: "heartbeat", everyMs: johnnyHeartbeat };
+  return streamSSE(c, async (stream) => {
+    const id = randomUUID();
+    const abort = new AbortController();
+    stream.onAbort(() => abort.abort());
+    const latch = new WakeLatch();
+    let pending = true;
+    const listen = (async () => {
+      for await (const kind of events.followSpaceChanges?.(actor.spaceId, abort.signal) ?? []) {
+        if (kind !== "johnny") continue;
+        pending = true;
+        latch.wake();
+      }
+    })();
+    void listen.catch(() => abort.abort());
+    const write = (value: object) =>
+      stream.writeSSE({
+        event: "message",
+        data: JSON.stringify({ json: value }),
+      });
+    let lastBeat = 0;
+    try {
+      while (!abort.signal.aborted) {
+        const now = Date.now();
+        if (now >= lastBeat + johnnyHeartbeat) {
+          const session = await deps.sessionActor(c.req.raw);
+          if (session?.userId !== actor.userId || session.spaceId !== actor.spaceId) break;
+          await runAsTenant(actor, async () => {
+            await requireManager(prisma, actor);
+            await writePresence(prisma, actor, id);
+          });
+          if (lastBeat === 0) await changed(events, actor);
+          lastBeat = now;
+          await write(beat);
+        }
+        if (pending) {
+          pending = false;
+          const frames = await runAsTenant(actor, async () => {
+            const rows = await readCases(prisma, actor);
+            const review =
+              actor.userId === johnnyReviewer() && (await pendingReview(prisma, actor));
+            return [
+              ...(review
+                ? [
+                    {
+                      type: "review",
+                      review: {
+                        id: review.checkId,
+                        source: review.source,
+                        requestedAt: review.requestedAt.toISOString(),
+                      },
+                    },
+                  ]
+                : []),
+              ...(
+                await Promise.all(rows.map((row) => caseFrame(prisma, actor, row, deps.origin)))
+              ).filter(Boolean),
+            ];
+          });
+          for (const frame of frames) if (frame) await write(frame);
+        }
+        await latch.wait(Math.max(0, lastBeat + johnnyHeartbeat - Date.now()), abort.signal);
+      }
+    } finally {
+      abort.abort();
+      await listen.catch(() => undefined);
+      await runAsTenant(
+        actor,
+        () =>
+          prisma.$executeRaw`DELETE FROM koala_johnny_connections
+          WHERE id = ${id}::uuid OR (space_id = ${actor.spaceId} AND user_id = ${actor.userId}
+            AND expires_at <= statement_timestamp())`,
+      );
+      await changed(events, actor);
+    }
+  });
+}
+
+export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
+  const { prisma, events } = deps;
+  const member = chatRequest(deps);
+  const bridge = (handler: (c: Context, actor: PilotActor) => Promise<Response> | Response) =>
+    member(async (c, actor) => {
+      await requireManager(prisma, actor);
+      return handler(c, actor);
+    });
+  const remote = <T>(
+    name: string,
+    schema: z.ZodType<T>,
+    handler: (actor: PilotActor, input: T) => unknown | Promise<unknown>,
+  ) =>
+    app.post(
+      `${rpcPath}/${name}`,
+      bridge(async (c, actor) =>
+        c.json({
+          json: await handler(actor, (await parseBody(c, z.object({ json: schema }))).json),
+        }),
+      ),
+    );
+  app.use(`${rpcPath}/*`, bodyLimit({ maxSize: 64_000 }));
+  app.post(
+    `${rpcPath}/subscribe`,
+    bridge((c, actor) => subscribe(c, actor, deps)),
+  );
+  remote("answer", z.object({ id: uuid, text: reply }), (actor, { id, text }) =>
+    answerCase(deps, actor, id, text),
+  );
+  remote("delivered", z.object({ id: uuid }), async (actor, { id }) => {
+    const [row] = await prisma.$queryRaw<{ deliveredAt: Date }[]>`
+      UPDATE koala_johnny_cases SET delivered_at = COALESCE(delivered_at, statement_timestamp())
+      WHERE id = ${id}::uuid AND closed_at IS NULL RETURNING delivered_at AS "deliveredAt"
+    `;
+    const delivery = found(row);
+    await changed(events, actor);
+    return { ok: true, deliveredAt: delivery.deliveredAt.toISOString() };
+  });
+  remote(
+    "note",
+    z.object({ id: uuid, note: z.string().trim().min(1).max(400) }),
+    async (actor, { id, note }) => {
+      const text = cleanNote(note);
+      if (!text) throw new PilotPermissionError("BAD_REQUEST", "Scrivi una nota.");
+      const updated = await prisma.$executeRaw`
+      UPDATE koala_johnny_cases SET note = ${text}, note_at = statement_timestamp()
+      WHERE id = ${id}::uuid AND closed_at IS NULL AND delivered_at IS NOT NULL
+    `;
+      if (!updated) found(undefined);
+      await changed(events, actor);
+      return { ok: true, note: text };
+    },
+  );
+  remote("settle", z.object({ id: uuid }), async (actor, { id }) => {
+    const updated = await prisma.$executeRaw`
+      UPDATE koala_johnny_cases SET closed_at = COALESCE(closed_at, statement_timestamp()) WHERE id = ${id}::uuid
+    `;
+    if (!updated) found(undefined);
+    await changed(events, actor);
+    return { ok: true };
+  });
+  remote(
+    "readChat",
+    z.object({ chatId: resourceId, last: z.number().int().min(1).max(200).default(30) }),
+    async (actor, { chatId, last }) => {
+      await requireReviewer(prisma, actor);
+      return readFollowedChat(prisma, actor, chatId, last);
+    },
+  );
+  remote(
+    "reviewDay",
+    z.object({ hours: z.number().int().min(1).max(72).default(24), checkId: uuid.optional() }),
+    async (actor, { hours, checkId }) => {
+      await requireReviewer(prisma, actor);
+      if (checkId && (await pendingReview(prisma, actor))?.checkId !== checkId) found(undefined);
+      return reviewDay(prisma, actor, hours, checkId);
+    },
+  );
+  remote(
+    "reviewDelivered",
+    z.object({
+      ids: z.array(resourceId).max(1000),
+      checkId: uuid.optional(),
+      failed: z.boolean().optional(),
+    }),
+    async (actor, { ids, checkId, failed }) => {
+      await requireReviewer(prisma, actor);
+      const marked = await prisma.$transaction(async (tx) => {
+        if (checkId)
+          await tx.$executeRaw`
+          UPDATE koala_johnny_settings SET check_state = ${failed ? "failed" : "done"}
+          WHERE space_id = ${actor.spaceId} AND check_id = ${checkId}::uuid AND check_state = 'running'
+        `;
+        return failed ? 0 : markReview(tx, actor, ids);
+      });
+      await changed(events, actor);
+      return { ok: true, marked };
+    },
+  );
+  remote(
+    "write",
+    z.object({ chatId: resourceId, text: reply, quiet: z.boolean().optional() }),
+    async (actor, { chatId, text }) => {
+      const target = await followedTarget(prisma, actor, chatId);
+      const body = redactSecrets(text, []);
+      const result = await prisma.$transaction(async (tx) => {
+        if (!(await followState(tx, target))) found(undefined);
+        if (target.kind === "native") {
+          const posted = await postNative(tx, actor, {
+            threadId: target.id,
+            text: body,
+            author: { id: actor.userId, name: "Johnny" },
+          });
+          return { messageId: posted.message.id, seq: posted.eventSeq };
+        }
+        const id = randomUUID();
+        const sealed = await chatContent(prisma, actor).seal(
+          "koala_pilot_chat_messages",
+          id,
+          target.id,
+          body,
+        );
+        await tx.$executeRaw`
+          INSERT INTO koala_pilot_chat_messages (id, chat_id, author_id, author_name, body)
+          VALUES (${id}::uuid, ${target.id}::uuid, ${actor.userId}, 'Johnny', ${sealed})
+        `;
+        return { messageId: id };
+      });
+      if (result.seq !== undefined) await events.notify(target.id, result.seq);
+      await changed(events, actor);
+      return { ok: true, messageId: result.messageId, woke: false };
+    },
+  );
+}

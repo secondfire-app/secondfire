@@ -144,3 +144,19 @@ Ho applicato il diff dei turni da `af4b7ccb5` sui tre rami risolti di Memoria. L
 Il 15 novembre la sessione è ancora in `apps/api/src/app.ts`. Ho passato lì il riferimento del messaggio iniziale per i lavori avviati con una chiave per programmi. Gli altri due rami hanno ricevuto il diff senza adattamenti. I percorsi di conflitto coincidono con quelli di Memoria. Ho contato un lockfile per base e zero cataloghi.
 
 Per ripetere, applicare `git diff --binary --full-index af4b7ccb5 HEAD -- apps/api packages/koala-pilot packages/testkit` ai rami con Memoria già risolta. Sul 15 novembre escludere `apps/api/src/auth/request-session.ts` e adattare la chiamata a `threads.send` in `apps/api/src/app.ts`. Fare un commit temporaneo per ciascun ramo e ripetere `git merge-tree --write-tree --name-only --no-messages HEAD 1fda55a92`. I tre esiti sono Git con codice 1, con collaudo funzionale sulla base corrente.
+
+## Johnny e Officina sulle stesse basi
+
+Ho ripreso i tre rami risolti dei turni Memoria e applicato il diff da `c4a7b863d` con `git apply --3way --index`. Ho riportato gli agganci nei percorsi dell’epoca dove mancava il file attuale. Dopo il commit dei tre rami temporanei, ho ripetuto `git merge-tree --write-tree --name-only --no-messages HEAD 1fda55a92`. Tutti e tre gli esiti Git sono usciti con codice 1.
+
+| Prima del  | Base        | Commit fino a `1fda55a92` | Righe adattate nel giro | Conflitti con Memoria | Con Johnny | Aumento | Lockfile | Codice | Cataloghi |
+| ---------- | ----------- | ------------------------: | ----------------------: | --------------------: | ---------: | ------: | -------: | -----: | --------: |
+| 30/11/2026 | `f3fa7c2e4` |                       706 |             4 (+3 / −1) |                     5 |          7 |      +2 |        1 |      6 |         0 |
+| 23/11/2026 | `c37b382a4` |                     1.118 |           28 (+24 / −4) |                     7 |         10 |      +3 |        1 |      9 |         0 |
+| 15/11/2026 | `b7226f70a` |                     2.345 |          99 (+75 / −24) |                    11 |         18 |      +7 |        1 |     17 |         0 |
+
+- **30 novembre.** Ho mantenuto l’autore delle risposte come lo costruiva il compositore storico e aggiunto il segnale di Johnny all’elenco dei segnali dell’epoca. I due file sono i conflitti aggiuntivi.
+- **23 novembre.** Ho fatto gli stessi adattamenti e collocato la creazione del caso nella route `threads.ts`, dove viveva ancora l’invio. Questo è il terzo conflitto aggiuntivo.
+- **15 novembre.** Il compositore era ancora in `Shell.tsx`. Ho riportato la barra, l’accettazione dell’invio senza turno e il motore nei percorsi di allora. Il contratto delle notifiche era in `rpc.ts` e il flusso usava gli eventi dedicati. Ho collegato il segnale di Johnny a quel meccanismo e conservato gli import storici delle pagine. Il manifesto `vitest.processes.json` ancora mancava.
+
+I risultati sono conteggi di percorsi Git, con un conflitto per file anche quando i blocchi da risolvere sono più di uno. Le righe adattate usano il lato storico nei blocchi in conflitto come punto di partenza. I rami temporanei misurano il trapianto e l’unione. Il collaudo funzionale usa il pilota sulla base attuale.

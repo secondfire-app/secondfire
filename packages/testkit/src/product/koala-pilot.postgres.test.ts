@@ -199,6 +199,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
     let stop: (() => Promise<void>) | undefined;
     try {
       vi.stubEnv("KOALA_PILOT", "1");
+      vi.stubEnv("KOALA_JOHNNY_ENABLED", undefined);
       vi.stubEnv("KOALA_PILOT_FAKE_FINGERPRINTS", "1");
       vi.stubEnv("CONTENT_ENCRYPTION", "on");
       vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "local");
@@ -783,13 +784,18 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       ).toMatchObject({ sources: [] });
       const home = await rpc("me", owner.cookie, undefined);
       expect(home.status).toBe(200);
-      expect(await home.json()).toMatchObject({
+      const homeBody = await home.json();
+      expect(homeBody).toMatchObject({
         json: {
           navLinks: expect.arrayContaining([
             expect.objectContaining({ id: "koala-memoria", label: "Memoria" }),
           ]),
         },
       });
+      expect(homeBody.json.navLinks).not.toContainEqual(
+        expect.objectContaining({ id: "koala-officina" }),
+      );
+      expect((await koala("johnny/settings", "GET", owner.cookie)).status).toBe(404);
       const providers = await rpc("memory/providers", owner.cookie, undefined);
       expect(providers.status).toBe(200);
       expect(await providers.json()).toMatchObject({ json: [] });

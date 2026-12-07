@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
 import { ClientError, isRecord, looksLikeCredential } from "@rakazo/core";
+import { johnnyEnabled } from "./johnny/protocol.js";
 
 type ModelUse = { userId: string; spaceId: string; botId: string; modelId: string };
 type Authorize = (use: ModelUse) => Promise<boolean>;
@@ -15,6 +16,9 @@ export const pilotEnabled = () => process.env.KOALA_PILOT === "1";
 export function pilotNavLinks<T extends { id: string }>(links: T[] | undefined) {
   if (!pilotEnabled()) return links;
   return [
+    ...(johnnyEnabled()
+      ? [{ id: "koala-officina", label: "Officina", path: "/app/x/koala-officina", trusted: false }]
+      : []),
     ...(links ?? []).filter(({ id }) => id !== "koala-memoria"),
     { id: "koala-memoria", label: "Memoria", path: "/ext/koala-memoria/", trusted: false },
   ];
