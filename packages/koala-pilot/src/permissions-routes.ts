@@ -1,4 +1,4 @@
-import type { ArtifactStore } from "@rakazo/adapter-kit";
+import type { AgentRuntime, ArtifactStore } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import {
   accountPreferencesChangesScope,
@@ -9,6 +9,9 @@ import {
 import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import * as z from "zod";
+import { mountPilotChats } from "./chat/chat-routes.js";
+import { mountPilotProjects } from "./chat/projects-routes.js";
+import { mountPilotSources } from "./chat/sources-routes.js";
 import type { PilotActor } from "./data-levels.js";
 import {
   dataLevels,
@@ -33,8 +36,10 @@ type ProgramActor = PilotActor & { email: string; isDeploymentOwner: boolean };
 type Dependencies = {
   prisma: PrismaClient;
   artifacts: ArtifactStore;
+  runtime: AgentRuntime;
   origin: string;
   sessionActor: (request: Request) => Promise<PilotActor | null>;
+  sessionUser: (request: Request) => Promise<{ id: string; name: string } | null>;
   requestSession: (request: Request) => Promise<{ actor: PilotActor; sessionId: string } | null>;
   auth: {
     hasRecentIdentityConfirmation: (input: {
@@ -69,6 +74,9 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
     c.header("cache-control", "no-store");
     await next();
   });
+  mountPilotProjects(app, deps);
+  mountPilotChats(app, deps);
+  mountPilotSources(app, deps);
 
   const member =
     (handler: (c: Context, actor: PilotActor) => Promise<Response>) => async (c: Context) => {
@@ -111,7 +119,7 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
   app.put(
     `${path}/model-levels/:level`,
     member(async (c, actor) => {
-      const level = dataLevels.safeParse(c.req.param("level"));
+      const level = dataLevels.exclude(["pubblico"]).safeParse(c.req.param("level"));
       const input = await readInput(c, z.object({ blocked: z.boolean() }));
       if (!input.success || !level.success) return c.json({ error: "Regola non valida." }, 400);
       await requireManager(prisma, actor);
@@ -194,10 +202,21 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
             where: { spaceId: actor.spaceId, action: "koala.program_access.created" },
             orderBy: { createdAt: "desc" },
             take: 50,
-            select: { id: true, actorLabel: true, targetId: true, createdAt: true },
+            select: { id: true, actorLabel: true, targetId: true, createdAt: true, metadata: true },
           }),
       );
       return c.json({ notices });
+    }),
+  );
+  app.get(
+    `${path}/program-keys`,
+    member(async (c, actor) => {
+      await requireManager(prisma, actor);
+      const keys = await prisma.$queryRaw`
+        SELECT id, user_id AS "userId", bot_id AS "botId", access, expires_at AS "expiresAt"
+        FROM koala_manageable_program_keys()
+      `;
+      return c.json({ keys });
     }),
   );
   app.post(
@@ -244,9 +263,10 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
     member(async (c) => {
       const id = z.uuid().safeParse(c.req.param("id"));
       if (!id.success) return c.json({ error: "Chiave non trovata." }, 404);
-      const count =
-        await prisma.$executeRaw`DELETE FROM koala_program_keys WHERE id = ${id.data}::uuid`;
-      return count ? c.body(null, 204) : c.json({ error: "Chiave non trovata." }, 404);
+      const [row] = await prisma.$queryRaw<{ revoked: boolean }[]>`
+        SELECT koala_revoke_program_key(${id.data}::uuid) AS revoked
+      `;
+      return row?.revoked ? c.body(null, 204) : c.json({ error: "Chiave non trovata." }, 404);
     }),
   );
 

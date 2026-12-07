@@ -96,3 +96,21 @@ git diff --binary --full-index ad23f6ed1 koala-nuovo/pilota -- \
 git -C "$snap/retro-$giorno" apply --3way --index "$snap/permessi.patch"
 git -C "$snap/retro-$giorno" merge-tree --write-tree --name-only --no-messages HEAD 1fda55a92
 ```
+
+## Chat, progetti e squadre sulle stesse basi
+
+Ho ripreso i tre rami dopo la risoluzione dei permessi e applicato il diff dal commit `c463b0b3f`. I tre rami originali della prova restano disponibili come confronto.
+
+| Prima del | Base | Commit fino a `1fda55a92` | Righe adattate nel giro | Conflitti con i permessi | Conflitti con le chat | Lockfile | Codice | Cataloghi |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 30/11/2026 | `f3fa7c2e4` | 706 | 0 | 4 | 4 | 1 | 3 | 0 |
+| 23/11/2026 | `c37b382a4` | 1.118 | 2 (+1 / −1) | 6 | 6 | 1 | 5 | 0 |
+| 15/11/2026 | `b7226f70a` | 2.345 | 3 (+3) | 9 | 9 | 1 | 8 | 0 |
+
+- **30 novembre.** Il diff entra senza risoluzioni.
+- **23 novembre.** Il montaggio usa le dipendenze disponibili in quella versione di `app.ts`.
+- **15 novembre.** La sessione vive ancora in `app.ts`. Il trapianto esclude i file della sessione e dell’importazione, allora assenti, e passa il motore e la sessione da lì. La route `models/setDefault` riceve il rifiuto prima del lavoro già presente.
+
+I percorsi in conflitto con l’aggiornamento restano quelli del gruppo permessi. L’importazione degli agenti è l’unico aggancio in un file aggiuntivo dell’originale. Le prove storiche misurano il trapianto Git e lasciano il collaudo funzionale alla base corrente.
+
+Per ripetere il giro, partire dai tre commit temporanei risolti del gruppo permessi, applicare `git diff --binary --full-index c463b0b3f koala-nuovo/pilota -- apps/api packages/koala-pilot packages/testkit` con `git apply --3way --index`, riportare gli adattamenti sopra e creare un commit locale per base. Per il 15 novembre escludere dal diff `apps/api/src/app.ts`, `apps/api/src/auth/request-session.ts` e `apps/api/src/bots/agent-import.ts` e applicare a mano il passaggio dei due argomenti nel montaggio già esistente. Per contare i conflitti usare `git merge-tree` come nei giri precedenti.

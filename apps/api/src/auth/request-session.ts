@@ -1,4 +1,5 @@
 import { createRouterClient } from "@orpc/server";
+import type { AgentRuntime } from "@rakazo/adapter-kit";
 import type { Auth } from "@rakazo/auth";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
@@ -99,13 +100,19 @@ export function mountPilot(
   app: Hono,
   deps: RouterDeps,
   router: ReturnType<typeof createRouter>,
-  requestSession: ReturnType<typeof requestSessions>["requestSession"],
-  sessionActor: ReturnType<typeof requestSessions>["sessionActor"],
+  {
+    sessionActor,
+    requestSession,
+    readSession,
+  }: Omit<ReturnType<typeof requestSessions>, "sendRenewedCookies">,
+  runtime: AgentRuntime,
 ) {
   mountPilotPermissions(app, {
     ...deps,
     origin: deps.env.webOrigin,
+    runtime,
     sessionActor,
+    sessionUser: async (request) => (await readSession(request))?.user ?? null,
     requestSession,
     startWork: (actor, botId, text, signal) =>
       createRouterClient(router, { context: { actor, signal } }).threads.send({ botId, text }),

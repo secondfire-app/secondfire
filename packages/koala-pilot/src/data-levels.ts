@@ -3,20 +3,21 @@ import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { recordAuditEvent, runAsTenant, storedMessageBlocks } from "@rakazo/db";
 import * as z from "zod";
+import { readPilotSpaceRules } from "./chat/content.js";
 import { canUsePilotModel } from "./model-grants.js";
-import { guardedPilotRuntime } from "./runtime.js";
+import { guardedPilotRuntime, pilotEnabled } from "./runtime.js";
 
 export const dataLevels = z.enum(["pubblico", "privato", "riservato"]);
 export type DataLevel = z.infer<typeof dataLevels>;
 export type PilotActor = { userId: string; spaceId: string };
 
 export class PilotPermissionError extends ClientError {
-  constructor(kind: "FORBIDDEN" | "NOT_FOUND" | "CONFLICT", message: string) {
+  constructor(kind: "BAD_REQUEST" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT", message: string) {
     super(kind, message, "KOALA_PERMISSION_REFUSED", { details: { scope: "koala-permissions" } });
   }
 }
 
-function maximumDataLevel(values: Iterable<DataLevel>): DataLevel {
+export function maximumDataLevel(values: Iterable<DataLevel>): DataLevel {
   const levels = [...values];
   return dataLevels.options.findLast((level) => levels.includes(level)) ?? "privato";
 }
@@ -66,6 +67,20 @@ export async function requireManager(prisma: PrismaClient, actor: PilotActor) {
     throw new PilotPermissionError("FORBIDDEN", "Solo chi gestisce lo spazio può farlo.");
 }
 
+export async function pilotModelLevelBlocked(
+  prisma: PrismaClient,
+  spaceId: string,
+  level: DataLevel,
+) {
+  const [row] = await prisma.$queryRaw<{ blocked: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM koala_model_level_blocks
+      WHERE space_id = ${spaceId} AND level = ${level}::koala_data_level
+    ) AS blocked
+  `;
+  return row?.blocked === true;
+}
+
 async function modelCallLevel(prisma: PrismaClient, request: AgentRunRequest): Promise<DataLevel> {
   const ids = [
     ...(request.sourceMessageId ? [request.sourceMessageId] : []),
@@ -89,20 +104,28 @@ async function modelCallLevel(prisma: PrismaClient, request: AgentRunRequest): P
 }
 
 export function pilotRuntimeWithPermissions(prisma: PrismaClient, runtime: AgentRuntime) {
+  if (!pilotEnabled()) return runtime;
+  const withRules: AgentRuntime = {
+    describe: () => runtime.describe(),
+    abort: (runId) => runtime.abort(runId),
+    async *run(request, context) {
+      const { spaceId, userId } = context ?? {};
+      const actor = spaceId && userId ? { spaceId, userId } : null;
+      const rules = actor ? await runAsTenant(actor, () => readPilotSpaceRules(prisma, actor)) : "";
+      const instructions = rules
+        ? [request.instructions, rules].filter(Boolean).join("\n\n")
+        : request.instructions;
+      yield* runtime.run({ ...request, instructions }, context);
+    },
+  };
   return guardedPilotRuntime(
-    runtime,
+    withRules,
     (use) => canUsePilotModel(prisma, use),
     undefined,
     async (use, request, dispatching) => {
       const { level, blocked } = await runAsTenant(use, async () => {
         const level = await modelCallLevel(prisma, request);
-        const [row] = await prisma.$queryRaw<{ blocked: boolean }[]>`
-          SELECT EXISTS (
-            SELECT 1 FROM koala_model_level_blocks
-            WHERE space_id = ${use.spaceId} AND level = ${level}::koala_data_level
-          ) AS blocked
-        `;
-        return { level, blocked: row?.blocked === true };
+        return { level, blocked: await pilotModelLevelBlocked(prisma, use.spaceId, level) };
       });
       if (dispatching || blocked)
         await recordAuditEvent({

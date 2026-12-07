@@ -771,11 +771,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       exposeHeaders: [SERVER_BUILD_HEADER, "x-voice-id"],
     }),
   );
-  const { readSession, sendRenewedCookies, requestSession, sessionActor } =
-    sessions.requestSessions({
-      auth,
-      prisma,
-    });
+  const sessionHandlers = sessions.requestSessions({ auth, prisma });
+  const { readSession, sendRenewedCookies, requestSession, sessionActor } = sessionHandlers;
   app.use("*", sendRenewedCookies);
   sessions.preventSessionResponseCaching(app);
   mountAppAssociation(app, env);
@@ -810,7 +807,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   );
   app.route("/", marketingEmailRoutes(prisma, env.authSecret));
   mountApiRequestBodyLimits(app);
-  sessions.mountPilot(app, routerDeps, router, requestSession, sessionActor);
+  sessions.mountPilot(app, routerDeps, router, sessionHandlers, baseRuntime);
   mountScreenTarget(app, prisma, env.screenProxySecret);
   mountScriptAssets(app);
   mountBotAvatarFiles(app, prisma, async (request) => (await readSession(request, true))?.user.id);

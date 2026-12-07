@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
-import { ClientError } from "@rakazo/core";
+import { ClientError, isRecord, looksLikeCredential } from "@rakazo/core";
 
 type ModelUse = { userId: string; spaceId: string; botId: string; modelId: string };
 type Authorize = (use: ModelUse) => Promise<boolean>;
@@ -11,6 +11,25 @@ const modelScope = new AsyncLocalStorage<{
 }>();
 
 export const pilotEnabled = () => process.env.KOALA_PILOT === "1";
+
+export function assertPilotImportAllowed(items: readonly unknown[]) {
+  if (!pilotEnabled()) return;
+  for (const item of items) {
+    if (!isRecord(item)) continue;
+    if (
+      item.containsKey === true ||
+      [item.content, item.title, item.description].some(
+        (value) => typeof value === "string" && looksLikeCredential(value),
+      )
+    ) {
+      throw new ClientError(
+        "BAD_REQUEST",
+        "Rimuovi la chiave dal testo da importare e inseriscila a parte.",
+        "KOALA_IMPORT_KEY_IN_TEXT",
+      );
+    }
+  }
+}
 
 function pilotSettings(): Settings {
   if (!pilotEnabled()) return { enabled: false };

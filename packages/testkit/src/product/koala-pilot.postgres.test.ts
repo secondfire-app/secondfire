@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { routineWakeupJob } from "@rakazo/adapter-kit";
 import { asSystem, runAsTenant } from "@rakazo/db";
 import { canUsePilotModel } from "@rakazo/koala-pilot/model-grants";
+import { guardedPilotRuntime, pilotModelFetch } from "@rakazo/koala-pilot/runtime";
 import { describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "../index.js";
 import { startModelEmulator } from "../model-emulator.js";
@@ -15,7 +16,7 @@ const origin = "http://127.0.0.1:5173";
 const enabled = process.env.KOALA_PILOT_VERIFY === "1" && process.env.VERIFY_DATABASE === "1";
 
 describe.skipIf(!enabled)("Koala pilot on a migrated database with the application login", () => {
-  it("enforces roles, grants, classification, document delivery and scoped keys", async () => {
+  it("keeps the permissions and the practice boundaries on the real API", async () => {
     const model = await startModelEmulator({
       modelId: "cedro",
       steps: [
@@ -36,12 +37,46 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           response: { type: "text", text: "Richiesta bloccata." },
         },
         { expect: () => {}, response: { type: "text", text: "Lavoro di prova completato." } },
+        {
+          expect(request) {
+            const wire = JSON.stringify(request.messages);
+            expect(wire).toContain("Totale Acero 42");
+            expect(wire).not.toContain("Segreto Betulla");
+            expect(wire).not.toContain("Regola Ufficio");
+          },
+          response: { type: "text", text: "Il totale è 42 [1]." },
+        },
+        {
+          expect(request) {
+            const wire = JSON.stringify(request.messages);
+            expect(wire).toContain("Regola Ufficio");
+            expect(wire).toContain("Promemoria condiviso");
+            expect(wire).not.toContain("Totale Acero 42");
+          },
+          response: { type: "text", text: "Il promemoria è condiviso [1]." },
+        },
+        {
+          expect(request) {
+            const wire = JSON.stringify(request.messages);
+            expect(wire).toContain("Olmo");
+            expect(wire).toContain("Promemoria condiviso");
+          },
+          response: { type: "text", text: "Ho letto il promemoria [1]." },
+        },
       ],
     });
     const received: string[] = [];
     const receiver = createServer(async (request, response) => {
       const chunks: Buffer[] = [];
       for await (const chunk of request) chunks.push(chunk);
+      if (request.url === "/ricezione/redirect" || request.url === "/v1/chat/completions") {
+        response.writeHead(302, { location: "/ricezione" }).end();
+        return;
+      }
+      if (request.url === "/ricezione/fallita") {
+        response.writeHead(503).end();
+        return;
+      }
       received.push(Buffer.concat(chunks).toString());
       response.writeHead(204).end();
     });
@@ -55,7 +90,10 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "local");
       vi.stubEnv("RAKAZO_LOCAL_MODELS", "cedro,olmo");
       vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", model.baseUrl);
-      vi.stubEnv("KOALA_PILOT_DELIVERY_URLS", `${destination},${destination}/seconda`);
+      vi.stubEnv(
+        "KOALA_PILOT_DELIVERY_URLS",
+        `${destination},${destination}/seconda,${destination}/redirect,${destination}/fallita`,
+      );
       vi.stubEnv("RAKAZO_ADMIN_EMAILS", `lia-${suffix}@example.test`);
       vi.stubEnv("PI_DEFAULT_PROVIDER", "local");
       vi.stubEnv("PI_DEFAULT_MODEL", "cedro");
@@ -226,6 +264,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         ["models/probeOpenAiCompatible", { baseUrl: model.baseUrl, apiKey: "fake-key" }],
         ["models/probeCatalog", { provider: "anthropic", apiKey: "fake-key" }],
         ["models/beginOAuth", { provider: "openai-codex" }],
+        ["models/setDefault", { provider: "local", modelId: "cedro" }],
       ] as const) {
         const refused = await rpc(route, member.cookie, input);
         expect(refused.status, await refused.clone().text()).toBe(403);
@@ -306,6 +345,9 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       expect(
         (await koala("model-levels/riservato", "PUT", admin.cookie, { blocked: true })).status,
       ).toBe(200);
+      expect(
+        (await koala("model-levels/pubblico", "PUT", admin.cookie, { blocked: true })).status,
+      ).toBe(400);
 
       async function send(id: string, artifactIds?: string[]) {
         const response = await app.app.request("/rpc/threads/send", {
@@ -441,6 +483,19 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       expect(once.choices).toEqual(["once"]);
       expect((await approve(once.id, "kind")).status).toBe(403);
       expect(await (await approve(once.id, "once")).json()).toMatchObject({ status: "sent" });
+      for (const [path, status] of [
+        ["redirect", 500],
+        ["fallita", 200],
+      ] as const) {
+        const target = `${destination}/${path}`;
+        const rejectedDelivery = (await (await deliver(privateFile, target)).json()) as typeof card;
+        const result = await approve(rejectedDelivery.id, "once");
+        expect(result.status).toBe(status);
+        expect(
+          await (await deliver(privateFile, target, rejectedDelivery.id)).json(),
+        ).toMatchObject({ status: "uncertain" });
+        expect((await approve(rejectedDelivery.id, "once")).status).toBe(409);
+      }
       const secondCard = await deliver(publicFile, `${destination}/seconda`);
       expect(secondCard.status, await secondCard.clone().text()).toBe(202);
       const second = (await secondCard.json()) as typeof card;
@@ -501,7 +556,16 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           where: { spaceId: inside.id, action: "koala.program_access.used" },
         }),
       ).toBe(4);
-      expect((await koala(`program-keys/${readKey.id}`, "DELETE", member.cookie)).status).toBe(204);
+      const manageable = await koala("program-keys", "GET", owner.cookie);
+      expect(await manageable.json()).toMatchObject({
+        keys: expect.arrayContaining([
+          { id: readKey.id, userId: member.user.id, botId, access: "read", expiresAt: null },
+        ]),
+      });
+      expect((await koala(`program-keys/${readKey.id}`, "DELETE", orgOwner.cookie)).status).toBe(
+        404,
+      );
+      expect((await koala(`program-keys/${readKey.id}`, "DELETE", owner.cookie)).status).toBe(204);
       expect((await program("agent", readKey.key)).status).toBe(401);
       await runAsTenant(
         tenant,
@@ -511,6 +575,288 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           `,
       );
       expect((await program("agent", workKey.key)).status).toBe(401);
+
+      const consultant = await signUp("Elena");
+      const json = async (
+        route: string,
+        method: string,
+        cookie: string,
+        status: number,
+        input?: unknown,
+      ) => {
+        const response = await koala(route, method, cookie, input);
+        const body = await response.text();
+        expect(response.status, `${method} ${route} ${body}`).toBe(status);
+        return body ? JSON.parse(body) : undefined;
+      };
+      const acero = await json("projects", "POST", member.cookie, 201, {
+        name: "Acero",
+        client: "Studio Acero",
+      });
+      const betulla = await json("projects", "POST", owner.cookie, 201, {
+        name: "Betulla",
+        client: "Studio Betulla",
+      });
+      expect(await json("projects", "GET", member.cookie, 200)).toMatchObject({
+        projects: [{ id: acero.id }],
+      });
+      const practice = await json("chats", "POST", member.cookie, 201, {
+        name: "Pratica Acero",
+        projectId: acero.id,
+        practice: true,
+        agents: [botId],
+      });
+      const foreign = await json("chats", "POST", owner.cookie, 201, {
+        name: "Pratica Betulla",
+        projectId: betulla.id,
+        practice: true,
+      });
+      await json(`chats/${foreign.id}/messages`, "POST", owner.cookie, 201, {
+        body: "Segreto Betulla",
+      });
+      const projectSource = await json("sources", "POST", member.cookie, 201, {
+        name: "Bilancio del progetto",
+        projectId: acero.id,
+        body: "Originale interno.",
+        level: "riservato",
+      });
+      const secondVersion = await json(
+        `sources/${projectSource.sourceId}/versions`,
+        "POST",
+        member.cookie,
+        201,
+        {
+          body: "Revisione interna.",
+          level: "riservato",
+        },
+      );
+      expect(secondVersion.version).toBe(2);
+      expect(
+        await json(`source-versions/${projectSource.id}`, "GET", member.cookie, 200),
+      ).toMatchObject({
+        body: "Originale interno.",
+        version: 1,
+      });
+      const practiceSource = await json("sources", "POST", member.cookie, 201, {
+        name: "Riepilogo per Elena",
+        chatId: practice.id,
+        body: "Totale Acero 42",
+      });
+      await json("sources", "POST", member.cookie, 403, {
+        name: "Bilancio riservato",
+        chatId: practice.id,
+        body: "Solo azienda.",
+        level: "riservato",
+      });
+      const invite = { email: consultant.user.email };
+      await json(`chats/${practice.id}/invites`, "POST", member.cookie, 204, invite);
+      await json(`chats/${practice.id}`, "GET", consultant.cookie, 404);
+      await json(`chats/${practice.id}/accept-invite`, "POST", consultant.cookie, 404);
+      await db.user.update({ where: { id: consultant.user.id }, data: { emailVerified: true } });
+      await json(`chats/${practice.id}/accept-invite`, "POST", consultant.cookie, 204);
+      expect(await json("chats", "GET", consultant.cookie, 200)).toMatchObject({
+        chats: [{ id: practice.id }],
+      });
+      await json(`chats/${foreign.id}`, "GET", consultant.cookie, 404);
+      await json(`source-versions/${projectSource.id}`, "GET", consultant.cookie, 404);
+      await json(`source-versions/${practiceSource.id}`, "GET", consultant.cookie, 200);
+      const sent = await json(`chats/${practice.id}/messages`, "POST", member.cookie, 201, {
+        body: "Ecco il riepilogo.",
+      });
+      await json(`chats/${practice.id}/messages`, "POST", consultant.cookie, 201, {
+        body: "Grazie, qual è il totale?",
+        replyTo: sent.id,
+      });
+      const practiceAnswer = {
+        question: "Qual è il totale?",
+        requestId: randomUUID(),
+        replyTo: sent.id,
+        sourceVersions: [practiceSource.id],
+      };
+      await json(`chats/${practice.id}/answers`, "POST", consultant.cookie, 403, practiceAnswer);
+      const chosen = await link(owner.cookie, owner.user.id);
+      expect(chosen.status, await chosen.clone().text()).toBe(200);
+      await json(`chats/${practice.id}/model`, "PUT", owner.cookie, 200, {
+        modelId: "cedro",
+        botId,
+      });
+      await json("space-rules", "PUT", owner.cookie, 200, {
+        body: "Regola Ufficio: usa le fonti condivise.",
+      });
+      await json(`chats/${practice.id}/answers`, "POST", consultant.cookie, 404, {
+        ...practiceAnswer,
+        sourceVersions: [projectSource.id],
+      });
+      const answer = await json(
+        `chats/${practice.id}/answers`,
+        "POST",
+        consultant.cookie,
+        201,
+        practiceAnswer,
+      );
+      expect(answer).toMatchObject({ body: "Il totale è 42 [1].", citations: [practiceSource.id] });
+      await json(`chats/${practice.id}/answers`, "POST", consultant.cookie, 200, practiceAnswer);
+      expect(await db.usageRecord.findFirst({ where: { operationId: answer.id } })).toMatchObject({
+        spaceId: inside.id,
+        userId: owner.user.id,
+        model: "cedro",
+        billing: "organization",
+      });
+      await json(`chats/${practice.id}/invites`, "DELETE", member.cookie, 204, invite);
+      await json(`chats/${practice.id}/messages`, "GET", consultant.cookie, 404);
+      const consultantScope = { spaceId: inside.id, userId: consultant.user.id };
+      const inaccessible = await runAsTenant(
+        consultantScope,
+        () => app.prisma.$queryRaw`
+        SELECT id FROM koala_pilot_chat_messages UNION ALL SELECT id FROM koala_pilot_source_versions
+      `,
+      );
+      expect(inaccessible).toEqual([]);
+      await expect(
+        runAsTenant(
+          consultantScope,
+          () => app.prisma.$executeRaw`
+        INSERT INTO koala_pilot_chat_messages (id, chat_id, author_id, author_name, body)
+        VALUES (${randomUUID()}::uuid, ${practice.id}::uuid, ${consultant.user.id}, 'Elena', 'Dopo la revoca')
+      `,
+        ),
+      ).rejects.toThrow(/row-level security/);
+
+      await json(`agents/${botId}/role`, "PUT", owner.cookie, 200, { role: "Coordinatore" });
+      const team = await json("teams", "POST", owner.cookie, 201, {
+        name: "Squadra Acero",
+        leaderId: botId,
+        agents: [botId, otherBot],
+      });
+      const first = await json("chats", "POST", member.cookie, 201, {
+        name: "Scadenze",
+        teamId: team.id,
+      });
+      const privateNote = await json(`chats/${first.id}/messages`, "POST", member.cookie, 201, {
+        body: "Procedura Acero. Nota personale da tenere in chat.",
+      });
+      await json(`projects/${acero.id}/people/${orgOwner.user.id}`, "PUT", member.cookie, 204);
+      const excerpt = await json(`projects/${acero.id}/excerpts`, "POST", member.cookie, 201, {
+        chatId: first.id,
+        messageId: privateNote.id,
+        name: "Procedura",
+        body: "Procedura Acero.",
+      });
+      expect(
+        await json(`source-versions/${excerpt.id}`, "GET", orgOwner.cookie, 200),
+      ).toMatchObject({
+        body: "Procedura Acero.",
+      });
+      const secondChat = await json("chats", "POST", member.cookie, 201, {
+        name: "Verifiche",
+        teamId: team.id,
+        people: [owner.user.id],
+      });
+      await json(`chats/${first.id}`, "GET", orgOwner.cookie, 404);
+      expect(await json(`chats/${secondChat.id}`, "GET", owner.cookie, 200)).toMatchObject({
+        agents: [
+          { name: "Cedro", role: "Coordinatore", leader: true },
+          { name: "Olmo", leader: false },
+        ],
+      });
+      const sharedFile = await json("sources", "POST", member.cookie, 201, {
+        name: "Promemoria",
+        chatId: secondChat.id,
+        body: "Promemoria condiviso",
+      });
+      await json(`source-versions/${sharedFile.id}`, "GET", orgOwner.cookie, 404);
+      await json(`chats/${first.id}/answers`, "POST", member.cookie, 404, {
+        question: "Che cosa c’è nel file?",
+        modelId: "cedro",
+        requestId: randomUUID(),
+        sourceVersions: [sharedFile.id],
+      });
+      await json(`chats/${secondChat.id}/answers`, "POST", member.cookie, 201, {
+        question: "Che cosa c’è nel file?",
+        modelId: "cedro",
+        requestId: randomUUID(),
+        sourceVersions: [sharedFile.id],
+      });
+      expect(await json(`chats/${secondChat.id}/messages`, "GET", owner.cookie, 200)).toMatchObject(
+        {
+          messages: [{ author: "Cedro", body: "Il promemoria è condiviso [1]." }],
+        },
+      );
+      const askOlmo = {
+        question: "Leggi anche tu il file.",
+        modelId: "cedro",
+        botId: otherBot,
+        requestId: randomUUID(),
+        sourceVersions: [sharedFile.id],
+      };
+      await json(`chats/${secondChat.id}/answers`, "POST", member.cookie, 403, askOlmo);
+      await json("model-grants", "POST", owner.cookie, 200, {
+        modelId: "cedro",
+        personId: member.user.id,
+        botId: otherBot,
+      });
+      await json(`chats/${secondChat.id}/answers`, "POST", member.cookie, 201, askOlmo);
+      const target = new URL("/v1", destination).href;
+      const transport = guardedPilotRuntime(
+        {
+          describe() {
+            throw new Error("No descriptor needed");
+          },
+          async abort() {},
+          async *run() {
+            await pilotModelFetch(
+              fetch,
+              "cedro",
+              true,
+            )(`${target}/chat/completions`, { method: "POST" });
+            yield { type: "done" };
+          },
+        },
+        async () => true,
+        { enabled: true, endpoint: target },
+      );
+      const deliveriesBeforeRedirect = received.length;
+      await expect(
+        transport
+          .run(
+            {
+              runId: randomUUID(),
+              threadId: first.id,
+              botId,
+              model: { provider: "local", id: "cedro" },
+              prompt: "",
+              instructions: "",
+              history: [],
+              tools: [],
+            },
+            {
+              ...tenant,
+              operationId: "redirect",
+              traceId: "redirect",
+              signal: AbortSignal.timeout(2000),
+            },
+          )
+          [Symbol.asyncIterator]()
+          .next(),
+      ).rejects.toThrow("fetch failed");
+      expect(received).toHaveLength(deliveriesBeforeRedirect);
+      const files = [
+        { path: "AGENTS.md", content: "Demo: " + "sk-proj-" + "Z8yV2xW4uT6sR3qP5nM9" },
+      ];
+      const importPlan = await rpc("bots/importPreview", member.cookie, { files });
+      expect(importPlan.status, await importPlan.clone().text()).toBe(200);
+      const { json: plan } = (await importPlan.json()) as {
+        json: { instructions: { id: string }[] };
+      };
+      const importResult = await rpc("bots/importCreate", member.cookie, {
+        files,
+        name: "Importazione di prova",
+        selection: { instructions: plan.instructions.map(({ id }) => id), memory: [], skills: [] },
+      });
+      expect(importResult.status, await importResult.clone().text()).toBe(400);
+      expect(await importResult.json()).toMatchObject({
+        json: { code: "KOALA_IMPORT_KEY_IN_TEXT" },
+      });
       model.assertComplete();
       await db.organization.delete({ where: { id: org.id } });
     } finally {

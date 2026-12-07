@@ -61,6 +61,7 @@ import {
   readJsonColumn,
   reportJsonColumnOnce,
 } from "@rakazo/db";
+import { assertPilotImportAllowed } from "@rakazo/koala-pilot/runtime";
 import { getLogger } from "@rakazo/logging";
 import { z } from "zod";
 import { requestDigest } from "./agent-import-digest.js";
@@ -377,6 +378,7 @@ function selected<
     throw refused("BAD_REQUEST", "selection_mismatch", "The selection does not match the files.");
   }
   const picked = items.filter((item) => chosen.has(item.id));
+  assertPilotImportAllowed(picked);
   if (picked.some((item) => item.warnings?.some((warning) => BLOCKING.has(warning)))) {
     throw refused("BAD_REQUEST", "cannot_run_here", "That MCP server cannot run here.");
   }

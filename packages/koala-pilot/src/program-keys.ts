@@ -36,7 +36,7 @@ export async function createProgramKey(
     actor: { type: "user", id: actor.userId },
     spaceId: actor.spaceId,
     target: { type: "bot", id: input.botId },
-    metadata: { access: input.access, expires: input.expiresAt !== null },
+    metadata: { keyId: id, access: input.access, expires: input.expiresAt !== null },
   });
   return { id, key };
 }
