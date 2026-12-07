@@ -3,11 +3,26 @@ import { navLinkSandbox } from "@rakazo/contracts";
 import { buttonVariants } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { PageLoading } from "../components/PageLoading";
 import { WindowChrome } from "../components/WindowChrome";
 import { desktopBridge } from "../lib/platform/desktop";
-import { rpc } from "../lib/query/rpc";
+import { followStream } from "../lib/query/follow-stream";
+import { createSpaceRpc, rpc, selectedSpaceId } from "../lib/query/rpc";
+
+const Memory = lazy(() => import("@rakazo/koala-pilot-guide/memory"));
+
+function watchMemory(spaceId: string, refresh: () => void) {
+  const space = createSpaceRpc(spaceId);
+  return followStream(
+    (signal) => space.notifications.subscribe(undefined, { signal }),
+    (frame) => {
+      if (frame.type === "memory") refresh();
+    },
+    refresh,
+  );
+}
 
 export function NavLinkPage() {
   const { t } = useLingui();
@@ -15,11 +30,11 @@ export function NavLinkPage() {
   // The desktop renderer is not served from the deployment's origin, so the path would miss.
   const desktop = Boolean(desktopBridge());
   const me = useQuery({
-    queryKey: ["me", "nav-links"],
+    queryKey: ["me", "nav-links", selectedSpaceId()],
     queryFn: () => rpc.me(),
-    enabled: !desktop,
+    enabled: !desktop || linkId === "koala-memoria",
   });
-  if (desktop) return <Navigate to="/app" replace />;
+  if (desktop && linkId !== "koala-memoria") return <Navigate to="/app" replace />;
   if (me.isPending) return <PageLoading />;
   // An API older than this field omits it, and replies are not parsed through MeSchema.
   const link = me.data?.navLinks?.find((candidate) => candidate.id === linkId);
@@ -37,14 +52,20 @@ export function NavLinkPage() {
         </Link>
         <h1 className="flex-1 font-medium">{link.label}</h1>
       </header>
-      <iframe
-        key={link.id}
-        title={link.label}
-        src={link.path}
-        sandbox={navLinkSandbox(link)}
-        referrerPolicy="no-referrer"
-        className="min-h-0 w-full flex-1 border-0"
-      />
+      {link.id === "koala-memoria" && me.data ? (
+        <Suspense fallback={<PageLoading />}>
+          <Memory key={me.data.spaceId} spaceId={me.data.spaceId} watch={watchMemory} />
+        </Suspense>
+      ) : (
+        <iframe
+          key={link.id}
+          title={link.label}
+          src={link.path}
+          sandbox={navLinkSandbox(link)}
+          referrerPolicy="no-referrer"
+          className="min-h-0 w-full flex-1 border-0"
+        />
+      )}
     </div>
   );
 }

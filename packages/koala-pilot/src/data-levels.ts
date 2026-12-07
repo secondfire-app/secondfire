@@ -1,9 +1,11 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { recordAuditEvent, runAsTenant, storedMessageBlocks } from "@rakazo/db";
 import * as z from "zod";
 import { readPilotSpaceRules } from "./chat/content.js";
+import { readMemoryRules } from "./memory/entries.js";
 import { canUsePilotModel } from "./model-grants.js";
 import { guardedPilotRuntime, pilotEnabled } from "./runtime.js";
 
@@ -103,6 +105,41 @@ async function modelCallLevel(prisma: PrismaClient, request: AgentRunRequest): P
   return maximumDataLevel(["privato", ...rows.map((row) => row.level)]);
 }
 
+type ChatModelScope = {
+  runId: string;
+  actor: PilotActor;
+  practice: boolean;
+  level: DataLevel;
+  check: () => Promise<void>;
+};
+const chatModelScope = new AsyncLocalStorage<ChatModelScope>();
+
+export async function* runPilotChatModel(
+  runtime: AgentRuntime,
+  scope: Omit<ChatModelScope, "runId">,
+  request: AgentRunRequest,
+  context: Parameters<AgentRuntime["run"]>[1],
+) {
+  const scoped = { ...scope, runId: request.runId };
+  const stream = chatModelScope.run(scoped, () =>
+    runtime.run(request, context)[Symbol.asyncIterator](),
+  );
+  try {
+    for (;;) {
+      const next = await chatModelScope.run(scoped, () => stream.next());
+      if (next.done) return;
+      yield next.value;
+    }
+  } finally {
+    await chatModelScope.run(scoped, () => stream.return?.());
+  }
+}
+
+function chatModelPolicy(request: AgentRunRequest) {
+  const scope = chatModelScope.getStore();
+  return scope?.runId === request.runId ? scope : undefined;
+}
+
 export function pilotRuntimeWithPermissions(prisma: PrismaClient, runtime: AgentRuntime) {
   if (!pilotEnabled()) return runtime;
   const withRules: AgentRuntime = {
@@ -110,8 +147,18 @@ export function pilotRuntimeWithPermissions(prisma: PrismaClient, runtime: Agent
     abort: (runId) => runtime.abort(runId),
     async *run(request, context) {
       const { spaceId, userId } = context ?? {};
-      const actor = spaceId && userId ? { spaceId, userId } : null;
-      const rules = actor ? await runAsTenant(actor, () => readPilotSpaceRules(prisma, actor)) : "";
+      const chat = chatModelPolicy(request);
+      const actor = chat ? chat.actor : spaceId && userId ? { spaceId, userId } : null;
+      const rules =
+        actor && !chat?.practice
+          ? (
+              await runAsTenant(actor, () =>
+                Promise.all([readPilotSpaceRules(prisma, actor), readMemoryRules(prisma, actor)]),
+              )
+            )
+              .filter(Boolean)
+              .join("\n\n")
+          : "";
       const instructions = rules
         ? [request.instructions, rules].filter(Boolean).join("\n\n")
         : request.instructions;
@@ -123,19 +170,21 @@ export function pilotRuntimeWithPermissions(prisma: PrismaClient, runtime: Agent
     (use) => canUsePilotModel(prisma, use),
     undefined,
     async (use, request, dispatching) => {
+      const chat = chatModelPolicy(request);
+      await chat?.check();
       const { level, blocked } = await runAsTenant(use, async () => {
-        const level = await modelCallLevel(prisma, request);
+        const level = chat?.level ?? (await modelCallLevel(prisma, request));
         return { level, blocked: await pilotModelLevelBlocked(prisma, use.spaceId, level) };
       });
       if (dispatching || blocked)
         await recordAuditEvent({
           action: "koala.model_call",
-          actor: { type: "user", id: use.userId },
+          actor: { type: "user", id: chat?.actor.userId ?? use.userId },
           spaceId: use.spaceId,
           threadId: request.threadId,
           runId: request.runId,
           target: { type: "model", id: use.modelId },
-          metadata: { level, provider: "local" },
+          metadata: { level, provider: "local", ...(chat && { chatId: request.threadId }) },
           outcome: blocked ? "denied" : "success",
         });
       if (blocked)

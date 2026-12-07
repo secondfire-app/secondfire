@@ -183,9 +183,10 @@ export function mountPilotChats(app: Hono, deps: ChatDependencies & { runtime: A
     member(async (c) => {
       const chat = pathId(c, "chat");
       const person = found(c.req.param("person"));
-      await prisma.$executeRaw`
+      const deleted = await prisma.$executeRaw`
       DELETE FROM koala_pilot_chat_people WHERE chat_id = ${chat}::uuid AND user_id = ${person}
     `;
+      if (!deleted) found(undefined);
       return c.body(null, 204);
     }),
   );
@@ -239,9 +240,10 @@ export function mountPilotChats(app: Hono, deps: ChatDependencies & { runtime: A
     member(async (c) => {
       const chat = pathId(c, "chat");
       const { email } = await parseBody(c, z.object({ email: emailSchema }));
-      await prisma.$executeRaw`
+      const deleted = await prisma.$executeRaw`
       DELETE FROM koala_pilot_chat_invites WHERE chat_id = ${chat}::uuid AND email = ${email}
     `;
+      if (!deleted) found(undefined);
       return c.body(null, 204);
     }),
   );

@@ -3,11 +3,15 @@ import type { PrismaClient } from "@rakazo/db";
 import { recordAuditEvent, recordUsage, runAsSystemInTransaction, runAsTenant } from "@rakazo/db";
 import type { Hono } from "hono";
 import * as z from "zod";
-import { maximumDataLevel, PilotPermissionError, pilotModelLevelBlocked } from "../data-levels.js";
+import {
+  maximumDataLevel,
+  PilotPermissionError,
+  pilotModelLevelBlocked,
+  runPilotChatModel,
+} from "../data-levels.js";
 import { canUsePilotModel } from "../model-grants.js";
-import { guardedPilotRuntime } from "../runtime.js";
 import { chatAnswerInstructions } from "./answer.prompt.js";
-import { chatContent, readPilotSpaceRules } from "./content.js";
+import { chatContent } from "./content.js";
 import type { ChatActor, ChatDependencies, chatRequest } from "./http.js";
 import { chatPath, found, parseBody, pathId, resourceId, textBody, uuid } from "./http.js";
 import { roomMessages, visibleRoom } from "./rooms.js";
@@ -72,7 +76,6 @@ export function mountPilotAnswers(
         ...sources.map((source) => source.level),
         ...history.map((message) => message.level),
       ]);
-      const spaceRules = room.practice ? "" : await readPilotSpaceRules(prisma, actor);
       const check = () =>
         runAsTenant(actor, async () => {
           await visibleRoom(prisma, chatId);
@@ -99,23 +102,6 @@ export function mountPilotAnswers(
             );
           }
         });
-      const guarded = guardedPilotRuntime(
-        deps.runtime,
-        (use) => canUsePilotModel(prisma, use),
-        undefined,
-        async (_use, _request, dispatching) => {
-          await check();
-          if (dispatching)
-            await recordAuditEvent({
-              action: "koala.model_call",
-              actor: { type: "user", id: actor.userId },
-              spaceId: actor.spaceId,
-              target: { type: "model", id: modelId },
-              metadata: { chatId, level, provider: "local" },
-              outcome: "success",
-            });
-        },
-      );
       await check();
       if (!(await canUsePilotModel(prisma, { ...payer, botId, modelId })))
         throw new PilotPermissionError("FORBIDDEN", "Il modello non è più concesso alla pratica.");
@@ -155,13 +141,15 @@ export function mountPilotAnswers(
         });
       const signal = AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(30_000)]);
       let answer: string | undefined;
-      for await (const event of guarded.run(
+      for await (const event of runPilotChatModel(
+        deps.runtime,
+        { actor, practice: room.practice, level, check },
         {
           botId,
           threadId: chatId,
           runId: id,
           model: { provider: "local", id: modelId, maxTokens: 1024, billing: "organization" },
-          instructions: [chatAnswerInstructions, spaceRules].filter(Boolean).join("\n\n"),
+          instructions: chatAnswerInstructions,
           prompt: wirePrompt,
           history: [],
           tools: [],

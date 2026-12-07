@@ -3,5 +3,16 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": "./guide-middleware.ts"
+  "exports": {
+    ".": "./guide-middleware.ts",
+    "./memory": "./memory-host.tsx"
+  },
+  "dependencies": {
+    "@rakazo/ui-web": "workspace:*",
+    "@tanstack/react-query": "5.107.1",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0"
+  }
 }

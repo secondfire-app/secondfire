@@ -101,11 +101,11 @@ git -C "$snap/retro-$giorno" merge-tree --write-tree --name-only --no-messages H
 
 Ho ripreso i tre rami dopo la risoluzione dei permessi e applicato il diff dal commit `c463b0b3f`. I tre rami originali della prova restano disponibili come confronto.
 
-| Prima del | Base | Commit fino a `1fda55a92` | Righe adattate nel giro | Conflitti con i permessi | Conflitti con le chat | Lockfile | Codice | Cataloghi |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 30/11/2026 | `f3fa7c2e4` | 706 | 0 | 4 | 4 | 1 | 3 | 0 |
-| 23/11/2026 | `c37b382a4` | 1.118 | 2 (+1 / −1) | 6 | 6 | 1 | 5 | 0 |
-| 15/11/2026 | `b7226f70a` | 2.345 | 3 (+3) | 9 | 9 | 1 | 8 | 0 |
+| Prima del  | Base        | Commit fino a `1fda55a92` | Righe adattate nel giro | Conflitti con i permessi | Conflitti con le chat | Lockfile | Codice | Cataloghi |
+| ---------- | ----------- | ------------------------: | ----------------------: | -----------------------: | --------------------: | -------: | -----: | --------: |
+| 30/11/2026 | `f3fa7c2e4` |                       706 |                       0 |                        4 |                     4 |        1 |      3 |         0 |
+| 23/11/2026 | `c37b382a4` |                     1.118 |             2 (+1 / −1) |                        6 |                     6 |        1 |      5 |         0 |
+| 15/11/2026 | `b7226f70a` |                     2.345 |                  3 (+3) |                        9 |                     9 |        1 |      8 |         0 |
 
 - **30 novembre.** Il diff entra senza risoluzioni.
 - **23 novembre.** Il montaggio usa le dipendenze disponibili in quella versione di `app.ts`.
@@ -114,3 +114,19 @@ Ho ripreso i tre rami dopo la risoluzione dei permessi e applicato il diff dal c
 I percorsi in conflitto con l’aggiornamento restano quelli del gruppo permessi. L’importazione degli agenti è l’unico aggancio in un file aggiuntivo dell’originale. Le prove storiche misurano il trapianto Git e lasciano il collaudo funzionale alla base corrente.
 
 Per ripetere il giro, partire dai tre commit temporanei risolti del gruppo permessi, applicare `git diff --binary --full-index c463b0b3f koala-nuovo/pilota -- apps/api packages/koala-pilot packages/testkit` con `git apply --3way --index`, riportare gli adattamenti sopra e creare un commit locale per base. Per il 15 novembre escludere dal diff `apps/api/src/app.ts`, `apps/api/src/auth/request-session.ts` e `apps/api/src/bots/agent-import.ts` e applicare a mano il passaggio dei due argomenti nel montaggio già esistente. Per contare i conflitti usare `git merge-tree` come nei giri precedenti.
+
+## Memoria sulle stesse basi
+
+Ho applicato il diff del gruppo Memoria da `6734c58e4` ai tre rami con le risoluzioni della chat già applicate. Poi ho ripetuto l’unione verso `1fda55a92`. La misura conta percorsi distinti. I rami temporanei sono prove Git, senza build o prove funzionali sulle versioni storiche.
+
+| Prima del  | Base        | Commit fino a `1fda55a92` | Righe adattate nel giro | Conflitti con le chat | Conflitti con Memoria | Lockfile | Codice | Cataloghi |
+| ---------- | ----------- | ------------------------: | ----------------------: | --------------------: | --------------------: | -------: | -----: | --------: |
+| 30/11/2026 | `f3fa7c2e4` |                       706 |                  2 (+2) |                     4 |                     5 |        1 |      4 |         0 |
+| 23/11/2026 | `c37b382a4` |                     1.118 |           20 (+18 / −2) |                     6 |                     7 |        1 |      6 |         0 |
+| 15/11/2026 | `b7226f70a` |                     2.345 |           46 (+42 / −4) |                     9 |                    11 |        1 |     10 |         0 |
+
+- **Tutte e tre le basi.** Il rifiuto della memoria esterna va nel risolutore dell’epoca. Quando si avanza alla base attuale, Git segnala il file del fornitore in ognuna delle tre unioni.
+- **23 novembre.** Ho mantenuto gli argomenti del montaggio della sessione di quell’epoca e passato il motore con permessi. Nel lockfile ho portato solo le voci per il pacchetto Memoria e le sue dipendenze.
+- **15 novembre.** Ho applicato l’aggancio al risolutore e al menu nei percorsi di allora. Ho passato il motore al montaggio locale delle route e adattato gli import e la sottoscrizione della pagina. Git segnala anche `NavLinkPage.tsx` nell’unione verso la base attuale.
+
+Per ripetere, generare il diff da `6734c58e4` alla testa del gruppo e applicarlo ai tre rami temporanei risolti della chat con `git apply --3way --index`. Per il 15 novembre escludere `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` e `packages/adapters/src/memory/memory-provider-factory.ts` e riportare i controlli in `apps/web/src/pages/shell/shell-sidebar.tsx` e `packages/adapters/src/memory-provider-factory.ts`. Dopo il commit temporaneo, usare `git merge-tree --write-tree --name-only --no-messages HEAD 1fda55a92`. Il codice è 1 per tutti e tre i giri. La testa locale di `rakazo-ufficiale/main` è ancora `1fda55a92`.

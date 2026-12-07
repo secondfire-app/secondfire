@@ -43,6 +43,8 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
             expect(wire).toContain("Totale Acero 42");
             expect(wire).not.toContain("Segreto Betulla");
             expect(wire).not.toContain("Regola Ufficio");
+            expect(wire).not.toContain("Regola cedro comune");
+            expect(wire).not.toContain("Eccezione cedro Ada");
           },
           response: { type: "text", text: "Il totale è 42 [1]." },
         },
@@ -50,6 +52,8 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           expect(request) {
             const wire = JSON.stringify(request.messages);
             expect(wire).toContain("Regola Ufficio");
+            expect(wire).toContain("Eccezione cedro Ada");
+            expect(wire).not.toContain("Regola cedro comune");
             expect(wire).toContain("Promemoria condiviso");
             expect(wire).not.toContain("Totale Acero 42");
           },
@@ -87,6 +91,8 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
     let stop: (() => Promise<void>) | undefined;
     try {
       vi.stubEnv("KOALA_PILOT", "1");
+      vi.stubEnv("KOALA_PILOT_FAKE_FINGERPRINTS", "1");
+      vi.stubEnv("CONTENT_ENCRYPTION", "on");
       vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "local");
       vi.stubEnv("RAKAZO_LOCAL_MODELS", "cedro,olmo");
       vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", model.baseUrl);
@@ -660,6 +666,153 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       await json(`chats/${foreign.id}`, "GET", consultant.cookie, 404);
       await json(`source-versions/${projectSource.id}`, "GET", consultant.cookie, 404);
       await json(`source-versions/${practiceSource.id}`, "GET", consultant.cookie, 200);
+      await json(`chats/${practice.id}/invites`, "DELETE", orgOwner.cookie, 404, invite);
+      expect(
+        await json("memory/ask", "POST", consultant.cookie, 200, { query: "Totale Acero" }),
+      ).toMatchObject({ sources: [{ id: practiceSource.id, body: "Totale Acero 42" }] });
+      expect(
+        await json("memory/ask", "POST", consultant.cookie, 200, { query: "Segreto Betulla" }),
+      ).toMatchObject({ sources: [] });
+      const home = await rpc("me", owner.cookie, undefined);
+      expect(home.status).toBe(200);
+      expect(await home.json()).toMatchObject({
+        json: {
+          navLinks: expect.arrayContaining([
+            expect.objectContaining({ id: "koala-memoria", label: "Memoria" }),
+          ]),
+        },
+      });
+      const providers = await rpc("memory/providers", owner.cookie, undefined);
+      expect(providers.status).toBe(200);
+      expect(await providers.json()).toMatchObject({ json: [] });
+      const external = await rpc("memory/connectProvider", owner.cookie, {
+        provider: "serenity",
+        settings: { endpoint: destination },
+        credentials: {},
+        defaultMemoryScope: "isolated",
+      });
+      expect(external.status).toBe(400);
+      expect(await external.text()).toContain("La memoria esterna è spenta.");
+      const memoria = "memory/entries";
+      expect(await json("memory", "GET", member.cookie, 200)).toMatchObject({
+        settings: { writer: false, keeper: false },
+      });
+      const rule = await json(memoria, "POST", owner.cookie, 201, {
+        kind: "rule",
+        title: "Cedro",
+        body: "Regola cedro comune",
+      });
+      await json(`${memoria}/${rule.id}`, "PUT", member.cookie, 403, {
+        title: "Cedro",
+        body: "Eccezione cedro Ada",
+        revision: 1,
+      });
+      await json(memoria, "POST", member.cookie, 201, {
+        kind: "rule",
+        exceptionOf: rule.id,
+        title: "Cedro",
+        body: "Eccezione cedro Ada",
+      });
+      expect(JSON.stringify(await json("memory", "GET", owner.cookie, 200))).not.toContain(
+        "Eccezione cedro Ada",
+      );
+
+      const sheetBody = { kind: "sheet", title: "Invio Acero", body: "Il termine è martedì." };
+      const sheet = await json(memoria, "POST", member.cookie, 201, sheetBody);
+      const [sealedSheet] = await runAsTenant(
+        tenant,
+        () => app.prisma.$queryRaw<{ body: string }[]>`
+        SELECT body FROM koala_pilot_memory_revisions WHERE id = ${sheet.revisionId}::uuid
+      `,
+      );
+      expect(sealedSheet?.body).toBeTruthy();
+      expect(sealedSheet?.body).not.toContain(sheetBody.body);
+      const findMemory = (query: string, cookie = member.cookie) =>
+        json("memory/ask", "POST", cookie, 200, { query });
+      expect(await findMemory("scadenza")).toMatchObject({
+        sources: [{ id: sheet.revisionId, kind: "sheet" }],
+      });
+      expect(await findMemory("scadenza", consultant.cookie)).toEqual({ sources: [] });
+      expect(await findMemory("scadenza", guest.cookie)).toEqual({ sources: [] });
+      const outsider = { spaceId: inside.id, userId: guest.user.id };
+      const memoryRows = () => app.prisma.$queryRaw`
+        SELECT id FROM koala_pilot_memory_entries UNION ALL SELECT id FROM koala_pilot_memory_revisions
+        UNION ALL SELECT id FROM koala_pilot_memory_current
+      `;
+      expect(await runAsTenant(outsider, memoryRows)).toEqual([]);
+      expect(await runAsTenant({ ...outsider, userId: consultant.user.id }, memoryRows)).toEqual(
+        [],
+      );
+      await expect(
+        runAsTenant(
+          outsider,
+          () => app.prisma.$executeRaw`
+        INSERT INTO koala_pilot_memory_revisions (id, entry_id, revision, title, body, state, editor_id)
+        VALUES (${randomUUID()}::uuid, ${sheet.id}::uuid, 2, 'Falso', 'Falso', 'active', ${outsider.userId})
+      `,
+        ),
+      ).rejects.toThrow(/row-level security/);
+      await json(`${memoria}/${sheet.id}`, "PUT", member.cookie, 200, {
+        ...sheetBody,
+        revision: 1,
+        body: "Il termine è giovedì.",
+      });
+      expect(await findMemory("martedì")).toEqual({ sources: [] });
+      expect(
+        (await json(`${memoria}/${sheet.id}/history`, "GET", owner.cookie, 200)).entries,
+      ).toMatchObject([
+        { revision: 2, body: "Il termine è giovedì." },
+        { revision: 1, body: sheetBody.body },
+      ]);
+      await json(`${memoria}/${sheet.id}/restore`, "POST", member.cookie, 200, {
+        revision: 2,
+        restore: 1,
+      });
+      expect(await findMemory("martedì")).toMatchObject({ sources: [{ body: sheetBody.body }] });
+      await json(memoria, "POST", owner.cookie, 201, { ...sheetBody, title: "Copia Acero" });
+      await json("memory/review", "POST", owner.cookie, 403);
+      await json("memory/settings", "PUT", member.cookie, 403, { writer: true, keeper: true });
+      await json("memory/settings", "PUT", owner.cookie, 200, { writer: false, keeper: true });
+      expect(await json("memory/review", "POST", owner.cookie, 200)).toEqual({ review: 1 });
+      expect((await findMemory("martedì")).sources).toHaveLength(1);
+      expect((await json("memory", "GET", member.cookie, 200)).entries).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ title: "Copia Acero", state: "review" }),
+        ]),
+      );
+      const outdated = await json(memoria, "POST", member.cookie, 201, {
+        kind: "sheet",
+        title: "Procedura Azalea",
+        body: "Consegna in via Ortensia.",
+      });
+      expect(await findMemory("Ortensia")).toMatchObject({
+        sources: [{ id: outdated.revisionId }],
+      });
+      await json(`${memoria}/${outdated.id}/archive`, "POST", member.cookie, 200, {
+        revision: 1,
+        review: true,
+      });
+      expect(await findMemory("Ortensia")).toEqual({ sources: [] });
+      expect(
+        (await json(`${memoria}/${outdated.id}/history`, "GET", member.cookie, 200)).entries,
+      ).toMatchObject([
+        { revision: 2, state: "review" },
+        { revision: 1, state: "active" },
+      ]);
+      await db.scratchpadItem.create({
+        data: {
+          spaceId: inside.id,
+          botId,
+          userId: member.user.id,
+          title: "Verbale",
+          notes: "Quercia violetto",
+        },
+      });
+      expect(await findMemory("Quercia violetto")).toMatchObject({
+        sources: [{ kind: "note", title: "Verbale" }],
+      });
+      expect(await findMemory("Quercia violetto", consultant.cookie)).toEqual({ sources: [] });
+
       const sent = await json(`chats/${practice.id}/messages`, "POST", member.cookie, 201, {
         body: "Ecco il riepilogo.",
       });
@@ -703,6 +856,8 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         billing: "organization",
       });
       await json(`chats/${practice.id}/invites`, "DELETE", member.cookie, 204, invite);
+      await json(`chats/${practice.id}/invites`, "DELETE", member.cookie, 404, invite);
+      expect(await findMemory("Totale Acero", consultant.cookie)).toEqual({ sources: [] });
       await json(`chats/${practice.id}/messages`, "GET", consultant.cookie, 404);
       const consultantScope = { spaceId: inside.id, userId: consultant.user.id };
       const inaccessible = await runAsTenant(
@@ -735,6 +890,47 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       const privateNote = await json(`chats/${first.id}/messages`, "POST", member.cookie, 201, {
         body: "Procedura Acero. Nota personale da tenere in chat.",
       });
+      expect(await findMemory("Nota personale")).toMatchObject({
+        sources: [{ kind: "chat", id: privateNote.id }],
+      });
+      expect(await findMemory("Nota personale", consultant.cookie)).toEqual({ sources: [] });
+      const proposal = {
+        messageId: privateNote.id,
+        title: "Estratto Acero",
+        body: "Procedura Acero.",
+        approved: true,
+      };
+      await json("memory/writer", "POST", member.cookie, 403, proposal);
+      await json("memory/settings", "PUT", owner.cookie, 200, { writer: true, keeper: true });
+      await json("memory/writer", "POST", member.cookie, 404, {
+        ...proposal,
+        messageId: sent.id,
+        body: sent.body,
+      });
+      const written = await json("memory/writer", "POST", member.cookie, 200, proposal);
+      expect(written.revisionId).toBeTruthy();
+      expect(await json("memory/writer", "POST", member.cookie, 200, proposal)).toEqual(written);
+      const declined = await json(`chats/${first.id}/messages`, "POST", member.cookie, 201, {
+        body: "Riga Zafferano.",
+      });
+      await json("memory/writer", "POST", member.cookie, 200, {
+        messageId: declined.id,
+        approved: false,
+      });
+      expect(
+        await json("memory/writer", "POST", member.cookie, 200, {
+          ...proposal,
+          messageId: declined.id,
+          body: declined.body,
+        }),
+      ).toEqual({ messageId: declined.id, revisionId: null });
+      expect(await findMemory("Zafferano", orgOwner.cookie)).toEqual({ sources: [] });
+      const receipts = () => app.prisma.$queryRaw`
+        SELECT message_id, revision_id FROM koala_pilot_memory_receipts ORDER BY message_id
+      `;
+      expect(await runAsTenant(tenant, receipts)).toHaveLength(2);
+      expect(await runAsTenant(outsider, receipts)).toEqual([]);
+      expect(await runAsTenant(consultantScope, receipts)).toEqual([]);
       await json(`projects/${acero.id}/people/${orgOwner.user.id}`, "PUT", member.cookie, 204);
       const excerpt = await json(`projects/${acero.id}/excerpts`, "POST", member.cookie, 201, {
         chatId: first.id,
@@ -857,6 +1053,10 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       expect(await importResult.json()).toMatchObject({
         json: { code: "KOALA_IMPORT_KEY_IN_TEXT" },
       });
+      await json(`projects/${acero.id}/people/${orgOwner.user.id}`, "DELETE", member.cookie, 204);
+      await json(`projects/${acero.id}/people/${orgOwner.user.id}`, "DELETE", member.cookie, 404);
+      await json(`chats/${secondChat.id}/people/${owner.user.id}`, "DELETE", member.cookie, 204);
+      await json(`chats/${secondChat.id}/people/${owner.user.id}`, "DELETE", member.cookie, 404);
       model.assertComplete();
       await db.organization.delete({ where: { id: org.id } });
     } finally {

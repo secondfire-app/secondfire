@@ -12,6 +12,14 @@ const modelScope = new AsyncLocalStorage<{
 
 export const pilotEnabled = () => process.env.KOALA_PILOT === "1";
 
+export function pilotNavLinks<T extends { id: string }>(links: T[] | undefined) {
+  if (!pilotEnabled()) return links;
+  return [
+    ...(links ?? []).filter(({ id }) => id !== "koala-memoria"),
+    { id: "koala-memoria", label: "Memoria", path: "/ext/koala-memoria/", trusted: false },
+  ];
+}
+
 export function assertPilotImportAllowed(items: readonly unknown[]) {
   if (!pilotEnabled()) return;
   for (const item of items) {

@@ -85,7 +85,7 @@ import {
   parsePositiveInteger,
   runAsSystem,
 } from "@rakazo/db";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { pilotEnabled, pilotNavLinks } from "@rakazo/koala-pilot/runtime";
 import type { Logger } from "@rakazo/logging";
 import {
   bestEffort,
@@ -253,6 +253,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ...envOverrides
   } = overrides;
   const env = withEnvOverrides(loadEnv(process.env), envOverrides);
+  env.navLinks = pilotNavLinks(env.navLinks);
   const runtimeEnv: RunRuntimeEnv = { ...env, inboundEmailDomain: env.inboundEmail?.domain };
   const logger = loggerOverride ?? createServiceLogger({ service: SERVICE_NAMES.api });
   installLogger(logger);
@@ -807,7 +808,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   );
   app.route("/", marketingEmailRoutes(prisma, env.authSecret));
   mountApiRequestBodyLimits(app);
-  sessions.mountPilot(app, routerDeps, router, sessionHandlers, baseRuntime);
+  sessions.mountPilot(app, routerDeps, router, sessionHandlers, runtime);
   mountScreenTarget(app, prisma, env.screenProxySecret);
   mountScriptAssets(app);
   mountBotAvatarFiles(app, prisma, async (request) => (await readSession(request, true))?.user.id);

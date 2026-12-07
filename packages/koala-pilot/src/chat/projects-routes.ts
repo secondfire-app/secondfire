@@ -80,9 +80,10 @@ export function mountPilotProjects(app: Hono, deps: ChatDependencies) {
     member(async (c) => {
       const id = pathId(c, "project");
       const person = found(c.req.param("person"));
-      await prisma.$executeRaw`
+      const deleted = await prisma.$executeRaw`
       DELETE FROM koala_pilot_project_people WHERE project_id = ${id}::uuid AND user_id = ${person}
     `;
+      if (!deleted) found(undefined);
       return c.body(null, 204);
     }),
   );

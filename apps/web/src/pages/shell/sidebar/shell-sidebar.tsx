@@ -449,7 +449,7 @@ function ShellSidebarFooter({
               }
             : undefined
         }
-        links={navLinks}
+        links={navLinks.filter((link) => !desktopBridge() || link.id === "koala-memoria")}
         onLink={(link) => {
           setMenuOpen(false);
           closeMobileSidebar();

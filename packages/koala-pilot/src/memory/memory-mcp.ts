@@ -1,0 +1,45 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { PrismaClient } from "@rakazo/db";
+import { runAsTenant } from "@rakazo/db";
+import * as z from "zod";
+import type { PilotActor } from "../data-levels.js";
+import { searchMemory } from "./search-service.js";
+
+const source = z.object({
+  id: z.string(),
+  kind: z.enum(["chat", "practice", "sheet", "note"]),
+  title: z.string(),
+  body: z.string(),
+  canWrite: z.boolean().optional(),
+});
+const output = z.object({ sources: z.array(source).max(5) });
+
+export async function askMemory(prisma: PrismaClient, actor: PilotActor, query: string) {
+  const server = new McpServer({ name: "koala-memory", version: "1" });
+  server.registerTool(
+    "search_memory",
+    {
+      inputSchema: { query: z.string().min(1).max(500) },
+      outputSchema: output.shape,
+    },
+    async ({ query }) => {
+      const sources = await runAsTenant(actor, () => searchMemory(prisma, actor, query));
+      return { content: [], structuredContent: { sources } };
+    },
+  );
+  // The trusted application binds identity before creating the transport. No listener or token
+  // exists that an external assistant can use to select a space or borrow a session.
+  const [caller, service] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: "koala", version: "1" });
+  try {
+    await server.connect(service);
+    await client.connect(caller);
+    const result = await client.callTool({ name: "search_memory", arguments: { query } });
+    if (result.isError) throw new Error("Koala memory search failed");
+    return output.parse(result.structuredContent).sources;
+  } finally {
+    await Promise.all([client.close(), server.close()]);
+  }
+}

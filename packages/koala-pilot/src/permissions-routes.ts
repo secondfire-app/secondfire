@@ -21,6 +21,7 @@ import {
   visibleArtifact,
 } from "./data-levels.js";
 import { approveDelivery, deliveryChoices, requestDelivery } from "./deliveries.js";
+import { mountPilotMemory } from "./memory/memory-routes.js";
 import { mountPilotModelGrants } from "./model-grants.js";
 import { createProgramKey, useProgramKey } from "./program-keys.js";
 import { pilotEnabled } from "./runtime.js";
@@ -47,7 +48,7 @@ type Dependencies = {
       userId: string;
     }) => Promise<boolean>;
   };
-  events: { publishSpaceChange?: (scope: string, kind: "preferences") => Promise<void> };
+  events: { publishSpaceChange?: (scope: string, kind: "preferences" | "memory") => Promise<void> };
   startWork: (
     actor: ProgramActor,
     botId: string,
@@ -77,6 +78,7 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
   mountPilotProjects(app, deps);
   mountPilotChats(app, deps);
   mountPilotSources(app, deps);
+  mountPilotMemory(app, deps);
 
   const member =
     (handler: (c: Context, actor: PilotActor) => Promise<Response>) => async (c: Context) => {
