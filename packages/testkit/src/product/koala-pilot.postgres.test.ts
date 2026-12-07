@@ -915,6 +915,11 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       const invite = { email: consultant.user.email };
       await json(`chats/${practice.id}/invites`, "POST", member.cookie, 204, invite);
       await json(`chats/${practice.id}`, "GET", consultant.cookie, 404);
+      expect(await json("workspace", "GET", consultant.cookie, 200)).toEqual({
+        access: { manage: false, member: false },
+        agents: [],
+      });
+      await json("model-grants", "GET", consultant.cookie, 401);
       await json(`chats/${practice.id}/accept-invite`, "POST", consultant.cookie, 404);
       await db.user.update({ where: { id: consultant.user.id }, data: { emailVerified: true } });
       await json(`chats/${practice.id}/accept-invite`, "POST", consultant.cookie, 204);

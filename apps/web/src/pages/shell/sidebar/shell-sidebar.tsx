@@ -3,6 +3,7 @@ import type { Bot, Group, NavLink, SwitchableAccount } from "@rakazo/contracts";
 import { MAX_SIGNED_IN_ACCOUNTS } from "@rakazo/contracts";
 import { accountDisplay } from "@rakazo/core";
 import { formatBillingDate } from "@rakazo/i18n/billing";
+import { isLocalNavLink } from "@rakazo/koala-pilot-guide/nav-links";
 import { OfficinaLink } from "@rakazo/koala-pilot-guide/officina-link";
 import {
   Button,
@@ -461,8 +462,7 @@ function ShellSidebarFooter({
             : undefined
         }
         links={navLinks.filter(
-          (link) =>
-            link.id !== "koala-officina" && (!desktopBridge() || link.id === "koala-memoria"),
+          (link) => link.id !== "koala-officina" && (!desktopBridge() || isLocalNavLink(link.id)),
         )}
         onLink={(link) => {
           setMenuOpen(false);

@@ -1,0 +1,167 @@
+import { Button, FieldLabel, Input, Switch } from "@rakazo/ui-web";
+import { useId, useState } from "react";
+import { ActionForm, optionsOf, Picker, Result } from "../page-controls.js";
+import type { Level, Named, PilotPage } from "../page-data.js";
+import { usePilotRead } from "../page-data.js";
+
+const levels: { value: Level; label: string }[] = [
+  { value: "pubblico", label: "Pubblico" },
+  { value: "privato", label: "Privato" },
+  { value: "riservato", label: "Riservato" },
+];
+const statuses = {
+  pending: "Da approvare",
+  sending: "In invio",
+  sent: "Inviato",
+  uncertain: "Esito incerto",
+};
+type Data = {
+  documents: (Named & { level: Level })[];
+  deliveries: (Named & { destination: string; level: Level; status: keyof typeof statuses })[];
+  blocked: { level: Level }[];
+};
+export function Levels({ page, manage }: { page: PilotPage; manage: boolean }) {
+  const read = usePilotRead<Data>(page, "levels-and-approvals");
+  const [documentId, setDocument] = useState<string | null>(null);
+  const [destination, setDestination] = useState("");
+  const [attempt, setAttempt] = useState<{
+    artifactId: string;
+    destination: string;
+    requestId: string;
+  }>();
+  const labelId = useId();
+  if (!read.data) return <Result pending={read.isPending} error={read.error} />;
+  const { documents, deliveries, blocked } = read.data;
+  return (
+    <div className="space-y-6">
+      <section className="space-y-3">
+        <h2 className="font-semibold">Approvazioni di invio</h2>
+        {deliveries.length === 0 && (
+          <p className="text-sm text-muted-foreground">Nessun invio richiesto.</p>
+        )}
+        <ul className="space-y-3">
+          {deliveries.map((delivery) => (
+            <li key={delivery.id} className="space-y-2 border-b pb-3">
+              <div className="flex flex-wrap justify-between gap-2">
+                <span className="font-medium">{delivery.name}</span>
+                <span className="text-sm text-muted-foreground">{statuses[delivery.status]}</span>
+              </div>
+              <p className="break-all text-sm">{delivery.destination}</p>
+              {delivery.status === "pending" && (
+                <Button
+                  variant="secondary"
+                  disabled={page.write.isPending}
+                  onClick={() =>
+                    page.write.mutate({
+                      path: `deliveries/${delivery.id}/approve`,
+                      method: "POST",
+                      data: { choice: "once" },
+                    })
+                  }
+                >
+                  Approva questo invio
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {documents.length > 0 && (
+          <details>
+            <summary className="cursor-pointer font-medium">Richiedi invio</summary>
+            <div className="mt-3">
+              <ActionForm
+                page={page}
+                label="Richiedi invio"
+                disabled={!documentId || !destination.trim()}
+                submit={async () => {
+                  if (!documentId) return;
+                  const target = destination.trim();
+                  const data =
+                    attempt?.artifactId === documentId && attempt.destination === target
+                      ? attempt
+                      : {
+                          requestId: crypto.randomUUID(),
+                          artifactId: documentId,
+                          destination: target,
+                        };
+                  setAttempt(data);
+                  await page.write.mutateAsync({ path: "deliveries", method: "POST", data });
+                  setDestination("");
+                }}
+              >
+                <Picker
+                  label="Documento"
+                  value={documentId}
+                  options={optionsOf(documents.filter(({ level }) => level !== "riservato"))}
+                  onChange={setDocument}
+                />
+                <FieldLabel className="grid gap-1 text-sm font-medium">
+                  Indirizzo di destinazione
+                  <Input
+                    type="url"
+                    required
+                    maxLength={512}
+                    value={destination}
+                    onChange={(event) => setDestination(event.target.value)}
+                  />
+                </FieldLabel>
+              </ActionForm>
+            </div>
+          </details>
+        )}
+      </section>
+      <section className="space-y-3">
+        <h2 className="font-semibold">Livelli dei documenti</h2>
+        {documents.length === 0 && (
+          <p className="text-sm text-muted-foreground">Nessun documento nello spazio.</p>
+        )}
+        <ul className="space-y-3">
+          {documents.map((doc) => (
+            <li key={doc.id} className="border-b pb-3">
+              <Picker
+                label={doc.name}
+                value={doc.level}
+                options={levels}
+                onChange={(level) =>
+                  page.write.mutate({
+                    path: `documents/${encodeURIComponent(doc.id)}`,
+                    method: "PUT",
+                    data: { level },
+                  })
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+      {manage && (
+        <section className="space-y-3">
+          <h2 className="font-semibold">Blocca l’uso nei modelli</h2>
+          {levels
+            .filter(({ value }) => value !== "pubblico")
+            .map(({ value, label }) => (
+              <FieldLabel
+                key={value}
+                htmlFor={`${labelId}-${value}`}
+                className="flex items-center justify-between border-b pb-2"
+              >
+                {label}
+                <Switch
+                  id={`${labelId}-${value}`}
+                  checked={blocked.some(({ level }) => level === value)}
+                  disabled={page.write.isPending}
+                  onCheckedChange={(checked) =>
+                    page.write.mutate({
+                      path: `model-levels/${value}`,
+                      method: "PUT",
+                      data: { blocked: checked },
+                    })
+                  }
+                />
+              </FieldLabel>
+            ))}
+        </section>
+      )}
+    </div>
+  );
+}

@@ -85,7 +85,7 @@ import {
   parsePositiveInteger,
   runAsSystem,
 } from "@rakazo/db";
-import { pilotEnabled, pilotNavLinks } from "@rakazo/koala-pilot/runtime";
+import { pilotEnabled, pilotNavLinks, pilotServiceHealth } from "@rakazo/koala-pilot/runtime";
 import type { Logger } from "@rakazo/logging";
 import {
   bestEffort,
@@ -806,7 +806,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       onEmailError,
     }),
   );
-  app.route("/", marketingEmailRoutes(prisma, env.authSecret));
+  if (!pilotEnabled()) app.route("/", marketingEmailRoutes(prisma, env.authSecret));
   mountApiRequestBodyLimits(app);
   sessions.mountPilot(app, routerDeps, router, sessionHandlers, runtime);
   mountScreenTarget(app, prisma, env.screenProxySecret);
@@ -933,6 +933,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         messaging: Boolean(messaging),
         email: email?.describe().id ?? null,
         billing: billingProvider?.describe().id ?? null,
+        ...pilotServiceHealth(analytics, cloudAgent?.provider.describe().id, partnerProgram),
         jobs: env.wakeupDriver,
         realtime: realtime.describe().id,
         secrets: secrets.describe(),

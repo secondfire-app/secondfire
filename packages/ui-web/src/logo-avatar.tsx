@@ -7,6 +7,7 @@ import {
   logoAvatarEyeInk,
   logoAvatarTraits,
 } from "@rakazo/core";
+import { isKoalaRenderer, KoalaFace, koalaStateForActivity } from "@rakazo/koala-brand/web";
 import { botEyeColor, tokens } from "@rakazo/ui-tokens";
 import type { CSSProperties } from "react";
 import { memo, useId, useMemo } from "react";
@@ -70,6 +71,20 @@ export const LogoAvatar = memo(function LogoAvatar({
     VIEWBOX_WIDTH,
     gazeKey,
   );
+  if (isKoalaRenderer()) {
+    return (
+      <KoalaFace
+        size={size}
+        label={label}
+        className={className}
+        state={koalaStateForActivity(activity)}
+        activity={activity}
+        moving={canMove && !reducedMotion}
+        paused={!visible}
+        svgRef={ref}
+      />
+    );
+  }
   const eyeInk = logoAvatarEyeInk(traits.color, tokens);
   return (
     <svg

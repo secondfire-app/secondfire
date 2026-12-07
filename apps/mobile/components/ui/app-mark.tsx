@@ -1,3 +1,4 @@
+import koalaMark from "@rakazo/koala-brand/mobile-mark.png";
 import { Image, StyleSheet } from "react-native";
 import appMark from "../../assets/app-mark.png";
 import { native, useThemedStyles } from "../../lib/native/native";
@@ -12,7 +13,7 @@ export function AppMark() {
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      source={appMark}
+      source={process.env.EXPO_PUBLIC_KOALA_PILOT === "1" ? koalaMark : appMark}
       style={styles.icon}
     />
   );

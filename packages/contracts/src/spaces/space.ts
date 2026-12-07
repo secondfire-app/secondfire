@@ -154,6 +154,7 @@ export const SpaceChangeKind = z.enum([
   "preferences",
   "memory",
   "johnny",
+  "koalaWorkspace",
   "messagePins",
   "integrations",
   "vault",

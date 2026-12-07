@@ -5,6 +5,8 @@ import * as z from "zod";
 import type { PilotActor } from "../data-levels.js";
 import { PilotPermissionError } from "../data-levels.js";
 import { isJohnnyAccount } from "../runtime.js";
+import type { WorkspaceChanges } from "../workspace-changes.js";
+import { pilotWorkspaceChanged } from "../workspace-changes.js";
 
 export const chatPath = "/api/koala-pilot";
 export const resourceId = z
@@ -24,6 +26,7 @@ export type ChatActor = PilotActor & { name: string };
 export type ChatDependencies = {
   prisma: PrismaClient;
   origin: string;
+  events?: WorkspaceChanges;
   sessionActor: (request: Request) => Promise<PilotActor | null>;
   sessionUser: (request: Request) => Promise<{ id: string; name: string } | null>;
 };
@@ -45,7 +48,9 @@ export function chatRequest(deps: ChatDependencies, access: boolean | "bridge" =
         ? { userId: user.id, spaceId: requestedSpace.data, name: user.name }
         : await deps.sessionActor(c.req.raw);
     if (!actor) return c.json({ error: "Accedi per continuare." }, 401);
-    return runAsTenant(actor, () => handler(c, { ...actor, name: user.name }));
+    const response = await runAsTenant(actor, () => handler(c, { ...actor, name: user.name }));
+    if (response.ok && c.req.method !== "GET") await pilotWorkspaceChanged(deps, actor.spaceId);
+    return response;
   };
 }
 

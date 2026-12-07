@@ -1,3 +1,4 @@
+import koalaMark from "@rakazo/koala-pilot-guide/brand-mark";
 import "./zod-config";
 import "./monitoring-bootstrap";
 import { rememberSignupAttribution } from "@rakazo/core/signup-attribution";
@@ -30,6 +31,12 @@ registerServiceWorker();
 lockStandaloneZoom();
 applyUiDirection(resolveUiLocale());
 applyUiAppearance();
+if (import.meta.env.KOALA_PILOT) {
+  document.documentElement.dataset.koalaPilot = "true";
+  document.title = "Koala Team";
+  const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (icon) icon.href = koalaMark;
+}
 captureReferral(window.location.search);
 
 function PerformanceProbe() {

@@ -356,6 +356,16 @@ export default function Account() {
         {focus !== "usage" ? planGroups : null}
 
         <SettingsGroup>{shortcuts.map(settingsLink)}</SettingsGroup>
+        {me?.navLinks?.some(({ id }) => id === "koala-news") && (
+          <SettingsGroup>
+            <SettingsRow title="Guida" chevron="right" onPress={() => router.push("/koala-info")} />
+            <SettingsRow
+              title="Novità"
+              chevron="right"
+              onPress={() => router.push({ pathname: "/koala-info", params: { page: "news" } })}
+            />
+          </SettingsGroup>
+        )}
 
         <SettingsGroup>
           {[

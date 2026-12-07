@@ -36,7 +36,7 @@ const connection = z.object({
   backup: z.string().min(1).optional(),
 });
 
-const configuredLocalModels = () =>
+export const configuredLocalModels = () =>
   (process.env.RAKAZO_LOCAL_MODELS ?? "")
     .split(",")
     .map((id) => id.trim())

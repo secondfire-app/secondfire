@@ -6,6 +6,8 @@ import { bodyLimit } from "hono/body-limit";
 import * as z from "zod";
 import { companyModelLabel, gatewayModel, pilotModelConfigured } from "./models/config.js";
 import { pilotEnabled } from "./runtime.js";
+import type { WorkspaceChanges } from "./workspace-changes.js";
+import { pilotWorkspaceChanged } from "./workspace-changes.js";
 
 class PilotGrantError extends ClientError {
   constructor(kind: "BAD_REQUEST" | "FORBIDDEN", message: string) {
@@ -111,6 +113,7 @@ export function mountPilotModelGrants(
   deps: {
     prisma: PrismaClient;
     origin: string;
+    events?: WorkspaceChanges;
     sessionActor: (request: Request) => Promise<Scope | null>;
   },
 ) {
@@ -137,7 +140,8 @@ export function mountPilotModelGrants(
   });
   app.post("/api/koala-pilot/model-grants", bodyLimit({ maxSize: 2048 }), async (c) => {
     c.header("cache-control", "no-store");
-    if (c.req.header("origin") !== deps.origin)
+    const origin = c.req.header("origin");
+    if (origin !== deps.origin && (origin !== "rakazo://" || c.req.header("cookie")))
       return c.json({ error: "Origine non ammessa." }, 403);
     const actor = await deps.sessionActor(c.req.raw);
     if (!actor) return c.json({ error: "Accedi per continuare." }, 401);
@@ -149,6 +153,7 @@ export function mountPilotModelGrants(
       return c.json({ error: "La richiesta non è valida." }, 400);
     }
     await connectPilotModel(deps.prisma, actor, input);
+    await pilotWorkspaceChanged(deps, actor.spaceId);
     return c.json({ ok: true });
   });
 }

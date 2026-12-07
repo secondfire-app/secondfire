@@ -16,6 +16,20 @@ const modelScope = new AsyncLocalStorage<{
 
 export const pilotEnabled = () => process.env.KOALA_PILOT === "1";
 
+export function pilotServiceHealth(
+  analytics: unknown,
+  cloudAgent: string | undefined,
+  partner: unknown,
+) {
+  if (pilotEnabled()) {
+    return {
+      analytics: Boolean(analytics),
+      cloudAgent: cloudAgent ?? null,
+      partnerProgram: Boolean(partner),
+    };
+  }
+}
+
 export function pilotBackupModel(id: string) {
   const backup = gatewayModel(id)?.backup;
   return backup && backup !== id ? backup : undefined;
@@ -38,14 +52,26 @@ export function assertPilotFeatureAvailable(
 
 export const isJohnnyAccount = (userId: string) => pilotEnabled() && userId === johnnyReviewer();
 
+const pilotLinks = [
+  ["guida", "Guida"],
+  ["koala-news", "Novità"],
+  ["koala-aspetto", "Aspetto"],
+  ["koala-models", "Modelli aziendali"],
+  ["koala-permissions", "Livelli e approvazioni"],
+  ["koala-projects", "Progetti"],
+  ["koala-chats", "Pratiche"],
+  ["koala-teams", "Squadre"],
+  ["koala-memoria", "Memoria"],
+].map(([id, label]) => ({ id: id!, label: label!, path: `/ext/${id}/`, trusted: false }));
+
 export function pilotNavLinks<T extends { id: string }>(links: T[] | undefined) {
   if (!pilotEnabled()) return links;
   return [
     ...(johnnyEnabled()
-      ? [{ id: "koala-officina", label: "Officina", path: "/app/x/koala-officina", trusted: false }]
+      ? [{ id: "koala-officina", label: "Officina", path: "/ext/koala-officina/", trusted: false }]
       : []),
-    ...(links ?? []).filter(({ id }) => id !== "koala-memoria"),
-    { id: "koala-memoria", label: "Memoria", path: "/ext/koala-memoria/", trusted: false },
+    ...(links ?? []).filter(({ id }) => !pilotLinks.some((link) => link.id === id)),
+    ...pilotLinks,
   ];
 }
 

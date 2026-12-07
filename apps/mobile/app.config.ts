@@ -29,7 +29,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   // Self-signed iOS builds use their own bundle id and team. Config plugins derive extension ids
   // from ios.bundleIdentifier, and EAS appExtensions and the share extension's app group follow.
-  const ownBundleId = env("RAKAZO_IOS_BUNDLE_ID");
+  const koala = process.env.EXPO_PUBLIC_KOALA_PILOT === "1";
+  const ownBundleId = env("RAKAZO_IOS_BUNDLE_ID") ?? (koala ? "com.koalamanager.team" : undefined);
   if (ownBundleId && !BUNDLE_ID.test(ownBundleId)) {
     throw new Error("RAKAZO_IOS_BUNDLE_ID must be a reverse-DNS bundle identifier.");
   }
@@ -146,6 +147,32 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           },
         ],
       ],
+    };
+  }
+  if (koala) {
+    const assets = "../../packages/koala-brand/assets/mobile";
+    result = {
+      ...result,
+      name: "Koala Team",
+      icon: `${assets}/icon.png`,
+      android: {
+        ...result.android,
+        package: "com.koalamanager.team",
+        adaptiveIcon: {
+          ...result.android?.adaptiveIcon,
+          foregroundImage: `${assets}/adaptive-icon.png`,
+          monochromeImage: `${assets}/monochrome-icon.png`,
+        },
+      },
+      plugins: result.plugins?.map((plugin) => {
+        if (!Array.isArray(plugin)) return plugin;
+        const [name, options] = plugin;
+        if (name === "expo-splash-screen")
+          return [name, { ...options, image: `${assets}/splash-icon.png` }];
+        if (name === "expo-notifications")
+          return [name, { ...options, icon: `${assets}/notification-icon.png` }];
+        return plugin;
+      }),
     };
   }
   return result;

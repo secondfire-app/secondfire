@@ -165,11 +165,11 @@ Ogni percorso Git conta una sola volta. Le unioni storiche misurano il trapianto
 
 Ho ripreso i tre alberi della correzione di Johnny e ricontato anche il punto di partenza. Ho applicato il diff binario da `70b21b4b1` con `git apply --3way --cached` in indici temporanei, risolto i blocchi e salvato gli alberi con `git write-tree` e `git commit-tree`. Il trapianto misura il percorso Git. Il collaudo funzionale usa il pilota sulla base attuale.
 
-| Prima del | Base | Johnny corretto | Modelli corretti | Differenza | Lockfile | Altri file | Cataloghi |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 30/11/2026 | `f3fa7c2e4` | 10 | 17 | +7 | 1 | 16 | 0 |
-| 23/11/2026 | `c37b382a4` | 12 | 26 | +14 | 1 | 25 | 0 |
-| 15/11/2026 | `b7226f70a` | 23 | 38 | +15 | 1 | 37 | 0 |
+| Prima del  | Base        | Johnny corretto | Modelli corretti | Differenza | Lockfile | Altri file | Cataloghi |
+| ---------- | ----------- | --------------: | ---------------: | ---------: | -------: | ---------: | --------: |
+| 30/11/2026 | `f3fa7c2e4` |              10 |               17 |         +7 |        1 |         16 |         0 |
+| 23/11/2026 | `c37b382a4` |              12 |               26 |        +14 |        1 |         25 |         0 |
+| 15/11/2026 | `b7226f70a` |              23 |               38 |        +15 |        1 |         37 |         0 |
 
 Il 30 novembre escono la route delle chat e il contratto del riepilogo. Il 23 e il 15 la route storica conserva l’invio a Johnny, presente solo in quegli alberi precedenti. Sul 15 novembre il contratto aggregato `domain.ts` perde il campo di Johnny e riceve lo stato vocale. Sul ramo attuale `routes/threads.ts` e `contracts/src/threads/thread.ts` sono identici a `1fda55a92`. L’avvio di Johnny si collega nella sessione.
 
@@ -270,3 +270,21 @@ I sei diff risolti e l’output Git completo sono conservati con gli artefatti d
 - `packages/contracts/src/rpc.ts`
 - `packages/db/src/threads/events.ts`
 - `pnpm-lock.yaml`
+
+## Aspetto, Guida e app sulle stesse basi
+
+Ho ricostruito ciascun albero dei modelli dalle patch Johnny e Modelli del 7 dicembre. Ho rimosso l’aggancio nel giudice, misurato all’arrivo su `1fda55a92`, poi applicato il gruppo Aspetto e ripetuto l’unione.
+
+| Prima del  | Base        | Modelli | Senza aggancio al giudice | Aspetto | Differenza | Lockfile | Cataloghi |
+| ---------- | ----------- | ------: | ------------------------: | ------: | ---------: | -------: | --------: |
+| 30/11/2026 | `f3fa7c2e4` |      17 |                        16 |      18 |         +1 |        1 |         0 |
+| 23/11/2026 | `c37b382a4` |      26 |                        25 |      27 |         +1 |        1 |         0 |
+| 15/11/2026 | `b7226f70a` |      38 |                        37 |      42 |         +4 |        1 |         0 |
+
+- Su tutte le basi esce `team-chat-judge.ts`. Entrano i due renderer web condivisi per agente e marchio.
+- Sul 23 e sul 15 esce `apps/web/vite.config.ts` perché la Guida usa la normale route di produzione. Entra `apps/mobile/app.config.ts` per nome e icone della build.
+- Sul 15 entrano anche l’avatar mobile, il marchio del piè di pagina mobile e la dichiarazione delle dipendenze Expo.
+
+Lavoro di trapianto con indici Git temporanei. Dopo avere applicato le due patch precedenti a ogni base con `git apply --cached`, ho usato `git apply --3way --cached` per ciascun percorso nuovo. Nelle sovrapposizioni ho mantenuto i blocchi indipendenti della base e preso il lato del pilota. Sul 15 ho riportato giudice, runtime, tipi e avatar mobili e menu web ai percorsi dell’epoca. Il segnale dello spazio e il rilettore per quel segnale sono assenti sul 15. Il trapianto lascia fuori quei due agganci su quella base. La misura riguarda l’unione Git. Il collaudo usa la base corrente.
+
+Ho salvato patch, liste dei conflitti e comando di ricostruzione negli artefatti del 7 dicembre, cartella `2026-12-07-misura-aspetto`. Il conteggio considera ogni percorso una volta per base.

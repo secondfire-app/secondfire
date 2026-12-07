@@ -4,16 +4,20 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./guide-middleware.ts",
     "./memory": "./memory-host.tsx",
     "./johnny-status": "./johnny-status.tsx",
     "./officina-link": "./officina-link.tsx",
-    "./officina": "./officina.tsx"
+    "./officina": "./officina.tsx",
+    "./pages": "./pages.tsx",
+    "./nav-links": "./nav-links.ts",
+    "./brand-mark": "./brand-mark.ts"
   },
   "dependencies": {
     "@rakazo/ui-web": "workspace:*",
     "@tanstack/react-query": "5.107.1",
-    "react": "19.3.1"
+    "react": "19.3.1",
+    "@rakazo/koala-brand": "workspace:*",
+    "@rakazo/chat-ui": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "19.3.0"

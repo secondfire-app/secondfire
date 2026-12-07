@@ -12,6 +12,7 @@ import { readMemoryRules } from "./memory/entries.js";
 import { pilotMemoryRunAllowed, withMemoryTurnTools } from "./memory/turn-tools.js";
 import { canUsePilotModel } from "./model-grants.js";
 import { companyModelLabel, gatewayModel } from "./models/config.js";
+import { withNewsTool } from "./news.js";
 import { guardedPilotRuntime, pilotEnabled } from "./runtime.js";
 
 export const dataLevels = z.enum(["pubblico", "privato", "riservato"]);
@@ -205,7 +206,7 @@ export function pilotRuntimeWithPermissions(
       const turn = actor
         ? await withJohnnyTurn(prisma, events, prepared, actor, chat)
         : { request: prepared };
-      for await (const event of runtime.run(turn.request, context)) {
+      for await (const event of runtime.run(withNewsTool(turn.request), context)) {
         if (event.type === "done") await turn.finish?.();
         yield event;
       }

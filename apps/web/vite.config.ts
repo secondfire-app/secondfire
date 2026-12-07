@@ -6,7 +6,6 @@ import {
   COMPUTER_SCREEN_RUNTIME_PATH,
   contentSecurityPolicyFor,
 } from "@rakazo/contracts/content-security-policy";
-import { pilotGuideMiddleware } from "@rakazo/koala-pilot-guide";
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -30,6 +29,7 @@ export default defineConfig(({ command, mode }) => {
   // Names this build in every API request; the dev server has none, so the handshake stays off.
   const buildId = command === "build" ? buildIdAt(new Date()) : "";
   const rootEnv = loadEnv(mode, path.resolve(import.meta.dirname, "../.."), "");
+  const pilot = (process.env.KOALA_PILOT ?? rootEnv.KOALA_PILOT) === "1";
   const webPort = Number(process.env.WEB_PORT ?? rootEnv.WEB_PORT ?? 5173);
   const settings = webServerSettings(
     (name) => process.env[name] ?? rootEnv[name],
@@ -55,17 +55,11 @@ export default defineConfig(({ command, mode }) => {
         },
       },
     },
-    define: { "import.meta.env.RAKAZO_BUILD": JSON.stringify(buildId) },
+    define: {
+      "import.meta.env.RAKAZO_BUILD": JSON.stringify(buildId),
+      "import.meta.env.KOALA_PILOT": JSON.stringify(pilot),
+    },
     plugins: [
-      (process.env.KOALA_PILOT ?? rootEnv.KOALA_PILOT) === "1" && {
-        name: "koala-pilot-guide",
-        configureServer(server) {
-          server.middlewares.use(pilotGuideMiddleware());
-        },
-        configurePreviewServer(server) {
-          server.middlewares.use(pilotGuideMiddleware());
-        },
-      },
       // Rolldown pastes tldts's suffix trie into every charCodeAt call.
       dedupeTldtsTrie(),
       {

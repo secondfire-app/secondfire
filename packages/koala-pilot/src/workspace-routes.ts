@@ -1,0 +1,114 @@
+import type { Hono } from "hono";
+import * as z from "zod";
+import type { ChatDependencies } from "./chat/http.js";
+import { chatPath, chatRequest, parseBody, resourceId } from "./chat/http.js";
+import { requireManager } from "./data-levels.js";
+import {
+  companyModelLabel,
+  configuredLocalModels,
+  gatewayModel,
+  pilotModelConfigured,
+} from "./models/config.js";
+
+export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
+  const { prisma } = deps;
+  const member = chatRequest(deps);
+  app.get(
+    `${chatPath}/workspace`,
+    chatRequest(
+      deps,
+      true,
+    )(async (c, actor) => {
+      const [access] = await prisma.$queryRaw<{ manage: boolean; member: boolean }[]>`
+      SELECT koala_pilot_manages(${actor.spaceId}) AS manage, koala_pilot_insider(${actor.spaceId}) AS member
+    `;
+      const agents = access?.member
+        ? await prisma.bot.findMany({
+            where: { spaceId: actor.spaceId, archivedAt: null },
+            select: { id: true, name: true, color: true },
+            orderBy: { name: "asc" },
+          })
+        : [];
+      return c.json({ access, agents });
+    }),
+  );
+
+  app.get(
+    `${chatPath}/model-grants`,
+    member(async (c, actor) => {
+      await requireManager(prisma, actor);
+      const [people, grants] = await Promise.all([
+        prisma.$queryRaw<{ id: string; name: string }[]>`
+        SELECT u.id, u.name FROM space_members m JOIN "user" u ON u.id = m."userId"
+        WHERE m."spaceId" = ${actor.spaceId} AND koala_pilot_can_grant_person(m."spaceId", m."userId")
+        ORDER BY u.name, u.id
+      `,
+        prisma.$queryRaw<{ modelId: string; id: string; type: "person" | "agent"; name: string }[]>`
+        SELECT p.model_id AS "modelId", p.user_id AS id, 'person' AS type, u.name
+        FROM koala_pilot_people p JOIN "user" u ON u.id = p.user_id WHERE p.space_id = ${actor.spaceId}
+        UNION ALL
+        SELECT a.model_id, a.bot_id, 'agent', b.name
+        FROM koala_pilot_agents a JOIN bots b ON b.id = a.bot_id WHERE a.space_id = ${actor.spaceId}
+        ORDER BY name, id
+      `,
+      ]);
+      const models = [
+        ...new Set([
+          ...configuredLocalModels().filter(pilotModelConfigured),
+          ...grants.map(({ modelId }) => modelId),
+        ]),
+      ].map((id) => ({
+        id,
+        name: companyModelLabel(id),
+        method: gatewayModel(id)?.method ?? "consumption",
+      }));
+      return c.json({ people, grants, models });
+    }),
+  );
+
+  app.delete(
+    `${chatPath}/model-grants`,
+    member(async (c, actor) => {
+      await requireManager(prisma, actor);
+      const { modelId, id, type } = await parseBody(
+        c,
+        z.object({
+          modelId: resourceId,
+          id: resourceId,
+          type: z.enum(["person", "agent"]),
+        }),
+      );
+      if (type === "person")
+        await prisma.$executeRaw`
+        DELETE FROM koala_pilot_people WHERE space_id = ${actor.spaceId} AND model_id = ${modelId} AND user_id = ${id}
+      `;
+      else
+        await prisma.$executeRaw`
+        DELETE FROM koala_pilot_agents WHERE space_id = ${actor.spaceId} AND model_id = ${modelId} AND bot_id = ${id}
+      `;
+      return c.body(null, 204);
+    }),
+  );
+
+  app.get(
+    `${chatPath}/levels-and-approvals`,
+    member(async (c, actor) => {
+      const [documents, deliveries, blocked] = await Promise.all([
+        prisma.$queryRaw`
+        SELECT a.id, a.name, COALESCE(l.level, 'privato')::text AS level
+        FROM artifacts a LEFT JOIN koala_document_levels l ON l.artifact_id = a.id
+        WHERE a."spaceId" = ${actor.spaceId} ORDER BY a."createdAt" DESC, a.id LIMIT 100
+      `,
+        prisma.$queryRaw`
+        SELECT d.id, a.name, d.destination, d.level::text, d.status
+        FROM koala_document_deliveries d JOIN artifacts a ON a.id = d.artifact_id
+        WHERE d.space_id = ${actor.spaceId} ORDER BY d.created_at DESC LIMIT 100
+      `,
+        prisma.$queryRaw`
+        SELECT level::text FROM koala_model_level_blocks WHERE space_id = ${actor.spaceId}
+      `,
+      ]);
+      return c.json({ documents, deliveries, blocked });
+    }),
+  );
+}

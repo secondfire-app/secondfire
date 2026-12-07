@@ -344,21 +344,23 @@ export function createRunRuntime(
         events: deps.events,
         jobs: deps.jobs,
         isInstallationActive: isMessagingInstallationActive,
-        judge: new ModelTeamChatEngagementJudge({
-          prisma: deps.prisma,
-          runtime,
-          secrets: deps.secretStore,
-          deploymentProvider: env.defaultProvider,
-          deploymentModel: env.defaultModel,
-          deploymentModelKey: env.deploymentModelKey,
-          allowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
-          ...(env.teamChatJudgeProvider && env.teamChatJudgeModel
-            ? {
-                providerOverride: env.teamChatJudgeProvider,
-                modelOverride: env.teamChatJudgeModel,
-              }
-            : {}),
-        }),
+        judge: pilotEnabled()
+          ? undefined
+          : new ModelTeamChatEngagementJudge({
+              prisma: deps.prisma,
+              runtime,
+              secrets: deps.secretStore,
+              deploymentProvider: env.defaultProvider,
+              deploymentModel: env.defaultModel,
+              deploymentModelKey: env.deploymentModelKey,
+              allowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
+              ...(env.teamChatJudgeProvider && env.teamChatJudgeModel
+                ? {
+                    providerOverride: env.teamChatJudgeProvider,
+                    modelOverride: env.teamChatJudgeModel,
+                  }
+                : {}),
+            }),
       })
     : undefined;
   const executor = createRunExecutor({

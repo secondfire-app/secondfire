@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { navLinkSandbox } from "@rakazo/contracts";
+import { isLocalNavLink, isPilotPage } from "@rakazo/koala-pilot-guide/nav-links";
 import { buttonVariants } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
@@ -8,30 +9,38 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import { PageLoading } from "../components/PageLoading";
 import { WindowChrome } from "../components/WindowChrome";
 import { desktopBridge } from "../lib/platform/desktop";
+import { uiAppearancePreference } from "../lib/preferences/ui-appearance";
 import { followStream } from "../lib/query/follow-stream";
 import { createSpaceRpc, rpc, selectedSpaceId } from "../lib/query/rpc";
 import { watchJohnny } from "./shell/chat/watch-johnny";
 
+const PilotPage = lazy(() => import("@rakazo/koala-pilot-guide/pages"));
 const Memory = lazy(() => import("@rakazo/koala-pilot-guide/memory"));
 const Officina = lazy(() => import("@rakazo/koala-pilot-guide/officina"));
 
-function watchMemory(spaceId: string, refresh: () => void) {
+function watchSpace(kind: "memory" | "koalaWorkspace", spaceId: string, refresh: () => void) {
   const space = createSpaceRpc(spaceId);
   return followStream(
     (signal) => space.notifications.subscribe(undefined, { signal }),
     (frame) => {
-      if (frame.type === "memory") refresh();
+      if (frame.type === kind) refresh();
     },
     refresh,
   );
 }
+
+const watchMemory = (spaceId: string, refresh: () => void) =>
+  watchSpace("memory", spaceId, refresh);
+const watchWorkspace = (spaceId: string, refresh: () => void) =>
+  watchSpace("koalaWorkspace", spaceId, refresh);
 
 export function NavLinkPage() {
   const { t } = useLingui();
   const { linkId } = useParams();
   // The desktop renderer is not served from the deployment's origin, so the path would miss.
   const desktop = Boolean(desktopBridge());
-  const local = linkId === "koala-memoria" || linkId === "koala-officina";
+  const local = isLocalNavLink(linkId);
+  const theme = uiAppearancePreference.use();
   const me = useQuery({
     queryKey: ["me", "nav-links", selectedSpaceId()],
     queryFn: () => rpc.me(),
@@ -62,6 +71,17 @@ export function NavLinkPage() {
       ) : link.id === "koala-memoria" && me.data ? (
         <Suspense fallback={<PageLoading />}>
           <Memory key={me.data.spaceId} spaceId={me.data.spaceId} watch={watchMemory} />
+        </Suspense>
+      ) : isPilotPage(link.id) && me.data ? (
+        <Suspense fallback={<PageLoading />}>
+          <PilotPage
+            id={link.id}
+            key={`${me.data.spaceId}:${link.id}`}
+            spaceId={me.data.spaceId}
+            theme={theme}
+            setTheme={uiAppearancePreference.set}
+            watch={watchWorkspace}
+          />
         </Suspense>
       ) : (
         <iframe

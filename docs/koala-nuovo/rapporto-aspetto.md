@@ -1,0 +1,27 @@
+# Koala Team nuovo · Aspetto, Guida e app
+
+## Per chi decide
+
+Sul web si apre Koala Team con il marchio e un koala per ogni agente. In **Aspetto**, Ada cambia tema, orecchie, naso e pelo. Ritrova le scelte quando riapre il browser. **Guida** spiega come usare il pilota in quattordici capitoli. **Novità** mostra gli aggiornamenti scritti dall’operatore. Gli agenti leggono la stessa bacheca durante il lavoro.
+
+| Cosa si apre | Cosa si può fare |
+| --- | --- |
+| Modelli aziendali | Vedere i modelli predisposti dall’operatore, concederli a persona e agente e ritirare le concessioni. |
+| Livelli e approvazioni | Cambiare il livello di un documento autorizzato, bloccare certi livelli per i modelli, chiedere e approvare un invio. |
+| Progetti, Pratiche e Squadre | Creare un progetto o una squadra, assegnare i ruoli, aprire la conversazione, preparare l’invito, leggere o aggiungere una fonte di testo, rispondere a un messaggio e chiedere all’agente. |
+| Memoria | Leggere fogli e regole, cercare fonti, aggiornare le voci e consultare le versioni. |
+
+Le pagine usano il renderer comune a web ed Electron. L’app del telefono ha le voci native **Guida** e **Novità**, oltre al koala, al nome e alle icone della build Koala. Ho verificato il web anche in formato telefono. Per pareggiare l’app nativa servono le pagine di gestione, l’editor dell’aspetto e una prova su un dispositivo. Le modifiche all’aspetto sono locali al browser o al renderer. Prima del passaggio resta da decidere la sincronizzazione fra dispositivi e da collaudare un pacchetto Electron collegato al server Koala. Restano anche la configurazione dei collegamenti aziendali dal pannello, le condivisioni avanzate di progetto, l’assegnazione di fonti a una singola domanda e il collaudo con fornitori reali.
+
+Il pilota tocca **71 file dell’originale**, di cui **60 agganci al comportamento**. I conflitti sulle tre versioni di novembre passano da **17, 26 e 38** a **18, 27 e 42**. Togliere l’aggancio nel giudice delle chat di gruppo ne elimina uno per versione. Le differenze rimanenti riguardano il marchio e la build del telefono. [Agganci](./agganci.md) · [Misura storica](./misura.md)
+
+In Chromium ho verificato nove pagine del build con dati inventati, a 1280 e 390 pixel, in chiaro e scuro. Ho salvato 36 schermate negli artefatti della separazione, cartella `schermate`. Ho cambiato un naso e il tema e ho verificato che entrambi restassero dopo il ricaricamento. Nel pilota di prova l’iscrizione è stata rifiutata. Il controllo interno dell’API ha confermato che analitica, pagamenti, affiliazione e agenti cloud erano spenti.
+
+## Dettagli tecnici
+
+- **Marchio.** Gli asset e i disegni di `f28c3ee2b` vivono in `packages/koala-brand`. Web ed Electron usano `RAKAZO_THEME` per i colori e i punti condivisi di resa per logo e avatar. Il renderer Expo riusa la geometria del koala. L’editor web conserva `koalaAppearance` per spazio e agente sul dispositivo. I controlli vocali del gruppo precedente restano quelli rilasciati in quel gruppo.
+- **Guida.** La pagina React è un normale percorso della SPA compilata. Expo legge lo stesso testo nel proprio stack delle impostazioni. Ho adattato i capitoli agli strumenti del pilota e alle funzioni disponibili sui tre client.
+- **Novità.** L’operatore configura `KOALA_NEWS_FILE` e pubblica con una sostituzione atomica del file JSON. Ogni voce richiede `key`, `publishedAt` con fuso, `title`, `summary` e `text`. `howTo` è facoltativo. Le chiavi sono uniche e le voci future compaiono solo alla data prevista. Web, Electron ed Expo leggono dalla route autenticata. Lo strumento di sola lettura `read_news` legge il file dal runtime autorizzato e restituisce le dieci voci pubblicate più recenti. Indicatori di lettura e immagini della bacheca di riferimento restano fuori.
+- **Pannelli e permessi.** Le pagine usano le operazioni esistenti di Koala. Gli endpoint nuovi aggregano stato e nomi sotto sessione e RLS e autorizzano la revoca sul server. L’invito porta l’identificativo dello spazio al percorso della pratica. L’API verifica l’account e i permessi sulla singola conversazione. Le pagine rileggono lo spazio al segnale dopo il salvataggio, quando si riconnettono e quando tornano in primo piano. Un invitato esterno rilegge al ritorno in primo piano.
+- **Configurazione.** Caricare `apps/koala-pilot/deployment.sh` dalla radice negli ambienti API, worker e build web. Configurare il server Koala con `RAKAZO_WEB_URL` per Electron ed `EXPO_PUBLIC_API_URL` per Expo. Preparare l’account iniziale con il comando di avvio proprietario di Rakazo. Il preset esclude registrazione libera, pagamenti e telemetria dell’installazione. Per Electron esiste `apps/koala-pilot/electron-builder.mjs`, da passare come configurazione di electron-builder avviato da `apps/desktop`. Per Expo il manifest Koala seleziona il nome e gli asset, con un’identità separata dal progetto Expo originale.
+- **Controlli.** `pnpm checks`, lint dei file del gruppo, controllo tipi di API, web, UI condivisa e mobile. Vitest con `--maxWorkers=1` ha superato 7 prove in 3 file, inclusa la prova di prodotto su PostgreSQL con login applicativo. Chromium ha usato il build di produzione in Vite Preview e l’API reale. Il manifest Expo ha restituito nome, icone, identificativi Koala e aggiornamenti dell’autore disabilitati. Restano da provare i binari, la navigazione sui telefoni reali e i flussi nativi avanzati.

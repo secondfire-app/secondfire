@@ -54,6 +54,7 @@ export type MobileMe = Pick<
   | "defaultCredentialId"
   | "hostCredentialProvider"
   | "hostCredentialSource"
+  | "navLinks"
   | "needsModel"
   | "isDeploymentOwner"
   | "needsSignupSurvey"

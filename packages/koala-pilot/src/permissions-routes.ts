@@ -25,8 +25,11 @@ import type { JohnnyEvents } from "./johnny/cases.js";
 import { mountJohnny } from "./johnny/routes.js";
 import { mountPilotMemory } from "./memory/memory-routes.js";
 import { mountPilotModelGrants } from "./model-grants.js";
+import { mountPilotNews } from "./news.js";
 import { createProgramKey, programWorkNonce, useProgramKey } from "./program-keys.js";
 import { pilotEnabled } from "./runtime.js";
+import { pilotWorkspaceChanged } from "./workspace-changes.js";
+import { mountPilotWorkspace } from "./workspace-routes.js";
 
 const resourceId = z
   .string()
@@ -79,6 +82,8 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
     c.header("cache-control", "no-store");
     await next();
   });
+  mountPilotNews(app, deps);
+  mountPilotWorkspace(app, deps);
   mountPilotProjects(app, deps);
   mountPilotChats(app, deps);
   mountPilotSources(app, deps);
@@ -96,7 +101,9 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
         return c.json({ error: "Origine non ammessa." }, 403);
       const actor = await deps.sessionActor(c.req.raw);
       if (!actor) return c.json({ error: "Accedi per continuare." }, 401);
-      return runAsTenant(actor, () => handler(c, actor));
+      const response = await runAsTenant(actor, () => handler(c, actor));
+      if (response.ok && c.req.method !== "GET") await pilotWorkspaceChanged(deps, actor.spaceId);
+      return response;
     };
 
   app.get(

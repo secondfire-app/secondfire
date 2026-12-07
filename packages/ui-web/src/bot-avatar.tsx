@@ -20,6 +20,7 @@ import {
   SHIPPED_BOT_AVATAR_VIEWBOX,
   shippedBotAvatarShapePath,
 } from "@rakazo/core";
+import { AgentKoala, isKoalaRenderer } from "@rakazo/koala-brand/web";
 import type { ComponentProps, CSSProperties } from "react";
 import { memo, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useBotAvatarActivity } from "./bot-avatar-activity.js";
@@ -111,6 +112,19 @@ export const BotAvatar = memo(function BotAvatar({
     [effectiveId, avatarColor],
   );
 
+  if (isKoalaRenderer()) {
+    return (
+      <LiveAgentKoala
+        identity={identity}
+        color={colorDef.hex}
+        size={size}
+        className={className}
+        activity={activity}
+        status={status}
+      />
+    );
+  }
+
   if (imageUrl && imageUrl !== failedImage) {
     return (
       <div
@@ -193,6 +207,37 @@ export const BotAvatar = memo(function BotAvatar({
     />
   );
 });
+
+function LiveAgentKoala({
+  identity,
+  color,
+  size,
+  className,
+  activity,
+  status,
+}: {
+  identity: string;
+  color: string;
+  size: number;
+  className?: string;
+  activity?: LogoAvatarActivity;
+  status?: string;
+}) {
+  const liveActivity = useBotAvatarActivity(identity, status);
+  const { ref, visible, reducedMotion } = useAvatarMotionVisibility(size >= 24);
+  return (
+    <AgentKoala
+      identity={identity}
+      color={color}
+      size={size}
+      className={className}
+      activity={activity ?? liveActivity}
+      moving={!reducedMotion}
+      paused={!visible}
+      svgRef={ref}
+    />
+  );
+}
 
 /** Only live Rakazo consumers subscribe to public activity updates. */
 function LiveLogoAvatar({

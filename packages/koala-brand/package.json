@@ -1,0 +1,22 @@
+{
+  "name": "@rakazo/koala-brand",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./appearance": "./src/koala-appearance.ts",
+    "./drawing": "./src/koala-forms.ts",
+    "./web": "./src/web.tsx",
+    "./mark.svg": "./assets/koala-logo.svg",
+    "./guide": "./src/guide.ts",
+    "./mobile-mark.png": "./assets/mobile/app-mark.png"
+  },
+  "dependencies": {
+    "@rakazo/core": "workspace:*",
+    "react": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0"
+  }
+}
