@@ -52,7 +52,7 @@ import {
   withTransactionRetry,
   writeModelRole,
 } from "@rakazo/db";
-import { assertPilotModelSetupAllowed } from "@rakazo/koala-pilot/model-grants";
+import { assertPilotModelSetupAllowed, pilotCatalog } from "@rakazo/koala-pilot/model-grants";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import {
@@ -178,7 +178,11 @@ export function modelsRoutes(ctx: RouterContext) {
     models: {
       organizationConnections: organizationModelConnectionRoutes(ctx),
       list: authed.models.list.handler(async ({ context }) =>
-        withServingConnections(context.actor, await chatCatalog(context.actor)),
+        pilotCatalog(
+          deps.prisma,
+          context.actor,
+          await withServingConnections(context.actor, await chatCatalog(context.actor)),
+        ),
       ),
       credentials: authed.models.credentials.handler(async ({ context }) => {
         try {

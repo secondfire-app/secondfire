@@ -7,9 +7,11 @@ import * as z from "zod";
 import { readPilotSpaceRules } from "./chat/content.js";
 import type { JohnnyEvents } from "./johnny/cases.js";
 import { withJohnnyTurn } from "./johnny/turn-tools.js";
+import { johnnyTurnAuthor } from "./johnny/wake.js";
 import { readMemoryRules } from "./memory/entries.js";
 import { pilotMemoryRunAllowed, withMemoryTurnTools } from "./memory/turn-tools.js";
 import { canUsePilotModel } from "./model-grants.js";
+import { companyModelLabel, gatewayModel } from "./models/config.js";
 import { guardedPilotRuntime, pilotEnabled } from "./runtime.js";
 
 export const dataLevels = z.enum(["pubblico", "privato", "riservato"]);
@@ -216,19 +218,32 @@ export function pilotRuntimeWithPermissions(
     async (use, request, dispatching) => {
       const chat = chatModelPolicy(request);
       await chat?.check();
-      const { level, blocked } = await runAsTenant(use, async () => {
+      const { level, blocked, johnny } = await runAsTenant(use, async () => {
         const level = chat?.level() ?? (await modelCallLevel(prisma, request));
-        return { level, blocked: await pilotModelLevelBlocked(prisma, use.spaceId, level) };
+        return {
+          level,
+          blocked: await pilotModelLevelBlocked(prisma, use.spaceId, level),
+          johnny: await johnnyTurnAuthor(prisma, request.threadId, request.sourceMessageId),
+        };
       });
+      const model = gatewayModel(use.modelId);
       if (dispatching || blocked)
         await recordAuditEvent({
           action: "koala.model_call",
-          actor: { type: "user", id: chat?.actor.userId ?? use.userId },
+          actor: { type: "user", id: chat?.actor.userId ?? johnny ?? use.userId },
           spaceId: use.spaceId,
           threadId: request.threadId,
           runId: request.runId,
           target: { type: "model", id: use.modelId },
-          metadata: { level, provider: "local", ...(chat && { chatId: request.threadId }) },
+          metadata: {
+            level,
+            provider: model?.provider ?? "local",
+            method: model?.method ?? "consumption",
+            model: companyModelLabel(use.modelId),
+            payer: "company",
+            ...(johnny && { purpose: "risposta a Johnny", modelOwner: use.userId }),
+            ...(chat && { chatId: request.threadId }),
+          },
           outcome: blocked ? "denied" : "success",
         });
       if (blocked)

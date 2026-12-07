@@ -13,6 +13,7 @@ import {
   nonOwnerChatPrivacyBlock,
 } from "@rakazo/core";
 import { mayBeChannelMessage, parseComputerMode } from "@rakazo/db";
+import { pilotRunChoice } from "@rakazo/koala-pilot/turn-choice";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { createApprovedEffectReplayQueue } from "../../approvals/approval-effect.js";
 import { appendOutsideText, taskPromptIsOutside } from "../../approvals/review-target-sources.js";
@@ -122,16 +123,18 @@ export async function startTurnModel(
       (await memberHoldsUnspentCreditGrant(deps.prisma, run)),
   };
   const runtimeFallback = runtimeFallbackModel(deps.runtime);
-  const pinError =
-    !pinnedComputerModels &&
-    run.modelPinned &&
-    !(
-      (await modelCreditBillingEnabled(deps)) &&
-      (modelChoice.modelProvider === runDeployment?.provider ||
-        (modelChoice.modelProvider &&
-          modelChoice.modelId &&
-          approvedModelCreditOffering(modelChoice.modelProvider, modelChoice.modelId)))
-    )
+  const pilot = await pilotRunChoice(deps.prisma, run, modelChoice);
+  const pinError = pilot
+    ? pilot.error
+    : !pinnedComputerModels &&
+        run.modelPinned &&
+        !(
+          (await modelCreditBillingEnabled(deps)) &&
+          (modelChoice.modelProvider === runDeployment?.provider ||
+            (modelChoice.modelProvider &&
+              modelChoice.modelId &&
+              approvedModelCreditOffering(modelChoice.modelProvider, modelChoice.modelId)))
+        )
       ? pinnedModelCredentialError(modelChoice, overrideCredential)
       : undefined;
   const selected = pinnedComputerModels
@@ -152,8 +155,7 @@ export async function startTurnModel(
           : undefined,
         defaults,
       });
-  const selectedProvider = selected.provider ?? runtimeFallback?.provider;
-  const selectedModelId = selected.id ?? runtimeFallback?.id;
+  if (pilot) Object.assign(selected, pilot);
   // A missing or refused connection of the user's own fails every scheduled run alike.
   const failRunBeforeModel = async (message: string, accountFailure = false) => {
     const failed = await failRunBeforeTurn(
@@ -183,6 +185,7 @@ export async function startTurnModel(
     return;
   }
   if (
+    !pilot &&
     !pinnedComputerModels &&
     run.modelPinned &&
     (selected.provider !== modelChoice.modelProvider || selected.id !== modelChoice.modelId)
@@ -205,8 +208,8 @@ export async function startTurnModel(
     deps,
     run,
     {
-      provider: selectedProvider,
-      id: selectedModelId,
+      provider: selected.provider ?? runtimeFallback?.provider,
+      id: selected.id ?? runtimeFallback?.id,
       credential: selected.credential,
       connectionId: selected.connectionId,
       fixedPersonalConnection: selected.fixedPersonalConnection,

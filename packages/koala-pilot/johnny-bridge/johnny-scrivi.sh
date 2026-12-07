@@ -1,9 +1,9 @@
 #!/bin/zsh
-# La regia scrive come Johnny in una chat seguita, senza aprire un caso o avviare un turno.
-# Gli agenti leggono il messaggio nella cronologia del loro prossimo turno.
+# La regia scrive come Johnny in una chat seguita, senza aprire un caso.
+# Nella chat diretta il messaggio avvia un turno se il proprietario dell’agente ha un modello concesso.
 #   johnny-scrivi.sh [--quiet] <id della chat> "<testo>"
 # <id della chat>: l'id del gruppo seguito o della chat seguita.
-# --quiet resta accettato dai comandi esistenti. La scrittura è sempre silenziosa.
+# --quiet lascia il messaggio in chat senza avviare un turno.
 # Usa la sessione e la configurazione del ponte in ~/.koala-manager/johnny/. Non stampa segreti.
 set -euo pipefail
 QUIET=false

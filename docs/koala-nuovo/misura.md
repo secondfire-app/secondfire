@@ -160,3 +160,17 @@ Ho ripetuto entrambe le misure sui tre alberi già risolti di novembre. Il primo
 - **15 novembre.** Sette percorsi adattati a mano. Il controllo di sessione va in `app.ts` e la ricevuta resta nel percorso storico del motore delle chat. Si aggiungono cinque conflitti tra il motore, la schermata Expo, i due file del flusso mobile e il contratto storico in `domain.ts`.
 
 Ogni percorso Git conta una sola volta. Le unioni storiche misurano il trapianto e i conflitti. Il collaudo funzionale usa il pilota sulla base attuale.
+
+## Modelli aziendali sulle stesse basi
+
+Ho ripreso i tre alberi della correzione di Johnny, rifatto il trapianto con indici Git temporanei e rieseguito `git merge-tree --write-tree --name-only --no-messages <trapianto> 1fda55a92`. Ciascun percorso conta una volta. Tutte le unioni storiche escono con codice 1. Le prove funzionali girano sulla base attuale.
+
+| Prima del  | Base        | Johnny corretto | Modelli | Differenza | Lockfile | Codice | Cataloghi |
+| ---------- | ----------- | --------------: | ------: | ---------: | -------: | -----: | --------: |
+| 30/11/2026 | `f3fa7c2e4` |              10 |       9 |         −1 |        1 |      8 |         0 |
+| 23/11/2026 | `c37b382a4` |              12 |      12 |          0 |        1 |     11 |         0 |
+| 15/11/2026 | `b7226f70a` |              23 |      25 |         +2 |        1 |     24 |         0 |
+
+Il 30 novembre escono la route delle chat e il contratto. Entra il salvataggio del modello dell’agente. Il 23 novembre la route delle chat resta in conflitto per l’invio a Johnny, esce il contratto e entra il salvataggio del modello. Il 15 novembre esce il contratto storico `domain.ts`. Entrano voce, salvataggio del modello e selezione nell’esecutore. La route delle chat resta in conflitto per l’invio.
+
+Sul 15 novembre ho adattato i trasporti del telefono e della voce e ho messo l’avvio di Johnny in `app.ts` e la riserva in `executor.ts`, i punti che allora ospitavano quei flussi. Il selettore permanente usa una preferenza del compositore che quella versione non aveva ancora. Sul ramo attuale non restano cambiamenti alla route e al contratto dello stato della chat.

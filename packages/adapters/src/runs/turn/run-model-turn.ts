@@ -2,6 +2,7 @@ import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { isModelImageBlock, modelRoleConnectionId } from "@rakazo/contracts";
 import { BACKGROUND_HELPER_TRIGGER, isAppConnectionFollowUp, redactSecrets } from "@rakazo/core";
 import { isDatabaseUnavailable, recordUsage } from "@rakazo/db";
+import { pilotBackupAllowed } from "@rakazo/koala-pilot/model-grants";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { personSpeaker } from "../../runtime/context/history-speakers.js";
@@ -313,7 +314,14 @@ function modelTurnRequest(
         [mainRunModel, computerModel].some(
           (model) => model?.provider === provider && model.id === modelId,
         ) || checkpointModelResolver?.hasModel(provider, modelId);
-      if (!roleModel && !fallbackModelIds.has(fallbackKey(provider, modelId))) {
+      if (
+        !roleModel &&
+        !fallbackModelIds.has(fallbackKey(provider, modelId)) &&
+        !(
+          provider === "local" &&
+          (await pilotBackupAllowed(deps.prisma, { ...run, modelId }, mainRunModel))
+        )
+      ) {
         throw new Error("Model is not selected");
       }
       // The run's model is what retries and pins rerun; computer mode is a detour from it.

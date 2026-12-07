@@ -33,7 +33,6 @@ import {
   touchGroupUpdatedAt,
   withTransactionRetry,
 } from "@rakazo/db";
-import { nativeJohnnyReview } from "@rakazo/koala-pilot/johnny";
 import { HANG_UP_PROMPT } from "../bots/hidden-turns.prompt.js";
 import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import {
@@ -159,7 +158,6 @@ export function threadsRoutes(ctx: RouterContext) {
         return {
           ...(await threadSnapshot(deps, target, context.actor.userId)),
           spaceId: context.actor.spaceId,
-          johnnyReview: await nativeJohnnyReview(deps.prisma, context.actor, target.threadId),
         };
       }),
       pins: authed.threads.pins.handler(async ({ context, input }) => {

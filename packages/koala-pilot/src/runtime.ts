@@ -3,6 +3,8 @@ import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
 import { ClientError, isRecord, looksLikeCredential } from "@rakazo/core";
 import { johnnyEnabled, johnnyReviewer } from "./johnny/protocol.js";
 
+import { gatewayModel, loopbackEndpoint } from "./models/config.js";
+
 type ModelUse = { userId: string; spaceId: string; botId: string; modelId: string };
 type Authorize = (use: ModelUse) => Promise<boolean>;
 type Settings = { enabled: false } | { enabled: true; endpoint: string };
@@ -46,23 +48,16 @@ export function assertPilotImportAllowed(items: readonly unknown[]) {
 
 function pilotSettings(): Settings {
   if (!pilotEnabled()) return { enabled: false };
-  const url = new URL(process.env.RAKAZO_LOCAL_MODELS_URL ?? "");
+  const endpoint = loopbackEndpoint(process.env.RAKAZO_LOCAL_MODELS_URL ?? "", "/v1");
   if (
-    url.protocol !== "http:" ||
-    url.hostname !== "127.0.0.1" ||
-    !url.port ||
-    url.pathname !== "/v1" ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash
-  ) {
-    throw new Error("Koala pilot requires a loopback model URL with explicit port and /v1 path");
-  }
-  if (process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST !== "local") {
-    throw new Error("Koala pilot requires RAKAZO_MODEL_PROVIDER_ALLOWLIST=local");
-  }
-  return { enabled: true, endpoint: url.href };
+    !(process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST ?? "")
+      .split(",")
+      .some((id) => id.trim() === "local")
+  )
+    throw new Error("Koala pilot requires local in RAKAZO_MODEL_PROVIDER_ALLOWLIST");
+  if (process.env.KOALA_GATEWAY_MODELS && !process.env.RAKAZO_LOCAL_MODELS_API_KEY?.trim())
+    throw new Error("Koala Gateway requires RAKAZO_LOCAL_MODELS_API_KEY");
+  return { enabled: true, endpoint };
 }
 
 class PilotModelForbiddenError extends ClientError {
@@ -105,14 +100,28 @@ export function guardedPilotRuntime(
           await authorizeCall?.({ ...use, modelId }, request, true);
         },
       };
+      const backup = gatewayModel(request.model.id)?.backup;
+      const fallbackModels =
+        backup && backup !== request.model.id ? [{ provider: "local", id: backup }] : undefined;
       const stream = modelScope.run(scope, () =>
         runtime
           .run(
             {
               ...request,
+              model: { ...request.model, billing: "organization" },
               computerModel: undefined,
-              fallbackModels: undefined,
-              resolveFallbackModel: undefined,
+              fallbackModels,
+              resolveFallbackModel: fallbackModels
+                ? async (_provider, id) => {
+                    await authorize(id);
+                    return {
+                      provider: "local",
+                      id,
+                      apiKey: process.env.RAKAZO_LOCAL_MODELS_API_KEY,
+                      billing: "organization",
+                    };
+                  }
+                : undefined,
               resolveModel: undefined,
             },
             context,
@@ -145,7 +154,12 @@ export function pilotModelFetch(
       throw new PilotModelForbiddenError();
     }
     await scope.authorize(modelId);
-    return transport(input, { ...init, redirect: "error" });
+    const token = process.env.KOALA_GATEWAY_MODELS && process.env.RAKAZO_LOCAL_MODELS_API_KEY;
+    const headers = new Headers(
+      init?.headers ?? (input instanceof Request ? input.headers : undefined),
+    );
+    if (token) headers.set("authorization", `Bearer ${token}`);
+    return transport(input, { ...init, headers, redirect: "error" });
   };
 }
 

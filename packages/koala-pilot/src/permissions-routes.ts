@@ -51,6 +51,7 @@ type Dependencies = {
     }) => Promise<boolean>;
   };
   events: JohnnyEvents;
+  wakeJohnnyRun: (id: string) => Promise<void>;
   startWork: (
     actor: ProgramActor,
     botId: string,

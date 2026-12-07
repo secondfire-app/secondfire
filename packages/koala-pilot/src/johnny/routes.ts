@@ -29,7 +29,10 @@ import {
 } from "./protocol.js";
 import { requestReview, reviewSetting } from "./review.js";
 
-type Dependencies = ChatDependencies & { events: JohnnyEvents };
+type Dependencies = ChatDependencies & {
+  events: JohnnyEvents;
+  wakeJohnnyRun: (id: string) => Promise<void>;
+};
 const path = `${chatPath}/johnny`;
 const chatBody = z.object({ id: resourceId, kind: z.enum(["room", "native"]) });
 

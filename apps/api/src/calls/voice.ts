@@ -44,6 +44,7 @@ import {
   voicePreferenceTarget,
   withTransactionRetry,
 } from "@rakazo/db";
+import { pilotDictationStatus, pilotTranscribe } from "@rakazo/koala-pilot/transcription";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context, Hono } from "hono";
@@ -270,6 +271,8 @@ export async function includedVoice(
 
 /** Status must not decrypt a user's saved connection just to advertise capabilities. */
 export async function effectiveVoiceStatus(deps: VoiceDeps, actor: Actor, scope?: SettingsScope) {
+  const transcribe = pilotDictationStatus();
+  if (transcribe !== undefined) return { ...toVoiceStatus(null), transcribe };
   const cred = await findDefaultVoiceCredential(deps.prisma, actor, scope);
   if (cred) return toVoiceStatus(cred);
   const included = await includedVoice(deps, actor, scope);
@@ -817,6 +820,8 @@ export async function transcribeVoice(
   },
 ) {
   input.signal?.throwIfAborted();
+  const pilot = await pilotTranscribe(deps.prisma, actor, input, MAX_TRANSCRIBE_BYTES);
+  if (pilot) return pilot;
   const loaded = await loadDefaultVoiceCredential(
     deps,
     actor,

@@ -104,6 +104,15 @@ describe.skipIf(!enabled)("Johnny and Officina through the real application logi
             expect(JSON.stringify(request.messages)).toContain("fake-memory-after-call"),
           response: { type: "text", text: "Ho controllato anche la memoria." },
         },
+        {
+          expect(request) {
+            expect(JSON.stringify(request.messages)).toContain("La diagnosi di prova è pronta.");
+            expect(request.tools?.map(({ function: tool }) => tool.name)).not.toContain(
+              "call_johnny",
+            );
+          },
+          response: { type: "text", text: "Ho ricevuto la diagnosi." },
+        },
       ],
     });
     let handle: ((request: Request) => Promise<Response>) | undefined;
@@ -508,9 +517,6 @@ esac
       await assertOrdinaryRoutesClosed();
       const privateRead = await exec(script("johnny-leggi.sh"), [native.threadId], { env });
       expect(privateRead.stdout).toContain("rifiuto inventato");
-      expect(await api("/rpc/threads/get", ada, 200, { botId: bot.id })).toMatchObject({
-        johnnyReview: true,
-      });
       expect(await status()).toMatchObject({ reviewEnabled: true });
       expect(
         await api("johnny/status", admin, 200, { kind: "room", id: practice.id }),
@@ -653,6 +659,37 @@ esac
       expect(await api(`johnny/tables/${toolTable.id}`, ada, 200, undefined, "GET")).toMatchObject({
         lessons: [expect.objectContaining({ id: toolCase })],
       });
+      await api("/rpc/threads/send", ada, 200, {
+        botId: bot.id,
+        text: "@Johnny, controlla il caso del modello.",
+        clientNonce: "fixture-johnny-wake",
+      });
+      const [wakeCase] = await db.$queryRaw<{ id: string }[]>`
+        SELECT id FROM koala_johnny_cases
+        WHERE thread_id = ${native.threadId} AND closed_at IS NULL AND kind = 'mention'
+        ORDER BY created_at DESC LIMIT 1
+      `;
+      const answerInput = { id: wakeCase!.id, text: "La diagnosi di prova è pronta." };
+      const wake = await api("/rpc/koalaJohnny/answer", johnny, 200, answerInput);
+      expect(wake).toMatchObject({ woke: true });
+      expect(await api("/rpc/koalaJohnny/answer", johnny, 200, answerInput)).toEqual(wake);
+      await expect
+        .poll(
+          async () => {
+            const [run] = await db.run.findMany({ where: { sourceMessageId: wake.messageId } });
+            return run?.status;
+          },
+          { timeout: 8000 },
+        )
+        .toBe("completed");
+      expect(await db.run.findMany({ where: { sourceMessageId: wake.messageId } })).toMatchObject([
+        { userId: ada.user.id, modelId: "cedro" },
+      ]);
+      expect(
+        await db.auditEvent.findFirst({
+          where: { spaceId: space.id, actorId: johnny.user.id, action: "koala.model_call" },
+        }),
+      ).toMatchObject({ metadata: expect.objectContaining({ purpose: "risposta a Johnny" }) });
       model.assertComplete();
 
       await api("johnny/settings", admin, 200, { enabled: false }, "PUT");

@@ -1,0 +1,68 @@
+import type { AgentRunModel } from "@rakazo/adapter-kit";
+import type { PrismaClient } from "@rakazo/db";
+import { canUsePilotModel, companyModelIds } from "../model-grants.js";
+import { pilotEnabled } from "../runtime.js";
+import { configuredReasoningModels } from "./config.js";
+
+type Choice = {
+  modelProvider?: string | null;
+  modelId?: string | null;
+  thinkingLevel?: string | null;
+};
+
+const levels = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+
+export async function pilotRunChoice(
+  prisma: PrismaClient,
+  run: { userId: string; spaceId: string; botId: string },
+  choice: Choice,
+) {
+  if (!pilotEnabled()) return;
+  const ids = await companyModelIds(prisma, run, run.botId);
+  const preferred = process.env.PI_DEFAULT_MODEL?.trim();
+  const id = choice.modelId ?? (preferred && ids.has(preferred) ? preferred : [...ids].sort()[0]);
+  const available =
+    id && ids.has(id) && (!choice.modelProvider || choice.modelProvider === "local");
+  return {
+    provider: "local",
+    id: available ? id : null,
+    error: available ? undefined : "Il modello deve essere concesso alla persona e all’agente.",
+    credential: null,
+    thinkingLevel: levels.find((level) => level === choice.thinkingLevel) ?? null,
+    connectionId: undefined,
+    fixedPersonalConnection: false,
+  };
+}
+
+export async function validatePilotBotModel(
+  prisma: PrismaClient,
+  actor: { userId: string; spaceId: string },
+  botId: string,
+  input: {
+    provider: string | null;
+    model: string | null;
+    thinkingLevel?: string | null;
+    credentialId?: string | null;
+  },
+): Promise<
+  | { ok: true; thinkingLevel: AgentRunModel["thinkingLevel"] }
+  | { ok: false; error: string }
+  | undefined
+> {
+  if (!pilotEnabled()) return;
+  const { model, provider, credentialId, thinkingLevel } = input;
+  if (
+    credentialId ||
+    (model &&
+      (provider !== "local" ||
+        !(await canUsePilotModel(prisma, { ...actor, botId, modelId: model }))))
+  ) {
+    return { ok: false, error: "Il modello deve essere concesso alla persona e all’agente." };
+  }
+  const level = levels.find((value) => value === thinkingLevel);
+  const effective = model ?? (await pilotRunChoice(prisma, { ...actor, botId }, {}))?.id;
+  if (thinkingLevel && (!level || !effective || !configuredReasoningModels().includes(effective))) {
+    return { ok: false, error: "Lo sforzo scelto non è disponibile per questo modello." };
+  }
+  return { ok: true, thinkingLevel: level ?? null };
+}

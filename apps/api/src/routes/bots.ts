@@ -26,7 +26,6 @@ import {
   VaultFullError,
   VaultItemRefusedError,
   VaultRetryError,
-  validateBotModelChange,
   wakeRun,
 } from "@rakazo/adapters";
 import type {
@@ -90,7 +89,7 @@ import { changedBotSettings } from "../telemetry/bot-setting-analytics.js";
 import { purgeClearedThreadMemory } from "../threads/thread-memory.js";
 import { loadMessagePage } from "../threads/thread-message-pages.js";
 import type { RouterContext } from "./context.js";
-import { computerContext, modelSetup, THREAD_MESSAGE_PAGE_SIZE } from "./shared.js";
+import { checkBotModel, computerContext, modelSetup, THREAD_MESSAGE_PAGE_SIZE } from "./shared.js";
 
 function vaultScope(actor: Actor, vault?: SettingsScope, everySpace?: boolean) {
   return {
@@ -461,7 +460,8 @@ export function botsRoutes(ctx: RouterContext) {
           { ...existing, modelCredentialId: existing.modelCredentialId ?? null },
           { modelProvider: provider, modelId: model, modelCredentialId: input.modelCredentialId },
         );
-        const modelChange = await validateBotModelChange(botModelValidation(context.actor), {
+        const modelChange = await checkBotModel(botModelValidation(context.actor), {
+          botId: input.botId,
           userId: context.actor.userId,
           spaceId: context.actor.spaceId,
           provider,

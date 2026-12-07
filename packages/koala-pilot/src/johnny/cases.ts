@@ -16,7 +16,8 @@ import type { PilotActor } from "../data-levels.js";
 import { PilotPermissionError } from "../data-levels.js";
 import { pilotEnabled } from "../runtime.js";
 import { johnnyEnabled, johnnyReviewer, mentionsJohnny } from "./protocol.js";
-import { requestReview, reviewSetting } from "./review.js";
+import { requestReview } from "./review.js";
+import { stageJohnnyTurn } from "./wake.js";
 
 type Db = Pick<PrismaClient, "$queryRaw" | "$executeRaw">;
 export type JohnnyEvents = Pick<
@@ -63,12 +64,6 @@ export async function chatReadable(db: Db, chat: JohnnyChat) {
     SELECT koala_johnny_chat_reader(${chat.kind}, ${chat.id}) AS allowed
   `;
   return row?.allowed === true;
-}
-
-export async function nativeJohnnyReview(prisma: PrismaClient, actor: PilotActor, id: string) {
-  if (!pilotEnabled() || !johnnyEnabled() || !johnnyReviewer()) return;
-  if (!(await chatReadable(prisma, { kind: "native", id }))) return;
-  return (await reviewSetting(prisma, actor)).enabled ?? false;
 }
 
 export async function followState(db: Db, chat: JohnnyChat) {
@@ -181,6 +176,7 @@ export async function postNative(
     author: { id: string; name: string };
     nonce?: string;
     replyTo?: string;
+    stage?: (messageId: string) => Promise<string | undefined>;
   },
 ) {
   const { threadId, author } = input;
@@ -197,11 +193,13 @@ export async function postNative(
     where: { id: threadId },
     select: { botId: true, groupId: true },
   });
+  const runId = await input.stage?.(message.id);
   const event = await appendEventInTransaction(tx, {
     spaceId: actor.spaceId,
     threadId,
     botId: thread.botId ?? thread.groupId ?? threadId,
     type: "thread.message.created",
+    runId,
     payload: {
       messageId: message.id,
       seq: message.seq,
@@ -209,10 +207,10 @@ export async function postNative(
       blocks,
       author,
       replyToMessageId: input.replyTo,
-      runIds: [],
+      runIds: runId ? [runId] : [],
     },
   });
-  return { message, eventSeq: event.seq };
+  return { message, eventSeq: event.seq, runId };
 }
 
 export async function keepNativeJohnnyMessage(
@@ -282,7 +280,11 @@ export async function readCases(db: Db, actor: PilotActor, id?: string, lock = f
 }
 
 export async function answerCase(
-  { prisma, events }: { prisma: PrismaClient; events: JohnnyEvents },
+  {
+    prisma,
+    events,
+    wakeJohnnyRun,
+  }: { prisma: PrismaClient; events: JohnnyEvents; wakeJohnnyRun: (id: string) => Promise<void> },
   actor: PilotActor,
   id: string,
   text: string,
@@ -290,12 +292,21 @@ export async function answerCase(
   const response = await prisma.$transaction(async (tx) => {
     const row = found((await readCases(tx, actor, id, true))[0]);
     if (!(await caseRequesterCanRead(prisma, actor, row))) found(undefined);
-    if (row.answerId) return { messageId: row.answerId };
+    if (row.answerId) {
+      const earlier = row.threadId
+        ? await tx.message.findUnique({
+            where: { id: row.answerId },
+            select: { runId: true },
+          })
+        : undefined;
+      return { messageId: row.answerId, runId: earlier?.runId ?? undefined };
+    }
     if (row.closedAt) found(undefined);
     const target = targetOf(row);
     const body = redactSecrets(text, []);
     let messageId: string;
     let eventSeq: number | undefined;
+    let runId: string | undefined;
     if (row.roomId) {
       messageId = randomUUID();
       const sealed = await chatContent(prisma, actor).seal(
@@ -314,9 +325,21 @@ export async function answerCase(
         text: body,
         author: { id: actor.userId, name: "Johnny" },
         nonce: `koala-johnny-answer:${id}`,
+        stage:
+          row.kind === "follow"
+            ? undefined
+            : (messageId) =>
+                stageJohnnyTurn(tx, prisma, {
+                  spaceId: actor.spaceId,
+                  threadId: target.id,
+                  text: body,
+                  messageId,
+                  botId: row.callerBotId ?? undefined,
+                }),
       });
       messageId = posted.message.id;
       eventSeq = posted.eventSeq;
+      runId = posted.runId;
     }
     const teaching =
       row.kind === "agent"
@@ -328,10 +351,11 @@ export async function answerCase(
           CASE WHEN ${teaching}::text IS NOT NULL AND NOT needs_approval THEN statement_timestamp() END
       WHERE space_id = ${actor.spaceId} AND id = ${id}::uuid
     `;
-    return { messageId, eventSeq, threadId: row.threadId };
+    return { messageId, runId, eventSeq, threadId: row.threadId };
   });
   if (response.threadId && response.eventSeq !== undefined)
     await events.notify(response.threadId, response.eventSeq);
+  if (response.runId) await wakeJohnnyRun(response.runId);
   await changed(events, actor);
   await recordAuditEvent({
     action: "koala.johnny.answer",
@@ -340,5 +364,5 @@ export async function answerCase(
     target: { type: "johnny_case", id },
     outcome: "success",
   });
-  return { ok: true as const, messageId: response.messageId, woke: false };
+  return { ok: true as const, messageId: response.messageId, woke: Boolean(response.runId) };
 }

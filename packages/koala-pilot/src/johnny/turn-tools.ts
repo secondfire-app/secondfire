@@ -10,6 +10,8 @@ import { johnnyEnabled } from "./protocol.js";
 import { johnnyTeachingInstructions } from "./teaching.prompt.js";
 import { johnnyCallInput, johnnyCallTool } from "./turn-tools.tool-definition.js";
 
+import { johnnyTurnAuthor } from "./wake.js";
+
 const summaries = {
   rifiuto: "L’agente chiede una diagnosi per un rifiuto.",
   errore: "L’agente segnala un errore.",
@@ -53,6 +55,8 @@ export async function withJohnnyTurn(
     : request.instructions;
   let toolsUsed = false;
   let caseId: string | undefined;
+  const johnnyReply = await johnnyTurnAuthor(prisma, request.threadId, request.sourceMessageId);
+  if (johnnyReply) return { request: { ...request, instructions } };
   const prepared = {
     ...request,
     instructions,

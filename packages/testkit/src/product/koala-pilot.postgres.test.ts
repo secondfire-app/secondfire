@@ -4,8 +4,10 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { serve } from "@hono/node-server";
 import { routineWakeupJob } from "@rakazo/adapter-kit";
 import { asSystem, runAsTenant } from "@rakazo/db";
+import { createKoalaGateway } from "@rakazo/koala-pilot/gateway";
 import { canUsePilotModel } from "@rakazo/koala-pilot/model-grants";
 import { guardedPilotRuntime, pilotModelFetch } from "@rakazo/koala-pilot/runtime";
 import { describe, expect, it, vi } from "vitest";
@@ -28,6 +30,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
     let revokeDuringTurn: (() => Promise<void>) | undefined;
     const model = await startModelEmulator({
       modelId: "cedro",
+      apiKey: "fake-oauth-access",
       steps: [
         {
           expect: (request) =>
@@ -177,10 +180,77 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         },
       ],
     });
+    const spare = await startModelEmulator({
+      modelId: "olmo",
+      apiKey: "fake-api-key",
+      steps: [
+        {
+          expect(request) {
+            expect(JSON.stringify(request.messages)).toContain("Prova della riserva aziendale.");
+          },
+          response: { type: "text", text: "Riserva Olmo usata." },
+          usage: { prompt_tokens: 31, completion_tokens: 7, total_tokens: 38 },
+        },
+        {
+          expect(request) {
+            expect(request).toMatchObject({ reasoning_effort: "high" });
+            expect(JSON.stringify(request.messages)).toContain("image_url");
+          },
+          response: { type: "text", text: "Ho ricevuto la figura." },
+        },
+      ],
+    });
+    const connections = {
+      cedro: {
+        label: "Cedro Studio",
+        provider: "openai-codex",
+        method: "subscription" as const,
+        upstream: model.baseUrl,
+        upstreamModel: "cedro",
+        token: "fake-oauth-access",
+        backup: "olmo",
+      },
+      olmo: {
+        label: "Olmo Studio",
+        provider: "anthropic",
+        method: "consumption" as const,
+        upstream: spare.baseUrl,
+        upstreamModel: "olmo",
+        token: "fake-api-key",
+      },
+    };
+    const gatewayReceipts: Array<{ model: string; method?: string; status: number }> = [];
+    const gateway = createKoalaGateway({
+      token: "gateway-fixture-token",
+      models: connections,
+      allowedProviders: new Set(["local", "openai-codex", "anthropic"]),
+      record: (receipt) => gatewayReceipts.push(receipt),
+      async transport(input, init) {
+        if (
+          typeof init?.body === "string" &&
+          String(input).startsWith(model.baseUrl) &&
+          init.body.includes("Prova della riserva aziendale.")
+        )
+          return Response.json({}, { status: 503 });
+        return fetch(input, init);
+      },
+    });
+    const gatewayServer = serve({ fetch: gateway.fetch, hostname: "127.0.0.1", port: 0 });
+    if (!gatewayServer.listening)
+      await new Promise<void>((resolve) => gatewayServer.once("listening", resolve));
+    const gatewayBase = `http://127.0.0.1:${(gatewayServer.address() as AddressInfo).port}/v1`;
     const received: string[] = [];
     const receiver = createServer(async (request, response) => {
       const chunks: Buffer[] = [];
       for await (const chunk of request) chunks.push(chunk);
+      if (request.url === "/v1/audio/transcriptions") {
+        const multipart = Buffer.concat(chunks).toString();
+        response.writeHead(multipart.includes("audio-finto") ? 200 : 400, {
+          "content-type": "application/json",
+        });
+        response.end(JSON.stringify({ text: "Controlla la pratica Acero." }));
+        return;
+      }
       if (request.url === "/ricezione/redirect" || request.url === "/v1/chat/completions") {
         response.writeHead(302, { location: "/ricezione" }).end();
         return;
@@ -202,9 +272,17 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       vi.stubEnv("KOALA_JOHNNY_ENABLED", undefined);
       vi.stubEnv("KOALA_PILOT_FAKE_FINGERPRINTS", "1");
       vi.stubEnv("CONTENT_ENCRYPTION", "on");
-      vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "local");
+      vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "local,openai-codex,anthropic");
       vi.stubEnv("RAKAZO_LOCAL_MODELS", "cedro,olmo");
-      vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", model.baseUrl);
+      vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", gatewayBase);
+      vi.stubEnv("RAKAZO_LOCAL_MODELS_API_KEY", "gateway-fixture-token");
+      vi.stubEnv("RAKAZO_LOCAL_VISION_MODELS", "olmo");
+      vi.stubEnv("RAKAZO_LOCAL_REASONING_MODELS", "olmo");
+      vi.stubEnv("KOALA_GATEWAY_MODELS", JSON.stringify(connections));
+      vi.stubEnv(
+        "KOALA_DEFAULT_TRANSCRIPTION_URL",
+        new URL("/v1/audio/transcriptions", destination).href,
+      );
       vi.stubEnv(
         "KOALA_PILOT_DELIVERY_URLS",
         `${destination},${destination}/seconda,${destination}/redirect,${destination}/fallita`,
@@ -375,6 +453,21 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           headers: headers(cookie, spaceId),
           body: JSON.stringify({ json: input }),
         });
+      const catalog = await rpc("models/list", member.cookie, {});
+      expect(catalog.status, await catalog.clone().text()).toBe(200);
+      expect(await catalog.json()).toMatchObject({
+        json: [{ id: "cedro", label: "Cedro Studio" }],
+      });
+      const dictation = await app.app.request("/api/voice/transcribe", {
+        method: "POST",
+        headers: headers(member.cookie),
+        body: JSON.stringify({
+          audioBase64: Buffer.from("audio-finto").toString("base64"),
+          mimeType: "audio/webm",
+        }),
+      });
+      expect(dictation.status, await dictation.clone().text()).toBe(200);
+      expect(await dictation.json()).toEqual({ text: "Controlla la pratica Acero." });
       for (const [route, input] of [
         ["models/probeOpenAiCompatible", { baseUrl: model.baseUrl, apiKey: "fake-key" }],
         ["models/probeCatalog", { provider: "anthropic", apiKey: "fake-key" }],
@@ -494,10 +587,10 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       ).toBe(200);
       const accepted = await send(botId);
       await expect
-        .poll(async () => (await db.run.findUnique({ where: { id: accepted } }))?.status, {
+        .poll(async () => await db.run.findUnique({ where: { id: accepted } }), {
           timeout: 8000,
         })
-        .toBe("completed");
+        .toMatchObject({ status: "completed" });
       expect(model.requests).toHaveLength(1);
 
       const due = new Date(Date.now() - 1000);
@@ -1220,12 +1313,133 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       await json(`projects/${acero.id}/people/${orgOwner.user.id}`, "DELETE", member.cookie, 404);
       await json(`chats/${secondChat.id}/people/${owner.user.id}`, "DELETE", member.cookie, 204);
       await json(`chats/${secondChat.id}/people/${owner.user.id}`, "DELETE", member.cookie, 404);
+      const select = (model: string | null, thinkingLevel: string | null) =>
+        rpc("bots/update", member.cookie, {
+          botId,
+          modelProvider: model ? "local" : null,
+          modelId: model,
+          thinkingLevel,
+        });
+      expect((await select("olmo", "high")).status).toBe(400);
+      await json("model-grants", "POST", admin.cookie, 200, {
+        modelId: "olmo",
+        personId: member.user.id,
+        botId,
+      });
+      const picked = await select("olmo", "high");
+      expect(picked.status, await picked.clone().text()).toBe(200);
+      expect(await picked.json()).toMatchObject({
+        json: { modelId: "olmo", thinkingLevel: "high" },
+      });
+      expect(await json(`models?botId=${botId}`, "GET", member.cookie, 200)).toMatchObject({
+        models: [
+          { label: "Cedro Studio", method: "subscription", supportsImages: false },
+          { label: "Olmo Studio", method: "consumption", supportsImages: true },
+        ],
+      });
+      const refusedDestination = await fetch(`${gatewayBase}/chat/completions`, {
+        method: "POST",
+        headers: {
+          authorization: "Bearer gateway-fixture-token",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ model: "abete" }),
+      });
+      expect(refusedDestination.status).toBe(403);
+      expect((await select("cedro", null)).status).toBe(200);
+      const backup = await rpc("threads/send", member.cookie, {
+        botId,
+        text: "Prova della riserva aziendale.",
+      });
+      expect(backup.status, await backup.clone().text()).toBe(200);
+      const { json: backupRun } = (await backup.json()) as { json: { runId: string } };
+      await expect
+        .poll(
+          async () => {
+            const run = await db.run.findUnique({
+              where: { id: backupRun.runId },
+              select: { status: true },
+            });
+            return run?.status;
+          },
+          { timeout: 8000 },
+        )
+        .toMatch(/^(failed|completed)$/);
+      const backupDone = await db.run.findUnique({
+        where: { id: backupRun.runId },
+        select: { status: true, error: true },
+      });
+      expect(
+        backupDone?.status,
+        JSON.stringify({ error: backupDone?.error, calls: gatewayReceipts.slice(-6) }),
+      ).toBe("completed");
+      expect(gatewayReceipts).toEqual(
+        expect.arrayContaining([
+          { model: "cedro", provider: "openai-codex", method: "subscription", status: 200 },
+          { model: "cedro", provider: "openai-codex", method: "subscription", status: 503 },
+          { model: "olmo", provider: "anthropic", method: "consumption", status: 200 },
+          { model: "abete", status: 403 },
+        ]),
+      );
+      expect(
+        await db.usageRecord.findFirst({ where: { runId: backupRun.runId, model: "olmo" } }),
+      ).toMatchObject({
+        billing: "organization",
+        inputTokens: 31,
+        outputTokens: 7,
+      });
+      const activeVision = await select("olmo", "high");
+      expect(activeVision.status, await activeVision.clone().text()).toBe(200);
+      const image = await rpc("artifacts/create", member.cookie, {
+        botId,
+        name: "figura-finta.png",
+        mimeType: "image/png",
+        contentBase64:
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR9sAAAAASUVORK5CYII=",
+      });
+      expect(image.status, await image.clone().text()).toBe(200);
+      const { json: fixtureImage } = (await image.json()) as { json: { id: string } };
+      const vision = await rpc("threads/send", member.cookie, {
+        botId,
+        text: "Guarda la figura finta.",
+        artifactIds: [fixtureImage.id],
+      });
+      expect(vision.status, await vision.clone().text()).toBe(200);
+      const { json: visionRun } = (await vision.json()) as { json: { runId: string } };
+      await expect
+        .poll(async () => (await db.run.findUnique({ where: { id: visionRun.runId } }))?.status, {
+          timeout: 8000,
+        })
+        .toBe("completed");
+
+      await json("model-grants", "POST", owner.cookie, 200, {
+        modelId: "cedro",
+        personId: owner.user.id,
+        botId: otherBot,
+      });
+      await expect(
+        runAsTenant(
+          { spaceId: inside.id, userId: owner.user.id },
+          () =>
+            app.prisma.$executeRaw`
+          UPDATE koala_pilot_practice_models SET bot_id = ${otherBot} WHERE chat_id = ${practice.id}::uuid
+        `,
+        ),
+      ).rejects.toThrow("koala_pilot_practice_models_chat_id_bot_id_fkey");
+      await expect(db.$executeRaw`
+        INSERT INTO koala_pilot_agents (space_id, model_id, bot_id)
+        VALUES (${inside.id}, 'cedro', ${guestBot})
+      `).rejects.toThrow("The model grant and agent belong to different spaces");
+      spare.assertComplete();
       model.assertComplete();
       await db.organization.delete({ where: { id: org.id } });
     } finally {
       try {
         await stop?.();
       } finally {
+        vi.unstubAllEnvs();
+        await new Promise<void>((resolve) => gatewayServer.close(() => resolve()));
+        await spare.close();
         await model.close();
         await new Promise<void>((resolve) => receiver.close(() => resolve()));
         await rm(dataDir, { recursive: true, force: true });

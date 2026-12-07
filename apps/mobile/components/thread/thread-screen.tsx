@@ -24,6 +24,7 @@ import { Alert, I18nManager, Platform, Text, View } from "react-native";
 import { KeyboardAvoidingView, useKeyboardContext } from "react-native-keyboard-controller";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { captureApiRequestContext, fetchMobileJson } from "../../lib/api/api";
 import { useLiveStream, useSpaceChanges } from "../../lib/api/roster-signals";
 import { errorText } from "../../lib/api/user-error";
 import { mobileTokens } from "../../lib/appearance/appearance";
@@ -380,7 +381,31 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     refreshMentionBots,
     markReadIfVisible,
   });
-  useSpaceChanges("johnny", refresh, focused && snap?.johnnyReview !== undefined);
+  const reviewAvailable =
+    focused &&
+    Boolean(snap?.threadId && uploadConfig?.navLinks.some(({ id }) => id === "koala-officina"));
+  const review = useScreenQuery(
+    {
+      queryKey: [...rpcQuery("me").queryKey, "johnny/status", snap?.threadId],
+      async queryFn({ signal }) {
+        const { apiBase, headers } = await captureApiRequestContext();
+        const { response, body } = await fetchMobileJson<{ reviewEnabled?: boolean }>(
+          `${apiBase}/api/koala-pilot/johnny/status`,
+          {
+            method: "POST",
+            headers: { ...headers, "content-type": "application/json" },
+            body: JSON.stringify({ kind: "native", id: snap?.threadId }),
+            signal,
+          },
+          {},
+          apiBase,
+        );
+        return response.ok && body.reviewEnabled === true;
+      },
+    },
+    { enabled: reviewAvailable },
+  );
+  useSpaceChanges("johnny", review.refetch, reviewAvailable);
 
   const paging = useThreadPaging({
     history,
@@ -674,12 +699,12 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
               failedSendBubbles={failedSendBubbles}
               errorNotice={
                 <>
-                  {snap?.johnnyReview && (
+                  {reviewAvailable && review.data && (
                     <Text
                       accessibilityLiveRegion="polite"
                       style={{ color: tokens.mutedForeground, marginVertical: 8 }}
                     >
-                      {t`Johnny can read this chat for experimental review.`}
+                      {t`Johnny può leggere questa chat per la revisione sperimentale.`}
                     </Text>
                   )}
                   {errorNotice}

@@ -1,5 +1,6 @@
 import { createRouterClient } from "@orpc/server";
 import type { AgentRuntime } from "@rakazo/adapter-kit";
+import { wakeRun } from "@rakazo/adapters";
 import type { Auth } from "@rakazo/auth";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
@@ -116,6 +117,7 @@ export function mountPilot(
     sessionActor,
     sessionUser: async (request) => (await readSession(request))?.user ?? null,
     requestSession,
+    wakeJohnnyRun: (id) => wakeRun(deps.jobs, id),
     startWork: (actor, botId, text, signal, clientNonce) =>
       createRouterClient(router, { context: { actor, signal } }).threads.send({
         botId,

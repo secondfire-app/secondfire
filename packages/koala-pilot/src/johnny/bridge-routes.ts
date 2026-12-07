@@ -31,7 +31,12 @@ import {
   reviewDay,
 } from "./review.js";
 
-type Dependencies = ChatDependencies & { events: JohnnyEvents };
+import { stageJohnnyTurn } from "./wake.js";
+
+type Dependencies = ChatDependencies & {
+  events: JohnnyEvents;
+  wakeJohnnyRun: (id: string) => Promise<void>;
+};
 const rpcPath = "/rpc/koalaJohnny";
 const bridgeScope = "Johnny bridge operations scoped to the authenticated space";
 
@@ -318,7 +323,7 @@ export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
   remote(
     "write",
     z.object({ chatId: resourceId, text: reply, quiet: z.boolean().optional() }),
-    async (actor, { chatId, text }) => {
+    async (actor, { chatId, text, quiet }) => {
       const body = redactSecrets(text, []);
       const result = await prisma.$transaction(async (tx) => {
         const target = await followedTarget(tx, actor, chatId);
@@ -327,8 +332,22 @@ export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
             threadId: target.id,
             text: body,
             author: { id: actor.userId, name: "Johnny" },
+            stage: quiet
+              ? undefined
+              : (messageId) =>
+                  stageJohnnyTurn(tx, prisma, {
+                    spaceId: actor.spaceId,
+                    threadId: target.id,
+                    text: body,
+                    messageId,
+                  }),
           });
-          return { messageId: posted.message.id, seq: posted.eventSeq, threadId: target.id };
+          return {
+            messageId: posted.message.id,
+            seq: posted.eventSeq,
+            threadId: target.id,
+            runId: posted.runId,
+          };
         }
         const id = randomUUID();
         const sealed = await chatContent(prisma, actor).seal(
@@ -344,8 +363,9 @@ export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
         return { messageId: id };
       });
       if (result.threadId !== undefined) await events.notify(result.threadId, result.seq);
+      if (result.runId) await deps.wakeJohnnyRun(result.runId);
       await changed(events, actor);
-      return { ok: true, messageId: result.messageId, woke: false };
+      return { ok: true, messageId: result.messageId, woke: Boolean(result.runId) };
     },
   );
 }

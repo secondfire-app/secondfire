@@ -11,6 +11,7 @@ import {
   resolveMemberMainModel,
   sandboxKindCapabilities,
   selectConfiguredModel,
+  validateBotModelChange,
 } from "@rakazo/adapters";
 import type { Actor, Me } from "@rakazo/contracts";
 import {
@@ -24,6 +25,8 @@ import {
   resolveLabs,
 } from "@rakazo/contracts";
 import { chatPreferencesSelect } from "@rakazo/db";
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { validatePilotBotModel } from "@rakazo/koala-pilot/turn-choice";
 import { isAdmin } from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
 import type { RouterDeps } from "../router.js";
@@ -58,6 +61,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     isAdmin(deps, actor.userId),
     deps.meetings?.visible(actor),
   ]);
+  if (pilotEnabled()) user.composerModelPicker = true;
   // Where the deployment runs computers once an admin's choice in Settings applies.
   const sandboxProvider = effectiveSandboxProvider(setup.settings, deps.env.sandboxProvider);
   const deploymentLabs = deps.env.deploymentLabs ?? [];
@@ -324,4 +328,19 @@ export async function* mergeStreams<T extends unknown[]>(
     for (const pending of reads.values()) pending.catch(() => {});
     for (const stream of streams) void stream.return(undefined).catch(() => {});
   }
+}
+
+export async function checkBotModel(
+  deps: Parameters<typeof validateBotModelChange>[0],
+  input: Parameters<typeof validateBotModelChange>[1] & { botId: string },
+) {
+  const changed =
+    input.provider !== input.current?.provider ||
+    input.model !== input.current?.model ||
+    input.credentialId !== input.current?.credentialId ||
+    input.thinkingLevel !== undefined;
+  const pilot = changed
+    ? await validatePilotBotModel(deps.prisma, input, input.botId, input)
+    : undefined;
+  return pilot ?? validateBotModelChange(deps, input);
 }
