@@ -85,7 +85,7 @@ import {
   parsePositiveInteger,
   runAsSystem,
 } from "@rakazo/db";
-import { mountPilotModelGrants } from "@rakazo/koala-pilot/model-grants";
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import type { Logger } from "@rakazo/logging";
 import {
   bestEffort,
@@ -108,7 +108,7 @@ import {
   withAuthLibraryFailures,
 } from "./auth/auth-library-failures.js";
 import { scimDirectory } from "./auth/directory-route.js";
-import { preventSessionResponseCaching, requestSessions } from "./auth/request-session.js";
+import * as sessions from "./auth/request-session.js";
 import { createAuthResponseAudit } from "./auth/security-audit.js";
 import { accountLifecycleHooks } from "./auth/session-hooks.js";
 import { isTrustedOrigin, mobileAuthOrigins } from "./auth/trusted-origins.js";
@@ -466,7 +466,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     devices: userDevices ?? new UserDevices({ prisma, forwardSecret: userDeviceSecret }),
   };
   const directory = await scimDirectory(prisma, env);
-  const mcpAuth = await prepareMcpAuthorization(env, prisma);
+  const mcpAuth = pilotEnabled() ? undefined : await prepareMcpAuthorization(env, prisma);
   const auth = createAuth(prisma, {
     mcpOAuthPlugins: mcpAuth?.plugins,
     directoryProvisioning: Boolean(directory),
@@ -771,12 +771,13 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       exposeHeaders: [SERVER_BUILD_HEADER, "x-voice-id"],
     }),
   );
-  const { readSession, sendRenewedCookies, requestSession, sessionActor } = requestSessions({
-    auth,
-    prisma,
-  });
+  const { readSession, sendRenewedCookies, requestSession, sessionActor } =
+    sessions.requestSessions({
+      auth,
+      prisma,
+    });
   app.use("*", sendRenewedCookies);
-  preventSessionResponseCaching(app);
+  sessions.preventSessionResponseCaching(app);
   mountAppAssociation(app, env);
   if (localEmailEmulator && env.nodeEnv === "development") {
     app.get(
@@ -809,7 +810,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   );
   app.route("/", marketingEmailRoutes(prisma, env.authSecret));
   mountApiRequestBodyLimits(app);
-  mountPilotModelGrants(app, { prisma, sessionActor, origin: env.webOrigin });
+  sessions.mountPilot(app, routerDeps, router, requestSession, sessionActor);
   mountScreenTarget(app, prisma, env.screenProxySecret);
   mountScriptAssets(app);
   mountBotAvatarFiles(app, prisma, async (request) => (await readSession(request, true))?.user.id);
@@ -868,7 +869,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   }
   if (messagingInstallations) mountSlackInstallCallback(app, env.webOrigin);
   mountRpcRoute(app, router, requestSession, env);
-  await mountBotAccess(app, { ...routerDeps, router, encryptionKey: env.encryptionKey }, mcpAuth);
+  if (!pilotEnabled())
+    await mountBotAccess(app, { ...routerDeps, router, encryptionKey: env.encryptionKey }, mcpAuth);
   mountExportRoutes(app, { prisma, auth, artifacts, home, sessionActor, env });
   mountArtifactHttpRoutes(app, routerDeps, sessionActor, env);
   mountVoiceHttpRoutes(app, { prisma, secrets, env }, (c) => sessionActor(c.req.raw), env);

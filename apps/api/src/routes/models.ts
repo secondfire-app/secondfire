@@ -52,6 +52,7 @@ import {
   withTransactionRetry,
   writeModelRole,
 } from "@rakazo/db";
+import { assertPilotModelSetupAllowed } from "@rakazo/koala-pilot/model-grants";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import {
@@ -121,6 +122,7 @@ export function modelsRoutes(ctx: RouterContext) {
     (actor: Actor): PiOAuthPersist<ModelCredential> =>
     async (login) => {
       try {
+        assertPilotModelSetupAllowed();
         const record = signInRecorder(deps.analytics, actor.userId, login.measure);
         const target = await modelConnectionTarget(deps, actor, login.provider, login.credentialId);
         const retained = await prepareModelReconnectSettings(deps, actor, target);
@@ -345,6 +347,7 @@ export function modelsRoutes(ctx: RouterContext) {
       }),
       probeOpenAiCompatible: authed.models.probeOpenAiCompatible.handler(
         async ({ context, input }) => {
+          assertPilotModelSetupAllowed();
           assertModelProviderAllowed(OPENAI_COMPATIBLE_PROVIDER_ID);
           const preset = compatibleEndpointPreset(input.baseUrl);
           let apiKey = input.apiKey;
@@ -412,6 +415,7 @@ export function modelsRoutes(ctx: RouterContext) {
         },
       ),
       probeCatalog: authed.models.probeCatalog.handler(async ({ context, input }) => {
+        assertPilotModelSetupAllowed();
         assertModelProviderAllowed(input.provider);
         try {
           const models = await probeCatalogProviderModels(
@@ -425,6 +429,7 @@ export function modelsRoutes(ctx: RouterContext) {
         }
       }),
       beginOAuth: authed.models.beginOAuth.handler(async ({ context, input }) => {
+        assertPilotModelSetupAllowed();
         assertModelProviderAllowed(input.provider);
         // An older app's sign-in renews the provider's newest connection, bound now so a
         // disconnect of that connection retires it and it never lands on another one.
@@ -488,6 +493,7 @@ export function modelsRoutes(ctx: RouterContext) {
           });
       }),
       submitOAuthCode: authed.models.submitOAuthCode.handler(async ({ context, input }) => {
+        assertPilotModelSetupAllowed();
         return deps.oauthLogins
           .submit(input.loginId, context.actor, input.code, saveSignIn(context.actor))
           .catch((error: unknown) => {

@@ -12,8 +12,12 @@ class PilotGrantError extends ClientError {
   }
 }
 
-export function refuseOutsidePilotGrantRoute(): never {
-  throw new PilotGrantError("FORBIDDEN", "Nella prova il titolare collega i modelli dallo spazio.");
+export function assertPilotModelSetupAllowed() {
+  if (!pilotEnabled()) return;
+  throw new PilotGrantError(
+    "FORBIDDEN",
+    "I modelli di Koala si collegano dalle impostazioni dello spazio.",
+  );
 }
 
 type Scope = { userId: string; spaceId: string };
@@ -51,7 +55,10 @@ async function connectPilotModel(prisma: PrismaClient, actor: Scope, input: unkn
       SELECT koala_pilot_manages(${actor.spaceId}) AS allowed
     `;
       if (!owner?.allowed)
-        throw new PilotGrantError("FORBIDDEN", "Solo il titolare può collegare questo modello.");
+        throw new PilotGrantError(
+          "FORBIDDEN",
+          "Solo chi gestisce lo spazio può collegare questo modello.",
+        );
       const [recipient] = await tx.$queryRaw<{ allowed: boolean }[]>`
       SELECT koala_pilot_can_grant_person(${actor.spaceId}, ${personId}) AND EXISTS (
         SELECT 1 FROM bots WHERE id = ${botId} AND "spaceId" = ${actor.spaceId} AND "archivedAt" IS NULL

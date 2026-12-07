@@ -1,9 +1,14 @@
+import { createRouterClient } from "@orpc/server";
 import type { Auth } from "@rakazo/auth";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { IsolationError, requireMembership, SpacePausedError, spacePaused } from "@rakazo/db";
+import { pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
+import { mountPilotPermissions } from "@rakazo/koala-pilot/permissions-routes";
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { enrichLogContext, warnExpectedFailure } from "@rakazo/logging";
 import type { Hono, MiddlewareHandler } from "hono";
+import type { createRouter, RouterDeps } from "../router.js";
 
 export function preventSessionResponseCaching(app: Hono) {
   for (const path of ["/api/auth/*", "/rpc/*"]) {
@@ -69,7 +74,8 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     const actor = await actorFromMembership(
       requireMembership(prisma, session.user, spaceId, session.session),
     );
-    return actor && { actor, sessionId: session.session.id };
+    if (!actor || (pilotEnabled() && !(await pilotCanEnterSpace(prisma, actor)))) return null;
+    return { actor, sessionId: session.session.id };
   };
   /**
    * The signed-in member, added to the request's log context; null answers 401. A request the
@@ -87,4 +93,21 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     return actor;
   };
   return { readSession, sendRenewedCookies, requestSession, sessionActor };
+}
+
+export function mountPilot(
+  app: Hono,
+  deps: RouterDeps,
+  router: ReturnType<typeof createRouter>,
+  requestSession: ReturnType<typeof requestSessions>["requestSession"],
+  sessionActor: ReturnType<typeof requestSessions>["sessionActor"],
+) {
+  mountPilotPermissions(app, {
+    ...deps,
+    origin: deps.env.webOrigin,
+    sessionActor,
+    requestSession,
+    startWork: (actor, botId, text, signal) =>
+      createRouterClient(router, { context: { actor, signal } }).threads.send({ botId, text }),
+  });
 }

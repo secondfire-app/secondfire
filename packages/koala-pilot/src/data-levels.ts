@@ -1,0 +1,122 @@
+import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
+import { ClientError } from "@rakazo/core";
+import type { PrismaClient } from "@rakazo/db";
+import { recordAuditEvent, runAsTenant, storedMessageBlocks } from "@rakazo/db";
+import * as z from "zod";
+import { canUsePilotModel } from "./model-grants.js";
+import { guardedPilotRuntime } from "./runtime.js";
+
+export const dataLevels = z.enum(["pubblico", "privato", "riservato"]);
+export type DataLevel = z.infer<typeof dataLevels>;
+export type PilotActor = { userId: string; spaceId: string };
+
+export class PilotPermissionError extends ClientError {
+  constructor(kind: "FORBIDDEN" | "NOT_FOUND" | "CONFLICT", message: string) {
+    super(kind, message, "KOALA_PERMISSION_REFUSED", { details: { scope: "koala-permissions" } });
+  }
+}
+
+function maximumDataLevel(values: Iterable<DataLevel>): DataLevel {
+  const levels = [...values];
+  return dataLevels.options.findLast((level) => levels.includes(level)) ?? "privato";
+}
+
+export function pilotCanEnterSpace(prisma: PrismaClient, actor: PilotActor) {
+  return runAsTenant(actor, async () => {
+    const [row] = await prisma.$queryRaw<{ visible: boolean }[]>`
+      SELECT koala_pilot_space_visible(${actor.spaceId}) AS visible
+    `;
+    return row?.visible === true;
+  });
+}
+
+export async function visibleArtifact(prisma: Pick<PrismaClient, "$queryRaw">, id: string) {
+  const [artifact] = await prisma.$queryRaw<
+    { id: string; name: string; size: number; level: DataLevel; hash: string; storageKey: string }[]
+  >`
+    SELECT a.id, a.name, a.size, a.hash, a."storageKey", COALESCE(l.level, 'privato')::text AS level
+    FROM artifacts a LEFT JOIN koala_document_levels l ON l.artifact_id = a.id
+    WHERE a.id = ${id}
+  `;
+  if (!artifact) throw new PilotPermissionError("NOT_FOUND", "Documento non trovato.");
+  return artifact;
+}
+
+export async function setDocumentLevel(prisma: PrismaClient, id: string, level: DataLevel) {
+  const [allowed] = await prisma.$queryRaw<{ allowed: boolean }[]>`
+    SELECT ("userId" = koala_pilot_actor_user() OR koala_pilot_manages("spaceId")) AS allowed
+    FROM artifacts WHERE id = ${id}
+  `;
+  if (!allowed?.allowed)
+    throw new PilotPermissionError(
+      "FORBIDDEN",
+      "Non puoi cambiare il livello di questo documento.",
+    );
+  await prisma.$executeRaw`
+    INSERT INTO koala_document_levels VALUES (${id}, ${level}::koala_data_level)
+    ON CONFLICT (artifact_id) DO UPDATE SET level = EXCLUDED.level
+  `;
+}
+
+export async function requireManager(prisma: PrismaClient, actor: PilotActor) {
+  const [row] = await prisma.$queryRaw<{ allowed: boolean }[]>`
+    SELECT koala_pilot_manages(${actor.spaceId}) AS allowed
+  `;
+  if (!row?.allowed)
+    throw new PilotPermissionError("FORBIDDEN", "Solo chi gestisce lo spazio può farlo.");
+}
+
+async function modelCallLevel(prisma: PrismaClient, request: AgentRunRequest): Promise<DataLevel> {
+  const ids = [
+    ...(request.sourceMessageId ? [request.sourceMessageId] : []),
+    ...request.history.flatMap((message) => (message.id ? [message.id] : [])),
+  ];
+  const messages = await prisma.message.findMany({
+    where: { threadId: request.threadId, id: { in: ids } },
+    select: { id: true, blocks: true },
+  });
+  const artifacts = messages.flatMap((message) =>
+    storedMessageBlocks(message).flatMap((block) =>
+      "artifactId" in block && typeof block.artifactId === "string" ? [block.artifactId] : [],
+    ),
+  );
+  const rows = await prisma.$queryRaw<{ level: DataLevel }[]>`
+    SELECT l.level::text AS level FROM koala_document_levels l
+    JOIN artifacts a ON a.id = l.artifact_id
+    WHERE a.id = ANY(${artifacts}::text[]) OR a."runId" = ${request.runId}
+  `;
+  return maximumDataLevel(["privato", ...rows.map((row) => row.level)]);
+}
+
+export function pilotRuntimeWithPermissions(prisma: PrismaClient, runtime: AgentRuntime) {
+  return guardedPilotRuntime(
+    runtime,
+    (use) => canUsePilotModel(prisma, use),
+    undefined,
+    async (use, request, dispatching) => {
+      const { level, blocked } = await runAsTenant(use, async () => {
+        const level = await modelCallLevel(prisma, request);
+        const [row] = await prisma.$queryRaw<{ blocked: boolean }[]>`
+          SELECT EXISTS (
+            SELECT 1 FROM koala_model_level_blocks
+            WHERE space_id = ${use.spaceId} AND level = ${level}::koala_data_level
+          ) AS blocked
+        `;
+        return { level, blocked: row?.blocked === true };
+      });
+      if (dispatching || blocked)
+        await recordAuditEvent({
+          action: "koala.model_call",
+          actor: { type: "user", id: use.userId },
+          spaceId: use.spaceId,
+          threadId: request.threadId,
+          runId: request.runId,
+          target: { type: "model", id: use.modelId },
+          metadata: { level, provider: "local" },
+          outcome: blocked ? "denied" : "success",
+        });
+      if (blocked)
+        throw new PilotPermissionError("FORBIDDEN", "Il livello dei dati blocca questo modello.");
+    },
+  );
+}

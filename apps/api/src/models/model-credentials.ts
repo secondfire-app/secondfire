@@ -61,8 +61,7 @@ import {
   withTransactionRetry,
   writeModelRole,
 } from "@rakazo/db";
-import { refuseOutsidePilotGrantRoute } from "@rakazo/koala-pilot/model-grants";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { assertPilotModelSetupAllowed } from "@rakazo/koala-pilot/model-grants";
 import { bestEffort } from "@rakazo/logging";
 import { assertNoDanglingModelPins } from "../bots/model-pins.js";
 import { mayUsePrivateEndpoint } from "../integrations/mcp-servers.js";
@@ -150,6 +149,7 @@ export async function prepareModelCredential(
   codexCatalog: CodexLiveCatalog,
 ) {
   throwIfAborted(input.signal);
+  assertPilotModelSetupAllowed();
   assertModelProviderAllowed(input.provider);
   const parsedSecret = parseModelSecret(input.plaintext);
   const requestedModelId = usableModelId(input.modelId);
@@ -481,7 +481,7 @@ export function createModelConnector(deps: RouterDeps, codexCatalog: CodexLiveCa
   ) => {
     // Before the submitted endpoint is contacted, not after: a blocked provider is not
     // probed, and its refusal is not replaced by whatever the probe would have said.
-    if (pilotEnabled()) refuseOutsidePilotGrantRoute();
+    assertPilotModelSetupAllowed();
     assertModelProviderAllowed(input.provider);
     // Refused before the checks below, whose catch would turn it into a code-less error.
     dataRetentionForConnect(input);

@@ -29,8 +29,7 @@ import {
   pruneRoutineItems,
   securityEventRetentionDays,
 } from "@rakazo/db";
-import { canUsePilotModel } from "@rakazo/koala-pilot/model-grants";
-import { guardedPilotRuntime } from "@rakazo/koala-pilot/runtime";
+import { pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels";
 import { cliModelRuntime } from "../../cli-models/runtime.js";
 import { reconcileCloudAgents } from "../../cloud-agents/cloud-agent-service.js";
 import { createIdleComputerSweeper } from "../../computers/computer-idle.js";
@@ -323,8 +322,7 @@ export function createRunRuntime(
     pageRevisionRuntime,
     ...executorDeps
   } = deps;
-  const guard = (runtime: AgentRuntime) =>
-    guardedPilotRuntime(runtime, (use) => canUsePilotModel(deps.prisma, use));
+  const guard = (runtime: AgentRuntime) => pilotRuntimeWithPermissions(deps.prisma, runtime);
   const runtime = guard(cliModelRuntime(env, deps.runtime, deps));
   const messagingDelivery = messaging
     ? new MessagingDelivery({

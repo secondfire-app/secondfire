@@ -26,16 +26,15 @@ Per ciascuna futura testa discendente da confrontare, passarne l’identificativ
 
 Fonte del confronto storico: indagine del 7 dicembre, tabella «Cosa misurano i conflitti».
 
-
 ## Aggiornamenti simulati su tre basi storiche
 
 Ho applicato il diff esatto `1fda55a92..9803dced7` su tre rami temporanei. Per ogni soglia ho scelto l’ultimo commit della prima parentela di `1fda55a92` prima delle 00:00 in ora di Roma. I conteggi nella tabella includono tutti i commit dell’intervallo. Sulla sola prima parentela sono 702, 1.099 e 2.309.
 
-| Prima del  | Base storica |  Commit fino a `1fda55a92` |     Righe adattate |  File in conflitto |  `pnpm-lock.yaml` |   `package.json` |  Agganci nel codice | Altri |
-| ---------- | ------------ | -------------------------: | -----------------: | -----------------: | ----------------: | ---------------: | ------------------: | ----: |
-| 30/11/2026 | `f3fa7c2e4`  |                        706 |        7 (+6 / −1) |                  2 |                 1 |                0 |                   1 |     0 |
-| 23/11/2026 | `c37b382a4`  |                      1.118 |      26 (+25 / −1) |                  4 |                 1 |                0 |                   3 |     0 |
-| 15/11/2026 | `b7226f70a`  |                      2.345 |      49 (+44 / −5) |                  8 |                 1 |                0 |                   7 |     0 |
+| Prima del  | Base storica | Commit fino a `1fda55a92` | Righe adattate | File in conflitto | `pnpm-lock.yaml` | `package.json` | Agganci nel codice | Altri |
+| ---------- | ------------ | ------------------------: | -------------: | ----------------: | ---------------: | -------------: | -----------------: | ----: |
+| 30/11/2026 | `f3fa7c2e4`  |                       706 |    7 (+6 / −1) |                 2 |                1 |              0 |                  1 |     0 |
+| 23/11/2026 | `c37b382a4`  |                     1.118 |  26 (+25 / −1) |                 4 |                1 |              0 |                  3 |     0 |
+| 15/11/2026 | `b7226f70a`  |                     2.345 |  49 (+44 / −5) |                 8 |                1 |              0 |                  7 |     0 |
 
 I tre aggiornamenti simulati hanno prodotto **2, 4 e 8 file in conflitto**, tutti sotto i **26–70** dei giri brevi osservati nel Koala di oggi. Le finestre storiche e le funzioni coperte sono diverse. La prova misura il piccolo pilota e lascia aperta la verifica di un aggiornamento reale dopo la base.
 
@@ -73,3 +72,27 @@ done
 ```
 
 Tutte e tre le unioni simulate sono uscite con codice 1. Ho scartato l’identificativo dell’albero e contato i percorsi distinti. La prova storica è stata condotta con Git, senza build o prove funzionali.
+
+## Gruppo permessi sulle stesse basi
+
+Ho ripreso i tre rami storici del pilota. Ho applicato il diff del gruppo permessi con `git apply --3way --index`, mantenendo le risoluzioni già fatte. Il nuovo giro non ha aggiunto dipendenze al lockfile. Il conteggio resta per percorsi unici segnalati da Git.
+
+| Prima del  | Base storica | Commit fino a `1fda55a92` | Righe adattate per i permessi | Conflitti pilota | Conflitti con i permessi | Aumento | Lockfile | Codice |
+| ---------- | ------------ | ------------------------: | ----------------------------: | ---------------: | -----------------------: | ------: | -------: | -----: |
+| 30/11/2026 | `f3fa7c2e4`  |                       706 |                  11 (+8 / −3) |                2 |                        4 |      +2 |        1 |      3 |
+| 23/11/2026 | `c37b382a4`  |                     1.118 |                  13 (+9 / −4) |                4 |                        6 |      +2 |        1 |      5 |
+| 15/11/2026 | `b7226f70a`  |                     2.345 |                31 (+21 / −10) |                8 |                        9 |      +1 |        1 |      8 |
+
+- **30 novembre.** Si aggiungono `app.ts` e la risoluzione della sessione `auth/request-session.ts`. Il collegamento già esistente al motore degli strumenti resta in conflitto.
+- **23 novembre.** Si aggiungono gli stessi due file. In quella versione l’API pubblica e le sue chiavi ancora mancavano. L’aggancio corrispondente entra nell’originale durante l’aggiornamento.
+- **15 novembre.** Si aggiunge `routes/models.ts`. Ho riportato i controlli nei percorsi dell’epoca e ho collegato la sessione direttamente da `app.ts`, dove allora era definita. Ho escluso dal trapianto le route dei modelli del server e delle chiavi, che ancora mancavano. Gli agganci a credenziali, esecuzione e contesto DB stanno nei percorsi storici.
+- In tutti i casi il lockfile resta in conflitto. Zero conflitti nei cataloghi. La serie storica misura le unioni Git. Le prove funzionali sono sulla base corrente.
+
+Per ripetere il giro, seguire i comandi della prova storica fino ai tre commit del pilota risolti. Su ciascuno applicare il nuovo diff, escludendo dal trapianto i percorsi che ancora mancano. Conservare il lato storico nei blocchi in conflitto per misurare le sole righe adattate nel secondo giro. Riportare gli agganci pertinenti nei percorsi di allora, fare un commit temporaneo e usare lo stesso `merge-tree`.
+
+```sh
+git diff --binary --full-index ad23f6ed1 koala-nuovo/pilota -- \
+  apps/api packages/adapters packages/db packages/koala-pilot packages/testkit > "$snap/permessi.patch"
+git -C "$snap/retro-$giorno" apply --3way --index "$snap/permessi.patch"
+git -C "$snap/retro-$giorno" merge-tree --write-tree --name-only --no-messages HEAD 1fda55a92
+```

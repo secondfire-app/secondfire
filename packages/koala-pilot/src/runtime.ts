@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { AgentRuntime } from "@rakazo/adapter-kit";
+import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
 
 type ModelUse = { userId: string; spaceId: string; botId: string; modelId: string };
@@ -47,6 +47,7 @@ export function guardedPilotRuntime(
   runtime: AgentRuntime,
   canUse: Authorize,
   settings = pilotSettings(),
+  authorizeCall?: (use: ModelUse, request: AgentRunRequest, dispatching: boolean) => Promise<void>,
 ): AgentRuntime {
   if (!settings.enabled) return runtime;
   return {
@@ -63,7 +64,15 @@ export function guardedPilotRuntime(
         }
       };
       await authorize(request.model.id);
-      const scope = { endpoint: settings.endpoint, authorize };
+      const use = { userId, spaceId, botId: request.botId, modelId: request.model.id };
+      await authorizeCall?.(use, request, false);
+      const scope = {
+        endpoint: settings.endpoint,
+        async authorize(modelId: string) {
+          await authorize(modelId);
+          await authorizeCall?.({ ...use, modelId }, request, true);
+        },
+      };
       const stream = modelScope.run(scope, () =>
         runtime
           .run(

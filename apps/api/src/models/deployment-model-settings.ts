@@ -16,6 +16,7 @@ import type { Actor, DeploymentModelSettings, DeploymentModelUpdate } from "@rak
 import { canonicalPiProviderId } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { Prisma, recordSecurityEvent, runAsSystem, withTransactionRetry } from "@rakazo/db";
+import { assertPilotModelSetupAllowed } from "@rakazo/koala-pilot/model-grants";
 import { requireAdmin } from "../auth/admins.js";
 import type { RouterDeps } from "../router.js";
 import { modelConnectionErrorMessage } from "./model-credentials.js";
@@ -168,6 +169,7 @@ async function prepareModel(
   input: Exclude<DeploymentModelUpdate, { provider: null }>,
   signal?: AbortSignal,
 ) {
+  assertPilotModelSetupAllowed();
   const previous = await readSaved(deps);
   if (!available(deps, previous))
     throw new ClientError("BAD_REQUEST", "This server's model is set by its operator");

@@ -4,6 +4,7 @@ import { API_KEYS_PAGE_PATH } from "@rakazo/contracts";
 import { mcpClientLabel } from "@rakazo/contracts/mcp-paths";
 import { ClientError } from "@rakazo/core";
 import { accountPreferencesChangesScope } from "@rakazo/db";
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import type { RouterContext } from "../routes/context.js";
 
@@ -84,6 +85,8 @@ export function apiKeysRoutes(ctx: RouterContext) {
         return rows.map(apiKeyDto);
       }),
       create: authed.apiKeys.create.handler(async ({ context, input }) => {
+        if (pilotEnabled())
+          throw new ClientError("FORBIDDEN", "Crea una chiave per un agente di Koala.");
         // A key outlives the session that made it, so the person proves it's them first.
         await requireIdentityConfirmation(deps.auth, context);
         const count = await deps.prisma.apiKey.count({
