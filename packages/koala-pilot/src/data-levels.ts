@@ -6,6 +6,7 @@ import { recordAuditEvent, runAsTenant, storedMessageBlocks } from "@rakazo/db";
 import * as z from "zod";
 import { readPilotSpaceRules } from "./chat/content.js";
 import { readMemoryRules } from "./memory/entries.js";
+import { pilotMemoryRunAllowed, withMemoryTurnTools } from "./memory/turn-tools.js";
 import { canUsePilotModel } from "./model-grants.js";
 import { guardedPilotRuntime, pilotEnabled } from "./runtime.js";
 
@@ -109,8 +110,9 @@ type ChatModelScope = {
   runId: string;
   actor: PilotActor;
   practice: boolean;
-  level: DataLevel;
+  level: () => DataLevel;
   check: () => Promise<void>;
+  onMemoryRead: (level: DataLevel, version?: string) => string | undefined;
 };
 const chatModelScope = new AsyncLocalStorage<ChatModelScope>();
 
@@ -130,6 +132,9 @@ export async function* runPilotChatModel(
       if (next.done) return;
       yield next.value;
     }
+  } catch (error) {
+    context?.signal?.throwIfAborted();
+    throw error;
   } finally {
     await chatModelScope.run(scoped, () => stream.return?.());
   }
@@ -162,7 +167,35 @@ export function pilotRuntimeWithPermissions(prisma: PrismaClient, runtime: Agent
       const instructions = rules
         ? [request.instructions, rules].filter(Boolean).join("\n\n")
         : request.instructions;
-      yield* runtime.run({ ...request, instructions }, context);
+      const memory =
+        actor && (chat || (await pilotMemoryRunAllowed(prisma, actor, request)))
+          ? {
+              actor,
+              signal: context?.signal,
+              onRead: chat?.onMemoryRead,
+              async scope() {
+                if (!chat) {
+                  return (await pilotMemoryRunAllowed(prisma, actor, request))
+                    ? { sharedSheets: true, includeRestricted: false }
+                    : null;
+                }
+                await chat.check();
+                return {
+                  chatId: request.threadId,
+                  sharedSheets: !chat.practice,
+                  includeRestricted:
+                    !chat.practice &&
+                    !(await runAsTenant(actor, () =>
+                      pilotModelLevelBlocked(prisma, actor.spaceId, "riservato"),
+                    )),
+                };
+              },
+            }
+          : undefined;
+      yield* runtime.run(
+        withMemoryTurnTools(prisma, { ...request, instructions }, memory),
+        context,
+      );
     },
   };
   return guardedPilotRuntime(
@@ -173,7 +206,7 @@ export function pilotRuntimeWithPermissions(prisma: PrismaClient, runtime: Agent
       const chat = chatModelPolicy(request);
       await chat?.check();
       const { level, blocked } = await runAsTenant(use, async () => {
-        const level = chat?.level ?? (await modelCallLevel(prisma, request));
+        const level = chat?.level() ?? (await modelCallLevel(prisma, request));
         return { level, blocked: await pilotModelLevelBlocked(prisma, use.spaceId, level) };
       });
       if (dispatching || blocked)

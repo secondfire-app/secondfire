@@ -23,7 +23,7 @@ import {
 import { approveDelivery, deliveryChoices, requestDelivery } from "./deliveries.js";
 import { mountPilotMemory } from "./memory/memory-routes.js";
 import { mountPilotModelGrants } from "./model-grants.js";
-import { createProgramKey, useProgramKey } from "./program-keys.js";
+import { createProgramKey, programWorkNonce, useProgramKey } from "./program-keys.js";
 import { pilotEnabled } from "./runtime.js";
 
 const resourceId = z
@@ -54,6 +54,7 @@ type Dependencies = {
     botId: string,
     text: string,
     signal: AbortSignal,
+    clientNonce: string,
   ) => Promise<{ runId: string }>;
 };
 
@@ -295,7 +296,13 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
       z.object({ text: z.string().trim().min(1).max(8000) }).strict(),
     );
     if (!input.success) return c.json({ error: "Indica il lavoro da avviare." }, 400);
-    const work = await deps.startWork(grant.actor, grant.botId, input.data.text, c.req.raw.signal);
+    const work = await deps.startWork(
+      grant.actor,
+      grant.botId,
+      input.data.text,
+      c.req.raw.signal,
+      programWorkNonce(),
+    );
     return c.json({ runId: work.runId }, 202);
   });
 }

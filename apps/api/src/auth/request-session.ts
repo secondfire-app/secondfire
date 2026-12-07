@@ -114,7 +114,11 @@ export function mountPilot(
     sessionActor,
     sessionUser: async (request) => (await readSession(request))?.user ?? null,
     requestSession,
-    startWork: (actor, botId, text, signal) =>
-      createRouterClient(router, { context: { actor, signal } }).threads.send({ botId, text }),
+    startWork: (actor, botId, text, signal, clientNonce) =>
+      createRouterClient(router, { context: { actor, signal } }).threads.send({
+        botId,
+        text,
+        clientNonce,
+      }),
   });
 }

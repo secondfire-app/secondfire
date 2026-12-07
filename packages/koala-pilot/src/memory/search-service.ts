@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { PrismaClient } from "@rakazo/db";
 import { storedMessageBlocks } from "@rakazo/db";
 import { chatContent } from "../chat/content.js";
-import type { PilotActor } from "../data-levels.js";
+import type { DataLevel, PilotActor } from "../data-levels.js";
 
 type SourceKind = "chat" | "practice" | "sheet" | "note";
 type MemorySource = {
@@ -10,9 +10,15 @@ type MemorySource = {
   kind: SourceKind;
   title: string;
   body: string;
+  level?: DataLevel;
   canWrite?: boolean;
 };
 type SealedSource = MemorySource & { table: string; owner: string };
+export type AgentMemoryScope = {
+  chatId?: string;
+  sharedSheets: boolean;
+  includeRestricted: boolean;
+};
 
 const stopWords = new Set(
   "alla alle che chi come cosa dal dei del della dove gli hai il la le lo nel nei per puoi qual quale quanto sono tra una".split(
@@ -48,31 +54,69 @@ export function duplicateFingerprint(body: string) {
     .digest("hex");
 }
 
-async function sealedSources(prisma: PrismaClient) {
+async function sealedSources(prisma: PrismaClient, scope?: AgentMemoryScope, id?: string) {
+  const all = scope === undefined;
+  const chatId = scope?.chatId ?? null;
+  const sheets = all || scope.sharedSheets;
+  const restricted = all || scope.includeRestricted;
+  const sourceId = id ?? null;
   return prisma.$queryRaw<SealedSource[]>`
     (SELECT 'koala_pilot_chat_messages' AS "table", m.chat_id AS owner, m.id, c.name AS title, m.body,
       CASE WHEN c.practice THEN 'practice' ELSE 'chat' END AS kind,
+      m.level::text,
       NOT c.practice AND COALESCE(m.author_id = koala_pilot_actor_user(), false) AND NOT EXISTS (
         SELECT 1 FROM koala_pilot_memory_receipts receipt WHERE receipt.message_id = m.id
       ) AS "canWrite"
      FROM koala_pilot_chat_messages m JOIN koala_pilot_chats c ON c.id = m.chat_id
+     WHERE (${all} OR c.id = ${chatId}::uuid)
+       AND (${restricted} OR m.level <> 'riservato')
+       AND (${sourceId}::uuid IS NULL OR m.id = ${sourceId}::uuid)
      ORDER BY m.created_at DESC, m.id LIMIT 200)
     UNION ALL
     (SELECT 'koala_pilot_source_versions', s.id, v.id, s.name, v.body,
-      CASE WHEN p.id IS NOT NULL OR c.practice THEN 'practice' ELSE 'note' END, false
+      CASE WHEN p.id IS NOT NULL OR c.practice THEN 'practice' ELSE 'note' END, v.level::text, false
      FROM koala_pilot_sources s
      LEFT JOIN koala_pilot_projects p ON p.id = s.project_id
      LEFT JOIN koala_pilot_chats c ON c.id = s.chat_id
      JOIN LATERAL (
-       SELECT id, body FROM koala_pilot_source_versions
+       SELECT id, body, level FROM koala_pilot_source_versions
        WHERE source_id = s.id ORDER BY version DESC LIMIT 1
      ) v ON true
+     WHERE (${all} OR s.chat_id = ${chatId}::uuid)
+       AND (${restricted} OR v.level <> 'riservato')
+       AND (${sourceId}::uuid IS NULL OR v.id = ${sourceId}::uuid)
      ORDER BY s.id LIMIT 200)
     UNION ALL
-    (SELECT 'koala_pilot_memory_revisions', id, revision_id, title, body, 'sheet', false
-     FROM koala_pilot_memory_current WHERE state = 'active' AND kind = 'sheet'
+    (SELECT 'koala_pilot_memory_revisions', id, revision_id, title, body, 'sheet', 'privato', false
+     FROM koala_pilot_memory_current WHERE ${sheets} AND state = 'active' AND kind = 'sheet'
+       AND (${sourceId}::uuid IS NULL OR revision_id = ${sourceId}::uuid)
      ORDER BY created_at DESC, id LIMIT 200)
   `;
+}
+
+async function openSealedSources(
+  prisma: PrismaClient,
+  actor: PilotActor,
+  scope?: AgentMemoryScope,
+  id?: string,
+) {
+  const cipher = chatContent(prisma, actor);
+  return Promise.all(
+    (await sealedSources(prisma, scope, id)).map(async ({ table, owner, body, ...source }) => ({
+      ...source,
+      body: await cipher.open(table, source.id, owner, body),
+      sourceVersion: table === "koala_pilot_source_versions",
+    })),
+  );
+}
+
+export async function openMemorySource(
+  prisma: PrismaClient,
+  actor: PilotActor,
+  scope: AgentMemoryScope,
+  id: string,
+) {
+  return (await openSealedSources(prisma, actor, scope, id))[0];
 }
 
 async function personalSources(prisma: PrismaClient, actor: PilotActor): Promise<MemorySource[]> {
@@ -122,20 +166,18 @@ async function personalSources(prisma: PrismaClient, actor: PilotActor): Promise
   ];
 }
 
-export async function searchMemory(prisma: PrismaClient, actor: PilotActor, query: string) {
+export async function searchMemory(
+  prisma: PrismaClient,
+  actor: PilotActor,
+  query: string,
+  scope?: AgentMemoryScope,
+) {
   const queryTerms = words(query);
   if (!queryTerms.length) return [];
-  const [sealed, personal] = await Promise.all([
-    sealedSources(prisma),
-    personalSources(prisma, actor),
+  const [opened, personal] = await Promise.all([
+    openSealedSources(prisma, actor, scope),
+    scope ? [] : personalSources(prisma, actor),
   ]);
-  const cipher = chatContent(prisma, actor);
-  const opened = await Promise.all(
-    sealed.map(async ({ table, owner, body, ...source }) => ({
-      ...source,
-      body: await cipher.open(table, source.id, owner, body),
-    })),
-  );
   const fingerprint =
     process.env.KOALA_PILOT_FAKE_FINGERPRINTS === "1"
       ? fakeFingerprint

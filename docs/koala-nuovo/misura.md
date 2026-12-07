@@ -130,3 +130,17 @@ Ho applicato il diff del gruppo Memoria da `6734c58e4` ai tre rami con le risolu
 - **15 novembre.** Ho applicato l’aggancio al risolutore e al menu nei percorsi di allora. Ho passato il motore al montaggio locale delle route e adattato gli import e la sottoscrizione della pagina. Git segnala anche `NavLinkPage.tsx` nell’unione verso la base attuale.
 
 Per ripetere, generare il diff da `6734c58e4` alla testa del gruppo e applicarlo ai tre rami temporanei risolti della chat con `git apply --3way --index`. Per il 15 novembre escludere `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` e `packages/adapters/src/memory/memory-provider-factory.ts` e riportare i controlli in `apps/web/src/pages/shell/shell-sidebar.tsx` e `packages/adapters/src/memory-provider-factory.ts`. Dopo il commit temporaneo, usare `git merge-tree --write-tree --name-only --no-messages HEAD 1fda55a92`. Il codice è 1 per tutti e tre i giri. La testa locale di `rakazo-ufficiale/main` è ancora `1fda55a92`.
+
+## Turni degli agenti
+
+Ho applicato il diff dei turni da `af4b7ccb5` sui tre rami risolti di Memoria. L’unico file originale ritoccato era già nel registro. Il totale rimane **24 file**, con zero cataloghi.
+
+| Prima del  | Base        | Righe adattate per i turni | Conflitti con Memoria | Conflitti con i turni |
+| ---------- | ----------- | -------------------------: | --------------------: | --------------------: |
+| 30/11/2026 | `f3fa7c2e4` |                          0 |                     5 |                     5 |
+| 23/11/2026 | `c37b382a4` |                          0 |                     7 |                     7 |
+| 15/11/2026 | `b7226f70a` |                8 (+6 / −2) |                    11 |                    11 |
+
+Il 15 novembre la sessione è ancora in `apps/api/src/app.ts`. Ho passato lì il riferimento del messaggio iniziale per i lavori avviati con una chiave per programmi. Gli altri due rami hanno ricevuto il diff senza adattamenti. I percorsi di conflitto coincidono con quelli di Memoria. Ho contato un lockfile per base e zero cataloghi.
+
+Per ripetere, applicare `git diff --binary --full-index af4b7ccb5 HEAD -- apps/api packages/koala-pilot packages/testkit` ai rami con Memoria già risolta. Sul 15 novembre escludere `apps/api/src/auth/request-session.ts` e adattare la chiamata a `threads.send` in `apps/api/src/app.ts`. Fare un commit temporaneo per ciascun ramo e ripetere `git merge-tree --write-tree --name-only --no-messages HEAD 1fda55a92`. I tre esiti sono Git con codice 1, con collaudo funzionale sulla base corrente.

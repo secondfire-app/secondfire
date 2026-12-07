@@ -75,3 +75,5 @@ export async function useProgramKey(prisma: PrismaClient, token: string, operati
     botId: grant.bot_id,
   };
 }
+export const programWorkNoncePrefix = "koala-program:";
+export const programWorkNonce = () => `${programWorkNoncePrefix}${randomUUID()}`;

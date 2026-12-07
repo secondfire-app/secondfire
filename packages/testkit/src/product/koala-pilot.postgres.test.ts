@@ -10,6 +10,7 @@ import { canUsePilotModel } from "@rakazo/koala-pilot/model-grants";
 import { guardedPilotRuntime, pilotModelFetch } from "@rakazo/koala-pilot/runtime";
 import { describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "../index.js";
+import type { ModelEmulatorRequest } from "../model-emulator.js";
 import { startModelEmulator } from "../model-emulator.js";
 
 const origin = "http://127.0.0.1:5173";
@@ -17,10 +18,24 @@ const enabled = process.env.KOALA_PILOT_VERIFY === "1" && process.env.VERIFY_DAT
 
 describe.skipIf(!enabled)("Koala pilot on a migrated database with the application login", () => {
   it("keeps the permissions and the practice boundaries on the real API", async () => {
+    const memoryTools = (request: ModelEmulatorRequest) =>
+      request.tools?.map((tool) => tool.function.name) ?? [];
+    const lastTool = (request: ModelEmulatorRequest) =>
+      JSON.stringify(request.messages.filter((message) => message.role === "tool").at(-1));
+    let sheetRevision = "";
+    let practiceVersion = "";
+    let otherVersion = "";
+    let revokeDuringTurn: (() => Promise<void>) | undefined;
     const model = await startModelEmulator({
       modelId: "cedro",
       steps: [
-        { expect: () => {}, response: { type: "text", text: "Risposta di prova." } },
+        {
+          expect: (request) =>
+            expect(memoryTools(request)).toEqual(
+              expect.arrayContaining(["cerca_memoria", "apri_fonte"]),
+            ),
+          response: { type: "text", text: "Risposta di prova." },
+        },
         {
           expect: () => {},
           response: {
@@ -36,17 +51,110 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           },
           response: { type: "text", text: "Richiesta bloccata." },
         },
-        { expect: () => {}, response: { type: "text", text: "Lavoro di prova completato." } },
+        {
+          expect: (request) => expect(memoryTools(request)).not.toContain("cerca_memoria"),
+          response: { type: "text", text: "Lavoro di prova completato." },
+        },
+        {
+          expect: (request) => expect(memoryTools(request)).toContain("cerca_memoria"),
+          response: {
+            type: "tool",
+            id: "ada-search",
+            name: "cerca_memoria",
+            arguments: { domanda: "scadenza" },
+          },
+        },
+        {
+          expect: (request) => expect(lastTool(request)).toContain("Invio Acero"),
+          response: () => ({
+            type: "tool",
+            id: "ada-open",
+            name: "apri_fonte",
+            arguments: { fonte: sheetRevision },
+          }),
+        },
+        {
+          expect: (request) => expect(lastTool(request)).toContain("Il termine è martedì."),
+          response: { type: "text", text: "Ho aperto il foglio Invio Acero." },
+        },
+        {
+          expect: (request) => expect(memoryTools(request)).toContain("cerca_memoria"),
+          response: {
+            type: "tool",
+            id: "routine-search",
+            name: "cerca_memoria",
+            arguments: { domanda: "Invio Acero" },
+          },
+        },
+        {
+          expect: (request) => expect(lastTool(request)).toContain("Invio Acero"),
+          response: { type: "text", text: "Il lavoro pianificato ha trovato il foglio." },
+        },
         {
           expect(request) {
             const wire = JSON.stringify(request.messages);
-            expect(wire).toContain("Totale Acero 42");
+            expect(wire).not.toContain("Totale Acero 42");
             expect(wire).not.toContain("Segreto Betulla");
             expect(wire).not.toContain("Regola Ufficio");
             expect(wire).not.toContain("Regola cedro comune");
             expect(wire).not.toContain("Eccezione cedro Ada");
+            expect(memoryTools(request)).toContain("cerca_memoria");
           },
+          response: {
+            type: "tool",
+            id: "elena-search",
+            name: "cerca_memoria",
+            arguments: { domanda: "Totale Acero 42" },
+          },
+        },
+        {
+          expect(request) {
+            const result = lastTool(request);
+            expect(result).toContain("Riepilogo per Elena");
+            expect(result).not.toContain("Invio Acero");
+            expect(result).not.toContain("Bilancio del progetto");
+          },
+          response: () => ({
+            type: "tool",
+            id: "elena-open-other",
+            name: "apri_fonte",
+            arguments: { fonte: otherVersion },
+          }),
+        },
+        {
+          expect: (request) => expect(lastTool(request)).toContain("Fonte non disponibile."),
+          response: () => ({
+            type: "tool",
+            id: "elena-open",
+            name: "apri_fonte",
+            arguments: { fonte: practiceVersion },
+          }),
+        },
+        {
+          expect: (request) => expect(lastTool(request)).toContain("Totale Acero 42"),
           response: { type: "text", text: "Il totale è 42 [1]." },
+        },
+        {
+          expect: (request) => expect(memoryTools(request)).toContain("cerca_memoria"),
+          response: {
+            type: "tool",
+            id: "elena-live-search",
+            name: "cerca_memoria",
+            arguments: { domanda: "Totale Acero 42" },
+          },
+        },
+        {
+          async expect(request) {
+            expect(lastTool(request)).toContain("Riepilogo per Elena");
+            expect(revokeDuringTurn).toBeDefined();
+            await revokeDuringTurn?.();
+          },
+          response: () => ({
+            type: "tool",
+            id: "elena-live-open",
+            name: "apri_fonte",
+            arguments: { fonte: practiceVersion },
+          }),
         },
         {
           expect(request) {
@@ -719,6 +827,13 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
 
       const sheetBody = { kind: "sheet", title: "Invio Acero", body: "Il termine è martedì." };
       const sheet = await json(memoria, "POST", member.cookie, 201, sheetBody);
+      sheetRevision = sheet.revisionId;
+      practiceVersion = practiceSource.id;
+      otherVersion = secondVersion.id;
+      const adaMemoryRun = await send(botId);
+      await expect
+        .poll(async () => (await db.run.findUnique({ where: { id: adaMemoryRun } }))?.status)
+        .toBe("completed");
       const [sealedSheet] = await runAsTenant(
         tenant,
         () => app.prisma.$queryRaw<{ body: string }[]>`
@@ -824,11 +939,38 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         question: "Qual è il totale?",
         requestId: randomUUID(),
         replyTo: sent.id,
-        sourceVersions: [practiceSource.id],
       };
       await json(`chats/${practice.id}/answers`, "POST", consultant.cookie, 403, practiceAnswer);
       const chosen = await link(owner.cookie, owner.user.id);
       expect(chosen.status, await chosen.clone().text()).toBe(200);
+      const memoryDue = new Date(Date.now() - 1000);
+      const memoryRoutine = await db.routine.create({
+        data: {
+          spaceId: inside.id,
+          userId: owner.user.id,
+          botId,
+          name: "Ricerca memoria Acero",
+          prompt: "Cerca il foglio Acero.",
+          crons: ["0 8 * * *"],
+          active: true,
+          notify: false,
+          nextRunAt: memoryDue,
+        },
+      });
+      await app.jobs.enqueue(routineWakeupJob(memoryRoutine.id, memoryDue));
+      await expect
+        .poll(
+          async () => (await db.run.findFirst({ where: { routineId: memoryRoutine.id } }))?.status,
+        )
+        .toBe("completed");
+      const scheduledMemoryRun = await db.run.findFirstOrThrow({
+        where: { routineId: memoryRoutine.id },
+      });
+      expect(
+        await db.auditEvent.findFirst({
+          where: { runId: scheduledMemoryRun.id, action: "koala.memory.search" },
+        }),
+      ).toMatchObject({ actorId: owner.user.id });
       await json(`chats/${practice.id}/model`, "PUT", owner.cookie, 200, {
         modelId: "cedro",
         botId,
@@ -855,9 +997,24 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         model: "cedro",
         billing: "organization",
       });
-      await json(`chats/${practice.id}/invites`, "DELETE", member.cookie, 204, invite);
+      revokeDuringTurn = async () => {
+        await json(`chats/${practice.id}/invites`, "DELETE", member.cookie, 204, invite);
+      };
+      const beforeLiveRevocation = model.requests.length;
+      await json(`chats/${practice.id}/answers`, "POST", consultant.cookie, 404, {
+        ...practiceAnswer,
+        requestId: randomUUID(),
+      });
+      expect(model.requests).toHaveLength(beforeLiveRevocation + 2);
       await json(`chats/${practice.id}/invites`, "DELETE", member.cookie, 404, invite);
       expect(await findMemory("Totale Acero", consultant.cookie)).toEqual({ sources: [] });
+      const modelCallsBeforeRevokedAnswer = model.requests.length;
+      await json(`chats/${practice.id}/answers`, "POST", consultant.cookie, 404, {
+        ...practiceAnswer,
+        requestId: randomUUID(),
+      });
+      expect(model.requests).toHaveLength(modelCallsBeforeRevokedAnswer);
+
       await json(`chats/${practice.id}/messages`, "GET", consultant.cookie, 404);
       const consultantScope = { spaceId: inside.id, userId: consultant.user.id };
       const inaccessible = await runAsTenant(

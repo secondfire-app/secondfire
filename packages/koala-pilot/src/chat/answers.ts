@@ -70,12 +70,13 @@ export function mountPilotAnswers(
       const parent = input.replyTo
         ? found((await roomMessages(prisma, actor, chatId, 1, input.replyTo))[0])
         : undefined;
-      const level = maximumDataLevel([
+      let level = maximumDataLevel([
         "privato",
         parent?.level ?? "privato",
         ...sources.map((source) => source.level),
         ...history.map((message) => message.level),
       ]);
+      const access = new AbortController();
       const check = () =>
         runAsTenant(actor, async () => {
           await visibleRoom(prisma, chatId);
@@ -101,6 +102,9 @@ export function mountPilotAnswers(
               "Il livello dei dati blocca questo modello.",
             );
           }
+        }).catch((error: unknown) => {
+          if (error instanceof PilotPermissionError) access.abort(error);
+          throw error;
         });
       await check();
       if (!(await canUsePilotModel(prisma, { ...payer, botId, modelId })))
@@ -139,11 +143,27 @@ export function mountPilotAnswers(
             operationKind: "answer",
           });
         });
-      const signal = AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(30_000)]);
+      const signal = AbortSignal.any([
+        access.signal,
+        c.req.raw.signal,
+        AbortSignal.timeout(30_000),
+      ]);
+      const citations = new Set(sourceIds);
       let answer: string | undefined;
       for await (const event of runPilotChatModel(
         deps.runtime,
-        { actor, practice: room.practice, level, check },
+        {
+          actor,
+          practice: room.practice,
+          level: () => level,
+          check,
+          onMemoryRead(sourceLevel, version) {
+            level = maximumDataLevel([level, sourceLevel]);
+            if (!version) return;
+            citations.add(version);
+            return `[${[...citations].indexOf(version) + 1}]`;
+          },
+        },
         {
           botId,
           threadId: chatId,
@@ -162,20 +182,20 @@ export function mountPilotAnswers(
         if (event.type === "usage" && !event.accounted) await onUsage(event);
         if (event.type === "done") answer = event.text?.trim();
       }
-      if (!answer)
-        throw new PilotPermissionError("CONFLICT", "L’agente non ha restituito una risposta.");
       signal.throwIfAborted();
       await check();
+      if (!answer)
+        throw new PilotPermissionError("CONFLICT", "L’agente non ha restituito una risposta.");
       await saveAnswer(prisma, actor, chatId, {
         id,
         botId,
         name: agent.name,
         answer,
         replyTo: input.replyTo,
-        sourceIds,
+        sourceIds: [...citations],
         level,
       });
-      return c.json({ id, body: answer, citations: sourceIds }, 201);
+      return c.json({ id, body: answer, citations: [...citations] }, 201);
     }),
   );
 }
