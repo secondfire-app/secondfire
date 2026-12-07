@@ -200,7 +200,7 @@ async function replayExistingSend(
       payload: { path: ["messageId"], equals: message.id },
     },
     orderBy: { seq: "desc" },
-    select: { payload: true },
+    select: { payload: true, seq: true },
   });
   const receiptRunIds = sendEventRunIds(receiptEvent?.payload);
   const receiptRuns = receiptRunIds.length
@@ -214,7 +214,20 @@ async function replayExistingSend(
   const linkedRun =
     message.sourceRuns[0] ??
     (message.runId ? await deps.prisma.run.findUnique({ where: { id: message.runId } }) : null);
-  if (!linkedRun && orderedReceiptRuns.length === 0) return null;
+  if (!linkedRun && orderedReceiptRuns.length === 0) {
+    const payload = receiptEvent?.payload;
+    if (
+      receiptEvent &&
+      payload &&
+      typeof payload === "object" &&
+      !Array.isArray(payload) &&
+      payload.personCallOnly === true
+    ) {
+      await deps.events.notify(threadId, receiptEvent.seq);
+      return personCallResult(message);
+    }
+    return null;
+  }
   const runs = orderedReceiptRuns.length
     ? orderedReceiptRuns
     : message.sourceRuns.length
@@ -254,6 +267,10 @@ function sendResult(message: { seq: number }, runs: Array<{ id: string; taskId: 
     seq: message.seq,
     runIds: runs.map((run) => run.id),
   };
+}
+
+function personCallResult(message: { seq: number }) {
+  return { seq: message.seq, taskId: "", runId: "", runIds: [], personCallOnly: true as const };
 }
 
 export async function cancelSupersededQueuedRuns(
@@ -543,6 +560,7 @@ export async function sendThreadMessage(
     nativeCalendarDeviceDigest?: string;
     /** No model to start a turn: the send may only stop active work. */
     noModel?: boolean;
+    personCallOnly?: boolean;
   },
   releaseTakeover?: (runId: string) => Promise<void>,
   /** Runs saved with the message, after the thread lock and before the message is routed. */
@@ -667,6 +685,34 @@ export async function sendThreadMessage(
             run.userId === actor.userId,
         )?.id;
 
+      const keepPersonCall = async (
+        message: Awaited<ReturnType<typeof createThreadMessageInTransaction>>,
+        blocks: MessageBlock[],
+      ) => {
+        if (target.kind === "group") await touchGroupUpdatedAt(tx, target.groupId);
+        const event = await appendEventInTransaction(tx, {
+          spaceId: actor.spaceId,
+          threadId: target.threadId,
+          botId: target.kind === "bot" ? target.botId : target.groupId,
+          type: "thread.message.created",
+          payload: {
+            messageId: message.id,
+            seq: message.seq,
+            role: "user",
+            blocks,
+            author,
+            callId,
+            runIds: [],
+            personCallOnly: true,
+            replyToMessageId,
+            replyQuote,
+            replyQuotes,
+            replyPreview,
+          },
+        });
+        return { message, runs: [], routineRuns, eventSeq: event.seq };
+      };
+
       if (target.kind === "bot") {
         const mentionTargets = splitMentionTargets(input.mentions);
         const { blocks: attachmentBlocks, artifacts } = await resolveSendAttachments(
@@ -726,6 +772,7 @@ export async function sendThreadMessage(
           nativeCalendarSessionId: input.nativeCalendarSessionId,
           nativeCalendarDeviceDigest: input.nativeCalendarDeviceDigest,
         });
+        if (input.personCallOnly) return keepPersonCall(message, blocks);
         // A bare "stop" from the owner while work is active is the Stop button, not a reply.
         const stopping =
           activeRuns.length > 0 &&
@@ -984,6 +1031,7 @@ export async function sendThreadMessage(
         replyQuotes,
         clientNonce: input.clientNonce,
       });
+      if (input.personCallOnly) return keepPersonCall(message, blocks);
       // A bare "stop" while any member, or a helper it started, works is the Stop button,
       // as in a bot's own chat.
       const working =
@@ -1210,6 +1258,7 @@ export async function sendThreadMessage(
     return sendResult(committed.message, committed.runs);
   }
   await deps.events.notify(target.threadId, committed.eventSeq);
+  if (input.personCallOnly) return personCallResult(committed.message);
   if (committed.runs.length > 0 || committed.routineRuns.length > 0)
     await deps.events.publishSpaceChange?.(actor.spaceId, "runs");
   if (

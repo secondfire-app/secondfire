@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { redactSecrets, WakeLatch } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { runAsTenant } from "@rakazo/db";
+import { runAsSystem, runAsTenant } from "@rakazo/db";
 import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
@@ -11,28 +11,39 @@ import type { ChatDependencies } from "../chat/http.js";
 import { chatRequest, found, parseBody, resourceId, uuid } from "../chat/http.js";
 import { visibleRoom } from "../chat/rooms.js";
 import type { PilotActor } from "../data-levels.js";
-import { PilotPermissionError, requireManager } from "../data-levels.js";
+import { PilotPermissionError } from "../data-levels.js";
+import { isJohnnyAccount } from "../runtime.js";
 import type { JohnnyCase, JohnnyEvents } from "./cases.js";
 import {
   answerCase,
+  caseRequesterCanRead,
   changed,
-  chatReadable,
-  followState,
   postNative,
   readCases,
   targetOf,
 } from "./cases.js";
-import { johnnyHeartbeat, johnnyPresenceTtl, johnnyReviewer } from "./protocol.js";
+import { johnnyHeartbeat, johnnyPresenceTtl } from "./protocol.js";
 import {
   followedTarget,
   markReview,
-  readFollowedChat,
+  readReviewChat,
   requireReviewer,
   reviewDay,
 } from "./review.js";
 
 type Dependencies = ChatDependencies & { events: JohnnyEvents };
 const rpcPath = "/rpc/koalaJohnny";
+const bridgeScope = "Johnny bridge operations scoped to the authenticated space";
+
+async function bridgeAuthorized(prisma: PrismaClient, actor: PilotActor) {
+  if (!isJohnnyAccount(actor.userId)) return false;
+  return runAsTenant(actor, async () => {
+    const [row] = await prisma.$queryRaw<{ allowed: boolean }[]>`
+      SELECT koala_pilot_insider(${actor.spaceId}) AND NOT koala_pilot_manages(${actor.spaceId}) AS allowed
+    `;
+    return row?.allowed === true;
+  });
+}
 const reply = z
   .string()
   .trim()
@@ -61,10 +72,7 @@ async function pendingReview(prisma: PrismaClient, actor: PilotActor) {
 
 async function caseFrame(prisma: PrismaClient, actor: PilotActor, row: JohnnyCase, origin: string) {
   const target = targetOf(row);
-  if (
-    !(await runAsTenant({ ...actor, userId: row.requesterId }, () => chatReadable(prisma, target)))
-  )
-    return;
+  if (!(await caseRequesterCanRead(prisma, actor, row))) return;
   const summary = await chatContent(prisma, actor).open(
     "koala_johnny_cases",
     row.id,
@@ -153,22 +161,19 @@ function subscribe(c: Context, actor: PilotActor, deps: Dependencies) {
       while (!abort.signal.aborted) {
         const now = Date.now();
         if (now >= lastBeat + johnnyHeartbeat) {
-          const session = await deps.sessionActor(c.req.raw);
-          if (session?.userId !== actor.userId || session.spaceId !== actor.spaceId) break;
-          await runAsTenant(actor, async () => {
-            await requireManager(prisma, actor);
-            await writePresence(prisma, actor, id);
-          });
+          const user = await deps.sessionUser(c.req.raw);
+          if (user?.id !== actor.userId || !(await bridgeAuthorized(prisma, actor))) break;
+          await runAsSystem(bridgeScope, () => writePresence(prisma, actor, id));
           if (lastBeat === 0) await changed(events, actor);
           lastBeat = now;
           await write(beat);
         }
         if (pending) {
           pending = false;
-          const frames = await runAsTenant(actor, async () => {
+          if (!(await bridgeAuthorized(prisma, actor))) break;
+          const frames = await runAsSystem(bridgeScope, async () => {
             const rows = await readCases(prisma, actor);
-            const review =
-              actor.userId === johnnyReviewer() && (await pendingReview(prisma, actor));
+            const review = await pendingReview(prisma, actor);
             return [
               ...(review
                 ? [
@@ -194,12 +199,12 @@ function subscribe(c: Context, actor: PilotActor, deps: Dependencies) {
     } finally {
       abort.abort();
       await listen.catch(() => undefined);
-      await runAsTenant(
-        actor,
+      await runAsSystem(
+        bridgeScope,
         () =>
           prisma.$executeRaw`DELETE FROM koala_johnny_connections
-          WHERE id = ${id}::uuid OR (space_id = ${actor.spaceId} AND user_id = ${actor.userId}
-            AND expires_at <= statement_timestamp())`,
+          WHERE space_id = ${actor.spaceId} AND user_id = ${actor.userId}
+            AND (id = ${id}::uuid OR expires_at <= statement_timestamp())`,
       );
       await changed(events, actor);
     }
@@ -208,12 +213,16 @@ function subscribe(c: Context, actor: PilotActor, deps: Dependencies) {
 
 export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
   const { prisma, events } = deps;
-  const member = chatRequest(deps);
+  const member = chatRequest(deps, "bridge");
   const bridge = (handler: (c: Context, actor: PilotActor) => Promise<Response> | Response) =>
     member(async (c, actor) => {
-      await requireManager(prisma, actor);
-      return handler(c, actor);
+      if (!(await bridgeAuthorized(prisma, actor))) found(undefined);
+      return runAsSystem(bridgeScope, () => handler(c, actor));
     });
+  async function requireCase(actor: PilotActor, id: string) {
+    const row = found((await readCases(prisma, actor, id))[0]);
+    if (!(await caseRequesterCanRead(prisma, actor, row))) found(undefined);
+  }
   const remote = <T>(
     name: string,
     schema: z.ZodType<T>,
@@ -236,9 +245,10 @@ export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
     answerCase(deps, actor, id, text),
   );
   remote("delivered", z.object({ id: uuid }), async (actor, { id }) => {
+    await requireCase(actor, id);
     const [row] = await prisma.$queryRaw<{ deliveredAt: Date }[]>`
       UPDATE koala_johnny_cases SET delivered_at = COALESCE(delivered_at, statement_timestamp())
-      WHERE id = ${id}::uuid AND closed_at IS NULL RETURNING delivered_at AS "deliveredAt"
+      WHERE space_id = ${actor.spaceId} AND id = ${id}::uuid AND closed_at IS NULL RETURNING delivered_at AS "deliveredAt"
     `;
     const delivery = found(row);
     await changed(events, actor);
@@ -250,9 +260,10 @@ export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
     async (actor, { id, note }) => {
       const text = cleanNote(note);
       if (!text) throw new PilotPermissionError("BAD_REQUEST", "Scrivi una nota.");
+      await requireCase(actor, id);
       const updated = await prisma.$executeRaw`
       UPDATE koala_johnny_cases SET note = ${text}, note_at = statement_timestamp()
-      WHERE id = ${id}::uuid AND closed_at IS NULL AND delivered_at IS NOT NULL
+      WHERE space_id = ${actor.spaceId} AND id = ${id}::uuid AND closed_at IS NULL AND delivered_at IS NOT NULL
     `;
       if (!updated) found(undefined);
       await changed(events, actor);
@@ -260,8 +271,10 @@ export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
     },
   );
   remote("settle", z.object({ id: uuid }), async (actor, { id }) => {
+    await requireCase(actor, id);
     const updated = await prisma.$executeRaw`
-      UPDATE koala_johnny_cases SET closed_at = COALESCE(closed_at, statement_timestamp()) WHERE id = ${id}::uuid
+      UPDATE koala_johnny_cases SET closed_at = COALESCE(closed_at, statement_timestamp())
+      WHERE space_id = ${actor.spaceId} AND id = ${id}::uuid
     `;
     if (!updated) found(undefined);
     await changed(events, actor);
@@ -270,10 +283,7 @@ export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
   remote(
     "readChat",
     z.object({ chatId: resourceId, last: z.number().int().min(1).max(200).default(30) }),
-    async (actor, { chatId, last }) => {
-      await requireReviewer(prisma, actor);
-      return readFollowedChat(prisma, actor, chatId, last);
-    },
+    (actor, { chatId, last }) => readReviewChat(prisma, actor, chatId, last),
   );
   remote(
     "reviewDay",
@@ -309,17 +319,16 @@ export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
     "write",
     z.object({ chatId: resourceId, text: reply, quiet: z.boolean().optional() }),
     async (actor, { chatId, text }) => {
-      const target = await followedTarget(prisma, actor, chatId);
       const body = redactSecrets(text, []);
       const result = await prisma.$transaction(async (tx) => {
-        if (!(await followState(tx, target))) found(undefined);
+        const target = await followedTarget(tx, actor, chatId);
         if (target.kind === "native") {
           const posted = await postNative(tx, actor, {
             threadId: target.id,
             text: body,
             author: { id: actor.userId, name: "Johnny" },
           });
-          return { messageId: posted.message.id, seq: posted.eventSeq };
+          return { messageId: posted.message.id, seq: posted.eventSeq, threadId: target.id };
         }
         const id = randomUUID();
         const sealed = await chatContent(prisma, actor).seal(
@@ -334,7 +343,7 @@ export function mountJohnnyBridge(app: Hono, deps: Dependencies) {
         `;
         return { messageId: id };
       });
-      if (result.seq !== undefined) await events.notify(target.id, result.seq);
+      if (result.threadId !== undefined) await events.notify(result.threadId, result.seq);
       await changed(events, actor);
       return { ok: true, messageId: result.messageId, woke: false };
     },

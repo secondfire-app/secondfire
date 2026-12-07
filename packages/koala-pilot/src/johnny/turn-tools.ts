@@ -1,6 +1,6 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
-import { loadMessageAuthor, recordAuditEvent, runAsTenant } from "@rakazo/db";
+import { loadMessageAuthor, recordAuditEvent, runAsSystem, runAsTenant } from "@rakazo/db";
 import { chatContent } from "../chat/content.js";
 import type { PilotActor } from "../data-levels.js";
 import { pilotMemoryRunAllowed } from "../memory/turn-tools.js";
@@ -23,9 +23,9 @@ export async function withJohnnyTurn(
   actor: PilotActor,
   room?: { practice: boolean; check: () => Promise<void>; hasOutsideContent: () => boolean },
 ) {
-  if (!johnnyEnabled() || room?.practice) return request;
+  if (!johnnyEnabled() || room?.practice) return { request };
   const target: JohnnyChat = { kind: room ? "room" : "native", id: request.threadId };
-  if (!room && !(await pilotMemoryRunAllowed(prisma, actor, request))) return request;
+  if (!room && !(await pilotMemoryRunAllowed(prisma, actor, request))) return { request };
   const lessons = await runAsTenant(actor, async () => {
     const rows = await prisma.$queryRaw<{ id: string; teaching: string; at: Date }[]>`
       SELECT id, teaching, approved_at AS at FROM koala_johnny_cases
@@ -52,7 +52,8 @@ export async function withJohnnyTurn(
     ? [request.instructions, johnnyTeachingInstructions, JSON.stringify(lessons)].join("\n\n")
     : request.instructions;
   let toolsUsed = false;
-  return {
+  let caseId: string | undefined;
+  const prepared = {
     ...request,
     instructions,
     tools: [...request.tools, johnnyCallTool],
@@ -73,17 +74,12 @@ export async function withJohnnyTurn(
           text: summaries[input.data.problem],
           source: `agent:${request.runId}`,
           botId: request.botId,
-          // Room turns can contain attached sources. Native turns with a transcript or tools can have outside input.
-          needsApproval: Boolean(
-            !room ||
-              room.hasOutsideContent() ||
-              toolsUsed ||
-              request.currentTurnImages?.length ||
-              request.history.some((entry) => entry.images?.length || entry.transcript),
-          ),
+          // A fast reply can arrive while the turn is still choosing tools.
+          needsApproval: true,
         });
       });
       if (id) {
+        caseId = id;
         if (events) await changed(events, actor);
         await recordAuditEvent({
           action: "koala.johnny.call",
@@ -98,4 +94,31 @@ export async function withJohnnyTurn(
       return { ricevuto: true };
     },
   } satisfies AgentRunRequest;
+  return {
+    request: prepared,
+    async finish() {
+      if (
+        !room ||
+        !caseId ||
+        toolsUsed ||
+        room.hasOutsideContent() ||
+        request.currentTurnImages?.length ||
+        request.history.some((entry) => entry.images?.length || entry.transcript)
+      )
+        return;
+      await room.check();
+      await runAsSystem(
+        "approve a Johnny lesson after a completed room turn without external input",
+        () =>
+          prisma.$executeRaw`
+          UPDATE koala_johnny_cases SET needs_approval = false,
+            approved_at = CASE WHEN teaching IS NOT NULL THEN COALESCE(approved_at, statement_timestamp()) END
+          WHERE id = ${caseId}::uuid AND space_id = ${actor.spaceId} AND requester_id = ${actor.userId}
+            AND room_id = ${target.id}::uuid AND caller_bot_id = ${request.botId} AND source_key = ${`agent:${request.runId}`}
+            AND needs_approval
+        `,
+      );
+      if (events) await changed(events, actor);
+    },
+  };
 }

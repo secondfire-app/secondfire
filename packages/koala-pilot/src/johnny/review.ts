@@ -1,12 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { redactSecrets } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { recordAuditEvent, storedMessageBlocks } from "@rakazo/db";
+import { storedMessageBlocks, tryRecordAuditEvent } from "@rakazo/db";
 import { found } from "../chat/http.js";
 import { roomMessages } from "../chat/rooms.js";
 import type { PilotActor } from "../data-levels.js";
 import type { JohnnyChat } from "./cases.js";
-import { followState } from "./cases.js";
 import { johnnyReviewer } from "./protocol.js";
 
 export async function recordJohnnyRoomFailure(prisma: PrismaClient, actor: PilotActor, id: string) {
@@ -48,14 +47,15 @@ export async function requireReviewer(prisma: PrismaClient, actor: PilotActor) {
   if (!setting.enabled || actor.userId !== johnnyReviewer()) found(undefined);
 }
 
-function audit(actor: PilotActor, action: string, id?: string) {
-  return recordAuditEvent({
+async function audit(actor: PilotActor, action: string, id?: string) {
+  const recorded = await tryRecordAuditEvent({
     action,
     actor: { type: "user", id: actor.userId },
     spaceId: actor.spaceId,
     target: id ? { type: "chat", id } : undefined,
     outcome: "success",
   });
+  if (!recorded) throw new Error("Johnny review audit could not be recorded");
 }
 
 export async function reviewDay(
@@ -94,7 +94,9 @@ export async function reviewDay(
       lines: ["Turno fallito"],
     })),
   }));
+  await requireReviewer(prisma, actor);
   await audit(actor, "koala.johnny.review");
+  await Promise.all(chats.map(({ threadId }) => audit(actor, "koala.johnny.read_chat", threadId)));
   return {
     checkId: checkId ?? randomUUID(),
     from: from.toISOString(),
@@ -122,25 +124,56 @@ export async function markReview(
   `;
 }
 
-export async function followedTarget(prisma: PrismaClient, actor: PilotActor, id: string) {
-  const [target] = await prisma.$queryRaw<(JohnnyChat & { enabledAt: Date })[]>`
+export async function followedTarget(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  actor: PilotActor,
+  id: string,
+) {
+  const [target] = await prisma.$queryRaw<JohnnyChat[]>`
     SELECT COALESCE(f.room_id::text, f.thread_id) AS id,
-      CASE WHEN f.room_id IS NULL THEN 'native' ELSE 'room' END AS kind,
-      f.enabled_at AS "enabledAt"
+      CASE WHEN f.room_id IS NULL THEN 'native' ELSE 'room' END AS kind
     FROM koala_johnny_followed f LEFT JOIN threads t ON t.id = f.thread_id
+    LEFT JOIN chat_groups g ON g.id = t."groupId"
+    LEFT JOIN koala_pilot_chats c ON c.id = f.room_id
     WHERE f.space_id = ${actor.spaceId} AND
       (f.room_id::text = ${id} OR f.thread_id = ${id} OR t."groupId" = ${id})
+      AND (
+        (c.space_id = f.space_id AND NOT c.practice AND c.project_id IS NULL AND (f.table_room OR
+          (f.reader_id = ${actor.userId} AND EXISTS (
+            SELECT 1 FROM koala_pilot_chat_people p WHERE p.chat_id = c.id AND p.user_id = f.reader_id
+          ))))
+        OR (t."spaceId" = f.space_id AND t."externalConversationId" IS NULL AND g.id IS NOT NULL AND g."archivedAt" IS NULL)
+      )
   `;
   return found(target);
 }
 
-export async function readFollowedChat(
+async function reviewTarget(prisma: PrismaClient, actor: PilotActor, id: string) {
+  const [target] = await prisma.$queryRaw<
+    (JohnnyChat & { name: string; type: "group" | "direct" })[]
+  >`
+    SELECT c.id::text AS id, 'room' AS kind, c.name, 'group' AS type
+    FROM koala_pilot_chats c
+    WHERE c.space_id = ${actor.spaceId} AND c.id::text = ${id} AND NOT c.practice AND c.project_id IS NULL
+    UNION ALL
+    SELECT t.id, 'native', COALESCE(g.name, b.name), CASE WHEN g.id IS NULL THEN 'direct' ELSE 'group' END
+    FROM threads t
+    LEFT JOIN chat_groups g ON g.id = t."groupId" AND g."spaceId" = t."spaceId" AND g."archivedAt" IS NULL
+    LEFT JOIN bots b ON b.id = t."botId" AND b."spaceId" = t."spaceId" AND b."archivedAt" IS NULL
+    WHERE t."spaceId" = ${actor.spaceId} AND t."externalConversationId" IS NULL
+      AND (t.id = ${id} OR g.id = ${id}) AND (g.id IS NOT NULL OR b.id IS NOT NULL)
+  `;
+  return found(target);
+}
+
+export async function readReviewChat(
   prisma: PrismaClient,
   actor: PilotActor,
   id: string,
   last: number,
 ) {
-  const target = await followedTarget(prisma, actor, id);
+  await requireReviewer(prisma, actor);
+  const target = await reviewTarget(prisma, actor, id);
   const rows =
     target.kind === "room"
       ? (
@@ -150,7 +183,7 @@ export async function readFollowedChat(
             target.id,
             last,
             undefined,
-            target.enabledAt,
+            new Date(0),
           )
         ).map((m, seq) => ({
           seq,
@@ -163,7 +196,7 @@ export async function readFollowedChat(
         }))
       : (
           await prisma.message.findMany({
-            where: { threadId: target.id, createdAt: { gte: target.enabledAt } },
+            where: { threadId: target.id, thread: { spaceId: actor.spaceId } },
             orderBy: { seq: "desc" },
             take: last,
             select: { id: true, seq: true, role: true, blocks: true, createdAt: true, runId: true },
@@ -187,20 +220,12 @@ export async function readFollowedChat(
               },
             ];
           });
-  // Recheck the opt-in before returning decoded text.
-  if (!(await followState(prisma, target))) found(undefined);
+  // Recheck eligibility and the switch before returning decoded text.
+  await reviewTarget(prisma, actor, target.id);
   await requireReviewer(prisma, actor);
-  const [chat] =
-    target.kind === "room"
-      ? await prisma.$queryRaw<
-          { name: string }[]
-        >`SELECT name FROM koala_pilot_chats WHERE id = ${target.id}::uuid`
-      : await prisma.$queryRaw<
-          { name: string }[]
-        >`SELECT g.name FROM chat_groups g JOIN threads t ON t."groupId" = g.id WHERE t.id = ${target.id}`;
   await audit(actor, "koala.johnny.read_chat", target.id);
   return {
-    chat: { threadId: target.id, kind: "group", label: found(chat).name, chatLink: null },
+    chat: { threadId: target.id, kind: target.type, label: target.name, chatLink: null },
     messages: rows.map((row) => ({
       ...row,
       at: row.at.toISOString(),

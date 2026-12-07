@@ -1,12 +1,9 @@
 #!/bin/zsh
-# Koala fork, Johnny (20/11/2026): la regia scrive come Johnny in una chat, senza un caso aperto
-# (per esempio per presentare Johnny). Il messaggio sveglia l'agente della chat come quello di ogni
-# persona; se l'account di Johnny non ha un modello per avviare un turno, resta in chat senza
-# svegliarlo.
+# La regia scrive come Johnny in una chat seguita, senza aprire un caso o avviare un turno.
+# Gli agenti leggono il messaggio nella cronologia del loro prossimo turno.
 #   johnny-scrivi.sh [--quiet] <id della chat> "<testo>"
-# <id della chat>: l'id dell'agente (la sua chat principale), di un gruppo o di una chat.
-# --quiet (21/11/2026): solo il messaggio di Johnny, senza svegliare nessun agente (gli avvisi del
-# server); gli agenti lo leggono nella storia della chat al loro prossimo turno.
+# <id della chat>: l'id del gruppo seguito o della chat seguita.
+# --quiet resta accettato dai comandi esistenti. La scrittura è sempre silenziosa.
 # Usa la sessione e la configurazione del ponte in ~/.koala-manager/johnny/. Non stampa segreti.
 set -euo pipefail
 QUIET=false
@@ -41,16 +38,12 @@ fetch(`${origin}/rpc/koalaJohnny/write`, {
       console.error(`Messaggio non scritto: HTTP ${response.status} ${(body.json ?? body).message ?? ""}`);
       process.exit(1);
     }
-    const woke = body.json.woke
-      ? "agente svegliato"
-      : quiet
-        ? "nessun agente svegliato, come chiesto"
-        : "agente non svegliato (nessun modello per l'account di Johnny)";
     if (quiet && body.json.woke) {
       console.error("Attenzione: il server non conosce ancora --quiet e ha svegliato gli agenti.");
       process.exit(1);
     }
-    console.log(`Messaggio scritto nella chat (messaggio ${body.json.messageId}, ${woke}).`);
+    const outcome = body.json.woke ? "agente svegliato" : "nessun turno avviato";
+    console.log(`Messaggio scritto nella chat (messaggio ${body.json.messageId}, ${outcome}).`);
   })
   .catch((error) => {
     console.error(`Messaggio non scritto: ${error.message}`);

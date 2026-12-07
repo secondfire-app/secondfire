@@ -77,6 +77,33 @@ describe.skipIf(!enabled)("Johnny and Officina through the real application logi
             ).toContain("Verifica il caso con fonte"),
           response: { type: "error", status: 400, message: "Falso errore del tavolo" },
         },
+        {
+          expect: (request) =>
+            expect(request.tools?.map(({ function: tool }) => tool.name)).toContain("call_johnny"),
+          response: {
+            type: "tool",
+            id: "fake-call-before-memory",
+            name: "call_johnny",
+            arguments: { problem: "funzione_non_disponibile" },
+          },
+        },
+        {
+          expect: (request) =>
+            expect(request.tools?.map(({ function: tool }) => tool.name)).toContain(
+              "cerca_memoria",
+            ),
+          response: {
+            type: "tool",
+            id: "fake-memory-after-call",
+            name: "cerca_memoria",
+            arguments: { domanda: "collaudo" },
+          },
+        },
+        {
+          expect: (request) =>
+            expect(JSON.stringify(request.messages)).toContain("fake-memory-after-call"),
+          response: { type: "text", text: "Ho controllato anche la memoria." },
+        },
       ],
     });
     let handle: ((request: Request) => Promise<Response>) | undefined;
@@ -201,7 +228,8 @@ describe.skipIf(!enabled)("Johnny and Officina through the real application logi
         return { user, cookie: sessionCookieHeader(response) };
       }
 
-      const johnny = await person("Johnny", "owner");
+      const admin = await person("Carla", "owner");
+      const johnny = await person("Johnny", "member");
       const ada = await person("Ada", "member");
       const bea = await person("Bea", "member");
       const ivo = await person("Ivo", "guest");
@@ -213,6 +241,7 @@ describe.skipIf(!enabled)("Johnny and Officina through the real application logi
         expected: number,
         input?: unknown,
         method = "POST",
+        requestSpaceId = space.id,
       ) {
         const rpc = route.startsWith("/rpc/");
         const path = rpc ? route : `/api/koala-pilot/${route}`;
@@ -222,7 +251,7 @@ describe.skipIf(!enabled)("Johnny and Officina through the real application logi
             origin,
             cookie: subject.cookie,
             "content-type": "application/json",
-            "x-rakazo-space-id": space.id,
+            "x-rakazo-space-id": requestSpaceId,
           },
           body: input === undefined ? undefined : JSON.stringify(rpc ? { json: input } : input),
         });
@@ -248,6 +277,9 @@ describe.skipIf(!enabled)("Johnny and Officina through the real application logi
         text: "@Johnny, puoi spiegare il rifiuto inventato?",
         clientNonce: "fixture-mention",
       });
+      const {
+        messages: [first],
+      } = await api("/rpc/threads/get", ada, 200, { botId: bot.id });
       await api("/rpc/threads/send", ada, 200, {
         botId: bot.id,
         text: "@Johnny, puoi spiegare il rifiuto inventato?",
@@ -257,19 +289,17 @@ describe.skipIf(!enabled)("Johnny and Officina through the real application logi
         api("johnny/status", subject, 200, { kind: "native", id: native.threadId });
       expect(await status()).toMatchObject({ state: { phase: "offline" } });
       await api("johnny/status", ivo, 404, { kind: "native", id: native.threadId });
-      await api("/rpc/koalaJohnny/delivered", ada, 403, { id: randomUUID() });
       expect(await api("johnny/settings", ada, 200, undefined, "GET")).toMatchObject({
         enabled: false,
       });
-      await api("/rpc/koalaJohnny/readChat", johnny, 404, { chatId: native.threadId });
 
-      const project = await api("projects", johnny, 201, { name: "Decorso Acero" });
-      const practice = await api("chats", johnny, 201, {
+      const project = await api("projects", admin, 201, { name: "Decorso Acero" });
+      const practice = await api("chats", admin, 201, {
         name: "Pratica Acero",
         practice: true,
         projectId: project.id,
       });
-      await api(`chats/${practice.id}/invites`, johnny, 204, { email: elena.user.email });
+      await api(`chats/${practice.id}/invites`, admin, 204, { email: elena.user.email });
       await api(`chats/${practice.id}/accept-invite`, elena, 204, {});
       const foreign = await api("chats", ada, 201, { name: "Stanza Betulla" });
       await api(`chats/${foreign.id}/messages`, elena, 404, { body: "@Johnny, leggi Betulla." });
@@ -277,7 +307,17 @@ describe.skipIf(!enabled)("Johnny and Officina through the real application logi
       await api(`chats/${practice.id}/messages`, elena, 201, {
         body: "@Johnny, invito inventato.",
       });
-      await api(`chats/${practice.id}/invites`, johnny, 204, { email: elena.user.email }, "DELETE");
+      await api(`chats/${practice.id}/invites`, admin, 204, { email: elena.user.email }, "DELETE");
+      const assertOrdinaryRoutesClosed = async () => {
+        await api("chats", johnny, 404, undefined, "GET");
+        await api(`chats/${practice.id}/messages`, johnny, 404, undefined, "GET");
+        await api(`chats/${foreign.id}/messages`, johnny, 404, undefined, "GET");
+        await api("/rpc/threads/get", johnny, 404, { botId: bot.id });
+      };
+      await assertOrdinaryRoutesClosed();
+      await api("/rpc/koalaJohnny/delivered", ada, 404, { id: randomUUID() });
+      await api("/rpc/koalaJohnny/readChat", johnny, 404, { chatId: native.threadId });
+      await api("johnny/settings", ada, 403, { enabled: true }, "PUT");
       const readCases = (userId: string) =>
         runAsTenant(
           { spaceId: space.id, userId },
@@ -294,7 +334,7 @@ describe.skipIf(!enabled)("Johnny and Officina through the real application logi
         ),
       ).rejects.toThrow(/row-level security/i);
 
-      const table = await api("johnny/tables", johnny, 201, {
+      const table = await api("johnny/tables", admin, 201, {
         name: "Banco Acero",
         people: [ada.user.id],
         botId: bot.id,
@@ -375,7 +415,73 @@ esac
         ]),
       });
 
-      await api("johnny/settings", johnny, 200, { enabled: true }, "PUT");
+      const file = await api("/rpc/artifacts/create", ada, 200, {
+        botId: bot.id,
+        name: "foglio-fittizio.txt",
+        mimeType: "text/plain",
+        contentBase64: Buffer.from("Contenuto fittizio del file.").toString("base64"),
+      });
+      const withReferences = {
+        botId: bot.id,
+        text: "@Johnny, controlla il testo con riferimenti.",
+        clientNonce: "fixture-mention-with-references",
+        artifactIds: [file.id],
+        replyQuotes: [
+          { messageId: first.id, text: "rifiuto inventato", comment: "Commento riservato." },
+        ],
+      };
+      const sent = await api("/rpc/threads/send", ada, 200, withReferences);
+      expect(sent).toMatchObject({ personCallOnly: true, runIds: [] });
+      expect(await api("/rpc/threads/send", ada, 200, withReferences)).toEqual(sent);
+      expect(await api("/rpc/threads/get", ada, 200, { botId: bot.id })).toMatchObject({
+        messages: expect.arrayContaining([
+          expect.objectContaining({
+            seq: sent.seq,
+            replyQuotes: [expect.objectContaining({ messageId: first.id })],
+            blocks: expect.arrayContaining([expect.objectContaining({ kind: "file" })]),
+          }),
+        ]),
+      });
+      await expect
+        .poll(() => readFile(output, "utf8"), { timeout: 8000 })
+        .toContain("controlla il testo con riferimenti.");
+      const referencedCase = await readFile(output, "utf8");
+      expect(referencedCase).not.toContain("Commento riservato.");
+      expect(referencedCase).not.toContain("foglio-fittizio.txt");
+      expect(referencedCase.match(/controlla il testo con riferimenti/g)).toHaveLength(1);
+
+      await api("johnny/settings", admin, 200, { enabled: true }, "PUT");
+      await api("/rpc/koalaJohnny/readChat", admin, 404, { chatId: native.threadId });
+      const otherSpace = await db.space.create({
+        data: { id: randomUUID(), organizationId: orgId, name: "Studio Ferro" },
+      });
+      await db.spaceMember.create({
+        data: {
+          id: randomUUID(),
+          userId: admin.user.id,
+          organizationId: orgId,
+          spaceId: otherSpace.id,
+          createdAt: new Date(),
+          role: "member, owner",
+        },
+      });
+      const otherRoom = await api(
+        "chats",
+        admin,
+        201,
+        { name: "Stanza Ferro" },
+        "POST",
+        otherSpace.id,
+      );
+      await api("/rpc/koalaJohnny/readChat", johnny, 404, { chatId: otherRoom.id });
+      await api(
+        "/rpc/koalaJohnny/readChat",
+        johnny,
+        404,
+        { chatId: otherRoom.id },
+        "POST",
+        otherSpace.id,
+      );
       const shared = await api("chats", ada, 201, {
         name: "Verbale Casse",
         people: [bea.user.id, johnny.user.id],
@@ -389,16 +495,26 @@ esac
       expect(await api("johnny/status", bea, 200, { kind: "room", id: shared.id })).toMatchObject({
         followed: false,
       });
-      await api("/rpc/koalaJohnny/readChat", johnny, 404, { chatId: shared.id });
+      await api("/rpc/koalaJohnny/write", johnny, 404, {
+        chatId: shared.id,
+        text: "Dopo la revoca.",
+      });
       await exec(script("johnny-scrivi.sh"), ["--quiet", table.id, "Avviso di prova al tavolo."], {
         env,
       });
       const read = await exec(script("johnny-leggi.sh"), [table.id], { env });
       expect(read.stdout).toContain("Messaggio seguito, senza menzione.");
       expect(read.stdout).toContain("Avviso di prova al tavolo.");
-      await expect(exec(script("johnny-leggi.sh"), [native.threadId], { env })).rejects.toThrow(
-        /Chat non trovata/,
-      );
+      await assertOrdinaryRoutesClosed();
+      const privateRead = await exec(script("johnny-leggi.sh"), [native.threadId], { env });
+      expect(privateRead.stdout).toContain("rifiuto inventato");
+      expect(await api("/rpc/threads/get", ada, 200, { botId: bot.id })).toMatchObject({
+        johnnyReview: true,
+      });
+      expect(await status()).toMatchObject({ reviewEnabled: true });
+      expect(
+        await api("johnny/status", admin, 200, { kind: "room", id: practice.id }),
+      ).toMatchObject({ reviewEnabled: false });
       await api("/rpc/koalaJohnny/readChat", johnny, 404, { chatId: practice.id });
       const otherBot = await createBot("Olmo");
       const group = await api("/rpc/groups/create", ada, 200, {
@@ -442,26 +558,34 @@ esac
       const report = await api("/rpc/koalaJohnny/reviewDay", johnny, 200, { hours: 1 });
       expect(report.ids).toEqual([visibleFailure.id]);
       expect(report.ids).not.toContain(privateFailure.id);
-      await api("johnny/check", johnny, 200, {});
+      await api("johnny/check", admin, 200, {});
       await expect
         .poll(
           async () =>
-            (await api("johnny/settings", johnny, 200, undefined, "GET")).lastCheck?.status,
+            (await api("johnny/settings", admin, 200, undefined, "GET")).lastCheck?.status,
           { timeout: 8000 },
         )
         .toBe("done");
       expect(await readFile(output, "utf8")).toContain("turni falliti: 1");
       expect((await api("/rpc/koalaJohnny/reviewDay", johnny, 200, {})).ids).toEqual([]);
       await followGroup(false);
-      await api("/rpc/koalaJohnny/readChat", johnny, 404, { chatId: groupThread.threadId });
+      await api("/rpc/koalaJohnny/write", johnny, 404, {
+        chatId: groupThread.threadId,
+        text: "Dopo la revoca.",
+      });
 
-      await api("model-grants", johnny, 200, {
+      await api("model-grants", admin, 200, {
         modelId: "cedro",
         personId: ada.user.id,
         botId: bot.id,
       });
-      const ask = (expected = 201, sourceVersions: string[] = [], requestId = randomUUID()) =>
-        api(`chats/${table.id}/answers`, ada, expected, {
+      const ask = (
+        expected = 201,
+        sourceVersions: string[] = [],
+        requestId = randomUUID(),
+        id = table.id,
+      ) =>
+        api(`chats/${id}/answers`, ada, expected, {
           requestId,
           question: "Aiutami con un rifiuto del pilota.",
           botId: bot.id,
@@ -510,12 +634,39 @@ esac
       const failureId = randomUUID();
       await ask(500, [], failureId);
       expect((await api("/rpc/koalaJohnny/reviewDay", johnny, 200, {})).ids).toEqual([failureId]);
+      const toolTable = await api("johnny/tables", admin, 201, {
+        name: "Banco Ferro",
+        people: [ada.user.id],
+        botId: bot.id,
+      });
+      await api(`johnny/tables/${toolTable.id}/ack`, ada, 200, {});
+      await ask(201, [], randomUUID(), toolTable.id);
+      await expect
+        .poll(() => readFile(output, "utf8"), { timeout: 8000 })
+        .toContain("L’agente segnala una funzione indisponibile.");
+      const toolCase = (await readFile(output, "utf8"))
+        .split("\n")
+        .find((line) => line.includes("L’agente segnala una funzione indisponibile."))
+        ?.match(/caso ([\w-]+)/)?.[1];
+      expect(toolCase).toBeTruthy();
+      await exec(script("johnny-rispondi.sh"), [toolCase!, "Controlla lo strumento."], { env });
+      expect(await api(`johnny/tables/${toolTable.id}`, ada, 200, undefined, "GET")).toMatchObject({
+        lessons: [expect.objectContaining({ id: toolCase })],
+      });
       model.assertComplete();
 
-      const [audit] = await db.$queryRaw<{ logged: boolean }[]>`
-        SELECT EXISTS (SELECT 1 FROM audit_events WHERE "spaceId" = ${space.id}
-          AND action = 'koala.johnny.read_chat') AS logged`;
-      expect(audit?.logged).toBe(true);
+      await api("johnny/settings", admin, 200, { enabled: false }, "PUT");
+      await assertOrdinaryRoutesClosed();
+      await api("/rpc/koalaJohnny/readChat", johnny, 404, { chatId: native.threadId });
+      const audit = await db.$queryRaw<{ action: string; userId: string; targetId: string }[]>`
+        SELECT action, "actorId" AS "userId", "targetId" FROM audit_events
+        WHERE "spaceId" = ${space.id} AND action LIKE 'koala.johnny.%'`;
+      expect(audit).toEqual(
+        expect.arrayContaining([
+          { action: "koala.johnny.review_settings", userId: admin.user.id, targetId: space.id },
+          { action: "koala.johnny.read_chat", userId: johnny.user.id, targetId: native.threadId },
+        ]),
+      );
     } finally {
       vi.unstubAllEnvs();
       await writeFile(release, "");

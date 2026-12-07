@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
 import { ClientError, isRecord, looksLikeCredential } from "@rakazo/core";
-import { johnnyEnabled } from "./johnny/protocol.js";
+import { johnnyEnabled, johnnyReviewer } from "./johnny/protocol.js";
 
 type ModelUse = { userId: string; spaceId: string; botId: string; modelId: string };
 type Authorize = (use: ModelUse) => Promise<boolean>;
@@ -12,6 +12,7 @@ const modelScope = new AsyncLocalStorage<{
 }>();
 
 export const pilotEnabled = () => process.env.KOALA_PILOT === "1";
+export const isJohnnyAccount = (userId: string) => pilotEnabled() && userId === johnnyReviewer();
 
 export function pilotNavLinks<T extends { id: string }>(links: T[] | undefined) {
   if (!pilotEnabled()) return links;

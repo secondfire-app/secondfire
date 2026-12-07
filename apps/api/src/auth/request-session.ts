@@ -4,9 +4,9 @@ import type { Auth } from "@rakazo/auth";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { IsolationError, requireMembership, SpacePausedError, spacePaused } from "@rakazo/db";
-import { pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
+import { PilotPermissionError, pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
 import { mountPilotPermissions } from "@rakazo/koala-pilot/permissions-routes";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { isJohnnyAccount, pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { enrichLogContext, warnExpectedFailure } from "@rakazo/logging";
 import type { Hono, MiddlewareHandler } from "hono";
 import type { createRouter, RouterDeps } from "../router.js";
@@ -72,6 +72,8 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     // The bearer plugin turns a signed `Authorization: Bearer` into the session cookie.
     const session = await readSession(request, disableRefresh);
     if (!session?.user) return null;
+    if (isJohnnyAccount(session.user.id))
+      throw new PilotPermissionError("NOT_FOUND", "Elemento non trovato.");
     const actor = await actorFromMembership(
       requireMembership(prisma, session.user, spaceId, session.session),
     );

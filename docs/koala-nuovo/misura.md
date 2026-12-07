@@ -8,7 +8,7 @@ Il 7 dicembre 2026 la testa di `rakazo-ufficiale/main` era ancora `1fda55a921611
 | Aggiornamenti ufficiali dopo la base               |               0 disponibili |                 — |         — |                                      — |     — |
 | Metodo del Koala di oggi, giri brevi dell’indagine |              Varia per giro |             26–70 |      0–16 | 1–6 nei 12 file campione dell’indagine |     — |
 
-Il controllo con la base conferma che il ramo parte dalla storia voluta. Il pilota lascia 13 file originali modificati, sette dei quali contengono agganci al comportamento. Modifica zero cataloghi. Git conta sovrapposizioni di file e il collaudo verifica che i collegamenti funzionino ancora.
+Il controllo con la base conferma che il ramo parte dalla storia voluta. La prima misura del pilota contava 13 file originali modificati. Con Johnny e Officina corretti il registro ne conta 35, di cui 29 servono al comportamento. Nessun catalogo è coinvolto. Git conta sovrapposizioni di file e il collaudo verifica che i collegamenti funzionino ancora.
 
 ## Riproduzione
 
@@ -147,16 +147,16 @@ Per ripetere, applicare `git diff --binary --full-index af4b7ccb5 HEAD -- apps/a
 
 ## Johnny e Officina sulle stesse basi
 
-Ho ripreso i tre rami risolti dei turni Memoria e applicato il diff da `c4a7b863d` con `git apply --3way --index`. Ho riportato gli agganci nei percorsi dell’epoca dove mancava il file attuale. Dopo il commit dei tre rami temporanei, ho ripetuto `git merge-tree --write-tree --name-only --no-messages HEAD 1fda55a92`. Tutti e tre gli esiti Git sono usciti con codice 1.
+Ho ripetuto entrambe le misure sui tre alberi già risolti di novembre. Il primo conteggio ripete `merge-tree` sui commit di Johnny precedenti alla correzione. Per il secondo ho applicato il diff da `cd67d7831` con `git apply --3way --index`, riportato gli agganci nei file che li ospitavano allora e salvato un commit temporaneo per base. I sei comandi `git merge-tree --write-tree --name-only --no-messages HEAD 1fda55a92` hanno restituito il codice 1.
 
-| Prima del  | Base        | Commit fino a `1fda55a92` | Righe adattate nel giro | Conflitti con Memoria | Con Johnny | Aumento | Lockfile | Codice | Cataloghi |
-| ---------- | ----------- | ------------------------: | ----------------------: | --------------------: | ---------: | ------: | -------: | -----: | --------: |
-| 30/11/2026 | `f3fa7c2e4` |                       706 |             4 (+3 / −1) |                     5 |          7 |      +2 |        1 |      6 |         0 |
-| 23/11/2026 | `c37b382a4` |                     1.118 |           28 (+24 / −4) |                     7 |         10 |      +3 |        1 |      9 |         0 |
-| 15/11/2026 | `b7226f70a` |                     2.345 |          99 (+75 / −24) |                    11 |         18 |      +7 |        1 |     17 |         0 |
+| Prima del  | Base        | Commit fino a `1fda55a92` | Memoria | Johnny prima della correzione | Johnny corretto | Aumento con la correzione | Lockfile | Codice | Cataloghi |
+| ---------- | ----------- | ------------------------: | ------: | ----------------------------: | --------------: | ------------------------: | -------: | -----: | --------: |
+| 30/11/2026 | `f3fa7c2e4` |                       706 |       5 |                             7 |              10 |                        +3 |        1 |      9 |         0 |
+| 23/11/2026 | `c37b382a4` |                     1.118 |       7 |                            10 |              12 |                        +2 |        1 |     11 |         0 |
+| 15/11/2026 | `b7226f70a` |                     2.345 |      11 |                            18 |              23 |                        +5 |        1 |     22 |         0 |
 
-- **30 novembre.** Ho mantenuto l’autore delle risposte come lo costruiva il compositore storico e aggiunto il segnale di Johnny all’elenco dei segnali dell’epoca. I due file sono i conflitti aggiuntivi.
-- **23 novembre.** Ho fatto gli stessi adattamenti e collocato la creazione del caso nella route `threads.ts`, dove viveva ancora l’invio. Questo è il terzo conflitto aggiuntivo.
-- **15 novembre.** Il compositore era ancora in `Shell.tsx`. Ho riportato la barra, l’accettazione dell’invio senza turno e il motore nei percorsi di allora. Il contratto delle notifiche era in `rpc.ts` e il flusso usava gli eventi dedicati. Ho collegato il segnale di Johnny a quel meccanismo e conservato gli import storici delle pagine. Il manifesto `vitest.processes.json` ancora mancava.
+- **30 novembre.** Quattro percorsi adattati a mano. Si aggiungono tre conflitti rispetto al giro precedente, nella route delle chat, nella schermata Expo e nel contratto dello stato della chat. Il file di sessione era già in conflitto.
+- **23 novembre.** Quattro percorsi adattati a mano. Il controllo dell’invio con riferimenti resta nella route storica, già in conflitto. Si aggiungono la schermata Expo e il contratto dello stato della chat.
+- **15 novembre.** Sette percorsi adattati a mano. Il controllo di sessione va in `app.ts` e la ricevuta resta nel percorso storico del motore delle chat. Si aggiungono cinque conflitti tra il motore, la schermata Expo, i due file del flusso mobile e il contratto storico in `domain.ts`.
 
-I risultati sono conteggi di percorsi Git, con un conflitto per file anche quando i blocchi da risolvere sono più di uno. Le righe adattate usano il lato storico nei blocchi in conflitto come punto di partenza. I rami temporanei misurano il trapianto e l’unione. Il collaudo funzionale usa il pilota sulla base attuale.
+Ogni percorso Git conta una sola volta. Le unioni storiche misurano il trapianto e i conflitti. Il collaudo funzionale usa il pilota sulla base attuale.

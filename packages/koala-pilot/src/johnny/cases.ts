@@ -16,7 +16,7 @@ import type { PilotActor } from "../data-levels.js";
 import { PilotPermissionError } from "../data-levels.js";
 import { pilotEnabled } from "../runtime.js";
 import { johnnyEnabled, johnnyReviewer, mentionsJohnny } from "./protocol.js";
-import { requestReview } from "./review.js";
+import { requestReview, reviewSetting } from "./review.js";
 
 type Db = Pick<PrismaClient, "$queryRaw" | "$executeRaw">;
 export type JohnnyEvents = Pick<
@@ -52,11 +52,23 @@ export function targetOf(row: JohnnyCase): JohnnyChat {
   return row.roomId ? { kind: "room", id: row.roomId } : { kind: "native", id: row.threadId! };
 }
 
+export function caseRequesterCanRead(prisma: PrismaClient, actor: PilotActor, row: JohnnyCase) {
+  return runAsTenant({ ...actor, userId: row.requesterId }, () =>
+    chatReadable(prisma, targetOf(row)),
+  );
+}
+
 export async function chatReadable(db: Db, chat: JohnnyChat) {
   const [row] = await db.$queryRaw<{ allowed: boolean }[]>`
     SELECT koala_johnny_chat_reader(${chat.kind}, ${chat.id}) AS allowed
   `;
   return row?.allowed === true;
+}
+
+export async function nativeJohnnyReview(prisma: PrismaClient, actor: PilotActor, id: string) {
+  if (!pilotEnabled() || !johnnyEnabled() || !johnnyReviewer()) return;
+  if (!(await chatReadable(prisma, { kind: "native", id }))) return;
+  return (await reviewSetting(prisma, actor)).enabled ?? false;
 }
 
 export async function followState(db: Db, chat: JohnnyChat) {
@@ -111,10 +123,8 @@ export async function openCase(
 
 type JohnnySend = {
   text?: string;
-  artifactIds?: string[];
   clientNonce?: string;
   replyToMessageId?: string;
-  replyQuotes?: unknown[];
 };
 
 export async function johnnyMessageKind(
@@ -138,7 +148,6 @@ export async function johnnyMessageKind(
       "FORBIDDEN",
       "Conferma «Ho capito» prima di scrivere al tavolo.",
     );
-  if (input.artifactIds?.length || input.replyQuotes?.length) return;
   if (mentionsJohnny(input.text)) return "mention" as const;
   if (follow) return "follow" as const;
 }
@@ -256,7 +265,9 @@ export async function keepNativeJohnnyMessage(
 }
 
 export async function readCases(db: Db, actor: PilotActor, id?: string, lock = false) {
-  if (lock) await db.$queryRaw`SELECT id FROM koala_johnny_cases WHERE id = ${id}::uuid FOR UPDATE`;
+  if (lock)
+    await db.$queryRaw`SELECT id FROM koala_johnny_cases
+      WHERE space_id = ${actor.spaceId} AND id = ${id}::uuid FOR UPDATE`;
   return db.$queryRaw<JohnnyCase[]>`
     SELECT id, kind, space_id AS "spaceId", room_id AS "roomId", thread_id AS "threadId",
       requester_id AS "requesterId", requester_name AS "requesterName", body,
@@ -278,11 +289,10 @@ export async function answerCase(
 ) {
   const response = await prisma.$transaction(async (tx) => {
     const row = found((await readCases(tx, actor, id, true))[0]);
+    if (!(await caseRequesterCanRead(prisma, actor, row))) found(undefined);
     if (row.answerId) return { messageId: row.answerId };
     if (row.closedAt) found(undefined);
     const target = targetOf(row);
-    const requester = { ...actor, userId: row.requesterId };
-    if (!(await runAsTenant(requester, () => chatReadable(prisma, target)))) found(undefined);
     const body = redactSecrets(text, []);
     let messageId: string;
     let eventSeq: number | undefined;
@@ -316,7 +326,7 @@ export async function answerCase(
       UPDATE koala_johnny_cases SET closed_at = statement_timestamp(), answer_id = ${messageId},
         teaching = ${teaching}, approved_at =
           CASE WHEN ${teaching}::text IS NOT NULL AND NOT needs_approval THEN statement_timestamp() END
-      WHERE id = ${id}::uuid
+      WHERE space_id = ${actor.spaceId} AND id = ${id}::uuid
     `;
     return { messageId, eventSeq, threadId: row.threadId };
   });

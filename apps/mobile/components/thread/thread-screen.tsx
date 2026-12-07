@@ -20,11 +20,11 @@ import { bestEffort } from "@rakazo/logging/best-effort";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useCallback, useContext, useMemo, useRef, useState } from "react";
-import { Alert, I18nManager, Platform, View } from "react-native";
+import { Alert, I18nManager, Platform, Text, View } from "react-native";
 import { KeyboardAvoidingView, useKeyboardContext } from "react-native-keyboard-controller";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useLiveStream } from "../../lib/api/roster-signals";
+import { useLiveStream, useSpaceChanges } from "../../lib/api/roster-signals";
 import { errorText } from "../../lib/api/user-error";
 import { mobileTokens } from "../../lib/appearance/appearance";
 import type { MobileArtifactTarget } from "../../lib/artifacts/artifact-open";
@@ -380,6 +380,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     refreshMentionBots,
     markReadIfVisible,
   });
+  useSpaceChanges("johnny", refresh, focused && snap?.johnnyReview !== undefined);
 
   const paging = useThreadPaging({
     history,
@@ -671,7 +672,19 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
               renderMessageRow={renderMessageRow}
               loadEarlierControl={loadEarlierControl}
               failedSendBubbles={failedSendBubbles}
-              errorNotice={errorNotice}
+              errorNotice={
+                <>
+                  {snap?.johnnyReview && (
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      style={{ color: tokens.mutedForeground, marginVertical: 8 }}
+                    >
+                      {t`Johnny can read this chat for experimental review.`}
+                    </Text>
+                  )}
+                  {errorNotice}
+                </>
+              }
               workingFooter={workingFooter}
               loadingNewer={paging.loadingNewer}
               showLatest={showLatest}

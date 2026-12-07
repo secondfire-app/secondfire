@@ -4,6 +4,7 @@ import type { Context } from "hono";
 import * as z from "zod";
 import type { PilotActor } from "../data-levels.js";
 import { PilotPermissionError } from "../data-levels.js";
+import { isJohnnyAccount } from "../runtime.js";
 
 export const chatPath = "/api/koala-pilot";
 export const resourceId = z
@@ -27,7 +28,7 @@ export type ChatDependencies = {
   sessionUser: (request: Request) => Promise<{ id: string; name: string } | null>;
 };
 
-export function chatRequest(deps: ChatDependencies, allowConsultants = false) {
+export function chatRequest(deps: ChatDependencies, access: boolean | "bridge" = false) {
   return (handler: (c: Context, actor: ChatActor) => Promise<Response>) => async (c: Context) => {
     const origin = c.req.header("origin");
     if (
@@ -37,9 +38,10 @@ export function chatRequest(deps: ChatDependencies, allowConsultants = false) {
       return c.json({ error: "Origine non ammessa." }, 403);
     const user = await deps.sessionUser(c.req.raw);
     if (!user) return c.json({ error: "Accedi per continuare." }, 401);
+    if (isJohnnyAccount(user.id) !== (access === "bridge")) found(undefined);
     const requestedSpace = resourceId.safeParse(c.req.header("x-rakazo-space-id"));
     const actor =
-      allowConsultants && requestedSpace.success
+      access && requestedSpace.success
         ? { userId: user.id, spaceId: requestedSpace.data, name: user.name }
         : await deps.sessionActor(c.req.raw);
     if (!actor) return c.json({ error: "Accedi per continuare." }, 401);

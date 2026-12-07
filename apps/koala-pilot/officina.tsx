@@ -17,7 +17,7 @@ import { useId, useState } from "react";
 import type { JohnnyWatch } from "./johnny-client.js";
 import { johnnyRequest, useJohnnyRead } from "./johnny-client.js";
 import type { JohnnyState, Lesson } from "./johnny-status.js";
-import { LessonButtons, StatusLine } from "./johnny-status.js";
+import { LessonButtons, ReviewNotice, StatusLine } from "./johnny-status.js";
 
 type Person = { id: string; name: string };
 type Table = { id: string; name: string };
@@ -25,6 +25,7 @@ type TableRead = Table & {
   acknowledged: boolean;
   messages: { id: string; author: string; body: string }[];
   state: JohnnyState | null;
+  reviewEnabled: boolean;
   lessons: Lesson[];
   choices: { botId: string; name: string; modelId: string }[];
 };
@@ -96,6 +97,7 @@ function TableView({ spaceId, id, watch }: { spaceId: string; id: string; watch:
   return (
     <section aria-label={table.name} className="flex min-h-0 flex-1 flex-col gap-3 p-4">
       <h2 className="text-base font-semibold">{table.name}</h2>
+      {table.reviewEnabled && <ReviewNotice />}
       <ol className="flex min-h-24 flex-1 flex-col gap-4 overflow-auto" aria-label="Messaggi">
         {table.messages.map((message) => (
           <li key={message.id} className="grid gap-1 border-b pb-3">

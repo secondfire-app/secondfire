@@ -26,6 +26,14 @@ const labels: Record<Phase, string> = {
   silent: "Johnny non ha ancora risposto",
 };
 
+export function ReviewNotice() {
+  return (
+    <p className="text-sm text-muted-foreground" role="status">
+      Johnny può leggere questa chat per la revisione sperimentale.
+    </p>
+  );
+}
+
 export function StatusLine({ state }: { state?: JohnnyState | null }) {
   const [expired, setExpired] = useState<{ state: JohnnyState; phase: Phase }>();
   useEffect(() => {
@@ -88,7 +96,14 @@ export default function JohnnyStatus({
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
   const data = read.data;
-  if (!data || (!data.state && !data.followed && !data.canFollow && !data.lessons.length))
+  if (
+    !data ||
+    (!data.state &&
+      !data.followed &&
+      !data.canFollow &&
+      !data.reviewEnabled &&
+      !data.lessons.length)
+  )
     return null;
 
   async function save(path: string, method: "PUT" | "POST", value?: unknown) {
@@ -125,11 +140,9 @@ export default function JohnnyStatus({
               "Johnny segue questa chat"
             )}
           </div>
-          {data.followed && data.reviewEnabled && (
-            <span className="text-xs text-muted-foreground">Revisione sperimentale attiva</span>
-          )}
         </div>
       )}
+      {data.reviewEnabled && <ReviewNotice />}
       <StatusLine state={data.state} />
       <LessonButtons
         lessons={data.lessons}

@@ -42,7 +42,11 @@ export async function sendAsUser(
   const target = await resolveThreadTarget(deps.prisma, actor, input);
   const chat = { kind: "native" as const, id: target.threadId };
   const johnny = await johnnyMessageKind(deps.prisma, actor, chat, input);
-  if (johnny === "follow" && !startRoutines && !input.mentions?.length)
+  const hasReferences = Boolean(
+    input.artifactIds?.length || input.replyQuotes?.length || input.replyQuote,
+  );
+  const followedOnly = johnny === "follow" && !startRoutines && !input.mentions?.length;
+  if (followedOnly && !hasReferences)
     return keepNativeJohnnyMessage(deps, actor, chat, input, johnny);
   const setup = await modelSetup(deps, actor);
   // A bot with its own runnable model needs no main model, and stopping work needs none.
@@ -51,11 +55,14 @@ export async function sendAsUser(
   const noModel =
     setup.needsModel &&
     !(await botsRunOwnModels(deps, actor, sendTargetBotIds(target, input, replied)));
-  if (noModel && !isStopMessage(input)) {
-    if (johnny && !startRoutines) return keepNativeJohnnyMessage(deps, actor, chat, input, johnny);
+  const noModelCall = johnny && noModel && !startRoutines && !isStopMessage(input);
+  if (noModelCall && !hasReferences)
+    return keepNativeJohnnyMessage(deps, actor, chat, input, johnny);
+  const personCallOnly = followedOnly || Boolean(noModelCall);
+  if (noModel && !personCallOnly && !isStopMessage(input)) {
     throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
   }
-  if (target.kind === "bot") {
+  if (target.kind === "bot" && !personCallOnly) {
     await assertTeachingSendAllowed(deps.prisma, actor.spaceId, target.botId);
   }
   const confirmingImages = input.imageHandling === "confirm" && Boolean(input.artifactIds?.length);
@@ -83,6 +90,7 @@ export async function sendAsUser(
     {
       ...input,
       noModel,
+      personCallOnly,
       nativeCalendarSessionId: deviceKey ? nativeSessionId : undefined,
       nativeCalendarDeviceDigest: deviceKey ? nativeCalendarDeviceDigest(deviceKey) : undefined,
     },

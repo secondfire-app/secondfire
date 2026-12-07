@@ -128,10 +128,20 @@ export function mountJohnny(app: Hono, deps: Dependencies) {
       const { enabled } = await parseBody(c, z.object({ enabled: z.boolean() }));
       if (enabled && !johnnyReviewer())
         throw new PilotPermissionError("BAD_REQUEST", "Configura l’account del revisore.");
-      await prisma.$executeRaw`
+      const updated = await prisma.$executeRaw`
       INSERT INTO koala_johnny_settings (space_id, review_enabled) VALUES (${actor.spaceId}, ${enabled})
       ON CONFLICT (space_id) DO UPDATE SET review_enabled = EXCLUDED.review_enabled
+      WHERE koala_johnny_settings.review_enabled IS DISTINCT FROM EXCLUDED.review_enabled
     `;
+      if (updated)
+        await recordAuditEvent({
+          action: "koala.johnny.review_settings",
+          actor: { type: "user", id: actor.userId },
+          spaceId: actor.spaceId,
+          target: { type: "space", id: actor.spaceId },
+          metadata: { enabled },
+          outcome: "success",
+        });
       await changed(events, actor);
       return c.json({ enabled });
     }),
@@ -158,17 +168,19 @@ export function mountJohnny(app: Hono, deps: Dependencies) {
       );
       if (!(await chatReadable(prisma, chat))) found(undefined);
       const follow = await followState(prisma, chat);
-      const [setting, state, eligible, lessons] = await Promise.all([
+      const [setting, state, eligible, lessons, room] = await Promise.all([
         reviewSetting(prisma, actor),
         status(prisma, chat),
         followEligible(prisma, actor, chat),
         pendingLessons(prisma, actor, chat),
+        chat.kind === "room" ? visibleRoom(prisma, chat.id) : undefined,
       ]);
       return c.json({
         state,
         followed: Boolean(follow),
         canFollow: eligible && !follow?.table,
-        reviewEnabled: setting.enabled,
+        reviewEnabled:
+          setting.enabled && setting.reviewerConfigured && !room?.practice && !room?.projectId,
         lessons,
       });
     }),
@@ -266,10 +278,11 @@ export function mountJohnny(app: Hono, deps: Dependencies) {
       const table = await followState(prisma, { id, kind: "room" });
       if (!table?.table) found(undefined);
       const room = await visibleRoom(prisma, id);
-      const [messages, state, lessons, choices] = await Promise.all([
+      const [messages, state, lessons, setting, choices] = await Promise.all([
         roomMessages(prisma, actor, id, 100),
         status(prisma, { id, kind: "room" }),
         pendingLessons(prisma, actor, { id, kind: "room" }),
+        reviewSetting(prisma, actor),
         prisma.$queryRaw<{ botId: string; name: string; modelId: string }[]>`
         SELECT a."botId", a.name, m.model_id AS "modelId"
         FROM koala_pilot_chat_roster(${id}::uuid) a
@@ -277,7 +290,15 @@ export function mountJohnny(app: Hono, deps: Dependencies) {
         WHERE koala_pilot_can_use(m.model_id, a."botId") ORDER BY m.model_id LIMIT 20
       `,
       ]);
-      return c.json({ ...room, ...table, messages, state, choices, lessons });
+      return c.json({
+        ...room,
+        ...table,
+        messages,
+        state,
+        choices,
+        lessons,
+        reviewEnabled: setting.enabled && setting.reviewerConfigured,
+      });
     }),
   );
   app.post(

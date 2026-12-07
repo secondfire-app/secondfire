@@ -200,10 +200,13 @@ export function pilotRuntimeWithPermissions(
             }
           : undefined;
       const prepared = withMemoryTurnTools(prisma, { ...request, instructions }, memory);
-      yield* runtime.run(
-        actor ? await withJohnnyTurn(prisma, events, prepared, actor, chat) : prepared,
-        context,
-      );
+      const turn = actor
+        ? await withJohnnyTurn(prisma, events, prepared, actor, chat)
+        : { request: prepared };
+      for await (const event of runtime.run(turn.request, context)) {
+        if (event.type === "done") await turn.finish?.();
+        yield event;
+      }
     },
   };
   return guardedPilotRuntime(
