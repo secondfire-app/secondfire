@@ -8,7 +8,7 @@ Il 7 dicembre 2026 la testa di `rakazo-ufficiale/main` era ancora `1fda55a921611
 | Aggiornamenti ufficiali dopo la base               |               0 disponibili |                 — |         — |                                      — |     — |
 | Metodo del Koala di oggi, giri brevi dell’indagine |              Varia per giro |             26–70 |      0–16 | 1–6 nei 12 file campione dell’indagine |     — |
 
-Il controllo con la base conferma che il ramo parte dalla storia voluta. Il confronto con 26–70 resta in sospeso fino al primo aggiornamento successivo. Il pilota lascia 14 file originali modificati, otto dei quali contengono agganci al comportamento. Modifica zero cataloghi. Git conta sovrapposizioni di file e il collaudo verifica che i collegamenti funzionino ancora.
+Il controllo con la base conferma che il ramo parte dalla storia voluta. Il confronto con 26–70 resta in sospeso fino al primo aggiornamento successivo. Il pilota lascia 13 file originali modificati, sette dei quali contengono agganci al comportamento. Modifica zero cataloghi. Git conta sovrapposizioni di file e il collaudo verifica che i collegamenti funzionino ancora.
 
 ## Riproduzione
 

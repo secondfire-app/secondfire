@@ -1,12 +1,11 @@
 # Agganci all’originale
 
-14 file già presenti, di cui 8 punti nel codice e 6 file di dipendenze o prova. Le righe si riferiscono al pilota.
+13 file già presenti, di cui 7 punti nel codice e 6 file di dipendenze o prova. Le righe si riferiscono al pilota.
 
 | File                                                           | Righe                                                      | Perché                                                             | Se cambia nell’originale                                             |
 | -------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------- |
 | `apps/api/package.json`                                        | 29                                                         | Dipendenza dai permessi Koala.                                     | Rifare il collegamento se cambia il packaging API.                   |
 | `apps/api/src/app.ts`                                          | 88, 812                                                    | Monta la route di concessione con la sessione originale.           | Ricontrollare sessione, origine e ordine del montaggio.              |
-| `apps/api/src/cli/migrate-database.ts`                         | 26                                                         | Passa l’albero di migrazioni scelto al comando ufficiale.          | Verificare il deploy da vuoto e il rinvio delle migrazioni.          |
 | `apps/api/src/models/model-credentials.ts`                     | 64–65, 484                                                 | Nel pilota rifiuta i collegamenti originali prima delle sonde.     | Verificare che nuovi percorsi di collegamento passino dal controllo. |
 | `apps/web/package.json`                                        | 15                                                         | Importa il pacchetto della Guida.                                  | Rifare il collegamento se cambia il packaging web.                   |
 | `apps/web/vite.config.ts`                                      | 9, 60–68                                                   | Serve la Guida come pagina separata in dev e preview.              | Verificare ordine del middleware, URL e ripiego della SPA.           |
@@ -19,6 +18,6 @@
 | `pnpm-lock.yaml`                                               | 275–277, 433–434, 699–701, 1104–1106, 1517–1534, 1664–1666 | Registra i collegamenti locali e le dipendenze già presenti.       | Ricalcolare le voci workspace se cambia il lockfile.                 |
 | `vitest.processes.json`                                        | 25–26                                                      | Isola la prova che avvia API ed emulatore.                         | Spostare la voce se cambia la struttura delle prove.                 |
 
-La prova di integrazione è un file nuovo nel testkit dell’originale, come richiesto dal controllo dei confini tra pacchetti. Il codice del pilota vive in `packages/koala-pilot` e `apps/koala-pilot`.
+La prova di integrazione è un file nuovo nel testkit dell’originale, come richiesto dal controllo dei confini tra pacchetti. Le migrazioni usano il confezionamento già supportato da `RAKAZO_DB_PACKAGE_DIR`. Il codice del pilota vive in `packages/koala-pilot` e `apps/koala-pilot`.
 
 Proposte per l’originale: montaggio di route autenticate per installazione, origine dichiarata per pagine locali e verifica dei permessi prima di un modello, di un attrezzo o di un monitoraggio. Nessuna proposta è stata inviata.
