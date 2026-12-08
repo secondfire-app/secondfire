@@ -22,7 +22,8 @@ La copia per Xcode è in `$HOME/orca/artifacts/koala-manager/koala-team-xcode`. 
 1. Apri `apps/mobile/ios/KoalaTeam.xcworkspace` dentro quella copia.
 2. In **Xcode → Settings → Apple Accounts** aggiungi il tuo Apple ID. Nel target **KoalaTeam**, apri **Signing & Capabilities**, attiva **Automatically manage signing** e scegli **Personal Team**.
 3. Collega l’iPhone sbloccato con un cavo dati. Conferma **Autorizza** e abilita **Modalità sviluppatore** se richiesta. Seleziona l’iPhone nella barra di Xcode e premi **Run** (`⌘R`).
-4. Accedi con email e password di prova. Il progetto include il codice dell’app e punta a `https://test.koalamanager.com`.
+4. Se l’iPhone chiede di autorizzare lo sviluppatore, apri **Impostazioni → Generali → VPN e gestione dispositivo**, scegli il tuo profilo e concedi la fiducia. Il profilo gratuito dura **7 giorni**. Per rinnovarlo, collega di nuovo l’iPhone e premi **Run** con lo stesso account e identificatore.
+5. Accedi con email e password di prova. Il progetto include il codice dell’app e punta a `https://test.koalamanager.com`.
 
 ### Rigenerare il progetto da sorgente
 
@@ -35,6 +36,7 @@ La copia per Xcode è in `$HOME/orca/artifacts/koala-manager/koala-team-xcode`. 
    unset EXPO_PUBLIC_API_URL RAKAZO_PASSKEY_DEVELOPER_MODE RAKAZO_APPLE_TEAM_ID
    unset RAKAZO_EXPO_PROJECT_ID RAKAZO_EXPO_OWNER SENTRY_AUTH_TOKEN EAS_BUILD_PROFILE
    export EXPO_NO_DOTENV=1
+   export EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1
    node --input-type=module <<'JS'
    import { readFileSync, writeFileSync } from "node:fs";
    const path = "apps/mobile/app.json";
@@ -104,12 +106,17 @@ Per rigenerare l’APK:
    (cd apps/mobile/android && ./gradlew --no-daemon --no-parallel --max-workers=1 :app:assembleRelease \
      -PreactNativeArchitectures=arm64-v8a)
    APK=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+   python3 apps/koala-pilot/check-mobile-package.py "$APK"
    "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$APK"
    ```
 
    Il comando seleziona un telefono ARM64. Per un telefono con architettura diversa, cambiare `reactNativeArchitectures` di conseguenza. [Build locale Expo](https://docs.expo.dev/guides/local-app-production/) · [APK su dispositivo fisico](https://docs.expo.dev/build-reference/apk/)
 2. Copiare l’APK nella cartella Download del telefono. Aprirlo da File, autorizzare **Installa app sconosciute** per quella sorgente se richiesto, quindi installare. Via cavo con debug USB abilitato si può usare `adb install -r "$APK"`. Una vecchia app con lo stesso identificatore e un’altra firma va rimossa prima di installare quella di prova. La rimozione cancella i suoi dati locali.
 3. Aprire Koala Team e accedere come su iPhone. Conservare l’APK firmato e poi eliminare gli output generati nella copia di lavoro.
+
+## Controllare i pacchetti
+
+Metro usa Python 3 per controllare i bundle Release del pilota. Prima di consegnare l’APK o provare l’app iOS, esegui lo stesso controllo sul pacchetto completo. Passa il file `koala-team-arm64.apk` o la cartella compilata `KoalaTeam.app` a `python3 apps/koala-pilot/check-mobile-package.py` dalla radice del repository. Il controllo esamina anche le risorse e i binari, comprese le stringhe UTF-16.
 
 ## Prova dell’owner
 

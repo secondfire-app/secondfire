@@ -1,6 +1,6 @@
 # Agganci all’originale
 
-Dopo il giro 3, Koala modifica **72 file dell’originale** a partire da `04f35e7ed1`. **64** contengono agganci al comportamento e **8** riguardano dipendenze o configurazione delle prove. Sei sorgenti desktop sono tornati identici all’originale. I quattro agganci desktop rimasti coprono build, avvio, stack e configurazione. Il preset Electron, lo scanner e il confezionamento server vivono nel pilota.
+Dopo la correzione del giro 5, Koala modifica **83 file dell’originale** a partire da `04f35e7ed1`. **71** contengono agganci al comportamento o alla build, **8** riguardano dipendenze o configurazione delle prove, **2** sono prove e **2** sono cataloghi di traduzione. I quattro agganci desktop coprono build, avvio, stack e configurazione. Il preset Electron, gli scanner dei pacchetti e il confezionamento server vivono nel pilota.
 
 La quarta unione reale ha avuto tre conflitti su un commit. Le pagine Expo stanno in `apps/mobile/components/koala` e in una route delle impostazioni. Chiamano le route Koala già usate dal web. Il tema e gli avatar personali usano la migrazione Koala e il segnale di preferenze già presente per l’account. [Misura](./misura.md#quarta-unione-reale) · [Rilettura del giro 1](./rilettura-giro1.md)
 
@@ -29,7 +29,7 @@ La quarta unione reale ha avuto tre conflitti su un commit. Le pagine Expo stann
 | `apps/desktop/src/main/main.ts` | aggiornamenti e stack | Rispetta il blocco degli aggiornamenti e dello stack nativo. Senza risorse Koala per Docker evita bridge e riuso dello stack. | Avviare il pacchetto con profilo vuoto e riprovare con uno stack configurato. |
 | `apps/desktop/src/main/this-computer/local-stack.ts` | avvio, riuso e arresto | Ferma le operazioni Docker e restituisce il motivo quando lo stack è indisponibile. | Verificare che «Questo computer» si fermi prima di Docker. |
 | `apps/desktop/src/setup-renderer/setup.js` | testi della configurazione | Legge il nome dalla pagina prodotta dalla build e lo applica dopo la traduzione. | Verificare titolo, scelta ospitata e messaggi di configurazione. |
-| `apps/mobile/app.config.ts`                                        | 32–33, 152–176                                                         | Usa nome, icone e identificativi della build Koala e stacca il progetto Expo dell’autore quando si usa l’identità Koala.                                                                                        | Ricontrollare il manifest con le credenziali Koala.                                        |
+| `apps/mobile/app.config.ts` | configurazione Koala | Imposta nome, icone, schema URL, testi dei permessi e permessi Android esclusi. Stacca il progetto Expo dell’autore quando si usa l’identità Koala. | Rigenerare e verificare manifest, plist e cataloghi nativi. |
 | `apps/mobile/app/(settings)/account.tsx` | menu account | Apre i pannelli Koala dichiarati dal server. | Verificare il menu su un telefono e il passaggio tra spazi. |
 | `apps/mobile/components/bots/bot-avatar.tsx` | BotAvatar | Usa il koala e applica l’aspetto personale all’agente. | Riprovare identità, attività e accesso da un altro account. |
 | `apps/mobile/components/thread/thread-screen.tsx`                  | 27–28, 384–408, 702–710                                                | Legge `reviewEnabled` da `johnny/status` nelle chat Expo e aggiorna l’avviso italiano al segnale Johnny.                                                                                                        | Riprovare cambio spazio, riconnessione e accensione della revisione.                       |
@@ -78,6 +78,17 @@ La quarta unione reale ha avuto tre conflitti su un commit. Le pagine Expo stann
 | `apps/mobile/lib/settings/settings-sheet.ts` | settingsScreens | Tiene i pannelli Koala nello stack delle impostazioni. | Riprovare la navigazione iOS con la scheda aperta. |
 | `apps/web/src/App.tsx` | SessionApp | Monta le preferenze personali per il renderer web ed Electron. | Riprovare il cambio di account e tutti i percorsi autenticati. |
 | `apps/web/src/pages/settings/AppearancePicker.tsx` | AppearancePicker | Salva sul server anche quando il tema si cambia dal selettore generale. | Riprovare il cambio in Aspetto e nelle impostazioni generali. |
+| `apps/api/src/auth/auth-capabilities.ts` | `registrationOpen` | Rende esplicita la chiusura dell’iscrizione. | Riprovare le capacità di accesso per il primo account e gli inviti. |
+| `apps/mobile/app/sign-in.tsx` | modalità iniziale e titolo | Porta all’accesso quando l’iscrizione è chiusa e usa i titoli Koala Team nel pilota. | Riprovare accesso, iscrizione e recupero password. |
+| `apps/mobile/lib/auth/sign-in.test.tsx` | test | Verifica l’iscrizione chiusa e i titoli Koala Team. | Eseguire la prova dopo cambi del modulo. |
+| `apps/mobile/babel.config.js` | `omitUpstreamDestinations` | Rimuove dai letterali le destinazioni originali note nella build Koala. | Eseguire lo scanner sul bundle finale. |
+| `apps/mobile/metro.config.js` | serializzazione per Koala | Separa la cache Koala e ferma la build se lo scanner trova una destinazione originale. | Eseguire Metro su iOS e Android. |
+| `apps/mobile/lib/api/client-update.ts` | `applyRequiredUpdate` | Evita di aprire gli store dell’originale nel pilota. | Riprovare la gestione delle build scadute. |
+| `apps/mobile/lib/billing/self-hosted-support.ts` | `selfHosted` | Nasconde l’offerta di supporto dell’originale nel pilota. | Riprovare le impostazioni del supporto. |
+| `apps/web/src/pages/auth/Auth.tsx` | titolo del modulo | Mostra Koala Team all’accesso su web e desktop. | Riprovare la build con entrambi i preset. |
+| `apps/web/src/pages/auth/Auth.test.tsx` | test | Verifica il valore emesso dalla configurazione Vite e il titolo per i due preset. | Eseguire la prova quando cambia la configurazione Vite. |
+
+I cataloghi `packages/i18n/locales/en/messages.po` e `packages/i18n/locales/it/messages.po` contengono i titoli. Il nuovo file del pilota `apps/koala-pilot/check-mobile-package.py` controlla bundle, APK e app iOS compilata.
 
 Le prove nel testkit avviano l’API originale, l’emulatore e, per Johnny, un ponte locale. Le migrazioni usano il confezionamento già supportato da `RAKAZO_DB_PACKAGE_DIR`. Il codice del pilota vive in `packages/koala-pilot`, `packages/koala-brand` e `apps/koala-pilot`.
 
