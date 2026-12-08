@@ -1,5 +1,7 @@
 # Koala Team sui telefoni
 
+Pacchetti del **8 dicembre 2026**, compilati dal commit `d5c12daf2a` del ramo `koala-nuovo/unione-2`.
+
 La prova usa `https://test.koalamanager.com` e un account di prova già creato sul server. L’app va costruita dal ramo Koala con `EXPO_PUBLIC_KOALA_PILOT=1`. Il repository richiede Node `^24.15.0 || >=26.0.0` e pnpm `12.18.0`. Prima di ogni build, controllare `df -h .` e lasciare almeno 15 GB liberi. Eseguire una build alla volta.
 
 ## Strumenti sul Mac
@@ -17,9 +19,9 @@ Le stime includono spazio temporaneo e variano con la cache. In Android Studio, 
 
 ### Aprire la copia preparata sul Mac
 
-Il progetto Xcode del giro 6 è nel worktree `koala-nuovo-guida`. Tieni il progetto nella cartella generata perché Xcode usa anche i sorgenti e le dipendenze del repository. Il bundle è `com.koalamanager.team.pilot` e **Run** è già impostato su **Release**.
+Il progetto Xcode è in `$HOME/orca/artifacts/koala-manager/koala-team-xcode`. Tieni il progetto in quella copia di lavoro perché Xcode usa anche i sorgenti e le dipendenze, inclusa la patch Swift per la dettatura solo sul dispositivo. Il bundle è `com.koalamanager.team.pilot` e **Run** è già impostato su **Release**.
 
-1. Apri `apps/mobile/ios/KoalaTeam.xcworkspace` nel worktree.
+1. Apri `apps/mobile/ios/KoalaTeam.xcworkspace` nella copia preparata.
 2. In **Xcode → Settings → Apple Accounts** aggiungi il tuo Apple ID. Nel target **KoalaTeam**, apri **Signing & Capabilities**, attiva **Automatically manage signing** e scegli **Personal Team**.
 3. Collega l’iPhone sbloccato con un cavo dati. Conferma **Autorizza** e abilita **Modalità sviluppatore** se richiesta. Seleziona l’iPhone nella barra di Xcode e premi **Run** (`⌘R`).
 4. Se l’iPhone chiede di autorizzare lo sviluppatore, apri **Impostazioni → Generali → VPN e gestione dispositivo**, scegli il tuo profilo e concedi la fiducia. Il profilo gratuito dura **7 giorni**. Per rinnovarlo, collega di nuovo l’iPhone e premi **Run** con lo stesso account e identificatore.
@@ -78,16 +80,18 @@ Il progetto Xcode del giro 6 è nel worktree `koala-nuovo-guida`. Tieni il proge
 
 ## Android con APK locale
 
-L’APK per telefoni ARM64 e il suo file SHA-256 sono in `$HOME/orca/artifacts/koala-manager/separazione-modifiche/giro6`. Il file da installare è `koala-team-arm64.apk`. La verifica locale ha confermato il nome **Koala Team**, il pacchetto `com.koalamanager.team`, lo schema `koalateam`, la firma debug e l’indirizzo `https://test.koalamanager.com` nel bundle. Gli aggiornamenti Expo sono disabilitati.
+L’APK per telefoni ARM64 e il suo file SHA-256 sono in `$HOME/orca/artifacts/koala-manager/separazione-modifiche/telefoni`. Il file da installare è `koala-team-arm64.apk`. La verifica locale ha confermato il nome **Koala Team**, il pacchetto `com.koalamanager.team`, lo schema `koalateam`, la firma debug e l’indirizzo `https://test.koalamanager.com` nel bundle. Gli aggiornamenti Expo sono disabilitati.
 
 ```sh
-cd "$HOME/orca/artifacts/koala-manager/separazione-modifiche/giro6"
+cd "$HOME/orca/artifacts/koala-manager/separazione-modifiche/telefoni"
 shasum -a 256 -c koala-team-arm64.apk.sha256
 ```
 
+Se hai installato l’APK di `c9426cd5f1`, disinstallalo prima di aprire il nuovo APK. La firma debug è cambiata e la disinstallazione cancella i dati locali dell’app.
+
 Per rigenerare l’APK:
 
-1. Nella copia pulita del ramo, con gli strumenti SDK pronti e `pnpm install --frozen-lockfile` già eseguito, lanciare dalla radice del repository. Il template Expo firma `assembleRelease` con la chiave debug locale e include il bundle JavaScript.
+1. Nella copia pulita del ramo, con gli strumenti SDK pronti e `pnpm install --frozen-lockfile` già eseguito, lanciare dalla radice del repository. Riutilizzare la chiave debug locale per poter aggiornare la stessa installazione. Il comando `assembleRelease` include il bundle JavaScript.
 
    ```sh
    export ANDROID_HOME="$HOME/Library/Android/sdk"
@@ -99,10 +103,14 @@ Per rigenerare l’APK:
    export EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1
    unset RAKAZO_EXPO_PROJECT_ID RAKAZO_EXPO_OWNER SENTRY_AUTH_TOKEN GOOGLE_SERVICES_JSON EAS_BUILD_PROFILE
    pnpm --filter @rakazo/mobile exec expo prebuild --platform android --no-install
-   rm apps/mobile/android/app/debug.keystore
-   keytool -genkeypair -keystore apps/mobile/android/app/debug.keystore \
-     -storepass android -keypass android -alias androiddebugkey \
-     -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000
+   KEYSTORE="$HOME/.android/koala-team-pilot-debug.keystore"
+   if [ ! -f "$KEYSTORE" ]; then
+     (umask 077 && mkdir -p "$HOME/.android" &&
+       keytool -genkeypair -keystore "$KEYSTORE" \
+         -storepass android -keypass android -alias androiddebugkey \
+         -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000)
+   fi
+   cp "$KEYSTORE" apps/mobile/android/app/debug.keystore
    (cd apps/mobile/android && ./gradlew --no-daemon --no-parallel --max-workers=1 :app:assembleRelease \
      -PreactNativeArchitectures=arm64-v8a)
    APK=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
@@ -118,6 +126,10 @@ Per rigenerare l’APK:
 
 Metro usa Python 3 per controllare i bundle Release del pilota. Prima di consegnare l’APK o provare l’app iOS, esegui lo stesso controllo sul pacchetto completo. Passa il file `koala-team-arm64.apk` o la cartella compilata `KoalaTeam.app` a `python3 apps/koala-pilot/check-mobile-package.py` dalla radice del repository. Il controllo esamina anche le risorse e i binari, comprese le stringhe UTF-16.
 
+Lo scanner ha passato l’APK e la build iOS Release ARM64 senza firma. Entrambi i bundle puntano al server di prova. Un controllo aggiuntivo su file di firma e formati comuni di chiavi private e token non ha trovato corrispondenze.
+
 ## Prova dell’owner
 
 Su entrambi i telefoni, verificare accesso, cambio spazio, ruoli, pratica condivisa con risposta, Memoria, Aspetto, dettatura e lettura locale. Usare dati inventati. Annotare modello del telefono, versione del sistema, commit e risultato di ogni passaggio. La firma iOS e l’installazione sui telefoni fisici restano da provare.
+
+Per la voce, seguire il punto 5 della sezione 14 della [guida di prova](guida-prova.md). Su iPhone, verificare la dettatura in un filo con allegato **Riservato**. Se manca il riconoscimento locale per la lingua scelta, controllare che l’app mostri l’avviso e non invii l’audio al fornitore.
