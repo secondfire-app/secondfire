@@ -1,5 +1,4 @@
 import { imageGenerationAvailable } from "@rakazo/adapters";
-import { assertPilotFeatureAvailable } from "@rakazo/koala-pilot/runtime";
 import type { RouterContext } from "./context.js";
 
 /** The bot a matching set of pictures is made in, named for what it does. */
@@ -19,15 +18,14 @@ export function botAvatarRoutes(ctx: RouterContext) {
         available: await imageGenerationAvailable(sources, context.actor),
       })),
       // No intro run: the person's own first message, already in its composer, starts it.
-      createDesigner: authed.botAvatars.createDesigner.handler(({ context }) => {
-        assertPilotFeatureAvailable("media");
-        return repos.createBot(context.actor, {
+      createDesigner: authed.botAvatars.createDesigner.handler(({ context }) =>
+        repos.createBot(context.actor, {
           name: AVATAR_DESIGNER_NAME,
           description: "",
           instructions: "",
           notifyOnFinish: true,
-        });
-      }),
+        }),
+      ),
     },
   };
 }

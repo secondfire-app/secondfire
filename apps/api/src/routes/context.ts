@@ -64,8 +64,7 @@ import {
   recordSecurityEvent,
   runAsTenant,
 } from "@rakazo/db";
-import { assertPilotModelSetupAllowed, pilotCatalog } from "@rakazo/koala-pilot/model-grants";
-import { assertPilotFeatureAvailable, pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { pilotCatalog } from "@rakazo/koala-pilot/model-grants";
 import { bestEffort } from "@rakazo/logging";
 import { procedureSecurityEvent } from "../auth/security-audit.js";
 import { createAgentImportServices } from "../bots/agent-import-services.js";
@@ -183,10 +182,11 @@ export function createRouterContext(deps: RouterDeps) {
   // The scripted fixture only exists to drive the scripted runtime; a real runtime
   // cannot execute it, so it stays out of the user-facing catalog otherwise.
   const chatCatalog = async (actor: Actor, role: ModelRole = "main", reads?: CatalogReads) => {
-    if (pilotEnabled()) {
-      return pilotCatalog(deps.prisma, actor, listAvailablePiCatalog({ local: "api_key" }));
-    }
-    const catalog = await catalogForSpace(actor, role, reads);
+    const catalog = await pilotCatalog(
+      deps.prisma,
+      actor,
+      await catalogForSpace(actor, role, reads),
+    );
     return deps.env.agentRuntime === "scripted" ? [...catalog, scriptedCatalogEntry] : catalog;
   };
   const catalogForSpace = async (
@@ -404,7 +404,6 @@ export function createRouterContext(deps: RouterDeps) {
     view: ModelRoleView,
     reads: CatalogReads = new Map(),
   ): Promise<ModelRoleView> => {
-    if (pilotEnabled()) return view;
     const choice = role === "main" ? (view.primary ?? view.deploymentPrimary) : null;
     if (!choice) return view;
     try {
@@ -484,7 +483,6 @@ export function createRouterContext(deps: RouterDeps) {
     actor: Actor,
     catalog: ModelCatalogEntry[],
   ): Promise<ModelCatalogEntry[]> => {
-    if (pilotEnabled()) return catalog;
     const connections = await deps.prisma.userModelCredential.findMany({
       where: { userId: actor.userId },
       select: { id: true, provider: true, secretId: true },
@@ -532,7 +530,6 @@ export function createRouterContext(deps: RouterDeps) {
     choices: ModelRoleChoice[],
     reads: CatalogReads = new Map(),
   ): Promise<void> => {
-    assertPilotModelSetupAllowed();
     if (choices.length === 0) return;
     const catalog = await modelRoleCatalog(actor, role, reads);
     for (const choice of choices) {
@@ -667,7 +664,6 @@ export function createRouterContext(deps: RouterDeps) {
   });
 
   const callsEnabled = authed.use(async ({ next }) => {
-    assertPilotFeatureAvailable("voice");
     if (!deps.env?.phoneCallsEnabled) throw new ORPCError("NOT_FOUND");
     return next();
   });

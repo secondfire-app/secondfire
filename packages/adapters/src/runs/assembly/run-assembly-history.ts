@@ -5,6 +5,7 @@ import {
   loadCurrentRunImageMessages,
   storedMessageBlocks,
 } from "@rakazo/db";
+import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels";
 import { loadAgentMemoryContext } from "../../memory/memory-context.js";
 import { latestEndedDate } from "../../memory/memory-expiry.js";
 import { reportRecallFailure } from "../../memory/memory-failures.js";
@@ -268,7 +269,8 @@ export async function loadTurnContext(
     semanticMemory &&
     memoryScope &&
     capabilities?.recallOnRequestOnly !== true &&
-    (compacted || recallsEachRun)
+    (compacted || recallsEachRun) &&
+    !(await pilotRunHasRestrictedData(deps.prisma, { runId, threadId: thread.id }))
       ? semanticMemory.recall(
           {
             query: task.prompt,

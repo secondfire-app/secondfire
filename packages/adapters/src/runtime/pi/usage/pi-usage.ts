@@ -366,6 +366,7 @@ export function observedPiStream(
     operationKind: "answer",
   },
   hooks?: {
+    beforeCall?: () => Promise<void>;
     prepareContext?: (context: Context, model: Model<Api>) => Context;
     imageTokens?: ContextBudget["imageTokens"];
     onUsage?: (usage: AgentUsage) => void;
@@ -450,6 +451,7 @@ export function observedPiStream(
         // aborting. It is not a model invocation and must not create unknown usage.
         options?.signal?.throwIfAborted();
         // Reject an unsupported declared control before reserving or making any request.
+        await hooks?.beforeCall?.();
         const cacheRetention = resolvePiCacheRetention(model, options?.cacheRetention);
         const preparedContext = hooks?.prepareContext?.(context, model) ?? context;
         recordPiTelemetryContent(span, "pi.ai.prompt", preparedContext);

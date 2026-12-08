@@ -84,7 +84,8 @@ import {
   parsePositiveInteger,
   runAsSystem,
 } from "@rakazo/db";
-import { pilotEnabled, pilotNavLinks, pilotServiceHealth } from "@rakazo/koala-pilot/runtime";
+import { pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels";
+import { pilotNavLinks, pilotServiceHealth } from "@rakazo/koala-pilot/runtime";
 import type { Logger } from "@rakazo/logging";
 import {
   bestEffort,
@@ -344,19 +345,18 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   void home.removeStaleStaging().catch((error) => getLogger().error("home staging cleanup", error));
   const artifacts = createArtifactStore(env.dataDir, prisma);
   const memory = new MarkdownMemoryStore(prisma);
-  const { messaging, installations: messagingInstallations } =
-    messagingOverride && !pilotEnabled()
-      ? { messaging: messagingOverride, installations: undefined }
-      : configuredMessaging({
-          prisma,
-          secrets,
-          jobs,
-          env,
-          deploymentModelConfigured: env.deploymentModelConfigured,
-          openSignup: env.messagingOpenSignup,
-          // This process registers the inbound sink, so it must hold Telegram's getUpdates connection.
-          pollInboundMessages: true,
-        });
+  const { messaging, installations: messagingInstallations } = messagingOverride
+    ? { messaging: messagingOverride, installations: undefined }
+    : configuredMessaging({
+        prisma,
+        secrets,
+        jobs,
+        env,
+        deploymentModelConfigured: env.deploymentModelConfigured,
+        openSignup: env.messagingOpenSignup,
+        // This process registers the inbound sink, so it must hold Telegram's getUpdates connection.
+        pollInboundMessages: true,
+      });
   const { email, localEmailEmulator, lifecycleEmailKinds, botEmail } = apiEmail(env, {
     override: emailOverride,
     singleProcess: Boolean(inMemoryJobs),
@@ -467,7 +467,10 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     devices: userDevices ?? new UserDevices({ prisma, forwardSecret: userDeviceSecret }),
   };
   const directory = await scimDirectory(prisma, env);
-  const mcpAuth = pilotEnabled() ? undefined : await prepareMcpAuthorization(env, prisma);
+  const mcpAuth =
+    process.env.BOT_ACCESS_ENABLED === "false"
+      ? undefined
+      : await prepareMcpAuthorization(env, prisma);
   const auth = createAuth(prisma, {
     mcpOAuthPlugins: mcpAuth?.plugins,
     directoryProvisioning: Boolean(directory),
@@ -659,7 +662,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     }),
     (error) => getLogger().error("stalled organization deletion failed", error),
   );
-  const meetingRuntime = new PiAgentRuntime();
+  const meetingRuntime = pilotRuntimeWithPermissions(prisma, new PiAgentRuntime(), events);
   const meetingMedia =
     meetingMediaConfig &&
     meetingProvider &&
@@ -798,7 +801,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       onEmailError,
     }),
   );
-  if (!pilotEnabled()) app.route("/", marketingEmailRoutes(prisma, env.authSecret));
+  if (process.env.MARKETING_EMAIL_ROUTES_ENABLED !== "false")
+    app.route("/", marketingEmailRoutes(prisma, env.authSecret));
   mountApiRequestBodyLimits(app);
   sessions.mountPilot(app, routerDeps, router, sessionHandlers, runtime);
   mountScreenTarget(app, prisma, env.screenProxySecret);
@@ -855,7 +859,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   }
   if (messagingInstallations) mountSlackInstallCallback(app, env.webOrigin);
   mountRpcRoute(app, router, requestSession, env);
-  if (!pilotEnabled())
+  if (process.env.BOT_ACCESS_ENABLED !== "false")
     await mountBotAccess(app, { ...routerDeps, router, encryptionKey: env.encryptionKey }, mcpAuth);
   mountExportRoutes(app, { prisma, auth, artifacts, home, sessionActor, env });
   mountArtifactHttpRoutes(app, routerDeps, sessionActor, env);

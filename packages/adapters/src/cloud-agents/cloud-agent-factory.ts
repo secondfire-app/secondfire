@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import type { CloudAgentProvider } from "@rakazo/adapter-kit";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { CursorCloudAgentProvider } from "../providers/cloud-agent/cursor/cursor-cloud-agent.js";
 import { EmulatorCloudAgentProvider } from "./cloud-agent-emulator.js";
 import { resolveCloudAgentProvider } from "./cloud-agent-provider-env.js";
@@ -51,7 +50,6 @@ export function cloudAgentsEnabled(
 export function createCloudAgentConnection(
   source: NodeJS.ProcessEnv = process.env,
 ): CloudAgentConnection | null {
-  if (pilotEnabled()) return null;
   const kind = resolveCloudAgentProvider(source);
   if (kind === "emulator") {
     return { provider: new EmulatorCloudAgentProvider(), key: "emulator" };

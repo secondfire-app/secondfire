@@ -5,7 +5,6 @@ import type { Actor, MeetingTurn } from "@rakazo/contracts";
 import { anySignal, ClientError, deadlineSignal, MISSING_MODEL_RUN_ERROR } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { memberHasModelAccess, recordUsage } from "@rakazo/db";
-import { assertPilotFeatureAvailable } from "@rakazo/koala-pilot/runtime";
 import * as z from "zod";
 import {
   MEETING_ANSWER_INSTRUCTIONS,
@@ -41,7 +40,6 @@ export function createMeetingAnswers(deps: MeetingAnswerDeps) {
     question: string,
     signal?: AbortSignal,
   ) => {
-    assertPilotFeatureAvailable("meetings");
     signal?.throwIfAborted();
     if (deps.offline) return "The launch draft is due Friday. Sam will check the final copy.";
     const scope = { userId: actor.userId, spaceId: actor.spaceId, botId };

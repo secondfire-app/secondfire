@@ -61,21 +61,6 @@ export async function assertThreadImageInput(
   // A running turn has already selected its model, including any backup switch.
   const running = run?.status === "running" && run.modelProvider && run.modelId;
   const override = run ? runModelChoice(run, bot) : bot;
-  const pilot = await pilotRunChoice(
-    prisma,
-    { ...actor, botId },
-    running ? { modelProvider: run.modelProvider, modelId: run.modelId } : override,
-  );
-  if (pilot) {
-    if (!pilot.id) throw new ClientError("FORBIDDEN", pilot.error ?? "Modello non concesso.");
-    if (!runtimeModelAcceptsImages("local", pilot.id)) {
-      throw new ORPCError("CONFLICT", {
-        message: MODEL_IMAGE_INPUT_ERROR,
-        data: { reason: "model_image_input_unsupported" },
-      });
-    }
-    return;
-  }
   const credentialFor = (choice: ModelChoice) =>
     choice.modelProvider && choice.modelId
       ? configuration
@@ -104,6 +89,26 @@ export async function assertThreadImageInput(
   });
   const provider = running ? run.modelProvider : selected.provider;
   const id = running ? run.modelId : selected.id;
+  const companyChoice = running
+    ? provider === "local" && !run.modelCredentialId
+    : (!provider || provider === "local") && !selected.connectionId && !selected.credential;
+  const pilot = companyChoice
+    ? await pilotRunChoice(
+        prisma,
+        { ...actor, botId },
+        running ? { modelProvider: run.modelProvider, modelId: run.modelId } : override,
+      )
+    : undefined;
+  if (pilot) {
+    if (!pilot.id) throw new ClientError("FORBIDDEN", pilot.error ?? "Modello non concesso.");
+    if (!runtimeModelAcceptsImages("local", pilot.id)) {
+      throw new ORPCError("CONFLICT", {
+        message: MODEL_IMAGE_INPUT_ERROR,
+        data: { reason: "model_image_input_unsupported" },
+      });
+    }
+    return;
+  }
   if (!provider || !id) return;
   // A refused provider's run fails with the allowlist's own refusal, so it is not probed here.
   if (!modelProviderAllowed(modelProviderAllowlist(), provider)) return;

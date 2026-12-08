@@ -4,6 +4,7 @@ import type { ChatDependencies } from "./chat/http.js";
 import { chatPath, chatRequest, parseBody, resourceId } from "./chat/http.js";
 import { canChangeDocumentLevel, requireManager } from "./data-levels.js";
 import { configuredPilotDeliveries, pilotDeliveryMaxBytes } from "./deliveries.js";
+import { personalModelSettings, setPersonalModelsEnabled } from "./model-grants.js";
 import {
   companyModelLabel,
   configuredLocalModels,
@@ -30,7 +31,12 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
             orderBy: { name: "asc" },
           })
         : [];
-      return c.json({ access, agents });
+      const personal = access?.member ? await personalModelSettings(prisma, actor) : undefined;
+      return c.json({
+        access,
+        agents,
+        personalModels: personal?.canEdit ? { enabled: personal.enabled } : undefined,
+      });
     }),
   );
 
@@ -64,6 +70,15 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
         method: gatewayModel(id)?.method ?? "consumption",
       }));
       return c.json({ people, grants, models });
+    }),
+  );
+
+  app.put(
+    `${chatPath}/personal-models`,
+    member(async (c, actor) => {
+      const { enabled } = await parseBody(c, z.object({ enabled: z.boolean() }).strict());
+      await setPersonalModelsEnabled(prisma, actor, enabled);
+      return c.body(null, 204);
     }),
   );
 

@@ -519,6 +519,8 @@ export class PiAgentRuntime implements AgentRuntime {
                     },
                     {
                       ...usageHooks,
+                      beforeCall: () =>
+                        request.beforeModelCall?.(target.config) ?? Promise.resolve(),
                       prepareContext,
                       onProviderError: (message) => providerFailures.set(message.content, accepted),
                       onRejectedRequest: (rejection, model) => {

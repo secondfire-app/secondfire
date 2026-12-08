@@ -135,7 +135,7 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
   app.put(
     `${path}/model-levels/:level`,
     member(async (c, actor) => {
-      const level = dataLevels.exclude(["pubblico"]).safeParse(c.req.param("level"));
+      const level = dataLevels.exclude(["pubblico", "riservato"]).safeParse(c.req.param("level"));
       const input = await readInput(c, z.object({ blocked: z.boolean() }));
       if (!input.success || !level.success) return c.json({ error: "Regola non valida." }, 400);
       await requireManager(prisma, actor);

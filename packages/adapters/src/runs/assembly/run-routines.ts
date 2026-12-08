@@ -24,7 +24,6 @@ import {
   spaceTakesWork,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { getLogger } from "@rakazo/logging";
 import { routineRunModelPin } from "../../models/model-selection.js";
 import { protectedComputerLifecycleRefusal } from "../../providers/computer/desktop/desktop-command-guard.js";
@@ -203,13 +202,6 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
     return;
   }
   if (!bot?.thread) return;
-  if (routine.watch != null && pilotEnabled()) {
-    await deps.prisma.routine.updateMany({
-      where: { id: routine.id, nextRunAt: scheduledAt },
-      data: { active: false, nextRunAt: null },
-    });
-    return;
-  }
   const homeThreadId = await routineHomeThreadId(deps.prisma, routine, bot);
   if (!homeThreadId) return skipOccurrence();
   const thread = { id: homeThreadId };

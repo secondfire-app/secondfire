@@ -121,7 +121,14 @@ export async function startTurnModel(
       (await memberHoldsUnspentCreditGrant(deps.prisma, run)),
   };
   const runtimeFallback = runtimeFallbackModel(deps.runtime);
-  const pilot = await pilotRunChoice(deps.prisma, run, modelChoice);
+  const companyChoice =
+    !pinnedComputerModels &&
+    !overrideCredential &&
+    (modelChoice.modelProvider === "local" ||
+      (!modelChoice.modelProvider &&
+        !main &&
+        (!runDeployment || runDeployment.provider === "local")));
+  const pilot = companyChoice ? await pilotRunChoice(deps.prisma, run, modelChoice) : undefined;
   const pinError = pilot
     ? pilot.error
     : !pinnedComputerModels &&
@@ -197,7 +204,7 @@ export async function startTurnModel(
     deps,
     { ...run, modelPinned: run.modelPinned || modelLocked },
     defaults,
-    Boolean(pilot) || scripted,
+    scripted,
     registerRunSecrets,
     modelLocked ||
       selected.fixedPersonalConnection ||

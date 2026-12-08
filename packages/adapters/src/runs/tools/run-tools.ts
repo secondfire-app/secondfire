@@ -1,6 +1,6 @@
 import type { AgentToolExecutionObserver } from "@rakazo/adapter-kit";
 import { BACKGROUND_HELPER_TRIGGER, toolResultTaintsRun } from "@rakazo/core";
-import { pilotToolRefusal } from "@rakazo/koala-pilot/runtime";
+import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels";
 import {
   isInternalTermination,
   isTerminatingReplyResult,
@@ -244,8 +244,13 @@ async function dispatchTool(
     return refused;
   };
   const refuse = logRefusal;
-  const pilot = pilotToolRefusal();
-  if (pilot) return refuse(refusal(pilot.code, pilot.message));
+  if (
+    await pilotRunHasRestrictedData(ctx.deps.prisma, { runId: ctx.runId, threadId: ctx.thread.id })
+  ) {
+    return refuse(
+      refusal("koala_restricted_document", "Un documento riservato resta nell’azienda."),
+    );
+  }
   if (!strategicInitiativeToolAllowed(name, ctx.run)) {
     return refuse(
       refusal(

@@ -1,8 +1,20 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
+import type {
+  AdapterContext,
+  AgentRunRequest,
+  AgentRuntime,
+  ArtifactStore,
+} from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { Prisma, recordAuditEvent, runAsTenant, storedMessageBlocks } from "@rakazo/db";
+import {
+  Prisma,
+  recordAuditEvent,
+  runAsSystem,
+  runAsTenant,
+  storedMessageBlocks,
+  storedReplyQuotes,
+} from "@rakazo/db";
 import * as z from "zod";
 import { readPilotSpaceRules } from "./chat/content.js";
 import type { JohnnyEvents } from "./johnny/cases.js";
@@ -10,7 +22,7 @@ import { withJohnnyTurn } from "./johnny/turn-tools.js";
 import { johnnyTurnAuthor } from "./johnny/wake.js";
 import { readMemoryRules } from "./memory/entries.js";
 import { pilotMemoryRunAllowed, withMemoryTurnTools } from "./memory/turn-tools.js";
-import { canUsePilotModel } from "./model-grants.js";
+import { canUsePilotModel, personalModelSettings } from "./model-grants.js";
 import { companyModelLabel, gatewayModel } from "./models/config.js";
 import { withNewsTool } from "./news.js";
 import { guardedPilotRuntime, pilotEnabled } from "./runtime.js";
@@ -84,6 +96,7 @@ export async function pilotModelLevelBlocked(
   spaceId: string,
   level: DataLevel,
 ) {
+  if (level === "riservato") return true;
   const [row] = await prisma.$queryRaw<{ blocked: boolean }[]>`
     SELECT EXISTS (
       SELECT 1 FROM koala_model_level_blocks
@@ -93,16 +106,40 @@ export async function pilotModelLevelBlocked(
   return row?.blocked === true;
 }
 
-async function modelCallLevel(prisma: PrismaClient, request: AgentRunRequest): Promise<DataLevel> {
+type RunData = {
+  runId: string;
+  threadId: string;
+  sourceMessageId?: string | null;
+  history?: ReadonlyArray<{ id?: string }>;
+};
+
+export async function pilotRunHasRestrictedData(prisma: PrismaClient, request: RunData) {
+  return pilotEnabled() && (await pilotRunDataLevel(prisma, request)) === "riservato";
+}
+
+async function pilotRunDataLevel(prisma: PrismaClient, request: RunData): Promise<DataLevel> {
   const ids = [
     ...(request.sourceMessageId ? [request.sourceMessageId] : []),
-    ...request.history.flatMap((message) => (message.id ? [message.id] : [])),
+    ...(request.history ?? []).flatMap((message) => (message.id ? [message.id] : [])),
   ];
   const messages = await prisma.message.findMany({
-    where: { threadId: request.threadId, id: { in: ids } },
-    select: { id: true, blocks: true },
+    where: { threadId: request.threadId, ...(request.history && { id: { in: ids } }) },
+    select: { id: true, blocks: true, replyToMessageId: true, replyQuotes: true },
   });
-  const artifacts = messages.flatMap((message) =>
+  const quotedIds = new Set(
+    messages.flatMap((message) => [
+      ...(message.replyToMessageId ? [message.replyToMessageId] : []),
+      ...storedReplyQuotes(message).map(({ messageId }) => messageId),
+    ]),
+  );
+  for (const { id } of messages) quotedIds.delete(id);
+  const quoted = quotedIds.size
+    ? await prisma.message.findMany({
+        where: { id: { in: [...quotedIds] } },
+        select: { id: true, blocks: true },
+      })
+    : [];
+  const artifacts = [...messages, ...quoted].flatMap((message) =>
     storedMessageBlocks(message).flatMap((block) =>
       "artifactId" in block && typeof block.artifactId === "string" ? [block.artifactId] : [],
     ),
@@ -113,6 +150,42 @@ async function modelCallLevel(prisma: PrismaClient, request: AgentRunRequest): P
     WHERE a.id = ANY(${artifacts}::text[]) OR a."runId" = ${request.runId}
   `;
   return maximumDataLevel(["privato", ...rows.map((row) => row.level)]);
+}
+
+export function pilotRunArtifacts(prisma: PrismaClient, store: ArtifactStore): ArtifactStore {
+  if (!pilotEnabled()) return store;
+  const check = (key: string, context: AdapterContext) =>
+    runAsSystem("check document export classification", async () => {
+      const [row] = await prisma.$queryRaw<{ restricted: boolean }[]>`
+        SELECT EXISTS (
+          SELECT 1 FROM artifacts a JOIN koala_document_levels l ON a.id = l.artifact_id
+          WHERE a."spaceId" = ${context.spaceId} AND a."storageKey" = ${key} AND l.level = 'riservato'
+        ) AS restricted
+      `;
+      if (row?.restricted)
+        throw new PilotPermissionError("FORBIDDEN", "Un documento riservato resta nell’azienda.");
+    });
+  const getBounded = store.getBounded?.bind(store);
+  return {
+    describe: () => store.describe(),
+    put: store.put.bind(store),
+    putStream: store.putStream.bind(store),
+    remove: store.remove.bind(store),
+    async get(key, context) {
+      await check(key, context);
+      return store.get(key, context);
+    },
+    async *getStream(key, context) {
+      await check(key, context);
+      yield* store.getStream(key, context);
+    },
+    getBounded:
+      getBounded &&
+      (async (key, context, maxBytes) => {
+        await check(key, context);
+        return getBounded(key, context, maxBytes);
+      }),
+  } satisfies ArtifactStore;
 }
 
 type ChatModelScope = {
@@ -197,11 +270,7 @@ export function pilotRuntimeWithPermissions(
                 return {
                   chatId: request.threadId,
                   sharedSheets: !chat.practice,
-                  includeRestricted:
-                    !chat.practice &&
-                    !(await runAsTenant(actor, () =>
-                      pilotModelLevelBlocked(prisma, actor.spaceId, "riservato"),
-                    )),
+                  includeRestricted: false,
                 };
               },
             }
@@ -220,18 +289,29 @@ export function pilotRuntimeWithPermissions(
     withRules,
     (use) => canUsePilotModel(prisma, use),
     undefined,
-    async (use, request, dispatching) => {
+    async (use, request, dispatching, target) => {
       const chat = chatModelPolicy(request);
       await chat?.check();
       const { level, blocked, johnny } = await runAsTenant(use, async () => {
-        const level = chat?.level() ?? (await modelCallLevel(prisma, request));
+        if (
+          (target.billing === "subscription" ||
+            target.billing === "api_key" ||
+            target.billing === "custom_endpoint") &&
+          !(await personalModelSettings(prisma, use)).enabled
+        ) {
+          throw new PilotPermissionError(
+            "FORBIDDEN",
+            "L’azienda ha disattivato i modelli personali.",
+          );
+        }
+        const level = chat?.level() ?? (await pilotRunDataLevel(prisma, request));
         return {
           level,
           blocked: await pilotModelLevelBlocked(prisma, use.spaceId, level),
           johnny: await johnnyTurnAuthor(prisma, request.threadId, request.sourceMessageId),
         };
       });
-      const model = gatewayModel(use.modelId);
+      const model = target.provider === "local" ? gatewayModel(use.modelId) : undefined;
       const record = (outcome: "success" | "failure" | "denied", status?: number | null) =>
         recordAuditEvent({
           action: "koala.model_call",
@@ -243,10 +323,10 @@ export function pilotRuntimeWithPermissions(
           metadata: {
             level,
             ...(status != null && { status }),
-            provider: model?.provider ?? "local",
+            provider: model?.provider ?? target.provider,
             method: model?.method ?? "consumption",
             model: companyModelLabel(use.modelId),
-            payer: "company",
+            payer: target.billing ?? "deployment",
             ...(johnny && { purpose: "risposta a Johnny", modelOwner: use.userId }),
             ...(chat && { chatId: request.threadId }),
           },

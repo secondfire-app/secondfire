@@ -4,7 +4,6 @@ import {
   GraphileJobPublisher,
   registeredDeploymentMessagingCodecs,
 } from "@rakazo/adapters";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import type { AdminCommand, AdminContext, AdminResult } from "./admin-command.js";
 import { AdminCommandError } from "./admin-command.js";
 
@@ -50,7 +49,6 @@ export const messagingRemoveCommand: AdminCommand = {
 };
 
 function settingsFor(context: AdminContext): DeploymentMessagingSettings {
-  if (pilotEnabled()) throw new AdminCommandError("Messaging is disabled in Koala Team");
   return new DeploymentMessagingSettings(
     context.prisma,
     context.secrets,

@@ -8,7 +8,6 @@ import {
   readJsonColumn,
   reportJsonColumnOnce,
 } from "@rakazo/db";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { getLogger } from "@rakazo/logging";
 import { z } from "zod";
 import {
@@ -84,7 +83,7 @@ export interface MediaSourceDeps {
 type ConnectionMedia = NonNullable<ModelProviderDefinition["media"]>;
 
 export function connectionMedia(provider: string): ConnectionMedia | undefined {
-  if (pilotEnabled() || !modelProviderAllowed(modelProviderAllowlist(), provider)) return undefined;
+  if (!modelProviderAllowed(modelProviderAllowlist(), provider)) return undefined;
   return modelProviderDefinition(provider)?.media;
 }
 
@@ -163,7 +162,6 @@ export function mediaVideoProviderForSource(
   userId: string,
   source: MediaSourceRecord,
 ): Promise<MediaGenerationProvider | undefined> {
-  if (pilotEnabled()) return Promise.resolve(undefined);
   return source.kind === "hosted"
     ? Promise.resolve(deps.mediaGeneration)
     : connectionProvider(deps, userId, source.connectionId, { videoModel: source.model });
@@ -177,7 +175,6 @@ export async function resolveRunMediaSources(
   deps: MediaSourceDeps,
   scope: { userId: string; spaceId: string },
 ): Promise<RunMediaSources> {
-  if (pilotEnabled()) return {};
   const connections = await mediaConnections(deps.prisma, scope.userId);
   // A choice can only name a connection, so without one there is nothing to read.
   const [image, video] = connections.length

@@ -40,14 +40,15 @@ export async function loadModelFallbacks(
     userId: run.userId,
   });
   // The running model is not its own backup, unless another account serves it.
-  const pilot = pilotEnabled();
-  const backup = pilot && runModelProvider === "local" ? pilotBackupModel(runModelId) : undefined;
-  const choices: ModelRoleChoice[] = pilot
-    ? backup
-      ? [{ provider: "local", modelId: backup }]
-      : []
-    : await backups.load();
-  const fallbackModels = choices.filter(
+  const companyBackup =
+    pilotEnabled() && runModelProvider === "local" && !mainRunModel.connectionId
+      ? pilotBackupModel(runModelId)
+      : undefined;
+  const choices = await backups.load();
+  const companyChoices: ModelRoleChoice[] = companyBackup
+    ? [{ provider: "local", modelId: companyBackup }]
+    : [];
+  const fallbackModels = [...companyChoices, ...choices].filter(
     (candidate) =>
       !backups.unavailable.has(candidate) &&
       (candidate.provider !== runModelProvider ||

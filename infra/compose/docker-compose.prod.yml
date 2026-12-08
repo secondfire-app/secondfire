@@ -340,6 +340,7 @@ x-app-environment: &app-environment # Runtime
   MCP_ALLOW_PRIVATE_ENDPOINT:
   MCP_OAUTH_DEFAULT_CLIENTS:
   # Messaging (outbound delivery runs in the worker)
+  MESSAGING_ENABLED:
   MESSAGING_OPEN_SIGNUP:
   SENDBLUE_API_KEY_ID:
   SENDBLUE_API_SECRET:
@@ -632,6 +633,8 @@ services:
       CREDIT_CODES:
       DEPLOYMENT_VOICE:
       VOICE_SUMMARY_MIN_CHARS:
+      BOT_ACCESS_ENABLED:
+      MARKETING_EMAIL_ROUTES_ENABLED:
       MAX_API_KEYS_PER_ACCOUNT:
       API_KEY_REQUESTS_PER_MINUTE:
     expose:

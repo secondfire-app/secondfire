@@ -14,7 +14,6 @@ import {
   readSpacePolicy,
   teamChatRunFromOwner,
 } from "@rakazo/db";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { bestEffort } from "@rakazo/logging";
 import { cloudAgentForActor } from "../../cloud-agents/cloud-agent-service.js";
 import { screenLeaseIdForRun } from "../../computers/computer-lifecycle.js";
@@ -105,9 +104,7 @@ export async function loadSavedTurn(services: RunExecutorServices, hold: RunHold
     : undefined;
   let pinnedComputerModels: Awaited<ReturnType<typeof restoreComputerModels>> | undefined;
   let pinnedComputerFailure: string | undefined;
-  if (savedComputerMode && pilotEnabled()) {
-    pinnedComputerFailure = "La ripresa del modello del computer è disattivata nel pilota Koala.";
-  } else if (savedComputerMode) {
+  if (savedComputerMode) {
     try {
       pinnedComputerModels = await restoreComputerModels(
         { resolveFallbackModel: checkpointModelResolver },
@@ -298,9 +295,7 @@ export async function loadRunRecords(
         },
       }),
     ),
-    pinnedComputerModels || pilotEnabled()
-      ? Promise.resolve(null)
-      : resolveMemberMainModel(deps, run),
+    pinnedComputerModels ? Promise.resolve(null) : resolveMemberMainModel(deps, run),
     deps.prisma.deploymentSettings.findUnique({
       where: { id: "default" },
     }),
@@ -390,7 +385,7 @@ export async function loadRunRecords(
     : ownChoice;
   const hasModelOverride = Boolean(modelChoice.modelProvider && modelChoice.modelId);
   const overrideCredential =
-    !pilotEnabled() && !pinnedComputerModels && hasModelOverride && modelChoice.modelProvider
+    !pinnedComputerModels && hasModelOverride && modelChoice.modelProvider
       ? await findConnectedModelCredential(
           deps.prisma,
           deps.secretStore,

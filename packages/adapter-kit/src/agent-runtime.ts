@@ -226,6 +226,8 @@ export interface AgentRunRequest {
   tools: ConnectorTool[];
   /** Why each built-in tool this run was not offered is unavailable, keyed by tool name. */
   unavailableToolReasons?: Readonly<Record<string, string>>;
+  /** Check export permissions for the actual model selected for the next invocation. */
+  beforeModelCall?: (model: AgentRunModel) => Promise<void>;
   model: AgentRunModel;
   /** Optional explicitly authenticated vision target for same-run computer mode. */
   computerModel?: AgentRunModel;

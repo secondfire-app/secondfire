@@ -29,8 +29,7 @@ import {
   pruneRoutineItems,
   securityEventRetentionDays,
 } from "@rakazo/db";
-import { pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { pilotRunArtifacts, pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels";
 import { cliModelRuntime } from "../../cli-models/runtime.js";
 import { reconcileCloudAgents } from "../../cloud-agents/cloud-agent-service.js";
 import { createIdleComputerSweeper } from "../../computers/computer-idle.js";
@@ -255,12 +254,10 @@ export function createConnectorRuntime(
     ...(overrides.connectors ?? []),
   ]);
   integrationSettings.warmDirectories();
-  const userCloudAgents = pilotEnabled()
-    ? undefined
-    : new T3CodeConnections(prisma, mcpOAuth, {
-        ...network,
-        allowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
-      });
+  const userCloudAgents = new T3CodeConnections(prisma, mcpOAuth, {
+    ...network,
+    allowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
+  });
   return {
     mcpOAuth,
     mcpOAuthDefaults,
@@ -328,13 +325,14 @@ export function createRunRuntime(
   const guard = (runtime: AgentRuntime) =>
     pilotRuntimeWithPermissions(deps.prisma, runtime, deps.events);
   const runtime = guard(cliModelRuntime(env, deps.runtime, deps));
+  const artifacts = pilotRunArtifacts(deps.prisma, deps.artifacts);
   const messagingDelivery = messaging
     ? new MessagingDelivery({
         prisma: deps.prisma,
         messaging,
         events: deps.events,
         jobs: deps.jobs,
-        artifacts: deps.artifacts,
+        artifacts,
         webOrigin: env.webOrigin,
       })
     : undefined;
@@ -344,27 +342,26 @@ export function createRunRuntime(
         events: deps.events,
         jobs: deps.jobs,
         isInstallationActive: isMessagingInstallationActive,
-        judge: pilotEnabled()
-          ? undefined
-          : new ModelTeamChatEngagementJudge({
-              prisma: deps.prisma,
-              runtime,
-              secrets: deps.secretStore,
-              deploymentProvider: env.defaultProvider,
-              deploymentModel: env.defaultModel,
-              deploymentModelKey: env.deploymentModelKey,
-              allowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
-              ...(env.teamChatJudgeProvider && env.teamChatJudgeModel
-                ? {
-                    providerOverride: env.teamChatJudgeProvider,
-                    modelOverride: env.teamChatJudgeModel,
-                  }
-                : {}),
-            }),
+        judge: new ModelTeamChatEngagementJudge({
+          prisma: deps.prisma,
+          runtime,
+          secrets: deps.secretStore,
+          deploymentProvider: env.defaultProvider,
+          deploymentModel: env.defaultModel,
+          deploymentModelKey: env.deploymentModelKey,
+          allowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
+          ...(env.teamChatJudgeProvider && env.teamChatJudgeModel
+            ? {
+                providerOverride: env.teamChatJudgeProvider,
+                modelOverride: env.teamChatJudgeModel,
+              }
+            : {}),
+        }),
       })
     : undefined;
   const executor = createRunExecutor({
     ...executorDeps,
+    artifacts,
     runtime,
     maxUploadSizeBytes: env.maxUploadSizeBytes,
     maxAttachmentsPerMessage: env.maxAttachmentsPerMessage,
@@ -484,14 +481,11 @@ export function createRunReconciler(
             await teamChat.sweepStalled();
           }
         : undefined,
-    reconcileModelCredits: pilotEnabled()
-      ? undefined
-      : createModelCreditReconciler({
-          prisma,
-          lookup: deploymentModelUsageLookup(),
-          lookupForOffering: (offering) =>
-            modelCreditUsageLookup(prisma, deps.secretStore, offering),
-        }),
+    reconcileModelCredits: createModelCreditReconciler({
+      prisma,
+      lookup: deploymentModelUsageLookup(),
+      lookupForOffering: (offering) => modelCreditUsageLookup(prisma, deps.secretStore, offering),
+    }),
     reconcileStrategicInitiatives: createStrategicInitiativeReconciler({
       prisma,
       jobs,

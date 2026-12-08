@@ -2,7 +2,11 @@ import type { AgentRunModel } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { canUsePilotModel, companyModelIds } from "../model-grants.js";
 import { pilotEnabled } from "../runtime.js";
-import { configuredReasoningModels } from "./config.js";
+import {
+  configuredLocalModels,
+  configuredReasoningModels,
+  pilotModelConfigured,
+} from "./config.js";
 
 type Choice = {
   modelProvider?: string | null;
@@ -17,7 +21,13 @@ export async function pilotRunChoice(
   run: { userId: string; spaceId: string; botId: string },
   choice: Choice,
 ) {
-  if (!pilotEnabled()) return;
+  if (
+    !pilotEnabled() ||
+    !configuredLocalModels().length ||
+    (choice.modelProvider && choice.modelProvider !== "local") ||
+    (choice.modelId && !pilotModelConfigured(choice.modelId))
+  )
+    return;
   const ids = await companyModelIds(prisma, run, run.botId);
   const preferred = process.env.PI_DEFAULT_MODEL?.trim();
   const id = choice.modelId ?? (preferred && ids.has(preferred) ? preferred : [...ids].sort()[0]);
@@ -49,7 +59,12 @@ export async function validatePilotBotModel(
   | { ok: false; error: string }
   | undefined
 > {
-  if (!pilotEnabled()) return;
+  if (
+    !pilotEnabled() ||
+    (input.provider && input.provider !== "local") ||
+    (input.model && !pilotModelConfigured(input.model))
+  )
+    return;
   const { model, provider, credentialId, thinkingLevel } = input;
   if (
     credentialId ||

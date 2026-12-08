@@ -1,6 +1,6 @@
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { runAsTenant } from "@rakazo/db";
+import { isOwnerRole, runAsTenant } from "@rakazo/db";
 import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import * as z from "zod";
@@ -15,15 +15,46 @@ class PilotGrantError extends ClientError {
   }
 }
 
-export function assertPilotModelSetupAllowed() {
-  if (!pilotEnabled()) return;
-  throw new PilotGrantError(
-    "FORBIDDEN",
-    "I modelli di Koala si collegano dalle impostazioni dello spazio.",
-  );
+type Scope = { userId: string; spaceId: string };
+
+export async function personalModelSettings(prisma: PrismaClient, actor: Scope) {
+  const [settings] = await prisma.$queryRaw<
+    {
+      organizationId: string;
+      role: string;
+      enabled: boolean;
+    }[]
+  >`
+    SELECT s."organizationId" AS "organizationId", m.role,
+      d.organization_id IS NULL AS enabled
+    FROM spaces s
+    JOIN member m ON m."organizationId" = s."organizationId" AND m."userId" = ${actor.userId}
+    LEFT JOIN koala_personal_models_disabled d ON d.organization_id = s."organizationId"
+    WHERE s.id = ${actor.spaceId} AND koala_pilot_space_visible(s.id)
+  `;
+  if (!settings) throw new PilotGrantError("FORBIDDEN", "Organizzazione non disponibile.");
+  return { ...settings, canEdit: isOwnerRole(settings.role) };
 }
 
-type Scope = { userId: string; spaceId: string };
+export async function setPersonalModelsEnabled(
+  prisma: PrismaClient,
+  actor: Scope,
+  enabled: boolean,
+) {
+  const settings = await personalModelSettings(prisma, actor);
+  if (!settings.canEdit)
+    throw new PilotGrantError("FORBIDDEN", "Solo il titolare può cambiare questa impostazione.");
+  if (enabled) {
+    await prisma.$executeRaw`
+      DELETE FROM koala_personal_models_disabled WHERE organization_id = ${settings.organizationId}
+    `;
+  } else {
+    await prisma.$executeRaw`
+      INSERT INTO koala_personal_models_disabled (organization_id) VALUES (${settings.organizationId})
+      ON CONFLICT DO NOTHING
+    `;
+  }
+}
 
 export function canUsePilotModel(
   prisma: PrismaClient,
@@ -104,8 +135,12 @@ export async function pilotCatalog<T extends { provider: string; id: string; lab
   if (!pilotEnabled()) return catalog;
   const ids = await companyModelIds(prisma, actor);
   return catalog
-    .filter(({ provider, id }) => provider === "local" && ids.has(id))
-    .map((entry) => ({ ...entry, label: companyModelLabel(entry.id) }));
+    .filter(({ provider, id }) => provider !== "local" || !pilotModelConfigured(id) || ids.has(id))
+    .map((entry) =>
+      ids.has(entry.id) && entry.provider === "local"
+        ? { ...entry, label: companyModelLabel(entry.id) }
+        : entry,
+    );
 }
 
 export function mountPilotModelGrants(

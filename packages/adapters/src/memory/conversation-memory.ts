@@ -15,6 +15,7 @@ import {
   partialReplyClientNonce,
   storedMessageBlocks,
 } from "@rakazo/db";
+import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels";
 import { getLogger } from "@rakazo/logging";
 import { messageBlocksText } from "../runs/assembly/run-replies.prompt.js";
 import {
@@ -332,6 +333,15 @@ export async function retainRunConversation(
   ) {
     return done;
   }
+  if (
+    await pilotRunHasRestrictedData(deps.prisma, {
+      runId,
+      threadId: run.threadId,
+      sourceMessageId: run.sourceMessageId,
+      history: selected,
+    })
+  )
+    return done;
   const generation = thread.historyCompactionGeneration;
   const context = retainContext(run);
   const pending: PendingTurn = {

@@ -1,16 +1,16 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
+import type { AgentRunModel, AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
 import { ClientError, isRecord, looksLikeCredential } from "@rakazo/core";
 import { johnnyEnabled, johnnyReviewer } from "./johnny/protocol.js";
 
-import { gatewayModel, loopbackEndpoint } from "./models/config.js";
+import { gatewayModel, loopbackEndpoint, pilotModelConfigured } from "./models/config.js";
 
 type ModelUse = { userId: string; spaceId: string; botId: string; modelId: string };
 type Authorize = (use: ModelUse) => Promise<boolean>;
-type Settings = { enabled: false } | { enabled: true; endpoint: string };
+type Settings = { enabled: false } | { enabled: true; endpoint?: string };
 type RecordModelResponse = (status: number | null) => Promise<void>;
 const modelScope = new AsyncLocalStorage<{
-  endpoint: string;
+  endpoint: string | undefined;
   authorize: (id: string) => Promise<RecordModelResponse | undefined>;
 }>();
 
@@ -34,22 +34,6 @@ export function pilotBackupModel(id: string) {
   const backup = gatewayModel(id)?.backup;
   return backup && backup !== id ? backup : undefined;
 }
-const PILOT_VOICE_DISABLED = "I fornitori vocali sono disattivati nel pilota Koala.";
-
-export function assertPilotFeatureAvailable(
-  feature: "voice" | "phone" | "media" | "meetings" | "systemModel",
-) {
-  if (!pilotEnabled()) return;
-  const messages = {
-    voice: PILOT_VOICE_DISABLED,
-    phone: "Le chiamate telefoniche sono disattivate nel pilota Koala.",
-    media: "La generazione di immagini e video è disattivata nel pilota Koala.",
-    meetings: "Le funzioni di riunione sono disattivate nel pilota Koala.",
-    systemModel: "Questa chiamata di sistema a un modello è disattivata nel pilota Koala.",
-  };
-  throw new ClientError("FORBIDDEN", messages[feature], "KOALA_FEATURE_UNAVAILABLE");
-}
-
 export const isJohnnyAccount = (userId: string) => pilotEnabled() && userId === johnnyReviewer();
 
 const pilotLinks = [
@@ -96,13 +80,8 @@ export function assertPilotImportAllowed(items: readonly unknown[]) {
 
 function pilotSettings(): Settings {
   if (!pilotEnabled()) return { enabled: false };
-  const endpoint = loopbackEndpoint(process.env.RAKAZO_LOCAL_MODELS_URL ?? "", "/v1");
-  if (
-    !(process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST ?? "")
-      .split(",")
-      .some((id) => id.trim() === "local")
-  )
-    throw new Error("Koala pilot requires local in RAKAZO_MODEL_PROVIDER_ALLOWLIST");
+  const configured = process.env.RAKAZO_LOCAL_MODELS_URL;
+  const endpoint = configured ? loopbackEndpoint(configured, "/v1") : undefined;
   if (process.env.KOALA_GATEWAY_MODELS && !process.env.RAKAZO_LOCAL_MODELS_API_KEY?.trim())
     throw new Error("Koala Gateway requires RAKAZO_LOCAL_MODELS_API_KEY");
   return { enabled: true, endpoint };
@@ -126,6 +105,7 @@ export function guardedPilotRuntime(
     use: ModelUse,
     request: AgentRunRequest,
     dispatching: boolean,
+    model: AgentRunModel,
   ) => Promise<RecordModelResponse | undefined>,
 ): AgentRuntime {
   if (!settings.enabled) return runtime;
@@ -133,7 +113,7 @@ export function guardedPilotRuntime(
     describe: () => runtime.describe(),
     abort: (runId) => runtime.abort(runId),
     async *run(request, context) {
-      if (request.model.provider !== "local" || !context?.userId || !context.spaceId) {
+      if (!context?.userId || !context.spaceId) {
         throw new PilotModelForbiddenError();
       }
       const { userId, spaceId } = context;
@@ -142,38 +122,74 @@ export function guardedPilotRuntime(
           throw new PilotModelForbiddenError();
         }
       };
-      await authorize(request.model.id);
-      const use = { userId, spaceId, botId: request.botId, modelId: request.model.id };
-      await authorizeCall?.(use, request, false);
+      const identity = { userId, spaceId, botId: request.botId };
+      const company = (model: AgentRunModel) => model.provider === "local" && !model.connectionId;
+      const originalModel = request.model;
+      let selectedModel = originalModel;
+      const steered = new Set<string>();
+      const currentRequest = () => ({
+        ...request,
+        history: [
+          ...request.history,
+          ...Array.from(steered, (id) => ({
+            id,
+            role: "user" as const,
+            content: "",
+          })),
+        ],
+      });
+      const checkModel = async (model: AgentRunModel) => {
+        await request.beforeModelCall?.(model);
+        await authorizeCall?.({ ...identity, modelId: model.id }, currentRequest(), false, model);
+        if (company(model)) {
+          await authorize(model.id);
+          if (!settings.endpoint) throw new PilotModelForbiddenError();
+        }
+        selectedModel = model;
+      };
+      await checkModel(originalModel);
       const scope = {
         endpoint: settings.endpoint,
         async authorize(modelId: string) {
+          if (!company(selectedModel) || modelId !== selectedModel.id)
+            throw new PilotModelForbiddenError();
           await authorize(modelId);
-          return authorizeCall?.({ ...use, modelId }, request, true);
+          return authorizeCall?.({ ...identity, modelId }, currentRequest(), true, selectedModel);
         },
       };
-      const backup = pilotBackupModel(request.model.id);
-      const fallbackModels = backup ? [{ provider: "local", id: backup }] : undefined;
+      const backup = company(originalModel) ? pilotBackupModel(originalModel.id) : undefined;
       const stream = modelScope.run(scope, () =>
         runtime
           .run(
             {
               ...request,
-              model: { ...request.model, billing: "organization" },
-              computerModel: undefined,
-              fallbackModels,
-              resolveFallbackModel: fallbackModels
-                ? async (_provider, id) => {
+              model: company(originalModel)
+                ? { ...originalModel, billing: "organization" }
+                : originalModel,
+              beforeModelCall: checkModel,
+              claimSteering:
+                request.claimSteering &&
+                (async (seen) => {
+                  const items = await request.claimSteering!(seen);
+                  for (const item of items) steered.add(item.messageId);
+                  if (items.length) await checkModel(selectedModel);
+                  return items;
+                }),
+              ...(backup && {
+                async resolveFallbackModel(provider: string, id: string, connectionId?: string) {
+                  if (provider === "local" && id === backup && !connectionId) {
                     await authorize(id);
                     return {
-                      provider: "local",
+                      provider,
                       id,
                       apiKey: process.env.RAKAZO_LOCAL_MODELS_API_KEY,
-                      billing: "organization",
+                      billing: "organization" as const,
                     };
                   }
-                : undefined,
-              resolveModel: undefined,
+                  if (!request.resolveFallbackModel) throw new PilotModelForbiddenError();
+                  return request.resolveFallbackModel(provider, id, connectionId);
+                },
+              }),
             },
             context,
           )
@@ -195,13 +211,13 @@ export function guardedPilotRuntime(
 export function pilotModelFetch(
   transport: typeof fetch,
   modelId: string,
-  enabled = pilotEnabled(),
+  enabled = pilotEnabled() && pilotModelConfigured(modelId),
 ): typeof fetch {
   if (!enabled) return transport;
   return async (input, init) => {
     const scope = modelScope.getStore();
     const url = input instanceof Request ? input.url : String(input);
-    if (!scope || url !== `${scope.endpoint}/chat/completions`) {
+    if (!scope?.endpoint || url !== `${scope.endpoint}/chat/completions`) {
       throw new PilotModelForbiddenError();
     }
     const record = await scope.authorize(modelId);
@@ -220,13 +236,4 @@ export function pilotModelFetch(
     await record?.(response.status);
     return response;
   };
-}
-
-export function pilotToolRefusal(enabled = pilotEnabled()) {
-  if (enabled) {
-    return {
-      code: "koala_pilot_tool_forbidden",
-      message: "Questo strumento è bloccato nella prova di Koala Team.",
-    };
-  }
 }

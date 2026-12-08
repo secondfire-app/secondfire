@@ -2,12 +2,7 @@ import { ORPCError } from "@orpc/server";
 import type { CodexLiveCatalog } from "@rakazo/adapters";
 import { nativeCalendarDeviceDigest } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
-import {
-  AttachmentValidationError,
-  ClientError,
-  isCallClientNonce,
-  MODEL_REQUIRED_SEND_ERROR,
-} from "@rakazo/core";
+import { AttachmentValidationError, ClientError, MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   johnnyMessageKind,
@@ -15,7 +10,6 @@ import {
   changed as notifyJohnny,
   prepareNativeCase,
 } from "@rakazo/koala-pilot/johnny";
-import { assertPilotFeatureAvailable } from "@rakazo/koala-pilot/runtime";
 import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import type { RouterDeps } from "../router.js";
 import { botsRunOwnModels, modelSetup } from "../routes/shared.js";
@@ -47,7 +41,6 @@ export async function sendAsUser(
   startRoutines?: Parameters<typeof sendThreadMessage>[5],
   nativeSessionId?: string,
 ) {
-  if (isCallClientNonce(input.clientNonce)) assertPilotFeatureAvailable("voice");
   const target = await resolveThreadTarget(deps.prisma, actor, input);
   assertShownThread(target, input.expectedThreadId);
   const chat = { kind: "native" as const, id: target.threadId };

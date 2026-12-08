@@ -44,7 +44,6 @@ import {
   voicePreferenceTarget,
   withTransactionRetry,
 } from "@rakazo/db";
-import { assertPilotFeatureAvailable, pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context, Hono } from "hono";
@@ -104,8 +103,12 @@ export function voiceContext(
   };
 }
 
+export function catalogEntry(provider: string) {
+  return voiceCatalogEntry(provider);
+}
+
 export function toVoiceStatus(cred: { provider: string; voiceId: string } | null): VoiceStatus {
-  const entry = cred ? voiceCatalogEntry(cred.provider) : undefined;
+  const entry = cred ? catalogEntry(cred.provider) : undefined;
   return {
     configured: Boolean(cred),
     ready: Boolean(cred?.voiceId),
@@ -126,7 +129,7 @@ export function toVoiceCredential(row: {
   hasKey?: boolean;
   modelCredentialId?: string;
 }): VoiceCredential {
-  const entry = voiceCatalogEntry(row.provider);
+  const entry = catalogEntry(row.provider);
   return {
     id: row.id,
     provider: row.provider,
@@ -260,14 +263,13 @@ export async function includedVoice(
     deployment,
     synthesize: affords(deployment.pricing.synthesize.maxRequestMicros),
     transcribe:
-      Boolean(voiceCatalogEntry(deployment.provider)?.transcribe) &&
+      Boolean(catalogEntry(deployment.provider)?.transcribe) &&
       affords(deployment.pricing.transcribe.maxRequestMicros),
   };
 }
 
 /** Status must not decrypt a user's saved connection just to advertise capabilities. */
 export async function effectiveVoiceStatus(deps: VoiceDeps, actor: Actor, scope?: SettingsScope) {
-  if (pilotEnabled()) return toVoiceStatus(null);
   const cred = await findDefaultVoiceCredential(deps.prisma, actor, scope);
   if (cred) return toVoiceStatus(cred);
   const included = await includedVoice(deps, actor, scope);
@@ -349,7 +351,6 @@ export async function loadVoiceCredential(
   signal?: AbortSignal,
   operation: "synthesize" | "transcribe" = "synthesize",
 ) {
-  assertPilotFeatureAvailable("voice");
   const cred = provider
     ? await findVoiceCredential(deps.prisma, actor, provider, scope)
     : await findDefaultVoiceCredential(deps.prisma, actor, scope);
@@ -463,7 +464,6 @@ export async function persistVoiceCredential(
     voiceCatalogEntry(input.provider)?.speechModel && input.speechModel !== undefined
       ? speechModelValue(input.speechModel)
       : undefined;
-  assertPilotFeatureAvailable("voice");
   const provider = createVoiceProvider(input.provider, { allowPrivateEndpoint });
   let apiKey: string;
   try {
@@ -653,7 +653,6 @@ export async function updateVoiceSpeechModel(
   actor: Actor,
   input: { provider: string; speechModel: string; scope?: SettingsScope; signal?: AbortSignal },
 ): Promise<VoiceCredential> {
-  assertPilotFeatureAvailable("voice");
   const entry = voiceCatalogEntry(input.provider);
   if (!entry?.speechModel) {
     throw new ORPCError("BAD_REQUEST", { message: "This voice provider has no speech model." });

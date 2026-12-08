@@ -1,10 +1,9 @@
 import { createHash } from "node:crypto";
 import type { DurableMemoryScope, SecretStore, SemanticMemoryProvider } from "@rakazo/adapter-kit";
 import type { MemoryProviderDescriptor } from "@rakazo/contracts";
-import { ClientError, settingsFieldProblem, visibleSettingsFields } from "@rakazo/core";
+import { settingsFieldProblem, visibleSettingsFields } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { isOwnerRole, runAsSystem } from "@rakazo/db";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { getLogger } from "@rakazo/logging";
 import {
   isUnreadableAccountMemoryProvider,
@@ -46,7 +45,6 @@ function memoryProviderAdapter(provider: string): MemoryProviderDefinition {
 
 /** Every provider's settings form, in the order a Space picks from; the first is offered first. */
 export function memoryProviderDescriptors(): MemoryProviderDescriptor[] {
-  if (pilotEnabled()) return [];
   return Object.entries(memoryProviders).map(
     ([
       id,
@@ -116,10 +114,6 @@ export function memoryProviderCredentialTarget(
   return memoryProviderAdapter(provider).credentialTarget(settings);
 }
 
-function requireExternalMemoryEnabled() {
-  if (pilotEnabled()) throw new ClientError("FORBIDDEN", "La memoria esterna è spenta.");
-}
-
 /**
  * Run provider-specific trust classification (DNS, etc.) without credentialed probes.
  * Callers must authorize private endpoints through operator configuration before prepare/probe.
@@ -128,7 +122,6 @@ export async function classifyMemoryProviderSettings(
   provider: string,
   settings: Record<string, string>,
 ): Promise<Record<string, string>> {
-  requireExternalMemoryEnabled();
   const adapter = memoryProviderAdapter(provider);
   return adapter.classifySettings ? adapter.classifySettings(settings) : settings;
 }
@@ -136,7 +129,6 @@ export async function classifyMemoryProviderSettings(
 export async function prepareMemoryProviderConnection(
   input: MemoryProviderConnectionInput,
 ): Promise<PreparedMemoryProviderConnection> {
-  requireExternalMemoryEnabled();
   const prepared = await memoryProviderAdapter(input.provider).prepare(
     input.settings,
     input.credentials,
@@ -225,7 +217,6 @@ export async function findEffectiveMemoryProvider(
   secrets: Pick<SecretStore, "load">,
   spaceId: string,
 ): Promise<EffectiveMemoryProvider | null> {
-  if (pilotEnabled()) return null;
   const own = await prisma.spaceMemoryConfig.findUnique({
     where: { spaceId },
     include: { secret: true },
