@@ -344,10 +344,9 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   void home.removeStaleStaging().catch((error) => getLogger().error("home staging cleanup", error));
   const artifacts = createArtifactStore(env.dataDir, prisma);
   const memory = new MarkdownMemoryStore(prisma);
-  const { messaging, installations: messagingInstallations } = messagingOverride
-    ? { messaging: messagingOverride, installations: undefined }
-    : pilotEnabled()
-      ? { messaging: undefined, installations: undefined }
+  const { messaging, installations: messagingInstallations } =
+    messagingOverride && !pilotEnabled()
+      ? { messaging: messagingOverride, installations: undefined }
       : configuredMessaging({
           prisma,
           secrets,

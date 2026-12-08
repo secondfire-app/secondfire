@@ -19,6 +19,7 @@ import {
   timeZoneWarning,
   verifyContentKeys,
 } from "@rakazo/db";
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { Experiments } from "../analytics/experiments.js";
 import { addExperimentTags, createExperiments } from "../analytics/experiments.js";
@@ -212,6 +213,7 @@ export function configuredMessaging(input: {
   pollInboundMessages: boolean;
   deploymentCodecs?: readonly DeploymentMessagingProviderCodec[];
 }) {
+  if (pilotEnabled()) return { messaging: undefined, installations: undefined };
   const { env } = input;
   const platforms = messagingPlatformsFromEnv(env, {
     pollInboundMessages: input.pollInboundMessages,
