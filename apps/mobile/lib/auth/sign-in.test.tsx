@@ -243,6 +243,18 @@ function expectBefore(first: Element, second: Element) {
   expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 }
 
+it.each([
+  ["in", "Sign in to Koala Team"],
+  ["up", "Sign up for Koala Team"],
+  ["forgot", "Reset your Koala Team password"],
+])("shows the Koala Team title for %s", async (mode, title) => {
+  vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "1");
+  route.mode = mode === "forgot" ? "in" : mode;
+  await render();
+  if (mode === "forgot") await press("Forgot password?");
+  expect(host.textContent).toContain(title);
+});
+
 it("opens sign-in on the first visit when registration is closed", async () => {
   route.mode = "";
   vi.mocked(passwordResetCapabilities).mockResolvedValue({
