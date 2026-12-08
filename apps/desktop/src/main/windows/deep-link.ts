@@ -2,9 +2,9 @@ import { isBotChatRouteId, isReservedAppSegment } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 import type { BrowserWindow } from "electron";
 
-export const DEEP_LINK_SCHEME = "rakazo";
+export const DEEP_LINK_SCHEME = process.env.RAKAZO_DESKTOP_LINK_SCHEME ?? "rakazo";
 
-const BOT_LINK = /^rakazo:\/\/app\/([^/?#]+)(?:[?#].*)?$/i;
+const BOT_LINK = /^([a-z][a-z0-9+.-]*):\/\/app\/([^/?#]+)(?:[?#].*)?$/i;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: reject raw controls before URL normalization.
 const CONTROL_OR_WHITESPACE = /[\u0000-\u0020\u007f\s]/u;
 
@@ -17,14 +17,16 @@ export type ParsedDeepLink = {
 /** Match the raw address before URL parsing can normalize path segments. */
 export function parseDeepLink(raw: string): ParsedDeepLink | null {
   if (CONTROL_OR_WHITESPACE.test(raw)) return null;
-  const botId = BOT_LINK.exec(raw)?.[1];
+  const match = BOT_LINK.exec(raw);
+  if (match?.[1]?.toLowerCase() !== DEEP_LINK_SCHEME) return null;
+  const botId = match[2];
   if (botId === undefined || !isBotChatRouteId(botId) || isReservedAppSegment(botId.toLowerCase()))
     return null;
   const { search, hash } = new URL(raw);
   return { botId, search, hash };
 }
 
-/** Extracts the last valid `rakazo://` deep link from process/second-instance arguments. */
+/** Extracts the last valid desktop deep link from process/second-instance arguments. */
 export function extractDeepLinkFromArgv(argv: readonly string[]): ParsedDeepLink | null {
   for (let i = argv.length - 1; i >= 0; i--) {
     const arg = argv[i];

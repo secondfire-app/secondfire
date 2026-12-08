@@ -164,7 +164,8 @@ const updaterEnvironment = {
   // A `--dir` build has no update feed to read.
   packaged: app.isPackaged && existsSync(path.join(process.resourcesPath, "app-update.yml")),
   version: app.getVersion(),
-  disabled: process.env.RAKAZO_DISABLE_AUTO_UPDATE === "1",
+  disabled:
+    process.env.RAKAZO_DESKTOP_NO_UPDATES === "1" || process.env.RAKAZO_DISABLE_AUTO_UPDATE === "1",
   installedVersion: process.platform === "darwin" ? installedBundleVersion : undefined,
 };
 let hostScreen: HostScreen | undefined;
@@ -593,7 +594,7 @@ app.whenReady().then(async () => {
     () => {
       desktop.quitting = false;
     },
-    process.platform === "linux"
+    process.env.RAKAZO_DESKTOP_NO_UPDATES !== "1" && process.platform === "linux"
       ? (update) => verifyDownloadedLinuxUpdate(update, (url, signal) => net.fetch(url, { signal }))
       : undefined,
   );
@@ -723,17 +724,19 @@ app.whenReady().then(async () => {
     // the stop item.
     stopStackMenu.stackChanged(state.phase);
   };
-  const serverBundle = nativeStackEligible({
-    platform: process.platform,
-    arch: process.arch,
-    release: os.release(),
-  })
-    ? await readServerBundle({
-        resourcesPath: process.resourcesPath,
-        packaged: app.isPackaged,
-        override: process.env.RAKAZO_SERVER_BUNDLE,
-      })
-    : null;
+  const serverBundle =
+    process.env.RAKAZO_DESKTOP_NO_NATIVE_STACK !== "1" &&
+    nativeStackEligible({
+      platform: process.platform,
+      arch: process.arch,
+      release: os.release(),
+    })
+      ? await readServerBundle({
+          resourcesPath: process.resourcesPath,
+          packaged: app.isPackaged,
+          override: process.env.RAKAZO_SERVER_BUNDLE,
+        })
+      : null;
   // Read again when the choice is settled later: Docker or either stack may have changed since.
   const stackFacts = async () => ({
     ...stackExists(userStackDir, existsSync),
@@ -752,6 +755,7 @@ app.whenReady().then(async () => {
     run: runDocker,
     sleep: defaultSleep,
   };
+  const localStackDisabled = process.env.RAKAZO_DESKTOP_NO_LOCAL_STACK === "1";
   const stackDeps = {
     stackDir: userStackDir,
     resourceDir,
@@ -760,7 +764,9 @@ app.whenReady().then(async () => {
     run: runDocker,
     exists: existsSync,
     probe,
-    verifyAlias: stackAddressVerifier(userStackDir, sessionLoading),
+    verifyAlias: localStackDisabled
+      ? undefined
+      : stackAddressVerifier(userStackDir, sessionLoading),
     randomHex,
     onState,
     // A confirmed reuse changes no phase; the menu must hear about it separately.
@@ -780,6 +786,9 @@ app.whenReady().then(async () => {
   const dockerStack = () =>
     new LocalStackController({
       ...stackDeps,
+      unavailableMessage: localStackDisabled
+        ? t("This computer is unavailable because no local images are configured.")
+        : undefined,
       hostComputer: desktop.hostComputer?.connection,
       platform: process.platform,
       env: process.env,
@@ -789,10 +798,11 @@ app.whenReady().then(async () => {
     const bundle = selected === "native" ? serverBundle : null;
     const moving = bundle !== null && moveAccepted(await stackFacts());
     // The stack can still run with local computer access disabled.
-    desktop.hostComputer = await bestEffort(
-      "start the desktop computer bridge",
-      prepareHostComputer(userDataDir, bundle === null ? "docker" : "native", hostScreen),
-    );
+    if (!localStackDisabled)
+      desktop.hostComputer = await bestEffort(
+        "start the desktop computer bridge",
+        prepareHostComputer(userDataDir, bundle === null ? "docker" : "native", hostScreen),
+      );
     desktop.localStack = bundle === null ? dockerStack() : nativeStack(bundle, moving);
     prefetchForUpdate(desktop.localStack, desktop.desktopUpdater.state());
   };

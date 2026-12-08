@@ -1,4 +1,6 @@
 export const IT_MESSAGES: Record<string, string> = {
+  "This computer is unavailable because no local images are configured.":
+    "Questo computer non è disponibile perché le immagini locali non sono configurate.",
   // Menus
   "About {name}": "Informazioni su {name}",
   "Check for Updates…": "Verifica aggiornamenti…",

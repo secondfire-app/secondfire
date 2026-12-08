@@ -3,10 +3,12 @@
   document.documentElement.dataset.platform = bridge?.platform ?? "browser";
   const lang = bridge?.locale?.lang ?? "en";
   const messages = bridge?.locale?.messages ?? {};
+  const productName = bridge?.locale?.productName ?? "Rakazo";
 
   /** Core's `translate`, which this plain page cannot import: English-keyed, `{name}` placeholders. */
   function t(message, values) {
-    const template = Object.hasOwn(messages, message) ? messages[message] : message;
+    const localized = Object.hasOwn(messages, message) ? messages[message] : message;
+    const template = localized.replace(/\bRakazo\b/g, () => productName);
     if (!values) return template;
     return template.replace(/\{([A-Za-z0-9_]+)\}/g, (match, key) =>
       Object.hasOwn(values, key) ? String(values[key]) : match,

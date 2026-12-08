@@ -3,6 +3,10 @@ import { build } from "esbuild";
 import { desktopLocaleCatalogFiles, emitDesktopLocaleCatalogs } from "./locale-catalogs.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
+const pilot = process.env.KOALA_PILOT === "1";
+const desktopDefines = pilot
+  ? (await import("../../koala-pilot/electron-builder.mjs")).desktopDefines
+  : {};
 
 // Zod's main barrel re-exports all validation locales; the desktop main process only uses English.
 const zodEnglishLocaleOnly = {
@@ -26,7 +30,8 @@ const result = await build({
   platform: "node",
   format: "esm",
   target: "node24",
-  sourcemap: true,
+  sourcemap: !pilot,
+  minifySyntax: pilot,
   metafile: true,
   plugins: [zodEnglishLocaleOnly, desktopLocaleCatalogFiles(localeTags)],
   banner: {
@@ -35,6 +40,7 @@ const result = await build({
   external: ["electron", "electron-updater", "koffi", "@sentry/electron"],
   // Only the release workflow's builds report errors; local and agent builds never do.
   define: {
+    ...desktopDefines,
     "process.env.RAKAZO_DESKTOP_RELEASE": JSON.stringify(process.env.RAKAZO_DESKTOP_RELEASE ?? ""),
     // Self-hosted builds associated with their own passkey domain (see src/main/auth/passkeys.ts).
     "process.env.RAKAZO_PASSKEY_RP_ID": JSON.stringify(process.env.RAKAZO_PASSKEY_RP_ID ?? ""),
@@ -58,13 +64,15 @@ await build({
   platform: "node",
   format: "esm",
   target: "node24",
-  sourcemap: true,
+  sourcemap: !pilot,
+  minifySyntax: pilot,
   plugins: [zodEnglishLocaleOnly, desktopLocaleCatalogFiles(localeTags)],
   banner: {
     js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);',
   },
   external: ["electron", "electron-updater", "koffi", "@sentry/electron"],
   define: {
+    ...desktopDefines,
     "process.env.RAKAZO_DESKTOP_RELEASE": JSON.stringify(process.env.RAKAZO_DESKTOP_RELEASE ?? ""),
   },
 });

@@ -203,6 +203,7 @@ export function registerSetupIpc({
   onAppReadyCallback = onAppReady;
   // Synchronous so the setup page has its language before it first paints.
   handleIpc("desktop.setup.locale", () => ({
+    productName: app.getName(),
     lang: desktopLocale(),
     dir: desktopDirection(),
     messages: desktopMessages(),

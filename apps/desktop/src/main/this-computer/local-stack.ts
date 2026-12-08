@@ -367,6 +367,7 @@ export interface StackAliasDeps {
 }
 
 export interface LocalStackDeps extends StackAliasDeps {
+  unavailableMessage?: string;
   hostComputer?: { url: string; token: string };
   platform: string;
   env: NodeJS.ProcessEnv;
@@ -578,7 +579,7 @@ export class LocalStackController extends StackLifecycle {
   async matchesDesiredStack(url = this.currentWebUrl): Promise<boolean> {
     // A successful stop during either file read invalidates the probe result.
     const stopGeneration = this.stopGeneration;
-    if (this.stopInFlight()) return false;
+    if (this.stopInFlight() || this.deps.unavailableMessage !== undefined) return false;
     if (
       this.deps.hostComputer &&
       (await readPrivateFile(path.join(this.deps.stackDir, STACK_HOST_CONFIG_FILE), 256)) !==
@@ -609,6 +610,7 @@ export class LocalStackController extends StackLifecycle {
 
   /** Stops the containers (`compose stop`); volumes and images stay for the next start. */
   protected async shutdown() {
+    if (this.deps.unavailableMessage !== undefined) return;
     const binary = resolveDockerBinary(this.deps.platform, this.deps.env, this.deps.exists);
     const stopped = binary === null ? null : await this.compose(binary, ["stop"], STOP_TIMEOUT_MS);
     if (stopped?.code === 0) {
@@ -635,6 +637,10 @@ export class LocalStackController extends StackLifecycle {
 
   protected async attempt(signal: AbortSignal) {
     this.push({ type: "check-start" });
+    if (this.deps.unavailableMessage !== undefined) {
+      this.push({ type: "failed", message: this.deps.unavailableMessage });
+      return;
+    }
     await mkdir(this.deps.stackDir, { recursive: true, mode: 0o700 });
 
     const binary = resolveDockerBinary(this.deps.platform, this.deps.env, this.deps.exists);
