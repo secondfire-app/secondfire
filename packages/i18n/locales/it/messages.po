@@ -11113,10 +11113,6 @@ msgid "Reset to defaults"
 msgstr "Ripristina predefiniti"
 
 #: apps/mobile/app/sign-in.tsx
-msgid "Reset your Koala Team password"
-msgstr "Reimposta la password di Koala Team"
-
-#: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Reset your password"
 msgstr "Reimposta la password"
@@ -12329,11 +12325,6 @@ msgstr "Accedi di nuovo a {0}"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
-msgid "Sign in to Koala Team"
-msgstr "Accedi a Koala Team"
-
-#: apps/mobile/app/sign-in.tsx
-#: apps/web/src/pages/auth/Auth.tsx
 msgid "Sign in to Rakazo"
 msgstr "Accedi a Rakazo"
 
@@ -12372,10 +12363,6 @@ msgstr "Esci da tutti gli account"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Sign up"
 msgstr "Registrati"
-
-#: apps/mobile/app/sign-in.tsx
-msgid "Sign up for Koala Team"
-msgstr "Registrati su Koala Team"
 
 #: apps/mobile/app/sign-in.tsx
 msgid "Sign up for Rakazo"
@@ -14678,10 +14665,6 @@ msgstr "Settimanale"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Welcome back"
 msgstr "Bentornato"
-
-#: apps/mobile/app/sign-in.tsx
-msgid "Welcome to Koala Team"
-msgstr "Benvenuto su Koala Team"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/sign-in.tsx

@@ -11,6 +11,7 @@ import {
   suggestEmailCorrection,
 } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
+import { koalaAuthCopy, visibleKoalaAuthMode } from "@rakazo/koala-brand/auth-copy";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   useCallback,
@@ -67,7 +68,7 @@ const CODE_LENGTH = 6;
 
 export default function SignIn() {
   const call = useContext(CallKeyboardContext);
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const koala = process.env.EXPO_PUBLIC_KOALA_PILOT === "1";
   const tokens = useMobileTokens();
   const router = useRouter();
@@ -79,7 +80,7 @@ export default function SignIn() {
   );
   const reset = authCapabilities(flow);
   const registrationClosed = reset?.registrationOpen === false;
-  const mode = registrationClosed && flow.mode === "up" ? "in" : flow.mode;
+  const mode = visibleKoalaAuthMode(flow.mode, registrationClosed);
   const capabilityError = flow.capabilities.status === "failed";
   const emailStep = flow.step === "email";
   const resetSent = flow.step === "sent";
@@ -306,10 +307,11 @@ export default function SignIn() {
   const custom = usesCustomApiBase(apiBase);
   // Inside the card, fields take the page color: the muted fill matches the card.
   const fieldBackground = presented ? tokens.background : tokens.muted;
-  const signInTitle = koala ? t`Sign in to Koala Team` : t`Sign in to Rakazo`;
-  const signUpTitle = koala ? t`Sign up for Koala Team` : t`Sign up for Rakazo`;
-  const resetTitle = koala ? t`Reset your Koala Team password` : t`Reset your password`;
-  const welcomeTitle = koala ? t`Welcome to Koala Team` : t`Welcome to Rakazo`;
+  const copy = koala ? koalaAuthCopy(i18n.locale) : undefined;
+  const signInTitle = copy?.signIn ?? t`Sign in to Rakazo`;
+  const signUpTitle = copy?.signUp ?? t`Sign up for Rakazo`;
+  const resetTitle = copy?.reset ?? t`Reset your password`;
+  const welcomeTitle = copy?.welcome ?? t`Welcome to Rakazo`;
   const title =
     resetSent || codeStep
       ? t`Check your email`

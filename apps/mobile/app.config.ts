@@ -188,7 +188,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       },
       android: {
         ...result.android,
-        scheme: result.android?.scheme ?? result.scheme,
+        scheme: "koalateam",
         package: "com.koalamanager.team",
         blockedPermissions: [
           ...(result.android?.blockedPermissions ?? []),

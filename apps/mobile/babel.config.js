@@ -51,35 +51,12 @@ const preset = require.resolve("babel-preset-expo", {
   paths: [require.resolve("expo/package.json")],
 });
 
-// Some unconfigured features carry upstream links in shared modules and compiled catalogs.
-function omitUpstreamDestinations() {
-  const upstreamUrl =
-    /https?:\/\/(?:[\w.-]*rakazo\.com(?![\w-])|github\.com\/(?:elie222|rakazobot)\/rakazo|play\.google\.com\/store\/apps\/details\?id=com\.rakazo\.app|apps\.apple\.com\/app\/rakazo\/id6801531099|o447951\.ingest\.sentry\.io\/api\/4509632503087104\/envelope\/)[^\s"'<>)]*/gi;
-  const omit = (value) =>
-    value
-      .replace(/(?:hello|support)@rakazo\.com/gi, "")
-      .replace(upstreamUrl, "")
-      .replaceAll("elie222/rakazo", "");
-  return {
-    name: "omit-upstream-destinations",
-    post({ ast }) {
-      for (const comment of ast.comments ?? []) comment.value = omit(comment.value);
-    },
-    visitor: {
-      StringLiteral({ node }) {
-        node.value = omit(node.value);
-      },
-    },
-  };
-}
-
 module.exports = (api) => {
-  const koalaPilot = api.cache.using(() => process.env.EXPO_PUBLIC_KOALA_PILOT === "1");
+  api.cache(true);
   return {
     presets: [preset],
     plugins: [
       asyncArrowRestPattern,
-      ...(koalaPilot ? [omitUpstreamDestinations] : []),
       // Release builds keep each string's English text, so a string the catalogs do not list yet
       // shows in English instead of its id.
       ["@lingui/babel-plugin-lingui-macro", { descriptorFields: "message" }],

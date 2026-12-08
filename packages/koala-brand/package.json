@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./auth-copy": "./src/auth-copy.ts",
     "./preferences": "./src/koala-preferences.ts",
     "./appearance": "./src/koala-appearance.ts",
     "./drawing": "./src/koala-forms.ts",

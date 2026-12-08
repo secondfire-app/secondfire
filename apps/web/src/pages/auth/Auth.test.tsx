@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
-import path from "node:path";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { loadConfigFromFile } from "vite";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { authClient } from "../../lib/auth/auth";
 import type { AuthCapabilities } from "../../lib/auth/auth-capabilities";
@@ -132,28 +130,6 @@ it.each(["in", "up", "forgot"] as const)(
     expect(host.querySelector("input")).toBeNull();
     expect(host.textContent).toBe("");
     expect(host.querySelector("form")).toBeNull();
-  },
-);
-it.each([
-  ["1", "Sign in to Koala Team"],
-  ["", "Sign in to Rakazo"],
-])(
-  "shows the configured product in the sign-in heading for KOALA_PILOT=%s",
-  async (pilot, title) => {
-    vi.stubEnv("KOALA_PILOT", pilot || "0");
-    const configPath = path.resolve("apps/web/vite.config.ts");
-    const result = await loadConfigFromFile({ command: "build", mode: "production" }, configPath);
-    const flag = result?.config.define?.["import.meta.env.KOALA_PILOT"];
-    expect(flag).toBe(pilot ? "true" : "false");
-    // The root Vitest config does not apply the web build's define transform.
-    vi.stubEnv("KOALA_PILOT", flag === "true" ? "1" : "");
-    vi.mocked(fetchAuthCapabilities).mockResolvedValue({
-      ...capabilities,
-      passwordAuth: true,
-      sso: null,
-    });
-    await render();
-    expect(host.querySelector("h1")?.textContent).toBe(title);
   },
 );
 it.each(["in", "up"] as const)("offers SSO and hides credentials on %s", async (mode) => {

@@ -11,6 +11,7 @@ import {
   signupRequiresEmailVerification,
   suggestEmailCorrection,
 } from "@rakazo/core";
+import { koalaAuthCopy } from "@rakazo/koala-brand/auth-copy";
 import { Button, Field, FieldGroup, FieldLabel, Input, Label, LogoAvatar } from "@rakazo/ui-web";
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useReducer, useRef, useState } from "react";
@@ -49,7 +50,7 @@ export function AuthPage({
   /** Someone signed in is adding another account, so the page offers a way back. */
   addingAccount?: boolean;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -141,7 +142,7 @@ export function AuthPage({
     ) : presented && mode === "in" ? (
       <Trans>Welcome back</Trans>
     ) : mode === "in" && import.meta.env.KOALA_PILOT ? (
-      <Trans>Sign in to Koala Team</Trans>
+      koalaAuthCopy(i18n.locale).signIn
     ) : mode === "in" ? (
       <Trans>Sign in to Rakazo</Trans>
     ) : mode === "up" ? (
