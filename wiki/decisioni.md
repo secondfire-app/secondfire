@@ -4,6 +4,7 @@ description: "Ogni decisione dell'owner che riguarda Koala Manager: data, parole
 tags:
   - koala-manager
   - decisioni
+updated_at: 2026-12-08T11:55:00Z
 ---
 # Decisioni
 
