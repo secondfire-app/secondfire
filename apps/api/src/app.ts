@@ -348,16 +348,16 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ? { messaging: messagingOverride, installations: undefined }
     : pilotEnabled()
       ? { messaging: undefined, installations: undefined }
-    : configuredMessaging({
-        prisma,
-        secrets,
-        jobs,
-        env,
-        deploymentModelConfigured: env.deploymentModelConfigured,
-        openSignup: env.messagingOpenSignup,
-        // This process registers the inbound sink, so it must hold Telegram's getUpdates connection.
-        pollInboundMessages: true,
-      });
+      : configuredMessaging({
+          prisma,
+          secrets,
+          jobs,
+          env,
+          deploymentModelConfigured: env.deploymentModelConfigured,
+          openSignup: env.messagingOpenSignup,
+          // This process registers the inbound sink, so it must hold Telegram's getUpdates connection.
+          pollInboundMessages: true,
+        });
   const { email, localEmailEmulator, lifecycleEmailKinds, botEmail } = apiEmail(env, {
     override: emailOverride,
     singleProcess: Boolean(inMemoryJobs),
