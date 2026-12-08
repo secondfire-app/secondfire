@@ -8,7 +8,7 @@ updated_at: 2026-12-08T11:55:00Z
 ---
 # Decisioni
 
-La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
+La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
 ## 08/12/2026 — Strada A: l'originale nel codice, le nostre regole sopra, il resto spento dalla configurazione
 
@@ -31,7 +31,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 
 ## 08/12/2026 — La PR 9 è chiusa, senza unione
 
-- Fonte: PR 9 del repository `koala-manager/koala-team`, titolo «Aggiorna 103 dipendenze di Koala Team», chiusa l'8/12/2026 alle 11:00 UTC, non unita. La voce 227 del bot, «serve ancora?», è chiusa lo stesso giorno. In questa verifica non ci sono le parole dell'owner.
+- Fonte: PR 9 del repository `koala-manager/koala-team`, titolo «Aggiorna 103 dipendenze di Koala Team», chiusa l'8/12/2026 alle 11:00:34 UTC, non unita. La voce 227 del bot, «serve ancora?», è chiusa lo stesso giorno nella memoria del bot. In questa verifica non ci sono le parole dell'owner. I numeri di voce del bot in queste schede (220, 227, 203 e, il 7/12, 205, 210, 215, 216, 218, 219, 221) restano solo in quella memoria: non hanno un altro riscontro. GitHub conferma la PR 9, chiusa senza unione.
 - Cambia: l'aggiornamento delle dipendenze del Koala di oggi non entra. Il Koala di oggi resta il riferimento fermo `f28c3ee2b`.
 
 ## 07/12/2026 — Koala si separa dall'originale con una copia pulita
@@ -73,7 +73,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Cambia: non si costruisce l'app in Rust. La decisione del 2/12 che toglieva alla persona il proprio abbonamento non vale più in questi termini: la strada A dell'8/12 tiene l'abbonamento nel codice e lo lascia spegnibile dal titolare.
 - Tocca: 04/12/2026, prova anticipata in Rust non autorizzata; 02/12/2026, «Koala Team su tutti i dispositivi» (resta l'obiettivo, non la costruzione in Rust) e «modelli collegati solo dall'azienda».
 
-## 04/12/2026 — Secretary e Reviewer non sono più bot
+## 04/12/2026 — Secretary e Reviewer non sono più bot (annotata il 05/12)
 
 - Come è registrato: decisione dell'owner del 4/12, annotata il 5/12. Secretary e Reviewer non sono più bot. Le domande all'owner vanno sulla voce, con «Needs you».
 - Fonte: memoria del bot, 5/12/2026.
@@ -152,9 +152,9 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 ## 02/12/2026 — Modelli con il proprio abbonamento o a consumo, in Koala Team e in Koala Build
 - Parole: «No al momento lasciamo due possibilità con abbonamento o a consumo»
 - Fonte: chat Home del bot Koala Server, 02/12/2026 alle 06:18 UTC; segnalazione `f1b35955`. Confermata lo stesso giorno sull'elemento 77 di Koala Team (evento e1166): «Tutte e due: abbonamento proprio o consumo» (segnalazione `00193b13`, fusa); il credito comune ai due prodotti vale per la parte a consumo.
-- Cambia: in Koala Team e in Koala Build restano due possibilità per i modelli: l'abbonamento della persona, collegato con il login, oppure il consumo. Non vale più l'idea «Koala Team solo a consumo». Sul server di prova resta `KOALA_MODEL_PROVIDERS` con openai-codex, anthropic e xai collegati con il login.
+- Cambia: in Koala Team e in Koala Build restano due possibilità per i modelli: l'abbonamento della persona, collegato con il login, oppure il consumo. Non vale più l'idea «Koala Team solo a consumo». Il 2/12 sul server di prova restavano tre fornitori collegati con il login (openai-codex, anthropic e xai). L'8/12 la nota del server registra API e worker senza uscita, modello di prova finto e Johnny spento.
 - Tocca: 02/12/2026, «Koala Build: approvata l'architettura di app e server» (Koala Build usa gli account dei modelli dell'utente); «Regole in vigore», qui sotto: «Gli abbonamenti sono per la prova», da rileggere alla luce di questa scelta.
-- Applicata in: configurazione del server di prova invariata (Koala Server, 02/12/2026).
+- Applicata in: configurazione del server di prova il 02/12/2026. Non descrive il server dell'8/12. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
 ## 02/12/2026 — La panoramica con i nomi nuovi; Koala Build non è pubblico
 - Parole: «Va aggiornata e ci sono alcune precisazioni build non è pubblico e l’obiettivo è creare profitto nostri anche se siamo partiti da dei fork come vedi stanno diventando completamente diversi. Valuta anche se bisogna prendere spunto dalla nuova architettura di koala build»
@@ -243,7 +243,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Fonte: chat Home del bot Secretary, 01/12/2026 alle 12:20 UTC, dopo che l'owner aveva scritto che Orca Build e Orca Code «sono praticamente la stessa cosa» e che dimostrare di aver creato Koala Manager con Koala Build sarebbe «bingo» (Estratti); segnalazione `82f3f4b6`.
 - Cambia: Koala Code è superato. Al suo posto c'è Koala Build, un progetto con un bot dedicato: una nostra versione di Orca, con la memoria dei bot divisa per progetto e la possibilità di importare l'harness di un'azienda da Koala Manager; un solo prodotto, prima per noi e poi per i clienti. La prova che l'owner vuole: dimostrare che Koala Manager si costruisce con Koala Build. Lo studio del 25/11 su T3 Code, la prova sul Mac e la condizione del 30/11 sono superati.
 - Sostituisce: 30/11/2026, «Koala Code: i fatti del 24/11 su T3 Code nello studio, e una condizione nella prova».
-- Applicata in: `artifacts/koala-manager/studio-koala-code-20261125/esito.md`, nota «Superato il 01/12/2026» in cima, nessun file cancellato (Koala Coordinator, segnalazione `f929f6f2`); [Stato](./STATO.md). Koala Build lo guida il suo bot, non Koala Coordinator.
+- Applicata in: `artifacts/koala-manager/studio-koala-code-20261125/esito.md`, nota «Superato il 01/12/2026» in cima, nessun file cancellato (Koala Coordinator, segnalazione `f929f6f2`). Lo stato aggiornato è nella wiki locale (Open Knowledge). Koala Build lo guida il suo bot, non Koala Coordinator.
 
 ## 01/12/2026 — Sito nuovo: i dodici blocchi del mix li rivede tutti Koala Coordinator
 - Parole: «Li rivede tutti Koala Coordinator»
@@ -277,7 +277,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Fonte: elemento 49 del bot Analyst, 30/11/2026 alle 17:46 UTC, risposta scelta fra i pulsanti della domanda «Metto scheda dell'incarico e pagella nella bozza dei «dipendenti Koala», da decidere poi con Jack?» (scelte: «Sì, solo come disegno», consigliata; «Solo la pagella»; «No»); report di Analyst «T3CODE.MD per Koala», decisione 2 della sezione 9, punti 4.2 e 4.3 (il collegamento al report sta nella cassetta); segnalazione `5a720baa`.
 - Cambia: due idee entrano nella bozza dei «dipendenti Koala», solo come disegno, da decidere poi fra l'owner e Jack. La scheda dell'incarico, voce 4 delle idee dello studio di Pi Bot (`artifacts/koala-manager/studio-pibot/rapporto.md`), ha quattro campi: di che cosa si occupa, che cosa non tocca, quando è finito, a chi riconsegna; «quando è finito» è una prova che si vede, non una frase del modello (voce 8 dello stesso studio). La pagella, voce «profilo, esame e pagella», tiene per ogni lavoro esito (finito, fallito, interrotto, annullato), durata, chi l'ha affidato e a chi, il lavoro rifatto dopo la revisione e il «fatto» detto senza prova. Cautela data all'owner: la pagella giudica l'agente, non la persona; gli orari di chi lavora non vanno al titolare, e questo tocca il disegno degli accessi. Niente costruzione.
 - Applica: la risposta 5 dell'owner del 22/11/2026 sui «dipendenti Koala» (tabella «Parole dell'owner», qui sotto).
-- Tocca: decisione dell'owner del 27/11/2026, «Al massimo tre prove in attesa per progetto»: Koala ne ha più di tre; [Stato](./STATO.md), voce «22/11, Matteo e Jack: «I dipendenti Koala»».
+- Tocca: decisione dell'owner del 27/11/2026, «Al massimo tre prove in attesa per progetto»: Koala ne ha più di tre. La voce del 22/11 «I dipendenti Koala» stava nella pagina di stato di allora. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 - Applicata in: `artifacts/koala-manager/proposta-prodotto/proposta-dipendenti-koala-20261122.md`, sezione 8 «Solo come disegno», scritta da Koala Coordinator il 30/11/2026 (segnalazione `06550368`).
 
 ## 30/11/2026 — Rakazo Exact entra spenta con l'unione di notte
@@ -291,7 +291,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Parole: «Sì, un paragrafo e una condizione nella prova»
 - Fonte: elemento 49 del bot Analyst, 30/11/2026 alle 17:45 UTC, risposta scelta fra i pulsanti della domanda «Aggiungo allo studio su Koala Code i fatti del 24/11 sulla raccolta dei dati e sul codice che poteva chiudersi?» (scelte: «Sì, un paragrafo e una condizione nella prova», consigliata; «Sì, e si rifà il confronto fra Orca e T3 Code»; «No, lo studio resta com'è»); report di Analyst «T3CODE.MD per Koala», decisione 1 della sezione 9 (il collegamento al report sta nella cassetta); segnalazione `e41cb94e`.
 - Cambia: lo studio su Koala Code del 25/11/2026 consiglia T3 Code come base, ma non parlava della raccolta dei dati. Nello studio (`artifacts/koala-manager/studio-koala-code-20261125/esito.md`, sezione «Che cosa ribalterebbe la scelta») entra un paragrafo con i fatti del 24/11 e le fonti del report: T3 Code manda di serie dati d'uso a un server di T3, `ingest.t3.codes`; fino al 24/11 leggeva anche i file di accesso di Claude e Codex e ne mandava un'impronta (tolto quel giorno, PR #42299); l'interruttore nelle impostazioni è ancora una proposta aperta (PR #42625); il 24/11 Theo ha scritto «We will close the source of T3 Code tonight», poi il codice è rimasto aperto. Si spegne con `T3CODE_TELEMETRY_ENABLED=false` o con la regola `"telemetry": false` dell'amministratore (controllato nella documentazione di T3 Code, `docs/user/telemetry.md`; il resto viene dal report). Nella prova di Koala Code entra la condizione: raccolta dei dati spenta di serie e indirizzo di T3 tolto. Il confronto fra Orca e T3 Code non si rifà.
-- Tocca: [Stato](./STATO.md), voce «25/11, owner: sì alla prova di Koala Code», che aspetta ancora il sì dell'owner.
+- Tocca: la voce del 25/11 sulla pagina di stato di allora, «sì alla prova di Koala Code». Il 30/11 risultava ancora in attesa. Non è lo stato dell'8/12. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 - Sostituita da: 01/12/2026, «Koala Code non c'è più: al suo posto Koala Build, con un bot dedicato».
 - Applicata in: `artifacts/koala-manager/studio-koala-code-20261125/esito.md`, aggiunta del 30/11/2026 in «Che cosa ribalterebbe la scelta» e condizione nella «Prova che scioglie il dubbio», scritte da Koala Coordinator (segnalazione `73b2979e`).
 
@@ -316,7 +316,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Cambia: il disegno è approvato. Tre cerchi, mio, del team e dell'azienda; tre gesti: insegnare al team, con il sì di chi insegna e validità immediata, portare un pezzo di chat nella conoscenza scegliendo a chi, condividere tutta la chat; le scelte dell'amministratore. Prima di costruire si provano e si chiudono le quattro strade aperte trovate nel codice, poi quattro passi. Restano fuori da questo sì le tre aggiunte di Koala Coordinator (due insegnamenti opposti allo stesso team, chi può proporre un'installazione, che cosa riceve un ospite), che le chiede una per volta.
 - Applica: le decisioni del 27/11/2026 sui livelli di accesso («Regole in vigore», qui sotto); 30/11/2026, «Negli uffici dei clienti installa solo l'amministratore, l'agente propone».
 - Tocca: decisione dell'owner del 27/11/2026, «Al massimo tre prove in attesa per progetto»: i quattro passi di costruzione sono funzioni nuove e restano fermi finché le cose in attesa dell'owner non scendono sotto tre (il 30/11 mattina erano 26).
-- Applicata in: non ancora; nessuna costruzione avviata ([Stato](./STATO.md), «Accessi (27/11)»).
+- Applicata in: non ancora; nessuna costruzione avviata. La voce «Accessi (27/11)» stava nella pagina di stato di allora. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
 ## 30/11/2026 — Seconda misura sui file Word ed Excel, con un agente vero
 - Parole: «Sì, falla»
@@ -338,7 +338,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Fonte: elemento 38 del bot Analyst, 30/11/2026, risposta scelta fra i pulsanti della domanda «Aggiungo alla misura sulla rete la prova «uno strumento tenta di mandare fuori un documento Riservato»?» (scelte: «Sì», consigliata; «No, la misura resta com'è»); report di Analyst «CLI-Anything per Koala», decisione 3 della sezione 9, motivi nel punto 4.4 (il collegamento al report sta nella cassetta); segnalazione `06b85a46`.
 - Cambia: alla misura «isolamento dei computer e rete effettiva», scritta in STATO il 25/11/2026 e ancora in coda, si aggiunge un caso: uno strumento installato nel computer dell'agente tenta di mandare su internet un documento di livello Riservato, e la misura dice se la rete lo blocca. La misura resta in coda. Contesto dato all'owner: la promessa «nessun dato esce in chiaro» vale per le richieste ai modelli; uno strumento nel computer dell'agente può mandare fuori un documento da solo, senza che il controllo dei dati lo veda (fra gli adattatori di CLI-Anything ci sono Mailchimp, Zoom e NotebookLM, che parlano con servizi esterni).
 - Tocca: la decisione di Jack sui tre livelli Pubblico, Privato e Riservato («Regole in vigore», qui sotto); decisione dell'owner del 27/11/2026, «Al massimo tre prove in attesa per progetto».
-- Applicata in: [Stato](./STATO.md), «Ricerca sullo stack (25/11)», fra le misure da fare.
+- Applicata in: la voce «Ricerca sullo stack (25/11)» della pagina di stato di allora, fra le misure da fare. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
 ## 30/11/2026 — Subito la misura su come gli agenti di Koala lavorano i file Word ed Excel
 - Parole: «Sì, subito»
@@ -352,7 +352,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Fonte: elemento 38 del bot Analyst, 30/11/2026, risposta scelta fra i pulsanti della domanda «Negli uffici dei clienti di Koala, chi può installare uno strumento o una competenza nuova?» (scelte: «Solo l'amministratore, l'agente propone», consigliata; «Anche l'agente, con la conferma di una persona»; «Si decide più avanti, con gli accessi»); report di Analyst «CLI-Anything per Koala», decisione 1 della sezione 9, motivi nelle sezioni 5 e 6 (il collegamento al report sta nella cassetta); segnalazione `e46f4e71`.
 - Cambia: negli uffici dei clienti di Koala solo l'amministratore installa uno strumento o una competenza nuova; l'agente può solo proporlo. La regola entra nella proposta sugli accessi. Contesto dato all'owner: il negozio di strumenti di CLI-Anything (CLI-Hub) fa installare all'agente codice di terzi senza chiedere a nessuno. La base c'è già nel progetto originale: dal 26/11/2026 in Rakazo titolari e amministratori condividono con l'organizzazione servizi MCP, collegamenti, competenze e plugin, modelli e accessi ai siti, e le voci condivise sono in sola lettura per i membri ([ricerche](./ricerche.md), voce del 27/11/2026, punto 1; PR #6827, #6835, #6854, #6855 e #6856 di Rakazo). Nel prodotto di Koala quelle parti stanno solo nella corsa 12 (`b4325efbb`), spente e non ancora unite (controllato con git il 30/11/2026). La regola di Koala sta sopra quella base.
 - Applica: le decisioni del 27/11/2026 sui livelli di accesso («Regole in vigore», qui sotto).
-- Applicata in: non ancora; entra nella proposta sugli accessi, che Koala Coordinator porta all'owner prima di costruire ([Stato](./STATO.md), «Accessi (27/11)»).
+- Applicata in: non ancora; entra nella proposta sugli accessi, che Koala Coordinator porta all'owner prima di costruire. La voce «Accessi (27/11)» stava nella pagina di stato di allora. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
 ## 29/11/2026 — Si chiude la vecchia chat di Koala
 - Parole: «Si»
@@ -372,13 +372,13 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Parole: «Aggiungo che il report non ha accesso al nostro progetto quindi non sa che noi vogliamo dare una vera identità agli agenti quindi usa la nostra verità»
 - Fonte: chat di Koala Coordinator, 29/11/2026, aggiunta alla richiesta del sito; segnalazione `183bce8e`.
 - Cambia: per il sito nuovo vale la verità del progetto, non il documento di Grok, che è uno spunto e non conosce il progetto. Al centro va la vera identità degli agenti.
-- Applicata in: le tre proposte del sito del 29/11/2026 (vedi [Stato](./STATO.md), «In corso»).
+- Applicata in: le tre proposte del sito del 29/11/2026 (erano nella voce «In corso» della pagina di stato di allora; lo stato aggiornato è nella wiki locale, Open Knowledge).
 
 ## 29/11/2026 — Il sito si rifà da capo, con tre proposte complete
 - Parole: «Voglio che rifai completamente il sito con una proposta molto più accurata ho fatto fare una ricerca ti allego un documento da cui puoi prendere spunto analizzalo poi mettici del tuo e presentami 3 proposte complete della prima versione. Dobbiamo andare a fondo di quello che è koala e di cosa possiamo fare: dobbiamo dimostrare di essere migliori della concorrenza e fare capire alle pmi quanto guadagnano e quanto si possono evolvere adottando koala secondo me vanno anche fatti vedere parti del prodotto vero e proprio [collegamento alla sua pagina: sta nella cassetta, segnalazione 91d24ce5]»
 - Fonte: chat di Koala Coordinator, 29/11/2026; segnalazione `91d24ce5`.
 - Cambia: l'owner boccia il sito v3 e chiede a Koala Coordinator di rifarlo da capo: analisi del documento allegato, poi tre proposte complete della prima versione. Devono spiegare a fondo che cos'è Koala, mostrare perché è meglio della concorrenza, far capire alle PMI quanto guadagnano e come crescono, e far vedere parti del prodotto vero. Lettura di Koala Coordinator: l'ordine vale solo per questo lavoro, con le proposte in anteprima e nulla pubblicato; il sito online resta la v3 finché l'owner non sceglie.
-- Applicata in: tre proposte pronte il 29/11/2026, A «La squadra», B «Una giornata» e C «I conti», che aspettano la scelta dell'owner (vedi [Stato](./STATO.md)). Il documento allegato non è stato letto, perché chiede l'accesso a Grok (segnalazione `e2752ac0`).
+- Applicata in: tre proposte pronte il 29/11/2026, A «La squadra», B «Una giornata» e C «I conti», che aspettano la scelta dell'owner (lo stato aggiornato è nella wiki locale, Open Knowledge; quelle proposte non sono la pagina di oggi). Il documento allegato non è stato letto, perché chiede l'accesso a Grok (segnalazione `e2752ac0`).
 
 ## Parole dell'owner
 
@@ -427,9 +427,9 @@ Le fonti sono STATO, cioè `wiki/STATO.md` di Koala Manager com'era il 29/11/202
 | 20/11/2026 | STATO riga 222, sì limitato ai due punti di quella proposta | «Esatto implementa 1 e 2» |
 | 20/11/2026 | STATO riga 272, espressione usata per la vendita dei consumi | «la benzina» |
 
-## Regole in vigore
+## Regole annotate il 29/11/2026
 
-La prima colonna indica le righe di STATO del 29/11/2026, prima del taglio. Le condizioni di una prova valgono per quella prova. Le decisioni di Jack portano il suo nome.
+Sono la fotografia del 29/11, non il server dell'8/12. Quel giorno la nota del server registra API e worker isolati, modello di prova finto e Johnny spento. Lo stato aggiornato è nella wiki locale (Open Knowledge). La prima colonna indica le righe della pagina di stato del 29/11/2026, prima del taglio: quella copia non esiste più. Le condizioni di una prova valgono per quella prova. Le decisioni di Jack portano il suo nome.
 
 | Fonte STATO | Testo della regola |
 |---|---|
@@ -442,7 +442,7 @@ La prima colonna indica le righe di STATO del 29/11/2026, prima del taglio. Le c
 | 32 | La persona sceglie cosa portare dalla propria chat privata nella conoscenza condivisa. |
 | 32 | Una procedura insegnata al team vale subito per chi usa il team. L'amministratore può correggere o togliere la voce. La storia permette il ritorno indietro. Nessuna coda di approvazione. |
 | 32, 136–141 | Distinguere chi può leggere una conoscenza da dove può essere inviato un documento. Sono due permessi diversi. |
-| 37, 85, 91 | Le prove si fanno nella copia sul server con dati inventati, separata dal prodotto e dai collegamenti personali. L'owner collega il proprio modello. |
+| 37, 85, 91 | Situazione annotata il 29/11, non sull'installazione dell'8/12. Le prove si facevano nella copia sul server con dati inventati, separata dal prodotto e dai collegamenti personali. Allora l'owner collegava il proprio modello. |
 | 37, 85, 167 | Conti, maggiore capacità, accessi esterni e spese richiedono il sì riferito a quello scopo. |
 | 37 | La ricerca continuativa è settimanale. I costi si ricalcolano dai listini prima della prova autorizzata. |
 | 42 | L'eccezione per i 24 controlli strutturali riguarda il server di prova e quei difetti già presenti. La regia verifica il candidato finale. |
@@ -469,7 +469,7 @@ La prima colonna indica le righe di STATO del 29/11/2026, prima del taglio. Le c
 | 206 | Chi guida Koala confronta le schermate finali con i disegni di Leonardo prima di chiedere all'owner la prova. |
 | 207 | REGOLE NUOVE dell'owner (21/11): ogni aggiornamento si annuncia e si spiega a tutti (bacheca più «Tutto il team»); il numero di costruttori segue le risorse del Mac; le app dell'owner si possono chiudere se la memoria è stretta (mai Orca). |
 | 209 | Niente passaggi silenziosi a un altro modello. |
-| 212–214 | In prova Johnny usa i modelli del proprietario dell'agente, cioè il suo collegamento; il permesso di continuare a usarlo resta da decidere ([Stato](./STATO.md), «In attesa dell'owner»). L'insegnamento ha una traccia. Con contenuti esterni o dati dei clienti serve conferma. Una risposta di Johnny non attiva un richiamo ricorsivo. |
+| 212–214 | Il 29/11, in prova, Johnny usava i modelli del proprietario dell'agente, cioè il suo collegamento; il permesso di continuare a usarlo era in attesa. L'8/12 Johnny sul server è spento. Lo stato aggiornato è nella wiki locale (Open Knowledge). L'insegnamento ha una traccia. Con contenuti esterni o dati dei clienti serve conferma. Una risposta di Johnny non attiva un richiamo ricorsivo. |
 | 233 | Jack, 20/11: «per usare dati veri servono il 100% di risposte giuste e zero errori gravi;» |
 | 236 | Jack, 20/11: «ricerca per significato solo in locale;» |
 | 237, 272 | Decisione di Jack. Koala fornisce i consumi al cliente con contratto. Prezzo, formula commerciale e spesa restano da definire. |
