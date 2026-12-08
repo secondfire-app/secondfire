@@ -9,6 +9,7 @@ import {
 import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import * as z from "zod";
+import { mountPilotAppearance } from "./appearance-routes.js";
 import { mountPilotChats } from "./chat/chat-routes.js";
 import { mountPilotProjects } from "./chat/projects-routes.js";
 import { mountPilotSources } from "./chat/sources-routes.js";
@@ -82,6 +83,7 @@ export function mountPilotPermissions(app: Hono, deps: Dependencies) {
     c.header("cache-control", "no-store");
     await next();
   });
+  mountPilotAppearance(app, deps);
   mountPilotNews(app, deps);
   mountPilotWorkspace(app, deps);
   mountPilotProjects(app, deps);

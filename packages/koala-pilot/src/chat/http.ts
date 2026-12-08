@@ -31,14 +31,17 @@ export type ChatDependencies = {
   sessionUser: (request: Request) => Promise<{ id: string; name: string } | null>;
 };
 
+export function pilotOriginAllowed(c: Context, expected: string) {
+  const origin = c.req.header("origin");
+  return (
+    (!origin || origin === expected || origin === "rakazo://") &&
+    (c.req.method === "GET" || !c.req.header("cookie") || origin === expected)
+  );
+}
+
 export function chatRequest(deps: ChatDependencies, access: boolean | "bridge" = false) {
   return (handler: (c: Context, actor: ChatActor) => Promise<Response>) => async (c: Context) => {
-    const origin = c.req.header("origin");
-    if (
-      (origin && origin !== deps.origin && origin !== "rakazo://") ||
-      (c.req.method !== "GET" && c.req.header("cookie") && origin !== deps.origin)
-    )
-      return c.json({ error: "Origine non ammessa." }, 403);
+    if (!pilotOriginAllowed(c, deps.origin)) return c.json({ error: "Origine non ammessa." }, 403);
     const user = await deps.sessionUser(c.req.raw);
     if (!user) return c.json({ error: "Accedi per continuare." }, 401);
     if (isJohnnyAccount(user.id) !== (access === "bridge")) found(undefined);

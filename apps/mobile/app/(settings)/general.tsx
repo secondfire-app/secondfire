@@ -243,19 +243,21 @@ export default function General() {
         contentContainerStyle={[styles.content, stacked && styles.compactContent]}
         contentInsetAdjustmentBehavior="automatic"
       >
-        <View accessibilityLabel={t`Appearance`} style={styles.section}>
-          <SettingsLabel>{t`Appearance`}</SettingsLabel>
-          <NativeSegmentedControl
-            accessibilityLabel={t`Appearance`}
-            onChange={(value) => void setAppearancePreference(value)}
-            options={[
-              { value: "system", label: t`System` },
-              { value: "light", label: t`Light` },
-              { value: "dark", label: t`Dark` },
-            ]}
-            value={appearance}
-          />
-        </View>
+        {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && (
+          <View accessibilityLabel={t`Appearance`} style={styles.section}>
+            <SettingsLabel>{t`Appearance`}</SettingsLabel>
+            <NativeSegmentedControl
+              accessibilityLabel={t`Appearance`}
+              onChange={(value) => void setAppearancePreference(value)}
+              options={[
+                { value: "system", label: t`System` },
+                { value: "light", label: t`Light` },
+                { value: "dark", label: t`Dark` },
+              ]}
+              value={appearance}
+            />
+          </View>
+        )}
 
         {me ? (
           <View accessibilityLabel={t`Bot style`} style={styles.section}>

@@ -3,14 +3,10 @@ import type { KoalaAppearance } from "@rakazo/koala-brand/appearance";
 import { KOALA_EARS, KOALA_FURS, KOALA_NOSES } from "@rakazo/koala-brand/appearance";
 import { KOALA_COLORLESS_FUR } from "@rakazo/koala-brand/drawing";
 import { guide } from "@rakazo/koala-brand/guide";
-import {
-  KoalaCompanyFace,
-  KoalaFace,
-  saveKoalaAppearance,
-  useKoalaAppearance,
-} from "@rakazo/koala-brand/web";
+import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences";
+import { KoalaCompanyFace, KoalaFace, useKoalaAppearance } from "@rakazo/koala-brand/web";
 import { Button, Input } from "@rakazo/ui-web";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { ActionForm, optionsOf, Picker, Result } from "./page-controls.js";
 import type { Agent, Named, NewsEntry, PilotPage } from "./page-data.js";
 import { usePilotPage, usePilotRead } from "./page-data.js";
@@ -74,21 +70,28 @@ function News({ page }: { page: PilotPage }) {
   );
 }
 
-type Theme = "system" | "light" | "dark";
 function AgentAppearance({ agent }: { agent: Agent }) {
   const saved = useKoalaAppearance(agent.id);
-  const [appearance, setAppearance] = useState(saved);
+  const preferences = useContext(KoalaPreferencesContext);
+  const [draft, setDraft] = useState<KoalaAppearance>();
+  const appearance = draft ?? saved;
+  const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
   function change<K extends keyof KoalaAppearance>(field: K, value: KoalaAppearance[K]) {
     setStatus("");
-    setAppearance((prev) => ({ ...prev, [field]: value }));
+    setDraft({ ...appearance, [field]: value });
   }
-  function save() {
+  async function save() {
+    if (!preferences || pending) return;
+    setPending(true);
     try {
-      saveKoalaAppearance(agent.id, appearance);
+      await preferences.save({ agentId: agent.id, appearance });
+      setDraft(undefined);
       setStatus("Aspetto salvato.");
     } catch {
-      setStatus("Impossibile salvare l’aspetto su questo dispositivo.");
+      setStatus("Impossibile salvare l’aspetto.");
+    } finally {
+      setPending(false);
     }
   }
   const options = <T extends string>(choices: readonly T[]) =>
@@ -121,7 +124,10 @@ function AgentAppearance({ agent }: { agent: Agent }) {
           onChange={(value) => change("fur", value)}
         />
       </div>
-      <Button onClick={save} disabled={JSON.stringify(saved) === JSON.stringify(appearance)}>
+      <Button
+        onClick={save}
+        disabled={pending || !draft || JSON.stringify(saved) === JSON.stringify(draft)}
+      >
         Salva aspetto
       </Button>
       {status && (
@@ -133,17 +139,14 @@ function AgentAppearance({ agent }: { agent: Agent }) {
   );
 }
 
-function Appearance({
-  agents,
-  theme,
-  setTheme,
-}: {
-  agents: Agent[];
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
-}) {
+function Appearance({ agents }: { agents: Agent[] }) {
+  const preferences = useContext(KoalaPreferencesContext);
+  const [themeError, setThemeError] = useState<Error | null>(null);
   const [selected, select] = useState<string | null>(null);
   const agent = agents.find(({ id }) => id === selected) ?? agents[0];
+  if (!preferences?.data) {
+    return <Result pending={!preferences?.error} error={preferences?.error ?? null} />;
+  }
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
@@ -152,14 +155,18 @@ function Appearance({
       </div>
       <Picker
         label="Tema"
-        value={theme}
+        value={preferences.data.theme}
         options={[
           { value: "system", label: "Sistema" },
           { value: "light", label: "Chiaro" },
           { value: "dark", label: "Scuro" },
         ]}
-        onChange={setTheme}
+        onChange={(theme: "system" | "light" | "dark") => {
+          setThemeError(null);
+          void preferences.save({ theme }).catch((error: Error) => setThemeError(error));
+        }}
       />
+      <Result pending={false} error={themeError} />
       {agent ? (
         <>
           <Picker label="Agente" value={agent.id} options={optionsOf(agents)} onChange={select} />
@@ -291,14 +298,10 @@ function Models({
 export default function PilotPageHost({
   id,
   spaceId,
-  theme,
-  setTheme,
   watch,
 }: {
   id: string;
   spaceId: string;
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
   watch: (spaceId: string, refresh: () => void) => () => void;
 }) {
   const practiceSpace =
@@ -322,9 +325,7 @@ export default function PilotPageHost({
           <News page={page} />
         ) : workspace ? (
           <>
-            {id === "koala-aspetto" && (
-              <Appearance agents={workspace.agents} theme={theme} setTheme={setTheme} />
-            )}
+            {id === "koala-aspetto" && <Appearance agents={workspace.agents} />}
             {id === "koala-models" && <Models page={page} workspace={workspace} />}
             {id === "koala-permissions" && <Levels page={page} manage={workspace.access.manage} />}
             {id === "koala-projects" && <Projects page={page} workspace={workspace} />}

@@ -35,6 +35,7 @@ import { CallKeyboardFrame } from "../components/calls/call-keyboard-frame";
 import { IncomingCall } from "../components/calls/IncomingCall";
 import { VoicePlayerBar } from "../components/calls/voice-player-bar";
 import { ComputerUpdateProgress } from "../components/computers/computer-update-progress";
+import { MobileKoalaPreferences } from "../components/koala/preferences";
 import { CodeCopyButton } from "../components/messages/code-copy-button";
 import { MermaidDiagram } from "../components/messages/mermaid-diagram";
 import { MessageMenuHost } from "../components/messages/message-action-menu";
@@ -280,7 +281,9 @@ function ChatContentProviders({
           <MermaidDiagramContext.Provider value={MermaidDiagram}>
             <CodeCopyButtonContext.Provider value={CodeCopyButton}>
               <ThreadDockHeightContext.Provider value={threadDockHeight}>
-                <OpenPageContext.Provider value={openPage}>{children}</OpenPageContext.Provider>
+                <OpenPageContext.Provider value={openPage}>
+                  <MobileKoalaPreferences>{children}</MobileKoalaPreferences>
+                </OpenPageContext.Provider>
               </ThreadDockHeightContext.Provider>
             </CodeCopyButtonContext.Provider>
           </MermaidDiagramContext.Provider>

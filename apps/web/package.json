@@ -12,6 +12,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@rakazo/koala-brand": "workspace:*",
     "@rakazo/koala-pilot-guide": "workspace:*",
     "@babel/core": "7.29.13",
     "@better-auth/passkey": "1.7.28",

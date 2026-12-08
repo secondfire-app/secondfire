@@ -84,3 +84,22 @@ export function readKoalaAppearance(value: unknown): KoalaAppearance | undefined
   const parsed = KoalaAppearanceSchema.safeParse(value);
   return parsed.success ? parsed.data : undefined;
 }
+
+export const KoalaPreferenceChange = z.union([
+  z.strictObject({ theme: z.enum(["system", "light", "dark"]) }),
+  z.strictObject({
+    agentId: z.string().min(1).max(160),
+    appearance: z.strictObject({
+      ears: z.enum(KOALA_EARS),
+      nose: z.enum(KOALA_NOSES),
+      fur: z.enum(KOALA_FURS),
+    }),
+  }),
+]);
+
+export type KoalaPreferenceChange = z.infer<typeof KoalaPreferenceChange>;
+
+export type KoalaPreferences = {
+  theme: "system" | "light" | "dark";
+  agents: Record<string, KoalaAppearance>;
+};

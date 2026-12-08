@@ -137,7 +137,7 @@ export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
     const { size = 54, color, status, muted = false } = props;
     return (
       <View style={{ width: size, height: size }}>
-        <KoalaAvatar size={size} color={color} />
+        <KoalaAvatar size={size} color={color} identity={props.identity} />
         {isRunWorking(status) && <WorkingDot size={size} muted={muted} />}
         {muted && <MutedBadge size={size} />}
       </View>

@@ -49,6 +49,7 @@ import { analyticsSurface } from "./lib/platform/desktop";
 import { identifyMonitoringUser } from "./lib/platform/monitoring";
 import { markAfterPaint, markOnce } from "./lib/platform/performance";
 import { lazyComponent } from "./lib/platform/preload-recovery";
+import { WebKoalaPreferences } from "./lib/preferences/koala-preferences";
 import { remoteImagesPreference } from "./lib/preferences/remote-images-preference";
 import { QueryUserProvider, setQueryUser } from "./lib/query/query";
 import { rpc } from "./lib/query/rpc";
@@ -164,7 +165,9 @@ export function App() {
           ) : window.location.pathname === "/integrations/callback" ? (
             <IntegrationCallbackPage />
           ) : (
-            <SessionApp />
+            <WebKoalaPreferences>
+              <SessionApp />
+            </WebKoalaPreferences>
           )}
         </ErrorBoundary>
       </LinkFaviconsContext.Provider>

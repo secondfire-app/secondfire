@@ -9,7 +9,6 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import { PageLoading } from "../components/PageLoading";
 import { WindowChrome } from "../components/WindowChrome";
 import { desktopBridge } from "../lib/platform/desktop";
-import { uiAppearancePreference } from "../lib/preferences/ui-appearance";
 import { followStream } from "../lib/query/follow-stream";
 import { createSpaceRpc, rpc, selectedSpaceId } from "../lib/query/rpc";
 import { watchJohnny } from "./shell/chat/watch-johnny";
@@ -40,7 +39,6 @@ export function NavLinkPage() {
   // The desktop renderer is not served from the deployment's origin, so the path would miss.
   const desktop = Boolean(desktopBridge());
   const local = isLocalNavLink(linkId);
-  const theme = uiAppearancePreference.use();
   const me = useQuery({
     queryKey: ["me", "nav-links", selectedSpaceId()],
     queryFn: () => rpc.me(),
@@ -78,8 +76,6 @@ export function NavLinkPage() {
             id={link.id}
             key={`${me.data.spaceId}:${link.id}`}
             spaceId={me.data.spaceId}
-            theme={theme}
-            setTheme={uiAppearancePreference.set}
             watch={watchWorkspace}
           />
         </Suspense>

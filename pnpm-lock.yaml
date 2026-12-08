@@ -719,6 +719,9 @@ importers:
       '@orpc/tanstack-query':
         specifier: 1.16.2
         version: 1.16.2(@opentelemetry/api@1.10.0)(@orpc/client@1.16.2(@opentelemetry/api@1.10.0))(@tanstack/query-core@5.107.1)
+      '@rakazo/koala-brand':
+        specifier: workspace:*
+        version: link:../../packages/koala-brand
       '@rakazo/koala-pilot-guide':
         specifier: workspace:*
         version: link:../koala-pilot
@@ -1579,6 +1582,9 @@ importers:
       '@rakazo/db':
         specifier: workspace:*
         version: link:../db
+      '@rakazo/koala-brand':
+        specifier: workspace:*
+        version: link:../koala-brand
       hono:
         specifier: 4.13.17
         version: 4.13.17

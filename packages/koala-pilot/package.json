@@ -19,6 +19,7 @@
     "@rakazo/contracts": "workspace:*",
     "@rakazo/core": "workspace:*",
     "@rakazo/db": "workspace:*",
+    "@rakazo/koala-brand": "workspace:*",
     "hono": "4.13.17",
     "zod": "4.6.7"
   }

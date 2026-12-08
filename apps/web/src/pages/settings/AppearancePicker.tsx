@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import { ToggleGroup, ToggleGroupItem } from "@rakazo/ui-web";
-import { lazy, Suspense } from "react";
+import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences";
+import { ToggleGroup, ToggleGroupItem, toast } from "@rakazo/ui-web";
+import { lazy, Suspense, useContext } from "react";
 import { uiAppearancePreference } from "../../lib/preferences/ui-appearance";
 import type { AppearanceItem } from "./AppearanceAgentPilot";
 
@@ -8,7 +9,16 @@ const AppearanceAgentPilot = lazy(() => import("./AppearanceAgentPilot"));
 
 export function AppearancePicker() {
   const { t } = useLingui();
-  const value = uiAppearancePreference.use();
+  const local = uiAppearancePreference.use();
+  const preferences = useContext(KoalaPreferencesContext);
+  const value = preferences?.data?.theme ?? local;
+  function setTheme(theme: AppearanceItem["value"]) {
+    if (!preferences) {
+      uiAppearancePreference.set(theme);
+      return;
+    }
+    void preferences.save({ theme }).catch(() => toast.error(t`Could not save appearance`));
+  }
   const label = t`Appearance`;
   const items: AppearanceItem[] = [
     { value: "system", label: t`System` },
@@ -23,7 +33,7 @@ export function AppearancePicker() {
       value={[value]}
       onValueChange={([next]) => {
         const item = items.find((item) => item.value === next);
-        if (item) uiAppearancePreference.set(item.value);
+        if (item) setTheme(item.value);
       }}
       spacing={1}
       variant="segmented"
@@ -45,12 +55,7 @@ export function AppearancePicker() {
 
   return (
     <Suspense fallback={picker}>
-      <AppearanceAgentPilot
-        label={label}
-        value={value}
-        items={items}
-        onValueChange={uiAppearancePreference.set}
-      >
+      <AppearanceAgentPilot label={label} value={value} items={items} onValueChange={setTheme}>
         {picker}
       </AppearanceAgentPilot>
     </Suspense>

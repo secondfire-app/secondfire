@@ -1,3 +1,4 @@
+import type { KoalaAppearance } from "@rakazo/koala-brand/appearance";
 import {
   KOALA_COLORLESS_FUR,
   KOALA_EYES,
@@ -5,14 +6,27 @@ import {
   koalaDrawing,
   koalaFacetPaths,
 } from "@rakazo/koala-brand/drawing";
-import { useMemo } from "react";
+import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences";
+import { useContext, useMemo } from "react";
 import Svg, { Path, Rect } from "react-native-svg";
 
-export function KoalaAvatar({ size, color }: { size: number; color?: string | null }) {
+export function KoalaAvatar({
+  size,
+  color,
+  identity,
+  preview,
+}: {
+  size: number;
+  color?: string | null;
+  identity?: string;
+  preview?: KoalaAppearance;
+}) {
+  const preferences = useContext(KoalaPreferencesContext);
+  const appearance = preview ?? (identity ? preferences?.data?.agents[identity] : undefined);
   const tint = color?.split("::")[0];
   const drawing = useMemo(
-    () => koalaDrawing(undefined, tint ?? KOALA_COLORLESS_FUR, size, true),
-    [tint, size],
+    () => koalaDrawing(appearance, tint ?? KOALA_COLORLESS_FUR, size, true),
+    [appearance, tint, size],
   );
 
   return (

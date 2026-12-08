@@ -1,0 +1,58 @@
+import type { KoalaPreferences } from "@rakazo/koala-brand/appearance";
+import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences";
+import type { ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { useRosterSignals, useSpaceChanges } from "../../lib/api/roster-signals";
+import {
+  currentSessionGeneration,
+  loadSessionToken,
+  subscribeSessionGeneration,
+} from "../../lib/api/session";
+import { setAppearancePreference } from "../../lib/appearance/appearance";
+import { pilotRequest, usePilotRead, usePilotSpace } from "./api";
+
+export function MobileKoalaPreferences({ children }: { children: ReactNode }) {
+  const session = useSyncExternalStore(subscribeSessionGeneration, currentSessionGeneration);
+  const [signedIn, setSignedIn] = useState<number>();
+  const space = usePilotSpace();
+  useEffect(() => {
+    if (process.env.EXPO_PUBLIC_KOALA_PILOT !== "1") return;
+    let active = true;
+    void loadSessionToken().then(
+      (token) => {
+        if (active) setSignedIn(token ? session : undefined);
+      },
+      () => {
+        if (active) setSignedIn(undefined);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [session]);
+  const enabled = signedIn === session;
+  const { data, error, refetch } = usePilotRead<KoalaPreferences>(null, "appearance", enabled);
+  useSpaceChanges("preferences", refetch, enabled);
+  useRosterSignals(refetch, enabled);
+  useEffect(() => {
+    if (enabled && data) void setAppearancePreference(data.theme);
+  }, [data, enabled]);
+  return (
+    <KoalaPreferencesContext.Provider
+      value={
+        enabled
+          ? {
+              data,
+              error,
+              save: async (change) => {
+                await pilotRequest<KoalaPreferences>(space, "appearance", "PUT", change);
+                await refetch();
+              },
+            }
+          : null
+      }
+    >
+      {children}
+    </KoalaPreferencesContext.Provider>
+  );
+}
