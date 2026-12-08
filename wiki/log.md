@@ -426,4 +426,6 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 
 - 07/12 — L'owner separa Koala dall'originale con una copia pulita. Il Koala di oggi (`f28c3ee2b`) resta fermo. Il server di prova si chiama `sandbox-eu-01`. Voci del 07/12 in [decisioni](./decisioni.md).
 
-- 08/12 — Il Koala nuovo è installato sull'indirizzo di prova al posto del Koala di oggi, che è spento e resta intatto. Strada A, voce del telefono accesa, account Apple gratuito, PR 9 chiusa senza unione. Voci dell'08/12 in [decisioni](./decisioni.md). Come è fatto: [Koala nuovo](./koala-nuovo.md).
+- 08/12 — Sul server di prova, commit annotato `db7147f011`, c'è il Koala nuovo al posto del Koala di oggi, che è spento e resta intatto: modello finto, Johnny spento, servizi esterni spenti, strada A non installata. Strada A e l'interruttore degli abbonamenti personali sono pronti solo sul Mac, ramo `koala-nuovo/unione-2`. Voce del telefono accesa, account Apple gratuito per i telefoni, PR 9 chiusa senza unione. Voci dell'08/12 in [decisioni](./decisioni.md). Come è fatto: [Koala nuovo](./koala-nuovo.md).
+
+- 08/12 — Controllo 8/12: correzioni dopo la rilettura.
