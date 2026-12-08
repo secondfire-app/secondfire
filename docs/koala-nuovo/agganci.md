@@ -2,7 +2,9 @@
 
 Con la voce nel browser, la strada A modifica **112 file dell’originale** a partire da `b0c8b84ae5`. **94** contengono agganci al comportamento o alla build e **18** riguardano dipendenze, configurazione o prove. Prima delle tre decisioni sulla voce erano **102 file**, con **84 agganci** e **18 file di supporto**.
 
-Il pilota aggiunge un indice parziale per trovare messaggi con allegati o citazioni. Il livello corrente dei documenti si legge a ogni verifica.
+L’immagine del server Koala aggiunge un indice parziale per trovare messaggi con allegati o citazioni, anche quando il pilota è spento. Il livello corrente dei documenti si legge a ogni verifica.
+
+Dopo la migrazione, verifica che `pg_index.indisvalid` sia vero per `koala_thread_voice_candidates_idx`. Se la creazione si interrompe e lascia l’indice non valido, rimuovilo con `DROP INDEX CONCURRENTLY IF EXISTS koala_thread_voice_candidates_idx` fuori transazione. Se Prisma ha registrato il tentativo come fallito, risolvilo come annullato con `prisma migrate resolve --rolled-back 20270130140000_koala_thread_voice_candidates` e rilancia il deploy delle migrazioni. Se Prisma la considera già applicata, esegui il suo `migration.sql` fuori transazione per ricostruire l’indice.
 
 Con la pulizia della voce, la strada A modifica **102 file dell’originale** a partire da `b0c8b84ae5`. **84** contengono agganci al comportamento o alla build e **18** riguardano dipendenze, configurazione o prove. La correzione precedente ne toccava 115, con 93 agganci. Prima della correzione della voce erano **75 file** e **60 agganci**. Prima della strada A erano **78 file** e **70 agganci**.
 

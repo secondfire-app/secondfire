@@ -1,6 +1,7 @@
 import { t } from "@lingui/core/macro";
 import type { Bot, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
 import { speechFromBlocks } from "@rakazo/core";
+import { localReadAloudUnavailable } from "@rakazo/koala-brand/voice";
 import { toast } from "@rakazo/ui-web";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -66,7 +67,7 @@ export function useReadAloud({
     snapshot,
     loadVoiceThread,
     onVoiceUnavailable: () =>
-      toast.error("In questa chat serve una voce disponibile sul dispositivo.", {
+      toast.error(localReadAloudUnavailable, {
         id: READ_ALOUD_TOAST,
       }),
   });

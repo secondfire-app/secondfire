@@ -28,7 +28,11 @@ Per cambiare il koala apri **Aspetto**, scegli l’agente e salva la combinazion
 
 Quando hai più modelli aziendali concessi, puoi scegliere quello adatto prima di inviare.
 
-Usa il microfono nel campo del messaggio per dettare. Nei fili con allegati **Riservati**, o quando Koala non riesce a verificare il livello, il microfono del compositore e quello delle chiamate al bot riconoscono la voce solo sul dispositivo. Se manca il riconoscimento locale per la tua lingua, puoi scrivere. Negli altri fili, il riconoscimento del browser o del telefono può inviare l’audio a servizi come Apple, Google o Microsoft. Se usi la trascrizione collegata in **Voce**, l’audio va a quel fornitore.
+Usa il microfono nel campo del messaggio per dettare. La cornetta su web e desktop apre le impostazioni **Voce** se le chiamate non sono ancora pronte.
+
+Koala controlla il livello del filo ogni volta che apri il microfono del compositore o di una chiamata al bot. Nei fili con allegati **Riservati**, o se Koala non riesce a verificare il livello, la voce viene riconosciuta solo sul dispositivo. Se il filo diventa Riservato mentre il microfono è già aperto, l’audio può continuare a essere inviato al servizio di riconoscimento fino a quando il microfono si chiude. Per passare subito al riconoscimento sul dispositivo, chiudi e riapri il microfono. Se il riconoscimento locale per la tua lingua non è disponibile, puoi scrivere.
+
+Negli altri fili, il riconoscimento del browser o del telefono può inviare l’audio a servizi come Apple, Google o Microsoft. Se usi la trascrizione collegata in **Voce**, l’audio va a quel fornitore.
 
 Dal menu di una risposta scegli **Leggi ad alta voce**. Se Koala non ha una voce collegata, il browser può leggere nella lingua dell’app. Nei fili Riservati o di livello ignoto serve una voce locale. Negli altri fili una voce online può inviare il testo al servizio che la fornisce, come Apple, Google o Microsoft. Premi il quadrato accanto alla risposta per fermare la lettura. La lettura automatica dei bot sul web richiede una voce collegata in **Voce**.
 

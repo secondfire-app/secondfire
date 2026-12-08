@@ -30,7 +30,12 @@ import {
   spokenMemory,
   withBotSpeech,
 } from "@rakazo/core";
-import { localDictationUnavailable, needsLocalVoice } from "@rakazo/koala-brand/voice";
+import {
+  localDictationLanguageDownloadable,
+  localDictationLanguageDownloading,
+  localDictationUnavailable,
+  needsLocalVoice,
+} from "@rakazo/koala-brand/voice";
 import { getGlobalBroadcastChannel } from "better-auth/client";
 import { useSyncExternalStore } from "react";
 import {
@@ -259,7 +264,11 @@ export function startCall(call: {
       if (heard.status === "idle") micOpen = false;
       set({
         caption: heard.error,
-        ...(heard.error === localDictationUnavailable ? { muted: true } : {}),
+        ...(heard.error === localDictationUnavailable ||
+        heard.error === localDictationLanguageDownloadable ||
+        heard.error === localDictationLanguageDownloading
+          ? { muted: true }
+          : {}),
       });
     }
   });

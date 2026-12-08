@@ -45,7 +45,8 @@ it.each([
   const local = vi.fn();
   const recorder = vi.fn();
   class Recognition {
-    static available = async () => (test.support ? "available" : "downloadable");
+    static available = async () =>
+      test.support ? "available" : test.incoming ? "downloading" : "downloadable";
     processLocally = false;
     start() {
       (this.processLocally ? local : remote)();
@@ -88,6 +89,11 @@ it.each([
   if (!test.support || test.desktop) {
     expect(dictation.state.status).toBe("idle");
     expect(getSnapshot()?.caption).toContain("solo sul dispositivo");
+    if (!test.desktop) {
+      expect(getSnapshot()?.caption).toContain(
+        test.incoming ? "download della lingua" : "Scarica la lingua",
+      );
+    }
     expect(getSnapshot()?.muted).toBe(true);
   }
 });

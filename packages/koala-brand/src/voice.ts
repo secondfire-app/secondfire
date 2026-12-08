@@ -4,6 +4,15 @@ export const localDictationUnavailable =
 export const localDictationPermissionDenied =
   "Consenti l’accesso al microfono e al riconoscimento vocale nelle impostazioni del dispositivo.";
 
+export const localDictationLanguageDownloadable =
+  "In questa chat la dettatura funziona solo sul dispositivo. Scarica la lingua per poter dettare.";
+
+export const localDictationLanguageDownloading =
+  "In questa chat la dettatura funziona solo sul dispositivo. Attendi che il download della lingua finisca e riprova.";
+
+export const localReadAloudUnavailable =
+  "In questa chat serve una voce disponibile sul dispositivo.";
+
 type ThreadVoice = { threadId: string; voiceLocalOnly?: boolean };
 
 /** Unavailable or mismatched classification may never enable a remote voice path. */

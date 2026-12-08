@@ -11,7 +11,11 @@ import {
   VOICE_RESPONSE_TIMEOUT_MS,
   withAbort,
 } from "@rakazo/core";
-import { localDictationUnavailable } from "@rakazo/koala-brand/voice";
+import {
+  localDictationLanguageDownloadable,
+  localDictationLanguageDownloading,
+  localDictationUnavailable,
+} from "@rakazo/koala-brand/voice";
 import { getActiveUiLocale } from "../locale/i18n.js";
 import { desktopBridge } from "../platform/desktop.js";
 import { selectedSpaceId, withSpaceHeaders } from "../query/rpc.js";
@@ -155,8 +159,11 @@ async function localSpeechRecognition(Ctor: SpeechRecognitionCtor | undefined, l
     if (!("processLocally" in rec)) return;
     if (rec instanceof DesktopSpeechRecognition) {
       if (!desktopBridge()?.speech?.startOnDevice) return;
-    } else if ((await Ctor.available?.({ langs: [lang], processLocally: true })) !== "available") {
-      return;
+    } else {
+      const availability = await Ctor.available?.({ langs: [lang], processLocally: true });
+      if (availability === "downloadable") return localDictationLanguageDownloadable;
+      if (availability === "downloading") return localDictationLanguageDownloading;
+      if (availability !== "available") return;
     }
     rec.lang = lang;
     rec.processLocally = true;
@@ -297,7 +304,7 @@ export class Dictation {
           recognitionLanguage(),
         );
         if (this.token !== mine) return;
-        if (recognition) {
+        if (recognition && typeof recognition !== "string") {
           this.listenWebSpeech(
             opts.mode,
             opts.endpointMs ?? ENDPOINT_SILENCE_MS,
@@ -307,7 +314,7 @@ export class Dictation {
             recognition,
           );
         } else {
-          this.set({ ...IDLE, error: localDictationUnavailable });
+          this.set({ ...IDLE, error: recognition ?? localDictationUnavailable });
         }
         return;
       }
