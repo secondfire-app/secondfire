@@ -2,7 +2,7 @@
 title: "Workspace — Koala Team"
 description: "Prodotto, rapporto con Koala Gateway, stato iniziale, archivio di design e decisioni del workspace."
 tags: [ wiki, workspace, overview ]
-updated_at: 2026-12-08T11:55:00Z
+updated_at: 2026-12-08T12:10:00Z
 ---
 
 # Koala Team
@@ -21,9 +21,9 @@ Il nucleo vive nel repository [koala-manager/koala-gateway](https://github.com/k
 
 ## Stato attuale
 
-Dal 13 novembre 2026 il prodotto si costruisce adattando una copia di Rakazo (Apache-2.0). Dal 7/12/2026 la copia in prova è il Koala nuovo, sui rami locali `koala-nuovo/unione-2` (il più avanti, `da41288bcb`), `koala-nuovo/unione-1` e `koala-nuovo/pilota`. Il fork di oggi, `f28c3ee2b` del 5/12, resta fermo come riferimento e non si unisce più. Il ramo `main` contiene impianto, wiki, design e piano. Il repository si chiamava `koala-manager/koala-manager` fino al 02/12/2026. Dove siamo oggi: [Stato](STATO.md) (la pagina del 4/12 è nel [rimando](compiti/2026-12-04-stato-fino-al-04-12.md); storia fino al 29/11 nell'[archivio](compiti/2026-11-29-stato-fino-al-29-11.md), fino al 20/11 nell'[archivio](compiti/2026-11-20-stato-fino-al-20-11.md)). Come è fatto e come si prova: [Koala nuovo](./koala-nuovo.md). Che cosa abbiamo imparato: [Lezioni](./lezioni.md). Che cosa è stato deciso e chiuso: [Diario](./log.md). Novità dal mondo, una sezione al giorno: [Ricerche](./ricerche.md), con i temi [inferenza protetta](./ricerche-inferenza-protetta.md), [embedding locali](./ricerche-embedding-locali.md) e [dati personali](./ricerche-dati-personali.md). Primi passi del 13 e 14 novembre: [Koala sul fork di Rakazo](./compiti/2026-11-13-koala-sul-fork.md).
+Dal 13 novembre 2026 il prodotto si costruisce adattando una copia di Rakazo (Apache-2.0). Dal 7/12/2026 la copia in prova è il Koala nuovo, sui rami locali `koala-nuovo/unione-2` (il più avanti, `da41288bcb`), `koala-nuovo/unione-1` e `koala-nuovo/pilota`. Il fork di oggi, `f28c3ee2b` del 5/12, resta fermo come riferimento e non si unisce più. Il ramo `main` contiene impianto, wiki, design e piano. Il repository si chiamava `koala-manager/koala-manager` fino al 02/12/2026. Dove siamo oggi: [Stato](STATO.md) (la pagina del 4/12 è nel [rimando](compiti/2026-12-04-stato-fino-al-04-12.md); storia fino al 29/11 nell'[archivio](compiti/2026-11-29-stato-fino-al-29-11.md), fino al 20/11 nell'[archivio](compiti/2026-11-20-stato-fino-al-20-11.md)). Come è fatto: [Koala nuovo](./koala-nuovo.md). Come si prova: [Come si prova](./come-si-prova.md). Indice delle cinque pagine: [Indice](./indice.md). Che cosa abbiamo imparato: [Lezioni](./lezioni.md). Che cosa è stato deciso e chiuso: [Diario](./log.md). Novità dal mondo, una sezione al giorno: [Ricerche](./ricerche.md), con i temi [inferenza protetta](./ricerche-inferenza-protetta.md), [embedding locali](./ricerche-embedding-locali.md) e [dati personali](./ricerche-dati-personali.md). Primi passi del 13 e 14 novembre: [Koala sul fork di Rakazo](./compiti/2026-11-13-koala-sul-fork.md).
 
-Come si prova il Koala nuovo: sull'indirizzo https://test.koalamanager.com, con dati inventati, seguendo `docs/koala-nuovo/guida-prova.md` del ramo `koala-nuovo/unione-2`. I passi e i limiti stanno in [Koala nuovo](./koala-nuovo.md). Il vecchio avvio dal ramo `matteoeusebi/koala-manager-fork` (Node 24, `corepack pnpm`, `README.md` sezione «Local development») vale solo per quel riferimento fermo.
+Come si prova il Koala nuovo: [Come si prova](./come-si-prova.md), sull'indirizzo https://test.koalamanager.com, con dati inventati. I clic stanno in `docs/koala-nuovo/guida-prova.md` del ramo `koala-nuovo/unione-2`. Il vecchio avvio dal ramo `matteoeusebi/koala-manager-fork` (Node 24, `corepack pnpm`, `README.md` sezione «Local development») vale solo per quel riferimento fermo.
 
 Storia: al 2026-11-05 l'impianto del repository è su `main` (PR #1, merge `78d7c4948293700389e052d7130c55a3eb29f129`). L'esplorazione grafica del 4 novembre è archiviata in `designs/`. I conteggi sono nella [scheda dell'impianto](compiti/2026-11-05-impianto.md). Il 12 e 13 novembre un primo tentativo su una base propria è arrivato a quattro passi ed è stato fermato: resta nel ramo `matteoeusebi/koala-manager-fase0-fondamenta`.
 
@@ -56,8 +56,10 @@ I PNG esportati restano fuori da git, nell'archivio `/Users/matteolavoro/orca/ar
 - [wiki/OVERVIEW.md](OVERVIEW.md): prodotto, stato, design e decisioni.
 - [Decisioni](decisioni.md): le parole e le decisioni dell'owner, con la fonte, e le regole in vigore.
 - [Scheda dell'impianto](compiti/2026-11-05-impianto.md): merge, revisione e residui del 2026-11-05.
+- [Indice](indice.md): le cinque pagine fisse.
+- [Come si prova](come-si-prova.md): Mac, server di prova e telefoni.
 - [Stato](STATO.md): che cosa è installato e che cosa manca.
-- [Koala nuovo](koala-nuovo.md): come è fatto e come si prova.
+- [Koala nuovo](koala-nuovo.md): come è fatta la copia pulita.
 - [designs/ai-manager-app/](../designs/ai-manager-app/): esplorazioni dell'app, rapporti, decisioni, evidenze, galleria e script di disegno.
 - [designs/ai-manager-dashboard/](../designs/ai-manager-dashboard/): sorgenti e script del cruscotto storico.
 - [.gitignore](../.gitignore): esclusioni per stato locale, ambiente, dipendenze, PNG esportati e metadati locali.

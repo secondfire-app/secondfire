@@ -4,7 +4,7 @@ description: Come è fatto il Koala nuovo, su quali rami sta, e come si prova.
 tags:
   - koala-nuovo
   - prova
-updated_at: 2026-12-08T11:55:00Z
+updated_at: 2026-12-08T12:10:00Z
 ---
 # Koala nuovo
 
@@ -42,8 +42,6 @@ L'indagine del 7/12 sulla separazione sta in `artifacts/koala-manager/separazion
 
 ## Come si prova
 
-Sul server di prova l'indirizzo è https://test.koalamanager.com. Solo dati inventati. I passi, dall'accesso fino a Officina, sono in `guida-prova.md` sul ramo `koala-nuovo/unione-2`. L'azienda di prova dei rapporti si chiama Studio Acero.
+I passi sul Mac, sul server di prova e sui telefoni stanno in [Come si prova](./come-si-prova.md). Sul server l'indirizzo è https://test.koalamanager.com. Solo dati inventati. L'azienda di prova dei rapporti si chiama Studio Acero.
 
 La voce del telefono e del browser (dettatura e lettura) è accesa. Computer, posta, messaggistica, fornitori esterni, telefonate e Johnny nel preset sono spenti. Un turno di prova usa il modello finto locale, non un fornitore vero.
-
-I pacchetti telefono del giro 6 sono costruiti. La prova su un iPhone vero usa l'account Apple gratuito, come in `telefoni.md`. Non è stata fatta su un dispositivo fisico. Manca anche il collegamento a Koala Gateway e la scelta dei fornitori veri: vedi [Stato](./STATO.md).
