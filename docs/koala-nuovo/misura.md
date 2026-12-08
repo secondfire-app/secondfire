@@ -325,3 +325,19 @@ Git ha unito **15 file** e ha lasciato **zero percorsi in conflitto** nell’ind
 | `packages/adapters/src/runs/turn/run-model.ts` | Tiene il rifiuto Koala per il modello di sistema e l’uso della politica di spazio nelle installazioni che lo consentono. |
 
 Il primo commit è arrivato 48 secondi dopo l’avvio del merge. Una sostituzione troppo estesa aveva troncato i tre sorgenti. La compilazione server lo ha rilevato e il commit locale è stato corretto prima dell’aggiornamento. Il confronto dopo le modifiche desktop conta **72 file originali**, **64 agganci al comportamento** e **8 file di supporto**. Sei file desktop sono tornati identici a `04f35e7ed1`. [Agganci](./agganci.md)
+
+
+## Quinta unione reale
+
+Base Koala `78c3365f72`, base comune `04f35e7ed1`. Il fetch del ramo `rakazo-ufficiale/main` ha portato la testa a `b0c8b84ae5`, **13 commit** oltre la base comune. Il tredicesimo è arrivato dopo la stima iniziale a 12. L’unione locale `f005de33bb` ha **4 file in conflitto**, contati con `git diff --name-only --diff-filter=U` subito dopo il merge. Nessun conflitto nel lockfile o nei cataloghi.
+
+| File in conflitto | Risoluzione |
+| --- | --- |
+| `apps/api/src/threads/thread-send.ts` | Verifica la destinazione mostrata prima di qualsiasi invio, incluso Johnny. Il controllo insegnamento riceve l’attore completo per distinguere la chat privata. |
+| `apps/web/src/pages/shell/composer/chat-composer-area.tsx` | Conserva la chiave della bozza per thread dell’originale e mostra lo stato Johnny sulla conversazione aperta. |
+| `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` | Conserva il rifiuto originale sul computer privato e il selettore del modello concesso in Koala. |
+| `packages/adapters/src/runs/assembly/run-routines.ts` | Usa la destinazione originale della routine, compreso il thread privato, e conserva il blocco Koala per le routine che sondano fonti. |
+
+`insieme-collaudo.sh unione-2` ha applicato **422 migrazioni** a PostgreSQL vuoto. Passate **53 prove mirate su 8 file** con `--maxWorkers=1`. Passato lo scenario insieme, inclusi concessione e rifiuto prima della chiamata al modello, isolamento di pratica e commercialista, squadra, memoria, consegna Johnny e pagine Chromium. PostgreSQL di questo scenario è stato fermato.
+
+Il collaudo in Compose ha rilevato che i pulsanti dei moduli Koala tipizzati `button` non inviavano la richiesta. Il commit `443e3280c` li rende pulsanti di invio nel componente condiviso. Dopo una nuova build, Chromium ha completato concessione, creazione di progetto e squadra, pratica, fonte e invito. I due container applicativi hanno superato la prova di rete isolata. [Guida di prova](./guida-prova.md) · [Inventario](./inventario-originale.md)

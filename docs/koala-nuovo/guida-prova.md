@@ -1,0 +1,93 @@
+# Provare Koala Team
+
+Apri [Koala Team di prova](https://test.koalamanager.com) quando l’operatore avrà installato il candidato. Usa solo dati inventati. In questa guida l’azienda è **Studio Acero**, la titolare è **Nora**, il membro è **Ada**, l’ospite è **Ivo** e la commercialista è **Elena**. Per cambiare persona usa una finestra in incognito o un profilo del browser separato.
+
+## 01 · Primo accesso
+
+Su un database vuoto l’operatore crea il primo account con il comando dell’originale `node dist/cli/bootstrap-owner.js` nel container API, passando in privato `OWNER_EMAIL` e `OWNER_PASSWORD`. La password deve avere almeno 16 caratteri. Usare il login applicativo del container. Non inserire password nel repository e non aprire le iscrizioni. [Installazione e comando completo](./passaggio.md)
+
+1. Su **Accedi a Koala Team**, compila **Email** e **Password** e premi **Accedi**.
+2. Entra nello spazio personale. Il primo accesso prepara il bot **Chief** nello spazio **Personal**. Prima della concessione del modello può comparire un errore del provider.
+3. Controlla che l’accesso anonimo mostri il modulo di login. Con posta spenta e iscrizioni chiuse il server non crea account pubblici né invia link di recupero.
+
+## 02 · Azienda e spazi
+
+1. Apri il menu del profilo in basso, entra nella voce con il nome dell’organizzazione corrente e scegli **Nuova organizzazione**.
+2. In **Crea organizzazione**, scrivi `Studio Acero` in **Nome** e premi **Crea**. Dovresti entrare nell’organizzazione appena creata.
+3. Nella barra laterale apri **Crea** (il **+**), poi **Nuovo spazio privato**. Crea **Interno Acero** e **Area ospiti** con **Crea spazio**.
+4. Passa da uno spazio all’altro dalla barra laterale. Un messaggio, un bot o una fonte di **Interno Acero** non devono apparire in **Area ospiti**.
+
+## 03 · Membro, ospite e commercialista senza posta
+
+Fai creare al gestore anche gli account di Ada, Ivo ed Elena con lo stesso comando, uno per indirizzo. Il comando inizializza il loro spazio personale e verifica l’account localmente. Consegna a ogni persona la sua password separatamente. L’account deve già esistere per usare un invito. [Account dell’originale](../self-host-accounts.md#set-up-a-team)
+
+1. Nel profilo apri **Impostazioni**, poi **Organizzazione**. Apri **Membri**, scrivi l’email di Ada e premi **Invita**. Con posta spenta il link viene copiato subito. Per copiarlo di nuovo apri **Azioni per ada@example.test** e scegli **Copia link di invito**.
+2. Nella finestra di Ada apri il link, accedi con la stessa email e premi **Unisciti**. La titolare deve vedere Ada in **Membri**. Il ruolo normale è **Membro**. Ogni account inizializzato dal comando si chiama **Account**. Per riconoscerlo, accedi come Ada, apri **Impostazioni**, poi **Generale**. In **Account** premi **Modifica**, scrivi `Ada` in **Nome** e premi **Salva**. Da titolare, passa il puntatore sulla riga **Interno Acero**, apri **Impostazioni per Interno Acero**, scegli **Invita** e seleziona Ada.
+3. Nelle impostazioni di **Area ospiti** scegli **Invita**, poi **Copia link di invito**. Fai aprire il link nella sessione di Ivo e premi **Unisciti**. Ivo deve vedere **Area ospiti** e i suoi spazi, senza entrare in **Interno Acero** o diventare membro dell’azienda. Il link di spazio vale una volta e scade dopo sette giorni.
+4. Lascia Elena fuori da azienda e spazi. La commercialista riceve il solo invito alla pratica del passo 09. È un accesso alla conversazione, senza promozione a un ruolo dell’azienda.
+
+## 04 · Bot e modello aziendale
+
+1. In **Interno Acero**, dal **+** scegli **Nuovo bot**. Scrivi il **Nome** e premi **Crea** per ognuno dei due bot, **Cedro** e **Olmo**. Il bot è l’agente che risponde in chat. Puoi rinominarlo dal suo pannello.
+2. Dal profilo apri **Modelli aziendali**. Apri **Nuova concessione**. Scegli **Modello** `cedro`, **Persona** `Ada` e **Agente** `Cedro`. Premi **Concedi modello**. Devono comparire due righe, una per la persona e una per l’agente. Per provare anche come titolare, ripeti per Nora.
+3. Nella sessione di Ada apri Cedro e scegli il modello dal compositore o dal pannello del bot. Scrivi `Rispondi con una frase di prova.` e invia. Il finto Cedro restituisce sempre **Risposta di prova di Cedro.** Il contenuto non misura comprensione, ragionamento o uso di strumenti.
+4. Apri Olmo e prova a usare lo stesso modello. Senza concessione all’agente il turno deve essere rifiutato, senza chiamare il modello. In chat compare **Il provider del modello ha restituito un errore.** In **Gestisci revoche** puoi togliere la concessione e riprovare con Cedro.
+
+## 05 · Chat, gruppi e privacy
+
+1. Apri Cedro e invia un secondo messaggio. Apri il menu di un messaggio e prova la risposta citata. Devi vedere il riferimento al messaggio scelto nel compositore.
+2. Dal **+** scegli **Nuova chat di gruppo**. Compila **Nome**, seleziona almeno due bot e premi **Crea gruppo**. Il gruppo deve comparire nello spazio. Per chiedere una risposta, menziona un bot concesso. Le risposte automatiche selezionate dal giudice a modello sono spente.
+3. Per la nuova funzione originale di chat privata, premi il nome del bot in alto, apri **Impostazioni** e trova **Conversazioni**. Scegli **Private per member** e conferma con **Make private**. Questi due comandi dell’originale sono ancora in inglese con lingua italiana. Quando il bot è privato, aprilo con Nora e Ada e scrivi due testi diversi. Ognuna deve ritrovare il proprio testo e la propria bozza. File, memoria e routine della chat privata non devono apparire nella chat dell’altra persona. Il computer privato e le app di messaggistica restano spenti.
+
+## 06 · Routine, file e pagine
+
+1. Clicca sul nome del bot in alto. In **Routine** apri **Nuova routine**. Inserisci **Nome** e **Istruzione**, poi **Aggiungi trigger**. Scegli **Secondo una pianificazione**, poi **Ogni giorno**. Imposta un orario di prova e premi **Salva**. Usa **Esegui ora**. L’esecuzione deve comparire nella cronologia e la risposta finta nella chat prevista. Le routine che sorvegliano fonti esterne non possono funzionare con questa configurazione.
+2. Nel compositore premi **Allega file** e scegli un file di testo inventato, per esempio `campione-acero.txt`, e invialo. Verifica che il file si apra dalla chat e resti dopo il ricaricamento. Dal profilo apri **Artefatti** e controlla che il file sia nello spazio corretto.
+3. Controlla le pagine e gli artefatti dallo spazio che li contiene. Un file o una pagina di un altro spazio deve restare fuori dalla vista. Il finto modello non crea una pagina né esegue azioni per costruire artefatti.
+
+## 07 · Livelli e approvazioni
+
+1. Apri **Livelli e approvazioni**. In **Livelli dei documenti**, scegli **Riservato** per `campione-acero.txt`. Da titolare attiva il blocco del modello per quel livello.
+2. Torna alla chat e prova a inviare il documento riservato. L’invio al modello deve essere rifiutato. Il file deve restare leggibile alle persone che ne hanno il diritto.
+3. Se appare **Richiedi invio**, prova una destinazione inventata fuori dall’elenco autorizzato dell’installazione. Il server deve rifiutarla. Con le uscite chiuse la prova non può dimostrare la consegna a un servizio esterno.
+
+## 08 · Progetti e squadre
+
+1. Dal profilo apri **Progetti**, poi **Nuovo progetto**. In **Nome** scrivi `Bilancio Acero` e premi **Crea progetto**. Il progetto deve essere selezionabile in **Progetto**.
+2. Scegli **Aggiungi una fonte di testo**. In **Titolo** scrivi `Calendario Acero`, in **Testo** scrivi `Il fascicolo di prova scade venerdì.`, seleziona **Privato** e premi **Aggiungi fonte**. Sotto **Fonti** apri il titolo e verifica che compaia il testo.
+3. Apri **Squadre**, poi **Nuova squadra**. In **Nome** scrivi `Conti Acero`, scegli **Cedro** come **Coordinatore**, seleziona **Olmo** in **Agenti della squadra** e premi **Crea squadra**. Espandi **Conti Acero**. Cedro deve risultare **Coordinatore**. Con **Assegna un ruolo**, scegli Olmo, scrivi `Controllo` e premi **Salva ruolo**.
+
+## 09 · Pratica con la commercialista e rifiuto all’ospite
+
+1. In **Pratiche** apri **Nuova conversazione**. Inserisci un **Nome** come `Chiusura Acero`, scegli **Pratica** in **Tipo di chat** e seleziona **Bilancio Acero** in **Progetto**. Premi **Apri chat**. Il nome deve comparire in **Conversazione**.
+2. In **Messaggio** scrivi un testo inventato e premi **Invia messaggio**. Con **Aggiungi una fonte di testo** prova una fonte **Privato**, poi una **Riservato**. La fonte privata ammessa deve apparire. La fonte riservata deve essere respinta per la chat con la commercialista.
+3. Apri **Inviti alla pratica**. In **Email dell’ospite** indica Elena e premi **Prepara invito**. Premi **Copia link di invito** e consegna il link a Elena.
+4. In incognito, accedi come Elena, apri il link e premi **Accetta invito alla pratica**. Deve vedere **Chiusura Acero**, i messaggi e le fonti condivise in quella pratica. Non deve vedere **Interno Acero**, le altre pratiche, le squadre o la memoria interna. Nella sessione di Nora l’invito deve risultare **Accettato**.
+5. Con Ivo, che non è stato invitato, apri lo stesso link. Deve apparire **Invito non disponibile.** I messaggi e le fonti di **Chiusura Acero** restano fuori dalla vista.
+6. Seleziona **Modello per la pratica** solo se serve una risposta dell’agente. Il modello richiede concessione e deve rispettare i livelli. **Chiedi all’agente** con il modello finto verifica il percorso di richiesta, senza misurare la qualità della risposta.
+
+## 10 · Memoria
+
+1. Torna a **Interno Acero**. Apri **Memoria** e **Nuovo foglio**. In **Titolo** scrivi `Calendario Acero`. In **Testo** scrivi `Il fascicolo di prova scade venerdì.` e premi **Salva**. Scrivi `fascicolo` in **Chiedi alla memoria** e premi **Cerca**. Apri **Calendario Acero · Foglio** sotto **Fonti** e confronta l’estratto con il testo salvato.
+2. Apri **Memoria** dallo spazio ospiti nella sessione di Ivo. Deve apparire **La memoria è riservata allo spazio.** e il testo interno resta fuori dalla vista. Il modello finto non dimostra l’affidabilità della ricerca per significato.
+3. In **Impostazioni memoria** verifica lo stato dello scrittore. Lascialo spento se vuoi una prova di sola lettura. Se lo abiliti, prova **Condividi un estratto** su una fonte ammessa e confronta il testo pubblicato con quello approvato. Le fonti private senza permesso non devono diventare comuni.
+
+## 11 · Aspetto, Guida e Novità
+
+1. Apri **Aspetto**. In **Tema** scegli **Scuro**, ricarica la pagina e verifica che il tema resti. Torna a **Chiaro** o **Sistema**.
+2. Scegli un **Agente**, cambia **Naso**, **Orecchie** o **Pelo**, premi **Salva aspetto** e ricarica. Devi ritrovare la scelta e vedere il disegno aggiornato.
+3. Apri **Guida**, usa **Cerca nella Guida** e apri un capitolo. Una parola senza corrispondenze deve mostrare **Nessun capitolo trovato.**
+4. Apri **Novità**, poi **Leggi la novità** se l’operatore ha caricato una voce finta. Senza voci compare **Nessuna novità pubblicata.**
+
+## 12 · Officina
+
+1. Con Johnny abilitato dall’operatore, premi **Officina**. Premi **Nuovo tavolo**, scrivi `Prova Acero` in **Nome del tavolo** e premi **Crea tavolo** lasciando **Solo Johnny**. Premi **Ho capito**, descrivi il rifiuto del documento riservato in **Messaggio al tavolo** e premi **Invia**.
+2. Il messaggio deve apparire nella conversazione. La risposta di Johnny richiede un account revisore e il ponte; il semplice modello finto non simula il revisore. Nello scenario insieme, con revisore finto, la richiesta si apre, viene presa in carico e torna nella chat. Il flusso non concede automaticamente accessi o modelli.
+
+## Esito del collaudo locale
+
+Chromium ha eseguito i passaggi con quattro sessioni separate e account inventati, dall’accesso fino al tavolo di Officina. La prova ha usato il preset di produzione Koala, lo stack Compose isolato e un modello finto su loopback. Le schermate numerate `01`–`13` sono in `$HOME/orca/artifacts/koala-manager/separazione-modifiche/guida/`. La correzione `443e3280c` ha ripristinato dal browser l’invio dei moduli di progetto, squadra, concessione, pratica e invito. Vedi anche la [misura dell’unione](./misura.md#quinta-unione-reale).
+
+Lo scenario insieme ha verificato il rifiuto del documento allegato prima della chiamata al modello e la risposta di Johnny tramite il ponte finto. La prova manuale ha verificato il livello e il suo interruttore, il rifiuto della fonte Riservata in pratica e l’invio al tavolo. Restano da provare la consegna autorizzata verso un servizio, le azioni generate da un modello reale, il ripristino delle revisioni e il test sui dispositivi fisici. Per installare i pacchetti, vedi [Telefoni](./telefoni.md).
+
+Per i servizi che restano spenti e le condizioni per abilitarli, vedi [Inventario dell’originale e del pilota](./inventario-originale.md).
