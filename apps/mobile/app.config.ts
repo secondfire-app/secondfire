@@ -203,7 +203,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       },
       plugins: result.plugins?.map((plugin) => {
-        if (!Array.isArray(plugin)) return plugin;
+        if (!Array.isArray(plugin) || plugin.length === 0) return plugin;
         const [name, options] = plugin;
         if (name === "expo-splash-screen")
           return [name, { ...options, image: `${assets}/splash-icon.png` }];
