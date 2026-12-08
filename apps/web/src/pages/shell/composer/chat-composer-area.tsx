@@ -7,9 +7,10 @@ import type {
   ThreadMessage,
   ThreadSnapshot,
 } from "@rakazo/contracts";
-import { messageAuthorName } from "@rakazo/core";
+import { chatThreadKey, messageAuthorName, shownBotThreadId } from "@rakazo/core";
 import type { ComponentProps } from "react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
+import { forwardComposerOffers } from "../../../lib/composer/composer-draft";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
 import { watchJohnny } from "../chat/watch-johnny";
 import type { Panel } from "../right-panel-state";
@@ -78,6 +79,12 @@ export function ChatComposerArea({
   setModelFocusRequest: (request: number) => void;
 }) {
   const { t } = useLingui();
+  const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;
+  // A bot that moves this person between its shared and private chats leaves each its own draft.
+  const draftKey = inGroup
+    ? chatKey
+    : chatThreadKey(chatKey, shownBotThreadId(active?.id, activeSnapshot, active?.threadId));
+  useEffect(() => forwardComposerOffers(chatKey, draftKey), [chatKey, draftKey]);
   if (!active && !activeGroup) return null;
   const { replyTarget } = composer;
   const authorOf = (message: ThreadMessage) =>
@@ -86,7 +93,6 @@ export function ChatComposerArea({
       bot: t`Bot`,
     });
   const replyTargetName = replyTarget ? authorOf(replyTarget) : undefined;
-  const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;
   const johnnySpaceId = space?.navLinks?.some(({ id }) => id === "koala-officina")
     ? space.spaceId
     : undefined;
@@ -109,8 +115,8 @@ export function ChatComposerArea({
         </div>
       ) : null}
       <Composer
-        key={chatKey}
-        draftKey={chatKey}
+        key={draftKey}
+        draftKey={draftKey}
         enterToSend={enterToSend}
         sendColors={sendColors}
         modelPicker={

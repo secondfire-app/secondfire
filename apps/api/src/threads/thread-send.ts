@@ -19,6 +19,7 @@ import { assertPilotFeatureAvailable } from "@rakazo/koala-pilot/runtime";
 import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import type { RouterDeps } from "../router.js";
 import { botsRunOwnModels, modelSetup } from "../routes/shared.js";
+import { assertShownThread } from "./chat-moved.js";
 import { isStopMessage } from "./thread-stop.js";
 import { takeoverReleaser } from "./thread-takeover.js";
 import {
@@ -32,6 +33,7 @@ export type UserSendInput = Parameters<typeof sendThreadMessage>[3] & {
   botId?: string;
   groupId?: string;
   nativeCalendarDeviceKey?: string;
+  expectedThreadId?: string;
 };
 
 /**
@@ -47,6 +49,7 @@ export async function sendAsUser(
 ) {
   if (isCallClientNonce(input.clientNonce)) assertPilotFeatureAvailable("voice");
   const target = await resolveThreadTarget(deps.prisma, actor, input);
+  assertShownThread(target, input.expectedThreadId);
   const chat = { kind: "native" as const, id: target.threadId };
   const johnny = await johnnyMessageKind(deps.prisma, actor, chat, input);
   const hasReferences = Boolean(
@@ -70,7 +73,7 @@ export async function sendAsUser(
     throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
   }
   if (target.kind === "bot" && !personCallOnly) {
-    await assertTeachingSendAllowed(deps.prisma, actor.spaceId, target.botId);
+    await assertTeachingSendAllowed(deps.prisma, actor, target.botId);
   }
   const confirmingImages = input.imageHandling === "confirm" && Boolean(input.artifactIds?.length);
   // Reuse the funding modelSetup resolved; a send never asks billing twice.
