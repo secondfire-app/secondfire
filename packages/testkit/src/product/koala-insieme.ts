@@ -157,6 +157,7 @@ try {
 
   const health = await (await fetch(`${apiOrigin}/internal/health`)).json();
   assert.equal(health.analytics, false);
+  assert.equal(health.messaging, false);
   assert.equal(health.partnerProgram, false);
   assert.deepEqual(health.integrations, []);
   for (const service of ["cloudAgent", "billing", "email"]) assert.equal(health[service], null);
@@ -395,10 +396,14 @@ try {
   );
 
   mkdirSync(screenshotDir, { recursive: true });
-  for (const [size, viewport, colorScheme] of [
+  const finalRound = phase.startsWith("giro1-finale");
+  const screenshotPrefix = phase.startsWith("giro1-") ? phase : `insieme-${phase}`;
+  const sizes = [
     ["computer", { width: 1280, height: 900 }, "light"],
     ["telefono", { width: 390, height: 844 }, "dark"],
-  ] as const) {
+    ...(finalRound ? [["telefono", { width: 390, height: 844 }, "light"] as const] : []),
+  ] as const;
+  for (const [size, viewport, colorScheme] of sizes) {
     const context = await sessionBrowser.newContext({
       storageState: await owner.context.storageState(),
       viewport,
@@ -430,7 +435,7 @@ try {
       );
       assert.deepEqual(errors, []);
       await page.screenshot({
-        path: join(screenshotDir, `insieme-${phase}-${name}-${size}-${colorScheme}.png`),
+        path: join(screenshotDir, `${screenshotPrefix}-${name}-${size}-${colorScheme}.png`),
         animations: "disabled",
       });
     }
@@ -443,18 +448,42 @@ try {
     await expect(page.getByText(newsTitle, { exact: true }).first()).toBeVisible();
     await capture("novita");
     await open("koala-aspetto");
+    if (size === "computer" && finalRound) {
+      const theme = page.getByRole("combobox", { name: "Tema" });
+      await theme.click();
+      await page.getByRole("option", { name: "Scuro", exact: true }).click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+      await page.reload();
+      await expect(theme).toHaveText("Scuro");
+      await theme.click();
+      await page.getByRole("option", { name: "Sistema", exact: true }).click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
+    }
     await page.getByRole("combobox", { name: "Naso" }).click();
-    await page.getByRole("option", { name: "Largo", exact: true }).click();
+    const nose = colorScheme === "light" ? "Largo" : "Lungo";
+    await page.getByRole("option", { name: nose, exact: true }).click();
     await page.getByRole("button", { name: "Salva aspetto" }).click();
     await expect(page.getByText("Aspetto salvato.")).toBeVisible();
     await page.reload();
-    await expect(page.getByRole("combobox", { name: "Naso" })).toHaveText("Largo");
+    await expect(page.getByRole("combobox", { name: "Naso" })).toHaveText(nose);
     await capture("aspetto");
     await open("koala-memoria");
     await page.getByRole("textbox", { name: "Chiedi alla memoria" }).fill(search.query);
     await page.getByRole("button", { name: "Cerca" }).click();
     await expect(page.getByText("Calendario Acero · Foglio", { exact: true })).toBeVisible();
     await capture("memoria");
+    if (size === "telefono" && finalRound) {
+      for (const [path, name, ready] of [
+        ["koala-models", "modelli", "Nuova concessione"],
+        ["koala-permissions", "livelli", "Livelli dei documenti"],
+        ["koala-projects", "progetti", "Nuovo progetto"],
+        ["koala-teams", "squadre", "Nuova squadra"],
+      ] as const) {
+        await open(path);
+        await expect(page.getByText(ready, { exact: true })).toBeVisible();
+        await capture(name);
+      }
+    }
     await open("koala-officina");
     await expect(page.getByRole("heading", { name: "Officina", exact: true })).toBeVisible();
     await capture("officina");

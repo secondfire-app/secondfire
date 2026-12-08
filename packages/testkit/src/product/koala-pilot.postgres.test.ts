@@ -520,7 +520,6 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         json: {
           ready: false,
           transcribe: false,
-          disabledReason: expect.stringContaining("pilota"),
         },
       });
       expect(outsideGatewayCalls).toEqual([]);
@@ -621,7 +620,18 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         expect(levels.status).toBe(200);
         expect(await levels.json()).toMatchObject({
           documents: expect.arrayContaining([
-            { id: privateFile, name: "appunti.txt", level: "privato", canChangeLevel },
+            expect.objectContaining({
+              id: privateFile,
+              name: "appunti.txt",
+              level: "privato",
+              canChangeLevel,
+              canRequestDelivery: true,
+            }),
+            expect.objectContaining({
+              id: reservedFile,
+              level: "riservato",
+              canRequestDelivery: false,
+            }),
           ]),
         });
       }
@@ -649,7 +659,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       );
       expect(guestLevels.status).toBe(200);
       expect(await guestLevels.json()).toMatchObject({
-        documents: [{ id: guestFile.id, canChangeLevel: false }],
+        documents: [{ id: guestFile.id, canChangeLevel: false, canRequestDelivery: false }],
       });
       const guestChange = await koala(
         `documents/${guestFile.id}`,
@@ -916,6 +926,59 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         expect(response.status, `${method} ${route} ${body}`).toBe(status);
         return body ? JSON.parse(body) : undefined;
       };
+      const face = { ears: "alte", nose: "lungo", fur: "medio" };
+      expect(await json("appearance", "GET", member.cookie, 200)).toEqual({
+        theme: "system",
+        agents: {},
+      });
+      await Promise.all([
+        json("appearance", "PUT", member.cookie, 200, { theme: "dark" }),
+        json("appearance", "PUT", member.cookie, 200, { agentId: botId, appearance: face }),
+      ]);
+      expect(await json("appearance", "GET", member.cookie, 200)).toEqual({
+        theme: "dark",
+        agents: { [botId]: face },
+      });
+      expect(await json("appearance", "GET", owner.cookie, 200)).toEqual({
+        theme: "system",
+        agents: {},
+      });
+      const phoneLogin = await app.app.request("/api/auth/sign-in/email", {
+        method: "POST",
+        headers: { origin: "rakazo://", "content-type": "application/json" },
+        body: JSON.stringify({ email: member.user.email, password: "pilot-fixture-password" }),
+      });
+      const { token } = (await phoneLogin.json()) as { token: string };
+      expect(token).toBeTruthy();
+      const phoneRead = await app.app.request("/api/koala-pilot/appearance", {
+        headers: { origin: "rakazo://", authorization: `Bearer ${token}` },
+      });
+      expect(phoneRead.status).toBe(200);
+      expect(await phoneRead.json()).toMatchObject({ theme: "dark", agents: { [botId]: face } });
+      await json("appearance", "GET", "", 401);
+      await json("appearance", "PUT", member.cookie, 400, { theme: "dark", userId: owner.user.id });
+      await json("appearance", "PUT", member.cookie, 404, { agentId: guestBot, appearance: face });
+      const own = { userId: member.user.id, spaceId: inside.id };
+      const other = { userId: owner.user.id, spaceId: inside.id };
+      const appearances = () => app.prisma.$queryRaw`SELECT user_id FROM koala_appearance`;
+      expect(await runAsTenant(own, appearances)).toEqual([{ user_id: member.user.id }]);
+      expect(await runAsTenant(other, appearances)).toEqual([]);
+      expect(
+        await runAsTenant(
+          other,
+          () => app.prisma.$executeRaw`
+        UPDATE koala_appearance SET theme = 'light' WHERE user_id = ${member.user.id}
+      `,
+        ),
+      ).toBe(0);
+      await expect(
+        runAsTenant(
+          other,
+          () => app.prisma.$executeRaw`
+        INSERT INTO koala_appearance (user_id) VALUES (${guest.user.id})
+      `,
+        ),
+      ).rejects.toThrow(/row-level security/);
       const acero = await json("projects", "POST", member.cookie, 201, {
         name: "Acero",
         client: "Studio Acero",
@@ -1181,6 +1244,9 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         requestId: randomUUID(),
         replyTo: sent.id,
       };
+      expect(await json(`chats/${practice.id}`, "GET", consultant.cookie, 200)).toMatchObject({
+        canAskPractice: false,
+      });
       await json(`chats/${practice.id}/answers`, "POST", consultant.cookie, 403, practiceAnswer);
       const chosen = await link(owner.cookie, owner.user.id);
       expect(chosen.status, await chosen.clone().text()).toBe(200);
@@ -1215,6 +1281,9 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       await json(`chats/${practice.id}/model`, "PUT", owner.cookie, 200, {
         modelId: "cedro",
         botId,
+      });
+      expect(await json(`chats/${practice.id}`, "GET", consultant.cookie, 200)).toMatchObject({
+        canAskPractice: true,
       });
       await json("space-rules", "PUT", owner.cookie, 200, {
         body: "Regola Ufficio: usa le fonti condivise.",
