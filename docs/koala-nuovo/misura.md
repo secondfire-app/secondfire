@@ -313,3 +313,15 @@ I log sono `giro1-unione.log` e `giro1-finale.log` negli artefatti `separazione-
 Il giro 2 parte da `241c71cdd6`. L’unione locale `32b426fded` ha per secondo genitore `2c7c7d4628`, un commit dopo `325c723efb`. Il commit conserva il collegamento al fornitore quando si riseleziona il modello corrente di un agente.
 
 Git ha unito **15 file** e ha lasciato **zero percorsi in conflitto** nell’indice. Lockfile e cataloghi sono rimasti identici. Il merge e il commit locale sono finiti nello stesso secondo.
+
+## Quarta unione reale
+
+`git fetch rakazo-ufficiale main` ha portato la base da `2c7c7d4628` a `04f35e7ed1`. Il nuovo commit cambia 137 file e introduce le politiche di spazio, con una migrazione additiva. La base Koala era `a031bfd273`. Il merge locale `d444d57fcb` ha **3 percorsi in conflitto**, contati nell’indice dopo `git merge --no-ff --no-commit`. Il lockfile e i cataloghi sono rimasti identici.
+
+| File in conflitto | Risoluzione |
+| --- | --- |
+| `apps/api/src/bots/bot-model-update.ts` | Mantiene l’identificativo dell’agente nel validatore Koala e il modello imposto dallo spazio quando presente. |
+| `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` | Conserva il controllo sulle concessioni a persona e agente e il blocco del modello previsto dalla politica di spazio. |
+| `packages/adapters/src/runs/turn/run-model.ts` | Tiene il rifiuto Koala per il modello di sistema e l’uso della politica di spazio nelle installazioni che lo consentono. |
+
+Il primo commit è arrivato 48 secondi dopo l’avvio del merge. Una sostituzione troppo estesa aveva troncato i tre sorgenti. La compilazione server lo ha rilevato e il commit locale è stato corretto prima dell’aggiornamento. Il confronto dopo le modifiche desktop conta **72 file originali**, **64 agganci al comportamento** e **8 file di supporto**. Sei file desktop sono tornati identici a `04f35e7ed1`. [Agganci](./agganci.md)
