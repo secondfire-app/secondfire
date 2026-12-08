@@ -121,10 +121,12 @@ final class Session {
     if result.isFinal { end() }
   }
 
-  func start(_ speech: SFSpeechRecognizer) {
+  func start(_ speech: SFSpeechRecognizer, localOnly: Bool) {
     request.shouldReportPartialResults = true
     // On-device keeps the audio on this Mac; languages without a local model use Apple's service.
-    if speech.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
+    let supportsLocal = speech.supportsOnDeviceRecognition
+    guard !localOnly || supportsLocal else { end(error: "language-not-supported") }
+    if supportsLocal { request.requiresOnDeviceRecognition = true }
     if #available(macOS 13, *) { request.addsPunctuation = true }
     let input = engine.inputNode
     let format = input.outputFormat(forBus: 0)
@@ -160,9 +162,11 @@ final class Session {
 }
 
 let arguments = CommandLine.arguments
-guard arguments.count == 2, let speech = recognizer(for: arguments[1]) else {
+let localOnly = arguments.count == 3 && arguments[2] == "--local-only"
+guard arguments.count == 2 || localOnly, let speech = recognizer(for: arguments[1]) else {
   end(error: "language-not-supported")
 }
+guard !localOnly || speech.supportsOnDeviceRecognition else { end(error: "language-not-supported") }
 guard speech.isAvailable else { end(error: "service-not-allowed") }
 
 let session = Session()
@@ -176,7 +180,7 @@ authorizeSpeech { speechAllowed in
   guard speechAllowed else { end(error: "not-allowed") }
   authorizeMicrophone { microphoneAllowed in
     guard microphoneAllowed else { end(error: "not-allowed") }
-    DispatchQueue.main.async { session.start(speech) }
+    DispatchQueue.main.async { session.start(speech, localOnly: localOnly) }
   }
 }
 dispatchMain()

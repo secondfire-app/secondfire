@@ -86,6 +86,13 @@ describe("desktop system speech", () => {
     ]);
   });
 
+  it("passes the local-only requirement to the native helper", () => {
+    const { event, speech, spawn } = setup();
+    expect(speech.start(event, "it-IT", 7, true)).toBe(true);
+    expect(spawn).toHaveBeenCalledWith("it-IT", true);
+    speech.abort(event, 7);
+  });
+
   it("refuses odd languages and sessions", () => {
     const { event, speech, spawn } = setup();
     for (const language of [

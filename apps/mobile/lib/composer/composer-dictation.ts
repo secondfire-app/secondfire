@@ -5,6 +5,7 @@ import {
   requestDeadline,
   VOICE_RESPONSE_TIMEOUT_MS,
 } from "@rakazo/core";
+import { localDictationUnavailable, needsLocalVoice } from "@rakazo/koala-brand/voice";
 import { useNavigation, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState } from "react-native";
@@ -159,6 +160,18 @@ export function useComposerDictation({
   }
 
   async function start(mine: Session) {
+    const localOnly =
+      process.env.EXPO_PUBLIC_KOALA_PILOT === "1" &&
+      (!target ||
+        (await needsLocalVoice(
+          () => rpc("threads/get", target, { signal: mine.cancel.signal }),
+          threadId,
+        )));
+    if (session.current !== mine) return;
+    if (localOnly) {
+      await listenOnDevice(mine, true);
+      return;
+    }
     const plan = await resolveVoiceCallPlan(
       {
         loadDeviceVoiceEnabled,
@@ -243,9 +256,16 @@ export function useComposerDictation({
       mine.afterWords?.();
       return;
     }
+    await listenOnDevice(mine, false);
+  }
+
+  async function listenOnDevice(mine: Session, localOnly: boolean) {
     const lang = recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
-    // The plan above already asked for speech recognition, so the microphone is next.
-    if (!(await goLive(mine))) return;
+    // The original plan has already obtained permission. Local-only checks support first.
+    if (!localOnly && !(await goLive(mine))) return;
+    const localUnavailable = () => {
+      if (end(mine)) Alert.alert(t`Could not dictate`, localDictationUnavailable);
+    };
     // A stop tap while the recognizer is still loading lands once it has started.
     let stopRequested = false;
     mine.finish = () => {
@@ -254,6 +274,16 @@ export function useComposerDictation({
     };
     await dictation.listen({
       lang,
+      ...(localOnly
+        ? {
+            localOnly,
+            beforeLocalStart: async () => {
+              await microphonePermission(mine.cancel.signal);
+              return goLive(mine);
+            },
+            onLocalUnavailable: localUnavailable,
+          }
+        : {}),
       endpointMs: DICTATION_PAUSE_MS,
       signal: mine.cancel.signal,
       onInterim: (text) => {
@@ -267,6 +297,10 @@ export function useComposerDictation({
       },
       // Hearing nothing is not an error; a recognizer that broke is.
       onGiveUp: (reason) => {
+        if (localOnly && reason === "failed") {
+          localUnavailable();
+          return;
+        }
         if (!end(mine)) return;
         if (reason === "failed") Alert.alert(t`Could not dictate`, t`Try again.`);
         else mine.afterWords?.();

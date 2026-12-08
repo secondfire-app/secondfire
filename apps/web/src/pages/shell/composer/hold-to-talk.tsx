@@ -23,11 +23,13 @@ type Recording = { locked: boolean; startedAt: number } | null;
 export function useHoldToTalk({
   transcribe,
   threadId,
+  localOnly,
   disabled,
   onText,
 }: {
   transcribe?: boolean;
   threadId?: string;
+  localOnly?: () => Promise<boolean>;
   disabled?: boolean;
   onText: (text: string) => void;
 }) {
@@ -90,10 +92,11 @@ export function useHoldToTalk({
         mode: "hold",
         transcribe,
         threadId,
+        localOnly,
         onFinal: (text) => onTextRef.current(text),
       });
     },
-    [transcribe, threadId],
+    [transcribe, threadId, localOnly],
   );
 
   const submit = useCallback(() => {

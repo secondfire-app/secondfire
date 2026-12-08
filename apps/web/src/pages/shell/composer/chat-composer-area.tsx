@@ -8,10 +8,12 @@ import type {
   ThreadSnapshot,
 } from "@rakazo/contracts";
 import { chatThreadKey, messageAuthorName, shownBotThreadId } from "@rakazo/core";
+import { needsLocalVoice } from "@rakazo/koala-brand/voice";
 import type { ComponentProps } from "react";
 import { lazy, Suspense, useEffect } from "react";
 import { forwardComposerOffers } from "../../../lib/composer/composer-draft";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
+import { createSpaceRpc } from "../../../lib/query/rpc";
 import { watchJohnny } from "../chat/watch-johnny";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
@@ -119,6 +121,15 @@ export function ChatComposerArea({
         key={draftKey}
         draftKey={draftKey}
         threadId={threadId}
+        loadDictationLocalOnly={
+          import.meta.env.KOALA_PILOT
+            ? () =>
+                needsLocalVoice(
+                  () => createSpaceRpc(space?.spaceId ?? null).threads.get(artifactTarget),
+                  threadId,
+                )
+            : undefined
+        }
         enterToSend={enterToSend}
         sendColors={sendColors}
         modelPicker={

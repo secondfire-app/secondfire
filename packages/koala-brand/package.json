@@ -11,6 +11,7 @@
     "./web": "./src/web.tsx",
     "./mark.svg": "./assets/koala-logo.svg",
     "./guide": "./src/guide.ts",
+    "./voice": "./src/voice.ts",
     "./mobile-mark.png": "./assets/mobile/app-mark.png"
   },
   "dependencies": {

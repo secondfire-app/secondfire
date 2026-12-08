@@ -889,11 +889,14 @@ app.whenReady().then(async () => {
     const helper = app.isPackaged
       ? path.join(process.resourcesPath, "speech", "rakazo-speech")
       : path.join(app.getAppPath(), "build", "speech", "rakazo-speech");
-    const speech = createSystemSpeech(permissionTarget, (language) =>
-      spawn(helper, [language], { stdio: "pipe" }),
+    const speech = createSystemSpeech(permissionTarget, (language, localOnly) =>
+      spawn(helper, localOnly ? [language, "--local-only"] : [language], { stdio: "pipe" }),
     );
     handleIpc("desktop.speech.start", (event, language, session) =>
       speech.start(event, language, session),
+    );
+    handleIpc("desktop.speech.startOnDevice", (event, language, session) =>
+      speech.start(event, language, session, true),
     );
     handleIpc("desktop.speech.stop", (event, session) => speech.stop(event, session));
     handleIpc("desktop.speech.abort", (event, session) => speech.abort(event, session));

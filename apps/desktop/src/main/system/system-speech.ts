@@ -35,7 +35,7 @@ type Listening = {
  */
 export function createSystemSpeech(
   getTarget: () => AppTarget | null,
-  spawnRecognizer: (language: string) => ChildProcessWithoutNullStreams,
+  spawnRecognizer: (language: string, localOnly?: true) => ChildProcessWithoutNullStreams,
 ) {
   let active: Listening | null = null;
   // Calls restart the recognizer at every pause, so each window is watched once, not per session.
@@ -52,7 +52,7 @@ export function createSystemSpeech(
   }
 
   return {
-    start(event: InvokeEvent, language: unknown, session: unknown): boolean {
+    start(event: InvokeEvent, language: unknown, session: unknown, localOnly?: true): boolean {
       if (
         !secureHttpOrigin(getTarget()?.url) ||
         // Language tags only: the value becomes the recognizer's argument.
@@ -76,7 +76,7 @@ export function createSystemSpeech(
       };
       let child: ChildProcessWithoutNullStreams;
       try {
-        child = spawnRecognizer(language);
+        child = localOnly ? spawnRecognizer(language, true) : spawnRecognizer(language);
       } catch {
         // Reported after the page learns the session started, like a recognizer failure.
         setImmediate(() => end("service-not-allowed"));

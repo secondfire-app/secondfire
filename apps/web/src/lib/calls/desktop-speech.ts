@@ -10,6 +10,7 @@ let sessions = 0;
 export class DesktopSpeechRecognition {
   continuous = true;
   interimResults = true;
+  processLocally = false;
   lang = "";
   onresult:
     | ((event: { resultIndex: number; results: SpeechRecognitionResultList }) => void)
@@ -21,7 +22,8 @@ export class DesktopSpeechRecognition {
 
   start() {
     const speech = desktopBridge()?.speech;
-    if (!speech) throw new Error("System speech recognition is unavailable.");
+    const start = this.processLocally ? speech?.startOnDevice : speech?.start;
+    if (!speech || !start) throw new Error("System speech recognition is unavailable.");
     if (this.session) throw new Error("Speech recognition has already started.");
     const session = ++sessions;
     this.session = session;
@@ -42,7 +44,7 @@ export class DesktopSpeechRecognition {
       handle({ session, type: "error", error: "service-not-allowed" });
       handle({ session, type: "end" });
     };
-    speech.start(this.lang, session).then((started) => {
+    start(this.lang, session).then((started) => {
       if (!started) refused();
     }, refused);
   }

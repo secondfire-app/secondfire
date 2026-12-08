@@ -252,10 +252,12 @@ describe("desktop preload bridge", () => {
     const speech = bridge.speech!;
 
     await speech.start("es-CL", 3);
+    await speech.startOnDevice?.("it-IT", 4);
     await speech.stop(3);
     await speech.abort(3);
     expect(invoke.mock.calls).toEqual([
       ["desktop.speech.start", "es-CL", 3],
+      ["desktop.speech.startOnDevice", "it-IT", 4],
       ["desktop.speech.stop", 3],
       ["desktop.speech.abort", 3],
     ]);

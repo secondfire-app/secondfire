@@ -11,6 +11,7 @@ import {
   VOICE_RESPONSE_TIMEOUT_MS,
   withAbort,
 } from "@rakazo/core";
+import { localDictationUnavailable } from "@rakazo/koala-brand/voice";
 import { getActiveUiLocale } from "../locale/i18n.js";
 import { desktopBridge } from "../platform/desktop.js";
 import { selectedSpaceId, withSpaceHeaders } from "../query/rpc.js";
@@ -26,9 +27,13 @@ export type DictationSnapshot = {
   error?: string;
 };
 
-type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+type SpeechRecognitionCtor = {
+  new (): SpeechRecognitionLike;
+  available?: (options: { langs: string[]; processLocally: true }) => Promise<string>;
+};
 
 interface SpeechRecognitionLike {
+  processLocally?: boolean;
   continuous: boolean;
   interimResults: boolean;
   lang: string;
@@ -143,6 +148,24 @@ function speechRecognitionCtor(): SpeechRecognitionCtor | undefined {
   return host.SpeechRecognition ?? host.webkitSpeechRecognition;
 }
 
+async function localSpeechRecognition(Ctor: SpeechRecognitionCtor | undefined, lang: string) {
+  if (!Ctor) return;
+  try {
+    const rec = new Ctor();
+    if (!("processLocally" in rec)) return;
+    if (rec instanceof DesktopSpeechRecognition) {
+      if (!desktopBridge()?.speech?.startOnDevice) return;
+    } else if ((await Ctor.available?.({ langs: [lang], processLocally: true })) !== "available") {
+      return;
+    }
+    rec.lang = lang;
+    rec.processLocally = true;
+    return rec;
+  } catch {
+    return undefined;
+  }
+}
+
 function audioContextCtor(): (new () => AudioContext) | undefined {
   if (typeof AudioContext === "function") return AudioContext;
   if (typeof window === "undefined") return undefined;
@@ -244,6 +267,7 @@ export class Dictation {
     mode: DictationMode;
     callId?: string;
     threadId?: string;
+    localOnly?: () => Promise<boolean>;
     transcribe?: boolean;
     autoLanguage?: boolean;
     endpointMs?: number;
@@ -264,6 +288,30 @@ export class Dictation {
     this.onFinal = opts.onFinal;
     this.mode = opts.mode;
     this.set({ status: "listening", transcript: "" });
+    if (opts.localOnly) {
+      const localOnly = await opts.localOnly();
+      if (this.token !== mine) return;
+      if (localOnly) {
+        const recognition = await localSpeechRecognition(
+          speechRecognitionCtor(),
+          recognitionLanguage(),
+        );
+        if (this.token !== mine) return;
+        if (recognition) {
+          this.listenWebSpeech(
+            opts.mode,
+            opts.endpointMs ?? ENDPOINT_SILENCE_MS,
+            mine,
+            false,
+            spaceId,
+            recognition,
+          );
+        } else {
+          this.set({ ...IDLE, error: localDictationUnavailable });
+        }
+        return;
+      }
+    }
     const transcribe = Boolean(opts.transcribe);
     // Desktop system speech is a fallback for an unconfigured transcription provider.
     // An unknown capability is not a refusal: a device whose browser cannot hold the
@@ -300,14 +348,15 @@ export class Dictation {
     mine: number,
     transcribe: boolean,
     spaceId: string | null,
+    localRecognition?: SpeechRecognitionLike,
   ) {
     const Ctor = speechRecognitionCtor();
-    if (!Ctor) return;
-    const rec = new Ctor();
+    const rec = localRecognition ?? (Ctor ? new Ctor() : null);
+    if (!rec) return;
     let live = true;
     rec.continuous = true;
     rec.interimResults = true;
-    rec.lang = recognitionLanguage();
+    if (!localRecognition) rec.lang = recognitionLanguage();
     // Chrome numbers results per session, so a restart starts over: keep the earlier text.
     let carried = "";
     let sessionStartedAt = Date.now();
@@ -348,15 +397,18 @@ export class Dictation {
       }
       live = false;
       const code = event.error;
+      if (localRecognition) this.releaseRecognition(rec);
       this.set({
         ...IDLE,
         error:
           // macOS asks only once; after a refusal, only System Settings can allow it again.
-          code === "not-allowed" && desktopBridge()?.speech
-            ? t`Allow Rakazo to use Speech Recognition and the microphone in System Settings.`
-            : code
-              ? t`Dictation failed: ${code}`
-              : t`Dictation failed.`,
+          localRecognition && code !== "not-allowed"
+            ? localDictationUnavailable
+            : code === "not-allowed" && desktopBridge()?.speech
+              ? t`Allow Rakazo to use Speech Recognition and the microphone in System Settings.`
+              : code
+                ? t`Dictation failed: ${code}`
+                : t`Dictation failed.`,
       });
     };
     rec.onend = () => {
@@ -418,7 +470,10 @@ export class Dictation {
       }
       live = false;
       this.releaseRecognition(rec);
-      this.set({ ...IDLE, error: t`Dictation failed.` });
+      this.set({
+        ...IDLE,
+        error: localRecognition ? localDictationUnavailable : t`Dictation failed.`,
+      });
     }
   }
 

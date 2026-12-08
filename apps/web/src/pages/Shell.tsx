@@ -246,12 +246,18 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
       roster: rosterSignals,
     },
   );
-  const { speakingMessageId, speakMessage, callHoldsSpeaker } = useReadAloud({
+  const { speakingMessageId, speakMessage, callHoldsSpeaker, browserVoiceReady } = useReadAloud({
     active,
     snapshot,
     callBotId: call?.botId,
     activeBotId,
     openVoiceSettings: () => openSettings("voice"),
+    serverVoiceReady: voiceStatus?.ready,
+    loadVoiceThread: groupId
+      ? () => rpc.threads.get({ groupId })
+      : active
+        ? () => rpc.threads.get({ botId: active.id })
+        : undefined,
   });
   const read = useChatRead({ rpc, active, groupId, activeGroup, setBots, setGroups });
   // A chat that wakes while it is open is already seen: read it, which ends the snooze.
@@ -827,7 +833,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
             onRefresh={refreshActiveThread}
             onBotChanged={refreshBots}
             onAddRoutine={addSkillRoutine}
-            voiceReady={Boolean(voiceStatus?.ready)}
+            voiceReady={Boolean(voiceStatus?.ready) || browserVoiceReady}
             speakingMessageId={speakingMessageId}
             callHoldsSpeaker={callHoldsSpeaker}
             onSpeak={speakMessage}

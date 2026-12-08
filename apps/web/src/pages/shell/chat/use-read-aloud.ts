@@ -5,6 +5,7 @@ import { toast } from "@rakazo/ui-web";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { speaker, voiceNotReadyText } from "../../../lib/calls/tts";
+import { useBrowserReadAloud } from "./use-browser-read-aloud";
 
 const READ_ALOUD_TOAST = "read-aloud-error";
 
@@ -38,12 +39,16 @@ export function useReadAloud({
   callBotId,
   activeBotId,
   openVoiceSettings,
+  serverVoiceReady,
+  loadVoiceThread,
 }: {
   active: Bot | undefined;
   snapshot: ThreadSnapshot | null;
   callBotId: string | undefined;
   activeBotId: RefObject<string | undefined>;
   openVoiceSettings: () => void;
+  serverVoiceReady?: boolean;
+  loadVoiceThread?: () => Promise<ThreadSnapshot>;
 }) {
   const openVoiceSettingsRef = useRef(openVoiceSettings);
   openVoiceSettingsRef.current = openVoiceSettings;
@@ -55,6 +60,14 @@ export function useReadAloud({
     [],
   );
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  const browser = useBrowserReadAloud({
+    enabled: Boolean(import.meta.env.KOALA_PILOT) && serverVoiceReady === false,
+    blocked: callBotId !== undefined || speakingMessageId !== null,
+    snapshot,
+    loadVoiceThread,
+  });
+  const browserRef = useRef(browser);
+  browserRef.current = browser;
   const autoSpoken = useRef<string | null>(null);
   const autoSpokenBotId = useRef<string | null>(null);
 
@@ -107,6 +120,11 @@ export function useReadAloud({
   const threadIdRef = useRef(snapshot?.threadId);
   threadIdRef.current = snapshot?.threadId;
   const speakMessage = useCallback((message: ThreadMessage) => {
+    const browserVoice = browserRef.current;
+    if (browserVoice.messageId === message.id) {
+      browserVoice.stop();
+      return;
+    }
     if (speakingMessageIdRef.current === message.id) {
       speaker.stop();
       return;
@@ -114,6 +132,10 @@ export function useReadAloud({
     // An active call owns the speaker; a manual read must not cut into it.
     if (callBotIdRef.current !== undefined) return;
     const text = speechFromBlocks(message.blocks);
+    if (browserVoice.enabled) {
+      if (text) void browserVoice.speak(text, message.id);
+      return;
+    }
     const id = message.botId ?? activeBotId.current;
     if (text && id)
       readAloud(
@@ -123,5 +145,10 @@ export function useReadAloud({
       );
   }, []);
 
-  return { speakingMessageId, speakMessage, callHoldsSpeaker: callBotId !== undefined };
+  return {
+    speakingMessageId: speakingMessageId ?? browser.messageId,
+    browserVoiceReady: browser.available,
+    speakMessage,
+    callHoldsSpeaker: callBotId !== undefined,
+  };
 }

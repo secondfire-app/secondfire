@@ -93,6 +93,8 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
         speech: {
           start: (language, session) =>
             ipcRenderer.invoke("desktop.speech.start", language, session),
+          startOnDevice: (language, session) =>
+            ipcRenderer.invoke("desktop.speech.startOnDevice", language, session),
           stop: (session) => ipcRenderer.invoke("desktop.speech.stop", session),
           abort: (session) => ipcRenderer.invoke("desktop.speech.abort", session),
           onEvent: (listener) => {

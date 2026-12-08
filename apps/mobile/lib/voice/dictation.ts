@@ -13,6 +13,7 @@ import {
 } from "@rakazo/core";
 import { Platform } from "react-native";
 import { reportMobileError } from "../platform/monitoring";
+import { onDeviceLanguage } from "./on-device-language";
 
 /** Quiet gap that ends an utterance. A natural breath is well under it, a finished turn well over. */
 export const ENDPOINT_SILENCE_MS = 1_200;
@@ -59,6 +60,7 @@ export type SpeechRecognizer = {
     lang: string;
     interimResults: boolean;
     continuous: boolean;
+    requiresOnDeviceRecognition?: true;
     iosCategory?: AudioSession;
     volumeChangeEventOptions?: { enabled: boolean; intervalMillis: number };
   }): void;
@@ -66,8 +68,13 @@ export type SpeechRecognizer = {
   stop(): void;
   abort(): void;
   isRecognitionAvailable(): boolean;
+  supportsOnDeviceRecognition?(): boolean;
+  supportsRequiredOnDeviceRecognition?(lang: string): boolean;
   requestPermissionsAsync(): Promise<{ granted: boolean }>;
-  getSupportedLocales(options: Record<string, never>): Promise<{ locales: string[] }>;
+  getSupportedLocales(options: Record<string, never>): Promise<{
+    locales: string[];
+    installedLocales?: string[];
+  }>;
   addListener<Event extends keyof DictationEventMap>(
     event: Event,
     listener: (payload: DictationEventMap[Event]) => void,
@@ -77,6 +84,7 @@ export type SpeechRecognizer = {
 type Session = {
   recognizer: SpeechRecognizer;
   lang: string;
+  localOnly?: boolean;
   call: boolean;
   onInterim?: (text: string) => void;
   onFinal: (text: string) => void;
@@ -194,13 +202,26 @@ export async function listen(opts: {
   lang?: string;
   endpointMs?: number;
   call?: boolean;
+  localOnly?: boolean;
+  beforeLocalStart?: () => Promise<boolean>;
+  onLocalUnavailable?: () => void;
 }): Promise<void> {
   // A cancelled request can arrive after a newer session started; it must not stop that one.
   if (opts.signal?.aborted) return;
   stop();
   const mine = token;
   const recognizer = await load();
-  const lang = supportedSpeechTag(opts.lang || "en-US", await supportedLocales(recognizer));
+  let lang = supportedSpeechTag(opts.lang || "en-US", await supportedLocales(recognizer));
+  if (opts.localOnly) {
+    const localLang = await onDeviceLanguage(recognizer, lang);
+    if (token !== mine || opts.signal?.aborted) return;
+    if (!localLang) {
+      opts.onLocalUnavailable?.();
+      return;
+    }
+    lang = localLang;
+    if (opts.beforeLocalStart && !(await opts.beforeLocalStart())) return;
+  }
   // A hang-up or a newer session landed while the native module was loading.
   if (token !== mine) return;
   // A signal aborted during loading never fires the listener added below, so check it here.
@@ -208,6 +229,7 @@ export async function listen(opts: {
   const session: Session = {
     recognizer,
     lang,
+    localOnly: opts.localOnly,
     call: opts.call ?? false,
     onInterim: opts.onInterim,
     onFinal: opts.onFinal,
@@ -296,6 +318,7 @@ function start(session: Session): void {
     lang: session.lang,
     interimResults: true,
     continuous: true,
+    ...(session.localOnly ? { requiresOnDeviceRecognition: true } : {}),
     ...(session.onLevel
       ? { volumeChangeEventOptions: { enabled: true, intervalMillis: LEVEL_INTERVAL_MS } }
       : {}),

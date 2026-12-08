@@ -1,0 +1,60 @@
+diff --git a/ios/ExpoSpeechRecognitionModule.swift b/ios/ExpoSpeechRecognitionModule.swift
+--- a/ios/ExpoSpeechRecognitionModule.swift
++++ b/ios/ExpoSpeechRecognitionModule.swift
+@@ -354,6 +354,13 @@
+       return recognizer?.supportsOnDeviceRecognition ?? false
+     }
+ 
++    Function("supportsRequiredOnDeviceRecognition") { (language: String) -> Bool in
++      guard let locale = resolveLocale(localeIdentifier: language),
++        let recognizer = SFSpeechRecognizer(locale: locale)
++      else { return false }
++      return recognizer.supportsOnDeviceRecognition
++    }
++
+     Function("supportsRecording") { () -> Bool in
+       return true
+     }
+diff --git a/ios/ExpoSpeechRecognizer.swift b/ios/ExpoSpeechRecognizer.swift
+--- a/ios/ExpoSpeechRecognizer.swift
++++ b/ios/ExpoSpeechRecognizer.swift
+@@ -221,11 +221,14 @@
+       return
+     }
+ 
++    guard !options.requiresOnDeviceRecognition || recognizer.supportsOnDeviceRecognition else {
++      errorHandler(RecognizerError.recognizerIsUnavailable)
++      reset(andEmitEnd: true)
++      return
++    }
++
+     do {
+-      let request = Self.prepareRequest(
+-        options: options,
+-        recognizer: recognizer
+-      )
++      let request = Self.prepareRequest(options: options)
+       self.request = request
+       let isSourcedFromFile = options.audioSource?.uri != nil
+ 
+@@ -575,8 +578,7 @@
+   }
+ 
+   private static func prepareRequest(
+-    options: SpeechRecognitionOptions,
+-    recognizer: SFSpeechRecognizer
++    options: SpeechRecognitionOptions
+   ) -> SFSpeechRecognitionRequest {
+     let request = SFSpeechAudioBufferRecognitionRequest()
+ 
+@@ -585,9 +587,7 @@
+     // These won't get emitted to the user, however
+     request.shouldReportPartialResults = options.interimResults || !options.continuous
+ 
+-    if recognizer.supportsOnDeviceRecognition {
+-      request.requiresOnDeviceRecognition = options.requiresOnDeviceRecognition
+-    }
++    request.requiresOnDeviceRecognition = options.requiresOnDeviceRecognition
+ 
+     if let taskHint = options.iosTaskHint {
+       request.taskHint = taskHint.sfSpeechRecognitionTaskHint

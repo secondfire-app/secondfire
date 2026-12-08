@@ -8,6 +8,8 @@ import {
 } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { botRunStatuses, isPrivateBot, memberComputerScopeKey, spaceIsShared } from "@rakazo/db";
+import { pilotThreadVoiceFields } from "@rakazo/koala-pilot/data-levels";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { resolveComputerWork, toComputerStatus } from "../computers/computer-status.js";
 import { THREAD_MESSAGE_PAGE_SIZE } from "../routes/shared.js";
 import { loadMessagePage } from "./thread-message-pages.js";
@@ -15,6 +17,19 @@ import { findRetryableReplySource } from "./thread-retry.js";
 import type { ThreadTarget } from "./thread-target.js";
 
 export async function threadSnapshot(
+  deps: { prisma: PrismaClient },
+  target: ThreadTarget,
+  viewerId?: string,
+): Promise<ThreadSnapshot> {
+  const snapshot = await loadThreadSnapshot(deps, target, viewerId);
+  const voice = await bestEffort(
+    "classify thread for voice",
+    pilotThreadVoiceFields(deps.prisma, target.threadId),
+  );
+  return voice ? { ...snapshot, ...voice } : snapshot;
+}
+
+async function loadThreadSnapshot(
   deps: { prisma: PrismaClient },
   target: ThreadTarget,
   viewerId?: string,

@@ -117,6 +117,11 @@ export async function pilotRunHasRestrictedData(prisma: PrismaClient, request: R
   return pilotEnabled() && (await pilotRunDataLevel(prisma, request)) === "riservato";
 }
 
+export async function pilotThreadVoiceFields(prisma: PrismaClient, threadId: string) {
+  if (!pilotEnabled()) return {};
+  return { voiceLocalOnly: await pilotRunHasRestrictedData(prisma, { threadId }) };
+}
+
 export async function assertPilotThreadExportAllowed(
   prisma: PrismaClient,
   actor: PilotActor,

@@ -5,8 +5,10 @@ import { deferred } from "@rakazo/core/test-async";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
+import { Alert } from "react-native";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { rpc } from "../api/api";
+import * as dictation from "../voice/dictation";
 
 const app = vi.hoisted(() => ({
   appState: new Set<(state: string) => void>(),
@@ -82,9 +84,10 @@ import { useComposerDictation } from "./composer-dictation";
 let root: Root;
 let toggle: () => void;
 
-function Harness({ groupId }: { groupId: string }) {
+function Harness({ groupId, threadId }: { groupId: string; threadId?: string }) {
   toggle = useComposerDictation({
     disabled: false,
+    threadId,
     target: { groupId },
     onWords: () => undefined,
   }).toggle;
@@ -107,7 +110,38 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
 });
+
+it.each([true, undefined])(
+  "never records a provider clip when voice classification is %s",
+  async (voiceLocalOnly) => {
+    vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "1");
+    vi.mocked(rpc).mockResolvedValueOnce({
+      threadId: "thread-1",
+      voiceLocalOnly,
+      cursor: 0,
+      messages: [],
+      olderCursor: null,
+      run: null,
+    });
+    vi.mocked(dictation.listen).mockImplementationOnce(async ({ onLocalUnavailable }) => {
+      onLocalUnavailable?.();
+    });
+    act(() => root.render(<Harness groupId="group-1" threadId="thread-1" />));
+    await act(async () => toggle());
+
+    expect(dictation.listen).toHaveBeenCalledWith(expect.objectContaining({ localOnly: true }));
+    expect(Alert.alert).toHaveBeenCalledWith(
+      "Could not dictate",
+      "In questa chat la dettatura funziona solo sul dispositivo, e questo dispositivo non lo supporta",
+    );
+    expect(voice.microphonePermission).not.toHaveBeenCalled();
+    expect(voice.recordClip).not.toHaveBeenCalled();
+    expect(voice.transcribeClip).not.toHaveBeenCalled();
+  },
+);
 
 it("loads the group thread before recording a clip for the provider", async () => {
   const snapshot = deferred<ThreadSnapshot>();
