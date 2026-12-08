@@ -1,6 +1,6 @@
 import type { AgentRuntime } from "@rakazo/adapter-kit";
 import { describe, expect, it } from "vitest";
-import { guardedPilotRuntime, pilotModelFetch, pilotToolRefusal } from "./runtime.js";
+import { guardedPilotRuntime, pilotModelFetch } from "./runtime.js";
 
 const scope = { userId: "ada", spaceId: "acero", botId: "cedro" };
 const endpoint = "http://127.0.0.1:49123/v1";
@@ -74,8 +74,41 @@ describe("Koala pilot model egress", () => {
     ).rejects.toMatchObject({ code: "KOALA_MODEL_FORBIDDEN" });
   });
 
-  it("applies the same tool restriction in the pilot runtime", () => {
-    expect(pilotToolRefusal(true)).toMatchObject({ code: "koala_pilot_tool_forbidden" });
-    expect(pilotToolRefusal(false)).toBeUndefined();
+  it("checks data permissions before a personal subscription reaches its runtime", async () => {
+    const request = {
+      botId: scope.botId,
+      runId: "run",
+      threadId: "thread",
+      prompt: "invented attachment",
+      instructions: "",
+      history: [],
+      tools: [],
+      model: { provider: "codex", id: "sample", billing: "subscription" as const },
+    };
+    const dispatches: string[] = [];
+    const runtime: AgentRuntime = {
+      describe: () => {
+        throw new Error("unexpected describe");
+      },
+      abort: async () => {},
+      async *run(input) {
+        dispatches.push(input.model.provider);
+        yield { type: "text", text: "ok" };
+      },
+    };
+    const settings = { enabled: true as const, endpoint };
+    const denied = guardedPilotRuntime(
+      runtime,
+      async () => false,
+      settings,
+      async () => {
+        throw new Error("Riservato");
+      },
+    );
+    await expect(Array.fromAsync(denied.run(request, scope))).rejects.toThrow("Riservato");
+    expect(dispatches).toEqual([]);
+    const allowed = guardedPilotRuntime(runtime, async () => false, settings);
+    await Array.fromAsync(allowed.run(request, scope));
+    expect(dispatches).toEqual(["codex"]);
   });
 });

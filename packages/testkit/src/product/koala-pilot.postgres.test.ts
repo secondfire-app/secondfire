@@ -5,10 +5,12 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
+import type { AgentRuntime, AgentRuntimeEvent } from "@rakazo/adapter-kit";
 import { routineWakeupJob } from "@rakazo/adapter-kit";
 import { asSystem, runAsTenant } from "@rakazo/db";
+import { pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels";
 import { createKoalaGateway } from "@rakazo/koala-pilot/gateway";
-import { canUsePilotModel } from "@rakazo/koala-pilot/model-grants";
+import { canUsePilotModel, personalModelSettings } from "@rakazo/koala-pilot/model-grants";
 import { guardedPilotRuntime, pilotModelFetch } from "@rakazo/koala-pilot/runtime";
 import { describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "../index.js";
@@ -45,12 +47,12 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
             type: "tool",
             id: "fake-fetch",
             name: "web_fetch",
-            arguments: { url: "http://127.0.0.1:1/forbidden" },
+            arguments: { url: "https://example.test/page" },
           },
         },
         {
           expect(request) {
-            expect(JSON.stringify(request.messages)).toContain("Questo strumento è bloccato");
+            expect(JSON.stringify(request.messages)).toContain("Hello from fake web");
           },
           response: { type: "text", text: "Richiesta bloccata." },
         },
@@ -279,22 +281,16 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       vi.stubEnv("CONTENT_ENCRYPTION", "on");
       vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "local,openai-codex,anthropic");
       vi.stubEnv("RAKAZO_LOCAL_MODELS", "cedro,olmo");
+      vi.stubEnv("WEB_PROVIDER", "fake");
       vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", gatewayBase);
       vi.stubEnv("RAKAZO_LOCAL_MODELS_API_KEY", "gateway-fixture-token");
       vi.stubEnv("RAKAZO_LOCAL_VISION_MODELS", "olmo");
       vi.stubEnv("RAKAZO_LOCAL_REASONING_MODELS", "olmo");
       vi.stubEnv("KOALA_GATEWAY_MODELS", JSON.stringify(connections));
-      vi.stubEnv(
-        "KOALA_DEFAULT_TRANSCRIPTION_URL",
-        new URL("/v1/audio/transcriptions", destination).href,
-      );
       vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "true");
-      vi.stubEnv("MEDIA_GENERATION_PROVIDER", "openai");
-      vi.stubEnv("MEDIA_GENERATION_API_KEY", "fake-media-key");
-      vi.stubEnv("MEDIA_GENERATION_IMAGE_MODEL", "fake-image-model");
-      vi.stubEnv("MEDIA_GENERATION_BASE_URL", new URL("/v1", destination).href);
-      vi.stubEnv("TELEPHONY_PROVIDER", "emulator");
-      vi.stubEnv("MEETING_PROVIDER", "emulator");
+      vi.stubEnv("MEDIA_GENERATION_PROVIDER", "disabled");
+      vi.stubEnv("TELEPHONY_PROVIDER", undefined);
+      vi.stubEnv("MEETING_PROVIDER", undefined);
       vi.stubEnv(
         "KOALA_PILOT_DELIVERY_URLS",
         `${destination},${destination}/seconda,${destination}/redirect,${destination}/fallita`,
@@ -421,12 +417,6 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           body: JSON.stringify({ modelId: "cedro", personId, botId }),
         });
 
-      const personalConnection = await app.app.request("/rpc/models/connect", {
-        method: "POST",
-        headers: headers(member.cookie),
-        body: JSON.stringify({ json: { provider: "local", modelId: "cedro", apiKey: "fake-key" } }),
-      });
-      expect(personalConnection.status).toBe(403);
       expect((await link("")).status).toBe(401);
       expect([401, 403]).toContain((await link(guest.cookie)).status);
       expect((await link(orgOwner.cookie)).status).toBe(403);
@@ -468,79 +458,28 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       const catalog = await rpc("models/list", member.cookie, {});
       expect(catalog.status, await catalog.clone().text()).toBe(200);
       expect(await catalog.json()).toMatchObject({
-        json: [{ id: "cedro", label: "Cedro Studio" }],
+        json: expect.arrayContaining([
+          expect.objectContaining({ id: "cedro", label: "Cedro Studio" }),
+        ]),
       });
-      const dictation = await app.app.request("/api/voice/transcribe", {
-        method: "POST",
-        headers: headers(member.cookie),
-        body: JSON.stringify({
-          audioBase64: Buffer.from("audio-finto").toString("base64"),
-          mimeType: "audio/webm",
-        }),
-      });
-      expect(dictation.status, await dictation.clone().text()).toBe(403);
-      expect(await dictation.json()).toMatchObject({ code: "KOALA_FEATURE_UNAVAILABLE" });
-      const speak = await app.app.request("/api/voice/speak", {
-        method: "POST",
-        headers: headers(member.cookie),
-        body: JSON.stringify({ text: "Testo inventato" }),
-      });
-      expect(speak.status, await speak.clone().text()).toBe(403);
-      for (const [route, input] of [
-        [
-          "voice/connect",
-          {
-            provider: "openai-compatible",
-            apiKey: "fake-voice-key",
-            baseUrl: new URL("/v1", destination).href,
-          },
-        ],
-        ["voice/voices", { provider: "openai-compatible" }],
-        ["voice/models", { provider: "openai-compatible" }],
-        ["voice/setSpeechModel", { provider: "openai-compatible", speechModel: "fake-model" }],
-        ["voice/setVoice", { provider: "openai-compatible", voiceId: "fake-voice" }],
-        ["voice/prepare", { text: "Testo inventato" }],
-        ["phoneCalls/end", { callId: randomUUID() }],
-        ["threads/answerCall", { botId, callId: randomUUID() }],
-        [
-          "threads/send",
-          { botId, text: "Audio inventato", clientNonce: `call:${randomUUID()}:${randomUUID()}` },
-        ],
-        ["botAvatars/createDesigner", {}],
-      ] as const) {
-        const refused = await rpc(route, member.cookie, input);
-        expect(refused.status, await refused.clone().text()).toBe(403);
-        expect(await refused.json()).toMatchObject({
-          json: { message: expect.stringContaining("pilota") },
-        });
-      }
       const avatar = await rpc("botAvatars/generation", member.cookie, {});
       expect(await avatar.json()).toMatchObject({ json: { available: false } });
-      expect(await (await rpc("voice/status", member.cookie, {})).json()).toMatchObject({
-        json: {
-          ready: false,
-          transcribe: false,
-        },
-      });
-      expect(outsideGatewayCalls).toEqual([]);
-      for (const [route, input] of [
-        ["models/probeOpenAiCompatible", { baseUrl: model.baseUrl, apiKey: "fake-key" }],
-        ["models/probeCatalog", { provider: "anthropic", apiKey: "fake-key" }],
-        ["models/beginOAuth", { provider: "openai-codex" }],
-        ["models/setDefault", { provider: "local", modelId: "cedro" }],
-      ] as const) {
-        const refused = await rpc(route, member.cookie, input);
-        expect(refused.status, await refused.clone().text()).toBe(403);
-      }
-      const refusedDeployment = await rpc("models/deployment/update", admin.cookie, {
-        provider: "anthropic",
-        modelId: "cedro",
-        apiKey: "fake-key",
-      });
-      expect(refusedDeployment.status, await refusedDeployment.clone().text()).toBe(403);
-      expect(await refusedDeployment.json()).toMatchObject({
-        json: { code: "KOALA_MODEL_GRANT_REFUSED" },
-      });
+      const designer = await rpc("botAvatars/createDesigner", member.cookie, {});
+      expect(designer.status).toBe(200);
+      const personalModels = (cookie: string, enabled: boolean) =>
+        app.app.request("/api/koala-pilot/personal-models", {
+          method: "PUT",
+          headers: headers(cookie),
+          body: JSON.stringify({ enabled }),
+        });
+      const personalAllowed = () =>
+        runAsTenant(tenant, () => personalModelSettings(app.prisma, tenant));
+      expect(await personalAllowed()).toMatchObject({ enabled: true });
+      expect((await personalModels(owner.cookie, false)).status).toBe(403);
+      expect((await personalModels(orgOwner.cookie, false)).status).toBe(204);
+      expect(await personalAllowed()).toMatchObject({ enabled: false });
+      expect((await personalModels(orgOwner.cookie, true)).status).toBe(204);
+      expect(await personalAllowed()).toMatchObject({ enabled: true });
       const cannotPromote = await rpc("organizations/members/setRole", orgOwner.cookie, {
         organizationId: org.id,
         userId: guest.user.id,
@@ -680,8 +619,8 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         ),
       ).rejects.toThrow('row-level security policy for table "koala_document_levels"');
       expect(
-        (await koala("model-levels/riservato", "PUT", admin.cookie, { blocked: true })).status,
-      ).toBe(200);
+        (await koala("model-levels/riservato", "PUT", admin.cookie, { blocked: false })).status,
+      ).toBe(400);
       expect(
         (await koala("model-levels/pubblico", "PUT", admin.cookie, { blocked: true })).status,
       ).toBe(400);
@@ -711,8 +650,56 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       expect(
         await db.auditEvent.findFirst({ where: { runId: classified, action: "koala.model_call" } }),
       ).toMatchObject({ outcome: "denied", metadata: { level: "riservato" } });
+      const restrictedRun = await db.run.findUniqueOrThrow({ where: { id: classified } });
+      const personalCalls: string[] = [];
+      const personalRuntime: AgentRuntime = {
+        describe: () => {
+          throw new Error("unexpected describe");
+        },
+        abort: async () => {},
+        async *run(request) {
+          personalCalls.push(request.model.id);
+          yield { type: "text", text: "Risposta personale di prova." };
+        },
+      };
+      const guardedPersonal = pilotRuntimeWithPermissions(app.prisma, personalRuntime);
+      const tryPersonal = async (sourceMessageId?: string | null) => {
+        const events: AgentRuntimeEvent[] = [];
+        for await (const event of guardedPersonal.run(
+          {
+            botId,
+            threadId: restrictedRun.threadId,
+            runId: classified,
+            sourceMessageId,
+            model: { provider: "openai-codex", id: "sample", billing: "subscription" },
+            prompt: "Prova con il modello personale.",
+            instructions: "",
+            history: [],
+            tools: [],
+          },
+          {
+            ...tenant,
+            operationId: randomUUID(),
+            traceId: randomUUID(),
+            signal: new AbortController().signal,
+          },
+        ))
+          events.push(event);
+        return events;
+      };
+      await expect(tryPersonal(restrictedRun.sourceMessageId)).rejects.toMatchObject({
+        code: "KOALA_PERMISSION_REFUSED",
+      });
+      expect(personalCalls).toEqual([]);
+      expect((await personalModels(orgOwner.cookie, false)).status).toBe(204);
+      await expect(tryPersonal()).rejects.toThrow("L’azienda ha disattivato i modelli personali.");
+      expect((await personalModels(orgOwner.cookie, true)).status).toBe(204);
+      await tryPersonal();
+      expect(personalCalls).toEqual(["sample"]);
+
       expect(
-        (await koala("model-levels/riservato", "PUT", admin.cookie, { blocked: false })).status,
+        (await koala(`documents/${reservedFile}`, "PUT", member.cookie, { level: "privato" }))
+          .status,
       ).toBe(200);
       const accepted = await send(botId);
       await expect
@@ -721,6 +708,13 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         })
         .toMatchObject({ status: "completed" });
       expect(model.requests).toHaveLength(1);
+
+      const approveFixtureWeb = await rpc("approvalRules/set", member.cookie, {
+        effect: "always_allow",
+        matchKind: "site",
+        matchValue: "example.test",
+      });
+      expect(approveFixtureWeb.status, await approveFixtureWeb.clone().text()).toBe(200);
 
       const due = new Date(Date.now() - 1000);
       const routine = await db.routine.create({
@@ -758,13 +752,14 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           active: true,
           notify: false,
           nextRunAt: due,
-          watch: { kind: "http", url: destination, everyMinutes: 10 },
+          watch: { kind: "http", url: "https://example.test/page", everyMinutes: 10 },
         },
       });
       await app.jobs.enqueue(routineWakeupJob(watch.id, due));
       await expect
-        .poll(async () => (await db.routine.findUnique({ where: { id: watch.id } }))?.active)
-        .toBe(false);
+        .poll(async () => (await db.routine.findUnique({ where: { id: watch.id } }))?.nextRunAt)
+        .not.toEqual(due);
+      expect((await db.routine.findUnique({ where: { id: watch.id } }))?.active).toBe(true);
       expect(await db.run.count({ where: { routineId: watch.id } })).toBe(0);
       expect(received).toEqual([]);
 
@@ -799,7 +794,15 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         requestId: string = randomUUID(),
       ) =>
         koala("deliveries", "POST", member.cookie, { artifactId, destination: target, requestId });
+      expect(
+        (await koala(`documents/${reservedFile}`, "PUT", member.cookie, { level: "riservato" }))
+          .status,
+      ).toBe(200);
       expect((await deliver(reservedFile)).status).toBe(403);
+      expect(
+        (await koala(`documents/${reservedFile}`, "PUT", member.cookie, { level: "privato" }))
+          .status,
+      ).toBe(200);
       expect((await deliver(publicFile, `${destination}/vietata`)).status).toBe(403);
       const publicCard = await deliver(publicFile);
       expect(publicCard.status, await publicCard.clone().text()).toBe(202);
@@ -1096,15 +1099,9 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       expect((await koala("johnny/settings", "GET", owner.cookie)).status).toBe(404);
       const providers = await rpc("memory/providers", owner.cookie, undefined);
       expect(providers.status).toBe(200);
-      expect(await providers.json()).toMatchObject({ json: [] });
-      const external = await rpc("memory/connectProvider", owner.cookie, {
-        provider: "serenity",
-        settings: { endpoint: destination },
-        credentials: {},
-        defaultMemoryScope: "isolated",
+      expect(await providers.json()).toMatchObject({
+        json: expect.arrayContaining([expect.objectContaining({ id: "serenity" })]),
       });
-      expect(external.status).toBe(400);
-      expect(await external.text()).toContain("La memoria esterna è spenta.");
       const memoria = "memory/entries";
       expect(await json("memory", "GET", member.cookie, 200)).toMatchObject({
         settings: { writer: false, keeper: false },

@@ -231,10 +231,10 @@ try {
     contentBase64: Buffer.from("Bilancio inventato. Solo per uso interno.").toString("base64"),
   });
   await api(member, `documents/${upload.id}`, "PUT", { level: "riservato" });
-  await api(admin, "model-levels/riservato", "PUT", { blocked: true });
   await checkRun(cedro.id, "failed", [upload.id]);
   assert.equal(model.requests.length, 2);
   model.assertComplete();
+  await api(member, `documents/${upload.id}`, "PUT", { level: "privato" });
   console.log(
     "INSIEME Modelli e servizi: due rifiuti prima dell'invio, Cedro legge Novità, servizi dell'autore spenti.",
   );
@@ -444,6 +444,18 @@ try {
       timeout: 60_000,
     });
     await capture("guida");
+    await open("koala-models");
+    const personalModels = page.getByRole("switch", { name: "Abbonamenti e chiavi personali" });
+    await expect(personalModels).toBeChecked();
+    await personalModels.click();
+    await expect(personalModels).not.toBeChecked();
+    assert.equal(
+      (await api(owner, "workspace", "GET", undefined, 200, outside)).personalModels.enabled,
+      false,
+    );
+    await personalModels.click();
+    await expect(personalModels).toBeChecked();
+    await capture("modelli-personali");
     await open("koala-news");
     await expect(page.getByText(newsTitle, { exact: true }).first()).toBeVisible();
     await capture("novita");
@@ -493,7 +505,7 @@ try {
     await context.close();
   }
   console.log(
-    "INSIEME Chromium: Guida, Novità, Aspetto persistente, Chiedi alla memoria e Officina.",
+    "INSIEME Chromium: Guida, Modelli aziendali, Novità, Aspetto persistente, Chiedi alla memoria e Officina.",
   );
 } finally {
   await browser?.close();

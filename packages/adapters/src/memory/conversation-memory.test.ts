@@ -322,6 +322,42 @@ const fromBea = () =>
   });
 
 describe("retainRunConversation", () => {
+  it("keeps a completed turn with a restricted attachment out of external memory", async () => {
+    const { deps, prisma, provider } = harness({
+      sourceMessageId: "m-1",
+      messages: [
+        message({
+          id: "m-1",
+          seq: 1,
+          role: "user",
+          blocks: [
+            { kind: "text", text: "Review this sample." },
+            {
+              kind: "file",
+              artifactId: "reserved-file",
+              name: "sample.txt",
+              mimeType: "text/plain",
+              size: 12,
+            },
+          ],
+        }),
+        message({ id: "r-2", seq: 2, role: "bot", botId: "bot-1", runId: "run-1" }, "Reviewed."),
+      ],
+    });
+    const lookup = vi.fn(async (_query: TemplateStringsArray, ids: string[]) =>
+      ids.includes("reserved-file") ? [{ level: "riservato" }] : [],
+    );
+    Object.assign(prisma, { $queryRaw: lookup });
+    vi.stubEnv("KOALA_PILOT", "1");
+    try {
+      await retainRunConversation(deps, "run-1");
+      expect(lookup).toHaveBeenCalledOnce();
+      expect(provider.retainConversation).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("retains a quiet peer reply without treating the tool's working note as conversation", async () => {
     const { deps, provider } = harness({
       sourceMessageId: "inbound-1",

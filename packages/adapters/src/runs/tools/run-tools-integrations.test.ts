@@ -2,6 +2,7 @@ import type { ConnectorEvent } from "@rakazo/adapter-kit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RunContext } from "../assembly/run-context.js";
 import type { ToolCall } from "./run-tool-gate.js";
+import { applyTool } from "./run-tools.js";
 import { connectorTool } from "./run-tools-integrations.js";
 
 const executed: Array<{ withApp?: boolean }> = [];
@@ -59,6 +60,30 @@ describe("connector tool with an MCP app", () => {
   beforeEach(() => {
     publishMessage.mockClear();
     storeMcpAppHtml.mockClear();
+  });
+
+  it("refuses an MCP call before dispatch when its run contains a restricted attachment", async () => {
+    vi.stubEnv("KOALA_PILOT", "1");
+    const { ctx, call } = setup([]);
+    Object.assign(ctx, {
+      runId: ctx.run.id,
+      state: {},
+      source: {},
+      context: { signal: new AbortController().signal },
+    });
+    Object.assign(ctx.deps.prisma, {
+      message: { findMany: async () => [] },
+      $queryRaw: async () => [{ level: "riservato" }],
+    });
+    const callsBefore = executed.length;
+    try {
+      expect(await applyTool(ctx, call.name, call.args, "call-restricted")).toMatchObject({
+        error: "Un documento riservato resta nell’azienda.",
+      });
+      expect(executed).toHaveLength(callsBefore);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("posts the app as a card with the call's arguments and result", async () => {
