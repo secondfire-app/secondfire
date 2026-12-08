@@ -44,4 +44,4 @@ L'indagine del 7/12 sulla separazione sta in `artifacts/koala-manager/separazion
 
 I passi sul Mac, sul server di prova e sui telefoni stanno in [Come si prova](./come-si-prova.md). Sul server l'indirizzo è https://test.koalamanager.com. Solo dati inventati. L'azienda di prova dei rapporti si chiama Studio Acero.
 
-La voce del telefono e del browser (dettatura e lettura) è accesa. Computer, posta, messaggistica, fornitori esterni, telefonate e Johnny nel preset sono spenti. Un turno di prova usa il modello finto locale, non un fornitore vero.
+Tre cose sulla voce, da non mescolare. La dettatura e la lettura del telefono o del browser sono accese e sono già sul server, commit `db7147f011`. La correzione locale della voce nei fili Riservati è il commit `7715cc84f6`, solo sul Mac, dentro la testa `5200a97c39`. Il commit acceso sul server resta `db7147f011`. Computer, posta, messaggistica, fornitori esterni, telefonate e Johnny nel preset sono spenti. Un turno di prova usa il modello finto locale, non un fornitore vero.

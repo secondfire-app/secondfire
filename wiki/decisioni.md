@@ -193,6 +193,14 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Cambia: l'azienda resta Koala Manager, con koalamanager.com e l'organizzazione GitHub koala-manager. Dal report, non deciso a parte: prima di fare pubblicità serve una ricerca di marchio professionale per KOALA MANAGER nelle classi 9 e 42 in UE e in Italia, perché negli Stati Uniti esistono KOALA e KOALA AI; per prudenza si possono prendere koalamanager.ai, koalamanager.it, koalabuild.ai e l'organizzazione GitHub koalabuild. Comprare domini è una spesa e chiede il sì dell'owner.
 - Applicata in: per Koala Build il 02/12/2026: il repository koala-build sta già nell'organizzazione koala-manager e i servizi restano sotto koalamanager.com; nessun dominio comprato senza il sì dell'owner. Passata anche a Koala Coordinator.
 
+## 02/12/2026 — Account comune e domini sotto koalamanager.com
+
+- Come è registrato: sotto koalamanager.com i sottodomini sono `app.` per Koala Team, `build.` per Koala Build e `account.` per il login comune. L'account Koala è unico e sta su un servizio a sé. Koala Team ci entrerà con «Accedi con Koala».
+- Fonte: memoria del coordinatore, 2/12/2026, «decisioni che toccano Koala Team». In questa scheda non ci sono le parole dell'owner.
+- Cambia: il disegno dell'accesso comune e dei tre sottodomini. Il lavoro non è partito.
+- Tocca: 02/12/2026, «Koala Build: approvata l'architettura di app e server», che già mette l'account Koala su un servizio a sé.
+- Applicata in: non ancora.
+
 ## 02/12/2026 — Avviso di impegni scaduti nel disegno di posta e calendario
 - Parole: «Ora, insieme a posta e calendario»
 - Fonte: elemento 68 del bot Analyst, 02/12/2026, evento e1020, risposta scelta fra i pulsanti della domanda «Quando disegniamo in Koala l'avviso «impegni scaduti e decisioni senza seguito»?» (scelte: «Ora, insieme a posta e calendario», consigliata; «Dopo che la posta funziona»; «Mai»); report di Analyst «Fivo contro Koala», decisione 2 (il collegamento al report sta nella cassetta); segnalazione `d7a32645`.
@@ -429,7 +437,7 @@ Le fonti sono STATO, cioè `wiki/STATO.md` di Koala Manager com'era il 29/11/202
 
 ## Regole annotate il 29/11/2026
 
-Sono la fotografia del 29/11, non il server dell'8/12. Quel giorno la nota del server registra API e worker isolati, modello di prova finto e Johnny spento. Lo stato aggiornato è nella wiki locale (Open Knowledge). La prima colonna indica le righe della pagina di stato del 29/11/2026, prima del taglio: quella copia non esiste più. Le condizioni di una prova valgono per quella prova. Le decisioni di Jack portano il suo nome.
+Sono la fotografia del 29/11, non il server dell'8/12. L'8/12 la nota del server registra API e worker isolati, modello di prova finto e Johnny spento. Lo stato aggiornato è nella wiki locale (Open Knowledge). La prima colonna indica le righe della pagina di stato del 29/11/2026, prima del taglio: quella copia non esiste più. Le condizioni di una prova valgono per quella prova. Le decisioni di Jack portano il suo nome.
 
 | Fonte STATO | Testo della regola |
 |---|---|
