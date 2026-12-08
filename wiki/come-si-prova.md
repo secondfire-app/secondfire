@@ -12,7 +12,7 @@ Tre prove: sul Mac, sul server di prova, sui telefoni. I clic e i comandi interi
 
 Come è fatto il prodotto: [Koala nuovo](./koala-nuovo.md). Decisioni: [decisioni](./decisioni.md). Che cosa manca: lo stato aggiornato è nella wiki locale (Open Knowledge).
 
-Oggi sul server, commit annotato `db7147f011`: modello finto, Johnny spento, servizi esterni spenti, niente strada A. Pronto solo sul Mac, ramo `koala-nuovo/unione-2`: strada A e l'interruttore degli abbonamenti personali. I passi di quel ramo non sono un controllo del server finché l'installazione di quel commit non è attestata.
+Oggi sul server, commit annotato `db7147f011`: modello finto, Johnny spento, servizi esterni spenti, niente strada A. La dettatura e la lettura del telefono o del browser sono accese e sono già su quel commit. Pronto solo sul Mac, ramo `koala-nuovo/unione-2`, testa locale `5200a97c39`: strada A, l'interruttore degli abbonamenti personali e la correzione locale della voce nei fili Riservati (`7715cc84f6`). Quella correzione non è nel commit del server. I passi del ramo non sono un controllo del server finché l'installazione di quel commit non è attestata.
 
 ## Prima
 
@@ -30,7 +30,7 @@ Per tornare indietro si spegne il candidato senza cancellare i volumi e si riacc
 
 ## Sul server di prova
 
-L'8/12 il Koala nuovo è su `sandbox-eu-01`, all'indirizzo https://test.koalamanager.com. Il vecchio è spento e i suoi dati restano. La nota delle 09:00 indica il commit `db7147f011`. La guida e la strada A stanno sul commit `da41288bcb` del ramo `koala-nuovo/unione-2`, che è successivo. Prima di una prova nuova si controlla quale commit è acceso.
+L'8/12 il Koala nuovo è su `sandbox-eu-01`, all'indirizzo https://test.koalamanager.com. Il vecchio è spento e i suoi dati restano. La nota delle 09:00 indica il commit `db7147f011`. La guida e la strada A stanno sulla testa locale `5200a97c39` del ramo `koala-nuovo/unione-2`, successiva a quella nota. La correzione della voce nei fili Riservati è `7715cc84f6`, solo sul Mac. Prima di una prova nuova si controlla quale commit è acceso.
 
 L'azienda di prova è Studio Acero. La titolare è Nora, il membro è Ada, l'ospite è Ivo, la commercialista è Elena. Per cambiare persona si usa una finestra in incognito. Il primo account lo crea l'operatore con il comando dell'originale nel container API. La password ha almeno 16 caratteri. Con la posta spenta e le iscrizioni chiuse il server non crea account pubblici e non manda link di recupero.
 

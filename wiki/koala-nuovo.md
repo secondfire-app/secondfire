@@ -22,7 +22,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | --- | --- | --- |
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` |
-| `koala-nuovo/unione-2` | Guida, strada A, giro 6 | `da41288bcb` |
+| `koala-nuovo/unione-2` | Guida, strada A, giro 6 | testa locale `5200a97c39` |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I rapporti stanno sul ramo, nella cartella `docs/koala-nuovo/`, non in questo checkout.
 
