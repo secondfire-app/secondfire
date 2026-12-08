@@ -299,3 +299,11 @@ Il ramo locale `koala-nuovo/unione-1` parte da `d0afaf721`. L'unione `88327b926`
 | `apps/mobile/components/thread/thread-screen.tsx` | Gli import comprendono il nuovo effetto per misurare il compositore e il testo dell'avviso di Johnny. Entrambi i comportamenti restano nella schermata. |
 
 `apps/api/src/routes/context.ts`, `packages/adapters/src/models/model-selection.ts`, `packages/adapters/package.json` e `pnpm-lock.yaml` avevano modifiche da entrambe le parti e sono entrati senza conflitti. L'originale aggiornato aggiunge quattro righe al lockfile, senza coinvolgere i cataloghi. Il confronto con i 18, 27 e 42 file delle prove storiche misura intervalli diversi. [Rapporto finale](./rapporto-finale.md)
+
+## Seconda unione reale
+
+La base Koala era `2308a7c85`. Il secondo genitore di `826a114fe9` è `325c723efb`, 27 commit dopo `0781f049b`. Il merge Git ha richiesto **zero risoluzioni manuali**. Il comando ha unito automaticamente `apps/api/src/app.ts`, `packages/adapters/package.json`, `packages/db/src/database/row-security.ts` e `pnpm-lock.yaml`. Nessun conflitto nel lockfile o nei cataloghi. Sono trascorsi **19 secondi** tra l’avvio del merge e il commit locale, compreso il controllo dell’indice.
+
+Le 53 prove mirate e lo scenario unico sono passati su 399 migrazioni dopo il merge e il blocco della messaggistica. Il collaudo finale applica 400 migrazioni, compresa quella per Aspetto. Il confronto con `325c723efb` conta 67 file originali modificati, di cui 59 con agganci al comportamento e 8 di supporto. Dieci file relativi alla voce sono tornati all’originale. Le prove storiche a 18, 27 e 42 conflitti coprono intervalli diversi.
+
+I log sono `giro1-unione.log` e `giro1-finale.log` negli artefatti `separazione-modifiche`. [Rilettura di permessi, database e uscite](./rilettura-giro1.md)
