@@ -97,8 +97,8 @@ describe("Koala voice classification", () => {
     const context = threadId ? { threadId } : {};
     const provider = vi.spyOn(adapters, "createVoiceProvider");
     for (const response of [
-      await request("speak", { text, preview: true, ...context }),
-      await request("transcribe", { audioBase64: "AAAA", preview: true, ...context }),
+      await request("speak", { text, ...context }),
+      await request("transcribe", { audioBase64: "AAAA", ...context }),
     ]) {
       expect(response.status).toBe(status);
       await expect(response.json()).resolves.toMatchObject({ code: "KOALA_PERMISSION_REFUSED" });

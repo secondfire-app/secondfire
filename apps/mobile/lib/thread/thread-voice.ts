@@ -287,10 +287,7 @@ export function useThreadVoiceCall({
       let threadId = shownThreadIdRef.current;
       if (!threadId && plan.threadRequired) {
         threadId = (await rpc("threads/get", { botId: targetBotId }, { requestContext })).threadId;
-      } else if (
-        !threadId &&
-        (plan.kind === "provider" || plan.transcribe || process.env.EXPO_PUBLIC_KOALA_PILOT !== "1")
-      ) {
+      } else if (!threadId) {
         threadId = mentionBotsRef.current.find((bot) => bot.id === targetBotId)?.threadId;
       }
       if (!stillHere()) return;
