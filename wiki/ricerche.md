@@ -7,7 +7,7 @@ updated_at: 2026-12-08T11:55:00Z
 ---
 # Ricerche
 
-Scritte ogni mattina dall'automazione `koala-ricerche`. Le ricerche propongono soltanto: niente qui è deciso. L'ultima sezione di questa pagina è del 02/12/2026. Le decisioni sul prodotto dal 5/12 stanno in [decisioni](./decisioni.md).
+La cadenza prevista era ogni mattina, con l'automazione `koala-ricerche`. Le ricerche propongono soltanto: niente qui è deciso. L'ultima sezione di questa pagina è del 02/12/2026. La pagina non documenta sezioni dopo quella data. Le decisioni sul prodotto dal 5/12 stanno in [decisioni](./decisioni.md).
 
 ## 02/12/2026
 

@@ -8,7 +8,7 @@ updated_at: 2026-12-08T12:10:00Z
 ---
 # Koala nuovo
 
-Dal 7/12/2026 Koala Team in prova è una copia pulita dell'originale, non un'altra unione sul fork di oggi. Le decisioni stanno in [decisioni](./decisioni.md). Dove siamo: [Stato](./STATO.md).
+Dal 7/12/2026 Koala Team in prova è una copia pulita dell'originale, non un'altra unione sul fork di oggi. Le decisioni stanno in [decisioni](./decisioni.md). Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
 ## Come è fatto
 

@@ -14,7 +14,7 @@ Cinque pagine fisse. Il resto della wiki resta com'è.
 - [Come si prova](./come-si-prova.md): prova sul Mac, sul server di prova e sui telefoni.
 - [Decisioni](./decisioni.md): decisioni dell'owner, con data e perché.
 - [Lezioni](./lezioni.md): che cosa è successo e la regola da seguire.
-- [Stato](./STATO.md): che cosa è installato e che cosa manca.
+- Stato: che cosa è installato e che cosa manca. La pagina aggiornata sta nella wiki locale (Open Knowledge) e non è in git.
 
 ## Altre pagine
 

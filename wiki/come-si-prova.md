@@ -10,7 +10,9 @@ updated_at: 2026-12-08T12:10:00Z
 
 Tre prove: sul Mac, sul server di prova, sui telefoni. I clic e i comandi interi stanno sul ramo `koala-nuovo/unione-2`, nei file `docs/koala-nuovo/guida-prova.md`, `passaggio.md` e `telefoni.md`. Qui c'è che cosa deve riuscire. Solo dati inventati. Le password non vanno nel repository. Le iscrizioni restano chiuse.
 
-Come è fatto il prodotto: [Koala nuovo](./koala-nuovo.md). Decisioni: [decisioni](./decisioni.md). Che cosa manca: [Stato](./STATO.md).
+Come è fatto il prodotto: [Koala nuovo](./koala-nuovo.md). Decisioni: [decisioni](./decisioni.md). Che cosa manca: lo stato aggiornato è nella wiki locale (Open Knowledge).
+
+Oggi sul server, commit annotato `db7147f011`: modello finto, Johnny spento, servizi esterni spenti, niente strada A. Pronto solo sul Mac, ramo `koala-nuovo/unione-2`: strada A e l'interruttore degli abbonamenti personali. I passi di quel ramo non sono un controllo del server finché l'installazione di quel commit non è attestata.
 
 ## Prima
 
@@ -45,9 +47,9 @@ Controlli, nell'ordine della guida:
 9. Pratica Chiusura Acero. La fonte privata entra. La fonte riservata no. Elena accetta l'invito e vede solo quella pratica. Ivo, non invitato, vede «Invito non disponibile.»
 10. Un foglio di memoria in Interno Acero si ritrova con la ricerca. Dallo spazio ospiti Ivo vede che la memoria è riservata allo spazio.
 11. Il tema scuro resta dopo il ricaricamento. Naso, orecchie o pelo dell'agente restano. La Guida cerca un capitolo. Novità può essere vuota.
-12. Officina, se Johnny è acceso: un tavolo e un messaggio. La risposta di Johnny chiede il revisore e il ponte. Oggi Johnny è spento, quindi questo passo non si chiude.
-13. Lingua, fuso e utilizzo. La Cassaforte resta vuota. I modelli esterni, la voce dei fornitori e i computer risultano spenti. La dettatura e la lettura del telefono o del browser restano accese.
-14. Labs, bacheca e messaggi brevi, si aprono. Non si aggiungono credenziali vere. Se l'operatore ha acceso una connessione personale di prova, spegnere «Abbonamenti e chiavi personali» ferma quel modello. Un allegato Riservato non arriva al modello né a uno strumento.
+12. Officina, se Johnny è acceso: un tavolo e un messaggio. Il modello finto da solo arriva al messaggio. Per la risposta di Johnny servono prima l'account del revisore e il ponte; lo scenario separato usa anche un revisore finto. Oggi sul server Johnny è spento, quindi questo passo non si chiude.
+13. Lingua, fuso e utilizzo. La Cassaforte resta vuota. I modelli esterni, la voce dei fornitori e i computer risultano spenti. La dettatura e la lettura del telefono o del browser restano accese: è la funzione del dispositivo o del browser. Su iPhone il riconoscimento vocale può passare da Apple, e questo non significa che resti offline.
+14. Solo sul ramo `koala-nuovo/unione-2` (strada A), non sul commit `db7147f011` acceso sul server: Labs, bacheca e messaggi brevi, si aprono. Non si aggiungono credenziali vere. Se l'operatore ha acceso una connessione personale di prova, spegnere «Abbonamenti e chiavi personali» ferma quel modello. Un allegato Riservato non arriva al modello né a uno strumento. L'installazione di questo passo sul server non è attestata.
 
 Una prova già fatta con Chromium, quattro sessioni e il modello finto, è arrivata dall'accesso fino al tavolo di Officina. Restano la consegna verso un servizio vero, le azioni di un modello vero, il ripristino delle revisioni e i telefoni fisici.
 
