@@ -1,12 +1,53 @@
+import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { build } from "esbuild";
 import { desktopLocaleCatalogFiles, emitDesktopLocaleCatalogs } from "./locale-catalogs.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const pilot = process.env.KOALA_PILOT === "1";
-const desktopDefines = pilot
-  ? (await import("../../koala-pilot/electron-builder.mjs")).desktopDefines
-  : {};
+const preset = pilot ? await import("../../koala-pilot/electron-builder.mjs") : undefined;
+const desktopDefines = preset?.desktopDefines ?? {};
+
+function replaceLiteral(source, literal, replacement, file) {
+  const [before, after, ...extra] = source.split(literal);
+  if (after === undefined || extra.length > 0) {
+    throw new Error(`Expected one occurrence of ${literal} in ${file}`);
+  }
+  return before + replacement + after;
+}
+
+function koalaSources({ default: config, desktopCloudUrl }) {
+  const [scheme] = config.protocols[0].schemes;
+  const replacements = {
+    "src/main/page-app.ts": [["`rakazo://app/", `\`${scheme}://app/`]],
+    "src/main/setup/setup-config.ts": [
+      ['"https://app.rakazo.com"', JSON.stringify(desktopCloudUrl)],
+    ],
+    "src/main/setup/setup-window.ts": [['"setup.html"', '"koala-setup.html"']],
+    "src/main/this-computer/native-stack.ts": [['"ghcr.io/elie222/rakazo/computer"', '""']],
+    "src/main/windows/deep-link.ts": [
+      ['"rakazo"', JSON.stringify(scheme)],
+      ["/^rakazo:", `/^${scheme}:`],
+    ],
+  };
+  return {
+    name: "koala-desktop-sources",
+    setup(pluginBuild) {
+      pluginBuild.onLoad(
+        { filter: /[\\/](page-app|setup-config|setup-window|native-stack|deep-link)\.ts$/ },
+        async ({ path: file }) => {
+          const edits = replacements[path.relative(root, file).split(path.sep).join("/")];
+          if (!edits) return;
+          let contents = await readFile(file, "utf8");
+          for (const [literal, replacement] of edits) {
+            contents = replaceLiteral(contents, literal, replacement, file);
+          }
+          return { contents, loader: "ts", resolveDir: path.dirname(file) };
+        },
+      );
+    },
+  };
+}
 
 // Zod's main barrel re-exports all validation locales; the desktop main process only uses English.
 const zodEnglishLocaleOnly = {
@@ -19,7 +60,30 @@ const zodEnglishLocaleOnly = {
   },
 };
 
-const localeTags = await emitDesktopLocaleCatalogs(path.join(root, "dist", "locales"));
+const localesDir = path.join(root, "dist", "locales");
+const localeTags = await emitDesktopLocaleCatalogs(localesDir);
+const plugins = [zodEnglishLocaleOnly, desktopLocaleCatalogFiles(localeTags)];
+const koalaSetupFile = path.join(root, "dist", "koala-setup.html");
+if (preset) {
+  plugins.push(koalaSources(preset));
+  const italian = path.join(localesDir, "it.json");
+  const messages = JSON.parse(await readFile(italian, "utf8"));
+  messages["This computer is unavailable because no local images are configured."] =
+    "Questo computer non è disponibile perché le immagini locali non sono configurate.";
+  await writeFile(italian, JSON.stringify(messages));
+
+  const setup = path.join(root, "src", "setup-renderer", "setup.html");
+  const charset = '<meta charset="utf-8" />';
+  const html = replaceLiteral(
+    await readFile(setup, "utf8"),
+    charset,
+    `${charset}\n    <meta name="application-name" content="${preset.default.productName}" />`,
+    setup,
+  );
+  await writeFile(koalaSetupFile, html);
+} else {
+  await rm(koalaSetupFile, { force: true });
+}
 
 const result = await build({
   absWorkingDir: root,
@@ -33,7 +97,7 @@ const result = await build({
   sourcemap: !pilot,
   minifySyntax: pilot,
   metafile: true,
-  plugins: [zodEnglishLocaleOnly, desktopLocaleCatalogFiles(localeTags)],
+  plugins,
   banner: {
     js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);',
   },
@@ -66,7 +130,7 @@ await build({
   target: "node24",
   sourcemap: !pilot,
   minifySyntax: pilot,
-  plugins: [zodEnglishLocaleOnly, desktopLocaleCatalogFiles(localeTags)],
+  plugins,
   banner: {
     js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);',
   },

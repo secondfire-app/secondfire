@@ -21,12 +21,11 @@ if (stack) {
   }
 }
 
+export const desktopCloudUrl = "https://app.koalamanager.com";
+
 export const desktopDefines = {
-  "process.env.RAKAZO_DESKTOP_CLOUD_URL": JSON.stringify("https://app.koalamanager.com"),
-  "process.env.RAKAZO_DESKTOP_LINK_SCHEME": JSON.stringify(scheme),
   "process.env.RAKAZO_DESKTOP_NO_UPDATES": '"1"',
   "process.env.RAKAZO_DESKTOP_NO_NATIVE_STACK": '"1"',
-  "process.env.RAKAZO_DESKTOP_COMPUTER_IMAGE": '""',
   "process.env.RAKAZO_DESKTOP_NO_LOCAL_STACK": JSON.stringify(stack ? "" : "1"),
 };
 
