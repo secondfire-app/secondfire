@@ -104,7 +104,6 @@ function BotSettings() {
     fleetManagement: boolean;
     replyMode: boolean;
   } | null>(null);
-  const voiceStatus = useScreenQuery(rpcQuery("voice/status"), { enabled: false });
   const meQuery = useScreenQuery(rpcQuery("me"));
   const catalogQuery = useScreenQuery(rpcQuery("models/list"));
   const credentialsQuery = useScreenQuery(rpcQuery("models/credentials"));
@@ -296,14 +295,6 @@ function BotSettings() {
     }
     if (choice !== voiceChoice.current) return;
     try {
-      const { data, error } = await voiceStatus.refetch();
-      if (error || !data) return;
-      const { disabledReason } = data;
-      if (disabledReason) {
-        setError(disabledReason);
-        return;
-      }
-      if (choice !== voiceChoice.current) return;
       // Native speech loads only when a voice is previewed, as in lib/voice.
       const Speech = await import("expo-speech");
       if (choice !== voiceChoice.current) return;

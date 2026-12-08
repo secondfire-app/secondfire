@@ -214,12 +214,6 @@ private func send(
 func lastBotSender() async throws -> (String) async throws -> Void {
   let session = try RakazoSession.load()
   guard let target = try await target(nil, with: session) else { throw MessageBotError.noBot }
-  struct VoiceStatus: Decodable { let disabledReason: String? }
-  let voice: VoiceStatus = try await session.rpc(
-    "voice/status", [:], spaceId: target.spaceId, timeout: 8)
-  if let reason = voice.disabledReason {
-    throw MessageBotError.rejected(status: 403, message: reason)
-  }
   return { message in
     _ = try await send(message, file: nil, to: target, with: session, timeout: 15)
   }

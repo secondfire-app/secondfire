@@ -17,7 +17,7 @@ function deps(options: { deviceVoice: boolean; dictation: boolean; status: Voice
 }
 
 describe("mobile voice call entry", () => {
-  it("starts a device-only call if the server allows voice without a provider", async () => {
+  it("starts a device-only call without asking the API for provider readiness", async () => {
     const fakes = deps({
       deviceVoice: true,
       dictation: true,
@@ -28,17 +28,7 @@ describe("mobile voice call entry", () => {
       kind: "device",
       transcribe: false,
     });
-    expect(fakes.loadVoiceStatus).toHaveBeenCalledOnce();
-  });
-
-  it("refuses a disabled deployment before starting device speech recognition", async () => {
-    const fakes = deps({
-      deviceVoice: true,
-      dictation: true,
-      status: { ready: false, transcribe: false, disabledReason: "Voice is disabled." },
-    });
-    await expect(resolveVoiceCallPlan(fakes)).rejects.toThrow("Voice is disabled.");
-    expect(fakes.dictationAvailable).not.toHaveBeenCalled();
+    expect(fakes.loadVoiceStatus).not.toHaveBeenCalled();
   });
 
   it("keeps device speech but uses the configured transcriber for automatic language", async () => {
@@ -143,7 +133,7 @@ describe("mobile voice call entry", () => {
       kind: "device",
       transcribe: false,
     });
-    expect(fakes.loadVoiceStatus).toHaveBeenCalledOnce();
+    expect(fakes.loadVoiceStatus).not.toHaveBeenCalled();
   });
 });
 

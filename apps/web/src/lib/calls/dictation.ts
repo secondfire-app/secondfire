@@ -13,7 +13,7 @@ import {
 } from "@rakazo/core";
 import { getActiveUiLocale } from "../locale/i18n.js";
 import { desktopBridge } from "../platform/desktop.js";
-import { createSpaceRpc, selectedSpaceId, withSpaceHeaders } from "../query/rpc.js";
+import { selectedSpaceId, withSpaceHeaders } from "../query/rpc.js";
 import { errorText, voiceAccountErrorText } from "../query/user-error.js";
 import { DesktopSpeechRecognition } from "./desktop-speech.js";
 import { ensureVoiceConsent, invalidateVoiceConsent } from "./voice-consent.js";
@@ -173,10 +173,6 @@ export class Dictation {
   /** Mode of the running session: an endpoint turn reports back even without words. */
   private mode: DictationMode | null = null;
 
-  constructor(
-    private readonly voiceDisabledReason?: (spaceId: string | null) => Promise<string | undefined>,
-  ) {}
-
   subscribe(fn: (s: DictationSnapshot) => void): () => void {
     this.watchers.add(fn);
     fn(this.snapshot);
@@ -255,16 +251,6 @@ export class Dictation {
     this.requestCallId = opts.callId;
     const mine = this.token;
     const spaceId = selectedSpaceId();
-    if (this.voiceDisabledReason) {
-      const error = await this.voiceDisabledReason(spaceId).catch(
-        () => t`Could not check voice availability. Try again.`,
-      );
-      if (mine !== this.token || spaceId !== selectedSpaceId()) return;
-      if (error) {
-        this.set({ ...IDLE, error });
-        return;
-      }
-    }
     if (opts.autoLanguage && opts.transcribe === false) {
       this.set({
         ...IDLE,
@@ -741,6 +727,4 @@ function readTranscriptionBody(response: Response, signal: AbortSignal) {
   });
 }
 
-export const dictation = new Dictation(
-  async (spaceId) => (await createSpaceRpc(spaceId).voice.status()).disabledReason,
-);
+export const dictation = new Dictation();

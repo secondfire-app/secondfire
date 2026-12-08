@@ -1288,9 +1288,7 @@ describe("on-device speech", () => {
     vi.mocked(Speech.pause).mockReset();
     vi.mocked(Speech.resume).mockReset();
     vi.mocked(Speech.getAvailableVoicesAsync).mockReset().mockResolvedValue([]);
-    vi.mocked(rpc)
-      .mockReset()
-      .mockResolvedValue({ ready: false, transcribe: false } as never);
+    vi.mocked(rpc).mockReset();
     Platform.OS = "ios";
     vi.stubGlobal(
       "fetch",
@@ -1345,9 +1343,7 @@ describe("on-device speech", () => {
       expect(Speech.getAvailableVoicesAsync).not.toHaveBeenCalled();
       expect(calls[0]?.voice).toBeUndefined();
       expect(calls[0]?.language).toBeUndefined();
-      expect(vi.mocked(rpc).mock.calls.every(([procedure]) => procedure === "voice/status")).toBe(
-        true,
-      );
+      expect(rpc).not.toHaveBeenCalled();
       expect(fetch).not.toHaveBeenCalled();
       vi.mocked(Speech.speak).mockReset();
     }
@@ -1471,12 +1467,10 @@ describe("on-device speech", () => {
     expect(Speech.stop).toHaveBeenCalledOnce();
     calls[1]?.options?.onStopped?.();
     await expect(second).resolves.toBe(true);
-    expect(vi.mocked(rpc).mock.calls.every(([procedure]) => procedure === "voice/status")).toBe(
-      true,
-    );
+    expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("speaks locally without uploading the text when device voice is on", async () => {
+  it("speaks locally and never touches the network when the device voice is on", async () => {
     vi.mocked(SecureStore.getItemAsync).mockResolvedValue("1");
     vi.mocked(Speech.speak).mockImplementation((_text, options) => options?.onDone?.());
 
@@ -1484,9 +1478,7 @@ describe("on-device speech", () => {
 
     expect(Speech.stop).toHaveBeenCalledOnce();
     expect(Speech.speak).toHaveBeenCalledWith("Read this", expect.any(Object));
-    expect(vi.mocked(rpc).mock.calls.every(([procedure]) => procedure === "voice/status")).toBe(
-      true,
-    );
+    expect(rpc).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -1497,9 +1489,7 @@ describe("on-device speech", () => {
     await expect(speakText("Read this")).resolves.toBe(true);
 
     expect(Speech.speak).toHaveBeenCalledWith("Read this", expect.any(Object));
-    expect(vi.mocked(rpc).mock.calls.every(([procedure]) => procedure === "voice/status")).toBe(
-      true,
-    );
+    expect(rpc).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -1531,9 +1521,7 @@ describe("on-device speech", () => {
     Object.defineProperty(Speech, "speak", { configurable: true, value: undefined });
     try {
       await expect(speakWithDeviceVoice("Hello")).rejects.toThrow("Could not play that clip.");
-      expect(vi.mocked(rpc).mock.calls.every(([procedure]) => procedure === "voice/status")).toBe(
-        true,
-      );
+      expect(rpc).not.toHaveBeenCalled();
       expect(fetch).not.toHaveBeenCalled();
     } finally {
       Object.defineProperty(Speech, "speak", { configurable: true, value: originalSpeak });

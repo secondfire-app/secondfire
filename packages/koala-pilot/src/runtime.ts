@@ -34,7 +34,7 @@ export function pilotBackupModel(id: string) {
   const backup = gatewayModel(id)?.backup;
   return backup && backup !== id ? backup : undefined;
 }
-export const PILOT_VOICE_DISABLED = "Le funzioni vocali sono disattivate nel pilota Koala.";
+const PILOT_VOICE_DISABLED = "I fornitori vocali sono disattivati nel pilota Koala.";
 
 export function assertPilotFeatureAvailable(
   feature: "voice" | "phone" | "media" | "meetings" | "systemModel",

@@ -44,11 +44,7 @@ import {
   voicePreferenceTarget,
   withTransactionRetry,
 } from "@rakazo/db";
-import {
-  assertPilotFeatureAvailable,
-  PILOT_VOICE_DISABLED,
-  pilotEnabled,
-} from "@rakazo/koala-pilot/runtime";
+import { assertPilotFeatureAvailable, pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context, Hono } from "hono";
@@ -271,7 +267,7 @@ export async function includedVoice(
 
 /** Status must not decrypt a user's saved connection just to advertise capabilities. */
 export async function effectiveVoiceStatus(deps: VoiceDeps, actor: Actor, scope?: SettingsScope) {
-  if (pilotEnabled()) return { ...toVoiceStatus(null), disabledReason: PILOT_VOICE_DISABLED };
+  if (pilotEnabled()) return toVoiceStatus(null);
   const cred = await findDefaultVoiceCredential(deps.prisma, actor, scope);
   if (cred) return toVoiceStatus(cred);
   const included = await includedVoice(deps, actor, scope);
