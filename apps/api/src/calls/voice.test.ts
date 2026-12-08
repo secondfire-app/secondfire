@@ -1,3 +1,4 @@
+import type { AgentRuntime } from "@rakazo/adapter-kit";
 import { VoiceAccountError } from "@rakazo/adapter-kit";
 import * as adapters from "@rakazo/adapters";
 import { VoiceProviderRefusedError } from "@rakazo/adapters";
@@ -8,6 +9,7 @@ import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isVoiceProviderFailure } from "../voice/http-errors.js";
+import { createSpeechSummarizer } from "./speech-summary.js";
 import type { VoiceDeps } from "./voice.js";
 import {
   disconnectVoiceCredential,
@@ -24,6 +26,7 @@ import {
   transcribeInboundVoice,
   transcribeVoice,
   voiceChoicesChanged,
+  voiceContext,
   voiceCredentialPlaintext,
   voiceCredentialServer,
 } from "./voice.js";
@@ -390,6 +393,104 @@ describe("speechModelValue", () => {
   });
 });
 
+describe("Koala voice classification", () => {
+  async function fixture() {
+    vi.stubEnv("KOALA_PILOT", "1");
+    vi.stubEnv("AGENT_RUNTIME", "scripted");
+    const secrets = new adapters.EncryptedSecretStore("test-only-encryption-key");
+    const secret = await secrets.put("fake-voice-key", voiceContext(actor));
+    let level = "riservato";
+    const prisma = {
+      bot: { findFirst: async () => ({ voiceId: "alloy-test" }) },
+      thread: { findFirst: async () => ({ id: "thread-1" }) },
+      message: {
+        findMany: async () => [
+          { id: "message-1", blocks: [{ kind: "file", artifactId: "file-1" }] },
+        ],
+      },
+      $queryRaw: async (_query: TemplateStringsArray, artifactIds: string[]) =>
+        artifactIds.includes("file-1") ? [{ level }] : [],
+      spaceSettingOverride: { findUnique: async () => null },
+      userVoicePreference: {
+        findFirst: async () => ({
+          voiceId: "alloy-test",
+          credential: { provider: "scripted", secretId: secret.id },
+        }),
+      },
+      secret: { findFirst: async () => secret },
+    } as unknown as PrismaClient;
+    const deps: VoiceDeps = { prisma, secrets };
+    const app = new Hono();
+    mountVoiceHttpRoutes(app, deps, async () => actor, voiceOriginEnv);
+    return {
+      deps,
+      setLevel: (value: string) => {
+        level = value;
+      },
+      request: (operation: "speak" | "transcribe", input: Record<string, string>) =>
+        app.request(`/api/voice/${operation}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(input),
+        }),
+    };
+  }
+
+  it("refuses to synthesize text from a thread with a Riservato attachment", async () => {
+    const { request, setLevel } = await fixture();
+    const input = { text: "Ordinary sample reply.", threadId: "thread-1" };
+    setLevel("privato");
+    expect((await request("speak", input)).status).toBe(200);
+    setLevel("riservato");
+    const response = await request("speak", input);
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({ code: "KOALA_PERMISSION_REFUSED" });
+  });
+
+  it("refuses to transcribe audio for a thread with a Riservato attachment", async () => {
+    const { request, setLevel } = await fixture();
+    const input = { audioBase64: "AAAA", threadId: "thread-1" };
+    setLevel("privato");
+    expect((await request("transcribe", input)).status).toBe(200);
+    setLevel("riservato");
+    const response = await request("transcribe", input);
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({ code: "KOALA_PERMISSION_REFUSED" });
+  });
+
+  it("checks the summary’s originating thread even when the same text is cached", async () => {
+    const { deps, setLevel } = await fixture();
+    const run = vi.fn(async function* () {
+      yield { type: "done" as const, text: "Sample summary." };
+    });
+    const runtime = {
+      describe: () => ({ capabilities: { compaction: true } }),
+      run,
+    } as unknown as AgentRuntime;
+    const summarize = createSpeechSummarizer({
+      prisma: deps.prisma,
+      runtime,
+      resolveModel: async () => ({ provider: "openai", id: "test-model", billing: "subscription" }),
+    });
+    const input = {
+      text: "Ordinary sample reply. ".repeat(30),
+      botId: "bot-1",
+      threadId: "thread-1",
+    };
+    deps.speechSummary = { summarize, minChars: 600 };
+    setLevel("privato");
+    await expect(prepareVoice(deps, actor, input)).resolves.toEqual({
+      ready: true,
+      utterances: ["Sample summary."],
+    });
+    setLevel("riservato");
+    await expect(prepareVoice(deps, actor, input)).rejects.toMatchObject({
+      code: "KOALA_PERMISSION_REFUSED",
+    });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("prepareVoice", () => {
   const long = "The deploy finished and every check passed. ".repeat(20);
 
@@ -429,7 +530,10 @@ describe("prepareVoice", () => {
   it("reads a long bot reply as the bot model's summary", async () => {
     const summarize = vi.fn().mockResolvedValue("Deploy done. Next, the release notes.");
     const result = await prepareVoice(depsWith(summarize), actor, { text: long, botId: "bot-1" });
-    expect(summarize).toHaveBeenCalledWith(actor, "bot-1", long, undefined);
+    expect(summarize).toHaveBeenCalledWith(actor, "bot-1", long, {
+      signal: undefined,
+      threadId: undefined,
+    });
     expect(result).toEqual({
       ready: true,
       utterances: ["Deploy done.", "Next, the release notes."],

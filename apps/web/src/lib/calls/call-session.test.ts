@@ -351,6 +351,7 @@ describe("call session", () => {
         botId: "call-bot",
         messageId: "current-reply",
         callId: expect.any(String),
+        threadId: "thread-1",
       });
       expect(getSnapshot()?.exchanges).toEqual([
         { role: "user", text: "continue the current task" },
@@ -450,6 +451,7 @@ describe("call session", () => {
       botId: "call-bot",
       messageId: "current",
       callId: expect.any(String),
+      threadId: "thread-1",
     });
   });
 
@@ -1590,6 +1592,7 @@ describe("call session", () => {
         botId: "call-bot",
         messageId: "progress:run-1",
         callId: expect.any(String),
+        threadId: "thread-1",
       });
       expect(speak).not.toHaveBeenCalled();
       expect(getSnapshot()?.exchanges.at(-1)).toEqual({ role: "bot", text: "Booked for Friday." });
@@ -1620,6 +1623,7 @@ describe("call session", () => {
         botId: "call-bot",
         messageId: "progress:run-1",
         callId: expect.any(String),
+        threadId: "thread-1",
       });
       expect(getSnapshot()?.exchanges.at(-1)).toEqual({
         role: "bot",
