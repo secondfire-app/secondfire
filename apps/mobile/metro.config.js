@@ -1,9 +1,32 @@
+const { spawnSync } = require("node:child_process");
+const path = require("node:path");
 const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 const { resolveTypeScriptSource } = require("./metro-resolver");
 
 const projectRoot = __dirname;
 const config = getSentryExpoConfig(projectRoot);
-if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") config.cacheVersion += "-koala";
+if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") {
+  config.cacheVersion += "-koala";
+  const serialize = config.serializer.customSerializer;
+  const scanner = path.resolve(projectRoot, "../koala-pilot/check-mobile-package.py");
+  config.serializer.customSerializer = async (...args) => {
+    const result = await serialize(...args);
+    if (args[3].dev) return result;
+    const bundles = result.artifacts
+      ? result.artifacts
+          .filter((artifact) => artifact.type === "js")
+          .map((artifact) => artifact.source)
+      : [typeof result === "string" ? result : result.code];
+    if (bundles.length === 0) throw new Error("Missing Koala JavaScript bundle");
+    for (const bundle of bundles) {
+      const check = spawnSync("python3", [scanner, "-"], { input: bundle, encoding: "utf8" });
+      if (check.error) throw check.error;
+      if (check.status !== 0)
+        throw new Error(check.stderr || check.stdout || "Koala bundle scan failed");
+    }
+    return result;
+  };
+}
 // Translation catalogs are `.po` files that Lingui compiles as they load; every other file goes
 // through Sentry's transformer as before.
 process.env.RAKAZO_UPSTREAM_BABEL_TRANSFORMER = config.transformer.babelTransformerPath;

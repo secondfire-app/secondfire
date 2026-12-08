@@ -54,15 +54,17 @@ const preset = require.resolve("babel-preset-expo", {
 // Some unconfigured features carry upstream links in shared modules and compiled catalogs.
 function omitUpstreamDestinations() {
   const upstreamUrl =
-    /https?:\/\/(?:(?:[\w-]+\.)*rakazo\.com|github\.com\/(?:elie222|rakazobot)\/rakazo)(?=[/:?#\s"']|$)[^\s"'<>]*/gi;
+    /https?:\/\/(?:[\w.-]*rakazo\.com(?![\w-])|github\.com\/(?:elie222|rakazobot)\/rakazo|play\.google\.com\/store\/apps\/details\?id=com\.rakazo\.app|apps\.apple\.com\/app\/rakazo\/id6801531099|o447951\.ingest\.sentry\.io\/api\/4509632503087104\/envelope\/)[^\s"'<>)]*/gi;
+  const omit = (value) =>
+    value
+      .replace(/(?:hello|support)@rakazo\.com/gi, "")
+      .replace(upstreamUrl, "")
+      .replaceAll("elie222/rakazo", "");
   return {
     name: "omit-upstream-destinations",
     visitor: {
       StringLiteral({ node }) {
-        node.value = node.value
-          .replace(upstreamUrl, "")
-          .replaceAll("elie222/rakazo", "")
-          .replaceAll("support@rakazo.com", "support@example.invalid");
+        node.value = omit(node.value);
       },
     },
   };
