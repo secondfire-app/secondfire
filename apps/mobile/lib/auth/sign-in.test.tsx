@@ -243,6 +243,17 @@ function expectBefore(first: Element, second: Element) {
   expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 }
 
+it("opens sign-in on the first visit when registration is closed", async () => {
+  route.mode = "";
+  vi.mocked(passwordResetCapabilities).mockResolvedValue({
+    ...capabilities,
+    registrationOpen: false,
+  });
+  await render();
+  expect(host.textContent).toContain("Sign in to Rakazo");
+  expect(button("Sign up")).toBeUndefined();
+});
+
 it.each(["in", "up"])("offers a provider before the email form in %s mode", async (mode) => {
   route.mode = mode;
   vi.mocked(passwordResetCapabilities).mockResolvedValue({ ...capabilities, sso: exampleSso });
