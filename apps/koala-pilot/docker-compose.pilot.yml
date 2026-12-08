@@ -1,0 +1,41 @@
+x-koala-runtime: &koala-runtime
+  KOALA_PILOT: "1"
+  ANALYTICS_PROVIDER: none
+  CLOUD_AGENT_PROVIDER: none
+  RAKAZO_LIVE_MODEL_CATALOG: "off"
+  SANDBOX_PROVIDER: ${SANDBOX_PROVIDER:-none}
+  RAKAZO_MODEL_PROVIDER_ALLOWLIST:
+  RAKAZO_LOCAL_MODELS_URL:
+  KOALA_GATEWAY_MODELS:
+  KOALA_NEWS_FILE:
+  KOALA_JOHNNY_ENABLED:
+  KOALA_JOHNNY_REVIEWER_USER_ID:
+  KOALA_PILOT_DELIVERY_URLS:
+  MESSAGING_OPEN_SIGNUP: "false"
+  BILLING_EMULATOR: "false"
+  SIGNUPS_ENABLED: "false"
+  SIGNUP_ALLOWLIST: ""
+  OIDC_ALLOW_SIGNUP_BYPASS: "false"
+
+services:
+  migrate:
+    image: ${RAKAZO_IMAGE:?Set the local Koala image}:${RAKAZO_IMAGE_TAG:?Set the Koala revision}
+    build: !reset null
+    pull_policy: never
+  api:
+    image: ${RAKAZO_IMAGE:?Set the local Koala image}:${RAKAZO_IMAGE_TAG:?Set the Koala revision}
+    build: !reset null
+    pull_policy: never
+    environment: *koala-runtime
+  worker:
+    image: ${RAKAZO_IMAGE:?Set the local Koala image}:${RAKAZO_IMAGE_TAG:?Set the Koala revision}
+    build: !reset null
+    pull_policy: never
+    environment: *koala-runtime
+  web:
+    image: ${RAKAZO_IMAGE:?Set the local Koala image}:${RAKAZO_IMAGE_TAG:?Set the Koala revision}
+    build: !reset null
+    pull_policy: never
+    environment:
+      KOALA_PILOT: "1"
+      RAKAZO_THEME: /app/apps/koala-pilot/theme.json
