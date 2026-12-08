@@ -3,7 +3,7 @@
 ## Prima di installare
 
 1. Attendere il via libera dell’owner per l’host e la finestra di prova. Il bot Server installa il candidato con dati inventati e con un progetto Compose, un database, volumi, indirizzo e credenziali dedicati. Usare [le funzioni da conservare](./funzioni.md) come lista di accettazione.
-2. Scegliere il commit Koala e annotarlo insieme a digest delle immagini, versione di Docker Compose, major di PostgreSQL e spazio libero. Partire da un checkout pulito. Servono Docker, BuildKit, Compose con supporto per `!reset`, Node, PostgreSQL 18 nel container e Caddy per il traffico HTTPS. Controllare spazio sul filesystem di Docker e su quello dei backup. La prova sul Mac ha richiesto almeno 15 GB liberi prima di ogni build.
+2. Scegliere il commit Koala e annotarlo insieme a digest delle immagini, versione di Docker Compose, major di PostgreSQL e spazio libero. Partire da un checkout pulito. Servono Docker Engine con modalità bridge `isolated`, BuildKit, Compose con supporto per `!reset` e `!override`, Node, PostgreSQL 18 nel container e Caddy per il traffico HTTPS. Controllare spazio sul filesystem di Docker e su quello dei backup. La prova sul Mac ha richiesto almeno 15 GB liberi prima di ogni build.
 3. Inventariare separatamente il Koala oggi in servizio. Registrare progetto Compose, immagini, volumi, database, spazio file, chiavi di cifratura, indirizzo, proxy, DNS, lavori pianificati, webhook e integrazioni. Salvare un backup verificato. Il percorso qui descritto crea un database nuovo. Per eventuali dati del vecchio Koala occorrono una decisione sulla conservazione, un trasferimento dedicato e una prova di quello stesso trasferimento su dati inventati.
 
 ## Installazione
@@ -42,6 +42,25 @@
    ```
 
 5. Aprire il web dal dominio dedicato. Creare un’azienda di prova e controllare accesso chiuso senza invito, ruoli, pratica condivisa con un esterno, isolamento dei documenti riservati, memoria nello spazio giusto e modello concesso alla persona e all’agente. Controllare `/internal/health` dall’API, egress e DNS di API e worker, e le destinazioni ammesse dal Gateway. Verificare il proxy HTTPS con il dominio scelto. Ripetere su desktop firmato e sui telefoni prima di aprire il servizio.
+
+## Chiusura delle uscite sul progetto già installato
+
+1. Il bot Server verifica la versione di Docker e Compose e conserva il checkout, il tag e la configurazione correnti per il ritorno. Il [preset Koala](../../apps/koala-pilot/docker-compose.pilot.yml) richiede Compose con `!override` e Docker Engine con modalità bridge `isolated`. Verificare il supporto su un progetto separato con dati inventati. [Modalità bridge Docker](https://docs.docker.com/engine/network/port-publishing/#gateway-modes)
+2. Con il checkout candidato, eseguire `koala config --quiet`, `koala config --images` e controllare le reti nel risultato di `koala config` senza archiviare l’output con le credenziali. API e worker devono avere solo reti interne, senza porte pubblicate. PostgreSQL resta su `data`, il web su `app` e Caddy su `app` ed `edge`. Le reti `app`, `control` e `data` devono essere `internal: true`, con modalità IPv4 `isolated` e senza IPv6 abilitato. Lasciare profili aggiuntivi, proxy di uscita e integrazioni disabilitati.
+3. Nella finestra concordata, chiudere l’ingresso e aspettare la fine dei lavori. Usando nome progetto e file della versione attuale, eseguire `koala down` **senza `--volumes`**. Questo rimuove i contenitori e i bridge precedenti. Serve ricreare i bridge per cambiarne la modalità. Conservare i volumi PostgreSQL, applicazione e Caddy, e verificare che il progetto candidato faccia riferimento agli stessi volumi dedicati.
+4. Usare il checkout e l’immagine candidati e avviare `koala up -d --no-build --pull never --wait postgres migrate api worker web caddy`. Avviare il modello di prova su `127.0.0.1` nello spazio di rete di ciascuna API e worker. Eseguire il controllo da ogni replica. Il controllo verifica che PostgreSQL e il modello rispondano in TCP, che il DNS interno risolva PostgreSQL e che il DNS pubblico e le connessioni dirette IPv4 e IPv6 siano bloccati.
+
+   ```sh
+   for service in api worker; do
+     for container in $(koala ps -q "$service"); do
+       docker exec -i "$container" node --input-type=module - < apps/koala-pilot/check-egress.mjs || exit 1
+     done
+   done
+   ```
+
+5. Attraverso Caddy verificare HTTPS, la prima pagina di accesso in una sessione anonima e lo scenario ridotto con dati inventati. Provare una chiamata al modello locale e il blocco di un documento Riservato. Se la prova fallisce, tenere chiuso l’ingresso, eseguire `koala down` con la configurazione candidata e ricreare le reti e i contenitori con la configurazione precedente e i volumi già esistenti. Se il candidato ha migrato il database, seguire anche la procedura di ritorno qui sotto.
+
+Oggi il modello resta sul loopback dei contenitori. Quando il Gateway verrà abilitato, mantenere API e worker sui bridge interni e collegare il loro endpoint locale soltanto al Gateway con un relay dedicato. Il Gateway sarà l’unico processo del percorso modello con uscita esterna. Limitare le sue destinazioni di rete alle origini HTTPS approvate, compresi risolutori e porte necessari. Verificare autenticazione, destinazioni consentite e rifiuto di ogni altra destinazione prima di abilitarlo. Caddy conserva l’uscita separata per il suo lavoro TLS.
 
 ## Aggiornamento e ritorno
 
