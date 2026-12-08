@@ -140,6 +140,8 @@ export function AuthPage({
       <Trans>Check your email</Trans>
     ) : presented && mode === "in" ? (
       <Trans>Welcome back</Trans>
+    ) : mode === "in" && import.meta.env.KOALA_PILOT ? (
+      <Trans>Sign in to Koala Team</Trans>
     ) : mode === "in" ? (
       <Trans>Sign in to Rakazo</Trans>
     ) : mode === "up" ? (

@@ -132,6 +132,22 @@ it.each(["in", "up", "forgot"] as const)(
     expect(host.querySelector("form")).toBeNull();
   },
 );
+it.each([
+  ["1", "Sign in to Koala Team"],
+  ["", "Sign in to Rakazo"],
+])(
+  "shows the configured product in the sign-in heading for KOALA_PILOT=%s",
+  async (pilot, title) => {
+    vi.stubEnv("KOALA_PILOT", pilot);
+    vi.mocked(fetchAuthCapabilities).mockResolvedValue({
+      ...capabilities,
+      passwordAuth: true,
+      sso: null,
+    });
+    await render();
+    expect(host.querySelector("h1")?.textContent).toBe(title);
+  },
+);
 it.each(["in", "up"] as const)("offers SSO and hides credentials on %s", async (mode) => {
   vi.mocked(fetchAuthCapabilities).mockResolvedValue(capabilities);
   await render(mode);

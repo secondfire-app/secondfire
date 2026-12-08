@@ -12329,6 +12329,10 @@ msgstr "Sign in to {0}"
 msgid "Sign in to {0} again"
 msgstr "Sign in to {0} again"
 
+#: apps/web/src/pages/auth/Auth.tsx
+msgid "Sign in to Koala Team"
+msgstr "Sign in to Koala Team"
+
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Sign in to Rakazo"
