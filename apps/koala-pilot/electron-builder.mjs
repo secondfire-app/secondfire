@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { assertNoAuthorAddresses } from "./check-desktop-package.mjs";
 
 const { build } = JSON.parse(
   readFileSync(new URL("../desktop/package.json", import.meta.url), "utf8"),
@@ -43,6 +44,15 @@ export default {
       : []),
   ],
   publish: null,
+  beforePack: async ({ packager }) => {
+    const dist = path.join(packager.projectDir, "dist");
+    for (const file of ["main.js", "page-app.js", "launch.js"]) {
+      await assertNoAuthorAddresses(path.join(dist, file));
+    }
+  },
+  afterPack: async ({ appOutDir }) => {
+    await assertNoAuthorAddresses(appOutDir);
+  },
   mac: {
     ...build.mac,
     icon: mark,
