@@ -307,3 +307,9 @@ La base Koala era `2308a7c85`. Il secondo genitore di `826a114fe9` è `325c723ef
 Le 53 prove mirate e lo scenario unico sono passati su 399 migrazioni dopo il merge e il blocco della messaggistica. Il collaudo finale applica 400 migrazioni, compresa quella per Aspetto. Il confronto con `325c723efb` conta 67 file originali modificati, di cui 59 con agganci al comportamento e 8 di supporto. Dieci file relativi alla voce sono tornati all’originale. Le prove storiche a 18, 27 e 42 conflitti coprono intervalli diversi.
 
 I log sono `giro1-unione.log` e `giro1-finale.log` negli artefatti `separazione-modifiche`. [Rilettura di permessi, database e uscite](./rilettura-giro1.md)
+
+## Terza unione reale
+
+Il giro 2 parte da `241c71cdd6`. L’unione locale `32b426fded` ha per secondo genitore `2c7c7d4628`, un commit dopo `325c723efb`. Il commit conserva il collegamento al fornitore quando si riseleziona il modello corrente di un agente.
+
+Git ha unito **15 file** e ha lasciato **zero percorsi in conflitto** nell’indice. Lockfile e cataloghi sono rimasti identici. Il merge e il commit locale sono finiti nello stesso secondo.
