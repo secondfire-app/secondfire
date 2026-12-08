@@ -76,8 +76,9 @@ export default function SignIn() {
     initialAuthMode(requestedMode),
     initialAuthFlow<PasswordResetCapabilities>,
   );
-  const { mode } = flow;
   const reset = authCapabilities(flow);
+  const registrationClosed = reset?.registrationOpen === false;
+  const mode = registrationClosed && flow.mode === "up" ? "in" : flow.mode;
   const capabilityError = flow.capabilities.status === "failed";
   const emailStep = flow.step === "email";
   const resetSent = flow.step === "sent";
@@ -681,41 +682,47 @@ export default function SignIn() {
                             </Text>
                           </Pressable>
                         ) : null}
-                        <View
-                          style={{
-                            flexDirection: "row",
-                            justifyContent: "center",
-                            alignItems: "center",
-                            marginTop: 24,
-                          }}
-                        >
-                          <Text style={{ color: tokens.mutedForeground, fontSize: 15 }}>
-                            {mode === "in"
-                              ? t`Don’t have an account?`
-                              : mode === "up"
-                                ? t`Already have an account?`
-                                : ""}
-                          </Text>
-                          <Pressable
-                            accessibilityRole="button"
-                            hitSlop={8}
-                            onPress={() => {
-                              dispatch({ type: "switchMode", mode: mode === "in" ? "up" : "in" });
-                              setError(null);
+                        {mode === "in" && registrationClosed ? null : (
+                          <View
+                            style={{
+                              flexDirection: "row",
+                              justifyContent: "center",
+                              alignItems: "center",
+                              marginTop: 24,
                             }}
-                            style={{ marginLeft: 5 }}
                           >
-                            <Text
-                              style={{ color: tokens.foreground, fontSize: 15, fontWeight: "600" }}
-                            >
+                            <Text style={{ color: tokens.mutedForeground, fontSize: 15 }}>
                               {mode === "in"
-                                ? t`Sign up`
+                                ? t`Don’t have an account?`
                                 : mode === "up"
-                                  ? t`Sign in`
-                                  : t`Back to sign in`}
+                                  ? t`Already have an account?`
+                                  : ""}
                             </Text>
-                          </Pressable>
-                        </View>
+                            <Pressable
+                              accessibilityRole="button"
+                              hitSlop={8}
+                              onPress={() => {
+                                dispatch({ type: "switchMode", mode: mode === "in" ? "up" : "in" });
+                                setError(null);
+                              }}
+                              style={{ marginLeft: 5 }}
+                            >
+                              <Text
+                                style={{
+                                  color: tokens.foreground,
+                                  fontSize: 15,
+                                  fontWeight: "600",
+                                }}
+                              >
+                                {mode === "in"
+                                  ? t`Sign up`
+                                  : mode === "up"
+                                    ? t`Sign in`
+                                    : t`Back to sign in`}
+                              </Text>
+                            </Pressable>
+                          </View>
+                        )}
                       </>
                     ) : null}
                   </>

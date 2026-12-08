@@ -39,3 +39,14 @@ services:
     environment:
       KOALA_PILOT: "1"
       RAKAZO_THEME: /app/apps/koala-pilot/theme.json
+    networks: !override [app]
+
+# Caddy alone joins edge. Internal bridges have no host-side IP for containers to reach.
+networks:
+  app: &koala-internal
+    internal: true
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+  data: *koala-internal
+  control: *koala-internal
