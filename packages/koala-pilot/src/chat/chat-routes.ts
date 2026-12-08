@@ -5,7 +5,8 @@ import * as z from "zod";
 import { PilotPermissionError, requireManager } from "../data-levels.js";
 import type { JohnnyEvents } from "../johnny/cases.js";
 import { changed, johnnyMessageKind, openCase } from "../johnny/cases.js";
-import { mountPilotAnswers } from "./answers.js";
+import { canUsePilotModel } from "../model-grants.js";
+import { mountPilotAnswers, practiceModel } from "./answers.js";
 import { chatContent } from "./content.js";
 import type { ChatDependencies } from "./http.js";
 import {
@@ -120,11 +121,15 @@ export function mountPilotChats(
 
   app.get(
     `${chatPath}/chats/:chat`,
-    participant(async (c) => {
+    participant(async (c, actor) => {
       const id = pathId(c, "chat");
       const { name, practice } = await visibleRoom(prisma, id);
       const agents = await roster(id);
-      return c.json({ id, name, practice, agents });
+      const model = practice ? await practiceModel(prisma, id) : undefined;
+      const canAskPractice = Boolean(
+        model && (await canUsePilotModel(prisma, { ...model, spaceId: actor.spaceId })),
+      );
+      return c.json({ id, name, practice, agents, canAskPractice });
     }),
   );
   app.get(

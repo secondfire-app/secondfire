@@ -202,6 +202,7 @@ export default function Account() {
         value={t`${ph({ amount: usd.format(creditsUsd) })} left`}
       />
     ) : null;
+  const pilotLinks = me?.navLinks?.filter(({ id }) => id.startsWith("koala-")) ?? [];
   const mediaRow = media ? (
     <SettingsRow
       key="media"
@@ -356,7 +357,7 @@ export default function Account() {
         {focus !== "usage" ? planGroups : null}
 
         <SettingsGroup>{shortcuts.map(settingsLink)}</SettingsGroup>
-        {me?.navLinks?.some(({ id }) => id === "koala-news") && (
+        {pilotLinks.some(({ id }) => id === "koala-news") && (
           <SettingsGroup>
             <SettingsRow title="Guida" chevron="right" onPress={() => router.push("/koala-info")} />
             <SettingsRow
@@ -364,6 +365,18 @@ export default function Account() {
               chevron="right"
               onPress={() => router.push({ pathname: "/koala-info", params: { page: "news" } })}
             />
+            {pilotLinks
+              .filter(({ id }) => id !== "koala-news" && id !== "koala-officina")
+              .map(({ id, label }) => (
+                <SettingsRow
+                  key={id}
+                  title={label}
+                  chevron="right"
+                  onPress={() =>
+                    router.push({ pathname: "/koala-workspace", params: { page: id, label } })
+                  }
+                />
+              ))}
           </SettingsGroup>
         )}
 
@@ -458,11 +471,15 @@ export default function Account() {
 
         <SettingsGroup>
           {[
-            {
-              title: t`Memory`,
-              href: "/memory",
-              icon: { ios: "brain", android: { material: "brain" } },
-            } as const,
+            ...(pilotLinks.some(({ id }) => id === "koala-memoria")
+              ? []
+              : [
+                  {
+                    title: t`Memory`,
+                    href: "/memory",
+                    icon: { ios: "brain", android: { material: "brain" } },
+                  } as const,
+                ]),
             {
               title: t`Voice`,
               href: "/voice",

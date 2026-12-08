@@ -270,7 +270,10 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
   const messages = usePilotRead<{
     messages: { id: string; author: string; body: string; replyTo: string | null }[];
   }>(page, `${path}/messages`);
-  const details = usePilotRead<{ agents: { botId: string; name: string }[] }>(page, path);
+  const details = usePilotRead<{
+    agents: { botId: string; name: string }[];
+    canAskPractice: boolean;
+  }>(page, path);
   const invites = usePilotRead<{ invites: Invite[] }>(
     page,
     `${path}/invites`,
@@ -280,7 +283,8 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
   const [inviteStatus, setInviteStatus] = useState("");
   const [answerAttempt, setAnswerAttempt] = useState<{
     question: string;
-    botId: string;
+    botId?: string;
+    modelId?: string;
     requestId: string;
   }>();
   const [agent, selectAgent] = useState<string | null>(null);
@@ -289,7 +293,23 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
   const models = usePilotRead<{ models: { id: string; label: string }[] }>(
     page,
     `models?botId=${encodeURIComponent(selectedAgent ?? "")}`,
-    Boolean(selectedAgent && workspace.access.manage && room.practice),
+    Boolean(selectedAgent && (!room.practice || workspace.access.manage)),
+  );
+  const modelOptions = (models.data?.models ?? []).map(({ id, label }) => ({ value: id, label }));
+  const canAsk = room.practice ? details.data?.canAskPractice : modelOptions.length > 0;
+  const agentPicker = (
+    <Picker
+      label="Agente"
+      value={selectedAgent}
+      options={(details.data?.agents ?? []).map(({ botId, name }) => ({
+        value: botId,
+        label: name,
+      }))}
+      onChange={(id) => {
+        selectAgent(id);
+        selectModel(null);
+      }}
+    />
   );
   return (
     <section className="space-y-5">
@@ -344,19 +364,25 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
         )}
         <BodyField label="Messaggio" />
       </ActionForm>
-      {selectedAgent && (
+      {selectedAgent && canAsk && (
         <details>
           <summary className="cursor-pointer">Chiedi all’agente</summary>
           <div className="mt-3">
             <ActionForm
               page={page}
               label="Chiedi all’agente"
+              disabled={!room.practice && !model}
               submit={async (data) => {
                 const question = formValue(data, "question");
+                const botId = room.practice ? undefined : selectedAgent;
+                const modelId = room.practice ? undefined : (model ?? undefined);
                 const attempt =
-                  answerAttempt?.question === question && answerAttempt.botId === selectedAgent
+                  answerAttempt &&
+                  answerAttempt.question === question &&
+                  answerAttempt.botId === botId &&
+                  answerAttempt.modelId === modelId
                     ? answerAttempt
-                    : { question, botId: selectedAgent, requestId: crypto.randomUUID() };
+                    : { question, botId, modelId, requestId: crypto.randomUUID() };
                 setAnswerAttempt(attempt);
                 await page.write.mutateAsync({
                   path: `${path}/answers`,
@@ -366,18 +392,17 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
                 setAnswerAttempt(undefined);
               }}
             >
-              <Picker
-                label="Agente"
-                value={selectedAgent}
-                options={(details.data?.agents ?? []).map(({ botId, name }) => ({
-                  value: botId,
-                  label: name,
-                }))}
-                onChange={(id) => {
-                  selectAgent(id);
-                  selectModel(null);
-                }}
-              />
+              {!room.practice && (
+                <>
+                  {agentPicker}
+                  <Picker
+                    label="Modello"
+                    value={model}
+                    options={modelOptions}
+                    onChange={selectModel}
+                  />
+                </>
+              )}
               <TextField name="question" label="Domanda" maxLength={8000} />
             </ActionForm>
           </div>
@@ -399,10 +424,11 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
                 })
               }
             >
+              {agentPicker}
               <Picker
                 label="Modello aziendale"
                 value={model}
-                options={(models.data?.models ?? []).map(({ id, label }) => ({ value: id, label }))}
+                options={modelOptions}
                 onChange={selectModel}
               />
             </ActionForm>

@@ -31,7 +31,7 @@ const answerSchema = z.object({
   replyTo: uuid.optional(),
 });
 
-async function practiceModel(prisma: PrismaClient, chatId: string) {
+export async function practiceModel(prisma: PrismaClient, chatId: string) {
   const [row] = await prisma.$queryRaw<Choice[]>`
     SELECT bot_id AS "botId", payer_id AS "userId", model_id AS "modelId"
     FROM koala_pilot_practice_models WHERE chat_id = ${chatId}::uuid

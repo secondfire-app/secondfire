@@ -3,6 +3,7 @@ import * as z from "zod";
 import type { ChatDependencies } from "./chat/http.js";
 import { chatPath, chatRequest, parseBody, resourceId } from "./chat/http.js";
 import { canChangeDocumentLevel, requireManager } from "./data-levels.js";
+import { configuredPilotDeliveries, pilotDeliveryMaxBytes } from "./deliveries.js";
 import {
   companyModelLabel,
   configuredLocalModels,
@@ -93,16 +94,23 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
   app.get(
     `${chatPath}/levels-and-approvals`,
     member(async (c, actor) => {
+      const destinations = configuredPilotDeliveries();
       const [documents, deliveries, blocked] = await Promise.all([
         prisma.$queryRaw`
         SELECT a.id, a.name, COALESCE(l.level, 'privato')::text AS level,
-          ${canChangeDocumentLevel} AS "canChangeLevel"
+          ${canChangeDocumentLevel} AS "canChangeLevel",
+          (${destinations.length > 0} AND koala_pilot_insider(a."spaceId")
+            AND a.size <= ${pilotDeliveryMaxBytes} AND l.level IS DISTINCT FROM 'riservato') AS "canRequestDelivery"
         FROM artifacts a LEFT JOIN koala_document_levels l ON l.artifact_id = a.id
         WHERE a."spaceId" = ${actor.spaceId} ORDER BY a."createdAt" DESC, a.id LIMIT 100
       `,
         prisma.$queryRaw`
-        SELECT d.id, a.name, d.destination, d.level::text, d.status
+        SELECT d.id, a.name, d.destination, d.level::text, d.status,
+          (d.status = 'pending' AND d.destination = ANY(${destinations.map(({ href }) => href)}::text[])
+            AND a.size <= ${pilotDeliveryMaxBytes} AND COALESCE(l.level, 'privato') = d.level
+            AND d.level <> 'riservato') AS "canApprove"
         FROM koala_document_deliveries d JOIN artifacts a ON a.id = d.artifact_id
+        LEFT JOIN koala_document_levels l ON l.artifact_id = a.id
         WHERE d.space_id = ${actor.spaceId} ORDER BY d.created_at DESC LIMIT 100
       `,
         prisma.$queryRaw`

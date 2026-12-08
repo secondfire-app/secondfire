@@ -15,33 +15,40 @@ type Delivery = {
   status: "pending" | "sending" | "sent" | "uncertain";
 };
 
-const maxBytes = 1024 * 1024;
+export const pilotDeliveryMaxBytes = 1024 * 1024;
+
+function deliveryUrl(destination: string) {
+  const local = URL.parse(destination);
+  if (
+    local?.protocol === "http:" &&
+    local.hostname === "127.0.0.1" &&
+    local.port &&
+    !local.username &&
+    !local.password &&
+    !local.search &&
+    !local.hash &&
+    local.href === destination
+  )
+    return local;
+}
+
+export function configuredPilotDeliveries() {
+  return (process.env.KOALA_PILOT_DELIVERY_URLS ?? "")
+    .split(",")
+    .map((entry) => deliveryUrl(entry.trim()))
+    .filter((entry) => entry !== undefined);
+}
 
 function permittedDestination(destination: string) {
-  const local = URL.parse(destination);
-  const approved = (process.env.KOALA_PILOT_DELIVERY_URLS ?? "")
-    .split(",")
-    .map((entry) => entry.trim());
-  if (
-    local?.protocol !== "http:" ||
-    local.hostname !== "127.0.0.1" ||
-    !local.port ||
-    local.username ||
-    local.password ||
-    local.search ||
-    local.hash ||
-    local.href !== destination ||
-    !approved.includes(local.href)
-  ) {
-    throw new PilotPermissionError("FORBIDDEN", "La destinazione non è approvata.");
-  }
-  return local;
+  const url = configuredPilotDeliveries().find((entry) => entry.href === destination);
+  if (!url) throw new PilotPermissionError("FORBIDDEN", "La destinazione non è approvata.");
+  return url;
 }
 
 function checkRelease(artifact: { level: DataLevel; size: number }) {
   if (artifact.level === "riservato")
     throw new PilotPermissionError("FORBIDDEN", "Un documento riservato resta nell’azienda.");
-  if (artifact.size > maxBytes)
+  if (artifact.size > pilotDeliveryMaxBytes)
     throw new PilotPermissionError("FORBIDDEN", "Il documento supera il limite di invio.");
 }
 
@@ -142,8 +149,8 @@ export async function approveDelivery(
       throw new PilotPermissionError("CONFLICT", "Il livello è cambiato. Richiedi un nuovo invio.");
     const context = { ...actor, operationId: id, traceId: id, signal };
     if (!store.getBounded) throw new Error("Delivery requires bounded artifact reads");
-    const bytes = await store.getBounded(artifact.storageKey, context, maxBytes);
-    if (bytes.length > maxBytes) throw new Error("Delivery exceeds byte limit");
+    const bytes = await store.getBounded(artifact.storageKey, context, pilotDeliveryMaxBytes);
+    if (bytes.length > pilotDeliveryMaxBytes) throw new Error("Delivery exceeds byte limit");
     const current = await visibleArtifact(prisma, delivery.artifact_id);
     if (current.level !== delivery.level || current.hash !== artifact.hash)
       throw new PilotPermissionError(

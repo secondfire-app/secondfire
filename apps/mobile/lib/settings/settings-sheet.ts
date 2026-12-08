@@ -21,6 +21,8 @@ const settingsScreens = new Set([
   "integration-setup",
   "integrations",
   "labs",
+  "koala-info",
+  "koala-workspace",
   "messaging",
   "language",
   "mcp-server",

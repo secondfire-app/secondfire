@@ -16,8 +16,13 @@ const statuses = {
   uncertain: "Esito incerto",
 };
 type Data = {
-  documents: (Named & { level: Level; canChangeLevel: boolean })[];
-  deliveries: (Named & { destination: string; level: Level; status: keyof typeof statuses })[];
+  documents: (Named & { level: Level; canChangeLevel: boolean; canRequestDelivery: boolean })[];
+  deliveries: (Named & {
+    destination: string;
+    level: Level;
+    status: keyof typeof statuses;
+    canApprove: boolean;
+  })[];
   blocked: { level: Level }[];
 };
 export function Levels({ page, manage }: { page: PilotPage; manage: boolean }) {
@@ -47,7 +52,7 @@ export function Levels({ page, manage }: { page: PilotPage; manage: boolean }) {
                 <span className="text-sm text-muted-foreground">{statuses[delivery.status]}</span>
               </div>
               <p className="break-all text-sm">{delivery.destination}</p>
-              {delivery.status === "pending" && (
+              {delivery.canApprove && (
                 <Button
                   variant="secondary"
                   disabled={page.write.isPending}
@@ -65,7 +70,7 @@ export function Levels({ page, manage }: { page: PilotPage; manage: boolean }) {
             </li>
           ))}
         </ul>
-        {documents.length > 0 && (
+        {documents.some(({ canRequestDelivery }) => canRequestDelivery) && (
           <details>
             <summary className="cursor-pointer font-medium">Richiedi invio</summary>
             <div className="mt-3">
@@ -92,7 +97,9 @@ export function Levels({ page, manage }: { page: PilotPage; manage: boolean }) {
                 <Picker
                   label="Documento"
                   value={documentId}
-                  options={optionsOf(documents.filter(({ level }) => level !== "riservato"))}
+                  options={optionsOf(
+                    documents.filter(({ canRequestDelivery }) => canRequestDelivery),
+                  )}
                   onChange={setDocument}
                 />
                 <FieldLabel className="grid gap-1 text-sm font-medium">
