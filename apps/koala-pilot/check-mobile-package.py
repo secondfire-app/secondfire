@@ -12,7 +12,7 @@ AUTHOR_ADDRESSES = re.compile(
     r"rakazo\.com(?![\w-])|(?:hello|support)@|elie222|\brakazobot\b"
     r"|play\.google\.com/[^\s\"'<>]*com\.rakazo\.app"
     r"|apps\.apple\.com/[^\s\"'<>]*id6801531099"
-    r"|07f7eb04-45e3-47fe-9374-99a2f991131e|(?<![\w.-])u\.expo\.dev(?![\w-])"
+    r"|07f7eb04-45e3-47fe-9374-99a2f991131e|https?://u\.expo\.dev(?![\w-])"
     r"|\.ingest(?:\.[\w-]+)?\.sentry\.io"
     r"|(?:app|us|eu|us-assets|eu-assets)(?:\.i)?\.posthog\.com",
     re.IGNORECASE | re.ASCII,

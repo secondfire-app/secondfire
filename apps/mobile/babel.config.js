@@ -62,6 +62,9 @@ function omitUpstreamDestinations() {
       .replaceAll("elie222/rakazo", "");
   return {
     name: "omit-upstream-destinations",
+    post({ ast }) {
+      for (const comment of ast.comments ?? []) comment.value = omit(comment.value);
+    },
     visitor: {
       StringLiteral({ node }) {
         node.value = omit(node.value);
