@@ -37,17 +37,17 @@ Fai creare al gestore anche gli account di Ada, Ivo ed Elena con lo stesso coman
 
 1. Apri Cedro e invia un secondo messaggio. Apri il menu di un messaggio e prova la risposta citata. Devi vedere il riferimento al messaggio scelto nel compositore.
 2. Dal **+** scegli **Nuova chat di gruppo**. Compila **Nome**, seleziona almeno due bot e premi **Crea gruppo**. Il gruppo deve comparire nello spazio. Per chiedere una risposta, menziona un bot concesso. Le risposte automatiche selezionate dal giudice a modello sono spente.
-3. Per la nuova funzione originale di chat privata, premi il nome del bot in alto, apri **Impostazioni** e trova **Conversazioni**. Scegli **Private per member** e conferma con **Make private**. Questi due comandi dell’originale sono ancora in inglese con lingua italiana. Quando il bot è privato, aprilo con Nora e Ada e scrivi due testi diversi. Ognuna deve ritrovare il proprio testo e la propria bozza. File, memoria e routine della chat privata non devono apparire nella chat dell’altra persona. Il computer privato e le app di messaggistica restano spenti.
+3. Per la nuova funzione originale di chat privata, premi il nome del bot in alto, apri **Impostazioni** e trova **Conversazioni**. Scegli **Privata per membro** e conferma con **Rendi privata**. Quando il bot è privato, aprilo con Nora e Ada e scrivi due testi diversi. Ognuna deve ritrovare il proprio testo e la propria bozza. File, memoria e routine della chat privata non devono apparire nella chat dell’altra persona. Il computer privato e le app di messaggistica restano spenti.
 
 ## 06 · Routine, file e pagine
 
-1. Clicca sul nome del bot in alto. In **Routine** apri **Nuova routine**. Inserisci **Nome** e **Istruzione**, poi **Aggiungi trigger**. Scegli **Secondo una pianificazione**, poi **Ogni giorno**. Imposta un orario di prova e premi **Salva**. Usa **Esegui ora**. L’esecuzione deve comparire nella cronologia e la risposta finta nella chat prevista. Le routine che sorvegliano fonti esterne non possono funzionare con questa configurazione.
+1. Clicca sul nome del bot in alto. In **Routine** apri **Nuova routine**. Inserisci **Nome** e **Istruzione**, poi **Aggiungi trigger**. Scegli **Secondo una pianificazione**, poi **Ogni giorno**. Imposta un orario di prova e premi **Salva**. Usa **Esegui ora**. L’esecuzione deve comparire nella cronologia e la risposta finta nella chat prevista. Se compare la scheda **Su cosa vuoi che inizi?**, puoi chiuderla. Il testo nella scheda può arrivare in inglese dal modello di prova. Le routine che sorvegliano fonti esterne non possono funzionare con questa configurazione.
 2. Nel compositore premi **Allega file** e scegli un file di testo inventato, per esempio `campione-acero.txt`, e invialo. Verifica che il file si apra dalla chat e resti dopo il ricaricamento. Dal profilo apri **Artefatti** e controlla che il file sia nello spazio corretto.
 3. Controlla le pagine e gli artefatti dallo spazio che li contiene. Un file o una pagina di un altro spazio deve restare fuori dalla vista. Il finto modello non crea una pagina né esegue azioni per costruire artefatti.
 
 ## 07 · Livelli e approvazioni
 
-1. Apri **Livelli e approvazioni**. In **Livelli dei documenti**, scegli **Riservato** per `campione-acero.txt`. Da titolare attiva il blocco del modello per quel livello.
+1. Apri **Livelli e approvazioni**. In **Livelli dei documenti**, scegli **Riservato** per `campione-acero.txt`. Verifica che il blocco del livello Riservato risulti sempre attivo.
 2. Torna alla chat e prova a inviare il documento riservato. L’invio al modello deve essere rifiutato. Il file deve restare leggibile alle persone che ne hanno il diritto.
 3. Se appare **Richiedi invio**, prova una destinazione inventata fuori dall’elenco autorizzato dell’installazione. Il server deve rifiutarla. Con le uscite chiuse la prova non può dimostrare la consegna a un servizio esterno.
 
@@ -90,9 +90,17 @@ Fai creare al gestore anche gli account di Ada, Ivo ed Elena con lo stesso coman
 2. In **Utilizzo** controlla i turni dopo la prova con Cedro. Con il modello finto puoi controllare le voci d’uso quando disponibili, senza misurare spesa reale.
 3. In **Approvazioni** verifica le regole del tuo account. **Cassaforte** conserva gli accessi che i bot potrebbero usare. Lascia vuoti gli accessi esterni in questa prova. Il percorso Koala per il passaggio di un documento è **Livelli e approvazioni**.
 4. Dal menu del profilo apri **Artefatti** e **Pagine condivise con te**. Gli artefatti appartengono allo spazio selezionato. La pagina delle condivisioni elenca ciò che ti è stato condiviso e può essere vuota. In **Impostazioni → Generale → Dati**, **Esporta** avvia l’esportazione del tuo account. Usa solo il profilo inventato.
-5. Le voci originali **Modelli** e **Voce** sono ancora nel menu. I collegamenti dei modelli personali e le chiamate sono disattivati. Il computer del bot mostra **I computer sono disattivati su questo server.** Per capire quali servizi si possono riattivare, consulta l’[inventario](./inventario-originale.md).
+5. Le voci originali **Modelli** e **Voce** sono ancora nel menu. Nel preset il catalogo live, i fornitori vocali e i modelli esterni sono spenti dalla configurazione. Il computer del bot mostra **I computer sono disattivati su questo server.** Per capire quali servizi si possono riattivare, consulta l’[inventario](./inventario-originale.md).
 
-## Esito del collaudo locale
+## 14 · Labs, integrazioni e abbonamenti personali
+
+1. Apri **Impostazioni → Labs**. Prova **Bacheca** per la bacheca e **Messaggi brevi** per le risposte brevi. Sono due funzioni dell’originale.
+2. Apri **Connetti app** dalla barra. Con le uscite chiuse puoi consultare i collegamenti disponibili senza aggiungere credenziali reali. Con un servizio finto autorizzato, prova un’azione con dati inventati e controlla che arrivi soltanto al servizio previsto.
+3. Con una connessione personale di prova configurata dall’operatore, invia un testo inventato da Ada. Da Nora spegni **Abbonamenti e chiavi personali** in **Modelli aziendali** e riprova nello stesso spazio e in un secondo spazio della stessa azienda. Il turno con il modello personale deve fermarsi. Ripeti con Cedro per verificare la concessione aziendale. Riaccendi l’interruttore e riprova il modello personale.
+4. In una chat di prova separata, classifica un allegato come **Riservato**. Riprova con la connessione personale e con uno strumento MCP finto. Controlla che l’allegato resti leggibile da chi è autorizzato e che il modello e lo strumento non ricevano il contenuto.
+5. Dal menu verifica **Scarica l’app mobile**, **Documentazione** e la **Guida alla configurazione** del computer. Devono aprire la Guida di Koala.
+
+## Esito del collaudo precedente
 
 Chromium ha eseguito i passaggi con quattro sessioni separate e account inventati, dall’accesso fino al tavolo di Officina. La prova ha usato il preset di produzione Koala, lo stack Compose isolato e un modello finto su loopback. Le schermate numerate `01`–`13` sono in `$HOME/orca/artifacts/koala-manager/separazione-modifiche/guida/`. La correzione `443e3280c` ha ripristinato dal browser l’invio dei moduli di progetto, squadra, concessione, pratica e invito. Vedi anche la [misura dell’unione](./misura.md#quinta-unione-reale).
 

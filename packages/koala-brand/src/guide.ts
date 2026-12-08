@@ -5,7 +5,9 @@ export const guide = [
     `Koala Team è lo spazio di lavoro della tua azienda. Scegli lo spazio e apri un agente dalla barra. Scrivigli come scriveresti a un collega. Per esempio: «Riassumi i prossimi passi per il progetto Acero».
 
 ## Dove trovare le funzioni
-Il menu dell’account apre Guida, Novità e le impostazioni. Sul web e nell’app desktop apre anche le pagine del pilota. Sul telefono puoi leggere Guida e Novità dall’account.`,
+Il menu dell’account apre Guida, Novità e le impostazioni. Sul web e nell’app desktop apre anche le pagine del pilota. Sul telefono puoi leggere Guida e Novità dall’account.
+
+In **Impostazioni → Labs** trovi **Bacheca**, per i ticket, e **Messaggi brevi**, per le risposte degli agenti. **Connetti app** apre le integrazioni. I collegamenti esterni richiedono un fornitore e l’accesso abilitati sul server.`,
   ],
   [
     "agenti",
@@ -24,7 +26,7 @@ Per cambiare il koala apri **Aspetto**, scegli l’agente e salva la combinazion
     "Chat",
     `Apri la chat di un agente, scrivi e invia. Puoi rispondere a un messaggio preciso. Prima di allegare un documento, controlla chi può leggerlo e quale livello ha.
 
-Quando hai più modelli aziendali concessi, puoi scegliere quello adatto prima di inviare. Le funzioni vocali sono sospese in questo pilota.
+Quando hai più modelli aziendali concessi, puoi scegliere quello adatto prima di inviare. I fornitori vocali richiedono configurazione sul server.
 
 ## Consegnare un lavoro
 Scrivi il risultato che ti serve e le fonti che l’agente può usare. Per esempio: «Dal riepilogo Acero ricava le scadenze di dicembre, con l’origine di ciascuna data». Se la risposta riguarda un passaggio preciso, usa **Rispondi** sul messaggio. Controlla la fonte prima di usare la risposta.`,
@@ -55,19 +57,21 @@ I documenti del progetto restano distinti dalle fonti della chat. Le fonti conse
     "Livelli e approvazioni",
     `**Pubblico**, **Privato** e **Riservato** determinano le destinazioni ammesse. Il livello non concede l’accesso a una persona. In caso di dubbio un dato si tratta come Privato.
 
-Controlla il documento e il destinatario prima di approvare un invio. Un documento Riservato non può uscire tramite questo percorso. Se un invio ha esito incerto, controlla con il destinatario.
+Controlla il documento e il destinatario prima di approvare un invio. Un documento Riservato resta nell’azienda e non va a modelli, strumenti o servizi esterni. Se un invio ha esito incerto, controlla con il destinatario.
 
 ## Imparare dal livello del documento
 - **Pubblico**: materiale che l’azienda consente di diffondere.
 - **Privato**: materiale di lavoro ordinario, custodito nello spazio.
 - **Riservato**: materiale che resta dentro il perimetro stabilito dall’azienda.
 
-Apri **Livelli e approvazioni** per assegnare un livello a un documento visibile che puoi gestire. Nella stessa pagina puoi richiedere un invio a un indirizzo ammesso e approvare quella richiesta una volta. Chi gestisce lo spazio può bloccare ai modelli l’uso di contenuti Privati o Riservati.`,
+Apri **Livelli e approvazioni** per assegnare un livello a un documento visibile che puoi gestire. Nella stessa pagina puoi richiedere un invio a un indirizzo ammesso e approvare quella richiesta una volta. Chi gestisce lo spazio può decidere se bloccare anche i contenuti Privati nei modelli.`,
   ],
   [
     "modelli",
     "Modelli aziendali",
     `L’operatore configura i collegamenti aziendali. Chi gestisce lo spazio concede un modello alla persona e all’agente dalla pagina **Modelli aziendali**. Per esempio, concedi Cedro ad Ada e al suo agente per la pratica Acero. I consumi restano a carico dell’azienda.
+
+Se il server ammette il tuo fornitore, puoi collegare un abbonamento o una chiave in **Modelli**. Il titolare può disattivare **Abbonamenti e chiavi personali** per tutta l’azienda. Le concessioni aziendali continuano a valere.
 
 ## Dare e ritirare una concessione
 Apri **Nuova concessione**, scegli modello, persona e agente e premi **Concedi modello**. Per ritirare il diritto a una persona o a un agente, apri **Gestisci revoche**. La revoca ha effetto sui turni successivi. Se il modello è assegnato a una pratica, controlla l’assegnazione prima di cambiare il collegamento.`,
