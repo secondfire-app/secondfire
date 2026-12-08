@@ -89,7 +89,11 @@ export function ActionForm({
   return (
     <form className="grid gap-3" onSubmit={onSubmit}>
       {children}
-      <Button className="justify-self-start" disabled={disabled || page.write.isPending}>
+      <Button
+        type="submit"
+        className="justify-self-start"
+        disabled={disabled || page.write.isPending}
+      >
         {label}
       </Button>
     </form>
