@@ -84,10 +84,18 @@ Fai creare al gestore anche gli account di Ada, Ivo ed Elena con lo stesso coman
 1. Con Johnny abilitato dall’operatore, premi **Officina**. Premi **Nuovo tavolo**, scrivi `Prova Acero` in **Nome del tavolo** e premi **Crea tavolo** lasciando **Solo Johnny**. Premi **Ho capito**, descrivi il rifiuto del documento riservato in **Messaggio al tavolo** e premi **Invia**.
 2. Il messaggio deve apparire nella conversazione. La risposta di Johnny richiede un account revisore e il ponte; il semplice modello finto non simula il revisore. Nello scenario insieme, con revisore finto, la richiesta si apre, viene presa in carico e torna nella chat. Il flusso non concede automaticamente accessi o modelli.
 
+## 13 · Impostazioni e accessi dell’originale
+
+1. Nel menu account apri **Impostazioni**, poi **Generale**. In **Preferenze** verifica **Lingua** e **Fuso orario**. Il fuso deve coincidere con quello mostrato in **Quando eseguire** nella routine.
+2. In **Utilizzo** controlla i turni dopo la prova con Cedro. Con il modello finto puoi controllare le voci d’uso quando disponibili, senza misurare spesa reale.
+3. In **Approvazioni** verifica le regole del tuo account. **Cassaforte** conserva gli accessi che i bot potrebbero usare. Lascia vuoti gli accessi esterni in questa prova. Il percorso Koala per il passaggio di un documento è **Livelli e approvazioni**.
+4. Dal menu del profilo apri **Artefatti** e **Pagine condivise con te**. Gli artefatti appartengono allo spazio selezionato. La pagina delle condivisioni elenca ciò che ti è stato condiviso e può essere vuota. In **Impostazioni → Generale → Dati**, **Esporta** avvia l’esportazione del tuo account. Usa solo il profilo inventato.
+5. Le voci originali **Modelli** e **Voce** sono ancora nel menu. I collegamenti dei modelli personali e le chiamate sono disattivati. Il computer del bot mostra **I computer sono disattivati su questo server.** Per capire quali servizi si possono riattivare, consulta l’[inventario](./inventario-originale.md).
+
 ## Esito del collaudo locale
 
 Chromium ha eseguito i passaggi con quattro sessioni separate e account inventati, dall’accesso fino al tavolo di Officina. La prova ha usato il preset di produzione Koala, lo stack Compose isolato e un modello finto su loopback. Le schermate numerate `01`–`13` sono in `$HOME/orca/artifacts/koala-manager/separazione-modifiche/guida/`. La correzione `443e3280c` ha ripristinato dal browser l’invio dei moduli di progetto, squadra, concessione, pratica e invito. Vedi anche la [misura dell’unione](./misura.md#quinta-unione-reale).
 
-Lo scenario insieme ha verificato il rifiuto del documento allegato prima della chiamata al modello e la risposta di Johnny tramite il ponte finto. La prova manuale ha verificato il livello e il suo interruttore, il rifiuto della fonte Riservata in pratica e l’invio al tavolo. Restano da provare la consegna autorizzata verso un servizio, le azioni generate da un modello reale, il ripristino delle revisioni e il test sui dispositivi fisici. Per installare i pacchetti, vedi [Telefoni](./telefoni.md).
+Lo scenario insieme ha verificato il rifiuto del documento allegato prima della chiamata al modello e la risposta di Johnny tramite il ponte finto. La prova manuale ha verificato il livello e il suo interruttore, il rifiuto della fonte Riservata in pratica e l’invio al tavolo. Restano da provare la consegna autorizzata verso un servizio, le azioni generate da un modello reale, il ripristino delle revisioni e il test sui dispositivi fisici. Le prove con dati inventati non hanno scaricato un export account, installato competenze o modificato le regole della Cassaforte. Per installare i pacchetti, vedi [Telefoni](./telefoni.md).
 
 Per i servizi che restano spenti e le condizioni per abilitarli, vedi [Inventario dell’originale e del pilota](./inventario-originale.md).

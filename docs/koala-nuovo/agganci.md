@@ -1,6 +1,6 @@
 # Agganci all’originale
 
-Dopo la correzione del giro 5, Koala modifica **83 file dell’originale** a partire da `04f35e7ed1`. **71** contengono agganci al comportamento o alla build, **8** riguardano dipendenze o configurazione delle prove, **2** sono prove e **2** sono cataloghi di traduzione. I quattro agganci desktop coprono build, avvio, stack e configurazione. Il preset Electron, gli scanner dei pacchetti e il confezionamento server vivono nel pilota.
+Dopo il giro 6, Koala modifica **78 file dell’originale** a partire da `b0c8b84ae5`. **70** contengono agganci al comportamento o alla build e **8** riguardano dipendenze o configurazione delle prove. I due cataloghi e i due file di prova dell’originale coincidono con la base. I quattro agganci desktop coprono build, avvio, stack e configurazione. Il preset Electron, gli scanner dei pacchetti e il confezionamento server vivono nel pilota.
 
 La quarta unione reale ha avuto tre conflitti su un commit. Le pagine Expo stanno in `apps/mobile/components/koala` e in una route delle impostazioni. Chiamano le route Koala già usate dal web. Il tema e gli avatar personali usano la migrazione Koala e il segnale di preferenze già presente per l’account. [Misura](./misura.md#quarta-unione-reale) · [Rilettura del giro 1](./rilettura-giro1.md)
 
@@ -80,15 +80,12 @@ La quarta unione reale ha avuto tre conflitti su un commit. Le pagine Expo stann
 | `apps/web/src/pages/settings/AppearancePicker.tsx` | AppearancePicker | Salva sul server anche quando il tema si cambia dal selettore generale. | Riprovare il cambio in Aspetto e nelle impostazioni generali. |
 | `apps/api/src/auth/auth-capabilities.ts` | `registrationOpen` | Rende esplicita la chiusura dell’iscrizione. | Riprovare le capacità di accesso per il primo account e gli inviti. |
 | `apps/mobile/app/sign-in.tsx` | modalità iniziale e titolo | Porta all’accesso quando l’iscrizione è chiusa e usa i titoli Koala Team nel pilota. | Riprovare accesso, iscrizione e recupero password. |
-| `apps/mobile/lib/auth/sign-in.test.tsx` | test | Verifica l’iscrizione chiusa e i titoli Koala Team. | Eseguire la prova dopo cambi del modulo. |
-| `apps/mobile/babel.config.js` | `omitUpstreamDestinations` | Rimuove dai letterali le destinazioni originali note nella build Koala. | Eseguire lo scanner sul bundle finale. |
-| `apps/mobile/metro.config.js` | serializzazione per Koala | Separa la cache Koala e ferma la build se lo scanner trova una destinazione originale. | Eseguire Metro su iOS e Android. |
+| `apps/mobile/metro.config.js` | trasformazione e serializzazione per Koala | Separa la cache, richiama il trasformatore del pilota e ferma la build se lo scanner trova una destinazione originale. | Eseguire Metro su iOS e Android. |
 | `apps/mobile/lib/api/client-update.ts` | `applyRequiredUpdate` | Evita di aprire gli store dell’originale nel pilota. | Riprovare la gestione delle build scadute. |
 | `apps/mobile/lib/billing/self-hosted-support.ts` | `selfHosted` | Nasconde l’offerta di supporto dell’originale nel pilota. | Riprovare le impostazioni del supporto. |
 | `apps/web/src/pages/auth/Auth.tsx` | titolo del modulo | Mostra Koala Team all’accesso su web e desktop. | Riprovare la build con entrambi i preset. |
-| `apps/web/src/pages/auth/Auth.test.tsx` | test | Verifica il valore emesso dalla configurazione Vite e il titolo per i due preset. | Eseguire la prova quando cambia la configurazione Vite. |
 
-I cataloghi `packages/i18n/locales/en/messages.po` e `packages/i18n/locales/it/messages.po` contengono i titoli. Il nuovo file del pilota `apps/koala-pilot/check-mobile-package.py` controlla bundle, APK e app iOS compilata.
+I titoli Koala e le loro prove vivono in `packages/koala-brand`. La prova del preset Vite è nel file dedicato `apps/web/src/pages/auth/koala-auth-preset.test.ts`. Il trasformatore e lo scanner del telefono sono in `apps/koala-pilot`. Lo scanner controlla il bundle, l’APK e l’app iOS compilata.
 
 Le prove nel testkit avviano l’API originale, l’emulatore e, per Johnny, un ponte locale. Le migrazioni usano il confezionamento già supportato da `RAKAZO_DB_PACKAGE_DIR`. Il codice del pilota vive in `packages/koala-pilot`, `packages/koala-brand` e `apps/koala-pilot`.
 

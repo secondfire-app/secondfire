@@ -17,9 +17,9 @@ Le stime includono spazio temporaneo e variano con la cache. In Android Studio, 
 
 ### Aprire la copia preparata sul Mac
 
-La copia per Xcode è in `$HOME/orca/artifacts/koala-manager/koala-team-xcode`. Mantieni l’intera cartella al suo posto perché Xcode usa anche i sorgenti e le dipendenze del repository. Il bundle è `com.koalamanager.team.pilot` e **Run** è già impostato su **Release**.
+Il progetto Xcode del giro 6 è nel worktree `koala-nuovo-guida`. Tieni il progetto nella cartella generata perché Xcode usa anche i sorgenti e le dipendenze del repository. Il bundle è `com.koalamanager.team.pilot` e **Run** è già impostato su **Release**.
 
-1. Apri `apps/mobile/ios/KoalaTeam.xcworkspace` dentro quella copia.
+1. Apri `apps/mobile/ios/KoalaTeam.xcworkspace` nel worktree.
 2. In **Xcode → Settings → Apple Accounts** aggiungi il tuo Apple ID. Nel target **KoalaTeam**, apri **Signing & Capabilities**, attiva **Automatically manage signing** e scegli **Personal Team**.
 3. Collega l’iPhone sbloccato con un cavo dati. Conferma **Autorizza** e abilita **Modalità sviluppatore** se richiesta. Seleziona l’iPhone nella barra di Xcode e premi **Run** (`⌘R`).
 4. Se l’iPhone chiede di autorizzare lo sviluppatore, apri **Impostazioni → Generali → VPN e gestione dispositivo**, scegli il tuo profilo e concedi la fiducia. Il profilo gratuito dura **7 giorni**. Per rinnovarlo, collega di nuovo l’iPhone e premi **Run** con lo stesso account e identificatore.
@@ -78,10 +78,10 @@ La copia per Xcode è in `$HOME/orca/artifacts/koala-manager/koala-team-xcode`. 
 
 ## Android con APK locale
 
-L’APK per telefoni ARM64 e il suo file SHA-256 sono in `$HOME/orca/artifacts/koala-manager/separazione-modifiche/telefoni`. Il file da installare è `koala-team-arm64.apk`. La verifica locale ha confermato il nome **Koala Team**, il pacchetto `com.koalamanager.team`, la firma debug e l’indirizzo `https://test.koalamanager.com` nel bundle. Gli aggiornamenti Expo sono disabilitati.
+L’APK per telefoni ARM64 e il suo file SHA-256 sono in `$HOME/orca/artifacts/koala-manager/separazione-modifiche/giro6`. Il file da installare è `koala-team-arm64.apk`. La verifica locale ha confermato il nome **Koala Team**, il pacchetto `com.koalamanager.team`, lo schema `koalateam`, la firma debug e l’indirizzo `https://test.koalamanager.com` nel bundle. Gli aggiornamenti Expo sono disabilitati.
 
 ```sh
-cd "$HOME/orca/artifacts/koala-manager/separazione-modifiche/telefoni"
+cd "$HOME/orca/artifacts/koala-manager/separazione-modifiche/giro6"
 shasum -a 256 -c koala-team-arm64.apk.sha256
 ```
 
