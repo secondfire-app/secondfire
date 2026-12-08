@@ -346,6 +346,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   const memory = new MarkdownMemoryStore(prisma);
   const { messaging, installations: messagingInstallations } = messagingOverride
     ? { messaging: messagingOverride, installations: undefined }
+    : pilotEnabled()
+      ? { messaging: undefined, installations: undefined }
     : configuredMessaging({
         prisma,
         secrets,
