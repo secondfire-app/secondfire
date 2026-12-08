@@ -57,15 +57,15 @@ Una prova già fatta con Chromium, quattro sessioni e il modello finto, è arriv
 
 I pacchetti del giro 6 sono costruiti. Non risultano provati su un iPhone o un Android fisico. La firma iOS e l'installazione restano da fare. L'account Apple è quello gratuito: il profilo personale dura 7 giorni e si rinnova collegando di nuovo il telefono.
 
-L'app punta a https://test.koalamanager.com e si costruisce con `EXPO_PUBLIC_KOALA_PILOT=1`. Sul Mac servono Node 24 e pnpm 12.18.0.
+L'app punta a https://test.koalamanager.com e si costruisce con `EXPO_PUBLIC_KOALA_PILOT=1`. Sul Mac servono Node `^24.15.0` oppure `>=26.0.0`, e pnpm `12.18.0`. Scrivere solo «Node 24» ammette versioni troppo vecchie.
 
-iPhone. Nel checkout `koala-nuovo-guida` si apre `apps/mobile/ios/KoalaTeam.xcworkspace`. In Xcode si entra con l'Apple ID, si firma in automatico con il Personal Team e si lancia in Release sull'iPhone collegato col cavo. Il bundle della copia preparata è `com.koalamanager.team.pilot`. Se si rigenera il progetto, si sceglie un identificatore proprio e si tolgono le capacità che il profilo gratuito non copre: notifiche push, gruppi di app, domini associati e Sign in with Apple. I passi sono in `telefoni.md`.
+iPhone. Nel checkout preparato `koala-nuovo-guida` si apre `apps/mobile/ios/KoalaTeam.xcworkspace`. Lo workspace c'è in quella copia, ma non è tracciato da Git. Da una copia pulita si rigenera come descritto in `telefoni.md`. In Xcode si entra con l'Apple ID, si firma in automatico con il Personal Team e si lancia in Release sull'iPhone collegato col cavo. Il bundle della copia preparata è `com.koalamanager.team.pilot`. Se si rigenera il progetto, si sceglie un identificatore proprio e si tolgono le capacità che il profilo gratuito non copre: notifiche push, gruppi di app, domini associati e Sign in with Apple. I passi sono in `telefoni.md`.
 
-Android. L'APK ARM64 del giro 6 si chiama `koala-team-arm64.apk`, pacchetto `com.koalamanager.team`, firma di debug. Sta negli artefatti della separazione, cartella del giro 6. Si controlla il riassunto SHA-256, si copia sul telefono e si installa. Un'app vecchia con lo stesso nome e un'altra firma va tolta prima.
+Android. Due file hanno lo stesso nome `koala-team-arm64.apk`, pacchetto `com.koalamanager.team`, firma di debug. Per la prova dei telefoni si cerca quello del giro 6, negli artefatti della separazione. Quello ricostruito in strada A sta nella cartella artefatti `strada-a` (`rapporto-strada-a.md` sul ramo) e non va scambiato con il primo. Si controlla il riassunto SHA-256, si copia sul telefono e si installa. Un'app vecchia con lo stesso nome e un'altra firma va tolta prima.
 
 Prima di consegnare un pacchetto si lancia `python3 apps/koala-pilot/check-mobile-package.py` sul file APK o sulla cartella `KoalaTeam.app`.
 
-Sui due telefoni l'owner controlla accesso, cambio di spazio, ruoli, pratica condivisa con una risposta, Memoria, Aspetto, dettatura e lettura locale. Annota modello del telefono, versione del sistema, commit e esito di ogni passo.
+Sui due telefoni l'owner controlla accesso, cambio di spazio, ruoli, pratica condivisa con una risposta, Memoria, Aspetto, dettatura e lettura del dispositivo o del browser. Su iPhone il riconoscimento può passare da Apple: non è una prova offline. La voce dei fornitori resta spenta. Annota modello del telefono, versione del sistema, commit e esito di ogni passo.
 
 ## Che cosa non chiude il passaggio
 

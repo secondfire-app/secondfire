@@ -8,7 +8,7 @@ updated_at: 2026-12-08T11:55:00Z
 ---
 # Decisioni
 
-La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
+La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
 ## 08/12/2026 — Strada A: l'originale nel codice, le nostre regole sopra, il resto spento dalla configurazione
 
@@ -19,13 +19,13 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 
 ## 08/12/2026 — La voce del telefono resta accesa
 
-- Come è registrato: dettatura e lettura ad alta voce dal telefono o dal browser restano accese, come nell'originale. La voce che passa dai fornitori di modelli resta legata ai permessi dell'azienda.
+- Come è registrato: dettatura e lettura ad alta voce dal telefono o dal browser restano accese, come nell'originale. È la funzione del dispositivo o del browser, non una garanzia che resti offline: su iPhone il riconoscimento vocale può passare da Apple. La voce che passa dai fornitori di modelli resta legata ai permessi dell'azienda.
 - Fonte: memoria del bot, 8/12/2026, voce 220 chiusa lo stesso giorno. Verificata in `docs/koala-nuovo/rapporto-giro1.md` sul ramo `koala-nuovo/unione-2`: dettatura e lettura tornano disponibili; le richieste ai servizi vocali esterni restano bloccate dal server. In `inventario-originale.md` voce dei fornitori e telefonate sono spente nel preset.
 - Cambia: non si spegne la voce del dispositivo. Non si accende, da sola, la voce a pagamento.
 
 ## 08/12/2026 — Il Koala nuovo va sul server di prova; per Apple basta l'account gratuito
 
-- Come è registrato: il Koala nuovo si installa su `sandbox-eu-01` al posto del Koala di oggi, con database vuoto e una copia di sicurezza prima. Il Koala di oggi si spegne; volumi e immagini restano finché l'owner non dice di cancellarli. Per le prove Apple si usa l'account gratuito: niente firma Developer ID e niente notarizzazione, per ora.
+- Come è registrato: il Koala nuovo si installa su `sandbox-eu-01` al posto del Koala di oggi, con database vuoto e una copia di sicurezza prima. Il Koala di oggi si spegne; volumi e immagini restano finché l'owner non dice di cancellarli. Per le prove sui telefoni si usa l'account Apple gratuito. Developer ID e notarizzazione riguardano l'app desktop e restano aperti.
 - Fonte: memoria del bot, 8/12/2026. L'installazione è registrata nella nota del server di prova: https://test.koalamanager.com, vecchio spento e intatto, commit annotato alle 09:00 `db7147f011`. I pacchetti telefono e i passi con l'account gratuito sono in `docs/koala-nuovo/telefoni.md` sul ramo `koala-nuovo/unione-2`.
 - Cambia: il prodotto in prova sull'indirizzo di test è il Koala nuovo. La prova su un telefono fisico non risulta fatta.
 
@@ -36,7 +36,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 
 ## 07/12/2026 — Koala si separa dall'originale con una copia pulita
 
-- Come è registrato: copia pulita dell'originale, database vuoto. Prima una prova piccola che misura i conflitti, poi le funzioni a gruppi. Il Koala di oggi (fork `f28c3ee2b`) resta fermo come riferimento e non si unisce più. I dati dentro sono di prova: si può ripartire da zero.
+- Come è registrato: copia pulita dell'originale, database vuoto. Prima una prova piccola di 3–4 giri con aggiornamenti veri, che misura i conflitti, poi le funzioni a gruppi. Il Koala di oggi (fork `f28c3ee2b`) resta fermo come riferimento e non si unisce più. I dati dentro sono di prova: si può ripartire da zero.
 - Fonte: memoria del bot, 7/12/2026. L'indagine sta in `artifacts/koala-manager/separazione-modifiche/`. I rami locali sono `koala-nuovo/pilota`, `koala-nuovo/unione-1` e `koala-nuovo/unione-2`. Il commit `f28c3ee2b` esiste ed è del 5/12/2026.
 - Cambia: non si porta più l'originale dentro il fork di oggi. Il lavoro nuovo sta sui rami `koala-nuovo`.
 
@@ -73,7 +73,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Cambia: non si costruisce l'app in Rust. La decisione del 2/12 che toglieva alla persona il proprio abbonamento non vale più in questi termini: la strada A dell'8/12 tiene l'abbonamento nel codice e lo lascia spegnibile dal titolare.
 - Tocca: 04/12/2026, prova anticipata in Rust non autorizzata; 02/12/2026, «Koala Team su tutti i dispositivi» (resta l'obiettivo, non la costruzione in Rust) e «modelli collegati solo dall'azienda».
 
-## 05/12/2026 — Secretary e Reviewer non sono più bot
+## 04/12/2026 — Secretary e Reviewer non sono più bot
 
 - Come è registrato: decisione dell'owner del 4/12, annotata il 5/12. Secretary e Reviewer non sono più bot. Le domande all'owner vanno sulla voce, con «Needs you».
 - Fonte: memoria del bot, 5/12/2026.
