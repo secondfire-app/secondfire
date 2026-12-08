@@ -1,9 +1,8 @@
 import { displayName } from "@rakazo/core";
-export type VoiceCallStatus = { ready: boolean; transcribe: boolean };
+export type VoiceCallStatus = { ready: boolean; transcribe: boolean; threadRequired?: true };
 
 export type VoiceCallPlan =
-  | { kind: "device"; transcribe: boolean }
-  | { kind: "provider"; transcribe: boolean }
+  | { kind: "device" | "provider"; transcribe: boolean; threadRequired?: true }
   | { kind: "settings" }
   | { kind: "dictation" };
 
@@ -38,9 +37,10 @@ export async function resolveVoiceCallPlan(
   }
 
   const status = await deps.loadVoiceStatus();
+  const threadScope = status.threadRequired ? { threadRequired: status.threadRequired } : {};
   if (autoLanguage && !status.transcribe) return { kind: "dictation" };
   if (deviceVoiceEnabled && autoLanguage) {
-    return { kind: "device", transcribe: status.transcribe };
+    return { kind: "device", transcribe: status.transcribe, ...threadScope };
   }
   if (!status.ready && !(purpose === "dictation" && status.transcribe)) {
     return deviceVoiceEnabled ? { kind: "dictation" } : { kind: "settings" };
@@ -53,7 +53,7 @@ export async function resolveVoiceCallPlan(
     if (!canDictate) return { kind: "dictation" };
   }
 
-  return { kind: "provider", transcribe: status.transcribe };
+  return { kind: "provider", transcribe: status.transcribe, ...threadScope };
 }
 
 /** True only when the provider is ready to transcribe. Any other outcome is false. */

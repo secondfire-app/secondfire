@@ -100,13 +100,7 @@ export async function callRecordingContext(callId: string, store: Store, storage
     throw new ApiError("Wait for the conversation to reconnect.", 0, "UNREACHABLE");
   const refusal = callPromptRefusal(callTurn(thread.snapshot, "").kind);
   if (refusal) throw new Refusal(refusal);
-  return {
-    threadId: thread.snapshot.threadId,
-    base: call.base,
-    space: call.space,
-    token: call.token,
-    language: call.language,
-  };
+  return { base: call.base, space: call.space, token: call.token, language: call.language };
 }
 
 function callPromptRefusal(kind: ReturnType<typeof callTurn>["kind"]): string {

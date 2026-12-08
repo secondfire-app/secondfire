@@ -20,6 +20,7 @@ import {
 import type { Actor, SettingsScope, VoiceCredential, VoiceStatus } from "@rakazo/contracts";
 import {
   AI_CONSENT_REQUIRED,
+  AppLocaleSchema,
   ConnectionSetupError,
   Id,
   MIN_VOICE_API_KEY_LENGTH,
@@ -46,6 +47,7 @@ import {
   withTransactionRetry,
 } from "@rakazo/db";
 import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels";
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context, Hono } from "hono";
@@ -88,7 +90,30 @@ export async function voiceProviderFor(deps: VoiceDeps, provider: string) {
   });
 }
 
-const VOICE_PREVIEW_TEXT = "Hi, this is how I'll sound when I read replies out loud.";
+function pilotVoicePreview(input: {
+  scope?: SettingsScope;
+  threadId?: string;
+  botId?: string;
+  callId?: string;
+}) {
+  return (
+    pilotEnabled() &&
+    input.scope !== undefined &&
+    input.threadId === undefined &&
+    input.botId === undefined &&
+    input.callId === undefined
+  );
+}
+
+async function voicePreviewText(deps: VoiceDeps, actor: Actor, locale?: string) {
+  const language =
+    locale ??
+    (await deps.prisma.user.findUnique({ where: { id: actor.userId }, select: { locale: true } }))
+      ?.locale;
+  return language === "it"
+    ? "Ciao, questa sarà la mia voce quando leggerò le risposte ad alta voce."
+    : "Hi, this is how I'll sound when I read replies out loud.";
+}
 
 type VoiceSource = { threadId?: string; meeting?: never } | { meeting: true; threadId?: never };
 
@@ -276,16 +301,19 @@ export async function includedVoice(
 
 /** Status must not decrypt a user's saved connection just to advertise capabilities. */
 export async function effectiveVoiceStatus(deps: VoiceDeps, actor: Actor, scope?: SettingsScope) {
+  const threadScope = pilotEnabled() ? { threadRequired: true as const } : {};
   const cred = await findDefaultVoiceCredential(deps.prisma, actor, scope);
-  if (cred) return toVoiceStatus(cred);
+  if (cred) return { ...toVoiceStatus(cred), ...threadScope };
   const included = await includedVoice(deps, actor, scope);
-  if (!included || (!included.synthesize && !included.transcribe)) return toVoiceStatus(null);
+  if (!included || (!included.synthesize && !included.transcribe))
+    return { ...toVoiceStatus(null), ...threadScope };
   const status = toVoiceStatus({
     provider: included.deployment.provider,
     voiceId: included.deployment.voiceId,
   });
   return {
     ...status,
+    ...threadScope,
     ready: status.ready && included.synthesize,
     transcribe: status.transcribe && included.transcribe,
   };
@@ -734,17 +762,18 @@ export async function prepareVoice(
     voiceId?: string;
     botId?: string;
     threadId?: string;
-    preview?: boolean;
+    locale?: string;
     scope?: SettingsScope;
     signal?: AbortSignal;
   },
 ) {
-  if (!input.preview) await assertPilotThreadExportAllowed(deps.prisma, actor, input.threadId);
+  const preview = pilotVoicePreview(input);
+  if (!preview) await assertPilotThreadExportAllowed(deps.prisma, actor, input.threadId);
   try {
     await resolveVoiceTarget(
       deps,
       actor,
-      input.preview ? { scope: input.scope, signal: input.signal } : input,
+      preview ? { scope: input.scope, signal: input.signal } : input,
     );
   } catch (error) {
     if (error instanceof NoVoiceConfigured) {
@@ -754,7 +783,9 @@ export async function prepareVoice(
   }
   return {
     ready: true,
-    utterances: input.preview ? [VOICE_PREVIEW_TEXT] : await spokenUtterances(deps, actor, input),
+    utterances: preview
+      ? [await voicePreviewText(deps, actor, input.locale)]
+      : await spokenUtterances(deps, actor, input),
   };
 }
 
@@ -767,10 +798,9 @@ async function spokenUtterances(
   const summary = deps.speechSummary;
   if (!input.botId || !summary) return full;
   if (speakable(input.text).length <= summary.minChars) return full;
-  const spoken = await summary.summarize(actor, input.botId, input.text, {
-    signal: input.signal,
-    threadId: input.threadId,
-  });
+  const spoken = pilotEnabled()
+    ? await summary.summarize(actor, input.botId, input.text, input.signal, input.threadId)
+    : await summary.summarize(actor, input.botId, input.text, input.signal);
   const utterances = spoken ? toUtterances(spoken) : [];
   return utterances.length > 0 ? utterances : full;
 }
@@ -782,22 +812,23 @@ export async function synthesizeVoice(
     text: string;
     voiceId?: string;
     botId?: string;
-    preview?: boolean;
+    locale?: string;
     scope?: SettingsScope;
     callId?: string;
     signal?: AbortSignal;
   },
 ) {
   input.signal?.throwIfAborted();
-  if (!input.preview && !input.meeting) {
+  const preview = pilotVoicePreview(input);
+  if (!preview && !input.meeting) {
     await assertPilotThreadExportAllowed(deps.prisma, actor, input.threadId);
   }
   const target = await resolveVoiceTarget(
     deps,
     actor,
-    input.preview ? { scope: input.scope, signal: input.signal } : input,
+    preview ? { scope: input.scope, signal: input.signal } : input,
   );
-  const text = input.preview ? VOICE_PREVIEW_TEXT : input.text.trim();
+  const text = preview ? await voicePreviewText(deps, actor, input.locale) : input.text.trim();
   if (!text) throw new ORPCError("BAD_REQUEST", { message: "Nothing to speak." });
   if (text.length > MAX_SPEAK_CHARS) {
     throw new ORPCError("BAD_REQUEST", { message: "That utterance is too long to speak." });
@@ -896,7 +927,7 @@ export async function transcribeVoice(
 export async function transcribeInboundVoice(
   deps: VoiceDeps,
   owner: Pick<Actor, "userId" | "spaceId">,
-  input: { audio: Uint8Array; mimeType: string; threadId: string; signal?: AbortSignal },
+  input: { audio: Uint8Array; mimeType: string; threadId?: string; signal?: AbortSignal },
 ): Promise<string | null> {
   if (input.audio.byteLength > MAX_TRANSCRIBE_BYTES) return null;
   await assertPilotThreadExportAllowed(deps.prisma, owner, input.threadId);
@@ -972,8 +1003,8 @@ export function mountVoiceHttpRoutes(
     try {
       const clip = await runAsTenant(actor, () =>
         synthesizeVoice(deps, actor, {
-          text: body.preview === true ? "" : String(body.text ?? ""),
-          preview: body.preview === true,
+          text: String(body.text ?? ""),
+          locale: AppLocaleSchema.safeParse(body.locale).data,
           threadId: voiceThreadId(body.threadId),
           callId: optionalString(body.callId)?.slice(0, 200),
           voiceId: optionalString((body as { voiceId?: unknown }).voiceId),

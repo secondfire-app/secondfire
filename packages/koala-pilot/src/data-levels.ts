@@ -138,6 +138,24 @@ export async function assertPilotThreadExportAllowed(
   });
 }
 
+export async function assertPilotMeetingTranscriptExportAllowed(
+  prisma: PrismaClient,
+  actor: PilotActor,
+  meetingId: string,
+) {
+  if (!pilotEnabled()) return;
+  const [row] = await prisma.$queryRaw<{ restricted: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM artifacts a JOIN koala_document_levels l ON a.id = l.artifact_id
+      WHERE a."meetingSessionId" = ${meetingId} AND a."spaceId" = ${actor.spaceId}
+        AND a."userId" = ${actor.userId} AND l.level = 'riservato'
+    ) AS restricted
+  `;
+  if (row?.restricted) {
+    throw new PilotPermissionError("FORBIDDEN", "Un documento riservato resta nell’azienda.");
+  }
+}
+
 async function pilotRunDataLevel(prisma: PrismaClient, request: RunData): Promise<DataLevel> {
   const ids = [
     ...(request.sourceMessageId ? [request.sourceMessageId] : []),

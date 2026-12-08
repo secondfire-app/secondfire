@@ -341,3 +341,9 @@ Base Koala `78c3365f72`, base comune `04f35e7ed1`. Il fetch del ramo `rakazo-uff
 `insieme-collaudo.sh unione-2` ha applicato **422 migrazioni** a PostgreSQL vuoto. Passate **53 prove mirate su 8 file** con `--maxWorkers=1`. Passato lo scenario insieme, inclusi concessione e rifiuto prima della chiamata al modello, isolamento di pratica e commercialista, squadra, memoria, consegna Johnny e pagine Chromium. PostgreSQL di questo scenario è stato fermato.
 
 Il collaudo in Compose ha rilevato che i pulsanti dei moduli Koala tipizzati `button` non inviavano la richiesta. Il commit `443e3280c` li rende pulsanti di invio nel componente condiviso. Dopo una nuova build, Chromium ha completato concessione, creazione di progetto e squadra, pratica, fonte e invito. I due container applicativi hanno superato la prova di rete isolata. [Guida di prova](./guida-prova.md) · [Inventario](./inventario-originale.md)
+
+## Pulizia della voce
+
+Il confronto con `b0c8b84ae5` conta **102 file originali modificati**, con **84 agganci** al comportamento o alla build e **18 file di supporto**. Sono tornati all’originale 15 file e due hanno ricevuto un aggancio per il requisito del filo su telefono e il controllo del verbale condiviso. [Agganci](./agganci.md)
+
+Typecheck superato per API, web e mobile. Superate 439 prove mirate su 14 file con `--maxWorkers=1`. I test usano fornitori e dati finti.

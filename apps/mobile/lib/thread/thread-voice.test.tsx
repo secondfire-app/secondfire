@@ -31,7 +31,7 @@ vi.mock("../notifications/live-notifications", () => ({
 }));
 vi.mock("./send/thread-feedback", () => ({ clearFailedSends: vi.fn() }));
 vi.mock("../api/network-cache", () => ({ clearNetworkCache: vi.fn() }));
-// Device voice can start when voice status and account preferences are unavailable.
+// Signed out, every request fails; device voice needs none of them to start the microphone.
 vi.mock("../api/mobile-types", () => ({
   blockText: vi.fn(),
 }));
@@ -41,7 +41,9 @@ vi.mock("../api/api", () => ({
     headers: { "x-rakazo-space-id": "space-riley" },
     sessionGeneration: currentSessionGeneration(),
   })),
-  rpc: vi.fn(),
+  rpc: vi.fn(async () => {
+    throw new Error("Unauthorized");
+  }),
   selectedSpaceId: () => "space-riley",
 }));
 vi.mock("../calls/call-session", () => ({
@@ -96,10 +98,6 @@ describe("useThreadVoiceCall hand-over", () => {
 
   beforeEach(async () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    vi.mocked(rpc).mockImplementation((async (proc: string) => {
-      if (proc === "threads/get") return { threadId: "active-thread" };
-      throw new Error("Unauthorized");
-    }) as typeof rpc);
     vi.mocked(startCall).mockClear();
     router.push.mockClear();
     vi.mocked(Alert.alert).mockClear();
@@ -134,7 +132,7 @@ describe("useThreadVoiceCall hand-over", () => {
       expect.objectContaining({ botId: "riley", greeting: "Hello, Riley here." }),
     );
   });
-  it("loads the thread before starting a call without a chat snapshot", async () => {
+  it("starts an outgoing call pinned to the Space it starts in", async () => {
     render("riley");
     await act(async () => {
       await startVoiceCall?.();
@@ -144,7 +142,6 @@ describe("useThreadVoiceCall hand-over", () => {
     // to another Space, so the call starts with the Space captured here.
     expect(startCall).toHaveBeenCalledWith(
       expect.objectContaining({
-        threadId: "active-thread",
         requestContext: expect.objectContaining({
           headers: expect.objectContaining({ "x-rakazo-space-id": "space-riley" }),
         }),
@@ -169,7 +166,7 @@ describe("useThreadVoiceCall hand-over", () => {
     }
     expect(vi.mocked(startCall).mock.calls.map(([call]) => call.threadId)).toEqual([
       "private-chat",
-      "active-thread",
+      "shared-chat",
     ]);
   });
 
@@ -195,6 +192,7 @@ describe("useThreadVoiceCall hand-over", () => {
     await act(async () => {
       await startVoiceCall?.();
     });
+    vi.mocked(rpc).mockReset().mockRejectedValue(new Error("Unauthorized"));
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/voice",
       params: { spaceId: "space-riley" },

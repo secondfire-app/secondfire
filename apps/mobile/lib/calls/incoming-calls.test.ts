@@ -124,7 +124,7 @@ beforeEach(() => {
     if (path === "spaces/list") return { current: { bots: [bot] }, spaces: [] };
     if (path === "threads/get") return { threadId: "thread-1", cursor: 1, messages: [] };
     if (path === "threads/answerCall") return { opening: "Hello" };
-    if (path === "voice/status") return { transcribe: fake.transcribe };
+    if (path === "voice/status") return { transcribe: fake.transcribe, threadRequired: true };
     return { ok: true };
   });
 });

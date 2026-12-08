@@ -105,7 +105,6 @@ struct WatchThread: Decodable {
     }
   }
 
-  let threadId: String
   let cursor: Int
   let messages: [Message]
   let activeRuns: [Run]?

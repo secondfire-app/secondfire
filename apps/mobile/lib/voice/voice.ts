@@ -26,6 +26,7 @@ import { subscribeConfirmedSpaceSwitch } from "../api/api-server";
 import { fetchServer } from "../api/server-headers";
 import { subscribeSessionGeneration } from "../api/session";
 import { errorText, voiceAccountErrorText } from "../api/user-error";
+import { getActiveUiLocale } from "../i18n/i18n";
 import { promptAiConsent } from "../settings/ai-consent";
 import { botVoiceChoices, voiceForBot } from "./bot-voices";
 import { loadDeviceVoiceEnabled, subscribeDeviceVoiceChoice } from "./device-voice";
@@ -41,7 +42,6 @@ export function createSpeechOwner(): SpeechOwner {
 }
 
 type SpeechOptions = {
-  preview?: boolean;
   threadId?: string;
   callId?: string;
   requestContext?: ApiRequestContext;
@@ -351,7 +351,7 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
       "voice/prepare",
       {
         text,
-        preview: opts.preview,
+        ...(opts.scope && { locale: getActiveUiLocale() }),
         voiceId: opts.voiceId,
         botId: opts.botId,
         scope: opts.scope,
@@ -719,7 +719,7 @@ async function renderUtterance(
           },
           body: JSON.stringify({
             text,
-            preview: opts.preview,
+            ...(opts.scope && { locale: getActiveUiLocale() }),
             voiceId: opts.voiceId,
             botId: opts.botId,
             callId: opts.callId,

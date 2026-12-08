@@ -313,7 +313,10 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         voiceForAutomaticLanguage ?? (await rpc("voice/status", {}, { requestContext: context }));
       const threadId =
         call.threadId ??
-        (await rpc("threads/get", { botId: target.botId }, { requestContext: context })).threadId;
+        (voice.threadRequired
+          ? (await rpc("threads/get", { botId: target.botId }, { requestContext: context }))
+              .threadId
+          : undefined);
       if (generation !== currentSessionGeneration())
         throw new Error(t`Something went wrong. Try again.`);
       if (nativeEnded.has(target.callId)) throw new Error(t`This call is no longer ringing.`);

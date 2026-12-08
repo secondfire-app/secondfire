@@ -26,7 +26,7 @@ Per cambiare il koala apri **Aspetto**, scegli l’agente e salva la combinazion
     "Chat",
     `Apri la chat di un agente, scrivi e invia. Puoi rispondere a un messaggio preciso. Prima di allegare un documento, controlla chi può leggerlo e quale livello ha.
 
-Quando hai più modelli aziendali concessi, puoi scegliere quello adatto prima di inviare. I fornitori vocali richiedono configurazione sul server.
+Quando hai più modelli aziendali concessi, puoi scegliere quello adatto prima di inviare. Sul telefono puoi usare la lettura e la dettatura del dispositivo. Per usare un fornitore vocale, occorre configurarlo sul server.
 
 ## Consegnare un lavoro
 Scrivi il risultato che ti serve e le fonti che l’agente può usare. Per esempio: «Dal riepilogo Acero ricava le scadenze di dicembre, con l’origine di ciascuna data». Se la risposta riguarda un passaggio preciso, usa **Rispondi** sul messaggio. Controlla la fonte prima di usare la risposta.`,

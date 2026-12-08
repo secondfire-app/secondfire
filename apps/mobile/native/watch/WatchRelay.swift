@@ -286,9 +286,7 @@ final class WatchRelay: NSObject, WCSessionDelegate {
       guard let audio = try receive(request) else { return WatchReply() }
       try await session.requireConsent(target, uses: ["voice"], spaceId: spaceId, timeout: 8)
       try verify(session, revision: revision)
-      let thread = try await readThread(target, session: session, spaceId: spaceId)
-      try verify(session, revision: revision)
-      let text = try await transcribe(audio, threadId: thread.threadId, session: session, spaceId: spaceId)
+      let text = try await transcribe(audio, session: session, spaceId: spaceId)
       try verify(session, revision: revision)
       return WatchReply(text: text)
     }
@@ -376,12 +374,8 @@ final class WatchRelay: NSObject, WCSessionDelegate {
   }
 
   /// Turns speech into text with the voice provider the account set up, as the app's dictation does.
-  private func transcribe(
-    _ audio: Data, threadId: String, session: RakazoSession, spaceId: String
-  ) async throws -> String {
-    var body: [String: Any] = [
-      "audioBase64": audio.base64EncodedString(), "mimeType": "audio/m4a", "threadId": threadId,
-    ]
+  private func transcribe(_ audio: Data, session: RakazoSession, spaceId: String) async throws -> String {
+    var body: [String: Any] = ["audioBase64": audio.base64EncodedString(), "mimeType": "audio/m4a"]
     // Without a language the provider guesses one, and a short clip can come back in another.
     if let language = Locale.current.language.languageCode?.identifier { body["language"] = language }
     let (status, data): (Int, Data)

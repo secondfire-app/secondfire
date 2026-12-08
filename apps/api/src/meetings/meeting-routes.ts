@@ -1,5 +1,6 @@
 import type { MeetingService } from "@rakazo/adapters";
 import { ClientError } from "@rakazo/core";
+import { assertPilotMeetingTranscriptExportAllowed } from "@rakazo/koala-pilot/data-levels";
 import type { Hono } from "hono";
 import { readBoundedBody } from "../http/http-body.js";
 import type { RouterContext } from "../routes/context.js";
@@ -39,6 +40,7 @@ export function meetingRoutes({ authed, deps }: RouterContext) {
         const { turns, botId } = await requireMeetings().transcript(context.actor, input.id);
         if (!deps.meetingAnswers)
           throw new ClientError("SERVICE_UNAVAILABLE", "Meeting answers are unavailable.");
+        await assertPilotMeetingTranscriptExportAllowed(deps.prisma, context.actor, input.id);
         return {
           answer: await deps.meetingAnswers(
             context.actor,

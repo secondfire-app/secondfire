@@ -17,7 +17,7 @@ Un documento Riservato resta nell’azienda. Con il pilota acceso, il server ric
 
 ## Misura
 
-Base Rakazo `b0c8b84ae5`. La prima correzione portava il conteggio da **78 a 75 file** e da **70 a 60 agganci**. Dopo la correzione vocale risultano **115 file**, di cui **93** con agganci al comportamento o alla build e **22** per dipendenze, configurazione o prove. Nessun file dell’originale è stato eliminato. [Elenco degli agganci](./agganci.md)
+Base Rakazo `b0c8b84ae5`. La prima correzione portava il conteggio da **78 a 75 file** e da **70 a 60 agganci**. La correzione vocale aveva portato il conteggio a **115 file** e **93 agganci**. Dopo la pulizia risultano **102 file**, di cui **84** con agganci al comportamento o alla build e **18** per dipendenze, configurazione o prove. Nessun file dell’originale è stato eliminato. [Elenco degli agganci](./agganci.md)
 
 ## Verifica
 

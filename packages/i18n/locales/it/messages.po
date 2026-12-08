@@ -9648,7 +9648,7 @@ msgstr "Apri Voice"
 
 #: apps/web/src/pages/shell/chat/use-read-aloud.ts
 msgid "Open Voice settings"
-msgstr "Apri impostazioni Voice"
+msgstr "Apri impostazioni Voce"
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx

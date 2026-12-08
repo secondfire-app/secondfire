@@ -14,13 +14,12 @@ const FAILED = /^(?:I hit a problem:|Unknown model )/i;
 
 type UsageEvent = Extract<AgentRuntimeEvent, { type: "usage" }>;
 
-type SpeechSummaryOptions = { signal?: AbortSignal; threadId?: string };
-
 export type SpeechSummarizer = (
   actor: Actor,
   botId: string,
   reply: string,
-  options?: SpeechSummaryOptions,
+  signal?: AbortSignal,
+  threadId?: string,
 ) => Promise<string | null>;
 
 /** Summarizes a reply with the bot's own model connection. Null means read the reply in full. */
@@ -35,7 +34,7 @@ export function createSpeechSummarizer(deps: {
 }): SpeechSummarizer {
   // Replaying a reply reuses its summary instead of paying for another model call.
   const cache = new Map<string, string>();
-  return async (actor, botId, reply, { signal, threadId }: SpeechSummaryOptions = {}) => {
+  return async (actor, botId, reply, signal, threadId) => {
     await assertPilotThreadExportAllowed(deps.prisma, actor, threadId);
     const key = createHash("sha256")
       .update(`${actor.userId}\0${actor.spaceId}\0${botId}\0${threadId ?? ""}\0${reply}`)

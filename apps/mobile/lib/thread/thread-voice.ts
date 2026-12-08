@@ -284,9 +284,15 @@ export function useThreadVoiceCall({
       // not move its turns, speech or hang-up to another Space.
       const requestContext: ApiRequestContext = await captureApiRequestContext(spaceId);
       if (!stillHere()) return;
-      const threadId =
-        shownThreadIdRef.current ??
-        (await rpc("threads/get", { botId: targetBotId }, { requestContext })).threadId;
+      let threadId = shownThreadIdRef.current;
+      if (!threadId && plan.threadRequired) {
+        threadId = (await rpc("threads/get", { botId: targetBotId }, { requestContext })).threadId;
+      } else if (
+        !threadId &&
+        (plan.kind === "provider" || plan.transcribe || process.env.EXPO_PUBLIC_KOALA_PILOT !== "1")
+      ) {
+        threadId = mentionBotsRef.current.find((bot) => bot.id === targetBotId)?.threadId;
+      }
       if (!stillHere()) return;
       const startedCallId = startCall({
         botId: targetBotId,

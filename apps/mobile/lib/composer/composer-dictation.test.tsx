@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
-import type { ThreadSnapshot } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import { act, useState } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { rpc } from "../api/api";
 import { ensureVoiceConsent } from "../voice/voice";
 
 const app = vi.hoisted(() => ({
@@ -84,11 +82,10 @@ let finish: (then: () => void) => void;
 let cancel: () => void;
 let mounted = false;
 
-function Harness({ groupId }: { groupId?: string }) {
+function Harness() {
   const [, redraw] = useState(0);
   const dictation = useComposerDictation({
     disabled: false,
-    target: groupId ? { groupId } : undefined,
     onWords: (text, final) => {
       words.push({ text, final });
       redraw((n) => n + 1);
@@ -153,38 +150,6 @@ async function finishTranscription(pending: ReturnType<typeof deferred<string>>,
     await pending.promise;
   });
 }
-
-it("loads the group thread before recording a clip for the provider", async () => {
-  const snapshot = deferred<ThreadSnapshot>();
-  vi.mocked(rpc).mockReturnValueOnce(snapshot.promise);
-  act(() => root.render(<Harness groupId="group-1" />));
-  await act(async () => toggle());
-
-  expect(rpc).toHaveBeenCalledWith(
-    "threads/get",
-    { groupId: "group-1" },
-    expect.objectContaining({ requestContext: expect.anything() }),
-  );
-  expect(voice.recordClip).not.toHaveBeenCalled();
-  await act(async () =>
-    snapshot.resolve({
-      threadId: "thread-1",
-      cursor: 0,
-      messages: [],
-      olderCursor: null,
-      run: null,
-    }),
-  );
-  await vi.waitFor(() => expect(voice.recordClip).toHaveBeenCalled());
-  voice.transcribeClip.mockResolvedValueOnce("Example");
-  await act(async () => toggle());
-  expect(voice.transcribeClip).toHaveBeenCalledWith(
-    expect.anything(),
-    expect.anything(),
-    expect.anything(),
-    { threadId: "thread-1" },
-  );
-});
 
 it("lands dictated words when the app goes to the background during transcription", async () => {
   const pending = await stopDuringTranscription();

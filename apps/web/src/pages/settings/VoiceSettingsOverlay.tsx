@@ -558,7 +558,6 @@ export function VoiceSettingsOverlay({
       await speaker.speak(t`Hi, this is how I'll sound when I read replies out loud.`, {
         spaceId,
         scope,
-        preview: true,
       });
       if (speaker.state.error) {
         setError(speaker.state.error);

@@ -190,7 +190,7 @@ export function useComposerDictation({
       if (session.current !== mine) return;
       const recordingThreadId =
         threadId ??
-        (target
+        (target && plan.threadRequired
           ? (await rpc("threads/get", target, { requestContext, signal: mine.cancel.signal }))
               .threadId
           : undefined);

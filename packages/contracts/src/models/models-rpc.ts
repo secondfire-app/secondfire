@@ -5,6 +5,7 @@ import {
   AnalyticsSurface,
   ModelSignInCancelReason,
 } from "../account/analytics.js";
+import { AppLocaleSchema } from "../account/preferences.js";
 import { Id, ThinkingLevelSchema } from "../ids.js";
 import { SettingsScopeSchema, settingsScopeInput } from "../settings-scope.js";
 import { DeploymentModelSettingsSchema, DeploymentModelUpdateSchema } from "./deployment-model.js";
@@ -215,7 +216,9 @@ export const modelsRpc = {
   },
   voice: {
     catalog: oc.output(z.array(VoiceCatalogEntrySchema)),
-    status: oc.input(settingsScopeInput.optional()).output(VoiceStatusSchema),
+    status: oc
+      .input(settingsScopeInput.optional())
+      .output(VoiceStatusSchema.extend({ threadRequired: z.literal(true).optional() })),
     credentials: oc.input(settingsScopeInput.optional()).output(z.array(VoiceCredentialSchema)),
     connect: oc
       .input(
@@ -294,7 +297,7 @@ export const modelsRpc = {
           voiceId: z.string().max(120).optional(),
           botId: Id.optional(),
           threadId: Id.optional(),
-          preview: z.boolean().optional(),
+          locale: AppLocaleSchema.optional(),
           scope: SettingsScopeSchema.optional(),
         }),
       )
