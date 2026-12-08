@@ -6,7 +6,7 @@ Le funzioni di Rakazo sono disponibili nel codice. L’installazione di prova ti
 
 Chi lavora in azienda può usare il proprio abbonamento o la propria chiave quando l’installazione ammette il fornitore. Il titolare può spegnere **Abbonamenti e chiavi personali** per tutta l’azienda da **Modelli aziendali**. L’interruttore parte acceso. Le concessioni aziendali continuano a valere per la persona e per l’agente.
 
-Un documento Riservato resta nell’azienda. I controlli sui modelli, gli strumenti e le letture dei file si applicano anche ai collegamenti personali. Un ospite resta nello spazio che gli è stato assegnato. La commercialista vede la pratica a cui è stata invitata e le sole fonti condivise in quella pratica.
+Un documento Riservato resta nell’azienda. Con un allegato Riservato nel filo, il servizio blocca il testo e l’audio prima di inviarli al fornitore vocale o al modello del riassunto. I controlli sui modelli, gli strumenti e le letture dei file si applicano anche ai collegamenti personali. Un ospite resta nello spazio che gli è stato assegnato. La commercialista vede la pratica a cui è stata invitata e le sole fonti condivise in quella pratica.
 
 ## Modifiche
 
@@ -17,7 +17,7 @@ Un documento Riservato resta nell’azienda. I controlli sui modelli, gli strume
 
 ## Misura
 
-Base Rakazo `b0c8b84ae5`. I file già presenti su quella base e diversi in Koala passano da **78 a 75**. Gli agganci al comportamento o alla build passano da **70 a 60**. Gli altri 15 file riguardano dipendenze, configurazione o prove. Nessun file dell’originale è stato eliminato. [Elenco degli agganci](./agganci.md)
+Base Rakazo `b0c8b84ae5`. La prima correzione portava il conteggio da **78 a 75 file** e da **70 a 60 agganci**. Dopo la correzione vocale risultano **95 file**, di cui **78** con agganci al comportamento o alla build e **17** per dipendenze, configurazione o prove. Nessun file dell’originale è stato eliminato. [Elenco degli agganci](./agganci.md)
 
 ## Verifica
 

@@ -70,7 +70,7 @@ Fai creare al gestore anche gli account di Ada, Ivo ed Elena con lo stesso coman
 
 1. Torna a **Interno Acero**. Apri **Memoria** e **Nuovo foglio**. In **Titolo** scrivi `Calendario Acero`. In **Testo** scrivi `Il fascicolo di prova scade venerdì.` e premi **Salva**. Scrivi `fascicolo` in **Chiedi alla memoria** e premi **Cerca**. Apri **Calendario Acero · Foglio** sotto **Fonti** e confronta l’estratto con il testo salvato.
 2. Apri **Memoria** dallo spazio ospiti nella sessione di Ivo. Deve apparire **La memoria è riservata allo spazio.** e il testo interno resta fuori dalla vista. Il modello finto non dimostra l’affidabilità della ricerca per significato.
-3. In **Impostazioni memoria** verifica lo stato dello scrittore. Lascialo spento se vuoi una prova di sola lettura. Se lo abiliti, prova **Condividi un estratto** su una fonte ammessa e confronta il testo pubblicato con quello approvato. Le fonti private senza permesso non devono diventare comuni.
+3. In **Impostazioni memoria** verifica lo stato dello scrittore. Lascialo spento se vuoi una prova di sola lettura. Se lo abiliti, prova **Condividi un estratto** su una fonte ammessa e confronta il testo pubblicato con quello approvato. Le fonti private senza permesso non devono diventare comuni. La memoria esterna è disponibile quando l’operatore collega un fornitore. Nel preset di prova non è collegata.
 
 ## 11 · Aspetto, Guida e Novità
 
@@ -98,7 +98,8 @@ Fai creare al gestore anche gli account di Ada, Ivo ed Elena con lo stesso coman
 2. Apri **Connetti app** dalla barra. Con le uscite chiuse puoi consultare i collegamenti disponibili senza aggiungere credenziali reali. Con un servizio finto autorizzato, prova un’azione con dati inventati e controlla che arrivi soltanto al servizio previsto.
 3. Con una connessione personale di prova configurata dall’operatore, invia un testo inventato da Ada. Da Nora spegni **Abbonamenti e chiavi personali** in **Modelli aziendali** e riprova nello stesso spazio e in un secondo spazio della stessa azienda. Il turno con il modello personale deve fermarsi. Ripeti con Cedro per verificare la concessione aziendale. Riaccendi l’interruttore e riprova il modello personale.
 4. In una chat di prova separata, classifica un allegato come **Riservato**. Riprova con la connessione personale e con uno strumento MCP finto. Controlla che l’allegato resti leggibile da chi è autorizzato e che il modello e lo strumento non ricevano il contenuto.
-5. Dal menu verifica **Scarica l’app mobile**, **Documentazione** e la **Guida alla configurazione** del computer. Devono aprire la Guida di Koala.
+5. Con un fornitore vocale e un modello finti, prova a leggere una risposta breve, dettare e leggere una risposta sopra la soglia del riassunto vocale. Usa prima un filo senza allegati Riservati e poi quello del passo precedente. Nel secondo filo né il fornitore vocale né il modello del riassunto devono ricevere il contenuto.
+6. Dal menu verifica **Scarica l’app mobile**, **Documentazione** e la **Guida alla configurazione** del computer. Devono aprire la Guida di Koala.
 
 ## Esito del collaudo precedente
 

@@ -100,7 +100,7 @@ Per esempio, insegna al team «Le scadenze di Acero si controllano il lunedì».
 2. Apri la fonte trovata e controlla lo spazio e il testo.
 3. Se puoi modificare la voce, salva la regola aggiornata. La storia permette di recuperare una versione precedente. Se serve un’eccezione personale, salvala separatamente dalla regola comune.
 
-L’ospite di una pratica può cercare soltanto nelle fonti condivise con quella pratica. La memoria esterna è spenta.`,
+L’ospite di una pratica può cercare soltanto nelle fonti condivise con quella pratica. La memoria esterna è disponibile negli spazi con un fornitore configurato.`,
   ],
   [
     "lavorare-con-le-persone",
