@@ -11112,7 +11112,7 @@ msgstr "Reimposta password"
 msgid "Reset to defaults"
 msgstr "Ripristina predefiniti"
 
-#: apps/mobile/app/sign-in.tsx:311
+#: apps/mobile/app/sign-in.tsx
 msgid "Reset your Koala Team password"
 msgstr "Reimposta la password di Koala Team"
 
@@ -12327,6 +12327,7 @@ msgstr "Accedi a {0}"
 msgid "Sign in to {0} again"
 msgstr "Accedi di nuovo a {0}"
 
+#: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Sign in to Koala Team"
 msgstr "Accedi a Koala Team"
@@ -12372,7 +12373,7 @@ msgstr "Esci da tutti gli account"
 msgid "Sign up"
 msgstr "Registrati"
 
-#: apps/mobile/app/sign-in.tsx:310
+#: apps/mobile/app/sign-in.tsx
 msgid "Sign up for Koala Team"
 msgstr "Registrati su Koala Team"
 
@@ -14678,7 +14679,7 @@ msgstr "Settimanale"
 msgid "Welcome back"
 msgstr "Bentornato"
 
-#: apps/mobile/app/sign-in.tsx:312
+#: apps/mobile/app/sign-in.tsx
 msgid "Welcome to Koala Team"
 msgstr "Benvenuto su Koala Team"
 
