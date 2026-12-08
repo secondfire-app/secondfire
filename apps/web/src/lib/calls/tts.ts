@@ -25,6 +25,7 @@ export interface SpeechSnapshot {
 }
 
 interface SpeakOptions {
+  preview?: boolean;
   threadId?: string;
   callId?: string;
   spaceId?: string | null;
@@ -208,6 +209,7 @@ export class Speaker {
     const body = await rpc.voice.prepare(
       {
         text,
+        preview: opts.preview,
         voiceId: opts.voiceId,
         botId: opts.botId,
         scope: opts.scope,
@@ -240,6 +242,7 @@ export class Speaker {
           credentials: "include",
           body: JSON.stringify({
             text,
+            preview: opts.preview,
             voiceId: opts.voiceId,
             botId: opts.botId,
             scope: opts.scope,

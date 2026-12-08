@@ -311,6 +311,9 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         throw new Error(t`Something went wrong. Try again.`);
       const voice =
         voiceForAutomaticLanguage ?? (await rpc("voice/status", {}, { requestContext: context }));
+      const threadId =
+        call.threadId ??
+        (await rpc("threads/get", { botId: target.botId }, { requestContext: context })).threadId;
       if (generation !== currentSessionGeneration())
         throw new Error(t`Something went wrong. Try again.`);
       if (nativeEnded.has(target.callId)) throw new Error(t`This call is no longer ringing.`);
@@ -329,7 +332,7 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         answered: { callId: target.callId },
         session: generation,
         requestContext: context,
-        threadId: call.threadId,
+        threadId,
       });
       await native?.finishAnswer(target.callId, true);
     }

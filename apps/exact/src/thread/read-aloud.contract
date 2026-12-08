@@ -68,7 +68,7 @@ members App
       if deviceVoiceEnabled
         send readPlan = prepareDeviceVoice(text, version, session.server, session.email, botId, deviceVoiceId, pickedVoice != "", deviceVoiceSettings.voices)
       else
-        send readPlan = prepareReadAloud(inbox.spaceId, botId, text, version, "")
+        send readPlan = prepareReadAloud(inbox.spaceId, botId, text, version, "", readingChat)
   action readSample(spaceId: string)
     if samplePlayback and readingMessage != ""
       stopReading()
@@ -83,7 +83,7 @@ members App
       let version = readingVersion + 1
       readingVersion = version
       loadingSpeech = true
-      send readPlan = prepareReadAloud(spaceId, "", "Hi, this is how I'll sound when I read replies out loud.", version, (spaceId == "" ? "account" : "space"))
+      send readPlan = prepareReadAloud(spaceId, "", "Hi, this is how I'll sound when I read replies out loud.", version, (spaceId == "" ? "account" : "space"), "")
   action useReadPlan
     let plan = match readPlan { case some(result) => result, case none => ReadAloudPlan(version=-1, utterances=[], voice="", error="", settings="") }
     if readingCurrent and readingMessage != "" and plan.version == readingVersion

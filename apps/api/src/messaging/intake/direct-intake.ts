@@ -775,7 +775,7 @@ async function storeInboundMedia(
  */
 async function withVoiceTranscript(
   deps: MessagingInboundDeps,
-  ids: Pick<ProvisionedMessagingIdentity, "spaceId" | "userId">,
+  ids: Pick<ProvisionedMessagingIdentity, "spaceId" | "userId" | "threadId">,
   artifact: StoredAttachment,
   bytes: Uint8Array | undefined,
   deadline: number,
@@ -797,6 +797,7 @@ async function withVoiceTranscript(
     .transcribe({
       spaceId: ids.spaceId,
       userId: ids.userId,
+      threadId: ids.threadId,
       audio: bytes,
       mimeType: artifact.mimeType,
       signal: cancel.signal,

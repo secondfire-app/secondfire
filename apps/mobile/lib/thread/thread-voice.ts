@@ -284,6 +284,10 @@ export function useThreadVoiceCall({
       // not move its turns, speech or hang-up to another Space.
       const requestContext: ApiRequestContext = await captureApiRequestContext(spaceId);
       if (!stillHere()) return;
+      const threadId =
+        shownThreadIdRef.current ??
+        (await rpc("threads/get", { botId: targetBotId }, { requestContext })).threadId;
+      if (!stillHere()) return;
       const startedCallId = startCall({
         botId: targetBotId,
         botName,
@@ -295,9 +299,7 @@ export function useThreadVoiceCall({
         greeting: greet ? callGreeting(botName, callerName, switchedHere) : undefined,
         session: setupSession,
         requestContext,
-        threadId:
-          shownThreadIdRef.current ??
-          mentionBotsRef.current.find((bot) => bot.id === targetBotId)?.threadId,
+        threadId,
         switchBot: (text) => {
           const target = findSwitchTarget(text, mentionBotsRef.current);
           if (!target || target.id === targetBotId) return undefined;

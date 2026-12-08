@@ -52,6 +52,7 @@ export interface MessagingInboundDeps {
   transcribe?: (input: {
     spaceId: string;
     userId: string;
+    threadId: string;
     audio: Uint8Array;
     mimeType: string;
     signal: AbortSignal;

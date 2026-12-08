@@ -24,7 +24,6 @@ import {
   resolveLabs,
 } from "@rakazo/contracts";
 import { chatPreferencesSelect } from "@rakazo/db";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { isAdmin } from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
 import type { RouterDeps } from "../router.js";
@@ -59,7 +58,6 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     isAdmin(deps, actor.userId),
     deps.meetings?.visible(actor),
   ]);
-  if (pilotEnabled()) user.composerModelPicker = true;
   // Where the deployment runs computers once an admin's choice in Settings applies.
   const sandboxProvider = effectiveSandboxProvider(setup.settings, deps.env.sandboxProvider);
   const deploymentLabs = deps.env.deploymentLabs ?? [];

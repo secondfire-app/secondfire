@@ -174,7 +174,7 @@ members App
       callClipFailed = false
       callClipConfirm = false
       callAutoTranscribing = automatic
-      send dictationTranscript = finishDictation(callSpace, callClipPath, callClipType, false, callId)
+      send dictationTranscript = finishDictation(callSpace, callClipPath, callClipType, false, callId, "")
   action clearHeldVoiceTurn
     callClipPath = ""
     callClipType = ""
@@ -203,7 +203,7 @@ members App
     discardCallTurn()
   action discardCallTurn
     if callClipPath != ""
-      send dictationCleaned = finishDictation(callSpace, callClipPath, callClipType, true, "")
+      send dictationCleaned = finishDictation(callSpace, callClipPath, callClipType, true, "", "")
       clearHeldVoiceTurn()
     if callRecording != ""
       callRecording = ""

@@ -792,6 +792,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
               ref={composer.composerRef}
               draftScope={draftScope}
               threadId={snap?.threadId ?? shownThreadId}
+              groupId={groupId}
               agentSkills={agentSkills}
               composerMentionTargets={composerMentionTargets}
               onMentionRequested={onMentionRequested}

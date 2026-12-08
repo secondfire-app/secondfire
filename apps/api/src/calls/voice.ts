@@ -88,6 +88,10 @@ export async function voiceProviderFor(deps: VoiceDeps, provider: string) {
   });
 }
 
+const VOICE_PREVIEW_TEXT = "Hi, this is how I'll sound when I read replies out loud.";
+
+type VoiceSource = { threadId?: string; meeting?: never } | { meeting: true; threadId?: never };
+
 const SPEAK_TIMEOUT_MS = 60_000;
 export const MAX_SPEAK_REQUEST_BYTES = 16 * 1024;
 export const MAX_TRANSCRIBE_REQUEST_BYTES = 4 * Math.ceil(MAX_TRANSCRIBE_BYTES / 3) + 1024;
@@ -730,19 +734,28 @@ export async function prepareVoice(
     voiceId?: string;
     botId?: string;
     threadId?: string;
+    preview?: boolean;
     scope?: SettingsScope;
     signal?: AbortSignal;
   },
 ) {
+  if (!input.preview) await assertPilotThreadExportAllowed(deps.prisma, actor, input.threadId);
   try {
-    await resolveVoiceTarget(deps, actor, input);
+    await resolveVoiceTarget(
+      deps,
+      actor,
+      input.preview ? { scope: input.scope, signal: input.signal } : input,
+    );
   } catch (error) {
     if (error instanceof NoVoiceConfigured) {
       return { ready: false, utterances: [] as string[] };
     }
     throw error;
   }
-  return { ready: true, utterances: await spokenUtterances(deps, actor, input) };
+  return {
+    ready: true,
+    utterances: input.preview ? [VOICE_PREVIEW_TEXT] : await spokenUtterances(deps, actor, input),
+  };
 }
 
 async function spokenUtterances(
@@ -765,20 +778,26 @@ async function spokenUtterances(
 export async function synthesizeVoice(
   deps: VoiceDeps,
   actor: Actor,
-  input: {
+  input: VoiceSource & {
     text: string;
     voiceId?: string;
     botId?: string;
-    threadId?: string;
+    preview?: boolean;
     scope?: SettingsScope;
     callId?: string;
     signal?: AbortSignal;
   },
 ) {
   input.signal?.throwIfAborted();
-  await assertPilotThreadExportAllowed(deps.prisma, actor, input.threadId);
-  const target = await resolveVoiceTarget(deps, actor, input);
-  const text = input.text.trim();
+  if (!input.preview && !input.meeting) {
+    await assertPilotThreadExportAllowed(deps.prisma, actor, input.threadId);
+  }
+  const target = await resolveVoiceTarget(
+    deps,
+    actor,
+    input.preview ? { scope: input.scope, signal: input.signal } : input,
+  );
+  const text = input.preview ? VOICE_PREVIEW_TEXT : input.text.trim();
   if (!text) throw new ORPCError("BAD_REQUEST", { message: "Nothing to speak." });
   if (text.length > MAX_SPEAK_CHARS) {
     throw new ORPCError("BAD_REQUEST", { message: "That utterance is too long to speak." });
@@ -816,17 +835,16 @@ export async function synthesizeVoice(
 export async function transcribeVoice(
   deps: VoiceDeps,
   actor: Actor,
-  input: {
+  input: VoiceSource & {
     audio: Uint8Array;
     mimeType: string;
     language?: string;
-    threadId?: string;
     callId?: string;
     signal?: AbortSignal;
   },
 ) {
   input.signal?.throwIfAborted();
-  await assertPilotThreadExportAllowed(deps.prisma, actor, input.threadId);
+  if (!input.meeting) await assertPilotThreadExportAllowed(deps.prisma, actor, input.threadId);
   const loaded = await loadDefaultVoiceCredential(
     deps,
     actor,
@@ -878,9 +896,10 @@ export async function transcribeVoice(
 export async function transcribeInboundVoice(
   deps: VoiceDeps,
   owner: Pick<Actor, "userId" | "spaceId">,
-  input: { audio: Uint8Array; mimeType: string; signal?: AbortSignal },
+  input: { audio: Uint8Array; mimeType: string; threadId: string; signal?: AbortSignal },
 ): Promise<string | null> {
   if (input.audio.byteLength > MAX_TRANSCRIBE_BYTES) return null;
+  await assertPilotThreadExportAllowed(deps.prisma, owner, input.threadId);
   const loaded = await loadDefaultVoiceCredential(
     deps,
     owner,
@@ -953,7 +972,8 @@ export function mountVoiceHttpRoutes(
     try {
       const clip = await runAsTenant(actor, () =>
         synthesizeVoice(deps, actor, {
-          text: String((body as { text?: unknown }).text ?? ""),
+          text: body.preview === true ? "" : String(body.text ?? ""),
+          preview: body.preview === true,
           threadId: voiceThreadId(body.threadId),
           callId: optionalString(body.callId)?.slice(0, 200),
           voiceId: optionalString((body as { voiceId?: unknown }).voiceId),

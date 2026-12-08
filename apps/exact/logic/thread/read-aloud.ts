@@ -12,7 +12,7 @@ import { z } from "zod";
 import type { Sources, Store } from "../../app.contract.d.ts";
 import { ApiError, KEPT, Refusal, reply, rpc, serverBase, serverRequest } from "../api/client.ts";
 import { keepMadeBytes } from "./attachments.ts";
-import { openThread } from "./thread-store.ts";
+import { openThread, openThreadId } from "./thread-store.ts";
 
 const CLIPS = "read-aloud";
 const CLIP_PATH = /^app:\/cache\/files\/read-aloud\/[a-f0-9-]+\.(?:mp3|wav|m4a|ogg)$/;
@@ -24,7 +24,13 @@ const EXTENSIONS: Record<string, string> = {
 };
 const CONSENT_MESSAGE = "Review AI data sharing in Account settings before continuing.";
 
-type Playback = { version: number; controller: AbortController; token: string; base: string };
+type Playback = {
+  version: number;
+  controller: AbortController;
+  token: string;
+  base: string;
+  threadId?: string;
+};
 
 let stoppedThrough = 0;
 let active: Playback | undefined;
@@ -179,7 +185,7 @@ export const readAloudSources: Pick<
       : "",
   }),
 
-  prepareReadAloud: async ([spaceId, botId, text, version, requestedScope], store) => {
+  prepareReadAloud: async ([spaceId, botId, text, version, requestedScope, chatKey], store) => {
     let utterances: string[] = [];
     let settings = "";
     const { error } = await reply(async () => {
@@ -188,7 +194,8 @@ export const readAloudSources: Pick<
       active?.controller.abort();
       const controller = new AbortController();
       const base = serverBase(store);
-      active = { version, controller, token, base };
+      const threadId = openThreadId(chatKey);
+      active = { version, controller, token, base, threadId };
       const { signal } = controller;
       try {
         const scope = requestedScope ? SettingsScopeSchema.parse(requestedScope) : undefined;
@@ -212,7 +219,13 @@ export const readAloudSources: Pick<
         const plan = await rpc(
           store,
           "voice/prepare",
-          { text: "", botId: botId || undefined, scope },
+          {
+            text: "",
+            botId: botId || undefined,
+            scope,
+            threadId,
+            preview: scope ? true : undefined,
+          },
           { ...options, timeout: VOICE_RESPONSE_TIMEOUT_MS },
         );
         if (!plan.ready) {
@@ -223,7 +236,7 @@ export const readAloudSources: Pick<
               : "Connect a provider in Voice settings to read messages aloud.",
           );
         }
-        utterances = toUtterances(text);
+        utterances = scope && plan.utterances.length ? plan.utterances : toUtterances(text);
       } catch (reason) {
         if (reason instanceof ApiError && reason.code === "AI_CONSENT_REQUIRED") {
           settings = "ai-data-sharing";
@@ -246,7 +259,16 @@ export const readAloudSources: Pick<
       const response = await serverRequest(
         store,
         "/api/voice/speak",
-        { method: "POST", body: { text, botId: botId || undefined, scope } },
+        {
+          method: "POST",
+          body: {
+            text,
+            botId: botId || undefined,
+            scope,
+            threadId: playback.threadId,
+            preview: scope ? true : undefined,
+          },
+        },
         { base, token, space: spaceId || undefined, timeout: VOICE_RESPONSE_TIMEOUT_MS, signal },
       );
       const deadline = AbortSignal.any([signal, AbortSignal.timeout(VOICE_RESPONSE_TIMEOUT_MS)]);

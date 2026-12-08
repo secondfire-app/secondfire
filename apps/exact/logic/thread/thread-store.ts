@@ -35,6 +35,10 @@ export function threadTarget(kind: string, id: string): { botId: string } | { gr
   return kind === "group" ? { groupId: id } : { botId: id };
 }
 
+export function openThreadId(chatKey: string): string | undefined {
+  return threads.get(chatKey)?.snapshot?.threadId;
+}
+
 export function openThread(kind: string, id: string): OpenThread {
   const key = `${kind}:${id}`;
   let thread = threads.get(key);

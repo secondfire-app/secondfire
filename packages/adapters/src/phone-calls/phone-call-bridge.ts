@@ -35,7 +35,12 @@ import {
 } from "./phone-call-service.js";
 
 /** The call's owner, whose voice connection the call agent speaks through. */
-export type PhoneCallOwner = { userId: string; spaceId: string; botId: string };
+export type PhoneCallOwner = {
+  userId: string;
+  spaceId: string;
+  botId: string;
+  threadId: string;
+};
 
 export interface PhoneCallBridgeDeps {
   prisma: PrismaClient;
@@ -389,7 +394,7 @@ export class PhoneCallBridge {
 
     try {
       session = await this.deps.openRealtime(
-        { userId: call.userId, spaceId: call.spaceId, botId: call.botId },
+        { userId: call.userId, spaceId: call.spaceId, botId: call.botId, threadId: call.threadId },
         {
           instructions: callAgentInstructions(
             {

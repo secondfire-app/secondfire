@@ -122,7 +122,10 @@ export async function assertPilotThreadExportAllowed(
   actor: PilotActor,
   threadId?: string,
 ) {
-  if (!pilotEnabled() || threadId === undefined) return;
+  if (!pilotEnabled()) return;
+  if (threadId === undefined) {
+    throw new PilotPermissionError("FORBIDDEN", "La voce richiede una conversazione.");
+  }
   await runAsTenant(actor, async () => {
     const thread = await prisma.thread.findFirst({
       where: { id: threadId, spaceId: actor.spaceId },

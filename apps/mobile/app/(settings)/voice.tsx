@@ -616,6 +616,7 @@ export default function VoiceSettings() {
     try {
       const ready = await speakText(t`Hi, this is how I'll sound when I read replies out loud.`, {
         scope,
+        preview: true,
       });
       if (!ready) {
         throw new Error(t`Connect a voice provider first.`);

@@ -60,11 +60,13 @@ type Session = {
 export function useComposerDictation({
   disabled,
   threadId,
+  target,
   onWords,
 }: {
   /** Something else owns the microphone, such as a call. */
   disabled: boolean;
   threadId?: string;
+  target?: { botId: string } | { groupId: string };
   /**
    * The words heard so far: called live on-device, and once with `final` after a provider
    * transcribes, so those words are kept even if the box changed while recording.
@@ -186,6 +188,13 @@ export function useComposerDictation({
     if (plan.kind === "provider" && plan.transcribe) {
       const requestContext = await captureApiRequestContext();
       if (session.current !== mine) return;
+      const recordingThreadId =
+        threadId ??
+        (target
+          ? (await rpc("threads/get", target, { requestContext, signal: mine.cancel.signal }))
+              .threadId
+          : undefined);
+      if (session.current !== mine) return;
       await ensureVoiceConsent(requestContext);
       if (session.current !== mine) return;
       // Ask for the microphone first: on Android its prompt reads as leaving the app.
@@ -217,7 +226,9 @@ export function useComposerDictation({
       let text = "";
       try {
         text = clip
-          ? await transcribeClip(clip, deadline.signal, requestContext, { threadId })
+          ? await transcribeClip(clip, deadline.signal, requestContext, {
+              threadId: recordingThreadId,
+            })
           : "";
       } catch (error) {
         // A stall surfaces as the deadline's own message; a cancel stays a cancel.

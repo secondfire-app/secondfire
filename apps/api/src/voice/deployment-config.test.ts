@@ -404,6 +404,7 @@ describe("automatic included voice-note consent", () => {
         .mockReturnValue({ transcribe } as never);
       vi.mocked(admitSpeech).mockClear();
       const result = await transcribeInboundVoice(d, actor, {
+        threadId: "thread-1",
         audio: new Uint8Array([1]),
         mimeType: "audio/ogg",
       });

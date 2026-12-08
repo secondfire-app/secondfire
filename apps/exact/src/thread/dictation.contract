@@ -196,7 +196,7 @@ members App
       dictationError = "Could not record dictation."
     releaseDictationMic(dictationTrack)
     if dictationPath != "" and not pending(dictationCleaned)
-      send dictationCleaned = finishDictation(dictationSpace, dictationPath, "", true, "")
+      send dictationCleaned = finishDictation(dictationSpace, dictationPath, "", true, "", "")
       dictationPath = ""
   action transcribeDictation
     match dictationFinished
@@ -206,7 +206,7 @@ members App
           callClipPath = clip.path
           callClipType = clip.mimeType
         else
-          send dictationTranscript = finishDictation(dictationSpace, clip.path, clip.mimeType, (dictationCanceled or not currentDictation), callRecording)
+          send dictationTranscript = finishDictation(dictationSpace, clip.path, clip.mimeType, (dictationCanceled or not currentDictation), callRecording, dictationChat)
         dictationPath = ""
       case none
         couldNotRecordDictation()

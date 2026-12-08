@@ -8,6 +8,7 @@ import * as db from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { openPhoneCallRealtime } from "../phone-calls/phone-call-voice.js";
 import { isVoiceProviderFailure } from "../voice/http-errors.js";
 import { createSpeechSummarizer } from "./speech-summary.js";
 import type { VoiceDeps } from "./voice.js";
@@ -394,6 +395,11 @@ describe("speechModelValue", () => {
 });
 
 describe("Koala voice classification", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
   async function fixture() {
     vi.stubEnv("KOALA_PILOT", "1");
     vi.stubEnv("AGENT_RUNTIME", "scripted");
@@ -402,7 +408,16 @@ describe("Koala voice classification", () => {
     let level = "riservato";
     const prisma = {
       bot: { findFirst: async () => ({ voiceId: "alloy-test" }) },
-      thread: { findFirst: async () => ({ id: "thread-1" }) },
+      thread: {
+        findFirst: async ({ where }: { where: { id: string; spaceId: string } }) => {
+          const threads: Record<string, string> = {
+            "thread-1": actor.spaceId,
+            "other-thread": "other-space",
+          };
+          const spaceId = threads[where.id];
+          return spaceId && spaceId === where.spaceId ? { id: where.id } : null;
+        },
+      },
       message: {
         findMany: async () => [
           { id: "message-1", blocks: [{ kind: "file", artifactId: "file-1" }] },
@@ -427,7 +442,10 @@ describe("Koala voice classification", () => {
       setLevel: (value: string) => {
         level = value;
       },
-      request: (operation: "speak" | "transcribe", input: Record<string, string>) =>
+      request: (
+        operation: "speak" | "transcribe",
+        input: Record<string, string | boolean | undefined>,
+      ) =>
         app.request(`/api/voice/${operation}`, {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -435,6 +453,80 @@ describe("Koala voice classification", () => {
         }),
     };
   }
+
+  it.each([
+    [undefined, 403, "FORBIDDEN"],
+    ["other-thread", 404, "NOT_FOUND"],
+  ] as const)("refuses voice requests with thread %s", async (threadId, status, kind) => {
+    const { deps, request, setLevel } = await fixture();
+    setLevel("privato");
+    const text = "Ordinary sample reply.";
+    const context = threadId ? { threadId } : {};
+    const provider = vi.spyOn(adapters, "createVoiceProvider");
+    for (const response of [
+      await request("speak", { text, ...context }),
+      await request("transcribe", { audioBase64: "AAAA", preview: true, ...context }),
+    ]) {
+      expect(response.status).toBe(status);
+      await expect(response.json()).resolves.toMatchObject({ code: "KOALA_PERMISSION_REFUSED" });
+    }
+    await expect(prepareVoice(deps, actor, { text, ...context })).rejects.toMatchObject({
+      kind,
+      code: "KOALA_PERMISSION_REFUSED",
+    });
+    expect(provider).not.toHaveBeenCalled();
+  });
+
+  it("speaks only the server sample when Settings requests a preview", async () => {
+    const { deps, request } = await fixture();
+    const synthesize = vi.fn(async () => ({ bytes: new Uint8Array([0]), mimeType: "audio/mpeg" }));
+    const summarize = vi.fn();
+    vi.spyOn(adapters, "createVoiceProvider").mockReturnValue({ synthesize } as never);
+    deps.speechSummary = { minChars: 1, summarize };
+    const input = {
+      text: "Client-supplied text.",
+      botId: "bot-1",
+      preview: true,
+    };
+    const sample = "Hi, this is how I'll sound when I read replies out loud.";
+    await expect(prepareVoice(deps, actor, input)).resolves.toEqual({
+      ready: true,
+      utterances: [sample],
+    });
+    expect((await request("speak", input)).status).toBe(200);
+    expect(synthesize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ text: sample }),
+      expect.anything(),
+    );
+    expect(summarize).not.toHaveBeenCalled();
+  });
+
+  it("refuses voice notes and realtime phone calls for a Riservato thread", async () => {
+    const { deps, setLevel } = await fixture();
+    const transcribe = vi.fn(async () => ({ text: "Example transcript." }));
+    const session = { close: vi.fn() };
+    const openRealtimeSession = vi.fn(async () => session);
+    vi.spyOn(adapters, "createVoiceProvider").mockReturnValue({
+      transcribe,
+      openRealtimeSession,
+    } as never);
+    const threadId = "thread-1";
+    const note = { threadId, audio: new Uint8Array([0]), mimeType: "audio/ogg" };
+    const owner = { ...actor, botId: "bot-1", threadId };
+    const call = { instructions: "Example call.", tools: [], onEvent: vi.fn() };
+    await expect(transcribeInboundVoice(deps, actor, note)).rejects.toMatchObject({
+      code: "KOALA_PERMISSION_REFUSED",
+    });
+    await expect(openPhoneCallRealtime(deps, owner, call)).rejects.toMatchObject({
+      code: "KOALA_PERMISSION_REFUSED",
+    });
+    expect(transcribe).not.toHaveBeenCalled();
+    expect(openRealtimeSession).not.toHaveBeenCalled();
+
+    setLevel("privato");
+    await expect(transcribeInboundVoice(deps, actor, note)).resolves.toBe("Example transcript.");
+    await expect(openPhoneCallRealtime(deps, owner, call)).resolves.toBe(session);
+  });
 
   it("refuses to synthesize text from a thread with a Riservato attachment", async () => {
     const { request, setLevel } = await fixture();
@@ -1227,6 +1319,7 @@ describe("voice transcription", () => {
 
     await expect(
       transcribeInboundVoice(deps("openai", { consent: true }), owner, {
+        threadId: "thread-1",
         audio: new Uint8Array([1, 2]),
         mimeType: "audio/ogg",
       }),
@@ -1247,6 +1340,7 @@ describe("voice transcription", () => {
     const controller = new AbortController();
 
     await transcribeInboundVoice(deps("openai", { consent: true }), owner, {
+      threadId: "thread-1",
       audio: new Uint8Array([1, 2]),
       mimeType: "audio/ogg",
       signal: controller.signal,
@@ -1263,6 +1357,7 @@ describe("voice transcription", () => {
 
     await expect(
       transcribeInboundVoice(deps("openai"), owner, {
+        threadId: "thread-1",
         audio: new Uint8Array([1]),
         mimeType: "audio/ogg",
       }),
@@ -1275,6 +1370,7 @@ describe("voice transcription", () => {
 
     await expect(
       transcribeInboundVoice(deps("openai", { preference: null }), owner, {
+        threadId: "thread-1",
         audio: new Uint8Array([1]),
         mimeType: "audio/ogg",
       }),
@@ -1287,6 +1383,7 @@ describe("voice transcription", () => {
 
     await expect(
       transcribeInboundVoice(deps("cartesia"), owner, {
+        threadId: "thread-1",
         audio: new Uint8Array([1]),
         mimeType: "audio/ogg",
       }),
@@ -1299,6 +1396,7 @@ describe("voice transcription", () => {
 
     await expect(
       transcribeInboundVoice(deps("openai"), owner, {
+        threadId: "thread-1",
         audio: new Uint8Array(adapters.MAX_TRANSCRIBE_BYTES + 1),
         mimeType: "audio/ogg",
       }),

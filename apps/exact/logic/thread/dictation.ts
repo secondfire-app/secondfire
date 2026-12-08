@@ -6,6 +6,7 @@ import { ApiError, Refusal, reply, rpc, serverRequest } from "../api/client.ts";
 import { INLINE_UPLOAD_MAX_BYTES, toBase64 } from "./attachments.ts";
 import { callRecordingFolder, callRecordingOwner } from "./call-records.ts";
 import { DICTATION_CACHE, prepareDictationCache } from "./dictation-cache.ts";
+import { openThreadId } from "./thread-store.ts";
 import { callRecordingContext, checkedCall } from "./voice-call.ts";
 
 const TRANSCRIPTION_PATH = "/api/voice/transcribe";
@@ -49,7 +50,7 @@ export const dictationSources: Pick<Sources, "prepareDictation" | "finishDictati
     });
     return { path, settings, error };
   },
-  finishDictation: async ([spaceId, path, mimeType, discard, callId], store, storage) => {
+  finishDictation: async ([spaceId, path, mimeType, discard, callId, chatKey], store, storage) => {
     let text = "";
     let settings = "";
     let retryable = false;
@@ -74,15 +75,21 @@ export const dictationSources: Pick<Sources, "prepareDictation" | "finishDictati
         if (size <= 0) return;
         if (size > INLINE_UPLOAD_MAX_BYTES) throw new Refusal("The recording is too long.");
         const bytes = new Uint8Array(await storage.fs.readFile(path));
-        const { language, ...scope } = callId
+        const { language, threadId, ...scope } = callId
           ? await callRecordingContext(callId, store, storage)
-          : { space: spaceId, language: undefined };
+          : { space: spaceId, language: undefined, threadId: openThreadId(chatKey) };
         const response = await serverRequest(
           store,
           TRANSCRIPTION_PATH,
           {
             method: "POST",
-            body: { audioBase64: toBase64(bytes), mimeType, callId: callId || undefined, language },
+            body: {
+              audioBase64: toBase64(bytes),
+              mimeType,
+              callId: callId || undefined,
+              language,
+              threadId,
+            },
           },
           { ...scope, timeout: TRANSCRIPTION_TIMEOUT_MS },
         );

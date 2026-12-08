@@ -41,6 +41,7 @@ export function createSpeechOwner(): SpeechOwner {
 }
 
 type SpeechOptions = {
+  preview?: boolean;
   threadId?: string;
   callId?: string;
   requestContext?: ApiRequestContext;
@@ -350,6 +351,7 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
       "voice/prepare",
       {
         text,
+        preview: opts.preview,
         voiceId: opts.voiceId,
         botId: opts.botId,
         scope: opts.scope,
@@ -717,6 +719,7 @@ async function renderUtterance(
           },
           body: JSON.stringify({
             text,
+            preview: opts.preview,
             voiceId: opts.voiceId,
             botId: opts.botId,
             callId: opts.callId,

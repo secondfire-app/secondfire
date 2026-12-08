@@ -1,6 +1,7 @@
 import type { RealtimeVoiceSession, RealtimeVoiceSessionRequest } from "@rakazo/adapter-kit";
 import type { PhoneCallOwner } from "@rakazo/adapters";
 import { runAsTenant } from "@rakazo/db";
+import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels";
 import type { VoiceDeps } from "../calls/voice.js";
 import {
   loadDefaultVoiceCredential,
@@ -21,6 +22,7 @@ export async function openPhoneCallRealtime(
 ): Promise<RealtimeVoiceSession> {
   const actor = { userId: owner.userId, spaceId: owner.spaceId };
   return runAsTenant(actor, async () => {
+    await assertPilotThreadExportAllowed(deps.prisma, actor, owner.threadId);
     const loaded = await loadDefaultVoiceCredential(deps, actor, undefined, request.signal);
     if (!loaded || loaded.deployment) throw new Error("No voice connection of the user's own");
     const { provider: providerId } = loaded.cred;

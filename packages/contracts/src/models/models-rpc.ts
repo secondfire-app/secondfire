@@ -294,6 +294,7 @@ export const modelsRpc = {
           voiceId: z.string().max(120).optional(),
           botId: Id.optional(),
           threadId: Id.optional(),
+          preview: z.boolean().optional(),
           scope: SettingsScopeSchema.optional(),
         }),
       )
