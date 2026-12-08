@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
 const RELEASE_PROFILES = new Set(["production", "android-apk", "diagnostic"]);
@@ -151,13 +153,49 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   }
   if (koala) {
     const assets = "../../packages/koala-brand/assets/mobile";
+    const locales = Object.fromEntries(
+      Object.entries(result.locales ?? {}).map(([locale, source]) => {
+        const catalog =
+          typeof source === "string"
+            ? JSON.parse(readFileSync(path.join(__dirname, source), "utf8"))
+            : source;
+        const ios = koalaPermissionText(catalog.ios ?? {});
+        if (locale === "it") {
+          const calendar =
+            "Consenti a Koala Team di leggere e aggiungere eventi nei calendari che scegli per i tuoi bot.";
+          const reminders =
+            "Consenti a Koala Team di creare e completare promemoria negli elenchi che scegli per i tuoi bot.";
+          Object.assign(ios, {
+            NSCalendarsUsageDescription: calendar,
+            NSCalendarsFullAccessUsageDescription: calendar,
+            NSRemindersUsageDescription: reminders,
+            NSRemindersFullAccessUsageDescription: reminders,
+          });
+        }
+        return [locale, { ...catalog, ios }];
+      }),
+    );
     result = {
       ...result,
       name: "Koala Team",
+      scheme: undefined,
       icon: `${assets}/icon.png`,
+      locales,
+      ios: {
+        ...result.ios,
+        scheme: "koalateam",
+        infoPlist: koalaPermissionText(result.ios?.infoPlist ?? {}),
+      },
       android: {
         ...result.android,
+        scheme: result.android?.scheme ?? result.scheme,
         package: "com.koalamanager.team",
+        blockedPermissions: [
+          ...(result.android?.blockedPermissions ?? []),
+          "android.permission.PACKAGE_USAGE_STATS",
+          "android.permission.SYSTEM_ALERT_WINDOW",
+          "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+        ],
         adaptiveIcon: {
           ...result.android?.adaptiveIcon,
           foregroundImage: `${assets}/adaptive-icon.png`,
@@ -171,12 +209,23 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           return [name, { ...options, image: `${assets}/splash-icon.png` }];
         if (name === "expo-notifications")
           return [name, { ...options, icon: `${assets}/notification-icon.png` }];
-        return plugin;
+        return [name, koalaPermissionText(options ?? {})];
       }),
     };
   }
   return result;
 };
+
+function koalaPermissionText(values: Record<string, unknown>) {
+  return Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [
+      key,
+      typeof value === "string" && /Permission$|UsageDescription$/.test(key)
+        ? value.replaceAll("Rakazo", "Koala Team")
+        : value,
+    ]),
+  );
+}
 
 /** The default server's host when native passkeys can use it: HTTPS and a domain name. */
 function passkeyRpId(apiUrl: string | undefined): string | null {

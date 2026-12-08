@@ -68,6 +68,7 @@ const CODE_LENGTH = 6;
 export default function SignIn() {
   const call = useContext(CallKeyboardContext);
   const { t } = useLingui();
+  const koala = process.env.EXPO_PUBLIC_KOALA_PILOT === "1";
   const tokens = useMobileTokens();
   const router = useRouter();
   const { mode: requestedMode } = useLocalSearchParams<{ mode?: string | string[] }>();
@@ -305,6 +306,24 @@ export default function SignIn() {
   const custom = usesCustomApiBase(apiBase);
   // Inside the card, fields take the page color: the muted fill matches the card.
   const fieldBackground = presented ? tokens.background : tokens.muted;
+  const signInTitle = koala ? t`Sign in to Koala Team` : t`Sign in to Rakazo`;
+  const signUpTitle = koala ? t`Sign up for Koala Team` : t`Sign up for Rakazo`;
+  const resetTitle = koala ? t`Reset your Koala Team password` : t`Reset your password`;
+  const welcomeTitle = koala ? t`Welcome to Koala Team` : t`Welcome to Rakazo`;
+  const title =
+    resetSent || codeStep
+      ? t`Check your email`
+      : chooser
+        ? welcomeTitle
+        : mode === "forgot"
+          ? resetTitle
+          : mode === "in"
+            ? presented && !koala
+              ? t`Welcome back`
+              : signInTitle
+            : presented && !koala
+              ? t`Create your account`
+              : signUpTitle;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: tokens.background }}>
@@ -385,19 +404,7 @@ export default function SignIn() {
                     textAlign: "center",
                   }}
                 >
-                  {resetSent || codeStep
-                    ? t`Check your email`
-                    : chooser
-                      ? t`Welcome to Rakazo`
-                      : presented && mode === "in"
-                        ? t`Welcome back`
-                        : presented && mode === "up"
-                          ? t`Create your account`
-                          : mode === "in"
-                            ? t`Sign in to Rakazo`
-                            : mode === "up"
-                              ? t`Sign up for Rakazo`
-                              : t`Reset your password`}
+                  {title}
                 </Text>
                 {chooser ? (
                   <Text
