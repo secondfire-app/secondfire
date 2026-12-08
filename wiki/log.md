@@ -3,6 +3,7 @@ title: Diario
 description: Lavori chiusi e decisioni dell'owner, con le sue parole. Si aggiunge in fondo.
 tags:
   - log
+updated_at: 2026-12-08T11:55:00Z
 ---
 # Diario
 
@@ -420,3 +421,9 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 - 02/12 — L'owner sceglie le novità del giro 12 dell'originale (chiavi personali per altri programmi, memorie esterne tolte, modelli collegati solo dall'azienda), approva di partire dall'app per Mac di Koala Team in Rust e porta il pavimento del disco da 40 a 30 GB. Voci del 02/12 in [decisioni](./decisioni.md).
 
 - 04/12 — L'owner dice no alla prova isolata anticipata dell'app per Mac in Rust: aspetta le tre condizioni del 30/11. L'indagine è chiusa. Voce del 04/12 in [decisioni](./decisioni.md).
+
+- 05/12 — L'owner annulla il sito nuovo, chiude Koala Update e mette da parte l'app in Rust. Gli agenti restano come nell'originale, anche con l'abbonamento del cliente. Voci del 05/12 in [decisioni](./decisioni.md).
+
+- 07/12 — L'owner separa Koala dall'originale con una copia pulita. Il Koala di oggi (`f28c3ee2b`) resta fermo. Il server di prova si chiama `sandbox-eu-01`. Voci del 07/12 in [decisioni](./decisioni.md).
+
+- 08/12 — Il Koala nuovo è installato sull'indirizzo di prova al posto del Koala di oggi, che è spento e resta intatto. Strada A, voce del telefono accesa, account Apple gratuito, PR 9 chiusa senza unione. Voci dell'08/12 in [decisioni](./decisioni.md). Come è fatto: [Koala nuovo](./koala-nuovo.md).

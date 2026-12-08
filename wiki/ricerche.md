@@ -3,10 +3,11 @@ title: Ricerche
 description: Novità verificate per Koala, una sezione al giorno, la più recente in cima. Ogni voce propone, non decide.
 tags:
   - ricerche
+updated_at: 2026-12-08T11:55:00Z
 ---
 # Ricerche
 
-Scritte ogni mattina dall'automazione `koala-ricerche`. Le ricerche propongono soltanto: niente qui è deciso.
+Scritte ogni mattina dall'automazione `koala-ricerche`. Le ricerche propongono soltanto: niente qui è deciso. L'ultima sezione di questa pagina è del 02/12/2026. Le decisioni sul prodotto dal 5/12 stanno in [decisioni](./decisioni.md).
 
 ## 02/12/2026
 

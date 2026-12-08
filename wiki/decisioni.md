@@ -10,6 +10,75 @@ updated_at: 2026-12-08T11:55:00Z
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole in vigore fino al 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole in vigore». La storia dal 20/11 al 29/11/2026 sta fuori da git, perché contiene dati privati, nella copia locale indicata nel [rimando dello stato fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md); quella fino al 20/11/2026 nella copia locale indicata nel [rimando dello stato fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md) e nella tabella di [OVERVIEW](./OVERVIEW.md).
 
+## 08/12/2026 — Strada A: l'originale nel codice, le nostre regole sopra, il resto spento dalla configurazione
+
+- Come è registrato nella memoria del bot: il Koala nuovo è l'originale all'ultima versione, con le funzioni accese nel codice, più le personalizzazioni nostre (livelli, modelli concessi, ospite, commercialista). Niente blocchi nel codice. Ogni funzione si accende o si spegne dalle impostazioni dell'installazione. Sul server restano spente finché l'owner non sceglie fornitori e costi.
+- Fonte: memoria del bot Koala Team, 8/12/2026. Verificata in `docs/koala-nuovo/rapporto-strada-a.md` e in `apps/koala-pilot/deployment.sh` sul ramo `koala-nuovo/unione-2` (`da41288bcb`): il preset spegne messaggistica, computer, telefonate e gli altri collegamenti esterni, senza togliere i percorsi dal codice. In questa verifica non c'è il messaggio originale, quindi qui non c'è una citazione lettera per lettera.
+- Cambia: si corregge il lavoro dei gruppi del 7/12, che aveva spento nel codice connessioni personali, computer, agenti ospitati, MCP, voce e telefonate. Sul server la scelta dei fornitori resta dell'owner.
+- Tocca: 05/12/2026, «Funzione originale degli agenti, anche con l'abbonamento del cliente»; 02/12/2026, «modelli collegati solo dall'azienda». Il titolare può ancora spegnere abbonamenti e chiavi personali per tutta l'azienda. Applicata nel codice del ramo, non ancora nella nota di installazione delle 09:00 (`db7147f011`). Vedi [Koala nuovo](./koala-nuovo.md).
+
+## 08/12/2026 — La voce del telefono resta accesa
+
+- Come è registrato: dettatura e lettura ad alta voce dal telefono o dal browser restano accese, come nell'originale. La voce che passa dai fornitori di modelli resta legata ai permessi dell'azienda.
+- Fonte: memoria del bot, 8/12/2026, voce 220 chiusa lo stesso giorno. Verificata in `docs/koala-nuovo/rapporto-giro1.md` sul ramo `koala-nuovo/unione-2`: dettatura e lettura tornano disponibili; le richieste ai servizi vocali esterni restano bloccate dal server. In `inventario-originale.md` voce dei fornitori e telefonate sono spente nel preset.
+- Cambia: non si spegne la voce del dispositivo. Non si accende, da sola, la voce a pagamento.
+
+## 08/12/2026 — Il Koala nuovo va sul server di prova; per Apple basta l'account gratuito
+
+- Come è registrato: il Koala nuovo si installa su `sandbox-eu-01` al posto del Koala di oggi, con database vuoto e una copia di sicurezza prima. Il Koala di oggi si spegne; volumi e immagini restano finché l'owner non dice di cancellarli. Per le prove Apple si usa l'account gratuito: niente firma Developer ID e niente notarizzazione, per ora.
+- Fonte: memoria del bot, 8/12/2026. L'installazione è registrata nella nota del server di prova: https://test.koalamanager.com, vecchio spento e intatto, commit annotato alle 09:00 `db7147f011`. I pacchetti telefono e i passi con l'account gratuito sono in `docs/koala-nuovo/telefoni.md` sul ramo `koala-nuovo/unione-2`.
+- Cambia: il prodotto in prova sull'indirizzo di test è il Koala nuovo. La prova su un telefono fisico non risulta fatta.
+
+## 08/12/2026 — La PR 9 è chiusa, senza unione
+
+- Fonte: PR 9 del repository `koala-manager/koala-team`, titolo «Aggiorna 103 dipendenze di Koala Team», chiusa l'8/12/2026 alle 11:00 UTC, non unita. La voce 227 del bot, «serve ancora?», è chiusa lo stesso giorno. In questa verifica non ci sono le parole dell'owner.
+- Cambia: l'aggiornamento delle dipendenze del Koala di oggi non entra. Il Koala di oggi resta il riferimento fermo `f28c3ee2b`.
+
+## 07/12/2026 — Koala si separa dall'originale con una copia pulita
+
+- Come è registrato: copia pulita dell'originale, database vuoto. Prima una prova piccola che misura i conflitti, poi le funzioni a gruppi. Il Koala di oggi (fork `f28c3ee2b`) resta fermo come riferimento e non si unisce più. I dati dentro sono di prova: si può ripartire da zero.
+- Fonte: memoria del bot, 7/12/2026. L'indagine sta in `artifacts/koala-manager/separazione-modifiche/`. I rami locali sono `koala-nuovo/pilota`, `koala-nuovo/unione-1` e `koala-nuovo/unione-2`. Il commit `f28c3ee2b` esiste ed è del 5/12/2026.
+- Cambia: non si porta più l'originale dentro il fork di oggi. Il lavoro nuovo sta sui rami `koala-nuovo`.
+
+## 07/12/2026 — Il server di prova si chiama sandbox-eu-01
+
+- Come è registrato: il server Hetzner delle prove si chiama `sandbox-eu-01` (prima koala-test), per tutti i prodotti, anche Weft. Un server solo finché non c'è un cliente vero. La produzione futura sta su un server a parte.
+- Fonte: memoria del bot, 7/12/2026, voce 203 chiusa lo stesso giorno; nota del server di prova.
+- Cambia: nei testi si usa `sandbox-eu-01`. Alcuni nomi interni (tunnel, istantanea, commenti negli script) restano koala-test.
+
+## 07/12/2026 — I gruppi del Koala nuovo vanno avanti di fila; ogni installazione resta un sì
+
+- Come è registrato: i gruppi (memoria, Johnny, modelli aziendali, aspetto e app) e poi i giri che mancano (telefono, app per computer, fornitori veri, prova generale) vanno avanti di fila, ognuno riletto da un'altra famiglia. L'owner si chiama solo per una sua decisione o se qualcosa va storto. Il passaggio al Koala nuovo e ogni installazione restano un suo sì.
+- Fonte: memoria del bot, 7/12/2026. I gruppi risultano chiusi nel diario del bot lo stesso giorno (voci 205, 210, 215, 216, 218, 219, 221). L'installazione dell'8/12 è la voce a parte.
+- Cambia: il lavoro non si ferma fra un gruppo e l'altro. Installare sul server non è compreso nel «vai avanti».
+
+## 05/12/2026 — Il sito nuovo è annullato
+
+- Come è registrato: l'owner ha annullato la voce del sito nuovo, senza commento, dopo aver visto la versione rivista blocco per blocco. Il sito non si riprende senza una sua richiesta.
+- Fonte: memoria del bot, 5/12/2026. Voce 16 «Sito nuovo di Koala: tre proposte complete» annullata lo stesso giorno.
+- Cambia: la revisione blocco per blocco del sito mix, ancora in corso nella pagina di stato del 4/12, è chiusa. Il sito pubblico resta quello già online.
+- Tocca: 01/12/2026, revisione blocco per blocco della pagina «mix».
+
+## 05/12/2026 — Koala Update è chiuso
+
+- Come è registrato: l'owner ha chiuso Koala Update. Gli aggiornamenti dall'originale li gestisce il bot di Koala Team, con i worker. L'automazione che controlla se ci sono aggiornamenti parte sempre alle 24. Prima di integrare, il bot mostra all'owner le novità in chat.
+- Fonte: memoria del bot, 5/12/2026.
+- Cambia: l'automazione `koala-aggiornamento-rakazo` non è più il giro del prodotto. Non si installa più l'aggiornamento sul Koala di oggi. Il registro storico resta in [aggiornamenti](./aggiornamenti-rakazo.md).
+- Tocca: 02/12/2026, «Gli aggiornamenti dall'originale ripartono».
+
+## 05/12/2026 — Niente app in Rust per ora; gli agenti restano come nell'originale, anche con l'abbonamento del cliente
+
+- Come è registrato: per ora niente Rust, l'indagine è messa da parte. Si tiene l'app standard, che segue l'originale. Un'app nuova si valuta solo dopo il giro 13. L'obiettivo resta un prodotto per Mac, Linux, Windows, iPhone, Android e web. Sull'accesso agli agenti l'owner vuole la funzione originale, con tutti gli agenti e non solo Claude, GPT e Grok. Il cliente potrà usare anche un suo abbonamento. Crediti e limiti si decidono alla fine, perché oggi Koala serve per le prove.
+- Fonte: memoria del bot, 5/12/2026. La voce 148 «App per Mac di Koala Team: Rust, web in app o quella di oggi» è annullata l'8/12/2026.
+- Cambia: non si costruisce l'app in Rust. La decisione del 2/12 che toglieva alla persona il proprio abbonamento non vale più in questi termini: la strada A dell'8/12 tiene l'abbonamento nel codice e lo lascia spegnibile dal titolare.
+- Tocca: 04/12/2026, prova anticipata in Rust non autorizzata; 02/12/2026, «Koala Team su tutti i dispositivi» (resta l'obiettivo, non la costruzione in Rust) e «modelli collegati solo dall'azienda».
+
+## 05/12/2026 — Secretary e Reviewer non sono più bot
+
+- Come è registrato: decisione dell'owner del 4/12, annotata il 5/12. Secretary e Reviewer non sono più bot. Le domande all'owner vanno sulla voce, con «Needs you».
+- Fonte: memoria del bot, 5/12/2026.
+- Cambia: non si mandano più lavori a quei due bot.
+
 ## 04/12/2026 — App per Mac in Rust: la prova anticipata non è autorizzata
 - Parole: «No»
 - Fonte: elemento 90 del bot Koala Team, risposta dell'owner (evento e1900) alla domanda «Autorizzi la prova isolata su Mac prima che siano soddisfatte le tre condizioni del 30 novembre?» (scelte: «Sì…», «Aspetta le tre condizioni»; evento e1896); segnalazione `6fc7bbb1`.

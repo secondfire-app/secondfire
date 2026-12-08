@@ -1,13 +1,16 @@
 ---
 title: Aggiornamenti dal Rakazo ufficiale
-description: Procedura per portare ogni giorno nel fork gli aggiornamenti ufficiali di Rakazo e dire all'owner le funzioni nuove; registro degli aggiornamenti fatti.
+description: Registro degli aggiornamenti dall'originale fino al 5/12/2026, quando Koala Update è stato chiuso. La procedura di quel periodo resta sotto, come storia.
 tags:
   - procedura
   - rakazo
+updated_at: 2026-12-08T11:55:00Z
 ---
 # Aggiornamenti dal Rakazo ufficiale
 
-Decisione dell'owner del 15/11/2026, con le sue parole nel [diario](./log.md): gli aggiornamenti ufficiali di Rakazo entrano nel nostro prodotto ogni giorno, e ogni volta gli si dicono le funzioni nuove arrivate. Dove siamo: [Stato](./STATO.md).
+Dal 5/12/2026 Koala Update è chiuso ([decisioni](./decisioni.md)). Gli aggiornamenti dall'originale li segue il bot di Koala Team e non si installano più sul Koala di oggi. Il prodotto in prova è il [Koala nuovo](./koala-nuovo.md). Qui sotto restano la procedura e il registro di quando il giro partiva da solo, fino al 5/12. Dove siamo: [Stato](./STATO.md).
+
+Decisione dell'owner del 15/11/2026, con le sue parole nel [diario](./log.md): gli aggiornamenti ufficiali di Rakazo entrano nel nostro prodotto ogni giorno, e ogni volta gli si dicono le funzioni nuove arrivate. Dal 5/12 quella decisione è sostituita dalla chiusura di Koala Update.
 
 ## Punti fissi
 
@@ -30,7 +33,7 @@ Decisione dell'owner del 15/11/2026, con le sue parole nel [diario](./log.md): g
 
 ## Automazione giornaliera
 
-Dal 15/11/2026 il giro parte da solo: automazione Orca `koala-aggiornamento-rakazo` (`c4a484f8-6630-4425-9b66-66a10c4140f0`), ogni giorno alle 03:30 ora di Roma, costruttore Codex `gpt-6-astra`, spazio nuovo a ogni giro dal fork.
+Chiusa il 5/12/2026 insieme a Koala Update. Fino a quella data il giro partiva da solo: automazione Orca `koala-aggiornamento-rakazo` (`c4a484f8-6630-4425-9b66-66a10c4140f0`), ogni giorno alle 03:30 ora di Roma, costruttore Codex `gpt-6-astra`, spazio nuovo a ogni giro dal fork.
 
 - Precontrollo `/Users/matteolavoro/orca/artifacts/koala-manager/aggiornamenti-rakazo/precontrollo.sh`: se l'originale non ha commit nuovi il giro si salta.
 - Incarico: `.../aggiornamenti-rakazo/incarico-giornaliero.md` (passi 1, 2 e 3 di questa pagina, più la serie completa con `.../aggiornamenti-rakazo/verifica.sh`).

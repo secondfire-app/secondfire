@@ -3,10 +3,21 @@ title: Lezioni
 description: "Una riga per lezione: che cosa è successo, la regola da seguire, la data."
 tags:
   - lezioni
+updated_at: 2026-12-08T11:55:00Z
 ---
 # Lezioni
 
-Una riga per lezione: che cosa è successo, la regola da seguire, la data.
+Una riga per lezione: che cosa è successo, la regola da seguire, la data. Il Koala nuovo è in [Koala nuovo](./koala-nuovo.md).
+
+## Koala nuovo
+
+- 08/12/2026 — Nei gruppi del 7/12 le funzioni dell'originale (connessioni personali ai modelli, computer, agenti ospitati, MCP, voce, telefonate) erano state bloccate nel codice, contro la decisione del 5/12 di tenere la funzione originale. L'8/12 l'owner ha scelto la strada A: l'originale resta nel codice e si spegne dalla configurazione. Regola: non si toglie dal codice una funzione dell'originale che l'owner ha tenuto; si spegne nell'installazione, e sul server resta spenta finché lui non sceglie fornitore e costo. Fonte: memoria del bot dell'8/12, `docs/koala-nuovo/rapporto-strada-a.md` e `apps/koala-pilot/deployment.sh` sul ramo `koala-nuovo/unione-2`.
+
+- 08/12/2026 — Il filtro del bundle telefono (commit `d8e8cc7e84`) svuota solo alcuni indirizzi fissi e non dà errore se l'originale ne aggiunge uno nuovo: la build resta verde e l'indirizzo entra nel pacchetto. Lo scanner del desktop, invece, ferma il controllo. Regola: un filtro che riscrive in silenzio non è un cancello; il controllo deve fallire quando trova un indirizzo che non deve uscire. Fonte: `artifacts/koala-manager/separazione-modifiche/2026-12-08-rilettura-giro5.md`. Il giro 6 ha allargato lo scanner; la regola resta.
+
+- 08/12/2026 — Al primo avvio del pacchetto desktop, con cartella di configurazione vuota e senza l'indirizzo del server, l'app ha chiamato `https://app.koalamanager.com` e solo dopo l'errore ha aperto la configurazione. Regola: la prova del primo avvio si fa senza configurazione già pronta, non solo con il server di prova già impostato. Fonte: `docs/koala-nuovo/rapporto-giro2.md` sul ramo `koala-nuovo/unione-2`.
+
+- 07/12/2026 — Rimettendo il pilota su tre versioni di novembre sono usciti 2, 4 e 8 file in conflitto, e uno era sempre il lockfile. Nei giri brevi del Koala di oggi se ne contavano da 26 a 70. La prima unione vera, con dieci modifiche nuove, ha toccato 2 file; le fotografie del 30, del 23 e del 15 novembre ne chiedevano 18, 27 e 42. Regola: si aggiorna spesso dall'originale; aspettare fa crescere i conflitti. Fonte: `docs/koala-nuovo/rapporto-prova.md` e `docs/koala-nuovo/rapporto-finale.md` sul ramo `koala-nuovo/unione-2`.
 
 ## Owner
 
