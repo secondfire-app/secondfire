@@ -22,7 +22,8 @@ export function mountScreenTarget(app: Hono, prisma: PrismaClient, secret: strin
     )
       return c.body(null, 403);
     const body = await c.req.json().catch(() => null);
-    if (typeof body?.path !== "string") return c.body(null, 403);
+    if (!body || typeof body !== "object" || !("path" in body) || typeof body.path !== "string")
+      return c.body(null, 403);
     const capability = openScreenCapability(body.path, secret);
     if (!capability) return c.body(null, 403);
     const { scope, target } = capability;

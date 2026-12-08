@@ -9,7 +9,7 @@
     "tokens": "bun tools/sync-tokens.mjs"
   },
   "dependencies": {
-    "@orpc/contract": "1.16.2",
+    "@orpc/contract": "1.17.3",
     "@rakazo/contracts": "workspace:*",
     "@rakazo/core": "workspace:*",
     "@rakazo/i18n": "workspace:*",
@@ -18,7 +18,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "lucide-react": "1.70.0",
+    "lucide-react": "1.89.0",
     "typescript": "7.0.2"
   }
 }

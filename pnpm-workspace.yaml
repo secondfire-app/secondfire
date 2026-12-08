@@ -113,3 +113,42 @@ allowBuilds:
   protobufjs: false
   react-native-enriched-markdown: false
   ssh2: false
+minimumReleaseAgeExclude:
+  - "@alicloud/ecd20200930@5.13.0"
+  - "@aws-sdk/client-kms@3.1186.0"
+  - "@aws-sdk/client-s3@3.1186.0"
+  - "@boatdev/sdk@1.16.0"
+  - "@chat-adapter/catalog@4.47.0"
+  - "@chat-adapter/shared@4.47.0"
+  - "@chat-adapter/slack@4.47.0"
+  - "@chat-adapter/state-memory@4.47.0"
+  - "@chat-adapter/teams@4.47.0"
+  - "@chat-adapter/telegram@4.47.0"
+  - "@chat-adapter/tests@4.47.0"
+  - "@chat-adapter/whatsapp@4.47.0"
+  - "@posthog/browser-common@0.15.8"
+  - "@sentry/browser-utils@11.24.0"
+  - "@sentry/browser@11.24.0"
+  - "@sentry/bundler-plugins@11.24.0"
+  - "@sentry/cli-sqlite-wasm@0.8.59"
+  - "@sentry/cli@4.7.0"
+  - "@sentry/core@11.24.0"
+  - "@sentry/feedback@11.24.0"
+  - "@sentry/node@11.24.0"
+  - "@sentry/opentelemetry@11.24.0"
+  - "@sentry/react@11.24.0"
+  - "@sentry/replay-canvas@11.24.0"
+  - "@sentry/replay@11.24.0"
+  - "@sentry/server-runtime-injection@11.24.0"
+  - "@sentry/server-utils@11.24.0"
+  - "@tanstack/query-core@5.108.7"
+  - "@tanstack/react-query@5.108.7"
+  - "@vercel/cli-config@0.5.0"
+  - "@vercel/functions@3.12.2"
+  - "@vercel/oidc@5.0.2"
+  - chat@4.47.0
+  - hono@5.0.0
+  - lucide-react@1.89.0
+  - mppx@0.22.8
+  - posthog-js@1.457.14
+  - vite@8.4.2

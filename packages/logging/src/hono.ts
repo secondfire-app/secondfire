@@ -1,4 +1,5 @@
 import type { MiddlewareHandler } from "hono";
+import { routePath } from "hono/route";
 import { enrichLogContext, getLogContext } from "./context.js";
 import { correlationBindings, establishRequestCorrelation } from "./correlation.js";
 import { formatTraceparent } from "./ids.js";
@@ -39,7 +40,7 @@ export function requestLogging(logger?: Logger): MiddlewareHandler {
           // Completion records stay searchable without creating a second collector issue.
           "error.report": !failure && !context["error.reported"],
           "http.method": c.req.method,
-          "http.route": matchedRoute(c.req.path, c.req.routePath),
+          "http.route": matchedRoute(c.req.path, routePath(c, -1)),
           "http.status": status,
           "http.duration_ms": Math.round(performance.now() - started),
         });

@@ -2,6 +2,9 @@ import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 
 const { name, version, description, license, type, repository, engines, publishConfig, bin } =
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+const bundleBin = Object.fromEntries(
+  Object.entries(bin).map(([command, path]) => [command, path.replace(/^\.\/dist\//, "./")]),
+);
 
 // The executable is self-contained. Its registry manifest needs no workspace dependencies.
 const manifest = {
@@ -13,7 +16,7 @@ const manifest = {
   repository,
   engines,
   publishConfig,
-  bin: { rakazo: bin.rakazo.replace("./dist/", "./") },
+  bin: bundleBin,
   files: ["rakazo.js"],
 };
 writeFileSync(
