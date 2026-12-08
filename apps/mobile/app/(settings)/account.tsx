@@ -522,7 +522,9 @@ export default function Account() {
               <SettingsRow
                 accessibilityRole="button"
                 leading={icon({ ios: "heart", android: "heart-outline" })}
-                title={t`Support Rakazo`}
+                title={
+                  process.env.EXPO_PUBLIC_KOALA_PILOT === "1" ? t`Assistenza` : t`Support Rakazo`
+                }
                 onPress={showSelfHostedSupport}
               />
             ) : null}

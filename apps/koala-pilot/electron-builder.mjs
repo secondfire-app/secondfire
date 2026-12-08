@@ -23,10 +23,14 @@ if (stack) {
 
 export const desktopCloudUrl = "https://app.koalamanager.com";
 
+export const desktopComputerImage = process.env.RAKAZO_COMPUTER_IMAGE?.trim() ?? "";
+const updateUrl = process.env.KOALA_DESKTOP_UPDATE_URL?.trim();
+const nativeStack = process.env.RAKAZO_SERVER_BUNDLE && desktopComputerImage;
+
 export const desktopDefines = {
-  "process.env.RAKAZO_DESKTOP_NO_UPDATES": '"1"',
-  "process.env.RAKAZO_DESKTOP_NO_NATIVE_STACK": '"1"',
-  "process.env.RAKAZO_DESKTOP_NO_LOCAL_STACK": JSON.stringify(stack ? "" : "1"),
+  "process.env.RAKAZO_DESKTOP_NO_UPDATES": JSON.stringify(updateUrl ? "" : "1"),
+  "process.env.RAKAZO_DESKTOP_NO_NATIVE_STACK": JSON.stringify(nativeStack ? "" : "1"),
+  "process.env.RAKAZO_DESKTOP_NO_LOCAL_STACK": JSON.stringify(stack || nativeStack ? "" : "1"),
 };
 
 export default {
@@ -42,7 +46,7 @@ export default {
       ? stackFiles.map((file) => ({ from: path.resolve(stack, file), to: `stack/${file}` }))
       : []),
   ],
-  publish: null,
+  publish: updateUrl ? { provider: "generic", url: updateUrl } : null,
   beforePack: async ({ packager }) => {
     const dist = path.join(packager.projectDir, "dist");
     for (const file of ["main.js", "page-app.js", "launch.js"]) {

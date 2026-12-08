@@ -273,7 +273,11 @@ export function SidebarFooter({
             <a
               className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
               href={
-                /Android/i.test(navigator.userAgent) ? ANDROID_APP_STORE_URL : IOS_APP_STORE_URL
+                import.meta.env.KOALA_PILOT
+                  ? "/app/x/guida"
+                  : /Android/i.test(navigator.userAgent)
+                    ? ANDROID_APP_STORE_URL
+                    : IOS_APP_STORE_URL
               }
               target="_blank"
               rel="noreferrer"
@@ -294,7 +298,11 @@ export function SidebarFooter({
             ) : null}
             <a
               className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
-              href="https://github.com/elie222/rakazo/blob/main/docs/self-host.md"
+              href={
+                import.meta.env.KOALA_PILOT
+                  ? "/app/x/guida"
+                  : "https://github.com/elie222/rakazo/blob/main/docs/self-host.md"
+              }
               target="_blank"
               rel="noreferrer"
             >

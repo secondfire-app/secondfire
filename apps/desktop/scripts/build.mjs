@@ -16,7 +16,7 @@ function replaceLiteral(source, literal, replacement, file) {
   return before + replacement + after;
 }
 
-function koalaSources({ default: config, desktopCloudUrl }) {
+function koalaSources({ default: config, desktopCloudUrl, desktopComputerImage }) {
   const [scheme] = config.protocols[0].schemes;
   const replacements = {
     "src/main/page-app.ts": [["`rakazo://app/", `\`${scheme}://app/`]],
@@ -24,7 +24,9 @@ function koalaSources({ default: config, desktopCloudUrl }) {
       ['"https://app.rakazo.com"', JSON.stringify(desktopCloudUrl)],
     ],
     "src/main/setup/setup-window.ts": [['"setup.html"', '"koala-setup.html"']],
-    "src/main/this-computer/native-stack.ts": [['"ghcr.io/elie222/rakazo/computer"', '""']],
+    "src/main/this-computer/native-stack.ts": [
+      ['"ghcr.io/elie222/rakazo/computer"', JSON.stringify(desktopComputerImage)],
+    ],
     "src/main/windows/deep-link.ts": [
       ['"rakazo"', JSON.stringify(scheme)],
       ["/^rakazo:", `/^${scheme}:`],

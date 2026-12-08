@@ -15,7 +15,11 @@ import {
 
 type Grant = Named & { modelId: string; type: "person" | "agent" };
 type Model = { id: string; label: string };
-type Grants = { people: Named[]; models: Named[]; grants: Grant[] };
+type Grants = {
+  people: Named[];
+  models: Named[];
+  grants: Grant[];
+};
 export type PilotProps = {
   space: string | null;
   workspace: Workspace;
@@ -31,14 +35,32 @@ export function KoalaModels({ space, workspace, refresh }: PilotProps) {
   const [person, setPerson] = useState("");
   const [bot, setBot] = useState("");
   const action = usePilotAction();
+  const personalModels = workspace.personalModels && (
+    <SettingsGroup>
+      <SettingsSwitch
+        label={t`Abbonamenti e chiavi personali`}
+        value={workspace.personalModels.enabled}
+        disabled={action.pending}
+        onChange={(enabled) =>
+          void action.run(async () => {
+            await pilotRequest(space, "personal-models", "PUT", { enabled });
+            await refresh();
+          })
+        }
+      />
+    </SettingsGroup>
+  );
   if (!manager) {
     return models.data ? (
-      <SettingsGroup>
-        {models.data.models.map(({ id, label }) => (
-          <SettingsRow key={id} title={label} />
-        ))}
-        {!models.data.models.length && <SettingsRow title={t`Nessun modello concesso.`} />}
-      </SettingsGroup>
+      <>
+        {personalModels}
+        <SettingsGroup>
+          {models.data.models.map(({ id, label }) => (
+            <SettingsRow key={id} title={label} />
+          ))}
+          {!models.data.models.length && <SettingsRow title={t`Nessun modello concesso.`} />}
+        </SettingsGroup>
+      </>
     ) : (
       <PilotStatus pending={models.isPending} error={models.error} />
     );
@@ -46,6 +68,7 @@ export function KoalaModels({ space, workspace, refresh }: PilotProps) {
   if (!grants.data) return <PilotStatus pending={grants.isPending} error={grants.error} />;
   return (
     <>
+      {personalModels}
       {grants.data.models.map(({ id, name }) => (
         <SettingsGroup key={id} label={name}>
           {grants.data.grants
@@ -243,8 +266,8 @@ export function KoalaLevels({ space, workspace, refresh }: PilotProps) {
             <SettingsSwitch
               key={id}
               label={name}
-              value={blocked.some(({ level }) => level === id)}
-              disabled={action.pending}
+              value={id === "riservato" || blocked.some(({ level }) => level === id)}
+              disabled={action.pending || id === "riservato"}
               onChange={(value) =>
                 void action.run(async () => {
                   await pilotRequest(space, `model-levels/${id}`, "PUT", { blocked: value });

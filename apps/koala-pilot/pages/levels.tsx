@@ -164,8 +164,8 @@ export function Levels({ page, manage }: { page: PilotPage; manage: boolean }) {
                 {label}
                 <Switch
                   id={`${labelId}-${value}`}
-                  checked={blocked.some(({ level }) => level === value)}
-                  disabled={page.write.isPending}
+                  checked={value === "riservato" || blocked.some(({ level }) => level === value)}
+                  disabled={page.write.isPending || value === "riservato"}
                   onCheckedChange={(checked) =>
                     page.write.mutate({
                       path: `model-levels/${value}`,

@@ -14,10 +14,19 @@ const PRIORITY_SUPPORT_URL = "https://rakazo.com/priority-support";
 let asked = false;
 
 export function selfHosted(): boolean {
-  return process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && usesCustomApiBase(currentApiBase());
+  return (
+    usesCustomApiBase(currentApiBase()) &&
+    (process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" ||
+      Boolean(process.env.EXPO_PUBLIC_KOALA_SUPPORT_URL))
+  );
 }
 
 export function showSelfHostedSupport(): void {
+  if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") {
+    const support = process.env.EXPO_PUBLIC_KOALA_SUPPORT_URL;
+    if (support) void openExternalUrl(support);
+    return;
+  }
   Alert.alert(
     t`Support Rakazo`,
     t`Rakazo is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help.`,

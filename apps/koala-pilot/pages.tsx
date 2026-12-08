@@ -5,8 +5,8 @@ import { KOALA_COLORLESS_FUR } from "@rakazo/koala-brand/drawing";
 import { guide } from "@rakazo/koala-brand/guide";
 import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences";
 import { KoalaCompanyFace, KoalaFace, useKoalaAppearance } from "@rakazo/koala-brand/web";
-import { Button, Input } from "@rakazo/ui-web";
-import { useContext, useEffect, useState } from "react";
+import { Button, Input, Switch } from "@rakazo/ui-web";
+import { useContext, useEffect, useId, useState } from "react";
 import { ActionForm, optionsOf, Picker, Result } from "./page-controls.js";
 import type { Agent, Named, NewsEntry, PilotPage } from "./page-data.js";
 import { usePilotPage, usePilotRead } from "./page-data.js";
@@ -180,7 +180,11 @@ function Appearance({ agents }: { agents: Agent[] }) {
 }
 
 type Grant = Named & { modelId: string; type: "person" | "agent" };
-type ModelPage = { models: (Named & { method: string })[]; people: Named[]; grants: Grant[] };
+type ModelPage = {
+  models: (Named & { method: string })[];
+  people: Named[];
+  grants: Grant[];
+};
 function Models({
   page,
   workspace,
@@ -198,9 +202,24 @@ function Models({
   const [personId, setPerson] = useState<string | null>(null);
   const [botId, setBot] = useState<string | null>(null);
   const [edit, setEdit] = useState(false);
+  const personalModelsId = useId();
+  const personalModels = workspace.personalModels && (
+    <label htmlFor={personalModelsId} className="flex items-center justify-between gap-3">
+      Abbonamenti e chiavi personali
+      <Switch
+        id={personalModelsId}
+        checked={workspace.personalModels.enabled}
+        disabled={page.write.isPending}
+        onCheckedChange={(enabled) =>
+          page.write.mutate({ path: "personal-models", method: "PUT", data: { enabled } })
+        }
+      />
+    </label>
+  );
   if (!workspace.access.manage)
     return (
       <>
+        {personalModels}
         <Result pending={available.isPending} error={available.error} />
         {available.data?.models.length === 0 && <p>Nessun modello concesso.</p>}
         <ul className="space-y-2">
@@ -213,6 +232,7 @@ function Models({
   if (!read.data) return <Result pending={read.isPending} error={read.error} />;
   return (
     <div className="space-y-5">
+      {personalModels}
       {read.data.models.length === 0 && <p>Nessun collegamento aziendale disponibile.</p>}
       {read.data.models.map((model) => (
         <section key={model.id} className="border-b pb-3">

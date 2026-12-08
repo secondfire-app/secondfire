@@ -11,7 +11,11 @@ export type Request = <T>(
 
 export type Named = { id: string; name: string };
 export type Agent = Named & { color: string | null };
-export type Workspace = { access: { manage: boolean; member: boolean }; agents: Agent[] };
+export type Workspace = {
+  access: { manage: boolean; member: boolean };
+  agents: Agent[];
+  personalModels?: { enabled: boolean };
+};
 export type Level = "pubblico" | "privato" | "riservato";
 export type NewsEntry = {
   key: string;

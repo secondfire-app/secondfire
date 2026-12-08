@@ -14,7 +14,11 @@ import { queryClient } from "../../lib/query/query";
 type Method = "GET" | "POST" | "PUT" | "DELETE";
 export type Named = { id: string; name: string };
 export type Agent = Named & { color: string | null };
-export type Workspace = { access: { manage: boolean; member: boolean }; agents: Agent[] };
+export type Workspace = {
+  access: { manage: boolean; member: boolean };
+  agents: Agent[];
+  personalModels?: { enabled: boolean };
+};
 
 export function usePilotSpace() {
   return useSyncExternalStore(subscribeSpaceSelection, selectedSpaceId);
