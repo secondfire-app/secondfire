@@ -25,11 +25,13 @@ export function useBrowserReadAloud({
   blocked,
   snapshot,
   loadVoiceThread,
+  onVoiceUnavailable,
 }: {
   enabled: boolean;
   blocked: boolean;
   snapshot: ThreadSnapshot | null;
   loadVoiceThread?: () => Promise<ThreadSnapshot>;
+  onVoiceUnavailable: () => void;
 }) {
   const synthesis =
     enabled && typeof SpeechSynthesisUtterance === "function" ? window.speechSynthesis : undefined;
@@ -74,6 +76,7 @@ export function useBrowserReadAloud({
     const voice = chooseVoice(synthesis.getVoices(), lang, freshLocalOnly);
     if (!voice) {
       stop();
+      onVoiceUnavailable();
       return;
     }
     const chunks = toUtterances(text).values();

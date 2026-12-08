@@ -1,0 +1,132 @@
+import { CALL_ECHO_GUARD_MS } from "@rakazo/core";
+import { flush } from "@rakazo/core/test-async";
+import { afterEach, expect, it, vi } from "vitest";
+import { rpc } from "../api/api";
+import { setSpeechRecognizer, stop } from "../voice/dictation";
+import { recordClip, transcribeClip } from "../voice/voice-clip";
+import { endCall, getSnapshot, startCall, toggleMute } from "./call-session";
+
+vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
+vi.mock("../native/haptics", () => ({ hapticImpact: vi.fn(), hapticSuccess: vi.fn() }));
+vi.mock("../platform/monitoring", () => ({ reportMobileError: vi.fn() }));
+vi.mock("../api/api", () => ({ rpc: vi.fn() }));
+vi.mock("../api/api-server", () => ({ configureSessionEndHangUp: vi.fn() }));
+vi.mock("../api/api-live", () => ({
+  subscribeThread: async (
+    _target: unknown,
+    _cursor: number,
+    _event: unknown,
+    signal: AbortSignal,
+  ) =>
+    new Promise<void>((resolve) =>
+      signal.addEventListener("abort", () => resolve(), { once: true }),
+    ),
+}));
+vi.mock("../api/session", () => ({
+  currentSessionGeneration: () => 1,
+  subscribeSessionGeneration: vi.fn(),
+}));
+vi.mock("../i18n/i18n", () => ({
+  deviceLanguage: async () => "it",
+  getActiveUiLocale: () => "it",
+}));
+vi.mock("../voice/voice", () => ({
+  createSpeechOwner: () => Symbol(),
+  setCallAudio: async () => undefined,
+  ensureVoiceConsent: async () => undefined,
+  speakText: vi.fn(async () => false),
+  stopSpeaking: vi.fn(),
+}));
+vi.mock("../voice/voice-clip", () => ({
+  ExpectedTurnFailure: Error,
+  recordClip: vi.fn(async () => null),
+  transcribeClip: vi.fn(),
+}));
+vi.mock("./call-sounds", () => ({
+  playCallCue: async () => undefined,
+  preloadWaitSound: async () => undefined,
+  releaseWaitSound: vi.fn(),
+  stopWaitSound: vi.fn(),
+}));
+
+afterEach(() => {
+  endCall();
+  stop();
+  setSpeechRecognizer(null);
+  vi.clearAllMocks();
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
+
+it.each([
+  { restricted: true, supported: false },
+  { restricted: undefined, supported: false },
+  { restricted: undefined, supported: false, incoming: true },
+  { restricted: false, supported: false, reclassified: true },
+  { restricted: true, supported: true },
+  { restricted: true, supported: true, automatic: true },
+  { restricted: true, supported: true, denied: true },
+])("opens only the local call recognizer when required (%j)", async (test) => {
+  vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "1");
+  if (test.incoming) vi.useFakeTimers();
+  let voiceLocalOnly = test.restricted;
+  vi.mocked(rpc).mockImplementation((async (path: string) => {
+    if (path === "threads/get") {
+      return { threadId: "thread", voiceLocalOnly, messages: [], cursor: 0 };
+    }
+    return {};
+  }) as typeof rpc);
+  const start = vi.fn();
+  setSpeechRecognizer({
+    start,
+    stop: vi.fn(),
+    abort: vi.fn(),
+    supportsRequiredOnDeviceRecognition: () => test.supported,
+    isRecognitionAvailable: () => true,
+    requestPermissionsAsync: async () => ({ granted: !test.denied }),
+    getSupportedLocales: async () => ({ locales: [] }),
+    getAudioSessionCategoryAndOptionsIOS: () => ({
+      category: "playAndRecord",
+      categoryOptions: [],
+      mode: "default",
+    }),
+    addListener: () => ({ remove: () => undefined }),
+  });
+  startCall({
+    botId: "bot",
+    botName: "Agent",
+    threadId: "thread",
+    transcribe: true,
+    autoLanguage: test.automatic,
+    greeting: test.incoming ? "Hello" : undefined,
+    answered: test.incoming ? { callId: "incoming" } : undefined,
+    requestContext: { apiBase: "https://example.invalid", headers: {}, sessionGeneration: 1 },
+  });
+  if (test.incoming) await vi.advanceTimersByTimeAsync(CALL_ECHO_GUARD_MS);
+  else await flush();
+
+  if (test.reclassified) {
+    expect(start).toHaveBeenCalledWith(
+      expect.not.objectContaining({ requiresOnDeviceRecognition: true }),
+    );
+    start.mockClear();
+    voiceLocalOnly = true;
+    toggleMute();
+    toggleMute();
+    await flush();
+  }
+
+  expect(recordClip).not.toHaveBeenCalled();
+  expect(transcribeClip).not.toHaveBeenCalled();
+  if (test.supported && !test.denied) {
+    expect(start).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ requiresOnDeviceRecognition: true }),
+    );
+  } else {
+    expect(start).not.toHaveBeenCalled();
+    expect(getSnapshot()?.caption).toContain(
+      test.denied ? "Consenti l’accesso" : "solo sul dispositivo",
+    );
+    expect(getSnapshot()?.muted).toBe(true);
+  }
+});

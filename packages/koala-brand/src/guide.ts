@@ -28,9 +28,9 @@ Per cambiare il koala apri **Aspetto**, scegli l’agente e salva la combinazion
 
 Quando hai più modelli aziendali concessi, puoi scegliere quello adatto prima di inviare.
 
-Usa il microfono nel campo del messaggio per dettare. Nei fili con allegati **Riservati**, o quando Koala non sa ancora se ce ne sono, il microfono funziona solo se il dispositivo può riconoscere la tua lingua senza mandare fuori l’audio. Altrimenti puoi scrivere. Negli altri fili la dettatura può usare il servizio del browser, del dispositivo o quello collegato in **Voce**.
+Usa il microfono nel campo del messaggio per dettare. Nei fili con allegati **Riservati**, o quando Koala non riesce a verificare il livello, il microfono del compositore e quello delle chiamate al bot riconoscono la voce solo sul dispositivo. Se manca il riconoscimento locale per la tua lingua, puoi scrivere. Negli altri fili, il riconoscimento del browser o del telefono può inviare l’audio a servizi come Apple, Google o Microsoft. Se usi la trascrizione collegata in **Voce**, l’audio va a quel fornitore.
 
-Dal menu di una risposta scegli **Leggi ad alta voce**. Se Koala non ha una voce collegata, il browser può leggere con una delle sue voci nella lingua dell’app. In quel caso, nei fili Riservati il comando compare solo se il browser ha una voce che funziona sul dispositivo. Premi il quadrato accanto alla risposta per fermare la lettura. La cornetta apre le impostazioni **Voce** se le chiamate non sono ancora pronte.
+Dal menu di una risposta scegli **Leggi ad alta voce**. Se Koala non ha una voce collegata, il browser può leggere nella lingua dell’app. Nei fili Riservati o di livello ignoto serve una voce locale. Negli altri fili una voce online può inviare il testo al servizio che la fornisce, come Apple, Google o Microsoft. Premi il quadrato accanto alla risposta per fermare la lettura. La lettura automatica dei bot sul web richiede una voce collegata in **Voce**.
 
 ## Consegnare un lavoro
 Scrivi il risultato che ti serve e le fonti che l’agente può usare. Per esempio: «Dal riepilogo Acero ricava le scadenze di dicembre, con l’origine di ciascuna data». Se la risposta riguarda un passaggio preciso, usa **Rispondi** sul messaggio. Controlla la fonte prima di usare la risposta.`,

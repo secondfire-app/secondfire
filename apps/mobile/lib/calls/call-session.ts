@@ -19,6 +19,10 @@ import {
   WAITING_ON_USER_RUN_STATUSES,
   withBotSpeech,
 } from "@rakazo/core";
+import {
+  localDictationPermissionDenied,
+  localDictationUnavailable,
+} from "@rakazo/koala-brand/voice";
 import { useSyncExternalStore } from "react";
 import type { ApiRequestContext } from "../api/api";
 import { configureSessionEndHangUp } from "../api/api-server";
@@ -63,7 +67,13 @@ export type DictationHandlers = {
 /** Everything that touches the device or the server, so the loop stays testable. */
 export type CallDeps = {
   /** On-device dictation for one turn. False when the device cannot recognise speech. */
-  dictate: (handlers: DictationHandlers, signal: AbortSignal) => Promise<boolean>;
+  dictate: (
+    handlers: DictationHandlers,
+    signal: AbortSignal,
+    localOnly?: boolean,
+  ) => Promise<boolean>;
+  /** Rechecks the call's thread before choosing a microphone path in the pilot. */
+  localOnly?: (botId: string, signal: AbortSignal) => Promise<boolean>;
   /**
    * Fallback when the device cannot: record a clip and send it to the voice provider. Asks for
    * voice data sharing first, so it can throw AiConsentBlocked before the microphone opens.
@@ -456,8 +466,18 @@ async function openMic(): Promise<void> {
   mic = { kind: "open", transcribing: false };
   const { botId } = state;
   const mine = () => !controller.signal.aborted && state?.botId === botId;
+  const blockLocalMic = (message = localDictationUnavailable) => {
+    controller.abort();
+    closeTurn(controller);
+    set({ muted: true, heard: "", caption: message });
+  };
+  let localOnly = false;
   try {
-    if (!autoLanguage && onDevice !== false) {
+    if (deps.localOnly) {
+      localOnly = await deps.localOnly(botId, controller.signal);
+      if (!mine()) return;
+    }
+    if (localOnly || (!autoLanguage && onDevice !== false)) {
       const started = await deps.dictate(
         {
           onInterim: (text) => {
@@ -470,6 +490,10 @@ async function openMic(): Promise<void> {
           },
           onGiveUp: (reason) => {
             if (!mine()) return;
+            if (localOnly && reason !== "idle") {
+              blockLocalMic(reason === "permission" ? localDictationPermissionDenied : undefined);
+              return;
+            }
             controller.abort();
             closeTurn(controller);
             set({ heard: "" });
@@ -481,10 +505,15 @@ async function openMic(): Promise<void> {
           },
         },
         controller.signal,
+        localOnly,
       );
       if (!mine()) return;
       if (started) {
         onDevice = true;
+        return;
+      }
+      if (localOnly) {
+        blockLocalMic();
         return;
       }
       onDevice = false;
@@ -521,6 +550,10 @@ async function openMic(): Promise<void> {
     await handleTranscript(text);
   } catch (error) {
     if (!mine()) return;
+    if (localOnly) {
+      blockLocalMic();
+      return;
+    }
     closeTurn(controller);
     if (autoLanguage && botOwnsTurn()) {
       if (!(error instanceof ExpectedTurnFailure || error instanceof AiConsentBlocked))

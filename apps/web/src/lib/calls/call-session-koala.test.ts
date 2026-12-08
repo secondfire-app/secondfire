@@ -1,0 +1,93 @@
+import { flush } from "@rakazo/core/test-async";
+import { afterEach, expect, it, vi } from "vitest";
+import { rpc } from "../query/rpc.js";
+import { endCall, getSnapshot, startCall } from "./call-session";
+import { dictation } from "./dictation.js";
+
+vi.mock("@rakazo/core", async (load) => ({
+  ...(await load<typeof import("@rakazo/core")>()),
+  runThreadSubscription: vi.fn(),
+}));
+vi.mock("./call-pickup.js", () => ({ pickUp: async () => undefined }));
+vi.mock("./tts.js", () => ({
+  speaker: {
+    subscribe: () => () => undefined,
+    isSpeaking: () => false,
+    stop: vi.fn(),
+    unlock: vi.fn(),
+    speak: async () => {
+      throw new Error("Opening was refused");
+    },
+  },
+}));
+vi.mock("../query/rpc.js", () => ({
+  selectedSpaceId: () => "space",
+  rpc: { threads: { endCall: vi.fn(async () => ({})), get: vi.fn() } },
+}));
+
+afterEach(() => {
+  endCall();
+  vi.clearAllMocks();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+it.each([
+  { desktop: false, incoming: false, restricted: true, support: false },
+  { desktop: false, incoming: true, restricted: undefined, support: false },
+  { desktop: true, incoming: false, restricted: true, support: false },
+  { desktop: true, incoming: true, restricted: undefined, support: true },
+  { desktop: true, incoming: true, restricted: undefined, support: false, offline: true },
+  { desktop: false, incoming: false, restricted: true, support: true },
+])("restricts the call microphone before it can record (%j)", async (test) => {
+  vi.stubEnv("KOALA_PILOT", "1");
+  const remote = vi.fn();
+  const local = vi.fn();
+  const recorder = vi.fn();
+  class Recognition {
+    static available = async () => (test.support ? "available" : "downloadable");
+    processLocally = false;
+    start() {
+      (this.processLocally ? local : remote)();
+    }
+    abort() {}
+  }
+  const speech = {
+    start: remote,
+    startOnDevice: test.support ? local.mockResolvedValue(false) : undefined,
+    onEvent: () => () => undefined,
+    abort: vi.fn(),
+  };
+  vi.stubGlobal("window", {
+    SpeechRecognition: Recognition,
+    ...(test.desktop ? { rakazoDesktop: { speech } } : {}),
+  });
+  vi.stubGlobal("navigator", {
+    language: "en-US",
+    mediaDevices: { getUserMedia: recorder },
+  });
+  vi.mocked(rpc.threads.get).mockResolvedValue({
+    threadId: "thread",
+    voiceLocalOnly: test.restricted,
+  } as Awaited<ReturnType<typeof rpc.threads.get>>);
+  if (test.offline) vi.mocked(rpc.threads.get).mockRejectedValueOnce(new Error("Offline"));
+  startCall({
+    botId: "bot",
+    botName: "Agent",
+    threadId: "thread",
+    autoLanguage: test.incoming,
+    transcribe: !test.desktop,
+    answered: test.incoming ? { callId: "call", opening: "Hello" } : undefined,
+  });
+  await flush();
+
+  expect(rpc.threads.get).toHaveBeenCalledWith({ botId: "bot" }, expect.anything());
+  expect(remote).not.toHaveBeenCalled();
+  expect(recorder).not.toHaveBeenCalled();
+  expect(local).toHaveBeenCalledTimes(test.support ? 1 : 0);
+  if (!test.support || test.desktop) {
+    expect(dictation.state.status).toBe("idle");
+    expect(getSnapshot()?.caption).toContain("solo sul dispositivo");
+    expect(getSnapshot()?.muted).toBe(true);
+  }
+});

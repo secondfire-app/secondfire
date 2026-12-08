@@ -1,6 +1,9 @@
 export const localDictationUnavailable =
   "In questa chat la dettatura funziona solo sul dispositivo, e questo dispositivo non lo supporta";
 
+export const localDictationPermissionDenied =
+  "Consenti l’accesso al microfono e al riconoscimento vocale nelle impostazioni del dispositivo.";
+
 type ThreadVoice = { threadId: string; voiceLocalOnly?: boolean };
 
 /** Unavailable or mismatched classification may never enable a remote voice path. */

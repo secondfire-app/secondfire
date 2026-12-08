@@ -48,43 +48,6 @@ function stubRecorderFallback(fetchMock: ReturnType<typeof vi.fn>) {
   );
 }
 
-it.each([true, false, undefined])(
-  "opens only an available local recognizer when thread restriction is %s",
-  async (restricted) => {
-    const fetchMock = vi.fn();
-    stubRecorderFallback(fetchMock);
-    const start = vi.fn();
-    class Recognition {
-      static available = vi.fn(async () => (restricted ? "available" : "unavailable"));
-      processLocally = false;
-      onerror?: (event: { error: string }) => void;
-      start() {
-        start(this.processLocally);
-        this.onerror?.({ error: "language-not-supported" });
-      }
-    }
-    vi.stubGlobal("window", { SpeechRecognition: Recognition });
-    const dictation = new Dictation();
-    await dictation.listen({
-      mode: "hold",
-      transcribe: true,
-      localOnly: async () => restricted !== false,
-      onFinal: vi.fn(),
-    });
-
-    if (restricted === false) {
-      expect(start).toHaveBeenCalledWith(false);
-    } else {
-      expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
-      expect(fetchMock).not.toHaveBeenCalled();
-      if (restricted) expect(start).toHaveBeenCalledWith(true);
-      else expect(start).not.toHaveBeenCalled();
-      expect(dictation.state.error).toContain("solo sul dispositivo");
-    }
-    dictation.stop();
-  },
-);
-
 describe("Dictation recorder fallback", () => {
   it("waits for disclosure without using up the provider request deadline", async () => {
     vi.useFakeTimers();

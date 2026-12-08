@@ -5,7 +5,11 @@ import {
   requestDeadline,
   VOICE_RESPONSE_TIMEOUT_MS,
 } from "@rakazo/core";
-import { localDictationUnavailable, needsLocalVoice } from "@rakazo/koala-brand/voice";
+import {
+  localDictationPermissionDenied,
+  localDictationUnavailable,
+  needsLocalVoice,
+} from "@rakazo/koala-brand/voice";
 import { useNavigation, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState } from "react-native";
@@ -277,10 +281,7 @@ export function useComposerDictation({
       ...(localOnly
         ? {
             localOnly,
-            beforeLocalStart: async () => {
-              await microphonePermission(mine.cancel.signal);
-              return goLive(mine);
-            },
+            beforeLocalStart: () => goLive(mine),
             onLocalUnavailable: localUnavailable,
           }
         : {}),
@@ -297,6 +298,10 @@ export function useComposerDictation({
       },
       // Hearing nothing is not an error; a recognizer that broke is.
       onGiveUp: (reason) => {
+        if (reason === "permission") {
+          if (end(mine)) Alert.alert(t`Could not dictate`, localDictationPermissionDenied);
+          return;
+        }
         if (localOnly && reason === "failed") {
           localUnavailable();
           return;

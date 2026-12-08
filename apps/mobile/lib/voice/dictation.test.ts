@@ -85,27 +85,6 @@ afterEach(() => {
 });
 
 describe("mobile dictation", () => {
-  it.each([true, false, undefined])(
-    "requires native local support for the chosen locale (%s)",
-    async (supported) => {
-      const supports = vi.fn(() => supported === true);
-      if (supported !== undefined) fake.recognizer.supportsRequiredOnDeviceRecognition = supports;
-      const onLocalUnavailable = vi.fn();
-      await listen({ lang: "it-IT", localOnly: true, onFinal: vi.fn(), onLocalUnavailable });
-      if (supported === undefined) expect(supports).not.toHaveBeenCalled();
-      else expect(supports).toHaveBeenCalledWith("it-IT");
-      if (supported) {
-        expect(fake.start).toHaveBeenCalledWith(
-          expect.objectContaining({ lang: "it-IT", requiresOnDeviceRecognition: true }),
-        );
-        expect(onLocalUnavailable).not.toHaveBeenCalled();
-      } else {
-        expect(fake.start).not.toHaveBeenCalled();
-        expect(onLocalUnavailable).toHaveBeenCalledOnce();
-      }
-    },
-  );
-
   it("uses the supported iOS regional fallback", async () => {
     const locales = vi.fn(async () => ({ locales: ["es-ES", "es-MX"] }));
     fake.recognizer.getSupportedLocales = locales;

@@ -40,7 +40,7 @@ const FATAL_ERRORS = new Set([
 /** Recoverable errors that indicate failure if the last empty attempt still has one. */
 const TRANSIENT_ERRORS = new Set(["client", "busy", "network", "unknown", "too-many-requests"]);
 
-export type DictationGiveUp = "idle" | "failed";
+export type DictationGiveUp = "idle" | "failed" | "permission";
 
 type ResultEvent = { isFinal: boolean; results: { transcript: string }[] };
 type ErrorEvent = { error?: string };
@@ -70,6 +70,7 @@ export type SpeechRecognizer = {
   isRecognitionAvailable(): boolean;
   supportsOnDeviceRecognition?(): boolean;
   supportsRequiredOnDeviceRecognition?(lang: string): boolean;
+  getPermissionsAsync?(): Promise<{ granted: boolean }>;
   requestPermissionsAsync(): Promise<{ granted: boolean }>;
   getSupportedLocales(options: Record<string, never>): Promise<{
     locales: string[];
@@ -220,6 +221,14 @@ export async function listen(opts: {
       return;
     }
     lang = localLang;
+    let permission = await recognizer.getPermissionsAsync?.();
+    if (token !== mine || opts.signal?.aborted) return;
+    if (!permission?.granted) permission = await recognizer.requestPermissionsAsync();
+    if (token !== mine || opts.signal?.aborted) return;
+    if (!permission.granted) {
+      opts.onGiveUp?.("permission");
+      return;
+    }
     if (opts.beforeLocalStart && !(await opts.beforeLocalStart())) return;
   }
   // A hang-up or a newer session landed while the native module was loading.
@@ -411,7 +420,13 @@ function onError(session: Session, event: ErrorEvent): void {
   if (active !== session) return;
   if (!event?.error) return;
   if (TRANSIENT_ERRORS.has(event.error)) session.transientError = true;
-  if (FATAL_ERRORS.has(event.error)) giveUp(session, "failed", event.error);
+  if (FATAL_ERRORS.has(event.error)) {
+    giveUp(
+      session,
+      session.localOnly && event.error === "not-allowed" ? "permission" : "failed",
+      event.error,
+    );
+  }
 }
 
 function giveUp(session: Session, reason: DictationGiveUp, code: string): void {

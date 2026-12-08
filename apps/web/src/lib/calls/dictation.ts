@@ -278,7 +278,7 @@ export class Dictation {
     this.requestThreadId = opts.threadId;
     const mine = this.token;
     const spaceId = selectedSpaceId();
-    if (opts.autoLanguage && opts.transcribe === false) {
+    if (!opts.localOnly && opts.autoLanguage && opts.transcribe === false) {
       this.set({
         ...IDLE,
         error: t`Connect a voice provider that transcribes, or turn off automatic language detection in Voice settings.`,
@@ -309,6 +309,13 @@ export class Dictation {
         } else {
           this.set({ ...IDLE, error: localDictationUnavailable });
         }
+        return;
+      }
+      if (opts.autoLanguage && opts.transcribe === false) {
+        this.set({
+          ...IDLE,
+          error: t`Connect a voice provider that transcribes, or turn off automatic language detection in Voice settings.`,
+        });
         return;
       }
     }

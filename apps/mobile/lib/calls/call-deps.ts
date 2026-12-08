@@ -10,6 +10,7 @@ import {
   retryDelayMs,
   speechFromBlocks,
 } from "@rakazo/core";
+import { needsLocalVoice } from "@rakazo/koala-brand/voice";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import type { ApiRequestContext } from "../api/api";
 import { captureApiRequestContext, rpc } from "../api/api";
@@ -91,6 +92,16 @@ export function productionDeps({
   const threadGuard = createCallThreadGuard({ threadId, onFeedLost });
   const own: CallDeps = {
     dictate: dictateTurn,
+    ...(process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
+      ? {
+          localOnly: (botId, signal) =>
+            needsLocalVoice(
+              async () =>
+                rpc("threads/get", { botId }, { requestContext: await callContext(), signal }),
+              threadGuard.threadId,
+            ),
+        }
+      : {}),
     record: async (signal) => {
       await ensureVoiceConsent(await callContext());
       return recordClip(signal);
@@ -174,11 +185,29 @@ export function productionDeps({
 }
 
 /** The device's own speech recognition, which works with a speak-only voice provider. */
-async function dictateTurn(handlers: DictationHandlers, signal: AbortSignal): Promise<boolean> {
-  if (!(await dictation.available())) return false;
+async function dictateTurn(
+  handlers: DictationHandlers,
+  signal: AbortSignal,
+  localOnly?: boolean,
+): Promise<boolean> {
+  if (!localOnly && !(await dictation.available())) return false;
   const lang = recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
-  await dictation.listen({ ...handlers, signal, lang, call: true });
-  return true;
+  let supported = true;
+  await dictation.listen({
+    ...handlers,
+    signal,
+    lang,
+    call: true,
+    ...(localOnly
+      ? {
+          localOnly,
+          onLocalUnavailable: () => {
+            supported = false;
+          },
+        }
+      : {}),
+  });
+  return supported;
 }
 
 async function closeCall(

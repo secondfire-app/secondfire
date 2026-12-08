@@ -30,6 +30,7 @@ import {
   spokenMemory,
   withBotSpeech,
 } from "@rakazo/core";
+import { localDictationUnavailable, needsLocalVoice } from "@rakazo/koala-brand/voice";
 import { getGlobalBroadcastChannel } from "better-auth/client";
 import { useSyncExternalStore } from "react";
 import {
@@ -256,7 +257,10 @@ export function startCall(call: {
     } else interim.clear();
     if (heard.error) {
       if (heard.status === "idle") micOpen = false;
-      set({ caption: heard.error });
+      set({
+        caption: heard.error,
+        ...(heard.error === localDictationUnavailable ? { muted: true } : {}),
+      });
     }
   });
   watchThread(call.botId);
@@ -625,12 +629,21 @@ async function openMic() {
     if (state.phase === "speaking" || replyStillWritten()) return;
   } else if (state.phase === "speaking" && usesServerDictation(transcribe)) return;
   micOpen = true;
+  const { botId } = state;
+  const threadId = callThread.threadId;
+  const signal = feed?.controller.signal;
   try {
     await dictation.listen({
       mode: "endpoint",
       callId,
-      threadId: callThread.threadId,
+      threadId,
       transcribe,
+      ...(import.meta.env.KOALA_PILOT
+        ? {
+            localOnly: () =>
+              needsLocalVoice(() => rpc.threads.get({ botId }, { signal }), threadId),
+          }
+        : {}),
       ...(autoLanguage ? { autoLanguage } : {}),
       onFinal: (text) => void handleTranscript(text),
     });

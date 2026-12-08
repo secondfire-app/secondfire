@@ -65,6 +65,10 @@ export function useReadAloud({
     blocked: callBotId !== undefined || speakingMessageId !== null,
     snapshot,
     loadVoiceThread,
+    onVoiceUnavailable: () =>
+      toast.error("In questa chat serve una voce disponibile sul dispositivo.", {
+        id: READ_ALOUD_TOAST,
+      }),
   });
   const browserRef = useRef(browser);
   browserRef.current = browser;

@@ -122,9 +122,9 @@ beforeEach(() => {
   fake.native.incomingState.mockResolvedValue({ token: "", actions: [] });
   fake.rpc.mockImplementation(async (path: string) => {
     if (path === "spaces/list") return { current: { bots: [bot] }, spaces: [] };
-    if (path === "threads/get") return { threadId: "thread-1", cursor: 1, messages: [] };
+    if (path === "threads/get") return { cursor: 1, messages: [] };
     if (path === "threads/answerCall") return { opening: "Hello" };
-    if (path === "voice/status") return { transcribe: fake.transcribe, threadRequired: true };
+    if (path === "voice/status") return { transcribe: fake.transcribe };
     return { ok: true };
   });
 });
@@ -172,7 +172,6 @@ describe("mobile incoming calls", () => {
         autoLanguage: true,
         transcribe: true,
         answered: { callId: "call-1" },
-        threadId: "thread-1",
         session: 1,
         requestContext: expect.objectContaining({
           headers: expect.objectContaining({ "x-rakazo-space-id": "space-1" }),
