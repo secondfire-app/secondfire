@@ -51,12 +51,30 @@ const preset = require.resolve("babel-preset-expo", {
   paths: [require.resolve("expo/package.json")],
 });
 
+// Some unconfigured features carry upstream links in shared modules and compiled catalogs.
+function omitUpstreamDestinations() {
+  const upstreamUrl =
+    /https?:\/\/(?:(?:[\w-]+\.)*rakazo\.com|github\.com\/(?:elie222|rakazobot)\/rakazo)(?=[/:?#\s"']|$)[^\s"'<>]*/gi;
+  return {
+    name: "omit-upstream-destinations",
+    visitor: {
+      StringLiteral({ node }) {
+        node.value = node.value
+          .replace(upstreamUrl, "")
+          .replaceAll("elie222/rakazo", "")
+          .replaceAll("support@rakazo.com", "support@example.invalid");
+      },
+    },
+  };
+}
+
 module.exports = (api) => {
-  api.cache(true);
+  const koalaPilot = api.cache.using(() => process.env.EXPO_PUBLIC_KOALA_PILOT === "1");
   return {
     presets: [preset],
     plugins: [
       asyncArrowRestPattern,
+      ...(koalaPilot ? [omitUpstreamDestinations] : []),
       // Release builds keep each string's English text, so a string the catalogs do not list yet
       // shows in English instead of its id.
       ["@lingui/babel-plugin-lingui-macro", { descriptorFields: "message" }],

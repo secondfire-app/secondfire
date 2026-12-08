@@ -68,6 +68,7 @@ async function androidUpdateUrl(): Promise<string> {
 
 /** Apply an over-the-air update now if one exists; otherwise send the user to the store. */
 export async function applyRequiredUpdate(): Promise<void> {
+  if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") return;
   try {
     if (await downloadUpdate()) {
       await Updates.reloadAsync();
