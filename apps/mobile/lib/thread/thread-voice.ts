@@ -88,6 +88,7 @@ export function useAutoSpeakReply({
     autoSpoken.current = decision.messageId;
     void speakText(decision.text, {
       botId: currentBot.id,
+      threadId: snap?.threadId,
       speaker: {
         name: currentBot.name,
         color: resolvePersonaColorDef(currentBot.id, currentBot.color).hex,
@@ -100,6 +101,7 @@ export function useAutoSpeakReply({
     navigation,
     showingSaved,
     snap?.botId,
+    snap?.threadId,
     snap?.messages,
     snap?.run?.status,
     snap?.activeRuns,
@@ -122,12 +124,14 @@ export function useAutoSpeakReply({
 /** Reads the chat aloud from one message on, each bot reply in its speaker's voice. */
 export function useSpeakMessages({
   visibleMessages,
+  threadId,
   botId,
   members,
   displayName,
   mentionBots,
 }: {
   visibleMessages: MobileMessage[];
+  threadId?: string;
   botId?: string;
   members: MobileSnapshot["members"] | undefined;
   displayName?: string;
@@ -151,6 +155,7 @@ export function useSpeakMessages({
             text,
             botId: speakerBotId,
             messageId: candidate.id,
+            threadId,
             speaker: {
               name: memberName(members, speakerBotId) ?? displayName,
               color: speakerColorFor(mentionBots, members, speakerBotId),
@@ -169,7 +174,7 @@ export function useSpeakMessages({
         })
         .catch((err: unknown) => Alert.alert(t`Could not speak`, errorText(err, t`Try again.`)));
     },
-    [botId, displayName, mentionBots, members, visibleMessages],
+    [botId, displayName, mentionBots, members, threadId, visibleMessages],
   );
 }
 

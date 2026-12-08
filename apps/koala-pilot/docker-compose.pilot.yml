@@ -52,6 +52,7 @@ services:
 networks:
   app: &koala-internal
     internal: true
+    enable_ipv6: false
     driver: bridge
     driver_opts:
       com.docker.network.bridge.gateway_mode_ipv4: isolated

@@ -161,7 +161,11 @@ export async function transcribeClip(
   clip: VoiceClip,
   signal: AbortSignal,
   requestContext: ApiRequestContext,
-  { callId, autoLanguage = false }: { callId?: string; autoLanguage?: boolean } = {},
+  {
+    callId,
+    threadId,
+    autoLanguage = false,
+  }: { callId?: string; threadId?: string; autoLanguage?: boolean } = {},
 ): Promise<string> {
   await ensureVoiceConsent(requestContext);
   const { apiBase, headers } = requestContext;
@@ -178,6 +182,7 @@ export async function transcribeClip(
         mimeType: clip.mimeType,
         language,
         callId,
+        threadId,
       }),
       signal,
     },

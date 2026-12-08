@@ -41,6 +41,7 @@ export function createSpeechOwner(): SpeechOwner {
 }
 
 type SpeechOptions = {
+  threadId?: string;
   callId?: string;
   requestContext?: ApiRequestContext;
   /** Which copy of the voice settings to use; omitted means whichever applies in the space. */
@@ -347,7 +348,13 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
     if (!isCurrentSpeech(epoch)) return false;
     const prepared = await rpc(
       "voice/prepare",
-      { text, voiceId: opts.voiceId, botId: opts.botId, scope: opts.scope },
+      {
+        text,
+        voiceId: opts.voiceId,
+        botId: opts.botId,
+        scope: opts.scope,
+        threadId: opts.threadId,
+      },
       { requestContext },
     );
     if (!isCurrentSpeech(epoch)) return false;
@@ -428,6 +435,7 @@ type QueuedSpeech = {
   feed: SpeechFeed;
   epoch: number;
   owner?: SpeechOwner;
+  threadId?: string;
   control: VoiceControl;
   /** Texts pushed and not yet said. */
   pending: number;
@@ -455,6 +463,7 @@ export async function queueSpeech(text: string, opts: SpeechOptions = {}): Promi
     !queued ||
     queued.feed.stopped ||
     queued.owner !== opts.owner ||
+    queued.threadId !== opts.threadId ||
     !isCurrentSpeech(queued.epoch)
   ) {
     queued = openQueuedSpeech(opts);
@@ -512,7 +521,13 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
       if (await onDevice) return toUtterances(text);
       const prepared = await rpc(
         "voice/prepare",
-        { text, voiceId: opts.voiceId, botId: opts.botId, scope: opts.scope },
+        {
+          text,
+          voiceId: opts.voiceId,
+          botId: opts.botId,
+          scope: opts.scope,
+          threadId: opts.threadId,
+        },
         { requestContext: await context, signal },
       );
       if (!prepared.ready) throw new NoVoice();
@@ -541,7 +556,7 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
       setPlayback(IDLE_PLAYBACK, null);
     },
   };
-  return { feed, epoch, owner: opts.owner, control, pending: 0 };
+  return { feed, epoch, owner: opts.owner, threadId: opts.threadId, control, pending: 0 };
 }
 
 let deviceSpeechSession = 0;
@@ -705,6 +720,7 @@ async function renderUtterance(
             voiceId: opts.voiceId,
             botId: opts.botId,
             callId: opts.callId,
+            threadId: opts.threadId,
             scope: opts.scope,
           }),
           signal: deadline.signal,

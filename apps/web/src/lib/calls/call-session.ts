@@ -281,11 +281,13 @@ export function startCall(call: {
     });
     spokenMemory.remember(opening);
     openingPending = true;
-    void speaker.speak(opening, { botId: call.botId, callId }).catch(() => {
-      if (callId !== ringingCallId) return;
-      openingPending = false;
-      void listen();
-    });
+    void speaker
+      .speak(opening, { botId: call.botId, callId, threadId: callThread.threadId })
+      .catch(() => {
+        if (callId !== ringingCallId) return;
+        openingPending = false;
+        void listen();
+      });
   });
 }
 
@@ -547,7 +549,7 @@ function speakFarewell(payload: Record<string, unknown>) {
   awaitingReply = false;
   set({ exchanges: [...state.exchanges, { role: "bot", text: farewell }], heard: "" });
   spokenMemory.remember(farewell);
-  const options = { botId: state.botId, messageId, callId };
+  const options = { botId: state.botId, messageId, callId, threadId: callThread.threadId };
   void (afterReply ? speaker.queue(farewell, options) : speaker.speak(farewell, options));
 }
 
@@ -627,6 +629,7 @@ async function openMic() {
     await dictation.listen({
       mode: "endpoint",
       callId,
+      threadId: callThread.threadId,
       transcribe,
       ...(autoLanguage ? { autoLanguage } : {}),
       onFinal: (text) => void handleTranscript(text),
@@ -817,7 +820,7 @@ function reactToThread() {
             ? t`Say yes or no, or answer in a sentence.`
             : "";
       const said = instruction ? (rest ? thenSay(rest, instruction) : instruction) : rest;
-      const options = { botId, messageId: lastBot.id, callId };
+      const options = { botId, messageId: lastBot.id, callId, threadId: callThread.threadId };
       // The rest follows the sentences still playing; with nothing left, the turn ends once
       // they have played.
       if (!said) {
@@ -864,7 +867,12 @@ function speakAsWritten(runId: string | null, messages: readonly ThreadMessage[]
   spokenMemory.remember(sentences);
   // Until the reply lands as a message, the live message on screen is what is being read.
   void speaker
-    .queue(sentences, { botId: state.botId, messageId: progressMessageId({ runId }), callId })
+    .queue(sentences, {
+      botId: state.botId,
+      messageId: progressMessageId({ runId }),
+      callId,
+      threadId: callThread.threadId,
+    })
     .then(() => {
       // A failed clip may have gone unheard: the finished reply is said whole instead.
       if (speaker.state.error) replySpeech.forget(runId);

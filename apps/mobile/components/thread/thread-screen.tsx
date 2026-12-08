@@ -487,6 +487,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
 
   const speak = useSpeakMessages({
     visibleMessages,
+    threadId: snap?.threadId ?? shownThreadId,
     botId,
     members: snap?.members,
     displayName,
@@ -790,6 +791,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
               key={shownThreadId ? `${threadKey}:${shownThreadId}` : threadKey}
               ref={composer.composerRef}
               draftScope={draftScope}
+              threadId={snap?.threadId ?? shownThreadId}
               agentSkills={agentSkills}
               composerMentionTargets={composerMentionTargets}
               onMentionRequested={onMentionRequested}

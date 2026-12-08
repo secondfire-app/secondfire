@@ -22,10 +22,12 @@ type Recording = { locked: boolean; startedAt: number } | null;
  */
 export function useHoldToTalk({
   transcribe,
+  threadId,
   disabled,
   onText,
 }: {
   transcribe?: boolean;
+  threadId?: string;
   disabled?: boolean;
   onText: (text: string) => void;
 }) {
@@ -87,10 +89,11 @@ export function useHoldToTalk({
       void dictation.listen({
         mode: "hold",
         transcribe,
+        threadId,
         onFinal: (text) => onTextRef.current(text),
       });
     },
-    [transcribe],
+    [transcribe, threadId],
   );
 
   const submit = useCallback(() => {

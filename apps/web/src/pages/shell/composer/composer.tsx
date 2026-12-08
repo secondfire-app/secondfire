@@ -111,6 +111,7 @@ const ComposerBody = memo(function Composer({
   onSlashOpen,
   onSlashAction,
   draftKey,
+  threadId,
   enterToSend,
   sendColors,
   modelPicker,
@@ -158,6 +159,7 @@ const ComposerBody = memo(function Composer({
   onSlashOpen?: () => void;
   onSlashAction?: (action: SlashActionId) => void;
   draftKey: string;
+  threadId?: string;
   enterToSend: boolean;
   /** The bot's color, as your messages to it wear it; the send button matches them. */
   sendColors?: { background: string; foreground: string };
@@ -256,6 +258,7 @@ const ComposerBody = memo(function Composer({
   const onCall = useCallSession() !== null;
   const talk = useHoldToTalk({
     transcribe: dictationTranscribe,
+    threadId,
     disabled: disabled || onCall || !phoneCallsEnabled,
     onText: (text) => {
       // Dictation rides the typed-message path: the words land in the draft and

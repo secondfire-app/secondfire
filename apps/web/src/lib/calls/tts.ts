@@ -25,6 +25,7 @@ export interface SpeechSnapshot {
 }
 
 interface SpeakOptions {
+  threadId?: string;
   callId?: string;
   spaceId?: string | null;
   /** Which copy of the voice settings to use; omitted means whichever applies in the space. */
@@ -64,6 +65,7 @@ export class Speaker {
   private queued = 0;
   /** The message the speech under way reads, for the thread to show and stop it. */
   private messageId: string | undefined;
+  private threadId: string | undefined;
 
   subscribe(fn: (s: SpeechSnapshot) => void): () => void {
     this.watchers.add(fn);
@@ -140,7 +142,9 @@ export class Speaker {
   async queue(text: string, opts: SpeakOptions = {}): Promise<string | undefined> {
     // Speech that already played to the end does not carry its options, such as the message
     // it read, over to this text.
-    if (!this.feed || this.feed.stopped || this.queued === 0) {
+    if (!this.feed || this.feed.stopped || this.queued === 0 || this.threadId !== opts.threadId) {
+      this.queued = 0;
+      this.threadId = opts.threadId;
       this.feed?.stop();
       this.feed = this.newFeed(opts);
       this.messageId = opts.messageId;
@@ -202,7 +206,13 @@ export class Speaker {
     await ensureVoiceConsent(spaceId, opts.scope, signal);
     signal.throwIfAborted();
     const body = await rpc.voice.prepare(
-      { text, voiceId: opts.voiceId, botId: opts.botId, scope: opts.scope },
+      {
+        text,
+        voiceId: opts.voiceId,
+        botId: opts.botId,
+        scope: opts.scope,
+        threadId: opts.threadId,
+      },
       { signal, context: { spaceId } },
     );
     if (!body.ready) {
@@ -234,6 +244,7 @@ export class Speaker {
             botId: opts.botId,
             scope: opts.scope,
             callId: opts.callId,
+            threadId: opts.threadId,
           }),
           signal: deadline.signal,
         }),

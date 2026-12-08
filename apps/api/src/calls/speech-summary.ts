@@ -3,6 +3,7 @@ import type { AgentRunRequest, AgentRuntime, AgentRuntimeEvent } from "@rakazo/a
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { recordUsage } from "@rakazo/db";
+import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels";
 import { getLogger } from "@rakazo/logging";
 import { SUMMARY_MAX_CHARS, speechSummaryInstructions } from "./speech-summary.prompt.js";
 
@@ -13,11 +14,13 @@ const FAILED = /^(?:I hit a problem:|Unknown model )/i;
 
 type UsageEvent = Extract<AgentRuntimeEvent, { type: "usage" }>;
 
+type SpeechSummaryOptions = { signal?: AbortSignal; threadId?: string };
+
 export type SpeechSummarizer = (
   actor: Actor,
   botId: string,
   reply: string,
-  signal?: AbortSignal,
+  options?: SpeechSummaryOptions,
 ) => Promise<string | null>;
 
 /** Summarizes a reply with the bot's own model connection. Null means read the reply in full. */
@@ -32,8 +35,11 @@ export function createSpeechSummarizer(deps: {
 }): SpeechSummarizer {
   // Replaying a reply reuses its summary instead of paying for another model call.
   const cache = new Map<string, string>();
-  return async (actor, botId, reply, signal) => {
-    const key = createHash("sha256").update(`${actor.userId}\0${botId}\0${reply}`).digest("hex");
+  return async (actor, botId, reply, { signal, threadId }: SpeechSummaryOptions = {}) => {
+    await assertPilotThreadExportAllowed(deps.prisma, actor, threadId);
+    const key = createHash("sha256")
+      .update(`${actor.userId}\0${actor.spaceId}\0${botId}\0${threadId ?? ""}\0${reply}`)
+      .digest("hex");
     const cached = cache.get(key);
     if (cached) return cached;
     const summary = await summarize(actor, botId, reply, signal);

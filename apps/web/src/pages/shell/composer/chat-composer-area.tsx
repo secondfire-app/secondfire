@@ -81,9 +81,10 @@ export function ChatComposerArea({
   const { t } = useLingui();
   const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;
   // A bot that moves this person between its shared and private chats leaves each its own draft.
-  const draftKey = inGroup
-    ? chatKey
-    : chatThreadKey(chatKey, shownBotThreadId(active?.id, activeSnapshot, active?.threadId));
+  const threadId = inGroup
+    ? activeGroup?.threadId
+    : shownBotThreadId(active?.id, activeSnapshot, active?.threadId);
+  const draftKey = inGroup ? chatKey : chatThreadKey(chatKey, threadId);
   useEffect(() => forwardComposerOffers(chatKey, draftKey), [chatKey, draftKey]);
   if (!active && !activeGroup) return null;
   const { replyTarget } = composer;
@@ -117,6 +118,7 @@ export function ChatComposerArea({
       <Composer
         key={draftKey}
         draftKey={draftKey}
+        threadId={threadId}
         enterToSend={enterToSend}
         sendColors={sendColors}
         modelPicker={

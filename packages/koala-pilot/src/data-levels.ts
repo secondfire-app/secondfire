@@ -107,7 +107,7 @@ export async function pilotModelLevelBlocked(
 }
 
 type RunData = {
-  runId: string;
+  runId?: string;
   threadId: string;
   sourceMessageId?: string | null;
   history?: ReadonlyArray<{ id?: string }>;
@@ -115,6 +115,24 @@ type RunData = {
 
 export async function pilotRunHasRestrictedData(prisma: PrismaClient, request: RunData) {
   return pilotEnabled() && (await pilotRunDataLevel(prisma, request)) === "riservato";
+}
+
+export async function assertPilotThreadExportAllowed(
+  prisma: PrismaClient,
+  actor: PilotActor,
+  threadId?: string,
+) {
+  if (!pilotEnabled() || threadId === undefined) return;
+  await runAsTenant(actor, async () => {
+    const thread = await prisma.thread.findFirst({
+      where: { id: threadId, spaceId: actor.spaceId },
+      select: { id: true },
+    });
+    if (!thread) throw new PilotPermissionError("NOT_FOUND", "Conversazione non trovata.");
+    if (await pilotRunHasRestrictedData(prisma, { threadId: thread.id })) {
+      throw new PilotPermissionError("FORBIDDEN", "Un documento riservato resta nell’azienda.");
+    }
+  });
 }
 
 async function pilotRunDataLevel(prisma: PrismaClient, request: RunData): Promise<DataLevel> {
@@ -147,7 +165,7 @@ async function pilotRunDataLevel(prisma: PrismaClient, request: RunData): Promis
   const rows = await prisma.$queryRaw<{ level: DataLevel }[]>`
     SELECT l.level::text AS level FROM koala_document_levels l
     JOIN artifacts a ON a.id = l.artifact_id
-    WHERE a.id = ANY(${artifacts}::text[]) OR a."runId" = ${request.runId}
+    WHERE a.id = ANY(${artifacts}::text[]) OR a."runId" = ${request.runId ?? null}
   `;
   return maximumDataLevel(["privato", ...rows.map((row) => row.level)]);
 }

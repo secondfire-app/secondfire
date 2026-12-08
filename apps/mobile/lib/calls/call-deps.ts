@@ -98,6 +98,7 @@ export function productionDeps({
     transcribe: async (clip, signal) =>
       transcribeClip(clip, signal, await callContext(), {
         callId: sessionCallId,
+        threadId: threadGuard.threadId,
         autoLanguage: autoLanguage(),
       }),
     send: (botId, text, clientNonce) =>
@@ -135,7 +136,15 @@ export function productionDeps({
       ),
     endCall: async (botId, id) => closeCall(botId, id, await callContext()),
     speak: (botId, text, queue) =>
-      speakReply(botId, text, speechOwner, sessionCallId, requestContext, queue),
+      speakReply(
+        botId,
+        text,
+        speechOwner,
+        sessionCallId,
+        threadGuard.threadId,
+        requestContext,
+        queue,
+      ),
     stopSpeaking: () => stopSpeaking(speechOwner),
     audio: setCallAudio,
     cue: playCallCue,
@@ -185,11 +194,12 @@ async function speakReply(
   text: string,
   owner: SpeechOwner,
   callId: string,
+  threadId?: string,
   requestContext?: ApiRequestContext,
   queue = false,
 ): Promise<void> {
   const say = queue ? queueSpeech : speakText;
-  if (!(await say(text, { botId, owner, callId, requestContext }))) {
+  if (!(await say(text, { botId, owner, callId, threadId, requestContext }))) {
     throw new Error(t`Add a voice provider in Voice settings.`);
   }
 }

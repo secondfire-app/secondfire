@@ -21,6 +21,7 @@ import type { Actor, SettingsScope, VoiceCredential, VoiceStatus } from "@rakazo
 import {
   AI_CONSENT_REQUIRED,
   ConnectionSetupError,
+  Id,
   MIN_VOICE_API_KEY_LENGTH,
   SettingsScopeSchema,
 } from "@rakazo/contracts";
@@ -44,6 +45,7 @@ import {
   voicePreferenceTarget,
   withTransactionRetry,
 } from "@rakazo/db";
+import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context, Hono } from "hono";
@@ -727,6 +729,7 @@ export async function prepareVoice(
     text: string;
     voiceId?: string;
     botId?: string;
+    threadId?: string;
     scope?: SettingsScope;
     signal?: AbortSignal;
   },
@@ -745,13 +748,16 @@ export async function prepareVoice(
 async function spokenUtterances(
   deps: VoiceDeps,
   actor: Actor,
-  input: { text: string; botId?: string; signal?: AbortSignal },
+  input: { text: string; botId?: string; threadId?: string; signal?: AbortSignal },
 ): Promise<string[]> {
   const full = toUtterances(input.text);
   const summary = deps.speechSummary;
   if (!input.botId || !summary) return full;
   if (speakable(input.text).length <= summary.minChars) return full;
-  const spoken = await summary.summarize(actor, input.botId, input.text, input.signal);
+  const spoken = await summary.summarize(actor, input.botId, input.text, {
+    signal: input.signal,
+    threadId: input.threadId,
+  });
   const utterances = spoken ? toUtterances(spoken) : [];
   return utterances.length > 0 ? utterances : full;
 }
@@ -763,12 +769,14 @@ export async function synthesizeVoice(
     text: string;
     voiceId?: string;
     botId?: string;
+    threadId?: string;
     scope?: SettingsScope;
     callId?: string;
     signal?: AbortSignal;
   },
 ) {
   input.signal?.throwIfAborted();
+  await assertPilotThreadExportAllowed(deps.prisma, actor, input.threadId);
   const target = await resolveVoiceTarget(deps, actor, input);
   const text = input.text.trim();
   if (!text) throw new ORPCError("BAD_REQUEST", { message: "Nothing to speak." });
@@ -812,11 +820,13 @@ export async function transcribeVoice(
     audio: Uint8Array;
     mimeType: string;
     language?: string;
+    threadId?: string;
     callId?: string;
     signal?: AbortSignal;
   },
 ) {
   input.signal?.throwIfAborted();
+  await assertPilotThreadExportAllowed(deps.prisma, actor, input.threadId);
   const loaded = await loadDefaultVoiceCredential(
     deps,
     actor,
@@ -915,6 +925,12 @@ export async function transcribeInboundVoice(
   return text;
 }
 
+function voiceThreadId(value: unknown) {
+  const threadId = Id.optional().safeParse(value);
+  if (!threadId.success) throw new ORPCError("BAD_REQUEST", { message: "Invalid thread ID." });
+  return threadId.data;
+}
+
 export function mountVoiceHttpRoutes(
   app: Hono,
   deps: VoiceDeps,
@@ -938,6 +954,7 @@ export function mountVoiceHttpRoutes(
       const clip = await runAsTenant(actor, () =>
         synthesizeVoice(deps, actor, {
           text: String((body as { text?: unknown }).text ?? ""),
+          threadId: voiceThreadId(body.threadId),
           callId: optionalString(body.callId)?.slice(0, 200),
           voiceId: optionalString((body as { voiceId?: unknown }).voiceId),
           botId: optionalString((body as { botId?: unknown }).botId),
@@ -979,6 +996,7 @@ export function mountVoiceHttpRoutes(
           audio,
           mimeType: String((body as { mimeType?: unknown }).mimeType ?? "audio/webm"),
           language,
+          threadId: voiceThreadId(body.threadId),
           callId: optionalString(body.callId)?.slice(0, 200),
           signal: c.req.raw.signal,
         }),

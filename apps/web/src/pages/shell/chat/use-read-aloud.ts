@@ -15,7 +15,7 @@ const READ_ALOUD_TOAST = "read-aloud-error";
  */
 function readAloud(
   text: string,
-  opts: { botId: string; messageId: string },
+  opts: { botId: string; messageId: string; threadId?: string },
   openVoiceSettings: RefObject<() => void>,
 ) {
   void speaker.speak(text, opts).then((error) => {
@@ -85,11 +85,16 @@ export function useReadAloud({
     const text = speechFromBlocks(lastBot.blocks);
     if (!text) return;
     autoSpoken.current = lastBot.id;
-    readAloud(text, { botId: active.id, messageId: lastBot.id }, openVoiceSettingsRef);
+    readAloud(
+      text,
+      { botId: active.id, messageId: lastBot.id, threadId: snapshot.threadId },
+      openVoiceSettingsRef,
+    );
   }, [
     snapshot?.messages,
     snapshot?.run?.status,
     snapshot?.botId,
+    snapshot?.threadId,
     active?.autoSpeak,
     active?.id,
     callBotId,
@@ -99,6 +104,8 @@ export function useReadAloud({
   speakingMessageIdRef.current = speakingMessageId;
   const callBotIdRef = useRef(callBotId);
   callBotIdRef.current = callBotId;
+  const threadIdRef = useRef(snapshot?.threadId);
+  threadIdRef.current = snapshot?.threadId;
   const speakMessage = useCallback((message: ThreadMessage) => {
     if (speakingMessageIdRef.current === message.id) {
       speaker.stop();
@@ -108,7 +115,12 @@ export function useReadAloud({
     if (callBotIdRef.current !== undefined) return;
     const text = speechFromBlocks(message.blocks);
     const id = message.botId ?? activeBotId.current;
-    if (text && id) readAloud(text, { botId: id, messageId: message.id }, openVoiceSettingsRef);
+    if (text && id)
+      readAloud(
+        text,
+        { botId: id, messageId: message.id, threadId: threadIdRef.current },
+        openVoiceSettingsRef,
+      );
   }, []);
 
   return { speakingMessageId, speakMessage, callHoldsSpeaker: callBotId !== undefined };

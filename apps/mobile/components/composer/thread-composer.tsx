@@ -86,6 +86,7 @@ type ThreadComposerProps = {
   ref: Ref<ThreadComposerHandle>;
   /** Where the unsent text is kept; without it the draft lives only while mounted. */
   draftScope?: ComposerDraftScope;
+  threadId?: string;
   onMentionRequested?: () => void;
   agentSkills: AgentSkillCatalogEntry[];
   composerMentionTargets: ReturnType<typeof buildComposerMentionOptions>;
@@ -111,6 +112,7 @@ type ThreadComposerProps = {
 export function ThreadComposer({
   ref,
   draftScope,
+  threadId,
   onMentionRequested,
   agentSkills,
   composerMentionTargets,
@@ -193,7 +195,7 @@ export function ThreadComposer({
     setMentionQuery(null);
     setSlashQuery(null);
   }
-  const dictation = useComposerDictation({ disabled: onCall, onWords: showDictation });
+  const dictation = useComposerDictation({ disabled: onCall, threadId, onWords: showDictation });
   const recording = dictation.status !== "idle";
   function toggleDictation() {
     if (dictation.status === "idle") {
