@@ -4,7 +4,7 @@ description: Come è fatto il Koala nuovo, su quali rami sta, e come si prova.
 tags:
   - koala-nuovo
   - prova
-updated_at: 2026-12-08T12:10:00Z
+updated_at: 2026-12-09T03:10:00Z
 ---
 # Koala nuovo
 
@@ -22,7 +22,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | --- | --- | --- |
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` |
-| `koala-nuovo/unione-2` | Guida, strada A, giro 6 | testa locale `5200a97c39` |
+| `koala-nuovo/unione-2` | Guida, strada A, giro 6, voce nuova | testa locale `c54b305e7f` (9/12); sul server `d5c12daf2a` |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I rapporti stanno sul ramo, nella cartella `docs/koala-nuovo/`, non in questo checkout.
 
@@ -44,4 +44,10 @@ L'indagine del 7/12 sulla separazione sta in `artifacts/koala-manager/separazion
 
 I passi sul Mac, sul server di prova e sui telefoni stanno in [Come si prova](./come-si-prova.md). Sul server l'indirizzo è https://test.koalamanager.com. Solo dati inventati. L'azienda di prova dei rapporti si chiama Studio Acero.
 
-Tre cose sulla voce, da non mescolare. La dettatura e la lettura del telefono o del browser sono accese e sono già sul server, commit `db7147f011`. La correzione locale della voce nei fili Riservati è il commit `7715cc84f6`, solo sul Mac, dentro la testa `5200a97c39`. Il commit acceso sul server resta `db7147f011`. Computer, posta, messaggistica, fornitori esterni, telefonate e Johnny nel preset sono spenti. Un turno di prova usa il modello finto locale, non un fornitore vero.
+Dall'8/12 sera sul server c'è `d5c12daf2a`, con la strada A e la voce nuova. La voce, in tre punti da non mescolare:
+
+- Nel browser, sul telefono e nell'app per computer ci sono il microfono per dettare e la cornetta per chiamare il bot (`PHONE_CALLS_ENABLED` acceso nel preset).
+- Nelle chat Riservate, o non ancora classificate, dettatura e chiamata al bot usano solo il riconoscimento del dispositivo. Se il dispositivo non ci riesce, il microfono resta spento con un avviso. Il server rifiuta le richieste vocali che non dicono a quale chat appartengono. Limite: se il microfono è già aperto quando la chat diventa Riservata, la frase in corso può ancora uscire.
+- «Leggi ad alta voce» usa la voce del server se c'è un fornitore, altrimenti la voce del browser; nelle chat Riservate solo voci che restano sul computer. Fuori dal preset di Koala restano i percorsi dell'originale.
+
+Computer, posta, messaggistica, fornitori esterni, voce dei fornitori e Johnny nel preset sono spenti. Un turno di prova usa il modello finto locale, non un fornitore vero.
