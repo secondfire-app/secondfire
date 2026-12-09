@@ -1,3 +1,4 @@
+import { followStream } from "@rakazo/core";
 import type { KoalaPreferenceChange, KoalaPreferences } from "@rakazo/koala-brand/appearance";
 import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences";
 import { isKoalaRenderer } from "@rakazo/koala-brand/web";
@@ -5,7 +6,6 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { authClient } from "../auth/auth";
-import { followStream } from "../query/follow-stream";
 import { rpc, selectedSpaceId } from "../query/rpc";
 import { uiAppearancePreference } from "./ui-appearance";
 

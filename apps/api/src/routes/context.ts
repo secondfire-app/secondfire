@@ -68,7 +68,9 @@ import {
   recordSecurityEvent,
   runAsTenant,
 } from "@rakazo/db";
+import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import { pilotCatalog } from "@rakazo/koala-pilot/model-grants";
+import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
 import { bestEffort } from "@rakazo/logging";
 import { procedureSecurityEvent } from "../auth/security-audit.js";
 import { createAgentImportServices } from "../bots/agent-import-services.js";
@@ -710,6 +712,9 @@ export function createRouterContext(deps: RouterDeps) {
   });
 
   const calendarEnabled = authed.use(async ({ context, next }) => {
+    if (!pilotWorkspaceAppEnabled("calendar")) throw new ORPCError("NOT_FOUND");
+    if (!(await pilotWorkspaceInsider(deps.prisma, context.actor)))
+      throw new ORPCError("FORBIDDEN");
     if (deps.env?.deploymentLabs?.includes("calendar")) return next();
     const user = await deps.prisma.user.findUnique({
       where: { id: context.actor.userId },
@@ -722,6 +727,9 @@ export function createRouterContext(deps: RouterDeps) {
   });
 
   const collectionsEnabled = authed.use(async ({ context, next }) => {
+    if (!pilotWorkspaceAppEnabled("collections")) throw new ORPCError("NOT_FOUND");
+    if (!(await pilotWorkspaceInsider(deps.prisma, context.actor)))
+      throw new ORPCError("FORBIDDEN");
     if (deps.env?.deploymentLabs?.includes("collections")) return next();
     const user = await deps.prisma.user.findUnique({
       where: { id: context.actor.userId },
@@ -734,6 +742,7 @@ export function createRouterContext(deps: RouterDeps) {
   });
 
   const mailEnabled = authed.use(async ({ context, next }) => {
+    if (!pilotWorkspaceAppEnabled("mail")) throw new ORPCError("NOT_FOUND");
     if (deps.env?.deploymentLabs?.includes("mail")) return next();
     const user = await deps.prisma.user.findUnique({
       where: { id: context.actor.userId },

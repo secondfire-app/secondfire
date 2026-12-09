@@ -20,6 +20,8 @@ import {
   readSpacePolicy,
   teamChatRunFromOwner,
 } from "@rakazo/db";
+import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
+import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
 import { bestEffort } from "@rakazo/logging";
 import { cloudAgentForActor } from "../../cloud-agents/cloud-agent-service.js";
 import { screenLeaseIdForRun } from "../../computers/computer-lifecycle.js";
@@ -349,8 +351,13 @@ export async function loadRunRecords(
   });
   const effectiveLabs = resolveLabs(ownerLabs, deps.deploymentLabs);
   const ticketBoardEnabled = hasLab(effectiveLabs, "board");
-  const calendarEnabled = hasLab(effectiveLabs, "calendar");
-  const collectionsEnabled = hasLab(effectiveLabs, "collections");
+  const calendarLab = pilotWorkspaceAppEnabled("calendar") && hasLab(effectiveLabs, "calendar");
+  const collectionsLab =
+    pilotWorkspaceAppEnabled("collections") && hasLab(effectiveLabs, "collections");
+  const sharedAppsAllowed =
+    (calendarLab || collectionsLab) && (await pilotWorkspaceInsider(deps.prisma, conversationRun));
+  const calendarEnabled = calendarLab && sharedAppsAllowed;
+  const collectionsEnabled = collectionsLab && sharedAppsAllowed;
   const historySearchBeforeSeq =
     contextStrategy !== "current" && conversationRun.sourceMessageId
       ? (messages.find((message) => message.id === conversationRun.sourceMessageId)?.seq ??

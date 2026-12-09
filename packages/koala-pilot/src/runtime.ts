@@ -16,6 +16,14 @@ const modelScope = new AsyncLocalStorage<{
 
 export const pilotEnabled = () => process.env.KOALA_PILOT === "1";
 
+export function pilotWorkspaceAppEnabled(app: string): boolean {
+  if (!pilotEnabled() || (app !== "mail" && app !== "calendar" && app !== "collections"))
+    return true;
+  return !(process.env.KOALA_DISABLED_WORKSPACE_APPS ?? "")
+    .split(",")
+    .some((value) => value.trim() === app);
+}
+
 export function pilotServiceHealth(
   analytics: unknown,
   cloudAgent: string | undefined,

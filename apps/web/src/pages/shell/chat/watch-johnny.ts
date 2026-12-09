@@ -1,4 +1,4 @@
-import { followStream } from "../../../lib/query/follow-stream";
+import { followStream } from "@rakazo/core";
 import { createSpaceRpc } from "../../../lib/query/rpc";
 
 export function watchJohnny(spaceId: string, refresh: () => void) {

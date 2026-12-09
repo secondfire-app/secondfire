@@ -51,6 +51,16 @@ export function pilotCanEnterSpace(prisma: PrismaClient, actor: PilotActor) {
   });
 }
 
+export function pilotWorkspaceInsider(prisma: PrismaClient, actor: PilotActor) {
+  if (!pilotEnabled()) return Promise.resolve(true);
+  return runAsTenant(actor, async () => {
+    const [row] = await prisma.$queryRaw<{ allowed: boolean }[]>`
+      SELECT koala_pilot_insider(${actor.spaceId}) AS allowed
+    `;
+    return row?.allowed === true;
+  });
+}
+
 export async function visibleArtifact(prisma: Pick<PrismaClient, "$queryRaw">, id: string) {
   const [artifact] = await prisma.$queryRaw<
     { id: string; name: string; size: number; level: DataLevel; hash: string; storageKey: string }[]

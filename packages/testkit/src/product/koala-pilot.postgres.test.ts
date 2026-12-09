@@ -455,6 +455,61 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           headers: headers(cookie, spaceId),
           body: JSON.stringify({ json: input }),
         });
+      const collection = await db.collection.create({
+        data: { spaceId: outside.id, name: "Rubrica riservata", fields: [], views: [] },
+      });
+      await db.collectionRecord.create({
+        data: { spaceId: outside.id, collectionId: collection.id, values: { title: "Ada" } },
+      });
+      const guestCollections = () =>
+        runAsTenant({ spaceId: outside.id, userId: guest.user.id }, () =>
+          Promise.all([
+            app.prisma.collection.findMany({ where: { id: collection.id } }),
+            app.prisma.collectionRecord.findMany({ where: { collectionId: collection.id } }),
+          ]),
+        );
+      expect(await guestCollections()).toEqual([[], []]);
+
+      vi.stubEnv("KOALA_DISABLED_WORKSPACE_APPS", "mail, calendar, collections");
+      try {
+        await db.user.update({
+          where: { id: owner.user.id },
+          data: { labs: ["mail", "calendar", "collections"] },
+        });
+        const labs = await rpc("me", owner.cookie, undefined);
+        expect(await labs.json()).toMatchObject({
+          json: { labs: [], labsAvailable: expect.arrayContaining(["board"]) },
+        });
+        for (const [route, input] of [
+          ["mail/mailboxes", undefined],
+          ["calendar/range", { from: "2026-12-01T00:00:00.000Z", to: "2026-12-02T00:00:00.000Z" }],
+          ["collections/list", {}],
+          ["preferences/update", { labToggle: { feature: "collections", enabled: true } }],
+        ] as const) {
+          expect((await rpc(route, owner.cookie, input)).status, route).toBe(404);
+        }
+      } finally {
+        vi.stubEnv("KOALA_DISABLED_WORKSPACE_APPS", "");
+        await db.user.update({ where: { id: owner.user.id }, data: { labs: [] } });
+      }
+      await db.user.update({
+        where: { id: guest.user.id },
+        data: { labs: ["calendar", "collections"] },
+      });
+      expect((await rpc("collections/list", guest.cookie, {}, outside.id)).status).toBe(403);
+      expect(
+        (
+          await rpc(
+            "calendar/range",
+            guest.cookie,
+            {
+              from: "2026-12-01T00:00:00.000Z",
+              to: "2026-12-02T00:00:00.000Z",
+            },
+            outside.id,
+          )
+        ).status,
+      ).toBe(403);
       const catalog = await rpc("models/list", member.cookie, {});
       expect(catalog.status, await catalog.clone().text()).toBe(200);
       expect(await catalog.json()).toMatchObject({

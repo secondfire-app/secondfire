@@ -1,5 +1,6 @@
 # Source from the repository root in the API, worker and web build environments.
 export KOALA_PILOT=1
+export KOALA_DISABLED_WORKSPACE_APPS=${KOALA_DISABLED_WORKSPACE_APPS-mail,calendar,collections}
 export EXPO_PUBLIC_KOALA_PILOT=1
 export RAKAZO_THEME="$PWD/apps/koala-pilot/theme.json"
 export VITE_DEFAULT_UI_LOCALE=it
