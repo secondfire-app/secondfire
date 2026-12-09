@@ -1,6 +1,5 @@
 import type { Bot } from "@rakazo/contracts";
-import { hasLab } from "@rakazo/contracts";
-import { chatWoke } from "@rakazo/core";
+import { chatWoke, shownBotThreadId } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
@@ -680,6 +679,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
         setNewSpaceOpen={dialogs.setNewSpaceOpen}
         setCreateBotOpen={dialogs.setCreateBotOpen}
         chatMenu={chatMenu}
+        pins={{ rpc, queries, enabled: Boolean(bootstrapMe?.spaceId), onOpenPage: pages.open }}
         roster={
           <SidebarRoster
             mini={sidebar.mini}
@@ -732,7 +732,6 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
         }
         footerLogos={footerLogos}
         user={session.data?.user}
-        boardEnabled={hasLab(bootstrapMe?.labs, "board")}
         navLinks={bootstrapMe?.navLinks ?? []}
         openSettings={openSettings}
         openIntegrations={() => setOverlay({ kind: "integrations" })}
@@ -919,6 +918,9 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
           overlay={overlay}
           setOverlay={setOverlay}
           activeBotId={activeBotId.current}
+          activeBot={active}
+          activeGroupId={inGroup ? groupId : undefined}
+          activeThreadId={shownBotThreadId(active?.id, activeSnapshot, active?.threadId)}
           stdioEnabled={bootstrapMe?.mcpStdioEnabled === true}
           messagingEnabled={messagingSurfaceEnabled}
           onConnectedAppsChange={setFooterLogos}

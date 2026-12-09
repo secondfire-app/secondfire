@@ -1,5 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { Bot, Group, NavLink, SwitchableAccount } from "@rakazo/contracts";
+import type {
+  Bot,
+  Group,
+  NavLink,
+  SwitchableAccount,
+  WorkspaceAppDescriptor,
+} from "@rakazo/contracts";
 import { MAX_SIGNED_IN_ACCOUNTS } from "@rakazo/contracts";
 import { accountDisplay } from "@rakazo/core";
 import { formatBillingDate } from "@rakazo/i18n/billing";
@@ -16,6 +22,7 @@ import {
 import { Search, SlidersHorizontal } from "lucide-react";
 import type { ReactNode, Ref, UIEvent } from "react";
 import { useEffect, useState } from "react";
+import { OnboardingChecklist } from "../../../components/account/OnboardingChecklist";
 import { PasskeyOffer } from "../../../components/account/PasskeyOffer";
 import { useUsageHint } from "../../../components/billing/PlanUsage";
 import { useBilling } from "../../../components/billing/SubscriptionGate";
@@ -30,8 +37,11 @@ import {
 import { useSignOut } from "../../../lib/auth/sign-out";
 import { desktopBridge } from "../../../lib/platform/desktop";
 import type { BotsSidebarDensity } from "../../../lib/preferences/bots-sidebar-density-pref";
+import type { SpaceQueries } from "../../../lib/query/query";
 import { useQueryUserId } from "../../../lib/query/query";
+import type { RpcClient } from "../../../lib/query/rpc";
 import { switchOrganization, useOrganizations } from "../../../lib/spaces/organizations";
+import { useWorkspaceApps } from "../../../lib/use-lab";
 import { ActivityList } from "../../space/ActivityList";
 import { SpaceSearchResults } from "../../space/SpaceSearch";
 import { useAppRail } from "../app-rail";
@@ -40,6 +50,7 @@ import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
 import { SidebarFooter } from "./sidebar-footer";
 import { SidebarHeader } from "./sidebar-header";
+import { SidebarPins } from "./sidebar-pins";
 import type { SidebarSearch } from "./use-sidebar-search";
 
 /** Focuses the search box once it renders, its text selected so typing replaces it. */
@@ -89,11 +100,11 @@ export function ShellSidebar({
   openAgentImport,
   setCreateBotOpen,
   chatMenu,
+  pins,
   roster,
   archived,
   footerLogos,
   user,
-  boardEnabled,
   navLinks,
   openSettings,
   openIntegrations,
@@ -121,11 +132,16 @@ export function ShellSidebar({
   openAgentImport: () => void;
   setCreateBotOpen: (open: boolean) => void;
   chatMenu: ChatMenuState;
+  pins?: {
+    rpc: RpcClient;
+    queries: SpaceQueries;
+    enabled: boolean;
+    onOpenPage: (pageId: string) => void;
+  };
   roster: ReactNode;
   archived: ReactNode;
   footerLogos: Array<{ name: string; logo?: string | null }>;
   user: User | undefined;
-  boardEnabled: boolean;
   navLinks: NavLink[];
   openSettings: (section: SettingsSection) => void;
   openIntegrations: () => void;
@@ -134,6 +150,7 @@ export function ShellSidebar({
 }) {
   const { t } = useLingui();
   const rail = useAppRail();
+  const workspaceApps = useWorkspaceApps();
   const {
     query,
     setQuery,
@@ -317,6 +334,18 @@ export function ShellSidebar({
                   }}
                 />
               )}
+              {pins ? (
+                <SidebarPins
+                  rpc={pins.rpc}
+                  queries={pins.queries}
+                  enabled={pins.enabled}
+                  includeCollections={workspaceApps.some((app) => app.id === "collections")}
+                  mini={mini}
+                  onNavigate={navigate}
+                  onOpenPage={pins.onOpenPage}
+                  onCloseMobileSidebar={() => setMobileOpen(false)}
+                />
+              ) : null}
               {roster}
             </>
           )}
@@ -332,13 +361,31 @@ export function ShellSidebar({
           {archived}
         </div>
         <div className={mini ? "hidden" : "contents"}>
+          <OnboardingChecklist
+            onWriteMessage={() => setMobileOpen(false)}
+            onOpenIntegrations={() => {
+              setMobileOpen(false);
+              openIntegrations();
+            }}
+            onOpenRoutines={() => {
+              setMobileOpen(false);
+              if (window.location.pathname.includes("/groups/") && bots[0]) {
+                navigate(`/app/${bots[0].id}`);
+              }
+              setPanel("routines");
+            }}
+            onCreateBot={() => {
+              setMobileOpen(false);
+              setCreateBotOpen(true);
+            }}
+          />
           <PasskeyOffer />
         </div>
         <ShellSidebarFooter
           mini={mini}
           logos={footerLogos}
           user={user}
-          boardEnabled={boardEnabled}
+          workspaceApps={workspaceApps}
           navLinks={navLinks}
           closeMobileSidebar={() => setMobileOpen(false)}
           navigate={navigate}
@@ -356,7 +403,7 @@ function ShellSidebarFooter({
   mini,
   logos,
   user,
-  boardEnabled,
+  workspaceApps,
   navLinks,
   closeMobileSidebar,
   navigate,
@@ -368,7 +415,7 @@ function ShellSidebarFooter({
   mini: boolean;
   logos: Array<{ name: string; logo?: string | null }>;
   user: User | undefined;
-  boardEnabled: boolean;
+  workspaceApps: readonly WorkspaceAppDescriptor[];
   navLinks: NavLink[];
   closeMobileSidebar: () => void;
   navigate: (path: string) => void;
@@ -392,6 +439,7 @@ function ShellSidebarFooter({
   const [accounts, setAccounts] = useState<SwitchableAccount[] | null>(null);
   const [droppedAccount, setDroppedAccount] = useState<SwitchableAccount | null>(null);
   const [servers, setServers] = useState<string[]>([]);
+  const [quitAndStopBots, setQuitAndStopBots] = useState(false);
   useEffect(() => {
     if (!menuOpen) return;
     let current = true;
@@ -402,6 +450,11 @@ function ShellSidebarFooter({
       ?.server?.saved?.()
       .then((found) => {
         if (current) setServers(found);
+      });
+    void desktopBridge()
+      ?.bots?.quitAndStopAvailable()
+      .then((available) => {
+        if (current) setQuitAndStopBots(available);
       });
     return () => {
       current = false;
@@ -452,15 +505,12 @@ function ShellSidebarFooter({
           setMenuOpen(false);
           openSkills();
         }}
-        onBoard={
-          boardEnabled
-            ? () => {
-                setMenuOpen(false);
-                closeMobileSidebar();
-                navigate("/app/board");
-              }
-            : undefined
-        }
+        workspaceApps={workspaceApps}
+        onWorkspaceApp={(app) => {
+          setMenuOpen(false);
+          closeMobileSidebar();
+          navigate(app.webPath);
+        }}
         links={navLinks.filter(
           (link) => link.id !== "koala-officina" && (!desktopBridge() || isLocalNavLink(link.id)),
         )}
@@ -537,6 +587,14 @@ function ShellSidebarFooter({
           setMenuOpen(false);
           void desktopBridge()?.server?.switch?.(serverUrl);
         }}
+        onQuitAndStopBots={
+          quitAndStopBots
+            ? () => {
+                setMenuOpen(false);
+                void desktopBridge()?.bots?.quitAndStop();
+              }
+            : undefined
+        }
       />
       {droppedAccount && userId ? (
         <ConfirmDialog
