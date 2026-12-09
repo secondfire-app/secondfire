@@ -77,9 +77,10 @@ import { App } from "./App";
 
 it.each([
   "/app/x/koala-chats?pratica=123e4567-e89b-42d3-a456-426614174000&spazio=studio",
+  "/app/x/koala-memoria?spazio=studio",
   "/join/abc123",
   "/invite/abc123",
-])("keeps the full invite through sign-in for %s", async (destination) => {
+])("keeps the full destination through sign-in for %s", async (destination) => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const root = createRoot(document.createElement("div"));
   let current = "";

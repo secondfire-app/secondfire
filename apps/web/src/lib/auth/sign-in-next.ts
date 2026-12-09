@@ -6,7 +6,11 @@ import {
   COMPUTER_SIGN_IN_CALLBACK_PATH,
 } from "@rakazo/contracts";
 import { isBotChatRouteId } from "@rakazo/core";
-import { PRACTICE_PAGE_PATH } from "@rakazo/koala-pilot-guide/nav-links";
+import {
+  isLocalNavLink,
+  isWorkspaceNavLink,
+  PRACTICE_PAGE_PATH,
+} from "@rakazo/koala-pilot-guide/nav-links";
 
 export const MCP_OAUTH_CALLBACK_PATH = "/mcp/oauth/callback";
 export const SLACK_INSTALL_CALLBACK_PATH = "/messaging/slack/callback";
@@ -20,7 +24,6 @@ export const PAGE_APP_SPACE_ID = /^[A-Za-z0-9_-]{1,200}$/;
 const PAGE_APP_PATH = /^\/page\/[A-Za-z0-9_-]{1,200}(?:\/print)?(?:\?space=[A-Za-z0-9_-]{1,200})?$/;
 
 /** Where a team-chat conversation's waiting requests are answered, with the Space it is in. */
-export const CONVERSATION_ASKS_PREFIX = "/app/c/";
 const CONVERSATION_ASKS_PATH = /^\/app\/c\/[A-Za-z0-9_-]{1,200}(?:\?space=[A-Za-z0-9_-]{1,200})?$/;
 
 // A Space invite link, an organization invitation's Join page, or a credit code to redeem.
@@ -28,6 +31,28 @@ const INVITE_PATH =
   /^\/(?:(?:invite|join)\/[A-Za-z0-9_-]{1,200}|redeem(?:\/[A-Za-z0-9_-]{1,64})?\/?)$/;
 
 const BOT_CHAT_PREFIX = "/app/";
+const NAV_LINK_PREFIX = "/app/x/";
+const NAV_LINK_SPACE_QUERY = /^spazio=[A-Za-z0-9_-]{1,200}$/;
+const PRACTICE_QUERY =
+  /^(?:pratica=[A-Za-z0-9_-]{1,200}(?:&spazio=[A-Za-z0-9_-]{1,200})?|spazio=[A-Za-z0-9_-]{1,200}&pratica=[A-Za-z0-9_-]{1,200})$/;
+
+export function practiceInviteDestination(next: string | null): string | null {
+  const prefix = `${PRACTICE_PAGE_PATH}?`;
+  return next?.startsWith(prefix) && PRACTICE_QUERY.test(next.slice(prefix.length)) ? next : null;
+}
+
+function isPilotNavDestination(next: string) {
+  if (!next.startsWith(NAV_LINK_PREFIX)) return false;
+  const [id, query, extra] = next.slice(NAV_LINK_PREFIX.length).split("?", 3);
+  return (
+    id !== undefined &&
+    isLocalNavLink(id) &&
+    extra === undefined &&
+    (query === undefined ||
+      (isWorkspaceNavLink(id) && NAV_LINK_SPACE_QUERY.test(query)) ||
+      practiceInviteDestination(next))
+  );
+}
 
 function isPlansDestination(next: string) {
   return next.startsWith("/app?") && new URLSearchParams(next.slice("/app?".length)).has("plans");
@@ -60,8 +85,7 @@ export function signInNext(next: string | null): string | null {
     next.startsWith(`${SLACK_INSTALL_CALLBACK_PATH}?`) ||
     next.startsWith(`${COMPUTER_SIGN_IN_CALLBACK_PATH}?`) ||
     INVITE_PATH.test(next) ||
-    next === PRACTICE_PAGE_PATH ||
-    next.startsWith(`${PRACTICE_PAGE_PATH}?`) ||
+    isPilotNavDestination(next) ||
     (next.startsWith(BOT_CHAT_PREFIX) && isBotChatRouteId(next.slice(BOT_CHAT_PREFIX.length))) ||
     PAGE_REVIEW_PATH.test(next) ||
     PAGE_APP_PATH.test(next) ||
@@ -72,9 +96,11 @@ export function signInNext(next: string | null): string | null {
   return null;
 }
 
-/** Where a new account starts, carrying a selected plan into onboarding. */
+/** Where a new account starts, carrying a selected plan or practice invite into onboarding. */
 export function newAccountDestination(next: string | null): string {
   if (next && (INVITE_PATH.test(next) || isMcpConsentDestination(next))) return next;
+  const practice = practiceInviteDestination(next);
+  if (practice) return `/onboarding?${new URLSearchParams({ next: practice })}`;
   return next && isPlansDestination(next)
     ? `/onboarding${next.slice("/app".length)}`
     : "/onboarding";

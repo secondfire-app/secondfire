@@ -12,7 +12,6 @@ import {
   PAGE_WEB_APP_SPACE_PARAM,
 } from "@rakazo/contracts";
 import { analyticsScreen } from "@rakazo/core";
-import { PRACTICE_PAGE_PATH } from "@rakazo/koala-pilot-guide/nav-links";
 import { Button } from "@rakazo/ui-web";
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
@@ -34,7 +33,6 @@ import {
   showSessionUnavailable,
 } from "./lib/auth/session-gate";
 import {
-  CONVERSATION_ASKS_PREFIX,
   MCP_OAUTH_CALLBACK_PATH,
   newAccountDestination,
   PAGE_APP_SPACE_ID,
@@ -514,11 +512,8 @@ function SessionApp() {
                         pathname === "/app" && searchParams.has("plans")
                           ? `${hasSignedInBefore() ? "/sign-in" : "/sign-up"}?next=${encodeURIComponent(pathname + search)}`
                           : `/sign-in?next=${encodeURIComponent(
-                              // Conversation links carry the Space they belong to.
-                              pathname.startsWith(CONVERSATION_ASKS_PREFIX) ||
-                                pathname === PRACTICE_PAGE_PATH
-                                ? pathname + search
-                                : pathname,
+                              // Keep the search only for supported sign-in destinations.
+                              signInNext(pathname + search) ?? pathname,
                             )}`
                       }
                       replace

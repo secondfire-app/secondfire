@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import type { DesktopUpdateState, WorkspaceAppDescriptor } from "@rakazo/contracts";
+import type { DesktopUpdateState, NavLink, WorkspaceAppDescriptor } from "@rakazo/contracts";
 import { CHANGELOG_URL, WORKSPACE_APPS } from "@rakazo/contracts";
 import { Toaster } from "@rakazo/ui-web";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { DesktopUpdatesProvider } from "../../../components/DesktopUpdates";
+import { DesktopUpdateSection, DesktopUpdatesProvider } from "../../../components/DesktopUpdates";
 import { SidebarFooter, sidebarMarkCount } from "./sidebar-footer";
 
 let host: HTMLDivElement;
@@ -27,6 +27,7 @@ async function render(
   onIntegrations = vi.fn(),
   workspaceApps?: readonly WorkspaceAppDescriptor[],
   logos?: Array<{ name: string; logo?: string }>,
+  links?: NavLink[],
 ) {
   const email = "account@rakazo.test";
   await act(async () =>
@@ -48,6 +49,7 @@ async function render(
           onIntegrations={onIntegrations}
           onSkills={vi.fn()}
           workspaceApps={workspaceApps}
+          links={links}
           onWorkspaceApp={workspaceApps ? vi.fn() : undefined}
           onArtifacts={() => {}}
           onSettings={() => {}}
@@ -159,6 +161,37 @@ it("omits Board when unavailable", async () => {
   expect(document.querySelector('[data-slot="popover-content"]')?.textContent).not.toContain(
     "Board",
   );
+});
+
+it.each([false, true])(
+  "replaces the Changelog menu entry with Koala news (desktop %s)",
+  async (desktop) => {
+    if (desktop) bridge("idle");
+    await render(undefined, undefined, undefined, undefined, undefined, [
+      { id: "koala-news", label: "Novità", path: "/ext/koala-news/", trusted: false },
+    ]);
+    const menu = document.querySelector('[data-slot="popover-content"]')!;
+    expect(menu.textContent).toContain("Novità");
+    expect(menu.querySelector(`a[href="${CHANGELOG_URL}"]`)).toBeNull();
+  },
+);
+
+it("hides the Changelog in desktop update settings when Koala news is available", async () => {
+  bridge("idle");
+  async function renderUpdates(hasKoalaNews: boolean) {
+    await act(async () =>
+      root.render(
+        <DesktopUpdatesProvider>
+          <DesktopUpdateSection hasKoalaNews={hasKoalaNews} />
+        </DesktopUpdatesProvider>,
+      ),
+    );
+  }
+  await renderUpdates(false);
+  expect(host.querySelector(`a[href="${CHANGELOG_URL}"]`)).not.toBeNull();
+  await renderUpdates(true);
+  expect(host.querySelector(`a[href="${CHANGELOG_URL}"]`)).toBeNull();
+  expect(host.textContent).toContain("Check for updates");
 });
 
 it("offers Google Play on Android", async () => {

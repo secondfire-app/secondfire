@@ -355,7 +355,9 @@ export async function loadRunRecords(
   const collectionsLab =
     pilotWorkspaceAppEnabled("collections") && hasLab(effectiveLabs, "collections");
   const sharedAppsAllowed =
-    (calendarLab || collectionsLab) && (await pilotWorkspaceInsider(deps.prisma, conversationRun));
+    !nonOwnerChatRun &&
+    (calendarLab || collectionsLab) &&
+    (await pilotWorkspaceInsider(deps.prisma, conversationRun));
   const calendarEnabled = calendarLab && sharedAppsAllowed;
   const collectionsEnabled = collectionsLab && sharedAppsAllowed;
   const historySearchBeforeSeq =

@@ -339,15 +339,17 @@ export function SidebarFooter({
               <BookOpen className="text-muted-foreground" strokeWidth={1.75} />
               <Trans>Docs</Trans>
             </a>
-            <a
-              className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
-              href={CHANGELOG_URL}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <History className="text-muted-foreground" strokeWidth={1.75} />
-              <Trans>Changelog</Trans>
-            </a>
+            {!links.some(({ id }) => id === "koala-news") && (
+              <a
+                className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
+                href={CHANGELOG_URL}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <History className="text-muted-foreground" strokeWidth={1.75} />
+                <Trans>Changelog</Trans>
+              </a>
+            )}
             <div className="my-1 border-t border-border" />
             <Button
               variant="ghost"

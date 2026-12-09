@@ -82,6 +82,7 @@ export function SettingsOverlay({
   onSandboxProviderChange,
   computerSettingsEnabled = false,
   messagingEnabled = false,
+  hasKoalaNews,
   paymentWalletProvider = null,
   onClose,
   onVoiceStatusMaybeChanged,
@@ -117,6 +118,7 @@ export function SettingsOverlay({
   /** Admins choose where new computers run. */
   computerSettingsEnabled?: boolean;
   messagingEnabled?: boolean;
+  hasKoalaNews?: boolean;
   /** The wallet this deployment lets bots spend from; none hides Wallet. */
   paymentWalletProvider?: { id: string; name: string } | null;
   onClose: () => void;
@@ -507,7 +509,9 @@ export function SettingsOverlay({
                   {section === "billing" && billingEnabled ? (
                     <BillingSettingsPanel client={shellRpc} />
                   ) : null}
-                  {section === "updates" && showUpdates ? <DesktopUpdateSection /> : null}
+                  {section === "updates" && showUpdates ? (
+                    <DesktopUpdateSection hasKoalaNews={hasKoalaNews} />
+                  ) : null}
                   {section === "models" ? (
                     <ModelSettingsOverlay embedded scope="account" onClose={requestClose} />
                   ) : null}

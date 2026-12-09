@@ -70,6 +70,30 @@ it("keeps a practice invite's parameters on the app's own route", () => {
   expect(signInNext(`https://example.test${invite}`)).toBeNull();
   expect(signInNext(`//example.test${invite}`)).toBeNull();
   expect(signInNext("/app/x/koala-chats/../../admin?pratica=one&spazio=two")).toBeNull();
+  for (const search of ["pratica=demo", "spazio=studio", "spazio=studio&pratica=demo_1-A"]) {
+    const next = `/app/x/koala-chats?${search}`;
+    expect(signInNext(next)).toBe(next);
+  }
+  for (const search of [
+    "pratica=demo&next=/app",
+    "pratica=demo&pratica=other",
+    "spazio=studio&spazio=other",
+    "spazio=studio&pratica=",
+    "pratica=demo%2Fother",
+    "spazio=studio#other",
+    `pratica=${"x".repeat(201)}`,
+  ]) {
+    expect(signInNext(`/app/x/koala-chats?${search}`)).toBeNull();
+  }
+});
+
+it("preserves the space on internal Koala workspace links", () => {
+  for (const id of ["aspetto", "models", "permissions", "projects", "chats", "teams", "memoria"]) {
+    const next = `/app/x/koala-${id}?spazio=studio_1-A`;
+    expect(signInNext(next)).toBe(next);
+  }
+  expect(signInNext("/app/x/unknown?spazio=studio")).toBeNull();
+  expect(signInNext("/app/x/koala-memoria?pratica=demo")).toBeNull();
 });
 
 it("returns to the admin page after sign-in", () => {

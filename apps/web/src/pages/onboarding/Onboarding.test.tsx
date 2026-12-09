@@ -42,6 +42,7 @@ vi.mock("../../lib/query/rpc", () => ({
   },
 }));
 
+import { newAccountDestination } from "../../lib/auth/sign-in-next";
 import { rpc } from "../../lib/query/rpc";
 import { OnboardingPage } from "./Onboarding";
 
@@ -295,6 +296,37 @@ it("keeps the linked pricing plan when onboarding takes a user with access to th
 
   await act(async () => firstBot.resolve({ botId: "chief-1" }));
   expect(destination).toBe(`/app/chief-1${search}`);
+});
+
+it("opens the practice invite after creating the first bot for a new account", async () => {
+  const firstBot = deferred<{ botId: string }>();
+  const create = vi.mocked(rpc.onboarding.firstBot).mockReturnValueOnce(firstBot.promise);
+  const invite = "/app/x/koala-chats?pratica=practice-1&spazio=studio";
+  const root = mountRoot();
+  let destination = "";
+  function Location() {
+    const { pathname, search } = useLocation();
+    destination = pathname + search;
+    return null;
+  }
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={[newAccountDestination(invite)]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+          <Route path="/app/*" element={null} />
+        </Routes>
+        <Location />
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () =>
+    account.resolve({ needsModel: false, needsSignupSurvey: false, billingEnabled: false }),
+  );
+  expect(destination).toBe(newAccountDestination(invite));
+  expect(create).toHaveBeenCalledOnce();
+  await act(async () => firstBot.resolve({ botId: "chief-1" }));
+  expect(destination).toBe(invite);
 });
 
 it("cleans up the account session before the browser globals are torn down", async () => {
