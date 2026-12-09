@@ -1,6 +1,11 @@
 import type { AgentRuntime } from "@rakazo/adapter-kit";
-import { describe, expect, it } from "vitest";
-import { guardedPilotRuntime, pilotModelFetch } from "./runtime.js";
+import { describe, expect, it, vi } from "vitest";
+import {
+  guardedPilotRuntime,
+  pilotKoalaMemoryEnabled,
+  pilotModelFetch,
+  pilotNavLinks,
+} from "./runtime.js";
 
 const scope = { userId: "ada", spaceId: "acero", botId: "cedro" };
 const endpoint = "http://127.0.0.1:49123/v1";
@@ -110,5 +115,25 @@ describe("Koala pilot model egress", () => {
     const allowed = guardedPilotRuntime(runtime, async () => false, settings);
     await Array.fromAsync(allowed.run(request, scope));
     expect(dispatches).toEqual(["codex"]);
+  });
+
+  it("hides koala-memoria from navLinks without an active organization memory connection (D2)", async () => {
+    await expect(pilotKoalaMemoryEnabled()).resolves.toBe(false);
+    vi.stubEnv("KOALA_PILOT", "1");
+    try {
+      const baseLinks = [
+        { id: "custom-acero", label: "Acero", path: "/ext/acero/", trusted: false },
+        { id: "koala-memoria", label: "Memoria", path: "/ext/koala-memoria/", trusted: false },
+      ];
+      const withoutMemory = pilotNavLinks(baseLinks);
+      expect(withoutMemory?.map((link) => link.id)).toContain("custom-acero");
+      expect(withoutMemory?.map((link) => link.id)).toContain("koala-chats");
+      expect(withoutMemory?.map((link) => link.id)).not.toContain("koala-memoria");
+
+      const withMemory = pilotNavLinks(baseLinks, { koalaMemory: true });
+      expect(withMemory?.map((link) => link.id)).toContain("koala-memoria");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

@@ -1,11 +1,14 @@
 import type {
   BackgroundJobPayloads,
   JobPublisher,
+  PaymentWalletProvider,
+  SecretStore,
   SemanticMemoryConversationTurn,
   SemanticMemoryProvider,
 } from "@rakazo/adapter-kit";
 import { memoryRetainTurnJob } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
+import { redactSecrets } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   effectiveMemoryScope,
@@ -15,13 +18,20 @@ import {
   partialReplyClientNonce,
   storedMessageBlocks,
 } from "@rakazo/db";
-import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels";
+import { pilotRunHasRestrictedData, pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import { getLogger } from "@rakazo/logging";
+import { loadPurchaseRedactions } from "../payments/purchase-service.js";
 import { messageBlocksText } from "../runs/assembly/run-replies.prompt.js";
 import {
   isUserProgressClientNonce,
   USER_PROGRESS_CLIENT_NONCE_PREFIX,
 } from "../runs/lifecycle/user-progress.js";
+import {
+  loadCommandVariables,
+  loadLoginPasswordRedactions,
+  loadRunCodeRedactions,
+  loadRunLoginRedactions,
+} from "../secrets/bot-secrets.js";
 import { warnMemoryAccountRefused } from "./memory-failures.js";
 import type { MemoryProviderResolver } from "./memory-provider-factory.js";
 
@@ -169,7 +179,32 @@ export async function answeredSteeringMessageIds(
   }
 }
 
-type RetainDeps = { prisma: PrismaClient; memoryProviders: MemoryProviderResolver };
+type RetainDeps = {
+  prisma: PrismaClient;
+  memoryProviders: MemoryProviderResolver;
+  secretStore?: SecretStore;
+  paymentWallet?: PaymentWalletProvider | null;
+  secrets?: readonly string[];
+};
+
+async function loadRetainSecrets(
+  deps: RetainDeps,
+  run: { id: string; spaceId: string; userId: string; botId: string },
+): Promise<readonly string[]> {
+  const loaded: string[] = [...(deps.secrets ?? [])];
+  if (!deps.secretStore) return loaded;
+  const { prisma, secretStore } = deps;
+  const [{ redactions: commandRedactions }, loginPasswords, purchases, runLogins, runCodes] =
+    await Promise.all([
+      loadCommandVariables(prisma, secretStore, run),
+      loadLoginPasswordRedactions(prisma, secretStore, run),
+      deps.paymentWallet ? loadPurchaseRedactions({ prisma, secretStore }, run) : [],
+      loadRunLoginRedactions(prisma, secretStore, run, run.id),
+      loadRunCodeRedactions(prisma, secretStore, run, run.id),
+    ]);
+  loaded.push(...commandRedactions, ...loginPasswords, ...purchases, ...runLogins, ...runCodes);
+  return loaded;
+}
 
 type PendingTurn = Omit<
   NonNullable<BackgroundJobPayloads["memory.retain-turn"]["pending"]>,
@@ -342,6 +377,11 @@ export async function retainRunConversation(
     })
   )
     return done;
+  if (!(await pilotWorkspaceInsider(deps.prisma, run))) return done;
+  const secrets = await loadRetainSecrets(deps, run);
+  const redactedTurns = secrets.length
+    ? turns.map((turn) => ({ ...turn, content: redactSecrets(turn.content, secrets) }))
+    : turns;
   const generation = thread.historyCompactionGeneration;
   const context = retainContext(run);
   const pending: PendingTurn = {
@@ -367,7 +407,7 @@ export async function retainRunConversation(
       conversation: thread.groupId ? "group" : "direct",
       generation,
       runId,
-      turns,
+      turns: redactedTurns,
     },
     context,
   );

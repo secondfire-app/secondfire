@@ -534,6 +534,8 @@ export function createBackgroundJobHandlers(deps: {
           prisma: deps.prisma,
           memoryProviders: deps.memoryProviders,
           jobs: deps.jobs,
+          secretStore: deps.secretStore,
+          paymentWallet: deps.paymentWallet,
         };
         let next: NonNullable<BackgroundJobPayloads["memory.retain-turn"]["pending"]>;
         if (!payload.pending) {

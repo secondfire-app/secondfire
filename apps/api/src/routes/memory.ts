@@ -25,6 +25,7 @@ import {
   listMemorySuggestions,
   lockBotForSettings,
 } from "@rakazo/db";
+import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import {
   disconnectMemoryProvider,
   persistMemoryProviderConfig,
@@ -69,6 +70,7 @@ export function memoryRoutes(ctx: RouterContext) {
 
   /** The actor's own private memory with a private bot, with its index ready to write in. */
   async function listMemberMemory(actor: Actor, botId: string) {
+    if (!(await pilotWorkspaceInsider(deps.prisma, actor))) return [];
     const bot = await repos.getBot(actor, botId);
     if (!isPrivateBot(bot)) return [];
     const scope = { scope: "member" as const, botId, memberUserId: actor.userId };

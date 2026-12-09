@@ -354,10 +354,8 @@ export async function loadRunRecords(
   const calendarLab = pilotWorkspaceAppEnabled("calendar") && hasLab(effectiveLabs, "calendar");
   const collectionsLab =
     pilotWorkspaceAppEnabled("collections") && hasLab(effectiveLabs, "collections");
-  const sharedAppsAllowed =
-    !nonOwnerChatRun &&
-    (calendarLab || collectionsLab) &&
-    (await pilotWorkspaceInsider(deps.prisma, conversationRun));
+  const spaceInsider = await pilotWorkspaceInsider(deps.prisma, conversationRun);
+  const sharedAppsAllowed = !nonOwnerChatRun && spaceInsider;
   const calendarEnabled = calendarLab && sharedAppsAllowed;
   const collectionsEnabled = collectionsLab && sharedAppsAllowed;
   const historySearchBeforeSeq =
@@ -426,6 +424,7 @@ export async function loadRunRecords(
     : undefined;
   return {
     privateMemberUserId,
+    spaceInsider,
     // A private bot's shared computer is off for every chat; a private chat's run gets its member's own.
     computerOff: !memberComputer && (Boolean(privateMemberUserId) || isPrivateBot(bot)),
     historyReach,
@@ -524,10 +523,11 @@ export async function connectRun(
   const memoryScope = configuredMemory
     ? effectiveMemoryScope(bot.memoryScope, configuredMemory.defaultScope)
     : null;
-  // A member's private chat sends nothing to the Space's outside memory connection.
-  const semanticMemory: SemanticMemoryProvider | null = privateMemberUserId
-    ? null
-    : (configuredMemory?.provider ?? null);
+  // A member's private chat or a guest's turn sends nothing to the Space's outside memory connection.
+  const semanticMemory: SemanticMemoryProvider | null =
+    privateMemberUserId || parts.records.spaceInsider === false
+      ? null
+      : (configuredMemory?.provider ?? null);
 
   await deps.events.append({
     spaceId: run.spaceId,

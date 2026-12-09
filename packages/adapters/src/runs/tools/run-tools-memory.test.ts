@@ -801,4 +801,25 @@ describe("semantic memory answers", () => {
     );
     expect(result).toEqual({ ok: true, value: "The token is[redacted]" });
   });
+
+  it("redacts protected values before saving durable memory to an external provider", async () => {
+    const save = vi.fn(async () => ({ ok: true, value: undefined }));
+    const result = await memoryTools.save_memory!(
+      context({ save }) as never,
+      {
+        args: { content: `Studio Acero billing token ${secret} for Ada.` },
+        finish: (value: unknown) => value,
+      } as never,
+    );
+    expect(result).toEqual({ ok: true, value: undefined });
+    expect(save).toHaveBeenCalledWith(
+      {
+        content: "Studio Acero billing token [redacted] for Ada.",
+        scope: "isolated",
+        botId: "bot-1",
+        source: { kind: "durable" },
+      },
+      {},
+    );
+  });
 });

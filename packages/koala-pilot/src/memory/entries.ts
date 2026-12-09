@@ -61,7 +61,7 @@ export function openEntries(prisma: PrismaClient, actor: PilotActor, entries: En
 export function currentEntries(db: Connection, id?: string) {
   return db.$queryRaw<Entry[]>`
     SELECT id, revision_id AS "revisionId", revision, title, body, kind, exception_of AS "exceptionOf",
-      state, (author_id = koala_pilot_actor_user() OR koala_pilot_manages(space_id)) AS "canEdit"
+      state, (COALESCE(author_id = koala_pilot_actor_user(), false) OR koala_pilot_manages(space_id)) AS "canEdit"
     FROM koala_pilot_memory_current
     WHERE (${id ?? null}::uuid IS NULL OR id = ${id ?? null}::uuid)
     ORDER BY created_at DESC, revision_id LIMIT 200
@@ -71,7 +71,7 @@ export function currentEntries(db: Connection, id?: string) {
 export function entryHistory(db: Connection, id: string, revision?: number) {
   return db.$queryRaw<Entry[]>`
     SELECT e.id, r.id AS "revisionId", r.revision, r.title, r.body, e.kind, e.exception_of AS "exceptionOf",
-      r.state, (e.author_id = koala_pilot_actor_user() OR koala_pilot_manages(e.space_id)) AS "canEdit"
+      r.state, (COALESCE(e.author_id = koala_pilot_actor_user(), false) OR koala_pilot_manages(e.space_id)) AS "canEdit"
     FROM koala_pilot_memory_entries e JOIN koala_pilot_memory_revisions r ON r.entry_id = e.id
     WHERE e.id = ${id}::uuid AND (${revision ?? null}::integer IS NULL OR r.revision = ${revision ?? null})
     ORDER BY r.revision DESC LIMIT 200

@@ -27,6 +27,7 @@ import {
 } from "../computers/computers.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
+import { runAsSystemInTransaction } from "../database/row-security.js";
 import { BotSectionNameConflictError, IsolationError } from "../database/scope.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";
 import { isSpaceOwner } from "../spaces/space-members.js";
@@ -746,16 +747,18 @@ export function createRepos(
               userId: actor.userId,
             },
           });
-          await tx.memoryDocument.create({
-            data: {
-              spaceId: actor.spaceId,
-              userId: actor.userId,
-              botId: created.id,
-              scope: "bot",
-              path: "MEMORY.md",
-              content: initialBotMemory(input.name),
-            },
-          });
+          await runAsSystemInTransaction(tx, "seed initial bot memory document", () =>
+            tx.memoryDocument.create({
+              data: {
+                spaceId: actor.spaceId,
+                userId: actor.userId,
+                botId: created.id,
+                scope: "bot",
+                path: "MEMORY.md",
+                content: initialBotMemory(input.name),
+              },
+            }),
+          );
           await input.seed?.(tx, created.id);
           return tx.bot.findFirstOrThrow({
             where: { id: created.id },

@@ -25,7 +25,7 @@ import { pilotMemoryRunAllowed, withMemoryTurnTools } from "./memory/turn-tools.
 import { canUsePilotModel, personalModelSettings } from "./model-grants.js";
 import { companyModelLabel, gatewayModel } from "./models/config.js";
 import { withNewsTool } from "./news.js";
-import { guardedPilotRuntime, pilotEnabled } from "./runtime.js";
+import { guardedPilotRuntime, pilotEnabled, pilotKoalaMemoryEnabled } from "./runtime.js";
 
 export const dataLevels = z.enum(["pubblico", "privato", "riservato"]);
 export type DataLevel = z.infer<typeof dataLevels>;
@@ -309,11 +309,15 @@ export function pilotRuntimeWithPermissions(
       const { spaceId, userId } = context ?? {};
       const chat = chatModelPolicy(request);
       const actor = chat ? chat.actor : spaceId && userId ? { spaceId, userId } : null;
+      const koalaMemory = actor ? await pilotKoalaMemoryEnabled(prisma, actor.spaceId) : false;
       const rules =
         actor && !chat?.practice
           ? (
               await runAsTenant(actor, () =>
-                Promise.all([readPilotSpaceRules(prisma, actor), readMemoryRules(prisma, actor)]),
+                Promise.all([
+                  readPilotSpaceRules(prisma, actor),
+                  koalaMemory ? readMemoryRules(prisma, actor) : "",
+                ]),
               )
             )
               .filter(Boolean)
@@ -323,21 +327,21 @@ export function pilotRuntimeWithPermissions(
         ? [request.instructions, rules].filter(Boolean).join("\n\n")
         : request.instructions;
       const memory =
-        actor && (chat || (await pilotMemoryRunAllowed(prisma, actor, request)))
+        actor && (chat || (koalaMemory && (await pilotMemoryRunAllowed(prisma, actor, request))))
           ? {
               actor,
               signal: context?.signal,
               onRead: chat?.onMemoryRead,
               async scope() {
                 if (!chat) {
-                  return (await pilotMemoryRunAllowed(prisma, actor, request))
+                  return koalaMemory && (await pilotMemoryRunAllowed(prisma, actor, request))
                     ? { sharedSheets: true, includeRestricted: false }
                     : null;
                 }
                 await chat.check();
                 return {
                   chatId: request.threadId,
-                  sharedSheets: !chat.practice,
+                  sharedSheets: koalaMemory && !chat.practice,
                   includeRestricted: false,
                 };
               },

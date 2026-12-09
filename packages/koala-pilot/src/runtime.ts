@@ -53,17 +53,34 @@ const pilotLinks = [
   ["koala-projects", "Progetti"],
   ["koala-chats", "Pratiche"],
   ["koala-teams", "Squadre"],
-  ["koala-memoria", "Memoria"],
 ].map(([id, label]) => ({ id: id!, label: label!, path: `/ext/${id}/`, trusted: false }));
 
-export function pilotNavLinks<T extends { id: string }>(links: T[] | undefined) {
+const koalaMemoryLink = {
+  id: "koala-memoria",
+  label: "Memoria",
+  path: "/ext/koala-memoria/",
+  trusted: false,
+};
+
+/** Without an active organization memory connection, Memoria Koala stays hidden (Decision 2A). */
+export function pilotKoalaMemoryEnabled(_prisma?: unknown, _spaceId?: string): Promise<boolean> {
+  return Promise.resolve(false);
+}
+
+export function pilotNavLinks<T extends { id: string }>(
+  links: T[] | undefined,
+  options?: { koalaMemory?: boolean },
+) {
   if (!pilotEnabled()) return links;
+  const activePilotLinks = options?.koalaMemory ? [...pilotLinks, koalaMemoryLink] : pilotLinks;
   return [
     ...(johnnyEnabled()
       ? [{ id: "koala-officina", label: "Officina", path: "/ext/koala-officina/", trusted: false }]
       : []),
-    ...(links ?? []).filter(({ id }) => !pilotLinks.some((link) => link.id === id)),
-    ...pilotLinks,
+    ...(links ?? []).filter(
+      ({ id }) => id !== koalaMemoryLink.id && !pilotLinks.some((link) => link.id === id),
+    ),
+    ...activePilotLinks,
   ];
 }
 

@@ -311,7 +311,8 @@ try {
   );
   await api(consultant, `chats/${room.id}/messages`, "GET", undefined, 404);
 
-  const sheet = await api(
+  await api(member, "memory", "GET", undefined, 404);
+  await api(
     member,
     "memory/entries",
     "POST",
@@ -320,18 +321,12 @@ try {
       title: "Calendario Acero",
       body: "I promemoria partono il lunedì.",
     },
-    201,
+    404,
   );
-  const search = { query: "Calendario Acero" };
-  assert(
-    (await api(member, "memory/ask", "POST", search)).sources.some(
-      ({ id }: { id: string }) => id === sheet.revisionId,
-    ),
-  );
-  assert.deepEqual((await api(consultant, "memory/ask", "POST", search)).sources, []);
-  assert.deepEqual((await api(owner, "memory/ask", "POST", search, 200, outside)).sources, []);
+  await api(consultant, "memory/ask", "POST", { query: "Calendario Acero" }, 404);
+  await api(owner, "memory/ask", "POST", { query: "Calendario Acero" }, 404, outside);
   console.log(
-    "INSIEME Spazi, pratica, squadra e memoria: commercialista isolata, Riservato respinto, memoria accessibile nello spazio interno.",
+    "INSIEME Spazi, pratica, squadra e memoria: commercialista isolata, Riservato respinto, pagina Memoria nascosta senza servizio.",
   );
 
   const bridgeDir = join(dir, "bridge");
@@ -479,11 +474,8 @@ try {
     await page.reload();
     await expect(page.getByRole("combobox", { name: "Naso" })).toHaveText(nose);
     await capture("aspetto");
-    await open("koala-memoria");
-    await page.getByRole("textbox", { name: "Chiedi alla memoria" }).fill(search.query);
-    await page.getByRole("button", { name: "Cerca" }).click();
-    await expect(page.getByText("Calendario Acero · Foglio", { exact: true })).toBeVisible();
-    await capture("memoria");
+    await page.goto(`${origin}/app/x/koala-memoria`);
+    await page.waitForURL((url) => !url.pathname.includes("koala-memoria"));
     if (size === "telefono" && finalRound) {
       for (const [path, name, ready] of [
         ["koala-models", "modelli", "Nuova concessione"],
@@ -505,7 +497,7 @@ try {
     await context.close();
   }
   console.log(
-    "INSIEME Chromium: Guida, Modelli aziendali, Novità, Aspetto persistente, Chiedi alla memoria e Officina.",
+    "INSIEME Chromium: Guida, Modelli aziendali, Novità, Aspetto persistente, Memoria nascosta e Officina.",
   );
 } finally {
   await browser?.close();

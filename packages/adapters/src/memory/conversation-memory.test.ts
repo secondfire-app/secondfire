@@ -358,6 +358,61 @@ describe("retainRunConversation", () => {
     }
   });
 
+  it("skips conversation retention when the speaker is a guest in the space (D4)", async () => {
+    const { deps, prisma, provider } = harness({
+      sourceMessageId: "m-ivo",
+      messages: [
+        message(
+          { id: "m-ivo", seq: 1, role: "user" },
+          "Salve Studio Acero, a che punto è la pratica?",
+        ),
+        message(
+          { id: "r-ivo", seq: 2, role: "bot", botId: "bot-1", runId: "run-1" },
+          "La pratica di Ivo nello Sportello è in lavorazione.",
+        ),
+      ],
+    });
+    const lookup = vi.fn(async (strings: TemplateStringsArray) =>
+      strings.join(" ").includes("koala_pilot_insider") ? [{ allowed: false }] : [],
+    );
+    Object.assign(prisma, { $queryRaw: lookup });
+    vi.stubEnv("KOALA_PILOT", "1");
+    try {
+      await retainRunConversation(deps, "run-1");
+      expect(provider.retainConversation).not.toHaveBeenCalled();
+      expect(deps.jobs.enqueue).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("redacts protected secrets from retained conversation turns before outbound submission", async () => {
+    const secret = "acero-secret-7731";
+    const { deps, provider } = harness({
+      sourceMessageId: "m-ada",
+      messages: [
+        message(
+          { id: "m-ada", seq: 1, role: "user", authorUserId: "user-2" },
+          `Ada per Studio Acero: usa il codice ${secret} solo in locale.`,
+        ),
+        message(
+          { id: "r-ada", seq: 2, role: "bot", botId: "bot-1", runId: "run-1" },
+          `Ricevuto, non ripeto ${secret}.`,
+        ),
+      ],
+    });
+    await retainRunConversation({ ...deps, secrets: [secret] }, "run-1");
+    expect(provider.retainConversation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        turns: [
+          turn("user", "Ada per Studio Acero: usa il codice [redacted] solo in locale.", 1),
+          turn("assistant", "Ricevuto, non ripeto [redacted].", 2),
+        ],
+      }),
+      expect.anything(),
+    );
+  });
+
   it("retains a quiet peer reply without treating the tool's working note as conversation", async () => {
     const { deps, provider } = harness({
       sourceMessageId: "inbound-1",

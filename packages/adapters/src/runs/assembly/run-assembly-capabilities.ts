@@ -463,6 +463,13 @@ export async function prepareRunComputer(
 
 export type PreparedRunComputer = Awaited<ReturnType<typeof prepareRunComputer>>;
 
+const GUEST_DISABLED_MEMORY_TOOLS = [
+  "remember",
+  "delete_shared_memory",
+  "read_memory_archive",
+  "suggest_team_learning",
+] as const;
+
 export async function resolveRunCapabilities(
   services: RunExecutorServices,
   hold: RunHold,
@@ -608,7 +615,11 @@ export async function resolveRunCapabilities(
     Boolean(computerModel || checkpointModelResolver);
   const graphicalToolsAllowed = graphical && acceptsImages && !heldForTakeover;
   const pageBrowserAllowed = graphical && browser.describe().capabilities.page && !heldForTakeover;
-  const disabledBuiltinTools = disabledBuiltinToolSet(bot.disabledBuiltinTools);
+  const disabledBuiltinTools = disabledBuiltinToolSet(
+    parts.records.spaceInsider === false
+      ? [...(bot.disabledBuiltinTools ?? []), ...GUEST_DISABLED_MEMORY_TOOLS]
+      : bot.disabledBuiltinTools,
+  );
   const replyMode = runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
   const emailName = deps.inboundEmailDomain
     ? await deps.prisma.botEmailAddress.findUnique({
@@ -813,6 +824,10 @@ export async function selectRunTools(
     select: { id: true },
     take: 1,
   });
+  const botDisabledTools =
+    parts.records.spaceInsider === false
+      ? [...(bot.disabledBuiltinTools ?? []), ...GUEST_DISABLED_MEMORY_TOOLS]
+      : bot.disabledBuiltinTools;
   const builtins = [
     ...selectBuiltinToolsForRun({
       ticketBoardEnabled,
@@ -850,8 +865,8 @@ export async function selectRunTools(
       voiceCall,
       // Every member already got a message that names nobody, so a handoff only repeats it.
       disabledBuiltinTools: groupReplyOptional
-        ? [...(bot.disabledBuiltinTools ?? []), "handoff_to_bot"]
-        : bot.disabledBuiltinTools,
+        ? [...(botDisabledTools ?? []), "handoff_to_bot"]
+        : botDisabledTools,
       fleetManagement: bot.fleetManagement,
       createBotsAllowed: await mayCreateBots(deps.prisma, run),
       hasTeammates: teammates.length > 0,
@@ -937,7 +952,7 @@ export async function selectRunTools(
     {
       groupId: conversationThread.groupId,
       trigger: run.trigger,
-      disabledBuiltinTools: bot.disabledBuiltinTools,
+      disabledBuiltinTools: botDisabledTools,
       computerAvailable,
     },
     tools,

@@ -369,14 +369,15 @@ function compactionHarness(
     message: {
       findMany: vi.fn(
         async (args: {
-          where: { seq: { gt?: number; lte?: number } };
+          where: { seq?: { gt?: number; lte?: number } };
           orderBy?: { seq: "asc" | "desc" };
           take?: number;
         }) => {
-          const matching =
-            args.where.seq.lte !== undefined
-              ? messages.filter((message) => message.seq <= args.where.seq.lte!)
-              : messages.filter((message) => message.seq > args.where.seq.gt!);
+          const matching = !args.where.seq
+            ? messages
+            : args.where.seq.lte !== undefined
+              ? messages.filter((message) => message.seq <= args.where.seq!.lte!)
+              : messages.filter((message) => message.seq > args.where.seq!.gt!);
           const ordered = [...matching].sort((left, right) => left.seq - right.seq);
           if (args.orderBy?.seq === "desc") ordered.reverse();
           return ordered.slice(0, args.take ?? ordered.length);
@@ -1578,5 +1579,48 @@ describe("compactHistory", () => {
     expect(harness.thread.historyCompactedUpToSeq).toBe(49);
     expect(harness.thread.historyCompactionSummary).toBe("Summary of 50 messages.");
     expect(harness.saveMemory).not.toHaveBeenCalled();
+  });
+
+  it("compacts locally without sending summaries to external memory when the thread has restricted Studio Acero data", async () => {
+    const messages: HarnessMessage[] = Array.from({ length: 50 }, (_, i) => ({
+      seq: i,
+      role: i % 2 === 0 ? "user" : "bot",
+      blocks:
+        i === 0
+          ? [
+              { kind: "text", text: "Bilancio riservato Studio Acero per Nora e Ada." },
+              {
+                kind: "file",
+                artifactId: "acero-riservato",
+                mimeType: "application/pdf",
+                name: "bilancio-acero.pdf",
+                size: 512,
+              },
+            ]
+          : [{ kind: "text", text: `message ${i}` }],
+    }));
+    const harness = compactionHarness({ deploymentModelKey: "openrouter-key", messages });
+    const baseQueryRaw = harness.prisma.$queryRaw.getMockImplementation()!;
+    harness.prisma.$queryRaw.mockImplementation(
+      async (strings: TemplateStringsArray, ...values: unknown[]) => {
+        if (strings.join(" ").includes("koala_document_levels")) {
+          return [{ level: "riservato" }] as never;
+        }
+        return (baseQueryRaw as (...args: unknown[]) => Promise<unknown>)(
+          strings,
+          ...values,
+        ) as never;
+      },
+    );
+    vi.stubEnv("KOALA_PILOT", "1");
+    try {
+      await compactHistory(harness.deps, "thread-1");
+      expect(harness.thread.historyCompactedUpToSeq).toBe(49);
+      expect(harness.thread.historyCompactionSummary).toBe("Summary of 50 messages.");
+      expect(harness.memoryProviders.resolve).not.toHaveBeenCalled();
+      expect(harness.saveMemory).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

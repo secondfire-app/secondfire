@@ -454,7 +454,7 @@ export const memoryTools: ToolHandlers = {
     return call.finish(
       await ctx.memory.semantic!.save(
         {
-          content: String(args.content ?? ""),
+          content: redactSecrets(String(args.content ?? ""), ctx.secrets),
           scope: ctx.memory.scope!,
           botId: bot.id,
           source: { kind: "durable" },

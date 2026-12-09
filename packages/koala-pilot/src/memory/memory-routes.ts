@@ -3,6 +3,7 @@ import * as z from "zod";
 import type { ChatActor, ChatDependencies } from "../chat/http.js";
 import { chatPath, chatRequest, found, parseBody, pathId, textBody, uuid } from "../chat/http.js";
 import { PilotPermissionError, requireManager } from "../data-levels.js";
+import { pilotKoalaMemoryEnabled } from "../runtime.js";
 import {
   appendRevision,
   assertMemoryMember,
@@ -27,8 +28,18 @@ export function mountPilotMemory(
   },
 ) {
   const { prisma } = deps;
-  const member = chatRequest(deps);
-  const participant = chatRequest(deps, true);
+  const rawMember = chatRequest(deps);
+  const rawParticipant = chatRequest(deps, true);
+  const member = (handler: (c: Context, actor: ChatActor) => Promise<Response>) =>
+    rawMember(async (c, actor) => {
+      if (!(await pilotKoalaMemoryEnabled(prisma, actor.spaceId))) found(undefined);
+      return handler(c, actor);
+    });
+  const participant = (handler: (c: Context, actor: ChatActor) => Promise<Response>) =>
+    rawParticipant(async (c, actor) => {
+      if (!(await pilotKoalaMemoryEnabled(prisma, actor.spaceId))) found(undefined);
+      return handler(c, actor);
+    });
 
   const change = (handler: (c: Context, actor: ChatActor) => Promise<Response>) =>
     member(async (c, actor) => {

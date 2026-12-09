@@ -10,6 +10,7 @@ import { routineWakeupJob } from "@rakazo/adapter-kit";
 import { asSystem, runAsTenant } from "@rakazo/db";
 import { pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels";
 import { createKoalaGateway } from "@rakazo/koala-pilot/gateway";
+import { createEntry, currentEntries, openEntries } from "@rakazo/koala-pilot/memory/entries";
 import { canUsePilotModel, personalModelSettings } from "@rakazo/koala-pilot/model-grants";
 import { guardedPilotRuntime, pilotModelFetch } from "@rakazo/koala-pilot/runtime";
 import { describe, expect, it, vi } from "vitest";
@@ -24,9 +25,10 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
   it("keeps the permissions and the practice boundaries on the real API", async () => {
     const memoryTools = (request: ModelEmulatorRequest) =>
       request.tools?.map((tool) => tool.function.name) ?? [];
-    const lastTool = (request: ModelEmulatorRequest) =>
-      JSON.stringify(request.messages.filter((message) => message.role === "tool").at(-1));
-    let sheetRevision = "";
+    const lastTool = (request: ModelEmulatorRequest) => {
+      const content = request.messages.filter((message) => message.role === "tool").at(-1)?.content;
+      return typeof content === "string" ? content : JSON.stringify(content);
+    };
     let practiceVersion = "";
     let otherVersion = "";
     let revokeDuringTurn: (() => Promise<void>) | undefined;
@@ -35,10 +37,10 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       apiKey: "fake-oauth-access",
       steps: [
         {
-          expect: (request) =>
-            expect(memoryTools(request)).toEqual(
-              expect.arrayContaining(["cerca_memoria", "apri_fonte"]),
-            ),
+          expect: (request) => {
+            expect(memoryTools(request)).toContain("remember");
+            expect(memoryTools(request)).not.toContain("cerca_memoria");
+          },
           response: { type: "text", text: "Risposta di prova." },
         },
         {
@@ -59,41 +61,6 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         {
           expect: (request) => expect(memoryTools(request)).not.toContain("cerca_memoria"),
           response: { type: "text", text: "Lavoro di prova completato." },
-        },
-        {
-          expect: (request) => expect(memoryTools(request)).toContain("cerca_memoria"),
-          response: {
-            type: "tool",
-            id: "ada-search",
-            name: "cerca_memoria",
-            arguments: { domanda: "scadenza" },
-          },
-        },
-        {
-          expect: (request) => expect(lastTool(request)).toContain("Invio Acero"),
-          response: () => ({
-            type: "tool",
-            id: "ada-open",
-            name: "apri_fonte",
-            arguments: { fonte: sheetRevision },
-          }),
-        },
-        {
-          expect: (request) => expect(lastTool(request)).toContain("Il termine è martedì."),
-          response: { type: "text", text: "Ho aperto il foglio Invio Acero." },
-        },
-        {
-          expect: (request) => expect(memoryTools(request)).toContain("cerca_memoria"),
-          response: {
-            type: "tool",
-            id: "routine-search",
-            name: "cerca_memoria",
-            arguments: { domanda: "Invio Acero" },
-          },
-        },
-        {
-          expect: (request) => expect(lastTool(request)).toContain("Invio Acero"),
-          response: { type: "text", text: "Il lavoro pianificato ha trovato il foglio." },
         },
         {
           expect(request) {
@@ -165,7 +132,6 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           expect(request) {
             const wire = JSON.stringify(request.messages);
             expect(wire).toContain("Regola Ufficio");
-            expect(wire).toContain("Eccezione cedro Ada");
             expect(wire).not.toContain("Regola cedro comune");
             expect(wire).toContain("Promemoria condiviso");
             expect(wire).not.toContain("Totale Acero 42");
@@ -1153,22 +1119,20 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       await json(`source-versions/${projectSource.id}`, "GET", consultant.cookie, 404);
       await json(`source-versions/${practiceSource.id}`, "GET", consultant.cookie, 200);
       await json(`chats/${practice.id}/invites`, "DELETE", orgOwner.cookie, 404, invite);
-      expect(
-        await json("memory/ask", "POST", consultant.cookie, 200, { query: "Totale Acero" }),
-      ).toMatchObject({ sources: [{ id: practiceSource.id, body: "Totale Acero 42" }] });
-      expect(
-        await json("memory/ask", "POST", consultant.cookie, 200, { query: "Segreto Betulla" }),
-      ).toMatchObject({ sources: [] });
+      await json("memory/ask", "POST", consultant.cookie, 404, { query: "Totale Acero" });
       const home = await rpc("me", owner.cookie, undefined);
       expect(home.status).toBe(200);
       const homeBody = await home.json();
       expect(homeBody).toMatchObject({
         json: {
           navLinks: expect.arrayContaining([
-            expect.objectContaining({ id: "koala-memoria", label: "Memoria" }),
+            expect.objectContaining({ id: "koala-chats", label: "Pratiche" }),
           ]),
         },
       });
+      expect(homeBody.json.navLinks).not.toContainEqual(
+        expect.objectContaining({ id: "koala-memoria" }),
+      );
       expect(homeBody.json.navLinks).not.toContainEqual(
         expect.objectContaining({ id: "koala-officina" }),
       );
@@ -1178,132 +1142,16 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       expect(await providers.json()).toMatchObject({
         json: expect.arrayContaining([expect.objectContaining({ id: "serenity" })]),
       });
-      const memoria = "memory/entries";
-      expect(await json("memory", "GET", member.cookie, 200)).toMatchObject({
-        settings: { writer: false, keeper: false },
-      });
-      const rule = await json(memoria, "POST", owner.cookie, 201, {
+      await json("memory", "GET", member.cookie, 404);
+      await json("memory/entries", "POST", owner.cookie, 404, {
         kind: "rule",
         title: "Cedro",
         body: "Regola cedro comune",
       });
-      await json(`${memoria}/${rule.id}`, "PUT", member.cookie, 403, {
-        title: "Cedro",
-        body: "Eccezione cedro Ada",
-        revision: 1,
-      });
-      await json(memoria, "POST", member.cookie, 201, {
-        kind: "rule",
-        exceptionOf: rule.id,
-        title: "Cedro",
-        body: "Eccezione cedro Ada",
-      });
-      expect(JSON.stringify(await json("memory", "GET", owner.cookie, 200))).not.toContain(
-        "Eccezione cedro Ada",
-      );
-
-      const sheetBody = { kind: "sheet", title: "Invio Acero", body: "Il termine è martedì." };
-      const sheet = await json(memoria, "POST", member.cookie, 201, sheetBody);
-      sheetRevision = sheet.revisionId;
+      await json("memory/settings", "PUT", owner.cookie, 404, { writer: true, keeper: true });
+      await json("memory/review", "POST", owner.cookie, 404);
       practiceVersion = practiceSource.id;
       otherVersion = secondVersion.id;
-      const adaMemoryRun = await send(botId);
-      await expect
-        .poll(async () => (await db.run.findUnique({ where: { id: adaMemoryRun } }))?.status)
-        .toBe("completed");
-      const [sealedSheet] = await runAsTenant(
-        tenant,
-        () => app.prisma.$queryRaw<{ body: string }[]>`
-        SELECT body FROM koala_pilot_memory_revisions WHERE id = ${sheet.revisionId}::uuid
-      `,
-      );
-      expect(sealedSheet?.body).toBeTruthy();
-      expect(sealedSheet?.body).not.toContain(sheetBody.body);
-      const findMemory = (query: string, cookie = member.cookie) =>
-        json("memory/ask", "POST", cookie, 200, { query });
-      expect(await findMemory("scadenza")).toMatchObject({
-        sources: [{ id: sheet.revisionId, kind: "sheet" }],
-      });
-      expect(await findMemory("scadenza", consultant.cookie)).toEqual({ sources: [] });
-      expect(await findMemory("scadenza", guest.cookie)).toEqual({ sources: [] });
-      const outsider = { spaceId: inside.id, userId: guest.user.id };
-      const memoryRows = () => app.prisma.$queryRaw`
-        SELECT id FROM koala_pilot_memory_entries UNION ALL SELECT id FROM koala_pilot_memory_revisions
-        UNION ALL SELECT id FROM koala_pilot_memory_current
-      `;
-      expect(await runAsTenant(outsider, memoryRows)).toEqual([]);
-      expect(await runAsTenant({ ...outsider, userId: consultant.user.id }, memoryRows)).toEqual(
-        [],
-      );
-      await expect(
-        runAsTenant(
-          outsider,
-          () => app.prisma.$executeRaw`
-        INSERT INTO koala_pilot_memory_revisions (id, entry_id, revision, title, body, state, editor_id)
-        VALUES (${randomUUID()}::uuid, ${sheet.id}::uuid, 2, 'Falso', 'Falso', 'active', ${outsider.userId})
-      `,
-        ),
-      ).rejects.toThrow(/row-level security/);
-      await json(`${memoria}/${sheet.id}`, "PUT", member.cookie, 200, {
-        ...sheetBody,
-        revision: 1,
-        body: "Il termine è giovedì.",
-      });
-      expect(await findMemory("martedì")).toEqual({ sources: [] });
-      expect(
-        (await json(`${memoria}/${sheet.id}/history`, "GET", owner.cookie, 200)).entries,
-      ).toMatchObject([
-        { revision: 2, body: "Il termine è giovedì." },
-        { revision: 1, body: sheetBody.body },
-      ]);
-      await json(`${memoria}/${sheet.id}/restore`, "POST", member.cookie, 200, {
-        revision: 2,
-        restore: 1,
-      });
-      expect(await findMemory("martedì")).toMatchObject({ sources: [{ body: sheetBody.body }] });
-      await json(memoria, "POST", owner.cookie, 201, { ...sheetBody, title: "Copia Acero" });
-      await json("memory/review", "POST", owner.cookie, 403);
-      await json("memory/settings", "PUT", member.cookie, 403, { writer: true, keeper: true });
-      await json("memory/settings", "PUT", owner.cookie, 200, { writer: false, keeper: true });
-      expect(await json("memory/review", "POST", owner.cookie, 200)).toEqual({ review: 1 });
-      expect((await findMemory("martedì")).sources).toHaveLength(1);
-      expect((await json("memory", "GET", member.cookie, 200)).entries).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ title: "Copia Acero", state: "review" }),
-        ]),
-      );
-      const outdated = await json(memoria, "POST", member.cookie, 201, {
-        kind: "sheet",
-        title: "Procedura Azalea",
-        body: "Consegna in via Ortensia.",
-      });
-      expect(await findMemory("Ortensia")).toMatchObject({
-        sources: [{ id: outdated.revisionId }],
-      });
-      await json(`${memoria}/${outdated.id}/archive`, "POST", member.cookie, 200, {
-        revision: 1,
-        review: true,
-      });
-      expect(await findMemory("Ortensia")).toEqual({ sources: [] });
-      expect(
-        (await json(`${memoria}/${outdated.id}/history`, "GET", member.cookie, 200)).entries,
-      ).toMatchObject([
-        { revision: 2, state: "review" },
-        { revision: 1, state: "active" },
-      ]);
-      await db.scratchpadItem.create({
-        data: {
-          spaceId: inside.id,
-          botId,
-          userId: member.user.id,
-          title: "Verbale",
-          notes: "Quercia violetto",
-        },
-      });
-      expect(await findMemory("Quercia violetto")).toMatchObject({
-        sources: [{ kind: "note", title: "Verbale" }],
-      });
-      expect(await findMemory("Quercia violetto", consultant.cookie)).toEqual({ sources: [] });
 
       const sent = await json(`chats/${practice.id}/messages`, "POST", member.cookie, 201, {
         body: "Ecco il riepilogo.",
@@ -1323,34 +1171,6 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       await json(`chats/${practice.id}/answers`, "POST", consultant.cookie, 403, practiceAnswer);
       const chosen = await link(owner.cookie, owner.user.id);
       expect(chosen.status, await chosen.clone().text()).toBe(200);
-      const memoryDue = new Date(Date.now() - 1000);
-      const memoryRoutine = await db.routine.create({
-        data: {
-          spaceId: inside.id,
-          userId: owner.user.id,
-          botId,
-          name: "Ricerca memoria Acero",
-          prompt: "Cerca il foglio Acero.",
-          crons: ["0 8 * * *"],
-          active: true,
-          notify: false,
-          nextRunAt: memoryDue,
-        },
-      });
-      await app.jobs.enqueue(routineWakeupJob(memoryRoutine.id, memoryDue));
-      await expect
-        .poll(
-          async () => (await db.run.findFirst({ where: { routineId: memoryRoutine.id } }))?.status,
-        )
-        .toBe("completed");
-      const scheduledMemoryRun = await db.run.findFirstOrThrow({
-        where: { routineId: memoryRoutine.id },
-      });
-      expect(
-        await db.auditEvent.findFirst({
-          where: { runId: scheduledMemoryRun.id, action: "koala.memory.search" },
-        }),
-      ).toMatchObject({ actorId: owner.user.id });
       await json(`chats/${practice.id}/model`, "PUT", owner.cookie, 200, {
         modelId: "cedro",
         botId,
@@ -1399,7 +1219,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       });
       expect(model.requests).toHaveLength(beforeLiveRevocation + 2);
       await json(`chats/${practice.id}/invites`, "DELETE", member.cookie, 404, invite);
-      expect(await findMemory("Totale Acero", consultant.cookie)).toEqual({ sources: [] });
+      await json("memory/ask", "POST", consultant.cookie, 404, { query: "Totale Acero" });
       const modelCallsBeforeRevokedAnswer = model.requests.length;
       await json(`chats/${practice.id}/answers`, "POST", consultant.cookie, 404, {
         ...practiceAnswer,
@@ -1439,47 +1259,12 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       const privateNote = await json(`chats/${first.id}/messages`, "POST", member.cookie, 201, {
         body: "Procedura Acero. Nota personale da tenere in chat.",
       });
-      expect(await findMemory("Nota personale")).toMatchObject({
-        sources: [{ kind: "chat", id: privateNote.id }],
-      });
-      expect(await findMemory("Nota personale", consultant.cookie)).toEqual({ sources: [] });
-      const proposal = {
+      await json("memory/writer", "POST", member.cookie, 404, {
         messageId: privateNote.id,
         title: "Estratto Acero",
         body: "Procedura Acero.",
         approved: true,
-      };
-      await json("memory/writer", "POST", member.cookie, 403, proposal);
-      await json("memory/settings", "PUT", owner.cookie, 200, { writer: true, keeper: true });
-      await json("memory/writer", "POST", member.cookie, 404, {
-        ...proposal,
-        messageId: sent.id,
-        body: sent.body,
       });
-      const written = await json("memory/writer", "POST", member.cookie, 200, proposal);
-      expect(written.revisionId).toBeTruthy();
-      expect(await json("memory/writer", "POST", member.cookie, 200, proposal)).toEqual(written);
-      const declined = await json(`chats/${first.id}/messages`, "POST", member.cookie, 201, {
-        body: "Riga Zafferano.",
-      });
-      await json("memory/writer", "POST", member.cookie, 200, {
-        messageId: declined.id,
-        approved: false,
-      });
-      expect(
-        await json("memory/writer", "POST", member.cookie, 200, {
-          ...proposal,
-          messageId: declined.id,
-          body: declined.body,
-        }),
-      ).toEqual({ messageId: declined.id, revisionId: null });
-      expect(await findMemory("Zafferano", orgOwner.cookie)).toEqual({ sources: [] });
-      const receipts = () => app.prisma.$queryRaw`
-        SELECT message_id, revision_id FROM koala_pilot_memory_receipts ORDER BY message_id
-      `;
-      expect(await runAsTenant(tenant, receipts)).toHaveLength(2);
-      expect(await runAsTenant(outsider, receipts)).toEqual([]);
-      expect(await runAsTenant(consultantScope, receipts)).toEqual([]);
       await json(`projects/${acero.id}/people/${orgOwner.user.id}`, "PUT", member.cookie, 204);
       const excerpt = await json(`projects/${acero.id}/excerpts`, "POST", member.cookie, 201, {
         chatId: first.id,
@@ -1770,6 +1555,983 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         await spare.close();
         await model.close();
         await new Promise<void>((resolve) => receiver.close(() => resolve()));
+        await rm(dataDir, { recursive: true, force: true });
+      }
+    }
+  }, 45_000);
+
+  it("enforces Passo 2 base memory rules, D2, D3, and D4 for Studio Acero", async () => {
+    const offeredTools = (request: ModelEmulatorRequest) =>
+      request.tools?.map((tool) => tool.function.name) ?? [];
+    const lastTool = (request: ModelEmulatorRequest) => {
+      const content = request.messages.filter((message) => message.role === "tool").at(-1)?.content;
+      return typeof content === "string" ? content : JSON.stringify(content);
+    };
+    const sharedUfficioNote = "Appunto condiviso Ufficio: fatture Studio Acero entro il 15.";
+    const privateAdaNote = "Appunto privato Ada: bozza riservata personale.";
+    const internalSportelloNote = "Nota interna Sportello: controllo fido preventivo.";
+    let bilancioVersion = "";
+
+    const model = await startModelEmulator({
+      modelId: "cedro",
+      apiKey: "fake-oauth-access",
+      steps: [
+        {
+          expect(request) {
+            expect(offeredTools(request)).toContain("remember");
+            expect(offeredTools(request)).not.toContain("cerca_memoria");
+          },
+          response: {
+            type: "tool",
+            id: "ada-remember-shared",
+            name: "remember",
+            arguments: {
+              shared: true,
+              operations: [{ action: "add", content: sharedUfficioNote }],
+            },
+          },
+        },
+        {
+          expect(request) {
+            expect(lastTool(request)).not.toContain("error");
+            expect(lastTool(request)).toContain("true");
+          },
+          response: { type: "text", text: "Salvato appunto condiviso Ufficio." },
+        },
+        {
+          expect(request) {
+            expect(offeredTools(request)).toEqual(
+              expect.arrayContaining(["remember", "suggest_team_learning"]),
+            );
+            expect(offeredTools(request)).not.toContain("cerca_memoria");
+          },
+          response: {
+            type: "tool",
+            id: "ada-remember-private",
+            name: "remember",
+            arguments: {
+              operations: [{ action: "add", content: privateAdaNote }],
+            },
+          },
+        },
+        {
+          expect(request) {
+            expect(lastTool(request)).not.toContain("error");
+            expect(lastTool(request)).toContain("true");
+          },
+          response: { type: "text", text: "Salvato appunto privato Ada." },
+        },
+        {
+          expect(request) {
+            const wire = JSON.stringify(request.messages);
+            expect(wire).toContain(sharedUfficioNote);
+            expect(wire).not.toContain(privateAdaNote);
+          },
+          response: { type: "text", text: "Nora vede solo la memoria condivisa." },
+        },
+        {
+          expect(request) {
+            const wire = JSON.stringify(request.messages);
+            expect(wire).toContain(sharedUfficioNote);
+            expect(wire).not.toContain(privateAdaNote);
+          },
+          response: { type: "text", text: "In chat condivisa resta solo la nota comune." },
+        },
+        {
+          expect(request) {
+            const wire = JSON.stringify(request.messages);
+            expect(wire).not.toContain(sharedUfficioNote);
+            expect(wire).not.toContain(privateAdaNote);
+            expect(wire).not.toContain("Regola Ufficio Studio Acero");
+            expect(offeredTools(request)).toContain("cerca_memoria");
+            expect(offeredTools(request)).not.toContain("remember");
+          },
+          response: {
+            type: "tool",
+            id: "elena-search-bilancio",
+            name: "cerca_memoria",
+            arguments: { domanda: "Imponibile Studio Acero 120" },
+          },
+        },
+        {
+          expect(request) {
+            const foundSources = lastTool(request);
+            expect(foundSources).toContain("Prospetto Bilancio Acero");
+            expect(foundSources).not.toContain("Fatture");
+          },
+          response: () => ({
+            type: "tool",
+            id: "elena-open-bilancio",
+            name: "apri_fonte",
+            arguments: { fonte: bilancioVersion },
+          }),
+        },
+        {
+          expect(request) {
+            expect(lastTool(request)).toContain("Imponibile Studio Acero 120");
+          },
+          response: { type: "text", text: "Imponibile confermato 120 [1]." },
+        },
+        {
+          expect(request) {
+            const wire = JSON.stringify(request.messages);
+            expect(wire).toContain("Imponibile Studio Acero 120");
+            expect(wire).not.toContain(sharedUfficioNote);
+            expect(wire).not.toContain(privateAdaNote);
+            expect(wire).not.toContain("Regola Ufficio Studio Acero");
+            expect(offeredTools(request)).toContain("cerca_memoria");
+            expect(offeredTools(request)).not.toContain("remember");
+          },
+          response: { type: "text", text: "Riepilogo pratica per Ada 120 [1]." },
+        },
+        {
+          expect(request) {
+            const wire = JSON.stringify(request.messages);
+            expect(wire).toContain(internalSportelloNote);
+            expect(wire).not.toContain(sharedUfficioNote);
+            expect(wire).not.toContain(privateAdaNote);
+            expect(offeredTools(request)).toContain("remember");
+          },
+          response: { type: "text", text: "Sportello interno letto da Ada." },
+        },
+        {
+          expect(request) {
+            const wire = JSON.stringify(request.messages);
+            expect(wire).not.toContain(internalSportelloNote);
+            expect(wire).not.toContain(sharedUfficioNote);
+            expect(wire).not.toContain(privateAdaNote);
+            expect(wire).not.toContain("save durable notes");
+            for (const blocked of [
+              "remember",
+              "delete_shared_memory",
+              "read_memory_archive",
+              "suggest_team_learning",
+              "save_memory",
+              "recall_memory",
+              "cerca_memoria",
+            ]) {
+              expect(offeredTools(request)).not.toContain(blocked);
+            }
+          },
+          response: {
+            type: "text",
+            text: "Buongiorno Ivo, lo Sportello Studio Acero ha ricevuto la richiesta.",
+          },
+        },
+      ],
+    });
+
+    const connections = {
+      cedro: {
+        label: "Cedro Studio",
+        provider: "openai-codex",
+        method: "subscription" as const,
+        upstream: model.baseUrl,
+        upstreamModel: "cedro",
+        token: "fake-oauth-access",
+      },
+    };
+    const gateway = createKoalaGateway({
+      token: "gateway-fixture-token",
+      models: connections,
+      allowedProviders: new Set(["local", "openai-codex"]),
+      record: () => {},
+    });
+    const gatewayServer = serve({ fetch: gateway.fetch, hostname: "127.0.0.1", port: 0 });
+    if (!gatewayServer.listening)
+      await new Promise<void>((resolve) => gatewayServer.once("listening", resolve));
+    const gatewayBase = `http://127.0.0.1:${(gatewayServer.address() as AddressInfo).port}/v1`;
+    const dataDir = await mkdtemp(join(tmpdir(), "koala-passo2-app-"));
+    const suffix = randomUUID();
+    let stop: (() => Promise<void>) | undefined;
+    try {
+      vi.stubEnv("KOALA_PILOT", "1");
+      vi.stubEnv("KOALA_JOHNNY_ENABLED", undefined);
+      vi.stubEnv("KOALA_PILOT_FAKE_FINGERPRINTS", "1");
+      vi.stubEnv("CONTENT_ENCRYPTION", "on");
+      vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "local,openai-codex,openai-compatible");
+      vi.stubEnv("RAKAZO_LOCAL_MODELS", "cedro");
+      vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", gatewayBase);
+      vi.stubEnv("RAKAZO_LOCAL_MODELS_API_KEY", "gateway-fixture-token");
+      vi.stubEnv("KOALA_GATEWAY_MODELS", JSON.stringify(connections));
+      vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "true");
+      vi.stubEnv("MEDIA_GENERATION_PROVIDER", "disabled");
+      vi.stubEnv("TELEPHONY_PROVIDER", undefined);
+      vi.stubEnv("MEETING_PROVIDER", undefined);
+      vi.stubEnv("PI_DEFAULT_PROVIDER", "local");
+      vi.stubEnv("PI_DEFAULT_MODEL", "cedro");
+      vi.stubEnv("PI_DEFAULT_CREDENTIALS", "host");
+
+      const { createApp } = await import("@rakazo/api/app");
+      const app = await createApp({
+        databaseUrl: process.env.DATABASE_URL!,
+        realtimeDatabaseUrl: process.env.DATABASE_URL!,
+        authUrl: origin,
+        webOrigin: origin,
+        dataDir,
+        agentRuntime: "pi",
+        sandboxProvider: "fake",
+        contextStrategy: "current",
+        wakeupDriver: "memory",
+        signupsEnabled: "true",
+        encryptionKey: "koala-passo2-fixture-key",
+      });
+      stop = app.stop;
+      const db = asSystem(app.prisma);
+
+      async function signUp(name: string) {
+        const email = `${name.toLowerCase()}-passo2-${suffix}@example.test`;
+        const response = await app.app.request("/api/auth/sign-up/email", {
+          method: "POST",
+          headers: { "content-type": "application/json", origin },
+          body: JSON.stringify({ email, password: "pilot-fixture-password", name }),
+        });
+        expect(response.status, await response.clone().text()).toBe(200);
+        const user = await db.user.findUniqueOrThrow({ where: { email } });
+        await db.user.update({ where: { id: user.id }, data: { emailVerified: true } });
+        return { cookie: sessionCookieHeader(response), user };
+      }
+
+      const nora = await signUp("Nora");
+      const ada = await signUp("Ada");
+      const ivo = await signUp("Ivo");
+      const elena = await signUp("Elena");
+
+      const org = await db.organization.create({
+        data: {
+          id: `acero-${suffix}`,
+          slug: `studio-acero-${suffix}`,
+          name: "Studio Acero",
+          createdAt: new Date(),
+        },
+      });
+      const ufficio = await db.space.create({
+        data: {
+          id: `ufficio-${suffix}`,
+          organizationId: org.id,
+          name: "Ufficio",
+          isDefault: true,
+        },
+      });
+      const sportello = await db.space.create({
+        data: {
+          id: `sportello-${suffix}`,
+          organizationId: org.id,
+          name: "Sportello",
+        },
+      });
+      for (const [person, orgRole, spaceRole, space] of [
+        [nora, "owner", "member, owner", ufficio],
+        [nora, "owner", "member, owner", sportello],
+        [ada, "member", "member", ufficio],
+        [ada, "member", "member", sportello],
+        [ivo, "guest", "member", sportello],
+        [ivo, "guest", "member", ufficio],
+      ] as const) {
+        await db.member.upsert({
+          where: { organizationId_userId: { userId: person.user.id, organizationId: org.id } },
+          update: { role: orgRole },
+          create: {
+            id: `${person.user.id}-${org.id}`,
+            userId: person.user.id,
+            organizationId: org.id,
+            role: orgRole,
+            createdAt: new Date(),
+          },
+        });
+        await db.spaceMember.upsert({
+          where: { spaceId_userId: { spaceId: space.id, userId: person.user.id } },
+          update: { role: spaceRole },
+          create: {
+            id: `${person.user.id}-${space.id}`,
+            userId: person.user.id,
+            spaceId: space.id,
+            organizationId: org.id,
+            role: spaceRole,
+            createdAt: new Date(),
+          },
+        });
+      }
+
+      const headers = (cookie: string, spaceId = ufficio.id) => ({
+        "content-type": "application/json",
+        "x-rakazo-space-id": spaceId,
+        cookie,
+        origin,
+      });
+      const rpc = (name: string, cookie: string, input: unknown, spaceId = ufficio.id) =>
+        app.app.request(`/rpc/${name}`, {
+          method: "POST",
+          headers: headers(cookie, spaceId),
+          body: JSON.stringify({ json: input }),
+        });
+      const koala = async (
+        route: string,
+        method: string,
+        cookie: string,
+        status: number,
+        input?: unknown,
+        spaceId = ufficio.id,
+      ) => {
+        const response = await app.app.request(`/api/koala-pilot/${route}`, {
+          method,
+          headers: headers(cookie, spaceId),
+          ...(input === undefined ? {} : { body: JSON.stringify(input) }),
+        });
+        const body = await response.text();
+        expect(response.status, `${method} ${route} ${body}`).toBe(status);
+        return body ? JSON.parse(body) : undefined;
+      };
+      async function createBot(
+        name: string,
+        cookie = nora.cookie,
+        spaceId = ufficio.id,
+        conversationMode: "shared" | "private" = "shared",
+      ) {
+        const response = await rpc(
+          "bots/create",
+          cookie,
+          {
+            name,
+            title: "",
+            description: "",
+            instructions: "",
+            notifyOnFinish: false,
+            conversationMode,
+          },
+          spaceId,
+        );
+        expect(response.status, await response.clone().text()).toBe(200);
+        const {
+          json: { id },
+        } = (await response.json()) as { json: { id: string } };
+        return id;
+      }
+      async function sendAndWait(
+        cookie: string,
+        botId: string,
+        text: string,
+        spaceId = ufficio.id,
+      ) {
+        const response = await rpc("threads/send", cookie, { botId, text }, spaceId);
+        expect(response.status, await response.clone().text()).toBe(200);
+        const {
+          json: { runId },
+        } = (await response.json()) as { json: { runId: string } };
+        await expect
+          .poll(async () => (await db.run.findUnique({ where: { id: runId } }))?.status, {
+            timeout: 8000,
+          })
+          .toMatch(/^(completed|failed)$/);
+        const finished = await db.run.findUniqueOrThrow({
+          where: { id: runId },
+          select: { status: true, error: true },
+        });
+        expect(finished.status, JSON.stringify(finished.error)).toBe("completed");
+        return runId;
+      }
+
+      const cedro = await createBot("Cedro", nora.cookie, ufficio.id, "shared");
+      const cedroPrivato = await createBot("Cedro Privato", nora.cookie, ufficio.id, "private");
+      const accoglienza = await createBot("Accoglienza", nora.cookie, sportello.id, "shared");
+      const sportelloPrivato = await createBot(
+        "Sportello Privato",
+        nora.cookie,
+        sportello.id,
+        "private",
+      );
+
+      for (const [space, botId, person] of [
+        [ufficio, cedro, nora],
+        [ufficio, cedro, ada],
+        [ufficio, cedroPrivato, nora],
+        [ufficio, cedroPrivato, ada],
+        [sportello, accoglienza, nora],
+        [sportello, accoglienza, ada],
+      ] as const) {
+        await koala(
+          "model-grants",
+          "POST",
+          nora.cookie,
+          200,
+          { modelId: "cedro", personId: person.user.id, botId },
+          space.id,
+        );
+      }
+
+      // D2: Without Arkbrain, Memoria Koala is hidden in navigation and returns 404 on every route.
+      for (const viewer of [nora, ada]) {
+        const me = await rpc("me", viewer.cookie, undefined, ufficio.id);
+        expect(me.status).toBe(200);
+        const { json } = (await me.json()) as { json: { navLinks: Array<{ id: string }> } };
+        expect(json.navLinks.map((link) => link.id)).toContain("koala-chats");
+        expect(json.navLinks.map((link) => link.id)).not.toContain("koala-memoria");
+      }
+      await koala("memory", "GET", nora.cookie, 404);
+      await koala("memory", "GET", ada.cookie, 404);
+      await koala("memory/entries", "POST", ada.cookie, 404, {
+        kind: "sheet",
+        title: "Fatture Acero",
+        body: "Invio entro il 15.",
+      });
+      await koala("memory/ask", "POST", ada.cookie, 404, { query: "Fatture" });
+
+      // §5.2 Prova 1: Ada saves a shared note in Ufficio and a private note in her private chat.
+      await sendAndWait(ada.cookie, cedro, "Annota la scadenza condivisa delle fatture.");
+      await sendAndWait(ada.cookie, cedroPrivato, "Annota la mia bozza privata.");
+
+      // Nora sees the shared note of Ufficio, never Ada's private note.
+      const noraSharedDocs = await rpc("memory/list", nora.cookie, {}, ufficio.id);
+      expect(noraSharedDocs.status).toBe(200);
+      const noraSharedText = JSON.stringify(await noraSharedDocs.json());
+      expect(noraSharedText).toContain(sharedUfficioNote);
+      expect(noraSharedText).not.toContain(privateAdaNote);
+
+      const noraOwnPrivateDocs = await rpc(
+        "memory/list",
+        nora.cookie,
+        { scope: "member", botId: cedroPrivato },
+        ufficio.id,
+      );
+      expect(noraOwnPrivateDocs.status).toBe(200);
+      expect(JSON.stringify(await noraOwnPrivateDocs.json())).not.toContain(privateAdaNote);
+
+      const adaOwnPrivateDocs = await rpc(
+        "memory/list",
+        ada.cookie,
+        { scope: "member", botId: cedroPrivato },
+        ufficio.id,
+      );
+      expect(adaOwnPrivateDocs.status).toBe(200);
+      expect(JSON.stringify(await adaOwnPrivateDocs.json())).toContain(privateAdaNote);
+
+      await sendAndWait(nora.cookie, cedroPrivato, "Che cosa ricordi per lo Studio Acero?");
+      await sendAndWait(ada.cookie, cedro, "Ricordami le scadenze nella chat condivisa.");
+
+      // Ivo sees nothing of Ufficio over HTTP or SQL.
+      expect((await rpc("memory/list", ivo.cookie, {}, ufficio.id)).status).toBe(401);
+      expect((await rpc("threads/head", ivo.cookie, { botId: cedro }, ufficio.id)).status).toBe(
+        401,
+      );
+
+      // Practice «Bilancio Acero» with Elena (external accountant for 14 days):
+      // neither Elena's turn nor Ada's turn inside the practice receives Ufficio memory or rules.
+      await koala("space-rules", "PUT", nora.cookie, 200, {
+        body: "Regola Ufficio Studio Acero: riservata ai membri interni.",
+      });
+      const clienteAcero = await koala("projects", "POST", ada.cookie, 201, {
+        name: "Cliente Acero",
+        client: "Studio Acero",
+      });
+      const praticaBilancio = await koala("chats", "POST", ada.cookie, 201, {
+        name: "Bilancio Acero",
+        projectId: clienteAcero.id,
+        practice: true,
+        agents: [cedro],
+      });
+      const bilancioSource = await koala("sources", "POST", ada.cookie, 201, {
+        name: "Prospetto Bilancio Acero",
+        chatId: praticaBilancio.id,
+        body: "Imponibile Studio Acero 120",
+      });
+      bilancioVersion = bilancioSource.id;
+      await koala(`chats/${praticaBilancio.id}/invites`, "POST", ada.cookie, 204, {
+        email: elena.user.email,
+      });
+      await koala(`chats/${praticaBilancio.id}/accept-invite`, "POST", elena.cookie, 204);
+      await koala(`chats/${praticaBilancio.id}/model`, "PUT", nora.cookie, 200, {
+        modelId: "cedro",
+        botId: cedro,
+      });
+      const elenaMsg = await koala(
+        `chats/${praticaBilancio.id}/messages`,
+        "POST",
+        elena.cookie,
+        201,
+        { body: "Confermate l'imponibile del prospetto?" },
+      );
+      expect((await rpc("memory/list", elena.cookie, {}, ufficio.id)).status).toBe(401);
+
+      const elenaAnswer = await koala(
+        `chats/${praticaBilancio.id}/answers`,
+        "POST",
+        elena.cookie,
+        201,
+        {
+          question: "Qual è l'imponibile nel prospetto?",
+          requestId: randomUUID(),
+          replyTo: elenaMsg.id,
+        },
+      );
+      expect(elenaAnswer).toMatchObject({
+        body: "Imponibile confermato 120 [1].",
+        citations: [bilancioSource.id],
+      });
+
+      const adaPracticeAnswer = await koala(
+        `chats/${praticaBilancio.id}/answers`,
+        "POST",
+        ada.cookie,
+        201,
+        {
+          question: "Riassumi l'imponibile per questa pratica.",
+          requestId: randomUUID(),
+          sourceVersions: [bilancioSource.id],
+        },
+      );
+      expect(adaPracticeAnswer).toMatchObject({
+        body: "Riepilogo pratica per Ada 120 [1].",
+        citations: [bilancioSource.id],
+      });
+
+      // D4: Sportello has internal notes visible to Nora & Ada, but when guest Ivo writes to
+      // Accoglienza, the bot answers without reading or modifying Sportello's memory.
+      const sportelloDocsResp = await rpc(
+        "memory/list",
+        nora.cookie,
+        { scope: "bot", botId: accoglienza },
+        sportello.id,
+      );
+      expect(sportelloDocsResp.status).toBe(200);
+      const {
+        json: [sportelloIndex],
+      } = (await sportelloDocsResp.json()) as {
+        json: Array<{ id: string; revision: number; content: string }>;
+      };
+      expect(sportelloIndex).toBeDefined();
+      const updatedSportelloDoc = await rpc(
+        "memory/update",
+        nora.cookie,
+        {
+          documentId: sportelloIndex!.id,
+          content: internalSportelloNote,
+          expectedRevision: sportelloIndex!.revision,
+        },
+        sportello.id,
+      );
+      expect(updatedSportelloDoc.status, await updatedSportelloDoc.clone().text()).toBe(200);
+
+      await sendAndWait(
+        ada.cookie,
+        accoglienza,
+        "Controlla le note interne dello Sportello.",
+        sportello.id,
+      );
+
+      // Ivo cannot read or auto-initialize bot or member memory in Sportello.
+      const ivoSportelloBotDocs = await rpc(
+        "memory/list",
+        ivo.cookie,
+        { botId: accoglienza },
+        sportello.id,
+      );
+      expect(ivoSportelloBotDocs.status).toBe(200);
+      expect(await ivoSportelloBotDocs.json()).toEqual({ json: [] });
+
+      const ivoSportelloMemberDocs = await rpc(
+        "memory/list",
+        ivo.cookie,
+        { scope: "member", botId: sportelloPrivato },
+        sportello.id,
+      );
+      expect(ivoSportelloMemberDocs.status).toBe(200);
+      expect(await ivoSportelloMemberDocs.json()).toEqual({ json: [] });
+
+      expect(
+        (
+          await rpc(
+            "memory/update",
+            ivo.cookie,
+            {
+              documentId: sportelloIndex!.id,
+              content: "Tentativo ospite Ivo",
+              expectedRevision: 1,
+            },
+            sportello.id,
+          )
+        ).status,
+      ).toBe(404);
+
+      const connectIvoModel = await rpc(
+        "models/connect",
+        ivo.cookie,
+        {
+          provider: "openai-compatible",
+          apiKey: "fake-oauth-access",
+          baseUrl: model.baseUrl,
+          label: "Modello ospite Ivo",
+          modelId: "cedro",
+        },
+        sportello.id,
+      );
+      expect(connectIvoModel.status, await connectIvoModel.clone().text()).toBe(200);
+      await db.bot.update({
+        where: { id: accoglienza },
+        data: { modelProvider: "openai-compatible", modelId: "cedro" },
+      });
+
+      await sendAndWait(
+        ivo.cookie,
+        accoglienza,
+        "Buongiorno Studio Acero, vorrei informazioni sullo stato pratica.",
+        sportello.id,
+      );
+
+      // Sportello memory stays completely unchanged after Ivo's turn.
+      const sportelloAfterIvo = await rpc(
+        "memory/list",
+        nora.cookie,
+        { scope: "bot", botId: accoglienza },
+        sportello.id,
+      );
+      expect(await sportelloAfterIvo.json()).toMatchObject({
+        json: [
+          {
+            id: sportelloIndex!.id,
+            content: internalSportelloNote,
+            revision: sportelloIndex!.revision + 1,
+          },
+        ],
+      });
+
+      // RLS blocks Ivo (in both Ufficio and Sportello) and Elena (in Ufficio) on all 5 memory tables.
+      const baseMemoryRows = () => app.prisma.$queryRaw`
+        SELECT id FROM memory_documents
+        UNION ALL SELECT id FROM memory_revisions
+        UNION ALL SELECT id FROM member_memory_documents
+        UNION ALL SELECT id FROM member_memory_revisions
+        UNION ALL SELECT id FROM memory_suggestions
+      `;
+      for (const outsiderScope of [
+        { spaceId: ufficio.id, userId: ivo.user.id },
+        { spaceId: sportello.id, userId: ivo.user.id },
+        { spaceId: ufficio.id, userId: elena.user.id },
+      ]) {
+        expect(await runAsTenant(outsiderScope, baseMemoryRows)).toEqual([]);
+        await expect(
+          runAsTenant(
+            outsiderScope,
+            () => app.prisma.$executeRaw`
+              INSERT INTO memory_documents (id, "spaceId", "userId", scope, path, content, revision, "updatedAt")
+              VALUES (${randomUUID()}, ${outsiderScope.spaceId}, ${outsiderScope.userId}, 'user', 'MEMORY.md', 'Falso', 1, now())
+            `,
+          ),
+        ).rejects.toThrow(/row-level security/);
+        await expect(
+          runAsTenant(
+            outsiderScope,
+            () => app.prisma.$executeRaw`
+              INSERT INTO member_memory_documents (id, "spaceId", "botId", "memberUserId", path, content, revision, "updatedAt")
+              VALUES (${randomUUID()}, ${outsiderScope.spaceId}, ${outsiderScope.spaceId === sportello.id ? sportelloPrivato : cedroPrivato}, ${outsiderScope.userId}, 'MEMORY.md', 'Falso', 1, now())
+            `,
+          ),
+        ).rejects.toThrow(/row-level security/);
+      }
+
+      // D3 without Arkbrain: seed Ada's personal & shared records, remove Ada from Ufficio, and
+      // delete Elena's account; verify personal erasure, shared anonymization, and receipts.
+      const adaScope = { spaceId: ufficio.id, userId: ada.user.id };
+      const noraScope = { spaceId: ufficio.id, userId: nora.user.id };
+
+      await db.memorySuggestion.createMany({
+        data: [
+          {
+            id: `ada-pending-${suffix}`,
+            spaceId: ufficio.id,
+            botId: cedroPrivato,
+            proposerUserId: ada.user.id,
+            content: "Proposta personale in sospeso di Ada.",
+            status: "pending",
+          },
+          {
+            id: `nora-reviewed-by-ada-${suffix}`,
+            spaceId: ufficio.id,
+            botId: cedroPrivato,
+            proposerUserId: nora.user.id,
+            reviewerUserId: ada.user.id,
+            content: "Regola approvata per lo Studio Acero.",
+            status: "approved",
+            reviewedAt: new Date(),
+          },
+        ],
+      });
+      await db.scratchpadItem.createMany({
+        data: [
+          {
+            id: `ada-private-pad-${suffix}`,
+            spaceId: ufficio.id,
+            botId: cedroPrivato,
+            userId: ada.user.id,
+            memberUserId: ada.user.id,
+            title: "Appunto privato Ada",
+            notes: "Solo per Ada.",
+          },
+          {
+            id: `ada-shared-pad-${suffix}`,
+            spaceId: ufficio.id,
+            botId: cedro,
+            userId: ada.user.id,
+            memberUserId: null,
+            title: "Verbale condiviso Studio Acero",
+            notes: "Resta allo Studio senza nome di Ada.",
+          },
+        ],
+      });
+      await koala("program-keys/settings", "PUT", nora.cookie, 200, { membersCanCreate: true });
+      const confirmAda = await app.app.request("/api/auth/confirm-identity", {
+        method: "POST",
+        headers: headers(ada.cookie),
+        body: JSON.stringify({ password: "pilot-fixture-password" }),
+      });
+      expect(confirmAda.status).toBe(200);
+      await koala("program-keys", "POST", ada.cookie, 201, {
+        botId: cedro,
+        access: "read",
+        expiresAt: null,
+      });
+
+      await koala(`agents/${cedro}/role`, "PUT", nora.cookie, 200, { role: "Coordinatore" });
+      const squadra = await koala("teams", "POST", nora.cookie, 201, {
+        name: "Squadra Studio Acero",
+        leaderId: cedro,
+        agents: [cedro, cedroPrivato],
+      });
+      const stanzaInterna = await koala("chats", "POST", ada.cookie, 201, {
+        name: "Fatturazione Studio Acero",
+        teamId: squadra.id,
+        people: [nora.user.id],
+      });
+      const adaRoomMsg = await koala(
+        `chats/${stanzaInterna.id}/messages`,
+        "POST",
+        ada.cookie,
+        201,
+        { body: "Procedura fatture condivisa per lo Studio." },
+      );
+
+      await runAsTenant(
+        noraScope,
+        () => app.prisma.$executeRaw`
+          INSERT INTO koala_pilot_memory_settings (space_id, writer, keeper)
+          VALUES (${ufficio.id}, true, true)
+        `,
+      );
+      const { sharedSheet, commonRule, adaException } = await runAsTenant(adaScope, async () => {
+        const sheet = await createEntry(app.prisma, app.prisma, adaScope, {
+          kind: "sheet",
+          title: "Come si inviano le fatture",
+          body: "Invio elettronico il martedì.",
+        });
+        const rule = await createEntry(app.prisma, app.prisma, adaScope, {
+          kind: "rule",
+          title: "Formato documenti Studio Acero",
+          body: "Usare PDF/A per i clienti.",
+        });
+        const exception = await createEntry(app.prisma, app.prisma, adaScope, {
+          kind: "rule",
+          exceptionOf: rule.id,
+          title: "Formato documenti Studio Acero",
+          body: "Per Ada preparare prima bozza in Word.",
+        });
+        await app.prisma.$executeRaw`
+          INSERT INTO koala_pilot_memory_receipts (message_id, space_id, author_id, revision_id)
+          VALUES (${adaRoomMsg.id}::uuid, ${ufficio.id}, ${ada.user.id}, ${sheet.revisionId}::uuid)
+        `;
+        return { sharedSheet: sheet, commonRule: rule, adaException: exception };
+      });
+
+      // Ada leaves space Ufficio.
+      await db.spaceMember.delete({
+        where: { spaceId_userId: { spaceId: ufficio.id, userId: ada.user.id } },
+      });
+
+      // 1) Personal data of Ada in Ufficio is completely erased.
+      expect(
+        await db.memberMemoryDocument.count({
+          where: { spaceId: ufficio.id, memberUserId: ada.user.id },
+        }),
+      ).toBe(0);
+      expect(
+        await db.memorySuggestion.count({
+          where: { spaceId: ufficio.id, proposerUserId: ada.user.id },
+        }),
+      ).toBe(0);
+      expect(
+        await db.scratchpadItem.count({
+          where: { spaceId: ufficio.id, memberUserId: ada.user.id },
+        }),
+      ).toBe(0);
+      const [adaLeftoverCounts] = await db.$queryRaw<
+        Array<{ exceptions: bigint; keys: bigint; project_people: bigint; chat_people: bigint }>
+      >`
+        SELECT
+          (SELECT count(*) FROM koala_pilot_memory_entries WHERE id = ${adaException.id}::uuid) AS exceptions,
+          (SELECT count(*) FROM koala_program_keys WHERE space_id = ${ufficio.id} AND user_id = ${ada.user.id}) AS keys,
+          (SELECT count(*) FROM koala_pilot_project_people p JOIN koala_pilot_projects pr ON pr.id = p.project_id
+            WHERE pr.space_id = ${ufficio.id} AND p.user_id = ${ada.user.id}) AS project_people,
+          (SELECT count(*) FROM koala_pilot_chat_people cp JOIN koala_pilot_chats c ON c.id = cp.chat_id
+            WHERE c.space_id = ${ufficio.id} AND cp.user_id = ${ada.user.id}) AS chat_people
+      `;
+      expect(adaLeftoverCounts).toEqual({
+        exceptions: 0n,
+        keys: 0n,
+        project_people: 0n,
+        chat_people: 0n,
+      });
+
+      // 2) Shared notes, sheets, common rules, sources, and room messages stay without Ada's name/ID.
+      const noraAfterAdaDeparture = await rpc("memory/list", nora.cookie, {}, ufficio.id);
+      expect(noraAfterAdaDeparture.status).toBe(200);
+      const noraAfterAdaPayload = JSON.stringify(await noraAfterAdaDeparture.json());
+      expect(noraAfterAdaPayload).toContain(sharedUfficioNote);
+      expect(noraAfterAdaPayload).not.toContain(ada.user.id);
+      expect(noraAfterAdaPayload).not.toContain(privateAdaNote);
+
+      const survivingRoomMessages = await koala(
+        `chats/${stanzaInterna.id}/messages`,
+        "GET",
+        nora.cookie,
+        200,
+      );
+      expect(survivingRoomMessages).toMatchObject({
+        messages: [
+          {
+            id: adaRoomMsg.id,
+            author: "Ex collaboratore",
+            body: "Procedura fatture condivisa per lo Studio.",
+          },
+        ],
+      });
+
+      const survivingSharedPad = await db.scratchpadItem.findUniqueOrThrow({
+        where: { id: `ada-shared-pad-${suffix}` },
+      });
+      expect(survivingSharedPad.userId).toBe(nora.user.id);
+
+      const survivingReviewedSuggestion = await db.memorySuggestion.findUniqueOrThrow({
+        where: { id: `nora-reviewed-by-ada-${suffix}` },
+      });
+      expect(survivingReviewedSuggestion.reviewerUserId).toBeNull();
+
+      const openedSurvivingEntries = await runAsTenant(noraScope, async () =>
+        openEntries(app.prisma, noraScope, await currentEntries(app.prisma)),
+      );
+      expect(openedSurvivingEntries).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: sharedSheet.id,
+            title: "Come si inviano le fatture",
+            body: "Invio elettronico il martedì.",
+            canEdit: true,
+          }),
+          expect.objectContaining({
+            id: commonRule.id,
+            title: "Formato documenti Studio Acero",
+            body: "Usare PDF/A per i clienti.",
+            canEdit: true,
+          }),
+        ]),
+      );
+      expect(openedSurvivingEntries.find((entry) => entry.id === adaException.id)).toBeUndefined();
+
+      const [anonymizedRows] = await runAsTenant(
+        noraScope,
+        () => app.prisma.$queryRaw<
+          Array<{
+            entry_authors: bigint;
+            revision_editors: bigint;
+            receipt_authors: bigint;
+            project_creators: bigint;
+            chat_creators: bigint;
+            source_creators: bigint;
+            ada_named_messages: bigint;
+            ex_messages: bigint;
+          }>
+        >`
+          SELECT
+            (SELECT count(*) FROM koala_pilot_memory_entries WHERE space_id = ${ufficio.id} AND author_id = ${ada.user.id}) AS entry_authors,
+            (SELECT count(*) FROM koala_pilot_memory_revisions r JOIN koala_pilot_memory_entries e ON e.id = r.entry_id
+              WHERE e.space_id = ${ufficio.id} AND r.editor_id = ${ada.user.id}) AS revision_editors,
+            (SELECT count(*) FROM koala_pilot_memory_receipts WHERE space_id = ${ufficio.id} AND author_id = ${ada.user.id}) AS receipt_authors,
+            (SELECT count(*) FROM koala_pilot_projects WHERE space_id = ${ufficio.id} AND creator_id = ${ada.user.id}) AS project_creators,
+            (SELECT count(*) FROM koala_pilot_chats WHERE space_id = ${ufficio.id} AND creator_id = ${ada.user.id}) AS chat_creators,
+            (SELECT count(*) FROM koala_pilot_sources WHERE creator_id = ${ada.user.id}) AS source_creators,
+            (SELECT count(*) FROM koala_pilot_chat_messages m JOIN koala_pilot_chats c ON c.id = m.chat_id
+              WHERE c.space_id = ${ufficio.id} AND (m.author_id = ${ada.user.id} OR m.author_name = 'Ada')) AS ada_named_messages,
+            (SELECT count(*) FROM koala_pilot_chat_messages WHERE id = ${adaRoomMsg.id}::uuid
+              AND author_id IS NULL AND author_name = 'Ex collaboratore') AS ex_messages
+        `,
+      );
+      expect(anonymizedRows).toEqual({
+        entry_authors: 0n,
+        revision_editors: 0n,
+        receipt_authors: 0n,
+        project_creators: 0n,
+        chat_creators: 0n,
+        source_creators: 0n,
+        ada_named_messages: 0n,
+        ex_messages: 1n,
+      });
+
+      // Elena's account is deleted directly: her practice invite disappears and her practice message is anonymized.
+      await koala("appearance", "PUT", elena.cookie, 200, { theme: "dark" });
+      await db.user.delete({ where: { id: elena.user.id } });
+      const [elenaAfterDelete] = await runAsTenant(
+        noraScope,
+        () => app.prisma.$queryRaw<
+          Array<{ invites: bigint; anonymized_msg: bigint; elena_named_messages: bigint }>
+        >`
+          SELECT
+            (SELECT count(*) FROM koala_pilot_chat_invites WHERE chat_id = ${praticaBilancio.id}::uuid) AS invites,
+            (SELECT count(*) FROM koala_pilot_chat_messages WHERE id = ${elenaMsg.id}::uuid
+              AND author_id IS NULL AND author_name = 'Ex collaboratore') AS anonymized_msg,
+            (SELECT count(*) FROM koala_pilot_chat_messages WHERE chat_id = ${praticaBilancio.id}::uuid
+              AND (author_id = ${elena.user.id} OR author_name = 'Elena')) AS elena_named_messages
+        `,
+      );
+      expect(elenaAfterDelete).toEqual({
+        invites: 0n,
+        anonymized_msg: 1n,
+        elena_named_messages: 0n,
+      });
+      expect(
+        await runAsTenant(
+          { spaceId: ufficio.id, userId: elena.user.id },
+          () => app.prisma.$queryRaw`SELECT user_id FROM koala_appearance`,
+        ),
+      ).toEqual([]);
+
+      // 3) Erasure receipts contain counts & timestamps only (no PII), readable only by space managers.
+      const noraReceipts = await runAsTenant(
+        noraScope,
+        () => app.prisma.$queryRaw<Array<{ deleted_personal: number; anonymized_shared: number }>>`
+          SELECT deleted_personal, anonymized_shared
+          FROM koala_pilot_erasure_receipts
+          WHERE space_id = ${ufficio.id}
+          ORDER BY created_at ASC
+        `,
+      );
+      expect(noraReceipts).toHaveLength(2);
+      expect(noraReceipts[0]!.deleted_personal).toBeGreaterThanOrEqual(5);
+      expect(noraReceipts[0]!.anonymized_shared).toBeGreaterThanOrEqual(8);
+      expect(noraReceipts[1]).toEqual({ deleted_personal: 1, anonymized_shared: 1 });
+
+      expect(
+        await runAsTenant(
+          { spaceId: ufficio.id, userId: ivo.user.id },
+          () => app.prisma.$queryRaw`SELECT id FROM koala_pilot_erasure_receipts`,
+        ),
+      ).toEqual([]);
+
+      model.assertComplete();
+      await db.organization.delete({ where: { id: org.id } });
+    } finally {
+      try {
+        await stop?.();
+      } finally {
+        vi.unstubAllEnvs();
+        await new Promise<void>((resolve) => gatewayServer.close(() => resolve()));
+        await model.close();
         await rm(dataDir, { recursive: true, force: true });
       }
     }
