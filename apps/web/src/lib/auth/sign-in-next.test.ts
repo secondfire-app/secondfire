@@ -64,6 +64,14 @@ it("returns to a bot's chat", () => {
   expect(signInNext("/app/bot/../../admin")).toBeNull();
 });
 
+it("keeps a practice invite's parameters on the app's own route", () => {
+  const invite = "/app/x/koala-chats?pratica=123e4567-e89b-42d3-a456-426614174000&spazio=ufficio";
+  expect(signInNext(invite)).toBe(invite);
+  expect(signInNext(`https://example.test${invite}`)).toBeNull();
+  expect(signInNext(`//example.test${invite}`)).toBeNull();
+  expect(signInNext("/app/x/koala-chats/../../admin?pratica=one&spazio=two")).toBeNull();
+});
+
 it("returns to the admin page after sign-in", () => {
   expect(signInNext("/admin")).toBe("/admin");
 });

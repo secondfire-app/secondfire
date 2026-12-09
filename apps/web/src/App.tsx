@@ -37,6 +37,7 @@ import {
   MCP_OAUTH_CALLBACK_PATH,
   newAccountDestination,
   PAGE_APP_SPACE_ID,
+  PRACTICE_PAGE_PATH,
   SLACK_INSTALL_CALLBACK_PATH,
   signInNext,
 } from "./lib/auth/sign-in-next";
@@ -500,8 +501,9 @@ function SessionApp() {
                         pathname === "/app" && searchParams.has("plans")
                           ? `${hasSignedInBefore() ? "/sign-in" : "/sign-up"}?next=${encodeURIComponent(pathname + search)}`
                           : `/sign-in?next=${encodeURIComponent(
-                              // A team-chat conversation's page keeps the Space it is in.
-                              pathname.startsWith(CONVERSATION_ASKS_PREFIX)
+                              // Conversation links carry the Space they belong to.
+                              pathname.startsWith(CONVERSATION_ASKS_PREFIX) ||
+                                pathname === PRACTICE_PAGE_PATH
                                 ? pathname + search
                                 : pathname,
                             )}`

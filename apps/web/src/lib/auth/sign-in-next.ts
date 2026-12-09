@@ -9,6 +9,7 @@ import { isBotChatRouteId } from "@rakazo/core";
 
 export const MCP_OAUTH_CALLBACK_PATH = "/mcp/oauth/callback";
 export const SLACK_INSTALL_CALLBACK_PATH = "/messaging/slack/callback";
+export const PRACTICE_PAGE_PATH = "/app/x/koala-chats";
 
 // The shared Pages list or a single Page review.
 const PAGE_REVIEW_PATH = /^\/review(?:\/[A-Za-z0-9_-]{1,200})?\/?$/;
@@ -59,6 +60,8 @@ export function signInNext(next: string | null): string | null {
     next.startsWith(`${SLACK_INSTALL_CALLBACK_PATH}?`) ||
     next.startsWith(`${COMPUTER_SIGN_IN_CALLBACK_PATH}?`) ||
     INVITE_PATH.test(next) ||
+    next === PRACTICE_PAGE_PATH ||
+    next.startsWith(`${PRACTICE_PAGE_PATH}?`) ||
     (next.startsWith(BOT_CHAT_PREFIX) && isBotChatRouteId(next.slice(BOT_CHAT_PREFIX.length))) ||
     PAGE_REVIEW_PATH.test(next) ||
     PAGE_APP_PATH.test(next) ||

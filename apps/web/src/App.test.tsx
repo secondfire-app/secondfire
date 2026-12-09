@@ -3,7 +3,7 @@ import { flush } from "@rakazo/core/test-async";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 
 interface SessionState {
@@ -54,6 +54,9 @@ vi.mock("./components/billing/SubscriptionGate", () => ({
   SubscriptionGate: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("./pages/Shell", () => ({ ShellPage: () => <div>Shell</div> }));
+vi.mock("./pages/NavLinkPage", () => ({ NavLinkPage: () => <div>Workspace page</div> }));
+vi.mock("./pages/auth/JoinOrganization", () => ({ JoinOrganizationPage: () => <div>Join</div> }));
+vi.mock("./pages/auth/Invite", () => ({ InvitePage: () => <div>Invite</div> }));
 vi.mock("./components/call/CallLayout", async () => {
   const { Outlet } = await import("react-router-dom");
   return { CallLayout: () => <Outlet /> };
@@ -71,6 +74,42 @@ vi.mock("./pages/integrations/McpOAuthCallback", () => ({
 }));
 
 import { App } from "./App";
+
+it.each([
+  "/app/x/koala-chats?pratica=123e4567-e89b-42d3-a456-426614174000&spazio=studio",
+  "/join/abc123",
+  "/invite/abc123",
+])("keeps the full invite through sign-in for %s", async (destination) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const root = createRoot(document.createElement("div"));
+  let current = "";
+  function LocationProbe() {
+    const { pathname, search } = useLocation();
+    current = pathname + search;
+    return null;
+  }
+  async function render(session: SessionState) {
+    capability.session = session;
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={[destination]}>
+          <LocationProbe />
+          <App />
+        </MemoryRouter>,
+      ),
+    );
+  }
+  try {
+    await render({ isPending: false, data: null, error: null });
+    expect(current).toBe(`/sign-in?next=${encodeURIComponent(destination)}`);
+    await render(signedIn);
+    expect(current).toBe(destination);
+  } finally {
+    capability.session = null;
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
 
 it.each([
   signedIn,
