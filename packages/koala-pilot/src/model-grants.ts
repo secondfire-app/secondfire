@@ -143,6 +143,12 @@ export async function pilotCatalog<T extends { provider: string; id: string; lab
     );
 }
 
+export function companyUsageModelLabel(provider: string, model: string) {
+  if (pilotEnabled() && provider === "local" && pilotModelConfigured(model)) {
+    return companyModelLabel(model);
+  }
+}
+
 export function mountPilotModelGrants(
   app: Hono,
   deps: {

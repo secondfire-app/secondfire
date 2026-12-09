@@ -103,7 +103,9 @@ export const UsageBreakdownSchema = z.object({
   /** Each bot with usage in the range, for the bot selector. */
   bots: z.array(UsageBreakdownBotSchema),
   /** Every model used in the range, for the model selector. */
-  modelOptions: z.array(z.object({ provider: z.string(), model: z.string() })),
+  modelOptions: z.array(
+    z.object({ provider: z.string(), model: z.string(), label: z.string().optional() }),
+  ),
   totals: UsageTotalsSchema.required().extend({
     runs: z.number(),
     /** The token total adds up only the calls that reported a count; some did not. */

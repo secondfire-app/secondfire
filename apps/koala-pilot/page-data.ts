@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
 export type Method = "GET" | "POST" | "PUT" | "DELETE";
+type Write = { path: string; method: Method; data?: unknown };
 export type Request = <T>(
   path: string,
   method?: Method,
@@ -55,12 +56,13 @@ export function usePilotPage(spaceId: string) {
     queryFn: ({ signal }) => request<Workspace>("workspace", "GET", undefined, signal),
     retry: false,
   });
-  const write = useMutation({
-    mutationFn: ({ path, method, data }: { path: string; method: Method; data?: unknown }) =>
-      request(path, method, data),
-    onSuccess: refresh,
-  });
-  return { request, workspace, write, refresh, spaceId };
+  const save = async ({ path, method, data }: Write) => {
+    const result = await request(path, method, data);
+    await refresh();
+    return result;
+  };
+  const write = useMutation({ mutationFn: save });
+  return { request, workspace, save, write, refresh, spaceId };
 }
 
 export type PilotPage = ReturnType<typeof usePilotPage>;

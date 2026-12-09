@@ -281,8 +281,8 @@ function Models({
               label="Concedi modello"
               page={page}
               disabled={!modelId || !personId || !botId}
-              submit={() =>
-                page.write.mutateAsync({
+              submit={(_, save) =>
+                save({
                   path: "model-grants",
                   method: "POST",
                   data: { modelId, personId, botId },
@@ -318,24 +318,24 @@ function Models({
 export default function PilotPageHost({
   id,
   spaceId,
+  practiceId,
   watch,
 }: {
   id: string;
   spaceId: string;
-  watch: (spaceId: string, refresh: () => void) => () => void;
+  practiceId: string | null;
+  watch?: (spaceId: string, refresh: () => void) => () => void;
 }) {
-  const practiceSpace =
-    id === "koala-chats" ? new URLSearchParams(location.search).get("spazio") : null;
-  const page = usePilotPage(practiceSpace && practiceSpace.length <= 160 ? practiceSpace : spaceId);
+  const page = usePilotPage(spaceId);
   const workspace = page.workspace.data;
   const { refresh } = page;
-  // An invite can point outside the account’s selected space. These sessions read on focus.
-  useEffect(() => {
-    if (practiceSpace && practiceSpace !== spaceId) return;
-    return watch(spaceId, () => {
-      void refresh();
-    });
-  }, [practiceSpace, refresh, spaceId, watch]);
+  useEffect(
+    () =>
+      watch?.(spaceId, () => {
+        void refresh();
+      }),
+    [refresh, spaceId, watch],
+  );
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-6 sm:px-8">
@@ -350,7 +350,9 @@ export default function PilotPageHost({
             {id === "koala-permissions" && <Levels page={page} manage={workspace.access.manage} />}
             {id === "koala-projects" && <Projects page={page} workspace={workspace} />}
             {id === "koala-teams" && <Teams page={page} workspace={workspace} />}
-            {id === "koala-chats" && <Chats page={page} workspace={workspace} />}
+            {id === "koala-chats" && (
+              <Chats page={page} workspace={workspace} practiceId={practiceId} />
+            )}
             <Result pending={false} error={page.write.error} />
           </>
         ) : (

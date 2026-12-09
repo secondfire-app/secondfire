@@ -12,6 +12,7 @@ import {
   PAGE_WEB_APP_SPACE_PARAM,
 } from "@rakazo/contracts";
 import { analyticsScreen } from "@rakazo/core";
+import { PRACTICE_PAGE_PATH } from "@rakazo/koala-pilot-guide/nav-links";
 import { Button } from "@rakazo/ui-web";
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
@@ -37,7 +38,6 @@ import {
   MCP_OAUTH_CALLBACK_PATH,
   newAccountDestination,
   PAGE_APP_SPACE_ID,
-  PRACTICE_PAGE_PATH,
   SLACK_INSTALL_CALLBACK_PATH,
   signInNext,
 } from "./lib/auth/sign-in-next";

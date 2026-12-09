@@ -1,5 +1,7 @@
 import { Button, Checkbox, FieldLabel } from "@rakazo/ui-web";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { PRACTICE_PAGE_PATH } from "../nav-links.js";
 import { ActionForm, BodyField, optionsOf, Picker, Result, TextField } from "../page-controls.js";
 import type { Named, PilotPage, Workspace } from "../page-data.js";
 import { usePilotRead } from "../page-data.js";
@@ -69,8 +71,8 @@ function Sources({
             <ActionForm
               page={page}
               label="Aggiungi fonte"
-              submit={(data) =>
-                page.write.mutateAsync({
+              submit={(data, save) =>
+                save({
                   path: "sources",
                   method: "POST",
                   data: {
@@ -137,8 +139,8 @@ export function Projects({ page, workspace }: PageProps) {
             <ActionForm
               label="Crea progetto"
               page={page}
-              submit={async (data) => {
-                const project = (await page.write.mutateAsync({
+              submit={async (data, save) => {
+                const project = (await save({
                   path: "projects",
                   method: "POST",
                   data: {
@@ -193,8 +195,8 @@ export function Teams({ page, workspace }: PageProps) {
                 label="Crea squadra"
                 page={page}
                 disabled={!leaderId || !agents.some((id) => id !== leaderId)}
-                submit={async (data) => {
-                  await page.write.mutateAsync({
+                submit={async (data, save) => {
+                  await save({
                     path: "teams",
                     method: "POST",
                     data: {
@@ -241,8 +243,8 @@ export function Teams({ page, workspace }: PageProps) {
                 label="Salva ruolo"
                 page={page}
                 disabled={!roleId}
-                submit={(data) =>
-                  page.write.mutateAsync({
+                submit={(data, save) =>
+                  save({
                     path: `agents/${encodeURIComponent(roleId ?? "")}/role`,
                     method: "PUT",
                     data: { role: formValue(data, "role") },
@@ -281,6 +283,7 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
   );
   const [replyTo, setReply] = useState<string>();
   const [inviteStatus, setInviteStatus] = useState("");
+  const revokeInvite = useMutation({ mutationFn: page.save });
   const [answerAttempt, setAnswerAttempt] = useState<{
     question: string;
     botId?: string;
@@ -319,6 +322,7 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
         ))}
       </div>
       <Result pending={messages.isPending} error={messages.error} />
+      <Result pending={false} error={details.error} />
       {messages.data?.messages.length === 0 && (
         <p className="text-muted-foreground">Nessun messaggio.</p>
       )}
@@ -343,8 +347,8 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
       <ActionForm
         page={page}
         label="Invia messaggio"
-        submit={async (data) => {
-          await page.write.mutateAsync({
+        submit={async (data, save) => {
+          await save({
             path: `${path}/messages`,
             method: "POST",
             data: { body: formValue(data, "body"), replyTo },
@@ -372,7 +376,7 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
               page={page}
               label="Chiedi all’agente"
               disabled={!room.practice && !model}
-              submit={async (data) => {
+              submit={async (data, save) => {
                 const question = formValue(data, "question");
                 const botId = room.practice ? undefined : selectedAgent;
                 const modelId = room.practice ? undefined : (model ?? undefined);
@@ -384,7 +388,7 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
                     ? answerAttempt
                     : { question, botId, modelId, requestId: crypto.randomUUID() };
                 setAnswerAttempt(attempt);
-                await page.write.mutateAsync({
+                await save({
                   path: `${path}/answers`,
                   method: "POST",
                   data: attempt,
@@ -395,6 +399,7 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
               {!room.practice && (
                 <>
                   {agentPicker}
+                  <Result pending={models.isPending} error={models.error} />
                   <Picker
                     label="Modello"
                     value={model}
@@ -416,8 +421,8 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
               page={page}
               label="Salva modello"
               disabled={!model}
-              submit={() =>
-                page.write.mutateAsync({
+              submit={(_, save) =>
+                save({
                   path: `${path}/model`,
                   method: "PUT",
                   data: { botId: selectedAgent, modelId: model },
@@ -425,6 +430,7 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
               }
             >
               {agentPicker}
+              <Result pending={models.isPending} error={models.error} />
               <Picker
                 label="Modello aziendale"
                 value={model}
@@ -445,7 +451,7 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
                 <Button
                   variant="secondary"
                   onClick={async () => {
-                    const url = new URL("/app/x/koala-chats", location.origin);
+                    const url = new URL(PRACTICE_PAGE_PATH, location.origin);
                     url.search = new URLSearchParams({
                       pratica: room.id,
                       spazio: page.spaceId,
@@ -477,9 +483,9 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
                   <Button
                     variant="destructive-secondary"
                     size="sm"
-                    disabled={page.write.isPending}
+                    disabled={revokeInvite.isPending}
                     onClick={() =>
-                      page.write.mutate({
+                      revokeInvite.mutate({
                         path: `${path}/invites`,
                         method: "DELETE",
                         data: { email },
@@ -491,11 +497,12 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
                 </li>
               ))}
             </ul>
+            <Result pending={false} error={revokeInvite.error} />
             <ActionForm
               page={page}
               label="Prepara invito"
-              submit={(data) =>
-                page.write.mutateAsync({
+              submit={(data, save) =>
+                save({
                   path: `${path}/invites`,
                   method: "POST",
                   data: { email: formValue(data, "email") },
@@ -512,13 +519,12 @@ function RoomDetail({ page, room, workspace }: PageProps & { room: Room }) {
   );
 }
 
-export function Chats({ page, workspace }: PageProps) {
+export function Chats({ page, workspace, practiceId }: PageProps & { practiceId: string | null }) {
   const read = usePilotRead<{ chats: Room[] }>(page, "chats");
   const projects = usePilotRead<{ projects: Project[] }>(page, "projects", workspace.access.member);
   const teams = usePilotRead<{ teams: Team[] }>(page, "teams", workspace.access.member);
-  const [selected, select] = useState<string | null>(() =>
-    new URLSearchParams(location.search).get("pratica"),
-  );
+  const [selected, select] = useState(practiceId);
+  const acceptInvite = useMutation({ mutationFn: page.save });
   const [projectId, setProject] = useState<string | null>(null);
   const [teamId, setTeam] = useState<string | null>(null);
   const [agentId, setAgent] = useState<string | null>(null);
@@ -546,14 +552,17 @@ export function Chats({ page, workspace }: PageProps) {
       )}
       {room && <RoomDetail page={page} workspace={workspace} room={room} key={room.id} />}
       {pendingInvite && (
-        <Button
-          disabled={page.write.isPending}
-          onClick={() =>
-            page.write.mutate({ path: `chats/${selected}/accept-invite`, method: "POST" })
-          }
-        >
-          Accetta invito alla pratica
-        </Button>
+        <div className="space-y-2">
+          <Button
+            disabled={acceptInvite.isPending}
+            onClick={() =>
+              acceptInvite.mutate({ path: `chats/${selected}/accept-invite`, method: "POST" })
+            }
+          >
+            Accetta invito alla pratica
+          </Button>
+          <Result pending={false} error={acceptInvite.error} />
+        </div>
       )}
       {workspace.access.member && (
         <details>
@@ -563,8 +572,8 @@ export function Chats({ page, workspace }: PageProps) {
               page={page}
               label="Apri chat"
               disabled={practice ? !selectedProject : !teamId}
-              submit={async (data) => {
-                const room = (await page.write.mutateAsync({
+              submit={async (data, save) => {
+                const room = (await save({
                   path: "chats",
                   method: "POST",
                   data: {
@@ -579,6 +588,7 @@ export function Chats({ page, workspace }: PageProps) {
               }}
             >
               <TextField name="name" label="Nome" />
+              <Result pending={false} error={projects.error ?? teams.error} />
               {canCreatePracticeChat && (
                 <Picker
                   label="Tipo di chat"

@@ -6,10 +6,10 @@ import {
   COMPUTER_SIGN_IN_CALLBACK_PATH,
 } from "@rakazo/contracts";
 import { isBotChatRouteId } from "@rakazo/core";
+import { PRACTICE_PAGE_PATH } from "@rakazo/koala-pilot-guide/nav-links";
 
 export const MCP_OAUTH_CALLBACK_PATH = "/mcp/oauth/callback";
 export const SLACK_INSTALL_CALLBACK_PATH = "/messaging/slack/callback";
-export const PRACTICE_PAGE_PATH = "/app/x/koala-chats";
 
 // The shared Pages list or a single Page review.
 const PAGE_REVIEW_PATH = /^\/review(?:\/[A-Za-z0-9_-]{1,200})?\/?$/;

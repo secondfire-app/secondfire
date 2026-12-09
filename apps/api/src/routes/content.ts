@@ -13,6 +13,7 @@ import {
   memberVisibleWhere,
   readUsageBreakdown,
 } from "@rakazo/db";
+import { companyUsageModelLabel } from "@rakazo/koala-pilot/model-grants";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import { exportBotManifest } from "../bots/bot-export.js";
 import {
@@ -244,9 +245,16 @@ export function contentRoutes(ctx: RouterContext) {
             ),
         };
       }),
-      breakdown: authed.usage.breakdown.handler(({ context, input }) =>
-        readUsageBreakdown(deps.prisma, context.actor, input),
-      ),
+      breakdown: authed.usage.breakdown.handler(async ({ context, input }) => {
+        const usage = await readUsageBreakdown(deps.prisma, context.actor, input);
+        return {
+          ...usage,
+          modelOptions: usage.modelOptions.map((option) => {
+            const label = companyUsageModelLabel(option.provider, option.model);
+            return label ? { ...option, label } : option;
+          }),
+        };
+      }),
     },
     export: {
       bot: authed.export.bot.handler(async ({ context, input }) =>

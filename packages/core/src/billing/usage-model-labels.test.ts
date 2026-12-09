@@ -2,6 +2,14 @@ import { expectLinearTime } from "@rakazo/contracts/test-timing";
 import { expect, it } from "vitest";
 import { usageHistoryBars, usageModelKey, usageModelLabels } from "./usage-model-labels.js";
 
+it("labels company models in usage when absent from the active space catalog", () => {
+  const company = { provider: "local", model: "cedro", label: "Cedro" };
+  const unknown = { provider: "local", model: "unknown" };
+  const labels = usageModelLabels([company, unknown], [], "Unlisted model");
+  expect(labels.options.map(({ label }) => label)).toEqual(["Cedro", "Unlisted model"]);
+  expect(labels.labelsFor({ provider: "local", model: "cedro" }).modelLabel).toBe("Cedro");
+});
+
 it("indexes a large history while preserving matching distinct row and filter labels", () => {
   const models = Array.from({ length: 100_000 }, (_, index) => ({
     provider: "alpha",

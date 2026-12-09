@@ -1,4 +1,5 @@
 import { Button, FieldLabel, Input, OptionSelect, Textarea } from "@rakazo/ui-web";
+import { useMutation } from "@tanstack/react-query";
 import type { FormEvent, ReactNode } from "react";
 import { useId } from "react";
 import type { Named, PilotPage } from "./page-data.js";
@@ -75,27 +76,26 @@ export function ActionForm({
   label: string;
   page: PilotPage;
   disabled?: boolean;
-  submit: (data: FormData) => Promise<unknown>;
+  submit: (data: FormData, save: PilotPage["save"]) => Promise<unknown>;
   children: ReactNode;
 }) {
+  const action = useMutation({
+    mutationFn: (data: FormData) => submit(data, page.save),
+  });
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    void submit(new FormData(form)).then(
-      () => form.reset(),
-      () => undefined,
-    );
+    if (!action.isPending) {
+      action.mutate(new FormData(form), { onSuccess: () => form.reset() });
+    }
   }
   return (
     <form className="grid gap-3" onSubmit={onSubmit}>
       {children}
-      <Button
-        type="submit"
-        className="justify-self-start"
-        disabled={disabled || page.write.isPending}
-      >
+      <Button type="submit" className="justify-self-start" disabled={disabled || action.isPending}>
         {label}
       </Button>
+      <Result pending={false} error={action.error} />
     </form>
   );
 }

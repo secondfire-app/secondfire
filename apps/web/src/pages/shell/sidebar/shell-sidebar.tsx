@@ -9,7 +9,7 @@ import type {
 import { MAX_SIGNED_IN_ACCOUNTS } from "@rakazo/contracts";
 import { accountDisplay } from "@rakazo/core";
 import { formatBillingDate } from "@rakazo/i18n/billing";
-import { isLocalNavLink } from "@rakazo/koala-pilot-guide/nav-links";
+import { isLocalNavLink, navLinkPath } from "@rakazo/koala-pilot-guide/nav-links";
 import { OfficinaLink } from "@rakazo/koala-pilot-guide/officina-link";
 import {
   Button,
@@ -106,6 +106,7 @@ export function ShellSidebar({
   footerLogos,
   user,
   navLinks,
+  activeSpaceId,
   openSettings,
   openIntegrations,
   openSkills,
@@ -143,6 +144,7 @@ export function ShellSidebar({
   footerLogos: Array<{ name: string; logo?: string | null }>;
   user: User | undefined;
   navLinks: NavLink[];
+  activeSpaceId: string | undefined;
   openSettings: (section: SettingsSection) => void;
   openIntegrations: () => void;
   openSkills: () => void;
@@ -387,6 +389,7 @@ export function ShellSidebar({
           user={user}
           workspaceApps={workspaceApps}
           navLinks={navLinks}
+          activeSpaceId={activeSpaceId}
           closeMobileSidebar={() => setMobileOpen(false)}
           navigate={navigate}
           openSettings={openSettings}
@@ -405,6 +408,7 @@ function ShellSidebarFooter({
   user,
   workspaceApps,
   navLinks,
+  activeSpaceId,
   closeMobileSidebar,
   navigate,
   openSettings,
@@ -417,6 +421,7 @@ function ShellSidebarFooter({
   user: User | undefined;
   workspaceApps: readonly WorkspaceAppDescriptor[];
   navLinks: NavLink[];
+  activeSpaceId: string | undefined;
   closeMobileSidebar: () => void;
   navigate: (path: string) => void;
   openSettings: (section: SettingsSection) => void;
@@ -517,7 +522,7 @@ function ShellSidebarFooter({
         onLink={(link) => {
           setMenuOpen(false);
           closeMobileSidebar();
-          navigate(`/app/x/${link.id}`);
+          navigate(navLinkPath(link.id, activeSpaceId));
         }}
         onSharedPages={() => {
           setMenuOpen(false);

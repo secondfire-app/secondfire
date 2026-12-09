@@ -985,6 +985,27 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         return body ? JSON.parse(body) : undefined;
       };
       const face = { ears: "alte", nose: "lungo", fur: "medio" };
+      await db.user.updateMany({
+        where: { id: { in: [owner.user.id, member.user.id] } },
+        data: { name: "Account" },
+      });
+      expect(await json("model-grants", "GET", owner.cookie, 200)).toMatchObject({
+        people: expect.arrayContaining(
+          [owner, member].map(({ user }) => ({ id: user.id, name: `Account · ${user.email}` })),
+        ),
+        grants: expect.arrayContaining([
+          expect.objectContaining({
+            type: "person",
+            id: member.user.id,
+            name: `Account · ${member.user.email}`,
+          }),
+        ]),
+      });
+      await Promise.all(
+        [owner, member].map(({ user }) =>
+          db.user.update({ where: { id: user.id }, data: { name: user.name } }),
+        ),
+      );
       expect(await json("appearance", "GET", member.cookie, 200)).toEqual({
         theme: "system",
         agents: {},
@@ -1358,6 +1379,15 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         userId: owner.user.id,
         model: "cedro",
         billing: "organization",
+      });
+      const ownerUsage = await rpc("usage/breakdown", owner.cookie, { range: "30d" });
+      expect(ownerUsage.status, await ownerUsage.clone().text()).toBe(200);
+      expect(await ownerUsage.json()).toMatchObject({
+        json: {
+          modelOptions: expect.arrayContaining([
+            { provider: "local", model: "cedro", label: "Cedro Studio" },
+          ]),
+        },
       });
       revokeDuringTurn = async () => {
         await json(`chats/${practice.id}/invites`, "DELETE", member.cookie, 204, invite);

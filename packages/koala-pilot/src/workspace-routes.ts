@@ -46,12 +46,13 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
       await requireManager(prisma, actor);
       const [people, grants] = await Promise.all([
         prisma.$queryRaw<{ id: string; name: string }[]>`
-        SELECT u.id, u.name FROM space_members m JOIN "user" u ON u.id = m."userId"
+        SELECT u.id, u.name || ' · ' || u.email AS name
+        FROM space_members m JOIN "user" u ON u.id = m."userId"
         WHERE m."spaceId" = ${actor.spaceId} AND koala_pilot_can_grant_person(m."spaceId", m."userId")
-        ORDER BY u.name, u.id
+        ORDER BY name, u.id
       `,
         prisma.$queryRaw<{ modelId: string; id: string; type: "person" | "agent"; name: string }[]>`
-        SELECT p.model_id AS "modelId", p.user_id AS id, 'person' AS type, u.name
+        SELECT p.model_id AS "modelId", p.user_id AS id, 'person' AS type, u.name || ' · ' || u.email AS name
         FROM koala_pilot_people p JOIN "user" u ON u.id = p.user_id WHERE p.space_id = ${actor.spaceId}
         UNION ALL
         SELECT a.model_id, a.bot_id, 'agent', b.name

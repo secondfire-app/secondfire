@@ -78,7 +78,7 @@ export function Levels({ page, manage }: { page: PilotPage; manage: boolean }) {
                 page={page}
                 label="Richiedi invio"
                 disabled={!documentId || !destination.trim()}
-                submit={async () => {
+                submit={async (_, save) => {
                   if (!documentId) return;
                   const target = destination.trim();
                   const data =
@@ -90,7 +90,7 @@ export function Levels({ page, manage }: { page: PilotPage; manage: boolean }) {
                           destination: target,
                         };
                   setAttempt(data);
-                  await page.write.mutateAsync({ path: "deliveries", method: "POST", data });
+                  await save({ path: "deliveries", method: "POST", data });
                   setDestination("");
                 }}
               >

@@ -733,6 +733,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
         footerLogos={footerLogos}
         user={session.data?.user}
         navLinks={bootstrapMe?.navLinks ?? []}
+        activeSpaceId={bootstrapMe?.spaceId}
         openSettings={openSettings}
         openIntegrations={() => setOverlay({ kind: "integrations" })}
         openSkills={() => setOverlay({ kind: "skills" })}

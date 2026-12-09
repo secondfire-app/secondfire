@@ -83,6 +83,12 @@ export function usageModelLabels(
       providerNames.set(provider, entry.providerName);
     }
   }
+  for (const { provider, model, label } of models) {
+    if (!label) continue;
+    const canonical = canonicalPiProviderId(provider);
+    const key = usageModelKey({ provider: canonical, model });
+    if (!catalogModels.has(key)) catalogModels.set(key, { provider: canonical, id: model, label });
+  }
   const labelsFor = ({ provider, model }: ModelIdentity) => {
     const canonical = canonicalPiProviderId(provider);
     const entry = catalogModels.get(usageModelKey({ provider: canonical, model }));
