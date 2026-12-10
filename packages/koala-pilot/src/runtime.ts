@@ -63,7 +63,7 @@ const koalaMemoryLink = {
 };
 
 /** Without an active organization memory connection, Memoria Koala stays hidden (Decision 2A). */
-export function pilotKoalaMemoryEnabled(_prisma?: unknown, _spaceId?: string): Promise<boolean> {
+export function pilotKoalaMemoryEnabled(): Promise<boolean> {
   return Promise.resolve(false);
 }
 

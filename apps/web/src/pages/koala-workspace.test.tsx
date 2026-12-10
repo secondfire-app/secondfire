@@ -137,3 +137,32 @@ it("keeps a reserved source refusal in its form and a message refusal in the mes
   expect(sources.querySelector('[role="alert"]')?.textContent).toBe(refusal);
   expect(container.querySelectorAll('[role="alert"]')).toHaveLength(2);
 });
+
+it("shows Studio Acero erasure receipts to managers in Levels without raw IDs or personal data", async () => {
+  const receiptId = "987e6543-e21b-42d3-a456-426614174999";
+  const page = open("koala-permissions", {
+    "GET workspace": { ...workspace, access: { member: true, manage: true } },
+    "GET levels-and-approvals": {
+      documents: [],
+      deliveries: [],
+      blocked: [],
+      erasureReceipts: [
+        {
+          id: receiptId,
+          deletedPersonal: 6,
+          anonymizedShared: 8,
+          createdAt: "2026-12-09T18:30:00.000Z",
+        },
+      ],
+    },
+  });
+  await page.render();
+
+  await vi.waitFor(() => {
+    expect(container.textContent).toContain("Ricevute di cancellazione (1)");
+  });
+  expect(container.textContent).toContain(
+    "6 dati personali rimossi · 8 contenuti condivisi anonimizzati",
+  );
+  expect(container.textContent).not.toContain(receiptId);
+});

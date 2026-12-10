@@ -24,6 +24,12 @@ type Data = {
     canApprove: boolean;
   })[];
   blocked: { level: Level }[];
+  erasureReceipts?: {
+    id: string;
+    deletedPersonal: number;
+    anonymizedShared: number;
+    createdAt: string;
+  }[];
 };
 export function Levels({ page, manage }: { page: PilotPage; manage: boolean }) {
   const read = usePilotRead<Data>(page, "levels-and-approvals");
@@ -36,7 +42,7 @@ export function Levels({ page, manage }: { page: PilotPage; manage: boolean }) {
   }>();
   const labelId = useId();
   if (!read.data) return <Result pending={read.isPending} error={read.error} />;
-  const { documents, deliveries, blocked } = read.data;
+  const { documents, deliveries, blocked, erasureReceipts = [] } = read.data;
   return (
     <div className="space-y-6">
       <section className="space-y-3">
@@ -177,6 +183,29 @@ export function Levels({ page, manage }: { page: PilotPage; manage: boolean }) {
               </FieldLabel>
             ))}
         </section>
+      )}
+      {manage && erasureReceipts.length > 0 && (
+        <details>
+          <summary className="cursor-pointer font-medium">
+            Ricevute di cancellazione ({erasureReceipts.length})
+          </summary>
+          <ul className="mt-3 space-y-2 text-sm">
+            {erasureReceipts.map((receipt) => (
+              <li key={receipt.id} className="flex flex-wrap justify-between gap-2 border-b pb-2">
+                <span>
+                  {receipt.deletedPersonal} dati personali rimossi · {receipt.anonymizedShared}{" "}
+                  contenuti condivisi anonimizzati
+                </span>
+                <span className="text-muted-foreground">
+                  {new Date(receipt.createdAt).toLocaleString("it-IT", {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </div>
   );

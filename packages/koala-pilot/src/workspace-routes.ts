@@ -111,7 +111,7 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
     `${chatPath}/levels-and-approvals`,
     member(async (c, actor) => {
       const destinations = configuredPilotDeliveries();
-      const [documents, deliveries, blocked] = await Promise.all([
+      const [documents, deliveries, blocked, erasureReceipts] = await Promise.all([
         prisma.$queryRaw`
         SELECT a.id, a.name, COALESCE(l.level, 'privato')::text AS level,
           ${canChangeDocumentLevel} AS "canChangeLevel",
@@ -132,8 +132,15 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
         prisma.$queryRaw`
         SELECT level::text FROM koala_model_level_blocks WHERE space_id = ${actor.spaceId}
       `,
+        prisma.$queryRaw`
+        SELECT id::text, deleted_personal AS "deletedPersonal",
+          anonymized_shared AS "anonymizedShared", created_at AS "createdAt"
+        FROM koala_pilot_erasure_receipts
+        WHERE space_id = ${actor.spaceId} OR space_id IS NULL
+        ORDER BY created_at DESC, id DESC LIMIT 100
+      `,
       ]);
-      return c.json({ documents, deliveries, blocked });
+      return c.json({ documents, deliveries, blocked, erasureReceipts });
     }),
   );
 }

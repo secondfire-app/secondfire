@@ -281,6 +281,25 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       });
       stop = app.stop;
       const db = asSystem(app.prisma);
+      const [dbRoles] = await db.$queryRaw<
+        Array<{ app_restricted: boolean; fn_owner_nonsuper: boolean }>
+      >`
+        SELECT
+          NOT (app.rolsuper OR app.rolbypassrls)
+            AND pg_has_role(session_user, 'rakazo_app', 'member') AS app_restricted,
+          NOT owner.rolsuper AND NOT owner.rolbypassrls AS fn_owner_nonsuper
+        FROM pg_roles app
+        JOIN pg_proc fn ON fn.proname = 'koala_pilot_erase_person_in_space'
+        JOIN pg_roles owner ON owner.oid = fn.proowner
+        WHERE app.rolname = session_user
+      `;
+      expect(dbRoles).toEqual({ app_restricted: true, fn_owner_nonsuper: true });
+      await expect(
+        db.$executeRaw`
+          INSERT INTO koala_pilot_erasure_receipts (deleted_personal, anonymized_shared)
+          VALUES (0, 0)
+        `,
+      ).rejects.toThrow(/row-level security/);
       const [login] = await db.$queryRaw<{ restricted: boolean }[]>`
         SELECT NOT (rolsuper OR rolbypassrls) AND pg_has_role(session_user, 'rakazo_app', 'member')
           AS restricted FROM pg_roles WHERE rolname = session_user
@@ -1570,6 +1589,9 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
     const sharedUfficioNote = "Appunto condiviso Ufficio: fatture Studio Acero entro il 15.";
     const privateAdaNote = "Appunto privato Ada: bozza riservata personale.";
     const internalSportelloNote = "Nota interna Sportello: controllo fido preventivo.";
+    const internalSportelloPadTitle = "Taccuino interno Sportello Acero";
+    const internalSportelloPadNotes = "Inviare fidi solo a protocollo-interno@acero.test";
+    const internalSportelloTicketTitle = "Ticket interno Sportello Acero";
     let bilancioVersion = "";
 
     const model = await startModelEmulator({
@@ -1687,17 +1709,33 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         {
           expect(request) {
             const wire = JSON.stringify(request.messages);
+            const toolsWire = JSON.stringify(request.tools);
             expect(wire).toContain(internalSportelloNote);
+            expect(wire).toContain(internalSportelloPadTitle);
+            expect(wire).toContain(internalSportelloPadNotes);
             expect(wire).not.toContain(sharedUfficioNote);
             expect(wire).not.toContain(privateAdaNote);
             expect(offeredTools(request)).toContain("remember");
+            for (const insiderTool of [
+              "scratchpad_list",
+              "scratchpad_add",
+              "task_catalog",
+              "board_tickets",
+              "ticket_create",
+            ]) {
+              expect(toolsWire).toContain(insiderTool);
+            }
           },
           response: { type: "text", text: "Sportello interno letto da Ada." },
         },
         {
           expect(request) {
             const wire = JSON.stringify(request.messages);
+            const toolsWire = JSON.stringify(request.tools);
             expect(wire).not.toContain(internalSportelloNote);
+            expect(wire).not.toContain(internalSportelloPadTitle);
+            expect(wire).not.toContain(internalSportelloPadNotes);
+            expect(wire).not.toContain(internalSportelloTicketTitle);
             expect(wire).not.toContain(sharedUfficioNote);
             expect(wire).not.toContain(privateAdaNote);
             expect(wire).not.toContain("save durable notes");
@@ -1709,9 +1747,40 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
               "save_memory",
               "recall_memory",
               "cerca_memoria",
+              "scratchpad_list",
+              "scratchpad_add",
+              "scratchpad_update",
+              "scratchpad_complete",
+              "scratchpad_remove",
+              "task_catalog",
+              "board_tickets",
+              "ticket_get",
+              "ticket_create",
+              "ticket_update",
+              "ticket_comment",
             ]) {
               expect(offeredTools(request)).not.toContain(blocked);
+              expect(toolsWire).not.toContain(blocked);
             }
+          },
+          response: {
+            type: "tool",
+            id: "ivo-try-find-scratchpad",
+            name: "find_tool",
+            arguments: {
+              names: [
+                "scratchpad_list",
+                "scratchpad_add",
+                "task_catalog",
+                "board_tickets",
+                "ticket_create",
+              ],
+            },
+          },
+        },
+        {
+          expect(request) {
+            expect(JSON.parse(lastTool(request))).toMatchObject({ tools: [] });
           },
           response: {
             type: "text",
@@ -1778,6 +1847,25 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       });
       stop = app.stop;
       const db = asSystem(app.prisma);
+      const [dbRoles] = await db.$queryRaw<
+        Array<{ app_restricted: boolean; fn_owner_nonsuper: boolean }>
+      >`
+        SELECT
+          NOT (app.rolsuper OR app.rolbypassrls)
+            AND pg_has_role(session_user, 'rakazo_app', 'member') AS app_restricted,
+          NOT owner.rolsuper AND NOT owner.rolbypassrls AS fn_owner_nonsuper
+        FROM pg_roles app
+        JOIN pg_proc fn ON fn.proname = 'koala_pilot_erase_person_in_space'
+        JOIN pg_roles owner ON owner.oid = fn.proowner
+        WHERE app.rolname = session_user
+      `;
+      expect(dbRoles).toEqual({ app_restricted: true, fn_owner_nonsuper: true });
+      await expect(
+        db.$executeRaw`
+          INSERT INTO koala_pilot_erasure_receipts (deleted_personal, anonymized_shared)
+          VALUES (0, 0)
+        `,
+      ).rejects.toThrow(/row-level security/);
 
       async function signUp(name: string) {
         const email = `${name.toLowerCase()}-passo2-${suffix}@example.test`;
@@ -1821,8 +1909,8 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         },
       });
       for (const [person, orgRole, spaceRole, space] of [
-        [nora, "owner", "member, owner", ufficio],
-        [nora, "owner", "member, owner", sportello],
+        [nora, "owner", "owner", ufficio],
+        [nora, "owner", "owner", sportello],
         [ada, "member", "member", ufficio],
         [ada, "member", "member", sportello],
         [ivo, "guest", "member", sportello],
@@ -2084,8 +2172,102 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         citations: [bilancioSource.id],
       });
 
-      // D4: Sportello has internal notes visible to Nora & Ada, but when guest Ivo writes to
-      // Accoglienza, the bot answers without reading or modifying Sportello's memory.
+      // Problem 1 & 2: Nora invites Elena (external accountant in Ufficio's «Bilancio Acero»)
+      // to join secondary space Sportello as a guest via the real space invite flow.
+      // Accepting Sportello's invite must succeed with a non-superuser DB owner and must NOT
+      // erase Elena's practice invite, anonymize her practice message, or write a fake receipt in Ufficio.
+      const sportelloInviteResp = await rpc(
+        "spaces/invites/create",
+        nora.cookie,
+        { spaceId: sportello.id },
+        sportello.id,
+      );
+      expect(sportelloInviteResp.status, await sportelloInviteResp.clone().text()).toBe(200);
+      const {
+        json: { url: sportelloInviteUrl },
+      } = (await sportelloInviteResp.json()) as { json: { url: string } };
+      const sportelloInviteToken = sportelloInviteUrl.split("/invite/")[1]!;
+      expect(sportelloInviteToken).toBeTruthy();
+
+      const acceptSportelloResp = await app.app.request("/rpc/spaces/invites/accept", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: elena.cookie, origin },
+        body: JSON.stringify({ json: { token: sportelloInviteToken } }),
+      });
+      expect(acceptSportelloResp.status, await acceptSportelloResp.clone().text()).toBe(200);
+      expect(await acceptSportelloResp.json()).toEqual({ json: { spaceId: sportello.id } });
+
+      expect(
+        await db.spaceMember.count({
+          where: { spaceId: ufficio.id, userId: elena.user.id },
+        }),
+      ).toBe(0);
+      expect(
+        await db.spaceMember.count({
+          where: { spaceId: sportello.id, userId: elena.user.id },
+        }),
+      ).toBe(1);
+
+      const bilancioMsgsAfterSportelloJoin = await koala(
+        `chats/${praticaBilancio.id}/messages`,
+        "GET",
+        elena.cookie,
+        200,
+      );
+      expect(bilancioMsgsAfterSportelloJoin.messages).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: elenaMsg.id,
+            author: "Elena",
+            body: "Confermate l'imponibile del prospetto?",
+          }),
+        ]),
+      );
+      expect(
+        await runAsTenant(
+          { spaceId: ufficio.id, userId: nora.user.id },
+          () => app.prisma.$queryRaw`
+            SELECT id FROM koala_pilot_erasure_receipts WHERE space_id = ${ufficio.id}
+          `,
+        ),
+      ).toEqual([]);
+
+      // D4 & Problem 3: Sportello has internal notes, shared scratchpad items, and board tickets
+      // visible to Nora & Ada, but hidden and unmodifiable for guest Ivo across tools, HTTP, and SQL.
+      await db.user.update({
+        where: { id: nora.user.id },
+        data: { labs: ["board"] },
+      });
+      const createSportelloPadResp = await rpc(
+        "scratchpad/create",
+        nora.cookie,
+        {
+          botId: accoglienza,
+          title: internalSportelloPadTitle,
+          notes: internalSportelloPadNotes,
+        },
+        sportello.id,
+      );
+      expect(createSportelloPadResp.status, await createSportelloPadResp.clone().text()).toBe(200);
+      const {
+        json: { id: sportelloPadId },
+      } = (await createSportelloPadResp.json()) as { json: { id: string } };
+
+      const getSportelloBoardResp = await rpc("boards/get", nora.cookie, {}, sportello.id);
+      expect(getSportelloBoardResp.status, await getSportelloBoardResp.clone().text()).toBe(200);
+      const {
+        json: { id: sportelloBoardId },
+      } = (await getSportelloBoardResp.json()) as { json: { id: string } };
+      await db.ticket.create({
+        data: {
+          boardId: sportelloBoardId,
+          spaceId: sportello.id,
+          number: 1,
+          title: internalSportelloTicketTitle,
+          description: `${internalSportelloTicketTitle} per revisione fidi.`,
+          createdByUserId: nora.user.id,
+        },
+      });
       const sportelloDocsResp = await rpc(
         "memory/list",
         nora.cookie,
@@ -2151,6 +2333,49 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           )
         ).status,
       ).toBe(404);
+
+      const ivoScratchpadList = await rpc(
+        "scratchpad/list",
+        ivo.cookie,
+        { botId: accoglienza },
+        sportello.id,
+      );
+      expect(ivoScratchpadList.status).toBe(200);
+      expect(await ivoScratchpadList.json()).toEqual({ json: [] });
+      expect(
+        (
+          await rpc(
+            "scratchpad/create",
+            ivo.cookie,
+            { botId: accoglienza, title: "Nota ospite Ivo", notes: "" },
+            sportello.id,
+          )
+        ).status,
+      ).toBe(403);
+      expect(
+        (
+          await rpc(
+            "scratchpad/update",
+            ivo.cookie,
+            { itemId: sportelloPadId, title: "Modifica ospite Ivo" },
+            sportello.id,
+          )
+        ).status,
+      ).toBe(404);
+      expect(
+        await runAsTenant({ spaceId: sportello.id, userId: ivo.user.id }, () =>
+          app.prisma.scratchpadItem.findMany(),
+        ),
+      ).toEqual([]);
+      await expect(
+        runAsTenant(
+          { spaceId: sportello.id, userId: ivo.user.id },
+          () => app.prisma.$executeRaw`
+            INSERT INTO scratchpad_items (id, "spaceId", "botId", "userId", title, status, notes, "updatedAt")
+            VALUES (${randomUUID()}, ${sportello.id}, ${accoglienza}, ${ivo.user.id}, 'Falso', 'open', '', now())
+          `,
+        ),
+      ).rejects.toThrow(/row-level security/);
 
       const connectIvoModel = await rpc(
         "models/connect",
@@ -2340,10 +2565,19 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         return { sharedSheet: sheet, commonRule: rule, adaException: exception };
       });
 
-      // Ada leaves space Ufficio.
-      await db.spaceMember.delete({
-        where: { spaceId_userId: { spaceId: ufficio.id, userId: ada.user.id } },
-      });
+      // Problem 5: Nora removes Ada from space Ufficio via the real HTTP RPC route.
+      const removeAdaResp = await rpc(
+        "spaces/members/remove",
+        nora.cookie,
+        { spaceId: ufficio.id, userId: ada.user.id },
+        ufficio.id,
+      );
+      expect(removeAdaResp.status, await removeAdaResp.clone().text()).toBe(200);
+      expect(
+        await db.spaceMember.count({
+          where: { spaceId: sportello.id, userId: ada.user.id },
+        }),
+      ).toBe(1);
 
       // 1) Personal data of Ada in Ufficio is completely erased.
       expect(
@@ -2473,9 +2707,15 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         ex_messages: 1n,
       });
 
-      // Elena's account is deleted directly: her practice invite disappears and her practice message is anonymized.
+      // Problem 5: Elena deletes her account via the real /api/auth/delete-user route.
       await koala("appearance", "PUT", elena.cookie, 200, { theme: "dark" });
-      await db.user.delete({ where: { id: elena.user.id } });
+      const deleteElenaResp = await app.app.request("/api/auth/delete-user", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: elena.cookie, origin },
+        body: JSON.stringify({ password: "pilot-fixture-password" }),
+      });
+      expect(deleteElenaResp.status, await deleteElenaResp.clone().text()).toBe(200);
+      expect(await db.user.findUnique({ where: { id: elena.user.id } })).toBeNull();
       const [elenaAfterDelete] = await runAsTenant(
         noraScope,
         () => app.prisma.$queryRaw<
@@ -2501,7 +2741,9 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         ),
       ).toEqual([]);
 
-      // 3) Erasure receipts contain counts & timestamps only (no PII), readable only by space managers.
+      // 3) Problem 8: Erasure receipts contain counts & timestamps only (no PII), are exposed to
+      // space managers via /api/koala-pilot/levels-and-approvals, hidden from guests, and survive
+      // space deletion (ON DELETE SET NULL).
       const noraReceipts = await runAsTenant(
         noraScope,
         () => app.prisma.$queryRaw<Array<{ deleted_personal: number; anonymized_shared: number }>>`
@@ -2516,12 +2758,61 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       expect(noraReceipts[0]!.anonymized_shared).toBeGreaterThanOrEqual(8);
       expect(noraReceipts[1]).toEqual({ deleted_personal: 1, anonymized_shared: 1 });
 
+      const noraLevelsBeforeSportelloDelete = await koala(
+        "levels-and-approvals",
+        "GET",
+        nora.cookie,
+        200,
+      );
+      expect(noraLevelsBeforeSportelloDelete.erasureReceipts).toHaveLength(2);
+      const serializedReceipts = JSON.stringify(noraLevelsBeforeSportelloDelete.erasureReceipts);
+      expect(serializedReceipts).not.toContain("Ada");
+      expect(serializedReceipts).not.toContain("Elena");
+      expect(serializedReceipts).not.toContain(ada.user.id);
+      expect(serializedReceipts).not.toContain(elena.user.id);
+      expect(serializedReceipts).not.toContain(elena.user.email);
+
+      const ivoSportelloLevels = await koala(
+        "levels-and-approvals",
+        "GET",
+        ivo.cookie,
+        200,
+        undefined,
+        sportello.id,
+      );
+      expect(ivoSportelloLevels.erasureReceipts).toEqual([]);
+
       expect(
         await runAsTenant(
           { spaceId: ufficio.id, userId: ivo.user.id },
           () => app.prisma.$queryRaw`SELECT id FROM koala_pilot_erasure_receipts`,
         ),
       ).toEqual([]);
+
+      const removeAdaSportelloResp = await rpc(
+        "spaces/members/remove",
+        nora.cookie,
+        { spaceId: sportello.id, userId: ada.user.id },
+        sportello.id,
+      );
+      expect(removeAdaSportelloResp.status, await removeAdaSportelloResp.clone().text()).toBe(200);
+
+      const deleteSportelloResp = await rpc(
+        "spaces/remove",
+        nora.cookie,
+        { spaceId: sportello.id },
+        sportello.id,
+      );
+      expect(deleteSportelloResp.status, await deleteSportelloResp.clone().text()).toBe(200);
+      expect(await db.space.findUnique({ where: { id: sportello.id } })).toBeNull();
+
+      const noraLevelsAfterSportelloDelete = await koala(
+        "levels-and-approvals",
+        "GET",
+        nora.cookie,
+        200,
+      );
+      expect(noraLevelsAfterSportelloDelete.erasureReceipts).toHaveLength(4);
 
       model.assertComplete();
       await db.organization.delete({ where: { id: org.id } });

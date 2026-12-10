@@ -8,6 +8,7 @@ import { memoryRetainTurnJob } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import { createHindsightProvider } from "../providers/memory/hindsight/hindsight-memory-provider.js";
+import { encodeRunCode } from "../secrets/bot-secrets.js";
 import {
   abandonRetainedConversation,
   retainRunConversation,
@@ -386,9 +387,9 @@ describe("retainRunConversation", () => {
     }
   });
 
-  it("redacts protected secrets from retained conversation turns before outbound submission", async () => {
+  it("redacts protected secrets from retained conversation turns through secretStore", async () => {
     const secret = "acero-secret-7731";
-    const { deps, provider } = harness({
+    const { deps, prisma, provider } = harness({
       sourceMessageId: "m-ada",
       messages: [
         message(
@@ -401,7 +402,25 @@ describe("retainRunConversation", () => {
         ),
       ],
     });
-    await retainRunConversation({ ...deps, secrets: [secret] }, "run-1");
+    Object.assign(prisma, {
+      spaceSettingOverride: { findUnique: vi.fn(async () => null) },
+      vaultCredential: { findMany: vi.fn(async () => []) },
+      secret: {
+        findMany: vi.fn(async ({ where }: { where: { kind?: { in?: string[] } } }) =>
+          where.kind?.in?.includes("run-code:run-1")
+            ? [{ id: "sec-acero-1", ciphertext: "enc:acero-7731" }]
+            : [],
+        ),
+      },
+    });
+    const secretStore = {
+      describe: vi.fn(),
+      save: vi.fn(),
+      forget: vi.fn(),
+      load: vi.fn(async () => encodeRunCode("https://acero.example.test", secret)),
+    };
+    await retainRunConversation({ ...deps, secretStore }, "run-1");
+    expect(secretStore.load).toHaveBeenCalledWith("enc:acero-7731", "sec-acero-1");
     expect(provider.retainConversation).toHaveBeenCalledWith(
       expect.objectContaining({
         turns: [

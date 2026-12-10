@@ -8,6 +8,7 @@ import { historyCompactJob } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
+import { currentDbContext } from "@rakazo/db";
 import { createLogger, createTestSink, installLogger, wrapJobPayload } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -1623,4 +1624,53 @@ describe("compactHistory", () => {
       vi.unstubAllEnvs();
     }
   });
+
+  it.each([
+    ["guest Ivo requests compaction on Accoglienza", "user-1", "ivo-sportello"],
+    ["guest Ivo owns the thread in Sportello", "ivo-sportello", undefined],
+  ])(
+    "compacts locally without sending summaries to external memory when %s (D4)",
+    async (_case, ownerId, requesterId) => {
+      const messages: HarnessMessage[] = Array.from({ length: 50 }, (_, i) => ({
+        seq: i,
+        role: i % 2 === 0 ? "user" : "bot",
+        blocks: [
+          {
+            kind: "text",
+            text:
+              i === 0
+                ? "Ivo allo Sportello Studio Acero: invio i documenti della pratica."
+                : `messaggio Sportello ${i}`,
+          },
+        ],
+      }));
+      const harness = compactionHarness({ deploymentModelKey: "openrouter-key", messages });
+      harness.thread.userId = ownerId;
+      const baseQueryRaw = harness.prisma.$queryRaw.getMockImplementation()!;
+      harness.prisma.$queryRaw.mockImplementation(
+        async (strings: TemplateStringsArray, ...values: unknown[]) => {
+          if (strings.join(" ").includes("koala_pilot_insider")) {
+            const ctx = currentDbContext();
+            const checkedUser = ctx?.kind === "tenant" ? ctx.userId : undefined;
+            return [{ allowed: checkedUser !== "ivo-sportello" }] as never;
+          }
+          return (baseQueryRaw as (...args: unknown[]) => Promise<unknown>)(
+            strings,
+            ...values,
+          ) as never;
+        },
+      );
+      harness.prisma.spaceMember.findUnique = vi.fn(async () => ({ id: "sportello-ivo" })) as never;
+      vi.stubEnv("KOALA_PILOT", "1");
+      try {
+        await compactHistory(harness.deps, "thread-1", requesterId);
+        expect(harness.thread.historyCompactedUpToSeq).toBe(49);
+        expect(harness.thread.historyCompactionSummary).toBe("Summary of 50 messages.");
+        expect(harness.memoryProviders.resolve).not.toHaveBeenCalled();
+        expect(harness.saveMemory).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
 });

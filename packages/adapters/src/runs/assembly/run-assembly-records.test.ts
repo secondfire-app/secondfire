@@ -80,6 +80,66 @@ it.each([
   },
 );
 
+it("disables ticket board and marks spaceInsider false for guest Ivo in Studio Acero Sportello (D4)", async () => {
+  vi.stubEnv("KOALA_PILOT", "1");
+  try {
+    const none = async () => null;
+    const empty = async () => [];
+    const owner = { userId: "nora-acero", botId: "accoglienza" };
+    const prisma = {
+      bot: { findUniqueOrThrow: async () => owner },
+      user: { findUnique: async () => ({ labs: ["board", "calendar", "collections"] }) },
+      thread: { findUniqueOrThrow: async () => ({ externalConversationId: null }) },
+      message: {
+        findUnique: async () => ({
+          id: "msg-ivo-1",
+          blocks: [{ kind: "text", text: "Ivo allo Sportello Studio Acero" }],
+          clientNonce: null,
+        }),
+        findMany: empty,
+      },
+      task: { findUniqueOrThrow: none },
+      space: { findFirst: none },
+      connection: { findMany: empty },
+      deploymentSettings: { findUnique: none },
+      taughtSkill: { findMany: empty },
+      agentSkill: { findMany: empty },
+      spaceSettingOverride: { findUnique: none },
+      vaultCredential: { findMany: empty },
+      secret: { findMany: empty },
+      spacePolicy: { findUnique: none },
+      $queryRaw: async (strings: TemplateStringsArray) =>
+        strings.join(" ").includes("koala_pilot_insider") ? [{ allowed: false }] : [],
+    };
+    type Input = Parameters<typeof loadRunRecords>;
+    const records = await loadRunRecords(
+      { contextStrategy: "current" } as Input[0],
+      {
+        deps: { prisma, memoryProviders: { resolve: none } },
+        run: {
+          id: "run-ivo-1",
+          userId: "ivo-acero",
+          botId: "accoglienza",
+          trigger: "user",
+          sourceMessageId: "msg-ivo-1",
+          spaceId: "sportello-acero",
+          threadId: "thread-sportello",
+        },
+        secrets: [],
+      } as unknown as Input[1],
+      { saved: { pinnedComputerModels: {} } } as Input[2],
+    );
+    expect(records).toMatchObject({
+      spaceInsider: false,
+      ticketBoardEnabled: false,
+      calendarEnabled: false,
+      collectionsEnabled: false,
+    });
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 describe("connecting a run", () => {
   it("does not leave a failed tool discovery unhandled when a setup step throws before it is awaited", async () => {
     const unhandled = vi.fn();

@@ -309,7 +309,7 @@ export function pilotRuntimeWithPermissions(
       const { spaceId, userId } = context ?? {};
       const chat = chatModelPolicy(request);
       const actor = chat ? chat.actor : spaceId && userId ? { spaceId, userId } : null;
-      const koalaMemory = actor ? await pilotKoalaMemoryEnabled(prisma, actor.spaceId) : false;
+      const koalaMemory = actor ? await pilotKoalaMemoryEnabled() : false;
       const rules =
         actor && !chat?.practice
           ? (

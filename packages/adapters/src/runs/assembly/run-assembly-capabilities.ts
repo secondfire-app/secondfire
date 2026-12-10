@@ -468,6 +468,17 @@ const GUEST_DISABLED_MEMORY_TOOLS = [
   "delete_shared_memory",
   "read_memory_archive",
   "suggest_team_learning",
+  "scratchpad_list",
+  "scratchpad_add",
+  "scratchpad_update",
+  "scratchpad_complete",
+  "scratchpad_remove",
+  "task_catalog",
+  "board_tickets",
+  "ticket_get",
+  "ticket_create",
+  "ticket_update",
+  "ticket_comment",
 ] as const;
 
 export async function resolveRunCapabilities(

@@ -3,7 +3,7 @@ import { historyCompactJob } from "@rakazo/adapter-kit";
 import { blocksToAgentHistoryText, botMessageContext } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { recordUsage, runAsTenant, storedMessageBlocks } from "@rakazo/db";
-import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels";
+import { pilotRunHasRestrictedData, pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import { getLogger, unwrapJobPayload } from "@rakazo/logging";
 import type {
   ConfiguredMemoryProvider,
@@ -516,7 +516,12 @@ export async function compactHistory(
   // Private member chats never write summaries to Space-owned external semantic memory.
   // Saving only after the compare-and-set also prevents losing workers from creating duplicates.
   let semanticMemory: ConfiguredMemoryProvider | null = null;
-  if (!isPrivateMemberThread && !(await pilotRunHasRestrictedData(deps.prisma, { threadId }))) {
+  const externalSummaryAllowed =
+    !isPrivateMemberThread &&
+    (await pilotWorkspaceInsider(deps.prisma, { spaceId, userId: thread.userId })) &&
+    (userId === thread.userId || (await pilotWorkspaceInsider(deps.prisma, { spaceId, userId }))) &&
+    !(await pilotRunHasRestrictedData(deps.prisma, { threadId }));
+  if (externalSummaryAllowed) {
     try {
       semanticMemory = await deps.memoryProviders.resolve(thread.spaceId);
     } catch (error) {

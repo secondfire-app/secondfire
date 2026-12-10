@@ -311,6 +311,12 @@ export function memoryRoutes(ctx: RouterContext) {
         );
       }),
       create: authed.scratchpad.create.handler(async ({ context, input }) => {
+        if (!(await pilotWorkspaceInsider(deps.prisma, context.actor))) {
+          throw new ClientError(
+            "FORBIDDEN",
+            "Only internal Space members can edit the scratchpad.",
+          );
+        }
         const before = await repos.getBot(context.actor, input.botId);
         const row = await deps.prisma.$transaction(async (tx) => {
           const bot = await lockBotForSettings(tx, context.actor, input.botId);

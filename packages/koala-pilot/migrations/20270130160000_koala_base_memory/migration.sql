@@ -12,6 +12,8 @@ CREATE POLICY koala_pilot_member_memory_revisions ON member_memory_revisions AS 
   ));
 CREATE POLICY koala_pilot_memory_suggestions ON memory_suggestions AS RESTRICTIVE
   USING ((SELECT app_rls_bypass()) OR koala_pilot_insider("spaceId"));
+CREATE POLICY koala_pilot_scratchpad_items ON scratchpad_items AS RESTRICTIVE
+  USING ((SELECT app_rls_bypass()) OR koala_pilot_insider("spaceId"));
 
 ALTER TABLE koala_pilot_memory_entries ALTER COLUMN author_id DROP NOT NULL;
 ALTER TABLE koala_pilot_memory_revisions ALTER COLUMN editor_id DROP NOT NULL;
@@ -20,17 +22,36 @@ ALTER TABLE koala_pilot_memory_receipts ALTER COLUMN author_id DROP NOT NULL;
 CREATE TABLE koala_pilot_erasure_receipts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id text REFERENCES organization(id) ON DELETE CASCADE,
-  space_id text REFERENCES spaces(id) ON DELETE CASCADE,
+  space_id text REFERENCES spaces(id) ON DELETE SET NULL,
   deleted_personal integer NOT NULL CHECK (deleted_personal >= 0),
   anonymized_shared integer NOT NULL CHECK (anonymized_shared >= 0),
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX ON koala_pilot_erasure_receipts (space_id, created_at DESC);
+CREATE INDEX ON koala_pilot_erasure_receipts (organization_id, created_at DESC);
 
 ALTER TABLE koala_pilot_erasure_receipts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE koala_pilot_erasure_receipts FORCE ROW LEVEL SECURITY;
 CREATE POLICY koala_erasure_receipts_read ON koala_pilot_erasure_receipts FOR SELECT
-  USING ((SELECT app_rls_bypass()) OR (space_id IS NOT NULL AND koala_pilot_manages(space_id)));
+  USING (
+    (SELECT app_rls_bypass())
+    OR (space_id IS NOT NULL AND koala_pilot_manages(space_id))
+    OR (
+      space_id IS NULL
+      AND organization_id IS NOT NULL
+      AND EXISTS (
+        SELECT 1
+        FROM spaces s
+        JOIN member m ON m."organizationId" = s."organizationId"
+        WHERE s.id = koala_pilot_actor_space()
+          AND s."organizationId" = koala_pilot_erasure_receipts.organization_id
+          AND koala_pilot_manages(s.id)
+          AND m."userId" = koala_pilot_actor_user()
+          AND regexp_split_to_array(btrim(m.role), '[[:space:]]*,[[:space:]]*') && ARRAY['owner', 'admin']
+      )
+    )
+  );
+-- No FORCE RLS and only a FOR SELECT policy: rakazo_app cannot INSERT/UPDATE/DELETE even with
+-- app_rls_bypass(), while the NOSUPERUSER table owner writes receipts via SECURITY DEFINER.
 GRANT SELECT ON koala_pilot_erasure_receipts TO rakazo_app;
 
 CREATE FUNCTION koala_pilot_erase_person_in_space(
@@ -198,9 +219,34 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION koala_pilot_on_space_member_insert() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  IF NEW.id LIKE 'default-space-member:%' THEN
+    PERFORM pg_catalog.set_config(
+      'koala.provisional_space_members',
+      COALESCE(NULLIF(pg_catalog.current_setting('koala.provisional_space_members', true), ''), '|') || NEW.id || '|',
+      true
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER koala_pilot_space_member_provisional
+AFTER INSERT ON public.space_members
+FOR EACH ROW EXECUTE FUNCTION koala_pilot_on_space_member_insert();
+
 CREATE FUNCTION koala_pilot_on_space_member_delete() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 BEGIN
+  IF OLD.id LIKE 'default-space-member:%'
+    AND position(
+      '|' || OLD.id || '|'
+      IN COALESCE(pg_catalog.current_setting('koala.provisional_space_members', true), '')
+    ) > 0 THEN
+    RETURN OLD;
+  END IF;
   IF EXISTS (SELECT 1 FROM public."user" u WHERE u.id = OLD."userId") THEN
     PERFORM public.koala_pilot_erase_person_in_space(OLD."spaceId", OLD."userId", NULL, true);
   ELSE
@@ -243,7 +289,15 @@ BEGIN
       UNION
       SELECT space_id FROM public.koala_pilot_projects WHERE creator_id = OLD.id
       UNION
+      SELECT p.space_id FROM public.koala_pilot_project_people pp
+      JOIN public.koala_pilot_projects p ON p.id = pp.project_id
+      WHERE pp.user_id = OLD.id
+      UNION
       SELECT space_id FROM public.koala_pilot_chats WHERE creator_id = OLD.id
+      UNION
+      SELECT c.space_id FROM public.koala_pilot_chat_people cp
+      JOIN public.koala_pilot_chats c ON c.id = cp.chat_id
+      WHERE cp.user_id = OLD.id
       UNION
       SELECT c.space_id FROM public.koala_pilot_chat_invites i
       JOIN public.koala_pilot_chats c ON c.id = i.chat_id
@@ -278,6 +332,7 @@ FOR EACH ROW EXECUTE FUNCTION koala_pilot_on_user_delete();
 
 REVOKE ALL ON FUNCTION
   koala_pilot_erase_person_in_space(text, text, text, boolean),
+  koala_pilot_on_space_member_insert(),
   koala_pilot_on_space_member_delete(),
   koala_pilot_on_user_delete()
 FROM PUBLIC;

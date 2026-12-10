@@ -46,7 +46,6 @@ import {
   runModelChoice,
   UNKNOWN_PROVIDER_MODEL,
 } from "../../models/model-selection.js";
-import { loadPurchaseRedactions } from "../../payments/purchase-service.js";
 import {
   mergeConnectedPlugins,
   needsLivePluginSync,
@@ -55,12 +54,7 @@ import {
 import { routineRunUsesOwnerComputer } from "../../routines/routine-owner-computer.js";
 import { LEGACY_HISTORY_WINDOW_SIZE } from "../../runtime/context/history-compaction.js";
 import { restoreComputerModels } from "../../runtime/pi/tools/pi-runtime-computer-mode.js";
-import {
-  loadCommandVariables,
-  loadLoginPasswordRedactions,
-  loadRunCodeRedactions,
-  loadRunLoginRedactions,
-} from "../../secrets/bot-secrets.js";
+import { loadRunSecretRedactions } from "../../secrets/run-secret-redactions.js";
 import { listAgentSkillRecords } from "../../tools/skill-tools.js";
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { PausedTurnModelUnlistedError } from "../lifecycle/run-lifecycle.js";
@@ -233,11 +227,7 @@ export async function loadRunRecords(
     configuredMemory,
     savedSkills,
     agentSkills,
-    { env: initialBotCommandEnvironment, redactions: commandRedactions },
-    savedLoginPasswordRedactions,
-    purchaseRedactions,
-    runLoginRedactions,
-    runCodeRedactions,
+    { commandEnvironment: initialBotCommandEnvironment, redactions: loadedSecretRedactions },
   ] = await Promise.all([
     deps.prisma.bot
       .findUniqueOrThrow({
@@ -316,11 +306,7 @@ export async function loadRunRecords(
       spaceId: run.spaceId,
       userId: run.userId,
     }),
-    loadCommandVariables(deps.prisma, deps.secretStore, run),
-    loadLoginPasswordRedactions(deps.prisma, deps.secretStore, run),
-    deps.paymentWallet ? loadPurchaseRedactions(deps, run) : [],
-    loadRunLoginRedactions(deps.prisma, deps.secretStore, run, run.id),
-    loadRunCodeRedactions(deps.prisma, deps.secretStore, run, run.id),
+    loadRunSecretRedactions(deps, run),
   ]);
   // Team chat reaches people besides the owner, so their runs get a group channel's limits.
   const conversationThread = origin?.thread ?? thread;
@@ -350,11 +336,11 @@ export async function loadRunRecords(
     nonOwnerChat: nonOwnerChatRun,
   });
   const effectiveLabs = resolveLabs(ownerLabs, deps.deploymentLabs);
-  const ticketBoardEnabled = hasLab(effectiveLabs, "board");
+  const spaceInsider = await pilotWorkspaceInsider(deps.prisma, conversationRun);
+  const ticketBoardEnabled = hasLab(effectiveLabs, "board") && spaceInsider;
   const calendarLab = pilotWorkspaceAppEnabled("calendar") && hasLab(effectiveLabs, "calendar");
   const collectionsLab =
     pilotWorkspaceAppEnabled("collections") && hasLab(effectiveLabs, "collections");
-  const spaceInsider = await pilotWorkspaceInsider(deps.prisma, conversationRun);
   const sharedAppsAllowed = !nonOwnerChatRun && spaceInsider;
   const calendarEnabled = calendarLab && sharedAppsAllowed;
   const collectionsEnabled = collectionsLab && sharedAppsAllowed;
@@ -369,18 +355,10 @@ export async function loadRunRecords(
         )?.seq ??
         conversationThread.nextMessageSeq)
       : conversationThread.nextMessageSeq;
-  // Encoded forms too: read_file redacts with these values before any shell command runs.
-  // Read here only to hide the values and to tell the model the variables' names: no
-  // command has them yet, so nothing is recorded as used until the shell tool sends one.
-  runSecrets.push(...commandRedactions);
-  // A login filled in an earlier run may still be on its page, and anything this run reads
-  // or is given may contain it, so every run hides its saved passwords before the model runs.
-  runSecrets.push(
-    ...savedLoginPasswordRedactions,
-    ...purchaseRedactions,
-    ...runLoginRedactions,
-    ...runCodeRedactions,
-  );
+  // Encoded forms too: read_file redacts with these values before any shell command runs, and a
+  // login filled in an earlier run may still be on its page, so every run hides its saved secrets
+  // before the model runs without recording command variables as used until the shell sends one.
+  runSecrets.push(...loadedSecretRedactions);
   const agentEnvironmentInstruction = formatAgentEnvironmentInstruction(
     initialBotCommandEnvironment,
   );

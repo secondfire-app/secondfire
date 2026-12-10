@@ -32,12 +32,12 @@ export function mountPilotMemory(
   const rawParticipant = chatRequest(deps, true);
   const member = (handler: (c: Context, actor: ChatActor) => Promise<Response>) =>
     rawMember(async (c, actor) => {
-      if (!(await pilotKoalaMemoryEnabled(prisma, actor.spaceId))) found(undefined);
+      if (!(await pilotKoalaMemoryEnabled())) found(undefined);
       return handler(c, actor);
     });
   const participant = (handler: (c: Context, actor: ChatActor) => Promise<Response>) =>
     rawParticipant(async (c, actor) => {
-      if (!(await pilotKoalaMemoryEnabled(prisma, actor.spaceId))) found(undefined);
+      if (!(await pilotKoalaMemoryEnabled())) found(undefined);
       return handler(c, actor);
     });
 
