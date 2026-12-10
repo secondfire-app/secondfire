@@ -3,6 +3,7 @@ import { Button, Input } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
+import { KoalaComputerDefaults } from "../../components/computers/KoalaComputerDefaults";
 import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
 import { SpaceMembersSettings } from "../../components/spaces/SpaceMembersSettings";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
@@ -19,6 +20,7 @@ import { SpaceSettingOverrides } from "./SpaceSettingOverrides";
  */
 export function SpaceSettingsPanel({
   space,
+  computerSettingsEnabled = false,
   lone = false,
   onRename,
   onDelete,
@@ -28,6 +30,7 @@ export function SpaceSettingsPanel({
   onUpgrade,
 }: {
   space: SettingsSpace;
+  computerSettingsEnabled?: boolean;
   /** The only Space follows the account, so its overrides show only once one was customized. */
   lone?: boolean;
   onRename: (name: string, client: RpcClient) => Promise<void>;
@@ -110,6 +113,7 @@ export function SpaceSettingsPanel({
       ) : null}
       <SpaceMembersSettings space={space} onLeft={onLeft} />
       <SpacePolicySettings spaceId={space.id} />
+      {computerSettingsEnabled ? <KoalaComputerDefaults scope="space" /> : null}
       <SpaceSettingOverrides
         hideUntilCustomized={lone}
         onUpgrade={onUpgrade}

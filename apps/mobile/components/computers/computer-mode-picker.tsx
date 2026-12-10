@@ -4,6 +4,7 @@ import { BOT_COMPUTER_MODES } from "@rakazo/contracts";
 import { Text, View } from "react-native";
 import { native, useMobileTokens } from "../../lib/native/native";
 import { NativeSegmentedControl } from "../native/native-segmented-control";
+import { useConfirmComputerModeSwitch } from "./koala-computer-defaults";
 
 export function ComputerModePicker({
   value,
@@ -18,6 +19,7 @@ export function ComputerModePicker({
 }) {
   const { t } = useLingui();
   const tokens = useMobileTokens();
+  const confirmChange = useConfirmComputerModeSwitch(value, onChange);
   return (
     <View
       style={
@@ -40,7 +42,7 @@ export function ComputerModePicker({
       <NativeSegmentedControl
         accessibilityLabel={t`Computer`}
         disabled={disabled}
-        onChange={onChange}
+        onChange={confirmChange}
         options={BOT_COMPUTER_MODES.map((value) => ({
           value,
           label: value === "team" ? t`Team` : t`Private`,

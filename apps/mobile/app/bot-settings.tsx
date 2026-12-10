@@ -16,6 +16,7 @@ import {
   DEFAULT_BOT_AVATAR_COLOR,
   MODEL_SEARCH_THRESHOLD,
 } from "@rakazo/core";
+import { computerModeSwitchNotice } from "@rakazo/i18n/koala-computer-defaults";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import { typeScale } from "@rakazo/ui-tokens";
@@ -645,6 +646,9 @@ function BotSettings() {
             <SettingsGroup>
               <SettingsSwitch
                 label={t`Own computer`}
+                detail={
+                  bot && computerMode !== bot.computerMode ? computerModeSwitchNotice() : undefined
+                }
                 value={computerMode === "dedicated"}
                 onChange={(value) => setComputerMode(value ? "dedicated" : "team")}
               />

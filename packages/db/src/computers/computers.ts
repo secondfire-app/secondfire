@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import { memberComputerCleanupJob } from "@rakazo/adapter-kit";
 import type { ComputerMode } from "@rakazo/contracts";
-import { ComputerModeSchema } from "@rakazo/contracts";
+import { COMPUTER_LIMIT_REACHED, ComputerModeSchema } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
@@ -271,7 +271,7 @@ export function newComputerKind(envKind: string, computerHost: string | null | u
 
 export class ComputerLimitError extends ClientError {
   constructor(limit: number) {
-    super("BAD_REQUEST", `User computer limit (${limit}) reached`);
+    super("BAD_REQUEST", `User computer limit (${limit}) reached`, COMPUTER_LIMIT_REACHED);
     this.name = "ComputerLimitError";
   }
 }
@@ -456,11 +456,13 @@ async function ensureComputerRecordWithQuota(
   scopeKey: string,
 ) {
   await lockUserForComputerQuota(tx, input.userId);
-  // Only a new row consumes quota: the upsert below reuses the user's team
-  // computer on every bot they create in that space, and reusing it with the count
-  // already at the cap would wrongly refuse a second bot on a shared computer.
+  // A row still used by a live bot already counts. An idle row (such as a bot's
+  // previous private computer) consumes quota again when the next bot links to it.
   const existing = await tx.computer.findUnique({
-    where: { scopeKey },
+    where: {
+      scopeKey,
+      ...(input.mode !== "member" ? { bots: { some: { archivedAt: null } } } : {}),
+    },
     select: { id: true },
   });
   if (!existing) {

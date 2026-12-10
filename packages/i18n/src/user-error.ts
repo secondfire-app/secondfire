@@ -15,6 +15,7 @@ import {
   MODEL_IMAGE_INPUT_UNKNOWN,
   userErrorMessage,
 } from "@rakazo/core";
+import { computerChoiceErrorText } from "./koala-computer-defaults.js";
 
 /** Text for a failure: human messages pass through; network and implementation detail become copy. */
 export function errorText(error: unknown, fallback = t`Something went wrong. Try again.`): string {
@@ -35,6 +36,7 @@ export function errorText(error: unknown, fallback = t`Something went wrong. Try
   if (errorCode(error) === MCP_OAUTH_CLIENT_REQUIRED) return t`Needs an OAuth client ID`;
   if (errorCode(error) === COMPUTER_RUNNING_ERROR) return t`Stop the computer first.`;
   return (
+    computerChoiceErrorText(error) ??
     voiceAccountErrorText(error) ??
     userErrorMessage(error, { fallback, offline: t`Could not reach the server` })
   );

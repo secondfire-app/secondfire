@@ -3956,6 +3956,8 @@ msgstr "Context limit"
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
+#: apps/mobile/components/computers/koala-computer-defaults.tsx
+#: apps/web/src/pages/shell/bots/koala-computer-mode-switch.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Continue"
 msgstr "Continue"
@@ -10582,7 +10584,7 @@ msgid "Output"
 msgstr "Output"
 
 #: apps/mobile/app/bot-settings.tsx
-#: apps/web/src/pages/shell/bots/bot-panel.tsx
+#: apps/web/src/pages/shell/bots/koala-computer-mode-switch.tsx
 msgid "Own computer"
 msgstr "Own computer"
 
@@ -11159,6 +11161,7 @@ msgstr "Privacy policy"
 
 #: apps/mobile/components/computers/computer-mode-picker.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
+#: packages/i18n/src/koala-computer-defaults.ts
 msgid "Private"
 msgstr "Private"
 
@@ -16277,3 +16280,41 @@ msgstr "Zero data retention"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "ZIP or postal code"
+
+#: apps/mobile/components/computers/koala-computer-defaults.tsx
+#: apps/web/src/components/computers/KoalaComputerDefaults.tsx
+msgid "Computer for new bots"
+msgstr "Computer for new bots"
+
+#: packages/i18n/src/koala-computer-defaults.ts
+msgid "Files on the team computer stay there. Switching computers does not move files."
+msgstr "Files on the team computer stay there. Switching computers does not move files."
+
+#: packages/i18n/src/koala-computer-defaults.ts
+msgid "Guests cannot change which computer a bot uses."
+msgstr "Guests cannot change which computer a bot uses."
+
+#: packages/i18n/src/koala-computer-defaults.ts
+msgid "Organization ({inherited})"
+msgstr "Organization ({inherited})"
+
+#: packages/i18n/src/koala-computer-defaults.ts
+msgid "Private per bot"
+msgstr "Private per bot"
+
+#: packages/i18n/src/koala-computer-defaults.ts
+msgid "Server ({inherited})"
+msgstr "Server ({inherited})"
+
+#: apps/mobile/components/computers/koala-computer-defaults.tsx
+#: apps/web/src/pages/shell/bots/koala-computer-mode-switch.tsx
+msgid "Switch computer"
+msgstr "Switch computer"
+
+#: packages/i18n/src/koala-computer-defaults.ts
+msgid "Team computer"
+msgstr "Team computer"
+
+#: packages/i18n/src/koala-computer-defaults.ts
+msgid "The account has reached its computer limit. Use an existing team computer or free up a computer and try again."
+msgstr "The account has reached its computer limit. Use an existing team computer or free up a computer and try again."

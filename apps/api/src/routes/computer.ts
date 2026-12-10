@@ -78,6 +78,7 @@ import {
   withViewOnly,
 } from "../computers/computer-control.js";
 import { scrollPoint } from "../computers/computer-input.js";
+import { koalaComputerDefaultRoutes } from "../computers/koala-computer-default-routes.js";
 import type { RouterContext } from "./context.js";
 import { computerContext } from "./shared.js";
 
@@ -135,6 +136,7 @@ export function computerRoutes(ctx: RouterContext) {
   const computerBot = (actor: Actor, botId: string) =>
     getComputerBot(deps, actor, botId, { create: true });
   return {
+    computerDefaults: koalaComputerDefaultRoutes(ctx),
     computer: {
       status: authed.computer.status.handler(async ({ context, input }) =>
         computerStatus(deps, context.actor, input.botId),

@@ -21,6 +21,7 @@ import {
   resolveGrokBotGroups,
   restoreGrokBotGroups,
 } from "@rakazo/core";
+import { computerChoiceErrorText } from "@rakazo/i18n/koala-computer-defaults";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";
@@ -190,7 +191,6 @@ export default function AgentImportScreen() {
         skillFiles: {},
         name: request.name,
         description: request.description,
-        computerMode: "team",
         selection: request.selection,
       }),
     onSaved: (created, request) => {
@@ -310,7 +310,9 @@ export default function AgentImportScreen() {
             row.id,
             result.error === AGENT_IMPORT_NOT_FOUND
               ? grokExportErrorText("not_export")
-              : (grokImportArchiveErrorText(result) ?? result.error),
+              : (computerChoiceErrorText(result.data) ??
+                  grokImportArchiveErrorText(result) ??
+                  result.error),
           );
         }
       });

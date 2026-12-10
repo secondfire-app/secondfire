@@ -569,13 +569,21 @@ describe("BotSettings model autosave", () => {
     expect(onSave).toHaveBeenCalledTimes(2);
   });
 
-  it("saves Own computer at once and puts back a refused change", async () => {
+  it("warns before saving Own computer and puts back a refused change", async () => {
     await render();
     const toggle = () => container.querySelector<HTMLButtonElement>('button[id$="-own-computer"]')!;
+    const confirm = () =>
+      document.querySelector<HTMLButtonElement>('[data-slot="alert-dialog-action"]')!;
     await act(async () => toggle().click());
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
+      "Files on the team computer stay there.",
+    );
+    expect(onSave).not.toHaveBeenCalled();
+    await act(async () => confirm().click());
     expect(onSave.mock.lastCall?.[0]).toMatchObject({ computerMode: "dedicated" });
     onSave.mockRejectedValueOnce(new Error("offline"));
     await act(async () => toggle().click());
+    await act(async () => confirm().click());
     expect(onSave.mock.lastCall?.[0]).toMatchObject({ computerMode: "team" });
     expect(toggle().getAttribute("aria-checked")).toBe("true");
   });

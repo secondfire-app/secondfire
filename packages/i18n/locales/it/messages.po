@@ -3964,6 +3964,8 @@ msgstr "Limite di contesto"
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
+#: apps/mobile/components/computers/koala-computer-defaults.tsx
+#: apps/web/src/pages/shell/bots/koala-computer-mode-switch.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Continue"
 msgstr "Continua"
@@ -10616,7 +10618,7 @@ msgid "Output"
 msgstr "Output"
 
 #: apps/mobile/app/bot-settings.tsx
-#: apps/web/src/pages/shell/bots/bot-panel.tsx
+#: apps/web/src/pages/shell/bots/koala-computer-mode-switch.tsx
 msgid "Own computer"
 msgstr "Proprio computer"
 
@@ -11193,6 +11195,7 @@ msgstr "Informativa sulla privacy"
 
 #: apps/mobile/components/computers/computer-mode-picker.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
+#: packages/i18n/src/koala-computer-defaults.ts
 msgid "Private"
 msgstr "Privato"
 
@@ -17191,3 +17194,41 @@ msgstr "Il provider del modello ha rifiutato la richiesta perché è troppo gran
 #: packages/i18n/src/run-error.ts
 msgid "This request is too large for the model. Send less content or choose a model with a larger context window."
 msgstr "Questa richiesta è troppo grande per il modello. Invia meno contenuto oppure scegli un modello con una finestra di contesto più ampia."
+
+#: apps/mobile/components/computers/koala-computer-defaults.tsx
+#: apps/web/src/components/computers/KoalaComputerDefaults.tsx
+msgid "Computer for new bots"
+msgstr "Computer dei bot nuovi"
+
+#: packages/i18n/src/koala-computer-defaults.ts
+msgid "Files on the team computer stay there. Switching computers does not move files."
+msgstr "I file sul computer di squadra restano lì. Cambiare computer non trasferisce i file."
+
+#: packages/i18n/src/koala-computer-defaults.ts
+msgid "Guests cannot change which computer a bot uses."
+msgstr "Gli ospiti non possono cambiare il computer di un bot."
+
+#: packages/i18n/src/koala-computer-defaults.ts
+msgid "Organization ({inherited})"
+msgstr "Dall’organizzazione ({inherited})"
+
+#: packages/i18n/src/koala-computer-defaults.ts
+msgid "Private per bot"
+msgstr "Privato per ogni bot"
+
+#: packages/i18n/src/koala-computer-defaults.ts
+msgid "Server ({inherited})"
+msgstr "Dal server ({inherited})"
+
+#: apps/mobile/components/computers/koala-computer-defaults.tsx
+#: apps/web/src/pages/shell/bots/koala-computer-mode-switch.tsx
+msgid "Switch computer"
+msgstr "Cambia computer"
+
+#: packages/i18n/src/koala-computer-defaults.ts
+msgid "Team computer"
+msgstr "Di squadra"
+
+#: packages/i18n/src/koala-computer-defaults.ts
+msgid "The account has reached its computer limit. Use an existing team computer or free up a computer and try again."
+msgstr "L’account ha raggiunto il limite di computer. Usa un computer di squadra esistente oppure libera un posto e riprova."

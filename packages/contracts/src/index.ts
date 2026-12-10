@@ -51,6 +51,7 @@ export * from "./clients/server-updates.js";
 export * from "./computers/browser-egress.js";
 export * from "./computers/computer.js";
 export * from "./computers/computer-command.js";
+export * from "./computers/koala-computer-defaults.js";
 export * from "./computers/terminal.js";
 export * from "./devices/device-actions.js";
 export * from "./devices/devices-rpc.js";

@@ -62,6 +62,7 @@ vi.mock("../api/api", () => ({
   }),
 }));
 vi.mock("../api/session", () => ({ currentSessionGeneration: () => 1 }));
+vi.mock("../platform/app-foreground", () => ({ useAppForeground: () => true }));
 vi.mock("expo-router", () => ({
   useFocusEffect: (effect: () => undefined | (() => void)) =>
     useEffect(effect, [effect, state.focusCount]),
@@ -170,6 +171,7 @@ beforeEach(async () => {
     .mockReset()
     .mockImplementation(async (proc: string, input?: Record<string, unknown>) => {
       if (proc === "spaceSettings/overrides") return state.overrides;
+      if (proc === "computerDefaults/get") return null;
       if (proc === "spaceSettings/setOverride") {
         const setting = input!.setting as string;
         state.overrides = input!.enabled
@@ -399,8 +401,14 @@ it("offers a retry when the overrides fail to load, then enables the switches", 
   // A first open: nothing loaded yet.
   queryClient.clear();
   root = createRoot(container);
-  state.rpc.mockImplementationOnce(async () => {
-    throw new Error("offline");
+  const normal = state.rpc.getMockImplementation()!;
+  let first = true;
+  state.rpc.mockImplementation(async (proc: string, input?: Record<string, unknown>) => {
+    if (proc === "spaceSettings/overrides" && first) {
+      first = false;
+      throw new Error("offline");
+    }
+    return normal(proc, input);
   });
   await render();
   expect(container.textContent).toContain("Something went wrong. Try again.");

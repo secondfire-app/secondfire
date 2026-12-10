@@ -450,7 +450,6 @@ export async function createImportedBots<PreparedKey>(
           digest: requestDigest({ files, ...(workspaceFiles?.length ? { workspaceFiles } : {}) }),
           name: name.data,
           description: plan.suggestedDescription.trim().slice(0, BOT_DESCRIPTION_MAX_LENGTH),
-          computerMode: "team",
           selection: agentImportSelection(plan, {
             unchecked,
             destinations: {},
@@ -466,7 +465,12 @@ export async function createImportedBots<PreparedKey>(
       const refusal =
         error instanceof ClientError || (error instanceof ORPCError && error.status < 500);
       if (!refusal) throw error;
-      const data = error instanceof ORPCError && isRecord(error.data) ? error.data : undefined;
+      const data =
+        error instanceof ClientError
+          ? { code: error.code }
+          : error instanceof ORPCError && isRecord(error.data)
+            ? error.data
+            : undefined;
       results.push({ error: error.message, ...(data ? { data } : {}) });
     }
   }

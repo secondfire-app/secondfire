@@ -50,6 +50,7 @@ import {
 } from "./bot-settings-sections";
 import { BrowserRoutingSetting } from "./browser-routing-setting";
 import { InstructionSettings } from "./instruction-settings";
+import { KoalaComputerModeSwitch } from "./koala-computer-mode-switch";
 import { MemorySuggestionsSection } from "./memory-suggestions-section";
 
 const ScratchpadSection = lazyComponent(() =>
@@ -742,9 +743,8 @@ export function BotSettings({
                   void enqueueSave({ notifyOnFinish: checked });
                 }}
               />
-              <SwitchRow
+              <KoalaComputerModeSwitch
                 id={`${ids}-own-computer`}
-                label={<Trans>Own computer</Trans>}
                 checked={computerMode === "dedicated"}
                 disabled={saving}
                 onChange={(checked) => setComputerMode(checked ? "dedicated" : "team")}

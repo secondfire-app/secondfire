@@ -136,6 +136,7 @@ export function organizationsChanged(client = queryClient): Promise<void> {
       queryKey[1] === ORGANIZATIONS_KEY ||
       (Array.isArray(queryKey[0]) &&
         (queryKey[0].slice(-2).join(".") === "billing.status" ||
+          queryKey[0].slice(-2).join(".") === "computerDefaults.get" ||
           [
             "organizations.vault.settings",
             "models.organizationConnections.available",

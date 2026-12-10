@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ComputerSizeRow, computerSizeRead } from "../../components/computers/computer-size-row";
+import { KoalaComputerDefaults } from "../../components/computers/koala-computer-defaults";
 import { NativeActionButton } from "../../components/native/native-action-button";
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
 import { listUserDevices, removeUserDevice } from "../../lib/account/user-devices";
@@ -82,6 +83,7 @@ export default function ComputersSettings() {
         {!devices && !error ? (
           <ActivityIndicator color={native.secondaryLabel} accessibilityLabel={t`Loading…`} />
         ) : null}
+        <KoalaComputerDefaults scope="organization" />
         {cloud ? (
           <SettingsGroup>
             <ComputerSizeRow target={ACCOUNT_SETTINGS} setting={cloud} />
