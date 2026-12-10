@@ -4,18 +4,62 @@ description: "Ogni decisione dell'owner che riguarda Koala Manager: data, parole
 tags:
   - koala-manager
   - decisioni
-updated_at: 2026-12-08T11:55:00Z
+updated_at: 2026-12-09T03:10:00Z
 ---
 # Decisioni
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
+
+## 10/12/2026 — Human7 scartato; il nome resta da trovare
+
+- Come è registrato nella memoria del bot: dopo la ricerca sui nomi con «Human» l'owner ha scartato Human7 («7 giorni su 7»). Per il Koala nuovo serve un altro nome; nome e aspetto si decidono più avanti.
+- Fonte: memoria del bot Koala Team, 10/12/2026; voce 261 del bot, chiusa il 9/12. La rilettura di un'altra famiglia aveva trovato il marchio HUMAN protetto anche in UE, un marchio UE Human37 a una cifra di distanza e un possibile contrasto con l'articolo 50 dell'AI Act (chi parla con un bot deve sapere che non è una persona). In questa verifica non ci sono le parole dell'owner.
+- Cambia: nessun nome nuovo. Già il 9/12 l'owner aveva fermato i quattro giri di nomi con «Ark» e con i numeri: «ancora niente stoppa la ricerca intanto faccio una ricerca da solo» (voce 242 del bot). I rapporti restano negli artefatti, cartella `nome-ark`.
+
+## 10/12/2026 — Le prove nel browser le fa il bot, da solo
+
+- Come è registrato: per le prove del Koala nuovo nel browser l'owner apre la pagina su Brave con Claude. Verifiche e prove le fa il bot in autonomia, senza guidarlo passo per passo.
+- Fonte: memoria del bot, 10/12/2026. Il 9/12 il bot ha già eseguito così le prove 1-14 della guida sul server di prova (voce 222).
+- Cambia: all'owner arriva l'esito delle prove, non la lista dei clic.
+
+## 09/12/2026 — Memoria di Koala Team: base come l'originale, Arkbrain come memoria esterna
+
+- Parole dell'owner, risposte alle cinque domande della voce 255 del bot, 9/12/2026: «Sì (A)» (Riservato leggibile solo se il modello e le sue riserve girano sul server dell'azienda); «Sì, nascondi (A)» (senza Arkbrain solo gli appunti dei bot, pagina Memoria nascosta); «Sì, restano (A)» (chi lascia l'azienda: fogli e regole che ha scritto restano senza il suo nome); «Sì (A)» (ospite: il bot risponde senza leggere né cambiare gli appunti dello spazio); «Sì, rispondono e avvisano (A)» (Arkbrain spento: i bot rispondono e avvisano, la memoria resta ferma).
+- Prima, lo stesso giorno, come è registrato nella memoria del bot: la memoria di base funziona come nell'originale, con lo schema organizzazione, spazi, più utenti; Koala Team deve poter lavorare tutto con Arkbrain come memoria; i due prodotti restano separati e Koala parla con Arkbrain solo tramite il collegamento.
+- Fonte: voce 255 del bot (chiusa il 9/12) e voce 260, che porta la costruzione. Il disegno sta negli artefatti, `memoria-arkbrain/2026-12-09-disegno-koala-con-arkbrain.md`. Sulla voce 262 di Arkbrain l'owner ha approvato il suo passo 1 con undici punti di contratto; chi esce lascia anche i ricordi delle chat condivise, senza autore.
+- Cambia: un interruttore per azienda. Con Arkbrain acceso tutta la memoria (note dei bot, fogli, regole) va in Arkbrain; chat, allegati e pratiche restano in Koala. Il passo 2 (memoria senza Arkbrain) è costruito sul Mac, ramo `koala-nuovo/unione-2`, testa `83c2e1970c`, non ancora sul server. I passi 3 e 4 aspettano le consegne di Arkbrain. Vedi [Koala nuovo](./koala-nuovo.md).
+
+## 09/12/2026 — Il Koala nuovo segue sempre l'ultima versione dell'originale
+
+- Come è registrato nella memoria del bot: il Koala nuovo va tenuto all'ultima versione dell'originale. Gli aggiornamenti li unisce il bot con i worker sul ramo `koala-nuovo/unione-2`, senza aspettare un sì; le novità si raccontano all'owner in chat. L'installazione sul server resta un suo sì.
+- Fonte: memoria del bot, 9/12/2026; automazione «Aggiornamento del Koala nuovo dall originale», ogni notte alle 00:30. Il 9/12 l'owner ha anche chiesto di anticipare l'unione della v0.23.0 (voce 222).
+- Cambia: l'unione non è più una decisione per volta. Sostituisce, per il Koala nuovo, il registro di [aggiornamenti dal Rakazo ufficiale](./aggiornamenti-rakazo.md), che resta come storia.
+
+## 09/12/2026 — Nome e aspetto dopo, adesso solo funzionalità
+
+- Come è registrato: nome e aspetto del Koala nuovo si decidono più avanti; ora si lavora solo sulle funzionalità.
+- Fonte: memoria del bot, 9/12/2026; voce 222 del bot. L'owner ha poi risposto «Sì, correggi» alla correzione dei soli difetti di funzionamento trovati nelle prove del 9/12.
+- Cambia: i difetti che toccano nome e aspetto (riquadro e link verso l'originale, aspetto dei bot) restano fuori dalle correzioni.
+
+## 09/12/2026 — Server di prova a `480d5139cb` e tunnel su http2
+
+- Parole dell'owner, voce 222 del bot, 9/12/2026: «Sì, prova» (tunnel del Koala con il protocollo http2); «Sì, dopo le cinque correzioni» (installare sul server il Koala nuovo aggiornato).
+- Fonte: voce 222 del bot, rapporti del bot Server del 9/12. Alle 17:22 il tunnel è passato da QUIC a http2: richieste ferme fino a 30 secondi sparite, mediana 0,2 secondi. Alle 20:32 il server è passato a `480d5139cb` (originale v0.23.0 e correzioni della prova a mano), migrazioni da 424 a 432, copia di sicurezza provata.
+- Cambia: sul server c'è `480d5139cb`. Mail, Calendar e Collections, le app nuove dell'originale, sono spente dalla configurazione. Il ritorno indietro va a `d5c12daf2a` e chiede anche il ripristino del database.
+
+## 08/12/2026 — Voce nel browser accesa, dettatura solo sul dispositivo nelle chat Riservate, lettura con la voce del browser
+
+- Parole dell'owner, risposte alle domande della voce del bot «Guida per provare il Koala nuovo», 8/12/2026: «Sì, aggiorna» (server di prova alla versione nuova, con copia di sicurezza prima); «Sì, accendilo» (microfono per dettare nel browser, con la cornetta delle chiamate); «Sì, solo sul dispositivo» (dettatura nelle chat Riservate); «Sì, aggiungila» (lettura ad alta voce nel browser senza fornitore, pezzo nostro). Poi «Sì, aggiorna» per installare la voce nuova sul server.
+- Fonte: voce 226 del bot, 8/12/2026. Applicata nei commit `8e0a9c5c05`, `12239336f7` e `d5c12daf2a` del ramo `koala-nuovo/unione-2`, scritti da Codex e riletti due volte da Claude. Sul server dall'8/12 alle 17:23, verificata dal bot Server.
+- Cambia: nel browser compaiono microfono e cornetta (`PHONE_CALLS_ENABLED` acceso). Nelle chat Riservate, o non ancora classificate, dettatura e chiamata al bot usano solo il riconoscimento del dispositivo, su telefono, browser e app per computer. Senza fornitore, «Leggi ad alta voce» usa la voce del browser; nelle chat Riservate solo voci locali. Limite scritto nelle guide: con il microfono già aperto quando la chat diventa Riservata, la frase in corso può uscire.
+- Tocca: 08/12/2026, «La voce del telefono resta accesa». La voce dei fornitori resta spenta.
 
 ## 08/12/2026 — Strada A: l'originale nel codice, le nostre regole sopra, il resto spento dalla configurazione
 
 - Come è registrato nella memoria del bot: il Koala nuovo è l'originale all'ultima versione, con le funzioni accese nel codice, più le personalizzazioni nostre (livelli, modelli concessi, ospite, commercialista). Niente blocchi nel codice. Ogni funzione si accende o si spegne dalle impostazioni dell'installazione. Sul server restano spente finché l'owner non sceglie fornitori e costi.
 - Fonte: memoria del bot Koala Team, 8/12/2026. Verificata in `docs/koala-nuovo/rapporto-strada-a.md` e in `apps/koala-pilot/deployment.sh` sul ramo `koala-nuovo/unione-2` (`da41288bcb`): il preset spegne messaggistica, computer, telefonate e gli altri collegamenti esterni, senza togliere i percorsi dal codice. In questa verifica non c'è il messaggio originale, quindi qui non c'è una citazione lettera per lettera.
 - Cambia: si corregge il lavoro dei gruppi del 7/12, che aveva spento nel codice connessioni personali, computer, agenti ospitati, MCP, voce e telefonate. Sul server la scelta dei fornitori resta dell'owner.
-- Tocca: 05/12/2026, «Funzione originale degli agenti, anche con l'abbonamento del cliente»; 02/12/2026, «modelli collegati solo dall'azienda». Il titolare può ancora spegnere abbonamenti e chiavi personali per tutta l'azienda. Applicata nel codice del ramo, non ancora nella nota di installazione delle 09:00 (`db7147f011`). Vedi [Koala nuovo](./koala-nuovo.md).
+- Tocca: 05/12/2026, «Funzione originale degli agenti, anche con l'abbonamento del cliente»; 02/12/2026, «modelli collegati solo dall'azienda». Il titolare può ancora spegnere abbonamenti e chiavi personali per tutta l'azienda. Applicata nel codice del ramo e, dall'8/12 sera, sul server di prova (`d5c12daf2a`, aggiornamento approvato dall'owner). Vedi [Koala nuovo](./koala-nuovo.md).
 
 ## 08/12/2026 — La voce del telefono resta accesa
 
