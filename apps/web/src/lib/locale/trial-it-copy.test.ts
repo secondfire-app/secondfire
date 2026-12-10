@@ -36,6 +36,10 @@ it("translates shared memory labels into Italian", () => {
   );
   expect(t`Main memory`).toBe("Memoria principale");
   expect(t`Archived bots`).toBe("Bot archiviati");
+  expect(t`Open Rakazo`).toBe("Apri Koala Team");
+  expect(t`Not reviewed by Rakazo. Review the source before adding.`).toBe(
+    "Non verificato da Koala Team. Controlla la fonte prima di aggiungerla.",
+  );
   const plural = Object.entries(messages).find(([, value]) => {
     const text = JSON.stringify(value);
     return text.includes('"plural"') && text.includes('" memoria"');
