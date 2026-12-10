@@ -30,6 +30,7 @@ import { createUserDeviceAccess, deviceName } from "./devices/user-device.js";
 import { confirmBrowserEgress, registerUserDeviceIpc } from "./devices/user-device-ipc.js";
 import { createLocaleHandler, errorDetail, startDesktopLocale, t, withDetail } from "./i18n.js";
 import { handleIpc } from "./ipc/ipc.js";
+import * as koalaDesktop from "./koala-desktop.js"; // KOALA: distribution
 import { registerPageApps } from "./page-apps/page-apps-ipc.js";
 import { installServerHeaders } from "./setup/server-request-headers.js";
 import {
@@ -160,8 +161,7 @@ const updaterEnvironment = {
   // A `--dir` build has no update feed to read.
   packaged: app.isPackaged && existsSync(path.join(process.resourcesPath, "app-update.yml")),
   version: app.getVersion(),
-  disabled: // KOALA: distribution
-    process.env.RAKAZO_DESKTOP_NO_UPDATES === "1" || process.env.RAKAZO_DISABLE_AUTO_UPDATE === "1",
+  disabled: koalaDesktop.updatesOff() || process.env.RAKAZO_DISABLE_AUTO_UPDATE === "1", // KOALA: distribution
   installedVersion: process.platform === "darwin" ? installedBundleVersion : undefined,
 };
 let hostScreen: HostScreen | undefined;
@@ -595,7 +595,7 @@ app.whenReady().then(async () => {
     () => {
       desktop.quitting = false;
     },
-    process.env.RAKAZO_DESKTOP_NO_UPDATES !== "1" && process.platform === "linux" // KOALA: distribution
+    !koalaDesktop.updatesOff() && process.platform === "linux" // KOALA: distribution
       ? (update) => verifyDownloadedLinuxUpdate(update, (url, signal) => net.fetch(url, { signal }))
       : undefined,
   );
@@ -727,7 +727,7 @@ app.whenReady().then(async () => {
     stopStackMenu.stackChanged(state.phase);
   };
   const serverBundle = // KOALA: distribution
-    process.env.RAKAZO_DESKTOP_NO_NATIVE_STACK !== "1" &&
+    !koalaDesktop.nativeStackOff() &&
     nativeStackEligible({
       platform: process.platform,
       arch: process.arch,
@@ -757,7 +757,6 @@ app.whenReady().then(async () => {
     run: runDocker,
     sleep: defaultSleep,
   };
-  const localStackDisabled = process.env.RAKAZO_DESKTOP_NO_LOCAL_STACK === "1"; // KOALA: distribution
   const stackDeps = {
     stackDir: userStackDir,
     resourceDir,
@@ -766,9 +765,7 @@ app.whenReady().then(async () => {
     run: runDocker,
     exists: existsSync,
     probe,
-    verifyAlias: localStackDisabled // KOALA: distribution
-      ? undefined
-      : stackAddressVerifier(userStackDir, sessionLoading),
+    verifyAlias: koalaDesktop.aliasVerifier(stackAddressVerifier(userStackDir, sessionLoading)), // KOALA: distribution
     randomHex,
     onState,
     // A confirmed reuse changes no phase; the menu must hear about it separately.
@@ -788,9 +785,7 @@ app.whenReady().then(async () => {
   const dockerStack = () =>
     new LocalStackController({
       ...stackDeps,
-      unavailableMessage: localStackDisabled // KOALA: distribution
-        ? t("This computer is unavailable because no local images are configured.")
-        : undefined,
+      unavailableMessage: koalaDesktop.unavailableMessage(), // KOALA: distribution
       hostComputer: desktop.hostComputer?.connection,
       platform: process.platform,
       env: process.env,
@@ -800,8 +795,8 @@ app.whenReady().then(async () => {
     const bundle = selected === "native" ? serverBundle : null;
     const moving = bundle !== null && moveAccepted(await stackFacts());
     // The stack can still run with local computer access disabled.
-    // KOALA: distribution
-    if (!localStackDisabled)
+    if (!koalaDesktop.localStackOff())
+      // KOALA: distribution
       desktop.hostComputer = await bestEffort(
         "start the desktop computer bridge",
         prepareHostComputer(userDataDir, bundle === null ? "docker" : "native", hostScreen),

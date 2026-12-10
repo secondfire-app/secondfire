@@ -802,6 +802,7 @@ Whoever installs Koala receives packages with the icons, permissions, updates an
 
 ### Koala files
 
+- `apps/desktop/src/main/koala-desktop.ts`
 - `apps/koala-pilot/assets/it.lproj/InfoPlist.strings`
 - `apps/koala-pilot/check-desktop-package.mjs`
 - `apps/koala-pilot/check-mobile-package.py`

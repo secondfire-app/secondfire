@@ -1,0 +1,17 @@
+import { t } from "./i18n.js";
+
+/** Package switches that turn off desktop services the Koala demo build does not ship. */
+export const updatesOff = () => process.env.RAKAZO_DESKTOP_NO_UPDATES === "1";
+export const nativeStackOff = () => process.env.RAKAZO_DESKTOP_NO_NATIVE_STACK === "1";
+export const localStackOff = () => process.env.RAKAZO_DESKTOP_NO_LOCAL_STACK === "1";
+
+/** Without local images no address alias can be verified, so none is checked. */
+export function aliasVerifier<T>(verify: T): T | undefined {
+  return localStackOff() ? undefined : verify;
+}
+
+export function unavailableMessage(): string | undefined {
+  return localStackOff()
+    ? t("This computer is unavailable because no local images are configured.")
+    : undefined;
+}
