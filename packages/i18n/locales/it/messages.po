@@ -17155,3 +17155,39 @@ msgstr "Vedi profilo"
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Voice calls work best with a connected voice provider in Voice settings."
 msgstr "Le chiamate vocali funzionano meglio con un provider vocale collegato nelle impostazioni Voce."
+
+#: packages/i18n/src/routine-event.ts
+msgid "{app} message"
+msgstr "Messaggio {app}"
+
+#: packages/i18n/src/approval-action.ts
+msgid "Allow every site"
+msgstr "Consenti ogni sito"
+
+#: packages/i18n/src/activity-preview.ts
+msgid "Browsing through cloud"
+msgstr "Navigazione tramite il cloud"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/activity-preview.ts
+msgid "FrKJfi"
+msgstr "Navigazione tramite il computer associato"
+
+#: packages/i18n/src/approval-action.ts
+msgid "Every site"
+msgstr "Ogni sito"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
+msgid "The model endpoint is paused. Resume it with your provider or choose another model."
+msgstr "L’endpoint del modello è in pausa. Riattivalo dal provider oppure scegli un altro modello."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
+msgid "The model provider rejected the request as too large. Send less content or choose another model."
+msgstr "Il provider del modello ha rifiutato la richiesta perché è troppo grande. Invia meno contenuto oppure scegli un altro modello."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
+msgid "This request is too large for the model. Send less content or choose a model with a larger context window."
+msgstr "Questa richiesta è troppo grande per il modello. Invia meno contenuto oppure scegli un modello con una finestra di contesto più ampia."
