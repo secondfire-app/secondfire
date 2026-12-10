@@ -21,11 +21,11 @@ import {
 } from "@rakazo/adapters";
 import type { Actor, MessageBlock } from "@rakazo/contracts";
 import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
-// KOALA: modelli-concessi
+// KOALA: model-grants
 import { ClientError, MODEL_IMAGE_INPUT_ERROR, MODEL_IMAGE_INPUT_UNKNOWN } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { appliedModelRole, findModelCredential, findModelCredentialById } from "@rakazo/db";
-// KOALA: modelli-concessi
+// KOALA: model-grants
 import { pilotRunChoice } from "@rakazo/koala-pilot/turn-choice";
 
 type ModelChoice = {
@@ -91,7 +91,7 @@ export async function assertThreadImageInput(
   });
   const provider = running ? run.modelProvider : selected.provider;
   const id = running ? run.modelId : selected.id;
-  // KOALA: modelli-concessi
+  // KOALA: model-grants
   const companyChoice = running
     ? provider === "local" && !run.modelCredentialId
     : (!provider || provider === "local") && !selected.connectionId && !selected.credential;

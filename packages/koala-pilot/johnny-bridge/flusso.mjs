@@ -1,17 +1,17 @@
-// Koala fork, Johnny (21/11/2026): il flusso dei casi del ponte non resta mezzo aperto.
-// Dopo un riavvio della sola API il collegamento restava aperto senza più dati, e il ponte se ne
-// accorgeva dopo quasi due minuti. Il server manda un battito ogni 20 secondi (HEARTBEAT_MS): se
-// per 45 secondi non arriva nulla, come per l'app (IDLE_TIMEOUT_MS), il ponte lascia il flusso e
-// si ricollega. Nessuna dipendenza.
+// Koala fork, Johnny (21/11/2026): the bridge case stream does not stay half open.
+// After an API-only restart the connection stayed open with no more data, and the bridge noticed
+// only after almost two minutes. The server sends a heartbeat every 20 seconds (HEARTBEAT_MS): if
+// nothing arrives for 45 seconds, as for the app (IDLE_TIMEOUT_MS), the bridge drops the stream
+// and reconnects. No dependencies.
 
-/** Due battiti del server più un margine. */
+/** Two server heartbeats plus a margin. */
 export const IDLE_MS = 45_000;
 
 /**
- * Ritocco del 22/11/2026: il flusso dei casi del ponte batte ogni 5 secondi e lo dice in ogni
- * battito (`everyMs`). Con tre battiti mancati il ponte lascia il flusso: 15 secondi invece di 45,
- * così dopo un riavvio dell'API si ricollega prima. Un server che non dice ogni quanto batte
- * (una versione di prima) resta a 45: con lui tre battiti da 5 lo farebbero cadere di continuo.
+ * Change of 22/11/2026: the bridge case stream beats every 5 seconds and says so on every
+ * beat (`everyMs`). After three missed beats the bridge drops the stream: 15 seconds instead of 45,
+ * so it reconnects sooner after an API restart. A server that does not say its interval
+ * (an older version) stays at 45: three 5-second beats would drop that connection continuously.
  */
 export function idleAfter(everyMs, fallback = IDLE_MS) {
   const every = Number(everyMs);
@@ -20,12 +20,12 @@ export function idleAfter(everyMs, fallback = IDLE_MS) {
 }
 
 /**
- * I pezzi di un flusso, uno alla volta. Se il server tace più di `idleMs` lancia un errore, così
- * chi legge si ricollega. Alla fine, in ogni caso, chiama `cancel` (chiude il collegamento).
+ * Stream chunks, one at a time. If the server is quiet for longer than `idleMs` it throws, so
+ * the reader reconnects. At the end, in every case, it calls `cancel` (closes the connection).
  */
 export async function* chunksOrIdle(body, idleMs = IDLE_MS, cancel = () => undefined) {
   const iterator = body[Symbol.asyncIterator]();
-  // Un numero, oppure una funzione letta a ogni pezzo: l'attesa può cambiare a flusso aperto.
+  // A number, or a function read on every chunk: the wait can change while the stream is open.
   const wait = () => {
     const value = typeof idleMs === "function" ? idleMs() : idleMs;
     return Number.isFinite(value) && value > 0 ? value : IDLE_MS;

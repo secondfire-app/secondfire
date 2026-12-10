@@ -239,7 +239,7 @@ export const IT_MESSAGES: Record<string, string> = {
   "Keep Docker": "Mantieni Docker",
   "Nothing to install.": "Nulla da installare.",
   "Your data stays on this computer.": "I tuoi dati restano su questo computer.",
-  // KOALA: traduzioni
+  // KOALA: translations
   "This computer is unavailable because no local images are configured.":
     "Questo computer non è disponibile perché non sono configurate immagini locali.",
   "Connect to a server you or your team already run.":

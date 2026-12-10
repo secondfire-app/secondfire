@@ -11,7 +11,7 @@ import {
   suggestEmailCorrection,
 } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
-// KOALA: marchio
+// KOALA: brand
 import { koalaAuthCopy, visibleKoalaAuthMode } from "@rakazo/koala-brand/auth-copy";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -69,7 +69,7 @@ const CODE_LENGTH = 6;
 
 export default function SignIn() {
   const call = useContext(CallKeyboardContext);
-  // KOALA: marchio
+  // KOALA: brand
   const { t, i18n } = useLingui();
   const koala = process.env.EXPO_PUBLIC_KOALA_PILOT === "1";
   const tokens = useMobileTokens();
@@ -80,9 +80,9 @@ export default function SignIn() {
     initialAuthMode(requestedMode),
     initialAuthFlow<PasswordResetCapabilities>,
   );
-  // KOALA: installazione
+  // KOALA: install
   const reset = authCapabilities(flow);
-  // KOALA: installazione
+  // KOALA: install
   const registrationClosed = reset?.registrationOpen === false;
   const mode = visibleKoalaAuthMode(flow.mode, registrationClosed);
   const capabilityError = flow.capabilities.status === "failed";
@@ -313,7 +313,7 @@ export default function SignIn() {
   const custom = usesCustomApiBase(apiBase);
   // Inside the card, fields take the page color: the muted fill matches the card.
   const fieldBackground = presented ? tokens.background : tokens.muted;
-  // KOALA: marchio
+  // KOALA: brand
   const copy = koala ? koalaAuthCopy(i18n.locale) : undefined;
   const signInTitle = copy?.signIn ?? t`Sign in to Rakazo`;
   const signUpTitle = copy?.signUp ?? t`Sign up for Rakazo`;
@@ -413,7 +413,7 @@ export default function SignIn() {
                     textAlign: "center",
                   }}
                 >
-                  {/* KOALA: marchio */}
+                  {/* KOALA: brand */}
                   {title}
                 </Text>
                 {chooser ? (
@@ -751,7 +751,7 @@ export default function SignIn() {
                             </Text>
                           </Pressable>
                         ) : null}
-                        {/* KOALA: installazione */}
+                        {/* KOALA: install */}
                         {mode === "in" && registrationClosed ? null : (
                           <View
                             style={{
@@ -760,17 +760,17 @@ export default function SignIn() {
                               alignItems: "center",
                               marginTop: 24,
                             }}
-                            // KOALA: installazione
+                            // KOALA: install
                           >
                             <Text style={{ color: tokens.mutedForeground, fontSize: 15 }}>
-                              {/* KOALA: installazione */}
+                              {/* KOALA: install */}
                               {mode === "in"
                                 ? t`Don’t have an account?`
                                 : mode === "up"
                                   ? t`Already have an account?`
                                   : ""}
                             </Text>
-                            {/* KOALA: installazione */}
+                            {/* KOALA: install */}
                             <Pressable
                               accessibilityRole="button"
                               hitSlop={8}

@@ -6,7 +6,7 @@ import {
   loadCurrentRunImageMessages,
   storedMessageBlocks,
 } from "@rakazo/db";
-// KOALA: livelli
+// KOALA: data-levels
 import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels";
 import { loadAgentMemory } from "../../memory/memory-context.js";
 import { latestEndedDate } from "../../memory/memory-expiry.js";
@@ -189,7 +189,7 @@ export async function loadTurnContext(
     ticketBoardEnabled,
   } = parts.records;
   // Memory, the scratchpad and tickets hold text other runs and members wrote, which a routine
-  // KOALA: livelli
+  // KOALA: data-levels
   // with its owner's computer or a guest's turn never reads.
   const savedContextHidden =
     nonOwnerChatRun || ownerComputerRoutine || parts.records.spaceInsider === false;
@@ -271,7 +271,7 @@ export async function loadTurnContext(
     semanticMemory &&
     memoryScope &&
     capabilities?.recallOnRequestOnly !== true &&
-    // KOALA: livelli
+    // KOALA: data-levels
     (compacted || recallsEachRun) &&
     !(await pilotRunHasRestrictedData(deps.prisma, { runId, threadId: thread.id }))
       ? semanticMemory.recall(

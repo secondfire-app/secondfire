@@ -1,20 +1,19 @@
-// Koala fork, Johnny (20/11/2026): il ponte sul Mac tra Koala e la chat della regia.
-// Si collega in diretta (RPC koalaJohnny/subscribe, flusso di eventi) al server di prova come
-// l'account «Johnny» e consegna ogni caso nuovo (un «@Johnny» in una chat, un agente che chiama
-// Johnny, o un passaggio alla regia) alla chat della regia con `orca terminal send`. Si riconnette da solo. Nessuna dipendenza.
+// Koala fork, Johnny (20/11/2026): the Mac bridge between Koala and the direction chat.
+// It subscribes live (RPC koalaJohnny/subscribe, server-sent events) to the trial server as the
+// "Johnny" account and delivers each new case (an "@Johnny" in a chat, an agent calling Johnny,
+// or a handoff to direction) with `orca terminal send`. It reconnects on its own. No dependencies.
 //
-//   node ponte.mjs            (di solito lo avvia launchd: vedi installa-ponte.sh)
+//   node ponte.mjs            (launchd usually starts it: see installa-ponte.sh)
 //
-// Lo stato di Johnny si vede (22/11/2026): dopo ogni consegna riuscita il ponte lo conferma al
-// server (RPC koalaJohnny/delivered, stessa sessione). Solo allora la chat del caso mostra «Johnny
-// sta lavorando». Finché questo flusso è aperto il server sa che la regia è collegata.
+// Johnny's status is visible (22/11/2026): after each successful delivery the bridge confirms it
+// to the server (RPC koalaJohnny/delivered, same session). Only then the case chat shows
+// "Johnny sta lavorando". While this stream is open the server knows direction is connected.
 //
-// Legge da ~/.koala-manager/johnny/: config.json (origin, spaceId, terminal, orca), sessione
-// (il cookie di accesso, permessi 600). Scrive: consegnati.json (casi già consegnati) e il
-// registro ponte.log (via launchd). Non stampa mai la sessione.
-// Johnny revisore (21/11/2026, sperimentale): una volta al giorno, alle 07:00 ora italiana, e quando
-// qualcuno lo chiede dall'app o da una chat, la revisione (revisione.mjs) consegna alla regia il
-// rapporto delle ultime 24 ore.
+// Reads ~/.koala-manager/johnny/: config.json (origin, spaceId, terminal, orca), sessione
+// (the access cookie, mode 600). Writes consegnati.json (cases already delivered) and
+// ponte.log (via launchd). Never prints the session.
+// Johnny reviewer (21/11/2026, experimental): once a day at 07:00 Europe/Rome, and when someone
+// asks from the app or a chat, the review (revisione.mjs) delivers the last 24 hours to direction.
 import { execFile } from "node:child_process";
 import { chmodSync, existsSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -30,11 +29,11 @@ const SPACE = String(config.spaceId);
 const TERMINAL = String(config.terminal);
 const ORCA = config.orca || "orca";
 const STATE = join(DIR, "consegnati.json");
-// Un ponte su un'altra cartella (per esempio un altro spazio) dice come rispondere dalla sua.
+// A bridge in another folder (for example another space) tells direction how to answer from that folder.
 const HOME_DIR = DIR === join(homedir(), ".koala-manager", "johnny");
 const REPLY = HOME_DIR ? "johnny-rispondi.sh" : `KOALA_JOHNNY_DIR=${DIR} johnny-rispondi.sh`;
 const NOTE = HOME_DIR ? "johnny-stato.sh" : `KOALA_JOHNNY_DIR=${DIR} johnny-stato.sh`;
-// Che cosa fa la regia con un caso: la risposta lo chiude; se serve più di un minuto, una nota.
+// What direction does with a case: a reply closes it; if it needs more than a minute, a note.
 const HOW = `rispondi con ${REPLY}; se ti serve più di un minuto scrivi subito una nota con ${NOTE}`;
 const MAX_LINE = 900;
 
@@ -64,7 +63,7 @@ function remember(id) {
   renameSync(`${STATE}.tmp`, STATE);
 }
 
-// Una riga sola, solo caratteri stampabili: il testo di una persona è un dato, mai un comando.
+// One line, printable characters only: a person's text is data, never a command.
 function clean(value, max = 200) {
   const text = [...String(value ?? "")]
     .map((char) => {
@@ -84,7 +83,7 @@ function turnPart(item) {
   return `ultimo turno fallito ${clean(item.turnRunRef, 40)}${item.turnAt ? ` (${clean(item.turnAt, 30)})` : ""}${item.turnError ? `: ${clean(item.turnError, 120)}` : ""}`;
 }
 
-// Un agente che chiama Johnny: il caso e l'avviso restano interi, il testo dell'agente si accorcia.
+// An agent calling Johnny: the case id and the warning stay whole; the agent's text is shortened.
 function agentLineFor(item) {
   const who = clean(item.requestedByName || "qualcuno", 60);
   const head = `[Johnny] da agente ${clean(item.callerName || "senza nome", 60)} (turno di ${who}) · caso ${clean(item.id, 40)}`;
@@ -101,7 +100,7 @@ function agentLineFor(item) {
   return clean(`${head} · ${clean(middle, room)} · ${tail}`, MAX_LINE);
 }
 
-// Il caso e le istruzioni per la regia restano interi: si accorcia solo quello che sta in mezzo.
+// The case id and the direction instructions stay whole; only the middle is shortened.
 function lineFor(item) {
   if (item.kind === "agent") return agentLineFor(item);
   const who = clean(item.requestedByName || "qualcuno", 60);
@@ -130,7 +129,7 @@ function sendOnce(line) {
   });
 }
 
-// Orca può essere occupata per qualche secondo: tre tentativi prima di arrendersi.
+// Orca can be busy for a few seconds: three attempts before giving up.
 async function send(line) {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -143,7 +142,7 @@ async function send(line) {
   }
 }
 
-// La conferma di consegna al server, con la sessione che il ponte ha già.
+// Confirms delivery to the server, using the session the bridge already has.
 async function confirmOnce(id) {
   const response = await fetch(`${ORIGIN}/rpc/koalaJohnny/delivered`, {
     method: "POST",
@@ -159,8 +158,8 @@ async function confirmOnce(id) {
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
 }
 
-// Tre tentativi. Se non riesce, la chat dice «non è collegato» (meglio che un indicatore finto) e
-// il ponte riprova quando il server gli ripassa il caso: a ogni ricollegamento e a ogni modifica.
+// Three attempts. If they fail, the chat says it is not connected (better than a fake indicator)
+// and the bridge retries when the server sends the case again: on each reconnect and each change.
 async function confirm(id) {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -184,12 +183,12 @@ async function deliver(item) {
     remember(item.id);
     log(`consegnato caso ${item.id} (${item.kind})`);
   } else if (item.deliveredAt) return;
-  // Consegnato alla regia, ma il server non lo sa ancora: glielo dice (anche per i casi consegnati
-  // prima di questo aggiornamento, o quando una conferma si era persa).
+  // Delivered to direction, but the server does not know yet: tell it (also for cases delivered
+  // before this update, or when a confirmation was lost).
   await confirm(clean(item.id, 64));
 }
 
-// Flusso di eventi del server: righe «event:» e «data:», separate da una riga vuota.
+// Server event stream: "event:" and "data:" lines, separated by a blank line.
 async function* events(body) {
   const decoder = new TextDecoder();
   let buffer = "";
@@ -212,7 +211,7 @@ async function* events(body) {
 }
 
 async function listen(stop) {
-  // Un collegamento alla volta: si chiude da solo se il server tace (flusso.mjs).
+  // One connection at a time: it closes itself if the server goes quiet (flusso.mjs).
   const connection = new AbortController();
   const signal = AbortSignal.any([stop, connection.signal]);
   const response = await fetch(`${ORIGIN}/rpc/koalaJohnny/subscribe`, {
@@ -230,7 +229,7 @@ async function listen(stop) {
   if (!response.ok || !response.body)
     throw new Error(`collegamento rifiutato: HTTP ${response.status}`);
   log("collegato in diretta");
-  // Il server dice in ogni battito ogni quanto batte: tre battiti mancati e il ponte si ricollega.
+  // Each heartbeat says how often the server beats: three missed beats and the bridge reconnects.
   let idle = IDLE_MS;
   const chunks = chunksOrIdle(
     response.body,
@@ -247,7 +246,7 @@ async function listen(stop) {
       idle = idleAfter(payload.everyMs);
       continue;
     }
-    // Johnny revisore: un controllo delle chat chiesto adesso, dall'app o da una chat.
+    // Johnny reviewer: a chat check asked now, from the app or from a chat.
     if (payload?.type === "review") {
       void reviewer.ask(payload.review);
       continue;
@@ -283,8 +282,8 @@ while (!stopping) {
   }
   if (Date.now() - started > 60_000) wait = 1_000;
   await new Promise((resolve) => setTimeout(resolve, wait));
-  // Ritocco del 22/11/2026: al più 15 secondi fra due tentativi (erano 60). Dopo un fermo lungo
-  // del server il ponte torna entro 15 secondi da quando il server risponde di nuovo.
+  // Change of 22/11/2026: at most 15 seconds between attempts (it was 60). After a long server
+  // outage the bridge returns within 15 seconds of the server answering again.
   wait = Math.min(wait * 2, 15_000);
 }
 stopReview();

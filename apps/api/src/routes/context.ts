@@ -70,7 +70,7 @@ import {
   recordSecurityEvent,
   runAsTenant,
 } from "@rakazo/db";
-// KOALA: ospiti
+// KOALA: guests
 import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import { pilotCatalog } from "@rakazo/koala-pilot/model-grants";
 import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
@@ -193,7 +193,7 @@ export function createRouterContext(deps: RouterDeps) {
   // The scripted fixture only exists to drive the scripted runtime; a real runtime
   // cannot execute it, so it stays out of the user-facing catalog otherwise.
   const chatCatalog = async (actor: Actor, role: ModelRole = "main", reads?: CatalogReads) => {
-    // KOALA: modelli-concessi
+    // KOALA: model-grants
     const catalog = await pilotCatalog(
       deps.prisma,
       actor,
@@ -715,7 +715,7 @@ export function createRouterContext(deps: RouterDeps) {
   });
 
   const boardEnabled = authed.use(async ({ context, next }) => {
-    // KOALA: ospiti
+    // KOALA: guests
     if (!(await pilotWorkspaceInsider(deps.prisma, context.actor)))
       throw new ORPCError("FORBIDDEN");
     if (deps.env?.deploymentLabs?.includes("board")) return next();
@@ -728,7 +728,7 @@ export function createRouterContext(deps: RouterDeps) {
   });
 
   const calendarEnabled = authed.use(async ({ context, next }) => {
-    // KOALA: ospiti
+    // KOALA: guests
     if (!pilotWorkspaceAppEnabled("calendar")) throw new ORPCError("NOT_FOUND");
     if (!(await pilotWorkspaceInsider(deps.prisma, context.actor)))
       throw new ORPCError("FORBIDDEN");
@@ -744,7 +744,7 @@ export function createRouterContext(deps: RouterDeps) {
   });
 
   const collectionsEnabled = authed.use(async ({ context, next }) => {
-    // KOALA: ospiti
+    // KOALA: guests
     if (!pilotWorkspaceAppEnabled("collections")) throw new ORPCError("NOT_FOUND");
     if (!(await pilotWorkspaceInsider(deps.prisma, context.actor)))
       throw new ORPCError("FORBIDDEN");
@@ -760,7 +760,7 @@ export function createRouterContext(deps: RouterDeps) {
   });
 
   const mailEnabled = authed.use(async ({ context, next }) => {
-    // KOALA: installazione
+    // KOALA: install
     if (!pilotWorkspaceAppEnabled("mail")) throw new ORPCError("NOT_FOUND");
     if (deps.env?.deploymentLabs?.includes("mail")) return next();
     const user = await deps.prisma.user.findUnique({

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const script = fileURLToPath(new URL("../koala/check-map.mjs", import.meta.url));
 
-function fixture(t, original = "<p>prima</p>\n\nexport const testo = 1;\n") {
+function fixture(t, original = "<p>before</p>\n\nexport const text = 1;\n") {
   const cwd = mkdtempSync(join(tmpdir(), "koala-map-"));
   t.after(() => rmSync(cwd, { force: true, recursive: true }));
   const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
@@ -30,26 +30,26 @@ function fixture(t, original = "<p>prima</p>\n\nexport const testo = 1;\n") {
     );
   }
   git("init", "-q");
-  write("originale con spazi.tsx", original);
+  write("upstream with spaces.tsx", original);
   write("package.json", "{}\n");
   commit();
   const upstream = git("rev-parse", "HEAD");
-  write("docs/koala/ORIGINALE", `${upstream}\n`);
-  function map(own = "nostro/code.ts", exception = "voce") {
+  write("docs/koala/UPSTREAM", `${upstream}\n`);
+  function map(own = "ours/code.ts", exception = "voice") {
     write(
-      "docs/koala/MAPPA.md",
+      "docs/koala/MAP.md",
       [
-        "## `voce` — Voce",
-        "### File Koala",
+        "## `voice` — Voice",
+        "### Koala files",
         `- \`${own}\``,
-        "## `pagine` — Pagine",
-        "## Eccezioni",
-        `| \`package.json\`   | \`${exception}\`   | JSON senza commenti.   |`,
+        "## `pages` — Pages",
+        "## Exceptions",
+        `| \`package.json\`   | \`${exception}\`   | JSON has no comments.   |`,
       ].join("\n"),
     );
   }
   map();
-  write("nostro/code.ts", "export const example = true;\n");
+  write("ours/code.ts", "export const example = true;\n");
   write("package.json", '{ "name": "koala" }\n');
   return {
     write,
@@ -59,98 +59,101 @@ function fixture(t, original = "<p>prima</p>\n\nexport const testo = 1;\n") {
   };
 }
 
-test("conta sostituzioni, aggiunte e cancellazioni, escludendo i segni", (t) => {
+test("counts replacements, additions and deletions, excluding markers", (t) => {
   const repo = fixture(t);
-  repo.write("originale con spazi.tsx", "{/* KOALA: pagine */}\n<p>dopo</p>\n\n// KOALA: voce\n");
-  repo.map("nostro/");
+  repo.write(
+    "upstream with spaces.tsx",
+    "{/* KOALA: pages */}\n<p>after</p>\n\n// KOALA: voice\n",
+  );
+  repo.map("ours/");
   repo.commit();
-  repo.write("originale con spazi.tsx", "<p>non salvato</p>\n");
+  repo.write("upstream with spaces.tsx", "<p>unsaved</p>\n");
   const { status, stderr, stdout } = repo.check();
   assert.equal(status, 0, stderr);
-  assert.match(stdout, /voce {2}\+1 \/ −2/);
-  assert.match(stdout, /pagine {2}\+1 \/ −1/);
-  assert.match(stdout, /Righe Koala nei file dell’originale {2}\+2 \/ −3/);
-  assert.match(stdout, /2 file dell’originale cambiati, 2 segni, 1 eccezioni/);
+  assert.match(stdout, /voice {2}\+1 \/ −2/);
+  assert.match(stdout, /pages {2}\+1 \/ −1/);
+  assert.match(stdout, /Koala lines in upstream files {2}\+2 \/ −3/);
+  assert.match(stdout, /2 upstream files changed, 2 markers, 1 exception/);
 });
 
-test("rifiuta un file dell’originale cambiato che non ha segni", (t) => {
+test("rejects a changed upstream file that has no markers", (t) => {
   const repo = fixture(t);
-  repo.write("originale con spazi.tsx", "<p>dopo</p>\n");
+  repo.write("upstream with spaces.tsx", "<p>after</p>\n");
   repo.commit();
   const { status, stderr } = repo.check();
   assert.equal(status, 1);
-  assert.match(stderr, /originale con spazi\.tsx: file dell’originale cambiato senza segno KOALA/);
+  assert.match(stderr, /upstream with spaces\.tsx: upstream file changed with no KOALA marker/);
 });
 
-test("riconosce un commento a fine riga e conta la riga di codice", (t) => {
+test("recognizes a trailing comment and counts the code line", (t) => {
   const repo = fixture(t);
   repo.write(
-    "originale con spazi.tsx",
-    "<p>prima</p>\n\nexport const testo = 2; // KOALA: pagine\n",
+    "upstream with spaces.tsx",
+    "<p>before</p>\n\nexport const text = 2; // KOALA: pages\n",
   );
   repo.commit();
   const { status, stderr, stdout } = repo.check();
   assert.equal(status, 0, stderr);
-  assert.match(stdout, /pagine {2}\+1 \/ −1/);
+  assert.match(stdout, /pages {2}\+1 \/ −1/);
 });
 
-test("rifiuta un blocco lontano anche se un altro blocco del file ha un segno", (t) => {
+test("rejects a distant block even when another block in the file has a marker", (t) => {
   const original = [
-    "export const uno = 1;",
-    "export const due = 2;",
-    "export const tre = 3;",
-    "export const quattro = 4;",
-    "export const cinque = 5;",
+    "export const one = 1;",
+    "export const two = 2;",
+    "export const three = 3;",
+    "export const four = 4;",
+    "export const five = 5;",
     "",
   ].join("\n");
   const repo = fixture(t, original);
-  repo.write("originale con spazi.tsx", `// KOALA: voce\n${original}export const nuovo = 6;\n`);
+  repo.write("upstream with spaces.tsx", `// KOALA: voice\n${original}export const extra = 6;\n`);
   repo.commit();
   const { status, stderr } = repo.check();
   assert.equal(status, 1);
   assert.match(
     stderr,
-    /originale con spazi\.tsx:7: blocco dell’originale cambiato senza segno KOALA/,
+    /upstream with spaces\.tsx:7: upstream block changed with no KOALA marker/,
   );
 });
 
-test("accetta un segno vicino a un blocco di sole cancellazioni", (t) => {
-  const before = "// KOALA: voce\nexport const uno = 1;\nexport const due = 2;\n";
-  const after = "export const quattro = 4;\n";
-  const repo = fixture(t, `${before}export const tre = 3;\n${after}`);
-  repo.write("originale con spazi.tsx", before + after);
+test("accepts a marker near a deletion-only block", (t) => {
+  const before = "// KOALA: voice\nexport const one = 1;\nexport const two = 2;\n";
+  const after = "export const four = 4;\n";
+  const repo = fixture(t, `${before}export const three = 3;\n${after}`);
+  repo.write("upstream with spaces.tsx", before + after);
   repo.commit();
   const { status, stderr, stdout } = repo.check();
   assert.equal(status, 0, stderr);
-  assert.match(stdout, /voce {2}\+1 \/ −2/);
+  assert.match(stdout, /voice {2}\+1 \/ −2/);
 });
 
-test("rifiuta funzioni sconosciute nei segni e nelle eccezioni", (t) => {
+test("rejects unknown features in markers and exceptions", (t) => {
   const repo = fixture(t);
-  repo.write("originale con spazi.tsx", "// KOALA: sconosciuta\n<p>dopo</p>\n");
-  repo.map("nostro/code.ts", "altra");
+  repo.write("upstream with spaces.tsx", "// KOALA: unknown\n<p>after</p>\n");
+  repo.map("ours/code.ts", "other");
   repo.commit();
   const { status, stderr } = repo.check();
   assert.equal(status, 1);
-  assert.match(stderr, /originale con spazi\.tsx:1: funzione KOALA sconosciuta «sconosciuta»/);
-  assert.match(stderr, /package\.json: eccezione con funzione sconosciuta «altra»/);
+  assert.match(stderr, /upstream with spaces\.tsx:1: unknown KOALA feature "unknown"/);
+  assert.match(stderr, /package\.json: exception uses unknown feature "other"/);
 });
 
-test("rifiuta un percorso Koala assente dal commit", (t) => {
+test("rejects a Koala path missing from the commit", (t) => {
   const repo = fixture(t);
-  repo.map("nostro/mancante.ts");
+  repo.map("ours/missing.ts");
   repo.commit();
-  repo.write("nostro/mancante.ts", "export {};\n");
+  repo.write("ours/missing.ts", "export {};\n");
   const { status, stderr } = repo.check();
   assert.equal(status, 1);
-  assert.match(stderr, /File o cartella Koala assente in HEAD: nostro\/mancante\.ts/);
+  assert.match(stderr, /Koala file or directory missing in HEAD: ours\/missing\.ts/);
 });
 
-test("indica se manca il commit dell’originale", (t) => {
+test("reports a missing upstream commit", (t) => {
   const repo = fixture(t);
-  repo.write("docs/koala/ORIGINALE", "ffffffffffffffffffffffffffffffffffffffff\n");
+  repo.write("docs/koala/UPSTREAM", "ffffffffffffffffffffffffffffffffffffffff\n");
   repo.commit();
   const { status, stderr } = repo.check();
   assert.equal(status, 1);
-  assert.match(stderr, /Recupera la cronologia Git prima del controllo/);
+  assert.match(stderr, /Fetch Git history before the check/);
 });

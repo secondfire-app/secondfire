@@ -209,7 +209,7 @@ export interface RakazoDesktop {
   speech?: {
     /** Listens in `language` until stopped. False when refused; no events follow then. */
     start: (language: string, session: number) => Promise<boolean>;
-    // KOALA: voce-locale
+    // KOALA: local-voice
     startOnDevice?: (language: string, session: number) => Promise<boolean>;
     /** Ends the utterance: its final text and `end` still arrive. */
     stop: (session: number) => Promise<void>;

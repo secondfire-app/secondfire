@@ -55,7 +55,7 @@ import {
   assertCanChooseBotComputer,
   botProfileLabelsChanged,
   commitBotUpdate,
-  // KOALA: computer-privato
+  // KOALA: bot-computer-defaults
   computerModeForDuplicate,
   conversationModeOf,
   IsolationError,
@@ -64,7 +64,7 @@ import {
   runAsSystem,
   settingsTarget,
 } from "@rakazo/db";
-// KOALA: ospiti
+// KOALA: guests
 import { requireInsider } from "@rakazo/koala-pilot/data-levels";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { managedAppCatalog } from "../account/onboarding.js";
@@ -308,7 +308,7 @@ export function botsRoutes(ctx: RouterContext) {
       create: authed.bots.create.handler(async ({ context, input }) => {
         // Older apps always send Original, which would pin every new bot to it.
         const { avatarSet: _ignored, ...request } = input;
-        // KOALA: computer-privato
+        // KOALA: bot-computer-defaults
         if (request.computerMode) await assertCanChooseBotComputer(deps.prisma, context.actor);
         const bot = await repos.createBot(context.actor, request);
         await enqueueBotIntroRun(deps, context.actor, bot).catch((error) => {
@@ -361,7 +361,7 @@ export function botsRoutes(ctx: RouterContext) {
           color: source.color,
           avatarSet: resolveBotAvatarSet(source.avatarSet),
           avatarSetPinned: source.avatarSetPinned,
-          // KOALA: computer-privato
+          // KOALA: bot-computer-defaults
           computerMode: await computerModeForDuplicate(deps.prisma, context.actor, source.computer),
           ...carriedBotModelPin(source),
           disabledBuiltinTools: source.disabledBuiltinTools,
@@ -395,7 +395,7 @@ export function botsRoutes(ctx: RouterContext) {
       }),
       update: authed.bots.update.handler(async ({ context, input }) => {
         const existing = await repos.getBot(context.actor, input.botId);
-        // KOALA: ospiti
+        // KOALA: guests
         if (existing.userId !== context.actor.userId) {
           await requireInsider(
             deps.prisma,
@@ -535,7 +535,7 @@ export function botsRoutes(ctx: RouterContext) {
       }),
       restoreInstructions: authed.bots.restoreInstructions.handler(async ({ context, input }) => {
         const bot = await repos.getBot(context.actor, input.botId);
-        // KOALA: ospiti
+        // KOALA: guests
         if (bot.userId !== context.actor.userId) {
           await requireInsider(
             deps.prisma,

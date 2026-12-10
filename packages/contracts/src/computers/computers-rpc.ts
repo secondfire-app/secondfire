@@ -16,13 +16,13 @@ import {
   ComputerUpdateSchema,
 } from "./computer.js";
 import { ComputerCommandSchema } from "./computer-command.js";
-// KOALA: computer-privato
+// KOALA: bot-computer-defaults
 import { koalaComputerDefaultsRpc } from "./koala-computer-defaults.js";
 
 const repairTarget = botId.extend({ expectedComputerId: Id.optional() });
 
 export const computersRpc = {
-  computerDefaults: koalaComputerDefaultsRpc, // KOALA: computer-privato
+  computerDefaults: koalaComputerDefaultsRpc, // KOALA: bot-computer-defaults
   /** Admin choice of where new computers run, with that provider's connection settings. */
   computerProvider: {
     get: oc.output(ComputerProviderSettingsSchema),

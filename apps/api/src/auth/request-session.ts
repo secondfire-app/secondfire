@@ -1,4 +1,4 @@
-// KOALA: ospiti
+// KOALA: guests
 import { createRouterClient } from "@orpc/server";
 import type { AgentRuntime } from "@rakazo/adapter-kit";
 import { wakeRun } from "@rakazo/adapters";
@@ -6,13 +6,13 @@ import type { Auth } from "@rakazo/auth";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { IsolationError, requireMembership, SpacePausedError, spacePaused } from "@rakazo/db";
-// KOALA: ospiti
+// KOALA: guests
 import { PilotPermissionError, pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
 import { mountPilotPermissions } from "@rakazo/koala-pilot/permissions-routes";
 import { isJohnnyAccount, pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { enrichLogContext, warnExpectedFailure } from "@rakazo/logging";
 import type { Hono, MiddlewareHandler } from "hono";
-// KOALA: ospiti
+// KOALA: guests
 import type { createRouter, RouterDeps } from "../router.js";
 
 export function preventSessionResponseCaching(app: Hono) {
@@ -82,7 +82,7 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     const actor = await actorFromMembership(
       requireMembership(prisma, session.user, spaceId, session.session),
     );
-    // KOALA: ospiti
+    // KOALA: guests
     if (!actor || (pilotEnabled() && !(await pilotCanEnterSpace(prisma, actor)))) return null;
     return { actor, sessionId: session.session.id };
   };
@@ -104,7 +104,7 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
   return { readSession, sendRenewedCookies, requestSession, sessionActor };
 }
 
-// KOALA: installazione
+// KOALA: install
 export function mountPilot(
   app: Hono,
   deps: RouterDeps,

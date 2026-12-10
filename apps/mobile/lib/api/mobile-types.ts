@@ -54,7 +54,7 @@ export type MobileMe = Pick<
   | "defaultCredentialId"
   | "hostCredentialProvider"
   | "hostCredentialSource"
-  // KOALA: pagine
+  // KOALA: pages
   | "navLinks"
   | "needsModel"
   | "isDeploymentOwner"

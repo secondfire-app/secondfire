@@ -165,7 +165,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "AgentImport",
   "Bot",
   "Run",
-  // KOALA: livelli
+  // KOALA: data-levels
   "Attempt",
   "Task",
   "TaskCallback",

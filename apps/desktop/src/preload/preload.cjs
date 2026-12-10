@@ -103,7 +103,7 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
         speech: {
           start: (language, session) =>
             ipcRenderer.invoke("desktop.speech.start", language, session),
-          // KOALA: voce-locale
+          // KOALA: local-voice
           startOnDevice: (language, session) =>
             ipcRenderer.invoke("desktop.speech.startOnDevice", language, session),
           stop: (session) => ipcRenderer.invoke("desktop.speech.stop", session),

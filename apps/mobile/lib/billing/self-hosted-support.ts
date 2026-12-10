@@ -14,7 +14,7 @@ const PRIORITY_SUPPORT_URL = "https://rakazo.com/priority-support";
 let asked = false;
 
 export function selfHosted(): boolean {
-  // KOALA: distribuzione
+  // KOALA: distribution
   return (
     usesCustomApiBase(currentApiBase()) &&
     (process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" ||
@@ -23,7 +23,7 @@ export function selfHosted(): boolean {
 }
 
 export function showSelfHostedSupport(): void {
-  // KOALA: distribuzione
+  // KOALA: distribution
   if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") {
     const support = process.env.EXPO_PUBLIC_KOALA_SUPPORT_URL;
     if (support) void openExternalUrl(support);

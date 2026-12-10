@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-// KOALA: marchio
+// KOALA: brand
 import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences";
 import { ToggleGroup, ToggleGroupItem, toast } from "@rakazo/ui-web";
 import { lazy, Suspense, useContext } from "react";
@@ -10,7 +10,7 @@ const AppearanceAgentPilot = lazy(() => import("./AppearanceAgentPilot"));
 
 export function AppearancePicker() {
   const { t } = useLingui();
-  // KOALA: marchio
+  // KOALA: brand
   const local = uiAppearancePreference.use();
   const preferences = useContext(KoalaPreferencesContext);
   const value = preferences?.data?.theme ?? local;
@@ -35,7 +35,7 @@ export function AppearancePicker() {
       value={[value]}
       onValueChange={([next]) => {
         const item = items.find((item) => item.value === next);
-        // KOALA: marchio
+        // KOALA: brand
         if (item) setTheme(item.value);
       }}
       spacing={1}
@@ -58,7 +58,7 @@ export function AppearancePicker() {
 
   return (
     <Suspense fallback={picker}>
-      {/* KOALA: marchio */}
+      {/* KOALA: brand */}
       <AppearanceAgentPilot label={label} value={value} items={items} onValueChange={setTheme}>
         {picker}
       </AppearanceAgentPilot>

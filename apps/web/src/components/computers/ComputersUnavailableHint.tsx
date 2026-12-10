@@ -128,7 +128,7 @@ export function ComputersUnavailableHint({
           ) : null}
           <a
             className={buttonVariants({ variant: "ghost", size: "sm" })}
-            // KOALA: guida-aggiornamenti
+            // KOALA: guide-news
             href={
               import.meta.env.KOALA_PILOT
                 ? "/app/x/guida"

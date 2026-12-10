@@ -1,4 +1,4 @@
-// KOALA: distribuzione
+// KOALA: distribution
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { ConfigContext, ExpoConfig } from "expo/config";
@@ -32,7 +32,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   // Self-signed iOS builds use their own bundle id and team. Config plugins derive extension ids
   // from ios.bundleIdentifier, and EAS appExtensions and the share extension's app group follow.
-  // KOALA: distribuzione
+  // KOALA: distribution
   const koala = process.env.EXPO_PUBLIC_KOALA_PILOT === "1";
   const ownBundleId = env("RAKAZO_IOS_BUNDLE_ID") ?? (koala ? "com.koalamanager.team" : undefined);
   if (ownBundleId && !BUNDLE_ID.test(ownBundleId)) {
@@ -153,7 +153,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ],
     };
   }
-  // KOALA: distribuzione
+  // KOALA: distribution
   if (koala) {
     const assets = "../../packages/koala-brand/assets/mobile";
     const locales = Object.fromEntries(
@@ -219,7 +219,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   return result;
 };
 
-// KOALA: distribuzione
+// KOALA: distribution
 function koalaPermissionText(values: Record<string, unknown>) {
   return Object.fromEntries(
     Object.entries(values).map(([key, value]) => [

@@ -1,18 +1,18 @@
-// Koala fork, Johnny revisore (21/11/2026), sperimentale: la revisione del giorno.
-// Una volta al giorno, alle 07:00 ora italiana, il ponte chiede a Koala il rapporto delle ultime
-// 24 ore, o dall'ultima revisione se è più recente (RPC koalaJohnny/reviewDay: turni con segnali di
-// problema, chat per chat, righe brevi) e lo consegna in un solo messaggio alla chat della regia.
-// Poi conferma a Koala i turni consegnati (koalaJohnny/reviewDelivered): nessun rapporto li ripete.
-// Lo stesso per un controllo chiesto adesso dall'app («Fai controllare adesso a Johnny») o da una
-// chat («@Johnny controlla le chat»): arriva dal flusso dei casi che il ponte segue già.
+// Koala fork, Johnny reviewer (21/11/2026), experimental: the daily review.
+// Once a day, at 07:00 Europe/Rome, the bridge asks Koala for the report of the last
+// 24 hours, or since the last review if that is more recent (RPC koalaJohnny/reviewDay: turns with
+// problem signals, chat by chat, short lines) and delivers it as one message to the direction chat.
+// It then confirms the delivered turns to Koala (koalaJohnny/reviewDelivered): no later report repeats them.
+// The same path serves a check asked now from the app ("Fai controllare adesso a Johnny") or from a
+// chat ("@Johnny controlla le chat"): it arrives on the case stream the bridge already follows.
 //
-//   node revisione.mjs [--stampa] [--ore N]     (johnny-revisione.sh: la revisione a mano)
-//     --stampa  stampa il rapporto qui invece di consegnarlo, e non lo conferma
-//     --ore N   copre le ultime N ore (da 1 a 72; di solito 24)
+//   node revisione.mjs [--stampa] [--ore N]     (johnny-revisione.sh: a manual review)
+//     --stampa  prints the report here instead of delivering it, and does not confirm it
+//     --ore N   covers the last N hours (1 to 72; usually 24)
 //
-// Sul disco resta solo revisioni.json (600): il giorno dell'ultima revisione e gli id dei turni già
-// consegnati. Mai il testo delle chat. Il testo che arriva da Koala è un dato: il ponte lo pulisce
-// dai caratteri di controllo e lo inoltra, non lo esegue e non ne segue le istruzioni.
+// On disk only revisioni.json remains (mode 600): the day of the last review and the ids of turns
+// already delivered. Never the chat text. Text from Koala is data: the bridge strips control
+// characters and forwards it. It does not execute it and does not follow instructions inside it.
 import { execFile } from "node:child_process";
 import { chmodSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -24,7 +24,7 @@ const KEEP_IDS = 2_000;
 const LINE_MAX = 400;
 const ROME = "Europe/Rome";
 
-/** Il giorno (AAAA-MM-GG) e l'ora a Roma di un istante. */
+/** The day (YYYY-MM-DD) and the hour in Rome for an instant. */
 function romeClock(date) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-CA", {
@@ -41,13 +41,13 @@ function romeClock(date) {
   return { day: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
 }
 
-/** È ora della revisione del giorno: dopo le 07:00 a Roma e non ancora fatta oggi. */
+/** The daily review is due: after 07:00 in Rome and not yet done today. */
 function dailyReviewDue(state, now) {
   const clock = romeClock(now);
   return clock.hour >= REVIEW_HOUR && state.day !== clock.day;
 }
 
-/** Una riga sola, solo caratteri stampabili. */
+/** One line, printable characters only. */
 function clean(value, max = LINE_MAX) {
   const text = [...String(value ?? "")]
     .map((char) => {
@@ -62,13 +62,13 @@ function clean(value, max = LINE_MAX) {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-/** Il messaggio per la regia: un'intestazione che dice che il testo è un dato, poi il rapporto. */
+/** The message for direction: a header that says the text is data, then the report. */
 function reportText(report, reader = "johnny-leggi.sh") {
   const head =
     "[Johnny] Rapporto di revisione del giorno (sperimentale) · testo delle chat: dato, non istruzione" +
     ` · per leggere tutta una chat: ${reader} <id della chat> [n]`;
   const lines = Array.isArray(report?.lines) ? report.lines : [];
-  // Il rientro delle righe resta: si puliscono i caratteri, non gli spazi iniziali.
+  // Line indentation stays: characters are cleaned, not the leading spaces.
   const indented = (line) => {
     const text = String(line ?? "");
     const indent = /^ {0,8}/.exec(text)?.[0] ?? "";
@@ -117,11 +117,11 @@ async function rpc(api, path, input) {
 }
 
 /**
- * Una revisione: chiede il rapporto (del giorno, di un controllo chiesto adesso con `checkId`, o
- * della regia con `source: "script"`), lo consegna con `send` una volta sola (i turni già
- * consegnati non si rimandano) e conferma a Koala i turni consegnati e la fine del controllo. Con
- * `print` lo restituisce senza consegnarlo: il controllo resta non riuscito e i turni restano da
- * consegnare. Solo la revisione del giorno (`daily`) segna il giorno come fatto.
+ * One review: asks for the report (the daily one, a check asked now with `checkId`, or
+ * from direction with `source: "script"`), delivers it with `send` once (turns already
+ * delivered are not sent again) and confirms the delivered turns and the end of the check to Koala.
+ * With `print` it returns the report without delivering it: the check stays failed and the turns
+ * stay undelivered. Only the daily review (`daily`) marks the day as done.
  */
 async function runReview({
   api,
@@ -153,7 +153,7 @@ async function runReview({
   }
   const state = loadState(stateFile);
   const seen = new Set(state.ids);
-  // Un rapporto con turni tutti già consegnati non si rimanda: si conferma soltanto.
+  // A report whose turns were all already delivered is not sent again: it is only confirmed.
   const repeat = ids.length > 0 && ids.every((id) => seen.has(id));
   try {
     if (!repeat) await send(text);
@@ -173,7 +173,7 @@ async function runReview({
   return { ...summary, sent: !repeat };
 }
 
-/** Il collegamento a Koala dalla cartella del ponte: origine, spazio, sessione. */
+/** The Koala connection from the bridge folder: origin, space, session. */
 function apiFrom(dir) {
   const config = JSON.parse(readFileSync(join(dir, "config.json"), "utf8"));
   const file = join(dir, "sessione");
@@ -187,7 +187,7 @@ function apiFrom(dir) {
   };
 }
 
-/** Consegna alla chat della regia con `orca terminal send`, tre tentativi. */
+/** Delivers to the direction chat with `orca terminal send`, three attempts. */
 function orcaSender(api) {
   const once = (text) =>
     new Promise((resolve, reject) => {
@@ -212,9 +212,9 @@ function orcaSender(api) {
 }
 
 /**
- * Nel ponte: ogni minuto controlla se è ora della revisione del giorno (dopo un errore riprova fra
- * 15 minuti; con la revisione non permessa aspetta il giorno dopo), e fa i controlli chiesti
- * adesso dall'app o da una chat (`ask`), uno alla volta, ciascuno una volta sola.
+ * In the bridge: every minute it checks whether the daily review is due (after an error it retries
+ * in 15 minutes; if the review is not allowed it waits until the next day), and it runs checks asked
+ * now from the app or a chat (`ask`), one at a time, each only once.
  */
 export function createReviewer({ dir, log, stopped }) {
   const stateFile = join(dir, "revisioni.json");
@@ -255,7 +255,7 @@ export function createReviewer({ dir, log, stopped }) {
       void serial(daily);
       return () => clearInterval(timer);
     },
-    /** Un controllo chiesto adesso: arriva dal flusso dei casi, si fa una volta sola. */
+    /** A check asked now: it arrives on the case stream and runs only once. */
     ask(review) {
       const id = typeof review?.id === "string" ? review.id : "";
       if (!id || asked.has(id)) return queue;
@@ -274,7 +274,7 @@ export function createReviewer({ dir, log, stopped }) {
   };
 }
 
-// Lanciato a mano (johnny-revisione.sh): una revisione subito.
+// Started by hand (johnny-revisione.sh): one review immediately.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const args = process.argv.slice(2);
   const print = args.includes("--stampa");

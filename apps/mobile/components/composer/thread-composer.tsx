@@ -86,7 +86,7 @@ type ThreadComposerProps = {
   ref: Ref<ThreadComposerHandle>;
   /** Where the unsent text is kept; without it the draft lives only while mounted. */
   draftScope?: ComposerDraftScope;
-  // KOALA: voce-locale
+  // KOALA: local-voice
   threadId?: string;
   groupId?: string;
   onMentionRequested?: () => void;
@@ -114,7 +114,7 @@ type ThreadComposerProps = {
 export function ThreadComposer({
   ref,
   draftScope,
-  // KOALA: voce-locale
+  // KOALA: local-voice
   threadId,
   groupId,
   onMentionRequested,
@@ -201,7 +201,7 @@ export function ThreadComposer({
     setMentionQuery(null);
     setSlashQuery(null);
   }
-  // KOALA: voce-locale
+  // KOALA: local-voice
   const dictation = useComposerDictation({
     disabled: onCall,
     threadId,

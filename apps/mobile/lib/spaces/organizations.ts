@@ -86,7 +86,7 @@ export function refreshOrganizationReads(): Promise<void> {
       queryKey.includes("organizations/members/list") ||
       queryKey.includes("billing/status") ||
       queryKey.includes("cloudComputers/size/get") ||
-      queryKey.includes("computerDefaults/get") || // KOALA: computer-privato
+      queryKey.includes("computerDefaults/get") || // KOALA: bot-computer-defaults
       queryKey.includes("models/organizationConnections/available"),
   });
 }

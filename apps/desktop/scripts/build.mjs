@@ -1,11 +1,11 @@
-// KOALA: distribuzione
+// KOALA: distribution
 import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { build } from "esbuild";
 import { desktopLocaleCatalogFiles, emitDesktopLocaleCatalogs } from "./locale-catalogs.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
-// KOALA: distribuzione
+// KOALA: distribution
 const pilot = process.env.KOALA_PILOT === "1";
 const preset = pilot ? await import("../../koala-pilot/electron-builder.mjs") : undefined;
 const desktopDefines = preset?.desktopDefines ?? {};
@@ -64,7 +64,7 @@ const zodEnglishLocaleOnly = {
   },
 };
 
-// KOALA: distribuzione
+// KOALA: distribution
 const localesDir = path.join(root, "dist", "locales");
 const localeTags = await emitDesktopLocaleCatalogs(localesDir);
 const plugins = [zodEnglishLocaleOnly, desktopLocaleCatalogFiles(localeTags)];
@@ -99,11 +99,11 @@ const result = await build({
   platform: "node",
   format: "esm",
   target: "node24",
-  // KOALA: distribuzione
+  // KOALA: distribution
   sourcemap: !pilot,
   minifySyntax: pilot,
   metafile: true,
-  // KOALA: distribuzione
+  // KOALA: distribution
   plugins,
   banner: {
     js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);',
@@ -111,7 +111,7 @@ const result = await build({
   external: ["electron", "electron-updater", "koffi", "@sentry/electron"],
   // Only the release workflow's builds report errors; local and agent builds never do.
   define: {
-    // KOALA: distribuzione
+    // KOALA: distribution
     ...desktopDefines,
     "process.env.RAKAZO_DESKTOP_RELEASE": JSON.stringify(process.env.RAKAZO_DESKTOP_RELEASE ?? ""),
     // Self-hosted builds associated with their own passkey domain (see src/main/auth/passkeys.ts).
@@ -136,7 +136,7 @@ await build({
   platform: "node",
   format: "esm",
   target: "node24",
-  // KOALA: distribuzione
+  // KOALA: distribution
   sourcemap: !pilot,
   minifySyntax: pilot,
   plugins,
@@ -145,7 +145,7 @@ await build({
   },
   external: ["electron", "electron-updater", "koffi", "@sentry/electron"],
   define: {
-    // KOALA: distribuzione
+    // KOALA: distribution
     ...desktopDefines,
     "process.env.RAKAZO_DESKTOP_RELEASE": JSON.stringify(process.env.RAKAZO_DESKTOP_RELEASE ?? ""),
   },

@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { navLinkSandbox } from "@rakazo/contracts";
-// KOALA: pagine
+// KOALA: pages
 import { followStream } from "@rakazo/core";
 import {
   isLocalNavLink,
@@ -10,13 +10,13 @@ import {
 import { buttonVariants } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
-// KOALA: pagine
+// KOALA: pages
 import { lazy, Suspense } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { PageLoading } from "../components/PageLoading";
 import { WindowChrome } from "../components/WindowChrome";
 import { desktopBridge } from "../lib/platform/desktop";
-// KOALA: pagine
+// KOALA: pages
 import { createSpaceRpc, rpc, selectedSpaceId } from "../lib/query/rpc";
 import { watchJohnny } from "./shell/chat/watch-johnny";
 
@@ -43,26 +43,26 @@ const watchWorkspace = (spaceId: string, refresh: () => void) =>
 export function NavLinkPage() {
   const { t } = useLingui();
   const { linkId } = useParams();
-  // KOALA: pagine
+  // KOALA: pages
   const [params] = useSearchParams();
   // The desktop renderer is not served from the deployment's origin, so the path would miss.
   const desktop = Boolean(desktopBridge());
-  // KOALA: pagine
+  // KOALA: pages
   const local = isLocalNavLink(linkId);
   const me = useQuery({
-    // KOALA: pagine
+    // KOALA: pages
     queryKey: ["me", "nav-links", selectedSpaceId()],
     queryFn: () => rpc.me(),
-    // KOALA: pagine
+    // KOALA: pages
     enabled: !desktop || local,
   });
-  // KOALA: pagine
+  // KOALA: pages
   if (desktop && !local) return <Navigate to="/app" replace />;
   if (me.isPending) return <PageLoading />;
   // An API older than this field omits it, and replies are not parsed through MeSchema.
   const link = me.data?.navLinks?.find((candidate) => candidate.id === linkId);
   if (!link) return <Navigate to="/app" replace />;
-  // KOALA: pagine
+  // KOALA: pages
   const requestedSpace = isWorkspaceNavLink(link.id) ? params.get("spazio") : null;
   const spaceId =
     requestedSpace && requestedSpace.length <= 160 ? requestedSpace : me.data?.spaceId;
@@ -82,7 +82,7 @@ export function NavLinkPage() {
         </Link>
         <h1 className="flex-1 font-medium">{link.label}</h1>
       </header>
-      {/* KOALA: pagine */}
+      {/* KOALA: pages */}
       {link.id === "koala-officina" && me.data ? (
         <Suspense fallback={<PageLoading />}>
           <Officina key={me.data.spaceId} spaceId={me.data.spaceId} watch={watchJohnny} />

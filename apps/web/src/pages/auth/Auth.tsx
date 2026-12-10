@@ -11,7 +11,7 @@ import {
   signupRequiresEmailVerification,
   suggestEmailCorrection,
 } from "@rakazo/core";
-// KOALA: marchio
+// KOALA: brand
 import { koalaAuthCopy } from "@rakazo/koala-brand/auth-copy";
 import { Button, Field, FieldGroup, FieldLabel, Input, Label, LogoAvatar } from "@rakazo/ui-web";
 import { ChevronLeft } from "lucide-react";
@@ -52,7 +52,7 @@ export function AuthPage({
   /** Someone signed in is adding another account, so the page offers a way back. */
   addingAccount?: boolean;
 }) {
-  // KOALA: marchio
+  // KOALA: brand
   const { t, i18n } = useLingui();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
@@ -146,7 +146,7 @@ export function AuthPage({
       <Trans>Check your email</Trans>
     ) : presented && mode === "in" ? (
       <Trans>Welcome back</Trans>
-      // KOALA: marchio
+      // KOALA: brand
     ) : mode === "in" && import.meta.env.KOALA_PILOT ? (
       koalaAuthCopy(i18n.locale).signIn
     ) : mode === "in" ? (

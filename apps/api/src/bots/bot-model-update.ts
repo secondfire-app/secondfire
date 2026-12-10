@@ -18,7 +18,7 @@ export async function validateBotModelUpdate(
   deps: Parameters<typeof validateBotModelChange>[0],
   actor: Pick<Actor, "userId" | "spaceId">,
   existing: ModelSettings,
-  // KOALA: modelli-concessi
+  // KOALA: model-grants
   input: Partial<ModelSettings> & { botId: string },
 ) {
   const { modelProvider, modelId, thinkingLevel } = existing;
@@ -48,7 +48,7 @@ export async function validateBotModelUpdate(
   };
   const result = await validateBotModelChange(deps, {
     ...actor,
-    // KOALA: modelli-concessi
+    // KOALA: model-grants
     botId: input.botId,
     ...(lockedModel ?? { provider, model, credentialId }),
     thinkingLevel: level,

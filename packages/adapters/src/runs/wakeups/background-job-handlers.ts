@@ -534,7 +534,7 @@ export function createBackgroundJobHandlers(deps: {
           prisma: deps.prisma,
           memoryProviders: deps.memoryProviders,
           jobs: deps.jobs,
-          // KOALA: livelli
+          // KOALA: data-levels
           secretStore: deps.secretStore,
           paymentWallet: deps.paymentWallet,
         };

@@ -1,10 +1,10 @@
 #!/bin/zsh
-# La regia scrive come Johnny in una chat seguita, senza aprire un caso.
-# Nella chat diretta il messaggio avvia un turno se il proprietario dell’agente ha un modello concesso.
-#   johnny-scrivi.sh [--quiet] <id della chat> "<testo>"
-# <id della chat>: l'id del gruppo seguito o della chat seguita.
-# --quiet lascia il messaggio in chat senza avviare un turno.
-# Usa la sessione e la configurazione del ponte in ~/.koala-manager/johnny/. Non stampa segreti.
+# Direction writes as Johnny in a followed chat, without opening a case.
+# In a direct chat the message starts a turn if the agent's owner has a granted model.
+#   johnny-scrivi.sh [--quiet] <chat id> "<text>"
+# <chat id>: the id of the followed group or the followed chat.
+# --quiet leaves the message in the chat without starting a turn.
+# Uses the bridge session and configuration in ~/.koala-manager/johnny/. Does not print secrets.
 set -euo pipefail
 QUIET=false
 if [[ "${1:-}" == "--quiet" ]]; then QUIET=true; shift; fi

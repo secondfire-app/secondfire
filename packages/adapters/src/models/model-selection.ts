@@ -17,7 +17,7 @@ import {
   modelCredentialProviderFilter,
   organizationForMember,
 } from "@rakazo/db";
-// KOALA: modelli-concessi
+// KOALA: model-grants
 import { validatePilotBotModel } from "@rakazo/koala-pilot/turn-choice";
 import {
   assertPersonalCliAvailable,
@@ -836,7 +836,7 @@ export async function validateBotModelChange(
   input: {
     userId: string;
     spaceId: string;
-    // KOALA: modelli-concessi
+    // KOALA: model-grants
     botId?: string;
     provider: string | null;
     model: string | null;
@@ -853,7 +853,7 @@ export async function validateBotModelChange(
     provider !== input.current?.provider ||
     model !== input.current?.model ||
     credentialId !== (input.current?.credentialId ?? null);
-  // KOALA: modelli-concessi
+  // KOALA: model-grants
   if (changing || input.thinkingLevel !== undefined) {
     const pilot = await validatePilotBotModel(deps.prisma, scope, input.botId, input);
     if (pilot) return pilot.ok ? { ...pilot, provider, model } : pilot;

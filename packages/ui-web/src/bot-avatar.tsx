@@ -20,7 +20,7 @@ import {
   SHIPPED_BOT_AVATAR_VIEWBOX,
   shippedBotAvatarShapePath,
 } from "@rakazo/core";
-// KOALA: marchio
+// KOALA: brand
 import { AgentKoala, isKoalaRenderer } from "@rakazo/koala-brand/web";
 import type { ComponentProps, CSSProperties } from "react";
 import { memo, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -113,7 +113,7 @@ export const BotAvatar = memo(function BotAvatar({
     [effectiveId, avatarColor],
   );
 
-  // KOALA: marchio
+  // KOALA: brand
   if (isKoalaRenderer()) {
     return (
       <LiveAgentKoala
@@ -210,7 +210,7 @@ export const BotAvatar = memo(function BotAvatar({
   );
 });
 
-// KOALA: marchio
+// KOALA: brand
 function LiveAgentKoala({
   identity,
   color,

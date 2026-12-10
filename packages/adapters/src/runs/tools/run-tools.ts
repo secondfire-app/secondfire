@@ -1,6 +1,6 @@
 import type { AgentToolExecutionObserver } from "@rakazo/adapter-kit";
 import { BACKGROUND_HELPER_TRIGGER, toolResultTaintsRun } from "@rakazo/core";
-// KOALA: livelli
+// KOALA: data-levels
 import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels";
 import {
   isInternalTermination,
@@ -272,7 +272,7 @@ async function dispatchTool(
     return refused;
   };
   const refuse = logRefusal;
-  // KOALA: livelli
+  // KOALA: data-levels
   if (
     await pilotRunHasRestrictedData(ctx.deps.prisma, { runId: ctx.runId, threadId: ctx.thread.id })
   ) {

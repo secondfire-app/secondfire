@@ -103,7 +103,7 @@ export const UsageBreakdownSchema = z.object({
   /** Each bot with usage in the range, for the bot selector. */
   bots: z.array(UsageBreakdownBotSchema),
   /** Every model used in the range, for the model selector. */
-  // KOALA: modelli-concessi
+  // KOALA: model-grants
   modelOptions: z.array(
     z.object({ provider: z.string(), model: z.string(), label: z.string().optional() }),
   ),

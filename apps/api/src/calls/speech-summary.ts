@@ -3,7 +3,7 @@ import type { AgentRunRequest, AgentRuntime, AgentRuntimeEvent } from "@rakazo/a
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { recordUsage } from "@rakazo/db";
-// KOALA: voce-locale
+// KOALA: local-voice
 import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels";
 import { getLogger } from "@rakazo/logging";
 import { SUMMARY_MAX_CHARS, speechSummaryInstructions } from "./speech-summary.prompt.js";
@@ -20,7 +20,7 @@ export type SpeechSummarizer = (
   botId: string,
   reply: string,
   signal?: AbortSignal,
-  // KOALA: voce-locale
+  // KOALA: local-voice
   threadId?: string,
 ) => Promise<string | null>;
 
@@ -36,7 +36,7 @@ export function createSpeechSummarizer(deps: {
 }): SpeechSummarizer {
   // Replaying a reply reuses its summary instead of paying for another model call.
   const cache = new Map<string, string>();
-  // KOALA: voce-locale
+  // KOALA: local-voice
   return async (actor, botId, reply, signal, threadId) => {
     await assertPilotThreadExportAllowed(deps.prisma, actor, threadId);
     const key = createHash("sha256")

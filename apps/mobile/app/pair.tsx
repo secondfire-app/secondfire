@@ -135,11 +135,11 @@ export default function PairScreen() {
             <>
               <View style={{ gap: 8 }}>
                 <Text style={{ color: tokens.mutedForeground, fontSize: 14, lineHeight: 20 }}>
-                  {/* KOALA: traduzioni */}
+                  {/* KOALA: translations */}
                   {t`Only for Koala Team running locally on your computer. If you use a server, enter its address on the previous screen instead.`}
                 </Text>
                 <Text style={{ color: tokens.mutedForeground, fontSize: 14, lineHeight: 20 }}>
-                  {/* KOALA: traduzioni */}
+                  {/* KOALA: translations */}
                   {t`In the Koala Team desktop app, open Settings → Computers → Phone access to scan the QR code or paste a pairing link below.`}
                 </Text>
               </View>

@@ -9,7 +9,7 @@ import type {
   ThreadSnapshot,
 } from "@rakazo/contracts";
 import { chatThreadKey, messageAuthorName, shownBotThreadId } from "@rakazo/core";
-// KOALA: voce-locale
+// KOALA: local-voice
 import { needsLocalVoice } from "@rakazo/koala-brand/voice";
 import type { ComponentProps } from "react";
 // KOALA: johnny
@@ -90,7 +90,7 @@ export function ChatComposerArea({
   const { t } = useLingui();
   const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;
   // A bot that moves this person between its shared and private chats leaves each its own draft.
-  // KOALA: voce-locale
+  // KOALA: local-voice
   const threadId = inGroup
     ? activeGroup?.threadId
     : shownBotThreadId(active?.id, activeSnapshot, active?.threadId);
@@ -130,7 +130,7 @@ export function ChatComposerArea({
       <Composer
         key={draftKey}
         draftKey={draftKey}
-        // KOALA: voce-locale
+        // KOALA: local-voice
         threadId={threadId}
         loadDictationLocalOnly={
           import.meta.env.KOALA_PILOT
@@ -187,7 +187,7 @@ export function ChatComposerArea({
         onRemoveAttachment={composer.removeAttachment}
         onSend={composer.sendMessage}
         onStop={composer.stopRun}
-        // KOALA: voce-locale
+        // KOALA: local-voice
         phoneCallsEnabled={space?.phoneCallsEnabled === true}
         dictationTranscribe={dictationTranscribe}
         artifactTarget={artifactTarget}

@@ -53,7 +53,7 @@ import type { SpaceDeletionDeps } from "../spaces/space-deletion.js";
 import { deleteSpaceWithContent } from "../spaces/space-deletion.js";
 import { isAccountHomePath } from "./account-home-path.js";
 import { inflateEntry, parseZipArchive, readExact, ZipFormatError } from "./account-zip-reader.js";
-// KOALA: computer-privato
+// KOALA: bot-computer-defaults
 import { createAccountImportedBot } from "./koala-account-import-computer.js";
 
 export const ACCOUNT_IMPORT_LIMITS = {
@@ -1005,7 +1005,7 @@ class AccountImporter implements ArchiveSink {
   private async importBot(record: RecordOf<"bot">) {
     const space = this.current!;
     if (space.taken(record.id)) throw unreadable();
-    // KOALA: computer-privato
+    // KOALA: bot-computer-defaults
     const bot = await createAccountImportedBot(this.repos, space.actor, {
       name: record.name,
       description: record.description,

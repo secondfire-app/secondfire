@@ -161,7 +161,7 @@ export async function transcribeClip(
   clip: VoiceClip,
   signal: AbortSignal,
   requestContext: ApiRequestContext,
-  // KOALA: voce-locale
+  // KOALA: local-voice
   {
     callId,
     threadId,
@@ -183,7 +183,7 @@ export async function transcribeClip(
         mimeType: clip.mimeType,
         language,
         callId,
-        // KOALA: voce-locale
+        // KOALA: local-voice
         threadId,
       }),
       signal,

@@ -5,7 +5,7 @@ import {
   requestDeadline,
   VOICE_RESPONSE_TIMEOUT_MS,
 } from "@rakazo/core";
-// KOALA: voce-locale
+// KOALA: local-voice
 import {
   localDictationPermissionDenied,
   localDictationUnavailable,
@@ -65,14 +65,14 @@ type Session = {
  */
 export function useComposerDictation({
   disabled,
-  // KOALA: voce-locale
+  // KOALA: local-voice
   threadId,
   target,
   onWords,
 }: {
   /** Something else owns the microphone, such as a call. */
   disabled: boolean;
-  // KOALA: voce-locale
+  // KOALA: local-voice
   threadId?: string;
   target?: { botId: string } | { groupId: string };
   /**
@@ -167,7 +167,7 @@ export function useComposerDictation({
   }
 
   async function start(mine: Session) {
-    // KOALA: voce-locale
+    // KOALA: local-voice
     const localOnly =
       process.env.EXPO_PUBLIC_KOALA_PILOT === "1" &&
       (!target ||
@@ -209,7 +209,7 @@ export function useComposerDictation({
     if (plan.kind === "provider" && plan.transcribe) {
       const requestContext = await captureApiRequestContext();
       if (session.current !== mine) return;
-      // KOALA: voce-locale
+      // KOALA: local-voice
       const recordingThreadId =
         threadId ??
         (target && plan.threadRequired
@@ -247,7 +247,7 @@ export function useComposerDictation({
       );
       let text = "";
       try {
-        // KOALA: voce-locale
+        // KOALA: local-voice
         text = clip
           ? await transcribeClip(clip, deadline.signal, requestContext, {
               threadId: recordingThreadId,
@@ -266,13 +266,13 @@ export function useComposerDictation({
       mine.afterWords?.();
       return;
     }
-    // KOALA: voce-locale
+    // KOALA: local-voice
     await listenOnDevice(mine, false);
   }
 
   async function listenOnDevice(mine: Session, localOnly: boolean) {
     const lang = recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
-    // KOALA: voce-locale
+    // KOALA: local-voice
     // The original plan has already obtained permission. Local-only checks support first.
     if (!localOnly && !(await goLive(mine))) return;
     const localUnavailable = () => {
@@ -286,7 +286,7 @@ export function useComposerDictation({
     };
     await dictation.listen({
       lang,
-      // KOALA: voce-locale
+      // KOALA: local-voice
       ...(localOnly
         ? {
             localOnly,
@@ -307,7 +307,7 @@ export function useComposerDictation({
       },
       // Hearing nothing is not an error; a recognizer that broke is.
       onGiveUp: (reason) => {
-        // KOALA: voce-locale
+        // KOALA: local-voice
         if (reason === "permission") {
           if (end(mine)) Alert.alert(t`Could not dictate`, localDictationPermissionDenied);
           return;

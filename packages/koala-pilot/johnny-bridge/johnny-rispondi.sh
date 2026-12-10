@@ -1,13 +1,13 @@
 #!/bin/zsh
-# Koala fork, Johnny (20/11/2026): la regia risponde a un caso come Johnny, nella chat del caso,
-# e lo chiude. Il messaggio sveglia l'agente della chat come quello di ogni persona (l'agente legge,
-# risponde se serve e impara); se l'account di Johnny non ha un modello per avviare un turno, il
-# messaggio resta in chat senza svegliarlo.
-# In un gruppo (21/11/2026) la risposta è silenziosa come gli avvisi: non sveglia nessun agente, che
-# la legge nella storia della chat al suo prossimo turno. Sveglia il gruppo solo se il caso l'ha
-# aperto un agente, che aspetta la risposta.
-#   johnny-rispondi.sh <id del caso> "<testo>"
-# Usa la sessione e la configurazione del ponte in ~/.koala-manager/johnny/. Non stampa segreti.
+# Koala fork, Johnny (20/11/2026): direction answers a case as Johnny, in the case chat,
+# and closes it. The message wakes the chat's agent the way any person's message does (the agent reads,
+# answers if needed, and learns); if Johnny's account has no model to start a turn, the
+# message stays in the chat without waking the agent.
+# In a group (21/11/2026) the reply is silent like the notices: it wakes no agent, which
+# reads it in the chat history on its next turn. It wakes the group only if an agent opened
+# the case and is waiting for the reply.
+#   johnny-rispondi.sh <case id> "<text>"
+# Uses the bridge session and configuration in ~/.koala-manager/johnny/. Does not print secrets.
 set -euo pipefail
 if [[ $# -ne 2 || -z "$1" || -z "$2" ]]; then
   echo "Uso: johnny-rispondi.sh <id del caso> \"<testo>\"" >&2

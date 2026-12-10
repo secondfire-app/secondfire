@@ -351,7 +351,7 @@ x-app-environment: &app-environment # Runtime
   MCP_ALLOW_PRIVATE_ENDPOINT:
   MCP_OAUTH_DEFAULT_CLIENTS:
   # Messaging (outbound delivery runs in the worker)
-  # KOALA: installazione
+  # KOALA: install
   MESSAGING_ENABLED:
   MESSAGING_OPEN_SIGNUP:
   SENDBLUE_API_KEY_ID:
@@ -630,7 +630,7 @@ services:
       CREDIT_CODES:
       DEPLOYMENT_VOICE:
       VOICE_SUMMARY_MIN_CHARS:
-      # KOALA: installazione
+      # KOALA: install
       BOT_ACCESS_ENABLED:
       MARKETING_EMAIL_ROUTES_ENABLED:
       MAX_API_KEYS_PER_ACCOUNT:

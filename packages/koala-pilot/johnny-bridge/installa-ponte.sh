@@ -1,11 +1,11 @@
 #!/bin/zsh
-# Koala fork, Johnny (20/11/2026): installa il ponte come servizio launchd dell'utente.
-#   installa-ponte.sh <origin> <id dello spazio> <terminale della regia>
-# Copia ponte.mjs, revisione.mjs, flusso.mjs, johnny-rispondi.sh, johnny-scrivi.sh, johnny-leggi.sh,
-# johnny-revisione.sh, johnny-stato.sh e REGIA.md (le regole per la regia) in
-# ~/.koala-manager/johnny/ (700), scrive config.json e
-# ~/Library/LaunchAgents/com.koalamanager.johnny-ponte.plist, poi avvia il servizio.
-# La sessione (~/.koala-manager/johnny/sessione, 600) si mette a parte: questo script non la tocca.
+# Koala fork, Johnny (20/11/2026): installs the bridge as the user's launchd service.
+#   installa-ponte.sh <origin> <space id> <direction terminal>
+# Copies ponte.mjs, revisione.mjs, flusso.mjs, johnny-rispondi.sh, johnny-scrivi.sh, johnny-leggi.sh,
+# johnny-revisione.sh, johnny-stato.sh and REGIA.md (the direction rules) into
+# ~/.koala-manager/johnny/ (700), writes config.json and
+# ~/Library/LaunchAgents/com.koalamanager.johnny-ponte.plist, then starts the service.
+# The session (~/.koala-manager/johnny/sessione, 600) is placed separately: this script does not touch it.
 set -euo pipefail
 [[ $# -eq 3 ]] || { echo "Uso: installa-ponte.sh <origin> <id dello spazio> <terminale della regia>" >&2; exit 2; }
 HERE="${0:A:h}"
@@ -45,7 +45,7 @@ cat > "$PLIST" <<PL
 </plist>
 PL
 launchctl bootout "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || true
-# Il vecchio servizio si ferma in modo asincrono: si aspetta che sparisca prima di riavviarlo.
+# The old service stops asynchronously: wait until it is gone before starting it again.
 for _ in {1..20}; do launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || break; sleep 0.5; done
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
 echo "Ponte installato e avviato ($LABEL). Registro: $DIR/ponte.log"

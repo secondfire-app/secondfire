@@ -23,7 +23,7 @@ import {
   useThisComputer,
 } from "../../components/computers/ComputerDeviceSettings";
 import { computersAreUnavailable } from "../../components/computers/ComputersUnavailableHint";
-// KOALA: computer-privato
+// KOALA: bot-computer-defaults
 import { KoalaOrganizationComputerDefaults } from "../../components/computers/KoalaComputerDefaults";
 import {
   PhonePairingSettings,
@@ -84,7 +84,7 @@ export function SettingsOverlay({
   onSandboxProviderChange,
   computerSettingsEnabled = false,
   messagingEnabled = false,
-  // KOALA: guida-aggiornamenti
+  // KOALA: guide-news
   hasKoalaNews,
   paymentWalletProvider = null,
   onClose,
@@ -121,7 +121,7 @@ export function SettingsOverlay({
   /** Admins choose where new computers run. */
   computerSettingsEnabled?: boolean;
   messagingEnabled?: boolean;
-  // KOALA: guida-aggiornamenti
+  // KOALA: guide-news
   hasKoalaNews?: boolean;
   /** The wallet this deployment lets bots spend from; none hides Wallet. */
   paymentWalletProvider?: { id: string; name: string } | null;
@@ -485,7 +485,7 @@ export function SettingsOverlay({
                   ) : null}
                   {section === "computer" && showComputer ? (
                     <div className="space-y-8">
-                      {/* KOALA: computer-privato */}
+                      {/* KOALA: bot-computer-defaults */}
                       <KoalaOrganizationComputerDefaults />
                       <ComputerSettingsPanel
                         setup={showComputerSetup}
@@ -515,7 +515,7 @@ export function SettingsOverlay({
                   {section === "billing" && billingEnabled ? (
                     <BillingSettingsPanel client={shellRpc} />
                   ) : null}
-                  {/* KOALA: guida-aggiornamenti */}
+                  {/* KOALA: guide-news */}
                   {section === "updates" && showUpdates ? (
                     <DesktopUpdateSection hasKoalaNews={hasKoalaNews} />
                   ) : null}

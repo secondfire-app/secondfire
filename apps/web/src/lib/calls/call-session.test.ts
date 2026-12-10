@@ -351,7 +351,7 @@ describe("call session", () => {
         botId: "call-bot",
         messageId: "current-reply",
         callId: expect.any(String),
-        // KOALA: voce-locale
+        // KOALA: local-voice
         threadId: "thread-1",
       });
       expect(getSnapshot()?.exchanges).toEqual([
@@ -452,7 +452,7 @@ describe("call session", () => {
       botId: "call-bot",
       messageId: "current",
       callId: expect.any(String),
-      // KOALA: voce-locale
+      // KOALA: local-voice
       threadId: "thread-1",
     });
   });
@@ -1594,7 +1594,7 @@ describe("call session", () => {
         botId: "call-bot",
         messageId: "progress:run-1",
         callId: expect.any(String),
-        // KOALA: voce-locale
+        // KOALA: local-voice
         threadId: "thread-1",
       });
       expect(speak).not.toHaveBeenCalled();
@@ -1626,7 +1626,7 @@ describe("call session", () => {
         botId: "call-bot",
         messageId: "progress:run-1",
         callId: expect.any(String),
-        // KOALA: voce-locale
+        // KOALA: local-voice
         threadId: "thread-1",
       });
       expect(getSnapshot()?.exchanges.at(-1)).toEqual({

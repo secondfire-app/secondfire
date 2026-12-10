@@ -303,7 +303,7 @@ export function SidebarFooter({
             <a
               className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
               href={
-                // KOALA: guida-aggiornamenti
+                // KOALA: guide-news
                 import.meta.env.KOALA_PILOT
                   ? "/app/x/guida"
                   : /Android/i.test(navigator.userAgent)
@@ -329,7 +329,7 @@ export function SidebarFooter({
             ) : null}
             <a
               className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
-              // KOALA: guida-aggiornamenti
+              // KOALA: guide-news
               href={
                 import.meta.env.KOALA_PILOT
                   ? "/app/x/guida"
@@ -341,7 +341,7 @@ export function SidebarFooter({
               <BookOpen className="text-muted-foreground" strokeWidth={1.75} />
               <Trans>Docs</Trans>
             </a>
-            {/* KOALA: guida-aggiornamenti */}
+            {/* KOALA: guide-news */}
             {!links.some(({ id }) => id === "koala-news") && (
               <a
                 className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}

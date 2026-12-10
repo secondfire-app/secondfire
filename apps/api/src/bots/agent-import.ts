@@ -59,14 +59,14 @@ import {
   assertToolAllowed,
   availableInSpace,
   BotCreationLockedError,
-  // KOALA: computer-privato
+  // KOALA: bot-computer-defaults
   computerModeUnlessGuest,
   createThreadMessageInTransaction,
   isUniqueViolation,
   mayCreateBots,
   mcpServerToolKeys,
 } from "@rakazo/db";
-// KOALA: livelli
+// KOALA: data-levels
 import { assertPilotImportAllowed } from "@rakazo/koala-pilot/runtime";
 import { getLogger } from "@rakazo/logging";
 import { requestDigest } from "./agent-import-digest.js";
@@ -379,7 +379,7 @@ function selected<
     throw refused("BAD_REQUEST", "selection_mismatch", "The selection does not match the files.");
   }
   const picked = items.filter((item) => chosen.has(item.id));
-  // KOALA: livelli
+  // KOALA: data-levels
   assertPilotImportAllowed(picked);
   if (picked.some((item) => item.warnings?.some((warning) => BLOCKING.has(warning)))) {
     throw refused("BAD_REQUEST", "cannot_run_here", "That MCP server cannot run here.");
@@ -401,7 +401,7 @@ export async function createImportedBot<PreparedKey>(
   signal?: AbortSignal,
 ): Promise<Bot> {
   const { importKey, ...request } = input;
-  // KOALA: computer-privato
+  // KOALA: bot-computer-defaults
   request.computerMode = await computerModeUnlessGuest(
     services.prisma,
     actor,
@@ -411,7 +411,7 @@ export async function createImportedBot<PreparedKey>(
     services,
     actor,
     {
-      // KOALA: computer-privato
+      // KOALA: bot-computer-defaults
       importKey,
       ...request,
       digest: requestDigest(request),
@@ -462,7 +462,7 @@ export async function createImportedBots<PreparedKey>(
           digest: requestDigest({ files, ...(workspaceFiles?.length ? { workspaceFiles } : {}) }),
           name: name.data,
           description: plan.suggestedDescription.trim().slice(0, BOT_DESCRIPTION_MAX_LENGTH),
-          // KOALA: computer-privato
+          // KOALA: bot-computer-defaults
           selection: agentImportSelection(plan, {
             unchecked,
             destinations: {},
@@ -478,7 +478,7 @@ export async function createImportedBots<PreparedKey>(
       const refusal =
         error instanceof ClientError || (error instanceof ORPCError && error.status < 500);
       if (!refusal) throw error;
-      // KOALA: computer-privato
+      // KOALA: bot-computer-defaults
       const data =
         error instanceof ClientError
           ? { code: error.code }

@@ -802,7 +802,7 @@ describe("semantic memory answers", () => {
     expect(result).toEqual({ ok: true, value: "The token is[redacted]" });
   });
 
-  // KOALA: livelli
+  // KOALA: data-levels
   it("redacts protected values before saving durable memory to an external provider", async () => {
     const save = vi.fn(async () => ({ ok: true, value: undefined }));
     const result = await memoryTools.save_memory!(

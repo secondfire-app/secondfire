@@ -1,14 +1,14 @@
 #!/bin/zsh
-# Koala fork, lo stato di Johnny si vede (22/11/2026): la regia dice in una riga che cosa sta
-# facendo con un caso. Chi legge la chat del caso vede «Johnny: <nota>» al posto di «Johnny sta
-# lavorando…», nel posto dell'indicatore degli agenti. La nota non scrive un messaggio in chat e non
-# sveglia nessun agente; segna anche l'ultima attività del caso (dopo 15 minuti senza nota né
-# risposta la chat dice «Johnny non ha ancora risposto»).
-#   johnny-stato.sh <id del caso> "<nota>"     testo semplice, al massimo 80 caratteri
-#   johnny-stato.sh <id del caso> --chiudi     niente da rispondere: il caso si chiude senza messaggio
-# La nota si ripulisce sul server come gli altri testi di Johnny (una riga sola, niente caratteri
-# di controllo) e oltre gli 80 caratteri si tronca.
-# Usa la sessione e la configurazione del ponte in ~/.koala-manager/johnny/. Non stampa segreti.
+# Koala fork, Johnny's status is visible (22/11/2026): direction says in one line what it is
+# doing with a case. The case chat shows "Johnny: <note>" instead of "Johnny sta
+# lavorando…", in the agent-indicator slot. The note does not write a chat message and does not
+# wake any agent; it also marks the case's last activity (after 15 minutes with no note and no
+# reply the chat says "Johnny non ha ancora risposto").
+#   johnny-stato.sh <case id> "<note>"     plain text, at most 80 characters
+#   johnny-stato.sh <case id> --chiudi     nothing to answer: the case closes with no message
+# The server cleans the note like Johnny's other text (one line, no control characters)
+# and truncates it past 80 characters.
+# Uses the bridge session and configuration in ~/.koala-manager/johnny/. Does not print secrets.
 set -euo pipefail
 if [[ $# -ne 2 || -z "$1" || -z "$2" ]]; then
   echo "Uso: johnny-stato.sh <id del caso> \"<nota>\"   oppure   johnny-stato.sh <id del caso> --chiudi" >&2

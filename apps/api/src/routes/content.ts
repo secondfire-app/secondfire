@@ -13,7 +13,7 @@ import {
   memberVisibleWhere,
   readUsageBreakdown,
 } from "@rakazo/db";
-// KOALA: modelli-concessi
+// KOALA: model-grants
 import { companyUsageModelLabel } from "@rakazo/koala-pilot/model-grants";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import { exportBotManifest } from "../bots/bot-export.js";
@@ -246,7 +246,7 @@ export function contentRoutes(ctx: RouterContext) {
             ),
         };
       }),
-      // KOALA: modelli-concessi
+      // KOALA: model-grants
       breakdown: authed.usage.breakdown.handler(async ({ context, input }) => {
         const usage = await readUsageBreakdown(deps.prisma, context.actor, input);
         return {

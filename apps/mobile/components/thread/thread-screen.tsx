@@ -481,7 +481,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
 
   const speak = useSpeakMessages({
     visibleMessages,
-    // KOALA: voce-locale
+    // KOALA: local-voice
     threadId: snap?.threadId ?? shownThreadId,
     botId,
     members: snap?.members,
@@ -772,7 +772,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             key={shownThreadId ? `${threadKey}:${shownThreadId}` : threadKey}
             ref={composer.composerRef}
             draftScope={draftScope}
-            // KOALA: voce-locale
+            // KOALA: local-voice
             threadId={snap?.threadId ?? shownThreadId}
             groupId={groupId}
             agentSkills={agentSkills}

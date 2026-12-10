@@ -16,7 +16,7 @@ const state = vi.hoisted(() => ({
   alert: vi.fn(),
   announce: vi.fn(),
   overrides: [] as string[],
-  readOverrides: vi.fn(), // KOALA: computer-privato
+  readOverrides: vi.fn(), // KOALA: bot-computer-defaults
   focusCount: 0,
   rules: [] as { id: string }[],
   selectedSpace: "space-selected",
@@ -63,7 +63,7 @@ vi.mock("../api/api", () => ({
   }),
 }));
 vi.mock("../api/session", () => ({ currentSessionGeneration: () => 1 }));
-// KOALA: computer-privato
+// KOALA: bot-computer-defaults
 vi.mock("../platform/app-foreground", () => ({ useAppForeground: () => true }));
 vi.mock("expo-router", () => ({
   useFocusEffect: (effect: () => undefined | (() => void)) =>
@@ -162,7 +162,7 @@ beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   queryClient.clear();
   state.overrides = [];
-  // KOALA: computer-privato
+  // KOALA: bot-computer-defaults
   state.readOverrides.mockReset().mockImplementation(async () => state.overrides);
   state.focusCount = 0;
   state.rules = [];
@@ -174,7 +174,7 @@ beforeEach(async () => {
   state.rpc
     .mockReset()
     .mockImplementation(async (proc: string, input?: Record<string, unknown>) => {
-      // KOALA: computer-privato
+      // KOALA: bot-computer-defaults
       if (proc === "spaceSettings/overrides") return state.readOverrides();
       if (proc === "computerDefaults/get") return null;
       if (proc === "spaceSettings/setOverride") {
@@ -406,7 +406,7 @@ it("offers a retry when the overrides fail to load, then enables the switches", 
   // A first open: nothing loaded yet.
   queryClient.clear();
   root = createRoot(container);
-  // KOALA: computer-privato
+  // KOALA: bot-computer-defaults
   state.readOverrides.mockRejectedValueOnce(new Error("offline"));
   await render();
   expect(container.textContent).toContain("Something went wrong. Try again.");

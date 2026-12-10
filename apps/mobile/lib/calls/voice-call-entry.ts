@@ -1,9 +1,9 @@
 import { displayName } from "@rakazo/core";
-// KOALA: voce-locale
+// KOALA: local-voice
 export type VoiceCallStatus = { ready: boolean; transcribe: boolean; threadRequired?: true };
 
 export type VoiceCallPlan =
-  // KOALA: voce-locale
+  // KOALA: local-voice
   | { kind: "device" | "provider"; transcribe: boolean; threadRequired?: true }
   | { kind: "settings" }
   | { kind: "dictation" };
@@ -39,15 +39,15 @@ export async function resolveVoiceCallPlan(
   }
 
   const status = await deps.loadVoiceStatus();
-  // KOALA: voce-locale
+  // KOALA: local-voice
   const threadScope = status.threadRequired ? { threadRequired: status.threadRequired } : {};
   if (autoLanguage && !status.transcribe) return { kind: "dictation" };
   if (deviceVoiceEnabled && autoLanguage) {
-    // KOALA: voce-locale
+    // KOALA: local-voice
     return { kind: "device", transcribe: status.transcribe, ...threadScope };
   }
   if (purpose === "dictation") {
-    // KOALA: voce-locale
+    // KOALA: local-voice
     if (status.transcribe) return { kind: "provider", transcribe: true, ...threadScope };
     const canDictate = deviceVoiceEnabled
       ? deviceDictationAvailable
@@ -65,7 +65,7 @@ export async function resolveVoiceCallPlan(
     if (!canDictate) return { kind: "dictation" };
   }
 
-  // KOALA: voce-locale
+  // KOALA: local-voice
   return { kind: "provider", transcribe: status.transcribe, ...threadScope };
 }
 

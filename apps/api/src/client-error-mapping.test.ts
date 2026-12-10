@@ -80,7 +80,7 @@ const REFUSALS: Array<[error: Error, code: string, status: number, message: stri
     400,
     "The space owner cannot leave; delete the space instead",
   ],
-  // KOALA: computer-privato
+  // KOALA: bot-computer-defaults
   [new ComputerLimitError(3), "COMPUTER_LIMIT_REACHED", 400, "User computer limit (3) reached"],
   [
     new InstructionConflictError("Review the current instructions before restoring."),
@@ -145,7 +145,7 @@ describe("domain refusals answered by the central mapping", () => {
 
       const mapped = await answer(error);
 
-      // KOALA: computer-privato
+      // KOALA: bot-computer-defaults
       expect(mapped).toEqual(await answer(new ORPCError(code, { message, status })));
       expect(mapped).toMatchObject({ status, body: { json: { code, status, message } } });
       expect(sink.events).toEqual([]);

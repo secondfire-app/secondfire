@@ -25,7 +25,7 @@ import {
   listMemorySuggestions,
   lockBotForSettings,
 } from "@rakazo/db";
-import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels"; // KOALA: ospiti
+import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
 import {
   disconnectMemoryProvider,
   persistMemoryProviderConfig,
@@ -34,7 +34,7 @@ import {
   updateMemoryProviderDefaultScope,
 } from "../integrations/memory-provider-config.js";
 import type { RouterContext } from "./context.js";
-import { withMemoryInsiders } from "./koala-memory-insiders.js"; // KOALA: ospiti
+import { withMemoryInsiders } from "./koala-memory-insiders.js"; // KOALA: guests
 
 export function memoryRoutes(ctx: RouterContext) {
   const { deps, repos, taughtSkills, agentSkills, authed } = ctx;
@@ -71,7 +71,7 @@ export function memoryRoutes(ctx: RouterContext) {
 
   /** The actor's own private memory with a private bot, with its index ready to write in. */
   async function listMemberMemory(actor: Actor, botId: string) {
-    if (!(await pilotWorkspaceInsider(deps.prisma, actor))) return []; // KOALA: ospiti
+    if (!(await pilotWorkspaceInsider(deps.prisma, actor))) return []; // KOALA: guests
     const bot = await repos.getBot(actor, botId);
     if (!isPrivateBot(bot)) return [];
     const scope = { scope: "member" as const, botId, memberUserId: actor.userId };
@@ -134,7 +134,7 @@ export function memoryRoutes(ctx: RouterContext) {
   }
 
   return withMemoryInsiders(deps.prisma, {
-    // KOALA: ospiti
+    // KOALA: guests
     memory: {
       list: authed.memory.list.handler(async ({ context, input }) => {
         if (input.scope === "member") {
@@ -409,5 +409,5 @@ export function memoryRoutes(ctx: RouterContext) {
         agentSkills.remove(context.actor, input.skillId),
       ),
     },
-  }); // KOALA: ospiti
+  }); // KOALA: guests
 }

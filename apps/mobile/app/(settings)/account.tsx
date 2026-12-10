@@ -221,7 +221,7 @@ export default function Account() {
         value={t`${ph({ amount: usd.format(creditsUsd) })} left`}
       />
     ) : null;
-  // KOALA: guida-aggiornamenti
+  // KOALA: guide-news
   const pilotLinks = me?.navLinks?.filter(({ id }) => id.startsWith("koala-")) ?? [];
   const mediaRow = media ? (
     <SettingsRow
@@ -406,7 +406,7 @@ export default function Account() {
         {focus !== "usage" ? planGroups : null}
 
         <SettingsGroup>{shortcuts.map(settingsLink)}</SettingsGroup>
-        {/* KOALA: guida-aggiornamenti */}
+        {/* KOALA: guide-news */}
         {pilotLinks.some(({ id }) => id === "koala-news") && (
           <SettingsGroup>
             <SettingsRow title="Guida" chevron="right" onPress={() => router.push("/koala-info")} />
@@ -521,7 +521,7 @@ export default function Account() {
 
         <SettingsGroup>
           {[
-            // KOALA: memoria
+            // KOALA: memory
             ...(pilotLinks.some(({ id }) => id === "koala-memoria")
               ? []
               : [
@@ -568,7 +568,7 @@ export default function Account() {
         ) : null}
 
         <SettingsGroup>
-          {/* KOALA: guida-aggiornamenti */}
+          {/* KOALA: guide-news */}
           {!pilotLinks.some(({ id }) => id === "koala-news") && (
             <SettingsRow
               accessibilityRole="button"
@@ -581,7 +581,7 @@ export default function Account() {
             <SettingsRow
               accessibilityRole="button"
               leading={icon({ ios: "heart", android: "heart-outline" })}
-              // KOALA: guida-aggiornamenti
+              // KOALA: guide-news
               title={
                 process.env.EXPO_PUBLIC_KOALA_PILOT === "1" ? t`Assistenza` : t`Support Rakazo`
               }

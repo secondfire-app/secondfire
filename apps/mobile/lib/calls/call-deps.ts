@@ -10,7 +10,7 @@ import {
   retryDelayMs,
   speechFromBlocks,
 } from "@rakazo/core";
-// KOALA: voce-locale
+// KOALA: local-voice
 import { localReadAloudUnavailable, needsLocalVoice } from "@rakazo/koala-brand/voice";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import type { ApiRequestContext } from "../api/api";
@@ -60,7 +60,7 @@ export type CallDepsContext = {
   onFeedLost: () => void;
   /** The chat the call was placed from, when the caller knew it. */
   threadId?: string;
-  // KOALA: voce-locale
+  // KOALA: local-voice
   /** Keeps both microphone and read-aloud on the device for Restricted chats. */
   localOnly?: boolean;
 };
@@ -73,7 +73,7 @@ export function productionDeps({
   onUnauthorized,
   onFeedLost,
   threadId,
-  // KOALA: voce-locale
+  // KOALA: local-voice
   localOnly,
 }: CallDepsContext): CallDeps {
   // One owner per call: its hang-up stops only its own speech, never
@@ -96,11 +96,11 @@ export function productionDeps({
     }
   };
   const threadGuard = createCallThreadGuard({ threadId, onFeedLost });
-  // KOALA: voce-locale
+  // KOALA: local-voice
   let voiceLocalOnly = localOnly === true;
   const own: CallDeps = {
     dictate: dictateTurn,
-    // KOALA: voce-locale
+    // KOALA: local-voice
     ...(process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
       ? {
           localOnly: async (botId, signal) => {
@@ -123,7 +123,7 @@ export function productionDeps({
     transcribe: async (clip, signal) =>
       transcribeClip(clip, signal, await callContext(), {
         callId: sessionCallId,
-        // KOALA: voce-locale
+        // KOALA: local-voice
         threadId: threadGuard.threadId,
         autoLanguage: autoLanguage(),
       }),
@@ -162,7 +162,7 @@ export function productionDeps({
       ),
     endCall: async (botId, id) => closeCall(botId, id, await callContext()),
     speak: (botId, text, queue) =>
-      // KOALA: voce-locale
+      // KOALA: local-voice
       speakReply(
         botId,
         text,
@@ -191,7 +191,7 @@ export function productionDeps({
           onEnded,
           onThread: (thread, reply) => {
             threadGuard.recordThreadId(thread.threadId);
-            // KOALA: voce-locale
+            // KOALA: local-voice
             if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1" && thread.voiceLocalOnly !== false) {
               voiceLocalOnly = true;
             }
@@ -206,7 +206,7 @@ export function productionDeps({
 }
 
 /** The device's own speech recognition, which works with a speak-only voice provider. */
-// KOALA: voce-locale
+// KOALA: local-voice
 async function dictateTurn(
   handlers: DictationHandlers,
   signal: AbortSignal,
@@ -214,7 +214,7 @@ async function dictateTurn(
 ): Promise<boolean> {
   if (!localOnly && !(await dictation.available())) return false;
   const lang = recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
-  // KOALA: voce-locale
+  // KOALA: local-voice
   let supported = true;
   await dictation.listen({
     ...handlers,
@@ -246,15 +246,15 @@ async function speakReply(
   text: string,
   owner: SpeechOwner,
   callId: string,
-  // KOALA: voce-locale
+  // KOALA: local-voice
   threadId?: string,
   requestContext?: ApiRequestContext,
   queue = false,
-  // KOALA: voce-locale
+  // KOALA: local-voice
   localOnly = false,
 ): Promise<void> {
   const say = queue ? queueSpeech : speakText;
-  // KOALA: voce-locale
+  // KOALA: local-voice
   if (!(await say(text, { botId, owner, callId, threadId, requestContext, localOnly }))) {
     throw new Error(
       localOnly ? localReadAloudUnavailable : t`Add a voice provider in Voice settings.`,

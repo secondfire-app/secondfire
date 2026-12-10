@@ -19,7 +19,7 @@ import {
   WAITING_ON_USER_RUN_STATUSES,
   withBotSpeech,
 } from "@rakazo/core";
-// KOALA: voce-locale
+// KOALA: local-voice
 import {
   localDictationPermissionDenied,
   localDictationUnavailable,
@@ -68,7 +68,7 @@ export type DictationHandlers = {
 /** Everything that touches the device or the server, so the loop stays testable. */
 export type CallDeps = {
   /** On-device dictation for one turn. False when the device cannot recognise speech. */
-  // KOALA: voce-locale
+  // KOALA: local-voice
   dictate: (
     handlers: DictationHandlers,
     signal: AbortSignal,
@@ -263,7 +263,7 @@ export function startCall(
     session?: number;
     /** The chat the call was placed from; a turn after the bot moves this person elsewhere ends it. */
     threadId?: string;
-    // KOALA: voce-locale
+    // KOALA: local-voice
     /** Keeps both microphone and read-aloud on the device for Restricted chats. */
     localOnly?: boolean;
   },
@@ -278,7 +278,7 @@ export function startCall(
   // after the caller read `autoLanguage` stands.
   const choices = callAutoLanguageChoices();
   if ((call.autoLanguageChoices ?? choices) === choices) chosenAutoLanguage = autoLanguage;
-  // KOALA: voce-locale
+  // KOALA: local-voice
   deps = { ...ownDeps(call.requestContext, call.threadId, call.localOnly), ...overrides };
   switchBot = call.switchBot;
   callRunId = null;
@@ -472,7 +472,7 @@ async function openMic(): Promise<void> {
   mic = { kind: "open", transcribing: false };
   const { botId } = state;
   const mine = () => !controller.signal.aborted && state?.botId === botId;
-  // KOALA: voce-locale
+  // KOALA: local-voice
   const blockLocalMic = (message = localDictationUnavailable) => {
     controller.abort();
     closeTurn(controller);
@@ -480,7 +480,7 @@ async function openMic(): Promise<void> {
   };
   let localOnly = false;
   try {
-    // KOALA: voce-locale
+    // KOALA: local-voice
     if (deps.localOnly) {
       localOnly = await deps.localOnly(botId, controller.signal);
       if (!mine()) return;
@@ -498,7 +498,7 @@ async function openMic(): Promise<void> {
           },
           onGiveUp: (reason) => {
             if (!mine()) return;
-            // KOALA: voce-locale
+            // KOALA: local-voice
             if (localOnly && reason !== "idle") {
               blockLocalMic(reason === "permission" ? localDictationPermissionDenied : undefined);
               return;
@@ -514,7 +514,7 @@ async function openMic(): Promise<void> {
           },
         },
         controller.signal,
-        // KOALA: voce-locale
+        // KOALA: local-voice
         localOnly,
       );
       if (!mine()) return;
@@ -522,7 +522,7 @@ async function openMic(): Promise<void> {
         onDevice = true;
         return;
       }
-      // KOALA: voce-locale
+      // KOALA: local-voice
       if (localOnly) {
         blockLocalMic();
         return;
@@ -561,7 +561,7 @@ async function openMic(): Promise<void> {
     await handleTranscript(text);
   } catch (error) {
     if (!mine()) return;
-    // KOALA: voce-locale
+    // KOALA: local-voice
     if (localOnly) {
       blockLocalMic();
       return;
@@ -943,7 +943,7 @@ function onCallEnded(ended: CallEnded): void {
 }
 
 /** This call's production deps; a hang-up or a newer call leaves them inert. */
-// KOALA: voce-locale
+// KOALA: local-voice
 function ownDeps(
   requestContext?: ApiRequestContext,
   threadId?: string,
@@ -954,7 +954,7 @@ function ownDeps(
     callId: ownCallId,
     autoLanguage: () => autoLanguage,
     threadId,
-    // KOALA: voce-locale
+    // KOALA: local-voice
     localOnly,
     generation: callSessionGeneration,
     requestContext,

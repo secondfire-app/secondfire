@@ -54,7 +54,7 @@ export type ThreadMessagePage = z.infer<typeof ThreadMessagePageSchema>;
 
 export const ThreadSnapshotSchema = z.object({
   threadId: Id,
-  // KOALA: voce-locale
+  // KOALA: local-voice
   voiceLocalOnly: z.boolean().optional(),
   spaceId: Id.optional(),
   cursor: z.number().int().min(-1),

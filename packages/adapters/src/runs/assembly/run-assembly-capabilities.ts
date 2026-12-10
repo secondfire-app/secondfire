@@ -19,8 +19,8 @@ import {
   PrivateChatComputerOffError,
   parseComputerMode,
 } from "@rakazo/db";
-import { guestRestrictedTools } from "@rakazo/koala-pilot/guest-tools"; // KOALA: ospiti
-import { pilotRunChoiceForTurn } from "@rakazo/koala-pilot/turn-choice"; // KOALA: modelli-concessi
+import { guestRestrictedTools } from "@rakazo/koala-pilot/guest-tools"; // KOALA: guests
+import { pilotRunChoiceForTurn } from "@rakazo/koala-pilot/turn-choice"; // KOALA: model-grants
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { createApprovedEffectReplayQueue } from "../../approvals/approval-effect.js";
 import { appendOutsideText, taskPromptIsOutside } from "../../approvals/review-target-sources.js";
@@ -125,7 +125,7 @@ export async function startTurnModel(
       (await memberHoldsUnspentCreditGrant(deps.prisma, run)),
   };
   const runtimeFallback = runtimeFallbackModel(deps.runtime);
-  // KOALA: modelli-concessi
+  // KOALA: model-grants
   const pilot = await pilotRunChoiceForTurn(deps.prisma, run, modelChoice, {
     pinned: Boolean(pinnedTurnModels),
     connected: Boolean(overrideCredential),
@@ -133,7 +133,7 @@ export async function startTurnModel(
     deploymentProvider: runDeployment?.provider,
   });
   const pinError =
-    !pilot && // KOALA: modelli-concessi
+    !pilot && // KOALA: model-grants
     !pinnedTurnModels &&
     (run.modelPinned || modelLocked) &&
     !(
@@ -144,7 +144,7 @@ export async function startTurnModel(
           approvedModelCreditOffering(modelChoice.modelProvider, modelChoice.modelId)))
     )
       ? pinnedModelCredentialError(modelChoice, overrideCredential)
-      : pilot?.error; // KOALA: modelli-concessi
+      : pilot?.error; // KOALA: model-grants
   const selected = pinnedTurnModels
     ? {
         provider: pinnedTurnModels.main.provider,
@@ -163,7 +163,7 @@ export async function startTurnModel(
           : undefined,
         defaults,
       });
-  if (pilot) Object.assign(selected, pilot); // KOALA: modelli-concessi
+  if (pilot) Object.assign(selected, pilot); // KOALA: model-grants
   const selectedProvider = selected.provider ?? runtimeFallback?.provider;
   const selectedModelId = selected.id ?? runtimeFallback?.id;
   // A missing or refused connection of the user's own fails every scheduled run alike.
@@ -195,7 +195,7 @@ export async function startTurnModel(
     return;
   }
   if (
-    !pilot && // KOALA: modelli-concessi
+    !pilot && // KOALA: model-grants
     !pinnedTurnModels &&
     (run.modelPinned || modelLocked) &&
     (selected.provider !== modelChoice.modelProvider || selected.id !== modelChoice.modelId)
@@ -612,7 +612,7 @@ export async function resolveRunCapabilities(
   const botDisabledTools = guestRestrictedTools(
     bot.disabledBuiltinTools,
     parts.records.spaceInsider,
-  ); // KOALA: ospiti
+  ); // KOALA: guests
   const disabledBuiltinTools = disabledBuiltinToolSet(botDisabledTools);
   const replyMode = runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
   const emailName = deps.inboundEmailDomain
@@ -710,7 +710,7 @@ export async function resolveRunCapabilities(
     graphicalToolsAllowed,
     computerScreenshotAllowed: graphical && !heldForTakeover,
     pageBrowserAllowed,
-    botDisabledTools, // KOALA: ospiti
+    botDisabledTools, // KOALA: guests
     disabledBuiltinTools,
     replyMode,
     emailName,
@@ -767,7 +767,7 @@ export async function selectRunTools(
     cloudAgentCleanupEnabled,
     computerAvailable,
     computerScreenshotAllowed,
-    botDisabledTools, // KOALA: ospiti
+    botDisabledTools, // KOALA: guests
     disabledBuiltinTools,
     emailInbox,
     emailName,
@@ -856,7 +856,7 @@ export async function selectRunTools(
       messagingChannelRun: nonOwnerChatRun,
       voiceCall,
       // Every member already got a message that names nobody, so a handoff only repeats it.
-      // KOALA: ospiti
+      // KOALA: guests
       disabledBuiltinTools: groupReplyOptional
         ? [...(botDisabledTools ?? []), "handoff_to_bot"]
         : botDisabledTools,
@@ -945,7 +945,7 @@ export async function selectRunTools(
     {
       groupId: conversationThread.groupId,
       trigger: run.trigger,
-      disabledBuiltinTools: botDisabledTools, // KOALA: ospiti
+      disabledBuiltinTools: botDisabledTools, // KOALA: guests
       computerAvailable,
     },
     tools,

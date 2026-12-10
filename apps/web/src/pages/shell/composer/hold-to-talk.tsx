@@ -22,14 +22,14 @@ type Recording = { locked: boolean; startedAt: number } | null;
  */
 export function useHoldToTalk({
   transcribe,
-  // KOALA: voce-locale
+  // KOALA: local-voice
   threadId,
   localOnly,
   disabled,
   onText,
 }: {
   transcribe?: boolean;
-  // KOALA: voce-locale
+  // KOALA: local-voice
   threadId?: string;
   localOnly?: () => Promise<boolean>;
   disabled?: boolean;
@@ -93,13 +93,13 @@ export function useHoldToTalk({
       void dictation.listen({
         mode: "hold",
         transcribe,
-        // KOALA: voce-locale
+        // KOALA: local-voice
         threadId,
         localOnly,
         onFinal: (text) => onTextRef.current(text),
       });
     },
-    // KOALA: voce-locale
+    // KOALA: local-voice
     [transcribe, threadId, localOnly],
   );
 

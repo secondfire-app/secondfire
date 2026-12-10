@@ -213,7 +213,7 @@ export function configuredMessaging(input: {
   deploymentCodecs?: readonly DeploymentMessagingProviderCodec[];
 }) {
   const { env } = input;
-  // KOALA: installazione
+  // KOALA: install
   if (process.env.MESSAGING_ENABLED === "false")
     return { messaging: undefined, installations: undefined };
   const platforms = messagingPlatformsFromEnv(env, {

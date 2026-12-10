@@ -27,7 +27,7 @@ import { fetchServer } from "../api/server-headers";
 import { subscribeSessionGeneration } from "../api/session";
 import { errorText, voiceAccountErrorText } from "../api/user-error";
 import { loadSpeechRate, speechRate, subscribeSpeechRate } from "../calls/speech-rate-preference";
-// KOALA: voce-locale
+// KOALA: local-voice
 import { getActiveUiLocale } from "../i18n/i18n";
 import { promptAiConsent } from "../settings/ai-consent";
 import { botVoiceChoices, voiceForBot } from "./bot-voices";
@@ -45,7 +45,7 @@ export function createSpeechOwner(): SpeechOwner {
 }
 
 type SpeechOptions = {
-  // KOALA: voce-locale
+  // KOALA: local-voice
   threadId?: string;
   callId?: string;
   requestContext?: ApiRequestContext;
@@ -57,7 +57,7 @@ type SpeechOptions = {
   speaker?: PlaybackSpeaker;
   /** Tags this speech for its starter, so stopSpeaking(owner) cuts only this playback. */
   owner?: SpeechOwner;
-  // KOALA: voce-locale
+  // KOALA: local-voice
   /** Forces on-device speech regardless of settings, for Restricted chats. */
   localOnly?: boolean;
 };
@@ -335,7 +335,7 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
     prepareControl,
   );
   try {
-    // KOALA: voce-locale
+    // KOALA: local-voice
     let useDeviceVoice = opts.localOnly === true;
     if (!useDeviceVoice) {
       try {
@@ -359,7 +359,7 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
     if (!isCurrentSpeech(epoch)) return false;
     const prepared = await rpc(
       "voice/prepare",
-      // KOALA: voce-locale
+      // KOALA: local-voice
       {
         text,
         ...(opts.scope && { locale: getActiveUiLocale() }),
@@ -448,7 +448,7 @@ type QueuedSpeech = {
   feed: SpeechFeed;
   epoch: number;
   owner?: SpeechOwner;
-  // KOALA: voce-locale
+  // KOALA: local-voice
   threadId?: string;
   localOnly?: boolean;
   control: VoiceControl;
@@ -478,7 +478,7 @@ export async function queueSpeech(text: string, opts: SpeechOptions = {}): Promi
     !queued ||
     queued.feed.stopped ||
     queued.owner !== opts.owner ||
-    // KOALA: voce-locale
+    // KOALA: local-voice
     queued.threadId !== opts.threadId ||
     queued.localOnly !== opts.localOnly ||
     !isCurrentSpeech(queued.epoch)
@@ -513,7 +513,7 @@ export async function queueSpeech(text: string, opts: SpeechOptions = {}): Promi
 function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
   const epoch = beginSpeech(opts.owner);
   // A read failure must not send reply text through hosted voice: see speakPrepared.
-  // KOALA: voce-locale
+  // KOALA: local-voice
   const onDevice = opts.localOnly
     ? Promise.resolve(true)
     : loadDeviceVoiceEnabled().catch(() => true);
@@ -544,7 +544,7 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
       if (await onDevice) return toUtterances(text);
       const prepared = await rpc(
         "voice/prepare",
-        // KOALA: voce-locale
+        // KOALA: local-voice
         {
           text,
           voiceId: opts.voiceId,
@@ -581,7 +581,7 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
       setPlayback(IDLE_PLAYBACK, null);
     },
   };
-  // KOALA: voce-locale
+  // KOALA: local-voice
   return {
     feed,
     epoch,
@@ -733,12 +733,12 @@ async function renderUtterance(
           },
           body: JSON.stringify({
             text,
-            // KOALA: voce-locale
+            // KOALA: local-voice
             ...(opts.scope && { locale: getActiveUiLocale() }),
             voiceId: opts.voiceId,
             botId: opts.botId,
             callId: opts.callId,
-            // KOALA: voce-locale
+            // KOALA: local-voice
             threadId: opts.threadId,
             scope: opts.scope,
           }),

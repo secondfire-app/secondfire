@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 
-const mapPath = "docs/koala/MAPPA.md";
-const upstreamPath = "docs/koala/ORIGINALE";
+const mapPath = "docs/koala/MAP.md";
+const upstreamPath = "docs/koala/UPSTREAM";
 const marker =
   /^\s*(?:\/\/|#|--|<!--|\/\*|\{\/\*)\s*KOALA:\s*([^\s*<>}]+)(?:\s*(?:\*\/\}|\*\/|-->)\s*)?$/;
 const diffOptions = ["--no-renames", "--no-color", "--no-ext-diff", "--no-textconv"];
@@ -12,7 +12,7 @@ function git(args, allowed = [0]) {
   const result = spawnSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (!allowed.includes(result.status)) {
     throw new Error(
-      `Git non ha completato «git ${args[0]}»: ${result.error ?? result.stderr.trim()}`,
+      `git ${args[0]} failed: ${result.error ?? result.stderr.trim()}`,
     );
   }
   return result.stdout;
@@ -27,23 +27,23 @@ function readMap(markdown) {
     if (line.startsWith("#")) section = line.trim();
     const feature = /^## `([a-z0-9]+(?:-[a-z0-9]+)*)` /.exec(line)?.[1];
     if (feature) {
-      if (features.has(feature)) throw new Error(`Funzione ripetuta nella mappa: ${feature}.`);
+      if (features.has(feature)) throw new Error(`Repeated feature in the map: ${feature}.`);
       features.add(feature);
     }
-    if (section === "### File Koala") {
+    if (section === "### Koala files") {
       const path = /^- `([^`]+)`\s*$/.exec(line)?.[1];
       if (path) owned.add(path.replace(/\/$/, ""));
     }
-    if (section === "## Eccezioni") {
+    if (section === "## Exceptions") {
       const entry = /^\|\s+`([^`]+)`\s+\|\s+`([^`]+)`\s+\|\s+(.+?)\s+\|$/.exec(line);
       if (entry) {
         const [, path, id] = entry;
-        if (exceptions.has(path)) throw new Error(`Eccezione ripetuta nella mappa: ${path}.`);
+        if (exceptions.has(path)) throw new Error(`Repeated exception in the map: ${path}.`);
         exceptions.set(path, id);
       }
     }
   }
-  if (features.size === 0) throw new Error("La mappa non contiene identificativi di funzione.");
+  if (features.size === 0) throw new Error("The map has no feature identifiers.");
   return { features, owned, exceptions };
 }
 
@@ -56,12 +56,12 @@ function tree(ref) {
 function readMarkers(features, errors) {
   const byPath = new Map();
   const output = git(["grep", "-I", "-n", "-z", "-F", "KOALA:", "HEAD", "--"], [0, 1]);
-  // Con -z il nome può contenere spazi, tab o ritorni a capo.
+  // With -z the path may contain spaces, tabs, or newlines.
   for (const [, path, line, content] of output.matchAll(/HEAD:([^\0]+)\0(\d+)\0([^\n]*)\n/g)) {
     const text = content.trimEnd();
     const id = (marker.exec(text) ?? trailingMarker.exec(text))?.[1];
     if (!id) continue;
-    if (!features.has(id)) errors.push(`${path}:${line}: funzione KOALA sconosciuta «${id}».`);
+    if (!features.has(id)) errors.push(`${path}:${line}: unknown KOALA feature "${id}".`);
     if (!byPath.has(path)) byPath.set(path, []);
     byPath.get(path).push({ line: Number(line), id });
   }
@@ -80,14 +80,14 @@ function countPatch(path, patch, marks, exception, totals, errors) {
       lineNumber = size === 0 ? start + 1 : start;
       hunkMarks = marks.filter((mark) => mark.line >= start && mark.line < start + size);
       if (!exception && hunkMarks.length === 0) {
-        // Per una cancellazione Git indica la riga precedente al punto rimosso.
+        // For a deletion Git reports the line before the removed point.
         const end = size === 0 ? lineNumber : start + size - 1;
         hunkMarks = marks.filter(
           (mark) => mark.line >= start - markerDistance && mark.line <= end + markerDistance,
         );
         if (hunkMarks.length === 0) {
           errors.push(
-            `${path}:${lineNumber}: blocco dell’originale cambiato senza segno KOALA entro ${markerDistance} righe.`,
+            `${path}:${lineNumber}: upstream block changed with no KOALA marker within ${markerDistance} lines.`,
           );
         }
       }
@@ -109,11 +109,11 @@ function countPatch(path, patch, marks, exception, totals, errors) {
 function main() {
   const upstream = git(["show", `HEAD:${upstreamPath}`]).trim();
   if (!/^[0-9a-f]{7,64}$/.test(upstream)) {
-    throw new Error(`${upstreamPath} deve contenere solo il commit dell’originale.`);
+    throw new Error(`${upstreamPath} must contain only the upstream commit.`);
   }
   if (!git(["rev-parse", "--verify", "--quiet", `${upstream}^{commit}`], [0, 1])) {
     throw new Error(
-      `Commit dell’originale «${upstream}» assente. Recupera la cronologia Git prima del controllo.`,
+      `Upstream commit "${upstream}" is missing. Fetch Git history before the check.`,
     );
   }
   const { features, owned, exceptions } = readMap(git(["show", `HEAD:${mapPath}`]));
@@ -121,12 +121,12 @@ function main() {
   const headTree = tree("HEAD");
   const errors = [];
   for (const path of owned) {
-    if (!headTree.has(path)) errors.push(`File o cartella Koala assente in HEAD: ${path}.`);
+    if (!headTree.has(path)) errors.push(`Koala file or directory missing in HEAD: ${path}.`);
     if (upstreamTree.has(path))
-      errors.push(`La mappa elenca come Koala un percorso dell’originale: ${path}.`);
+      errors.push(`The map lists an upstream path as Koala-owned: ${path}.`);
   }
   for (const [path, id] of exceptions) {
-    if (!features.has(id)) errors.push(`${path}: eccezione con funzione sconosciuta «${id}».`);
+    if (!features.has(id)) errors.push(`${path}: exception uses unknown feature "${id}".`);
   }
 
   const marks = readMarkers(features, errors);
@@ -138,7 +138,7 @@ function main() {
   for (const path of originalPaths) {
     if (!marks.has(path) && !exceptions.has(path)) {
       errors.push(
-        `${path}: file dell’originale cambiato senza segno KOALA né eccezione nella mappa.`,
+        `${path}: upstream file changed with no KOALA marker and no map exception.`,
       );
     }
   }
@@ -149,7 +149,7 @@ function main() {
     .split(/^diff --git /m)
     .slice(1);
   if (patches.length !== paths.length)
-    throw new Error("Non è stato possibile leggere tutti i diff Git.");
+    throw new Error("Could not read every Git diff.");
   for (const [index, path] of paths.entries()) {
     if (upstreamTree.has(path))
       countPatch(path, patches[index], marks.get(path) ?? [], exceptions.get(path), totals, errors);
@@ -168,15 +168,16 @@ function main() {
     added += counts.added;
     removed += counts.removed;
   }
-  console.log(`Righe Koala nei file dell’originale  +${added} / −${removed}`);
+  console.log(`Koala lines in upstream files  +${added} / −${removed}`);
+  const exceptionLabel = exceptionCount === 1 ? "exception" : "exceptions";
   console.log(
-    `Controllo riuscito. ${originalPaths.length} file dell’originale cambiati, ${markerCount} segni, ${exceptionCount} eccezioni.`,
+    `Check passed. ${originalPaths.length} upstream files changed, ${markerCount} markers, ${exceptionCount} ${exceptionLabel}.`,
   );
 }
 
 try {
   main();
 } catch (error) {
-  console.error(`Controllo della mappa Koala fallito.\n${error.message}`);
+  console.error(`Koala map check failed.\n${error.message}`);
   process.exitCode = 1;
 }

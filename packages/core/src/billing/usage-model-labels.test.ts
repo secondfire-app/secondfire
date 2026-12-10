@@ -2,7 +2,7 @@ import { expectLinearTime } from "@rakazo/contracts/test-timing";
 import { expect, it } from "vitest";
 import { usageHistoryBars, usageModelKey, usageModelLabels } from "./usage-model-labels.js";
 
-// KOALA: modelli-concessi
+// KOALA: model-grants
 it("labels company models in usage when absent from the active space catalog", () => {
   const company = { provider: "local", model: "cedro", label: "Cedro" };
   const unknown = { provider: "local", model: "unknown" };

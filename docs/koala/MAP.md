@@ -1,0 +1,782 @@
+# Map of Koala Team
+
+Koala Team uses Rakazo as its base. The APIs mount Koala features from `packages/koala-pilot`. `packages/koala-brand` holds shared assets, drawings and copy. `apps/koala-pilot` holds web pages, the preset and package checks. Electron hosts the same web renderer. Expo reuses the contracts and the shared logic and keeps the native Koala components in the files listed below. Exact follows its own instructions and stays out of the functional changes in this map.
+
+The commit in [UPSTREAM](UPSTREAM) is the last Rakazo base already merged. Paths in this map start at the Git root. The references `wiki/decisioni.md` and `wiki/aggiornamenti-rakazo.md` live in the separate Koala Manager wiki.
+
+How to install, what the preset leaves on, how to prepare a disposable database, how to walk the product, and how to build the phone packages are in [CUTOVER.md](CUTOVER.md), [PRESET.md](PRESET.md), [LOCAL-DATABASE.md](LOCAL-DATABASE.md), [PRODUCT-CHECK.md](PRODUCT-CHECK.md) and [PHONES.md](PHONES.md).
+
+## Add a feature
+
+1. Give it a short, stable identifier. Add a section headed ``## `identifier` — Name`` and state the outcome for the user, the Koala files, the hooks, activation, migrations, the test command and the decisions.
+2. Put new code in Koala files and reuse the upstream extension points. Keep shared what web, Electron and Expo all need.
+3. In upstream files leave only short hooks. Put `KOALA: <identifier>` next to each hook, in that file's comment syntax. In TypeScript you can also use a trailing `// KOALA: <identifier>` comment. Record formats that cannot carry a marker in the exceptions table, with the path, the feature and the reason.
+4. Update the map in the same commit. Under `### Koala files` use one Markdown bullet per path, with the path in backticks. The check verifies these paths in Git.
+5. After the commit run `pnpm koala:check-map` and the tests of the features you touched. The check reads only `HEAD`.
+
+## Merge an upstream version
+
+1. On a local integration branch, find the new Rakazo commit. Compare it with `UPSTREAM` so you also see the upstream changes.
+2. Merge that commit into Koala. On each conflict, search the file for `KOALA:` and read the feature section. Keep the hook at the new extension point, and update the path and the reason in the map if it moves. For catalogs and lockfiles, start from the updated upstream, then reapply the Koala entries or regenerate the files.
+3. Write the Rakazo commit you just merged into `docs/koala/UPSTREAM`. Record the reference and the map in the same integration, then run `pnpm koala:check-map` on the saved result. Fix every error before you call the merge ready.
+4. Nightly automation must keep enough history to read the Rakazo commit, update `UPSTREAM`, run the check after the commit, and report the result, the line counts and the leftover conflicts. The merge and the install are two operations. The owner confirms the install.
+
+The check compares the commit with upstream using a diff without context. Each text block must have a marker inside it or within three lines of its edges, except the exceptions in the table. For a block that only deletes lines, the distance is measured from the lines that now sit beside the removed point. Three lines also cover a marker placed before a multi-line expression.
+
+The count skips lines that contain only a marker and includes code lines that have a marker at the end. For each line it uses the previous marker in the block, or the first marker of the block. If the marker is outside the block, it applies the same rule to markers within three lines. Exceptions use the feature named in the table. Git does not give a line count for binaries, and the split across features is an estimate by position.
+
+## Features
+
+- Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs).
+- Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop).
+- Interface: [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels).
+- Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
+
+## `map` — Map and check
+
+People working on Koala Team find features, hooks and tests from the repository instructions.
+
+**Activation.** No switch. Git must contain the commit in `UPSTREAM`.
+
+**Migrations.** None.
+
+**Tests.** `node --test scripts/checks/koala-map.test.mjs`, then `pnpm koala:check-map` on the commit.
+
+**Decision.** Request of 10 December 2026 to record the differences and keep the features separate. The project wiki, `wiki/decisioni.md`, records on 9 December 2026 the rule to follow upstream.
+
+### Koala files
+
+- `docs/koala/`
+- `scripts/checks/koala-map.test.mjs`
+- `scripts/koala/check-map.mjs`
+
+### Upstream hooks
+
+- `AGENTS.md` — Makes the map the starting point for every model.
+- `apps/exact/AGENTS.md` — Points at the Koala rules outside the block Exact regenerates.
+
+`CLAUDE.md` at the root imports the root instructions. `apps/exact/CLAUDE.md` is a symlink to `apps/exact/AGENTS.md`.
+
+## `install` — Install and services
+
+Whoever installs Koala can limit sign-up, workspace apps and upstream services from the preset.
+
+**Activation.** `KOALA_PILOT=1` mounts routes and menus. The preset closes sign-up with `SIGNUPS_ENABLED=false`, turns off messaging, Bot Access and marketing mail with `MESSAGING_ENABLED=false`, `BOT_ACCESS_ENABLED=false` and `MARKETING_EMAIL_ROUTES_ENABLED=false`, and hides mail, calendar and collections with `KOALA_DISABLED_WORKSPACE_APPS`.
+
+**Migrations.** The pilot package includes the migrations listed under the other features. The install places them beside the upstream migrations through `RAKAZO_DB_PACKAGE_DIR`. See [CUTOVER.md](CUTOVER.md) and [LOCAL-DATABASE.md](LOCAL-DATABASE.md).
+
+**Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts packages/adapters/src/server/messaging-startup.test.ts packages/koala-pilot/src/runtime.test.ts`.
+
+**Decision.** Wiki `decisioni.md`, 8 December 2026, "Strada A". Keep the upstream code and turn off from configuration what the pilot does not use.
+
+### Koala files
+
+- `apps/api/src/auth/auth-capabilities.test.ts`
+- `apps/koala-pilot/check-egress.mjs`
+- `apps/koala-pilot/deployment.sh`
+- `apps/koala-pilot/docker-compose.pilot.yml`
+- `apps/koala-pilot/server-dockerfile.mjs`
+- `docs/koala/CUTOVER.md`
+- `docs/koala/LOCAL-DATABASE.md`
+- `docs/koala/PRESET.md`
+- `packages/adapters/src/server/messaging-startup.test.ts`
+- `packages/koala-pilot/package.json`
+- `packages/koala-pilot/src/runtime.test.ts`
+- `packages/koala-pilot/src/runtime.ts`
+
+### Upstream hooks
+
+- `apps/api/src/account/onboarding.test.ts` — Tests the first choices and the consecutive letters when mail is off.
+- `apps/api/src/account/onboarding.ts` — Removes the mail choice from the first entry when mail is off.
+- `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
+- `apps/api/src/auth/auth-capabilities.ts` — Tells clients whether sign-up is available.
+- `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
+- `apps/api/src/routes/account.ts` — Blocks workspace apps the install turned off.
+- `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
+- `apps/api/src/routes/shared.ts` — Filters experimental workspace features from the install.
+- `apps/mobile/app/sign-in.tsx` — Shows the Koala sign-in copy and honors closed sign-up.
+- `infra/compose/docker-compose.images.yml` — Passes the install switches to the API.
+- `infra/compose/docker-compose.prod.yml` — Passes the install switches to the API.
+- `infra/compose/docker-compose.topology.yml` — Passes the install switches to the API.
+- `infra/compose/docker-compose.yml` — Passes the install switches to the API.
+- `packages/adapters/src/server/server-foundation.ts` — Honors the messaging switch when the server is built.
+
+## `data-levels` — Data levels and approvals
+
+Members classify documents and can approve allowed deliveries, while Reserved material stays inside the company.
+
+**Activation.** `KOALA_PILOT=1`, Levels and approvals page. Allowed delivery destinations are set with `KOALA_PILOT_DELIVERY_URLS`. Voice for Reserved threads follows [the local rule](#local-voice--voice-and-dictation).
+
+**Migrations.** `20270130020000_koala_data_levels`, `20270130030000_koala_approvals_and_keys` and `20270130100000_koala_document_level_insider`.
+
+**Tests.** `pnpm exec vitest run apps/web/src/pages/koala-workspace.test.tsx apps/api/src/meetings/meeting-koala.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts`. The [PostgreSQL product tests](#tests--product-tests) cover the constraints with the application login.
+
+**Decision.** Wiki `decisioni.md`, 9 December 2026, memory and Reserved. The model and its fallbacks must run on the company server to read Reserved data.
+
+### Koala files
+
+- `apps/api/src/meetings/meeting-koala.test.ts`
+- `apps/koala-pilot/pages/levels.tsx`
+- `packages/adapters/src/memory/koala-conversation-memory.test.ts`
+- `packages/adapters/src/runtime/context/koala-history-compaction.test.ts`
+- `packages/adapters/src/secrets/run-secret-redactions.ts`
+- `packages/koala-pilot/migrations/20270130020000_koala_data_levels/migration.sql`
+- `packages/koala-pilot/migrations/20270130030000_koala_approvals_and_keys/migration.sql`
+- `packages/koala-pilot/migrations/20270130100000_koala_document_level_insider/migration.sql`
+- `packages/koala-pilot/src/data-levels.ts`
+- `packages/koala-pilot/src/deliveries.ts`
+- `packages/koala-pilot/src/permissions-routes.ts`
+
+### Upstream hooks
+
+- `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
+- `apps/api/src/bots/agent-import.ts` — Applies the computer choice on import and keeps the errors; checks secrets inside imported data.
+- `apps/api/src/meetings/meeting-routes.ts` — Checks the level before exporting a meeting transcript.
+- `packages/adapters/src/memory/conversation-memory.ts` — Excludes guests and Reserved data from external memory and filters turn secrets.
+- `packages/adapters/src/runs/assembly/run-assembly-history.ts` — Blocks automatic search in external memory during a Reserved turn.
+- `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; filters apps that are off and loads secrets to redact.
+- `packages/adapters/src/runs/assembly/run-runtime.ts` — Uses the protected runtime and scopes page and turn artifacts.
+- `packages/adapters/src/runs/tools/run-tools-integrations.test.ts` — Checks that an MCP call is refused before Reserved data leaves.
+- `packages/adapters/src/runs/tools/run-tools-memory.test.ts` — Checks that secrets are redacted when writing to memory.
+- `packages/adapters/src/runs/tools/run-tools-memory.ts` — Redacts secrets before the turn tool writes a note.
+- `packages/adapters/src/runs/tools/run-tools.ts` — Checks the level before preparing or calling an external tool.
+- `packages/adapters/src/runs/wakeups/background-job-handlers.ts` — Passes the secret-redaction services to the memory-retention job.
+- `packages/adapters/src/runtime/context/history-compaction.ts` — Excludes external memory from the protected summary.
+- `packages/db/src/database/row-security.ts` — Applies the expected RLS context to attempts.
+
+For calls and synthesis, see also Voice and dictation.
+
+## `guests` — Guests and internal members
+
+A guest uses the assigned chat, with limited tools and limited space access.
+
+**Activation.** `KOALA_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks.
+
+**Migrations.** `20270130010000_koala_space_permissions`; chat and invites use `20270130050000_koala_chat_projects_teams`.
+
+**Tests.** `pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.test.ts packages/koala-pilot/src/guest-tools.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests).
+
+**Decision.** Wiki `decisioni.md`, 30 November 2026, the three access circles, and 9 December 2026, replies to guests without access to the space notes.
+
+### Koala files
+
+- `apps/api/src/routes/koala-memory-insiders.test.ts`
+- `apps/api/src/routes/koala-memory-insiders.ts`
+- `apps/mobile/components/koala/access.tsx`
+- `packages/adapters/src/memory/koala-conversation-memory.test.ts`
+- `packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts`
+- `packages/adapters/src/runtime/context/koala-history-compaction.test.ts`
+- `packages/koala-pilot/migrations/20270130010000_koala_space_permissions/migration.sql`
+- `packages/koala-pilot/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
+- `packages/koala-pilot/src/guest-tools.test.ts`
+- `packages/koala-pilot/src/guest-tools.ts`
+- `packages/koala-pilot/src/data-levels.ts`
+- `packages/koala-pilot/src/permissions-routes.ts`
+
+### Upstream hooks
+
+- `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
+- `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
+- `apps/api/src/routes/bots.ts` — Requires an internal member to edit someone else's agent or restore its instructions.
+- `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
+- `apps/api/src/routes/memory.ts` — Mounts the Koala check on note creation and on skill write actions. The private-memory list returns an empty list to guests.
+- `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Computes the tools disabled for guests once and reuses the result in selection.
+- `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; filters apps that are off and loads secrets to redact.
+
+Invite doors are in Practices. The move to a computer is in Private or team computer.
+
+## `model-grants` — Company models and usage
+
+The company grants models to people and to agents and can block personal connections.
+
+**Activation.** `KOALA_PILOT=1`, Company models page, grants per person or agent, and the personal-models setting. The optional Gateway uses `KOALA_GATEWAY_MODELS`, `RAKAZO_LOCAL_MODELS_URL`, `RAKAZO_LOCAL_MODELS_API_KEY` and the preset's local catalog. The choice also applies to effort, fallbacks and accounting.
+
+**Migrations.** `20270130000000_koala_pilot_model_grants`, `20270130090000_koala_company_models`, `20270130130000_koala_personal_models`.
+
+**Tests.** `pnpm exec vitest run packages/koala-pilot/src/models/turn-choice.test.ts packages/koala-pilot/src/runtime.test.ts packages/core/src/billing/usage-model-labels.test.ts apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests).
+
+**Decision.** Wiki `decisioni.md`, 2 December 2026, round 12. The company connection can be metered or through a subscription. The preset applies the company configuration, and the code keeps an explicit setting for personal models.
+
+### Koala files
+
+- `apps/koala-pilot/pages/levels.tsx`
+- `apps/mobile/app/(settings)/koala-workspace.tsx`
+- `packages/koala-pilot/migrations/20270130000000_koala_pilot_model_grants/migration.sql`
+- `packages/koala-pilot/migrations/20270130090000_koala_company_models/migration.sql`
+- `packages/koala-pilot/migrations/20270130130000_koala_personal_models/migration.sql`
+- `packages/koala-pilot/src/model-grants.ts`
+- `packages/koala-pilot/src/models/`
+
+### Upstream hooks
+
+- `apps/api/src/bots/bot-model-update.ts` — Honors the model and effort selection in the agent settings.
+- `apps/api/src/routes/content.ts` — Shows the company model name in usage.
+- `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
+- `apps/api/src/threads/thread-image-admission.ts` — Resolves the granted model when an image must be handled.
+- `packages/adapter-kit/src/agent-runtime.ts` — Exposes the check to the runtime before the model call.
+- `packages/adapters/src/models/model-selection.ts` — Applies grants and effort when the agent model changes.
+- `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Delegates company-model resolution and applies the result to the turn choice.
+- `packages/adapters/src/runs/assembly/run-model-fallbacks.ts` — Registers the company fallback on the shared fallback path.
+- `packages/adapters/src/runtime/pi/models/pi-local-provider.ts` — Checks the grant and the destination before sending to the Gateway.
+- `packages/adapters/src/runtime/pi/pi-runtime.ts` — Passes the effective model to the shared Pi runtime check.
+- `packages/adapters/src/runtime/pi/usage/pi-usage.ts` — Runs the check before sending context and accounting for usage.
+- `packages/contracts/src/billing/usage.ts` — Exposes the company label in usage.
+- `packages/core/src/billing/usage-model-labels.test.ts` — Checks the company usage label.
+- `packages/core/src/billing/usage-model-labels.ts` — Uses the company model name in summaries.
+
+## `bot-computer-defaults` — Private or team computer
+
+Whoever manages the company or the space chooses the starting computer for new agents, with a confirmation when the type changes on an existing agent.
+
+**Activation.** Computer and Space panels, where Computer settings are enabled. The space value wins over the company value, then `COMPUTER_DEFAULT_MODE` (default `team`). Guests inherit the default on implicit creates. The private-computer quota also applies to child agents. An account import falls back to the team computer when the quota is used up.
+
+**Migration.** `20270130180000_koala_bot_computer_defaults` in the pilot package. The Koala table stores the company and space preferences.
+
+**Tests.** `pnpm exec vitest run apps/api/src/client-error-mapping.test.ts apps/mobile/lib/computers/computers-settings.test.tsx apps/mobile/lib/spaces/space-settings.test.tsx apps/web/src/pages/shell/bots/bot-panel.test.tsx packages/adapters/src/bots/child-bots.test.ts packages/db/src/computers/computers.test.ts`. On a migrated trial database, with a local `DATABASE_URL`, `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/account/account-import.postgres.test.ts packages/db/src/computers/koala-computer-defaults.postgres.test.ts`.
+
+**Decision.** Private-computer choice of 10 December 2026. For access boundaries, see wiki `decisioni.md`, 30 November 2026, the three circles.
+
+### Koala files
+
+- `apps/api/src/account/koala-account-import-computer.ts`
+- `apps/api/src/computers/koala-computer-default-routes.ts`
+- `apps/mobile/components/computers/koala-computer-defaults.tsx`
+- `apps/web/src/components/computers/KoalaComputerDefaults.tsx`
+- `apps/web/src/pages/shell/bots/koala-computer-mode-switch.tsx`
+- `packages/contracts/src/computers/koala-computer-defaults.ts`
+- `packages/db/src/computers/koala-computer-defaults.postgres.test.ts`
+- `packages/db/src/computers/koala-computer-defaults.ts`
+- `packages/i18n/src/koala-computer-defaults.ts`
+- `packages/koala-pilot/migrations/20270130180000_koala_bot_computer_defaults/migration.sql`
+
+### Upstream hooks
+
+- `apps/api/src/account/account-import.postgres.test.ts` — Checks the fallback to a team computer when import uses up the private quota.
+- `apps/api/src/account/account-import.ts` — Uses the team fallback while importing an account.
+- `apps/api/src/bots/agent-import.ts` — Applies the computer choice on import and keeps the errors; checks secrets inside imported data.
+- `apps/api/src/client-error-mapping.test.ts` — Checks the API response when the private-computer limit is reached.
+- `apps/api/src/routes/bots.ts` — Checks who can choose the computer for an agent. On import from older clients, applies the default to guests.
+- `apps/api/src/routes/computer.ts` — Mounts the routes that read and save the default computer.
+- `apps/mobile/app/(settings)/agent-import.tsx` — Translates the computer-choice refusal during mobile import.
+- `apps/mobile/app/(settings)/computers.tsx` — Mounts the company default picker on the phone.
+- `apps/mobile/app/(settings)/space.tsx` — Mounts the space default picker on the phone.
+- `apps/mobile/app/bot-settings.tsx` — Shows the warning before moving an agent to another computer type.
+- `apps/mobile/components/computers/computer-mode-picker.tsx` — Connects the confirmation to the mobile computer picker.
+- `apps/mobile/lib/api/roster-signals.ts` — Subscribes to the default-choice change signal on the phone.
+- `apps/mobile/lib/computers/computers-settings.test.tsx` — Updates the computer-menu test to the new preference read.
+- `apps/mobile/lib/spaces/organizations.ts` — Rereads company preferences after the signal on the phone.
+- `apps/mobile/lib/spaces/space-settings.test.tsx` — Checks the space default-choice panel on the phone.
+- `apps/web/src/lib/query/space-changes.ts` — Skips the generic Johnny and space reread; rereads computer preferences on their signal.
+- `apps/web/src/lib/spaces/organizations.ts` — Rereads company preferences after the signal on the web.
+- `apps/web/src/pages/settings/SettingsOverlay.tsx` — Sends News to updates and mounts the company computer picker.
+- `apps/web/src/pages/settings/SpaceSettingsPanel.test.tsx` — Provides the preference read in the space-panel test.
+- `apps/web/src/pages/settings/SpaceSettingsPanel.tsx` — Mounts the default picker in the web space panel.
+- `apps/web/src/pages/shell/bots/agent-import.tsx` — Keeps the defaults while the import draft is edited.
+- `apps/web/src/pages/shell/bots/bot-export-picker.tsx` — Shows the localized error when import cannot choose the computer.
+- `apps/web/src/pages/shell/bots/bot-panel.test.tsx` — Checks the warning in the web agent panel.
+- `apps/web/src/pages/shell/bots/bot-panel.tsx` — Uses the Koala picker to switch between a private computer and a team computer.
+- `packages/adapters/src/bots/child-bots.test.ts` — Updates the child-agent creation test for the default preference.
+- `packages/adapters/src/bots/child-bots.ts` — Resolves the child agent's computer with the Koala preferences.
+- `packages/adapters/src/computers/bot-computer-switch.ts` — Applies the checks when an agent changes computer type.
+- `packages/contracts/src/computers/computers-rpc.ts` — Declares the RPC methods for company and space preferences.
+- `packages/contracts/src/index.ts` — Exports the shared preferences contract.
+- `packages/contracts/src/spaces/space.ts` — Declares the content-free signals for panels, Johnny and computer preferences.
+- `packages/db/src/bots/bot-repository.ts` — Resolves and checks the default computer when the agent is created.
+- `packages/db/src/computers/computers.test.ts` — Checks the company-level count and quota use.
+- `packages/db/src/computers/computers.ts` — Exposes the access check and the personal-computer limits.
+- `packages/db/src/index.ts` — Exports the computer-preference operations from the database.
+- `packages/i18n/src/user-error.ts` — Localizes the common refusals about the computer choice.
+
+## `program-keys` — Keys for other programs
+
+Whoever has permission creates and revokes a key for one agent, with an optional expiry and read or work rights.
+
+**Activation.** `KOALA_PILOT=1` mounts the Koala routes. The Levels and approvals page decides who creates keys; a recent identity confirmation is required. Read-only keys refuse to start jobs. The `BOT_ACCESS_ENABLED` switch is the upstream Bot Access service.
+
+**Migrations.** `20270130030000_koala_approvals_and_keys` and `20270130040000_koala_program_key_revocation`.
+
+**Tests.** [PostgreSQL product tests](#tests--product-tests), the pilot suite for expiry, revocation and permissions.
+
+**Decision.** Wiki `decisioni.md`, 2 December 2026, round 12 and warnings. A limit per agent, an optional expiry, and a trace of attempts in the log.
+
+### Koala files
+
+- `apps/koala-pilot/pages/levels.tsx`
+- `packages/koala-pilot/migrations/20270130030000_koala_approvals_and_keys/migration.sql`
+- `packages/koala-pilot/migrations/20270130040000_koala_program_key_revocation/migration.sql`
+- `packages/koala-pilot/src/permissions-routes.ts`
+- `packages/koala-pilot/src/program-keys.ts`
+
+### Upstream hooks
+
+Route registration is shared with Install and services, in `apps/api/src/auth/request-session.ts`.
+
+## `practices` — Practices and invites
+
+A member opens a project's conversation and invites a consultant only to the allowed chats and sources.
+
+**Activation.** `KOALA_PILOT=1`, Practices page in the space. A revoked invite closes access, and a Reserved document stays out of the practice.
+
+**Migrations.** `20270130050000_koala_chat_projects_teams` and `20270130150000_koala_workspace_collections`.
+
+**Tests.** `pnpm exec vitest run apps/web/src/lib/auth/sign-in-next.test.ts apps/web/src/App.test.tsx apps/web/src/pages/onboarding/Onboarding.test.tsx apps/web/src/pages/koala-workspace.test.tsx apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests).
+
+**Decision.** Wiki `aggiornamenti-rakazo.md`, "What of Koala is not lost in a merge", and `decisioni.md`, 30 November 2026, on access boundaries.
+
+### Koala files
+
+- `apps/koala-pilot/pages/rooms.tsx`
+- `apps/mobile/components/koala/access.tsx`
+- `apps/mobile/components/koala/practices.tsx`
+- `packages/koala-pilot/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
+- `packages/koala-pilot/migrations/20270130150000_koala_workspace_collections/migration.sql`
+- `packages/koala-pilot/src/chat/`
+
+### Upstream hooks
+
+- `apps/web/src/App.test.tsx` — Checks that the invite link survives sign-in.
+- `apps/web/src/App.tsx` — Keeps the invite path through sign-in; also mounts appearance preferences.
+- `apps/web/src/lib/auth/sign-in-next.test.ts` — Checks valid invite destinations and rejects malformed ones.
+- `apps/web/src/lib/auth/sign-in-next.ts` — Recognizes the invite's internal destination and validates its path.
+- `apps/web/src/pages/onboarding/Onboarding.test.tsx` — Checks that the first entry keeps the invite destination.
+- `apps/web/src/pages/onboarding/Onboarding.tsx` — Keeps the destination from sign-in through space creation or choice.
+
+Opening panels chooses the Practices panel and the requested space. Guests limits the chat tools.
+
+## `projects` — Projects and documents
+
+A member organizes documents in a project and can link a practice to that project.
+
+**Activation.** `KOALA_PILOT=1`, Projects page and space permissions.
+
+**Migrations.** `20270130050000_koala_chat_projects_teams` and `20270130150000_koala_workspace_collections`.
+
+**Tests.** `pnpm exec vitest run apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests).
+
+**Decision.** Wiki `aggiornamenti-rakazo.md`, "What of Koala is not lost in a merge", the chat, projects and teams group.
+
+### Koala files
+
+- `apps/koala-pilot/pages/rooms.tsx`
+- `apps/mobile/components/koala/projects.tsx`
+- `packages/koala-pilot/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
+- `packages/koala-pilot/migrations/20270130150000_koala_workspace_collections/migration.sql`
+- `packages/koala-pilot/src/chat/projects-routes.ts`
+
+### Upstream hooks
+
+The hooks are shared with Opening panels, in `apps/web/src/pages/NavLinkPage.tsx` and in the mobile settings stack.
+
+## `teams` — Teams and roles
+
+Whoever manages the space assigns a coordinator and roles to a team's agents and opens more conversations for that team.
+
+**Activation.** `KOALA_PILOT=1`, Teams page and space permissions.
+
+**Migration.** `20270130050000_koala_chat_projects_teams`.
+
+**Tests.** `pnpm exec vitest run apps/mobile/components/koala/workspace.test.tsx packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts` and the [PostgreSQL product tests](#tests--product-tests).
+
+**Decision.** Wiki `aggiornamenti-rakazo.md`, "What of Koala is not lost in a merge", and `decisioni.md`, 2 December 2026, on the coordinator and skill import.
+
+### Koala files
+
+- `apps/koala-pilot/pages/rooms.tsx`
+- `apps/mobile/app/(settings)/koala-workspace.tsx`
+- `apps/mobile/components/koala/practices.tsx`
+- `packages/koala-pilot/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
+- `packages/koala-pilot/src/chat/chat-routes.ts`
+- `packages/koala-pilot/src/chat/rooms.ts`
+
+### Upstream hooks
+
+Opening panels mounts the pages. Guests checks the tools in the team turn.
+
+## `guide-news` — Guide and news
+
+Whoever uses Koala opens the Guide and reads the News the install published. The agent can read them too.
+
+**Activation.** `KOALA_PILOT=1` exposes the menu entries. `KOALA_NEWS_FILE` supplies the news and enables the `read_news` tool. Tickets belong to upstream, are translated, and are limited to insiders by the Guests hooks.
+
+**Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/koala-brand/src/guide.test.ts packages/koala-pilot/src/news.test.ts apps/web/src/pages/shell/sidebar/sidebar-footer.test.tsx`.
+
+**Decision.** Wiki `aggiornamenti-rakazo.md`, "What of Koala is not lost in a merge", the base and appearance group.
+
+### Koala files
+
+- `apps/koala-pilot/pages.tsx`
+- `apps/mobile/app/(settings)/koala-info.tsx`
+- `packages/koala-brand/src/guide.test.ts`
+- `packages/koala-brand/src/guide.ts`
+- `packages/koala-pilot/src/news.test.ts`
+- `packages/koala-pilot/src/news.tool-definition.ts`
+- `packages/koala-pilot/src/news.ts`
+
+### Upstream hooks
+
+- `apps/mobile/app/(settings)/account.tsx` — Shows Guide, News and the pilot links; hides the notes entry when Memory is present.
+- `apps/web/src/components/DesktopUpdates.tsx` — Replaces the changelog link with News in the update settings.
+- `apps/web/src/components/computers/ComputersUnavailableHint.tsx` — Opens the Guide from the unavailable-computer hint.
+- `apps/web/src/pages/settings/SettingsOverlay.tsx` — Sends News to updates and mounts the company computer picker.
+- `apps/web/src/pages/shell/shell-overlays.tsx` — Passes News availability to the updates panel.
+- `apps/web/src/pages/shell/sidebar/sidebar-footer.test.tsx` — Checks that News replaces the changelog in the menu and in settings.
+- `apps/web/src/pages/shell/sidebar/sidebar-footer.tsx` — Points at the Guide and presents News in the menu instead of the changelog.
+
+## `brand` — Brand and appearance
+
+Whoever uses Koala sees their own brand and can save the theme and the agent appearance in personal preferences.
+
+**Activation.** `KOALA_PILOT=1` in the web and Electron renderer, `EXPO_PUBLIC_KOALA_PILOT=1` on the phone, with the preset theme in `RAKAZO_THEME`.
+
+**Migration.** `20270130120000_koala_appearance`.
+
+**Tests.** `pnpm exec vitest run packages/koala-brand/src/auth-copy.test.ts apps/web/src/pages/auth/koala-auth-preset.test.ts apps/mobile/components/koala/workspace.test.tsx`.
+
+**Decision.** Wiki `decisioni.md`, 2 December 2026 on the name Koala Team, and 9–10 December 2026 on deferring the final name and appearance.
+
+### Koala files
+
+- `apps/koala-pilot/assets/`
+- `apps/koala-pilot/brand-mark.ts`
+- `apps/koala-pilot/theme.json`
+- `apps/mobile/components/bots/koala-avatar.tsx`
+- `apps/mobile/components/koala/appearance.tsx`
+- `apps/mobile/components/koala/preferences.tsx`
+- `apps/web/src/lib/preferences/koala-preferences.tsx`
+- `apps/web/src/pages/auth/koala-auth-preset.test.ts`
+- `packages/koala-brand/`
+- `packages/koala-pilot/migrations/20270130120000_koala_appearance/migration.sql`
+- `packages/koala-pilot/src/appearance-routes.ts`
+
+### Upstream hooks
+
+- `apps/desktop/src/setup-renderer/setup.js` — Uses the app name from the preset in the setup sentences.
+- `apps/mobile/app/(settings)/general.tsx` — Uses the pilot Appearance panel instead of the general control on the phone.
+- `apps/mobile/app/_layout.tsx` — Mounts appearance preferences in the mobile layout.
+- `apps/mobile/app/sign-in.tsx` — Shows the Koala sign-in copy and honors closed sign-up.
+- `apps/mobile/components/bots/bot-avatar.tsx` — Uses the Koala avatar for agents on the phone.
+- `apps/mobile/components/ui/app-mark.tsx` — Uses the Koala mark on mobile screens.
+- `apps/web/src/App.tsx` — Keeps the invite path through sign-in; also mounts appearance preferences.
+- `apps/web/src/main.tsx` — Applies the Koala name, favicon and renderer variant at web bootstrap.
+- `apps/web/src/pages/auth/Auth.tsx` — Shows Koala Team on the web and Electron sign-in form.
+- `apps/web/src/pages/settings/AppearancePicker.tsx` — Connects the general theme picker to the Koala preferences.
+- `packages/ui-web/src/bot-avatar.tsx` — Renders the Koala avatar in the shared renderer, with agent state and reduced motion.
+- `packages/ui-web/src/logo-avatar.tsx` — Renders the Koala logo on surfaces that use the shared logo.
+
+## `memory` — Notes and memory
+
+Internal members use the agents' base notes, with the Italian starter titles and the space access limits.
+
+**Activation.** Base notes open from the agent settings. The Memory page and its routes are prepared for sheets, search and protected writing. In this commit `pilotKoalaMemoryEnabled()` always returns `false`: no variable turns Arkbrain or the panel on. Reserved turns go through the Levels checks.
+
+**Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory` and `20270130170000_koala_erasure_receipt_space_name`.
+
+**Tests.** `pnpm exec vitest run packages/db/src/spaces/space-memory-copy.test.ts packages/koala-pilot/src/runtime.test.ts apps/web/src/pages/settings/memory-document-label.test.ts apps/mobile/components/koala/workspace.test.tsx`. The [PostgreSQL product tests](#tests--product-tests) check base memory, guest filters and deletion on the way out.
+
+**Decision.** Wiki `decisioni.md`, 9 December 2026, "Koala Team memory: base like upstream, Arkbrain as external memory". The per-company Arkbrain integration waits for later steps.
+
+### Koala files
+
+- `apps/koala-pilot/memory-host.tsx`
+- `apps/koala-pilot/memory-page.tsx`
+- `apps/mobile/components/koala/memory.tsx`
+- `apps/web/src/pages/settings/memory-document-label.test.ts`
+- `packages/db/src/spaces/space-memory-copy.test.ts`
+- `packages/db/src/spaces/space-memory-copy.ts`
+- `packages/koala-pilot/migrations/20270130060000_koala_memory/migration.sql`
+- `packages/koala-pilot/migrations/20270130160000_koala_base_memory/migration.sql`
+- `packages/koala-pilot/migrations/20270130170000_koala_erasure_receipt_space_name/migration.sql`
+- `packages/koala-pilot/src/memory/`
+
+### Upstream hooks
+
+- `apps/api/src/cli/space-transfer/space-transfer.postgres.test.ts` — Updates the transfer test with the Italian starter title.
+- `apps/mobile/app/(settings)/account.tsx` — Shows Guide, News and the pilot links; hides the notes entry when Memory is present.
+- `apps/web/src/pages/settings/SharedNotesSettings.tsx` — Distinguishes Archive from archived agents and translates the note titles.
+- `apps/web/src/pages/space/KnowledgeSection.tsx` — Translates Archive and archived agents as separate entries.
+- `packages/db/src/account/bootstrap-user.ts` — Initializes the new account's notes with the Italian starter text.
+- `packages/db/src/spaces/spaces.ts` — Initializes the space notes with the Italian starter text.
+
+Guest and Reserved limits are in the Guests and Data levels hooks.
+
+## `local-voice` — Voice and dictation
+
+Whoever uses the microphone, calls or read-aloud keeps recognition on the device in Reserved chats and in chats of unknown level.
+
+**Activation.** `KOALA_PILOT=1` in the APIs and the renderer, `EXPO_PUBLIC_KOALA_PILOT=1` on the phone. Voice settings and `PHONE_CALLS_ENABLED` govern services and phone calls. Dictation in a protected thread needs a language the device supports. If it is missing, typing remains. The browser can read when the server has no ready voice.
+
+**Migration.** `20270130140000_koala_thread_voice_candidates`.
+
+**Tests.** `pnpm exec vitest run apps/api/src/calls/voice-koala.test.ts apps/desktop/src/main/system/system-speech-koala.test.ts apps/desktop/src/preload/preload-koala.test.ts apps/web/src/lib/calls/dictation-koala.test.ts apps/web/src/lib/calls/call-session-koala.test.ts apps/web/src/pages/shell/chat/use-read-aloud-koala.test.tsx apps/mobile/lib/calls/local-call-koala.test.ts apps/mobile/lib/calls/call-session-koala.test.ts apps/mobile/lib/calls/incoming-calls-koala.test.ts apps/mobile/lib/composer/composer-dictation-koala.test.tsx apps/mobile/lib/thread/thread-voice-koala.test.tsx apps/mobile/lib/voice/dictation-koala.test.ts apps/mobile/lib/voice/voice-koala.test.ts packages/koala-pilot/src/thread-voice.test.ts`.
+
+**Decision.** Wiki `decisioni.md`, both Voice entries of 8 December 2026. Local dictation in Reserved chats, browser voice available, and phone voice kept.
+
+### Koala files
+
+- `apps/api/src/calls/voice-koala.test.ts`
+- `apps/desktop/src/main/system/system-speech-koala.test.ts`
+- `apps/desktop/src/preload/preload-koala.test.ts`
+- `apps/mobile/lib/calls/call-session-koala.test.ts`
+- `apps/mobile/lib/calls/incoming-calls-koala.test.ts`
+- `apps/mobile/lib/calls/local-call-koala.test.ts`
+- `apps/mobile/lib/calls/local-call-koala.ts`
+- `apps/mobile/lib/composer/composer-dictation-koala.test.tsx`
+- `apps/mobile/lib/thread/thread-voice-koala.test.tsx`
+- `apps/mobile/lib/voice/dictation-koala.test.ts`
+- `apps/mobile/lib/voice/on-device-language.ts`
+- `apps/mobile/lib/voice/voice-koala.test.ts`
+- `apps/web/src/lib/calls/call-session-koala.test.ts`
+- `apps/web/src/lib/calls/dictation-koala.test.ts`
+- `apps/web/src/pages/shell/chat/use-browser-read-aloud.ts`
+- `apps/web/src/pages/shell/chat/use-read-aloud-koala.test.tsx`
+- `packages/koala-brand/src/voice.ts`
+- `packages/koala-pilot/migrations/20270130140000_koala_thread_voice_candidates/migration.sql`
+- `packages/koala-pilot/src/thread-voice.test.ts`
+- `patches/expo-speech-recognition@58.0.1.patch`
+
+### Upstream hooks
+
+- `apps/api/src/calls/speech-summary.ts` — Checks the thread before summarizing text for reading.
+- `apps/api/src/calls/voice.ts` — Binds synthesis and transcription to the thread, handles the preview and separates meeting streams.
+- `apps/api/src/meetings/media/meeting-media.ts` — Separates the signed meeting audio session from a thread's voice.
+- `apps/api/src/messaging/intake/direct-intake.ts` — Passes the thread to direct-message transcription.
+- `apps/api/src/messaging/messaging-inbound.test.ts` — Adapts the inbound-message test to the thread being passed.
+- `apps/api/src/messaging/messaging-inbound.ts` — Declares the thread in the message-transcription contract.
+- `apps/api/src/messaging/messaging-runtime.ts` — Passes the thread from the messaging runtime to the voice service.
+- `apps/api/src/phone-calls/phone-call-voice.ts` — Checks the thread before opening the phone-call voice.
+- `apps/api/src/threads/thread-snapshot.ts` — Puts the flag that requires local voice into the thread.
+- `apps/desktop/native/speech/main.swift` — Asks the Swift recognizer for a language the Mac can use without a network.
+- `apps/desktop/src/main/ipc/ipc-channels.ts` — Declares the IPC channel for on-device listening.
+- `apps/desktop/src/main/main.ts` — Reads the update and local-stack switches; also connects the IPC for local voice.
+- `apps/desktop/src/main/system/system-speech.ts` — Passes the local-only requirement to the Mac native process.
+- `apps/desktop/src/preload/preload.cjs` — Exposes the local-recognition IPC command in the preload.
+- `apps/mobile/components/composer/thread-composer.tsx` — Passes the thread to the mobile composer microphone.
+- `apps/mobile/components/thread/thread-screen.tsx` — Shows Johnny's outcome in the conversation; passes the thread to the voice controls.
+- `apps/mobile/lib/calls/call-deps.ts` — Prepares call transcription and reading with the thread constraint.
+- `apps/mobile/lib/calls/call-session.ts` — Applies the local requirement and reports when the call microphone is unavailable.
+- `apps/mobile/lib/calls/incoming-calls.ts` — Loads the thread for a call received from the system screen.
+- `apps/mobile/lib/calls/voice-call-entry.ts` — Passes the thread requirement the server declared into the call plan.
+- `apps/mobile/lib/composer/composer-dictation.ts` — Checks the thread level before starting mobile dictation.
+- `apps/mobile/lib/thread/thread-voice.ts` — Binds mobile reading and the call to the thread, including when it still has to load.
+- `apps/mobile/lib/voice/dictation.ts` — Checks on-phone recognition for the language and requires it on every resume.
+- `apps/mobile/lib/voice/voice-clip.ts` — Passes the thread to clip transcription.
+- `apps/mobile/lib/voice/voice.ts` — Passes the thread and the interface language to mobile voice preparation and playback.
+- `apps/web/src/lib/calls/call-session.test.ts` — Checks that the thread is passed to call replies.
+- `apps/web/src/lib/calls/call-session.ts` — Blocks the remote microphone on calls bound to local recognition.
+- `apps/web/src/lib/calls/desktop-speech.ts` — Uses Electron's local IPC in the web recognizer when needed.
+- `apps/web/src/lib/calls/dictation.ts` — Checks the thread and local support before dictating on web or desktop.
+- `apps/web/src/lib/calls/tts.ts` — Passes the thread and the language to web prepare and read requests.
+- `apps/web/src/pages/Shell.tsx` — Connects browser reading and the thread to the chat; also passes the menu and the space to the panels.
+- `apps/web/src/pages/shell/chat/use-read-aloud.ts` — Connects browser reading and the local constraint to the read command.
+- `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows case status and follow-up; checks the thread level before dictation.
+- `apps/web/src/pages/shell/composer/composer.tsx` — Passes the thread reference and check to the composer microphone.
+- `apps/web/src/pages/shell/composer/hold-to-talk.tsx` — Pins the thread and applies the local constraint to hold-to-talk.
+- `packages/adapters/src/phone-calls/phone-call-bridge.ts` — Passes the phone-call thread to the new voice session.
+- `packages/contracts/src/clients/desktop.ts` — Declares the optional on-device dictation method in Electron.
+- `packages/contracts/src/models/models-rpc.ts` — Declares the thread, the language and the local requirement in the voice contract.
+- `packages/contracts/src/threads/thread.ts` — Declares the field that forces local voice in the thread snapshot.
+- `packages/core/src/calls/call-thread-guard.ts` — Exposes the thread the call pinned to clients.
+- `pnpm-workspace.yaml` — Applies the Expo patch that blocks remote iOS recognition when local recognition is required.
+
+## `johnny` — Johnny and the workshop
+
+Whoever mentions Johnny can report a problem, receive a confirmation and follow it in the Workshop.
+
+**Activation.** `KOALA_PILOT=1`, `KOALA_JOHNNY_ENABLED=true`, `KOALA_JOHNNY_REVIEWER_USER_ID` and the direction bridge for delivery status. The switch leaves the Workshop hidden when Johnny is off.
+
+**Migrations.** `20270130070000_koala_johnny`, `20270130080000_koala_johnny_bridge`, `20270130110000_koala_johnny_room_status`.
+
+**Tests.** `pnpm exec vitest run packages/koala-pilot/src/johnny/protocol.test.ts` and the Johnny suite in the [PostgreSQL product tests](#tests--product-tests).
+
+**Decision.** Wiki `aggiornamenti-rakazo.md`, "What of Koala is not lost in a merge", the Johnny and Workshop group. Whoever opens a case uses data that is fit for review.
+
+### Koala files
+
+- `apps/koala-pilot/johnny-client.ts`
+- `apps/koala-pilot/johnny-status.tsx`
+- `apps/koala-pilot/officina-link.tsx`
+- `apps/koala-pilot/officina.tsx`
+- `apps/web/src/pages/shell/chat/watch-johnny.ts`
+- `packages/koala-pilot/johnny-bridge/`
+- `packages/koala-pilot/migrations/20270130070000_koala_johnny/migration.sql`
+- `packages/koala-pilot/migrations/20270130080000_koala_johnny_bridge/migration.sql`
+- `packages/koala-pilot/migrations/20270130110000_koala_johnny_room_status/migration.sql`
+- `packages/koala-pilot/src/johnny/`
+
+### Upstream hooks
+
+- `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
+- `apps/api/src/threads/thread-send.ts` — Recognizes the mention and saves the request or the receipt without a model turn when that is expected.
+- `apps/api/src/threads/thread-target.ts` — Records and retrieves receipts of messages sent to a person.
+- `apps/mobile/components/thread/thread-screen.tsx` — Shows Johnny's outcome in the conversation; passes the thread to the voice controls.
+- `apps/web/src/pages/Shell.tsx` — Connects browser reading and the thread to the chat; also passes the menu and the space to the panels.
+- `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows case status and follow-up; checks the thread level before dictation.
+- `apps/web/src/pages/shell/composer/use-composer-actions.ts` — Updates the turn only when the message started a job.
+- `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Connects internal pages to the menu on Electron too and shows the Workshop when it is available.
+- `packages/contracts/src/threads/thread-send.ts` — Declares a send receipt without an agent turn.
+
+## `distribution` — Phone and computer packages
+
+Whoever installs Koala receives packages with the icons, permissions, updates and addresses of their own distribution.
+
+**Activation.** `EXPO_PUBLIC_KOALA_PILOT=1` for Expo, `KOALA_PILOT=1` for Electron and web. `EXPO_PUBLIC_KOALA_UPDATE_URL` and `EXPO_PUBLIC_KOALA_SUPPORT_URL` set updates and support. Electron uses `KOALA_DESKTOP_UPDATE_URL`, `KOALA_DESKTOP_STACK_DIR`, `RAKAZO_COMPUTER_IMAGE` and, for the native stack, `RAKAZO_SERVER_BUNDLE`. The preset turns updates or the local stack off when the matching configuration is missing.
+
+**Migrations.** None.
+
+**Tests.** `KOALA_PILOT=1 pnpm --filter @rakazo/desktop build` and `KOALA_PILOT=1 pnpm --filter @rakazo/web build`. For mobile builds and package scans, see [PHONES.md](PHONES.md).
+
+**Decision.** Wiki `decisioni.md`, 8 December 2026, the pilot and the Apple account, and 9 December 2026 on a separate yes for the install.
+
+### Koala files
+
+- `apps/koala-pilot/assets/it.lproj/InfoPlist.strings`
+- `apps/koala-pilot/check-desktop-package.mjs`
+- `apps/koala-pilot/check-mobile-package.py`
+- `apps/koala-pilot/electron-builder.mjs`
+- `apps/koala-pilot/mobile-brand-transformer.cjs`
+- `docs/koala/PHONES.md`
+- `packages/koala-brand/assets/`
+
+### Upstream hooks
+
+- `apps/desktop/scripts/build.mjs` — Applies the Electron preset and the brand, address and asset replacements.
+- `apps/desktop/src/main/main.ts` — Reads the update and local-stack switches; also connects the IPC for local voice.
+- `apps/desktop/src/main/this-computer/local-stack.ts` — Handles the desktop stack when local images are disabled.
+- `apps/mobile/app.config.ts` — Configures the Expo name, icons, permissions, identifier and assets.
+- `apps/mobile/lib/api/client-update.ts` — Uses the Koala distribution channel for the required update.
+- `apps/mobile/lib/billing/self-hosted-support.ts` — Uses the support link configured for the Koala package.
+- `apps/mobile/metro.config.js` — Separates the Metro cache, applies the brand transformer and checks destinations in the bundle.
+- `apps/web/vite.config.ts` — Passes the brand preset to the web renderer at compile time.
+
+## `translations` — Italian
+
+Whoever chooses Italian also reads errors, voice permissions, memory and menus with copy that fits Koala.
+
+**Activation.** The language the user selects. The web preset uses `VITE_DEFAULT_UI_LOCALE=it`.
+
+**Migrations.** The starter note strings and the computer messages follow their own features.
+
+**Tests.** `pnpm exec vitest run apps/web/src/lib/locale/space-policy-locales.test.ts apps/web/src/lib/locale/trial-it-copy.test.ts apps/web/src/pages/settings/memory-document-label.test.ts packages/db/src/spaces/space-memory-copy.test.ts`.
+
+**Decision.** Wiki `aggiornamenti-rakazo.md`, "What of Koala is not lost in a merge", Italian and error messages. Catalog updates must be tried again on the screens that use those entries.
+
+### Koala files
+
+- `apps/web/src/lib/locale/space-policy-locales.test.ts`
+- `apps/web/src/lib/locale/trial-it-copy.test.ts`
+- `packages/db/src/spaces/space-memory-copy.ts`
+- `packages/i18n/src/koala-computer-defaults.ts`
+- `packages/koala-brand/src/auth-copy.ts`
+
+### Upstream hooks
+
+- `apps/desktop/src/main/locales/it.ts` — Translates the warning when the local computer is unavailable.
+- `apps/mobile/app/pair.tsx` — Names Koala Team in the phone-pairing instructions.
+- `apps/web/src/pages/shell/bots/bot-settings-sections.tsx` — Separates chat visibility from the computer choice in the description.
+- `packages/testkit/src/lingui-core-macro.ts` — Supports the Lingui context in the test macro so Archive is distinct from the other entries.
+
+The catalogs are listed in Exceptions. The Italian catalog also includes the name, the All tickets filter, Archive and the computer messages. The other catalogs follow the keys Lingui updates.
+
+## `pages` — Opening panels
+
+Whoever opens a Koala link from the menu or from an invite reaches the internal panel on web, Electron or the phone.
+
+**Activation.** `KOALA_PILOT=1` exposes the links from the server, with the permissions and availability of each feature. Clients reread the space after a content-free signal.
+
+**Migrations.** None for opening. The pages use the data and the migrations of the features they belong to.
+
+**Tests.** `pnpm exec vitest run apps/web/src/App.test.tsx apps/web/src/pages/koala-workspace.test.tsx apps/mobile/components/koala/workspace.test.tsx`.
+
+**Decision.** Wiki `decisioni.md`, 8 December 2026, Strada A. Upstream hosts the opening, and the pages live in Koala files.
+
+### Koala files
+
+- `apps/koala-pilot/nav-links.ts`
+- `apps/koala-pilot/package.json`
+- `apps/koala-pilot/page-controls.tsx`
+- `apps/koala-pilot/page-data.ts`
+- `apps/koala-pilot/pages.tsx`
+- `apps/mobile/app/(settings)/koala-info.tsx`
+- `apps/mobile/app/(settings)/koala-workspace.tsx`
+- `apps/mobile/components/koala/api.ts`
+- `apps/mobile/components/koala/controls.tsx`
+- `packages/koala-pilot/src/workspace-changes.ts`
+- `packages/koala-pilot/src/workspace-routes.ts`
+
+### Upstream hooks
+
+- `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
+- `apps/mobile/lib/api/mobile-types.ts` — Exposes the pilot links in the configuration the mobile chat uses.
+- `apps/mobile/lib/settings/settings-sheet.ts` — Registers the Koala screens in the mobile settings stack.
+- `apps/web/src/lib/query/space-changes.ts` — Skips the generic Johnny and space reread; rereads computer preferences on their signal.
+- `apps/web/src/pages/NavLinkPage.tsx` — Opens the internal guide and space pages on web and Electron; rereads after notifications.
+- `apps/web/src/pages/Shell.tsx` — Connects browser reading and the thread to the chat; also passes the menu and the space to the panels.
+- `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Connects internal pages to the menu on Electron too and shows the Workshop when it is available.
+- `apps/web/src/styles.css` — Includes the Koala panels in the Tailwind scan.
+- `packages/contracts/src/spaces/space.ts` — Declares the content-free signals for panels, Johnny and computer preferences.
+
+## `tests` — Product tests
+
+Whoever prepares an update can repeat locally the cases for permissions, models, practices, memory and Johnny with fake data.
+
+**Activation.** The integrated tests need the project dependencies and a local trial PostgreSQL database, separate from any install. Set `DATABASE_URL` to the application login, without superuser rights, and follow [LOCAL-DATABASE.md](LOCAL-DATABASE.md) for Prisma generation, migrations and permissions. The manual walkthrough is [PRODUCT-CHECK.md](PRODUCT-CHECK.md).
+
+**Migrations.** The suites use the upstream schema and migrations plus the Koala ones.
+
+**Tests.** `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run packages/testkit/src/product/koala-pilot.postgres.test.ts packages/testkit/src/product/koala-johnny.postgres.test.ts`.
+
+**Decision.** Wiki `decisioni.md`, 10 December 2026 on autonomous browser tests, and 9 December 2026 on the check before install.
+
+### Koala files
+
+- `apps/mobile/components/koala/workspace.test.tsx`
+- `apps/web/src/pages/koala-workspace.test.tsx`
+- `docs/koala/PRODUCT-CHECK.md`
+- `packages/testkit/src/product/koala-insieme.ts`
+- `packages/testkit/src/product/koala-johnny.postgres.test.ts`
+- `packages/testkit/src/product/koala-pilot.postgres.test.ts`
+
+### Upstream hooks
+
+None.
+
+## Exceptions
+
+The list includes only upstream files that change. Brand images are new Koala files under `packages/koala-brand/assets/` and do not need an exception. Catalogs, JSON manifests and the lockfile need a diff check when a new base is merged.
+
+| File | Feature for the count | Reason |
+| --- | --- | --- |
+| `apps/api/package.json` | `install` | JSON has no comments. The server depends on the pilot package. |
+| `apps/mobile/package.json` | `distribution` | JSON has no comments. Expo depends on the Koala brand and assets. |
+| `apps/web/package.json` | `install` | JSON has no comments. Web depends on the Koala brand and pages. |
+| `infra/compose/docker-compose.standalone.yml` | `install` | Generated from `docker-compose.images.yml` and the standalone overlay. The generator drops comments, so the markers stay in the source Compose files. |
+| `package.json` | `map` | JSON has no comments. It registers the check command. |
+| `packages/adapters/package.json` | `install` | JSON has no comments. It connects the adapters to the pilot checks. |
+| `packages/i18n/locales/ar/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/de/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/en/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/es/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/fr/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/he/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/hi/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/id/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/it/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/ja/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/ko/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/nl/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/pl/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/pt-BR/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/ru/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/th/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/tr/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/uk/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/vi/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/zh-CN/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/locales/zh-TW/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
+| `packages/i18n/package.json` | `bot-computer-defaults` | JSON has no comments. It exports the entry point for the localized computer messages. |
+| `packages/testkit/package.json` | `tests` | JSON has no comments. It connects the product testkit to the pilot. |
+| `packages/ui-web/package.json` | `brand` | JSON has no comments. It connects the shared web components to the brand. |
+| `pnpm-lock.yaml` | `install` | Lockfile regenerated by pnpm for the shared dependencies. |
+| `vitest.processes.json` | `tests` | JSON has no comments. It registers the product tests that start processes. |

@@ -50,7 +50,7 @@ import {
 } from "./bot-settings-sections";
 import { BrowserRoutingSetting } from "./browser-routing-setting";
 import { InstructionSettings } from "./instruction-settings";
-// KOALA: computer-privato
+// KOALA: bot-computer-defaults
 import { KoalaComputerModeSwitch } from "./koala-computer-mode-switch";
 import { MemorySuggestionsSection } from "./memory-suggestions-section";
 
@@ -744,7 +744,7 @@ export function BotSettings({
                   void enqueueSave({ notifyOnFinish: checked });
                 }}
               />
-              {/* KOALA: computer-privato */}
+              {/* KOALA: bot-computer-defaults */}
               <KoalaComputerModeSwitch
                 id={`${ids}-own-computer`}
                 checked={computerMode === "dedicated"}
