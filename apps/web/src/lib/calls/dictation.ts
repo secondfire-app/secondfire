@@ -11,17 +11,14 @@ import {
   VOICE_RESPONSE_TIMEOUT_MS,
   withAbort,
 } from "@rakazo/core";
-// KOALA: local-voice
-import {
-  localDictationLanguageDownloadable,
-  localDictationLanguageDownloading,
-  localDictationUnavailable,
-} from "@rakazo/koala-brand/voice";
 import { getActiveUiLocale } from "../locale/i18n.js";
 import { desktopBridge } from "../platform/desktop.js";
 import { selectedSpaceId, withSpaceHeaders } from "../query/rpc.js";
 import { errorText, voiceAccountErrorText } from "../query/user-error.js";
 import { DesktopSpeechRecognition } from "./desktop-speech.js";
+// KOALA: local-voice
+import type { LocalDictationOptions, LocalRecognitionConstructor } from "./dictation-koala.js";
+import { localRecognitionError, tryLocalDictation } from "./dictation-koala.js";
 import { ensureVoiceConsent, invalidateVoiceConsent } from "./voice-consent.js";
 
 export type DictationMode = "hold" | "endpoint";
@@ -33,10 +30,7 @@ export type DictationSnapshot = {
 };
 
 // KOALA: local-voice
-type SpeechRecognitionCtor = {
-  new (): SpeechRecognitionLike;
-  available?: (options: { langs: string[]; processLocally: true }) => Promise<string>;
-};
+type SpeechRecognitionCtor = LocalRecognitionConstructor<SpeechRecognitionLike>;
 
 interface SpeechRecognitionLike {
   // KOALA: local-voice
@@ -155,28 +149,6 @@ function speechRecognitionCtor(): SpeechRecognitionCtor | undefined {
   return host.SpeechRecognition ?? host.webkitSpeechRecognition;
 }
 
-// KOALA: local-voice
-async function localSpeechRecognition(Ctor: SpeechRecognitionCtor | undefined, lang: string) {
-  if (!Ctor) return;
-  try {
-    const rec = new Ctor();
-    if (!("processLocally" in rec)) return;
-    if (rec instanceof DesktopSpeechRecognition) {
-      if (!desktopBridge()?.speech?.startOnDevice) return;
-    } else {
-      const availability = await Ctor.available?.({ langs: [lang], processLocally: true });
-      if (availability === "downloadable") return localDictationLanguageDownloadable;
-      if (availability === "downloading") return localDictationLanguageDownloading;
-      if (availability !== "available") return;
-    }
-    rec.lang = lang;
-    rec.processLocally = true;
-    return rec;
-  } catch {
-    return undefined;
-  }
-}
-
 function audioContextCtor(): (new () => AudioContext) | undefined {
   if (typeof AudioContext === "function") return AudioContext;
   if (typeof window === "undefined") return undefined;
@@ -275,17 +247,17 @@ export class Dictation {
     if (this.snapshot.status !== "idle" || this.snapshot.error) this.set(IDLE);
   }
 
-  async listen(opts: {
-    mode: DictationMode;
-    callId?: string;
-    // KOALA: local-voice
-    threadId?: string;
-    localOnly?: () => Promise<boolean>;
-    transcribe?: boolean;
-    autoLanguage?: boolean;
-    endpointMs?: number;
-    onFinal: (text: string) => void;
-  }): Promise<void> {
+  // KOALA: local-voice
+  async listen(
+    opts: LocalDictationOptions & {
+      mode: DictationMode;
+      callId?: string;
+      transcribe?: boolean;
+      autoLanguage?: boolean;
+      endpointMs?: number;
+      onFinal: (text: string) => void;
+    },
+  ): Promise<void> {
     this.stop("replace");
     this.requestCallId = opts.callId;
     // KOALA: local-voice
@@ -303,60 +275,38 @@ export class Dictation {
     this.onFinal = opts.onFinal;
     this.mode = opts.mode;
     this.set({ status: "listening", transcript: "" });
+    const endpointMs = opts.endpointMs ?? ENDPOINT_SILENCE_MS;
     // KOALA: local-voice
     if (opts.localOnly) {
-      const localOnly = await opts.localOnly();
-      if (this.token !== mine) return;
-      if (localOnly) {
-        const recognition = await localSpeechRecognition(
-          speechRecognitionCtor(),
-          recognitionLanguage(),
-        );
-        if (this.token !== mine) return;
-        if (recognition && typeof recognition !== "string") {
-          this.listenWebSpeech(
-            opts.mode,
-            opts.endpointMs ?? ENDPOINT_SILENCE_MS,
-            mine,
-            false,
-            spaceId,
-            recognition,
-          );
-        } else {
-          this.set({ ...IDLE, error: recognition ?? localDictationUnavailable });
-        }
-        return;
-      }
-      if (opts.autoLanguage && opts.transcribe === false) {
-        this.set({
-          ...IDLE,
-          error: t`Connect a voice provider that transcribes, or turn off automatic language detection in Voice settings.`,
-        });
-        return;
-      }
+      const current = () => this.token === mine;
+      const local = await tryLocalDictation(
+        opts.localOnly,
+        current,
+        speechRecognitionCtor,
+        recognitionLanguage,
+      );
+      if (!current() || local === null) return;
+      if (typeof local === "string") return this.set({ ...IDLE, error: local });
+      if (local) return this.listenWebSpeech(opts.mode, endpointMs, mine, false, spaceId, local);
+    }
+    // KOALA: local-voice
+    if (opts.localOnly && opts.autoLanguage && opts.transcribe === false) {
+      this.set({
+        ...IDLE,
+        error: t`Connect a voice provider that transcribes, or turn off automatic language detection in Voice settings.`,
+      });
+      return;
     }
     const transcribe = Boolean(opts.transcribe);
     // Desktop system speech is a fallback for an unconfigured transcription provider.
     // An unknown capability is not a refusal: a device whose browser cannot hold the
     // microphone open goes to the server even before the voice status has loaded.
     if (opts.autoLanguage || usesServerDictation(opts.transcribe)) {
-      await this.listenRecorder(
-        mine,
-        opts.mode,
-        opts.endpointMs ?? ENDPOINT_SILENCE_MS,
-        spaceId,
-        opts.autoLanguage,
-      );
+      await this.listenRecorder(mine, opts.mode, endpointMs, spaceId, opts.autoLanguage); // KOALA: local-voice
       return;
     }
     if (webSpeechAvailable()) {
-      this.listenWebSpeech(
-        opts.mode,
-        opts.endpointMs ?? ENDPOINT_SILENCE_MS,
-        mine,
-        transcribe,
-        spaceId,
-      );
+      this.listenWebSpeech(opts.mode, endpointMs, mine, transcribe, spaceId); // KOALA: local-voice
       return;
     }
     this.set({
@@ -425,18 +375,17 @@ export class Dictation {
       const code = event.error;
       // KOALA: local-voice
       if (localRecognition) this.releaseRecognition(rec);
+      const localError = localRecognitionError(Boolean(localRecognition), code);
+      if (localError) return this.set({ ...IDLE, error: localError });
       this.set({
         ...IDLE,
         error:
           // macOS asks only once; after a refusal, only System Settings can allow it again.
-          // KOALA: local-voice
-          localRecognition && code !== "not-allowed"
-            ? localDictationUnavailable
-            : code === "not-allowed" && desktopBridge()?.speech
-              ? t`Allow Rakazo to use Speech Recognition and the microphone in System Settings.`
-              : code
-                ? t`Dictation failed: ${code}`
-                : t`Dictation failed.`,
+          code === "not-allowed" && desktopBridge()?.speech
+            ? t`Allow Rakazo to use Speech Recognition and the microphone in System Settings.`
+            : code
+              ? t`Dictation failed: ${code}`
+              : t`Dictation failed.`,
       });
     };
     rec.onend = () => {
@@ -501,7 +450,7 @@ export class Dictation {
       // KOALA: local-voice
       this.set({
         ...IDLE,
-        error: localRecognition ? localDictationUnavailable : t`Dictation failed.`,
+        error: localRecognitionError(Boolean(localRecognition)) ?? t`Dictation failed.`,
       });
     }
   }

@@ -2,9 +2,64 @@ import { supportedSpeechTag } from "@rakazo/core";
 import { Platform } from "react-native";
 import type { SpeechRecognizer } from "./dictation";
 
-export type OnDeviceRecognitionStatus = "ready" | "missing-language" | "unsupported";
+type OnDeviceRecognitionStatus = "ready" | "missing-language" | "unsupported";
 
-export async function onDeviceRecognitionStatus(
+export type LocalDictationOptions = {
+  localOnly?: boolean;
+  beforeLocalStart?: () => Promise<boolean>;
+  onLocalUnavailable?: () => void;
+};
+
+export type OnDeviceRecognizer = {
+  supportsOnDeviceRecognition?(): boolean;
+  supportsRequiredOnDeviceRecognition?(lang: string): boolean;
+  getPermissionsAsync?(): Promise<{ granted: boolean }>;
+  getSupportedLocales(options: Record<string, never>): Promise<{
+    locales: string[];
+    installedLocales?: string[];
+  }>;
+};
+
+export async function localRecognitionStatusFor(
+  load: () => Promise<SpeechRecognizer>,
+  supportedLocales: (recognizer: SpeechRecognizer) => Promise<string[]>,
+  preferredLang = "en-US",
+): Promise<OnDeviceRecognitionStatus> {
+  try {
+    const recognizer = await load();
+    if (!recognizer.isRecognitionAvailable()) return "unsupported";
+    const lang = supportedSpeechTag(preferredLang || "en-US", await supportedLocales(recognizer));
+    return await onDeviceRecognitionStatus(recognizer, lang);
+  } catch {
+    return "unsupported";
+  }
+}
+
+export async function prepareLocalRecognition(
+  recognizer: SpeechRecognizer,
+  lang: string,
+  current: () => boolean,
+  opts: LocalDictationOptions & { onGiveUp?: (reason: "permission") => void },
+) {
+  const localLang = await onDeviceLanguage(recognizer, lang);
+  if (!current()) return;
+  if (!localLang) {
+    opts.onLocalUnavailable?.();
+    return;
+  }
+  let permission = await recognizer.getPermissionsAsync?.();
+  if (!current()) return;
+  if (!permission?.granted) permission = await recognizer.requestPermissionsAsync();
+  if (!current()) return;
+  if (!permission.granted) {
+    opts.onGiveUp?.("permission");
+    return;
+  }
+  if (opts.beforeLocalStart && !(await opts.beforeLocalStart())) return;
+  return localLang;
+}
+
+async function onDeviceRecognitionStatus(
   recognizer: SpeechRecognizer,
   lang: string,
 ): Promise<OnDeviceRecognitionStatus> {
@@ -23,7 +78,7 @@ export async function onDeviceRecognitionStatus(
   }
 }
 
-export async function onDeviceLanguage(recognizer: SpeechRecognizer, lang: string) {
+async function onDeviceLanguage(recognizer: SpeechRecognizer, lang: string) {
   try {
     if (Platform.OS === "ios")
       return recognizer.supportsRequiredOnDeviceRecognition?.(lang) ? lang : undefined;

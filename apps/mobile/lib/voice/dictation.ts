@@ -13,9 +13,9 @@ import {
 } from "@rakazo/core";
 import { Platform } from "react-native";
 import { reportMobileError } from "../platform/monitoring";
-import type { OnDeviceRecognitionStatus } from "./on-device-language";
 // KOALA: local-voice
-import { onDeviceLanguage, onDeviceRecognitionStatus } from "./on-device-language";
+import type { LocalDictationOptions, OnDeviceRecognizer } from "./on-device-language";
+import { localRecognitionStatusFor, prepareLocalRecognition } from "./on-device-language";
 
 /** Quiet gap that ends an utterance. A natural breath is well under it, a finished turn well over. */
 export const ENDPOINT_SILENCE_MS = 1_200;
@@ -58,7 +58,8 @@ type DictationEventMap = {
 type AudioSession = { category: string; categoryOptions: string[]; mode: string };
 
 /** The slice of `expo-speech-recognition` this module needs, so tests can drive the events. */
-export type SpeechRecognizer = {
+export type SpeechRecognizer = OnDeviceRecognizer & {
+  // KOALA: local-voice
   start(options: {
     lang: string;
     interimResults: boolean;
@@ -72,16 +73,8 @@ export type SpeechRecognizer = {
   stop(): void;
   abort(): void;
   isRecognitionAvailable(): boolean;
-  // KOALA: local-voice
-  supportsOnDeviceRecognition?(): boolean;
-  supportsRequiredOnDeviceRecognition?(lang: string): boolean;
-  getPermissionsAsync?(): Promise<{ granted: boolean }>;
   requestPermissionsAsync(): Promise<{ granted: boolean }>;
   // KOALA: local-voice
-  getSupportedLocales(options: Record<string, never>): Promise<{
-    locales: string[];
-    installedLocales?: string[];
-  }>;
   addListener<Event extends keyof DictationEventMap>(
     event: Event,
     listener: (payload: DictationEventMap[Event]) => void,
@@ -175,17 +168,8 @@ export async function available(): Promise<boolean> {
 
 // KOALA: local-voice
 /** Status of offline speech recognition for `preferredLang` on this device. */
-export async function localRecognitionStatus(
-  preferredLang?: string,
-): Promise<OnDeviceRecognitionStatus> {
-  try {
-    const recognizer = await load();
-    if (!recognizer.isRecognitionAvailable()) return "unsupported";
-    const lang = supportedSpeechTag(preferredLang || "en-US", await supportedLocales(recognizer));
-    return await onDeviceRecognitionStatus(recognizer, lang);
-  } catch {
-    return "unsupported";
-  }
+export function localRecognitionStatus(preferredLang?: string) {
+  return localRecognitionStatusFor(load, supportedLocales, preferredLang);
 }
 
 export function stop(): void {
@@ -215,46 +199,36 @@ export function finishListening(): void {
  * A caller's own `endpointMs` also counts from the start, so a mic that never hears
  * anything closes too.
  */
-export async function listen(opts: {
-  onInterim?: (text: string) => void;
-  onFinal: (text: string) => void;
-  onGiveUp?: (reason: DictationGiveUp) => void;
-  /** The microphone's loudness from 0 (silence) to 1, a few times a second. */
-  onLevel?: (level: number) => void;
-  signal?: AbortSignal;
-  lang?: string;
-  endpointMs?: number;
-  call?: boolean;
-  // KOALA: local-voice
-  localOnly?: boolean;
-  beforeLocalStart?: () => Promise<boolean>;
-  onLocalUnavailable?: () => void;
-}): Promise<void> {
+// KOALA: local-voice
+export async function listen(
+  opts: LocalDictationOptions & {
+    onInterim?: (text: string) => void;
+    onFinal: (text: string) => void;
+    onGiveUp?: (reason: DictationGiveUp) => void;
+    /** The microphone's loudness from 0 (silence) to 1, a few times a second. */
+    onLevel?: (level: number) => void;
+    signal?: AbortSignal;
+    lang?: string;
+    endpointMs?: number;
+    call?: boolean;
+  },
+): Promise<void> {
   // A cancelled request can arrive after a newer session started; it must not stop that one.
   if (opts.signal?.aborted) return;
   stop();
   const mine = token;
   const recognizer = await load();
   // KOALA: local-voice
-  let lang = supportedSpeechTag(opts.lang || "en-US", await supportedLocales(recognizer));
-  if (opts.localOnly) {
-    const localLang = await onDeviceLanguage(recognizer, lang);
-    if (token !== mine || opts.signal?.aborted) return;
-    if (!localLang) {
-      opts.onLocalUnavailable?.();
-      return;
-    }
-    lang = localLang;
-    let permission = await recognizer.getPermissionsAsync?.();
-    if (token !== mine || opts.signal?.aborted) return;
-    if (!permission?.granted) permission = await recognizer.requestPermissionsAsync();
-    if (token !== mine || opts.signal?.aborted) return;
-    if (!permission.granted) {
-      opts.onGiveUp?.("permission");
-      return;
-    }
-    if (opts.beforeLocalStart && !(await opts.beforeLocalStart())) return;
-  }
+  const preferred = supportedSpeechTag(opts.lang || "en-US", await supportedLocales(recognizer));
+  const lang = opts.localOnly
+    ? await prepareLocalRecognition(
+        recognizer,
+        preferred,
+        () => token === mine && !opts.signal?.aborted,
+        opts,
+      )
+    : preferred;
+  if (lang === undefined) return;
   // A hang-up or a newer session landed while the native module was loading.
   if (token !== mine) return;
   // A signal aborted during loading never fires the listener added below, so check it here.

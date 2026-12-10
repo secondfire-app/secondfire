@@ -3,9 +3,51 @@ import {
   localCallLanguageMissing,
   localCallRecognitionUnavailable,
   localReadAloudUnavailable,
+  needsLocalVoice,
 } from "@rakazo/koala-brand/voice";
+import type { MobileSnapshot } from "../api/mobile-types";
+import type { listen } from "../voice/dictation";
+import type { CallDeps } from "./call-session";
 
 type LocalCallThread = { localOnly: boolean; threadId?: string };
+
+export function callVoicePolicy(
+  localOnly: boolean | undefined,
+  threadId: () => string | undefined,
+  load: (botId: string, signal: AbortSignal) => Promise<MobileSnapshot>,
+) {
+  const enabled = process.env.EXPO_PUBLIC_KOALA_PILOT === "1";
+  let required = localOnly === true;
+  const check: CallDeps["localOnly"] = async (botId, signal) => {
+    if (!required && (await needsLocalVoice(() => load(botId, signal), threadId())))
+      required = true;
+    return required;
+  };
+  return {
+    ...(enabled && { localOnly: check }),
+    observed(thread: MobileSnapshot) {
+      if (enabled && thread.voiceLocalOnly !== false) required = true;
+    },
+    get required() {
+      return required;
+    },
+  };
+}
+
+export async function listenForLocalCall(
+  recognize: typeof listen,
+  options: Parameters<typeof listen>[0],
+): Promise<boolean> {
+  let supported = true;
+  await recognize({
+    ...options,
+    localOnly: true,
+    onLocalUnavailable: () => {
+      supported = false;
+    },
+  });
+  return supported;
+}
 
 /**
  * Classifies a bot call thread in the Koala pilot before any voice-provider check.

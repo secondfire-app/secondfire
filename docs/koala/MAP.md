@@ -579,6 +579,7 @@ Whoever uses the microphone, calls or read-aloud keeps recognition on the device
 ### Koala files
 
 - `apps/api/src/calls/voice-koala.test.ts`
+- `apps/api/src/calls/voice-koala.ts`
 - `apps/desktop/src/main/system/system-speech-koala.test.ts`
 - `apps/desktop/src/preload/preload-koala.test.ts`
 - `apps/mobile/lib/calls/call-session-koala.test.ts`
@@ -586,13 +587,17 @@ Whoever uses the microphone, calls or read-aloud keeps recognition on the device
 - `apps/mobile/lib/calls/local-call-koala.test.ts`
 - `apps/mobile/lib/calls/local-call-koala.ts`
 - `apps/mobile/lib/composer/composer-dictation-koala.test.tsx`
+- `apps/mobile/lib/composer/composer-dictation-koala.ts`
 - `apps/mobile/lib/thread/thread-voice-koala.test.tsx`
 - `apps/mobile/lib/thread/thread-voice-koala.ts`
 - `apps/mobile/lib/voice/dictation-koala.test.ts`
 - `apps/mobile/lib/voice/on-device-language.ts`
 - `apps/mobile/lib/voice/voice-koala.test.ts`
+- `apps/mobile/lib/voice/voice-koala.ts`
+- `apps/web/src/lib/calls/call-dictation-koala.ts`
 - `apps/web/src/lib/calls/call-session-koala.test.ts`
 - `apps/web/src/lib/calls/dictation-koala.test.ts`
+- `apps/web/src/lib/calls/dictation-koala.ts`
 - `apps/web/src/pages/shell/chat/use-browser-read-aloud.ts`
 - `apps/web/src/pages/shell/chat/use-read-aloud-koala.test.tsx`
 - `packages/koala-brand/src/voice.ts`

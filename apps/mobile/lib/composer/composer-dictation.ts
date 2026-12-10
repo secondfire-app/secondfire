@@ -5,12 +5,6 @@ import {
   requestDeadline,
   VOICE_RESPONSE_TIMEOUT_MS,
 } from "@rakazo/core";
-// KOALA: local-voice
-import {
-  localDictationPermissionDenied,
-  localDictationUnavailable,
-  needsLocalVoice,
-} from "@rakazo/koala-brand/voice";
 import { useNavigation, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState } from "react-native";
@@ -23,6 +17,14 @@ import { loadDeviceVoiceEnabled } from "../voice/device-voice";
 import * as dictation from "../voice/dictation";
 import { ensureVoiceConsent } from "../voice/voice";
 import { microphonePermission, recordClip, transcribeClip } from "../voice/voice-clip";
+// KOALA: local-voice
+import type { ComposerVoiceThread } from "./composer-dictation-koala";
+import {
+  composerNeedsLocalDictation,
+  localComposerDictationError,
+  localComposerDictationOptions,
+  recordingThreadId,
+} from "./composer-dictation-koala";
 
 /** A pause long enough to think in; one this long, or a mic that never hears anything, ends it. */
 const DICTATION_PAUSE_MS = 30_000;
@@ -66,15 +68,12 @@ type Session = {
 export function useComposerDictation({
   disabled,
   // KOALA: local-voice
-  threadId,
-  target,
   onWords,
-}: {
+  ...voiceThread
+}: ComposerVoiceThread & {
   /** Something else owns the microphone, such as a call. */
   disabled: boolean;
   // KOALA: local-voice
-  threadId?: string;
-  target?: { botId: string } | { groupId: string };
   /**
    * The words heard so far: called live on-device, and once with `final` after a provider
    * transcribes, so those words are kept even if the box changed while recording.
@@ -170,16 +169,9 @@ export function useComposerDictation({
     // KOALA: local-voice
     const localOnly =
       process.env.EXPO_PUBLIC_KOALA_PILOT === "1" &&
-      (!target ||
-        (await needsLocalVoice(
-          () => rpc("threads/get", target, { signal: mine.cancel.signal }),
-          threadId,
-        )));
+      (await composerNeedsLocalDictation(voiceThread, mine.cancel.signal));
     if (session.current !== mine) return;
-    if (localOnly) {
-      await listenOnDevice(mine, true);
-      return;
-    }
+    if (localOnly) return listenOnDevice(mine, true);
     const plan = await resolveVoiceCallPlan(
       {
         loadDeviceVoiceEnabled,
@@ -210,12 +202,12 @@ export function useComposerDictation({
       const requestContext = await captureApiRequestContext();
       if (session.current !== mine) return;
       // KOALA: local-voice
-      const recordingThreadId =
-        threadId ??
-        (target && plan.threadRequired
-          ? (await rpc("threads/get", target, { requestContext, signal: mine.cancel.signal }))
-              .threadId
-          : undefined);
+      const threadId = await recordingThreadId(
+        voiceThread,
+        plan.threadRequired,
+        requestContext,
+        mine.cancel.signal,
+      );
       if (session.current !== mine) return;
       await ensureVoiceConsent(requestContext);
       if (session.current !== mine) return;
@@ -249,9 +241,7 @@ export function useComposerDictation({
       try {
         // KOALA: local-voice
         text = clip
-          ? await transcribeClip(clip, deadline.signal, requestContext, {
-              threadId: recordingThreadId,
-            })
+          ? await transcribeClip(clip, deadline.signal, requestContext, { threadId })
           : "";
       } catch (error) {
         // A stall surfaces as the deadline's own message; a cancel stays a cancel.
@@ -275,8 +265,8 @@ export function useComposerDictation({
     // KOALA: local-voice
     // The original plan has already obtained permission. Local-only checks support first.
     if (!localOnly && !(await goLive(mine))) return;
-    const localUnavailable = () => {
-      if (end(mine)) Alert.alert(t`Could not dictate`, localDictationUnavailable);
+    const reportLocalError = (message: string) => {
+      if (end(mine)) Alert.alert(t`Could not dictate`, message);
     };
     // A stop tap while the recognizer is still loading lands once it has started.
     let stopRequested = false;
@@ -287,13 +277,7 @@ export function useComposerDictation({
     await dictation.listen({
       lang,
       // KOALA: local-voice
-      ...(localOnly
-        ? {
-            localOnly,
-            beforeLocalStart: () => goLive(mine),
-            onLocalUnavailable: localUnavailable,
-          }
-        : {}),
+      ...localComposerDictationOptions(localOnly, () => goLive(mine), reportLocalError),
       endpointMs: DICTATION_PAUSE_MS,
       signal: mine.cancel.signal,
       onInterim: (text) => {
@@ -308,14 +292,8 @@ export function useComposerDictation({
       // Hearing nothing is not an error; a recognizer that broke is.
       onGiveUp: (reason) => {
         // KOALA: local-voice
-        if (reason === "permission") {
-          if (end(mine)) Alert.alert(t`Could not dictate`, localDictationPermissionDenied);
-          return;
-        }
-        if (localOnly && reason === "failed") {
-          localUnavailable();
-          return;
-        }
+        const localError = localComposerDictationError(localOnly, reason);
+        if (localError) return reportLocalError(localError);
         if (!end(mine)) return;
         if (reason === "failed") Alert.alert(t`Could not dictate`, t`Try again.`);
         else mine.afterWords?.();

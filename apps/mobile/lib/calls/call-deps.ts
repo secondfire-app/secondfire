@@ -11,7 +11,7 @@ import {
   speechFromBlocks,
 } from "@rakazo/core";
 // KOALA: local-voice
-import { localReadAloudUnavailable, needsLocalVoice } from "@rakazo/koala-brand/voice";
+import { localReadAloudUnavailable } from "@rakazo/koala-brand/voice";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import type { ApiRequestContext } from "../api/api";
 import { captureApiRequestContext, rpc } from "../api/api";
@@ -38,6 +38,7 @@ import {
   startWaitSound,
   stopWaitSound,
 } from "./call-sounds";
+import { callVoicePolicy, listenForLocalCall } from "./local-call-koala"; // KOALA: local-voice
 
 /** A call that cannot reach the microphone or the server this many turns in a row hangs up. */
 export const MAX_TURN_FAILURES = 3;
@@ -97,25 +98,16 @@ export function productionDeps({
   };
   const threadGuard = createCallThreadGuard({ threadId, onFeedLost });
   // KOALA: local-voice
-  let voiceLocalOnly = localOnly === true;
+  const voice = callVoicePolicy(
+    localOnly,
+    () => threadGuard.threadId,
+    async (botId, signal) =>
+      rpc("threads/get", { botId }, { requestContext: await callContext(), signal }),
+  );
   const own: CallDeps = {
     dictate: dictateTurn,
     // KOALA: local-voice
-    ...(process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
-      ? {
-          localOnly: async (botId, signal) => {
-            const local =
-              voiceLocalOnly ||
-              (await needsLocalVoice(
-                async () =>
-                  rpc("threads/get", { botId }, { requestContext: await callContext(), signal }),
-                threadGuard.threadId,
-              ));
-            if (local) voiceLocalOnly = true;
-            return local;
-          },
-        }
-      : {}),
+    localOnly: voice.localOnly,
     record: async (signal) => {
       await ensureVoiceConsent(await callContext());
       return recordClip(signal);
@@ -171,7 +163,7 @@ export function productionDeps({
         threadGuard.threadId,
         requestContext,
         queue,
-        voiceLocalOnly,
+        voice.required,
       ),
     stopSpeaking: () => stopSpeaking(speechOwner),
     audio: setCallAudio,
@@ -192,9 +184,7 @@ export function productionDeps({
           onThread: (thread, reply) => {
             threadGuard.recordThreadId(thread.threadId);
             // KOALA: local-voice
-            if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1" && thread.voiceLocalOnly !== false) {
-              voiceLocalOnly = true;
-            }
+            voice.observed(thread);
             onThread(thread, reply);
           },
           onFeedLost,
@@ -215,22 +205,10 @@ async function dictateTurn(
   if (!localOnly && !(await dictation.available())) return false;
   const lang = recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
   // KOALA: local-voice
-  let supported = true;
-  await dictation.listen({
-    ...handlers,
-    signal,
-    lang,
-    call: true,
-    ...(localOnly
-      ? {
-          localOnly,
-          onLocalUnavailable: () => {
-            supported = false;
-          },
-        }
-      : {}),
-  });
-  return supported;
+  if (localOnly)
+    return listenForLocalCall(dictation.listen, { ...handlers, signal, lang, call: true });
+  await dictation.listen({ ...handlers, signal, lang, call: true });
+  return true;
 }
 
 async function closeCall(

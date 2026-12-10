@@ -30,13 +30,6 @@ import {
   spokenMemory,
   withBotSpeech,
 } from "@rakazo/core";
-// KOALA: local-voice
-import {
-  localDictationLanguageDownloadable,
-  localDictationLanguageDownloading,
-  localDictationUnavailable,
-  needsLocalVoice,
-} from "@rakazo/koala-brand/voice";
 import { getGlobalBroadcastChannel } from "better-auth/client";
 import { useSyncExternalStore } from "react";
 import {
@@ -47,6 +40,7 @@ import {
 import { reportClientError } from "../platform/monitoring";
 import { recheckSessionOnUnauthorized, rpc } from "../query/rpc.js";
 import { errorText } from "../query/user-error";
+import { callDictationOptions, localDictationBlocksMic } from "./call-dictation-koala.js"; // KOALA: local-voice
 import { callAutoLanguage } from "./call-language-preference.js";
 import { pickUp } from "./call-pickup.js";
 import { dictation, usesServerDictation } from "./dictation.js";
@@ -264,14 +258,7 @@ export function startCall(call: {
     if (heard.error) {
       if (heard.status === "idle") micOpen = false;
       // KOALA: local-voice
-      set({
-        caption: heard.error,
-        ...(heard.error === localDictationUnavailable ||
-        heard.error === localDictationLanguageDownloadable ||
-        heard.error === localDictationLanguageDownloading
-          ? { muted: true }
-          : {}),
-      });
+      set({ caption: heard.error, ...(localDictationBlocksMic(heard.error) && { muted: true }) });
     }
   });
   watchThread(call.botId);
@@ -642,24 +629,13 @@ async function openMic() {
     if (state.phase === "speaking" || replyStillWritten()) return;
   } else if (state.phase === "speaking" && usesServerDictation(transcribe)) return;
   micOpen = true;
-  // KOALA: local-voice
-  const { botId } = state;
-  const threadId = callThread.threadId;
-  const signal = feed?.controller.signal;
   try {
     await dictation.listen({
       mode: "endpoint",
       callId,
-      // KOALA: local-voice
-      threadId,
       transcribe,
       // KOALA: local-voice
-      ...(import.meta.env.KOALA_PILOT
-        ? {
-            localOnly: () =>
-              needsLocalVoice(() => rpc.threads.get({ botId }, { signal }), threadId),
-          }
-        : {}),
+      ...callDictationOptions(callThread.threadId, state.botId, feed?.controller.signal),
       ...(autoLanguage ? { autoLanguage } : {}),
       onFinal: (text) => void handleTranscript(text),
     });

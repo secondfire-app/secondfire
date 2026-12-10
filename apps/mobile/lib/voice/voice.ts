@@ -27,12 +27,18 @@ import { fetchServer } from "../api/server-headers";
 import { subscribeSessionGeneration } from "../api/session";
 import { errorText, voiceAccountErrorText } from "../api/user-error";
 import { loadSpeechRate, speechRate, subscribeSpeechRate } from "../calls/speech-rate-preference";
-// KOALA: local-voice
-import { getActiveUiLocale } from "../i18n/i18n";
 import { promptAiConsent } from "../settings/ai-consent";
 import { botVoiceChoices, voiceForBot } from "./bot-voices";
 import { loadExpoSpeech, speakOneUtterance } from "./device-speech";
 import { loadDeviceVoiceEnabled, subscribeDeviceVoiceChoice } from "./device-voice";
+// KOALA: local-voice
+import type { ThreadSpeech } from "./voice-koala";
+import {
+  sameVoiceThread,
+  usesMobileDeviceVoice,
+  voiceRequestContext,
+  voiceThreadContext,
+} from "./voice-koala";
 
 /** Who is speaking, for the dock: it is mounted outside any one thread's bot list. */
 export type PlaybackSpeaker = { name?: string; color?: string };
@@ -44,9 +50,8 @@ export function createSpeechOwner(): SpeechOwner {
   return Symbol("SpeechOwner");
 }
 
-type SpeechOptions = {
+type SpeechOptions = ThreadSpeech & {
   // KOALA: local-voice
-  threadId?: string;
   callId?: string;
   requestContext?: ApiRequestContext;
   /** Which copy of the voice settings to use; omitted means whichever applies in the space. */
@@ -57,9 +62,6 @@ type SpeechOptions = {
   speaker?: PlaybackSpeaker;
   /** Tags this speech for its starter, so stopSpeaking(owner) cuts only this playback. */
   owner?: SpeechOwner;
-  // KOALA: local-voice
-  /** Forces on-device speech regardless of settings, for Restricted chats. */
-  localOnly?: boolean;
 };
 
 // Playback status lets a persistent mini-player show and control what's speaking, without every
@@ -337,14 +339,12 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
   try {
     // KOALA: local-voice
     let useDeviceVoice = opts.localOnly === true;
-    if (!useDeviceVoice) {
-      try {
-        useDeviceVoice = await loadDeviceVoiceEnabled();
-      } catch {
-        // A read failure must not be treated as "off": that would send reply text
-        // through hosted voice after the user opted for on-device only.
-        useDeviceVoice = true;
-      }
+    try {
+      useDeviceVoice ||= await loadDeviceVoiceEnabled();
+    } catch {
+      // A read failure must not be treated as "off": that would send reply text
+      // through hosted voice after the user opted for on-device only.
+      useDeviceVoice = true;
     }
     if (!isCurrentSpeech(epoch)) return false;
     if (useDeviceVoice) {
@@ -359,15 +359,13 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
     if (!isCurrentSpeech(epoch)) return false;
     const prepared = await rpc(
       "voice/prepare",
-      // KOALA: local-voice
       {
         text,
-        ...(opts.scope && { locale: getActiveUiLocale() }),
         voiceId: opts.voiceId,
         botId: opts.botId,
         scope: opts.scope,
-        threadId: opts.threadId,
-      },
+        ...voiceRequestContext(opts),
+      }, // KOALA: local-voice
       { requestContext },
     );
     if (!isCurrentSpeech(epoch)) return false;
@@ -444,13 +442,11 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
 /** The server has no voice to speak with. */
 class NoVoice extends Error {}
 
-type QueuedSpeech = {
+type QueuedSpeech = ThreadSpeech & {
+  // KOALA: local-voice
   feed: SpeechFeed;
   epoch: number;
   owner?: SpeechOwner;
-  // KOALA: local-voice
-  threadId?: string;
-  localOnly?: boolean;
   control: VoiceControl;
   /** Texts pushed and not yet said. */
   pending: number;
@@ -478,9 +474,7 @@ export async function queueSpeech(text: string, opts: SpeechOptions = {}): Promi
     !queued ||
     queued.feed.stopped ||
     queued.owner !== opts.owner ||
-    // KOALA: local-voice
-    queued.threadId !== opts.threadId ||
-    queued.localOnly !== opts.localOnly ||
+    !sameVoiceThread(queued, opts) || // KOALA: local-voice
     !isCurrentSpeech(queued.epoch)
   ) {
     queued = openQueuedSpeech(opts);
@@ -513,10 +507,7 @@ export async function queueSpeech(text: string, opts: SpeechOptions = {}): Promi
 function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
   const epoch = beginSpeech(opts.owner);
   // A read failure must not send reply text through hosted voice: see speakPrepared.
-  // KOALA: local-voice
-  const onDevice = opts.localOnly
-    ? Promise.resolve(true)
-    : loadDeviceVoiceEnabled().catch(() => true);
+  const onDevice = usesMobileDeviceVoice(opts); // KOALA: local-voice
   const context = opts.requestContext
     ? Promise.resolve(opts.requestContext)
     : captureApiRequestContext();
@@ -544,14 +535,13 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
       if (await onDevice) return toUtterances(text);
       const prepared = await rpc(
         "voice/prepare",
-        // KOALA: local-voice
         {
           text,
           voiceId: opts.voiceId,
           botId: opts.botId,
           scope: opts.scope,
           threadId: opts.threadId,
-        },
+        }, // KOALA: local-voice
         { requestContext: await context, signal },
       );
       if (!prepared.ready) throw new NoVoice();
@@ -581,16 +571,7 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
       setPlayback(IDLE_PLAYBACK, null);
     },
   };
-  // KOALA: local-voice
-  return {
-    feed,
-    epoch,
-    owner: opts.owner,
-    threadId: opts.threadId,
-    localOnly: opts.localOnly,
-    control,
-    pending: 0,
-  };
+  return { feed, epoch, owner: opts.owner, control, pending: 0, ...voiceThreadContext(opts) }; // KOALA: local-voice
 }
 
 let deviceSpeechSession = 0;
@@ -733,13 +714,10 @@ async function renderUtterance(
           },
           body: JSON.stringify({
             text,
-            // KOALA: local-voice
-            ...(opts.scope && { locale: getActiveUiLocale() }),
             voiceId: opts.voiceId,
             botId: opts.botId,
             callId: opts.callId,
-            // KOALA: local-voice
-            threadId: opts.threadId,
+            ...voiceRequestContext(opts), // KOALA: local-voice
             scope: opts.scope,
           }),
           signal: deadline.signal,
