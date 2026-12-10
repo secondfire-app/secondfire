@@ -1,5 +1,6 @@
 import { recognitionLocaleTag } from "@rakazo/core";
 import {
+  localCallLanguageMissing,
   localCallRecognitionUnavailable,
   localReadAloudUnavailable,
 } from "@rakazo/koala-brand/voice";
@@ -27,14 +28,16 @@ export async function resolveLocalCallThread(
 
 /** Returns a clear local-only reason when the phone cannot handle a Restricted call, or null. */
 export async function localCallUnavailableReason(): Promise<string | null> {
-  const [{ deviceLanguage, getActiveUiLocale }, { localAvailable }, { deviceVoices }] =
+  const [{ deviceLanguage, getActiveUiLocale }, { localRecognitionStatus }, { deviceVoices }] =
     await Promise.all([
       import("../i18n/i18n"),
       import("../voice/dictation"),
       import("../voice/bot-voices"),
     ]);
   const lang = recognitionLocaleTag(getActiveUiLocale(), await deviceLanguage());
-  if (!(await localAvailable(lang))) return localCallRecognitionUnavailable;
+  const status = await localRecognitionStatus(lang);
+  if (status === "missing-language") return localCallLanguageMissing;
+  if (status !== "ready") return localCallRecognitionUnavailable;
   try {
     if ((await deviceVoices()).length === 0) return localReadAloudUnavailable;
   } catch {

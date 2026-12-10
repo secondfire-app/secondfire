@@ -16,6 +16,9 @@ export const localReadAloudUnavailable =
 export const localCallRecognitionUnavailable =
   "In questa chat le chiamate funzionano solo sul dispositivo, e questo dispositivo non supporta il riconoscimento vocale locale.";
 
+export const localCallLanguageMissing =
+  "In questa chat le chiamate funzionano solo sul dispositivo. Scarica la lingua del riconoscimento vocale offline nelle impostazioni del dispositivo (Impostazioni > Sistema > Lingue > Riconoscimento vocale) e riprova.";
+
 type ThreadVoice = { threadId: string; voiceLocalOnly?: boolean };
 
 /** Unavailable or mismatched classification may never enable a remote voice path. */

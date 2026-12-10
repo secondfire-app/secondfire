@@ -31,7 +31,7 @@ vi.mock("../voice/device-voice", () => ({
   loadDeviceVoiceEnabled: async () => local.deviceVoice,
 }));
 vi.mock("../voice/dictation", () => ({
-  localAvailable: async () => local.dictationAvailable,
+  localRecognitionStatus: async () => (local.dictationAvailable ? "ready" : "unsupported"),
 }));
 vi.mock("../voice/bot-voices", () => ({
   deviceVoices: async () => local.voices,

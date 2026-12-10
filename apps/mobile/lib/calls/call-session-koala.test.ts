@@ -5,6 +5,7 @@ import { rpc } from "../api/api";
 import { setSpeechRecognizer, stop } from "../voice/dictation";
 import { speakText } from "../voice/voice";
 import { recordClip, transcribeClip } from "../voice/voice-clip";
+import { productionDeps } from "./call-deps";
 import { endCall, getSnapshot, startCall, toggleMute } from "./call-session";
 
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
@@ -157,4 +158,85 @@ it("keeps call read-aloud on-device when started in localOnly mode", async () =>
     "Ciao",
     expect.objectContaining({ botId: "bot", threadId: "thread", localOnly: true }),
   );
+});
+
+it("keeps mic on-device without querying threads/get on each turn when started with localOnly", async () => {
+  vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "1");
+  vi.mocked(rpc).mockResolvedValue({
+    threadId: "thread",
+    voiceLocalOnly: true,
+    messages: [],
+    cursor: 0,
+  });
+  const start = vi.fn();
+  setSpeechRecognizer({
+    start,
+    stop: vi.fn(),
+    abort: vi.fn(),
+    supportsRequiredOnDeviceRecognition: () => true,
+    isRecognitionAvailable: () => true,
+    requestPermissionsAsync: async () => ({ granted: true }),
+    getSupportedLocales: async () => ({ locales: [] }),
+    getAudioSessionCategoryAndOptionsIOS: () => ({
+      category: "playAndRecord",
+      categoryOptions: [],
+      mode: "default",
+    }),
+    addListener: () => ({ remove: () => undefined }),
+  });
+
+  startCall({
+    botId: "bot",
+    botName: "Agent",
+    threadId: "thread",
+    transcribe: false,
+    localOnly: true,
+    requestContext: { apiBase: "https://example.invalid", headers: {}, sessionGeneration: 1 },
+  });
+  await flush();
+  vi.mocked(rpc).mockClear();
+  toggleMute();
+  toggleMute();
+  await flush();
+
+  expect(start).toHaveBeenCalledTimes(2);
+  expect(start).toHaveBeenLastCalledWith(
+    expect.objectContaining({ requiresOnDeviceRecognition: true }),
+  );
+  expect(rpc).not.toHaveBeenCalledWith("threads/get", expect.anything(), expect.anything());
+});
+
+it("switches both mic and read-aloud to on-device when thread becomes Restricted mid-call", async () => {
+  vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "1");
+  vi.mocked(speakText).mockResolvedValue(true);
+  vi.mocked(rpc).mockResolvedValue({
+    threadId: "thread",
+    voiceLocalOnly: true,
+    messages: [],
+    cursor: 1,
+  });
+
+  const deps = productionDeps({
+    callId: "call-1",
+    generation: 1,
+    threadId: "thread",
+    localOnly: false,
+    autoLanguage: () => false,
+    requestContext: { apiBase: "https://example.invalid", headers: {}, sessionGeneration: 1 },
+    onUnauthorized: vi.fn(),
+    onFeedLost: vi.fn(),
+  });
+  const stopWatch = deps.watch("bot", vi.fn(), vi.fn(), vi.fn());
+  await flush();
+  vi.mocked(rpc).mockClear();
+
+  expect(await deps.localOnly?.("bot", new AbortController().signal)).toBe(true);
+  expect(rpc).not.toHaveBeenCalledWith("threads/get", expect.anything(), expect.anything());
+
+  await deps.speak("bot", "Risposta riservata", false);
+  expect(speakText).toHaveBeenCalledWith(
+    "Risposta riservata",
+    expect.objectContaining({ botId: "bot", threadId: "thread", localOnly: true }),
+  );
+  stopWatch();
 });

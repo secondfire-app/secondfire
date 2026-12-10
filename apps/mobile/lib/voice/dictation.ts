@@ -13,7 +13,11 @@ import {
 } from "@rakazo/core";
 import { Platform } from "react-native";
 import { reportMobileError } from "../platform/monitoring";
-import { onDeviceLanguage } from "./on-device-language";
+import {
+  type OnDeviceRecognitionStatus,
+  onDeviceLanguage,
+  onDeviceRecognitionStatus,
+} from "./on-device-language";
 
 /** Quiet gap that ends an utterance. A natural breath is well under it, a finished turn well over. */
 export const ENDPOINT_SILENCE_MS = 1_200;
@@ -166,15 +170,17 @@ export async function available(): Promise<boolean> {
   }
 }
 
-/** True when the device supports offline speech recognition for `preferredLang`. */
-export async function localAvailable(preferredLang?: string): Promise<boolean> {
+/** Status of offline speech recognition for `preferredLang` on this device. */
+export async function localRecognitionStatus(
+  preferredLang?: string,
+): Promise<OnDeviceRecognitionStatus> {
   try {
     const recognizer = await load();
-    if (!recognizer.isRecognitionAvailable()) return false;
+    if (!recognizer.isRecognitionAvailable()) return "unsupported";
     const lang = supportedSpeechTag(preferredLang || "en-US", await supportedLocales(recognizer));
-    return Boolean(await onDeviceLanguage(recognizer, lang));
+    return await onDeviceRecognitionStatus(recognizer, lang);
   } catch {
-    return false;
+    return "unsupported";
   }
 }
 
