@@ -11,6 +11,7 @@ import { assertLeaseHeld } from "../database/leases.js";
 import { IsolationError } from "../database/scope.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";
 import { pageImageStorageKeys } from "../pages/page-images.js";
+import { newSpaceMemoryContent } from "./space-memory-copy.js";
 
 /** Per member, per organization: one person cannot fan out unbounded boundaries. */
 export class SpacePausedError extends ClientError {
@@ -152,7 +153,7 @@ export async function createOwnSpace(
   await createSpaceDefaults(tx, {
     spaceId,
     userId: input.userId,
-    memoryContent: "# Space memory\n\n",
+    memoryContent: newSpaceMemoryContent,
   });
   return spaceId;
 }
@@ -209,7 +210,7 @@ export async function createSpaceForMember(
         await createSpaceDefaults(tx, {
           spaceId,
           userId: input.userId,
-          memoryContent: "# Space memory\n\n",
+          memoryContent: newSpaceMemoryContent,
         });
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },

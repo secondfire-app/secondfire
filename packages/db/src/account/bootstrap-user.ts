@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { PrismaClient } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
+import { newAccountMemoryContent } from "../spaces/space-memory-copy.js";
 
 type OrganizationClient = Pick<
   PrismaClient,
@@ -78,7 +79,7 @@ export async function createOrganizationWithDefaultSpace(
           userId,
           scope: "user",
           path: "MEMORY.md",
-          content: "# Space memory\n\nPreferences and context kept within this space live here.\n",
+          content: newAccountMemoryContent,
         },
       })
       .catch((error: unknown) => {

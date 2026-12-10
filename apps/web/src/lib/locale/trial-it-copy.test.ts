@@ -19,3 +19,29 @@ it("names the bot style Koala in Italian", () => {
   expect(t`Rakazo`).toBe("Koala");
   expect(t`Original`).toBe("Originale");
 });
+
+it("translates shared memory labels into Italian", () => {
+  italian();
+  expect(t`Shared memory`).toBe("Memoria condivisa");
+  expect(t`Every bot in a space reads its memory and keeps it up to date.`).toBe(
+    "Ogni bot di uno spazio legge questa memoria e la tiene aggiornata.",
+  );
+  expect(t`Every bot reads this memory and keeps it up to date.`).toBe(
+    "Ogni bot legge questa memoria e la tiene aggiornata.",
+  );
+  expect(t`Main memory`).toBe("Memoria principale");
+  expect(t`Archived bots`).toBe("Bot archiviati");
+  const plural = Object.entries(messages).find(([, value]) => {
+    const text = JSON.stringify(value);
+    return text.includes('"plural"') && text.includes('" memoria"');
+  });
+  expect(plural).toBeTruthy();
+  const count = (value: number) =>
+    i18n._({
+      id: plural?.[0] ?? "",
+      message: "{0, plural, one {# memory} other {# memories}}",
+      values: { 0: value },
+    });
+  expect(count(1)).toBe("1 memoria");
+  expect(count(3)).toBe("3 memorie");
+});

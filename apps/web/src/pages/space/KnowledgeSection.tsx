@@ -197,6 +197,7 @@ function MemoryDocumentList({
               {
                 main: t`Main memory`,
                 archive: t`Archive`,
+                archivedBots: t`Archived bots`,
               },
               docs.map((entry) => entry.path),
             );

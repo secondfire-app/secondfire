@@ -30,15 +30,19 @@ const PREVIEW_SCAN_LIMIT = 4096;
 /** Turns an internal memory path like `MEMORY.md` into a plain user-facing title. */
 export function memoryDocumentLabel(
   path: string,
-  labels: { main: string; archive: string },
+  labels: { main: string; archive: string; archivedBots?: string },
   allPaths?: readonly string[],
 ): string {
-  const baseTitle = (value: string) =>
-    value === "MEMORY.md"
-      ? labels.main
-      : value === "ARCHIVE.md"
-        ? labels.archive
-        : value.replace(/\.md$/i, "");
+  const baseTitle = (value: string) => {
+    if (value === "MEMORY.md") return labels.main;
+    if (value === "ARCHIVE.md") return labels.archive;
+    const plain = value.replace(/\.md$/i, "");
+    const archivedPrefix = "Archived bots/";
+    if (labels.archivedBots && plain.startsWith(archivedPrefix)) {
+      return `${labels.archivedBots}/${plain.slice(archivedPrefix.length)}`;
+    }
+    return plain;
+  };
   const base = baseTitle(path);
   if (!allPaths) return base;
   const collides = allPaths.some((other) => other !== path && baseTitle(other) === base);
@@ -277,7 +281,7 @@ function SpaceSharedNotesPageContent({
   const list = queries.memory.list.queryOptions({ input: { scope: "user" } });
   const listQuery = useQuery({ ...list, refetchOnMount: "always" });
   const docs = listQuery.data ?? NO_DOCS;
-  const labels = { main: t`Main memory`, archive: t`Archive` };
+  const labels = { main: t`Main memory`, archive: t`Archive`, archivedBots: t`Archived bots` };
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editedDocId, setEditedDocId] = useState<string | null>(null);
