@@ -8,9 +8,6 @@ import { memoryRetainTurnJob } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import { createHindsightProvider } from "../providers/memory/hindsight/hindsight-memory-provider.js";
-// KOALA: livelli
-import { encodeRunCode } from "../secrets/bot-secrets.js";
-import { EncryptedSecretStore } from "../secrets/secrets.js";
 import {
   abandonRetainedConversation,
   retainRunConversation,
@@ -325,121 +322,6 @@ const fromBea = () =>
   });
 
 describe("retainRunConversation", () => {
-  // KOALA: livelli
-  it("keeps a completed turn with a restricted attachment out of external memory", async () => {
-    const { deps, prisma, provider } = harness({
-      sourceMessageId: "m-1",
-      messages: [
-        message({
-          id: "m-1",
-          seq: 1,
-          role: "user",
-          blocks: [
-            { kind: "text", text: "Review this sample." },
-            {
-              kind: "file",
-              artifactId: "reserved-file",
-              name: "sample.txt",
-              mimeType: "text/plain",
-              size: 12,
-            },
-          ],
-        }),
-        message({ id: "r-2", seq: 2, role: "bot", botId: "bot-1", runId: "run-1" }, "Reviewed."),
-      ],
-    });
-    const lookup = vi.fn(async (_query: TemplateStringsArray, ids: string[]) =>
-      ids.includes("reserved-file") ? [{ level: "riservato" }] : [],
-    );
-    Object.assign(prisma, { $queryRaw: lookup });
-    vi.stubEnv("KOALA_PILOT", "1");
-    try {
-      await retainRunConversation(deps, "run-1");
-      expect(lookup).toHaveBeenCalledOnce();
-      expect(provider.retainConversation).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  it("skips conversation retention when the speaker is a guest in the space (D4)", async () => {
-    const { deps, prisma, provider } = harness({
-      sourceMessageId: "m-ivo",
-      messages: [
-        message(
-          { id: "m-ivo", seq: 1, role: "user" },
-          "Salve Studio Acero, a che punto è la pratica?",
-        ),
-        message(
-          { id: "r-ivo", seq: 2, role: "bot", botId: "bot-1", runId: "run-1" },
-          "La pratica di Ivo nello Sportello è in lavorazione.",
-        ),
-      ],
-    });
-    const lookup = vi.fn(async (strings: TemplateStringsArray) =>
-      strings.join(" ").includes("koala_pilot_insider") ? [{ allowed: false }] : [],
-    );
-    Object.assign(prisma, { $queryRaw: lookup });
-    vi.stubEnv("KOALA_PILOT", "1");
-    try {
-      await retainRunConversation(deps, "run-1");
-      expect(provider.retainConversation).not.toHaveBeenCalled();
-      expect(deps.jobs.enqueue).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  it("redacts protected secrets from retained conversation turns through secretStore", async () => {
-    const secret = "acero-secret-7731";
-    const { deps, prisma, provider } = harness({
-      sourceMessageId: "m-ada",
-      messages: [
-        message(
-          { id: "m-ada", seq: 1, role: "user", authorUserId: "user-2" },
-          `Ada per Studio Acero: usa il codice ${secret} solo in locale.`,
-        ),
-        message(
-          { id: "r-ada", seq: 2, role: "bot", botId: "bot-1", runId: "run-1" },
-          `Ricevuto, non ripeto ${secret}.`,
-        ),
-      ],
-    });
-    const secretStore = new EncryptedSecretStore("test-only-encryption-key");
-    const stored = await secretStore.put(
-      encodeRunCode("https://acero.example.test", secret),
-      {
-        operationId: "op-acero",
-        traceId: "tr-acero",
-        spaceId: "space-1",
-        userId: "user-1",
-        signal: new AbortController().signal,
-      },
-      { recordId: "sec-acero-1" },
-    );
-    Object.assign(prisma, {
-      spaceSettingOverride: { findUnique: vi.fn(async () => null) },
-      vaultCredential: { findMany: vi.fn(async () => []) },
-      secret: {
-        findMany: vi.fn(async ({ where }: { where: { kind?: { in?: string[] } } }) =>
-          where.kind?.in?.includes("run-code:run-1")
-            ? [{ id: stored.id, ciphertext: stored.ciphertext }]
-            : [],
-        ),
-      },
-    });
-    await retainRunConversation({ ...deps, secretStore }, "run-1");
-    expect(provider.retainConversation).toHaveBeenCalledWith(
-      expect.objectContaining({
-        turns: [
-          turn("user", "Ada per Studio Acero: usa il codice [redacted] solo in locale.", 1),
-          turn("assistant", "Ricevuto, non ripeto [redacted].", 2),
-        ],
-      }),
-      expect.anything(),
-    );
-  });
-
   it("retains a quiet peer reply without treating the tool's working note as conversation", async () => {
     const { deps, provider } = harness({
       sourceMessageId: "inbound-1",

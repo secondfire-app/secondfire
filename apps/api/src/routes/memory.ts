@@ -25,8 +25,7 @@ import {
   listMemorySuggestions,
   lockBotForSettings,
 } from "@rakazo/db";
-// KOALA: ospiti
-import { pilotWorkspaceInsider, requireInsider } from "@rakazo/koala-pilot/data-levels";
+import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels"; // KOALA: ospiti
 import {
   disconnectMemoryProvider,
   persistMemoryProviderConfig,
@@ -35,6 +34,7 @@ import {
   updateMemoryProviderDefaultScope,
 } from "../integrations/memory-provider-config.js";
 import type { RouterContext } from "./context.js";
+import { withMemoryInsiders } from "./koala-memory-insiders.js"; // KOALA: ospiti
 
 export function memoryRoutes(ctx: RouterContext) {
   const { deps, repos, taughtSkills, agentSkills, authed } = ctx;
@@ -71,8 +71,7 @@ export function memoryRoutes(ctx: RouterContext) {
 
   /** The actor's own private memory with a private bot, with its index ready to write in. */
   async function listMemberMemory(actor: Actor, botId: string) {
-    // KOALA: ospiti
-    if (!(await pilotWorkspaceInsider(deps.prisma, actor))) return [];
+    if (!(await pilotWorkspaceInsider(deps.prisma, actor))) return []; // KOALA: ospiti
     const bot = await repos.getBot(actor, botId);
     if (!isPrivateBot(bot)) return [];
     const scope = { scope: "member" as const, botId, memberUserId: actor.userId };
@@ -134,7 +133,8 @@ export function memoryRoutes(ctx: RouterContext) {
     return { ...doc, scope: doc.scope === "bot" ? "bot" : "user" };
   }
 
-  return {
+  return withMemoryInsiders(deps.prisma, {
+    // KOALA: ospiti
     memory: {
       list: authed.memory.list.handler(async ({ context, input }) => {
         if (input.scope === "member") {
@@ -313,12 +313,6 @@ export function memoryRoutes(ctx: RouterContext) {
         );
       }),
       create: authed.scratchpad.create.handler(async ({ context, input }) => {
-        // KOALA: ospiti
-        await requireInsider(
-          deps.prisma,
-          context.actor,
-          "Only internal Space members can edit the scratchpad.",
-        );
         const before = await repos.getBot(context.actor, input.botId);
         const row = await deps.prisma.$transaction(async (tx) => {
           const bot = await lockBotForSettings(tx, context.actor, input.botId);
@@ -372,76 +366,33 @@ export function memoryRoutes(ctx: RouterContext) {
         taughtSkills.get(context.actor, input.skillId),
       ),
       start: authed.skills.start.handler(async ({ context, input }) => {
-        // KOALA: ospiti
-        await requireInsider(
-          deps.prisma,
-          context.actor,
-          "Only internal Space members can edit skills.",
-        );
         await repos.getBot(context.actor, input.botId);
         return taughtSkills.start(context.actor, input.botId, input.goal);
       }),
-      // KOALA: ospiti
-      appendEvent: authed.skills.appendEvent.handler(async ({ context, input }) => {
-        await requireInsider(
-          deps.prisma,
-          context.actor,
-          "Only internal Space members can edit skills.",
-        );
-        return taughtSkills.appendEvent(context.actor, input.skillId, input.event);
-      }),
-      snapshot: authed.skills.snapshot.handler(async ({ context, input }) => {
-        await requireInsider(
-          deps.prisma,
-          context.actor,
-          "Only internal Space members can edit skills.",
-        );
-        return taughtSkills.snapshot(context.actor, input.skillId);
-      }),
-      stop: authed.skills.stop.handler(async ({ context, input }) => {
-        await requireInsider(
-          deps.prisma,
-          context.actor,
-          "Only internal Space members can edit skills.",
-        );
-        return taughtSkills.stop(context.actor, input.skillId);
-      }),
-      updateDraft: authed.skills.updateDraft.handler(async ({ context, input }) => {
-        await requireInsider(
-          deps.prisma,
-          context.actor,
-          "Only internal Space members can edit skills.",
-        );
-        return taughtSkills.updateDraft(context.actor, input.skillId, {
+      appendEvent: authed.skills.appendEvent.handler(async ({ context, input }) =>
+        taughtSkills.appendEvent(context.actor, input.skillId, input.event),
+      ),
+      snapshot: authed.skills.snapshot.handler(async ({ context, input }) =>
+        taughtSkills.snapshot(context.actor, input.skillId),
+      ),
+      stop: authed.skills.stop.handler(async ({ context, input }) =>
+        taughtSkills.stop(context.actor, input.skillId),
+      ),
+      updateDraft: authed.skills.updateDraft.handler(async ({ context, input }) =>
+        taughtSkills.updateDraft(context.actor, input.skillId, {
           name: input.name,
           playbook: input.playbook,
-          // KOALA: ospiti
-        });
-      }),
-      save: authed.skills.save.handler(async ({ context, input }) => {
-        await requireInsider(
-          deps.prisma,
-          context.actor,
-          "Only internal Space members can edit skills.",
-        );
-        return taughtSkills.save(context.actor, input.skillId, input.name);
-      }),
-      testRun: authed.skills.testRun.handler(async ({ context, input }) => {
-        await requireInsider(
-          deps.prisma,
-          context.actor,
-          "Only internal Space members can edit skills.",
-        );
-        return taughtSkills.testRun(context.actor, input.skillId, input.prompt);
-      }),
-      remove: authed.skills.remove.handler(async ({ context, input }) => {
-        await requireInsider(
-          deps.prisma,
-          context.actor,
-          "Only internal Space members can edit skills.",
-        );
-        return taughtSkills.remove(context.actor, input.skillId);
-      }),
+        }),
+      ),
+      save: authed.skills.save.handler(async ({ context, input }) =>
+        taughtSkills.save(context.actor, input.skillId, input.name),
+      ),
+      testRun: authed.skills.testRun.handler(async ({ context, input }) =>
+        taughtSkills.testRun(context.actor, input.skillId, input.prompt),
+      ),
+      remove: authed.skills.remove.handler(async ({ context, input }) =>
+        taughtSkills.remove(context.actor, input.skillId),
+      ),
     },
     agentSkills: {
       list: authed.agentSkills.list.handler(async ({ context }) => agentSkills.list(context.actor)),
@@ -458,5 +409,5 @@ export function memoryRoutes(ctx: RouterContext) {
         agentSkills.remove(context.actor, input.skillId),
       ),
     },
-  };
+  }); // KOALA: ospiti
 }

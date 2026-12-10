@@ -1,5 +1,5 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import type { BuiltinToolName, MessageBlock } from "@rakazo/contracts"; // KOALA: ospiti
+import type { MessageBlock } from "@rakazo/contracts";
 import { APP_USAGE_TODAY, disabledBuiltinToolSet } from "@rakazo/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
@@ -19,7 +19,8 @@ import {
   PrivateChatComputerOffError,
   parseComputerMode,
 } from "@rakazo/db";
-import { pilotRunChoice } from "@rakazo/koala-pilot/turn-choice"; // KOALA: modelli-concessi
+import { guestRestrictedTools } from "@rakazo/koala-pilot/guest-tools"; // KOALA: ospiti
+import { pilotRunChoiceForTurn } from "@rakazo/koala-pilot/turn-choice"; // KOALA: modelli-concessi
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { createApprovedEffectReplayQueue } from "../../approvals/approval-effect.js";
 import { appendOutsideText, taskPromptIsOutside } from "../../approvals/review-target-sources.js";
@@ -124,27 +125,26 @@ export async function startTurnModel(
       (await memberHoldsUnspentCreditGrant(deps.prisma, run)),
   };
   const runtimeFallback = runtimeFallbackModel(deps.runtime);
-  const companyChoice = // KOALA: modelli-concessi
+  // KOALA: modelli-concessi
+  const pilot = await pilotRunChoiceForTurn(deps.prisma, run, modelChoice, {
+    pinned: Boolean(pinnedTurnModels),
+    connected: Boolean(overrideCredential),
+    preferred: Boolean(main),
+    deploymentProvider: runDeployment?.provider,
+  });
+  const pinError =
+    !pilot && // KOALA: modelli-concessi
     !pinnedTurnModels &&
-    !overrideCredential && // KOALA: modelli-concessi
-    (modelChoice.modelProvider === "local" ||
-      (!modelChoice.modelProvider &&
-        !main &&
-        (!runDeployment || runDeployment.provider === "local")));
-  const pilot = companyChoice ? await pilotRunChoice(deps.prisma, run, modelChoice) : undefined;
-  const pinError = pilot
-    ? pilot.error
-    : !pinnedTurnModels &&
-        (run.modelPinned || modelLocked) &&
-        !(
-          (await modelCreditBillingEnabled(deps)) &&
-          (modelChoice.modelProvider === runDeployment?.provider ||
-            (modelChoice.modelProvider &&
-              modelChoice.modelId &&
-              approvedModelCreditOffering(modelChoice.modelProvider, modelChoice.modelId)))
-        )
+    (run.modelPinned || modelLocked) &&
+    !(
+      (await modelCreditBillingEnabled(deps)) &&
+      (modelChoice.modelProvider === runDeployment?.provider ||
+        (modelChoice.modelProvider &&
+          modelChoice.modelId &&
+          approvedModelCreditOffering(modelChoice.modelProvider, modelChoice.modelId)))
+    )
       ? pinnedModelCredentialError(modelChoice, overrideCredential)
-      : undefined;
+      : pilot?.error; // KOALA: modelli-concessi
   const selected = pinnedTurnModels
     ? {
         provider: pinnedTurnModels.main.provider,
@@ -164,6 +164,8 @@ export async function startTurnModel(
         defaults,
       });
   if (pilot) Object.assign(selected, pilot); // KOALA: modelli-concessi
+  const selectedProvider = selected.provider ?? runtimeFallback?.provider;
+  const selectedModelId = selected.id ?? runtimeFallback?.id;
   // A missing or refused connection of the user's own fails every scheduled run alike.
   const failRunBeforeModel = async (message: string, accountFailure = false) => {
     const failed = await failRunBeforeTurn(
@@ -217,8 +219,8 @@ export async function startTurnModel(
     deps,
     run,
     {
-      provider: selected.provider ?? runtimeFallback?.provider, // KOALA: modelli-concessi
-      id: selected.id ?? runtimeFallback?.id,
+      provider: selectedProvider,
+      id: selectedModelId,
       credential: selected.credential,
       connectionId: selected.connectionId,
       fixedPersonalConnection: selected.fixedPersonalConnection,
@@ -466,26 +468,6 @@ export async function prepareRunComputer(
 
 export type PreparedRunComputer = Awaited<ReturnType<typeof prepareRunComputer>>;
 
-const GUEST_DISABLED_MEMORY_TOOLS: readonly BuiltinToolName[] = [
-  "remember", // KOALA: ospiti
-  "delete_shared_memory",
-  "read_memory_archive",
-  "suggest_team_learning",
-  "scratchpad_list",
-  "scratchpad_add",
-  "scratchpad_update",
-  "scratchpad_complete",
-  "scratchpad_remove",
-  "task_catalog",
-  "board_tickets",
-  "ticket_get",
-  "ticket_create",
-  "ticket_update",
-  "ticket_comment",
-  "update_bot",
-  "set_child_instructions",
-];
-
 export async function resolveRunCapabilities(
   services: RunExecutorServices,
   hold: RunHold,
@@ -627,12 +609,11 @@ export async function resolveRunCapabilities(
     Boolean(computerModel || savedComputerMode);
   const graphicalToolsAllowed = graphical && acceptsImages && !heldForTakeover;
   const pageBrowserAllowed = graphical && browser.describe().capabilities.page && !heldForTakeover;
-  const disabledBuiltinTools = disabledBuiltinToolSet(
-    // KOALA: ospiti
-    parts.records.spaceInsider === false
-      ? [...(bot.disabledBuiltinTools ?? []), ...GUEST_DISABLED_MEMORY_TOOLS]
-      : bot.disabledBuiltinTools,
-  );
+  const botDisabledTools = guestRestrictedTools(
+    bot.disabledBuiltinTools,
+    parts.records.spaceInsider,
+  ); // KOALA: ospiti
+  const disabledBuiltinTools = disabledBuiltinToolSet(botDisabledTools);
   const replyMode = runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
   const emailName = deps.inboundEmailDomain
     ? await deps.prisma.botEmailAddress.findUnique({
@@ -729,6 +710,7 @@ export async function resolveRunCapabilities(
     graphicalToolsAllowed,
     computerScreenshotAllowed: graphical && !heldForTakeover,
     pageBrowserAllowed,
+    botDisabledTools, // KOALA: ospiti
     disabledBuiltinTools,
     replyMode,
     emailName,
@@ -785,6 +767,7 @@ export async function selectRunTools(
     cloudAgentCleanupEnabled,
     computerAvailable,
     computerScreenshotAllowed,
+    botDisabledTools, // KOALA: ospiti
     disabledBuiltinTools,
     emailInbox,
     emailName,
@@ -837,10 +820,6 @@ export async function selectRunTools(
     select: { id: true },
     take: 1,
   });
-  const botDisabledTools = // KOALA: ospiti
-    parts.records.spaceInsider === false
-      ? [...(bot.disabledBuiltinTools ?? []), ...GUEST_DISABLED_MEMORY_TOOLS]
-      : bot.disabledBuiltinTools;
   const builtins = [
     ...selectBuiltinToolsForRun({
       ticketBoardEnabled,

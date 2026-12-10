@@ -16,6 +16,29 @@ type Choice = {
 
 const levels = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
 
+export function pilotRunChoiceForTurn(
+  prisma: PrismaClient,
+  run: { userId: string; spaceId: string; botId: string },
+  choice: Choice,
+  options: {
+    pinned: boolean;
+    connected: boolean;
+    preferred: boolean;
+    deploymentProvider: string | undefined;
+  },
+) {
+  if (options.pinned || options.connected) return;
+  if (
+    choice.modelProvider !== "local" &&
+    (choice.modelProvider ||
+      options.preferred ||
+      (options.deploymentProvider !== undefined && options.deploymentProvider !== "local"))
+  ) {
+    return;
+  }
+  return pilotRunChoice(prisma, run, choice);
+}
+
 export async function pilotRunChoice(
   prisma: PrismaClient,
   run: { userId: string; spaceId: string; botId: string },

@@ -106,7 +106,7 @@ I membri classificano i documenti e possono approvare consegne ammesse, mentre i
 
 **Migrazioni.** `20270130020000_koala_data_levels`, `20270130030000_koala_approvals_and_keys` e `20270130100000_koala_document_level_insider`.
 
-**Prove.** `pnpm exec vitest run apps/web/src/pages/koala-workspace.test.tsx apps/api/src/meetings/meeting-koala.test.ts packages/adapters/src/runtime/context/history-compaction.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/memory/conversation-memory.test.ts`. Il [collaudo PostgreSQL](#collaudo--prove-di-prodotto) copre i vincoli con il login applicativo.
+**Prove.** `pnpm exec vitest run apps/web/src/pages/koala-workspace.test.tsx apps/api/src/meetings/meeting-koala.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts`. Il [collaudo PostgreSQL](#collaudo--prove-di-prodotto) copre i vincoli con il login applicativo.
 
 **Decisione.** Wiki `decisioni.md`, 09/12/2026, memoria e Riservato. Il modello e le sue riserve devono girare sul server aziendale per leggere dati Riservati.
 
@@ -114,6 +114,8 @@ I membri classificano i documenti e possono approvare consegne ammesse, mentre i
 
 - `apps/api/src/meetings/meeting-koala.test.ts`
 - `apps/koala-pilot/pages/levels.tsx`
+- `packages/adapters/src/memory/koala-conversation-memory.test.ts`
+- `packages/adapters/src/runtime/context/koala-history-compaction.test.ts`
 - `packages/adapters/src/secrets/run-secret-redactions.ts`
 - `packages/koala-pilot/migrations/20270130020000_koala_data_levels/migration.sql`
 - `packages/koala-pilot/migrations/20270130030000_koala_approvals_and_keys/migration.sql`
@@ -127,7 +129,6 @@ I membri classificano i documenti e possono approvare consegne ammesse, mentre i
 - `apps/api/src/app.ts` — Monta route, menu, controlli del runtime e stato dei servizi; rispetta gli interruttori di posta e Bot Access.
 - `apps/api/src/bots/agent-import.ts` — Applica la scelta del computer all’importazione e conserva gli errori; controlla i segreti contenuti nei dati importati.
 - `apps/api/src/meetings/meeting-routes.ts` — Verifica il livello prima di esportare la trascrizione di una riunione.
-- `packages/adapters/src/memory/conversation-memory.test.ts` — Verifica isolamento della memoria esterna e rimozione dei segreti.
 - `packages/adapters/src/memory/conversation-memory.ts` — Esclude ospiti e dati Riservati dalla memoria esterna e filtra i segreti dei turni.
 - `packages/adapters/src/runs/assembly/run-assembly-history.ts` — Blocca la ricerca automatica nella memoria esterna durante un turno Riservato.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Determina il ruolo interno per strumenti e memoria; filtra le app spente e carica i segreti da oscurare.
@@ -137,7 +138,6 @@ I membri classificano i documenti e possono approvare consegne ammesse, mentre i
 - `packages/adapters/src/runs/tools/run-tools-memory.ts` — Oscura i segreti prima di scrivere un appunto con lo strumento del turno.
 - `packages/adapters/src/runs/tools/run-tools.ts` — Controlla il livello prima di preparare o invocare uno strumento esterno.
 - `packages/adapters/src/runs/wakeups/background-job-handlers.ts` — Passa i servizi per oscurare segreti al lavoro di conservazione della memoria.
-- `packages/adapters/src/runtime/context/history-compaction.test.ts` — Verifica che il riassunto di un filo Riservato resti nel server.
 - `packages/adapters/src/runtime/context/history-compaction.ts` — Esclude la memoria esterna dal riassunto protetto.
 - `packages/db/src/database/row-security.ts` — Applica ai tentativi il contesto RLS previsto per i controlli.
 
@@ -151,15 +151,22 @@ Un ospite usa la chat assegnata, con strumenti e accesso allo spazio limitati.
 
 **Migrazioni.** `20270130010000_koala_space_permissions`; chat e inviti usano `20270130050000_koala_chat_projects_teams`.
 
-**Prove.** `pnpm exec vitest run packages/adapters/src/runs/assembly/run-assembly-records.test.ts packages/adapters/src/memory/conversation-memory.test.ts apps/mobile/components/koala/workspace.test.tsx` e [collaudo PostgreSQL](#collaudo--prove-di-prodotto).
+**Prove.** `pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.test.ts packages/koala-pilot/src/guest-tools.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts apps/mobile/components/koala/workspace.test.tsx` e [collaudo PostgreSQL](#collaudo--prove-di-prodotto).
 
 **Decisione.** Wiki `decisioni.md`, 30/11/2026, i tre cerchi di accesso, e 09/12/2026, risposta agli ospiti senza accesso agli appunti dello spazio.
 
 ### File Koala
 
+- `apps/api/src/routes/koala-memory-insiders.test.ts`
+- `apps/api/src/routes/koala-memory-insiders.ts`
 - `apps/mobile/components/koala/access.tsx`
+- `packages/adapters/src/memory/koala-conversation-memory.test.ts`
+- `packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts`
+- `packages/adapters/src/runtime/context/koala-history-compaction.test.ts`
 - `packages/koala-pilot/migrations/20270130010000_koala_space_permissions/migration.sql`
 - `packages/koala-pilot/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
+- `packages/koala-pilot/src/guest-tools.test.ts`
+- `packages/koala-pilot/src/guest-tools.ts`
 - `packages/koala-pilot/src/data-levels.ts`
 - `packages/koala-pilot/src/permissions-routes.ts`
 
@@ -169,9 +176,8 @@ Un ospite usa la chat assegnata, con strumenti e accesso allo spazio limitati.
 - `apps/api/src/auth/request-session.ts` — Limita l’accesso allo spazio e monta le route autenticate del pilota; protegge l’account Johnny.
 - `apps/api/src/routes/bots.ts` — Richiede un membro interno per modificare l’agente altrui o ripristinarne le istruzioni.
 - `apps/api/src/routes/context.ts` — Esclude gli ospiti da ticket, calendario e raccolte; filtra i modelli concessi e applica gli interruttori delle app.
-- `apps/api/src/routes/memory.ts` — Richiede un membro interno per le azioni sulla memoria condivisa.
-- `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Applica la scelta aziendale nel turno e limita gli strumenti per gli ospiti.
-- `packages/adapters/src/runs/assembly/run-assembly-records.test.ts` — Verifica che calendario, raccolte e memoria esterna siano riservati ai membri interni.
+- `apps/api/src/routes/memory.ts` — Monta il controllo Koala sulla creazione di appunti e sulle azioni di scrittura delle abilità. La lista della memoria privata restituisce un elenco vuoto agli ospiti.
+- `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Calcola una volta gli strumenti disabilitati per gli ospiti e riusa il risultato nella selezione.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Determina il ruolo interno per strumenti e memoria; filtra le app spente e carica i segreti da oscurare.
 
 Le porte degli inviti sono in Pratiche e il passaggio al computer è nella funzione Computer privato o di squadra.
@@ -184,7 +190,7 @@ L’azienda concede modelli alle persone e agli agenti e può bloccare le connes
 
 **Migrazioni.** `20270130000000_koala_pilot_model_grants`, `20270130090000_koala_company_models`, `20270130130000_koala_personal_models`.
 
-**Prove.** `pnpm exec vitest run packages/koala-pilot/src/runtime.test.ts packages/core/src/billing/usage-model-labels.test.ts apps/mobile/components/koala/workspace.test.tsx` e [collaudo PostgreSQL](#collaudo--prove-di-prodotto).
+**Prove.** `pnpm exec vitest run packages/koala-pilot/src/models/turn-choice.test.ts packages/koala-pilot/src/runtime.test.ts packages/core/src/billing/usage-model-labels.test.ts apps/mobile/components/koala/workspace.test.tsx` e [collaudo PostgreSQL](#collaudo--prove-di-prodotto).
 
 **Decisione.** Wiki `decisioni.md`, 02/12/2026, Giro 12. Il collegamento aziendale può essere a consumo o via abbonamento. Il preset applica la configurazione aziendale, e il codice conserva un’impostazione esplicita per i modelli personali.
 
@@ -206,7 +212,7 @@ L’azienda concede modelli alle persone e agli agenti e può bloccare le connes
 - `apps/api/src/threads/thread-image-admission.ts` — Risolve il modello concesso anche quando serve trattare un’immagine.
 - `packages/adapter-kit/src/agent-runtime.ts` — Espone al runtime il controllo prima della chiamata al modello.
 - `packages/adapters/src/models/model-selection.ts` — Applica concessioni e sforzo quando si cambia modello dell’agente.
-- `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Applica la scelta aziendale nel turno e limita gli strumenti per gli ospiti.
+- `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Delega la risoluzione del modello aziendale e ne applica il risultato alla scelta del turno.
 - `packages/adapters/src/runs/assembly/run-model-fallbacks.ts` — Registra la riserva aziendale nel percorso condiviso di ripiego.
 - `packages/adapters/src/runtime/pi/models/pi-local-provider.ts` — Controlla concessione e destinazione prima di inviare al Gateway.
 - `packages/adapters/src/runtime/pi/pi-runtime.ts` — Passa il modello effettivo al controllo comune del runtime Pi.
@@ -366,7 +372,7 @@ Chi gestisce lo spazio assegna un coordinatore e ruoli agli agenti di una squadr
 
 **Migrazione.** `20270130050000_koala_chat_projects_teams`.
 
-**Prove.** `pnpm exec vitest run apps/mobile/components/koala/workspace.test.tsx packages/adapters/src/runs/assembly/run-assembly-records.test.ts` e [collaudo PostgreSQL](#collaudo--prove-di-prodotto).
+**Prove.** `pnpm exec vitest run apps/mobile/components/koala/workspace.test.tsx packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts` e [collaudo PostgreSQL](#collaudo--prove-di-prodotto).
 
 **Decisione.** Wiki `aggiornamenti-rakazo.md`, «Che cosa di Koala non si perde in un’unione», e `decisioni.md`, 02/12/2026 sul coordinatore e l’importazione di competenze.
 

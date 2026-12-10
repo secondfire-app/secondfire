@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./data-levels": "./src/data-levels.ts",
+    "./guest-tools": "./src/guest-tools.ts",
     "./johnny": "./src/johnny/cases.ts",
     "./memory/entries": "./src/memory/entries.ts",
     "./model-grants": "./src/model-grants.ts",
