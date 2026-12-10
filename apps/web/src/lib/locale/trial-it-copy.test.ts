@@ -35,6 +35,8 @@ it("translates shared memory labels into Italian", () => {
     "Ogni bot legge questa memoria e la tiene aggiornata.",
   );
   expect(t`Main memory`).toBe("Memoria principale");
+  expect(t`Archive`).toBe("Archivia");
+  expect(t({ message: "Archive", context: "memory document" })).toBe("Archivio");
   expect(t`Archived bots`).toBe("Bot archiviati");
   expect(t`Open Rakazo`).toBe("Apri Koala Team");
   expect(t`Not reviewed by Rakazo. Review the source before adding.`).toBe(

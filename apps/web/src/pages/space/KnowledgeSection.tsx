@@ -196,7 +196,7 @@ function MemoryDocumentList({
               doc.path,
               {
                 main: t`Main memory`,
-                archive: t`Archive`,
+                archive: t({ message: "Archive", context: "memory document" }),
                 archivedBots: t`Archived bots`,
               },
               docs.map((entry) => entry.path),

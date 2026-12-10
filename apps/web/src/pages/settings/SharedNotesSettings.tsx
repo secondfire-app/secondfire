@@ -281,7 +281,11 @@ function SpaceSharedNotesPageContent({
   const list = queries.memory.list.queryOptions({ input: { scope: "user" } });
   const listQuery = useQuery({ ...list, refetchOnMount: "always" });
   const docs = listQuery.data ?? NO_DOCS;
-  const labels = { main: t`Main memory`, archive: t`Archive`, archivedBots: t`Archived bots` };
+  const labels = {
+    main: t`Main memory`,
+    archive: t({ message: "Archive", context: "memory document" }),
+    archivedBots: t`Archived bots`,
+  };
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editedDocId, setEditedDocId] = useState<string | null>(null);

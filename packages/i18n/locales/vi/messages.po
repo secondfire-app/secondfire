@@ -2086,6 +2086,12 @@ msgstr "Ứng dụng"
 msgid "Archive"
 msgstr "Lưu trữ"
 
+#: apps/web/src/pages/settings/SharedNotesSettings.tsx
+#: apps/web/src/pages/space/KnowledgeSection.tsx
+msgctxt "memory document"
+msgid "Archive"
+msgstr "Lưu trữ"
+
 #: apps/web/src/pages/space/mail/MailThreadList.tsx
 msgid "Archive (e)"
 msgstr "Lưu trữ (e)"
