@@ -486,7 +486,7 @@ Internal members use base notes. An organization owner can connect Arkbrain for 
 
 **Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory`, `20270130170000_koala_erasure_receipt_space_name`, `20270130190000_koala_organization_memory` and `20270130200000_koala_memory_sync_state`.
 
-**Tests.** `pnpm exec vitest run packages/db/src/spaces/space-memory-copy.test.ts packages/koala-pilot/src/runtime.test.ts apps/web/src/pages/settings/memory-document-label.test.ts apps/mobile/components/koala/workspace.test.tsx`. The [PostgreSQL product tests](#tests--product-tests) check base memory, guest filters and deletion on the way out.
+**Tests.** `pnpm exec vitest run packages/db/src/spaces/space-memory-copy.test.ts packages/koala-pilot/src/runtime.test.ts apps/web/src/pages/settings/memory-document-label.test.ts`. The [PostgreSQL product tests](#tests--product-tests) check base memory, guest filters and deletion on the way out.
 
 **Decision.** Wiki `decisioni.md`, 9 December 2026, "Koala Team memory: base like upstream, Arkbrain as external memory". The organization directory and read-only provider follow Arkbrain release 1a. The settings keep the name Arkbrain. All agents use external keys, capped at level 2. Step 4 must mark turns that read level 3 as Reserved before enabling the model-location calculation for recall. Local and enclave declarations require an OpenAI-compatible connection with its own address. Pause and deactivation retain keys and memberships. A paused space also clears its agents' grants because Arkbrain's group pause only protects the shared scope. Membership removal revokes the associated agents. Reconciliation records confirmed permissions and waits out HTTP 429 Retry-After before retrying.
 
@@ -496,7 +496,6 @@ Internal members use base notes. An organization owner can connect Arkbrain for 
 
 - `apps/koala-pilot/memory-host.tsx`
 - `apps/koala-pilot/memory-page.tsx`
-- `apps/mobile/components/koala/memory.tsx`
 - `apps/web/src/pages/settings/memory-document-label.test.ts`
 - `packages/db/src/spaces/space-memory-copy.test.ts`
 - `packages/db/src/spaces/space-memory-copy.ts`

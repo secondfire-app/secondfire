@@ -9,7 +9,6 @@ import { resetI18nForTests } from "../../lib/i18n/i18n";
 import type { PilotProps } from "./access";
 import { KoalaLevels, KoalaModels } from "./access";
 import { KoalaAppearanceScreen } from "./appearance";
-import { KoalaMemory } from "./memory";
 import { KoalaPractices, parsePracticeLink } from "./practices";
 import { KoalaProjects, KoalaTeams } from "./projects";
 
@@ -185,18 +184,6 @@ describe("Koala native workspace", () => {
     expect(button("Inviti alla pratica")).toBeUndefined();
     expect(button("Modello per la pratica")).toBeUndefined();
     expect(button("Chiedi all’agente")).toBeUndefined();
-  });
-
-  it("renders memory search and permission-sensitive settings", () => {
-    reads.set("memory", {
-      entries: [],
-      settings: { writer: false, keeper: false },
-      canManage: false,
-    });
-    render(<KoalaMemory {...member} />);
-    expect(host.querySelector('[aria-label="Chiedi alla memoria"]')).not.toBeNull();
-    expect(button("Fogli")).toBeDefined();
-    expect(button("Impostazioni memoria")).toBeUndefined();
   });
 
   it("renders appearance controls from personal preferences", () => {
