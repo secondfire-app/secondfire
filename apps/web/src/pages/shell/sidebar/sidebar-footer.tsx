@@ -55,7 +55,7 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onIntegrations: () => void;
-  onSkills: () => void;
+  onSkills?: () => void; // KOALA: guests
   workspaceApps?: readonly WorkspaceAppDescriptor[];
   onWorkspaceApp?: (app: WorkspaceAppDescriptor) => void;
   links?: NavLink[];
@@ -232,15 +232,19 @@ export function SidebarFooter({
               <Settings className="text-muted-foreground" strokeWidth={1.75} />
               <Trans>Settings</Trans>
             </Button>
-            <Button
-              variant="ghost"
-              size="lg"
-              className="w-full justify-start gap-2.5 font-normal"
-              onClick={onSkills}
-            >
-              <ScrollText className="text-muted-foreground" strokeWidth={1.75} />
-              <Trans>Skills</Trans>
-            </Button>
+            {/* KOALA: guests */}
+            {onSkills && (
+              <Button
+                variant="ghost"
+                size="lg"
+                className="w-full justify-start gap-2.5 font-normal"
+                onClick={onSkills}
+              >
+                <ScrollText className="text-muted-foreground" strokeWidth={1.75} />
+                <Trans>Skills</Trans>
+              </Button>
+            )}
+            {/* KOALA: guests */}
             <Button
               variant="ghost"
               size="lg"

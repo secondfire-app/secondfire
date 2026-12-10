@@ -159,6 +159,8 @@ For calls and synthesis, see also Voice and dictation.
 
 A guest uses the assigned chat, with limited tools and limited space access.
 
+Web, Electron, and mobile hide the Skills menu entry and the New skill action using the active Space's `me.canCreateSkills` value. The server reads it from the same internal-membership check used for skill writes. Built-in and shared skills remain readable where the existing policy permits them.
+
 **Activation.** `KOALA_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks. Only insiders can create, edit, remove or change the availability of taught or reusable skills. This includes agent tools, installations, plugins and imports. Personal skills appear in the reusable skill catalog and agent turns only in Spaces where their owner is an insider, even if the owner made them available in every Space from elsewhere. Built-in skills and organization sharing follow the usual catalog rules. Imports with new skills are refused before an agent is written. In a batch, the refusal applies to the entry with skills. Guest account restores leave out skill records. Guests can read the taught skills shared with their bot, including the playbook. Only the teacher sees the recording. Guests can read the Space memory provider and default scope, with its settings and connection label hidden. PostgreSQL row policies restrict memory document edits, suggestion reviews and existing scratchpad item edits to insiders.
 
 **Migrations.** `20270130010000_koala_space_permissions`. Chat and invites use `20270130050000_koala_chat_projects_teams`. Memory and scratchpad row policies use `20270130160000_koala_base_memory`.
@@ -167,6 +169,8 @@ A guest uses the assigned chat, with limited tools and limited space access.
 
 **Decision.** Wiki `decisioni.md`, 30 November 2026, the three access circles, and 9 December 2026, replies to guests without access to the space notes.
 
+Run `pnpm exec vitest run apps/web/src/pages/shell/sidebar/sidebar-footer.test.tsx apps/web/src/pages/space/KnowledgeSection.test.tsx apps/mobile/lib/account/account-screen.test.tsx apps/mobile/lib/integrations/skills-screen.test.tsx` for the menus and create action.
+
 ### Koala files
 
 - `apps/api/src/integrations/koala-memory-provider-config.ts`
@@ -174,7 +178,9 @@ A guest uses the assigned chat, with limited tools and limited space access.
 - `apps/api/src/routes/koala-memory-insiders.postgres.test.ts`
 - `apps/api/src/routes/koala-memory-insiders.test.ts`
 - `apps/api/src/routes/koala-memory-insiders.ts`
+- `apps/api/src/routes/koala-skill-access.ts`
 - `apps/mobile/components/koala/access.tsx`
+- `apps/mobile/lib/settings/skill-access-koala.ts`
 - `packages/adapters/src/memory/koala-conversation-memory.test.ts`
 - `packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts`
 - `packages/adapters/src/runtime/context/koala-history-compaction.test.ts`
@@ -199,11 +205,29 @@ A guest uses the assigned chat, with limited tools and limited space access.
 - `apps/api/src/routes/capabilities.ts` — Guards installation and removal of skill capabilities.
 - `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
 - `apps/api/src/routes/memory.ts` — Mounts the Koala check on scratchpad creation and on taught and reusable skill writes. The private-memory list returns an empty list to guests.
+- `apps/api/src/routes/shared.ts` — Includes the active Space's skill creation capability in the account read.
 - `apps/api/src/spaces/name-claims.ts` — Guards availability changes for skills and plugins that contain skills.
+- `apps/mobile/app/(settings)/account.tsx` — Filters the Skills shortcut using the account read.
+- `apps/mobile/app/(settings)/skills.tsx` — Offers New skill only when available.
+- `apps/mobile/lib/account/account-screen.test.tsx` — Checks Skills shortcut visibility.
+- `apps/mobile/lib/api/mobile-types.ts` — Exposes the account capability to mobile.
+- `apps/mobile/lib/integrations/skills-screen.test.tsx` — Checks New skill visibility.
+- `apps/mobile/lib/spaces/organizations.ts` — Refreshes the account read when organization membership changes.
+- `apps/web/src/components/integrations/skills-dialog.tsx` — Passes the account capability to the skills editor.
+- `apps/web/src/lib/spaces/organizations.ts` — Refreshes the account read when organization membership changes.
+- `apps/web/src/pages/Shell.tsx` — Shares the active Space's capability with the account menu, command palette, and skills dialog.
+- `apps/web/src/pages/shell/shell-overlays.tsx` — Passes the capability to the skills dialog even when the URL opens it directly.
+- `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Passes the Skills action to the account menu when available.
+- `apps/web/src/pages/shell/sidebar/sidebar-footer.test.tsx` — Checks Skills row visibility.
+- `apps/web/src/pages/shell/sidebar/sidebar-footer.tsx` — Renders the Skills entry when the shell provides the action.
+- `apps/web/src/pages/shell/use-palette-actions.ts` — Filters the Skills entry in the command palette.
+- `apps/web/src/pages/space/KnowledgeSection.test.tsx` — Checks New skill visibility and opening the prefilled chat.
+- `apps/web/src/pages/space/KnowledgeSection.tsx` — Offers New skill only when available.
 - `packages/adapters/src/bots/child-bots.ts` — Guards taught skills before agent teardown and again under the agent lock before deletion.
 - `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Computes the tools disabled for guests once and reuses the result in selection.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; filters apps that are off and loads secrets to redact.
 - `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns, routines and tool reads. Checks the caller's role again at the skill tools' write entry points.
+- `packages/contracts/src/account/me.ts` — Declares the optional capability in the account contract.
 
 Invite doors are in Practices. The move to a computer is in Private or team computer.
 
@@ -836,17 +860,19 @@ None.
 
 The list includes only upstream files that change. Brand images are new Koala files under `packages/koala-brand/assets/` and do not need an exception. JSON manifests and the lockfile need a diff check when a new base is merged.
 
-| File                                                   | Feature for the count   | Reason                                                                                                                                                |
-| ------------------------------------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/api/package.json`                                | `install`               | JSON has no comments. The server depends on the pilot package.                                                                                        |
-| `apps/mobile/package.json`                             | `distribution`          | JSON has no comments. Expo depends on the Koala brand and assets.                                                                                     |
-| `apps/web/package.json`                                | `install`               | JSON has no comments. Web depends on the Koala brand and pages.                                                                                       |
-| `infra/compose/docker-compose.standalone.yml`          | `install`               | Generated from `docker-compose.images.yml` and the standalone overlay. The generator drops comments, so the markers stay in the source Compose files. |
-| `package.json`                                         | `map`                   | JSON has no comments. It registers the map check and points translation extraction at the source template.                                            |
-| `packages/adapters/package.json`                       | `install`               | JSON has no comments. It connects the adapters to the pilot checks.                                                                                   |
-| `packages/i18n/package.json`                           | `bot-computer-defaults` | JSON has no comments. It exports the localized computer messages and the Koala catalog build tools.                                                   |
-| `packages/testkit/package.json`                        | `tests`                 | JSON has no comments. It connects the product testkit to the pilot.                                                                                   |
-| `packages/ui-web/package.json`                         | `brand`                 | JSON has no comments. It connects the shared web components to the brand.                                                                             |
-| `pnpm-lock.yaml`                                       | `install`               | Lockfile regenerated by pnpm for the shared dependencies.                                                                                             |
-| `scripts/checks/no-unreferenced-exports.baseline.json` | `guests`                | The generated JSON baseline drops the tool-name type used by the guest restrictions.                                                                  |
-| `vitest.processes.json`                                | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |
+| File                                                                       | Feature for the count   | Reason                                                                                                                                                |
+| -------------------------------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/package.json`                                                    | `install`               | JSON has no comments. The server depends on the pilot package.                                                                                        |
+| `apps/mobile/package.json`                                                 | `distribution`          | JSON has no comments. Expo depends on the Koala brand and assets.                                                                                     |
+| `apps/web/package.json`                                                    | `install`               | JSON has no comments. Web depends on the Koala brand and pages.                                                                                       |
+| `infra/compose/docker-compose.standalone.yml`                              | `install`               | Generated from `docker-compose.images.yml` and the standalone overlay. The generator drops comments, so the markers stay in the source Compose files. |
+| `package.json`                                                             | `map`                   | JSON has no comments. It registers the map check and points translation extraction at the source template.                                            |
+| `packages/adapters/package.json`                                           | `install`               | JSON has no comments. It connects the adapters to the pilot checks.                                                                                   |
+| `packages/i18n/package.json`                                               | `bot-computer-defaults` | JSON has no comments. It exports the localized computer messages and the Koala catalog build tools.                                                   |
+| `packages/testkit/package.json`                                            | `tests`                 | JSON has no comments. It connects the product testkit to the pilot.                                                                                   |
+| `packages/ui-web/package.json`                                             | `brand`                 | JSON has no comments. It connects the shared web components to the brand.                                                                             |
+| `pnpm-lock.yaml`                                                           | `install`               | Lockfile regenerated by pnpm for the shared dependencies.                                                                                             |
+| `scripts/checks/no-unreferenced-exports.baseline.json`                     | `guests`                | The generated JSON baseline drops the tool-name type used by the guest restrictions.                                                                  |
+| `scripts/checks/ratchets/async/no-silent-catch.baseline.json`              | `guests`                | JSON has no comments. Moving the account read to the shared query removes one silent catch.                                                           |
+| `scripts/checks/ratchets/ui/no-direct-rpc-in-mobile-screens.baseline.json` | `guests`                | JSON has no comments. Moving the account read to the shared query removes one direct request.                                                         |
+| `vitest.processes.json`                                                    | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |

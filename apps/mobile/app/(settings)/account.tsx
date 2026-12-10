@@ -38,7 +38,7 @@ import { SpendingLimitRow, useSpendingStatus } from "../../components/settings/s
 import { AppMark } from "../../components/ui/app-mark";
 import { RowMenu } from "../../components/ui/row-menu";
 import { currentApiBase, rpc } from "../../lib/api/api";
-import type { MobileMe } from "../../lib/api/mobile-types";
+// KOALA: guests
 import { accountSwitchActions, addAccountAction, otherAccounts } from "../../lib/api/server-menu";
 import {
   currentSessionAccount,
@@ -59,7 +59,8 @@ import { formatUpdateLabel, getAppVersionInfo } from "../../lib/platform/app-ver
 import { openExternalUrl } from "../../lib/platform/open-url";
 import { openWriteReview, writeReviewUrl } from "../../lib/platform/store-review";
 import { openStoreListing, useStoreUpdateAvailable } from "../../lib/platform/store-update";
-import { useSave } from "../../lib/query/query";
+import { rpcQuery, useSave } from "../../lib/query/query"; // KOALA: guests
+import { useScreenQuery } from "../../lib/query/screen-query"; // KOALA: guests
 import { ACCOUNT_SETTINGS } from "../../lib/query/settings-target";
 import { useApprovalSettings } from "../../lib/settings/approval-settings";
 import {
@@ -69,6 +70,7 @@ import {
 } from "../../lib/settings/back-to-settings";
 import { createSettingsPageStyles } from "../../lib/settings/settings-page-styles";
 import { isSettingsLink, openFromSettingsSheet } from "../../lib/settings/settings-sheet";
+import { canCreateSkills } from "../../lib/settings/skill-access-koala"; // KOALA: guests
 import { activeOrganization, useOrganizations } from "../../lib/spaces/organizations";
 import { confirmUnsentSendLoss } from "../../lib/thread/send/unsent-send-warning";
 
@@ -86,7 +88,8 @@ export default function Account() {
   const router = useRouter();
   const tokens = useMobileTokens();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
-  const [me, setMe] = useState<MobileMe | null>(null);
+  // Read on every visit, so a name changed on the Account page shows on return.
+  const { data: me } = useScreenQuery(rpcQuery("me")); // KOALA: guests
   const parked = useSyncExternalStore(subscribeParkedAccounts, parkedAccounts);
   const current = currentApiBase();
   const signedIn = useSyncExternalStore(subscribeParkedAccounts, () =>
@@ -141,21 +144,7 @@ export default function Account() {
     />
   );
 
-  // Read on every visit, so a name changed on the Account page shows on return.
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      void rpc("me")
-        .then((next) => {
-          if (active) setMe(next);
-        })
-        .catch(() => undefined);
-      return () => {
-        active = false;
-      };
-    }, []),
-  );
-
+  // KOALA: guests
   useEffect(() => {
     void rpc("usage/summary")
       .then(setUsage)
@@ -405,7 +394,12 @@ export default function Account() {
         </SettingsGroup>
         {focus !== "usage" ? planGroups : null}
 
-        <SettingsGroup>{shortcuts.map(settingsLink)}</SettingsGroup>
+        <SettingsGroup>
+          {/* KOALA: guests */}
+          {shortcuts
+            .filter(({ href }) => href !== "/skills" || canCreateSkills(me))
+            .map(settingsLink)}
+        </SettingsGroup>
         {/* KOALA: guide-news */}
         {pilotLinks.some(({ id }) => id === "koala-news") && (
           <SettingsGroup>

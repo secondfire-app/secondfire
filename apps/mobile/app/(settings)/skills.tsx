@@ -33,6 +33,7 @@ import { native, useThemedStyles } from "../../lib/native/native";
 import { useScreenHeader } from "../../lib/navigation/screen-header";
 import { rpcQuery } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
+import { canCreateSkills } from "../../lib/settings/skill-access-koala"; // KOALA: guests
 
 const LOGO_SIZE = 32;
 
@@ -42,6 +43,7 @@ export default function SkillsScreen() {
   const sideInsets = useSideInsets();
   const styles = useThemedStyles(createStyles);
   const { t } = useLingui();
+  const { data: me } = useScreenQuery(rpcQuery("me")); // KOALA: guests
   const skills = useScreenQuery(rpcQuery("agentSkills/list"));
   const catalog = useScreenQuery(rpcQuery("marketplace/catalog", { query: "" }));
   const capabilities = useScreenQuery(rpcQuery("capabilities/list"));
@@ -157,14 +159,18 @@ export default function SkillsScreen() {
               <Chevron />
             </Pressable>
           ))}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/skill")}
-            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-          >
-            <Text style={[styles.title, styles.grow]}>{t`New skill`}</Text>
-            <Chevron />
-          </Pressable>
+          {/* KOALA: guests */}
+          {canCreateSkills(me) && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push("/skill")}
+              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+            >
+              <Text style={[styles.title, styles.grow]}>{t`New skill`}</Text>
+              <Chevron />
+            </Pressable>
+          )}
+          {/* KOALA: guests */}
         </View>
         <Pressable
           testID="open-bot-templates"

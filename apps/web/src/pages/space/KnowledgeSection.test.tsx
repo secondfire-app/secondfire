@@ -112,6 +112,28 @@ async function show(root: Root, node: ReactNode) {
   await settle();
 }
 
+// KOALA: guests
+it("offers the prefilled skill chat only when creation is allowed", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  api.list.mockResolvedValue([]);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const onCreateWithChat = vi.fn();
+  const newSkill = () =>
+    [...host.querySelectorAll("button")].find((button) => button.textContent === "New skill");
+  try {
+    await show(root, <AgentSkills canCreate={false} onCreateWithChat={onCreateWithChat} />);
+    expect(newSkill()).toBeUndefined();
+    expect(onCreateWithChat).not.toHaveBeenCalled();
+    await show(root, <AgentSkills canCreate onCreateWithChat={onCreateWithChat} />);
+    await act(async () => newSkill()!.click());
+    expect(onCreateWithChat).toHaveBeenCalledOnce();
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
 it("disables skill rows while a completed save is refreshing the catalog", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const skill = {

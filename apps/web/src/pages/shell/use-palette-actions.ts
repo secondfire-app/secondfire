@@ -25,6 +25,7 @@ import type { SettingsSection, ShellOverlay } from "./shell-overlay-url";
 /** What the command menu offers: create, connect, settings sections, and appearance. */
 export function usePaletteActions({
   me,
+  canCreateSkills = true, // KOALA: guests
   messagingEnabled,
   onNewBot,
   onNewGroup,
@@ -34,6 +35,7 @@ export function usePaletteActions({
   openSettings,
 }: {
   me: Me | null | undefined;
+  canCreateSkills?: boolean; // KOALA: guests
   messagingEnabled: boolean;
   onNewBot: () => void;
   onNewGroup: () => void;
@@ -100,12 +102,17 @@ export function usePaletteActions({
       icon: Keyboard,
       onSelect: onShortcuts,
     },
-    {
-      id: "skills",
-      label: t`Skills`,
-      icon: ScrollText,
-      onSelect: () => setOverlay({ kind: "skills" }),
-    },
+    // KOALA: guests
+    ...(canCreateSkills
+      ? [
+          {
+            id: "skills",
+            label: t`Skills`,
+            icon: ScrollText,
+            onSelect: () => setOverlay({ kind: "skills" }),
+          },
+        ]
+      : []),
     ...settingsNavItems.map(({ id, label, icon }) => ({
       id: `settings-${id}`,
       label: t`Settings: ${label}`,

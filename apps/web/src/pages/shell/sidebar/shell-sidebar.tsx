@@ -150,7 +150,7 @@ export function ShellSidebar({
   activeSpaceId: string | undefined;
   openSettings: (section: SettingsSection) => void;
   openIntegrations: () => void;
-  openSkills: () => void;
+  openSkills?: () => void; // KOALA: guests
   openSpaceChat: (spaceId: string, path: string) => void;
 }) {
   const { t } = useLingui();
@@ -433,7 +433,7 @@ function ShellSidebarFooter({
   navigate: (path: string) => void;
   openSettings: (section: SettingsSection) => void;
   openIntegrations: () => void;
-  openSkills: () => void;
+  openSkills?: () => void; // KOALA: guests
   openSpaceChat: (spaceId: string, path: string) => void;
 }) {
   const { t, i18n } = useLingui();
@@ -513,10 +513,14 @@ function ShellSidebarFooter({
           setMenuOpen(false);
           openIntegrations();
         }}
-        onSkills={() => {
-          setMenuOpen(false);
-          openSkills();
-        }}
+        onSkills={
+          openSkills &&
+          (() => {
+            // KOALA: guests
+            setMenuOpen(false);
+            openSkills();
+          })
+        } // KOALA: guests
         workspaceApps={workspaceApps}
         onWorkspaceApp={(app) => {
           setMenuOpen(false);

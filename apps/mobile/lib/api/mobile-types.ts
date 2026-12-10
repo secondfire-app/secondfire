@@ -56,6 +56,8 @@ export type MobileMe = Pick<
   | "hostCredentialSource"
   // KOALA: pages
   | "navLinks"
+  // KOALA: guests
+  | "canCreateSkills"
   | "needsModel"
   | "isDeploymentOwner"
   | "needsSignupSurvey"

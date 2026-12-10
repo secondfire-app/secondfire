@@ -335,7 +335,14 @@ Steps the agent should follow.
 `;
 
 /** Your own skills in this space, plus the built-in ones; plugin skills are listed by plugin. */
-export function AgentSkills({ onCreateWithChat }: { onCreateWithChat?: () => void } = {}) {
+// KOALA: guests
+export function AgentSkills({
+  canCreate = true,
+  onCreateWithChat,
+}: {
+  canCreate?: boolean;
+  onCreateWithChat?: () => void;
+} = {}) {
   const organizationList = useOrganizations();
   const canShare = canShareWithOrganization(activeOrganizationForSpace(organizationList));
   const organizationScopeId = useId();
@@ -598,7 +605,9 @@ export function AgentSkills({ onCreateWithChat }: { onCreateWithChat?: () => voi
             ) : null}
           </FormActions>
         </div>
-      ) : (
+      ) : null}
+      {/* KOALA: guests */}
+      {!editorOpen && canCreate ? (
         <Button
           variant="ghost"
           type="button"
@@ -621,7 +630,8 @@ export function AgentSkills({ onCreateWithChat }: { onCreateWithChat?: () => voi
           <Trans>New skill</Trans>
           <Plus aria-hidden="true" className="size-4 text-muted-foreground" />
         </Button>
-      )}
+      ) : null}
+      {/* KOALA: guests */}
     </div>
   );
 }

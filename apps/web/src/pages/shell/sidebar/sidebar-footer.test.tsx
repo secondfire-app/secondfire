@@ -31,6 +31,7 @@ async function render(
   logos?: Array<{ name: string; logo?: string }>,
   // KOALA: guide-news
   links?: NavLink[],
+  onSkills: (() => void) | null = vi.fn(), // KOALA: guests
 ) {
   const email = "account@rakazo.test";
   await act(async () =>
@@ -50,7 +51,7 @@ async function render(
           open
           onOpenChange={() => {}}
           onIntegrations={onIntegrations}
-          onSkills={vi.fn()}
+          onSkills={onSkills ?? undefined} // KOALA: guests
           workspaceApps={workspaceApps}
           // KOALA: guide-news
           links={links}
@@ -66,6 +67,14 @@ async function render(
     ),
   );
 }
+// KOALA: guests
+it("omits the Skills row when skill creation is unavailable", async () => {
+  await render("Guest", undefined, undefined, undefined, undefined, undefined, null);
+  const labels = [...document.querySelectorAll("button")].map((button) => button.textContent);
+  expect(labels).toContain("Artifacts");
+  expect(labels).not.toContain("Skills");
+});
+
 function bridge(phase: DesktopUpdateState["phase"]) {
   const state: DesktopUpdateState = {
     phase,

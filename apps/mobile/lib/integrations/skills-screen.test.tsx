@@ -94,6 +94,20 @@ async function render() {
   await act(async () => root.render(<SkillsScreen />));
   await settle();
 }
+
+// KOALA: guests
+it.each([false, true])(
+  "shows New skill only when the server allows creation (%s)",
+  async (canCreateSkills) => {
+    const rpc = mocks.rpc.getMockImplementation()!;
+    mocks.rpc.mockImplementation((method: string) =>
+      method === "me" ? Promise.resolve({ canCreateSkills }) : rpc(method),
+    );
+    await render();
+    expect(container.textContent?.includes("New skill")).toBe(canCreateSkills);
+    expect(container.textContent).toContain("Own skill");
+  },
+);
 const spinner = () => container.querySelector('[role="status"]');
 const retry = () =>
   [...container.querySelectorAll("button")].find((button) => button.textContent === "Retry");

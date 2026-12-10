@@ -159,6 +159,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     placeholderData: bootstrapMe && bootstrapMe.userId === userId ? bootstrapMe : undefined,
   });
   const chatPreferences = useChatPreferences(me?.chatPreferences);
+  const canCreateSkills = me?.canCreateSkills ?? !import.meta.env.KOALA_PILOT; // KOALA: guests
   const enterToSend = composerEnterToSendPreference.use();
   const showToolActivity = toolActivityPreference.use();
   const thread = useThreadState(chatPreferences.streamReplies);
@@ -586,6 +587,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
 
   const paletteActions = usePaletteActions({
     me: bootstrapMe,
+    canCreateSkills, // KOALA: guests
     messagingEnabled: messagingSurfaceEnabled,
     onNewBot: () => dialogs.setCreateBotOpen(true),
     onNewGroup: () => setPanel("create-group"),
@@ -743,7 +745,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
         activeSpaceId={bootstrapMe?.spaceId}
         openSettings={openSettings}
         openIntegrations={() => setOverlay({ kind: "integrations" })}
-        openSkills={() => setOverlay({ kind: "skills" })}
+        openSkills={canCreateSkills ? () => setOverlay({ kind: "skills" }) : undefined} // KOALA: guests
         openAgentImport={() => setOverlay({ kind: "import" })}
         openSpaceChat={openSpaceChat}
       />
@@ -927,6 +929,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
         />
         <AppOverlays
           overlay={overlay}
+          canCreateSkills={canCreateSkills} // KOALA: guests
           setOverlay={setOverlay}
           activeBotId={activeBotId.current}
           activeBot={active}

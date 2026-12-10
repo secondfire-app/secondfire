@@ -43,6 +43,7 @@ const McpServersOverlay = lazyOverlay(() =>
 /** The integrations, skills, bot templates, import and MCP overlays the URL opens. */
 export function AppOverlays({
   overlay,
+  canCreateSkills = true, // KOALA: guests
   setOverlay,
   activeBotId,
   activeBot,
@@ -54,6 +55,7 @@ export function AppOverlays({
   onOpenBot,
 }: {
   overlay: ShellOverlay;
+  canCreateSkills?: boolean; // KOALA: guests
   setOverlay: (next: ShellOverlay) => void;
   activeBotId: string | undefined;
   activeBot: Bot | undefined;
@@ -103,6 +105,7 @@ export function AppOverlays({
       ) : null}
       {overlay?.kind === "skills" ? (
         <SkillsDialog
+          canCreateSkills={canCreateSkills} // KOALA: guests
           onClose={() => setOverlay(null)}
           onOpenTemplates={openTemplates}
           onCreateWithChat={

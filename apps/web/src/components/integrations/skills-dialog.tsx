@@ -41,10 +41,12 @@ const NOT_ASSIGNED = new Set<string>();
 /** Your skills in this space, the skills plugins added, and skill packs to browse. */
 export function SkillsDialog({
   onClose,
+  canCreateSkills = true, // KOALA: guests
   onOpenTemplates,
   onCreateWithChat,
 }: {
   onClose: () => void;
+  canCreateSkills?: boolean; // KOALA: guests
   onOpenTemplates?: () => void;
   onCreateWithChat?: () => void;
 }) {
@@ -167,7 +169,8 @@ export function SkillsDialog({
           <h3 className="mb-2 text-body font-medium text-muted-foreground">
             <Trans>Your skills</Trans>
           </h3>
-          <AgentSkills onCreateWithChat={onCreateWithChat} />
+          <AgentSkills canCreate={canCreateSkills} onCreateWithChat={onCreateWithChat} />{" "}
+          {/* KOALA: guests */}
         </section>
         {installs.isLoadingError ? (
           <div

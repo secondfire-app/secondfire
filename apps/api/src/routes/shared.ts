@@ -30,6 +30,7 @@ import { pilotNavLinks, pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/run
 import { isAdmin } from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
 import type { RouterDeps } from "../router.js";
+import { koalaSkillAccess } from "./koala-skill-access.js"; // KOALA: guests
 
 export { createAdapterContext as computerContext } from "@rakazo/adapter-kit";
 
@@ -40,7 +41,8 @@ function hostCredentials(active: boolean, provider: string) {
 }
 
 export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
-  const [user, setup, admin, meetingsEnabled] = await Promise.all([
+  const [user, setup, admin, meetingsEnabled, skillAccess] = await Promise.all([
+    // KOALA: guests
     deps.prisma.user.findUniqueOrThrow({
       where: { id: actor.userId },
       select: {
@@ -60,6 +62,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     modelSetup(deps, actor),
     isAdmin(deps, actor.userId),
     deps.meetings?.visible(actor),
+    koalaSkillAccess(deps.prisma, actor), // KOALA: guests
   ]);
   // Where the deployment runs computers once an admin's choice in Settings applies.
   const sandboxProvider = effectiveSandboxProvider(setup.settings, deps.env.sandboxProvider);
@@ -76,6 +79,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     meetingsEnabled,
     inboundOrigin: deps.env.publishedInboundOrigin,
     phoneCallsEnabled: deps.env.phoneCallsEnabled === true,
+    ...skillAccess, // KOALA: guests
     navLinks: (await organizationMemoryVisible(deps.prisma, actor)) // KOALA: memory
       ? (pilotNavLinks(deps.env.navLinks, { koalaMemory: true }) ?? [])
       : (deps.env.navLinks ?? []),

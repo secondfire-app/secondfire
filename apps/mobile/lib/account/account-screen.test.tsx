@@ -997,6 +997,17 @@ it("shows the approval mode as the Approvals row's value, with Rules only once t
   expect(account.push).toHaveBeenCalledWith("/approvals");
 });
 
+// KOALA: guests
+it.each([false, true])(
+  "shows the Skills shortcut only for a member who can create skills (%s)",
+  async (canCreateSkills) => {
+    account.me = { ...account.me, canCreateSkills };
+    const view = await renderAccount();
+    expect(Boolean(view.button("Skills"))).toBe(canCreateSkills);
+    expect(view.button("Artifacts")).toBeDefined();
+  },
+);
+
 it("hides Messaging when no chat app is connected to the server", async () => {
   account.messaging = { enabled: false };
   const view = await renderAccount();
