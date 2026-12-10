@@ -13,12 +13,9 @@ import {
 } from "@rakazo/core";
 import { Platform } from "react-native";
 import { reportMobileError } from "../platform/monitoring";
+import type { OnDeviceRecognitionStatus } from "./on-device-language";
 // KOALA: local-voice
-import {
-  type OnDeviceRecognitionStatus,
-  onDeviceLanguage,
-  onDeviceRecognitionStatus,
-} from "./on-device-language";
+import { onDeviceLanguage, onDeviceRecognitionStatus } from "./on-device-language";
 
 /** Quiet gap that ends an utterance. A natural breath is well under it, a finished turn well over. */
 export const ENDPOINT_SILENCE_MS = 1_200;

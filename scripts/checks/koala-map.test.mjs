@@ -61,10 +61,7 @@ function fixture(t, original = "<p>before</p>\n\nexport const text = 1;\n") {
 
 test("counts replacements, additions and deletions, excluding markers", (t) => {
   const repo = fixture(t);
-  repo.write(
-    "upstream with spaces.tsx",
-    "{/* KOALA: pages */}\n<p>after</p>\n\n// KOALA: voice\n",
-  );
+  repo.write("upstream with spaces.tsx", "{/* KOALA: pages */}\n<p>after</p>\n\n// KOALA: voice\n");
   repo.map("ours/");
   repo.commit();
   repo.write("upstream with spaces.tsx", "<p>unsaved</p>\n");
@@ -111,10 +108,7 @@ test("rejects a distant block even when another block in the file has a marker",
   repo.commit();
   const { status, stderr } = repo.check();
   assert.equal(status, 1);
-  assert.match(
-    stderr,
-    /upstream with spaces\.tsx:7: upstream block changed with no KOALA marker/,
-  );
+  assert.match(stderr, /upstream with spaces\.tsx:7: upstream block changed with no KOALA marker/);
 });
 
 test("accepts a marker near a deletion-only block", (t) => {

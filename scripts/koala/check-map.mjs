@@ -11,9 +11,7 @@ const markerDistance = 3;
 function git(args, allowed = [0]) {
   const result = spawnSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (!allowed.includes(result.status)) {
-    throw new Error(
-      `git ${args[0]} failed: ${result.error ?? result.stderr.trim()}`,
-    );
+    throw new Error(`git ${args[0]} failed: ${result.error ?? result.stderr.trim()}`);
   }
   return result.stdout;
 }
@@ -137,9 +135,7 @@ function main() {
   const originalPaths = paths.filter((path) => upstreamTree.has(path));
   for (const path of originalPaths) {
     if (!marks.has(path) && !exceptions.has(path)) {
-      errors.push(
-        `${path}: upstream file changed with no KOALA marker and no map exception.`,
-      );
+      errors.push(`${path}: upstream file changed with no KOALA marker and no map exception.`);
     }
   }
   if (errors.length) throw new Error(errors.join("\n"));
@@ -148,8 +144,7 @@ function main() {
   const patches = git(["diff", "--unified=0", "--inter-hunk-context=0", ...diffArgs])
     .split(/^diff --git /m)
     .slice(1);
-  if (patches.length !== paths.length)
-    throw new Error("Could not read every Git diff.");
+  if (patches.length !== paths.length) throw new Error("Could not read every Git diff.");
   for (const [index, path] of paths.entries()) {
     if (upstreamTree.has(path))
       countPatch(path, patches[index], marks.get(path) ?? [], exceptions.get(path), totals, errors);
