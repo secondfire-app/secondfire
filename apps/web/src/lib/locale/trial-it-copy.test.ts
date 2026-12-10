@@ -20,6 +20,11 @@ it("names the bot style Koala in Italian", () => {
   expect(t`Original`).toBe("Originale");
 });
 
+it("translates the board filter All tickets into Italian", () => {
+  italian();
+  expect(t`All tickets`).toBe("Tutti i ticket");
+});
+
 it("translates shared memory labels into Italian", () => {
   italian();
   expect(t`Shared memory`).toBe("Memoria condivisa");

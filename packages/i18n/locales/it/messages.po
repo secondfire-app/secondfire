@@ -1670,6 +1670,11 @@ msgstr "Tutti gli Spazi"
 msgid "All statuses"
 msgstr "Tutti gli stati"
 
+#: apps/mobile/app/board.tsx
+#: apps/web/src/pages/space/Board.tsx
+msgid "All tickets"
+msgstr "Tutti i ticket"
+
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "All time"
