@@ -25,8 +25,9 @@ import type { Computer, Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   assertCanChangeBot,
   assertCanChangeLockedBot,
-  assertCanChooseBotComputer,
+  BotCreationLockedError,
   cancelRunsInTransaction,
+  computerModeUnlessGuest,
   computerScopeKey,
   createRepos,
   createThreadMessageInTransaction,
@@ -107,7 +108,6 @@ export async function spawnBot(
   let duplicate = false;
   let created: Pick<Bot, "id" | "name" | "threadId">;
   try {
-    if (input.computerMode) await assertCanChooseBotComputer(deps.prisma, actor);
     created = await createRepos(deps.prisma).createBot(actor, {
       name,
       description: (input.description ?? "").trim().slice(0, BOT_DESCRIPTION_MAX_LENGTH),
@@ -116,7 +116,8 @@ export async function spawnBot(
       // Creation provenance only; bots remain peers in the roster.
       parentBotId: input.spawnedBy.id,
       spawnKey: input.spawnKey,
-      computerMode: input.computerMode,
+      // KOALA: computer-predefinito
+      computerMode: await computerModeUnlessGuest(deps.prisma, actor, input.computerMode),
       initialMessage: {
         role: "system",
         blocks: [{ kind: "meta", text: `Created by ${input.spawnedBy.name}` }],
@@ -134,7 +135,7 @@ export async function spawnBot(
       include: { thread: true },
     });
     if (!existing) {
-      if (error instanceof ClientError) return { error: error.message };
+      if (error instanceof BotCreationLockedError) return { error: error.message };
       throw error;
     }
     if (!existing.thread) throw new Error(`Spawned bot ${existing.id} is missing its thread`);

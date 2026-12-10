@@ -59,6 +59,7 @@ import {
   assertToolAllowed,
   availableInSpace,
   BotCreationLockedError,
+  computerModeUnlessGuest,
   createThreadMessageInTransaction,
   isUniqueViolation,
   mayCreateBots,
@@ -397,11 +398,18 @@ export async function createImportedBot<PreparedKey>(
   signal?: AbortSignal,
 ): Promise<Bot> {
   const { importKey, ...request } = input;
+  // KOALA: computer-predefinito
+  request.computerMode = await computerModeUnlessGuest(
+    services.prisma,
+    actor,
+    request.computerMode,
+  );
   const written = await writeImportedBot(
     services,
     actor,
     {
-      ...input,
+      importKey,
+      ...request,
       digest: requestDigest(request),
       build: () => buildPlan(services as AgentImportServices, actor, input),
     },
@@ -450,6 +458,7 @@ export async function createImportedBots<PreparedKey>(
           digest: requestDigest({ files, ...(workspaceFiles?.length ? { workspaceFiles } : {}) }),
           name: name.data,
           description: plan.suggestedDescription.trim().slice(0, BOT_DESCRIPTION_MAX_LENGTH),
+          // KOALA: computer-predefinito
           selection: agentImportSelection(plan, {
             unchecked,
             destinations: {},
@@ -465,6 +474,7 @@ export async function createImportedBots<PreparedKey>(
       const refusal =
         error instanceof ClientError || (error instanceof ORPCError && error.status < 500);
       if (!refusal) throw error;
+      // KOALA: computer-predefinito
       const data =
         error instanceof ClientError
           ? { code: error.code }

@@ -188,6 +188,7 @@ export default function SpaceSettings() {
           </SettingsGroup>
         ) : null}
         {space ? <SpacePolicyGroup spaceId={space} target={target} /> : null}
+        {/* KOALA: computer-predefinito */}
         {space ? <KoalaComputerDefaults scope="space" spaceId={space} /> : null}
       </ScrollView>
     </SafeAreaView>

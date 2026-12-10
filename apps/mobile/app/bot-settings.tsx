@@ -647,6 +647,7 @@ function BotSettings() {
               <SettingsSwitch
                 label={t`Own computer`}
                 detail={
+                  // KOALA: computer-predefinito
                   bot && computerMode !== bot.computerMode ? computerModeSwitchNotice() : undefined
                 }
                 value={computerMode === "dedicated"}

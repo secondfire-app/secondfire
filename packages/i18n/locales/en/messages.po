@@ -16287,8 +16287,8 @@ msgid "Computer for new bots"
 msgstr "Computer for new bots"
 
 #: packages/i18n/src/koala-computer-defaults.ts
-msgid "Files on the team computer stay there. Switching computers does not move files."
-msgstr "Files on the team computer stay there. Switching computers does not move files."
+msgid "Files stay on the computer where they were saved. Switching computers does not move them."
+msgstr "Files stay on the computer where they were saved. Switching computers does not move them."
 
 #: packages/i18n/src/koala-computer-defaults.ts
 msgid "Guests cannot change which computer a bot uses."
@@ -16303,8 +16303,8 @@ msgid "Private per bot"
 msgstr "Private per bot"
 
 #: packages/i18n/src/koala-computer-defaults.ts
-msgid "Server ({inherited})"
-msgstr "Server ({inherited})"
+msgid "Default ({inherited})"
+msgstr "Default ({inherited})"
 
 #: apps/mobile/components/computers/koala-computer-defaults.tsx
 #: apps/web/src/pages/shell/bots/koala-computer-mode-switch.tsx
@@ -16316,5 +16316,5 @@ msgid "Team computer"
 msgstr "Team computer"
 
 #: packages/i18n/src/koala-computer-defaults.ts
-msgid "The account has reached its computer limit. Use an existing team computer or free up a computer and try again."
-msgstr "The account has reached its computer limit. Use an existing team computer or free up a computer and try again."
+msgid "The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again."
+msgstr "The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again."

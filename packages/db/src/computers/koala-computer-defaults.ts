@@ -7,7 +7,8 @@ import type {
 import { ComputerModeSchema, GUEST_COMPUTER_CHOICE_FORBIDDEN } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { GUEST_ROLE, isOwnerRole } from "../billing/billing.js";
-import type { Prisma, PrismaClient } from "../database/client.js";
+import type { PrismaClient } from "../database/client.js";
+import { Prisma } from "../database/client.js";
 import { runAsSystem } from "../database/row-security.js";
 import { IsolationError } from "../database/scope.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";
@@ -17,25 +18,26 @@ import { resolveDefaultComputerMode } from "./computers.js";
 type Scope = Pick<Actor, "userId" | "spaceId">;
 type MembershipDb = Pick<PrismaClient, "spaceMember">;
 
-const defaultsSelect = {
-  defaultBotComputerMode: true,
-  organization: { select: { defaultBotComputerMode: true } },
-} satisfies Prisma.SpaceSelect;
-
-function storedMode(mode: string | null | undefined): ComputerMode | null {
-  return mode == null ? null : ComputerModeSchema.parse(mode);
+async function storedModes(db: Pick<PrismaClient, "$queryRaw">, spaceId: string) {
+  const [row] = await db.$queryRaw<{ space: string | null; organization: string | null }[]>`
+    SELECT local.mode AS space, inherited.mode AS organization
+    FROM spaces s
+    LEFT JOIN koala_bot_computer_defaults local ON local.space_id = s.id
+    LEFT JOIN koala_bot_computer_defaults inherited ON inherited.organization_id = s."organizationId"
+    WHERE s.id = ${spaceId}
+  `;
+  return {
+    space: row?.space == null ? null : ComputerModeSchema.parse(row.space),
+    organization: row?.organization == null ? null : ComputerModeSchema.parse(row.organization),
+  };
 }
 
 export async function newBotComputerMode(
-  db: Pick<PrismaClient, "space">,
+  db: Pick<PrismaClient, "$queryRaw">,
   spaceId: string,
 ): Promise<ComputerMode> {
-  const space = await db.space.findUnique({ where: { id: spaceId }, select: defaultsSelect });
-  return (
-    storedMode(space?.defaultBotComputerMode) ??
-    storedMode(space?.organization.defaultBotComputerMode) ??
-    resolveDefaultComputerMode()
-  );
+  const modes = await storedModes(db, spaceId);
+  return modes.space ?? modes.organization ?? resolveDefaultComputerMode();
 }
 
 async function computerDefaultMembership(db: MembershipDb, actor: Scope) {
@@ -44,8 +46,8 @@ async function computerDefaultMembership(db: MembershipDb, actor: Scope) {
     select: {
       organizationId: true,
       role: true,
-      member: { select: { role: true } },
-      space: { select: { ...defaultsSelect, deletingAt: true } },
+      member: { select: { role: true, user: { select: { deactivatedAt: true } } } },
+      space: { select: { deletingAt: true, pausedAt: true } },
     },
   });
 }
@@ -56,7 +58,13 @@ function canManageDefaults(
   membership: Membership | null,
   scope: ComputerDefaultScope,
 ): membership is Membership {
-  if (!membership || membership.space.deletingAt || membership.member.role === GUEST_ROLE)
+  if (
+    !membership ||
+    membership.space.deletingAt ||
+    membership.space.pausedAt ||
+    membership.member.user.deactivatedAt ||
+    membership.member.role === GUEST_ROLE
+  )
     return false;
   return (
     organizationRole(membership.member.role) !== "member" ||
@@ -64,14 +72,16 @@ function canManageDefaults(
   );
 }
 
-function view(membership: Membership, scope: ComputerDefaultScope): ComputerDefaultSetting {
-  const organizationMode = storedMode(membership.space.organization.defaultBotComputerMode);
-  return scope === "organization"
-    ? { mode: organizationMode, inheritedMode: resolveDefaultComputerMode() }
-    : {
-        mode: storedMode(membership.space.defaultBotComputerMode),
-        inheritedMode: organizationMode ?? resolveDefaultComputerMode(),
-      };
+async function view(
+  db: Pick<PrismaClient, "$queryRaw">,
+  spaceId: string,
+  scope: ComputerDefaultScope,
+): Promise<ComputerDefaultSetting> {
+  const modes = await storedModes(db, spaceId);
+  return {
+    mode: modes[scope],
+    inheritedMode: (scope === "space" ? modes.organization : null) ?? resolveDefaultComputerMode(),
+  };
 }
 
 export async function readComputerDefault(
@@ -80,7 +90,7 @@ export async function readComputerDefault(
   scope: ComputerDefaultScope,
 ) {
   const membership = await computerDefaultMembership(db, actor);
-  return canManageDefaults(membership, scope) ? view(membership, scope) : null;
+  return canManageDefaults(membership, scope) ? view(db, actor.spaceId, scope) : null;
 }
 
 class ComputerDefaultAccessError extends ClientError {
@@ -106,23 +116,25 @@ export async function saveComputerDefault(
         if (!current) throw new ComputerDefaultAccessError();
         await lockOrganizationMembers(tx, current.organizationId);
         await tx.$queryRaw`
-          SELECT id FROM space_members
-          WHERE "spaceId" = ${actor.spaceId} AND "userId" = ${actor.userId} FOR SHARE
+          SELECT sm.id FROM space_members sm
+          JOIN spaces s ON s.id = sm."spaceId"
+          JOIN "user" u ON u.id = sm."userId"
+          WHERE sm."spaceId" = ${actor.spaceId} AND sm."userId" = ${actor.userId}
+          FOR SHARE OF sm, s, u
         `;
         const membership = await computerDefaultMembership(tx, actor);
         if (!canManageDefaults(membership, scope)) throw new ComputerDefaultAccessError();
-        const setting = view(membership, scope);
+        const setting = await view(tx, actor.spaceId, scope);
         if (mode !== setting.mode) {
-          if (scope === "organization") {
-            await tx.organization.update({
-              where: { id: membership.organizationId },
-              data: { defaultBotComputerMode: mode },
-            });
+          const key = scope === "organization" ? Prisma.sql`organization_id` : Prisma.sql`space_id`;
+          const id = scope === "organization" ? membership.organizationId : actor.spaceId;
+          if (mode === null) {
+            await tx.$executeRaw`DELETE FROM koala_bot_computer_defaults WHERE ${key} = ${id}`;
           } else {
-            await tx.space.update({
-              where: { id: actor.spaceId },
-              data: { defaultBotComputerMode: mode },
-            });
+            await tx.$executeRaw`
+              INSERT INTO koala_bot_computer_defaults (${key}, mode) VALUES (${id}, ${mode})
+              ON CONFLICT (${key}) DO UPDATE SET mode = EXCLUDED.mode
+            `;
           }
         }
         return {
@@ -145,7 +157,7 @@ class GuestComputerChoiceError extends ClientError {
   }
 }
 
-export async function isGuestInSpace(db: MembershipDb, actor: Scope): Promise<boolean> {
+async function isGuestInSpace(db: MembershipDb, actor: Scope): Promise<boolean> {
   const membership = await db.spaceMember.findUnique({
     where: { spaceId_userId: { spaceId: actor.spaceId, userId: actor.userId } },
     select: { member: { select: { role: true } } },
@@ -156,4 +168,22 @@ export async function isGuestInSpace(db: MembershipDb, actor: Scope): Promise<bo
 
 export async function assertCanChooseBotComputer(db: MembershipDb, actor: Scope): Promise<void> {
   if (await isGuestInSpace(db, actor)) throw new GuestComputerChoiceError();
+}
+
+// Older apps sent Team on import even for guests. All implicit creation paths
+// let guests inherit the default, regardless of the input or source bot.
+export async function computerModeUnlessGuest(
+  db: MembershipDb,
+  actor: Scope,
+  mode: ComputerMode | undefined,
+): Promise<ComputerMode | undefined> {
+  return mode && !(await isGuestInSpace(db, actor)) ? mode : undefined;
+}
+
+export function computerModeForDuplicate(
+  db: MembershipDb,
+  actor: Scope,
+  source: { scope: string } | null,
+) {
+  return computerModeUnlessGuest(db, actor, source?.scope === "dedicated" ? "dedicated" : "team");
 }

@@ -135,7 +135,10 @@ describe("spawned bot creation", () => {
     expect(enqueue).toHaveBeenCalledOnce();
   });
 
-  it("passes computerMode through to createBot", async () => {
+  it.each([
+    { role: "member", mode: "dedicated" },
+    { role: "guest", mode: undefined },
+  ])("passes computerMode to createBot for a $role only when allowed", async ({ role, mode }) => {
     const createBot = vi.fn().mockResolvedValue({
       id: "child-2",
       name: "Painter",
@@ -148,7 +151,7 @@ describe("spawned bot creation", () => {
     const result = await spawnBot(
       {
         prisma: {
-          spaceMember: { findUnique: async () => ({ member: { role: "member" } }) },
+          spaceMember: { findUnique: async () => ({ member: { role } }) },
         } as unknown as PrismaClient,
         jobs: { enqueue: vi.fn() } as unknown as JobPublisher,
       },
@@ -174,7 +177,7 @@ describe("spawned bot creation", () => {
         name: "Painter",
         description: "Paints murals.",
         instructions: "Ask before using the shared screen.",
-        computerMode: "dedicated",
+        computerMode: mode,
         parentBotId: "parent-1",
       }),
     );

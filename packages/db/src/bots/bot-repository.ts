@@ -677,6 +677,7 @@ export function createRepos(
             input.color,
             { family: input.avatarFamily, avatarSet, id: input.id },
           );
+          // KOALA: computer-predefinito
           const computerMode = input.computerMode ?? (await newBotComputerMode(tx, actor.spaceId));
           const computer = await ensureComputerRecord(
             tx,

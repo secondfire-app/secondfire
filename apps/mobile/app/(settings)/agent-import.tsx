@@ -191,6 +191,7 @@ export default function AgentImportScreen() {
         skillFiles: {},
         name: request.name,
         description: request.description,
+        // KOALA: computer-predefinito
         selection: request.selection,
       }),
     onSaved: (created, request) => {
@@ -306,6 +307,7 @@ export default function AgentImportScreen() {
           nextCreatedBots.set(row.id, result.bot);
           nextBotReasons.delete(row.id);
         } else {
+          // KOALA: computer-predefinito
           nextBotReasons.set(
             row.id,
             result.error === AGENT_IMPORT_NOT_FOUND

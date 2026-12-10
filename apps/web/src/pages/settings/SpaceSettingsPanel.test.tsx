@@ -50,6 +50,7 @@ vi.mock("./SpacePolicySettings", () => ({ SpacePolicySettings: () => null }));
 
 const client = vi.hoisted(() => ({
   spaces: {},
+  computerDefaults: { get: async () => null }, // KOALA: computer-predefinito
   bots: { list: async (): Promise<{ id: string; name: string }[]> => [] },
 }));
 vi.mock("../../lib/query/rpc", () => ({

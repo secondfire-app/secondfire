@@ -13,7 +13,7 @@ export function computerDefaultOptions(
   return [
     {
       value: "inherit",
-      label: scope === "space" ? t`Organization (${inherited})` : t`Server (${inherited})`,
+      label: scope === "space" ? t`Organization (${inherited})` : t`Default (${inherited})`,
     },
     { value: "team", label: team },
     { value: "dedicated", label: dedicated },
@@ -21,13 +21,13 @@ export function computerDefaultOptions(
 }
 
 export function computerModeSwitchNotice() {
-  return t`Files on the team computer stay there. Switching computers does not move files.`;
+  return t`Files stay on the computer where they were saved. Switching computers does not move them.`;
 }
 
 export function computerChoiceErrorText(error: unknown): string | undefined {
   switch (errorCode(error)) {
     case COMPUTER_LIMIT_REACHED:
-      return t`The account has reached its computer limit. Use an existing team computer or free up a computer and try again.`;
+      return t`The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again.`;
     case GUEST_COMPUTER_CHOICE_FORBIDDEN:
       return t`Guests cannot change which computer a bot uses.`;
   }

@@ -292,6 +292,7 @@ async function countInUseComputersForUser(
     prisma.computer.count({
       where: {
         userId,
+        scope: { not: "team" }, // KOALA: computer-predefinito
         OR: [
           {
             bots: {
@@ -326,8 +327,7 @@ async function lockUserForComputerQuota(
 
 /**
  * A restore re-links the bot to its Computer row, which reactivates the quota
- * if that row was only referenced by archived bots (the dedicated case; a team
- * row shared with live bots keeps counting).
+ * if that private row was only referenced by archived bots.
  */
 export async function assertComputerQuotaForRestore(
   prisma: ComputerDb,
@@ -335,15 +335,14 @@ export async function assertComputerQuotaForRestore(
 ): Promise<void> {
   const limit = resolveMaxComputersPerUser();
   if (limit <= 0) return;
-  // If another live bot already references this row (a team computer shared
-  // by the user's bots in the space), restoring this bot adds nothing to the count.
-  const alreadyLive = await prisma.computer.count({
+  // KOALA: computer-predefinito
+  const exempt = await prisma.computer.count({
     where: {
       id: input.computerId,
-      bots: { some: { archivedAt: null } },
+      OR: [{ scope: "team" }, { bots: { some: { archivedAt: null } } }],
     },
   });
-  if (alreadyLive > 0) return;
+  if (exempt > 0) return;
   const inUse = await countInUseComputersForUser(prisma, input.userId);
   if (inUse >= limit) throw new ComputerLimitError(limit);
 }
@@ -461,7 +460,8 @@ async function ensureComputerRecordWithQuota(
   const existing = await tx.computer.findUnique({
     where: {
       scopeKey,
-      ...(input.mode !== "member" ? { bots: { some: { archivedAt: null } } } : {}),
+      // KOALA: computer-predefinito
+      ...(input.mode === "dedicated" ? { bots: { some: { archivedAt: null } } } : {}),
     },
     select: { id: true },
   });
@@ -506,7 +506,7 @@ export async function ensureComputerRecord(
 ) {
   const limit = resolveMaxComputersPerUser();
   const scopeKey = computerScopeKey(input);
-  if (limit <= 0) return upsertComputerRecord(prisma, input, scopeKey);
+  if (limit <= 0 || input.mode === "team") return upsertComputerRecord(prisma, input, scopeKey); // KOALA: computer-predefinito
 
   // Cap is set: hold a per-user advisory lock across find + count + create so
   // concurrent creates for different spaces cannot both pass the check.

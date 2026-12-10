@@ -54,6 +54,7 @@ async function follow(signal: AbortSignal) {
         (kind) => {
           if (connection.signal.aborted) return;
           if (kind === "capabilities") refreshCapabilities();
+          // KOALA: computer-predefinito
           if (kind === "computerDefaults")
             void refreshRpcQueriesAfterInFlight("computerDefaults/get");
           if (kind === "runs") {

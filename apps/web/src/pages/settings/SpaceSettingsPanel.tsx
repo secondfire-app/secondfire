@@ -20,7 +20,6 @@ import { SpaceSettingOverrides } from "./SpaceSettingOverrides";
  */
 export function SpaceSettingsPanel({
   space,
-  computerSettingsEnabled = false,
   lone = false,
   onRename,
   onDelete,
@@ -30,7 +29,6 @@ export function SpaceSettingsPanel({
   onUpgrade,
 }: {
   space: SettingsSpace;
-  computerSettingsEnabled?: boolean;
   /** The only Space follows the account, so its overrides show only once one was customized. */
   lone?: boolean;
   onRename: (name: string, client: RpcClient) => Promise<void>;
@@ -113,7 +111,8 @@ export function SpaceSettingsPanel({
       ) : null}
       <SpaceMembersSettings space={space} onLeft={onLeft} />
       <SpacePolicySettings spaceId={space.id} />
-      {computerSettingsEnabled ? <KoalaComputerDefaults scope="space" /> : null}
+      {/* KOALA: computer-predefinito */}
+      <KoalaComputerDefaults scope="space" />
       <SpaceSettingOverrides
         hideUntilCustomized={lone}
         onUpgrade={onUpgrade}

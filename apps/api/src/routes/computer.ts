@@ -136,7 +136,7 @@ export function computerRoutes(ctx: RouterContext) {
   const computerBot = (actor: Actor, botId: string) =>
     getComputerBot(deps, actor, botId, { create: true });
   return {
-    computerDefaults: koalaComputerDefaultRoutes(ctx),
+    computerDefaults: koalaComputerDefaultRoutes(ctx), // KOALA: computer-predefinito
     computer: {
       status: authed.computer.status.handler(async ({ context, input }) =>
         computerStatus(deps, context.actor, input.botId),

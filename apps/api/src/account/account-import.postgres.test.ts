@@ -12,8 +12,8 @@ import { LocalAgentHomeStore } from "@rakazo/adapters";
 import type { AccountExportRecord, Actor } from "@rakazo/contracts";
 import { PAGE_SOURCE_MAX_BYTES } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createOrganizationForUser } from "@rakazo/db";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { asSystem, createDb, createOrganizationForUser, saveComputerDefault } from "@rakazo/db";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { AccountImportError, importAccount } from "./account-import.js";
 import {
   buildArchive,
@@ -626,6 +626,24 @@ describePostgres("account import (PostgreSQL)", () => {
     const older = await runImport(archive());
     const olderBots = await system.bot.findMany({ where: { spaceId: older.spaces[0]!.id } });
     expect(olderBots.map((bot) => bot.conversationMode)).toEqual(["shared", "shared"]);
+  });
+
+  it("imports remaining bots on the team computer once the private quota is full", async () => {
+    vi.stubEnv("SANDBOX_MAX_COMPUTERS_PER_USER", "1");
+    await saveComputerDefault(prisma, actor, "organization", "dedicated");
+    try {
+      const {
+        spaces: [space],
+      } = await runImport(archive());
+      const bots = await system.bot.findMany({
+        where: { spaceId: space!.id },
+        select: { computer: { select: { scope: true } } },
+      });
+      expect(bots.map((bot) => bot.computer?.scope).sort()).toEqual(["dedicated", "team"]);
+    } finally {
+      await saveComputerDefault(prisma, actor, "organization", null);
+      vi.unstubAllEnvs();
+    }
   });
 
   it("imports the same archive twice as two independent copies", async () => {

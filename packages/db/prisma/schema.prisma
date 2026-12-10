@@ -727,7 +727,6 @@ model Organization {
   metadata     String?
   /// Email domains new members must be on; empty lets anyone in.
   allowedDomains String[]          @default([])
-  defaultBotComputerMode String?
   members      Member[]
   invitations  Invitation[]
   spaces       Space[]
@@ -987,7 +986,6 @@ model Space {
   pausedAt                    DateTime?
   /// The size this Space's computers start at, over their owners' own size. Null follows them.
   computerSize                String?
-  defaultBotComputerMode      String?
   memberships                 SpaceMember[]
   invites                     SpaceInvite[]
   bots                        Bot[]

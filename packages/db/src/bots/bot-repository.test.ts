@@ -679,7 +679,6 @@ describe("createRepos.createBot computer", () => {
     let computer = { id: "", scope: "team" };
     const tx = {
       spacePolicy: { findUnique: async () => null },
-      space: { findUnique: async () => null },
       $queryRaw: vi.fn(async () => []),
       spaceMember: {
         findUnique: vi.fn(async () => ({ organizationId: "org-1", space: { deletingAt: null } })),

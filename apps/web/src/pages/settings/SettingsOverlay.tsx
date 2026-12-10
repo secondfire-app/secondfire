@@ -23,7 +23,7 @@ import {
   useThisComputer,
 } from "../../components/computers/ComputerDeviceSettings";
 import { computersAreUnavailable } from "../../components/computers/ComputersUnavailableHint";
-import { KoalaComputerDefaults } from "../../components/computers/KoalaComputerDefaults";
+import { KoalaOrganizationComputerDefaults } from "../../components/computers/KoalaComputerDefaults";
 import {
   PhonePairingSettings,
   useDesktopPhoneAccess,
@@ -445,7 +445,6 @@ export function SettingsOverlay({
                     <SpaceSettingsPanel
                       key={space.id}
                       space={space}
-                      computerSettingsEnabled={computerSettingsEnabled}
                       lone={spaces.length <= 1}
                       onRename={(name, client) =>
                         onRenameSpace?.(space.id, name, client) ?? Promise.resolve()
@@ -483,11 +482,8 @@ export function SettingsOverlay({
                   ) : null}
                   {section === "computer" && showComputer ? (
                     <div className="space-y-8">
-                      {computerSettingsEnabled ? (
-                        <SpaceRpcProvider spaceId={selectedSpaceId()}>
-                          <KoalaComputerDefaults scope="organization" />
-                        </SpaceRpcProvider>
-                      ) : null}
+                      {/* KOALA: computer-predefinito */}
+                      <KoalaOrganizationComputerDefaults />
                       <ComputerSettingsPanel
                         setup={showComputerSetup}
                         sandboxProvider={sandboxProvider}

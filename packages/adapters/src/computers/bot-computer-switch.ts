@@ -38,6 +38,7 @@ export async function switchBotComputer(
 ): Promise<{ bot: Bot; switched: boolean }> {
   const bot = await deps.repos.getBot(actor, botId);
   await assertCanChangeBot(deps.prisma, actor, bot);
+  // KOALA: computer-predefinito
   await assertCanChooseBotComputer(deps.prisma, actor);
   if (!bot.computer) throw new IsolationError();
   const currentMode = bot.computer.scope === "dedicated" ? "dedicated" : "team";

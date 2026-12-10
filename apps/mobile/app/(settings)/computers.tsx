@@ -83,6 +83,7 @@ export default function ComputersSettings() {
         {!devices && !error ? (
           <ActivityIndicator color={native.secondaryLabel} accessibilityLabel={t`Loading…`} />
         ) : null}
+        {/* KOALA: computer-predefinito */}
         <KoalaComputerDefaults scope="organization" />
         {cloud ? (
           <SettingsGroup>

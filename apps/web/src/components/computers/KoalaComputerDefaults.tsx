@@ -5,6 +5,17 @@ import { computerDefaultOptions } from "@rakazo/i18n/koala-computer-defaults";
 import { OptionSelect, toast } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
+import { selectedSpaceId } from "../../lib/query/rpc";
+import { SpaceRpcProvider } from "../../lib/query/space-rpc";
+
+export function KoalaOrganizationComputerDefaults() {
+  return (
+    <SpaceRpcProvider spaceId={selectedSpaceId()}>
+      <KoalaComputerDefaults scope="organization" />
+    </SpaceRpcProvider>
+  );
+}
+
 import { SettingsGroup, SettingsRow } from "../settings/SettingsRows";
 
 export function KoalaComputerDefaults({ scope }: { scope: ComputerDefaultScope }) {

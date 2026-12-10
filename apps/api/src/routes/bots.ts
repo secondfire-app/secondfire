@@ -55,9 +55,9 @@ import {
   assertCanChooseBotComputer,
   botProfileLabelsChanged,
   commitBotUpdate,
+  computerModeForDuplicate,
   conversationModeOf,
   IsolationError,
-  isGuestInSpace,
   isRecordNotFound,
   recordSecurityEvent,
   runAsSystem,
@@ -306,6 +306,7 @@ export function botsRoutes(ctx: RouterContext) {
       create: authed.bots.create.handler(async ({ context, input }) => {
         // Older apps always send Original, which would pin every new bot to it.
         const { avatarSet: _ignored, ...request } = input;
+        // KOALA: computer-predefinito
         if (request.computerMode) await assertCanChooseBotComputer(deps.prisma, context.actor);
         const bot = await repos.createBot(context.actor, request);
         await enqueueBotIntroRun(deps, context.actor, bot).catch((error) => {
@@ -317,14 +318,9 @@ export function botsRoutes(ctx: RouterContext) {
         previewAgentImport(agentImportServices as AgentImportServices, context.actor, input),
       ),
       // An imported bot starts inert: no intro run, paused routines, unapproved servers.
-      importCreate: authed.bots.importCreate.handler(async ({ context, input }) => {
-        // Older apps always requested Team on import, including for guests.
-        const request =
-          input.computerMode && (await isGuestInSpace(deps.prisma, context.actor))
-            ? { ...input, computerMode: undefined }
-            : input;
-        return createImportedBot(agentImportServices, context.actor, request, context.signal);
-      }),
+      importCreate: authed.bots.importCreate.handler(async ({ context, input }) =>
+        createImportedBot(agentImportServices, context.actor, input, context.signal),
+      ),
       importMany: authed.bots.importMany.handler(async ({ context, input }) =>
         createImportedBots(agentImportServices, context.actor, input, context.signal),
       ),
@@ -363,7 +359,8 @@ export function botsRoutes(ctx: RouterContext) {
           color: source.color,
           avatarSet: resolveBotAvatarSet(source.avatarSet),
           avatarSetPinned: source.avatarSetPinned,
-          computerMode: source.computer?.scope === "dedicated" ? "dedicated" : "team",
+          // KOALA: computer-predefinito
+          computerMode: await computerModeForDuplicate(deps.prisma, context.actor, source.computer),
           ...carriedBotModelPin(source),
           disabledBuiltinTools: source.disabledBuiltinTools,
           replyMode: source.replyMode,

@@ -93,6 +93,7 @@ export function BotExportPicker({
     if (result.error === AGENT_IMPORT_NOT_FOUND) {
       return (rakazo ? rakazoExportErrorText : grokBotErrorText)("not_export");
     }
+    // KOALA: computer-predefinito
     return (
       computerChoiceErrorText(result.data) ??
       (rakazo ? rakazoImportErrorText : agentImportErrorText)(result) ??

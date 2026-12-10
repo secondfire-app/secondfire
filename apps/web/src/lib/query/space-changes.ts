@@ -13,7 +13,7 @@ type Procedure = {
 
 const READS: Record<ReadChangeKind, readonly Procedure[]> = {
   browserRouting: [["bots", "browserEgress"]],
-  computerDefaults: [["computerDefaults", "get"]],
+  computerDefaults: [["computerDefaults", "get"]], // KOALA: computer-predefinito
   deploymentModel: [],
   capabilities: [],
   integrations: [

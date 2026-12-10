@@ -743,6 +743,7 @@ export function BotSettings({
                   void enqueueSave({ notifyOnFinish: checked });
                 }}
               />
+              {/* KOALA: computer-predefinito */}
               <KoalaComputerModeSwitch
                 id={`${ids}-own-computer`}
                 checked={computerMode === "dedicated"}

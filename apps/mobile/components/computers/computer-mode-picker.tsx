@@ -19,7 +19,7 @@ export function ComputerModePicker({
 }) {
   const { t } = useLingui();
   const tokens = useMobileTokens();
-  const confirmChange = useConfirmComputerModeSwitch(value, onChange);
+  const confirmChange = useConfirmComputerModeSwitch(value, onChange); // KOALA: computer-predefinito
   return (
     <View
       style={
