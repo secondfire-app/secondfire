@@ -16,7 +16,7 @@ import {
   initialBotMemory,
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
-import { ClientError, displayName, phoneCallSettings, ringingCall } from "@rakazo/core";
+import { ClientError, displayName, phoneCallSettings } from "@rakazo/core"; // KOALA: data-levels
 import type { ComputerMode } from "../computers/computers.js";
 import {
   ensureComputerRecord,
@@ -38,6 +38,8 @@ import {
   readSpacePolicy,
 } from "../spaces/space-policy.js";
 import { lockSpaceForContentCreation } from "../spaces/spaces.js";
+import { ringingCallForThread } from "../threads/koala-call-text.js"; // KOALA: data-levels
+import { restrictedMemoryThreadIds } from "../threads/koala-thread-previews.js"; // KOALA: data-levels
 import { createThreadMessageInTransaction } from "../threads/messages.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
 import {
@@ -389,6 +391,8 @@ export function createRepos(
           select: { botAvatarSet: true },
         }),
     ]);
+    // KOALA: data-levels
+    const restricted = await restrictedMemoryThreadIds(prisma, [...callsByThread.keys()]);
     return bots.map((bot) => {
       const threadId = bot.thread?.id;
       const activeRun = primaryActiveRun(bot.runs);
@@ -398,7 +402,7 @@ export function createRepos(
         activeRun?.status ?? "idle",
         rosterRunErrorId(bot.thread?.runs[0], activeRun),
         (threadId && newestAt.get(threadId)) || bot.updatedAt,
-        ringingCall(threadId && callsByThread.has(threadId) ? [callsByThread.get(threadId)!] : []),
+        ringingCallForThread(threadId ? callsByThread.get(threadId) : undefined, restricted), // KOALA: data-levels
       );
       return {
         ...mapped,

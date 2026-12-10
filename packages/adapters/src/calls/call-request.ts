@@ -11,15 +11,17 @@ import {
   callRequestBlock,
   callRequestClientNonce,
   phoneCallSettings,
-  ringingCall,
-  sliceWellFormed,
+  sliceWellFormed, // KOALA: data-levels
 } from "@rakazo/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
+  callAnswerText, // KOALA: data-levels
   changeMessageBlocks,
   createThreadMessageInTransaction,
   isUniqueViolation,
+  restrictedMemoryThreadIds, // KOALA: data-levels
+  ringingCallForThread, // KOALA: data-levels
   runAsSystem,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -205,7 +207,11 @@ export async function settleCallRequest(
       payload: { messageId: message.id, role: "bot", blocks, callId: input.callId },
     });
     return {
-      next,
+      // KOALA: data-levels
+      next:
+        input.status === "answered" && next.status === "answered"
+          ? { ...next, ...(await callAnswerText(tx, input.threadId, next)) }
+          : next,
       eventSeq: event.seq,
       userId: message.thread.userId,
       // Rung out phones end on their own deadline; anything else must stop their ring.
@@ -401,8 +407,12 @@ export async function loadUserIncomingCalls(
     });
     // Newest first: a bot's newer request replaces its older one, as one bot rings once.
     const seen = new Set<string>();
+    // KOALA: data-levels
+    const restricted = await restrictedMemoryThreadIds(prisma, [
+      ...new Set(messages.map((message) => message.threadId)),
+    ]);
     return messages.flatMap((message) => {
-      const incomingCall = ringingCall([message]);
+      const incomingCall = ringingCallForThread(message, restricted); // KOALA: data-levels
       const bot = message.thread.bot ?? message.thread.memberBot;
       if (!incomingCall || !bot || seen.has(bot.id)) return [];
       seen.add(bot.id);

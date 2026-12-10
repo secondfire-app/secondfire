@@ -104,22 +104,25 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 
 ## `data-levels` — Data levels and approvals
 
-Members classify documents and can approve allowed deliveries, while Reserved material stays inside the company. An Arkbrain level 3 result protects its thread across later turns. Notices use generic copy, list and activity previews omit snippets, search omits message hits, and external task results omit replies. Markdown and bot exports refuse Reserved histories. Account archives leave protected threads out.
+Members classify documents and can approve allowed deliveries, while Reserved material stays inside the company. An Arkbrain level 3 result protects its thread across later turns. Notices use generic copy. Lists, group edits and run history omit snippets. Search omits message hits and external task results omit replies. Calls still ring and can be answered, with the reason and opening kept in the chat. Markdown and bot exports refuse Reserved histories. Account archives leave protected threads out.
 
 **Activation.** `KOALA_PILOT=1`, Levels and approvals page. Allowed delivery destinations are set with `KOALA_PILOT_DELIVERY_URLS`. Voice for Reserved threads follows [the local rule](#local-voice--voice-and-dictation).
 
 **Migrations.** `20270130020000_koala_data_levels`, `20270130030000_koala_approvals_and_keys` and `20270130100000_koala_document_level_insider`.
 
-**Tests.** `pnpm exec vitest run apps/web/src/pages/koala-workspace.test.tsx apps/api/src/meetings/meeting-koala.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts`. The [PostgreSQL product tests](#tests--product-tests) cover the constraints with the application login.
+**Tests.** `pnpm exec vitest run apps/web/src/pages/koala-workspace.test.tsx apps/api/src/meetings/meeting-koala.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts packages/db/src/threads/koala-thread-previews.test.ts`. On the [local trial database](LOCAL-DATABASE.md), run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/bots/koala-restricted-previews.postgres.test.ts` with the application login.
 
 **Decision.** Wiki `decisioni.md`, 9 December 2026, memory and Reserved. The model and its fallbacks must run on the company server to read Reserved data.
 
 ### Koala files
 
 - `apps/api/src/threads/koala-chat-export.test.ts`
+- `apps/api/src/bots/koala-restricted-previews.postgres.test.ts`
 - `packages/adapters/src/runs/lifecycle/koala-chat-notice.ts`
 - `packages/adapters/src/runs/lifecycle/koala-chat-notice.test.ts`
+- `packages/db/src/threads/koala-call-text.ts`
 - `packages/db/src/threads/koala-thread-previews.ts`
+- `packages/db/src/threads/koala-thread-previews.test.ts`
 - `apps/api/src/meetings/meeting-koala.test.ts`
 - `apps/koala-pilot/pages/levels.tsx`
 - `packages/adapters/src/messaging/koala-outbound-source.ts`
@@ -140,6 +143,7 @@ Members classify documents and can approve allowed deliveries, while Reserved ma
 - `apps/api/src/routes/threads.ts` — Passes the actor to the Markdown export.
 - `apps/api/src/threads/chat-export.ts` — Checks the level before reading and after loading the history.
 - `apps/api/src/threads/runs.ts` — Suppresses activity snippets of protected threads.
+- `packages/adapters/src/calls/call-request.ts` — Keeps Reserved text out of the live incoming call feed and the answer response.
 - `packages/adapters/src/messaging/bot-messages.ts` — Keeps protected automatic peer replies and wait notices in their originating chat.
 - `packages/adapters/src/messaging/messaging-delivery.ts` — Blocks copying a protected reply into a channel's peer chats.
 - `packages/adapters/src/messaging/messaging-outbound-queue.ts` — Checks the source before sending queued chat replies to external messaging services.
@@ -148,7 +152,9 @@ Members classify documents and can approve allowed deliveries, while Reserved ma
 - `packages/adapters/src/tasks/public-task.ts` — Hides protected replies from the public API and webhook callbacks.
 - `packages/db/src/account/account-export.ts` — Skips protected threads and checks each message page again before export.
 - `packages/db/src/bots/bot-previews.ts` — Drops direct chat snippets while keeping recency.
-- `packages/db/src/index.ts` — Exposes the thread marker lookup for server queries.
+- `packages/db/src/bots/bot-repository.ts` — Keeps Reserved text out of the roster's incoming call.
+- `packages/db/src/index.ts` — Exposes the thread marker lookup and call text guards for server queries.
+- `packages/db/src/spaces/groups.ts` — Clears the newest-message preview in group details and edits.
 - `packages/db/src/threads/preview-messages.ts` — Suppresses protected snippets in group, bot and external conversation listings.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/api/src/bots/agent-import.ts` — Applies the computer choice on import and keeps the errors; checks secrets inside imported data.

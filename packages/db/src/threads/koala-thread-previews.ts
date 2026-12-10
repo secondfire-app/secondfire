@@ -22,7 +22,7 @@ export async function restrictedMemoryThreadIds(
 
 export async function redactRestrictedThreadPreviews<
   T extends { threadId: string; blocks: unknown },
->(prisma: PrismaClient, rows: T[]) {
+>(prisma: Pick<PrismaClient, "$queryRaw">, rows: T[]) {
   const restricted = await restrictedMemoryThreadIds(prisma, [
     ...new Set(rows.map((row) => row.threadId)),
   ]);
