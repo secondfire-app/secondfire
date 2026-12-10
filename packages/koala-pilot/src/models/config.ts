@@ -34,6 +34,7 @@ const connection = z.object({
   upstreamModel: z.string().min(1),
   token: z.string().min(1).optional(),
   backup: z.string().min(1).optional(),
+  location: z.enum(["external", "enclave", "local"]).default("external"),
 });
 
 export const configuredLocalModels = () =>
@@ -80,4 +81,23 @@ export function pilotModelConfigured(id: string) {
 
 export function companyModelLabel(id: string) {
   return gatewayModel(id)?.label ?? id;
+}
+
+export function gatewayRouteLocation(modelId: string): "local" | "enclave" | "external" {
+  const routes = gatewayModels();
+  if (!routes) return "external";
+  const location = routes[modelId]?.location ?? "external";
+  const available = new Set(configuredLocalModels());
+  const seen = new Set<string>();
+  for (let id: string | undefined = modelId; id; id = routes[id]?.backup) {
+    if (
+      seen.has(id) ||
+      !available.has(id) ||
+      !Object.hasOwn(routes, id) ||
+      routes[id]?.location !== location
+    )
+      return "external";
+    seen.add(id);
+  }
+  return location;
 }

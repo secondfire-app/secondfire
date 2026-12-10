@@ -1,4 +1,4 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
+// KOALA: memory
 import type { MessageBlock } from "@rakazo/contracts";
 import { APP_USAGE_TODAY, disabledBuiltinToolSet } from "@rakazo/contracts";
 import {
@@ -92,13 +92,14 @@ import {
 } from "../tools/run-tools-user-computer.js";
 import {
   modelCreditBillingEnabled,
-  resolvedModelRunFields,
+  // KOALA: memory
   runtimeFallbackModel,
 } from "../turn/run-model.js";
 import { runModelBackups, startRunModel } from "../turn/run-model-start.js";
 import { RECENT_TURN_IMAGE_TURNS } from "../turn/run-turn-images.js";
 import { refreshTakeoverContinuePlan } from "../turn/takeover-resume.js";
 import { historyReplaysOutsideContent, historyToolResults } from "../turn/tool-step-calls.js";
+import { mainTurnModel, organizationMemoryDisabledTools } from "./koala-memory-turn.js"; // KOALA: memory
 import type { ThreadHistory, TurnContext } from "./run-assembly-history.js";
 import type { ConnectedRun, RunRecords, SavedTurn } from "./run-assembly-records.js";
 import { runBrowserRouting } from "./run-browser-routing.js";
@@ -488,8 +489,7 @@ export async function resolveRunCapabilities(
     parts.records;
   const { cloudAgentPromise } = parts.connected;
   const { people } = parts.thread;
-  const { credential, resolved, runModelId, runModelProvider, scripted, thinkingLevel } =
-    parts.model;
+  const { scripted } = parts.model; // KOALA: memory
   const { computerAvailable, graphical, modelSeesImages } = parts.computer;
   const groupContext = conversationThread.groupId
     ? await loadGroupContext(
@@ -545,13 +545,7 @@ export async function resolveRunCapabilities(
   // Pausing for the takeover saved nothing, so this turn saves the work from before and during it.
   if (hold.takeover.resumeCheckpoint) parts.computer.workspaceCheckpoint.markDirty();
   const { heldForTakeover } = hold.takeover;
-  const mainRunModel: AgentRunRequest["model"] = pinnedTurnModels?.main ?? {
-    provider: runModelProvider,
-    id: runModelId,
-    ...(credential ? { connectionId: credential.id } : {}),
-    fixedPersonalConnection: resolved.fixedPersonalConnection,
-    ...resolvedModelRunFields(resolved, thinkingLevel),
-  };
+  const mainRunModel = mainTurnModel(parts.saved, parts.model); // KOALA: memory
   // Saved identities win on resume, including when the setting was cleared meanwhile.
   const computerModel =
     pinnedTurnModels?.computer ??
@@ -609,10 +603,11 @@ export async function resolveRunCapabilities(
     Boolean(computerModel || savedComputerMode);
   const graphicalToolsAllowed = graphical && acceptsImages && !heldForTakeover;
   const pageBrowserAllowed = graphical && browser.describe().capabilities.page && !heldForTakeover;
-  const botDisabledTools = guestRestrictedTools(
-    bot.disabledBuiltinTools,
-    parts.records.spaceInsider,
-  ); // KOALA: guests
+  const botDisabledTools = organizationMemoryDisabledTools(
+    // KOALA: memory
+    guestRestrictedTools(bot.disabledBuiltinTools, parts.records.spaceInsider),
+    parts.connected,
+  );
   const disabledBuiltinTools = disabledBuiltinToolSet(botDisabledTools);
   const replyMode = runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
   const emailName = deps.inboundEmailDomain

@@ -262,3 +262,5 @@ export function pilotModelFetch(
     return response;
   };
 }
+
+export { gatewayRouteLocation } from "./models/config.js";

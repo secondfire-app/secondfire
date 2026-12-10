@@ -8,6 +8,7 @@ import {
   hostCredentialSource,
   mcpStdioAvailable,
   memberHoldsUnspentCreditGrant,
+  organizationMemoryVisible, // KOALA: memory
   resolveMemberMainModel,
   sandboxKindCapabilities,
   selectConfiguredModel,
@@ -25,7 +26,7 @@ import {
 } from "@rakazo/contracts";
 import { chatPreferencesSelect } from "@rakazo/db";
 // KOALA: install
-import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
+import { pilotNavLinks, pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
 import { isAdmin } from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
 import type { RouterDeps } from "../router.js";
@@ -75,7 +76,10 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     meetingsEnabled,
     inboundOrigin: deps.env.publishedInboundOrigin,
     phoneCallsEnabled: deps.env.phoneCallsEnabled === true,
-    navLinks: deps.env.navLinks ?? [],
+    navLinks:
+      pilotNavLinks(deps.env.navLinks, {
+        koalaMemory: await organizationMemoryVisible(deps.prisma, actor),
+      }) ?? [], // KOALA: memory
     maxUploadSizeBytes: attachmentMaxBytes(deps.env),
     maxAttachmentsPerMessage: attachmentMaxCount(deps.env),
     userId: actor.userId,

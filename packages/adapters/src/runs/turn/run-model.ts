@@ -277,6 +277,7 @@ export async function resolveOrganizationModelKey(
   Awaited<ReturnType<typeof resolveModelKeyMaterial>> & {
     connectionId: string;
     callObserver?: undefined;
+    modelLocation?: "external" | "enclave" | "local"; // KOALA: memory
   }
 > {
   if (!modelProviderAllowed(modelProviderAllowlist(), provider))
@@ -309,6 +310,7 @@ export async function resolveOrganizationModelKey(
     }),
     apiKey,
     billing: "organization",
+    modelLocation: secret.modelLocation, // KOALA: memory
     redact,
     connectionId,
   };

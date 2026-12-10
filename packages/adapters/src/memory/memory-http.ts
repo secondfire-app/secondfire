@@ -15,7 +15,7 @@ export type MemoryHttpResult =
  */
 export async function memoryHttpRequest(options: {
   url: string;
-  method: "GET" | "POST" | "DELETE";
+  method: "GET" | "POST" | "DELETE" | "PATCH" | "PUT"; // KOALA: memory
   /** Sent as a bearer token unless empty. */
   apiKey?: string;
   headers?: Record<string, string>;

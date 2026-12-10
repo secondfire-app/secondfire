@@ -1,4 +1,5 @@
 // KOALA: guests
+
 import { createRouterClient } from "@orpc/server";
 import type { AgentRuntime } from "@rakazo/adapter-kit";
 import { wakeRun } from "@rakazo/adapters";
@@ -14,6 +15,7 @@ import { enrichLogContext, warnExpectedFailure } from "@rakazo/logging";
 import type { Hono, MiddlewareHandler } from "hono";
 // KOALA: guests
 import type { createRouter, RouterDeps } from "../router.js";
+import { mountOrganizationMemory } from "../routes/koala-organization-memory.js"; // KOALA: memory
 
 export function preventSessionResponseCaching(app: Hono) {
   for (const path of ["/api/auth/*", "/rpc/*"]) {
@@ -131,4 +133,5 @@ export function mountPilot(
         clientNonce,
       }),
   });
+  mountOrganizationMemory(app, deps, sessionActor); // KOALA: memory
 }

@@ -63,6 +63,7 @@ import {
   ScriptedAgentRuntime,
   SpaceMemoryProviderResolver,
   StripeBillingProvider,
+  startOrganizationMemorySync, // KOALA: memory
   startServerFoundation,
   stripeBillingConfigFromEnv,
   UserDevices,
@@ -296,6 +297,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     runningExperiments: env.experiments,
   });
   const { prisma, realtime, secrets, analytics, experiments, events } = foundation;
+  await startOrganizationMemorySync({ prisma, secrets }, realtime); // KOALA: memory
   const partnerProgram = env.dubApiKey ? createDubPartnerProgram(env.dubApiKey) : undefined;
   const boardEvents = createBoardEvents(realtime);
   const inMemoryJobs = env.wakeupDriver === "memory" ? new InMemoryJobQueue() : undefined;

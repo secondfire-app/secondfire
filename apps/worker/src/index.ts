@@ -1,6 +1,10 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { JobPublisher, JobQueueOrder, JobWorkerHost } from "@rakazo/adapter-kit";
-import { liveModelCatalogEnabled, unwrapEnvFromKeyManager } from "@rakazo/adapters";
+import {
+  liveModelCatalogEnabled,
+  startOrganizationMemorySync, // KOALA: memory
+  unwrapEnvFromKeyManager,
+} from "@rakazo/adapters";
 import { loadRootEnv } from "@rakazo/core/node/load-root-env";
 import { stopOnShutdownSignals } from "@rakazo/core/node/shutdown-signals";
 import { startWorkerHealth } from "./health.js";
@@ -117,6 +121,7 @@ async function main() {
     runningExperiments: process.env.EXPERIMENTS,
   });
   const { prisma, realtime, secrets, analytics, events } = foundation;
+  await startOrganizationMemorySync({ prisma, secrets }, realtime); // KOALA: memory
   // Fail at boot rather than on the first catalog read, which would fail a run.
   liveModelCatalogEnabled(process.env);
   const env = runRuntimeEnvFromProcess(process.env);

@@ -70,6 +70,7 @@ import {
   RunOriginUnauthorizedError,
 } from "../lifecycle/run-origin.js";
 import { runReplaysToolHistory } from "../turn/tool-step-calls.js";
+import type { OrganizationMemoryTurn } from "./koala-memory-turn.js"; // KOALA: memory
 import type { HistoryReach } from "./run-instructions.prompt.js";
 
 export async function loadSavedTurn(services: RunExecutorServices, hold: RunHold) {
@@ -470,7 +471,10 @@ export type RunRecords = Awaited<ReturnType<typeof loadRunRecords>>;
 export async function connectRun(
   services: RunExecutorServices,
   hold: RunHold,
-  parts: { records: RunRecords },
+  parts: {
+    records: RunRecords;
+    memoryTurn?: OrganizationMemoryTurn;
+  }, // KOALA: memory
 ) {
   const { executorDeps } = services;
   const { deps, run, runId, fence, computerLease, lease } = hold;
@@ -506,6 +510,9 @@ export async function connectRun(
     userId: run.userId,
     botId: bot.id,
     runId,
+    threadId: thread.id, // KOALA: memory
+    privateMemberUserId: privateMemberUserId ?? undefined,
+    modelLocation: parts.memoryTurn?.modelLocation,
     screenLeaseId: screenLeaseIdForRun(computerLease, runId, fence),
     signal: runAbortController.signal,
     ...connectedContext(connectedPlugins),
@@ -515,8 +522,11 @@ export async function connectRun(
     : null;
   // KOALA: guests
   // A member's private chat or a guest's turn sends nothing to the Space's outside memory connection.
-  const semanticMemory: SemanticMemoryProvider | null =
-    privateMemberUserId || parts.records.spaceInsider === false
+  const semanticMemory: SemanticMemoryProvider | null = parts.memoryTurn // KOALA: memory
+    ? parts.memoryTurn.hideSemanticMemory
+      ? null
+      : (configuredMemory?.provider ?? null)
+    : privateMemberUserId || parts.records.spaceInsider === false
       ? null
       : (configuredMemory?.provider ?? null);
 
@@ -560,6 +570,7 @@ export async function connectRun(
     context,
     memoryScope,
     semanticMemory,
+    memoryTurn: parts.memoryTurn, // KOALA: memory
     discoveredPromise,
     cloudAgentPromise,
   };

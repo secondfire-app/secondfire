@@ -18,10 +18,11 @@ import { WindowChrome } from "../components/WindowChrome";
 import { desktopBridge } from "../lib/platform/desktop";
 // KOALA: pages
 import { createSpaceRpc, rpc, selectedSpaceId } from "../lib/query/rpc";
+import { KoalaConnectedMemory } from "./settings/KoalaOrganizationMemorySettings"; // KOALA: memory
 import { watchJohnny } from "./shell/chat/watch-johnny";
 
 const PilotPage = lazy(() => import("@rakazo/koala-pilot-guide/pages"));
-const Memory = lazy(() => import("@rakazo/koala-pilot-guide/memory"));
+// KOALA: memory
 const Officina = lazy(() => import("@rakazo/koala-pilot-guide/officina"));
 
 function watchSpace(kind: "memory" | "koalaWorkspace", spaceId: string, refresh: () => void) {
@@ -35,8 +36,7 @@ function watchSpace(kind: "memory" | "koalaWorkspace", spaceId: string, refresh:
   );
 }
 
-const watchMemory = (spaceId: string, refresh: () => void) =>
-  watchSpace("memory", spaceId, refresh);
+// KOALA: memory
 const watchWorkspace = (spaceId: string, refresh: () => void) =>
   watchSpace("koalaWorkspace", spaceId, refresh);
 
@@ -88,9 +88,7 @@ export function NavLinkPage() {
           <Officina key={me.data.spaceId} spaceId={me.data.spaceId} watch={watchJohnny} />
         </Suspense>
       ) : link.id === "koala-memoria" && spaceId ? (
-        <Suspense fallback={<PageLoading />}>
-          <Memory key={spaceId} spaceId={spaceId} watch={watchMemory} />
-        </Suspense>
+        <KoalaConnectedMemory key={spaceId} spaceId={spaceId} /> /* KOALA: memory */
       ) : isPilotPage(link.id) && spaceId ? (
         <Suspense fallback={<PageLoading />}>
           <PilotPage

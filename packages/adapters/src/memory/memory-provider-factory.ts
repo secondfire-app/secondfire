@@ -5,6 +5,7 @@ import { settingsFieldProblem, visibleSettingsFields } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { isOwnerRole, runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { readOrganizationMemoryProvider } from "../providers/memory/arkbrain/organization-memory.js"; // KOALA: memory
 import {
   isUnreadableAccountMemoryProvider,
   loadAccountMemoryProvider,
@@ -196,7 +197,10 @@ export function spaceMemoryConnection(
   };
 }
 
-type EffectiveMemoryClient = Pick<PrismaClient, "spaceMemoryConfig" | "spaceMember" | "secret">;
+type EffectiveMemoryClient = Pick<
+  PrismaClient,
+  "spaceMemoryConfig" | "spaceMember" | "secret" | "$queryRaw"
+>; // KOALA: memory
 
 export interface EffectiveMemoryProvider {
   provider: string;
@@ -205,6 +209,7 @@ export interface EffectiveMemoryProvider {
   /** Changes when the stored connection does, so work bound to the old one stops. */
   connectionVersion: string;
   loadCredentials(): Promise<Record<string, string>>;
+  createProvider?(): Promise<SemanticMemoryProvider>; // KOALA: memory
 }
 
 /**
@@ -217,6 +222,8 @@ export async function findEffectiveMemoryProvider(
   secrets: Pick<SecretStore, "load">,
   spaceId: string,
 ): Promise<EffectiveMemoryProvider | null> {
+  const organization = await readOrganizationMemoryProvider(prisma, secrets, spaceId); // KOALA: memory
+  if (organization) return organization;
   const own = await prisma.spaceMemoryConfig.findUnique({
     where: { spaceId },
     include: { secret: true },
@@ -273,6 +280,10 @@ export class SpaceMemoryProviderResolver implements MemoryProviderResolver {
   async resolve(spaceId: string): Promise<ConfiguredMemoryProvider | null> {
     const config = await findEffectiveMemoryProvider(this.prisma, this.secrets, spaceId);
     if (!config) return null;
+    if (config.createProvider) {
+      // KOALA: memory
+      return { provider: await config.createProvider(), defaultScope: config.defaultMemoryScope };
+    }
     const { settings } = config;
     if (memoryProviderRequiresPrivateEndpoint(config.provider, settings)) {
       // Saved configurations cannot bypass an operator's current network policy.

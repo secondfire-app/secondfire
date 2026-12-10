@@ -17,6 +17,8 @@ import {
 } from "@rakazo/contracts";
 import type { ListedModelDetails } from "./endpoints/listed-model-details.js";
 import { listedDetails } from "./endpoints/listed-model-details.js";
+import type { ModelLocation } from "./koala-model-location.js"; // KOALA: memory
+import { modelLocationField } from "./koala-model-location.js"; // KOALA: memory
 
 const CORRUPT_MODEL_SECRET_MESSAGE =
   "Stored model credential is corrupt. Connect the provider again.";
@@ -80,6 +82,7 @@ export type StoredModelSecret =
       projectId?: string;
       region?: string;
       zeroDataRetention?: true;
+      modelLocation?: ModelLocation; // KOALA: memory
     } & StoredModelLimits &
       StoredModelSettings)
   | ({ kind: "oauth"; reconnectRequired: true; maxTokens?: number } & StoredModelSettings)
@@ -92,6 +95,7 @@ export type StoredModelSecret =
   | ({
       kind: "openai_compatible";
       baseUrl: string;
+      modelLocation?: ModelLocation; // KOALA: memory
       apiProtocol?: ModelApiProtocol;
       headers?: Record<string, string>;
       apiKey?: string;
@@ -193,6 +197,7 @@ export function parseModelSecret(plaintext: string): StoredModelSecret {
     return {
       kind: "openai_compatible",
       baseUrl: parsed.baseUrl.trim(),
+      ...modelLocationField(parsed.modelLocation), // KOALA: memory
       ...(apiProtocol !== undefined ? { apiProtocol } : {}),
       ...(headers !== undefined ? { headers } : {}),
       ...(apiKey ? { apiKey } : {}),
@@ -220,6 +225,7 @@ export function parseModelSecret(plaintext: string): StoredModelSecret {
     return {
       kind: "api_key",
       key: parsed.key,
+      ...modelLocationField(parsed.modelLocation), // KOALA: memory
       ...(parsed.zeroDataRetention === true ? { zeroDataRetention: true as const } : {}),
       ...(maxTokens !== undefined ? { maxTokens } : {}),
       ...(accountId ? { accountId } : {}),
@@ -302,6 +308,7 @@ export function serializeModelSecret(secret: StoredModelSecret): string {
       kind: "openai_compatible",
       ...modelLimits(secret as unknown as Record<string, unknown>),
       baseUrl: secret.baseUrl,
+      ...modelLocationField(secret.modelLocation), // KOALA: memory
       ...(secret.apiProtocol !== undefined
         ? { apiProtocol: ModelApiProtocolSchema.parse(secret.apiProtocol) }
         : {}),
@@ -328,6 +335,7 @@ export function serializeModelSecret(secret: StoredModelSecret): string {
     secret.projectId === undefined &&
     secret.region === undefined &&
     secret.zeroDataRetention === undefined &&
+    secret.modelLocation === undefined && // KOALA: memory
     secret.contextWindow === undefined &&
     secret.cacheCapabilities === undefined &&
     !models.models
@@ -337,6 +345,7 @@ export function serializeModelSecret(secret: StoredModelSecret): string {
   return JSON.stringify({
     kind: "api_key",
     key: secret.key,
+    ...modelLocationField(secret.modelLocation), // KOALA: memory
     ...(secret.maxTokens !== undefined ? { maxTokens: secret.maxTokens } : {}),
     ...(secret.accountId ? { accountId: secret.accountId } : {}),
     ...(secret.gatewayId ? { gatewayId: secret.gatewayId } : {}),

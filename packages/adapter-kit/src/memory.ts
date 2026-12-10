@@ -95,6 +95,8 @@ export interface SemanticMemoryCapabilities {
   save: true;
   purgeHistory: true;
   sharedScope: true;
+  privateMemberScope?: true; // KOALA: memory
+  readOnly?: true; // KOALA: memory
   /** Recall before every run, not only once thread history is compacted. */
   recallEachRun?: true;
   /** Never recall before a run: the bot recalls only through its memory tools. */
