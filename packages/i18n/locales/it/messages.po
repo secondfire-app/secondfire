@@ -16573,3 +16573,585 @@ msgstr "Usa solo il cloud"
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 msgid "Write a message"
 msgstr "Scrivi un messaggio"
+
+#. placeholder {0}: source.name
+#. placeholder {1}: source.version
+#: apps/mobile/components/koala/projects.tsx
+msgid "{0} · Versione {1}"
+msgstr "{0} · Versione {1}"
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Abbonamenti e chiavi personali"
+msgstr "Abbonamenti e chiavi personali"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Accetta invito alla pratica"
+msgstr "Accetta invito alla pratica"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Accettato"
+msgstr "Accettato"
+
+#: apps/mobile/app/(settings)/organization/members.tsx
+msgid "Add domain"
+msgstr "Aggiungi dominio"
+
+#: apps/mobile/components/koala/access.tsx
+#: apps/mobile/components/koala/appearance.tsx
+#: apps/mobile/components/koala/practices.tsx
+#: apps/mobile/components/koala/projects.tsx
+msgid "Agente"
+msgstr "Agente"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Agente (facoltativo)"
+msgstr "Agente (facoltativo)"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Agenti della squadra"
+msgstr "Agenti della squadra"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Aggiungi eccezione personale"
+msgstr "Aggiungi eccezione personale"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Aggiungi fonte"
+msgstr "Aggiungi fonte"
+
+#: apps/mobile/components/koala/access.tsx
+#: apps/mobile/components/koala/practices.tsx
+msgid "Annulla"
+msgstr "Annulla"
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Approva questo invio"
+msgstr "Approva questo invio"
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Approvazioni di invio"
+msgstr "Approvazioni di invio"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Apri chat"
+msgstr "Apri chat"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Apri invito"
+msgstr "Apri invito"
+
+#: apps/mobile/lib/collections/crm-sheets.tsx
+msgid "Archive record"
+msgstr "Archivia record"
+
+#: apps/mobile/lib/collections/crm-sheets.tsx
+msgid "Archive record?"
+msgstr "Archiviare il record?"
+
+#: apps/mobile/lib/collections/crm-sheets.tsx
+msgid "Archived records are hidden from this list."
+msgstr "I record archiviati non compaiono in questo elenco."
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Archivia"
+msgstr "Archivia"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Archivio"
+msgstr "Archivio"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Assegna un ruolo"
+msgstr "Assegna un ruolo"
+
+#: apps/mobile/app/(settings)/account.tsx
+msgid "Assistenza"
+msgstr "Assistenza"
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Blocca l’uso nei modelli"
+msgstr "Blocca l’uso nei modelli"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Cerca"
+msgstr "Cerca"
+
+#: apps/mobile/components/thread/header/thread-header-right.tsx
+msgid "Chat actions"
+msgstr "Azioni della chat"
+
+#: apps/mobile/components/koala/appearance.tsx
+msgid "Chiaro"
+msgstr "Chiaro"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Chiedi all’agente"
+msgstr "Chiedi all’agente"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Chiedi alla memoria"
+msgstr "Chiedi alla memoria"
+
+#. placeholder {0}: field.name
+#: apps/mobile/lib/collections/crm-sheets.tsx
+msgid "Clear {0}"
+msgstr "Cancella {0}"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Cliente"
+msgstr "Cliente"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Cliente (facoltativo)"
+msgstr "Cliente (facoltativo)"
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Concedi modello"
+msgstr "Concedi modello"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Condividi estratto"
+msgstr "Condividi estratto"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Condividi link di invito"
+msgstr "Condividi link di invito"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Condividi un estratto"
+msgstr "Condividi un estratto"
+
+#: apps/mobile/lib/thread/thread-voice.ts
+msgid "Connect a voice provider"
+msgstr "Collega un provider vocale"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Coordinatore"
+msgstr "Coordinatore"
+
+#: apps/mobile/lib/calendar/new-event-sheet.tsx
+msgid "Could not create event"
+msgstr "Impossibile creare l’evento"
+
+#: apps/mobile/lib/board/new-ticket-sheet.tsx
+msgid "Could not create ticket"
+msgstr "Impossibile creare il ticket"
+
+#: apps/mobile/lib/board/new-ticket-sheet.tsx
+msgid "Could not load bots."
+msgstr "Impossibile caricare i bot."
+
+#: apps/mobile/app/collections/index.tsx
+msgid "Could not load CRM."
+msgstr "Impossibile caricare il CRM."
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Crea progetto"
+msgstr "Crea progetto"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Crea squadra"
+msgstr "Crea squadra"
+
+#: apps/mobile/lib/board/new-ticket-sheet.tsx
+msgid "Create a bot first to assign tickets."
+msgstr "Crea prima un bot per assegnare i ticket."
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Cronologia"
+msgstr "Cronologia"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Custode"
+msgstr "Custode"
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Da approvare"
+msgstr "Da approvare"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Da rivedere"
+msgstr "Da rivedere"
+
+#: apps/mobile/lib/board/new-ticket-sheet.tsx
+msgid "Description (optional)"
+msgstr "Descrizione (facoltativa)"
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Documento"
+msgstr "Documento"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Domanda"
+msgstr "Domanda"
+
+#: apps/mobile/lib/collections/crm-sheets.tsx
+msgid "Edit record"
+msgstr "Modifica record"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Email della persona invitata"
+msgstr "Email della persona invitata"
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Esito incerto"
+msgstr "Esito incerto"
+
+#: apps/mobile/lib/vault/vault.ts
+msgid "Expired {date}"
+msgstr "Scaduto il {date}"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Fogli"
+msgstr "Fogli"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Fonte"
+msgstr "Fonte"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Fonti"
+msgstr "Fonti"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Impostazioni memoria"
+msgstr "Impostazioni memoria"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "In attesa"
+msgstr "In attesa"
+
+#: apps/mobile/components/koala/access.tsx
+msgid "In invio"
+msgstr "In invio"
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Indirizzo di destinazione"
+msgstr "Indirizzo di destinazione"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Invia messaggio"
+msgstr "Invia messaggio"
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Inviato"
+msgstr "Inviato"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Inviti alla pratica"
+msgstr "Inviti alla pratica"
+
+#: apps/mobile/components/thread/thread-screen.tsx
+msgid "Johnny può leggere questa chat per la revisione sperimentale."
+msgstr "Johnny può leggere questa chat per la revisione sperimentale."
+
+#: apps/mobile/app/(settings)/koala-workspace.tsx
+msgid "Koala Team"
+msgstr "Koala Team"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Link di invito"
+msgstr "Link di invito"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Link di invito non valido per questo server."
+msgstr "Link di invito non valido per questo server."
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Livelli dei documenti"
+msgstr "Livelli dei documenti"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Livello"
+msgstr "Livello"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Messaggio"
+msgstr "Messaggio"
+
+#: apps/mobile/components/koala/access.tsx
+#: apps/mobile/components/koala/practices.tsx
+msgid "Modello"
+msgstr "Modello"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Modello per la pratica"
+msgstr "Modello per la pratica"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Modifica"
+msgstr "Modifica"
+
+#: apps/mobile/components/koala/appearance.tsx
+msgid "Naso"
+msgstr "Naso"
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Nessun documento nello spazio."
+msgstr "Nessun documento nello spazio."
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Nessun messaggio."
+msgstr "Nessun messaggio."
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Nessun modello concesso."
+msgstr "Nessun modello concesso."
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Nessun progetto nello spazio."
+msgstr "Nessun progetto nello spazio."
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Nessuna concessione"
+msgstr "Nessuna concessione"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Nessuna conversazione di pratica o di squadra."
+msgstr "Nessuna conversazione di pratica o di squadra."
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Nessuna fonte condivisa."
+msgstr "Nessuna fonte condivisa."
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Nessuna fonte trovata."
+msgstr "Nessuna fonte trovata."
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Nessuna squadra nello spazio."
+msgstr "Nessuna squadra nello spazio."
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Nessuno"
+msgstr "Nessuno"
+
+#: apps/mobile/app/calendar/index.tsx
+#: apps/mobile/lib/calendar/new-event-sheet.tsx
+msgid "New event"
+msgstr "Nuovo evento"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Nome del progetto"
+msgstr "Nome del progetto"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Nome della conversazione"
+msgstr "Nome della conversazione"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Nome della fonte"
+msgstr "Nome della fonte"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Nome della squadra"
+msgstr "Nome della squadra"
+
+#: apps/mobile/lib/calendar/new-event-sheet.tsx
+msgid "Notes (optional)"
+msgstr "Note (facoltative)"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Nuova chat di pratica"
+msgstr "Nuova chat di pratica"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Nuova chat di squadra"
+msgstr "Nuova chat di squadra"
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Nuova concessione"
+msgstr "Nuova concessione"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Nuova regola"
+msgstr "Nuova regola"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Nuova squadra"
+msgstr "Nuova squadra"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Nuovo foglio"
+msgstr "Nuovo foglio"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Nuovo progetto"
+msgstr "Nuovo progetto"
+
+#: apps/mobile/components/koala/controls.tsx
+msgid "Operazione non riuscita."
+msgstr "Operazione non riuscita."
+
+#: apps/mobile/components/koala/appearance.tsx
+msgid "Orecchie"
+msgstr "Orecchie"
+
+#: apps/mobile/components/koala/appearance.tsx
+msgid "Pelo"
+msgstr "Pelo"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Prepara invito"
+msgstr "Prepara invito"
+
+#: apps/mobile/components/koala/access.tsx
+#: apps/mobile/components/koala/projects.tsx
+msgid "Privato"
+msgstr "Privato"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Progetto"
+msgstr "Progetto"
+
+#: apps/mobile/components/koala/access.tsx
+#: apps/mobile/components/koala/projects.tsx
+msgid "Pubblico"
+msgstr "Pubblico"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Regole condivise"
+msgstr "Regole condivise"
+
+#. placeholder {0}: version.revision
+#: apps/mobile/components/koala/memory.tsx
+msgid "Revisione {0}"
+msgstr "Revisione {0}"
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Revoca accesso"
+msgstr "Revoca accesso"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Revoca invito"
+msgstr "Revoca invito"
+
+#: apps/mobile/components/koala/access.tsx
+msgid "Richiedi invio"
+msgstr "Richiedi invio"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Ripristina"
+msgstr "Ripristina"
+
+#: apps/mobile/components/koala/access.tsx
+#: apps/mobile/components/koala/projects.tsx
+msgid "Riservato"
+msgstr "Riservato"
+
+#. placeholder {0}: reply.author
+#: apps/mobile/components/koala/practices.tsx
+msgid "Risposta a {0}"
+msgstr "Risposta a {0}"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Ruolo"
+msgstr "Ruolo"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Salva"
+msgstr "Salva"
+
+#: apps/mobile/components/koala/appearance.tsx
+msgid "Salva aspetto"
+msgstr "Salva aspetto"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Salva fonte"
+msgstr "Salva fonte"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Salva modello"
+msgstr "Salva modello"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Salva ruolo"
+msgstr "Salva ruolo"
+
+#: apps/mobile/components/koala/controls.tsx
+msgid "Scegli"
+msgstr "Scegli"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Scrittore"
+msgstr "Scrittore"
+
+#: apps/mobile/components/koala/appearance.tsx
+msgid "Scuro"
+msgstr "Scuro"
+
+#: apps/mobile/app/(settings)/skills.tsx
+msgid "Search skills.sh for “{query}”"
+msgstr "Cerca “{query}” su skills.sh"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Segna come superata"
+msgstr "Segna come superata"
+
+#: apps/mobile/lib/collections/crm-sheets.tsx
+msgid "Set date"
+msgstr "Imposta la data"
+
+#: apps/mobile/app/board.tsx
+msgid "Show all tickets"
+msgstr "Mostra tutti i ticket"
+
+#: apps/mobile/components/koala/appearance.tsx
+msgid "Sistema"
+msgstr "Sistema"
+
+#: apps/mobile/components/koala/practices.tsx
+msgid "Squadra"
+msgstr "Squadra"
+
+#: apps/mobile/app/(settings)/voice.tsx
+msgid "System voice quality varies by device. Connect a voice provider for better calls."
+msgstr "La qualità della voce di sistema cambia da un dispositivo all’altro. Collega un provider vocale per chiamate migliori."
+
+#: apps/mobile/components/koala/appearance.tsx
+msgid "Tema"
+msgstr "Tema"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Testo"
+msgstr "Testo"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Testo dell’estratto"
+msgstr "Testo dell’estratto"
+
+#: apps/mobile/components/koala/projects.tsx
+msgid "Testo della fonte"
+msgstr "Testo della fonte"
+
+#: apps/mobile/app/routine.tsx
+msgid "This also removes its message filter."
+msgstr "Questo rimuove anche il filtro dei messaggi."
+
+#: apps/mobile/lib/calendar/new-event-sheet.tsx
+msgid "Time"
+msgstr "Ora"
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Titolo"
+msgstr "Titolo"
+
+#: apps/mobile/app/collections/index.tsx
+msgid "Untitled"
+msgstr "Senza titolo"
+
+#: apps/mobile/app/calendar/index.tsx
+msgid "Upcoming events, daily routines, and meetings appear here."
+msgstr "Qui compaiono i prossimi eventi, le routine del giorno e le riunioni."
+
+#: apps/mobile/components/koala/memory.tsx
+msgid "Verifica doppioni"
+msgstr "Verifica doppioni"
+
+#: apps/mobile/components/thread/header/thread-header-right.tsx
+msgid "View profile"
+msgstr "Vedi profilo"
+
+#: apps/mobile/lib/thread/thread-voice.ts
+msgid "Voice calls work best with a connected voice provider in Voice settings."
+msgstr "Le chiamate vocali funzionano meglio con un provider vocale collegato nelle impostazioni Voce."
