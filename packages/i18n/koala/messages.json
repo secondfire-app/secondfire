@@ -1,0 +1,1264 @@
+{
+  "ar": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "أرشفة"
+    }
+  },
+  "de": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Archivieren"
+    }
+  },
+  "en": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Archive"
+    },
+    "jqsTM5": {
+      "message": "Computer for new bots",
+      "translation": "Computer for new bots"
+    },
+    "vfHmGM": {
+      "message": "Files stay on the computer where they were saved. Switching computers does not move them.",
+      "translation": "Files stay on the computer where they were saved. Switching computers does not move them."
+    },
+    "OZ7CY8": {
+      "message": "Guests cannot change which computer a bot uses.",
+      "translation": "Guests cannot change which computer a bot uses."
+    },
+    "o1oHoJ": {
+      "message": "Organization ({inherited})",
+      "translation": "Organization ({inherited})"
+    },
+    "CCE9mp": {
+      "message": "Private per bot",
+      "translation": "Private per bot"
+    },
+    "Hy3g3I": {
+      "message": "Default ({inherited})",
+      "translation": "Default ({inherited})"
+    },
+    "EUJgwo": {
+      "message": "Switch computer",
+      "translation": "Switch computer"
+    },
+    "zTxsp4": {
+      "message": "Team computer",
+      "translation": "Team computer"
+    },
+    "Q1QTmD": {
+      "message": "The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again.",
+      "translation": "The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again."
+    }
+  },
+  "es": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Archivar"
+    }
+  },
+  "fr": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Archiver"
+    }
+  },
+  "he": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "העברה לארכיון"
+    }
+  },
+  "hi": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "आर्काइव करें"
+    }
+  },
+  "id": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Arsipkan"
+    }
+  },
+  "it": {
+    "xcx021": {
+      "message": "{0, plural, one {# memory} other {# memories}}",
+      "translation": "{0, plural, one {# memoria} other {# memorie}}"
+    },
+    "gDMCF2": {
+      "message": "A subscription is required to use Rakazo.",
+      "translation": "È necessario un abbonamento per usare Koala Team."
+    },
+    "qfZoXN": {
+      "message": "Administrator key",
+      "translation": "Chiave di amministrazione"
+    },
+    "FArdgC": {
+      "message": "All tickets",
+      "translation": "Tutti i ticket"
+    },
+    "eP3GOS": {
+      "message": "Allow Rakazo to use Speech Recognition and the microphone in System Settings.",
+      "translation": "Consenti a Koala Team di utilizzare il riconoscimento vocale e il microfono in Impostazioni di Sistema."
+    },
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Archivio"
+    },
+    "m7ej5l": {
+      "message": "Archived bots",
+      "translation": "Bot archiviati"
+    },
+    "0sF0bh": {
+      "message": "Arkbrain",
+      "translation": "Arkbrain"
+    },
+    "l_LWcA": {
+      "message": "Arkbrain administrator key",
+      "translation": "Chiave di amministrazione di Arkbrain"
+    },
+    "0ushUp": {
+      "message": "Arkbrain could not complete the request. Try again.",
+      "translation": "Arkbrain non ha potuto completare la richiesta. Riprova."
+    },
+    "RwDryh": {
+      "message": "Arkbrain HTTPS address",
+      "translation": "Indirizzo HTTPS di Arkbrain"
+    },
+    "I67aqm": {
+      "message": "Arkbrain is connected. Memory is read-only.",
+      "translation": "Arkbrain è collegato. La memoria è in sola lettura."
+    },
+    "h-va4I": {
+      "message": "Choose how to use Rakazo",
+      "translation": "Scegli come usare Koala Team"
+    },
+    "7_Wq9N": {
+      "message": "Choose where you installed Rakazo.",
+      "translation": "Scegli dove hai installato Koala Team."
+    },
+    "foCJS9": {
+      "message": "Connect Arkbrain",
+      "translation": "Collega Arkbrain"
+    },
+    "Connect your own API key in Models or choose Rakazo credits in Billing.": {
+      "translation": "Connetti la tua chiave API in Modelli o scegli i crediti Koala Team in Fatturazione."
+    },
+    "u9ZDzC": {
+      "message": "Enjoying Rakazo?",
+      "translation": "Ti piace Koala Team?"
+    },
+    "djRtpP": {
+      "message": "Every bot in a space reads its memory and keeps it up to date.",
+      "translation": "Ogni bot di uno spazio legge questa memoria e la tiene aggiornata."
+    },
+    "frZCzO": {
+      "message": "Every bot reads this memory and keeps it up to date.",
+      "translation": "Ogni bot legge questa memoria e la tiene aggiornata."
+    },
+    "OyQTk9": {
+      "message": "How will you use Rakazo?",
+      "translation": "Come userai Koala Team?"
+    },
+    "fnXUai": {
+      "message": "In the Koala Team desktop app, open Settings → Computers → Phone access to scan the QR code or paste a pairing link below.",
+      "translation": "Nell’app desktop Koala Team, apri Impostazioni → Computer → Accesso dei telefoni per scansionare il codice QR o incolla sotto un link di associazione."
+    },
+    "GYrUh5": {
+      "message": "In your browser, sign in and paste this code when asked. Then return to Rakazo.",
+      "translation": "Nel browser, accedi e incolla questo codice quando richiesto. Poi torna su Koala Team."
+    },
+    "6t057w": {
+      "message": "Main memory",
+      "translation": "Memoria principale"
+    },
+    "icpEdc": {
+      "message": "Make private",
+      "translation": "Rendi privata"
+    },
+    "6ODYe0": {
+      "message": "Make shared",
+      "translation": "Rendi condivisa"
+    },
+    "hBC9Vi": {
+      "message": "Not in Rakazo's catalog",
+      "translation": "Non presente nel catalogo di Koala Team"
+    },
+    "fdufJL": {
+      "message": "Not reviewed by Rakazo. Only add it if you trust this address.",
+      "translation": "Non verificato da Koala Team. Aggiungilo solo se ti fidi di questo indirizzo."
+    },
+    "fCCSEB": {
+      "message": "Not reviewed by Rakazo. Review the source before adding.",
+      "translation": "Non verificato da Koala Team. Controlla la fonte prima di aggiungerla."
+    },
+    "kR-emp": {
+      "message": "Not supported in Rakazo",
+      "translation": "Non supportato in Koala Team"
+    },
+    "90AAFu": {
+      "message": "Not used by Rakazo",
+      "translation": "Non utilizzato da Koala Team"
+    },
+    "kwYBZ2": {
+      "message": "Only for Koala Team running locally on your computer. If you use a server, enter its address on the previous screen instead.",
+      "translation": "Solo per Koala Team in esecuzione in locale sul tuo computer. Se usi un server, inserisci il suo indirizzo nella schermata precedente."
+    },
+    "MXHnXk": {
+      "message": "Open Rakazo",
+      "translation": "Apri Koala Team"
+    },
+    "qdsCT-": {
+      "message": "Open Voice settings",
+      "translation": "Apri impostazioni Voce"
+    },
+    "Rt-b-E": {
+      "message": "Private chats stay private.",
+      "translation": "Le chat già private restano private."
+    },
+    "Wx3AjB": {
+      "message": "Private per member",
+      "translation": "Privata per membro"
+    },
+    "0IkX_G": {
+      "message": "Rakazo",
+      "translation": "Koala"
+    },
+    "5D8n6r": {
+      "message": "Rakazo credits",
+      "translation": "Crediti Koala Team"
+    },
+    "daCipj": {
+      "message": "Rakazo is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help.",
+      "translation": "Koala Team è gratuito da ospitare in proprio. Gli abbonati possono chiedere assistenza."
+    },
+    "IxlvAS": {
+      "message": "rakazo-shared and IDs starting with bot- are reserved for Rakazo.",
+      "translation": "rakazo-shared e gli ID che iniziano con bot- sono riservati a Koala Team."
+    },
+    "TkbS3b": {
+      "message": "Rate Rakazo",
+      "translation": "Valuta Koala Team"
+    },
+    "2LmACL": {
+      "message": "Recall from this peer; save to Rakazo’s own peers.",
+      "translation": "Richiama da questo peer; salva nei peer di Koala Team."
+    },
+    "4LHaoN": {
+      "message": "Return to Rakazo",
+      "translation": "Torna a Koala Team"
+    },
+    "yejZAe": {
+      "message": "Rotate Arkbrain administrator key",
+      "translation": "Ruota la chiave di amministrazione di Arkbrain"
+    },
+    "7_0fBV": {
+      "message": "Set up Rakazo",
+      "translation": "Configura Koala Team"
+    },
+    "DMHVY3": {
+      "message": "Shared memory",
+      "translation": "Memoria condivisa"
+    },
+    "cvJXTB": {
+      "message": "Sign in to Rakazo",
+      "translation": "Accedi a Koala Team"
+    },
+    "eT9Gv9": {
+      "message": "Sign up for Rakazo",
+      "translation": "Registrati su Koala Team"
+    },
+    "DbdeKl": {
+      "message": "Start using Rakazo",
+      "translation": "Inizia a usare Koala Team"
+    },
+    "h3_MpU": {
+      "message": "Support Rakazo",
+      "translation": "Sostieni Koala Team"
+    },
+    "-7RP_X": {
+      "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>.",
+      "translation": "Grazie per essere tra i primi utenti. Eseguire Koala Team nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai <0>self-host</0>."
+    },
+    "SVuyuf": {
+      "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host.",
+      "translation": "Grazie per essere tra i primi utenti. Eseguire Koala Team nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai self-host."
+    },
+    "pEG3kE": {
+      "message": "That doesn’t look like a Rakazo pairing link.",
+      "translation": "Questo non sembra un link di associazione Koala Team."
+    },
+    "rmgYuv": {
+      "message": "That isn't a bot export from Rakazo.",
+      "translation": "Non è un'esportazione di un bot da Koala Team."
+    },
+    "hPBLAI": {
+      "message": "That URL did not look like a Rakazo server",
+      "translation": "Questo URL non sembra appartenere a un server Koala Team"
+    },
+    "VypkZO": {
+      "message": "The transcript will be removed from Rakazo.",
+      "translation": "La trascrizione verrà rimossa da Koala Team."
+    },
+    "WlJUsY": {
+      "message": "This export is newer than Rakazo can read. Update Rakazo and try again.",
+      "translation": "Questa esportazione è più recente di quanto Koala Team possa leggere. Aggiorna Koala Team e riprova."
+    },
+    "zln4QB": {
+      "message": "This server has no events Rakazo can watch",
+      "translation": "Questo server non ha eventi che Koala Team possa monitorare"
+    },
+    "dOjo4q": {
+      "message": "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider.",
+      "translation": "Questo accesso tramite abbonamento non è ancora disponibile in Koala Team. Usa una credenziale di distribuzione o scegli un altro provider."
+    },
+    "FiDog_": {
+      "message": "Update Rakazo to connect your calendar from the desktop app.",
+      "translation": "Aggiorna Koala Team per collegare il tuo calendario dall'app desktop."
+    },
+    "rMaJiE": {
+      "message": "Use Rakazo credits",
+      "translation": "Usa i crediti Koala Team"
+    },
+    "8UuVvl": {
+      "message": "Welcome to Rakazo",
+      "translation": "Benvenuto su Koala Team"
+    },
+    "iQCVjE": {
+      "message": "What do you most want Rakazo to help with?",
+      "translation": "In cosa vuoi che Koala Team ti aiuti di più?"
+    },
+    "IlRmuz": {
+      "message": "Each member gets their own chat.",
+      "translation": "Ogni membro ha la sua chat."
+    },
+    "N-zOb-": {
+      "message": "{0} reply",
+      "translation": "Risposta {0}"
+    },
+    "QV0czF": {
+      "message": "+{0} credits",
+      "translation": "+{0} crediti"
+    },
+    "NAgCHJ": {
+      "message": "All public sites",
+      "translation": "Tutti i siti pubblici"
+    },
+    "9ZOAWQ": {
+      "message": "All set",
+      "translation": "Tutto pronto"
+    },
+    "JKCEJ7": {
+      "message": "Allowed domain",
+      "translation": "Dominio consentito"
+    },
+    "BLfSJT": {
+      "message": "Allowed domains",
+      "translation": "Domini consentiti"
+    },
+    "bTBsvI": {
+      "message": "Approval settings…",
+      "translation": "Impostazioni approvazioni…"
+    },
+    "ke1j35": {
+      "message": "Ask your server administrator for help, or configure an email provider on the server to enable password resets.",
+      "translation": "Chiedi aiuto all’amministratore del server, oppure configura un provider email sul server per abilitare il recupero della password."
+    },
+    "-eQGWj": {
+      "message": "Back to CRM",
+      "translation": "Torna al CRM"
+    },
+    "AKO0D6": {
+      "message": "Browse through this computer",
+      "translation": "Naviga tramite questo computer"
+    },
+    "VxsNqh": {
+      "message": "Browser routing",
+      "translation": "Percorso di navigazione"
+    },
+    "TEzuJ6": {
+      "message": "Chat message",
+      "translation": "Messaggio di chat"
+    },
+    "dwpXpx": {
+      "message": "Connect an app",
+      "translation": "Collega un’app"
+    },
+    "v64uxN": {
+      "message": "Contacts, Deals, Projects",
+      "translation": "Contatti, trattative, progetti"
+    },
+    "79-WcK": {
+      "message": "Could not create list",
+      "translation": "Impossibile creare l’elenco"
+    },
+    "bIlmzi": {
+      "message": "Could not save appearance",
+      "translation": "Impossibile salvare l’aspetto"
+    },
+    "LdWcrf": {
+      "message": "Could not save browser routing",
+      "translation": "Impossibile salvare il percorso di navigazione"
+    },
+    "tLaaqR": {
+      "message": "Could not search skills.sh.",
+      "translation": "Impossibile cercare su skills.sh."
+    },
+    "P76Crp": {
+      "message": "Could not update allowed domains",
+      "translation": "Impossibile aggiornare i domini consentiti"
+    },
+    "FQHWl_": {
+      "message": "Couldn’t copy the draft",
+      "translation": "Impossibile copiare la bozza"
+    },
+    "aBCVmg": {
+      "message": "Create a list for contacts, deals, projects, or anything your bots track.",
+      "translation": "Crea un elenco per contatti, trattative, progetti o per tutto ciò che i bot tengono aggiornato."
+    },
+    "k8P8Ej": {
+      "message": "Create a routine",
+      "translation": "Crea una routine"
+    },
+    "cGRNwy": {
+      "message": "Create a second bot",
+      "translation": "Crea un secondo bot"
+    },
+    "MSlbwg": {
+      "message": "CRM",
+      "translation": "CRM"
+    },
+    "ZYPY82": {
+      "message": "Draft copied",
+      "translation": "Bozza copiata"
+    },
+    "R-qAQh": {
+      "message": "Email setup guide",
+      "translation": "Guida alla configurazione dell’email"
+    },
+    "pSydXy": {
+      "message": "Enter up to 20 site names such as www.example.com.",
+      "translation": "Inserisci al massimo 20 nomi di sito, per esempio www.example.com."
+    },
+    "uARzv2": {
+      "message": "Expired {expiry}",
+      "translation": "Scaduto il {expiry}"
+    },
+    "ZDIydz": {
+      "message": "Get started",
+      "translation": "Inizia"
+    },
+    "r-csmf": {
+      "message": "Help me create a new skill for ",
+      "translation": "Aiutami a creare una nuova competenza per "
+    },
+    "lRqvz3": {
+      "message": "If this computer is offline when a run starts, the bot browses from the cloud.",
+      "translation": "Se questo computer è offline quando inizia un’esecuzione, il bot naviga dal cloud."
+    },
+    "Sb2gYF": {
+      "message": "New list",
+      "translation": "Nuovo elenco"
+    },
+    "7zHEKI": {
+      "message": "No chat app connected",
+      "translation": "Nessuna app di chat collegata"
+    },
+    "vRiqEs": {
+      "message": "No CRM lists yet",
+      "translation": "Ancora nessun elenco CRM"
+    },
+    "GCOK1_": {
+      "message": "Only email addresses on these domains can join.",
+      "translation": "Solo gli indirizzi email di questi domini possono unirsi."
+    },
+    "Y3m5JR": {
+      "message": "Only these sites (optional)",
+      "translation": "Solo questi siti (facoltativo)"
+    },
+    "EJBPtI": {
+      "message": "Open in CRM",
+      "translation": "Apri nel CRM"
+    },
+    "dpzPzC": {
+      "message": "Pair this computer in Computers settings first.",
+      "translation": "Associa prima questo computer nelle impostazioni Computer."
+    },
+    "9aFtP2": {
+      "message": "Paired computer",
+      "translation": "Computer associato"
+    },
+    "LRQdhX": {
+      "message": "Password reset emails aren’t enabled on this server because outgoing email isn’t configured.",
+      "translation": "Le email per reimpostare la password non sono attive su questo server, perché l’email in uscita non è configurata."
+    },
+    "IO-rcC": {
+      "message": "Playback speed: {label}",
+      "translation": "Velocità di riproduzione: {label}"
+    },
+    "y28hnO": {
+      "message": "Post",
+      "translation": "Pubblica"
+    },
+    "eQAswh": {
+      "message": "Quit and stop bots",
+      "translation": "Esci e ferma i bot"
+    },
+    "2Fpuzx": {
+      "message": "Remove {allowed}",
+      "translation": "Rimuovi {allowed}"
+    },
+    "BsUX4I": {
+      "message": "Search skills.sh for “{0}”",
+      "translation": "Cerca “{0}” su skills.sh"
+    },
+    "T3lAoM": {
+      "message": "See original post",
+      "translation": "Vedi il post originale"
+    },
+    "aQyGJc": {
+      "message": "Something else",
+      "translation": "Altro"
+    },
+    "UWCzrS": {
+      "message": "Track contacts, deals, projects, and custom lists your bots keep up to date",
+      "translation": "Tieni traccia di contatti, trattative, progetti ed elenchi personalizzati che i bot tengono aggiornati"
+    },
+    "BshglP": {
+      "message": "Use cloud only",
+      "translation": "Usa solo il cloud"
+    },
+    "eWlz27": {
+      "message": "Write a message",
+      "translation": "Scrivi un messaggio"
+    },
+    "e8nzDD": {
+      "message": "{0} · Versione {1}",
+      "translation": "{0} · Versione {1}"
+    },
+    "oAfSrH": {
+      "message": "Abbonamenti e chiavi personali",
+      "translation": "Abbonamenti e chiavi personali"
+    },
+    "Fg5b18": {
+      "message": "Accetta invito alla pratica",
+      "translation": "Accetta invito alla pratica"
+    },
+    "O55rd3": {
+      "message": "Accettato",
+      "translation": "Accettato"
+    },
+    "SbL5Je": {
+      "message": "Add domain",
+      "translation": "Aggiungi dominio"
+    },
+    "cEPXEw": {
+      "message": "Agente",
+      "translation": "Agente"
+    },
+    "UmY-TX": {
+      "message": "Agente (facoltativo)",
+      "translation": "Agente (facoltativo)"
+    },
+    "E-1EDA": {
+      "message": "Agenti della squadra",
+      "translation": "Agenti della squadra"
+    },
+    "_32MWD": {
+      "message": "Aggiungi eccezione personale",
+      "translation": "Aggiungi eccezione personale"
+    },
+    "ez1QDK": {
+      "message": "Aggiungi fonte",
+      "translation": "Aggiungi fonte"
+    },
+    "YTPR0h": {
+      "message": "Annulla",
+      "translation": "Annulla"
+    },
+    "wdDNar": {
+      "message": "Approva questo invio",
+      "translation": "Approva questo invio"
+    },
+    "TfdTai": {
+      "message": "Approvazioni di invio",
+      "translation": "Approvazioni di invio"
+    },
+    "SfM7Ze": {
+      "message": "Apri chat",
+      "translation": "Apri chat"
+    },
+    "vXb64E": {
+      "message": "Apri invito",
+      "translation": "Apri invito"
+    },
+    "KfjfyC": {
+      "message": "Archive record",
+      "translation": "Archivia record"
+    },
+    "U62IsM": {
+      "message": "Archive record?",
+      "translation": "Archiviare il record?"
+    },
+    "n8QOWv": {
+      "message": "Archived records are hidden from this list.",
+      "translation": "I record archiviati non compaiono in questo elenco."
+    },
+    "-fRwad": {
+      "message": "Archivia",
+      "translation": "Archivia"
+    },
+    "p4zfrl": {
+      "message": "Archivio",
+      "translation": "Archivio"
+    },
+    "4Q6GFd": {
+      "message": "Assegna un ruolo",
+      "translation": "Assegna un ruolo"
+    },
+    "ENBm5V": {
+      "message": "Assistenza",
+      "translation": "Assistenza"
+    },
+    "6vRVi_": {
+      "message": "Blocca l’uso nei modelli",
+      "translation": "Blocca l’uso nei modelli"
+    },
+    "kD6Vu6": {
+      "message": "Cerca",
+      "translation": "Cerca"
+    },
+    "rlwve5": {
+      "message": "Chat actions",
+      "translation": "Azioni della chat"
+    },
+    "0er9Ej": {
+      "message": "Chiaro",
+      "translation": "Chiaro"
+    },
+    "hPj3FX": {
+      "message": "Chiedi all’agente",
+      "translation": "Chiedi all’agente"
+    },
+    "nfp51W": {
+      "message": "Chiedi alla memoria",
+      "translation": "Chiedi alla memoria"
+    },
+    "6RpzCH": {
+      "message": "Clear {0}",
+      "translation": "Cancella {0}"
+    },
+    "w_w6UR": {
+      "message": "Cliente",
+      "translation": "Cliente"
+    },
+    "jICPsT": {
+      "message": "Cliente (facoltativo)",
+      "translation": "Cliente (facoltativo)"
+    },
+    "khxElo": {
+      "message": "Concedi modello",
+      "translation": "Concedi modello"
+    },
+    "wlRA4r": {
+      "message": "Condividi estratto",
+      "translation": "Condividi estratto"
+    },
+    "Qk_A2s": {
+      "message": "Condividi link di invito",
+      "translation": "Condividi link di invito"
+    },
+    "ANgE22": {
+      "message": "Condividi un estratto",
+      "translation": "Condividi un estratto"
+    },
+    "tBXpkG": {
+      "message": "Connect a voice provider",
+      "translation": "Collega un provider vocale"
+    },
+    "CFUd4R": {
+      "message": "Coordinatore",
+      "translation": "Coordinatore"
+    },
+    "kM5Aik": {
+      "message": "Could not create event",
+      "translation": "Impossibile creare l’evento"
+    },
+    "TAKBD1": {
+      "message": "Could not create ticket",
+      "translation": "Impossibile creare il ticket"
+    },
+    "VrhtkM": {
+      "message": "Could not load bots.",
+      "translation": "Impossibile caricare i bot."
+    },
+    "jYraMI": {
+      "message": "Could not load CRM.",
+      "translation": "Impossibile caricare il CRM."
+    },
+    "P_qGzX": {
+      "message": "Crea progetto",
+      "translation": "Crea progetto"
+    },
+    "W1L70S": {
+      "message": "Crea squadra",
+      "translation": "Crea squadra"
+    },
+    "tSWf_n": {
+      "message": "Create a bot first to assign tickets.",
+      "translation": "Crea prima un bot per assegnare i ticket."
+    },
+    "cbXl0J": {
+      "message": "Cronologia",
+      "translation": "Cronologia"
+    },
+    "34yZSi": {
+      "message": "Custode",
+      "translation": "Custode"
+    },
+    "k3hiBO": {
+      "message": "Da approvare",
+      "translation": "Da approvare"
+    },
+    "kJD3Cu": {
+      "message": "Da rivedere",
+      "translation": "Da rivedere"
+    },
+    "Fxf4jq": {
+      "message": "Description (optional)",
+      "translation": "Descrizione (facoltativa)"
+    },
+    "SCbZjF": {
+      "message": "Documento",
+      "translation": "Documento"
+    },
+    "lphK81": {
+      "message": "Domanda",
+      "translation": "Domanda"
+    },
+    "BuJ3vH": {
+      "message": "Edit record",
+      "translation": "Modifica record"
+    },
+    "8Gsc5p": {
+      "message": "Email della persona invitata",
+      "translation": "Email della persona invitata"
+    },
+    "omixWT": {
+      "message": "Esito incerto",
+      "translation": "Esito incerto"
+    },
+    "tRrxb3": {
+      "message": "Expired {date}",
+      "translation": "Scaduto il {date}"
+    },
+    "UZzUd0": {
+      "message": "Fogli",
+      "translation": "Fogli"
+    },
+    "RhDTqU": {
+      "message": "Fonte",
+      "translation": "Fonte"
+    },
+    "jXEysH": {
+      "message": "Fonti",
+      "translation": "Fonti"
+    },
+    "o_-ZuX": {
+      "message": "Impostazioni memoria",
+      "translation": "Impostazioni memoria"
+    },
+    "LiZNGD": {
+      "message": "In attesa",
+      "translation": "In attesa"
+    },
+    "yfBvtJ": {
+      "message": "In invio",
+      "translation": "In invio"
+    },
+    "pS_b3Y": {
+      "message": "Indirizzo di destinazione",
+      "translation": "Indirizzo di destinazione"
+    },
+    "8Hc-YJ": {
+      "message": "Invia messaggio",
+      "translation": "Invia messaggio"
+    },
+    "ZH04bM": {
+      "message": "Inviato",
+      "translation": "Inviato"
+    },
+    "Fpj-gm": {
+      "message": "Inviti alla pratica",
+      "translation": "Inviti alla pratica"
+    },
+    "qYstHv": {
+      "message": "Johnny può leggere questa chat per la revisione sperimentale.",
+      "translation": "Johnny può leggere questa chat per la revisione sperimentale."
+    },
+    "OnEZsz": {
+      "message": "Koala Team",
+      "translation": "Koala Team"
+    },
+    "JuO7cn": {
+      "message": "Link di invito",
+      "translation": "Link di invito"
+    },
+    "629Er7": {
+      "message": "Link di invito non valido per questo server.",
+      "translation": "Link di invito non valido per questo server."
+    },
+    "jWg0jm": {
+      "message": "Livelli dei documenti",
+      "translation": "Livelli dei documenti"
+    },
+    "r3l0J-": {
+      "message": "Livello",
+      "translation": "Livello"
+    },
+    "XOsZ-e": {
+      "message": "Messaggio",
+      "translation": "Messaggio"
+    },
+    "6rMn31": {
+      "message": "Modello",
+      "translation": "Modello"
+    },
+    "zfZ42W": {
+      "message": "Modello per la pratica",
+      "translation": "Modello per la pratica"
+    },
+    "VNTkFf": {
+      "message": "Modifica",
+      "translation": "Modifica"
+    },
+    "5pVsZq": {
+      "message": "Naso",
+      "translation": "Naso"
+    },
+    "A7FQwe": {
+      "message": "Nessun documento nello spazio.",
+      "translation": "Nessun documento nello spazio."
+    },
+    "jg77N6": {
+      "message": "Nessun messaggio.",
+      "translation": "Nessun messaggio."
+    },
+    "0sanLJ": {
+      "message": "Nessun modello concesso.",
+      "translation": "Nessun modello concesso."
+    },
+    "Ifuip7": {
+      "message": "Nessun progetto nello spazio.",
+      "translation": "Nessun progetto nello spazio."
+    },
+    "QDLvVc": {
+      "message": "Nessuna concessione",
+      "translation": "Nessuna concessione"
+    },
+    "llDV8F": {
+      "message": "Nessuna conversazione di pratica o di squadra.",
+      "translation": "Nessuna conversazione di pratica o di squadra."
+    },
+    "8yu44z": {
+      "message": "Nessuna fonte condivisa.",
+      "translation": "Nessuna fonte condivisa."
+    },
+    "1PBStq": {
+      "message": "Nessuna fonte trovata.",
+      "translation": "Nessuna fonte trovata."
+    },
+    "w32DKV": {
+      "message": "Nessuna squadra nello spazio.",
+      "translation": "Nessuna squadra nello spazio."
+    },
+    "1NpQCz": {
+      "message": "Nessuno",
+      "translation": "Nessuno"
+    },
+    "jVyc7D": {
+      "message": "New event",
+      "translation": "Nuovo evento"
+    },
+    "WrY6XI": {
+      "message": "Nome del progetto",
+      "translation": "Nome del progetto"
+    },
+    "bLupm8": {
+      "message": "Nome della conversazione",
+      "translation": "Nome della conversazione"
+    },
+    "tYPMg0": {
+      "message": "Nome della fonte",
+      "translation": "Nome della fonte"
+    },
+    "6S5z6Q": {
+      "message": "Nome della squadra",
+      "translation": "Nome della squadra"
+    },
+    "4aIVmV": {
+      "message": "Notes (optional)",
+      "translation": "Note (facoltative)"
+    },
+    "1fn120": {
+      "message": "Nuova chat di pratica",
+      "translation": "Nuova chat di pratica"
+    },
+    "fEsvx2": {
+      "message": "Nuova chat di squadra",
+      "translation": "Nuova chat di squadra"
+    },
+    "zOG6iS": {
+      "message": "Nuova concessione",
+      "translation": "Nuova concessione"
+    },
+    "T6JQ_2": {
+      "message": "Nuova regola",
+      "translation": "Nuova regola"
+    },
+    "ow05g0": {
+      "message": "Nuova squadra",
+      "translation": "Nuova squadra"
+    },
+    "yA1qam": {
+      "message": "Nuovo foglio",
+      "translation": "Nuovo foglio"
+    },
+    "Wt4eXC": {
+      "message": "Nuovo progetto",
+      "translation": "Nuovo progetto"
+    },
+    "8_Vv0n": {
+      "message": "Operazione non riuscita.",
+      "translation": "Operazione non riuscita."
+    },
+    "RzJ0Gd": {
+      "message": "Orecchie",
+      "translation": "Orecchie"
+    },
+    "2Gfr1u": {
+      "message": "Pelo",
+      "translation": "Pelo"
+    },
+    "obX5sF": {
+      "message": "Prepara invito",
+      "translation": "Prepara invito"
+    },
+    "IjgLMG": {
+      "message": "Privato",
+      "translation": "Privato"
+    },
+    "ff0EB9": {
+      "message": "Progetto",
+      "translation": "Progetto"
+    },
+    "oTmBAb": {
+      "message": "Pubblico",
+      "translation": "Pubblico"
+    },
+    "lNcjE9": {
+      "message": "Regole condivise",
+      "translation": "Regole condivise"
+    },
+    "02rUmP": {
+      "message": "Revisione {0}",
+      "translation": "Revisione {0}"
+    },
+    "PLPOEm": {
+      "message": "Revoca accesso",
+      "translation": "Revoca accesso"
+    },
+    "k_uMal": {
+      "message": "Revoca invito",
+      "translation": "Revoca invito"
+    },
+    "qL4TN8": {
+      "message": "Richiedi invio",
+      "translation": "Richiedi invio"
+    },
+    "OaSwUi": {
+      "message": "Ripristina",
+      "translation": "Ripristina"
+    },
+    "Uq4hOw": {
+      "message": "Riservato",
+      "translation": "Riservato"
+    },
+    "GbMxnE": {
+      "message": "Risposta a {0}",
+      "translation": "Risposta a {0}"
+    },
+    "2tpQdc": {
+      "message": "Ruolo",
+      "translation": "Ruolo"
+    },
+    "SfwoG-": {
+      "message": "Salva",
+      "translation": "Salva"
+    },
+    "9XHYtd": {
+      "message": "Salva aspetto",
+      "translation": "Salva aspetto"
+    },
+    "F3yX9_": {
+      "message": "Salva fonte",
+      "translation": "Salva fonte"
+    },
+    "MoahZF": {
+      "message": "Salva modello",
+      "translation": "Salva modello"
+    },
+    "wjs4rT": {
+      "message": "Salva ruolo",
+      "translation": "Salva ruolo"
+    },
+    "jopTSN": {
+      "message": "Scegli",
+      "translation": "Scegli"
+    },
+    "kPUv-_": {
+      "message": "Scrittore",
+      "translation": "Scrittore"
+    },
+    "KNQlGk": {
+      "message": "Scuro",
+      "translation": "Scuro"
+    },
+    "BOoVTr": {
+      "message": "Search skills.sh for “{query}”",
+      "translation": "Cerca “{query}” su skills.sh"
+    },
+    "fC48QU": {
+      "message": "Segna come superata",
+      "translation": "Segna come superata"
+    },
+    "s1J6pt": {
+      "message": "Set date",
+      "translation": "Imposta la data"
+    },
+    "oESMXQ": {
+      "message": "Show all tickets",
+      "translation": "Mostra tutti i ticket"
+    },
+    "GvaGfB": {
+      "message": "Sistema",
+      "translation": "Sistema"
+    },
+    "8JqGCd": {
+      "message": "Squadra",
+      "translation": "Squadra"
+    },
+    "ZygiYD": {
+      "message": "System voice quality varies by device. Connect a voice provider for better calls.",
+      "translation": "La qualità della voce di sistema cambia da un dispositivo all’altro. Collega un provider vocale per chiamate migliori."
+    },
+    "DuqNge": {
+      "message": "Tema",
+      "translation": "Tema"
+    },
+    "AKQg6f": {
+      "message": "Testo",
+      "translation": "Testo"
+    },
+    "w6wq9N": {
+      "message": "Testo dell’estratto",
+      "translation": "Testo dell’estratto"
+    },
+    "MXPjuu": {
+      "message": "Testo della fonte",
+      "translation": "Testo della fonte"
+    },
+    "LaXjMm": {
+      "message": "This also removes its message filter.",
+      "translation": "Questo rimuove anche il filtro dei messaggi."
+    },
+    "LhMjLm": {
+      "message": "Time",
+      "translation": "Ora"
+    },
+    "xogrva": {
+      "message": "Titolo",
+      "translation": "Titolo"
+    },
+    "wja8aL": {
+      "message": "Untitled",
+      "translation": "Senza titolo"
+    },
+    "dtcKYR": {
+      "message": "Upcoming events, daily routines, and meetings appear here.",
+      "translation": "Qui compaiono i prossimi eventi, le routine del giorno e le riunioni."
+    },
+    "ooxPln": {
+      "message": "Verifica doppioni",
+      "translation": "Verifica doppioni"
+    },
+    "73lp8c": {
+      "message": "View profile",
+      "translation": "Vedi profilo"
+    },
+    "c7ZmxP": {
+      "message": "Voice calls work best with a connected voice provider in Voice settings.",
+      "translation": "Le chiamate vocali funzionano meglio con un provider vocale collegato nelle impostazioni Voce."
+    },
+    "4vDQXh": {
+      "message": "{app} message",
+      "translation": "Messaggio {app}"
+    },
+    "psx6jD": {
+      "message": "Allow every site",
+      "translation": "Consenti ogni sito"
+    },
+    "x0qTMJ": {
+      "message": "Browsing through cloud",
+      "translation": "Navigazione tramite il cloud"
+    },
+    "FrKJfi": {
+      "translation": "Navigazione tramite il computer associato"
+    },
+    "aR_OU2": {
+      "message": "Every site",
+      "translation": "Ogni sito"
+    },
+    "The model endpoint is paused. Resume it with your provider or choose another model.": {
+      "translation": "L’endpoint del modello è in pausa. Riattivalo dal provider oppure scegli un altro modello."
+    },
+    "The model provider rejected the request as too large. Send less content or choose another model.": {
+      "translation": "Il provider del modello ha rifiutato la richiesta perché è troppo grande. Invia meno contenuto oppure scegli un altro modello."
+    },
+    "This request is too large for the model. Send less content or choose a model with a larger context window.": {
+      "translation": "Questa richiesta è troppo grande per il modello. Invia meno contenuto oppure scegli un modello con una finestra di contesto più ampia."
+    },
+    "jqsTM5": {
+      "message": "Computer for new bots",
+      "translation": "Computer dei bot nuovi"
+    },
+    "vfHmGM": {
+      "message": "Files stay on the computer where they were saved. Switching computers does not move them.",
+      "translation": "I file restano sul computer dove sono stati salvati. Cambiare computer non li sposta."
+    },
+    "OZ7CY8": {
+      "message": "Guests cannot change which computer a bot uses.",
+      "translation": "Gli ospiti non possono cambiare il computer di un bot."
+    },
+    "o1oHoJ": {
+      "message": "Organization ({inherited})",
+      "translation": "Dall’organizzazione ({inherited})"
+    },
+    "CCE9mp": {
+      "message": "Private per bot",
+      "translation": "Privato per ogni bot"
+    },
+    "Hy3g3I": {
+      "message": "Default ({inherited})",
+      "translation": "Predefinito ({inherited})"
+    },
+    "EUJgwo": {
+      "message": "Switch computer",
+      "translation": "Cambia computer"
+    },
+    "zTxsp4": {
+      "message": "Team computer",
+      "translation": "Di squadra"
+    },
+    "Q1QTmD": {
+      "message": "The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again.",
+      "translation": "L’account ha raggiunto il limite di computer. Passa un bot al computer di squadra o archivialo, poi riprova."
+    }
+  },
+  "ja": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "アーカイブ"
+    }
+  },
+  "ko": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "보관"
+    }
+  },
+  "nl": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Archiveren"
+    }
+  },
+  "pl": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Archiwizuj"
+    }
+  },
+  "pt-BR": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Arquivar"
+    }
+  },
+  "ru": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Архивировать"
+    }
+  },
+  "th": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "เก็บถาวร"
+    }
+  },
+  "tr": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Arşivle"
+    }
+  },
+  "uk": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Архів"
+    }
+  },
+  "vi": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "Lưu trữ"
+    }
+  },
+  "zh-CN": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "归档"
+    }
+  },
+  "zh-TW": {
+    "3-IAqm": {
+      "message": "Archive",
+      "context": "memory document",
+      "translation": "封存"
+    }
+  }
+}

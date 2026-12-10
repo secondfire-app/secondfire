@@ -8,6 +8,7 @@ import { ID_MESSAGES } from "./locales/id.js";
 import { IT_MESSAGES } from "./locales/it.js";
 import { JA_MESSAGES } from "./locales/ja.js";
 import { KO_MESSAGES } from "./locales/ko.js";
+import { KOALA_IT_MESSAGES } from "./locales/koala-it.js"; // KOALA: translations
 import { NL_MESSAGES } from "./locales/nl.js";
 import { PL_MESSAGES } from "./locales/pl.js";
 import { PT_BR_MESSAGES } from "./locales/pt-BR.js";
@@ -28,7 +29,7 @@ export const CATALOGS = {
   he: HE_MESSAGES,
   hi: HI_MESSAGES,
   id: ID_MESSAGES,
-  it: IT_MESSAGES,
+  it: { ...IT_MESSAGES, ...KOALA_IT_MESSAGES }, // KOALA: translations
   ja: JA_MESSAGES,
   ko: KO_MESSAGES,
   nl: NL_MESSAGES,

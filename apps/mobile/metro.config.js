@@ -6,6 +6,12 @@ const { resolveTypeScriptSource } = require("./metro-resolver");
 
 const projectRoot = __dirname;
 const config = getSentryExpoConfig(projectRoot);
+// KOALA: translations
+const koalaCatalog = require.resolve("../../packages/i18n/koala/messages.json");
+config.cacheVersion += require("node:crypto")
+  .createHash("sha256")
+  .update(require("node:fs").readFileSync(koalaCatalog))
+  .digest("hex");
 // KOALA: distribution
 if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") {
   config.cacheVersion += "-koala-brand";

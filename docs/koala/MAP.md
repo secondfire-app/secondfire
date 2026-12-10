@@ -17,7 +17,7 @@ How to install, what the preset leaves on, how to prepare a disposable database,
 ## Merge an upstream version
 
 1. On a local integration branch, find the new Rakazo commit. Compare it with `UPSTREAM` so you also see the upstream changes.
-2. Merge that commit into Koala. On each conflict, search the file for `KOALA:` and read the feature section. Keep the hook at the new extension point, and update the path and the reason in the map if it moves. For catalogs and lockfiles, start from the updated upstream, then reapply the Koala entries or regenerate the files.
+2. Merge that commit into Koala. On each conflict, search the file for `KOALA:` and read the feature section. Keep the hook at the new extension point, and update the path and the reason in the map if it moves. Take the catalogs from upstream and review the separate Koala overrides against them. Regenerate the lockfile when needed.
 3. Write the Rakazo commit you just merged into `docs/koala/UPSTREAM`. Record the reference and the map in the same integration, then run `pnpm koala:check-map` on the saved result. Fix every error before you call the merge ready.
 4. Nightly automation must keep enough history to read the Rakazo commit, update `UPSTREAM`, run the check after the commit, and report the result, the line counts and the leftover conflicts. The merge and the install are two operations. The owner confirms the install.
 
@@ -713,26 +713,32 @@ Whoever chooses Italian also reads errors, voice permissions, memory and menus w
 
 **Migrations.** The starter note strings and the computer messages follow their own features.
 
-**Tests.** `pnpm exec vitest run apps/web/src/lib/locale/space-policy-locales.test.ts apps/web/src/lib/locale/trial-it-copy.test.ts apps/web/src/pages/settings/memory-document-label.test.ts packages/db/src/spaces/space-memory-copy.test.ts`.
+**Tests.** `pnpm intl:extract`, `node --test scripts/checks/i18n-source-paths.test.mjs`, and `pnpm exec vitest run apps/web/src/lib/locale apps/mobile/lib/i18n apps/desktop/src/main/i18n.test.ts apps/desktop/src/main/i18n-bundle.test.ts apps/web/src/pages/settings/memory-document-label.test.ts packages/db/src/spaces/space-memory-copy.test.ts`.
 
 **Decision.** Wiki `aggiornamenti-rakazo.md`, "What of Koala is not lost in a merge", Italian and error messages. Catalog updates must be tried again on the screens that use those entries.
 
+Koala entries override matching Lingui IDs for the same locale before ICU compilation. The shared catalog contains Italian corrections, English defaults for Koala messages, and the localized memory-document Archive label. Keep the tracked upstream PO files from the upstream merge. Use `pnpm intl:extract` to refresh the source template used by the web build. The template is generated locally and does not rewrite the tracked PO files.
+
 ### Koala files
 
+- `apps/desktop/src/main/locales/koala-it.ts`
+- `apps/web/server/koala-catalog-watch.ts`
 - `apps/web/src/lib/locale/space-policy-locales.test.ts`
 - `apps/web/src/lib/locale/trial-it-copy.test.ts`
 - `packages/db/src/spaces/space-memory-copy.ts`
+- `packages/i18n/koala/`
 - `packages/i18n/src/koala-computer-defaults.ts`
 - `packages/koala-brand/src/auth-copy.ts`
 
 ### Upstream hooks
 
-- `apps/desktop/src/main/locales/it.ts` — Translates the warning when the local computer is unavailable.
+- `apps/desktop/src/main/locale-catalogs.ts` — Adds the Italian override to the native catalog before Electron packages it as JSON.
 - `apps/mobile/app/pair.tsx` — Names Koala Team in the phone-pairing instructions.
+- `apps/mobile/metro.config.js` — Includes the Koala catalog in the translation cache version.
 - `apps/web/src/pages/shell/bots/bot-settings-sections.tsx` — Separates chat visibility from the computer choice in the description.
+- `apps/web/vite.config.ts` — Watches the Koala catalog while compiling the shared Lingui catalogs.
+- `lingui.config.ts` — Applies the shared Koala catalog for web, the Electron renderer and mobile.
 - `packages/testkit/src/lingui-core-macro.ts` — Supports the Lingui context in the test macro so Archive is distinct from the other entries.
-
-The catalogs are listed in Exceptions. The Italian catalog also includes the name, the All tickets filter, Archive and the computer messages. The other catalogs follow the keys Lingui updates.
 
 ## `pages` — Opening panels
 
@@ -802,40 +808,19 @@ None.
 
 ## Exceptions
 
-The list includes only upstream files that change. Brand images are new Koala files under `packages/koala-brand/assets/` and do not need an exception. Catalogs, JSON manifests and the lockfile need a diff check when a new base is merged.
+The list includes only upstream files that change. Brand images are new Koala files under `packages/koala-brand/assets/` and do not need an exception. JSON manifests and the lockfile need a diff check when a new base is merged.
 
-| File | Feature for the count | Reason |
-| --- | --- | --- |
-| `apps/api/package.json` | `install` | JSON has no comments. The server depends on the pilot package. |
-| `apps/mobile/package.json` | `distribution` | JSON has no comments. Expo depends on the Koala brand and assets. |
-| `apps/web/package.json` | `install` | JSON has no comments. Web depends on the Koala brand and pages. |
-| `infra/compose/docker-compose.standalone.yml` | `install` | Generated from `docker-compose.images.yml` and the standalone overlay. The generator drops comments, so the markers stay in the source Compose files. |
-| `package.json` | `map` | JSON has no comments. It registers the check command. |
-| `packages/adapters/package.json` | `install` | JSON has no comments. It connects the adapters to the pilot checks. |
-| `packages/i18n/locales/ar/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/de/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/en/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/es/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/fr/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/he/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/hi/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/id/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/it/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/ja/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/ko/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/nl/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/pl/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/pt-BR/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/ru/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/th/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/tr/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/uk/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/vi/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/zh-CN/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/locales/zh-TW/messages.po` | `translations` | Lingui catalog managed by extraction. Editorial comments can be lost on regeneration. |
-| `packages/i18n/package.json` | `bot-computer-defaults` | JSON has no comments. It exports the entry point for the localized computer messages. |
-| `packages/testkit/package.json` | `tests` | JSON has no comments. It connects the product testkit to the pilot. |
-| `packages/ui-web/package.json` | `brand` | JSON has no comments. It connects the shared web components to the brand. |
-| `pnpm-lock.yaml` | `install` | Lockfile regenerated by pnpm for the shared dependencies. |
-| `scripts/checks/no-unreferenced-exports.baseline.json` | `guests` | The generated JSON baseline drops the tool-name type used by the guest restrictions. |
-| `vitest.processes.json` | `tests` | JSON has no comments. It registers the product tests that start processes. |
+| File                                                   | Feature for the count   | Reason                                                                                                                                                |
+| ------------------------------------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/package.json`                                | `install`               | JSON has no comments. The server depends on the pilot package.                                                                                        |
+| `apps/mobile/package.json`                             | `distribution`          | JSON has no comments. Expo depends on the Koala brand and assets.                                                                                     |
+| `apps/web/package.json`                                | `install`               | JSON has no comments. Web depends on the Koala brand and pages.                                                                                       |
+| `infra/compose/docker-compose.standalone.yml`          | `install`               | Generated from `docker-compose.images.yml` and the standalone overlay. The generator drops comments, so the markers stay in the source Compose files. |
+| `package.json`                                         | `map`                   | JSON has no comments. It registers the map check and points translation extraction at the source template.                                            |
+| `packages/adapters/package.json`                       | `install`               | JSON has no comments. It connects the adapters to the pilot checks.                                                                                   |
+| `packages/i18n/package.json`                           | `bot-computer-defaults` | JSON has no comments. It exports the entry point for the localized computer messages.                                                                 |
+| `packages/testkit/package.json`                        | `tests`                 | JSON has no comments. It connects the product testkit to the pilot.                                                                                   |
+| `packages/ui-web/package.json`                         | `brand`                 | JSON has no comments. It connects the shared web components to the brand.                                                                             |
+| `pnpm-lock.yaml`                                       | `install`               | Lockfile regenerated by pnpm for the shared dependencies.                                                                                             |
+| `scripts/checks/no-unreferenced-exports.baseline.json` | `guests`                | The generated JSON baseline drops the tool-name type used by the guest restrictions.                                                                  |
+| `vitest.processes.json`                                | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |

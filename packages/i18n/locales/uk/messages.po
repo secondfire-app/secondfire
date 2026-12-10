@@ -2081,12 +2081,6 @@ msgstr "Застосунки"
 msgid "Archive"
 msgstr "Архів"
 
-#: apps/web/src/pages/settings/SharedNotesSettings.tsx
-#: apps/web/src/pages/space/KnowledgeSection.tsx
-msgctxt "memory document"
-msgid "Archive"
-msgstr "Архів"
-
 #: apps/web/src/pages/space/mail/MailThreadList.tsx
 msgid "Archive (e)"
 msgstr "Архівувати (e)"

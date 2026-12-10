@@ -48,10 +48,6 @@ msgstr "{0, plural, one {# mese gratis} other {# mesi gratis}}"
 msgid "{0, plural, one {# image} other {# images}}"
 msgstr "{0, plural, one {# immagine} other {# immagini}}"
 
-#: apps/web/src/pages/settings/SharedNotesSettings.tsx
-msgid "{0, plural, one {# memory} other {# memories}}"
-msgstr "{0, plural, one {# memoria} other {# memorie}}"
-
 #. placeholder {0}: skills.length - shownSkills.length
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "{0, plural, one {# more} other {# more}}"
@@ -1103,7 +1099,7 @@ msgstr "Impossibile importare un file selezionato dell’area di lavoro. Deselez
 
 #: apps/mobile/app/paywall.tsx
 msgid "A subscription is required to use Rakazo."
-msgstr "È necessario un abbonamento per usare Koala Team."
+msgstr "È necessario un abbonamento per usare Rakazo."
 
 #: apps/mobile/app/(settings)/labs.tsx
 #: apps/web/src/pages/settings/LabsSettingsPanel.tsx
@@ -1564,10 +1560,6 @@ msgstr "Aggiunge"
 msgid "Admin"
 msgstr "Amministratore"
 
-#: apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx
-msgid "Administrator key"
-msgstr "Chiave di amministrazione"
-
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -1674,11 +1666,6 @@ msgstr "Tutti gli Spazi"
 msgid "All statuses"
 msgstr "Tutti gli stati"
 
-#: apps/mobile/app/board.tsx
-#: apps/web/src/pages/space/Board.tsx
-msgid "All tickets"
-msgstr "Tutti i ticket"
-
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "All time"
@@ -1741,7 +1728,7 @@ msgstr "Consenti la connessione dei telefoni"
 
 #: apps/web/src/lib/calls/dictation.ts
 msgid "Allow Rakazo to use Speech Recognition and the microphone in System Settings."
-msgstr "Consenti a Koala Team di utilizzare il riconoscimento vocale e il microfono in Impostazioni di Sistema."
+msgstr "Consenti a Rakazo di utilizzare il riconoscimento vocale e il microfono in Impostazioni di Sistema."
 
 #: apps/mobile/lib/calls/call-session.ts
 #: apps/mobile/lib/composer/composer-dictation.ts
@@ -2093,12 +2080,6 @@ msgstr "App"
 msgid "Archive"
 msgstr "Archivia"
 
-#: apps/web/src/pages/settings/SharedNotesSettings.tsx
-#: apps/web/src/pages/space/KnowledgeSection.tsx
-msgctxt "memory document"
-msgid "Archive"
-msgstr "Archivio"
-
 #: apps/web/src/pages/space/mail/MailThreadList.tsx
 msgid "Archive (e)"
 msgstr "Archivia (e)"
@@ -2127,11 +2108,6 @@ msgstr "archiviato"
 msgid "Archived"
 msgstr "Archiviato"
 
-#: apps/web/src/pages/settings/SharedNotesSettings.tsx
-#: apps/web/src/pages/space/KnowledgeSection.tsx
-msgid "Archived bots"
-msgstr "Bot archiviati"
-
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Arguments"
 msgstr "Argomenti"
@@ -2147,30 +2123,6 @@ msgstr "Artefatto"
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Artifacts"
 msgstr "Artefatti"
-
-#: apps/mobile/components/koala/organization-memory.tsx
-#: apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx
-msgid "Arkbrain"
-msgstr "Arkbrain"
-
-#: apps/mobile/components/koala/organization-memory.tsx
-#: apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx
-msgid "Arkbrain administrator key"
-msgstr "Chiave di amministrazione di Arkbrain"
-
-#: apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx
-msgid "Arkbrain could not complete the request. Try again."
-msgstr "Arkbrain non ha potuto completare la richiesta. Riprova."
-
-#: apps/mobile/components/koala/organization-memory.tsx
-#: apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx
-msgid "Arkbrain HTTPS address"
-msgstr "Indirizzo HTTPS di Arkbrain"
-
-#: apps/mobile/components/koala/organization-memory.tsx
-#: apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx
-msgid "Arkbrain is connected. Memory is read-only."
-msgstr "Arkbrain è collegato. La memoria è in sola lettura."
 
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/mobile/components/settings/approval-settings-rows.tsx
@@ -3292,11 +3244,11 @@ msgstr "Scegli cartella"
 #: apps/web/src/components/billing/CreditChoice.tsx
 #: apps/web/src/components/billing/SubscriptionGate.tsx
 msgid "Choose how to use Rakazo"
-msgstr "Scegli come usare Koala Team"
+msgstr "Scegli come usare Rakazo"
 
 #: apps/mobile/lib/api/client-update.ts
 msgid "Choose where you installed Rakazo."
-msgstr "Scegli dove hai installato Koala Team."
+msgstr "Scegli dove hai installato Rakazo."
 
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose your {home} folder, or a backup of it."
@@ -3818,11 +3770,6 @@ msgstr "Connetti un client MCP"
 msgid "Connect API key"
 msgstr "Connetti chiave API"
 
-#: apps/mobile/components/koala/organization-memory.tsx
-#: apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx
-msgid "Connect Arkbrain"
-msgstr "Collega Arkbrain"
-
 #: apps/mobile/components/inbox/inbox-footer.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
@@ -3866,7 +3813,7 @@ msgstr "Connetti la tua IA"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "Connect your own API key in Models or choose Rakazo credits in Billing."
-msgstr "Connetti la tua chiave API in Modelli o scegli i crediti Koala Team in Fatturazione."
+msgstr "Connetti la tua chiave API in Modelli o scegli i crediti Rakazo in Fatturazione."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
@@ -3997,8 +3944,6 @@ msgstr "Limite di contesto"
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
-#: apps/mobile/components/computers/koala-computer-defaults.tsx
-#: apps/web/src/pages/shell/bots/koala-computer-mode-switch.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Continue"
 msgstr "Continua"
@@ -6865,7 +6810,7 @@ msgstr "Termina {day}"
 
 #: apps/web/src/pages/shell/composer/github-star-prompt.tsx
 msgid "Enjoying Rakazo?"
-msgstr "Ti piace Koala Team?"
+msgstr "Ti piace Rakazo?"
 
 #: packages/i18n/src/user-error.ts
 msgid "Enter a password"
@@ -7001,17 +6946,9 @@ msgstr "ogni {n} {unit}"
 msgid "Every {n} hours at :{minute}"
 msgstr "Ogni {n} ore al minuto :{minute}"
 
-#: apps/web/src/pages/settings/SharedNotesSettings.tsx
-msgid "Every bot in a space reads its memory and keeps it up to date."
-msgstr "Ogni bot di uno spazio legge questa memoria e la tiene aggiornata."
-
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Every bot in a space reads its notes and keeps them up to date."
 msgstr "Ogni bot in uno spazio legge le sue note e le mantiene aggiornate."
-
-#: apps/web/src/pages/settings/SharedNotesSettings.tsx
-msgid "Every bot reads this memory and keeps it up to date."
-msgstr "Ogni bot legge questa memoria e la tiene aggiornata."
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/lib/routines/cron.ts
@@ -7806,7 +7743,7 @@ msgstr "Come effettuare l'upgrade"
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "How will you use Rakazo?"
-msgstr "Come userai Koala Team?"
+msgstr "Come userai Rakazo?"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 msgid "http://127.0.0.1:8000/v1"
@@ -7946,10 +7883,6 @@ msgstr "In corso"
 msgid "In review"
 msgstr "In revisione"
 
-#: apps/mobile/app/pair.tsx
-msgid "In the Koala Team desktop app, open Settings → Computers → Phone access to scan the QR code or paste a pairing link below."
-msgstr "Nell’app desktop Koala Team, apri Impostazioni → Computer → Accesso dei telefoni per scansionare il codice QR o incolla sotto un link di associazione."
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
 msgid "In the meeting"
@@ -7970,7 +7903,7 @@ msgstr "In uso"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "In your browser, sign in and paste this code when asked. Then return to Rakazo."
-msgstr "Nel browser, accedi e incolla questo codice quando richiesto. Poi torna su Koala Team."
+msgstr "Nel browser, accedi e incolla questo codice quando richiesto. Poi torna su Rakazo."
 
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
 msgid "Inactive"
@@ -8762,11 +8695,6 @@ msgstr "Cartelle di posta"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Mailbox"
 msgstr "Casella di posta"
-
-#: apps/mobile/app/(settings)/models.tsx
-#: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
-msgid "Main memory"
-msgstr "Memoria principale"
 
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
@@ -10101,7 +10029,7 @@ msgstr "Non fa parte di {organizationName}. Vedrà solo questo Spazio."
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 msgid "Not in Rakazo's catalog"
-msgstr "Non presente nel catalogo di Koala Team"
+msgstr "Non presente nel catalogo di Rakazo"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
@@ -10130,12 +10058,7 @@ msgstr "Non su un sito HTTPS"
 
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "Not reviewed by Rakazo. Only add it if you trust this address."
-msgstr "Non verificato da Koala Team. Aggiungilo solo se ti fidi di questo indirizzo."
-
-#: apps/mobile/app/(settings)/skills.tsx
-#: apps/web/src/components/integrations/skills-dialog.tsx
-msgid "Not reviewed by Rakazo. Review the source before adding."
-msgstr "Non verificato da Koala Team. Controlla la fonte prima di aggiungerla."
+msgstr "Non verificato da Rakazo. Aggiungilo solo se ti fidi di questo indirizzo."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -10162,11 +10085,11 @@ msgstr "Non inviato. Tocca per riprovare"
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/bots/import-status.ts
 msgid "Not supported in Rakazo"
-msgstr "Non supportato in Koala Team"
+msgstr "Non supportato in Rakazo"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Not used by Rakazo"
-msgstr "Non utilizzato da Koala Team"
+msgstr "Non utilizzato da Rakazo"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
@@ -10326,10 +10249,6 @@ msgstr "Inserisci solo un codice inviato da {codeHost}."
 msgid "Only enter a code {host} sent you."
 msgstr "Inserisci solo un codice inviato da {host}."
 
-#: apps/mobile/app/pair.tsx
-msgid "Only for Koala Team running locally on your computer. If you use a server, enter its address on the previous screen instead."
-msgstr "Solo per Koala Team in esecuzione in locale sul tuo computer. Se usi un server, inserisci il suo indirizzo nella schermata precedente."
-
 #: apps/mobile/components/routines/routine-email-trigger.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Only me"
@@ -10482,7 +10401,7 @@ msgstr "Apri foto {0} di {1}"
 #: apps/web/src/pages/auth/Redeem.tsx
 #: apps/web/src/pages/SharedPage.tsx
 msgid "Open Rakazo"
-msgstr "Apri Koala Team"
+msgstr "Apri Rakazo"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Open settings"
@@ -10504,7 +10423,7 @@ msgstr "Apri Voice"
 
 #: apps/web/src/pages/shell/chat/use-read-aloud.ts
 msgid "Open Voice settings"
-msgstr "Apri impostazioni Voce"
+msgstr "Apri impostazioni Voice"
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
@@ -10651,7 +10570,7 @@ msgid "Output"
 msgstr "Output"
 
 #: apps/mobile/app/bot-settings.tsx
-#: apps/web/src/pages/shell/bots/koala-computer-mode-switch.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Own computer"
 msgstr "Proprio computer"
 
@@ -11228,7 +11147,6 @@ msgstr "Informativa sulla privacy"
 
 #: apps/mobile/components/computers/computer-mode-picker.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
-#: packages/i18n/src/koala-computer-defaults.ts
 msgid "Private"
 msgstr "Privato"
 
@@ -11380,26 +11298,26 @@ msgstr "Citazioni"
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Rakazo"
-msgstr "Koala"
+msgstr "Rakazo"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
 msgid "Rakazo credits"
-msgstr "Crediti Koala Team"
+msgstr "Crediti Rakazo"
 
 #: apps/mobile/lib/billing/self-hosted-support.ts
 msgid "Rakazo is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help."
-msgstr "Koala Team è gratuito da ospitare in proprio. Gli abbonati possono chiedere assistenza."
+msgstr "Rakazo è gratuito da ospitare in proprio. Se vuoi supportarlo, gli abbonati possono scrivere a support@rakazo.com per ricevere assistenza."
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "rakazo-shared and IDs starting with bot- are reserved for Rakazo."
-msgstr "rakazo-shared e gli ID che iniziano con bot- sono riservati a Koala Team."
+msgstr "rakazo-shared e gli ID che iniziano con bot- sono riservati a Rakazo."
 
 #: apps/mobile/app/(settings)/account.tsx
 msgid "Rate Rakazo"
-msgstr "Valuta Koala Team"
+msgstr "Valuta Rakazo"
 
 #. placeholder {0}: number.format(rating)
 #: apps/mobile/components/thread/products-block.tsx
@@ -11478,7 +11396,7 @@ msgstr "Richiama dalle banche"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Recall from this peer; save to Rakazo’s own peers."
-msgstr "Richiama da questo peer; salva nei peer di Koala Team."
+msgstr "Richiama da questo peer; salva nei peer di Rakazo."
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Recall only"
@@ -12294,7 +12212,7 @@ msgstr "Torna alla posta in arrivo"
 #: apps/web/src/pages/integrations/ConnectionCallback.tsx
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "Return to Rakazo"
-msgstr "Torna a Koala Team"
+msgstr "Torna a Rakazo"
 
 #. placeholder {0}: bot.name
 #. placeholder {0}: row.name
@@ -12348,10 +12266,6 @@ msgstr "Destra"
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Root filesystem"
 msgstr "Filesystem root"
-
-#: apps/mobile/components/koala/organization-memory.tsx
-msgid "Rotate Arkbrain administrator key"
-msgstr "Ruota la chiave di amministrazione di Arkbrain"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Rotate key"
@@ -13097,7 +13011,7 @@ msgstr "Configurato sul server associato."
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Set up Rakazo"
-msgstr "Configura Koala Team"
+msgstr "Configura Rakazo"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/components/calls/CallCard.tsx
@@ -13236,10 +13150,6 @@ msgstr "Condiviso"
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Shared logins"
 msgstr "Accessi condivisi"
-
-#: apps/web/src/pages/settings/SharedNotesSettings.tsx
-msgid "Shared memory"
-msgstr "Memoria condivisa"
 
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Shared notes"
@@ -13424,7 +13334,7 @@ msgstr "Accedi di nuovo a {0}"
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Sign in to Rakazo"
-msgstr "Accedi a Koala Team"
+msgstr "Accedi a Rakazo"
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Sign in to the desktop app on a computer to let your bots use it."
@@ -13464,7 +13374,7 @@ msgstr "Registrati"
 
 #: apps/mobile/app/sign-in.tsx
 msgid "Sign up for Rakazo"
-msgstr "Registrati su Koala Team"
+msgstr "Registrati su Rakazo"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Sign-in button label"
@@ -13865,7 +13775,7 @@ msgstr "Avvia la connessione dal tuo client MCP."
 
 #: apps/mobile/app/paywall.tsx
 msgid "Start using Rakazo"
-msgstr "Inizia a usare Koala Team"
+msgstr "Inizia a usare Rakazo"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -14060,7 +13970,7 @@ msgstr "Sostieni con $25 / mese"
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/lib/billing/self-hosted-support.ts
 msgid "Support Rakazo"
-msgstr "Sostieni Koala Team"
+msgstr "Sostieni Rakazo"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
@@ -14222,11 +14132,11 @@ msgstr "Testa connessione"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
-msgstr "Grazie per essere tra i primi utenti. Eseguire Koala Team nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai <0>self-host</0>."
+msgstr "Grazie per essere tra i primi utenti. Eseguire Rakazo nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai <0>self-host</0>."
 
 #: apps/mobile/app/paywall.tsx
 msgid "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host."
-msgstr "Grazie per essere tra i primi utenti. Eseguire Koala Team nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai self-host."
+msgstr "Grazie per essere tra i primi utenti. Eseguire Rakazo nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai self-host."
 
 #: apps/mobile/components/bots/bot-email.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
@@ -14235,7 +14145,7 @@ msgstr "Questo indirizzo non è disponibile"
 
 #: apps/mobile/app/pair.tsx
 msgid "That doesn’t look like a Rakazo pairing link."
-msgstr "Questo non sembra un link di associazione Koala Team."
+msgstr "Questo non sembra un link di associazione Rakazo."
 
 #: apps/mobile/lib/api/endpoint.ts
 msgid "That doesn’t look like a URL"
@@ -14243,7 +14153,7 @@ msgstr "Non sembra un URL"
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
 msgid "That isn't a bot export from Rakazo."
-msgstr "Non è un'esportazione di un bot da Koala Team."
+msgstr "Non è un'esportazione di un bot da Rakazo."
 
 #: apps/mobile/lib/bots/grok-bot-import.ts
 msgid "That isn't a Grok Bot export. Choose the .zip or paste the Bot's whole reply."
@@ -14255,7 +14165,7 @@ msgstr "Non è un'esportazione di Grok Bot. Incolla l'intera risposta del Bot."
 
 #: apps/mobile/lib/api/endpoint.ts
 msgid "That URL did not look like a Rakazo server"
-msgstr "Questo URL non sembra appartenere a un server Koala Team"
+msgstr "Questo URL non sembra appartenere a un server Rakazo"
 
 #: apps/mobile/lib/api/endpoint.ts
 msgid "That URL is missing a host"
@@ -14426,7 +14336,7 @@ msgstr "Il token di accesso è scaduto o è stato revocato. Riconnetti quel prov
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
 msgid "The transcript will be removed from Rakazo."
-msgstr "La trascrizione verrà rimossa da Koala Team."
+msgstr "La trascrizione verrà rimossa da Rakazo."
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -14616,7 +14526,7 @@ msgstr "Questa email ha già un account. Accedi come hai fatto in precedenza, po
 #: apps/mobile/lib/bots/grok-bot-import.ts
 #: apps/web/src/lib/bots/agent-import-errors.ts
 msgid "This export is newer than Rakazo can read. Update Rakazo and try again."
-msgstr "Questa esportazione è più recente di quanto Koala Team possa leggere. Aggiorna Koala Team e riprova."
+msgstr "Questa esportazione è più recente di quanto Rakazo possa leggere. Aggiorna Rakazo e riprova."
 
 #: apps/mobile/lib/bots/grok-bot-import.ts
 #: apps/web/src/lib/bots/agent-import-errors.ts
@@ -14809,7 +14719,7 @@ msgstr "Questo server non ha richiesto l'autorizzazione del browser."
 
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "This server has no events Rakazo can watch"
-msgstr "Questo server non ha eventi che Koala Team possa monitorare"
+msgstr "Questo server non ha eventi che Rakazo possa monitorare"
 
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "This server is already connected. Disconnect it first to authorize again."
@@ -14841,7 +14751,7 @@ msgstr "Questo Spazio ha una propria cassaforte. I suoi bot salvano e usano gli 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider."
-msgstr "Questo accesso tramite abbonamento non è ancora disponibile in Koala Team. Usa una credenziale di distribuzione o scegli un altro provider."
+msgstr "Questo accesso tramite abbonamento non è ancora disponibile in Rakazo. Usa una credenziale di distribuzione o scegli un altro provider."
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "This template is no longer available."
@@ -15380,7 +15290,7 @@ msgstr "Avanzamento aggiornamento"
 
 #: apps/web/src/lib/integrations/meeting-calendar-connect.ts
 msgid "Update Rakazo to connect your calendar from the desktop app."
-msgstr "Aggiorna Koala Team per collegare il tuo calendario dall'app desktop."
+msgstr "Aggiorna Rakazo per collegare il tuo calendario dall'app desktop."
 
 #: apps/mobile/lib/api/client-update.ts
 #: apps/web/src/lib/platform/client-update.ts
@@ -15561,7 +15471,7 @@ msgstr "Usa Input protetto per le password."
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Use Rakazo credits"
-msgstr "Usa i crediti Koala Team"
+msgstr "Usa i crediti Rakazo"
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Use space default"
@@ -15861,7 +15771,7 @@ msgstr "Bentornato"
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Welcome to Rakazo"
-msgstr "Benvenuto su Koala Team"
+msgstr "Benvenuto su Rakazo"
 
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What about its memories?"
@@ -15874,7 +15784,7 @@ msgstr "Cosa può usare questo spazio?"
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "What do you most want Rakazo to help with?"
-msgstr "In cosa vuoi che Koala Team ti aiuti di più?"
+msgstr "In cosa vuoi che Rakazo ti aiuti di più?"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "What do you want me on first?"
@@ -16355,917 +16265,3 @@ msgstr "Nessuna conservazione dei dati"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "CAP o codice postale"
-
-#: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
-msgid "Private per member"
-msgstr "Privata per membro"
-
-#: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
-msgid "Make private"
-msgstr "Rendi privata"
-
-#: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
-msgid "Make shared"
-msgstr "Rendi condivisa"
-
-#: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
-msgid "Make chats private?"
-msgstr "Rendere private le chat?"
-
-#: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
-msgid "Make chats shared?"
-msgstr "Rendere condivise le chat?"
-
-#: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
-msgid "Each member gets their own chat."
-msgstr "Ogni membro ha la sua chat."
-
-#: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
-msgid "Private chats stay private."
-msgstr "Le chat già private restano private."
-
-#. placeholder {0}: draft.source
-#: apps/mobile/components/cards/OutgoingDraftCard.tsx
-#: apps/web/src/components/messages/OutgoingDraftCard.tsx
-msgid "{0} reply"
-msgstr "Risposta {0}"
-
-#. placeholder {0}: step.rewardCents
-#: apps/web/src/components/account/OnboardingChecklist.tsx
-msgid "+{0} credits"
-msgstr "+{0} crediti"
-
-#: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
-msgid "All public sites"
-msgstr "Tutti i siti pubblici"
-
-#: apps/web/src/components/account/OnboardingChecklist.tsx
-msgid "All set"
-msgstr "Tutto pronto"
-
-#: apps/mobile/app/(settings)/organization/members.tsx
-#: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
-msgid "Allowed domain"
-msgstr "Dominio consentito"
-
-#: apps/mobile/app/(settings)/organization/members.tsx
-#: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
-msgid "Allowed domains"
-msgstr "Domini consentiti"
-
-#: apps/mobile/components/cards/AskTitle.tsx
-#: apps/web/src/components/messages/AskCard.tsx
-msgid "Approval settings…"
-msgstr "Impostazioni approvazioni…"
-
-#: apps/mobile/app/sign-in.tsx
-#: apps/web/src/pages/auth/PasswordResetUnavailable.tsx
-msgid "Ask your server administrator for help, or configure an email provider on the server to enable password resets."
-msgstr "Chiedi aiuto all’amministratore del server, oppure configura un provider email sul server per abilitare il recupero della password."
-
-#: apps/web/src/pages/space/Collections.tsx
-msgid "Back to CRM"
-msgstr "Torna al CRM"
-
-#: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
-msgid "Browse through this computer"
-msgstr "Naviga tramite questo computer"
-
-#: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
-msgid "Browser routing"
-msgstr "Percorso di navigazione"
-
-#: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
-msgid "Chat message"
-msgstr "Messaggio di chat"
-
-#: apps/web/src/components/account/OnboardingChecklist.tsx
-msgid "Connect an app"
-msgstr "Collega un’app"
-
-#: apps/mobile/lib/collections/crm-sheets.tsx
-#: apps/web/src/pages/space/Collections.tsx
-msgid "Contacts, Deals, Projects"
-msgstr "Contatti, trattative, progetti"
-
-#: apps/mobile/lib/collections/crm-sheets.tsx
-#: apps/web/src/pages/space/Collections.tsx
-msgid "Could not create list"
-msgstr "Impossibile creare l’elenco"
-
-#: apps/web/src/pages/settings/AppearancePicker.tsx
-msgid "Could not save appearance"
-msgstr "Impossibile salvare l’aspetto"
-
-#: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
-msgid "Could not save browser routing"
-msgstr "Impossibile salvare il percorso di navigazione"
-
-#: apps/mobile/app/(settings)/skills.tsx
-#: apps/web/src/components/integrations/skills-dialog.tsx
-msgid "Could not search skills.sh."
-msgstr "Impossibile cercare su skills.sh."
-
-#: apps/mobile/app/(settings)/organization/members.tsx
-#: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
-msgid "Could not update allowed domains"
-msgstr "Impossibile aggiornare i domini consentiti"
-
-#: apps/web/src/components/messages/OutgoingDraftCard.tsx
-msgid "Couldn’t copy the draft"
-msgstr "Impossibile copiare la bozza"
-
-#: apps/mobile/app/collections/index.tsx
-#: apps/web/src/pages/space/Collections.tsx
-msgid "Create a list for contacts, deals, projects, or anything your bots track."
-msgstr "Crea un elenco per contatti, trattative, progetti o per tutto ciò che i bot tengono aggiornato."
-
-#: apps/web/src/components/account/OnboardingChecklist.tsx
-msgid "Create a routine"
-msgstr "Crea una routine"
-
-#: apps/web/src/components/account/OnboardingChecklist.tsx
-msgid "Create a second bot"
-msgstr "Crea un secondo bot"
-
-#: apps/mobile/app/_layout.tsx
-#: apps/mobile/app/(settings)/labs.tsx
-#: apps/mobile/app/collections/index.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
-#: apps/web/src/pages/space/Collections.tsx
-#: packages/i18n/src/workspace-apps.ts
-msgid "CRM"
-msgstr "CRM"
-
-#: apps/web/src/components/messages/OutgoingDraftCard.tsx
-msgid "Draft copied"
-msgstr "Bozza copiata"
-
-#: apps/web/src/pages/auth/PasswordResetUnavailable.tsx
-msgid "Email setup guide"
-msgstr "Guida alla configurazione dell’email"
-
-#: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
-msgid "Enter up to 20 site names such as www.example.com."
-msgstr "Inserisci al massimo 20 nomi di sito, per esempio www.example.com."
-
-#: apps/web/src/components/vault/kinds.tsx
-msgid "Expired {expiry}"
-msgstr "Scaduto il {expiry}"
-
-#: apps/web/src/components/account/OnboardingChecklist.tsx
-msgid "Get started"
-msgstr "Inizia"
-
-#: apps/web/src/pages/shell/shell-overlays.tsx
-msgid "Help me create a new skill for "
-msgstr "Aiutami a creare una nuova competenza per "
-
-#: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
-msgid "If this computer is offline when a run starts, the bot browses from the cloud."
-msgstr "Se questo computer è offline quando inizia un’esecuzione, il bot naviga dal cloud."
-
-#: apps/mobile/app/collections/index.tsx
-#: apps/mobile/lib/collections/crm-sheets.tsx
-#: apps/web/src/pages/space/Collections.tsx
-msgid "New list"
-msgstr "Nuovo elenco"
-
-#: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
-msgid "No chat app connected"
-msgstr "Nessuna app di chat collegata"
-
-#: apps/mobile/app/collections/index.tsx
-#: apps/web/src/pages/space/Collections.tsx
-msgid "No CRM lists yet"
-msgstr "Ancora nessun elenco CRM"
-
-#: apps/mobile/app/(settings)/organization/members.tsx
-#: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
-msgid "Only email addresses on these domains can join."
-msgstr "Solo gli indirizzi email di questi domini possono unirsi."
-
-#: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
-msgid "Only these sites (optional)"
-msgstr "Solo questi siti (facoltativo)"
-
-#: apps/mobile/app/calendar/index.tsx
-#: apps/web/src/pages/space/Calendar.tsx
-msgid "Open in CRM"
-msgstr "Apri nel CRM"
-
-#: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
-msgid "Pair this computer in Computers settings first."
-msgstr "Associa prima questo computer nelle impostazioni Computer."
-
-#: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
-msgid "Paired computer"
-msgstr "Computer associato"
-
-#: apps/mobile/app/sign-in.tsx
-#: apps/web/src/pages/auth/PasswordResetUnavailable.tsx
-msgid "Password reset emails aren’t enabled on this server because outgoing email isn’t configured."
-msgstr "Le email per reimpostare la password non sono attive su questo server, perché l’email in uscita non è configurata."
-
-#: apps/mobile/components/voice/speech-rate-button.tsx
-#: apps/web/src/components/call/SpeechRateButton.tsx
-msgid "Playback speed: {label}"
-msgstr "Velocità di riproduzione: {label}"
-
-#: apps/mobile/components/cards/OutgoingDraftCard.tsx
-#: apps/web/src/components/messages/OutgoingDraftCard.tsx
-msgid "Post"
-msgstr "Pubblica"
-
-#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
-msgid "Quit and stop bots"
-msgstr "Esci e ferma i bot"
-
-#: apps/mobile/app/(settings)/organization/members.tsx
-#: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
-msgid "Remove {allowed}"
-msgstr "Rimuovi {allowed}"
-
-#. placeholder {0}: directorySearch.term
-#: apps/web/src/components/integrations/skills-dialog.tsx
-msgid "Search skills.sh for “{0}”"
-msgstr "Cerca “{0}” su skills.sh"
-
-#: apps/mobile/components/cards/OutgoingDraftCard.tsx
-#: apps/web/src/components/messages/OutgoingDraftCard.tsx
-msgid "See original post"
-msgstr "Vedi il post originale"
-
-#: apps/mobile/components/cards/AskActions.tsx
-#: apps/web/src/components/messages/AskCard.tsx
-msgid "Something else"
-msgstr "Altro"
-
-#: apps/mobile/app/(settings)/labs.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
-msgid "Track contacts, deals, projects, and custom lists your bots keep up to date"
-msgstr "Tieni traccia di contatti, trattative, progetti ed elenchi personalizzati che i bot tengono aggiornati"
-
-#: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
-msgid "Use cloud only"
-msgstr "Usa solo il cloud"
-
-#: apps/web/src/components/account/OnboardingChecklist.tsx
-msgid "Write a message"
-msgstr "Scrivi un messaggio"
-
-#. placeholder {0}: source.name
-#. placeholder {1}: source.version
-#: apps/mobile/components/koala/projects.tsx
-msgid "{0} · Versione {1}"
-msgstr "{0} · Versione {1}"
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Abbonamenti e chiavi personali"
-msgstr "Abbonamenti e chiavi personali"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Accetta invito alla pratica"
-msgstr "Accetta invito alla pratica"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Accettato"
-msgstr "Accettato"
-
-#: apps/mobile/app/(settings)/organization/members.tsx
-msgid "Add domain"
-msgstr "Aggiungi dominio"
-
-#: apps/mobile/components/koala/access.tsx
-#: apps/mobile/components/koala/appearance.tsx
-#: apps/mobile/components/koala/practices.tsx
-#: apps/mobile/components/koala/projects.tsx
-msgid "Agente"
-msgstr "Agente"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Agente (facoltativo)"
-msgstr "Agente (facoltativo)"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Agenti della squadra"
-msgstr "Agenti della squadra"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Aggiungi eccezione personale"
-msgstr "Aggiungi eccezione personale"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Aggiungi fonte"
-msgstr "Aggiungi fonte"
-
-#: apps/mobile/components/koala/access.tsx
-#: apps/mobile/components/koala/practices.tsx
-msgid "Annulla"
-msgstr "Annulla"
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Approva questo invio"
-msgstr "Approva questo invio"
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Approvazioni di invio"
-msgstr "Approvazioni di invio"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Apri chat"
-msgstr "Apri chat"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Apri invito"
-msgstr "Apri invito"
-
-#: apps/mobile/lib/collections/crm-sheets.tsx
-msgid "Archive record"
-msgstr "Archivia record"
-
-#: apps/mobile/lib/collections/crm-sheets.tsx
-msgid "Archive record?"
-msgstr "Archiviare il record?"
-
-#: apps/mobile/lib/collections/crm-sheets.tsx
-msgid "Archived records are hidden from this list."
-msgstr "I record archiviati non compaiono in questo elenco."
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Archivia"
-msgstr "Archivia"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Archivio"
-msgstr "Archivio"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Assegna un ruolo"
-msgstr "Assegna un ruolo"
-
-#: apps/mobile/app/(settings)/account.tsx
-msgid "Assistenza"
-msgstr "Assistenza"
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Blocca l’uso nei modelli"
-msgstr "Blocca l’uso nei modelli"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Cerca"
-msgstr "Cerca"
-
-#: apps/mobile/components/thread/header/thread-header-right.tsx
-msgid "Chat actions"
-msgstr "Azioni della chat"
-
-#: apps/mobile/components/koala/appearance.tsx
-msgid "Chiaro"
-msgstr "Chiaro"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Chiedi all’agente"
-msgstr "Chiedi all’agente"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Chiedi alla memoria"
-msgstr "Chiedi alla memoria"
-
-#. placeholder {0}: field.name
-#: apps/mobile/lib/collections/crm-sheets.tsx
-msgid "Clear {0}"
-msgstr "Cancella {0}"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Cliente"
-msgstr "Cliente"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Cliente (facoltativo)"
-msgstr "Cliente (facoltativo)"
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Concedi modello"
-msgstr "Concedi modello"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Condividi estratto"
-msgstr "Condividi estratto"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Condividi link di invito"
-msgstr "Condividi link di invito"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Condividi un estratto"
-msgstr "Condividi un estratto"
-
-#: apps/mobile/lib/thread/thread-voice.ts
-msgid "Connect a voice provider"
-msgstr "Collega un provider vocale"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Coordinatore"
-msgstr "Coordinatore"
-
-#: apps/mobile/lib/calendar/new-event-sheet.tsx
-msgid "Could not create event"
-msgstr "Impossibile creare l’evento"
-
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-msgid "Could not create ticket"
-msgstr "Impossibile creare il ticket"
-
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-msgid "Could not load bots."
-msgstr "Impossibile caricare i bot."
-
-#: apps/mobile/app/collections/index.tsx
-msgid "Could not load CRM."
-msgstr "Impossibile caricare il CRM."
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Crea progetto"
-msgstr "Crea progetto"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Crea squadra"
-msgstr "Crea squadra"
-
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-msgid "Create a bot first to assign tickets."
-msgstr "Crea prima un bot per assegnare i ticket."
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Cronologia"
-msgstr "Cronologia"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Custode"
-msgstr "Custode"
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Da approvare"
-msgstr "Da approvare"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Da rivedere"
-msgstr "Da rivedere"
-
-#: apps/mobile/lib/board/new-ticket-sheet.tsx
-msgid "Description (optional)"
-msgstr "Descrizione (facoltativa)"
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Documento"
-msgstr "Documento"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Domanda"
-msgstr "Domanda"
-
-#: apps/mobile/lib/collections/crm-sheets.tsx
-msgid "Edit record"
-msgstr "Modifica record"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Email della persona invitata"
-msgstr "Email della persona invitata"
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Esito incerto"
-msgstr "Esito incerto"
-
-#: apps/mobile/lib/vault/vault.ts
-msgid "Expired {date}"
-msgstr "Scaduto il {date}"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Fogli"
-msgstr "Fogli"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Fonte"
-msgstr "Fonte"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Fonti"
-msgstr "Fonti"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Impostazioni memoria"
-msgstr "Impostazioni memoria"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "In attesa"
-msgstr "In attesa"
-
-#: apps/mobile/components/koala/access.tsx
-msgid "In invio"
-msgstr "In invio"
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Indirizzo di destinazione"
-msgstr "Indirizzo di destinazione"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Invia messaggio"
-msgstr "Invia messaggio"
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Inviato"
-msgstr "Inviato"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Inviti alla pratica"
-msgstr "Inviti alla pratica"
-
-#: apps/mobile/components/thread/thread-screen.tsx
-msgid "Johnny può leggere questa chat per la revisione sperimentale."
-msgstr "Johnny può leggere questa chat per la revisione sperimentale."
-
-#: apps/mobile/app/(settings)/koala-workspace.tsx
-msgid "Koala Team"
-msgstr "Koala Team"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Link di invito"
-msgstr "Link di invito"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Link di invito non valido per questo server."
-msgstr "Link di invito non valido per questo server."
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Livelli dei documenti"
-msgstr "Livelli dei documenti"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Livello"
-msgstr "Livello"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Messaggio"
-msgstr "Messaggio"
-
-#: apps/mobile/components/koala/access.tsx
-#: apps/mobile/components/koala/practices.tsx
-msgid "Modello"
-msgstr "Modello"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Modello per la pratica"
-msgstr "Modello per la pratica"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Modifica"
-msgstr "Modifica"
-
-#: apps/mobile/components/koala/appearance.tsx
-msgid "Naso"
-msgstr "Naso"
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Nessun documento nello spazio."
-msgstr "Nessun documento nello spazio."
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Nessun messaggio."
-msgstr "Nessun messaggio."
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Nessun modello concesso."
-msgstr "Nessun modello concesso."
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Nessun progetto nello spazio."
-msgstr "Nessun progetto nello spazio."
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Nessuna concessione"
-msgstr "Nessuna concessione"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Nessuna conversazione di pratica o di squadra."
-msgstr "Nessuna conversazione di pratica o di squadra."
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Nessuna fonte condivisa."
-msgstr "Nessuna fonte condivisa."
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Nessuna fonte trovata."
-msgstr "Nessuna fonte trovata."
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Nessuna squadra nello spazio."
-msgstr "Nessuna squadra nello spazio."
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Nessuno"
-msgstr "Nessuno"
-
-#: apps/mobile/app/calendar/index.tsx
-#: apps/mobile/lib/calendar/new-event-sheet.tsx
-msgid "New event"
-msgstr "Nuovo evento"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Nome del progetto"
-msgstr "Nome del progetto"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Nome della conversazione"
-msgstr "Nome della conversazione"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Nome della fonte"
-msgstr "Nome della fonte"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Nome della squadra"
-msgstr "Nome della squadra"
-
-#: apps/mobile/lib/calendar/new-event-sheet.tsx
-msgid "Notes (optional)"
-msgstr "Note (facoltative)"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Nuova chat di pratica"
-msgstr "Nuova chat di pratica"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Nuova chat di squadra"
-msgstr "Nuova chat di squadra"
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Nuova concessione"
-msgstr "Nuova concessione"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Nuova regola"
-msgstr "Nuova regola"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Nuova squadra"
-msgstr "Nuova squadra"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Nuovo foglio"
-msgstr "Nuovo foglio"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Nuovo progetto"
-msgstr "Nuovo progetto"
-
-#: apps/mobile/components/koala/controls.tsx
-msgid "Operazione non riuscita."
-msgstr "Operazione non riuscita."
-
-#: apps/mobile/components/koala/appearance.tsx
-msgid "Orecchie"
-msgstr "Orecchie"
-
-#: apps/mobile/components/koala/appearance.tsx
-msgid "Pelo"
-msgstr "Pelo"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Prepara invito"
-msgstr "Prepara invito"
-
-#: apps/mobile/components/koala/access.tsx
-#: apps/mobile/components/koala/projects.tsx
-msgid "Privato"
-msgstr "Privato"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Progetto"
-msgstr "Progetto"
-
-#: apps/mobile/components/koala/access.tsx
-#: apps/mobile/components/koala/projects.tsx
-msgid "Pubblico"
-msgstr "Pubblico"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Regole condivise"
-msgstr "Regole condivise"
-
-#. placeholder {0}: version.revision
-#: apps/mobile/components/koala/memory.tsx
-msgid "Revisione {0}"
-msgstr "Revisione {0}"
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Revoca accesso"
-msgstr "Revoca accesso"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Revoca invito"
-msgstr "Revoca invito"
-
-#: apps/mobile/components/koala/access.tsx
-msgid "Richiedi invio"
-msgstr "Richiedi invio"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Ripristina"
-msgstr "Ripristina"
-
-#: apps/mobile/components/koala/access.tsx
-#: apps/mobile/components/koala/projects.tsx
-msgid "Riservato"
-msgstr "Riservato"
-
-#. placeholder {0}: reply.author
-#: apps/mobile/components/koala/practices.tsx
-msgid "Risposta a {0}"
-msgstr "Risposta a {0}"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Ruolo"
-msgstr "Ruolo"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Salva"
-msgstr "Salva"
-
-#: apps/mobile/components/koala/appearance.tsx
-msgid "Salva aspetto"
-msgstr "Salva aspetto"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Salva fonte"
-msgstr "Salva fonte"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Salva modello"
-msgstr "Salva modello"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Salva ruolo"
-msgstr "Salva ruolo"
-
-#: apps/mobile/components/koala/controls.tsx
-msgid "Scegli"
-msgstr "Scegli"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Scrittore"
-msgstr "Scrittore"
-
-#: apps/mobile/components/koala/appearance.tsx
-msgid "Scuro"
-msgstr "Scuro"
-
-#: apps/mobile/app/(settings)/skills.tsx
-msgid "Search skills.sh for “{query}”"
-msgstr "Cerca “{query}” su skills.sh"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Segna come superata"
-msgstr "Segna come superata"
-
-#: apps/mobile/lib/collections/crm-sheets.tsx
-msgid "Set date"
-msgstr "Imposta la data"
-
-#: apps/mobile/app/board.tsx
-msgid "Show all tickets"
-msgstr "Mostra tutti i ticket"
-
-#: apps/mobile/components/koala/appearance.tsx
-msgid "Sistema"
-msgstr "Sistema"
-
-#: apps/mobile/components/koala/practices.tsx
-msgid "Squadra"
-msgstr "Squadra"
-
-#: apps/mobile/app/(settings)/voice.tsx
-msgid "System voice quality varies by device. Connect a voice provider for better calls."
-msgstr "La qualità della voce di sistema cambia da un dispositivo all’altro. Collega un provider vocale per chiamate migliori."
-
-#: apps/mobile/components/koala/appearance.tsx
-msgid "Tema"
-msgstr "Tema"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Testo"
-msgstr "Testo"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Testo dell’estratto"
-msgstr "Testo dell’estratto"
-
-#: apps/mobile/components/koala/projects.tsx
-msgid "Testo della fonte"
-msgstr "Testo della fonte"
-
-#: apps/mobile/app/routine.tsx
-msgid "This also removes its message filter."
-msgstr "Questo rimuove anche il filtro dei messaggi."
-
-#: apps/mobile/lib/calendar/new-event-sheet.tsx
-msgid "Time"
-msgstr "Ora"
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Titolo"
-msgstr "Titolo"
-
-#: apps/mobile/app/collections/index.tsx
-msgid "Untitled"
-msgstr "Senza titolo"
-
-#: apps/mobile/app/calendar/index.tsx
-msgid "Upcoming events, daily routines, and meetings appear here."
-msgstr "Qui compaiono i prossimi eventi, le routine del giorno e le riunioni."
-
-#: apps/mobile/components/koala/memory.tsx
-msgid "Verifica doppioni"
-msgstr "Verifica doppioni"
-
-#: apps/mobile/components/thread/header/thread-header-right.tsx
-msgid "View profile"
-msgstr "Vedi profilo"
-
-#: apps/mobile/lib/thread/thread-voice.ts
-msgid "Voice calls work best with a connected voice provider in Voice settings."
-msgstr "Le chiamate vocali funzionano meglio con un provider vocale collegato nelle impostazioni Voce."
-
-#: packages/i18n/src/routine-event.ts
-msgid "{app} message"
-msgstr "Messaggio {app}"
-
-#: packages/i18n/src/approval-action.ts
-msgid "Allow every site"
-msgstr "Consenti ogni sito"
-
-#: packages/i18n/src/activity-preview.ts
-msgid "Browsing through cloud"
-msgstr "Navigazione tramite il cloud"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/activity-preview.ts
-msgid "FrKJfi"
-msgstr "Navigazione tramite il computer associato"
-
-#: packages/i18n/src/approval-action.ts
-msgid "Every site"
-msgstr "Ogni sito"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-error.ts
-msgid "The model endpoint is paused. Resume it with your provider or choose another model."
-msgstr "L’endpoint del modello è in pausa. Riattivalo dal provider oppure scegli un altro modello."
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-error.ts
-msgid "The model provider rejected the request as too large. Send less content or choose another model."
-msgstr "Il provider del modello ha rifiutato la richiesta perché è troppo grande. Invia meno contenuto oppure scegli un altro modello."
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-error.ts
-msgid "This request is too large for the model. Send less content or choose a model with a larger context window."
-msgstr "Questa richiesta è troppo grande per il modello. Invia meno contenuto oppure scegli un modello con una finestra di contesto più ampia."
-
-#: apps/mobile/components/computers/koala-computer-defaults.tsx
-#: apps/web/src/components/computers/KoalaComputerDefaults.tsx
-msgid "Computer for new bots"
-msgstr "Computer dei bot nuovi"
-
-#: packages/i18n/src/koala-computer-defaults.ts
-msgid "Files stay on the computer where they were saved. Switching computers does not move them."
-msgstr "I file restano sul computer dove sono stati salvati. Cambiare computer non li sposta."
-
-#: packages/i18n/src/koala-computer-defaults.ts
-msgid "Guests cannot change which computer a bot uses."
-msgstr "Gli ospiti non possono cambiare il computer di un bot."
-
-#: packages/i18n/src/koala-computer-defaults.ts
-msgid "Organization ({inherited})"
-msgstr "Dall’organizzazione ({inherited})"
-
-#: packages/i18n/src/koala-computer-defaults.ts
-msgid "Private per bot"
-msgstr "Privato per ogni bot"
-
-#: packages/i18n/src/koala-computer-defaults.ts
-msgid "Default ({inherited})"
-msgstr "Predefinito ({inherited})"
-
-#: apps/mobile/components/computers/koala-computer-defaults.tsx
-#: apps/web/src/pages/shell/bots/koala-computer-mode-switch.tsx
-msgid "Switch computer"
-msgstr "Cambia computer"
-
-#: packages/i18n/src/koala-computer-defaults.ts
-msgid "Team computer"
-msgstr "Di squadra"
-
-#: packages/i18n/src/koala-computer-defaults.ts
-msgid "The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again."
-msgstr "L’account ha raggiunto il limite di computer. Passa un bot al computer di squadra o archivialo, poi riprova."

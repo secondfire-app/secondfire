@@ -2086,12 +2086,6 @@ msgstr "Apps"
 msgid "Archive"
 msgstr "Archivar"
 
-#: apps/web/src/pages/settings/SharedNotesSettings.tsx
-#: apps/web/src/pages/space/KnowledgeSection.tsx
-msgctxt "memory document"
-msgid "Archive"
-msgstr "Archivar"
-
 #: apps/web/src/pages/space/mail/MailThreadList.tsx
 msgid "Archive (e)"
 msgstr "Archivar (e)"

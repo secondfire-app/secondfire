@@ -2086,12 +2086,6 @@ msgstr "应用"
 msgid "Archive"
 msgstr "归档"
 
-#: apps/web/src/pages/settings/SharedNotesSettings.tsx
-#: apps/web/src/pages/space/KnowledgeSection.tsx
-msgctxt "memory document"
-msgid "Archive"
-msgstr "归档"
-
 #: apps/web/src/pages/space/mail/MailThreadList.tsx
 msgid "Archive (e)"
 msgstr "归档 (e)"
