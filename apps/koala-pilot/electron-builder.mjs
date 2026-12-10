@@ -21,7 +21,8 @@ if (stack) {
   }
 }
 
-export const desktopCloudUrl = "https://app.koalamanager.com";
+export const desktopCloudUrl =
+  process.env.KOALA_DESKTOP_CLOUD_URL?.trim() || "https://koala.example.test";
 
 export const desktopComputerImage = process.env.RAKAZO_COMPUTER_IMAGE?.trim() ?? "";
 const updateUrl = process.env.KOALA_DESKTOP_UPDATE_URL?.trim();

@@ -1,6 +1,6 @@
 # Try Koala Team
 
-Open the [Koala Team trial](https://test.koalamanager.com) when the operator has installed the candidate. Use only invented data. In this walkthrough the company is **Studio Acero**, the owner is **Nora**, the member is **Ada**, the guest is **Ivo** and the accountant is **Elena**. To change person, use a private window or a separate browser profile.
+When the operator has installed the candidate, open the trial URL from the operator's local deployment configuration, for example `https://koala.example.test`. Use only invented data. In this walkthrough the company is **Studio Acero**, the owner is **Nora**, the member is **Ada**, the guest is **Ivo** and the accountant is **Elena**. To change person, use a private window or a separate browser profile.
 
 Quoted labels are the Italian text on screen when the preset locale is Italian. Do not invent replacements for them.
 
@@ -70,9 +70,9 @@ Have the operator create Ada, Ivo and Elena with the same command, one address e
 
 ## 10 · Memory
 
-1. Return to **Interno Acero**. Open **Memoria** and **Nuovo foglio**. In **Titolo** write `Calendario Acero`. In **Testo** write `Il fascicolo di prova scade venerdì.` and press **Salva**. Write `fascicolo` in **Chiedi alla memoria** and press **Cerca**. Open **Calendario Acero · Foglio** under **Fonti** and compare the extract with the saved text.
-2. Open **Memoria** from the guest space in Ivo's session. **La memoria è riservata allo spazio.** must appear, and the internal text stays out of view. The fake model does not prove that search by meaning is reliable.
-3. In **Impostazioni memoria** check the writer state. Leave it off if you want a read-only trial. If you turn it on, try **Condividi un estratto** on an allowed source and compare the published text with the approved text. Private sources without permission must not become common. External memory is available when the operator connects a vendor. The trial preset does not connect one.
+1. In **Area ospiti**, have the operator prepare a test bot with a base memory note containing invented text. As Nora, open the bot's **Impostazioni** and check that the note is readable.
+2. As Ivo, open the same bot in **Area ospiti**. The note must stay out of view. For the API check, call the upstream `memory/list` for that bot as each person. Nora must receive the note and Ivo must receive an empty list.
+3. Check that the Koala **Memoria** entry is absent from the workspace menu for both users. As Nora, open `/ext/koala-memoria/` on the trial server and check that the panel is unavailable. Test sheets, search, protected writing and Arkbrain when those features are enabled.
 
 ## 11 · Appearance, Guide and News
 

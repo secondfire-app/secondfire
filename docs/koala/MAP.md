@@ -67,7 +67,7 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 
 **Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts packages/adapters/src/server/messaging-startup.test.ts packages/koala-pilot/src/runtime.test.ts`.
 
-**Decision.** Wiki `decisioni.md`, 8 December 2026, "Strada A". Keep the upstream code and turn off from configuration what the pilot does not use.
+**Decision.** Option A (owner decision of 2026-12-08, see the project wiki). Keep the upstream code and turn off from configuration what the pilot does not use.
 
 ### Koala files
 
@@ -621,7 +621,7 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 
 Whoever installs Koala receives packages with the icons, permissions, updates and addresses of their own distribution.
 
-**Activation.** `EXPO_PUBLIC_KOALA_PILOT=1` for Expo, `KOALA_PILOT=1` for Electron and web. `EXPO_PUBLIC_KOALA_UPDATE_URL` and `EXPO_PUBLIC_KOALA_SUPPORT_URL` set updates and support. Electron uses `KOALA_DESKTOP_UPDATE_URL`, `KOALA_DESKTOP_STACK_DIR`, `RAKAZO_COMPUTER_IMAGE` and, for the native stack, `RAKAZO_SERVER_BUNDLE`. The preset turns updates or the local stack off when the matching configuration is missing.
+**Activation.** `EXPO_PUBLIC_KOALA_PILOT=1` for Expo, `KOALA_PILOT=1` for Electron and web. `EXPO_PUBLIC_KOALA_UPDATE_URL` and `EXPO_PUBLIC_KOALA_SUPPORT_URL` set updates and support. For an Electron package, set `KOALA_DESKTOP_CLOUD_URL` to the server origin from the operator's local build configuration. The default `https://koala.example.test` is a placeholder. Electron also uses `KOALA_DESKTOP_UPDATE_URL`, `KOALA_DESKTOP_STACK_DIR`, `RAKAZO_COMPUTER_IMAGE` and, for the native stack, `RAKAZO_SERVER_BUNDLE`. The preset turns updates or the local stack off when the matching configuration is missing.
 
 **Migrations.** None.
 
@@ -689,7 +689,7 @@ Whoever opens a Koala link from the menu or from an invite reaches the internal 
 
 **Tests.** `pnpm exec vitest run apps/web/src/App.test.tsx apps/web/src/pages/koala-workspace.test.tsx apps/mobile/components/koala/workspace.test.tsx`.
 
-**Decision.** Wiki `decisioni.md`, 8 December 2026, Strada A. Upstream hosts the opening, and the pages live in Koala files.
+**Decision.** Option A (owner decision of 2026-12-08, see the project wiki). Upstream hosts the opening, and the pages live in Koala files.
 
 ### Koala files
 

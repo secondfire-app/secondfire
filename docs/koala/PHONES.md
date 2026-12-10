@@ -1,8 +1,6 @@
 # Koala Team on phones
 
-The packages dated **8 December 2026** were built from commit `d5c12daf2a` on branch `koala-nuovo/unione-2`. That build is a past snapshot. The steps below are how to rebuild.
-
-The trial uses `https://test.koalamanager.com` and a trial account already created on the server. Build the app from the Koala branch with `EXPO_PUBLIC_KOALA_PILOT=1`. The repository requires Node `^24.15.0 || >=26.0.0` and pnpm `12.18.0`. Before every build, check `df -h .` and leave at least 15 GB free. Run one build at a time.
+Build the app from the Koala branch with `EXPO_PUBLIC_KOALA_PILOT=1`. Use a trial account already created on the server. Read the actual server origin from the operator's local deployment configuration and substitute it for `https://koala.example.test` in the build commands and on the phone. The repository requires Node `^24.15.0 || >=26.0.0` and pnpm `12.18.0`. Before every build, check `df -h .` and leave at least 15 GB free. Run one build at a time.
 
 ## Tools on the Mac
 
@@ -17,16 +15,6 @@ The estimates include temporary space and vary with the cache. In Android Studio
 
 ## iPhone with the owner's free Apple ID
 
-### Open the prepared copy on the Mac
-
-The Xcode project is in `$HOME/orca/artifacts/koala-manager/koala-team-xcode`. Keep the project in that working copy, because Xcode also uses the sources and the dependencies, including the Swift patch for device-only dictation. The bundle is `com.koalamanager.team.pilot` and **Run** is already set to **Release**.
-
-1. Open `apps/mobile/ios/KoalaTeam.xcworkspace` in the prepared copy.
-2. In **Xcode → Settings → Apple Accounts** add your Apple ID. On the **KoalaTeam** target, open **Signing & Capabilities**, turn on **Automatically manage signing** and choose **Personal Team**.
-3. Connect the unlocked iPhone with a data cable. Confirm **Trust** and enable **Developer Mode** if asked. Select the iPhone in the Xcode bar and press **Run** (`⌘R`).
-4. If the iPhone asks you to trust the developer, open **Settings → General → VPN & Device Management**, choose your profile and trust it. A free profile lasts **7 days**. To renew it, connect the iPhone again and press **Run** with the same account and identifier.
-5. Sign in with the trial email and password. The project includes the app code and points at `https://test.koalamanager.com`.
-
 ### Regenerate the project from source
 
 1. Prepare a disposable working copy of the branch, install the repository dependencies with `pnpm install --frozen-lockfile`, and make CocoaPods available (`brew install cocoapods` on this Mac). Open Xcode and finish the first launch. In **Xcode → Settings → Apple Accounts** add your Apple ID. Xcode shows the **Personal Team**. The profile lasts **7 days**. To renew it, repeat **Run** with the same account, app identifier and connected iPhone. [Personal profile limits](https://developer.apple.com/help/account/basics/about-your-developer-account/)
@@ -35,6 +23,7 @@ The Xcode project is in `$HOME/orca/artifacts/koala-manager/koala-team-xcode`. K
    ```sh
    export EXPO_PUBLIC_KOALA_PILOT=1
    export RAKAZO_IOS_BUNDLE_ID=com.example.koalateam.prova
+   KOALA_TRIAL_ORIGIN=https://koala.example.test
    unset EXPO_PUBLIC_API_URL RAKAZO_PASSKEY_DEVELOPER_MODE RAKAZO_APPLE_TEAM_ID
    unset RAKAZO_EXPO_PROJECT_ID RAKAZO_EXPO_OWNER SENTRY_AUTH_TOKEN EAS_BUILD_PROFILE
    export EXPO_NO_DOTENV=1
@@ -65,7 +54,7 @@ The Xcode project is in `$HOME/orca/artifacts/koala-manager/koala-team-xcode`. K
      apps/mobile/ios/KoalaTeam/KoalaTeam.entitlements
    printf 'export NODE_BINARY="%s"\n' "$(command -v node)" > apps/mobile/ios/.xcode.env.local
    printf '%s\n' 'export EXPO_PUBLIC_KOALA_PILOT=1' \
-     'export EXPO_PUBLIC_API_URL=https://test.koalamanager.com' \
+     "export EXPO_PUBLIC_API_URL=$KOALA_TRIAL_ORIGIN" \
      "export RAKAZO_IOS_BUNDLE_ID=$RAKAZO_IOS_BUNDLE_ID" \
      'export EXPO_OFFLINE=1' 'export EXPO_NO_TELEMETRY=1' \
      'export EXPO_NO_DOTENV=1' >> apps/mobile/ios/.xcode.env.local
@@ -76,20 +65,11 @@ The Xcode project is in `$HOME/orca/artifacts/koala-manager/koala-team-xcode`. K
    The address enters the JavaScript bundle from `.xcode.env.local` during the build. Leaving it out of `prebuild` avoids generating the passkey capability. The `PlistBuddy` command removes the entitlement Expo adds automatically for Sign in with Apple.
 3. Connect the unlocked iPhone with a data cable. Confirm **Trust** and enter the phone passcode. In **Settings → Privacy & Security → Developer Mode** turn it on, restart and confirm. Xcode must have started pairing before that row appears. [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
 4. In the Xcode workspace, select the app target. In **Signing & Capabilities** check **Automatically manage signing** and choose your **Personal Team**. Check that **Bundle Identifier** matches the one chosen in step 2. In the Xcode bar, select the physical iPhone. In **Product → Scheme → Edit Scheme → Run → Info** choose **Release** so JavaScript is included and the app runs without Metro. Press **Run** (`⌘R`) to sign, install and open the app. If iOS asks you to trust the developer, follow the prompt in **Settings → General → VPN & Device Management**. [Run on a physical device](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices)
-5. Open Koala Team. If a previous trial with the same identifier and a different selected server is already installed, use **Usa un server personalizzato** and enter `https://test.koalamanager.com`. Sign in with the invented account and check the list at the bottom.
+5. Open Koala Team. If a previous trial with the same identifier and a different selected server is already installed, use **Usa un server personalizzato** and enter the trial origin from the local deployment configuration. Sign in with the invented account and check the list at the bottom.
 
 ## Android with a local APK
 
-The APK for ARM64 phones and its SHA-256 file are in `$HOME/orca/artifacts/koala-manager/separazione-modifiche/telefoni`. The file to install is `koala-team-arm64.apk`. A local check confirmed the name **Koala Team**, the package `com.koalamanager.team`, the scheme `koalateam`, the debug signature and the address `https://test.koalamanager.com` in the bundle. Expo updates are disabled.
-
-```sh
-cd "$HOME/orca/artifacts/koala-manager/separazione-modifiche/telefoni"
-shasum -a 256 -c koala-team-arm64.apk.sha256
-```
-
-If you installed the APK from `c9426cd5f1`, uninstall it before you open the new APK. The debug signature changed, and uninstalling deletes the app's local data.
-
-To regenerate the APK:
+### Regenerate the APK from source
 
 1. In a clean copy of the branch, with the SDK tools ready and `pnpm install --frozen-lockfile` already done, run from the repository root. Reuse the local debug key so you can update the same install. `assembleRelease` includes the JavaScript bundle.
 
@@ -98,7 +78,7 @@ To regenerate the APK:
    export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
    export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
    export EXPO_PUBLIC_KOALA_PILOT=1
-   export EXPO_PUBLIC_API_URL=https://test.koalamanager.com
+   export EXPO_PUBLIC_API_URL=https://koala.example.test
    export EXPO_NO_DOTENV=1
    export EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1
    unset RAKAZO_EXPO_PROJECT_ID RAKAZO_EXPO_OWNER SENTRY_AUTH_TOKEN GOOGLE_SERVICES_JSON EAS_BUILD_PROFILE
@@ -122,14 +102,19 @@ To regenerate the APK:
 2. Copy the APK into the phone's Download folder. Open it from Files, allow **Install unknown apps** for that source if asked, then install. Over a cable with USB debugging on, you can use `adb install -r "$APK"`. An older app with the same identifier and a different signature must be removed before you install the trial one. Removal deletes its local data.
 3. Open Koala Team and sign in as on iPhone. Keep the signed APK, then delete the generated outputs in the working copy.
 
+## Optional prebuilt artifacts
+
+Use optional prebuilt artifacts provided by the operator if they match the candidate commit and the trial server in the local deployment configuration.
+
+- If the operator provides a prepared iOS working copy, open `apps/mobile/ios/KoalaTeam.xcworkspace` inside it. Keep the sources and dependencies in that copy, then follow the signing and device steps above.
+- If the operator provides `koala-team-arm64.apk` and its checksum, run `shasum -a 256 -c koala-team-arm64.apk.sha256` in the directory containing both files before installing the APK.
+
 ## Check the packages
 
-Metro uses Python 3 to check the pilot Release bundles. Before you hand over the APK or try the iOS app, run the same check on the full package. Pass the file `koala-team-arm64.apk` or the compiled `KoalaTeam.app` folder to `python3 apps/koala-pilot/check-mobile-package.py` from the repository root. The check also looks at resources and binaries, including UTF-16 strings.
-
-The scanner passed the APK and the unsigned ARM64 iOS Release build. Both bundles point at the trial server. An extra check of signature files and common private-key and token formats found no matches.
+Metro uses Python 3 to check the pilot Release bundles. Before you hand over the APK or try the iOS app, run the same check on the full package. Pass the APK path or the compiled `KoalaTeam.app` folder to `python3 apps/koala-pilot/check-mobile-package.py` from the repository root. The check also looks at resources and binaries, including UTF-16 strings.
 
 ## Owner trial
 
-On both phones, check sign-in, space switch, roles, a shared practice with a reply, Memory, Appearance, dictation and local reading. Use invented data. Record the phone model, the system version, the commit and the result of each step. iOS signing and install on physical phones were not done for that 8 December snapshot.
+On both phones, check sign-in, space switch, roles, a shared practice with a reply, Appearance, dictation and local reading. Follow [the memory steps](PRODUCT-CHECK.md#10--memory) for base notes in the bot settings, guest filtering and the absence of the Koala **Memoria** panel. Test search, writing and Arkbrain when those features are enabled. Use invented data. Record the phone model, the system version, the commit and the result of each step.
 
 For voice, follow point 5 of section 14 in the [product check](PRODUCT-CHECK.md#14--labs-integrations-and-personal-subscriptions). On iPhone, check dictation in a thread with a **Riservato** attachment. If local recognition is missing for the chosen language, check that the app shows the warning and does not send the audio to the vendor.

@@ -36,7 +36,7 @@ export async function* chunksOrIdle(body, idleMs = IDLE_MS, cancel = () => undef
       const ms = wait();
       const idle = new Promise((_resolve, reject) => {
         timer = setTimeout(
-          () => reject(new Error(`nessun segnale dal server da ${Math.round(ms / 1000)} secondi`)),
+          () => reject(new Error(`No signal from the server for ${Math.round(ms / 1000)} seconds`)),
           ms,
         );
       });

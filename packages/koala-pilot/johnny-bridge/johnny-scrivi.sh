@@ -9,7 +9,7 @@ set -euo pipefail
 QUIET=false
 if [[ "${1:-}" == "--quiet" ]]; then QUIET=true; shift; fi
 if [[ $# -ne 2 || -z "$1" || -z "$2" ]]; then
-  echo "Uso: johnny-scrivi.sh [--quiet] <id della chat> \"<testo>\"" >&2
+  echo "Usage: johnny-scrivi.sh [--quiet] <chat id> \"<text>\"" >&2
   exit 2
 fi
 DIR="${KOALA_JOHNNY_DIR:-$HOME/.koala-manager/johnny}"
@@ -35,18 +35,18 @@ fetch(`${origin}/rpc/koalaJohnny/write`, {
   .then(async (response) => {
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error(`Messaggio non scritto: HTTP ${response.status} ${(body.json ?? body).message ?? ""}`);
+      console.error(`Could not post the message: HTTP ${response.status} ${(body.json ?? body).message ?? ""}`);
       process.exit(1);
     }
     if (quiet && body.json.woke) {
-      console.error("Attenzione: il server non conosce ancora --quiet e ha svegliato gli agenti.");
+      console.error("Warning: the server does not yet support --quiet and woke the agents.");
       process.exit(1);
     }
-    const outcome = body.json.woke ? "agente svegliato" : "nessun turno avviato";
-    console.log(`Messaggio scritto nella chat (messaggio ${body.json.messageId}, ${outcome}).`);
+    const outcome = body.json.woke ? "agent woken" : "no turn started";
+    console.log(`Message posted to the chat (message ${body.json.messageId}, ${outcome}).`);
   })
   .catch((error) => {
-    console.error(`Messaggio non scritto: ${error.message}`);
+    console.error(`Could not post the message: ${error.message}`);
     process.exit(1);
   });
 JS

@@ -11,7 +11,7 @@
 # Uses the bridge session and configuration in ~/.koala-manager/johnny/. Does not print secrets.
 set -euo pipefail
 if [[ $# -ne 2 || -z "$1" || -z "$2" ]]; then
-  echo "Uso: johnny-stato.sh <id del caso> \"<nota>\"   oppure   johnny-stato.sh <id del caso> --chiudi" >&2
+  echo "Usage: johnny-stato.sh <case id> \"<note>\"   or   johnny-stato.sh <case id> --chiudi" >&2
   exit 2
 fi
 DIR="${KOALA_JOHNNY_DIR:-$HOME/.koala-manager/johnny}"
@@ -38,14 +38,14 @@ fetch(`${origin}/rpc/koalaJohnny/${settle ? "settle" : "note"}`, {
   .then(async (response) => {
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error(`Stato non scritto: HTTP ${response.status} ${(body.json ?? body).message ?? ""}`);
+      console.error(`Could not update the status: HTTP ${response.status} ${(body.json ?? body).message ?? ""}`);
       process.exit(1);
     }
-    if (settle) console.log(`Caso ${id} chiuso senza messaggio: l'indicatore sparisce dalla chat.`);
-    else console.log(`Nota scritta per il caso ${id}: «${body.json.note}». Nessun messaggio in chat, nessun agente svegliato.`);
+    if (settle) console.log(`Case ${id} closed without a message. The indicator disappears from the chat.`);
+    else console.log(`Note posted for case ${id}: «${body.json.note}». No chat message posted or agent woken.`);
   })
   .catch((error) => {
-    console.error(`Stato non scritto: ${error.message}`);
+    console.error(`Could not update the status: ${error.message}`);
     process.exit(1);
   });
 JS

@@ -7,7 +7,7 @@
 # ~/Library/LaunchAgents/com.koalamanager.johnny-ponte.plist, then starts the service.
 # The session (~/.koala-manager/johnny/sessione, 600) is placed separately: this script does not touch it.
 set -euo pipefail
-[[ $# -eq 3 ]] || { echo "Uso: installa-ponte.sh <origin> <id dello spazio> <terminale della regia>" >&2; exit 2; }
+[[ $# -eq 3 ]] || { echo "Usage: installa-ponte.sh <origin> <space id> <operations terminal>" >&2; exit 2; }
 HERE="${0:A:h}"
 DIR="$HOME/.koala-manager/johnny"
 LABEL="com.koalamanager.johnny-ponte"
@@ -48,4 +48,4 @@ launchctl bootout "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || true
 # The old service stops asynchronously: wait until it is gone before starting it again.
 for _ in {1..20}; do launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || break; sleep 0.5; done
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
-echo "Ponte installato e avviato ($LABEL). Registro: $DIR/ponte.log"
+echo "Bridge installed and started ($LABEL). Log: $DIR/ponte.log"

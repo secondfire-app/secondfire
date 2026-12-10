@@ -10,7 +10,7 @@
 # Uses the bridge session and configuration in ~/.koala-manager/johnny/. Does not print secrets.
 set -euo pipefail
 if [[ $# -ne 2 || -z "$1" || -z "$2" ]]; then
-  echo "Uso: johnny-rispondi.sh <id del caso> \"<testo>\"" >&2
+  echo "Usage: johnny-rispondi.sh <case id> \"<text>\"" >&2
   exit 2
 fi
 DIR="${KOALA_JOHNNY_DIR:-$HOME/.koala-manager/johnny}"
@@ -35,14 +35,14 @@ fetch(`${origin}/rpc/koalaJohnny/answer`, {
   .then(async (response) => {
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error(`Risposta non scritta: HTTP ${response.status} ${(body.json ?? body).message ?? ""}`);
+      console.error(`Could not post the reply: HTTP ${response.status} ${(body.json ?? body).message ?? ""}`);
       process.exit(1);
     }
-    const woke = body.json.woke ? "agente svegliato" : "nessun agente svegliato (risposta silenziosa in un gruppo, oppure nessun modello per l'account di Johnny)";
-    console.log(`Risposta scritta nella chat (messaggio ${body.json.messageId}, ${woke}); caso ${id} chiuso.`);
+    const woke = body.json.woke ? "agent woken" : "no agent woken (quiet group reply or no model for Johnny's account)";
+    console.log(`Reply posted to the chat (message ${body.json.messageId}, ${woke}). Case ${id} closed.`);
   })
   .catch((error) => {
-    console.error(`Risposta non scritta: ${error.message}`);
+    console.error(`Could not post the reply: ${error.message}`);
     process.exit(1);
   });
 JS
