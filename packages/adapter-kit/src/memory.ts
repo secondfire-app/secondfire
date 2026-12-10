@@ -57,6 +57,7 @@ export interface MemoryCommitRequest {
   content: string;
   /** When set, commit fails if the live document revision is no longer this value. */
   expectedRevision?: number;
+  idempotencyKey?: string; // KOALA: memory
   sourceRunId?: string;
   sourceThreadId?: string;
 }
@@ -71,6 +72,8 @@ export interface MemoryRemoveRequest {
 }
 
 export interface MemoryRevision {
+  readable?: boolean; // KOALA: memory
+  masked?: boolean; // KOALA: memory
   id: string;
   path: string;
   revision: number;

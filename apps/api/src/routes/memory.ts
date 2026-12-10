@@ -34,6 +34,11 @@ import {
   updateMemoryProviderDefaultScope,
 } from "../integrations/memory-provider-config.js";
 import type { RouterContext } from "./context.js";
+import {
+  listOrganizationNotes,
+  organizationNote,
+  usesOrganizationNotes,
+} from "./koala-memory-documents.js"; // KOALA: memory
 import { withMemoryInsiders } from "./koala-memory-insiders.js"; // KOALA: guests
 
 export function memoryRoutes(ctx: RouterContext) {
@@ -107,6 +112,8 @@ export function memoryRoutes(ctx: RouterContext) {
     actor: Actor,
     documentId: string,
   ): Promise<{ id: string; scope: "bot" | "user" | "member"; botId: string | null; path: string }> {
+    const remote = await organizationNote(deps.memory, actor, documentId, memoryContext(actor)); // KOALA: memory
+    if (remote) return remote; // KOALA: memory
     const doc = await deps.prisma.memoryDocument.findFirst({
       where: { id: documentId, spaceId: actor.spaceId },
       include: { bot: { select: { userId: true, conversationMode: true } } },
@@ -141,6 +148,12 @@ export function memoryRoutes(ctx: RouterContext) {
           if (!input.botId) throw new ClientError("BAD_REQUEST", "Private memory needs its bot");
           return listMemberMemory(context.actor, input.botId);
         }
+        const remote = await listOrganizationNotes(
+          deps.memory,
+          input,
+          memoryContext(context.actor),
+        ); // KOALA: memory
+        if (remote) return remote; // KOALA: memory
         const docs = await deps.prisma.memoryDocument.findMany({
           where: {
             spaceId: context.actor.spaceId,
@@ -202,6 +215,8 @@ export function memoryRoutes(ctx: RouterContext) {
           });
         return {
           id: updated.id,
+          ...(updated.readable === false && { readable: false as const }), // KOALA: memory
+          ...(updated.masked && { masked: true }), // KOALA: memory
           scope: doc.scope,
           botId: doc.botId,
           path: updated.path,
@@ -233,6 +248,8 @@ export function memoryRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       suggestions: authed.memory.suggestions.handler(async ({ context, input }) => {
+        if (await usesOrganizationNotes(deps.memory, context.actor))
+          return { canReview: false, suggestions: [] }; // KOALA: memory
         const { canReview, suggestions } = await listMemorySuggestions(
           deps.prisma,
           context.actor,
@@ -260,6 +277,12 @@ export function memoryRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       exportMarkdown: authed.memory.exportMarkdown.handler(async ({ context, input }) => {
+        const remote = await listOrganizationNotes(
+          deps.memory,
+          input,
+          memoryContext(context.actor),
+        ); // KOALA: memory
+        if (remote) return remote.map((d) => `# ${d.path}\n\n${d.content}`).join("\n\n"); // KOALA: memory
         const docs = await deps.prisma.memoryDocument.findMany({
           where: {
             spaceId: context.actor.spaceId,

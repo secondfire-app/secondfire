@@ -21,7 +21,14 @@ import { readPilotSpaceRules } from "./chat/content.js";
 import type { JohnnyEvents } from "./johnny/cases.js";
 import { withJohnnyTurn } from "./johnny/turn-tools.js";
 import { johnnyTurnAuthor } from "./johnny/wake.js";
+import type { OrganizationMemoryRuntime } from "./memory/arkbrain-koala-memory.js";
+import {
+  arkbrainRules,
+  arkbrainSearchScope,
+  organizationMemoryPageVisible,
+} from "./memory/arkbrain-koala-memory.js";
 import { readMemoryRules } from "./memory/entries.js";
+import { hasRestrictedMemory } from "./memory/restricted-memory.js";
 import { pilotMemoryRunAllowed, withMemoryTurnTools } from "./memory/turn-tools.js";
 import { canUsePilotModel, personalModelSettings } from "./model-grants.js";
 import { companyModelLabel, gatewayModel } from "./models/config.js";
@@ -173,8 +180,9 @@ export async function pilotThreadVoiceFields(prisma: PrismaClient, threadId: str
   `;
   return {
     voiceLocalOnly:
-      history.length > 0 &&
-      (await pilotRunDataLevel(prisma, { threadId, history })) === "riservato",
+      (await hasRestrictedMemory(prisma, threadId)) ||
+      (history.length > 0 &&
+        (await pilotRunDataLevel(prisma, { threadId, history })) === "riservato"),
   };
 }
 
@@ -248,6 +256,7 @@ async function pilotRunDataLevel(prisma: PrismaClient, request: RunData): Promis
     SELECT l.level::text AS level FROM koala_document_levels l
     JOIN artifacts a ON a.id = l.artifact_id
     WHERE a.id = ANY(${artifacts}::text[]) OR a."runId" = ${request.runId ?? null}
+    UNION ALL SELECT 'riservato' FROM koala_restricted_memory_threads WHERE thread_id = ${request.threadId}
   `;
   return maximumDataLevel(["privato", ...rows.map((row) => row.level)]);
 }
@@ -332,6 +341,7 @@ export function pilotRuntimeWithPermissions(
   prisma: PrismaClient,
   runtime: AgentRuntime,
   events?: JohnnyEvents,
+  organizationMemory?: OrganizationMemoryRuntime,
 ) {
   if (!pilotEnabled()) return runtime;
   const withRules: AgentRuntime = {
@@ -341,14 +351,38 @@ export function pilotRuntimeWithPermissions(
       const { spaceId, userId } = context ?? {};
       const chat = chatModelPolicy(request);
       const actor = chat ? chat.actor : spaceId && userId ? { spaceId, userId } : null;
-      const koalaMemory = actor ? await pilotKoalaMemoryEnabled() : false;
+      const connectedMemory =
+        actor && organizationMemory ? await organizationMemoryPageVisible(prisma, actor) : false;
+      const koalaMemory = connectedMemory || (actor ? await pilotKoalaMemoryEnabled() : false);
+      const memoryContext =
+        actor && context && !chat
+          ? {
+              ...context,
+              ...actor,
+              runId: request.runId,
+              threadId: request.threadId,
+              operationId: request.runId,
+              traceId: request.runId,
+              signal: context.signal ?? new AbortController().signal,
+            }
+          : undefined;
+      const remote =
+        connectedMemory && memoryContext && organizationMemory
+          ? await organizationMemory
+              .documents(memoryContext, (store) => arkbrainRules(store, memoryContext))
+              .catch((error: unknown) => {
+                if (!(error instanceof ClientError) || error.kind !== "SERVICE_UNAVAILABLE")
+                  throw error;
+                return { value: "Organization memory is temporarily unavailable." };
+              })
+          : undefined;
       const rules =
         actor && !chat?.practice
           ? (
               await runAsTenant(actor, () =>
                 Promise.all([
                   readPilotSpaceRules(prisma, actor),
-                  koalaMemory ? readMemoryRules(prisma, actor) : "",
+                  koalaMemory && !remote ? readMemoryRules(prisma, actor) : "",
                 ]),
               )
             )
@@ -367,19 +401,34 @@ export function pilotRuntimeWithPermissions(
               async scope() {
                 if (!chat) {
                   return koalaMemory && (await pilotMemoryRunAllowed(prisma, actor, request))
-                    ? { sharedSheets: true, includeRestricted: false }
+                    ? {
+                        sharedSheets: true,
+                        includeRestricted: false,
+                        ...(remote &&
+                          memoryContext &&
+                          organizationMemory &&
+                          arkbrainSearchScope(memoryContext, organizationMemory.documents)),
+                      }
                     : null;
                 }
                 await chat.check();
                 return {
                   chatId: request.threadId,
-                  sharedSheets: koalaMemory && !chat.practice,
+                  sharedSheets: koalaMemory && !connectedMemory && !chat.practice,
                   includeRestricted: false,
                 };
               },
             }
           : undefined;
-      const prepared = withMemoryTurnTools(prisma, { ...request, instructions }, memory);
+      const prepared = withMemoryTurnTools(
+        prisma,
+        {
+          ...request,
+          instructions,
+          prompt: remote?.value ? [request.prompt, remote.value].join("\n\n") : request.prompt,
+        },
+        memory,
+      );
       const turn = actor
         ? await withJohnnyTurn(prisma, events, prepared, actor, chat)
         : { request: prepared };
@@ -408,10 +457,16 @@ export function pilotRuntimeWithPermissions(
             "L’azienda ha disattivato i modelli personali.",
           );
         }
-        const level = chat?.level() ?? (await pilotRunDataLevel(prisma, request));
+        const recalledRestricted =
+          organizationMemory && !chat && (await hasRestrictedMemory(prisma, request.threadId));
+        const level = recalledRestricted
+          ? "riservato"
+          : (chat?.level() ?? (await pilotRunDataLevel(prisma, request)));
         return {
           level,
-          blocked: await pilotModelLevelBlocked(prisma, use.spaceId, level),
+          blocked:
+            (await pilotModelLevelBlocked(prisma, use.spaceId, level)) &&
+            !(recalledRestricted && (await organizationMemory?.permitRestrictedModel(use, target))),
           johnny: await johnnyTurnAuthor(prisma, request.threadId, request.sourceMessageId),
         };
       });

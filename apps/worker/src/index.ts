@@ -49,6 +49,7 @@ import {
   PiAgentRuntime,
   PostgresRealtimeFanout,
   RemoteDiskAgentHomeStore,
+  RoutingMemoryStore, // KOALA: memory
   RUN_DRAIN_MS,
   RunJobPublisher,
   RunStarter,
@@ -65,7 +66,7 @@ import {
   userDeviceForwardSecret,
   withHostComputerScreen,
   withRunWorker,
-} from "@rakazo/adapters";
+} from "@rakazo/adapters"; // KOALA: memory
 import { emailCopyAvailable } from "@rakazo/auth/email-copy";
 import { LIFECYCLE_EMAIL_KINDS } from "@rakazo/contracts";
 import { abortableDelay, parseEnvFlag } from "@rakazo/core";
@@ -240,7 +241,7 @@ async function main() {
     // Live per-account Codex catalog; never refreshes or writes credentials.
     codexCatalog: new CodexCatalogCache(),
     sandbox,
-    memory: new MarkdownMemoryStore(prisma),
+    memory: new RoutingMemoryStore(new MarkdownMemoryStore(prisma), prisma, secrets), // KOALA: memory
     memoryProviders,
     home,
     artifacts,

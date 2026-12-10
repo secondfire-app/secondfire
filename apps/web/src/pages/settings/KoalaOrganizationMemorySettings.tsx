@@ -1,16 +1,19 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Field, FieldLabel, Input, Switch } from "@rakazo/ui-web";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { lazy, Suspense, useId, useState } from "react";
+import { PageLoading } from "../../components/PageLoading";
 import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
+
+const MemoryHost = lazy(() => import("@rakazo/koala-pilot-guide/memory"));
 
 type Connection = { enabled: boolean; baseUrl: string | null };
 type Action =
   | { action: "connect"; baseUrl: string; key: string }
   | { action: "enable" | "disable" | "rotate" };
 
-async function request<T>(spaceId: string, action?: Action, signal?: AbortSignal, visible = false) {
-  const response = await fetch(`/api/koala-pilot/organization-memory${visible ? "/visible" : ""}`, {
+async function request<T>(spaceId: string, action?: Action, signal?: AbortSignal) {
+  const response = await fetch("/api/koala-pilot/organization-memory", {
     method: action ? "POST" : "GET",
     signal,
     credentials: "same-origin",
@@ -121,16 +124,28 @@ export function KoalaOrganizationMemorySettings({ spaceId }: { spaceId: string }
   );
 }
 
-export function KoalaConnectedMemory({ spaceId }: { spaceId: string }) {
-  const visible = useQuery({
-    queryKey: ["koala-organization-memory-visible", spaceId],
-    queryFn: ({ signal }) => request<{ enabled: boolean }>(spaceId, undefined, signal, true),
-    retry: false,
-  });
-  if (!visible.data?.enabled) return null;
+export function KoalaConnectedMemory({
+  spaceId,
+  watch,
+}: {
+  spaceId: string;
+  watch: (spaceId: string, refresh: () => void) => () => void;
+}) {
+  const { t } = useLingui();
   return (
-    <p className="p-4 text-muted-foreground">
-      <Trans>Arkbrain is connected. Memory is read-only.</Trans>
-    </p>
+    <Suspense fallback={<PageLoading />}>
+      <MemoryHost
+        spaceId={spaceId}
+        watch={watch}
+        copy={{
+          approve: t`Approve`,
+          reject: t`Reject`,
+          sensitivityRaised: t`Memory was not saved because it contains more sensitive information.`,
+          tooLarge: t`This memory document exceeds the 64 KB limit.`,
+          masked: t`Some information was masked before saving.`,
+          unreadable: t`Saved, but unavailable to read.`,
+        }}
+      />
+    </Suspense>
   );
 }

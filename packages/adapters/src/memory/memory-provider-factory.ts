@@ -199,7 +199,7 @@ export function spaceMemoryConnection(
 
 type EffectiveMemoryClient = Pick<
   PrismaClient,
-  "spaceMemoryConfig" | "spaceMember" | "secret" | "$queryRaw"
+  "spaceMemoryConfig" | "spaceMember" | "secret" | "$queryRaw" | "$executeRaw"
 >; // KOALA: memory
 
 export interface EffectiveMemoryProvider {

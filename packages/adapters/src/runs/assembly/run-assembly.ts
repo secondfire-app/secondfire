@@ -46,6 +46,7 @@ export async function assembleRunTurn(services: RunExecutorServices, hold: RunHo
     thread,
     model,
     computer,
+    memoryUnavailable: turnContext.memoryUnavailable, // KOALA: memory
   });
   const meetingChat = isMeetingChat(hold.run, records.thread, capabilities.sourceMessage);
   const meetings = meetingChat

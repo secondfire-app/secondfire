@@ -15,6 +15,7 @@ export class ArkbrainRequestError extends Error {
   constructor(
     readonly status?: number,
     readonly retryAfterMs?: number,
+    readonly code?: string,
   ) {
     super(status === undefined ? "Arkbrain is unavailable" : `Arkbrain returned HTTP ${status}`);
   }
@@ -62,12 +63,14 @@ export async function arkbrainClient(
       timeoutMs: 8_000,
       service: "Arkbrain",
       readJson: true,
+      readErrorCode: path.startsWith("/v1/documents"),
       fetch: (url, init) => fetchLocalService({ baseUrl, ...pin }, url, init),
     });
     if (!result.ok)
       throw new ArkbrainRequestError(
         result.status,
         result.status === undefined ? undefined : result.retryAfterMs,
+        result.status === undefined ? undefined : result.errorCode,
       );
     const parsed = schema.safeParse(result.data);
     if (!parsed.success) throw new ArkbrainRequestError();

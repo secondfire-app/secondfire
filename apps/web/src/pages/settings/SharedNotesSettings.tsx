@@ -134,14 +134,22 @@ export function useMemoryDocumentActions({
     },
   });
 
+  const arkbrainStatus = change.error instanceof ORPCError ? change.error.code : undefined; // KOALA: memory
+  const memoryError =
+    arkbrainStatus === "MEMORY_SENSITIVITY_RAISED"
+      ? t`Memory was not saved because it contains more sensitive information.`
+      : arkbrainStatus === "MEMORY_DOCUMENT_TOO_LARGE"
+        ? t`This memory document exceeds the 64 KB limit.`
+        : undefined;
   const actionError =
-    change.error && !(change.input?.kind === "save" && isConflict(change.error))
+    memoryError ?? // KOALA: memory
+    (change.error && !(change.input?.kind === "save" && isConflict(change.error))
       ? change.input?.kind === "remove"
         ? t`Could not remove`
         : change.input?.kind === "save"
           ? t`Could not save`
           : t`Could not load`
-      : null;
+      : null); // KOALA: memory
 
   return { change, busy: change.pending, actionError };
 }
@@ -341,6 +349,7 @@ function SpaceSharedNotesPageContent({
       if (kind === "save" && saved && editedDocId === saved.id) {
         setLoadedRevision(saved.revision);
         setLoadedContent(saved.content);
+        if (saved.masked || saved.readable === false) setDraft(saved.content); // KOALA: memory
         setConflicted(false);
         setConfirmingDelete(false);
       } else if (kind === "remove") {

@@ -4,6 +4,7 @@ import type { PageShareSecret } from "../artifacts/page-shares.js";
 import { deletePageShareSecrets } from "../artifacts/page-shares.js";
 import { GUEST_ROLE, isOwnerRole, ownedOrganizationId } from "../billing/billing.js";
 import { releasePendingSpacePayments } from "../billing/spending.js";
+import { organizationOwnsSpaceMemory } from "../bots/koala-memory-seed.js"; // KOALA: memory
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import type { HeldLease } from "../database/leases.js";
@@ -84,7 +85,13 @@ export const SPACE_DELETION_CLAIM_TIMEOUT_MS = 5 * 60_000;
 
 type SpaceClient = Pick<
   PrismaClient,
-  "space" | "spaceMember" | "memoryDocument" | "notificationPreference" | "bot" | "chatGroup"
+  | "space"
+  | "spaceMember"
+  | "memoryDocument"
+  | "notificationPreference"
+  | "bot"
+  | "chatGroup"
+  | "$queryRaw" // KOALA: memory
 >;
 
 interface CreateSpaceInput {
@@ -122,15 +129,17 @@ async function createSpaceDefaults(
   prisma: SpaceClient,
   input: { spaceId: string; userId: string; memoryContent: string },
 ): Promise<void> {
-  await prisma.memoryDocument.create({
-    data: {
-      spaceId: input.spaceId,
-      userId: input.userId,
-      scope: "user",
-      path: "MEMORY.md",
-      content: input.memoryContent,
-    },
-  });
+  if (!(await organizationOwnsSpaceMemory(prisma, input.spaceId)))
+    // KOALA: memory
+    await prisma.memoryDocument.create({
+      data: {
+        spaceId: input.spaceId,
+        userId: input.userId,
+        scope: "user",
+        path: "MEMORY.md",
+        content: input.memoryContent,
+      },
+    });
   await prisma.notificationPreference.create({
     data: {
       spaceId: input.spaceId,

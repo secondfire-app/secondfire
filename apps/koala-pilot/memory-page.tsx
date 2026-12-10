@@ -20,7 +20,20 @@ type Source = {
   kind: "chat" | "practice" | "sheet" | "note";
   canWrite?: boolean;
 };
-export type Memory = { entries: Entry[]; settings: Settings; canManage: boolean };
+export type MemoryPageCopy = {
+  approve: string;
+  reject: string;
+  sensitivityRaised: string;
+  tooLarge: string;
+  masked: string;
+  unreadable: string;
+};
+export type Memory = {
+  organizationMemory?: boolean;
+  entries: Entry[];
+  settings: Settings;
+  canManage: boolean;
+};
 type RequestMemory = <T>(path: string, method?: string, value?: unknown) => Promise<T>;
 
 const sourceNames = { chat: "Chat", practice: "Pratica", sheet: "Foglio", note: "Appunto" };
@@ -41,9 +54,21 @@ export async function memoryRequest<T>(
   });
   if (!response.ok) {
     const error = await response.json().catch(() => undefined);
-    throw new Error(error?.message ?? error?.error ?? "Memoria non disponibile.");
+    throw new MemoryRequestError(
+      error?.message ?? error?.error ?? "Memoria non disponibile.",
+      error?.code,
+    );
   }
   return response.json();
+}
+
+class MemoryRequestError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string,
+  ) {
+    super(message);
+  }
 }
 
 function EditEntry({
@@ -87,7 +112,6 @@ function EditEntry({
         <Textarea
           id={`${id}-body`}
           required
-          maxLength={8000}
           value={body}
           onChange={(event) => setBody(event.target.value)}
         />
@@ -105,12 +129,14 @@ export function MemoryPage({
   failure,
   request,
   refresh,
+  copy,
 }: {
   data?: Memory;
   pending: boolean;
   failure?: string;
   request: RequestMemory;
   refresh: () => Promise<unknown>;
+  copy?: MemoryPageCopy;
 }) {
   const [question, setQuestion] = useState("");
   const [sources, setSources] = useState<Source[]>();
@@ -132,7 +158,14 @@ export function MemoryPage({
     try {
       await work();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Operazione non riuscita.");
+      const code = error instanceof MemoryRequestError ? error.code : undefined;
+      const translated =
+        code === "MEMORY_SENSITIVITY_RAISED"
+          ? copy?.sensitivityRaised
+          : code === "MEMORY_DOCUMENT_TOO_LARGE"
+            ? copy?.tooLarge
+            : undefined;
+      setError(translated ?? (error instanceof Error ? error.message : "Operazione non riuscita."));
     } finally {
       setWorking(false);
     }
@@ -148,7 +181,9 @@ export function MemoryPage({
   }
   function save(path: string, method: string, value?: unknown) {
     return act(async () => {
-      await request(path, method, value);
+      const result = await request<{ masked?: boolean; readable?: boolean }>(path, method, value);
+      if (result?.readable === false) setReceipt(copy?.unreadable);
+      else if (result?.masked) setReceipt(copy?.masked);
       setSelected(undefined);
       setEdit(false);
       setDraft(undefined);
@@ -176,7 +211,13 @@ export function MemoryPage({
       await refresh();
     });
   }
-  const entry = data?.entries.find((item) => item.id === selected?.id);
+  const entry = data?.entries.find(
+    (item) =>
+      selected &&
+      item.id === selected.id &&
+      item.state === selected.state &&
+      item.revision === selected.revision,
+  );
   const active = data?.entries.filter(({ state }) => state === "active") ?? [];
   const review = data?.entries.filter(({ state }) => state === "review") ?? [];
   const archived = data?.entries.filter(({ state }) => state === "archived") ?? [];
@@ -184,7 +225,7 @@ export function MemoryPage({
     return (
       <ul className="divide-y border-y">
         {entries.map((item) => (
-          <li key={item.id}>
+          <li key={`${item.id}:${item.revision}`}>
             <Button
               className="w-full justify-start"
               variant="text"
@@ -266,7 +307,6 @@ export function MemoryPage({
             Estratto da condividere con lo spazio
             <Textarea
               id="memory-extract"
-              maxLength={8000}
               value={extract}
               onChange={(event) => setExtract(event.target.value)}
             />
@@ -328,7 +368,7 @@ export function MemoryPage({
           </h2>
           <p className="whitespace-pre-wrap break-words">{entry.body}</p>
           <div className="flex flex-wrap gap-2">
-            {entry.canEdit && (
+            {entry.canEdit && (!data.organizationMemory || entry.state !== "review") && (
               <Button variant="secondary" onClick={() => setEdit(!edit)}>
                 Modifica
               </Button>
@@ -354,6 +394,34 @@ export function MemoryPage({
               </Button>
             )}
           </div>
+          {data.organizationMemory && data.canManage && entry.state === "review" && copy && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                disabled={working}
+                onClick={() =>
+                  void save(`/entries/${entry.id}/review`, "POST", {
+                    revision: entry.revision,
+                    decision: "approve",
+                  })
+                }
+              >
+                {copy.approve}
+              </Button>
+              <Button
+                variant="text"
+                disabled={working}
+                onClick={() =>
+                  void save(`/entries/${entry.id}/review`, "POST", {
+                    revision: entry.revision,
+                    decision: "reject",
+                  })
+                }
+              >
+                {copy.reject}
+              </Button>
+            </div>
+          )}
           {edit && <EditEntry entry={selected} kind={entry.kind} save={save} />}
           {exception?.id === entry.id && (
             <EditEntry kind="rule" exceptionOf={entry.id} save={save} />

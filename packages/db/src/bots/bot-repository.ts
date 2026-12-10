@@ -50,6 +50,7 @@ import {
 import { readStateFor, snoozedUntilFor, unreadFor } from "../threads/thread-reads.js";
 import { chooseBotAvatar } from "./bot-avatar-choice.js";
 import { botThreadPreviews } from "./bot-previews.js";
+import { stageOrganizationBotMemory } from "./koala-memory-seed.js"; // KOALA: memory
 import {
   assertCanChangeLockedBot,
   conversationModeOf,
@@ -750,18 +751,20 @@ export function createRepos(
             },
           });
           // KOALA: bot-computer-defaults
-          await runAsSystemInTransaction(tx, "seed initial bot memory document", () =>
-            tx.memoryDocument.create({
-              data: {
-                spaceId: actor.spaceId,
-                userId: actor.userId,
-                botId: created.id,
-                scope: "bot",
-                path: "MEMORY.md",
-                content: initialBotMemory(input.name),
-              },
-            }),
-          );
+          if (!(await stageOrganizationBotMemory(tx, actor, created.id)))
+            // KOALA: memory
+            await runAsSystemInTransaction(tx, "seed initial bot memory document", () =>
+              tx.memoryDocument.create({
+                data: {
+                  spaceId: actor.spaceId,
+                  userId: actor.userId,
+                  botId: created.id,
+                  scope: "bot",
+                  path: "MEMORY.md",
+                  content: initialBotMemory(input.name),
+                },
+              }),
+            );
           await input.seed?.(tx, created.id);
           return tx.bot.findFirstOrThrow({
             where: { id: created.id },

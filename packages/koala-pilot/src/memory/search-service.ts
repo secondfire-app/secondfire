@@ -1,8 +1,11 @@
 import { createHash } from "node:crypto";
+import type { AdapterContext } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { storedMessageBlocks } from "@rakazo/db";
 import { chatContent } from "../chat/content.js";
 import type { DataLevel, PilotActor } from "../data-levels.js";
+import type { OrganizationMemoryResolver } from "./arkbrain-koala-memory.js";
+import { organizationDocumentLevel } from "./arkbrain-koala-memory.js";
 
 type SourceKind = "chat" | "practice" | "sheet" | "note";
 type MemorySource = {
@@ -18,6 +21,7 @@ export type AgentMemoryScope = {
   chatId?: string;
   sharedSheets: boolean;
   includeRestricted: boolean;
+  organizationMemory?: { context: AdapterContext; resolve: OrganizationMemoryResolver };
 };
 
 const stopWords = new Set(
@@ -54,10 +58,15 @@ export function duplicateFingerprint(body: string) {
     .digest("hex");
 }
 
-async function sealedSources(prisma: PrismaClient, scope?: AgentMemoryScope, id?: string) {
+async function sealedSources(
+  prisma: PrismaClient,
+  scope?: AgentMemoryScope,
+  id?: string,
+  omitSheets = false,
+) {
   const all = scope === undefined;
   const chatId = scope?.chatId ?? null;
-  const sheets = all || scope.sharedSheets;
+  const sheets = !omitSheets && (all || (scope.sharedSheets && !scope.organizationMemory));
   const restricted = all || scope.includeRestricted;
   const sourceId = id ?? null;
   return prisma.$queryRaw<SealedSource[]>`
@@ -99,14 +108,17 @@ async function openSealedSources(
   actor: PilotActor,
   scope?: AgentMemoryScope,
   id?: string,
+  omitSheets = false,
 ) {
   const cipher = chatContent(prisma, actor);
   return Promise.all(
-    (await sealedSources(prisma, scope, id)).map(async ({ table, owner, body, ...source }) => ({
-      ...source,
-      body: await cipher.open(table, source.id, owner, body),
-      sourceVersion: table === "koala_pilot_source_versions",
-    })),
+    (await sealedSources(prisma, scope, id, omitSheets)).map(
+      async ({ table, owner, body, ...source }) => ({
+        ...source,
+        body: await cipher.open(table, source.id, owner, body),
+        sourceVersion: table === "koala_pilot_source_versions",
+      }),
+    ),
   );
 }
 
@@ -116,10 +128,36 @@ export async function openMemorySource(
   scope: AgentMemoryScope,
   id: string,
 ) {
+  if (scope.organizationMemory && scope.sharedSheets) {
+    const { resolve, context } = scope.organizationMemory;
+    const remote = await resolve(context, async (store): Promise<MemorySource | undefined> => {
+      const row = await store.get(id);
+      if (
+        !row ||
+        row.scope_id !== store.groupScope ||
+        row.metadata.spaceId !== actor.spaceId ||
+        row.state !== "active" ||
+        !row.labels.includes("koala-sheet")
+      )
+        return;
+      return {
+        id,
+        kind: "sheet",
+        title: row.title,
+        body: row.body,
+        level: organizationDocumentLevel(row.sensitivity),
+      };
+    });
+    if (remote?.value) return remote.value;
+  }
   return (await openSealedSources(prisma, actor, scope, id))[0];
 }
 
-async function personalSources(prisma: PrismaClient, actor: PilotActor): Promise<MemorySource[]> {
+async function personalSources(
+  prisma: PrismaClient,
+  actor: PilotActor,
+  omitDocuments: boolean,
+): Promise<MemorySource[]> {
   const { spaceId, userId } = actor;
   const [row] = await prisma.$queryRaw<{ allowed: boolean }[]>`
     SELECT koala_pilot_insider(${spaceId}) AS allowed
@@ -141,12 +179,14 @@ async function personalSources(prisma: PrismaClient, actor: PilotActor): Promise
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       take: 200,
     }),
-    prisma.memoryDocument.findMany({
-      where: { spaceId, userId },
-      select: { id: true, path: true, content: true },
-      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-      take: 200,
-    }),
+    omitDocuments
+      ? []
+      : prisma.memoryDocument.findMany({
+          where: { spaceId, userId },
+          select: { id: true, path: true, content: true },
+          orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+          take: 200,
+        }),
   ]);
   return [
     ...chats.map(
@@ -171,19 +211,35 @@ export async function searchMemory(
   actor: PilotActor,
   query: string,
   scope?: AgentMemoryScope,
+  humanMemory?: NonNullable<AgentMemoryScope["organizationMemory"]>,
 ) {
   const queryTerms = words(query);
   if (!queryTerms.length) return [];
+  const remoteAccess = scope?.sharedSheets ? scope.organizationMemory : humanMemory;
+  const remote = remoteAccess
+    ? await remoteAccess.resolve(remoteAccess.context, async (store) => {
+        const sheets = (await store.search(query, "koala-sheet")).map((hit) => ({
+          ...hit,
+          kind: "sheet" as const,
+        }));
+        if (scope) return sheets;
+        const notes = (await store.search(query, "koala-note")).map((hit) => ({
+          ...hit,
+          kind: "note" as const,
+        }));
+        return [...sheets, ...notes];
+      })
+    : undefined;
   const [opened, personal] = await Promise.all([
-    openSealedSources(prisma, actor, scope),
-    scope ? [] : personalSources(prisma, actor),
+    openSealedSources(prisma, actor, scope, undefined, remote !== undefined),
+    scope ? [] : personalSources(prisma, actor, remote !== undefined),
   ]);
   const fingerprint =
     process.env.KOALA_PILOT_FAKE_FINGERPRINTS === "1"
       ? fakeFingerprint
       : (terms: string[]) => new Set(terms);
   const wanted = [...fingerprint(queryTerms)];
-  return [...opened, ...personal]
+  const local = [...opened, ...personal]
     .map((source) => {
       const terms = fingerprint(words(`${source.title}\n${source.body}`));
       const score = wanted.filter((term) => terms.has(term)).length / wanted.length;
@@ -192,4 +248,16 @@ export async function searchMemory(
     .filter(({ score }) => score === 1)
     .slice(0, 5)
     .map(({ source }) => ({ ...source, body: source.body.slice(0, 8000) }));
+  const remoteSources = new Map<string, MemorySource>();
+  for (const row of remote?.value ?? []) {
+    if (!remoteSources.has(row.id))
+      remoteSources.set(row.id, {
+        id: row.id,
+        kind: row.kind,
+        title: row.title,
+        body: row.text,
+        level: organizationDocumentLevel(row.sensitivity),
+      });
+  }
+  return [...local, ...remoteSources.values()].slice(0, 5);
 }

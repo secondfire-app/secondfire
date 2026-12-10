@@ -475,6 +475,7 @@ export async function resolveRunCapabilities(
     thread: ThreadHistory;
     model: StartedTurnModel;
     computer: PreparedRunComputer;
+    memoryUnavailable?: boolean; // KOALA: memory
   },
 ) {
   const { browser } = services;
@@ -603,6 +604,7 @@ export async function resolveRunCapabilities(
     // KOALA: memory
     guestRestrictedTools(bot.disabledBuiltinTools, parts.records.spaceInsider),
     parts.connected,
+    parts.memoryUnavailable, // KOALA: memory
   );
   const disabledBuiltinTools = disabledBuiltinToolSet(botDisabledTools);
   const replyMode = runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
@@ -849,7 +851,7 @@ export async function selectRunTools(
       // Every member already got a message that names nobody, so a handoff only repeats it.
       // KOALA: guests
       disabledBuiltinTools: groupReplyOptional
-        ? [...(botDisabledTools ?? []), "handoff_to_bot"]
+        ? [...(botDisabledTools ?? []), "handoff_to_bot"] // KOALA: memory
         : botDisabledTools,
       fleetManagement: bot.fleetManagement,
       createBotsAllowed: await mayCreateBots(deps.prisma, run),

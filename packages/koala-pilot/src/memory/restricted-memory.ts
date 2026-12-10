@@ -1,0 +1,35 @@
+import type { AdapterContext } from "@rakazo/adapter-kit";
+import type { PrismaClient } from "@rakazo/db";
+import { runAsSystem } from "@rakazo/db";
+
+export async function markRestrictedMemory(
+  db: Pick<PrismaClient, "$executeRaw">,
+  context: AdapterContext,
+  results: Iterable<{ sensitivity: number }>,
+) {
+  if (!Array.from(results).some(({ sensitivity }) => sensitivity === 3)) return;
+  if (!context.threadId || !context.runId || context.modelLocation !== "local")
+    throw new Error("Restricted memory requires a verified local turn");
+  const count = await runAsSystem(
+    "protect a turn before exposing restricted memory",
+    () =>
+      db.$executeRaw`
+      INSERT INTO koala_restricted_memory_threads (thread_id)
+      SELECT r."threadId" FROM runs r
+      WHERE r.id = ${context.runId} AND r."threadId" = ${context.threadId}
+        AND r."spaceId" = ${context.spaceId} AND r."userId" = ${context.userId}
+      ON CONFLICT (thread_id) DO UPDATE SET thread_id = EXCLUDED.thread_id
+    `,
+  );
+  if (count !== 1) throw new Error("Could not protect this memory turn");
+}
+
+export async function hasRestrictedMemory(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  threadId: string,
+) {
+  const [row] = await prisma.$queryRaw<{ restricted: boolean }[]>`
+    SELECT EXISTS (SELECT FROM koala_restricted_memory_threads WHERE thread_id = ${threadId}) AS restricted
+  `;
+  return row?.restricted === true;
+}

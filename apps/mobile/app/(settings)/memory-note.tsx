@@ -95,6 +95,16 @@ export default function MemoryNoteScreen() {
     onSaved: (outcome) => {
       if (outcome.kind === "saved") {
         setNote(outcome.note);
+        if (outcome.note.masked || outcome.note.readable === false) {
+          // KOALA: memory
+          setDraft(outcome.note.content);
+          Alert.alert(
+            outcome.note.readable === false
+              ? t`Saved, but unavailable to read.`
+              : t`Some information was masked before saving.`,
+          );
+          return;
+        }
         setClosing(true);
       } else if (!outcome.latest) setGone(true);
       else offerLatest(outcome.latest);
@@ -113,13 +123,22 @@ export default function MemoryNoteScreen() {
   const busy = saving.pending || removal.pending;
   const loadFailed = Boolean(listQuery.error) && !listQuery.isFetching && !note && !gone;
   const state = gone ? "gone" : note ? "ready" : loadFailed ? "failed" : "loading";
-  const error = loadFailed
-    ? errorText(listQuery.error, t`Could not load memory`)
-    : saving.error
-      ? errorText(saving.error, t`Could not save`)
-      : removal.error
-        ? errorText(removal.error, t`Could not delete note`)
-        : null;
+  const arkbrainError = errorCode(saving.error); // KOALA: memory
+  const memoryError =
+    arkbrainError === "MEMORY_SENSITIVITY_RAISED"
+      ? t`Memory was not saved because it contains more sensitive information.`
+      : arkbrainError === "MEMORY_DOCUMENT_TOO_LARGE"
+        ? t`This memory document exceeds the 64 KB limit.`
+        : undefined;
+  const error =
+    memoryError ??
+    (loadFailed
+      ? errorText(listQuery.error, t`Could not load memory`)
+      : saving.error
+        ? errorText(saving.error, t`Could not save`)
+        : removal.error
+          ? errorText(removal.error, t`Could not delete note`)
+          : null); // KOALA: memory
 
   useEffect(() => {
     if (closing) router.back();

@@ -425,6 +425,9 @@ export const RAKAZO_PLATFORM_INSTRUCTION =
 
 const CURRENT_TURN_DATA_LABEL = "Current turn data from Rakazo";
 
+export const organizationMemoryUnavailablePrompt = // KOALA: memory
+  "Tell the user briefly that organization memory is temporarily unavailable for this turn.";
+
 export function currentTurnDataPrompt(durableMemory?: string, openScratchpad?: string) {
   if (!durableMemory && !openScratchpad) return undefined;
   return `${CURRENT_TURN_DATA_LABEL} (JSON):\n${JSON.stringify({

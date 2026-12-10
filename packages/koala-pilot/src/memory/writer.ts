@@ -4,6 +4,8 @@ import { chatContent } from "../chat/content.js";
 import { found, textBody, title, uuid } from "../chat/http.js";
 import type { PilotActor } from "../data-levels.js";
 import { PilotPermissionError } from "../data-levels.js";
+import type { OrganizationDocuments } from "./arkbrain-koala-memory.js";
+import { createKoalaEntry } from "./arkbrain-koala-memory.js";
 import type { EntryBody } from "./entries.js";
 import { createEntry, memoryTransaction } from "./entries.js";
 
@@ -26,6 +28,9 @@ export function writeFromMessage(
   prisma: PrismaClient,
   actor: PilotActor,
   input: z.infer<typeof writerBody>,
+  remote?: <T>(
+    operation: (store: OrganizationDocuments) => Promise<T>,
+  ) => Promise<{ value: T } | undefined> | undefined,
 ) {
   return memoryTransaction(prisma, actor, async (tx) => {
     const [existing] = await tx.$queryRaw<Receipt[]>`
@@ -33,7 +38,7 @@ export function writeFromMessage(
       FROM koala_pilot_memory_receipts WHERE message_id = ${input.messageId}::uuid
         AND author_id = ${actor.userId}
     `;
-    if (existing) return existing;
+    if (existing?.revisionId || (existing && (!input.approved || !remote))) return existing;
     if (!(await memorySettings(tx, actor)).writer)
       throw new PilotPermissionError("FORBIDDEN", "Lo scrittore della memoria è spento.");
     const [row] = await tx.$queryRaw<{ chatId: string; body: string }[]>`
@@ -54,6 +59,22 @@ export function writeFromMessage(
       if (!source.includes(input.body))
         throw new PilotPermissionError("BAD_REQUEST", "Scegli un estratto del tuo messaggio.");
       const entry: EntryBody = { title: input.title, body: input.body };
+      const connected = await remote?.((store) =>
+        createKoalaEntry(
+          store,
+          actor.spaceId,
+          { ...entry, kind: "sheet" },
+          `koala-writer:${input.messageId}`,
+        ),
+      );
+      if (connected) {
+        await tx.$executeRaw`
+          INSERT INTO koala_pilot_memory_receipts (message_id, space_id, author_id)
+          VALUES (${input.messageId}::uuid, ${actor.spaceId}, ${actor.userId}) ON CONFLICT DO NOTHING
+        `;
+        return { messageId: input.messageId, revisionId: connected.value.revisionId };
+      }
+      if (existing) return existing;
       revisionId = (await createEntry(prisma, tx, actor, { ...entry, kind: "sheet" })).revisionId;
     }
     await tx.$executeRaw`

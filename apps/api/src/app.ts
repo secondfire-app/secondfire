@@ -56,6 +56,7 @@ import {
   PostgresRealtimeFanout,
   piSessionsRoot,
   RemoteDiskAgentHomeStore,
+  RoutingMemoryStore, // KOALA: memory
   RUN_DRAIN_MS,
   RunJobPublisher,
   RunStarter,
@@ -70,7 +71,7 @@ import {
   unwrapObjectAgentHomeStore,
   verifyModelServesAgents,
   withHostComputerScreen,
-} from "@rakazo/adapters";
+} from "@rakazo/adapters"; // KOALA: memory
 import { createAuth, emailCopyAvailable, isBlockedAuthPath } from "@rakazo/auth";
 import type { ModelCredential } from "@rakazo/contracts";
 import { isLocalhostOrLoopbackIp, SERVER_BUILD_HEADER } from "@rakazo/contracts";
@@ -353,7 +354,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     recordSignInEnded(analytics, ended),
   );
   const artifacts = createArtifactStore(env.dataDir, prisma);
-  const memory = new MarkdownMemoryStore(prisma);
+  const memory = new RoutingMemoryStore(new MarkdownMemoryStore(prisma), prisma, secrets); // KOALA: memory
   const { messaging, installations: messagingInstallations } = messagingOverride
     ? { messaging: messagingOverride, installations: undefined }
     : configuredMessaging({

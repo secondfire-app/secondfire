@@ -18,6 +18,12 @@ import {
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
+import { memoryWriteRefusal } from "../../memory/koala-memory-errors.js"; // KOALA: memory
+import {
+  memorySaveStatus,
+  organizationMemoryNoteCall,
+  proposeOrganizationMemory,
+} from "../../memory/koala-memory-tools.js"; // KOALA: memory
 import { stampMemoryEntry, userMemoryDate } from "../../memory/memory-expiry.js";
 import { reportRecallFailure } from "../../memory/memory-failures.js";
 import {
@@ -286,7 +292,8 @@ export const memoryTools: ToolHandlers = {
       };
       if (content === (existing?.content ?? "")) return call.finish(result);
       try {
-        await deps.memory.commit(
+        const saved = await deps.memory.commit(
+          // KOALA: memory
           {
             ...owner,
             path,
@@ -297,8 +304,10 @@ export const memoryTools: ToolHandlers = {
           },
           context,
         );
-        return call.finish(result);
+        return call.finish({ ...result, ...memorySaveStatus(saved) }); // KOALA: memory
       } catch (error) {
+        const refusal = memoryWriteRefusal(error); // KOALA: memory
+        if (refusal) return call.finish(refusal);
         if (!(error instanceof MemoryRevisionConflictError) || attempt >= 3) throw error;
       }
     }
@@ -378,6 +387,9 @@ export const memoryTools: ToolHandlers = {
     // Reviewers read the draft before anyone approves it, so a protected value never goes in.
     if (redactSecrets(content, ctx.secrets) !== content)
       return call.finish({ error: TEAM_LEARNING_CONTAINS_CREDENTIALS });
+    if (await proposeOrganizationMemory(ctx, content))
+      // KOALA: memory
+      return call.finish({ ok: true, note: TEAM_LEARNING_SUGGESTED_NOTE });
     const { status } = await createMemorySuggestion(deps.prisma, {
       spaceId: run.spaceId,
       botId: bot.id,
@@ -451,6 +463,8 @@ export const memoryTools: ToolHandlers = {
   async save_memory(ctx, call) {
     const { bot, context } = ctx;
     const { args } = call;
+    const note = await organizationMemoryNoteCall(ctx, call); // KOALA: memory
+    if (note) return memoryTools.remember!(ctx, note); // KOALA: memory
     return call.finish(
       await ctx.memory.semantic!.save(
         {

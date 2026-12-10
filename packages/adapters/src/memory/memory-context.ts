@@ -1,6 +1,7 @@
 import type { AdapterContext, MemorySnapshot, MemoryStore } from "@rakazo/adapter-kit";
 import { MEMORY_ARCHIVE_PATH } from "@rakazo/contracts";
 import { bestEffort } from "@rakazo/logging";
+import { MemoryStoreUnavailableError } from "./koala-memory-errors.js"; // KOALA: memory
 import type { MemoryPromptDocument } from "./memory-context.prompt.js";
 import { buildAgentMemoryPrompt } from "./memory-context.prompt.js";
 import { splitEndedEntries } from "./memory-expiry.js";
@@ -15,9 +16,17 @@ export async function loadAgentMemory(
   botId: string,
   context: AdapterContext,
   options: { today?: string; maxBytes?: number; memberUserId?: string | null } = {},
-): Promise<{ documents: MemoryPromptDocument[]; hasArchive: boolean }> {
+): Promise<{ documents: MemoryPromptDocument[]; hasArchive: boolean; unavailable?: true }> {
+  // KOALA: memory
   const memberUserId = options.memberUserId ?? undefined;
-  const stored = await readStoredMemory(memory, botId, context, memberUserId);
+  const stored = await readStoredMemory(memory, botId, context, memberUserId).catch(
+    (error: unknown) => {
+      // KOALA: memory
+      if (!(error instanceof MemoryStoreUnavailableError)) throw error;
+      return undefined;
+    },
+  );
+  if (!stored) return { documents: [], hasArchive: false, unavailable: true }; // KOALA: memory
   const { today } = options;
   let archivedNow = false;
   const markArchived = () => {

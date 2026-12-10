@@ -81,8 +81,9 @@ describe("Arkbrain turn boundaries", () => {
     ).resolves.toBe("external");
   });
 
-  it("sends every model location to Arkbrain as external until Reserved recall is supported", () => {
-    for (const location of [undefined, "local", "enclave", "external"] as const) {
+  it("uses the local key only for a verified local model chain", () => {
+    expect(organizationMemoryAgentLocation("local")).toBe("local");
+    for (const location of [undefined, "enclave", "external"] as const) {
       expect(organizationMemoryAgentLocation(location)).toBe("external");
     }
   });

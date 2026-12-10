@@ -30,7 +30,10 @@ export async function readMemoryConnection(db: MemoryDatabase, organizationId: s
   return connection;
 }
 
-async function spaceMemoryConnection(db: Pick<MemoryDatabase, "$queryRaw">, spaceId: string) {
+export async function spaceMemoryConnection(
+  db: Pick<MemoryDatabase, "$queryRaw">,
+  spaceId: string,
+) {
   if (!pilotEnabled() || !db.$queryRaw) return undefined;
   const [connection] = await runAsSystem(
     "read the organization memory switch",
@@ -86,7 +89,7 @@ export const organizationMemoryLease = (organizationId: string) =>
   `org-memory-sync:${organizationId}`;
 
 export async function readOrganizationMemoryProvider(
-  db: Pick<MemoryDatabase, "$queryRaw" | "secret">,
+  db: Pick<MemoryDatabase, "$queryRaw" | "$executeRaw" | "secret">,
   secrets: Pick<SecretStore, "load">,
   spaceId: string,
 ): Promise<EffectiveMemoryProvider | undefined> {

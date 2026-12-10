@@ -5,6 +5,7 @@ import { assertLeaseHeld, LeaseHeldError, runAsSystem, withLease } from "@rakazo
 import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { getLogger } from "@rakazo/logging";
 import * as z from "zod";
+import { seedOrganizationBotMemory } from "./arkbrain-bot-seeds.js";
 import { ArkbrainRequestError, arkbrainClient } from "./arkbrain-client.js";
 import {
   agentGrants,
@@ -48,7 +49,7 @@ type DirectoryPerson = { id: string; active: boolean; guest: boolean };
 type DirectoryMember = { space_id: string; user_id: string; role: MemoryRole | null };
 
 const locations: readonly ModelLocation[] = reservedMemoryRecallEnabled
-  ? ["external", "local", "enclave"]
+  ? ["external", "local"]
   : [organizationMemoryAgentLocation()];
 const job = z.object({ organizationId: z.string().min(1) });
 const admin = "/v1/admin";
@@ -168,14 +169,17 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
       await patch(previous, "people", state);
     } else {
       const row = await client("POST", `${admin}/people`, arkbrainPerson, { label: id, ...state });
-      await save({
-        space_id: "",
-        user_id: id,
-        kind: "person",
-        remote_id: row.id,
-        scope_id: row.scope_id,
-        applied_state: state,
-      });
+      await save(
+        {
+          space_id: "",
+          user_id: id,
+          kind: "person",
+          remote_id: row.id,
+          scope_id: row.scope_id,
+          applied_state: state,
+        },
+        row.key,
+      );
     }
     kept.add(linkKey("", id, "person"));
   }
@@ -307,11 +311,17 @@ export async function syncOrganizationMemory(deps: MemoryDependencies, organizat
         // Keep reconciling committed changes that arrived during this attempt before releasing it.
         for (;;) {
           const connection = await readMemoryConnection(deps.prisma, organizationId);
-          if (connection?.status !== "active" || connection.revision === connection.synced_revision)
-            return;
-          if (connection.retry_after && connection.retry_after.getTime() > Date.now()) return;
+          if (connection?.status !== "active") return;
+          if (connection.retry_after) {
+            const [backoff] = await deps.prisma.$queryRaw<{ waiting: boolean }[]>`
+              SELECT retry_after > statement_timestamp() AS waiting
+              FROM koala_organization_memory_connections WHERE organization_id = ${organizationId}
+            `;
+            if (backoff?.waiting) return;
+          }
           try {
-            await reconcile(deps, connection, lease);
+            if (connection.revision !== connection.synced_revision)
+              await reconcile(deps, connection, lease);
           } catch (error) {
             if (!(error instanceof ArkbrainRequestError) || !error.retryAfterMs) throw error;
             const delaySeconds = error.retryAfterMs / 1000;
@@ -335,10 +345,22 @@ export async function syncOrganizationMemory(deps: MemoryDependencies, organizat
             if (!n) return false;
             await tx.$executeRaw`UPDATE koala_organization_memory_links SET pending_sync = false
             WHERE organization_id = ${organizationId} AND pending_sync`;
-            await tx.$queryRaw`SELECT 1 AS removed FROM graphile_worker.remove_job(${organizationMemoryLease(organizationId)})`;
             return true;
           });
-          if (settled) return;
+          if (settled) {
+            await seedOrganizationBotMemory(deps, connection, lease.signal);
+            await deps.prisma.$transaction(async (tx) => {
+              await assertLeaseHeld(tx, lease);
+              const [row] = await tx.$queryRaw<{ pending: boolean }[]>`
+                SELECT EXISTS (SELECT FROM koala_arkbrain_bot_seeds WHERE organization_id = ${organizationId}) AS pending
+                FROM koala_organization_memory_connections WHERE organization_id = ${organizationId}
+                  AND revision = synced_revision FOR UPDATE
+              `;
+              if (row && !row.pending)
+                await tx.$queryRaw`SELECT 1 AS removed FROM graphile_worker.remove_job(${organizationMemoryLease(organizationId)})`;
+            });
+            return;
+          }
         }
       },
     ),
@@ -370,7 +392,9 @@ export async function startOrganizationMemorySync(
     void runAsSystem("resume pending organization memory synchronization", async () => {
       const pending = await deps.prisma.$queryRaw<{ organization_id: string }[]>`
         SELECT organization_id FROM koala_organization_memory_connections
-        WHERE status = 'active' AND revision <> synced_revision
+        WHERE status = 'active' AND (revision <> synced_revision OR EXISTS (
+          SELECT FROM koala_arkbrain_bot_seeds seed WHERE seed.organization_id = koala_organization_memory_connections.organization_id
+        ))
       `;
       for (const row of pending) start(row.organization_id);
     }).catch(() =>

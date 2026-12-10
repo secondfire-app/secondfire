@@ -8,6 +8,8 @@
     "./data-levels": "./src/data-levels.ts",
     "./guest-tools": "./src/guest-tools.ts",
     "./johnny": "./src/johnny/cases.ts",
+    "./memory/arkbrain-koala-memory": "./src/memory/arkbrain-koala-memory.ts",
+    "./memory/restricted-memory": "./src/memory/restricted-memory.ts",
     "./memory/entries": "./src/memory/entries.ts",
     "./model-grants": "./src/model-grants.ts",
     "./permissions-routes": "./src/permissions-routes.ts",

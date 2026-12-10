@@ -1,0 +1,71 @@
+import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
+import { runAsSystem } from "@rakazo/db";
+import { MemoryStoreUnavailableError } from "../../../memory/koala-memory-errors.js";
+import { arkbrainClient } from "./arkbrain-client.js";
+import { organizationMemoryAgentLocation } from "./arkbrain-location.js";
+import type { MemoryConnection, MemoryDatabase } from "./organization-memory.js";
+import { loadMemoryCredential } from "./organization-memory.js";
+
+type Database = Pick<MemoryDatabase, "$queryRaw" | "secret">;
+type Access = {
+  secret_id: string;
+  revision: bigint;
+  group_scope: string;
+  group_id: string;
+  remote_space_id: string;
+  person_scope: string;
+  person_id: string;
+  role: "manager" | "member" | "guest";
+};
+
+export async function withArkbrainAccess<T>(
+  db: Database,
+  secrets: Pick<SecretStore, "load">,
+  connection: MemoryConnection,
+  context: AdapterContext,
+  credential: "human" | "agent",
+  operation: (access: Access, client: Awaited<ReturnType<typeof arkbrainClient>>) => Promise<T>,
+): Promise<T> {
+  const org = connection.organization_id;
+  const location = organizationMemoryAgentLocation(context.modelLocation);
+  const room = context.privateMemberUserId ? "private" : "shared";
+  if (context.privateMemberUserId && context.privateMemberUserId !== context.userId)
+    throw new MemoryStoreUnavailableError();
+  const kind = credential === "human" ? "person" : `${room}:${location}`;
+  return runAsSystem("authorize Arkbrain memory for the current member and room", async () => {
+    const read = async () => {
+      const [access] = await db.$queryRaw<Access[]>`
+        SELECT a.secret_id, m.access_revision AS revision,
+          g.scope_id AS group_scope, g.remote_id AS group_id, g.remote_space_id,
+          p.scope_id AS person_scope, p.remote_id AS person_id, m.synced_role AS role
+        FROM koala_organization_memory_connections c
+        JOIN spaces s ON s."organizationId" = c.organization_id AND s.id = ${context.spaceId}
+        JOIN koala_organization_memory_links m ON m.organization_id = c.organization_id
+          AND m.space_id = s.id AND m.user_id = ${context.userId} AND m.kind = 'membership'
+        JOIN koala_organization_memory_links a ON a.organization_id = m.organization_id
+          AND a.user_id = m.user_id AND a.kind = ${kind}
+          AND a.space_id = CASE WHEN ${kind} = 'person' THEN '' ELSE m.space_id END
+        JOIN koala_organization_memory_links g ON g.organization_id = m.organization_id
+          AND g.space_id = m.space_id AND g.user_id = '' AND g.kind = 'group'
+        JOIN koala_organization_memory_links p ON p.organization_id = m.organization_id
+          AND p.space_id = '' AND p.user_id = m.user_id AND p.kind = 'person'
+        WHERE c.organization_id = ${org} AND c.tenant_id = ${connection.tenant_id}::uuid
+          AND c.status = 'active' AND c.base_url = ${connection.base_url} AND c.secret_id = ${connection.secret_id}
+          AND NOT m.pending_sync AND m.synced_role = koala_memory_role(s.id, m.user_id)
+          AND a.secret_id IS NOT NULL AND (${kind} = 'person' OR ${location} = 'local' OR NOT EXISTS (
+            SELECT 1 FROM koala_model_level_blocks b WHERE b.space_id = s.id AND b.level = 'pubblico'
+          ))
+      `;
+      return access;
+    };
+    const access = await read();
+    if (!access) throw new MemoryStoreUnavailableError();
+    const key = await loadMemoryCredential(db, secrets, org, access.secret_id, context.signal);
+    const client = await arkbrainClient(connection, key, context.signal);
+    const result = await operation(access, client);
+    const current = await read();
+    if (current?.revision !== access.revision || current.secret_id !== access.secret_id)
+      throw new MemoryStoreUnavailableError();
+    return result;
+  });
+}
