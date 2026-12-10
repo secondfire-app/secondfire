@@ -9,7 +9,7 @@ import {
   Moon,
   Plug,
   Plus,
-  ScrollText,
+  // KOALA: guests
   Sun,
   Users,
 } from "lucide-react";
@@ -21,6 +21,7 @@ import { useMemberLimits } from "../../lib/spaces/space-policy";
 import { useSettingsNavItems } from "../settings/settings-nav";
 import type { CommandPaletteAction } from "./command-palette";
 import type { SettingsSection, ShellOverlay } from "./shell-overlay-url";
+import { skillPaletteAction } from "./skill-palette-action-koala"; // KOALA: guests
 
 /** What the command menu offers: create, connect, settings sections, and appearance. */
 export function usePaletteActions({
@@ -102,17 +103,7 @@ export function usePaletteActions({
       icon: Keyboard,
       onSelect: onShortcuts,
     },
-    // KOALA: guests
-    ...(canCreateSkills
-      ? [
-          {
-            id: "skills",
-            label: t`Skills`,
-            icon: ScrollText,
-            onSelect: () => setOverlay({ kind: "skills" }),
-          },
-        ]
-      : []),
+    ...(canCreateSkills ? [skillPaletteAction(t`Skills`, setOverlay)] : []), // KOALA: guests
     ...settingsNavItems.map(({ id, label, icon }) => ({
       id: `settings-${id}`,
       label: t`Settings: ${label}`,

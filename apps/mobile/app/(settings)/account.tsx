@@ -38,7 +38,7 @@ import { SpendingLimitRow, useSpendingStatus } from "../../components/settings/s
 import { AppMark } from "../../components/ui/app-mark";
 import { RowMenu } from "../../components/ui/row-menu";
 import { currentApiBase, rpc } from "../../lib/api/api";
-// KOALA: guests
+import type { MobileMe } from "../../lib/api/mobile-types";
 import { accountSwitchActions, addAccountAction, otherAccounts } from "../../lib/api/server-menu";
 import {
   currentSessionAccount,
@@ -59,8 +59,7 @@ import { formatUpdateLabel, getAppVersionInfo } from "../../lib/platform/app-ver
 import { openExternalUrl } from "../../lib/platform/open-url";
 import { openWriteReview, writeReviewUrl } from "../../lib/platform/store-review";
 import { openStoreListing, useStoreUpdateAvailable } from "../../lib/platform/store-update";
-import { rpcQuery, useSave } from "../../lib/query/query"; // KOALA: guests
-import { useScreenQuery } from "../../lib/query/screen-query"; // KOALA: guests
+import { useSave } from "../../lib/query/query";
 import { ACCOUNT_SETTINGS } from "../../lib/query/settings-target";
 import { useApprovalSettings } from "../../lib/settings/approval-settings";
 import {
@@ -88,8 +87,7 @@ export default function Account() {
   const router = useRouter();
   const tokens = useMobileTokens();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
-  // Read on every visit, so a name changed on the Account page shows on return.
-  const { data: me } = useScreenQuery(rpcQuery("me")); // KOALA: guests
+  const [me, setMe] = useState<MobileMe | null>(null);
   const parked = useSyncExternalStore(subscribeParkedAccounts, parkedAccounts);
   const current = currentApiBase();
   const signedIn = useSyncExternalStore(subscribeParkedAccounts, () =>
@@ -144,7 +142,21 @@ export default function Account() {
     />
   );
 
-  // KOALA: guests
+  // Read on every visit, so a name changed on the Account page shows on return.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      void rpc("me")
+        .then((next) => {
+          if (active) setMe(next);
+        })
+        .catch(() => undefined);
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+
   useEffect(() => {
     void rpc("usage/summary")
       .then(setUsage)
@@ -397,7 +409,7 @@ export default function Account() {
         <SettingsGroup>
           {/* KOALA: guests */}
           {shortcuts
-            .filter(({ href }) => href !== "/skills" || canCreateSkills(me))
+            .filter(({ href }) => href !== "/skills" || canCreateSkills(me ?? undefined))
             .map(settingsLink)}
         </SettingsGroup>
         {/* KOALA: guide-news */}

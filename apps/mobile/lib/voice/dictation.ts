@@ -14,7 +14,7 @@ import {
 import { Platform } from "react-native";
 import { reportMobileError } from "../platform/monitoring";
 // KOALA: local-voice
-import type { LocalDictationOptions, OnDeviceRecognizer } from "./on-device-language";
+import type { DictationOptions, OnDeviceRecognizer } from "./on-device-language";
 import { localRecognitionStatusFor, prepareLocalRecognition } from "./on-device-language";
 
 /** Quiet gap that ends an utterance. A natural breath is well under it, a finished turn well over. */
@@ -200,34 +200,16 @@ export function finishListening(): void {
  * anything closes too.
  */
 // KOALA: local-voice
-export async function listen(
-  opts: LocalDictationOptions & {
-    onInterim?: (text: string) => void;
-    onFinal: (text: string) => void;
-    onGiveUp?: (reason: DictationGiveUp) => void;
-    /** The microphone's loudness from 0 (silence) to 1, a few times a second. */
-    onLevel?: (level: number) => void;
-    signal?: AbortSignal;
-    lang?: string;
-    endpointMs?: number;
-    call?: boolean;
-  },
-): Promise<void> {
+export async function listen(opts: DictationOptions): Promise<void> {
   // A cancelled request can arrive after a newer session started; it must not stop that one.
   if (opts.signal?.aborted) return;
   stop();
   const mine = token;
   const recognizer = await load();
   // KOALA: local-voice
-  const preferred = supportedSpeechTag(opts.lang || "en-US", await supportedLocales(recognizer));
-  const lang = opts.localOnly
-    ? await prepareLocalRecognition(
-        recognizer,
-        preferred,
-        () => token === mine && !opts.signal?.aborted,
-        opts,
-      )
-    : preferred;
+  const tag = supportedSpeechTag(opts.lang || "en-US", await supportedLocales(recognizer));
+  const current = () => token === mine && !opts.signal?.aborted;
+  const lang = opts.localOnly ? await prepareLocalRecognition(recognizer, tag, current, opts) : tag;
   if (lang === undefined) return;
   // A hang-up or a newer session landed while the native module was loading.
   if (token !== mine) return;
@@ -422,11 +404,8 @@ function onError(session: Session, event: ErrorEvent): void {
   if (TRANSIENT_ERRORS.has(event.error)) session.transientError = true;
   // KOALA: local-voice
   if (FATAL_ERRORS.has(event.error)) {
-    giveUp(
-      session,
-      session.localOnly && event.error === "not-allowed" ? "permission" : "failed",
-      event.error,
-    );
+    const reason = session.localOnly && event.error === "not-allowed" ? "permission" : "failed";
+    giveUp(session, reason, event.error);
   }
 }
 

@@ -463,7 +463,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const speak = useSpeakMessages({
     visibleMessages,
     // KOALA: local-voice
-    ...koala.voice,
+    threadId: koala.voice.threadId,
     botId,
     members: snap?.members,
     displayName,

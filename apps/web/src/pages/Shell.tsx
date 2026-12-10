@@ -2,7 +2,7 @@ import type { Bot } from "@rakazo/contracts";
 import { chatWoke, shownBotThreadId } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
-import { useQuery } from "@tanstack/react-query";
+// KOALA: guests
 import type { Ref } from "react";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
@@ -18,7 +18,7 @@ import { PagesProvider, usePagesForChat } from "../lib/pages/pages";
 import { desktopBridge } from "../lib/platform/desktop";
 import { usePreloadRecoveryState } from "../lib/platform/preload-recovery";
 import { botsSidebarDensityPreference } from "../lib/preferences/bots-sidebar-density-pref";
-import { chatPreferencesQuery, useChatPreferences } from "../lib/preferences/chat-preferences";
+// KOALA: guests
 import { queryClient, spaceQueries } from "../lib/query/query";
 import type { RpcClient } from "../lib/query/rpc";
 import { createSpaceRpc, selectedSpaceId } from "../lib/query/rpc";
@@ -82,6 +82,7 @@ import { useReportedUiLocale } from "./shell/use-reported-ui-locale";
 import { useRightPanel, useRightPanelRestore } from "./shell/use-right-panel";
 import { useRoutineEditor } from "./shell/use-routine-editor";
 import { useRoutineList } from "./shell/use-routine-list";
+import { useShellAccount } from "./shell/use-shell-account-koala"; // KOALA: guests
 import { chatAlertRoute, useShellNavigation } from "./shell/use-shell-navigation";
 import { useShellReadyMarks } from "./shell/use-shell-ready-marks";
 import { useShellSettings } from "./shell/use-shell-settings";
@@ -154,12 +155,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
   });
   const { collapsedSidebarSections, toggleSidebarSection } = useSidebarExpansion(userId);
   const search = useSidebarSearch({ rpc, navigate });
-  const { data: me } = useQuery({
-    ...chatPreferencesQuery(queries, userId),
-    placeholderData: bootstrapMe && bootstrapMe.userId === userId ? bootstrapMe : undefined,
-  });
-  const chatPreferences = useChatPreferences(me?.chatPreferences);
-  const canCreateSkills = me?.canCreateSkills ?? !import.meta.env.KOALA_PILOT; // KOALA: guests
+  const { me, chatPreferences, canCreateSkills } = useShellAccount(queries, userId, bootstrapMe); // KOALA: guests
   const enterToSend = composerEnterToSendPreference.use();
   const showToolActivity = toolActivityPreference.use();
   const thread = useThreadState(chatPreferences.streamReplies);

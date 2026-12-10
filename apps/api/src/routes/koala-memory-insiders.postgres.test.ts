@@ -103,7 +103,7 @@ describe.skipIf(!enabled)("Koala guest memory and skill access on PostgreSQL", (
     dataDir = await mkdtemp(path.join(tmpdir(), "koala-skill-test-"));
     router = createRouter({
       prisma: app.prisma,
-      env: {},
+      env: { defaultProvider: "fake", defaultModel: "fake-model", sandboxProvider: "fake" },
       events: createThreadEvents(app.prisma),
       jobs: { enqueue: async () => {} },
       memory,
@@ -196,6 +196,14 @@ describe.skipIf(!enabled)("Koala guest memory and skill access on PostgreSQL", (
       },
     });
   }
+
+  it("reports the membership's skill creation capability from me", async () => {
+    await expect(as(guest).me()).resolves.toMatchObject({ canCreateSkills: false });
+    await expect(as(insider).me()).resolves.toMatchObject({ canCreateSkills: true });
+
+    vi.stubEnv("KOALA_PILOT", "0");
+    await expect(as(insider).me()).resolves.not.toHaveProperty("canCreateSkills");
+  });
 
   it("memory.update is denied by row security", async () => {
     const doc = await note("update.md");

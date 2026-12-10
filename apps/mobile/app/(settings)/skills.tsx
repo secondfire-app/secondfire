@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BotTemplateIcon } from "../../components/bots/bot-template-icon";
+import { NewSkillRow } from "../../components/integrations/new-skill-row-koala"; // KOALA: guests
 import { PluginIcon } from "../../components/integrations/plugin-icon";
 import { SkillSymbol } from "../../components/integrations/skill-symbol";
 import { NativeActionButton } from "../../components/native/native-action-button";
@@ -33,7 +34,6 @@ import { native, useThemedStyles } from "../../lib/native/native";
 import { useScreenHeader } from "../../lib/navigation/screen-header";
 import { rpcQuery } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
-import { canCreateSkills } from "../../lib/settings/skill-access-koala"; // KOALA: guests
 
 const LOGO_SIZE = 32;
 
@@ -160,17 +160,7 @@ export default function SkillsScreen() {
             </Pressable>
           ))}
           {/* KOALA: guests */}
-          {canCreateSkills(me) && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push("/skill")}
-              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-            >
-              <Text style={[styles.title, styles.grow]}>{t`New skill`}</Text>
-              <Chevron />
-            </Pressable>
-          )}
-          {/* KOALA: guests */}
+          <NewSkillRow me={me} onPress={() => router.push("/skill")} styles={styles} />
         </View>
         <Pressable
           testID="open-bot-templates"

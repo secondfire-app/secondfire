@@ -59,7 +59,7 @@ async function voicePreviewText(prisma: PrismaClient, actor: Actor, locale?: str
     : "Hi, this is how I'll sound when I read replies out loud.";
 }
 
-export function summarizeThreadSpeech(
+export function summarizeForThread(
   summarize: SpeechSummarizer,
   actor: Actor,
   botId: string,

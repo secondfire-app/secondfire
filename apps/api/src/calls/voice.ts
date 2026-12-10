@@ -61,16 +61,7 @@ import {
 import { voiceHttpError } from "../voice/http-errors.js";
 import { TRANSCRIBE, withSpeechCost } from "../voice/operator-cost.js";
 import type { SpeechSummarizer } from "./speech-summary.js";
-// KOALA: local-voice
-import type { VoicePreviewOptions, VoiceSource, VoiceThread } from "./voice-koala.js";
-import {
-  assertVoiceSourceAllowed,
-  summarizeThreadSpeech,
-  voicePlayback,
-  voicePreviewOptions,
-  voiceThreadId,
-  withVoiceThreadRequirement,
-} from "./voice-koala.js";
+import * as koalaVoice from "./voice-koala.js"; // KOALA: local-voice
 import { voiceLinkOf } from "./voice-model-connection.js";
 
 export interface VoiceDeps {
@@ -282,16 +273,16 @@ export async function includedVoice(
 export async function effectiveVoiceStatus(deps: VoiceDeps, actor: Actor, scope?: SettingsScope) {
   const cred = await findDefaultVoiceCredential(deps.prisma, actor, scope);
   // KOALA: local-voice
-  if (cred) return withVoiceThreadRequirement(toVoiceStatus(cred));
+  if (cred) return koalaVoice.withVoiceThreadRequirement(toVoiceStatus(cred));
   const included = await includedVoice(deps, actor, scope);
   // KOALA: local-voice
   if (!included || (!included.synthesize && !included.transcribe))
-    return withVoiceThreadRequirement(toVoiceStatus(null));
+    return koalaVoice.withVoiceThreadRequirement(toVoiceStatus(null));
   const status = toVoiceStatus({
     provider: included.deployment.provider,
     voiceId: included.deployment.voiceId,
   });
-  return withVoiceThreadRequirement({
+  return koalaVoice.withVoiceThreadRequirement({
     // KOALA: local-voice
     ...status,
     ready: status.ready && included.synthesize,
@@ -737,7 +728,7 @@ async function voicesOfSpeechModel(
 export async function prepareVoice(
   deps: VoiceDeps,
   actor: Actor,
-  input: VoicePreviewOptions & {
+  input: koalaVoice.VoicePreviewOptions & {
     // KOALA: local-voice
     text: string;
     voiceId?: string;
@@ -747,7 +738,7 @@ export async function prepareVoice(
   },
 ) {
   // KOALA: local-voice
-  const { target, preview } = await voicePlayback(deps.prisma, actor, input);
+  const { target, preview } = await koalaVoice.voicePlayback(deps.prisma, actor, input);
   try {
     await resolveVoiceTarget(deps, actor, target); // KOALA: local-voice
   } catch (error) {
@@ -767,14 +758,14 @@ async function spokenUtterances(
   deps: VoiceDeps,
   actor: Actor,
   // KOALA: local-voice
-  input: VoiceThread & { text: string; botId?: string; signal?: AbortSignal },
+  input: koalaVoice.VoiceThread & { text: string; botId?: string; signal?: AbortSignal },
 ): Promise<string[]> {
   const full = toUtterances(input.text);
   const summary = deps.speechSummary;
   if (!input.botId || !summary) return full;
   if (speakable(input.text).length <= summary.minChars) return full;
   // KOALA: local-voice
-  const spoken = await summarizeThreadSpeech(summary.summarize, actor, input.botId, input);
+  const spoken = await koalaVoice.summarizeForThread(summary.summarize, actor, input.botId, input);
   const utterances = spoken ? toUtterances(spoken) : [];
   return utterances.length > 0 ? utterances : full;
 }
@@ -783,8 +774,8 @@ export async function synthesizeVoice(
   deps: VoiceDeps,
   actor: Actor,
   // KOALA: local-voice
-  input: VoiceSource &
-    VoicePreviewOptions & {
+  input: koalaVoice.VoiceSource &
+    koalaVoice.VoicePreviewOptions & {
       text: string;
       voiceId?: string;
       botId?: string;
@@ -795,7 +786,7 @@ export async function synthesizeVoice(
 ) {
   input.signal?.throwIfAborted();
   // KOALA: local-voice
-  const playback = await voicePlayback(deps.prisma, actor, input);
+  const playback = await koalaVoice.voicePlayback(deps.prisma, actor, input);
   const target = await resolveVoiceTarget(deps, actor, playback.target);
   const text = playback.preview ? await playback.preview() : input.text.trim();
   if (!text) throw new ORPCError("BAD_REQUEST", { message: "Nothing to speak." });
@@ -836,7 +827,7 @@ export async function transcribeVoice(
   deps: VoiceDeps,
   actor: Actor,
   // KOALA: local-voice
-  input: VoiceSource & {
+  input: koalaVoice.VoiceSource & {
     audio: Uint8Array;
     mimeType: string;
     language?: string;
@@ -846,7 +837,7 @@ export async function transcribeVoice(
 ) {
   input.signal?.throwIfAborted();
   // KOALA: local-voice
-  await assertVoiceSourceAllowed(deps.prisma, actor, input);
+  await koalaVoice.assertVoiceSourceAllowed(deps.prisma, actor, input);
   const loaded = await loadDefaultVoiceCredential(
     deps,
     actor,
@@ -899,11 +890,11 @@ export async function transcribeInboundVoice(
   deps: VoiceDeps,
   owner: Pick<Actor, "userId" | "spaceId">,
   // KOALA: local-voice
-  input: VoiceThread & { audio: Uint8Array; mimeType: string; signal?: AbortSignal },
+  input: koalaVoice.VoiceThread & { audio: Uint8Array; mimeType: string; signal?: AbortSignal },
 ): Promise<string | null> {
   if (input.audio.byteLength > MAX_TRANSCRIBE_BYTES) return null;
   // KOALA: local-voice
-  await assertVoiceSourceAllowed(deps.prisma, owner, input);
+  await koalaVoice.assertVoiceSourceAllowed(deps.prisma, owner, input);
   const loaded = await loadDefaultVoiceCredential(
     deps,
     owner,
@@ -971,7 +962,7 @@ export function mountVoiceHttpRoutes(
       const clip = await runAsTenant(actor, () =>
         synthesizeVoice(deps, actor, {
           text: String((body as { text?: unknown }).text ?? ""),
-          ...voicePreviewOptions(body), // KOALA: local-voice
+          ...koalaVoice.voicePreviewOptions(body), // KOALA: local-voice
           callId: optionalString(body.callId)?.slice(0, 200),
           voiceId: optionalString((body as { voiceId?: unknown }).voiceId),
           botId: optionalString((body as { botId?: unknown }).botId),
@@ -1014,7 +1005,7 @@ export function mountVoiceHttpRoutes(
           mimeType: String((body as { mimeType?: unknown }).mimeType ?? "audio/webm"),
           language,
           // KOALA: local-voice
-          threadId: voiceThreadId(body.threadId),
+          threadId: koalaVoice.voiceThreadId(body.threadId),
           callId: optionalString(body.callId)?.slice(0, 200),
           signal: c.req.raw.signal,
         }),

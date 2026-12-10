@@ -5,10 +5,20 @@ import {
 } from "@rakazo/koala-brand/voice";
 import { desktopBridge } from "../platform/desktop.js";
 import { DesktopSpeechRecognition } from "./desktop-speech.js";
+import type { DictationMode } from "./dictation.js";
 
 export type LocalDictationOptions = {
   threadId?: string;
   localOnly?: () => Promise<boolean>;
+};
+
+export type DictationOptions = LocalDictationOptions & {
+  mode: DictationMode;
+  callId?: string;
+  transcribe?: boolean;
+  autoLanguage?: boolean;
+  endpointMs?: number;
+  onFinal: (text: string) => void;
 };
 
 export type LocalRecognitionConstructor<Recognition> = {
@@ -18,17 +28,17 @@ export type LocalRecognitionConstructor<Recognition> = {
 
 type LocalRecognition = { lang: string; processLocally?: boolean };
 
-export async function tryLocalDictation<Recognition extends LocalRecognition>(
-  localOnly: () => Promise<boolean>,
-  current: () => boolean,
+export function localDictation<Recognition extends LocalRecognition>(
   recognizer: () => LocalRecognitionConstructor<Recognition> | undefined,
   language: () => string,
-): Promise<Recognition | string | null | false> {
-  const required = await localOnly();
-  if (!current()) return null;
-  if (!required) return false;
-  const recognition = await localSpeechRecognition(recognizer(), language());
-  return recognition ?? localDictationUnavailable;
+) {
+  return async (localOnly: () => Promise<boolean>, current: () => boolean) => {
+    const required = await localOnly();
+    if (!current()) return null;
+    if (!required) return false;
+    const recognition = await localSpeechRecognition(recognizer(), language());
+    return recognition ?? localDictationUnavailable;
+  };
 }
 
 async function localSpeechRecognition<Recognition extends LocalRecognition>(

@@ -1,6 +1,6 @@
 import { supportedSpeechTag } from "@rakazo/core";
 import { Platform } from "react-native";
-import type { SpeechRecognizer } from "./dictation";
+import type { DictationGiveUp, SpeechRecognizer } from "./dictation";
 
 type OnDeviceRecognitionStatus = "ready" | "missing-language" | "unsupported";
 
@@ -8,6 +8,18 @@ export type LocalDictationOptions = {
   localOnly?: boolean;
   beforeLocalStart?: () => Promise<boolean>;
   onLocalUnavailable?: () => void;
+};
+
+export type DictationOptions = LocalDictationOptions & {
+  onInterim?: (text: string) => void;
+  onFinal: (text: string) => void;
+  onGiveUp?: (reason: DictationGiveUp) => void;
+  /** The microphone's loudness from 0 (silence) to 1, a few times a second. */
+  onLevel?: (level: number) => void;
+  signal?: AbortSignal;
+  lang?: string;
+  endpointMs?: number;
+  call?: boolean;
 };
 
 export type OnDeviceRecognizer = {

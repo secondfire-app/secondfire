@@ -31,7 +31,7 @@ import {
   Plug,
   Plus,
   Power,
-  ScrollText,
+  // KOALA: guests
   Server,
   Settings,
   Smartphone,
@@ -44,6 +44,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useSidebarUpdate } from "../../../components/DesktopUpdates";
 import { IconTooltip } from "../../../components/IconTooltip";
 import type { Organization } from "../../../lib/spaces/organizations";
+import { SkillsMenuItem } from "./skills-menu-item-koala"; // KOALA: guests
 
 type Props = {
   mini?: boolean;
@@ -233,18 +234,7 @@ export function SidebarFooter({
               <Trans>Settings</Trans>
             </Button>
             {/* KOALA: guests */}
-            {onSkills && (
-              <Button
-                variant="ghost"
-                size="lg"
-                className="w-full justify-start gap-2.5 font-normal"
-                onClick={onSkills}
-              >
-                <ScrollText className="text-muted-foreground" strokeWidth={1.75} />
-                <Trans>Skills</Trans>
-              </Button>
-            )}
-            {/* KOALA: guests */}
+            <SkillsMenuItem onClick={onSkills} />
             <Button
               variant="ghost"
               size="lg"
