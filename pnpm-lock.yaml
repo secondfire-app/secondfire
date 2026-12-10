@@ -1151,6 +1151,9 @@ importers:
       '@rakazo/db':
         specifier: workspace:*
         version: link:../db
+      '@rakazo/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@rakazo/logging':
         specifier: workspace:*
         version: link:../logging

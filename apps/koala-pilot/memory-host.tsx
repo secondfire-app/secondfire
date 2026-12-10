@@ -1,13 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-import type { Memory } from "./memory-page.js";
+import type { Memory, MemoryPageCopy } from "./memory-page.js";
 import { MemoryPage, memoryRequest } from "./memory-page.js";
 
 export default function MemoryHost({
   spaceId,
   watch,
+  copy,
 }: {
   spaceId: string;
+  copy: MemoryPageCopy;
   watch: (spaceId: string, refresh: () => void) => () => void;
 }) {
   const read = useQuery({
@@ -27,9 +29,10 @@ export default function MemoryHost({
     <MemoryPage
       data={read.data}
       pending={read.isPending}
-      failure={read.error?.message}
+      failure={copy.errorText(read.error) ?? read.error?.message}
       request={(path, method, value) => memoryRequest(spaceId, path, method, value)}
       refresh={refresh}
+      copy={copy}
     />
   );
 }

@@ -352,6 +352,10 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   integration_provider_configs: { skip: INSTALL },
   plugin_submissions: { skip: INSTALL },
   _prisma_migrations: { skip: INSTALL },
+  koala_organization_memory_connections: { skip: INSTALL, optional: true }, // KOALA: memory
+  koala_organization_memory_links: { skip: INSTALL, optional: true },
+  koala_arkbrain_bot_seeds: { skip: INSTALL, optional: true },
+  koala_restricted_memory_threads: { skip: INSTALL, optional: true },
   // Made by the migration runner only once it holds back a deferred migration.
   _deferred_migrations: { skip: INSTALL, optional: true },
 };

@@ -137,10 +137,6 @@
       "message": "Arkbrain HTTPS address",
       "translation": "Indirizzo HTTPS di Arkbrain"
     },
-    "I67aqm": {
-      "message": "Arkbrain is connected. Memory is read-only.",
-      "translation": "Arkbrain è collegato. La memoria è in sola lettura."
-    },
     "h-va4I": {
       "message": "Choose how to use Rakazo",
       "translation": "Scegli come usare Koala Team"
@@ -1180,6 +1176,78 @@
     "Q1QTmD": {
       "message": "The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again.",
       "translation": "L’account ha raggiunto il limite di computer. Passa un bot al computer di squadra o archivialo, poi riprova."
+    },
+    "Tgu9Oq": {
+      "message": "Ask your organization administrator to reissue your personal memory key.",
+      "translation": "Chiedi a chi amministra l’organizzazione di riemettere la tua chiave personale della memoria."
+    },
+    "skgTFO": {
+      "message": "Memory proposals need a shared group.",
+      "translation": "Le proposte di memoria richiedono un gruppo condiviso."
+    },
+    "3l9ls7": {
+      "message": "Your clearance does not allow this memory sensitivity level.",
+      "translation": "La tua autorizzazione non consente questo livello di sensibilità della memoria."
+    },
+    "BRb66G": {
+      "message": "Memory is moving. Wait for the transfer to finish.",
+      "translation": "La memoria è in trasferimento. Attendi che finisca."
+    },
+    "zyvUyw": {
+      "message": "Chat update",
+      "translation": "Aggiornamento della chat"
+    },
+    "aNCLm7": {
+      "message": "Open the chat to see the update.",
+      "translation": "Apri la chat per vedere l’aggiornamento."
+    },
+    "MGQJAy": {
+      "message": "At work",
+      "translation": "Al lavoro"
+    },
+    "t7YiJ6": {
+      "message": "Memory was not saved because it contains more sensitive information.",
+      "translation": "La memoria non è stata salvata perché contiene informazioni più sensibili."
+    },
+    "MQrBQL": {
+      "message": "This memory document exceeds the 64 KB limit.",
+      "translation": "Questo documento di memoria supera il limite di 64 KB."
+    },
+    "eTWi12": {
+      "message": "Some information was masked before saving.",
+      "translation": "Alcune informazioni sono state oscurate prima del salvataggio."
+    },
+    "OLIqdD": {
+      "message": "Saved, but unavailable to read.",
+      "translation": "Salvato, ma non disponibile in lettura."
+    },
+    "Rl0iTg": {
+      "message": "Sheets",
+      "translation": "Fogli"
+    },
+    "799JYI": {
+      "message": "Shared rules",
+      "translation": "Regole condivise"
+    },
+    "i1FCIq": {
+      "message": "To review",
+      "translation": "Da rivedere"
+    },
+    "Wt1Dfg": {
+      "message": "New sheet",
+      "translation": "Nuovo foglio"
+    },
+    "yBF5J5": {
+      "message": "New rule",
+      "translation": "Nuova regola"
+    },
+    "0caMy7": {
+      "message": "History",
+      "translation": "Cronologia"
+    },
+    "xeiujy": {
+      "message": "Text",
+      "translation": "Testo"
     }
   },
   "ja": {

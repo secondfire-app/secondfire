@@ -152,6 +152,7 @@ export {
   MemorySuggestionReviewedError,
   reviewMemorySuggestion,
 } from "./memory/memory-suggestions.js";
+export { RoutingMemoryStore } from "./memory/routing-memory-store.js"; // KOALA: memory
 export * from "./messaging/bot-messages.js";
 export * from "./messaging/chat-sdk-surface.js";
 export * from "./messaging/deployment-messaging-settings.js";
@@ -238,6 +239,7 @@ export * from "./providers/integration/digitalocean/digitalocean-connector.js";
 export * from "./providers/integration/pipedream/pipedream-connector.js";
 export * from "./providers/key/aws-kms/aws-kms-key-provider.js";
 export * from "./providers/mail/bot/index.js";
+export { organizationDocuments } from "./providers/memory/arkbrain/arkbrain-workspace-documents.js"; // KOALA: memory
 export {
   changeOrganizationMemory,
   organizationMemorySettings,

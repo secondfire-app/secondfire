@@ -12,6 +12,7 @@ import { withTransactionRetry } from "../database/transaction-retry.js";
 import { pageImageStorageKeys } from "../pages/page-images.js";
 import { cancelRunsInTransaction, conversationRunsWhere } from "../runs/cancel-runs.js";
 import { transientRunEventsWhere } from "../threads/events.js";
+import { redactRestrictedThreadPreviews } from "../threads/koala-thread-previews.js"; // KOALA: data-levels
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
 import {
   activeRunSelection,
@@ -286,11 +287,13 @@ async function attachNewestGroupMessage<T extends { thread: { id: string } | nul
   group: T,
 ) {
   if (!group.thread) return group;
-  const messages = await client.message.findMany({
+  // KOALA: data-levels
+  const newest = await client.message.findMany({
     where: { threadId: group.thread.id },
     orderBy: { seq: "desc" },
     take: 1,
   });
+  const messages = await redactRestrictedThreadPreviews(client, newest); // KOALA: data-levels
   return { ...group, thread: { ...group.thread, messages } };
 }
 

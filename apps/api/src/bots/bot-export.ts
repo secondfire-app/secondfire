@@ -28,6 +28,7 @@ import {
   runAsTenant,
   runGeneratorAsTenant,
 } from "@rakazo/db";
+import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels"; // KOALA: data-levels
 import type { Hono } from "hono";
 import * as z from "zod";
 import { zipStream } from "../account/account-export.js";
@@ -63,6 +64,7 @@ export async function exportBotManifest(
   { signal, maxFileBytes }: { signal?: AbortSignal; maxFileBytes?: number } = {},
 ): Promise<ExportManifest> {
   if (!bot.thread || !bot.computer) throw new IsolationError();
+  await assertPilotThreadExportAllowed(deps.prisma, actor, bot.thread.id); // KOALA: data-levels
   const homeKey = bot.computer.homeKey;
   const computerMode = parseComputerMode(bot.computer.scope);
   const where = { botId: bot.id, spaceId: actor.spaceId };
@@ -100,6 +102,7 @@ export async function exportBotManifest(
     })(),
     loadAllMessages(deps.prisma, bot.thread.id, EXPORT_MESSAGE_PAGE_SIZE),
   ]);
+  await assertPilotThreadExportAllowed(deps.prisma, actor, bot.thread.id); // KOALA: data-levels
   return {
     version: 1 as const,
     exportedAt: new Date().toISOString(),

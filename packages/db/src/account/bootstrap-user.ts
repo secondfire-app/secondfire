@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { organizationOwnsSpaceMemory } from "../bots/koala-memory-seed.js"; // KOALA: memory
 import type { PrismaClient } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 // KOALA: memory
@@ -6,7 +7,13 @@ import { newAccountMemoryContent } from "../spaces/space-memory-copy.js";
 
 type OrganizationClient = Pick<
   PrismaClient,
-  "organization" | "member" | "space" | "spaceMember" | "memoryDocument" | "notificationPreference"
+  | "organization"
+  | "member"
+  | "space"
+  | "spaceMember"
+  | "memoryDocument"
+  | "notificationPreference"
+  | "$queryRaw" // KOALA: memory
 >;
 
 function newId(): string {
@@ -72,7 +79,8 @@ export async function createOrganizationWithDefaultSpace(
   const hasMemory = await prisma.memoryDocument.findFirst({
     where: { spaceId: orgId, userId, scope: "user", path: "MEMORY.md" },
   });
-  if (!hasMemory) {
+  if (!hasMemory && !(await organizationOwnsSpaceMemory(prisma, orgId))) {
+    // KOALA: memory
     await prisma.memoryDocument
       .create({
         data: {

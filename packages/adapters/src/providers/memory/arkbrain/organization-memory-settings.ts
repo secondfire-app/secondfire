@@ -7,7 +7,6 @@ import {
   runAsSystem,
   withLease,
 } from "@rakazo/db";
-import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import {
   arkbrainClient,
   arkbrainKey,
@@ -158,19 +157,4 @@ export async function changeOrganizationMemory(
   });
 }
 
-export async function organizationMemoryVisible(prisma: MemoryDatabase, actor: Actor) {
-  if (!pilotEnabled() || !prisma.$queryRaw) return false;
-  const [row] = await runAsSystem(
-    "read organization memory visibility for a Space member",
-    () =>
-      prisma.$queryRaw<{ enabled: boolean }[]>`
-      SELECT EXISTS (
-        SELECT 1 FROM spaces s
-        JOIN koala_organization_memory_connections c ON c.organization_id = s."organizationId"
-        WHERE s.id = ${actor.spaceId} AND c.status = 'active'
-          AND koala_memory_role(s.id, ${actor.userId}) IN ('manager', 'member')
-      ) AS enabled
-    `,
-  );
-  return row?.enabled === true;
-}
+export { organizationMemoryPageVisible as organizationMemoryVisible } from "@rakazo/koala-pilot/memory/arkbrain-koala-memory";

@@ -7,7 +7,9 @@ import {
   SettingsSwitch,
 } from "../settings/settings-group";
 import { pilotRequest, usePilotRead } from "./api";
-import { PilotStatus, usePilotAction } from "./controls";
+import { usePilotAction } from "./controls";
+
+export { KoalaMemoryDocuments as KoalaConnectedMemory } from "./memory";
 
 export function KoalaOrganizationMemorySettings({ spaceId }: { spaceId: string }) {
   const { t } = useLingui();
@@ -74,18 +76,6 @@ export function KoalaOrganizationMemorySettings({ spaceId }: { spaceId: string }
           onPress={() => void change("rotate")}
         />
       )}
-    </SettingsGroup>
-  );
-}
-
-export function KoalaConnectedMemory({ space }: { space: string | null }) {
-  const { t } = useLingui();
-  const visible = usePilotRead<{ enabled: boolean }>(space, "organization-memory/visible");
-  if (!visible.data?.enabled)
-    return <PilotStatus pending={visible.isPending} error={visible.error} />;
-  return (
-    <SettingsGroup>
-      <SettingsRow title={t`Arkbrain is connected. Memory is read-only.`} />
     </SettingsGroup>
   );
 }

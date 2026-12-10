@@ -114,7 +114,7 @@ export function withMemoryTurnTools(
       }
       const citazione = access.onRead?.(
         source.level ?? "privato",
-        source.sourceVersion ? source.id : undefined,
+        "sourceVersion" in source && source.sourceVersion ? source.id : undefined,
       );
       await audit("koala.memory.open", "success");
       return {

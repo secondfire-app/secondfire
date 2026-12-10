@@ -4,13 +4,14 @@ import {
   parseRetryAfter,
   readResponseWithin,
 } from "@rakazo/core"; // KOALA: memory
+import { memoryResponseErrorCode } from "./koala-memory-http.js"; // KOALA: memory
 
 export const MAX_MEMORY_RESPONSE_BYTES = 1024 * 1024;
 
 export type MemoryHttpResult =
   | { ok: true; status: number; data: unknown }
   /** The server answered with a non-2xx status. */
-  | { ok: false; status: number; retryAfterMs?: number } // KOALA: memory
+  | { ok: false; status: number; retryAfterMs?: number; errorCode?: string } // KOALA: memory
   /** The request could not be sent or its reply could not be read; `read` says which. */
   | { ok: false; status?: undefined; read: boolean; error: unknown };
 
@@ -30,6 +31,7 @@ export async function memoryHttpRequest(options: {
   signal?: AbortSignal;
   /** Parse a successful reply as JSON; otherwise `data` is undefined. */
   readJson?: boolean;
+  readErrorCode?: boolean; // KOALA: memory
   /** Names the service in the too-large error. */
   service: string;
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
@@ -53,6 +55,11 @@ export async function memoryHttpRequest(options: {
     return { ok: false, read: false, error };
   }
   if (!response.ok || !options.readJson) {
+    // KOALA: memory
+    const errorCode =
+      !response.ok && options.readErrorCode
+        ? await memoryResponseErrorCode(response, signal)
+        : undefined;
     // Never wait for the stream to close, and never let its cleanup cost the result.
     cancelResponseBody(response);
     const retryAfterMs =
@@ -62,6 +69,7 @@ export async function memoryHttpRequest(options: {
       : {
           ok: false,
           status: response.status,
+          ...(errorCode && { errorCode }), // KOALA: memory
           ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
         }; // KOALA: memory
   }

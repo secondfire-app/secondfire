@@ -100,6 +100,11 @@ export {
   observeThreadChanges,
 } from "./threads/event-stream.js";
 export * from "./threads/events.js";
+export { callAnswerText, ringingCallForThread } from "./threads/koala-call-text.js"; // KOALA: data-levels
+export {
+  restrictedMemoryThreadIds,
+  unrestrictedMemoryThreadSql,
+} from "./threads/koala-thread-previews.js"; // KOALA: data-levels
 export * from "./threads/message-blocks.js";
 export * from "./threads/messages.js";
 export * from "./threads/thread-ask.js";

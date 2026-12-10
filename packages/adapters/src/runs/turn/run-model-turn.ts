@@ -16,6 +16,7 @@ import { saveTurnCheckpoint } from "../assembly/run-context.js";
 import {
   botEmailInstruction,
   currentTurnDataPrompt,
+  organizationMemoryUnavailablePrompt, // KOALA: memory
   runIdentityInstruction,
   userTurnInstructions,
 } from "../assembly/run-instructions.prompt.js";
@@ -121,6 +122,7 @@ function modelTurnRequest(
     emptyResponseText,
     groupReplyOptional,
     memoryDocuments,
+    memoryUnavailable, // KOALA: memory
     scratchpadContext,
     ticketContext,
     turnBlocks,
@@ -201,7 +203,11 @@ function modelTurnRequest(
         operationId: runId,
       });
     },
-    prompt: turnData ? `${prompt}\n\n${turnData}` : prompt,
+    prompt: memoryUnavailable // KOALA: memory
+      ? [prompt, turnData, organizationMemoryUnavailablePrompt].filter(Boolean).join("\n\n")
+      : turnData
+        ? `${prompt}\n\n${turnData}`
+        : prompt,
     ...(speakers &&
     (run.trigger === "user" || (run.trigger === "follow_up" && sourceMessage?.role === "user"))
       ? { promptSpeaker: personSpeaker(people, run.userId) }

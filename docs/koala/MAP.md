@@ -112,20 +112,36 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 
 ## `data-levels` — Data levels and approvals
 
-Members classify documents and can approve allowed deliveries, while Reserved material stays inside the company.
+Members classify documents and can approve allowed deliveries, while Reserved material stays inside the company. An Arkbrain level 3 result protects its thread across later turns. Chat notices, Live Activities and browser or desktop notifications use generic copy. Lists, group edits and run history omit snippets. Search omits message hits and external task results omit replies. Calls still ring and can be answered, with the reason and opening kept in the chat. Markdown and bot exports refuse Reserved histories. Account archives leave protected threads out.
 
 **Activation.** `KOALA_PILOT=1`, Levels and approvals page. Allowed delivery destinations are set with `KOALA_PILOT_DELIVERY_URLS`. Voice for Reserved threads follows [the local rule](#local-voice--voice-and-dictation).
 
 **Migrations.** `20270130020000_koala_data_levels`, `20270130030000_koala_approvals_and_keys` and `20270130100000_koala_document_level_insider`.
 
-**Tests.** `pnpm exec vitest run apps/web/src/pages/koala-workspace.test.tsx apps/api/src/meetings/meeting-koala.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts`. The [PostgreSQL product tests](#tests--product-tests) cover the constraints with the application login.
+**Tests.** `pnpm exec vitest run apps/web/src/pages/koala-workspace.test.tsx apps/api/src/meetings/meeting-koala.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts packages/db/src/threads/koala-thread-previews.test.ts`. On the [local trial database](LOCAL-DATABASE.md), run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/bots/koala-restricted-previews.postgres.test.ts` with the application login.
+
+For out-of-app notices, run `pnpm exec vitest run packages/adapters/src/runs/lifecycle/koala-work-activity.test.ts apps/api/src/threads/koala-thread-notice-event.test.ts apps/web/src/lib/platform/koala-browser-notice.test.ts`.
 
 **Decision.** Wiki `decisioni.md`, 9 December 2026, memory and Reserved. The model and its fallbacks must run on the company server to read Reserved data.
 
 ### Koala files
 
+- `apps/api/src/threads/koala-chat-export.test.ts`
+- `apps/api/src/threads/koala-thread-notice-event.ts`
+- `apps/api/src/threads/koala-thread-notice-event.test.ts`
+- `apps/api/src/bots/koala-restricted-previews.postgres.test.ts`
+- `apps/web/src/lib/platform/koala-browser-notice.ts`
+- `apps/web/src/lib/platform/koala-browser-notice.test.ts`
+- `packages/adapters/src/runs/lifecycle/koala-chat-notice.ts`
+- `packages/adapters/src/runs/lifecycle/koala-chat-notice.test.ts`
+- `packages/adapters/src/runs/lifecycle/koala-work-activity.ts`
+- `packages/adapters/src/runs/lifecycle/koala-work-activity.test.ts`
+- `packages/db/src/threads/koala-call-text.ts`
+- `packages/db/src/threads/koala-thread-previews.ts`
+- `packages/db/src/threads/koala-thread-previews.test.ts`
 - `apps/api/src/meetings/meeting-koala.test.ts`
 - `apps/koala-pilot/pages/levels.tsx`
+- `packages/adapters/src/messaging/koala-outbound-source.ts`
 - `packages/adapters/src/memory/koala-conversation-memory.test.ts`
 - `packages/adapters/src/runtime/context/koala-history-compaction.test.ts`
 - `packages/adapters/src/secrets/run-secret-redactions.ts`
@@ -138,6 +154,26 @@ Members classify documents and can approve allowed deliveries, while Reserved ma
 
 ### Upstream hooks
 
+- `apps/api/src/bots/bot-export.ts` — Refuses archives of bots with Reserved histories.
+- `apps/api/src/content/search.ts` — Excludes protected message and link hits before pagination.
+- `apps/api/src/routes/threads.ts` — Passes the actor to the Markdown export and marks protected message events for generic OS notices.
+- `apps/api/src/threads/chat-export.ts` — Checks the level before reading and after loading the history.
+- `apps/api/src/threads/runs.ts` — Suppresses activity snippets of protected threads.
+- `apps/web/src/lib/platform/browser-notifications.ts` — Uses generic copy for marked events on web and Electron.
+- `packages/adapters/src/calls/call-request.ts` — Keeps Reserved text out of the live incoming call feed and the answer response.
+- `packages/adapters/src/messaging/bot-messages.ts` — Keeps protected automatic peer replies and wait notices in their originating chat.
+- `packages/adapters/src/messaging/messaging-delivery.ts` — Blocks copying a protected reply into a channel's peer chats.
+- `packages/adapters/src/messaging/messaging-outbound-queue.ts` — Checks the source before sending queued chat replies to external messaging services.
+- `packages/adapters/src/runs/lifecycle/run-notifications.ts` — Protects notices before publishing to open apps and push providers.
+- `packages/adapters/src/runs/lifecycle/run-notifications.test.ts` — Keeps the database exports the notice guard uses.
+- `packages/adapters/src/runs/lifecycle/work-activity.ts` — Checks the thread marker after reading progress and before starting or updating the Live Activity.
+- `packages/adapters/src/tasks/public-task.ts` — Hides protected replies from the public API and webhook callbacks.
+- `packages/db/src/account/account-export.ts` — Skips protected threads and checks each message page again before export.
+- `packages/db/src/bots/bot-previews.ts` — Drops direct chat snippets while keeping recency.
+- `packages/db/src/bots/bot-repository.ts` — Keeps Reserved text out of the roster's incoming call.
+- `packages/db/src/index.ts` — Exposes the thread marker lookup and call text guards for server queries.
+- `packages/db/src/spaces/groups.ts` — Clears the newest-message preview in group details and edits.
+- `packages/db/src/threads/preview-messages.ts` — Suppresses protected snippets in group, bot and external conversation listings.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/api/src/bots/agent-import.ts` — Applies the computer choice on import and keeps the errors; checks secrets inside imported data.
 - `apps/api/src/meetings/meeting-routes.ts` — Checks the level before exporting a meeting transcript.
@@ -520,20 +556,22 @@ Whoever uses Koala sees their own brand and can save the theme and the agent app
 
 ## `memory` — Notes and memory
 
-Internal members use base notes. An organization owner can connect Arkbrain for read-only recall in the scope of each room.
+Internal members use base notes. An organization owner can connect Arkbrain for room-scoped recall and versioned memory documents.
 
-**Activation.** Base notes open from agent settings. The Arkbrain switch and administrator key rotation live in Organization settings under `KOALA_PILOT=1`. The Memory page appears to internal members when linked and shows the connection status. A pending directory update blocks recall for the affected space or member. The document store still uses base notes until document migration is available.
+**Activation.** Base notes open from agent settings. With `KOALA_PILOT=1`, the owner connects Arkbrain under Organization settings. The Memory page shows sheets, rules and proposals for internal members of a connected organization. A pending directory update blocks memory access for the affected member. A temporary outage leaves a notice in the turn and disables note writes.
 
-**Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory`, `20270130170000_koala_erasure_receipt_space_name`, `20270130190000_koala_organization_memory` and `20270130200000_koala_memory_sync_state`.
+**Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory`, `20270130170000_koala_erasure_receipt_space_name`, `20270130190000_koala_organization_memory`, `20270130200000_koala_memory_sync_state` and `20270130210000_koala_arkbrain_documents`.
 
-**Tests.** `pnpm exec vitest run packages/db/src/spaces/space-memory-copy.test.ts packages/koala-pilot/src/runtime.test.ts apps/web/src/pages/settings/memory-document-label.test.ts`. The [PostgreSQL product tests](#tests--product-tests) check base memory, guest filters and deletion on the way out.
+**Tests.** `pnpm exec vitest run packages/adapters/src/providers/memory/arkbrain packages/adapters/src/memory/memory-context.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts`. See [Local trial database](LOCAL-DATABASE.md) for the application login. Set `KOALA_TEST_ARKBRAIN_URL` and `KOALA_TEST_ARKBRAIN_KEY_FILE` for the Studio Acero integration.
 
-**Decision.** Wiki `decisioni.md`, 9 December 2026, "Koala Team memory: base like upstream, Arkbrain as external memory". The organization directory and read-only provider follow Arkbrain release 1a. The settings keep the name Arkbrain. All agents use external keys, capped at level 2. Step 4 must mark turns that read level 3 as Reserved before enabling the model-location calculation for recall. Local and enclave declarations require an OpenAI-compatible connection with its own address. Pause and deactivation retain keys and memberships. A paused space also clears its agents' grants because Arkbrain's group pause only protects the shared scope. Membership removal revokes the associated agents. Reconciliation records confirmed permissions and waits out HTTP 429 Retry-After before retrying.
+**Decision.** Wiki `decisioni.md`, 9 December 2026, “Koala Team memory: base like upstream, Arkbrain as external memory”. The organization directory uses Arkbrain 1a and the document store uses 1b. Current notes use level 1 with a level 1 ceiling. Private recommendations are proposed to the group using the private-room agent, and approval publishes them as separate bot notes. Sheets and rules are editable by the author or group manager. New bots stage an initial document for the directory worker to seed with the author's credential. The organization stores human credentials when Arkbrain issues them. Existing links without a human key ask for reissuance and refuse human document calls. Arkbrain validation errors and transfers in progress use stable codes and localized copy.
 
-**Arkbrain tests.** `pnpm exec vitest run packages/adapters/src/providers/memory/arkbrain`. See [Local trial database](LOCAL-DATABASE.md) for the application login and set `KOALA_TEST_ARKBRAIN_URL` and `KOALA_TEST_ARKBRAIN_KEY_FILE` for the local integration test.
+Only turns with explicitly local organization OpenAI-compatible connections for the main and all fallback models can use the local key. A level 3 response marks its thread Reserved before content is returned. The marker covers later turns, compaction and tool calls. Other agent keys are capped at level 2, or level 0 when a Space has model-level blocks. Pause and deactivation retain keys and memberships. Pausing also clears the agents' grants. Membership removal revokes the associated agents. Reconciliation respects HTTP 429 Retry-After.
 
 ### Koala files
 
+- `apps/web/src/pages/settings/koala-memory-feedback.test.tsx`
+- `packages/i18n/src/koala-memory-errors.ts`
 - `apps/koala-pilot/memory-host.tsx`
 - `apps/koala-pilot/memory-page.tsx`
 - `apps/web/src/pages/settings/memory-document-label.test.ts`
@@ -554,34 +592,59 @@ Internal members use base notes. An organization owner can connect Arkbrain for 
 - `packages/koala-pilot/migrations/20270130190000_koala_organization_memory/migration.sql`
 - `packages/koala-pilot/migrations/20270130200000_koala_memory_sync_state/migration.sql`
 
+- `apps/api/src/cli/space-transfer/koala-memory-transfer.ts`
+- `apps/api/src/routes/koala-memory-documents.ts`
+- `apps/mobile/components/koala/api.ts`
+- `apps/mobile/components/koala/memory.tsx`
+- `packages/adapters/src/memory/koala-memory-errors.ts`
+- `packages/adapters/src/memory/koala-memory-http.ts`
+- `packages/adapters/src/memory/koala-memory-tools.ts`
+- `packages/adapters/src/memory/koala-memory-tools.prompt.ts`
+- `packages/adapters/src/memory/routing-memory-store.ts`
+- `packages/db/src/bots/koala-memory-seed.ts`
+- `packages/koala-pilot/migrations/20270130210000_koala_arkbrain_documents/migration.sql`
+
 ### Upstream hooks
+
+- `apps/mobile/app/(settings)/memory.tsx` — Displays a localized recovery action if a personal key needs reissuing.
+- `apps/api/src/cli/space-transfer/transfer-export.ts` — Refuses transfers with connected organization memory.
+- `apps/api/src/cli/space-transfer/transfer-tables.ts` — Names the optional organization memory tables.
+- `apps/api/src/routes/memory.ts` — Routes note settings and the Markdown export through the organization store.
+- `apps/mobile/app/(settings)/memory-note.tsx` — Displays document write outcomes.
+- `packages/adapters/src/memory/memory-context.ts` — Reports temporary note unavailability to the turn.
+- `packages/adapters/src/memory/memory-suggestions.ts` — Directs organization proposals to Memory.
+- `packages/adapters/src/runs/assembly/run-instructions.prompt.ts` — Provides the live-turn notice for a memory outage.
+- `packages/adapters/src/runs/assembly/run-runtime.ts` — Supplies room-key document operations and verifies the actual model for Reserved threads.
+- `packages/adapters/src/runs/turn/run-model-turn.ts` — Adds the notice to the current message.
+- `packages/contracts/src/bots/bot-memory.ts` — Carries the document write flags to Settings.
+- `packages/db/src/bots/bot-repository.ts` — Stages the initial document in an organization with connected memory.
 
 - `apps/api/src/cli/space-transfer/space-transfer.postgres.test.ts` — Updates the transfer test with the Italian starter title.
 - `apps/mobile/app/(settings)/account.tsx` — Shows Guide, News and the pilot links; hides the notes entry when Memory is present.
 - `apps/web/src/pages/settings/SharedNotesSettings.tsx` — Distinguishes Archive from archived agents and translates the note titles.
 - `apps/web/src/pages/space/KnowledgeSection.tsx` — Translates Archive and archived agents as separate entries.
-- `packages/db/src/account/bootstrap-user.ts` — Initializes the new account's notes with the Italian starter text.
-- `packages/db/src/spaces/spaces.ts` — Initializes the space notes with the Italian starter text.
+- `packages/db/src/account/bootstrap-user.ts` — Skips base account notes when organization memory is connected.
+- `packages/db/src/spaces/spaces.ts` — Seeds the base Space notes only when organization memory is disconnected.
 
-- `apps/api/src/app.ts` — Starts the memory directory listener.
-- `apps/api/src/auth/request-session.ts` — Mounts organization memory settings.
+- `apps/api/src/app.ts` — Routes notes and starts the memory directory listener.
+- `apps/api/src/auth/request-session.ts` — Mounts organization memory settings and supplies document access.
 - `apps/api/src/routes/organization-model-connections.ts` — Seals the organization model location declaration.
 - `apps/api/src/routes/shared.ts` — Adds Memory to the current organization’s navigation when linked.
-- `apps/mobile/app/(settings)/koala-workspace.tsx` — Displays the linked memory status.
+- `apps/mobile/app/(settings)/koala-workspace.tsx` — Opens the connected Memory page.
 - `apps/mobile/app/(settings)/organization/index.tsx` — Mounts native organization memory settings.
-- `apps/web/src/pages/NavLinkPage.tsx` — Displays the linked memory status.
+- `apps/web/src/pages/NavLinkPage.tsx` — Opens the connected Memory page.
 - `apps/web/src/pages/settings/OrganizationSettingsPanel.tsx` — Mounts organization memory settings.
-- `apps/worker/src/index.ts` — Starts the memory directory listener.
+- `apps/worker/src/index.ts` — Routes notes and starts the memory directory listener.
 - `packages/adapter-kit/src/background-jobs.ts` — Registers the directory recovery task.
 - `packages/adapter-kit/src/background-jobs.test.ts` — Provides the new handler in the test fixture.
 - `packages/adapter-kit/src/memory.ts` — Declares room-scoped recall and read-only provider capabilities.
 - `packages/adapter-kit/src/types.ts` — Carries the verified model location and private member context.
 - `packages/adapters/src/index.ts` — Exports organization memory wiring.
-- `packages/adapters/src/memory/memory-http.ts` — Allows the directory HTTP verbs.
+- `packages/adapters/src/memory/memory-http.ts` — Allows the directory HTTP verbs and bounded document error codes.
 - `packages/adapters/src/memory/memory-provider-factory.ts` — Prefers the linked organization over per-space and account providers.
 - `packages/adapters/src/models/model-connect.ts` — Exports location serialization for managed model setup.
 - `packages/adapters/src/models/model-secret.ts` — Reads and seals an explicit model location.
-- `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Hides note tools when level blocks apply and disables semantic writes for read-only providers.
+- `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Hides note tools when level blocks apply or the note store is unavailable.
 - `packages/adapters/src/runs/assembly/run-assembly-history.ts` — Skips loading notes when their level is blocked.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Carries room and model information into recall.
 - `packages/adapters/src/runs/assembly/run-assembly.ts` — Verifies model selection and fallbacks before linked memory loads.
@@ -867,17 +930,18 @@ None.
 
 The list includes only upstream files that change. Brand images are new Koala files under `packages/koala-brand/assets/` and do not need an exception. JSON manifests and the lockfile need a diff check when a new base is merged.
 
-| File                                                                       | Feature for the count   | Reason                                                                                                                                                |
-| -------------------------------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/api/package.json`                                                    | `install`               | JSON has no comments. The server depends on the pilot package.                                                                                        |
-| `apps/mobile/package.json`                                                 | `distribution`          | JSON has no comments. Expo depends on the Koala brand and assets.                                                                                     |
-| `apps/web/package.json`                                                    | `install`               | JSON has no comments. Web depends on the Koala brand and pages.                                                                                       |
-| `infra/compose/docker-compose.standalone.yml`                              | `install`               | Generated from `docker-compose.images.yml` and the standalone overlay. The generator drops comments, so the markers stay in the source Compose files. |
-| `package.json`                                                             | `map`                   | JSON has no comments. It registers the map check and points translation extraction at the source template.                                            |
-| `packages/adapters/package.json`                                           | `install`               | JSON has no comments. It connects the adapters to the pilot checks.                                                                                   |
-| `packages/i18n/package.json`                                               | `bot-computer-defaults` | JSON has no comments. It exports the localized computer messages and the Koala catalog build tools.                                                   |
-| `packages/testkit/package.json`                                            | `tests`                 | JSON has no comments. It connects the product testkit to the pilot.                                                                                   |
-| `packages/ui-web/package.json`                                             | `brand`                 | JSON has no comments. It connects the shared web components to the brand.                                                                             |
-| `pnpm-lock.yaml`                                                           | `install`               | Lockfile regenerated by pnpm for the shared dependencies.                                                                                             |
-| `scripts/checks/no-unreferenced-exports.baseline.json`                     | `guests`                | The generated JSON baseline drops the tool-name type used by the guest restrictions.                                                                  |
-| `vitest.processes.json`                                                    | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |
+| File                                                   | Feature for the count   | Reason                                                                                                                                                |
+| ------------------------------------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/package.json`                                | `install`               | JSON has no comments. The server depends on the pilot package.                                                                                        |
+| `apps/mobile/package.json`                             | `distribution`          | JSON has no comments. Expo depends on the Koala brand and assets.                                                                                     |
+| `apps/web/package.json`                                | `install`               | JSON has no comments. Web depends on the Koala brand and pages.                                                                                       |
+| `infra/compose/docker-compose.standalone.yml`          | `install`               | Generated from `docker-compose.images.yml` and the standalone overlay. The generator drops comments, so the markers stay in the source Compose files. |
+| `package.json`                                         | `map`                   | JSON has no comments. It registers the map check and points translation extraction at the source template.                                            |
+| `packages/adapters/package.json`                       | `install`               | JSON has no comments. It connects adapters to the pilot checks and the notice catalog.                                                                |
+| `packages/koala-pilot/package.json`                    | `memory`                | JSON has no comments. It exports the organization document access and the Reserved marker.                                                            |
+| `packages/i18n/package.json`                           | `bot-computer-defaults` | JSON has no comments. It exports the localized computer messages and the Koala catalog build tools.                                                   |
+| `packages/testkit/package.json`                        | `tests`                 | JSON has no comments. It connects the product testkit to the pilot.                                                                                   |
+| `packages/ui-web/package.json`                         | `brand`                 | JSON has no comments. It connects the shared web components to the brand.                                                                             |
+| `pnpm-lock.yaml`                                       | `install`               | Lockfile regenerated by pnpm for the shared dependencies.                                                                                             |
+| `scripts/checks/no-unreferenced-exports.baseline.json` | `guests`                | The generated JSON baseline drops the tool-name type used by the guest restrictions.                                                                  |
+| `vitest.processes.json`                                | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |

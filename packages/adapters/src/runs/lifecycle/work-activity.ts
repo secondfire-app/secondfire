@@ -12,6 +12,7 @@ import { runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { credentialDigest } from "../../secrets/credential-digest.js";
 import { EncryptedSecretStore } from "../../secrets/secrets.js";
+import { koalaWorkActivityRows } from "./koala-work-activity.js"; // KOALA: data-levels
 
 /** One bot at work, as a row on the card. Opens its chat when tapped. */
 export type WorkActivityRow = {
@@ -538,7 +539,9 @@ export class WorkActivities {
     const ordered = [...waiting, ...shown.filter((run) => !isRunWaitingOnUser(run.status))];
     const rows = await Promise.all(
       ordered.slice(0, WORK_ACTIVITY_ROWS).map(
-        async (run): Promise<WorkActivityRow> => ({
+        async (run): Promise<WorkActivityRow & { threadId: string }> => ({
+          // KOALA: data-levels
+          threadId: run.threadId,
           status: isRunWaitingOnUser(run.status) ? "waiting" : "working",
           title: displayName(run.bot.name, "Bot"),
           line: isRunWaitingOnUser(run.status) ? "" : await this.latestStep(run.id),
@@ -547,8 +550,9 @@ export class WorkActivities {
         }),
       ),
     );
+    const noticeRows = await koalaWorkActivityRows(this.prisma, userId, rows); // KOALA: data-levels
     return {
-      state: { count: shown.length, waiting: waiting.length, rows },
+      state: { count: shown.length, waiting: waiting.length, rows: noticeRows }, // KOALA: data-levels
       ...(started.length
         ? { since: new Date(Math.min(...started)), newest: new Date(Math.max(...started)) }
         : {}),

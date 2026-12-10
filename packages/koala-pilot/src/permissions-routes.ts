@@ -24,6 +24,7 @@ import {
 import { approveDelivery, deliveryChoices, requestDelivery } from "./deliveries.js";
 import type { JohnnyEvents } from "./johnny/cases.js";
 import { mountJohnny } from "./johnny/routes.js";
+import type { OrganizationMemoryResolver } from "./memory/arkbrain-koala-memory.js";
 import { mountPilotMemory } from "./memory/memory-routes.js";
 import { mountPilotModelGrants } from "./model-grants.js";
 import { mountPilotNews } from "./news.js";
@@ -44,6 +45,7 @@ type Dependencies = {
   prisma: PrismaClient;
   artifacts: ArtifactStore;
   runtime: AgentRuntime;
+  organizationDocuments?: OrganizationMemoryResolver;
   origin: string;
   sessionActor: (request: Request) => Promise<PilotActor | null>;
   sessionUser: (request: Request) => Promise<{ id: string; name: string } | null>;

@@ -1,6 +1,11 @@
-import type { AgentRunRequest, SemanticMemoryProvider } from "@rakazo/adapter-kit";
+import type {
+  AgentRunModel,
+  AgentRunRequest,
+  SecretStore,
+  SemanticMemoryProvider,
+} from "@rakazo/adapter-kit";
+import type { PrismaClient } from "@rakazo/db";
 import { appliedModelRole, runAsSystem } from "@rakazo/db";
-import { gatewayRouteLocation } from "@rakazo/koala-pilot/runtime";
 import type { ModelLocation } from "../../models/koala-model-location.js";
 import { selectedOrganizationModelConnection } from "../../models/model-roles.js";
 import { parseModelSecret } from "../../models/model-secret.js";
@@ -32,6 +37,24 @@ function organizationMemoryProvider(provider?: SemanticMemoryProvider | null) {
   return provider?.describe().capabilities.privateMemberScope === true;
 }
 
+export async function memoryModelLocation(
+  deps: { prisma: PrismaClient; secretStore: Pick<SecretStore, "load"> },
+  actor: { spaceId: string; userId: string },
+  model: Pick<AgentRunModel, "id" | "provider" | "connectionId">,
+): Promise<ModelLocation> {
+  if (!model.connectionId) return "external";
+  const row = await selectedOrganizationModelConnection(
+    deps.prisma,
+    actor,
+    model.connectionId,
+    model.provider,
+    model.id,
+  );
+  if (!row) return "external";
+  const secret = parseModelSecret(await deps.secretStore.load(row.ciphertext, row.secretId));
+  return secret.kind === "openai_compatible" ? (secret.modelLocation ?? "external") : "external";
+}
+
 async function prepareOrganizationMemoryTurn(
   hold: RunHold,
   parts: Omit<Parameters<typeof loadModelFallbacks>[1], "capabilities"> & { saved: SavedTurn },
@@ -45,26 +68,15 @@ async function prepareOrganizationMemoryTurn(
     capabilities: { mainRunModel },
   });
 
-  async function location(
-    provider: string,
-    modelId: string,
-    connectionId?: string,
-  ): Promise<ModelLocation> {
-    if (!connectionId) return provider === "local" ? gatewayRouteLocation(modelId) : "external";
-    const row = await selectedOrganizationModelConnection(
-      deps.prisma,
-      run,
-      connectionId,
-      provider,
-      modelId,
-    );
-    if (!row) return "external";
-    const secret = parseModelSecret(await deps.secretStore.load(row.ciphertext, row.secretId));
-    return secret.kind === "openai_compatible" ? (secret.modelLocation ?? "external") : "external";
-  }
+  const location = (provider: string, id: string, connectionId?: string) =>
+    memoryModelLocation(deps, run, { provider, id, connectionId });
 
   let modelLocation = organizationMemoryAgentLocation(
-    reservedMemoryRecallEnabled
+    reservedMemoryRecallEnabled &&
+      (run.trigger === "user" || run.trigger === "follow_up") &&
+      !records.nonOwnerChatRun &&
+      !records.channelId &&
+      !records.conversationThread.externalConversationId
       ? await memoryTurnLocation({
           main: () => location(mainRunModel.provider, mainRunModel.id, mainRunModel.connectionId),
           pinnedComputer: saved.pinnedTurnModels?.computer,
@@ -102,20 +114,17 @@ const organizationMemoryNoteTools = [
   "delete_shared_memory",
   "read_memory_archive",
   "suggest_team_learning",
+  "save_memory",
 ];
 
 export function organizationMemoryDisabledTools(
   disabled: readonly string[] | undefined,
-  connected: Pick<ConnectedRun, "memoryTurn" | "semanticMemory">,
+  connected: Pick<ConnectedRun, "memoryTurn">,
+  unavailable?: boolean,
 ) {
-  const hideNotes = connected.memoryTurn?.hideNotes;
-  const readOnly = connected.semanticMemory?.describe().capabilities.readOnly;
-  if (!hideNotes && !readOnly) return disabled;
-  return [
-    ...(disabled ?? []),
-    ...(hideNotes ? organizationMemoryNoteTools : []),
-    ...(readOnly ? ["save_memory"] : []),
-  ];
+  const hideNotes = unavailable || connected.memoryTurn?.hideNotes;
+  if (!hideNotes) return disabled;
+  return [...(disabled ?? []), ...organizationMemoryNoteTools];
 }
 
 export async function startOrganizationMemoryModel(

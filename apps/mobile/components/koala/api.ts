@@ -44,6 +44,12 @@ export async function pilotRequest<T>(
   );
   if (response.status === 204) return undefined as T;
   if (!response.ok || body === null) {
+    if (path === "memory" || path.startsWith("memory/")) {
+      const problem = body as { code?: string; error?: string } | null;
+      throw Object.assign(new Error(problem?.error ?? "Memory is temporarily unavailable."), {
+        code: problem?.code,
+      });
+    }
     if (response.status === 403 || response.status === 404)
       throw new Error("Operazione non disponibile.");
     throw new Error("Richiesta non riuscita.");

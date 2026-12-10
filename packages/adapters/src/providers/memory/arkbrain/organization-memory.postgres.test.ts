@@ -1,10 +1,28 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { createDb, runAsSystem, runAsTenant } from "@rakazo/db";
+import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
+import { createDb, createRepos, runAsSystem, runAsTenant } from "@rakazo/db";
+import {
+  assertPilotThreadExportAllowed,
+  pilotRunHasRestrictedData,
+  pilotRuntimeWithPermissions,
+} from "@rakazo/koala-pilot/data-levels";
+import {
+  createKoalaEntry,
+  listKoalaEntries,
+  reviewDuplicates,
+} from "@rakazo/koala-pilot/memory/arkbrain-koala-memory";
 import { expect, it, vi } from "vitest";
+import { loadAgentMemory } from "../../../memory/memory-context.js";
+import { stampMemoryEntry } from "../../../memory/memory-expiry.js";
 import { SpaceMemoryProviderResolver } from "../../../memory/memory-provider-factory.js";
 import { PostgresRealtimeFanout } from "../../../notifications/realtime.js";
+import type { ExecutorDeps } from "../../../runs/executor/executor-deps.js";
+import { notifyRun } from "../../../runs/lifecycle/run-notifications.js";
 import { EncryptedSecretStore } from "../../../secrets/secrets.js";
+import { ArkbrainMemoryStore } from "./arkbrain-memory-store.js";
+import { organizationDocuments } from "./arkbrain-workspace-documents.js";
+import { spaceMemoryConnection } from "./organization-memory.js";
 import {
   changeOrganizationMemory,
   organizationMemorySettings,
@@ -130,23 +148,30 @@ it.skipIf(!enabled || !url || !keyFile)(
             }[]
           >`
             SELECT space_id, user_id, kind, remote_id, secret_id
-            FROM koala_organization_memory_links WHERE organization_id = ${org} AND secret_id IS NOT NULL
+            FROM koala_organization_memory_links WHERE organization_id = ${org} AND secret_id IS NOT NULL AND kind LIKE '%:%'
             ORDER BY space_id, user_id, kind
           `,
         );
       const originalAgents = await agentLinks();
-      expect(originalAgents).toHaveLength(5);
-      expect(originalAgents.every((agent) => agent.kind.endsWith(":external"))).toBe(true);
+      expect(originalAgents).toHaveLength(10);
+      expect(new Set(originalAgents.map((agent) => agent.kind.split(":")[1]))).toEqual(
+        new Set(["external", "local"]),
+      );
       await expect(
         directory(
           () => prisma.$queryRaw`
         SELECT DISTINCT applied_state->>'model_location' AS location,
           (applied_state->>'max_sensitivity')::int AS clearance
         FROM koala_organization_memory_links
-        WHERE organization_id = ${org} AND secret_id IS NOT NULL
+        WHERE organization_id = ${org} AND secret_id IS NOT NULL AND kind LIKE '%:%'
       `,
         ),
-      ).resolves.toEqual([{ location: "external", clearance: 2 }]);
+      ).resolves.toEqual(
+        expect.arrayContaining([
+          { location: "external", clearance: 2 },
+          { location: "local", clearance: null },
+        ]),
+      );
       await expect(
         provider.recall(search, { ...context, modelLocation: "local" }),
       ).resolves.toMatchObject({ ok: true });
@@ -160,6 +185,374 @@ it.skipIf(!enabled || !url || !keyFile)(
       expect(
         (await fetch(`${url}/mcp`, { headers: { authorization: `Bearer ${key}` } })).status,
       ).toBe(403);
+
+      const ownerContext = { ...context, userId: nora };
+      const bot = await runAsTenant(owner, () =>
+        createRepos(prisma).createBot(
+          { ...owner, email: "nora@example.test", isDeploymentOwner: false },
+          { name: "Cedro", description: "", instructions: "", notifyOnFinish: false },
+        ),
+      );
+      await syncOrganizationMemory(deps, org);
+      const connection = (await spaceMemoryConnection(prisma, office))!;
+      const notes = new ArkbrainMemoryStore(prisma, secrets, connection);
+      const [person] = await directory(
+        () => prisma.$queryRaw<{ secret_id: string }[]>`
+        SELECT secret_id FROM koala_organization_memory_links
+        WHERE organization_id = ${org} AND user_id = ${ada} AND kind = 'person'
+      `,
+      );
+      expect(person?.secret_id).toBeTruthy();
+      const setPersonKey = (id: string | null) =>
+        directory(
+          () => prisma.$executeRaw`
+        UPDATE koala_organization_memory_links SET secret_id = ${id}
+        WHERE organization_id = ${org} AND user_id = ${ada} AND kind = 'person'
+      `,
+        );
+      await setPersonKey(null);
+      try {
+        await expect(notes.read({ scope: "user" }, context)).rejects.toMatchObject({
+          kind: "UNPROCESSABLE_CONTENT",
+          code: "MEMORY_PERSON_KEY_REQUIRED",
+        });
+      } finally {
+        await setPersonKey(person!.secret_id);
+      }
+      const index = { scope: "bot" as const, botId: bot.id, path: "MEMORY.md" };
+      const [seed] = (await notes.read(index, context)).documents;
+      expect(seed?.content).toContain("Cedro");
+      await expect(
+        directory(() => prisma.memoryDocument.count({ where: { botId: bot.id } })),
+      ).resolves.toBe(0);
+      await notes.commit(
+        { ...index, content: "Remember the PDF checklist.", expectedRevision: seed!.revision },
+        context,
+      );
+      const [updated] = (await notes.read(index, ownerContext)).documents;
+      expect(updated?.content).toBe("Remember the PDF checklist.");
+      await expect(
+        notes.commit({ ...index, content: "x".repeat(65_537) }, context),
+      ).rejects.toMatchObject({
+        code: "MEMORY_DOCUMENT_TOO_LARGE",
+      });
+      await expect(
+        notes.commit(
+          { ...index, path: "redacted.md", content: "Password: invented-secret-839105" },
+          context,
+        ),
+      ).resolves.toMatchObject({ masked: true, content: "[redacted]" });
+      // The local fixture classifier raises this sentence above the note ceiling.
+      await expect(
+        notes.commit({ ...index, content: "La quercia è lontana." }, context),
+      ).rejects.toMatchObject({
+        kind: "UNPROCESSABLE_CONTENT",
+        code: "MEMORY_SENSITIVITY_RAISED",
+      });
+      expect((await notes.read(index, context)).documents[0]?.revision).toBe(updated?.revision);
+
+      const documents = organizationDocuments(prisma, secrets);
+      const now = {
+        spaceId: office,
+        userId: ada,
+        botId: bot.id,
+        threadId: bot.threadId,
+        status: "running",
+      };
+      const run = await directory(async () => {
+        const task = await prisma.task.create({
+          data: { ...now, prompt: "Read the Acero files." },
+        });
+        return prisma.run.create({ data: { ...now, taskId: task.id, trigger: "user" } });
+      });
+      const agent = { ...context, runId: run.id, threadId: run.threadId };
+      await notes.commit(
+        {
+          ...index,
+          content: stampMemoryEntry("Archive the old Acero checklist.", "2026-12-01", "2026-12-02"),
+        },
+        agent,
+      );
+      await expect(
+        loadAgentMemory(notes, bot.id, agent, { today: "2026-12-03" }),
+      ).resolves.toMatchObject({ hasArchive: true });
+      expect(
+        (await notes.read({ ...index, path: "ARCHIVE.md" }, agent)).documents[0]?.content,
+      ).toContain("old Acero checklist");
+      const draft = await notes.propose(bot.id, "Use PDF for Acero invoices.", {
+        ...agent,
+        privateMemberUserId: ada,
+      });
+      await documents(
+        ownerContext,
+        async (store) => {
+          const review = (await listKoalaEntries(store, office)).find(({ id }) => id === draft.id);
+          expect(review).toMatchObject({ state: "review", body: "Use PDF for Acero invoices." });
+          await store.write(
+            `${draft.id}/revisions/${review!.revision}/approve`,
+            { expected_revision: review!.revision },
+            "POST",
+          );
+        },
+        true,
+      );
+      expect(
+        (await notes.read({ scope: "bot", botId: bot.id }, context)).documents.map(
+          ({ content }) => content,
+        ),
+      ).toContain("Use PDF for Acero invoices.");
+      const rule = await documents(ownerContext, (store) =>
+        createKoalaEntry(store, office, {
+          kind: "rule",
+          title: "PDF invoices",
+          body: "Send Acero invoices in PDF.",
+        }),
+      );
+      await expect(
+        documents(
+          context,
+          (store) =>
+            store.write(rule!.value.id, {
+              body: "Send Acero invoices in Word.",
+              expected_revision: rule!.value.revision,
+            }),
+          true,
+        ),
+      ).rejects.toMatchObject({ kind: "FORBIDDEN" });
+      const sheet = {
+        kind: "sheet" as const,
+        title: "Acero invoice sheet",
+        body: "A PDF template for Acero.",
+      };
+      const savedSheet = await documents(
+        context,
+        (store) => createKoalaEntry(store, office, sheet, "writer-test"),
+        true,
+      );
+      await expect(
+        documents(context, (store) => createKoalaEntry(store, office, sheet, "writer-test"), true),
+      ).resolves.toEqual(savedSheet);
+      await expect(
+        documents(
+          context,
+          (store) =>
+            createKoalaEntry(
+              store,
+              office,
+              { ...sheet, body: "A different template." },
+              "writer-test",
+            ),
+          true,
+        ),
+      ).rejects.toMatchObject({ kind: "CONFLICT" });
+      await documents(
+        context,
+        (store) =>
+          createKoalaEntry(store, office, {
+            kind: "rule",
+            title: "Ada's format",
+            body: "Use Word for Ada.",
+            exceptionOf: rule!.value.id,
+          }),
+        true,
+      );
+
+      await documents(
+        context,
+        async (store) => {
+          const [sheet] = await store.history(savedSheet!.value.id);
+          const changed = await store.write(sheet!.id, {
+            body: "Second Acero template.",
+            title: sheet!.title,
+            labels: sheet!.labels,
+            metadata: sheet!.metadata,
+            expected_revision: sheet!.revision,
+          });
+          expect((await store.history(sheet!.id)).map(({ revision }) => revision)).toEqual([2, 1]);
+          await store.write(
+            `${sheet!.id}/restore`,
+            { revision: sheet!.revision, expected_revision: changed.revision },
+            "POST",
+          );
+          expect((await store.get(sheet!.id))?.body).toBe("A PDF template for Acero.");
+        },
+        true,
+      );
+      await documents(
+        ownerContext,
+        async (store) => {
+          for (const [title, body] of [
+            ["Acero locker", "Password: invented-secret-839105"],
+            ["Acero cabinet", "Password: invented-secret-639104"],
+          ] as const) {
+            await expect(
+              createKoalaEntry(store, office, { kind: "sheet", title, body }),
+            ).resolves.toMatchObject({ masked: true });
+          }
+          await expect(reviewDuplicates(store, office)).resolves.toEqual({ review: 1 });
+        },
+        true,
+      );
+      await expect(
+        documents(
+          ownerContext,
+          (store) =>
+            store.write("", {
+              scope_id: store.personScope,
+              path: "review.md",
+              title: "Test",
+              body: "Memory",
+              audience: "person",
+              state: "review",
+            }),
+          true,
+        ),
+      ).rejects.toMatchObject({
+        kind: "UNPROCESSABLE_CONTENT",
+        code: "MEMORY_REVIEW_REQUIRES_GROUP",
+      });
+
+      const restricted = await documents(ownerContext, (store) =>
+        store.write("", {
+          scope_id: store.groupScope,
+          space_id: store.remoteSpaceId,
+          audience: "team",
+          labels: ["koala-sheet"],
+          metadata: { spaceId: office },
+          sensitivity: 3,
+          title: "Restricted Acero billing",
+          path: "acero-billing.md",
+          body: "Acero restricted billing.",
+        }),
+      );
+      await expect(documents(agent, (store) => store.get(restricted!.value.id))).resolves.toEqual({
+        value: undefined,
+      });
+      await expect(
+        documents({ ...agent, modelLocation: "local" }, (store) =>
+          store.search("Acero billing", "koala-sheet"),
+        ),
+      ).resolves.toMatchObject({
+        value: expect.arrayContaining([
+          expect.objectContaining({ id: restricted!.value.id, sensitivity: 3 }),
+        ]),
+      });
+      await expect(
+        runAsTenant(member, () => pilotRunHasRestrictedData(prisma, { threadId: run.threadId })),
+      ).resolves.toBe(true);
+      await expect(
+        assertPilotThreadExportAllowed(prisma, member, run.threadId),
+      ).rejects.toMatchObject({ kind: "FORBIDDEN" });
+      const sampleReply = "Invented Acero detail from a later turn.";
+      const laterRun = await directory(async () => {
+        await prisma.bot.update({ where: { id: bot.id }, data: { notifyOnFinish: true } });
+        const later = await prisma.run.create({
+          data: { ...now, taskId: run.taskId, trigger: "user", status: "completed" },
+        });
+        await prisma.message.create({
+          data: {
+            threadId: run.threadId,
+            seq: 1,
+            role: "bot",
+            botId: bot.id,
+            runId: later.id,
+            blocks: [{ kind: "text", text: sampleReply }],
+          },
+        });
+        return later;
+      });
+      const adaActor = { ...member, email: `${ada}@example.test`, isDeploymentOwner: false };
+      const roster = await runAsTenant(member, () => createRepos(prisma).listBots(adaActor));
+      expect(roster.find(({ id }) => id === bot.id)).toMatchObject({ preview: "" });
+      const publishChatAlert = vi.fn(
+        async (_userId: string, _alert: { body: string }) => undefined,
+      );
+      const send = vi.fn(
+        async (_notice: { body: string }, _context: { userId: string }) => undefined,
+      );
+      await runAsTenant(member, () =>
+        notifyRun(
+          {
+            prisma,
+            events: { publishChatAlert },
+            notifications: { send },
+          } as unknown as ExecutorDeps,
+          laterRun,
+          {
+            kind: "completion",
+            title: "Cedro finished",
+            body: sampleReply,
+            botId: bot.id,
+            runId: laterRun.id,
+            threadId: laterRun.threadId,
+          },
+        ),
+      );
+      const genericBody = "Open the chat to see the update.";
+      expect(publishChatAlert.mock.calls.map(([id]) => id)).toEqual(
+        expect.arrayContaining([nora, ada]),
+      );
+      expect(send.mock.calls.map(([, { userId }]) => userId)).toEqual(
+        expect.arrayContaining([nora, ada]),
+      );
+      for (const [, alert] of publishChatAlert.mock.calls) expect(alert.body).toBe(genericBody);
+      for (const [notice] of send.mock.calls) expect(notice.body).toBe(genericBody);
+      let reachedModel = false;
+      const runtime: AgentRuntime = {
+        describe: () => ({
+          id: "stub",
+          contractVersion: "1",
+          adapterVersion: "1",
+          capabilities: { streaming: true, compaction: true, tools: true, scripted: true },
+        }),
+        abort: async () => {},
+        async *run() {
+          reachedModel = true;
+          yield { type: "text" as const, text: "Ready." };
+        },
+      };
+      const guarded = pilotRuntimeWithPermissions(prisma, runtime, undefined, {
+        documents,
+        permitRestrictedModel: async (_person, model) =>
+          model.connectionId === "org:cedro-test-local",
+      });
+      const request: AgentRunRequest = {
+        botId: bot.id,
+        threadId: run.threadId,
+        runId: run.id,
+        prompt: "Next Studio Acero turn",
+        instructions: "",
+        history: [],
+        tools: [],
+        model: { provider: "openai", id: "cedro" },
+      };
+      await expect(
+        guarded.run(request, agent)[Symbol.asyncIterator]().next(),
+      ).rejects.toMatchObject({ kind: "FORBIDDEN" });
+      expect(reachedModel).toBe(false);
+      await expect(
+        guarded
+          .run(
+            {
+              ...request,
+              model: { ...request.model, connectionId: "org:cedro-test-local" },
+            },
+            { ...agent, modelLocation: "local" },
+          )
+          [Symbol.asyncIterator]()
+          .next(),
+      ).resolves.toMatchObject({ value: { type: "text", text: "Ready." } });
+      expect(reachedModel).toBe(true);
+      const unavailableFetch = globalThis.fetch;
+      vi.stubGlobal("fetch", () => Promise.resolve(new Response(null, { status: 429 })));
+      try {
+        await expect(loadAgentMemory(notes, bot.id, agent)).resolves.toMatchObject({
+          unavailable: true,
+          documents: [],
+        });
+      } finally {
+        vi.stubGlobal("fetch", unavailableFetch);
+      }
 
       // Rollback leaves both the previous access decision and job schedule intact.
       await expect(
@@ -298,7 +691,7 @@ it.skipIf(!enabled || !url || !keyFile)(
         .toHaveLength(1);
       await expect(
         provider.recall(search, { ...context, modelLocation: "local" }),
-      ).resolves.toMatchObject({ ok: false });
+      ).resolves.toMatchObject({ ok: true });
       await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: false });
       await runAsTenant(
         owner,

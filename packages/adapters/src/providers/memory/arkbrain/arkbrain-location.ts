@@ -3,11 +3,10 @@ import type { ModelRoleChoice } from "@rakazo/contracts";
 import { modelRoleConnectionId } from "@rakazo/contracts";
 import type { ModelLocation } from "../../../models/koala-model-location.js";
 
-// Step 4 must mark turns that read level 3 as Reserved before those turns can use local keys.
-export const reservedMemoryRecallEnabled = false;
+export const reservedMemoryRecallEnabled = true;
 
 export function organizationMemoryAgentLocation(location?: ModelLocation): ModelLocation {
-  return reservedMemoryRecallEnabled ? (location ?? "external") : "external";
+  return location === "local" ? "local" : "external";
 }
 
 export async function memoryTurnLocation(input: {

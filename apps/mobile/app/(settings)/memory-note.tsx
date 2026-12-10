@@ -3,6 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { MemoryDocument } from "@rakazo/contracts";
 import { isDeletableMemoryDocument } from "@rakazo/contracts";
 import { fetchFresh } from "@rakazo/core/query";
+import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // KOALA: memory
 import { useLocalSearchParams, usePreventRemove, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput } from "react-native";
@@ -95,6 +96,16 @@ export default function MemoryNoteScreen() {
     onSaved: (outcome) => {
       if (outcome.kind === "saved") {
         setNote(outcome.note);
+        if (outcome.note.masked || outcome.note.readable === false) {
+          // KOALA: memory
+          setDraft(outcome.note.content);
+          Alert.alert(
+            outcome.note.readable === false
+              ? t`Saved, but unavailable to read.`
+              : t`Some information was masked before saving.`,
+          );
+          return;
+        }
         setClosing(true);
       } else if (!outcome.latest) setGone(true);
       else offerLatest(outcome.latest);
@@ -113,13 +124,15 @@ export default function MemoryNoteScreen() {
   const busy = saving.pending || removal.pending;
   const loadFailed = Boolean(listQuery.error) && !listQuery.isFetching && !note && !gone;
   const state = gone ? "gone" : note ? "ready" : loadFailed ? "failed" : "loading";
-  const error = loadFailed
-    ? errorText(listQuery.error, t`Could not load memory`)
-    : saving.error
-      ? errorText(saving.error, t`Could not save`)
-      : removal.error
-        ? errorText(removal.error, t`Could not delete note`)
-        : null;
+  const error =
+    koalaMemoryErrorText(saving.error ?? removal.error ?? listQuery.error) ?? // KOALA: memory
+    (loadFailed
+      ? errorText(listQuery.error, t`Could not load memory`)
+      : saving.error
+        ? errorText(saving.error, t`Could not save`)
+        : removal.error
+          ? errorText(removal.error, t`Could not delete note`)
+          : null); // KOALA: memory
 
   useEffect(() => {
     if (closing) router.back();

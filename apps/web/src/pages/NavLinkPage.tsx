@@ -39,6 +39,9 @@ function watchSpace(kind: "memory" | "koalaWorkspace", spaceId: string, refresh:
 const watchWorkspace = (spaceId: string, refresh: () => void) =>
   watchSpace("koalaWorkspace", spaceId, refresh); // KOALA: memory
 
+const watchMemory = (spaceId: string, refresh: () => void) =>
+  watchSpace("memory", spaceId, refresh); // KOALA: memory
+
 export function NavLinkPage() {
   const { t } = useLingui();
   const { linkId } = useParams();
@@ -87,7 +90,11 @@ export function NavLinkPage() {
           <Officina key={me.data.spaceId} spaceId={me.data.spaceId} watch={watchJohnny} />
         </Suspense>
       ) : link.id === "koala-memoria" && spaceId ? (
-        <KoalaConnectedMemory key={spaceId} spaceId={spaceId} /> /* KOALA: memory */
+        <KoalaConnectedMemory
+          key={spaceId}
+          spaceId={spaceId}
+          watch={watchMemory}
+        /> /* KOALA: memory */
       ) : isPilotPage(link.id) && spaceId ? (
         <Suspense fallback={<PageLoading />}>
           <PilotPage

@@ -1,10 +1,12 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { AdapterContext } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsTenant } from "@rakazo/db";
 import * as z from "zod";
 import type { PilotActor } from "../data-levels.js";
+import type { OrganizationMemoryResolver } from "./arkbrain-koala-memory.js";
 import { searchMemory } from "./search-service.js";
 
 const source = z.object({
@@ -16,7 +18,12 @@ const source = z.object({
 });
 const output = z.object({ sources: z.array(source).max(5) });
 
-export async function askMemory(prisma: PrismaClient, actor: PilotActor, query: string) {
+export async function askMemory(
+  prisma: PrismaClient,
+  actor: PilotActor,
+  query: string,
+  remote?: { context: AdapterContext; resolve?: OrganizationMemoryResolver },
+) {
   const server = new McpServer({ name: "koala-memory", version: "1" });
   server.registerTool(
     "search_memory",
@@ -25,7 +32,15 @@ export async function askMemory(prisma: PrismaClient, actor: PilotActor, query: 
       outputSchema: output.shape,
     },
     async ({ query }) => {
-      const sources = await runAsTenant(actor, () => searchMemory(prisma, actor, query));
+      const sources = await runAsTenant(actor, () =>
+        searchMemory(
+          prisma,
+          actor,
+          query,
+          undefined,
+          remote?.resolve ? { context: remote.context, resolve: remote.resolve } : undefined,
+        ),
+      );
       return { content: [], structuredContent: { sources } };
     },
   );

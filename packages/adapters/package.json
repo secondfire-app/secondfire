@@ -61,6 +61,7 @@
     "@rakazo/contracts": "workspace:*",
     "@rakazo/core": "workspace:*",
     "@rakazo/db": "workspace:*",
+    "@rakazo/i18n": "workspace:*",
     "@rakazo/logging": "workspace:*",
     "@rakazo/page-kit": "workspace:*",
     "@stripe/link-sdk": "0.15.0",

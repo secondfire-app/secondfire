@@ -29,8 +29,7 @@ import {
   pruneRoutineItems,
   securityEventRetentionDays,
 } from "@rakazo/db";
-// KOALA: data-levels
-import { pilotRunArtifacts, pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels";
+import { pilotRunArtifacts, pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels"; // KOALA: data-levels
 import { cliModelRuntime } from "../../cli-models/runtime.js";
 import { reconcileCloudAgents } from "../../cloud-agents/cloud-agent-service.js";
 import { browserEgressRouteIssuer } from "../../computers/browser-egress-run.js";
@@ -81,6 +80,7 @@ import {
   PipedreamConnector,
   pipedreamConfigFromEnv,
 } from "../../providers/integration/pipedream/pipedream-connector.js";
+import { organizationDocuments } from "../../providers/memory/arkbrain/arkbrain-workspace-documents.js"; // KOALA: memory
 import { deleteStrandedEndedRoutines } from "../../routines/routine-end.js";
 import { createStrategicInitiativeReconciler } from "../../routines/strategic-initiative.js";
 import { localModelsApiKey } from "../../runtime/pi/models/pi-local-provider-id.js";
@@ -95,6 +95,8 @@ import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { deploymentLabsFromEnv } from "../labs-env.js";
 import { createBackgroundJobHandlers } from "../wakeups/background-job-handlers.js";
 import { createJobReconciler } from "../wakeups/job-reconciler.js";
+// KOALA: data-levels
+import { memoryModelLocation } from "./koala-memory-turn.js"; // KOALA: memory
 
 /**
  * Settings the run runtime reads. The API passes its parsed env, so its test overrides apply;
@@ -327,7 +329,12 @@ export function createRunRuntime(
   } = deps;
   // KOALA: data-levels
   const guard = (runtime: AgentRuntime) =>
-    pilotRuntimeWithPermissions(deps.prisma, runtime, deps.events);
+    pilotRuntimeWithPermissions(deps.prisma, runtime, deps.events, {
+      // KOALA: memory
+      documents: organizationDocuments(deps.prisma, deps.secretStore),
+      permitRestrictedModel: async (actor, model) =>
+        (await memoryModelLocation(deps, actor, model)) === "local",
+    });
   const runtime = guard(cliModelRuntime(env, deps.runtime, deps));
   const artifacts = pilotRunArtifacts(deps.prisma, deps.artifacts);
   const messagingDelivery = messaging

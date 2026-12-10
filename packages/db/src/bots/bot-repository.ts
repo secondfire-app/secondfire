@@ -16,7 +16,7 @@ import {
   initialBotMemory,
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
-import { ClientError, displayName, phoneCallSettings, ringingCall } from "@rakazo/core";
+import { ClientError, displayName, phoneCallSettings } from "@rakazo/core"; // KOALA: data-levels
 import type { ComputerMode } from "../computers/computers.js";
 import {
   ensureComputerRecord,
@@ -38,6 +38,8 @@ import {
   readSpacePolicy,
 } from "../spaces/space-policy.js";
 import { lockSpaceForContentCreation } from "../spaces/spaces.js";
+import { ringingCallForThread } from "../threads/koala-call-text.js"; // KOALA: data-levels
+import { restrictedMemoryThreadIds } from "../threads/koala-thread-previews.js"; // KOALA: data-levels
 import { createThreadMessageInTransaction } from "../threads/messages.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
 import {
@@ -50,6 +52,7 @@ import {
 import { readStateFor, snoozedUntilFor, unreadFor } from "../threads/thread-reads.js";
 import { chooseBotAvatar } from "./bot-avatar-choice.js";
 import { botThreadPreviews } from "./bot-previews.js";
+import { stageOrganizationBotMemory } from "./koala-memory-seed.js"; // KOALA: memory
 import {
   assertCanChangeLockedBot,
   conversationModeOf,
@@ -388,6 +391,8 @@ export function createRepos(
           select: { botAvatarSet: true },
         }),
     ]);
+    // KOALA: data-levels
+    const restricted = await restrictedMemoryThreadIds(prisma, [...callsByThread.keys()]);
     return bots.map((bot) => {
       const threadId = bot.thread?.id;
       const activeRun = primaryActiveRun(bot.runs);
@@ -397,7 +402,7 @@ export function createRepos(
         activeRun?.status ?? "idle",
         rosterRunErrorId(bot.thread?.runs[0], activeRun),
         (threadId && newestAt.get(threadId)) || bot.updatedAt,
-        ringingCall(threadId && callsByThread.has(threadId) ? [callsByThread.get(threadId)!] : []),
+        ringingCallForThread(threadId ? callsByThread.get(threadId) : undefined, restricted), // KOALA: data-levels
       );
       return {
         ...mapped,
@@ -750,18 +755,20 @@ export function createRepos(
             },
           });
           // KOALA: bot-computer-defaults
-          await runAsSystemInTransaction(tx, "seed initial bot memory document", () =>
-            tx.memoryDocument.create({
-              data: {
-                spaceId: actor.spaceId,
-                userId: actor.userId,
-                botId: created.id,
-                scope: "bot",
-                path: "MEMORY.md",
-                content: initialBotMemory(input.name),
-              },
-            }),
-          );
+          if (!(await stageOrganizationBotMemory(tx, actor, created.id)))
+            // KOALA: memory
+            await runAsSystemInTransaction(tx, "seed initial bot memory document", () =>
+              tx.memoryDocument.create({
+                data: {
+                  spaceId: actor.spaceId,
+                  userId: actor.userId,
+                  botId: created.id,
+                  scope: "bot",
+                  path: "MEMORY.md",
+                  content: initialBotMemory(input.name),
+                },
+              }),
+            );
           await input.seed?.(tx, created.id);
           return tx.bot.findFirstOrThrow({
             where: { id: created.id },

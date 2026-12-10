@@ -19,8 +19,11 @@ import {
   asSystem,
   createDb,
   createOrganizationForUser,
+  createRepos,
   createThreadEvents,
+  createThreadMessage,
   IsolationError,
+  runAsSystem,
   runAsTenant,
 } from "@rakazo/db";
 import { MarkdownMemoryStore } from "@rakazo/memory";
@@ -33,6 +36,7 @@ import {
   exportFiles,
   manifestFor,
 } from "../account/account-import.test-support.js";
+import { requireLocalSpaceMemory } from "../cli/space-transfer/koala-memory-transfer.js";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
 
@@ -210,6 +214,55 @@ describe.skipIf(!enabled)("Koala guest memory and skill access on PostgreSQL", (
     const input = { documentId: doc.id, content: changed, expectedRevision: doc.revision };
     await expect(as(guest).memory.update(input)).rejects.toBeInstanceOf(IsolationError);
     await expect(as(insider).memory.update(input)).resolves.toMatchObject({ content: changed });
+  });
+
+  it("keeps a marked chat readable while denying Markdown export and hiding search results", async () => {
+    const bot = await runAsTenant(insider, () =>
+      createRepos(app.prisma).createBot(insider, {
+        name: "Fixture scout",
+        description: "",
+        instructions: "",
+        notifyOnFinish: false,
+      }),
+    );
+    const text = "Invented juniper invoice";
+    await createThreadMessage(system, {
+      threadId: bot.threadId,
+      role: "bot",
+      botId: bot.id,
+      blocks: [{ kind: "text", text }],
+    });
+    const client = as(insider);
+    await expect(client.threads.exportMarkdown({ botId: bot.id })).resolves.toMatchObject({
+      markdown: expect.stringContaining(text),
+    });
+    await expect(client.search.query({ q: "juniper" })).resolves.toMatchObject({
+      hits: [expect.objectContaining({ kind: "message", snippet: expect.stringContaining(text) })],
+    });
+    await runAsSystem(
+      "mark the PostgreSQL test thread",
+      () =>
+        app.prisma
+          .$executeRaw`INSERT INTO koala_restricted_memory_threads (thread_id) VALUES (${bot.threadId})`,
+    );
+    await expect(client.threads.exportMarkdown({ botId: bot.id })).rejects.toMatchObject({
+      kind: "FORBIDDEN",
+      code: "KOALA_PERMISSION_REFUSED",
+    });
+    await expect(client.search.query({ q: "juniper" })).resolves.toEqual({ hits: [] });
+    await expect(client.threads.messages({ botId: bot.id })).resolves.toMatchObject({
+      messages: expect.arrayContaining([
+        expect.objectContaining({ blocks: [{ kind: "text", text }] }),
+      ]),
+    });
+    const transfer = await owner.pool.connect();
+    try {
+      await expect(requireLocalSpaceMemory(transfer, [spaceId])).rejects.toThrow(
+        "These Spaces contain threads protected by organization memory.",
+      );
+    } finally {
+      transfer.release();
+    }
   });
 
   it("memory.remove is denied by row security", async () => {
