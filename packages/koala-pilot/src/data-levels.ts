@@ -61,6 +61,16 @@ export function pilotWorkspaceInsider(prisma: PrismaClient, actor: PilotActor) {
   });
 }
 
+export async function requireInsider(
+  prisma: PrismaClient,
+  actor: PilotActor,
+  message = "Only internal Space members can do this.",
+) {
+  if (!(await pilotWorkspaceInsider(prisma, actor))) {
+    throw new ClientError("FORBIDDEN", message);
+  }
+}
+
 export async function visibleArtifact(prisma: Pick<PrismaClient, "$queryRaw">, id: string) {
   const [artifact] = await prisma.$queryRaw<
     { id: string; name: string; size: number; level: DataLevel; hash: string; storageKey: string }[]

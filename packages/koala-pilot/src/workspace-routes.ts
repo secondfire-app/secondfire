@@ -135,7 +135,11 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
         prisma.$queryRaw`
         SELECT r.id::text, r.deleted_personal AS "deletedPersonal",
           r.anonymized_shared AS "anonymizedShared", r.created_at AS "createdAt",
-          CASE WHEN r.space_id IS NULL THEN 'spazio eliminato' ELSE s.name END AS "spaceName"
+          COALESCE(
+            CASE WHEN r.space_id IS NOT NULL THEN s.name END,
+            NULLIF(r.space_name, ''),
+            'spazio eliminato'
+          ) AS "spaceName"
         FROM koala_pilot_erasure_receipts r
         JOIN spaces s ON s.id = ${actor.spaceId}
         WHERE r.space_id = s.id

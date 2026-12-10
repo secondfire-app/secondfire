@@ -49,7 +49,6 @@ import {
   Prisma,
   routineActorVisibleWhere,
 } from "@rakazo/db";
-import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import { assertRoutineModel } from "../bots/model-pins.js";
 import { assertEmailTrigger } from "../email/bot-email-address.js";
 import { listRoutineRuns } from "../routines/routine-runs.js";
@@ -96,12 +95,6 @@ async function readMcpEvents<T>(read: () => Promise<T>): Promise<T> {
 
 export function routinesRoutes(ctx: RouterContext) {
   const { deps, repos, announceRoutine, codexCatalog, agentSkills, authed } = ctx;
-
-  async function requireInsider(actor: Actor) {
-    if (!(await pilotWorkspaceInsider(deps.prisma, actor))) {
-      throw new ClientError("FORBIDDEN", "Only internal Space members can change routines.");
-    }
-  }
 
   async function validateWatch(
     watch: RoutineWatch,
@@ -261,7 +254,6 @@ export function routinesRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       create: authed.routines.create.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         assertRoutineSchedule(input);
         const bot = await repos.getBot(context.actor, input.botId);
         // Webhook, GitHub, and email deliveries run as the bot's creator and select only their routines.
@@ -305,7 +297,6 @@ export function routinesRoutes(ctx: RouterContext) {
         return await routineView(deps, context.actor, row, new Map([[bot.id, bot.userId]]));
       }),
       update: authed.routines.update.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         // Archived bots keep their routines paused, so resolve an active parent before any write.
         const existing = await deps.prisma.routine.findFirst({
           where: {
@@ -655,7 +646,6 @@ export function routinesRoutes(ctx: RouterContext) {
         return await routineView(deps, context.actor, row, new Map([[bot.id, bot.userId]]));
       }),
       remove: authed.routines.remove.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         // Any member can delete a routine, as they can turn it off.
         const existing = await deps.prisma.routine.findFirst({
           where: {
@@ -675,7 +665,6 @@ export function routinesRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       testRun: authed.routines.testRun.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         const nonce = input.clientNonce
           ? routineTestRunNonce(context.actor, input.clientNonce)
           : undefined;

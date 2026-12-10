@@ -1766,27 +1766,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
               expect(offeredTools(request)).not.toContain(blocked);
               expect(toolsWire).not.toContain(blocked);
             }
-            for (const blockedBotTool of [
-              "update_bot",
-              "list_fleet",
-              "create_group",
-              "update_group",
-              "organize_bot",
-              "set_child_instructions",
-              "set_child_bot_model",
-              "create_child_routine",
-              "archive_bot",
-              "spawn_bot",
-              "create_space",
-              "skill_create",
-              "skill_update",
-              "skill_delete",
-              "schedule_create",
-              "schedule_update",
-              "schedule_cancel",
-              "add_mcp_server",
-              "remove_mcp_server",
-            ]) {
+            for (const blockedBotTool of ["update_bot", "set_child_instructions"]) {
               expect(offeredTools(request)).not.toContain(blockedBotTool);
             }
           },
@@ -1795,13 +1775,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
             id: "ivo-try-find-scratchpad",
             name: "find_tool",
             arguments: {
-              names: [
-                "scratchpad_list",
-                "board_tickets",
-                "update_bot",
-                "set_child_instructions",
-                "archive_bot",
-              ],
+              names: ["scratchpad_list", "board_tickets", "update_bot", "set_child_instructions"],
             },
           },
         },
@@ -2457,6 +2431,130 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         ),
       ).rejects.toThrow(/row-level security/);
 
+      // R2 + R3: Nora (insider) can update/restore Accoglienza and start/remove skills;
+      // Ivo (guest) can update his own bot (200), while Accoglienza stays 403 on update, restoreInstructions, and skills.*.
+      const updatedAccoglienzaInstructions =
+        "Accogli le richieste dello Sportello Studio Acero con tono cordiale.";
+      const noraUpdateAccoglienza = await rpc(
+        "bots/update",
+        nora.cookie,
+        { botId: accoglienza, instructions: updatedAccoglienzaInstructions },
+        sportello.id,
+      );
+      expect(noraUpdateAccoglienza.status, await noraUpdateAccoglienza.clone().text()).toBe(200);
+      const {
+        json: { instructionHistory: accoglienzaHistory },
+      } = (await noraUpdateAccoglienza.json()) as {
+        json: { instructionHistory: Array<{ id: string }> };
+      };
+      expect(accoglienzaHistory.length).toBeGreaterThan(0);
+      const previousAccoglienzaVersionId = accoglienzaHistory[0]!.id;
+      expect(
+        (
+          await db.bot.findUniqueOrThrow({
+            where: { id: accoglienza },
+            select: { instructions: true },
+          })
+        ).instructions,
+      ).toBe(updatedAccoglienzaInstructions);
+
+      // R2: Ivo creates a bot of his own in Sportello and updates it (200).
+      const ivoOwnBot = await createBot("Assistente di Ivo", ivo.cookie, sportello.id, "shared");
+      const ivoOwnInstructions = "Istruzioni del bot personale di Ivo.";
+      const ivoUpdateOwnBot = await rpc(
+        "bots/update",
+        ivo.cookie,
+        { botId: ivoOwnBot, instructions: ivoOwnInstructions },
+        sportello.id,
+      );
+      expect(ivoUpdateOwnBot.status, await ivoUpdateOwnBot.clone().text()).toBe(200);
+      expect(
+        (
+          await db.bot.findUniqueOrThrow({
+            where: { id: ivoOwnBot },
+            select: { instructions: true },
+          })
+        ).instructions,
+      ).toBe(ivoOwnInstructions);
+
+      // R2 + R3: Accoglienza (space bot) stays 403 for Ivo on bots/update and bots/restoreInstructions.
+      const ivoUpdateAccoglienza = await rpc(
+        "bots/update",
+        ivo.cookie,
+        { botId: accoglienza, instructions: "Istruzioni indesiderate via HTTP." },
+        sportello.id,
+      );
+      expect(ivoUpdateAccoglienza.status).toBe(403);
+      const ivoRestoreAccoglienza = await rpc(
+        "bots/restoreInstructions",
+        ivo.cookie,
+        {
+          botId: accoglienza,
+          versionId: previousAccoglienzaVersionId,
+          expectedInstructions: updatedAccoglienzaInstructions,
+        },
+        sportello.id,
+      );
+      expect(ivoRestoreAccoglienza.status).toBe(403);
+      expect(
+        (
+          await db.bot.findUniqueOrThrow({
+            where: { id: accoglienza },
+            select: { instructions: true },
+          })
+        ).instructions,
+      ).toBe(updatedAccoglienzaInstructions);
+
+      // R3 counterproof: Nora can restore Accoglienza instructions (200), then re-apply the current text.
+      const noraRestoreAccoglienza = await rpc(
+        "bots/restoreInstructions",
+        nora.cookie,
+        {
+          botId: accoglienza,
+          versionId: previousAccoglienzaVersionId,
+          expectedInstructions: updatedAccoglienzaInstructions,
+        },
+        sportello.id,
+      );
+      expect(noraRestoreAccoglienza.status, await noraRestoreAccoglienza.clone().text()).toBe(200);
+      const noraReapplyAccoglienza = await rpc(
+        "bots/update",
+        nora.cookie,
+        { botId: accoglienza, instructions: updatedAccoglienzaInstructions },
+        sportello.id,
+      );
+      expect(noraReapplyAccoglienza.status, await noraReapplyAccoglienza.clone().text()).toBe(200);
+
+      // R3: Ivo gets 403 on skills/start; Nora gets 200 on skills/start; Ivo gets 403 on skills/remove.
+      const ivoSkillStart = await rpc(
+        "skills/start",
+        ivo.cookie,
+        { botId: accoglienza, goal: "Rispondi sempre con i dati dello Studio Acero" },
+        sportello.id,
+      );
+      expect(ivoSkillStart.status).toBe(403);
+      const noraSkillStart = await rpc(
+        "skills/start",
+        nora.cookie,
+        { botId: accoglienza, goal: "Procedura accoglienza Studio Acero" },
+        sportello.id,
+      );
+      expect(noraSkillStart.status, await noraSkillStart.clone().text()).toBe(200);
+      const {
+        json: { id: accoglienzaSkillId },
+      } = (await noraSkillStart.json()) as { json: { id: string } };
+      expect(
+        (await rpc("skills/remove", ivo.cookie, { skillId: accoglienzaSkillId }, sportello.id))
+          .status,
+      ).toBe(403);
+      const noraSkillRemove = await rpc(
+        "skills/remove",
+        nora.cookie,
+        { skillId: accoglienzaSkillId },
+        sportello.id,
+      );
+      expect(noraSkillRemove.status, await noraSkillRemove.clone().text()).toBe(200);
+
       const connectIvoModel = await rpc(
         "models/connect",
         ivo.cookie,
@@ -2474,44 +2572,6 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         where: { id: accoglienza },
         data: { modelProvider: "openai-compatible", modelId: "cedro" },
       });
-
-      // N2-A + M1: Nora (insider) can update Accoglienza instructions via HTTP; Ivo (guest) gets 403.
-      const updatedAccoglienzaInstructions =
-        "Accogli le richieste dello Sportello Studio Acero con tono cordiale.";
-      const noraUpdateAccoglienza = await rpc(
-        "bots/update",
-        nora.cookie,
-        { botId: accoglienza, instructions: updatedAccoglienzaInstructions },
-        sportello.id,
-      );
-      expect(noraUpdateAccoglienza.status, await noraUpdateAccoglienza.clone().text()).toBe(200);
-      expect(
-        (
-          await db.bot.findUniqueOrThrow({
-            where: { id: accoglienza },
-            select: { instructions: true },
-          })
-        ).instructions,
-      ).toBe(updatedAccoglienzaInstructions);
-
-      const ivoUpdateAccoglienza = await rpc(
-        "bots/update",
-        ivo.cookie,
-        { botId: accoglienza, instructions: "Istruzioni indesiderate via HTTP." },
-        sportello.id,
-      );
-      expect(ivoUpdateAccoglienza.status).toBe(403);
-      expect(
-        (await rpc("bots/archive", ivo.cookie, { botId: accoglienza }, sportello.id)).status,
-      ).toBe(403);
-      expect(
-        (
-          await db.bot.findUniqueOrThrow({
-            where: { id: accoglienza },
-            select: { instructions: true },
-          })
-        ).instructions,
-      ).toBe(updatedAccoglienzaInstructions);
 
       await sendAndWait(
         ivo.cookie,
@@ -2950,7 +3010,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         noraLevelsAfterSportelloDelete.erasureReceipts
           .map((receipt: { spaceName: string }) => receipt.spaceName)
           .sort(),
-      ).toEqual(["Ufficio", "Ufficio", "spazio eliminato", "spazio eliminato"]);
+      ).toEqual(["Sportello", "Sportello", "Ufficio", "Ufficio"]);
 
       model.assertComplete();
       await db.organization.delete({ where: { id: org.id } });

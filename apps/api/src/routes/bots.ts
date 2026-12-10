@@ -61,7 +61,7 @@ import {
   runAsSystem,
   settingsTarget,
 } from "@rakazo/db";
-import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
+import { requireInsider } from "@rakazo/koala-pilot/data-levels";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { managedAppCatalog } from "../account/onboarding.js";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
@@ -294,11 +294,6 @@ export { enqueueBotIntroRun } from "../bots/bot-intro.js";
 export function botsRoutes(ctx: RouterContext) {
   const { deps, repos, botModelValidation, removeBot, agentImportServices, groupRepos, authed } =
     ctx;
-  async function requireInsider(actor: Actor) {
-    if (!(await pilotWorkspaceInsider(deps.prisma, actor))) {
-      throw new ClientError("FORBIDDEN", "Only internal Space members can change bots.");
-    }
-  }
   return {
     bots: {
       list: authed.bots.list.handler(async ({ context }) => repos.listBots(context.actor)),
@@ -319,23 +314,20 @@ export function botsRoutes(ctx: RouterContext) {
         previewAgentImport(agentImportServices as AgentImportServices, context.actor, input),
       ),
       // An imported bot starts inert: no intro run, paused routines, unapproved servers.
-      importCreate: authed.bots.importCreate.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
-        return createImportedBot(agentImportServices, context.actor, input, context.signal);
-      }),
-      importMany: authed.bots.importMany.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
-        return createImportedBots(agentImportServices, context.actor, input, context.signal);
-      }),
-      importGroups: authed.bots.importGroups.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
-        return createImportedGroups(
+      importCreate: authed.bots.importCreate.handler(async ({ context, input }) =>
+        createImportedBot(agentImportServices, context.actor, input, context.signal),
+      ),
+      importMany: authed.bots.importMany.handler(async ({ context, input }) =>
+        createImportedBots(agentImportServices, context.actor, input, context.signal),
+      ),
+      importGroups: authed.bots.importGroups.handler(async ({ context, input }) =>
+        createImportedGroups(
           agentImportServices as AgentImportServices,
           context.actor,
           input,
           context.signal,
-        );
-      }),
+        ),
+      ),
       importSetupState: authed.bots.importSetupState.handler(async ({ context, input }) =>
         agentImportSetupState(agentImportServices as AgentImportServices, context.actor, input),
       ),
@@ -343,18 +335,16 @@ export function botsRoutes(ctx: RouterContext) {
         listBotTemplates(agentImportServices, context.actor),
       ),
       // Like an import, the bot starts inert: no intro run, and its routines are paused.
-      createFromTemplate: authed.bots.createFromTemplate.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
-        return createBotFromTemplate(
+      createFromTemplate: authed.bots.createFromTemplate.handler(async ({ context, input }) =>
+        createBotFromTemplate(
           agentImportServices,
           () => managedAppCatalog(deps.connectors, context.actor, "bots.createFromTemplate"),
           context.actor,
           input,
           context.signal,
-        );
-      }),
+        ),
+      ),
       duplicate: authed.bots.duplicate.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         const source = await repos.getBot(context.actor, input.botId);
         const duplicate = await repos.createBot(context.actor, {
           name: duplicateBotName(source.name),
@@ -393,13 +383,18 @@ export function botsRoutes(ctx: RouterContext) {
         return duplicate;
       }),
       reorder: authed.bots.reorder.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         await repos.reorderBots(context.actor, input.botIds, input.expectedBotIds);
         return { ok: true as const };
       }),
       update: authed.bots.update.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         const existing = await repos.getBot(context.actor, input.botId);
+        if (existing.userId !== context.actor.userId) {
+          await requireInsider(
+            deps.prisma,
+            context.actor,
+            "Only internal Space members can change bots.",
+          );
+        }
         const modeChange =
           input.conversationMode !== undefined &&
           input.conversationMode !== conversationModeOf(existing);
@@ -531,8 +526,14 @@ export function botsRoutes(ctx: RouterContext) {
         return repos.getBotView(context.actor, input.botId);
       }),
       restoreInstructions: authed.bots.restoreInstructions.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         const bot = await repos.getBot(context.actor, input.botId);
+        if (bot.userId !== context.actor.userId) {
+          await requireInsider(
+            deps.prisma,
+            context.actor,
+            "Only internal Space members can change bots.",
+          );
+        }
         await assertCanChangeBot(deps.prisma, context.actor, bot);
         if (!bot.thread) throw new IsolationError();
         await commitBotUpdate({
@@ -550,7 +551,6 @@ export function botsRoutes(ctx: RouterContext) {
         return repos.getBotView(context.actor, input.botId);
       }),
       setComputer: authed.bots.setComputer.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         const { bot, switched } = await switchBotComputer(
           { ...deps, repos },
           context.actor,
@@ -567,7 +567,6 @@ export function botsRoutes(ctx: RouterContext) {
         return bot;
       }),
       archive: authed.bots.archive.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         const bot = await repos.getBot(context.actor, input.botId, { includeArchived: true });
         await assertCanChangeBot(deps.prisma, context.actor, bot);
         await archiveBot(
@@ -587,7 +586,6 @@ export function botsRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       restore: authed.bots.restore.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         const bot = await repos.getBot(context.actor, input.botId, { includeArchived: true });
         await assertCanChangeBot(deps.prisma, context.actor, bot);
         await restoreBotAndRoutines(deps, context.actor, bot);
@@ -730,10 +728,9 @@ export function botsRoutes(ctx: RouterContext) {
       }),
     },
     groups: {
-      create: authed.groups.create.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
-        return groupRepos.createGroup(context.actor, input);
-      }),
+      create: authed.groups.create.handler(async ({ context, input }) =>
+        groupRepos.createGroup(context.actor, input),
+      ),
       list: authed.groups.list.handler(async ({ context }) => groupRepos.listGroups(context.actor)),
       listArchived: authed.groups.listArchived.handler(async ({ context }) =>
         groupRepos.listGroups(context.actor, { archived: true }),
@@ -753,7 +750,6 @@ export function botsRoutes(ctx: RouterContext) {
         };
       }),
       duplicate: authed.groups.duplicate.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         const source = await groupRepos.getGroup(context.actor, input.groupId);
         return groupRepos.createGroup(context.actor, {
           name: duplicateBotName(source.name),
@@ -761,7 +757,6 @@ export function botsRoutes(ctx: RouterContext) {
         });
       }),
       update: authed.groups.update.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         if (input.sectionId) {
           const section = await deps.prisma.botSection.findFirst({
             where: {
@@ -777,13 +772,11 @@ export function botsRoutes(ctx: RouterContext) {
         return updated.group;
       }),
       archive: authed.groups.archive.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         const archived = await groupRepos.archiveGroup(context.actor, input.groupId);
         await stopCancelledGroupRuns(deps, context.actor, archived);
         return { ok: true as const };
       }),
       restore: authed.groups.restore.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         await groupRepos.restoreGroup(context.actor, input.groupId);
         // Its archived bots came back with it, and so do the routines archiving them turned off.
         const members = await deps.prisma.chatGroupMember.findMany({
@@ -798,7 +791,6 @@ export function botsRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       remove: authed.groups.remove.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
         const removed = await groupRepos.removeGroup(context.actor, input.groupId);
         try {
           await stopCancelledGroupRuns(deps, context.actor, removed);
@@ -841,18 +833,15 @@ export function botsRoutes(ctx: RouterContext) {
       list: authed.botSections.list.handler(async ({ context }) =>
         repos.listBotSections(context.actor),
       ),
-      create: authed.botSections.create.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
-        return repos.createBotSection(context.actor, input);
-      }),
-      update: authed.botSections.update.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
-        return repos.updateBotSection(context.actor, input);
-      }),
-      remove: authed.botSections.remove.handler(async ({ context, input }) => {
-        await requireInsider(context.actor);
-        return repos.deleteBotSection(context.actor, input);
-      }),
+      create: authed.botSections.create.handler(async ({ context, input }) =>
+        repos.createBotSection(context.actor, input),
+      ),
+      update: authed.botSections.update.handler(async ({ context, input }) =>
+        repos.updateBotSection(context.actor, input),
+      ),
+      remove: authed.botSections.remove.handler(async ({ context, input }) =>
+        repos.deleteBotSection(context.actor, input),
+      ),
     },
     agentSecrets: {
       list: authed.agentSecrets.list.handler(async ({ context }) =>
