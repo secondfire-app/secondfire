@@ -42,6 +42,7 @@ import {
   runAsTenant,
   SpaceLimitError,
 } from "@rakazo/db";
+import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import { pageViewerCode } from "@rakazo/page-kit/compile";
@@ -931,6 +932,11 @@ class AccountImporter implements ArchiveSink {
         return;
       }
       case "agent_skill":
+        if (!(await pilotWorkspaceInsider(prisma, this.actor))) {
+          // KOALA: guests
+          space.leaveOut(record.id);
+          return;
+        }
         // Scoped to the imported space so a second import cannot shadow skills elsewhere.
         await prisma.agentSkill.create({
           data: {

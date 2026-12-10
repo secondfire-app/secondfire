@@ -150,11 +150,11 @@ For calls and synthesis, see also Voice and dictation.
 
 A guest uses the assigned chat, with limited tools and limited space access.
 
-**Activation.** `KOALA_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks. Only insiders can write taught or reusable skills. PostgreSQL row policies restrict memory document edits, suggestion reviews and existing scratchpad item edits to insiders.
+**Activation.** `KOALA_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks. Only insiders can create, edit, remove or change the availability of taught or reusable skills. This includes agent tools, installations, plugins and imports. Imports with new skills are refused before an agent is written. In a batch, the refusal applies to the entry with skills. Guest account restores leave out skill records. Guests can read the taught skills shared with their bot, including the playbook. Only the teacher sees the recording. Guests can read the Space memory provider and default scope, with its settings and connection label hidden. PostgreSQL row policies restrict memory document edits, suggestion reviews and existing scratchpad item edits to insiders.
 
 **Migrations.** `20270130010000_koala_space_permissions`. Chat and invites use `20270130050000_koala_chat_projects_teams`. Memory and scratchpad row policies use `20270130160000_koala_base_memory`.
 
-**Tests.** `pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.test.ts packages/koala-pilot/src/guest-tools.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests). The route test checks that every procedure in the memory, scratchpad and both skill groups has an explicit access decision. With the local trial database, run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.postgres.test.ts` to check the write routes with the application login.
+**Tests.** `pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.test.ts packages/koala-pilot/src/guest-tools.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests). The route test checks that every procedure in the memory, scratchpad and both skill groups has an explicit access decision. Follow [LOCAL-DATABASE.md](LOCAL-DATABASE.md), then run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.postgres.test.ts` to check the policy for guests and members using the application login.
 
 **Decision.** Wiki `decisioni.md`, 30 November 2026, the three access circles, and 9 December 2026, replies to guests without access to the space notes.
 
@@ -163,6 +163,7 @@ A guest uses the assigned chat, with limited tools and limited space access.
 - `apps/api/src/routes/koala-memory-insiders.postgres.test.ts`
 - `apps/api/src/routes/koala-memory-insiders.test.ts`
 - `apps/api/src/routes/koala-memory-insiders.ts`
+- `apps/api/src/integrations/koala-skill-installs.ts`
 - `apps/mobile/components/koala/access.tsx`
 - `packages/adapters/src/memory/koala-conversation-memory.test.ts`
 - `packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts`
@@ -176,13 +177,21 @@ A guest uses the assigned chat, with limited tools and limited space access.
 
 ### Upstream hooks
 
+- `apps/api/src/account/account-import.ts` — Leaves skills out of a guest's account restore.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
-- `apps/api/src/routes/bots.ts` — Requires an internal member to edit someone else's agent or restore its instructions.
+- `apps/api/src/bots/agent-import.ts` — Guards new skills in individual imports, batch imports and templates.
+- `apps/api/src/integrations/memory-provider-config.ts` — Hides Space provider settings and labels from guests.
+- `apps/api/src/integrations/plugin-installs.ts` — Guards adding and removing plugin skills.
+- `apps/api/src/routes/bots.ts` — Requires an internal member to edit someone else's agent or restore its instructions. Protects taught skills when a guest deletes an agent.
+- `apps/api/src/routes/capabilities.ts` — Guards installation and removal of skill capabilities.
 - `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
 - `apps/api/src/routes/memory.ts` — Mounts the Koala check on scratchpad creation and on taught and reusable skill writes. The private-memory list returns an empty list to guests.
+- `apps/api/src/spaces/name-claims.ts` — Guards availability changes for skills and plugins that contain skills.
+- `packages/adapters/src/bots/child-bots.ts` — Guards taught skills before agent teardown and again under the agent lock before deletion.
 - `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Computes the tools disabled for guests once and reuses the result in selection.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; filters apps that are off and loads secrets to redact.
+- `packages/adapters/src/tools/skill-tools.ts` — Checks the caller's role again at the skill tools' write entry points.
 
 Invite doors are in Practices. The move to a computer is in Private or team computer.
 
@@ -201,7 +210,7 @@ The company grants models to people and to agents and can block personal connect
 ### Koala files
 
 - `apps/koala-pilot/pages/levels.tsx`
-- `apps/mobile/app/(settings)/koala-workspace.tsx`
+- `apps/mobile/app/(settings)/(koala)/koala-workspace.tsx`
 - `packages/koala-pilot/migrations/20270130000000_koala_pilot_model_grants/migration.sql`
 - `packages/koala-pilot/migrations/20270130090000_koala_company_models/migration.sql`
 - `packages/koala-pilot/migrations/20270130130000_koala_personal_models/migration.sql`
@@ -383,7 +392,7 @@ Whoever manages the space assigns a coordinator and roles to a team's agents and
 ### Koala files
 
 - `apps/koala-pilot/pages/rooms.tsx`
-- `apps/mobile/app/(settings)/koala-workspace.tsx`
+- `apps/mobile/app/(settings)/(koala)/koala-workspace.tsx`
 - `apps/mobile/components/koala/practices.tsx`
 - `packages/koala-pilot/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
 - `packages/koala-pilot/src/chat/chat-routes.ts`
@@ -408,7 +417,7 @@ Whoever uses Koala opens the Guide and reads the News the install published. The
 ### Koala files
 
 - `apps/koala-pilot/pages.tsx`
-- `apps/mobile/app/(settings)/koala-info.tsx`
+- `apps/mobile/app/(settings)/(koala)/koala-info.tsx`
 - `packages/koala-brand/src/guide.test.ts`
 - `packages/koala-brand/src/guide.ts`
 - `packages/koala-pilot/src/news.test.ts`
@@ -561,7 +570,7 @@ Whoever uses the microphone, calls or read-aloud keeps recognition on the device
 - `apps/mobile/lib/calls/incoming-calls.ts` — Loads the thread for a call received from the system screen.
 - `apps/mobile/lib/calls/voice-call-entry.ts` — Passes the thread requirement the server declared into the call plan.
 - `apps/mobile/lib/composer/composer-dictation.ts` — Checks the thread level before starting mobile dictation.
-- `apps/mobile/lib/thread/thread-voice.ts` — Binds mobile reading and the call to the thread and delegates on-device call startup to the Koala hook.
+- `apps/mobile/lib/thread/thread-voice.ts` — Delegates on-device call startup and call thread selection to the Koala hook.
 - `apps/mobile/lib/voice/dictation.ts` — Checks on-phone recognition for the language and requires it on every resume.
 - `apps/mobile/lib/voice/voice-clip.ts` — Passes the thread to clip transcription.
 - `apps/mobile/lib/voice/voice.ts` — Passes the thread and the interface language to mobile voice preparation and playback.
@@ -693,6 +702,8 @@ Whoever opens a Koala link from the menu or from an invite reaches the internal 
 
 **Decision.** Option A (owner decision of 2026-12-08, see the project wiki). Upstream hosts the opening, and the pages live in Koala files.
 
+The mobile Koala pages share the pathless `(koala)` route group inside Settings, so their public paths stay the same.
+
 ### Koala files
 
 - `apps/koala-pilot/nav-links.ts`
@@ -700,8 +711,8 @@ Whoever opens a Koala link from the menu or from an invite reaches the internal 
 - `apps/koala-pilot/page-controls.tsx`
 - `apps/koala-pilot/page-data.ts`
 - `apps/koala-pilot/pages.tsx`
-- `apps/mobile/app/(settings)/koala-info.tsx`
-- `apps/mobile/app/(settings)/koala-workspace.tsx`
+- `apps/mobile/app/(settings)/(koala)/koala-info.tsx`
+- `apps/mobile/app/(settings)/(koala)/koala-workspace.tsx`
 - `apps/mobile/components/koala/api.ts`
 - `apps/mobile/components/koala/controls.tsx`
 - `packages/koala-pilot/src/workspace-changes.ts`
@@ -711,6 +722,7 @@ Whoever opens a Koala link from the menu or from an invite reaches the internal 
 
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/mobile/lib/api/mobile-types.ts` — Exposes the pilot links in the configuration the mobile chat uses.
+- `apps/mobile/lib/settings/settings-sheet.test.ts` — Includes pathless groups when checking settings links.
 - `apps/mobile/lib/settings/settings-sheet.ts` — Registers the Koala screens in the mobile settings stack.
 - `apps/web/src/lib/query/space-changes.ts` — Skips the generic Johnny and space reread; rereads computer preferences on their signal.
 - `apps/web/src/pages/NavLinkPage.tsx` — Opens the internal guide and space pages on web and Electron; rereads after notifications.
@@ -781,4 +793,5 @@ The list includes only upstream files that change. Brand images are new Koala fi
 | `packages/testkit/package.json` | `tests` | JSON has no comments. It connects the product testkit to the pilot. |
 | `packages/ui-web/package.json` | `brand` | JSON has no comments. It connects the shared web components to the brand. |
 | `pnpm-lock.yaml` | `install` | Lockfile regenerated by pnpm for the shared dependencies. |
+| `scripts/checks/no-unreferenced-exports.baseline.json` | `guests` | The generated JSON baseline drops the tool-name type used by the guest restrictions. |
 | `vitest.processes.json` | `tests` | JSON has no comments. It registers the product tests that start processes. |

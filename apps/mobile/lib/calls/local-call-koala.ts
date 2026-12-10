@@ -5,7 +5,7 @@ import {
   localReadAloudUnavailable,
 } from "@rakazo/koala-brand/voice";
 
-export type LocalCallThread = { localOnly: boolean; threadId?: string };
+type LocalCallThread = { localOnly: boolean; threadId?: string };
 
 /**
  * Classifies a bot call thread in the Koala pilot before any voice-provider check.

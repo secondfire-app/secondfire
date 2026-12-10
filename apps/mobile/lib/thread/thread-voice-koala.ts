@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { RefObject } from "react";
 import { Alert } from "react-native";
+import type { ApiRequestContext } from "../api/api";
 import { captureApiRequestContext, rpc } from "../api/api";
 import type { MobileBot } from "../api/mobile-types";
 import { findSwitchTarget } from "../calls/bot-switch";
@@ -26,7 +27,7 @@ export function useLocalThreadVoiceCall(
 ) {
   const { t } = useLingui();
 
-  return async (
+  const startLocal = async (
     botId: string,
     spaceId: string | null,
     {
@@ -81,4 +82,22 @@ export function useLocalThreadVoiceCall(
     });
     return { handled: true };
   };
+
+  async function resolveCallThread(
+    botId: string,
+    plan: { threadRequired?: boolean },
+    context: ApiRequestContext,
+    localCall?: { threadId?: string },
+  ) {
+    const existing = shownThreadIdRef.current ?? localCall?.threadId;
+    if (existing) {
+      return existing;
+    }
+    if (plan.threadRequired) {
+      return (await rpc("threads/get", { botId }, { requestContext: context })).threadId;
+    }
+    return mentionBotsRef.current.find((bot) => bot.id === botId)?.threadId;
+  }
+
+  return { startLocal, resolveCallThread };
 }

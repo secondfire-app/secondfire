@@ -603,6 +603,7 @@ export function botsRoutes(ctx: RouterContext) {
       remove: authed.bots.remove.handler(async ({ context, input }) => {
         const result = await removeBot(context.actor, input.botId, {
           deleteMemories: input.deleteMemories,
+          protectTaughtSkills: true, // KOALA: guests
         });
         return { ok: true as const, ...result };
       }),

@@ -20,6 +20,7 @@ import {
   runAsSystemInTransaction,
   spaceAvailability,
 } from "@rakazo/db";
+import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
 import { BUILTIN_AGENT_SKILLS } from "./builtin-skills.prompt.js";
 
 export const SKILL_TOOL_NAMES = new Set([
@@ -324,6 +325,7 @@ export async function skillCreateFromTool(
   owner: SkillOwner,
   input: { name?: string; description?: string; body?: string; content?: string },
 ): Promise<Record<string, unknown>> {
+  await requireSkillEditor(prisma, owner); // KOALA: guests
   let name = "";
   let description = "";
   let content = "";
@@ -389,6 +391,7 @@ export async function skillUpdateFromTool(
   },
   events?: Pick<ThreadEvents, "publishSpaceChange">,
 ): Promise<Record<string, unknown>> {
+  await requireSkillEditor(prisma, owner); // KOALA: guests
   const existing = await findOwnedSkill(prisma, owner, {
     skillId: input.skillId,
     name: input.name,
@@ -502,6 +505,7 @@ export async function skillDeleteFromTool(
   owner: SkillOwner,
   input: { name?: string; skillId?: string },
 ): Promise<Record<string, unknown>> {
+  await requireSkillEditor(prisma, owner); // KOALA: guests
   const existing = await findOwnedSkill(prisma, owner, input);
   if (!existing) return { error: "Skill not found." };
   if (existing.readOnly || existing.source !== "user" || existing.id.startsWith("builtin:")) {

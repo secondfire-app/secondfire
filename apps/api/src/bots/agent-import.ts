@@ -66,6 +66,7 @@ import {
   mayCreateBots,
   mcpServerToolKeys,
 } from "@rakazo/db";
+import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
 // KOALA: data-levels
 import { assertPilotImportAllowed } from "@rakazo/koala-pilot/runtime";
 import { getLogger } from "@rakazo/logging";
@@ -552,6 +553,7 @@ export async function writeImportedBot<PreparedKey>(
     input.selection.memory.map((choice) => choice.id),
   ).map((item) => item.id);
   const skillIds = selected(plan.skills, input.selection.skills).map((item) => item.id);
+  if (skillIds.length) await requireSkillEditor(services.prisma, actor); // KOALA: guests
   const servers = selected(plan.mcpServers, input.selection.mcpServers).map(
     (item) => mcpConfigs.get(item.id)!,
   );

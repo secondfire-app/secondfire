@@ -50,7 +50,7 @@ const guestAccess = {
     budget: "Reports the prompt budget for a visible bot using memory the actor can read.",
     suggestions: "Returns suggestions visible under the actor's row policies.",
     exportMarkdown: "Exports only memory visible under the actor's row policies.",
-    providerConfig: "Returns scoped provider settings without credentials.",
+    providerConfig: "Guests see the Space provider and default scope with no settings or label.",
     providers: "Lists public provider descriptors.",
     connectProvider:
       "Guests can change their own account connection. Space changes require ownership.",
@@ -63,8 +63,8 @@ const guestAccess = {
   },
   scratchpad: { list: "Lists items visible under the actor's row policies." },
   skills: {
-    list: "Lists taught skills visible on the requested bot.",
-    get: "Reads one taught skill through the existing access checks.",
+    list: "Guests can discover taught skills shared with the bot without seeing the recording.",
+    get: "Guests can read a shared skill's playbook. Only its teacher gets the recording.",
   },
   agentSkills: {
     list: "Lists the skills available to the actor.",
@@ -118,6 +118,9 @@ describe("Koala memory route permissions", () => {
         client.skills.save({ skillId }),
         client.skills.testRun({ skillId }),
         client.skills.remove({ skillId }),
+        client.agentSkills.create({ name: "Sample checklist", description: "A sample skill." }),
+        client.agentSkills.update({ skillId, description: "Edited description." }),
+        client.agentSkills.remove({ skillId }),
       ].map((result) =>
         expect(result).rejects.toMatchObject({
           code: "FORBIDDEN",
@@ -125,7 +128,7 @@ describe("Koala memory route permissions", () => {
         }),
       ),
     );
-    expect(query).toHaveBeenCalledTimes(9);
+    expect(query).toHaveBeenCalledTimes(12);
     expect(remove).not.toHaveBeenCalled();
   });
 

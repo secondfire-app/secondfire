@@ -22,6 +22,7 @@ import type { Actor, SettingsScope } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { findSpaceMemoryConfig, Prisma, requireSpaceOwner, withTransactionRetry } from "@rakazo/db";
+import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
 import { getLogger } from "@rakazo/logging";
 
 export interface MemoryProviderConfigDeps {
@@ -156,7 +157,12 @@ export async function readMemoryProviderConfig(
     });
     return null;
   });
-  return saved ? serializeSpaceMemoryConfig({ ...saved, updatedAt: saved.savedAt }) : null;
+  if (!saved) return null;
+  const config = serializeSpaceMemoryConfig({ ...saved, updatedAt: saved.savedAt });
+  // KOALA: guests
+  if (scope === "space" && !(await pilotWorkspaceInsider(deps.prisma, actor)))
+    return { ...config, settings: {}, connectionLabel: undefined };
+  return config;
 }
 
 export async function persistMemoryProviderConfig(

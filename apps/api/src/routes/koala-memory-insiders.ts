@@ -1,7 +1,7 @@
 import type { MiddlewareNextFn } from "@orpc/server";
 import type { Actor, appContract } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { requireInsider } from "@rakazo/koala-pilot/data-levels";
+import { requireInsider, requireSkillEditor } from "@rakazo/koala-pilot/data-levels";
 import type { RouterContext } from "./context.js";
 
 type Authed = RouterContext["authed"];
@@ -18,9 +18,9 @@ type GuardedRoutes = {
   >;
 };
 
-function insiderGuard(prisma: PrismaClient, message: string) {
+function insiderGuard(check: (actor: Actor) => Promise<void>) {
   return async <T>({ context, next }: { context: { actor: Actor }; next: MiddlewareNextFn<T> }) => {
-    await requireInsider(prisma, context.actor, message);
+    await check(context.actor);
     return next();
   };
 }
@@ -29,11 +29,10 @@ export function memoryInsiderOverrides(
   prisma: PrismaClient,
   { scratchpad, skills, agentSkills }: GuardedRoutes,
 ) {
-  const editScratchpad = insiderGuard(
-    prisma,
-    "Only internal Space members can edit the scratchpad.",
+  const editScratchpad = insiderGuard((actor) =>
+    requireInsider(prisma, actor, "Only internal Space members can edit the scratchpad."),
   );
-  const editSkills = insiderGuard(prisma, "Only internal Space members can edit skills.");
+  const editSkills = insiderGuard((actor) => requireSkillEditor(prisma, actor));
 
   // Append middleware to completed procedures so input validation still runs first.
   return {

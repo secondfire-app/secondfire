@@ -45,6 +45,8 @@ import {
   teamComputerUserId,
   withTransactionRetry,
 } from "@rakazo/db";
+import { assertMayDeleteBotSkills } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime"; // KOALA: guests
 import { bestEffort, getLogger } from "@rakazo/logging";
 import {
   checkpointAndStopComputer,
@@ -450,8 +452,12 @@ export async function destroyBot(
     /** Fail before deleting anything when the provider cannot confirm the sandbox is gone,
      * so the computer row keeps its handle for a retry. */
     strictTeardown?: boolean;
+    protectTaughtSkills?: boolean; // KOALA: guests
   },
 ) {
+  // KOALA: guests
+  if (options.protectTaughtSkills && pilotEnabled())
+    await deps.prisma.$transaction((tx) => assertMayDeleteBotSkills(tx, context, bot.id));
   await deps.messagingInstallations?.removeForBot(bot);
   const [dedicated, activeRuns, routines] = await Promise.all([
     deps.prisma.computer.findUnique({
@@ -505,6 +511,7 @@ export async function destroyBot(
       // A concurrent removal of the same bot committed while this one waited for the lock;
       // it owns the deletion and the cleanup that follows.
       if (locked.length === 0) return null;
+      if (options.protectTaughtSkills) await assertMayDeleteBotSkills(tx, context, bot.id); // KOALA: guests
       const webhookSecretId = locked[0]?.webhookSecretId ?? bot.webhookSecretId ?? null;
       const { deleteMemories } = options;
       // The thread cascades with the bot; retain its namespace only when deletion was requested.

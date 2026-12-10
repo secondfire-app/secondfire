@@ -32,7 +32,9 @@ import {
   runAsSystemInTransaction,
   spaceAvailability,
 } from "@rakazo/db";
+import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
 import { getLogger } from "@rakazo/logging";
+import { requireSkillInstallRemoval } from "./koala-skill-installs.js"; // KOALA: guests
 import { assertNotInOrganization } from "./mcp-servers.js";
 
 export type PluginInstallOAuthInspection = {
@@ -404,6 +406,7 @@ export async function installPlugin(
     });
   }
   const servers = parts.includes("connector") ? plugin.mcpServers : [];
+  if (parts.includes("skills")) await requireSkillEditor(deps.prisma, actor); // KOALA: guests
   if (servers.length) await assertToolAllowed(deps.prisma, actor);
   return withPreparedServers(deps, actor, servers, signal, async (prepared) => {
     const source = plugin.source.gitUrl + (plugin.source.subdir ? `#${plugin.source.subdir}` : "");
@@ -524,6 +527,7 @@ export async function setPluginParts(
     ? await loadPlugin(deps, pinnedSource(existing), existing.digest, signal)
     : null;
   const added = plugin ? availableParts(plugin, adding) : [];
+  if (added.includes("skills")) await requireSkillEditor(deps.prisma, actor); // KOALA: guests
   const parts = [...current.filter((part) => !removing.includes(part)), ...added];
   if (!parts.length) return null;
   const servers = plugin && added.includes("connector") ? plugin.mcpServers : [];
@@ -554,6 +558,7 @@ export async function setPluginParts(
           const locked = installedPluginParts(config);
           if (locked.length !== current.length || locked.some((part) => !current.includes(part)))
             throw new ORPCError("CONFLICT", { message: "Plugin changed. Reload and try again" });
+          if (removing.includes("skills")) await requireSkillInstallRemoval(tx, actor, install); // KOALA: guests
           if (removing.includes("connector")) {
             const rows = await tx.mcpServer.findMany({
               where: owned,

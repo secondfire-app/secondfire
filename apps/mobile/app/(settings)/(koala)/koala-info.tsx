@@ -3,10 +3,10 @@ import { guide } from "@rakazo/koala-brand/guide";
 import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
-import { glassHeaderOptions } from "../../components/native/glass-title";
-import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
-import { fetchAuthenticatedAccountJson } from "../../lib/api/api";
-import { useMobileTokens } from "../../lib/native/native";
+import { glassHeaderOptions } from "../../../components/native/glass-title";
+import { SettingsGroup, SettingsRow } from "../../../components/settings/settings-group";
+import { fetchAuthenticatedAccountJson } from "../../../lib/api/api";
+import { useMobileTokens } from "../../../lib/native/native";
 
 type News = { key: string; title: string; summary: string; text: string; howTo?: string };
 

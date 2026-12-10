@@ -222,7 +222,7 @@ export function useThreadVoiceCall({
       : t`Hello, ${ph({ bot: botName })} here.`;
   }
 
-  const startLocal = useLocalThreadVoiceCall(
+  const { startLocal, resolveCallThread } = useLocalThreadVoiceCall(
     { displayName, mentionBots, mentionBotsRef, shownThreadIdRef },
     openBotChat,
     callGreeting,
@@ -315,12 +315,8 @@ export function useThreadVoiceCall({
       // not move its turns, speech or hang-up to another Space.
       const requestContext: ApiRequestContext = await captureApiRequestContext(spaceId);
       if (!stillHere()) return;
-      let threadId = shownThreadIdRef.current ?? localCall?.threadId; // KOALA: local-voice
-      if (!threadId && plan.threadRequired)
-        threadId = (await rpc("threads/get", { botId: targetBotId }, { requestContext })).threadId;
-      else if (!threadId)
-        threadId = mentionBotsRef.current.find((bot) => bot.id === targetBotId)?.threadId;
-      if (!stillHere()) return; // KOALA: local-voice
+      const threadId = await resolveCallThread(targetBotId, plan, requestContext, localCall); // KOALA: local-voice
+      if (!stillHere()) return;
       const startedCallId = startCall({
         botId: targetBotId,
         botName,

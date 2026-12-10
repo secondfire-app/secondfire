@@ -1,6 +1,6 @@
 import { accountPreferencesChangesScope, runAsTenant } from "@rakazo/db";
 import type { KoalaPreferences } from "@rakazo/koala-brand/appearance";
-import { KoalaPreferenceChange } from "@rakazo/koala-brand/appearance";
+import { KoalaPreferenceChange, readKoalaAppearance } from "@rakazo/koala-brand/appearance";
 import type { Hono } from "hono";
 import type { ChatDependencies } from "./chat/http.js";
 import { chatPath, found, parseBody, pilotOriginAllowed } from "./chat/http.js";
@@ -53,6 +53,10 @@ export function mountPilotAppearance(app: Hono, deps: ChatDependencies) {
         "preferences",
       );
     }
-    return c.json(preferences);
+    const agents = Object.entries(preferences.agents).flatMap(([id, value]) => {
+      const appearance = readKoalaAppearance(value);
+      return appearance ? [[id, appearance] as const] : [];
+    });
+    return c.json({ ...preferences, agents: Object.fromEntries(agents) });
   });
 }

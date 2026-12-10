@@ -2,16 +2,16 @@ import { useLingui } from "@lingui/react/macro";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView } from "react-native";
-import { KoalaLevels, KoalaModels } from "../../components/koala/access";
-import type { Workspace } from "../../components/koala/api";
-import { usePilotRead, usePilotRefresh, usePilotSpace } from "../../components/koala/api";
-import { KoalaAppearanceScreen } from "../../components/koala/appearance";
-import { PilotStatus } from "../../components/koala/controls";
-import { KoalaMemory } from "../../components/koala/memory";
-import { KoalaPractices, PracticeInviteInput } from "../../components/koala/practices";
-import { KoalaProjects, KoalaTeams } from "../../components/koala/projects";
-import { glassHeaderOptions } from "../../components/native/glass-title";
-import { native } from "../../lib/native/native";
+import { KoalaLevels, KoalaModels } from "../../../components/koala/access";
+import type { Workspace } from "../../../components/koala/api";
+import { usePilotRead, usePilotRefresh, usePilotSpace } from "../../../components/koala/api";
+import { KoalaAppearanceScreen } from "../../../components/koala/appearance";
+import { PilotStatus } from "../../../components/koala/controls";
+import { KoalaMemory } from "../../../components/koala/memory";
+import { KoalaPractices, PracticeInviteInput } from "../../../components/koala/practices";
+import { KoalaProjects, KoalaTeams } from "../../../components/koala/projects";
+import { glassHeaderOptions } from "../../../components/native/glass-title";
+import { native } from "../../../lib/native/native";
 
 export default function KoalaWorkspace() {
   const { t } = useLingui();

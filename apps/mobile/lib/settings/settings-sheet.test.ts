@@ -87,7 +87,9 @@ describe("settings links", () => {
     expect(receiveIncomingShare).toHaveBeenCalledWith(false, true);
   });
   it("knows every public page in the settings group", () => {
-    const pages = readdirSync(resolve(mobileRoot, "app/(settings)"))
+    const settings = resolve(mobileRoot, "app/(settings)");
+    const pages = readdirSync(settings)
+      .flatMap((file) => (file.startsWith("(") ? readdirSync(resolve(settings, file)) : [file])) // KOALA: pages
       .filter((file) => !["_layout.tsx", "model-picker.tsx", "model-connection.tsx"].includes(file))
       .map((file) => file.replace(/\.tsx$/, ""));
 

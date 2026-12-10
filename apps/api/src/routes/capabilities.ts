@@ -33,8 +33,10 @@ import {
   personalOrOrganizationItemIn,
   spaceAvailability,
 } from "@rakazo/db";
+import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
 import { requireAdmin } from "../auth/admins.js";
 import { searchIntegrationCatalog } from "../integrations/integration-catalog.js";
+import { requireSkillInstallRemoval } from "../integrations/koala-skill-installs.js"; // KOALA: guests
 import { assertMcpRemoteEndpoint, mayUsePrivateEndpoint } from "../integrations/mcp-servers.js";
 import {
   installConfig,
@@ -76,6 +78,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
       if (existing.organizationId && existing.organizationId !== managedId) {
         throw new OrganizationAdminRequiredError();
       }
+      await requireSkillInstallRemoval(tx, actor, existing); // KOALA: guests
       if (existing.kind === "plugin") {
         const servers = await tx.mcpServer.findMany({
           where: { installId: existing.id },
@@ -199,7 +202,9 @@ export function capabilitiesRoutes(ctx: RouterContext) {
         }
         if (input.organization)
           throw new ClientError("BAD_REQUEST", "Only plugins can be shared here.");
-        if (input.kind !== "skill") await assertToolAllowed(deps.prisma, context.actor);
+        // KOALA: guests
+        if (input.kind === "skill") await requireSkillEditor(deps.prisma, context.actor);
+        else await assertToolAllowed(deps.prisma, context.actor);
         let source = input.source.trim();
         let config = input.config;
         const credential = input.credential?.trim() || undefined;

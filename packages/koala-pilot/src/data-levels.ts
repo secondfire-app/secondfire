@@ -11,6 +11,7 @@ import {
   Prisma,
   recordAuditEvent,
   runAsSystem,
+  runAsSystemInTransaction,
   runAsTenant,
   storedMessageBlocks,
   storedReplyQuotes,
@@ -51,7 +52,7 @@ export function pilotCanEnterSpace(prisma: PrismaClient, actor: PilotActor) {
   });
 }
 
-export function pilotWorkspaceInsider(prisma: PrismaClient, actor: PilotActor) {
+export function pilotWorkspaceInsider(prisma: Pick<PrismaClient, "$queryRaw">, actor: PilotActor) {
   if (!pilotEnabled()) return Promise.resolve(true);
   return runAsTenant(actor, async () => {
     const [row] = await prisma.$queryRaw<{ allowed: boolean }[]>`
@@ -62,13 +63,34 @@ export function pilotWorkspaceInsider(prisma: PrismaClient, actor: PilotActor) {
 }
 
 export async function requireInsider(
-  prisma: PrismaClient,
+  prisma: Pick<PrismaClient, "$queryRaw">,
   actor: PilotActor,
   message = "Only internal Space members can do this.",
 ) {
   if (!(await pilotWorkspaceInsider(prisma, actor))) {
     throw new ClientError("FORBIDDEN", message);
   }
+}
+
+const SKILL_EDITOR_REQUIRED = "Only internal Space members can edit skills.";
+
+export function requireSkillEditor(prisma: Pick<PrismaClient, "$queryRaw">, actor: PilotActor) {
+  return requireInsider(prisma, actor, SKILL_EDITOR_REQUIRED);
+}
+
+export async function assertMayDeleteBotSkills(
+  tx: Prisma.TransactionClient,
+  actor: PilotActor,
+  botId: string,
+) {
+  if (await pilotWorkspaceInsider(tx, actor)) return;
+  const skill = await runAsSystemInTransaction(
+    tx,
+    "check for taught skills erased by bot removal",
+    () =>
+      tx.taughtSkill.findFirst({ where: { botId, spaceId: actor.spaceId }, select: { id: true } }),
+  );
+  if (skill) throw new ClientError("FORBIDDEN", SKILL_EDITOR_REQUIRED);
 }
 
 export async function visibleArtifact(prisma: Pick<PrismaClient, "$queryRaw">, id: string) {
