@@ -356,9 +356,11 @@ export async function loadRunRecords(
         )?.seq ??
         conversationThread.nextMessageSeq)
       : conversationThread.nextMessageSeq;
-  // Encoded forms too: read_file redacts with these values before any shell command runs, and a
-  // login filled in an earlier run may still be on its page, so every run hides its saved secrets
-  // before the model runs without recording command variables as used until the shell sends one.
+  // Encoded forms too: read_file redacts with these values before any shell command runs.
+  // Read here only to hide the values and to tell the model the variables' names: no
+  // command has them yet, so nothing is recorded as used until the shell tool sends one.
+  // A login filled in an earlier run may still be on its page, and anything this run reads
+  // or is given may contain it, so every run hides its saved passwords before the model runs.
   runSecrets.push(...loadedSecretRedactions);
   const agentEnvironmentInstruction = formatAgentEnvironmentInstruction(
     initialBotCommandEnvironment,

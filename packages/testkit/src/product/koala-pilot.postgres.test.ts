@@ -1762,6 +1762,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
               expect(offeredTools(request)).not.toContain(blocked);
               expect(toolsWire).not.toContain(blocked);
             }
+            expect(offeredTools(request)).not.toContain("update_bot");
           },
           response: {
             type: "tool",
@@ -1773,7 +1774,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
                 "scratchpad_add",
                 "task_catalog",
                 "board_tickets",
-                "ticket_create",
+                "update_bot",
               ],
             },
           },
@@ -2258,7 +2259,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       const {
         json: { id: sportelloBoardId },
       } = (await getSportelloBoardResp.json()) as { json: { id: string } };
-      await db.ticket.create({
+      const sportelloTicket = await db.ticket.create({
         data: {
           boardId: sportelloBoardId,
           spaceId: sportello.id,
@@ -2268,6 +2269,27 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
           createdByUserId: nora.user.id,
         },
       });
+      const noraTicketsResp = await rpc("tickets/list", nora.cookie, {}, sportello.id);
+      expect(noraTicketsResp.status, await noraTicketsResp.clone().text()).toBe(200);
+      await db.user.update({
+        where: { id: ivo.user.id },
+        data: { labs: ["board"] },
+      });
+      expect((await rpc("tickets/list", ivo.cookie, {}, sportello.id)).status).toBe(403);
+      expect(
+        (await rpc("tickets/get", ivo.cookie, { ticketId: sportelloTicket.id }, sportello.id))
+          .status,
+      ).toBe(403);
+      expect(
+        (
+          await rpc(
+            "tickets/comment",
+            ivo.cookie,
+            { ticketId: sportelloTicket.id, body: "Commento ospite Ivo" },
+            sportello.id,
+          )
+        ).status,
+      ).toBe(403);
       const sportelloDocsResp = await rpc(
         "memory/list",
         nora.cookie,

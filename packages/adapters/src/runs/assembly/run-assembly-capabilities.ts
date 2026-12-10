@@ -482,6 +482,7 @@ const GUEST_DISABLED_MEMORY_TOOLS = [
   "ticket_create",
   "ticket_update",
   "ticket_comment",
+  "update_bot",
 ] as const;
 
 export async function resolveRunCapabilities(

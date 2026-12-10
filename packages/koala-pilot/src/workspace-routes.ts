@@ -133,11 +133,13 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
         SELECT level::text FROM koala_model_level_blocks WHERE space_id = ${actor.spaceId}
       `,
         prisma.$queryRaw`
-        SELECT id::text, deleted_personal AS "deletedPersonal",
-          anonymized_shared AS "anonymizedShared", created_at AS "createdAt"
-        FROM koala_pilot_erasure_receipts
-        WHERE space_id = ${actor.spaceId} OR space_id IS NULL
-        ORDER BY created_at DESC, id DESC LIMIT 100
+        SELECT r.id::text, r.deleted_personal AS "deletedPersonal",
+          r.anonymized_shared AS "anonymizedShared", r.created_at AS "createdAt"
+        FROM koala_pilot_erasure_receipts r
+        JOIN spaces s ON s.id = ${actor.spaceId}
+        WHERE r.space_id = s.id
+          OR (r.space_id IS NULL AND r.organization_id = s."organizationId")
+        ORDER BY r.created_at DESC, r.id DESC LIMIT 100
       `,
       ]);
       return c.json({ documents, deliveries, blocked, erasureReceipts });

@@ -43,11 +43,13 @@ corepack pnpm db:generate
 
 pilot_dir=$(mktemp -d /tmp/koala-pilota.XXXXXX)
 pilot_port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
-initdb -D "$pilot_dir/db" -U pilot_owner -A trust --no-locale --encoding=UTF8
+initdb -D "$pilot_dir/db" -U postgres -A trust --no-locale --encoding=UTF8
 pg_ctl -D "$pilot_dir/db" -l "$pilot_dir/postgres.log" \
   -o "-h 127.0.0.1 -p $pilot_port -k $pilot_dir" -w start
-psql "postgresql://pilot_owner@127.0.0.1:$pilot_port/postgres" \
-  -X -v ON_ERROR_STOP=1 -c 'CREATE DATABASE koala_pilot'
+psql "postgresql://postgres@127.0.0.1:$pilot_port/postgres" \
+  -X -v ON_ERROR_STOP=1 \
+  -c 'CREATE ROLE pilot_owner LOGIN CREATEROLE NOSUPERUSER NOBYPASSRLS' \
+  -c 'CREATE DATABASE koala_pilot OWNER pilot_owner'
 
 pilot_db_package="$pilot_dir/workspace/db"
 mkdir -p "$pilot_db_package/prisma/migrations"
