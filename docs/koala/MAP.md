@@ -108,6 +108,7 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 - `infra/compose/docker-compose.prod.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.topology.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.yml` — Passes the install switches to the API.
+- `infra/updater/src/compose-env.test.ts` — Accounts for the pilot overlay supplying `KOALA_PILOT` when checking the base stacks.
 - `packages/adapters/src/server/server-foundation.ts` — Honors the messaging switch when the server is built.
 
 ## `data-levels` — Data levels and approvals
@@ -661,6 +662,8 @@ Guest and Reserved limits are in the Guests and Data levels hooks.
 ## `local-voice` — Voice and dictation
 
 Whoever uses the microphone, calls or read-aloud keeps recognition on the device in Reserved chats and in chats of unknown level.
+
+The voice test covers the Reserved memory marker in a thread without document candidates and rereads the levels of quoted attachments.
 
 **Activation.** `KOALA_PILOT=1` in the APIs and the renderer, `EXPO_PUBLIC_KOALA_PILOT=1` on the phone. Voice settings and `PHONE_CALLS_ENABLED` govern services and phone calls. Dictation in a protected thread needs a language the device supports. If it is missing, typing remains. The browser can read when the server has no ready voice.
 

@@ -4,17 +4,21 @@ import { pilotThreadVoiceFields } from "./data-levels.js";
 
 afterEach(() => vi.unstubAllEnvs());
 
-it.each(["0", "1"])(
-  "does not fetch message blocks without candidates (pilot %s)",
-  async (pilot) => {
+it.each([
+  { pilot: "0", restricted: false, expected: {} },
+  { pilot: "1", restricted: false, expected: { voiceLocalOnly: false } },
+  { pilot: "1", restricted: true, expected: { voiceLocalOnly: true } },
+])(
+  "checks the memory marker without fetching message blocks (pilot $pilot, restricted $restricted)",
+  async ({ pilot, restricted, expected }) => {
     vi.stubEnv("KOALA_PILOT", pilot);
-    const $queryRaw = vi.fn(async () => []);
+    const $queryRaw = vi.fn(async (sql: TemplateStringsArray) =>
+      sql.join("").includes("AS restricted") ? [{ restricted }] : [],
+    );
     const findMany = vi.fn();
     const prisma = { message: { findMany }, $queryRaw } as unknown as PrismaClient;
-    expect(await pilotThreadVoiceFields(prisma, "thread")).toEqual(
-      pilot === "0" ? {} : { voiceLocalOnly: false },
-    );
-    expect($queryRaw).toHaveBeenCalledTimes(pilot === "0" ? 0 : 1);
+    expect(await pilotThreadVoiceFields(prisma, "thread")).toEqual(expected);
+    if (pilot === "0") expect($queryRaw).not.toHaveBeenCalled();
     expect(findMany).not.toHaveBeenCalled();
   },
 );
@@ -27,9 +31,10 @@ it("checks only candidate messages and their quotes, with fresh document levels"
       : [{ id: "quoted", blocks: [{ kind: "file", artifactId: "attachment" }] }],
   );
   let level = "privato";
-  const $queryRaw = vi.fn(async (_sql: TemplateStringsArray, filter: unknown) =>
-    filter === "thread" ? [{ id: "candidate" }] : [{ level }],
-  );
+  const $queryRaw = vi.fn(async (sql: TemplateStringsArray, filter: unknown) => {
+    if (sql.join("").includes("AS restricted")) return [{ restricted: false }];
+    return filter === "thread" ? [{ id: "candidate" }] : [{ level }];
+  });
   const prisma = { message: { findMany }, $queryRaw } as unknown as PrismaClient;
   expect(await pilotThreadVoiceFields(prisma, "thread")).toEqual({ voiceLocalOnly: false });
   level = "riservato";
@@ -41,5 +46,6 @@ it("checks only candidate messages and their quotes, with fresh document levels"
     { threadId: "thread", id: { in: ["candidate"] } },
     { id: { in: ["quoted"] } },
   ]);
-  expect($queryRaw.mock.calls[3]?.[1]).toEqual(["attachment"]);
+  const artifactFilters = $queryRaw.mock.calls.map(([, filter]) => filter).filter(Array.isArray);
+  expect(artifactFilters).toEqual([["attachment"], ["attachment"]]);
 });
