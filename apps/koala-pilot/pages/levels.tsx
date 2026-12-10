@@ -29,6 +29,7 @@ type Data = {
     deletedPersonal: number;
     anonymizedShared: number;
     createdAt: string;
+    spaceName?: string;
   }[];
 };
 export function Levels({ page, manage }: { page: PilotPage; manage: boolean }) {
@@ -193,6 +194,7 @@ export function Levels({ page, manage }: { page: PilotPage; manage: boolean }) {
             {erasureReceipts.map((receipt) => (
               <li key={receipt.id} className="flex flex-wrap justify-between gap-2 border-b pb-2">
                 <span>
+                  {receipt.spaceName ? `${receipt.spaceName} · ` : ""}
                   {receipt.deletedPersonal} dati personali rimossi · {receipt.anonymizedShared}{" "}
                   contenuti condivisi anonimizzati
                 </span>

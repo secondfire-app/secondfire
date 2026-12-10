@@ -152,6 +152,14 @@ it("shows Studio Acero erasure receipts to managers in Levels without raw IDs or
           deletedPersonal: 6,
           anonymizedShared: 8,
           createdAt: "2026-12-09T18:30:00.000Z",
+          spaceName: "Ufficio",
+        },
+        {
+          id: "987e6543-e21b-42d3-a456-426614174998",
+          deletedPersonal: 2,
+          anonymizedShared: 3,
+          createdAt: "2026-12-09T19:00:00.000Z",
+          spaceName: "spazio eliminato",
         },
       ],
     },
@@ -159,10 +167,13 @@ it("shows Studio Acero erasure receipts to managers in Levels without raw IDs or
   await page.render();
 
   await vi.waitFor(() => {
-    expect(container.textContent).toContain("Ricevute di cancellazione (1)");
+    expect(container.textContent).toContain("Ricevute di cancellazione (2)");
   });
   expect(container.textContent).toContain(
-    "6 dati personali rimossi · 8 contenuti condivisi anonimizzati",
+    "Ufficio · 6 dati personali rimossi · 8 contenuti condivisi anonimizzati",
+  );
+  expect(container.textContent).toContain(
+    "spazio eliminato · 2 dati personali rimossi · 3 contenuti condivisi anonimizzati",
   );
   expect(container.textContent).not.toContain(receiptId);
 });

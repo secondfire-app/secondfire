@@ -1,6 +1,6 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
-import { APP_USAGE_TODAY, disabledBuiltinToolSet } from "@rakazo/contracts";
+import type { BuiltinToolName, MessageBlock } from "@rakazo/contracts";
+import { APP_USAGE_TODAY, disabledBuiltinToolSet, FLEET_TOOL_NAMES } from "@rakazo/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   chatAppConnectNote,
@@ -466,7 +466,7 @@ export async function prepareRunComputer(
 
 export type PreparedRunComputer = Awaited<ReturnType<typeof prepareRunComputer>>;
 
-const GUEST_DISABLED_MEMORY_TOOLS = [
+const GUEST_DISABLED_MEMORY_TOOLS: readonly BuiltinToolName[] = [
   "remember",
   "delete_shared_memory",
   "read_memory_archive",
@@ -483,7 +483,19 @@ const GUEST_DISABLED_MEMORY_TOOLS = [
   "ticket_update",
   "ticket_comment",
   "update_bot",
-] as const;
+  ...FLEET_TOOL_NAMES,
+  "archive_bot",
+  "spawn_bot",
+  "create_space",
+  "skill_create",
+  "skill_update",
+  "skill_delete",
+  "schedule_create",
+  "schedule_update",
+  "schedule_cancel",
+  "add_mcp_server",
+  "remove_mcp_server",
+];
 
 export async function resolveRunCapabilities(
   services: RunExecutorServices,
@@ -878,8 +890,9 @@ export async function selectRunTools(
       disabledBuiltinTools: groupReplyOptional
         ? [...(botDisabledTools ?? []), "handoff_to_bot"]
         : botDisabledTools,
-      fleetManagement: bot.fleetManagement,
-      createBotsAllowed: await mayCreateBots(deps.prisma, run),
+      fleetManagement: bot.fleetManagement && parts.records.spaceInsider !== false,
+      createBotsAllowed:
+        parts.records.spaceInsider !== false && (await mayCreateBots(deps.prisma, run)),
       hasTeammates: teammates.length > 0,
       hasGroups: otherGroups.length > 0,
       privateChat: Boolean(privateMemberUserId),

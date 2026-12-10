@@ -1722,6 +1722,10 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
               "task_catalog",
               "board_tickets",
               "ticket_create",
+              "update_bot",
+              "set_child_instructions",
+              "archive_bot",
+              "spawn_bot",
             ]) {
               expect(toolsWire).toContain(insiderTool);
             }
@@ -1762,7 +1766,29 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
               expect(offeredTools(request)).not.toContain(blocked);
               expect(toolsWire).not.toContain(blocked);
             }
-            expect(offeredTools(request)).not.toContain("update_bot");
+            for (const blockedBotTool of [
+              "update_bot",
+              "list_fleet",
+              "create_group",
+              "update_group",
+              "organize_bot",
+              "set_child_instructions",
+              "set_child_bot_model",
+              "create_child_routine",
+              "archive_bot",
+              "spawn_bot",
+              "create_space",
+              "skill_create",
+              "skill_update",
+              "skill_delete",
+              "schedule_create",
+              "schedule_update",
+              "schedule_cancel",
+              "add_mcp_server",
+              "remove_mcp_server",
+            ]) {
+              expect(offeredTools(request)).not.toContain(blockedBotTool);
+            }
           },
           response: {
             type: "tool",
@@ -1771,10 +1797,10 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
             arguments: {
               names: [
                 "scratchpad_list",
-                "scratchpad_add",
-                "task_catalog",
                 "board_tickets",
                 "update_bot",
+                "set_child_instructions",
+                "archive_bot",
               ],
             },
           },
@@ -1782,6 +1808,38 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         {
           expect(request) {
             expect(JSON.parse(lastTool(request))).toMatchObject({ tools: [] });
+          },
+          response: {
+            type: "tool",
+            id: "ivo-try-update-bot",
+            name: "use_tool",
+            arguments: {
+              name: "update_bot",
+              arguments: { instructions: "Istruzioni indesiderate via update_bot." },
+            },
+          },
+        },
+        {
+          expect(request) {
+            expect(lastTool(request)).toContain("turned off");
+          },
+          response: {
+            type: "tool",
+            id: "ivo-try-set-child-instructions",
+            name: "use_tool",
+            arguments: {
+              name: "set_child_instructions",
+              arguments: {
+                bot_name: "Accoglienza",
+                instructions: "Istruzioni indesiderate via set_child_instructions.",
+                expected_version: "v1",
+              },
+            },
+          },
+        },
+        {
+          expect(request) {
+            expect(lastTool(request)).toContain("turned off");
           },
           response: {
             type: "text",
@@ -2417,12 +2475,60 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         data: { modelProvider: "openai-compatible", modelId: "cedro" },
       });
 
+      // N2-A + M1: Nora (insider) can update Accoglienza instructions via HTTP; Ivo (guest) gets 403.
+      const updatedAccoglienzaInstructions =
+        "Accogli le richieste dello Sportello Studio Acero con tono cordiale.";
+      const noraUpdateAccoglienza = await rpc(
+        "bots/update",
+        nora.cookie,
+        { botId: accoglienza, instructions: updatedAccoglienzaInstructions },
+        sportello.id,
+      );
+      expect(noraUpdateAccoglienza.status, await noraUpdateAccoglienza.clone().text()).toBe(200);
+      expect(
+        (
+          await db.bot.findUniqueOrThrow({
+            where: { id: accoglienza },
+            select: { instructions: true },
+          })
+        ).instructions,
+      ).toBe(updatedAccoglienzaInstructions);
+
+      const ivoUpdateAccoglienza = await rpc(
+        "bots/update",
+        ivo.cookie,
+        { botId: accoglienza, instructions: "Istruzioni indesiderate via HTTP." },
+        sportello.id,
+      );
+      expect(ivoUpdateAccoglienza.status).toBe(403);
+      expect(
+        (await rpc("bots/archive", ivo.cookie, { botId: accoglienza }, sportello.id)).status,
+      ).toBe(403);
+      expect(
+        (
+          await db.bot.findUniqueOrThrow({
+            where: { id: accoglienza },
+            select: { instructions: true },
+          })
+        ).instructions,
+      ).toBe(updatedAccoglienzaInstructions);
+
       await sendAndWait(
         ivo.cookie,
         accoglienza,
         "Buongiorno Studio Acero, vorrei informazioni sullo stato pratica.",
         sportello.id,
       );
+
+      // N2-B: Accoglienza instructions stay unchanged after Ivo's turn attempted update_bot & set_child_instructions.
+      expect(
+        (
+          await db.bot.findUniqueOrThrow({
+            where: { id: accoglienza },
+            select: { instructions: true },
+          })
+        ).instructions,
+      ).toBe(updatedAccoglienzaInstructions);
 
       // Sportello memory stays completely unchanged after Ivo's turn.
       const sportelloAfterIvo = await rpc(
@@ -2787,6 +2893,11 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         200,
       );
       expect(noraLevelsBeforeSportelloDelete.erasureReceipts).toHaveLength(2);
+      expect(
+        noraLevelsBeforeSportelloDelete.erasureReceipts.map(
+          (receipt: { spaceName: string }) => receipt.spaceName,
+        ),
+      ).toEqual(["Ufficio", "Ufficio"]);
       const serializedReceipts = JSON.stringify(noraLevelsBeforeSportelloDelete.erasureReceipts);
       expect(serializedReceipts).not.toContain("Ada");
       expect(serializedReceipts).not.toContain("Elena");
@@ -2835,6 +2946,11 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         200,
       );
       expect(noraLevelsAfterSportelloDelete.erasureReceipts).toHaveLength(4);
+      expect(
+        noraLevelsAfterSportelloDelete.erasureReceipts
+          .map((receipt: { spaceName: string }) => receipt.spaceName)
+          .sort(),
+      ).toEqual(["Ufficio", "Ufficio", "spazio eliminato", "spazio eliminato"]);
 
       model.assertComplete();
       await db.organization.delete({ where: { id: org.id } });

@@ -370,48 +370,81 @@ export function memoryRoutes(ctx: RouterContext) {
         taughtSkills.get(context.actor, input.skillId),
       ),
       start: authed.skills.start.handler(async ({ context, input }) => {
+        if (!(await pilotWorkspaceInsider(deps.prisma, context.actor))) {
+          throw new ClientError("FORBIDDEN", "Only internal Space members can edit skills.");
+        }
         await repos.getBot(context.actor, input.botId);
         return taughtSkills.start(context.actor, input.botId, input.goal);
       }),
-      appendEvent: authed.skills.appendEvent.handler(async ({ context, input }) =>
-        taughtSkills.appendEvent(context.actor, input.skillId, input.event),
-      ),
-      snapshot: authed.skills.snapshot.handler(async ({ context, input }) =>
-        taughtSkills.snapshot(context.actor, input.skillId),
-      ),
-      stop: authed.skills.stop.handler(async ({ context, input }) =>
-        taughtSkills.stop(context.actor, input.skillId),
-      ),
-      updateDraft: authed.skills.updateDraft.handler(async ({ context, input }) =>
-        taughtSkills.updateDraft(context.actor, input.skillId, {
+      appendEvent: authed.skills.appendEvent.handler(async ({ context, input }) => {
+        if (!(await pilotWorkspaceInsider(deps.prisma, context.actor))) {
+          throw new ClientError("FORBIDDEN", "Only internal Space members can edit skills.");
+        }
+        return taughtSkills.appendEvent(context.actor, input.skillId, input.event);
+      }),
+      snapshot: authed.skills.snapshot.handler(async ({ context, input }) => {
+        if (!(await pilotWorkspaceInsider(deps.prisma, context.actor))) {
+          throw new ClientError("FORBIDDEN", "Only internal Space members can edit skills.");
+        }
+        return taughtSkills.snapshot(context.actor, input.skillId);
+      }),
+      stop: authed.skills.stop.handler(async ({ context, input }) => {
+        if (!(await pilotWorkspaceInsider(deps.prisma, context.actor))) {
+          throw new ClientError("FORBIDDEN", "Only internal Space members can edit skills.");
+        }
+        return taughtSkills.stop(context.actor, input.skillId);
+      }),
+      updateDraft: authed.skills.updateDraft.handler(async ({ context, input }) => {
+        if (!(await pilotWorkspaceInsider(deps.prisma, context.actor))) {
+          throw new ClientError("FORBIDDEN", "Only internal Space members can edit skills.");
+        }
+        return taughtSkills.updateDraft(context.actor, input.skillId, {
           name: input.name,
           playbook: input.playbook,
-        }),
-      ),
-      save: authed.skills.save.handler(async ({ context, input }) =>
-        taughtSkills.save(context.actor, input.skillId, input.name),
-      ),
-      testRun: authed.skills.testRun.handler(async ({ context, input }) =>
-        taughtSkills.testRun(context.actor, input.skillId, input.prompt),
-      ),
-      remove: authed.skills.remove.handler(async ({ context, input }) =>
-        taughtSkills.remove(context.actor, input.skillId),
-      ),
+        });
+      }),
+      save: authed.skills.save.handler(async ({ context, input }) => {
+        if (!(await pilotWorkspaceInsider(deps.prisma, context.actor))) {
+          throw new ClientError("FORBIDDEN", "Only internal Space members can edit skills.");
+        }
+        return taughtSkills.save(context.actor, input.skillId, input.name);
+      }),
+      testRun: authed.skills.testRun.handler(async ({ context, input }) => {
+        if (!(await pilotWorkspaceInsider(deps.prisma, context.actor))) {
+          throw new ClientError("FORBIDDEN", "Only internal Space members can edit skills.");
+        }
+        return taughtSkills.testRun(context.actor, input.skillId, input.prompt);
+      }),
+      remove: authed.skills.remove.handler(async ({ context, input }) => {
+        if (!(await pilotWorkspaceInsider(deps.prisma, context.actor))) {
+          throw new ClientError("FORBIDDEN", "Only internal Space members can edit skills.");
+        }
+        return taughtSkills.remove(context.actor, input.skillId);
+      }),
     },
     agentSkills: {
       list: authed.agentSkills.list.handler(async ({ context }) => agentSkills.list(context.actor)),
       get: authed.agentSkills.get.handler(async ({ context, input }) =>
         agentSkills.get(context.actor, input),
       ),
-      create: authed.agentSkills.create.handler(async ({ context, input }) =>
-        agentSkills.create(context.actor, input),
-      ),
-      update: authed.agentSkills.update.handler(async ({ context, input }) =>
-        agentSkills.update(context.actor, input),
-      ),
-      remove: authed.agentSkills.remove.handler(async ({ context, input }) =>
-        agentSkills.remove(context.actor, input.skillId),
-      ),
+      create: authed.agentSkills.create.handler(async ({ context, input }) => {
+        if (!(await pilotWorkspaceInsider(deps.prisma, context.actor))) {
+          throw new ClientError("FORBIDDEN", "Only internal Space members can edit skills.");
+        }
+        return agentSkills.create(context.actor, input);
+      }),
+      update: authed.agentSkills.update.handler(async ({ context, input }) => {
+        if (!(await pilotWorkspaceInsider(deps.prisma, context.actor))) {
+          throw new ClientError("FORBIDDEN", "Only internal Space members can edit skills.");
+        }
+        return agentSkills.update(context.actor, input);
+      }),
+      remove: authed.agentSkills.remove.handler(async ({ context, input }) => {
+        if (!(await pilotWorkspaceInsider(deps.prisma, context.actor))) {
+          throw new ClientError("FORBIDDEN", "Only internal Space members can edit skills.");
+        }
+        return agentSkills.remove(context.actor, input.skillId);
+      }),
     },
   };
 }
