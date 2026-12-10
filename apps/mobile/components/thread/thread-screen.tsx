@@ -21,13 +21,10 @@ import { bestEffort } from "@rakazo/logging/best-effort";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
-// KOALA: johnny
-import { Alert, I18nManager, Platform, Text, View } from "react-native";
+import { Alert, I18nManager, Platform, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-// KOALA: johnny
-import { captureApiRequestContext, fetchMobileJson } from "../../lib/api/api";
-import { useLiveStream, useSpaceChanges } from "../../lib/api/roster-signals";
+import { useLiveStream } from "../../lib/api/roster-signals";
 import { errorText } from "../../lib/api/user-error";
 import { mobileTokens } from "../../lib/appearance/appearance";
 import type { MobileArtifactTarget } from "../../lib/artifacts/artifact-open";
@@ -102,6 +99,8 @@ import { ThreadMessageList } from "./thread-message-list";
 import { useThreadPins } from "./thread-pins";
 import { useLatestRowActions, useThreadRows } from "./thread-rows";
 import { useThreadRunError } from "./thread-run-error";
+import { KoalaThreadNotice } from "./thread-screen-koala"; // KOALA: johnny
+import { useKoalaThreadScreen } from "./use-koala-thread-screen"; // KOALA: johnny
 
 function isActiveStatus(status: string | undefined): boolean {
   return isRunWorking(status) || isRunWaitingOnUser(status);
@@ -398,31 +397,13 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     markReadIfVisible,
   });
   // KOALA: johnny
-  const reviewAvailable =
-    focused &&
-    Boolean(snap?.threadId && uploadConfig?.navLinks.some(({ id }) => id === "koala-officina"));
-  const review = useScreenQuery(
-    {
-      queryKey: [...rpcQuery("me").queryKey, "johnny/status", snap?.threadId],
-      async queryFn({ signal }) {
-        const { apiBase, headers } = await captureApiRequestContext();
-        const { response, body } = await fetchMobileJson<{ reviewEnabled?: boolean }>(
-          `${apiBase}/api/koala-pilot/johnny/status`,
-          {
-            method: "POST",
-            headers: { ...headers, "content-type": "application/json" },
-            body: JSON.stringify({ kind: "native", id: snap?.threadId }),
-            signal,
-          },
-          {},
-          apiBase,
-        );
-        return response.ok && body.reviewEnabled === true;
-      },
-    },
-    { enabled: reviewAvailable },
-  );
-  useSpaceChanges("johnny", review.refetch, reviewAvailable);
+  const koala = useKoalaThreadScreen({
+    focused,
+    navLinks: uploadConfig?.navLinks,
+    threadId: snap?.threadId,
+    shownThreadId,
+    groupId,
+  });
 
   const paging = useThreadPaging({
     history,
@@ -482,7 +463,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const speak = useSpeakMessages({
     visibleMessages,
     // KOALA: local-voice
-    threadId: snap?.threadId ?? shownThreadId,
+    ...koala.voice,
     botId,
     members: snap?.members,
     displayName,
@@ -708,17 +689,9 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             failedSendBubbles={failedSendBubbles}
             // KOALA: johnny
             errorNotice={
-              <>
-                {reviewAvailable && review.data && (
-                  <Text
-                    accessibilityLiveRegion="polite"
-                    style={{ color: tokens.mutedForeground, marginVertical: 8 }}
-                  >
-                    {t`Johnny può leggere questa chat per la revisione sperimentale.`}
-                  </Text>
-                )}
+              <KoalaThreadNotice showReview={koala.showReview} color={tokens.mutedForeground}>
                 {errorNotice}
-              </>
+              </KoalaThreadNotice>
             }
             workingFooter={workingFooter}
             loadingNewer={paging.loadingNewer}
@@ -773,8 +746,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             ref={composer.composerRef}
             draftScope={draftScope}
             // KOALA: local-voice
-            threadId={snap?.threadId ?? shownThreadId}
-            groupId={groupId}
+            {...koala.voice}
             agentSkills={agentSkills}
             composerMentionTargets={composerMentionTargets}
             onMentionRequested={onMentionRequested}

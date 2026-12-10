@@ -657,7 +657,7 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 
 **Migrations.** `20270130070000_koala_johnny`, `20270130080000_koala_johnny_bridge`, `20270130110000_koala_johnny_room_status`.
 
-**Tests.** `pnpm exec vitest run packages/koala-pilot/src/johnny/protocol.test.ts` and the Johnny suite in the [PostgreSQL product tests](#tests--product-tests).
+**Tests.** `pnpm exec vitest run packages/koala-pilot/src/johnny/protocol.test.ts apps/mobile/components/thread/thread-screen-koala.test.tsx` and the Johnny suite in the [PostgreSQL product tests](#tests--product-tests).
 
 **Decision.** Wiki `aggiornamenti-rakazo.md`, "What of Koala is not lost in a merge", the Johnny and Workshop group. Whoever opens a case uses data that is fit for review.
 
@@ -667,6 +667,9 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 - `apps/koala-pilot/johnny-status.tsx`
 - `apps/koala-pilot/officina-link.tsx`
 - `apps/koala-pilot/officina.tsx`
+- `apps/mobile/components/thread/thread-screen-koala.test.tsx`
+- `apps/mobile/components/thread/thread-screen-koala.tsx`
+- `apps/mobile/components/thread/use-koala-thread-screen.ts`
 - `apps/web/src/pages/shell/chat/watch-johnny.ts`
 - `packages/koala-pilot/johnny-bridge/`
 - `packages/koala-pilot/migrations/20270130070000_koala_johnny/migration.sql`
