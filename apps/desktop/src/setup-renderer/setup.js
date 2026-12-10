@@ -3,10 +3,12 @@
   document.documentElement.dataset.platform = bridge?.platform ?? "browser";
   const lang = bridge?.locale?.lang ?? "en";
   const messages = bridge?.locale?.messages ?? {};
+  // KOALA: marchio
   const productName = document.querySelector('meta[name="application-name"]')?.content ?? "Rakazo";
 
   /** Core's `translate`, which this plain page cannot import: English-keyed, `{name}` placeholders. */
   function t(message, values) {
+    // KOALA: marchio
     const localized = Object.hasOwn(messages, message) ? messages[message] : message;
     const template = localized.replace(/\bRakazo\b/g, () => productName);
     if (!values) return template;

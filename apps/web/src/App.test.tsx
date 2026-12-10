@@ -3,6 +3,7 @@ import { flush } from "@rakazo/core/test-async";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+// KOALA: pratiche
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 
@@ -54,6 +55,7 @@ vi.mock("./components/billing/SubscriptionGate", () => ({
   SubscriptionGate: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("./pages/Shell", () => ({ ShellPage: () => <div>Shell</div> }));
+// KOALA: pratiche
 vi.mock("./pages/NavLinkPage", () => ({ NavLinkPage: () => <div>Workspace page</div> }));
 vi.mock("./pages/auth/JoinOrganization", () => ({ JoinOrganizationPage: () => <div>Join</div> }));
 vi.mock("./pages/auth/Invite", () => ({ InvitePage: () => <div>Invite</div> }));
@@ -75,6 +77,7 @@ vi.mock("./pages/integrations/McpOAuthCallback", () => ({
 
 import { App } from "./App";
 
+// KOALA: pratiche
 it.each([
   "/app/x/koala-chats?pratica=123e4567-e89b-42d3-a456-426614174000&spazio=studio",
   "/app/x/koala-memoria?spazio=studio",

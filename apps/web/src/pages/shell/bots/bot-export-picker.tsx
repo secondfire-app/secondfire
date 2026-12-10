@@ -13,6 +13,7 @@ import {
   resolveGrokBotGroups,
   restoreGrokBotGroups,
 } from "@rakazo/core";
+// KOALA: computer-privato
 import { computerChoiceErrorText } from "@rakazo/i18n/koala-computer-defaults";
 import { Button, Checkbox, FieldError, Label, SectionHeading } from "@rakazo/ui-web";
 import { Check, ChevronRight } from "lucide-react";
@@ -93,7 +94,7 @@ export function BotExportPicker({
     if (result.error === AGENT_IMPORT_NOT_FOUND) {
       return (rakazo ? rakazoExportErrorText : grokBotErrorText)("not_export");
     }
-    // KOALA: computer-predefinito
+    // KOALA: computer-privato
     return (
       computerChoiceErrorText(result.data) ??
       (rakazo ? rakazoImportErrorText : agentImportErrorText)(result) ??

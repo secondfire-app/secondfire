@@ -84,6 +84,7 @@ import {
   parsePositiveInteger,
   runAsSystem,
 } from "@rakazo/db";
+// KOALA: installazione
 import { pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels";
 import { pilotNavLinks, pilotServiceHealth } from "@rakazo/koala-pilot/runtime";
 import type { Logger } from "@rakazo/logging";
@@ -108,6 +109,7 @@ import {
   withAuthLibraryFailures,
 } from "./auth/auth-library-failures.js";
 import { scimDirectory } from "./auth/directory-route.js";
+// KOALA: installazione
 import * as sessions from "./auth/request-session.js";
 import { createAuthResponseAudit } from "./auth/security-audit.js";
 import { accountLifecycleHooks } from "./auth/session-hooks.js";
@@ -255,6 +257,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ...envOverrides
   } = overrides;
   const env = withEnvOverrides(loadEnv(process.env), envOverrides);
+  // KOALA: pagine
   env.navLinks = pilotNavLinks(env.navLinks);
   const runtimeEnv: RunRuntimeEnv = { ...env, inboundEmailDomain: env.inboundEmail?.domain };
   const logger = loggerOverride ?? createServiceLogger({ service: SERVICE_NAMES.api });
@@ -474,6 +477,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     publishSpaceChange: events.publishSpaceChange,
   };
   const directory = await scimDirectory(prisma, env);
+  // KOALA: installazione
   const mcpAuth =
     process.env.BOT_ACCESS_ENABLED === "false"
       ? undefined
@@ -673,6 +677,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     }),
     (error) => getLogger().error("stalled organization deletion failed", error),
   );
+  // KOALA: livelli
   const meetingRuntime = pilotRuntimeWithPermissions(prisma, new PiAgentRuntime(), events);
   const meetingMedia =
     meetingMediaConfig &&
@@ -781,9 +786,11 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       exposeHeaders: [SERVER_BUILD_HEADER, "x-voice-id"],
     }),
   );
+  // KOALA: ospiti
   const sessionHandlers = sessions.requestSessions({ auth, prisma });
   const { readSession, sendRenewedCookies, requestSession, sessionActor } = sessionHandlers;
   app.use("*", sendRenewedCookies);
+  // KOALA: ospiti
   sessions.preventSessionResponseCaching(app);
   mountAppAssociation(app, env);
   if (localEmailEmulator && env.nodeEnv === "development") {
@@ -815,9 +822,11 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       onEmailError,
     }),
   );
+  // KOALA: installazione
   if (process.env.MARKETING_EMAIL_ROUTES_ENABLED !== "false")
     app.route("/", marketingEmailRoutes(prisma, env.authSecret));
   mountApiRequestBodyLimits(app);
+  // KOALA: installazione
   sessions.mountPilot(app, routerDeps, router, sessionHandlers, runtime);
   mountScreenTarget(app, prisma, env.screenProxySecret);
   mountScriptAssets(app);
@@ -875,6 +884,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   }
   if (messagingInstallations) mountSlackInstallCallback(app, env.webOrigin);
   mountRpcRoute(app, router, requestSession, env);
+  // KOALA: installazione
   if (process.env.BOT_ACCESS_ENABLED !== "false")
     await mountBotAccess(app, { ...routerDeps, router, encryptionKey: env.encryptionKey }, mcpAuth);
   mountExportRoutes(app, { prisma, auth, artifacts, home, sessionActor, env });
@@ -941,6 +951,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         messaging: Boolean(messaging),
         email: email?.describe().id ?? null,
         billing: billingProvider?.describe().id ?? null,
+        // KOALA: installazione
         ...pilotServiceHealth(analytics, cloudAgent?.provider.describe().id, partnerProgram),
         jobs: env.wakeupDriver,
         realtime: realtime.describe().id,

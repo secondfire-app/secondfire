@@ -42,6 +42,7 @@ vi.mock("../../lib/query/rpc", () => ({
   },
 }));
 
+// KOALA: pratiche
 import { newAccountDestination } from "../../lib/auth/sign-in-next";
 import { rpc } from "../../lib/query/rpc";
 import { OnboardingPage } from "./Onboarding";
@@ -298,6 +299,7 @@ it("keeps the linked pricing plan when onboarding takes a user with access to th
   expect(destination).toBe(`/app/chief-1${search}`);
 });
 
+// KOALA: pratiche
 it("opens the practice invite after creating the first bot for a new account", async () => {
   const firstBot = deferred<{ botId: string }>();
   const create = vi.mocked(rpc.onboarding.firstBot).mockReturnValueOnce(firstBot.promise);

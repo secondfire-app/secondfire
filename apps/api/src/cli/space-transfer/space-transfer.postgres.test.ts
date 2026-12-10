@@ -663,6 +663,7 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     const memory = await prisma.memoryDocument.findFirstOrThrow({
       where: { spaceId: seeded.defaultSpace },
     });
+    // KOALA: memoria
     expect(memory.content).toContain("Memoria dello spazio");
     const keys = await prisma.spaceKey.findMany({
       where: { spaceId: { in: [seeded.team, seeded.defaultSpace, `vault:${seeded.team}`] } },

@@ -20,8 +20,10 @@ import {
 import type { Actor, SettingsScope, VoiceCredential, VoiceStatus } from "@rakazo/contracts";
 import {
   AI_CONSENT_REQUIRED,
+  // KOALA: voce-locale
   AppLocaleSchema,
   ConnectionSetupError,
+  // KOALA: voce-locale
   Id,
   MIN_VOICE_API_KEY_LENGTH,
   SettingsScopeSchema,
@@ -46,6 +48,7 @@ import {
   voicePreferenceTarget,
   withTransactionRetry,
 } from "@rakazo/db";
+// KOALA: voce-locale
 import { assertPilotThreadExportAllowed } from "@rakazo/koala-pilot/data-levels";
 import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { bestEffort, getLogger } from "@rakazo/logging";
@@ -90,6 +93,7 @@ export async function voiceProviderFor(deps: VoiceDeps, provider: string) {
   });
 }
 
+// KOALA: voce-locale
 function pilotVoicePreview(input: {
   scope?: SettingsScope;
   threadId?: string;
@@ -301,10 +305,13 @@ export async function includedVoice(
 
 /** Status must not decrypt a user's saved connection just to advertise capabilities. */
 export async function effectiveVoiceStatus(deps: VoiceDeps, actor: Actor, scope?: SettingsScope) {
+  // KOALA: voce-locale
   const threadScope = pilotEnabled() ? { threadRequired: true as const } : {};
   const cred = await findDefaultVoiceCredential(deps.prisma, actor, scope);
+  // KOALA: voce-locale
   if (cred) return { ...toVoiceStatus(cred), ...threadScope };
   const included = await includedVoice(deps, actor, scope);
+  // KOALA: voce-locale
   if (!included || (!included.synthesize && !included.transcribe))
     return { ...toVoiceStatus(null), ...threadScope };
   const status = toVoiceStatus({
@@ -313,6 +320,7 @@ export async function effectiveVoiceStatus(deps: VoiceDeps, actor: Actor, scope?
   });
   return {
     ...status,
+    // KOALA: voce-locale
     ...threadScope,
     ready: status.ready && included.synthesize,
     transcribe: status.transcribe && included.transcribe,
@@ -761,15 +769,18 @@ export async function prepareVoice(
     text: string;
     voiceId?: string;
     botId?: string;
+    // KOALA: voce-locale
     threadId?: string;
     locale?: string;
     scope?: SettingsScope;
     signal?: AbortSignal;
   },
 ) {
+  // KOALA: voce-locale
   const preview = pilotVoicePreview(input);
   if (!preview) await assertPilotThreadExportAllowed(deps.prisma, actor, input.threadId);
   try {
+    // KOALA: voce-locale
     await resolveVoiceTarget(
       deps,
       actor,
@@ -781,6 +792,7 @@ export async function prepareVoice(
     }
     throw error;
   }
+  // KOALA: voce-locale
   return {
     ready: true,
     utterances: preview
@@ -792,12 +804,14 @@ export async function prepareVoice(
 async function spokenUtterances(
   deps: VoiceDeps,
   actor: Actor,
+  // KOALA: voce-locale
   input: { text: string; botId?: string; threadId?: string; signal?: AbortSignal },
 ): Promise<string[]> {
   const full = toUtterances(input.text);
   const summary = deps.speechSummary;
   if (!input.botId || !summary) return full;
   if (speakable(input.text).length <= summary.minChars) return full;
+  // KOALA: voce-locale
   const spoken = pilotEnabled()
     ? await summary.summarize(actor, input.botId, input.text, input.signal, input.threadId)
     : await summary.summarize(actor, input.botId, input.text, input.signal);
@@ -808,10 +822,12 @@ async function spokenUtterances(
 export async function synthesizeVoice(
   deps: VoiceDeps,
   actor: Actor,
+  // KOALA: voce-locale
   input: VoiceSource & {
     text: string;
     voiceId?: string;
     botId?: string;
+    // KOALA: voce-locale
     locale?: string;
     scope?: SettingsScope;
     callId?: string;
@@ -819,6 +835,7 @@ export async function synthesizeVoice(
   },
 ) {
   input.signal?.throwIfAborted();
+  // KOALA: voce-locale
   const preview = pilotVoicePreview(input);
   if (!preview && !input.meeting) {
     await assertPilotThreadExportAllowed(deps.prisma, actor, input.threadId);
@@ -866,6 +883,7 @@ export async function synthesizeVoice(
 export async function transcribeVoice(
   deps: VoiceDeps,
   actor: Actor,
+  // KOALA: voce-locale
   input: VoiceSource & {
     audio: Uint8Array;
     mimeType: string;
@@ -875,6 +893,7 @@ export async function transcribeVoice(
   },
 ) {
   input.signal?.throwIfAborted();
+  // KOALA: voce-locale
   if (!input.meeting) await assertPilotThreadExportAllowed(deps.prisma, actor, input.threadId);
   const loaded = await loadDefaultVoiceCredential(
     deps,
@@ -927,9 +946,11 @@ export async function transcribeVoice(
 export async function transcribeInboundVoice(
   deps: VoiceDeps,
   owner: Pick<Actor, "userId" | "spaceId">,
+  // KOALA: voce-locale
   input: { audio: Uint8Array; mimeType: string; threadId?: string; signal?: AbortSignal },
 ): Promise<string | null> {
   if (input.audio.byteLength > MAX_TRANSCRIBE_BYTES) return null;
+  // KOALA: voce-locale
   await assertPilotThreadExportAllowed(deps.prisma, owner, input.threadId);
   const loaded = await loadDefaultVoiceCredential(
     deps,
@@ -975,6 +996,7 @@ export async function transcribeInboundVoice(
   return text;
 }
 
+// KOALA: voce-locale
 function voiceThreadId(value: unknown) {
   const threadId = Id.optional().safeParse(value);
   if (!threadId.success) throw new ORPCError("BAD_REQUEST", { message: "Invalid thread ID." });
@@ -1003,6 +1025,7 @@ export function mountVoiceHttpRoutes(
     try {
       const clip = await runAsTenant(actor, () =>
         synthesizeVoice(deps, actor, {
+          // KOALA: voce-locale
           text: String(body.text ?? ""),
           locale: AppLocaleSchema.safeParse(body.locale).data,
           threadId: voiceThreadId(body.threadId),
@@ -1047,6 +1070,7 @@ export function mountVoiceHttpRoutes(
           audio,
           mimeType: String((body as { mimeType?: unknown }).mimeType ?? "audio/webm"),
           language,
+          // KOALA: voce-locale
           threadId: voiceThreadId(body.threadId),
           callId: optionalString(body.callId)?.slice(0, 200),
           signal: c.req.raw.signal,

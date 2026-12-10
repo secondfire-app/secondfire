@@ -11,6 +11,7 @@ import {
   VOICE_RESPONSE_TIMEOUT_MS,
   withAbort,
 } from "@rakazo/core";
+// KOALA: voce-locale
 import {
   localDictationLanguageDownloadable,
   localDictationLanguageDownloading,
@@ -31,12 +32,14 @@ export type DictationSnapshot = {
   error?: string;
 };
 
+// KOALA: voce-locale
 type SpeechRecognitionCtor = {
   new (): SpeechRecognitionLike;
   available?: (options: { langs: string[]; processLocally: true }) => Promise<string>;
 };
 
 interface SpeechRecognitionLike {
+  // KOALA: voce-locale
   processLocally?: boolean;
   continuous: boolean;
   interimResults: boolean;
@@ -152,6 +155,7 @@ function speechRecognitionCtor(): SpeechRecognitionCtor | undefined {
   return host.SpeechRecognition ?? host.webkitSpeechRecognition;
 }
 
+// KOALA: voce-locale
 async function localSpeechRecognition(Ctor: SpeechRecognitionCtor | undefined, lang: string) {
   if (!Ctor) return;
   try {
@@ -190,6 +194,7 @@ export class Dictation {
   private silenceTimer: ReturnType<typeof setTimeout> | undefined;
   private restartTimer: ReturnType<typeof setTimeout> | undefined;
   private requestCallId: string | undefined;
+  // KOALA: voce-locale
   private requestThreadId: string | undefined;
   private transcribeAbort: AbortController | null = null;
   private audioContext: AudioContext | null = null;
@@ -273,6 +278,7 @@ export class Dictation {
   async listen(opts: {
     mode: DictationMode;
     callId?: string;
+    // KOALA: voce-locale
     threadId?: string;
     localOnly?: () => Promise<boolean>;
     transcribe?: boolean;
@@ -282,9 +288,11 @@ export class Dictation {
   }): Promise<void> {
     this.stop("replace");
     this.requestCallId = opts.callId;
+    // KOALA: voce-locale
     this.requestThreadId = opts.threadId;
     const mine = this.token;
     const spaceId = selectedSpaceId();
+    // KOALA: voce-locale
     if (!opts.localOnly && opts.autoLanguage && opts.transcribe === false) {
       this.set({
         ...IDLE,
@@ -295,6 +303,7 @@ export class Dictation {
     this.onFinal = opts.onFinal;
     this.mode = opts.mode;
     this.set({ status: "listening", transcript: "" });
+    // KOALA: voce-locale
     if (opts.localOnly) {
       const localOnly = await opts.localOnly();
       if (this.token !== mine) return;
@@ -362,14 +371,17 @@ export class Dictation {
     mine: number,
     transcribe: boolean,
     spaceId: string | null,
+    // KOALA: voce-locale
     localRecognition?: SpeechRecognitionLike,
   ) {
     const Ctor = speechRecognitionCtor();
+    // KOALA: voce-locale
     const rec = localRecognition ?? (Ctor ? new Ctor() : null);
     if (!rec) return;
     let live = true;
     rec.continuous = true;
     rec.interimResults = true;
+    // KOALA: voce-locale
     if (!localRecognition) rec.lang = recognitionLanguage();
     // Chrome numbers results per session, so a restart starts over: keep the earlier text.
     let carried = "";
@@ -411,11 +423,13 @@ export class Dictation {
       }
       live = false;
       const code = event.error;
+      // KOALA: voce-locale
       if (localRecognition) this.releaseRecognition(rec);
       this.set({
         ...IDLE,
         error:
           // macOS asks only once; after a refusal, only System Settings can allow it again.
+          // KOALA: voce-locale
           localRecognition && code !== "not-allowed"
             ? localDictationUnavailable
             : code === "not-allowed" && desktopBridge()?.speech
@@ -484,6 +498,7 @@ export class Dictation {
       }
       live = false;
       this.releaseRecognition(rec);
+      // KOALA: voce-locale
       this.set({
         ...IDLE,
         error: localRecognition ? localDictationUnavailable : t`Dictation failed.`,
@@ -666,6 +681,7 @@ export class Dictation {
 
   private async transcribeChunks(mine: number, spaceId: string | null, autoLanguage: boolean) {
     const requestCallId = this.requestCallId;
+    // KOALA: voce-locale
     const requestThreadId = this.requestThreadId;
     if (this.token !== mine) return;
     // Whisper-style models invent text for silence, so a recording that never rose above
@@ -712,6 +728,7 @@ export class Dictation {
             mimeType: blob.type,
             language: autoLanguage ? undefined : transcriptionLanguage(),
             callId: requestCallId,
+            // KOALA: voce-locale
             threadId: requestThreadId,
           }),
           signal: abort.signal,

@@ -144,6 +144,7 @@ async function androidUpdateUrl(): Promise<string> {
 export async function applyRequiredUpdate(timeoutMs = UPDATE_CHECK_TIMEOUT_MS): Promise<void> {
   const outcome = await waitForDownload("check for required update", timeoutMs);
   if (outcome === "update" && (await reloadBundle())) return;
+  // KOALA: distribuzione
   if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") {
     const distribution = process.env.EXPO_PUBLIC_KOALA_UPDATE_URL;
     if (distribution) await bestEffort("open required update", Linking.openURL(distribution));

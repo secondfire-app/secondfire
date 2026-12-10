@@ -775,6 +775,7 @@ async function storeInboundMedia(
  */
 async function withVoiceTranscript(
   deps: MessagingInboundDeps,
+  // KOALA: voce-locale
   ids: Pick<ProvisionedMessagingIdentity, "spaceId" | "userId" | "threadId">,
   artifact: StoredAttachment,
   bytes: Uint8Array | undefined,
@@ -797,6 +798,7 @@ async function withVoiceTranscript(
     .transcribe({
       spaceId: ids.spaceId,
       userId: ids.userId,
+      // KOALA: voce-locale
       threadId: ids.threadId,
       audio: bytes,
       mimeType: artifact.mimeType,

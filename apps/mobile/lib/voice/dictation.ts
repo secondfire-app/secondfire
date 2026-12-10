@@ -13,6 +13,7 @@ import {
 } from "@rakazo/core";
 import { Platform } from "react-native";
 import { reportMobileError } from "../platform/monitoring";
+// KOALA: voce-locale
 import {
   type OnDeviceRecognitionStatus,
   onDeviceLanguage,
@@ -44,6 +45,7 @@ const FATAL_ERRORS = new Set([
 /** Recoverable errors that indicate failure if the last empty attempt still has one. */
 const TRANSIENT_ERRORS = new Set(["client", "busy", "network", "unknown", "too-many-requests"]);
 
+// KOALA: voce-locale
 export type DictationGiveUp = "idle" | "failed" | "permission";
 
 type ResultEvent = { isFinal: boolean; results: { transcript: string }[] };
@@ -64,6 +66,7 @@ export type SpeechRecognizer = {
     lang: string;
     interimResults: boolean;
     continuous: boolean;
+    // KOALA: voce-locale
     requiresOnDeviceRecognition?: true;
     iosCategory?: AudioSession;
     volumeChangeEventOptions?: { enabled: boolean; intervalMillis: number };
@@ -72,10 +75,12 @@ export type SpeechRecognizer = {
   stop(): void;
   abort(): void;
   isRecognitionAvailable(): boolean;
+  // KOALA: voce-locale
   supportsOnDeviceRecognition?(): boolean;
   supportsRequiredOnDeviceRecognition?(lang: string): boolean;
   getPermissionsAsync?(): Promise<{ granted: boolean }>;
   requestPermissionsAsync(): Promise<{ granted: boolean }>;
+  // KOALA: voce-locale
   getSupportedLocales(options: Record<string, never>): Promise<{
     locales: string[];
     installedLocales?: string[];
@@ -89,6 +94,7 @@ export type SpeechRecognizer = {
 type Session = {
   recognizer: SpeechRecognizer;
   lang: string;
+  // KOALA: voce-locale
   localOnly?: boolean;
   call: boolean;
   onInterim?: (text: string) => void;
@@ -170,6 +176,7 @@ export async function available(): Promise<boolean> {
   }
 }
 
+// KOALA: voce-locale
 /** Status of offline speech recognition for `preferredLang` on this device. */
 export async function localRecognitionStatus(
   preferredLang?: string,
@@ -221,6 +228,7 @@ export async function listen(opts: {
   lang?: string;
   endpointMs?: number;
   call?: boolean;
+  // KOALA: voce-locale
   localOnly?: boolean;
   beforeLocalStart?: () => Promise<boolean>;
   onLocalUnavailable?: () => void;
@@ -230,6 +238,7 @@ export async function listen(opts: {
   stop();
   const mine = token;
   const recognizer = await load();
+  // KOALA: voce-locale
   let lang = supportedSpeechTag(opts.lang || "en-US", await supportedLocales(recognizer));
   if (opts.localOnly) {
     const localLang = await onDeviceLanguage(recognizer, lang);
@@ -256,6 +265,7 @@ export async function listen(opts: {
   const session: Session = {
     recognizer,
     lang,
+    // KOALA: voce-locale
     localOnly: opts.localOnly,
     call: opts.call ?? false,
     onInterim: opts.onInterim,
@@ -345,6 +355,7 @@ function start(session: Session): void {
     lang: session.lang,
     interimResults: true,
     continuous: true,
+    // KOALA: voce-locale
     ...(session.localOnly ? { requiresOnDeviceRecognition: true } : {}),
     ...(session.onLevel
       ? { volumeChangeEventOptions: { enabled: true, intervalMillis: LEVEL_INTERVAL_MS } }
@@ -438,6 +449,7 @@ function onError(session: Session, event: ErrorEvent): void {
   if (active !== session) return;
   if (!event?.error) return;
   if (TRANSIENT_ERRORS.has(event.error)) session.transientError = true;
+  // KOALA: voce-locale
   if (FATAL_ERRORS.has(event.error)) {
     giveUp(
       session,

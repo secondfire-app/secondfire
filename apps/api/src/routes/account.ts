@@ -62,6 +62,7 @@ import {
   voicePreferenceTarget,
   withTransactionRetry,
 } from "@rakazo/db";
+// KOALA: installazione
 import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { aiConsentStatus, allowAiConsent, declineAiConsent } from "../account/ai-consent.js";
@@ -271,6 +272,7 @@ export function accountRoutes(ctx: RouterContext) {
         const computeNextLabs = (currentLabs: readonly string[]) => {
           if (input.labToggle !== undefined) {
             const { feature, enabled } = input.labToggle;
+            // KOALA: installazione
             if (!pilotWorkspaceAppEnabled(feature)) throw new ORPCError("NOT_FOUND");
             return toggleStoredLab(
               currentLabs,

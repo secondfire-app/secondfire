@@ -1,6 +1,8 @@
+// KOALA: modelli-concessi
 import type { ModelRoleChoice } from "@rakazo/contracts";
 import { modelRoleConnectionId } from "@rakazo/contracts";
 import { personalOrOrganizationItemIn } from "@rakazo/db";
+// KOALA: modelli-concessi
 import { pilotBackupModel, pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import type { RunHold } from "../lifecycle/run-attempt.js";
@@ -40,6 +42,7 @@ export async function loadModelFallbacks(
     userId: run.userId,
   });
   // The running model is not its own backup, unless another account serves it.
+  // KOALA: modelli-concessi
   const companyBackup =
     pilotEnabled() && runModelProvider === "local" && !mainRunModel.connectionId
       ? pilotBackupModel(runModelId)

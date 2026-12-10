@@ -1,5 +1,10 @@
 # AGENTS.md
 
+<!-- KOALA: mappa -->
+Questo è Koala Team, costruito sopra Rakazo. Prima di lavorare leggi [docs/koala/MAPPA.md](docs/koala/MAPPA.md).
+Il codice nuovo va in file Koala. Nei file dell’originale lascia solo agganci corti segnati `KOALA: <funzione>`.
+Aggiorna la mappa nello stesso commit. Dopo il commit lancia `pnpm koala:check-map`.
+
 Rules a check cannot hold. `pnpm checks`, `pnpm lint`, typecheck and the PR metadata job enforce the rest, and each failure names its fix: run them before pushing and follow what they say.
 
 ## Product

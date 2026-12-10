@@ -1,5 +1,5 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import type { BuiltinToolName, MessageBlock } from "@rakazo/contracts";
+import type { BuiltinToolName, MessageBlock } from "@rakazo/contracts"; // KOALA: ospiti
 import { APP_USAGE_TODAY, disabledBuiltinToolSet } from "@rakazo/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
@@ -19,7 +19,7 @@ import {
   PrivateChatComputerOffError,
   parseComputerMode,
 } from "@rakazo/db";
-import { pilotRunChoice } from "@rakazo/koala-pilot/turn-choice";
+import { pilotRunChoice } from "@rakazo/koala-pilot/turn-choice"; // KOALA: modelli-concessi
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { createApprovedEffectReplayQueue } from "../../approvals/approval-effect.js";
 import { appendOutsideText, taskPromptIsOutside } from "../../approvals/review-target-sources.js";
@@ -124,9 +124,9 @@ export async function startTurnModel(
       (await memberHoldsUnspentCreditGrant(deps.prisma, run)),
   };
   const runtimeFallback = runtimeFallbackModel(deps.runtime);
-  const companyChoice =
+  const companyChoice = // KOALA: modelli-concessi
     !pinnedTurnModels &&
-    !overrideCredential &&
+    !overrideCredential && // KOALA: modelli-concessi
     (modelChoice.modelProvider === "local" ||
       (!modelChoice.modelProvider &&
         !main &&
@@ -163,7 +163,7 @@ export async function startTurnModel(
           : undefined,
         defaults,
       });
-  if (pilot) Object.assign(selected, pilot);
+  if (pilot) Object.assign(selected, pilot); // KOALA: modelli-concessi
   // A missing or refused connection of the user's own fails every scheduled run alike.
   const failRunBeforeModel = async (message: string, accountFailure = false) => {
     const failed = await failRunBeforeTurn(
@@ -193,7 +193,7 @@ export async function startTurnModel(
     return;
   }
   if (
-    !pilot &&
+    !pilot && // KOALA: modelli-concessi
     !pinnedTurnModels &&
     (run.modelPinned || modelLocked) &&
     (selected.provider !== modelChoice.modelProvider || selected.id !== modelChoice.modelId)
@@ -217,7 +217,7 @@ export async function startTurnModel(
     deps,
     run,
     {
-      provider: selected.provider ?? runtimeFallback?.provider,
+      provider: selected.provider ?? runtimeFallback?.provider, // KOALA: modelli-concessi
       id: selected.id ?? runtimeFallback?.id,
       credential: selected.credential,
       connectionId: selected.connectionId,
@@ -467,7 +467,7 @@ export async function prepareRunComputer(
 export type PreparedRunComputer = Awaited<ReturnType<typeof prepareRunComputer>>;
 
 const GUEST_DISABLED_MEMORY_TOOLS: readonly BuiltinToolName[] = [
-  "remember",
+  "remember", // KOALA: ospiti
   "delete_shared_memory",
   "read_memory_archive",
   "suggest_team_learning",
@@ -628,6 +628,7 @@ export async function resolveRunCapabilities(
   const graphicalToolsAllowed = graphical && acceptsImages && !heldForTakeover;
   const pageBrowserAllowed = graphical && browser.describe().capabilities.page && !heldForTakeover;
   const disabledBuiltinTools = disabledBuiltinToolSet(
+    // KOALA: ospiti
     parts.records.spaceInsider === false
       ? [...(bot.disabledBuiltinTools ?? []), ...GUEST_DISABLED_MEMORY_TOOLS]
       : bot.disabledBuiltinTools,
@@ -836,7 +837,7 @@ export async function selectRunTools(
     select: { id: true },
     take: 1,
   });
-  const botDisabledTools =
+  const botDisabledTools = // KOALA: ospiti
     parts.records.spaceInsider === false
       ? [...(bot.disabledBuiltinTools ?? []), ...GUEST_DISABLED_MEMORY_TOOLS]
       : bot.disabledBuiltinTools;
@@ -876,6 +877,7 @@ export async function selectRunTools(
       messagingChannelRun: nonOwnerChatRun,
       voiceCall,
       // Every member already got a message that names nobody, so a handoff only repeats it.
+      // KOALA: ospiti
       disabledBuiltinTools: groupReplyOptional
         ? [...(botDisabledTools ?? []), "handoff_to_bot"]
         : botDisabledTools,
@@ -964,7 +966,7 @@ export async function selectRunTools(
     {
       groupId: conversationThread.groupId,
       trigger: run.trigger,
-      disabledBuiltinTools: botDisabledTools,
+      disabledBuiltinTools: botDisabledTools, // KOALA: ospiti
       computerAvailable,
     },
     tools,

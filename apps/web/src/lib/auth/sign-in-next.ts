@@ -6,6 +6,7 @@ import {
   COMPUTER_SIGN_IN_CALLBACK_PATH,
 } from "@rakazo/contracts";
 import { isBotChatRouteId } from "@rakazo/core";
+// KOALA: pratiche
 import {
   isLocalNavLink,
   isWorkspaceNavLink,
@@ -24,6 +25,7 @@ export const PAGE_APP_SPACE_ID = /^[A-Za-z0-9_-]{1,200}$/;
 const PAGE_APP_PATH = /^\/page\/[A-Za-z0-9_-]{1,200}(?:\/print)?(?:\?space=[A-Za-z0-9_-]{1,200})?$/;
 
 /** Where a team-chat conversation's waiting requests are answered, with the Space it is in. */
+// KOALA: pratiche
 const CONVERSATION_ASKS_PATH = /^\/app\/c\/[A-Za-z0-9_-]{1,200}(?:\?space=[A-Za-z0-9_-]{1,200})?$/;
 
 // A Space invite link, an organization invitation's Join page, or a credit code to redeem.
@@ -31,6 +33,7 @@ const INVITE_PATH =
   /^\/(?:(?:invite|join)\/[A-Za-z0-9_-]{1,200}|redeem(?:\/[A-Za-z0-9_-]{1,64})?\/?)$/;
 
 const BOT_CHAT_PREFIX = "/app/";
+// KOALA: pratiche
 const NAV_LINK_PREFIX = "/app/x/";
 const NAV_LINK_SPACE_QUERY = /^spazio=[A-Za-z0-9_-]{1,200}$/;
 const PRACTICE_QUERY =
@@ -85,6 +88,7 @@ export function signInNext(next: string | null): string | null {
     next.startsWith(`${SLACK_INSTALL_CALLBACK_PATH}?`) ||
     next.startsWith(`${COMPUTER_SIGN_IN_CALLBACK_PATH}?`) ||
     INVITE_PATH.test(next) ||
+    // KOALA: pratiche
     isPilotNavDestination(next) ||
     (next.startsWith(BOT_CHAT_PREFIX) && isBotChatRouteId(next.slice(BOT_CHAT_PREFIX.length))) ||
     PAGE_REVIEW_PATH.test(next) ||
@@ -96,9 +100,11 @@ export function signInNext(next: string | null): string | null {
   return null;
 }
 
+// KOALA: pratiche
 /** Where a new account starts, carrying a selected plan or practice invite into onboarding. */
 export function newAccountDestination(next: string | null): string {
   if (next && (INVITE_PATH.test(next) || isMcpConsentDestination(next))) return next;
+  // KOALA: pratiche
   const practice = practiceInviteDestination(next);
   if (practice) return `/onboarding?${new URLSearchParams({ next: practice })}`;
   return next && isPlansDestination(next)

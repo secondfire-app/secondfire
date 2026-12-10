@@ -83,6 +83,7 @@ export function usageModelLabels(
       providerNames.set(provider, entry.providerName);
     }
   }
+  // KOALA: modelli-concessi
   for (const { provider, model, label } of models) {
     if (!label) continue;
     const canonical = canonicalPiProviderId(provider);

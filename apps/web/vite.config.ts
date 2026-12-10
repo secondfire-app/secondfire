@@ -29,6 +29,7 @@ export default defineConfig(({ command, mode }) => {
   // Names this build in every API request; the dev server has none, so the handshake stays off.
   const buildId = command === "build" ? buildIdAt(new Date()) : "";
   const rootEnv = loadEnv(mode, path.resolve(import.meta.dirname, "../.."), "");
+  // KOALA: distribuzione
   const pilot = (process.env.KOALA_PILOT ?? rootEnv.KOALA_PILOT) === "1";
   const webPort = Number(process.env.WEB_PORT ?? rootEnv.WEB_PORT ?? 5173);
   const settings = webServerSettings(
@@ -55,6 +56,7 @@ export default defineConfig(({ command, mode }) => {
         },
       },
     },
+    // KOALA: distribuzione
     define: {
       "import.meta.env.RAKAZO_BUILD": JSON.stringify(buildId),
       "import.meta.env.KOALA_PILOT": JSON.stringify(pilot),

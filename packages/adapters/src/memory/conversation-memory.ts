@@ -1,6 +1,7 @@
 import type {
   BackgroundJobPayloads,
   JobPublisher,
+  // KOALA: livelli
   PaymentWalletProvider,
   SecretStore,
   SemanticMemoryConversationTurn,
@@ -8,6 +9,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import { memoryRetainTurnJob } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
+// KOALA: livelli
 import { redactSecrets } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
@@ -18,6 +20,7 @@ import {
   partialReplyClientNonce,
   storedMessageBlocks,
 } from "@rakazo/db";
+// KOALA: livelli
 import { pilotRunHasRestrictedData, pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import { getLogger } from "@rakazo/logging";
 import { messageBlocksText } from "../runs/assembly/run-replies.prompt.js";
@@ -25,6 +28,7 @@ import {
   isUserProgressClientNonce,
   USER_PROGRESS_CLIENT_NONCE_PREFIX,
 } from "../runs/lifecycle/user-progress.js";
+// KOALA: livelli
 import { loadRunSecretRedactions } from "../secrets/run-secret-redactions.js";
 import { warnMemoryAccountRefused } from "./memory-failures.js";
 import type { MemoryProviderResolver } from "./memory-provider-factory.js";
@@ -173,6 +177,7 @@ export async function answeredSteeringMessageIds(
   }
 }
 
+// KOALA: livelli
 type RetainDeps = {
   prisma: PrismaClient;
   memoryProviders: MemoryProviderResolver;
@@ -354,6 +359,7 @@ export async function retainRunConversation(
   ) {
     return done;
   }
+  // KOALA: livelli
   if (
     await pilotRunHasRestrictedData(deps.prisma, {
       runId,
@@ -393,6 +399,7 @@ export async function retainRunConversation(
       conversation: thread.groupId ? "group" : "direct",
       generation,
       runId,
+      // KOALA: livelli
       turns: redactedTurns,
     },
     context,

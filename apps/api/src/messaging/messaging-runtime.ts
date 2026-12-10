@@ -139,6 +139,7 @@ export async function startMessagingRuntime({
     openSignup: env.messagingOpenSignup,
     acknowledge: receipts.acknowledge,
     storeAttachment: stores.direct,
+    // KOALA: voce-locale
     transcribe: ({ spaceId, userId, threadId, audio, mimeType, signal }) =>
       transcribeInboundVoice(
         {
@@ -150,6 +151,7 @@ export async function startMessagingRuntime({
           },
         },
         { spaceId, userId },
+        // KOALA: voce-locale
         { audio, mimeType, threadId, signal },
       ),
   } satisfies Parameters<typeof createMessagingInboundHandler>[0];

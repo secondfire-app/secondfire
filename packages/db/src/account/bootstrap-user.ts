@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { PrismaClient } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
+// KOALA: memoria
 import { newAccountMemoryContent } from "../spaces/space-memory-copy.js";
 
 type OrganizationClient = Pick<
@@ -79,6 +80,7 @@ export async function createOrganizationWithDefaultSpace(
           userId,
           scope: "user",
           path: "MEMORY.md",
+          // KOALA: memoria
           content: newAccountMemoryContent,
         },
       })

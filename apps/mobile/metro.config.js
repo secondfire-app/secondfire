@@ -1,3 +1,4 @@
+// KOALA: distribuzione
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 const { getSentryExpoConfig } = require("@sentry/react-native/metro");
@@ -5,6 +6,7 @@ const { resolveTypeScriptSource } = require("./metro-resolver");
 
 const projectRoot = __dirname;
 const config = getSentryExpoConfig(projectRoot);
+// KOALA: distribuzione
 if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") {
   config.cacheVersion += "-koala-brand";
   const serialize = config.serializer.customSerializer;
@@ -30,6 +32,7 @@ if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") {
 // Translation catalogs are `.po` files that Lingui compiles as they load; every other file goes
 // through Sentry's transformer as before.
 process.env.RAKAZO_UPSTREAM_BABEL_TRANSFORMER = config.transformer.babelTransformerPath;
+// KOALA: distribuzione
 config.transformer.babelTransformerPath =
   process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
     ? require.resolve("../koala-pilot/mobile-brand-transformer.cjs")

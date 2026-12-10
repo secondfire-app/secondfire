@@ -30,6 +30,7 @@ import {
   spokenMemory,
   withBotSpeech,
 } from "@rakazo/core";
+// KOALA: voce-locale
 import {
   localDictationLanguageDownloadable,
   localDictationLanguageDownloading,
@@ -262,6 +263,7 @@ export function startCall(call: {
     } else interim.clear();
     if (heard.error) {
       if (heard.status === "idle") micOpen = false;
+      // KOALA: voce-locale
       set({
         caption: heard.error,
         ...(heard.error === localDictationUnavailable ||
@@ -294,6 +296,7 @@ export function startCall(call: {
     });
     spokenMemory.remember(opening);
     openingPending = true;
+    // KOALA: voce-locale
     void speaker
       .speak(opening, { botId: call.botId, callId, threadId: callThread.threadId })
       .catch(() => {
@@ -562,6 +565,7 @@ function speakFarewell(payload: Record<string, unknown>) {
   awaitingReply = false;
   set({ exchanges: [...state.exchanges, { role: "bot", text: farewell }], heard: "" });
   spokenMemory.remember(farewell);
+  // KOALA: voce-locale
   const options = { botId: state.botId, messageId, callId, threadId: callThread.threadId };
   void (afterReply ? speaker.queue(farewell, options) : speaker.speak(farewell, options));
 }
@@ -638,6 +642,7 @@ async function openMic() {
     if (state.phase === "speaking" || replyStillWritten()) return;
   } else if (state.phase === "speaking" && usesServerDictation(transcribe)) return;
   micOpen = true;
+  // KOALA: voce-locale
   const { botId } = state;
   const threadId = callThread.threadId;
   const signal = feed?.controller.signal;
@@ -645,8 +650,10 @@ async function openMic() {
     await dictation.listen({
       mode: "endpoint",
       callId,
+      // KOALA: voce-locale
       threadId,
       transcribe,
+      // KOALA: voce-locale
       ...(import.meta.env.KOALA_PILOT
         ? {
             localOnly: () =>
@@ -842,6 +849,7 @@ function reactToThread() {
             ? t`Say yes or no, or answer in a sentence.`
             : "";
       const said = instruction ? (rest ? thenSay(rest, instruction) : instruction) : rest;
+      // KOALA: voce-locale
       const options = { botId, messageId: lastBot.id, callId, threadId: callThread.threadId };
       // The rest follows the sentences still playing; with nothing left, the turn ends once
       // they have played.
@@ -889,6 +897,7 @@ function speakAsWritten(runId: string | null, messages: readonly ThreadMessage[]
   spokenMemory.remember(sentences);
   // Until the reply lands as a message, the live message on screen is what is being read.
   void speaker
+    // KOALA: voce-locale
     .queue(sentences, {
       botId: state.botId,
       messageId: progressMessageId({ runId }),

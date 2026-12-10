@@ -9,6 +9,7 @@ import type {
 import { MAX_SIGNED_IN_ACCOUNTS } from "@rakazo/contracts";
 import { accountDisplay } from "@rakazo/core";
 import { formatBillingDate } from "@rakazo/i18n/billing";
+// KOALA: pagine
 import { isLocalNavLink, navLinkPath } from "@rakazo/koala-pilot-guide/nav-links";
 import { OfficinaLink } from "@rakazo/koala-pilot-guide/officina-link";
 import {
@@ -106,6 +107,7 @@ export function ShellSidebar({
   footerLogos,
   user,
   navLinks,
+  // KOALA: pagine
   activeSpaceId,
   openSettings,
   openIntegrations,
@@ -144,6 +146,7 @@ export function ShellSidebar({
   footerLogos: Array<{ name: string; logo?: string | null }>;
   user: User | undefined;
   navLinks: NavLink[];
+  // KOALA: pagine
   activeSpaceId: string | undefined;
   openSettings: (section: SettingsSection) => void;
   openIntegrations: () => void;
@@ -328,6 +331,7 @@ export function ShellSidebar({
             />
           ) : (
             <>
+              {/* KOALA: johnny */}
               {!mini && navLinks.some(({ id }) => id === "koala-officina") && (
                 <OfficinaLink
                   onOpen={() => {
@@ -389,6 +393,7 @@ export function ShellSidebar({
           user={user}
           workspaceApps={workspaceApps}
           navLinks={navLinks}
+          // KOALA: pagine
           activeSpaceId={activeSpaceId}
           closeMobileSidebar={() => setMobileOpen(false)}
           navigate={navigate}
@@ -408,6 +413,7 @@ function ShellSidebarFooter({
   user,
   workspaceApps,
   navLinks,
+  // KOALA: pagine
   activeSpaceId,
   closeMobileSidebar,
   navigate,
@@ -421,6 +427,7 @@ function ShellSidebarFooter({
   user: User | undefined;
   workspaceApps: readonly WorkspaceAppDescriptor[];
   navLinks: NavLink[];
+  // KOALA: pagine
   activeSpaceId: string | undefined;
   closeMobileSidebar: () => void;
   navigate: (path: string) => void;
@@ -516,12 +523,14 @@ function ShellSidebarFooter({
           closeMobileSidebar();
           navigate(app.webPath);
         }}
+        // KOALA: pagine
         links={navLinks.filter(
           (link) => link.id !== "koala-officina" && (!desktopBridge() || isLocalNavLink(link.id)),
         )}
         onLink={(link) => {
           setMenuOpen(false);
           closeMobileSidebar();
+          // KOALA: pagine
           navigate(navLinkPath(link.id, activeSpaceId));
         }}
         onSharedPages={() => {

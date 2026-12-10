@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { AccountMenu } from "../../components/account/AccountMenu";
 import { SignupSurvey } from "../../components/account/SignupSurvey";
 import { PageLoading } from "../../components/PageLoading";
+// KOALA: pratiche
 import { practiceInviteDestination } from "../../lib/auth/sign-in-next";
 import { useSignOut } from "../../lib/auth/sign-out";
 import { linkedPlanSearch } from "../../lib/billing/plan-selection";
@@ -75,12 +76,14 @@ export function OnboardingPage() {
 
   function goTo(next: "survey" | "model" | "bot") {
     if (next === "bot") setCreatingBot(true);
+    // KOALA: pratiche
     const practice = practiceInviteDestination(
       new URLSearchParams(currentSearch.current).get("next"),
     );
     navigate(
       {
         pathname: next === "bot" ? "/onboarding" : `/onboarding/${next}`,
+        // KOALA: pratiche
         search: practice
           ? `?${new URLSearchParams({ next: practice })}`
           : linkedPlanSearch(currentSearch.current),
@@ -97,6 +100,7 @@ export function OnboardingPage() {
       // The server creates and greets Chief only in a Space that never held a chat; otherwise
       // the app shows the Space as it is.
       const { botId } = await rpc.onboarding.firstBot();
+      // KOALA: pratiche
       const practice = practiceInviteDestination(
         new URLSearchParams(currentSearch.current).get("next"),
       );

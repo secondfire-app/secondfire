@@ -246,12 +246,14 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
       roster: rosterSignals,
     },
   );
+  // KOALA: voce-locale
   const { speakingMessageId, speakMessage, callHoldsSpeaker, browserVoiceReady } = useReadAloud({
     active,
     snapshot,
     callBotId: call?.botId,
     activeBotId,
     openVoiceSettings: () => openSettings("voice"),
+    // KOALA: voce-locale
     serverVoiceReady: voiceStatus?.ready,
     loadVoiceThread: groupId
       ? () => rpc.threads.get({ groupId })
@@ -736,6 +738,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
         }
         footerLogos={footerLogos}
         user={session.data?.user}
+        // KOALA: pagine
         navLinks={bootstrapMe?.navLinks ?? []}
         activeSpaceId={bootstrapMe?.spaceId}
         openSettings={openSettings}
@@ -790,6 +793,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
             onBotSaved={(updated) =>
               setBots((current) => current.map((bot) => (bot.id === updated.id ? updated : bot)))
             }
+            // KOALA: johnny
             space={bootstrapMe}
             dictationTranscribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
             artifactTarget={view.artifactTarget}
@@ -837,6 +841,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
             onRefresh={refreshActiveThread}
             onBotChanged={refreshBots}
             onAddRoutine={addSkillRoutine}
+            // KOALA: voce-locale
             voiceReady={Boolean(voiceStatus?.ready) || browserVoiceReady}
             speakingMessageId={speakingMessageId}
             callHoldsSpeaker={callHoldsSpeaker}

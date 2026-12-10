@@ -8,6 +8,7 @@ import {
 } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { botRunStatuses, isPrivateBot, memberComputerScopeKey, spaceIsShared } from "@rakazo/db";
+// KOALA: voce-locale
 import { pilotThreadVoiceFields } from "@rakazo/koala-pilot/data-levels";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { resolveComputerWork, toComputerStatus } from "../computers/computer-status.js";
@@ -20,6 +21,7 @@ export async function threadSnapshot(
   deps: { prisma: PrismaClient },
   target: ThreadTarget,
   viewerId?: string,
+  // KOALA: voce-locale
 ): Promise<ThreadSnapshot> {
   const snapshot = await loadThreadSnapshot(deps, target, viewerId);
   const voice = await bestEffort(

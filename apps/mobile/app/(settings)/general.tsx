@@ -243,6 +243,7 @@ export default function General() {
         contentContainerStyle={[styles.content, stacked && styles.compactContent]}
         contentInsetAdjustmentBehavior="automatic"
       >
+        {/* KOALA: marchio */}
         {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && (
           <View accessibilityLabel={t`Appearance`} style={styles.section}>
             <SettingsLabel>{t`Appearance`}</SettingsLabel>

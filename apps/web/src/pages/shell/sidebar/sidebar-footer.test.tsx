@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
+// KOALA: guida-aggiornamenti
 import type { DesktopUpdateState, NavLink, WorkspaceAppDescriptor } from "@rakazo/contracts";
 import { CHANGELOG_URL, WORKSPACE_APPS } from "@rakazo/contracts";
 import { Toaster } from "@rakazo/ui-web";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+// KOALA: guida-aggiornamenti
 import { DesktopUpdateSection, DesktopUpdatesProvider } from "../../../components/DesktopUpdates";
 import { SidebarFooter, sidebarMarkCount } from "./sidebar-footer";
 
@@ -27,6 +29,7 @@ async function render(
   onIntegrations = vi.fn(),
   workspaceApps?: readonly WorkspaceAppDescriptor[],
   logos?: Array<{ name: string; logo?: string }>,
+  // KOALA: guida-aggiornamenti
   links?: NavLink[],
 ) {
   const email = "account@rakazo.test";
@@ -49,6 +52,7 @@ async function render(
           onIntegrations={onIntegrations}
           onSkills={vi.fn()}
           workspaceApps={workspaceApps}
+          // KOALA: guida-aggiornamenti
           links={links}
           onWorkspaceApp={workspaceApps ? vi.fn() : undefined}
           onArtifacts={() => {}}
@@ -163,6 +167,7 @@ it("omits Board when unavailable", async () => {
   );
 });
 
+// KOALA: guida-aggiornamenti
 it.each([false, true])(
   "replaces the Changelog menu entry with Koala news (desktop %s)",
   async (desktop) => {

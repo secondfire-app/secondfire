@@ -196,6 +196,7 @@ function MemoryDocumentList({
               doc.path,
               {
                 main: t`Main memory`,
+                // KOALA: memoria
                 archive: t({ message: "Archive", context: "memory document" }),
                 archivedBots: t`Archived bots`,
               },

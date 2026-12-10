@@ -16,6 +16,7 @@
     "check": "turbo check",
     "lint": "biome check .",
     "checks": "node --test scripts/checks/*.test.mjs",
+    "koala:check-map": "node scripts/koala/check-map.mjs",
     "format": "biome check --write .",
     "db:generate": "pnpm --filter @rakazo/db generate",
     "db:migrate": "pnpm --filter @rakazo/api db:migrate",

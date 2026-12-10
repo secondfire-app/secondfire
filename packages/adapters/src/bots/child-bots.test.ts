@@ -135,6 +135,7 @@ describe("spawned bot creation", () => {
     expect(enqueue).toHaveBeenCalledOnce();
   });
 
+  // KOALA: computer-privato
   it.each([
     { role: "member", mode: "dedicated" },
     { role: "guest", mode: undefined },
@@ -150,6 +151,7 @@ describe("spawned bot creation", () => {
 
     const result = await spawnBot(
       {
+        // KOALA: computer-privato
         prisma: {
           spaceMember: { findUnique: async () => ({ member: { role } }) },
         } as unknown as PrismaClient,
@@ -177,6 +179,7 @@ describe("spawned bot creation", () => {
         name: "Painter",
         description: "Paints murals.",
         instructions: "Ask before using the shared screen.",
+        // KOALA: computer-privato
         computerMode: mode,
         parentBotId: "parent-1",
       }),

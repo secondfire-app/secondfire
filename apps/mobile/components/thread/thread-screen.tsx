@@ -21,9 +21,11 @@ import { bestEffort } from "@rakazo/logging/best-effort";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
+// KOALA: johnny
 import { Alert, I18nManager, Platform, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+// KOALA: johnny
 import { captureApiRequestContext, fetchMobileJson } from "../../lib/api/api";
 import { useLiveStream, useSpaceChanges } from "../../lib/api/roster-signals";
 import { errorText } from "../../lib/api/user-error";
@@ -395,6 +397,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     refreshMentionBots,
     markReadIfVisible,
   });
+  // KOALA: johnny
   const reviewAvailable =
     focused &&
     Boolean(snap?.threadId && uploadConfig?.navLinks.some(({ id }) => id === "koala-officina"));
@@ -478,6 +481,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
 
   const speak = useSpeakMessages({
     visibleMessages,
+    // KOALA: voce-locale
     threadId: snap?.threadId ?? shownThreadId,
     botId,
     members: snap?.members,
@@ -702,6 +706,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             renderMessageRow={renderMessageRow}
             loadEarlierControl={loadEarlierControl}
             failedSendBubbles={failedSendBubbles}
+            // KOALA: johnny
             errorNotice={
               <>
                 {reviewAvailable && review.data && (
@@ -767,6 +772,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             key={shownThreadId ? `${threadKey}:${shownThreadId}` : threadKey}
             ref={composer.composerRef}
             draftScope={draftScope}
+            // KOALA: voce-locale
             threadId={snap?.threadId ?? shownThreadId}
             groupId={groupId}
             agentSkills={agentSkills}

@@ -679,6 +679,7 @@ export function useComposerActions({
           : await rpc.threads.send(payload);
         accepted = true;
         settlePendingSend(sent?.seq);
+        // KOALA: johnny
         if (sent?.runId && botTarget && activeBotId.current === botTarget) {
           updateSnapshot((current) =>
             applyThreadSendReceipt(

@@ -7,6 +7,7 @@ import {
   logoAvatarEyeInk,
   logoAvatarTraits,
 } from "@rakazo/core";
+// KOALA: marchio
 import { isKoalaRenderer, KoalaFace, koalaStateForActivity } from "@rakazo/koala-brand/web";
 import { botEyeColor, tokens } from "@rakazo/ui-tokens";
 import type { CSSProperties } from "react";
@@ -71,6 +72,7 @@ export const LogoAvatar = memo(function LogoAvatar({
     VIEWBOX_WIDTH,
     gazeKey,
   );
+  // KOALA: marchio
   if (isKoalaRenderer()) {
     return (
       <KoalaFace

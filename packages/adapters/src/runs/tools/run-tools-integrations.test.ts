@@ -2,6 +2,7 @@ import type { ConnectorEvent } from "@rakazo/adapter-kit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RunContext } from "../assembly/run-context.js";
 import type { ToolCall } from "./run-tool-gate.js";
+// KOALA: livelli
 import { applyTool } from "./run-tools.js";
 import { connectorTool } from "./run-tools-integrations.js";
 
@@ -62,6 +63,7 @@ describe("connector tool with an MCP app", () => {
     storeMcpAppHtml.mockClear();
   });
 
+  // KOALA: livelli
   it("refuses an MCP call before dispatch when its run contains a restricted attachment", async () => {
     vi.stubEnv("KOALA_PILOT", "1");
     const { ctx, call } = setup([]);

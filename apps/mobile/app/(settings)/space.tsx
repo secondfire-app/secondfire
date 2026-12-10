@@ -7,6 +7,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Alert, ScrollView, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ComputerSizeRow, computerSizeRead } from "../../components/computers/computer-size-row";
+// KOALA: computer-privato
 import { KoalaComputerDefaults } from "../../components/computers/koala-computer-defaults";
 import { NativeSwitch } from "../../components/native/native-switch";
 import {
@@ -188,7 +189,7 @@ export default function SpaceSettings() {
           </SettingsGroup>
         ) : null}
         {space ? <SpacePolicyGroup spaceId={space} target={target} /> : null}
-        {/* KOALA: computer-predefinito */}
+        {/* KOALA: computer-privato */}
         {space ? <KoalaComputerDefaults scope="space" spaceId={space} /> : null}
       </ScrollView>
     </SafeAreaView>

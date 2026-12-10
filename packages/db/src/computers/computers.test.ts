@@ -52,6 +52,7 @@ function fakeSerializingPrisma(initialInUse = 0) {
 
   function recomputeInUse() {
     let used = 0;
+    // KOALA: computer-privato
     for (const [scopeKey, bots] of refs)
       if (scopeKey.startsWith("bot:") && bots.size > 0) used += 1;
     state.inUse = used;
@@ -110,6 +111,7 @@ function fakeSerializingPrisma(initialInUse = 0) {
             }) => {
               const excludeBot = args.where.OR[0].bots.some.id?.not;
               let used = 0;
+              // KOALA: computer-privato
               for (const [scopeKey, bots] of refs) {
                 if (!scopeKey.startsWith("bot:")) continue;
                 if (excludeBot) {
@@ -280,6 +282,7 @@ describe("team computer keys", () => {
 
   it("shares one team computer per user, not across members of a space", async () => {
     const { prisma } = fakeSerializingPrisma(0);
+    // KOALA: computer-privato
     const ensureTeam = (userId: string) =>
       prisma.$transaction((tx) => ensureComputerRecord(tx, { ...team, userId, kind: "docker" }));
     process.env.SANDBOX_MAX_COMPUTERS_PER_USER = "5";
@@ -368,11 +371,13 @@ describe("ensureComputerRecord", () => {
     expect(prisma.$transaction).toHaveBeenCalledTimes(2);
   });
 
+  // KOALA: computer-privato
   it("allows the initial private slot when a team computer is already in use", async () => {
     process.env.SANDBOX_MAX_COMPUTERS_PER_USER = "1";
     const { prisma, state, refs } = fakeSerializingPrisma(0);
     // The bot starts on the team computer.
     // 1. team computer ensured: no bots reference it yet.
+    // KOALA: computer-privato
     const team = await prisma.$transaction((tx) =>
       ensureComputerRecord(tx, {
         mode: "team",
@@ -384,6 +389,7 @@ describe("ensureComputerRecord", () => {
     // The mock's bot.create analog: link the bot to the team computer.
     await prisma.bot.update({ where: { id: "bot-1" }, data: { computerId: team.id } });
     expect(state.inUse).toBe(0);
+    // KOALA: computer-privato
     // The linked team computer leaves the private slot available.
     const dedicated = await ensureComputerRecord(prisma, {
       ...baseInput,
@@ -399,6 +405,7 @@ describe("ensureComputerRecord", () => {
   it("allows team-to-dedicated replacement at cap 1 when the final set is one computer", async () => {
     process.env.SANDBOX_MAX_COMPUTERS_PER_USER = "1";
     const { prisma, state, refs } = fakeSerializingPrisma(0);
+    // KOALA: computer-privato
     // Existing bot on a team computer (setBotComputer switching to dedicated).
     const team = await prisma.$transaction((tx) =>
       ensureComputerRecord(tx, {
@@ -441,6 +448,7 @@ describe("assertComputerQuotaForRestore", () => {
 
   it("allows the restore when another live bot already references the computer", async () => {
     process.env.SANDBOX_MAX_COMPUTERS_PER_USER = "1";
+    // KOALA: computer-privato
     // The computer is exempt from the restore quota.
     const prisma = fakeRestorePrisma({ alreadyLive: 1, inUse: 1 });
     await expect(

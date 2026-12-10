@@ -33,6 +33,7 @@ import {
   showSessionUnavailable,
 } from "./lib/auth/session-gate";
 import {
+  // KOALA: pratiche
   MCP_OAUTH_CALLBACK_PATH,
   newAccountDestination,
   PAGE_APP_SPACE_ID,
@@ -48,6 +49,7 @@ import { analyticsSurface } from "./lib/platform/desktop";
 import { identifyMonitoringUser } from "./lib/platform/monitoring";
 import { markAfterPaint, markOnce } from "./lib/platform/performance";
 import { lazyComponent } from "./lib/platform/preload-recovery";
+// KOALA: marchio
 import { WebKoalaPreferences } from "./lib/preferences/koala-preferences";
 import { remoteImagesPreference } from "./lib/preferences/remote-images-preference";
 import { QueryUserProvider, setQueryUser } from "./lib/query/query";
@@ -173,6 +175,7 @@ export function App() {
           ) : window.location.pathname === "/integrations/callback" ? (
             <IntegrationCallbackPage />
           ) : (
+            // KOALA: marchio
             <WebKoalaPreferences>
               <SessionApp />
             </WebKoalaPreferences>
@@ -512,6 +515,7 @@ function SessionApp() {
                         pathname === "/app" && searchParams.has("plans")
                           ? `${hasSignedInBefore() ? "/sign-in" : "/sign-up"}?next=${encodeURIComponent(pathname + search)}`
                           : `/sign-in?next=${encodeURIComponent(
+                              // KOALA: pratiche
                               // Keep the search only for supported sign-in destinations.
                               signInNext(pathname + search) ?? pathname,
                             )}`

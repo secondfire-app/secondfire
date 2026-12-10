@@ -25,6 +25,7 @@ import {
   listMemorySuggestions,
   lockBotForSettings,
 } from "@rakazo/db";
+// KOALA: ospiti
 import { pilotWorkspaceInsider, requireInsider } from "@rakazo/koala-pilot/data-levels";
 import {
   disconnectMemoryProvider,
@@ -70,6 +71,7 @@ export function memoryRoutes(ctx: RouterContext) {
 
   /** The actor's own private memory with a private bot, with its index ready to write in. */
   async function listMemberMemory(actor: Actor, botId: string) {
+    // KOALA: ospiti
     if (!(await pilotWorkspaceInsider(deps.prisma, actor))) return [];
     const bot = await repos.getBot(actor, botId);
     if (!isPrivateBot(bot)) return [];
@@ -311,6 +313,7 @@ export function memoryRoutes(ctx: RouterContext) {
         );
       }),
       create: authed.scratchpad.create.handler(async ({ context, input }) => {
+        // KOALA: ospiti
         await requireInsider(
           deps.prisma,
           context.actor,
@@ -369,6 +372,7 @@ export function memoryRoutes(ctx: RouterContext) {
         taughtSkills.get(context.actor, input.skillId),
       ),
       start: authed.skills.start.handler(async ({ context, input }) => {
+        // KOALA: ospiti
         await requireInsider(
           deps.prisma,
           context.actor,
@@ -377,6 +381,7 @@ export function memoryRoutes(ctx: RouterContext) {
         await repos.getBot(context.actor, input.botId);
         return taughtSkills.start(context.actor, input.botId, input.goal);
       }),
+      // KOALA: ospiti
       appendEvent: authed.skills.appendEvent.handler(async ({ context, input }) => {
         await requireInsider(
           deps.prisma,
@@ -410,6 +415,7 @@ export function memoryRoutes(ctx: RouterContext) {
         return taughtSkills.updateDraft(context.actor, input.skillId, {
           name: input.name,
           playbook: input.playbook,
+          // KOALA: ospiti
         });
       }),
       save: authed.skills.save.handler(async ({ context, input }) => {

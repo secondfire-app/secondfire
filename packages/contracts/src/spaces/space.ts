@@ -142,7 +142,7 @@ export type SpaceMemoryConfig = z.infer<typeof SpaceMemoryConfigSchema>;
 /** What a Space change signal tells apps to read again; each is a `notifications.subscribe` frame. */
 export const SpaceChangeKind = z.enum([
   "computerUpdates",
-  "computerDefaults", // KOALA: computer-predefinito
+  "computerDefaults", // KOALA: computer-privato
   "browserRouting",
   "capabilities",
   "deploymentModel",
@@ -159,6 +159,7 @@ export const SpaceChangeKind = z.enum([
   "nativeCalendar",
   "preferences",
   "memory",
+  // KOALA: pagine
   "johnny",
   "koalaWorkspace",
   "messagePins",

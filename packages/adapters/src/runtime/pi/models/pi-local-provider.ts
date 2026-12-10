@@ -2,6 +2,7 @@ import type { Model, MutableModels, Provider, ProviderStreams } from "@earendil-
 import { createProvider } from "@earendil-works/pi-ai";
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
 import { normalizeOpenAiCompatibleBaseUrl } from "@rakazo/contracts";
+// KOALA: modelli-concessi
 import { pilotModelFetch } from "@rakazo/koala-pilot/runtime";
 import type { Dispatcher } from "undici";
 import { pacerTokensPerMinute } from "../../../models/endpoints/token-pacer.js";
@@ -108,6 +109,7 @@ function localApi(): ProviderStreams {
   return {
     stream: (model, context, options) =>
       splitLeadingThinkBlock(
+        // KOALA: modelli-concessi
         api.stream(model, context, {
           ...options,
           fetch: pilotModelFetch(localModelFetch(options?.fetch), model.id),
@@ -115,6 +117,7 @@ function localApi(): ProviderStreams {
       ),
     streamSimple: (model, context, options) =>
       splitLeadingThinkBlock(
+        // KOALA: modelli-concessi
         api.streamSimple(model, context, {
           ...options,
           fetch: pilotModelFetch(localModelFetch(options?.fetch), model.id),

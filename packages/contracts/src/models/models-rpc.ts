@@ -5,6 +5,7 @@ import {
   AnalyticsSurface,
   ModelSignInCancelReason,
 } from "../account/analytics.js";
+// KOALA: voce-locale
 import { AppLocaleSchema } from "../account/preferences.js";
 import { Id, ThinkingLevelSchema } from "../ids.js";
 import { SettingsScopeSchema, settingsScopeInput } from "../settings-scope.js";
@@ -222,6 +223,7 @@ export const modelsRpc = {
   },
   voice: {
     catalog: oc.output(z.array(VoiceCatalogEntrySchema)),
+    // KOALA: voce-locale
     status: oc
       .input(settingsScopeInput.optional())
       .output(VoiceStatusSchema.extend({ threadRequired: z.literal(true).optional() })),
@@ -302,6 +304,7 @@ export const modelsRpc = {
           text: z.string().max(20000),
           voiceId: z.string().max(120).optional(),
           botId: Id.optional(),
+          // KOALA: voce-locale
           threadId: Id.optional(),
           locale: AppLocaleSchema.optional(),
           scope: SettingsScopeSchema.optional(),

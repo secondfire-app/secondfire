@@ -160,7 +160,7 @@ const updaterEnvironment = {
   // A `--dir` build has no update feed to read.
   packaged: app.isPackaged && existsSync(path.join(process.resourcesPath, "app-update.yml")),
   version: app.getVersion(),
-  disabled:
+  disabled: // KOALA: distribuzione
     process.env.RAKAZO_DESKTOP_NO_UPDATES === "1" || process.env.RAKAZO_DISABLE_AUTO_UPDATE === "1",
   installedVersion: process.platform === "darwin" ? installedBundleVersion : undefined,
 };
@@ -590,7 +590,7 @@ app.whenReady().then(async () => {
     () => {
       desktop.quitting = false;
     },
-    process.env.RAKAZO_DESKTOP_NO_UPDATES !== "1" && process.platform === "linux"
+    process.env.RAKAZO_DESKTOP_NO_UPDATES !== "1" && process.platform === "linux" // KOALA: distribuzione
       ? (update) => verifyDownloadedLinuxUpdate(update, (url, signal) => net.fetch(url, { signal }))
       : undefined,
   );
@@ -721,7 +721,7 @@ app.whenReady().then(async () => {
     // the stop item.
     stopStackMenu.stackChanged(state.phase);
   };
-  const serverBundle =
+  const serverBundle = // KOALA: distribuzione
     process.env.RAKAZO_DESKTOP_NO_NATIVE_STACK !== "1" &&
     nativeStackEligible({
       platform: process.platform,
@@ -752,7 +752,7 @@ app.whenReady().then(async () => {
     run: runDocker,
     sleep: defaultSleep,
   };
-  const localStackDisabled = process.env.RAKAZO_DESKTOP_NO_LOCAL_STACK === "1";
+  const localStackDisabled = process.env.RAKAZO_DESKTOP_NO_LOCAL_STACK === "1"; // KOALA: distribuzione
   const stackDeps = {
     stackDir: userStackDir,
     resourceDir,
@@ -761,7 +761,7 @@ app.whenReady().then(async () => {
     run: runDocker,
     exists: existsSync,
     probe,
-    verifyAlias: localStackDisabled
+    verifyAlias: localStackDisabled // KOALA: distribuzione
       ? undefined
       : stackAddressVerifier(userStackDir, sessionLoading),
     randomHex,
@@ -783,7 +783,7 @@ app.whenReady().then(async () => {
   const dockerStack = () =>
     new LocalStackController({
       ...stackDeps,
-      unavailableMessage: localStackDisabled
+      unavailableMessage: localStackDisabled // KOALA: distribuzione
         ? t("This computer is unavailable because no local images are configured.")
         : undefined,
       hostComputer: desktop.hostComputer?.connection,
@@ -795,6 +795,7 @@ app.whenReady().then(async () => {
     const bundle = selected === "native" ? serverBundle : null;
     const moving = bundle !== null && moveAccepted(await stackFacts());
     // The stack can still run with local computer access disabled.
+    // KOALA: distribuzione
     if (!localStackDisabled)
       desktop.hostComputer = await bestEffort(
         "start the desktop computer bridge",
@@ -873,12 +874,14 @@ app.whenReady().then(async () => {
     const helper = app.isPackaged
       ? path.join(process.resourcesPath, "speech", "rakazo-speech")
       : path.join(app.getAppPath(), "build", "speech", "rakazo-speech");
+    // KOALA: voce-locale
     const speech = createSystemSpeech(permissionTarget, (language, localOnly) =>
       spawn(helper, localOnly ? [language, "--local-only"] : [language], { stdio: "pipe" }),
     );
     handleIpc("desktop.speech.start", (event, language, session) =>
       speech.start(event, language, session),
     );
+    // KOALA: voce-locale
     handleIpc("desktop.speech.startOnDevice", (event, language, session) =>
       speech.start(event, language, session, true),
     );

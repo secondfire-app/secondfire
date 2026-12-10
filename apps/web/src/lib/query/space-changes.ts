@@ -5,6 +5,7 @@ import type { QueryFilters } from "@tanstack/react-query";
 import { queryClient } from "./query";
 import type { RpcClient } from "./rpc";
 
+// KOALA: pagine
 type ReadChangeKind = Exclude<SpaceChangeKind, "computerUpdates" | "johnny" | "koalaWorkspace">;
 /** A procedure as its query key ends, typed so a renamed procedure fails to compile here. */
 type Procedure = {
@@ -13,7 +14,7 @@ type Procedure = {
 
 const READS: Record<ReadChangeKind, readonly Procedure[]> = {
   browserRouting: [["bots", "browserEgress"]],
-  computerDefaults: [["computerDefaults", "get"]], // KOALA: computer-predefinito
+  computerDefaults: [["computerDefaults", "get"]], // KOALA: computer-privato
   deploymentModel: [],
   capabilities: [],
   integrations: [

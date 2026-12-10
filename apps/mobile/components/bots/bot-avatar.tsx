@@ -40,6 +40,7 @@ import { mobileBotAvatarPresentation } from "../../lib/bots/bot-avatar";
 import { mobileLogoAvatarActivity } from "../../lib/bots/logo-avatar-activity";
 import { useMobileTokens } from "../../lib/native/native";
 import { NativeSymbol } from "../native/native-symbol";
+// KOALA: marchio
 import { KoalaAvatar } from "./koala-avatar";
 import { LogoAvatar } from "./logo-avatar";
 
@@ -133,6 +134,7 @@ export interface BotAvatarProps {
 
 /** Missing set metadata deliberately preserves every existing avatar. */
 export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
+  // KOALA: marchio
   if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") {
     const { size = 54, color, status, muted = false } = props;
     return (

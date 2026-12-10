@@ -3,16 +3,20 @@ import type {
   AgentSkillCatalogEntry,
   Bot,
   Group,
+  // KOALA: johnny
   NavLink,
   ThreadMessage,
   ThreadSnapshot,
 } from "@rakazo/contracts";
 import { chatThreadKey, messageAuthorName, shownBotThreadId } from "@rakazo/core";
+// KOALA: voce-locale
 import { needsLocalVoice } from "@rakazo/koala-brand/voice";
 import type { ComponentProps } from "react";
+// KOALA: johnny
 import { lazy, Suspense, useEffect } from "react";
 import { forwardComposerOffers } from "../../../lib/composer/composer-draft";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
+// KOALA: johnny
 import { createSpaceRpc } from "../../../lib/query/rpc";
 import { watchJohnny } from "../chat/watch-johnny";
 import type { Panel } from "../right-panel-state";
@@ -22,6 +26,7 @@ import { ComposerModelPicker } from "./composer-model-picker";
 import type { useComposerActions } from "./use-composer-actions";
 
 type ComposerProps = ComponentProps<typeof Composer>;
+// KOALA: johnny
 const JohnnyStatus = lazy(() => import("@rakazo/koala-pilot-guide/johnny-status"));
 
 /** The open chat's composer, under the transcript, with the teaching notice above it. */
@@ -40,6 +45,7 @@ export function ChatComposerArea({
   sendColors,
   modelPicker,
   onBotSaved,
+  // KOALA: johnny
   space,
   dictationTranscribe,
   artifactTarget,
@@ -69,6 +75,7 @@ export function ChatComposerArea({
     "bot" | "disabled" | "onSaved" | "onConnect"
   > | null;
   onBotSaved: (bot: Bot) => void;
+  // KOALA: johnny
   space?: { spaceId: string; navLinks?: NavLink[]; phoneCallsEnabled?: boolean } | null;
   dictationTranscribe: boolean | undefined;
   artifactTarget: ArtifactTarget;
@@ -83,6 +90,7 @@ export function ChatComposerArea({
   const { t } = useLingui();
   const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;
   // A bot that moves this person between its shared and private chats leaves each its own draft.
+  // KOALA: voce-locale
   const threadId = inGroup
     ? activeGroup?.threadId
     : shownBotThreadId(active?.id, activeSnapshot, active?.threadId);
@@ -96,12 +104,14 @@ export function ChatComposerArea({
       bot: t`Bot`,
     });
   const replyTargetName = replyTarget ? authorOf(replyTarget) : undefined;
+  // KOALA: johnny
   const johnnySpaceId = space?.navLinks?.some(({ id }) => id === "koala-officina")
     ? space.spaceId
     : undefined;
   return (
     // Let messages continue behind the composer's rounded top corners.
     <div className="pointer-events-none relative z-30 -mt-7">
+      {/* KOALA: johnny */}
       {johnnySpaceId && activeSnapshot?.threadId && (
         <Suspense fallback={null}>
           <JohnnyStatus
@@ -120,6 +130,7 @@ export function ChatComposerArea({
       <Composer
         key={draftKey}
         draftKey={draftKey}
+        // KOALA: voce-locale
         threadId={threadId}
         loadDictationLocalOnly={
           import.meta.env.KOALA_PILOT
@@ -176,6 +187,7 @@ export function ChatComposerArea({
         onRemoveAttachment={composer.removeAttachment}
         onSend={composer.sendMessage}
         onStop={composer.stopRun}
+        // KOALA: voce-locale
         phoneCallsEnabled={space?.phoneCallsEnabled === true}
         dictationTranscribe={dictationTranscribe}
         artifactTarget={artifactTarget}

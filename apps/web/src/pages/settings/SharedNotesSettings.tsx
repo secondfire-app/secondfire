@@ -30,9 +30,11 @@ const PREVIEW_SCAN_LIMIT = 4096;
 /** Turns an internal memory path like `MEMORY.md` into a plain user-facing title. */
 export function memoryDocumentLabel(
   path: string,
+  // KOALA: memoria
   labels: { main: string; archive: string; archivedBots?: string },
   allPaths?: readonly string[],
 ): string {
+  // KOALA: memoria
   const baseTitle = (value: string) => {
     if (value === "MEMORY.md") return labels.main;
     if (value === "ARCHIVE.md") return labels.archive;
@@ -281,6 +283,7 @@ function SpaceSharedNotesPageContent({
   const list = queries.memory.list.queryOptions({ input: { scope: "user" } });
   const listQuery = useQuery({ ...list, refetchOnMount: "always" });
   const docs = listQuery.data ?? NO_DOCS;
+  // KOALA: memoria
   const labels = {
     main: t`Main memory`,
     archive: t({ message: "Archive", context: "memory document" }),

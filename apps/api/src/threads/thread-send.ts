@@ -4,6 +4,7 @@ import { nativeCalendarDeviceDigest } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { AttachmentValidationError, ClientError, MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
+// KOALA: johnny
 import {
   johnnyMessageKind,
   keepNativeJohnnyMessage,
@@ -41,8 +42,10 @@ export async function sendAsUser(
   startRoutines?: Parameters<typeof sendThreadMessage>[5],
   nativeSessionId?: string,
 ) {
+  // KOALA: johnny
   const target = await resolveThreadTarget(deps.prisma, actor, input);
   assertShownThread(target, input.expectedThreadId);
+  // KOALA: johnny
   const chat = { kind: "native" as const, id: target.threadId };
   const johnny = await johnnyMessageKind(deps.prisma, actor, chat, input);
   const hasReferences = Boolean(
@@ -58,6 +61,7 @@ export async function sendAsUser(
   const noModel =
     setup.needsModel &&
     !(await botsRunOwnModels(deps, actor, sendTargetBotIds(target, input, replied)));
+  // KOALA: johnny
   const noModelCall = johnny && noModel && !startRoutines && !isStopMessage(input);
   if (noModelCall && !hasReferences)
     return keepNativeJohnnyMessage(deps, actor, chat, input, johnny);
@@ -65,6 +69,7 @@ export async function sendAsUser(
   if (noModel && !personCallOnly && !isStopMessage(input)) {
     throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
   }
+  // KOALA: johnny
   if (target.kind === "bot" && !personCallOnly) {
     await assertTeachingSendAllowed(deps.prisma, actor, target.botId);
   }
@@ -74,6 +79,7 @@ export async function sendAsUser(
     ? { provider: deps.env.defaultProvider, model: deps.env.defaultModel }
     : null;
   const deviceKey = nativeSessionId && target.kind === "bot" && input.nativeCalendarDeviceKey;
+  // KOALA: johnny
   const saveJohnny = johnny && prepareNativeCase(deps.prisma, actor, chat, input, johnny);
   const sent = await sendThreadMessage(
     {
@@ -93,11 +99,13 @@ export async function sendAsUser(
     {
       ...input,
       noModel,
+      // KOALA: johnny
       personCallOnly,
       nativeCalendarSessionId: deviceKey ? nativeSessionId : undefined,
       nativeCalendarDeviceDigest: deviceKey ? nativeCalendarDeviceDigest(deviceKey) : undefined,
     },
     takeoverReleaser(deps, actor, target),
+    // KOALA: johnny
     saveJohnny
       ? async (tx) => {
           const runs = await startRoutines?.(tx);
@@ -111,6 +119,7 @@ export async function sendAsUser(
     }
     throw error;
   });
+  // KOALA: johnny
   if (saveJohnny) await notifyJohnny(deps.events, actor);
   return sent;
 }

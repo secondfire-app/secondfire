@@ -20,6 +20,7 @@ import {
   readSpacePolicy,
   teamChatRunFromOwner,
 } from "@rakazo/db";
+// KOALA: ospiti
 import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
 import { bestEffort } from "@rakazo/logging";
@@ -46,6 +47,7 @@ import {
   runModelChoice,
   UNKNOWN_PROVIDER_MODEL,
 } from "../../models/model-selection.js";
+// KOALA: livelli
 import {
   mergeConnectedPlugins,
   needsLivePluginSync,
@@ -57,6 +59,7 @@ import {
   restoreComputerModels,
   restoreTurnModel,
 } from "../../runtime/pi/tools/pi-runtime-computer-mode.js";
+// KOALA: livelli
 import { loadRunSecretRedactions } from "../../secrets/run-secret-redactions.js";
 import { listAgentSkillRecords } from "../../tools/skill-tools.js";
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
@@ -228,6 +231,7 @@ export async function loadRunRecords(
     configuredMemory,
     savedSkills,
     agentSkills,
+    // KOALA: livelli
     { commandEnvironment: initialBotCommandEnvironment, redactions: loadedSecretRedactions },
   ] = await Promise.all([
     deps.prisma.bot
@@ -307,6 +311,7 @@ export async function loadRunRecords(
       spaceId: run.spaceId,
       userId: run.userId,
     }),
+    // KOALA: livelli
     loadRunSecretRedactions(deps, run),
   ]);
   // Team chat reaches people besides the owner, so their runs get a group channel's limits.
@@ -337,6 +342,7 @@ export async function loadRunRecords(
     nonOwnerChat: nonOwnerChatRun,
   });
   const effectiveLabs = resolveLabs(ownerLabs, deps.deploymentLabs);
+  // KOALA: ospiti
   const spaceInsider = await pilotWorkspaceInsider(deps.prisma, conversationRun);
   const ticketBoardEnabled = hasLab(effectiveLabs, "board") && spaceInsider;
   const calendarLab = pilotWorkspaceAppEnabled("calendar") && hasLab(effectiveLabs, "calendar");
@@ -359,8 +365,10 @@ export async function loadRunRecords(
   // Encoded forms too: read_file redacts with these values before any shell command runs.
   // Read here only to hide the values and to tell the model the variables' names: no
   // command has them yet, so nothing is recorded as used until the shell tool sends one.
+  // KOALA: livelli
   // A login filled in an earlier run may still be on its page, and anything this run reads
   // or is given may contain it, so every run hides its saved passwords before the model runs.
+  // KOALA: livelli
   runSecrets.push(...loadedSecretRedactions);
   const agentEnvironmentInstruction = formatAgentEnvironmentInstruction(
     initialBotCommandEnvironment,
@@ -405,6 +413,7 @@ export async function loadRunRecords(
     : undefined;
   return {
     privateMemberUserId,
+    // KOALA: ospiti
     spaceInsider,
     // A private bot's shared computer is off for every chat; a private chat's run gets its member's own.
     computerOff: !memberComputer && (Boolean(privateMemberUserId) || isPrivateBot(bot)),
@@ -504,6 +513,7 @@ export async function connectRun(
   const memoryScope = configuredMemory
     ? effectiveMemoryScope(bot.memoryScope, configuredMemory.defaultScope)
     : null;
+  // KOALA: ospiti
   // A member's private chat or a guest's turn sends nothing to the Space's outside memory connection.
   const semanticMemory: SemanticMemoryProvider | null =
     privateMemberUserId || parts.records.spaceInsider === false

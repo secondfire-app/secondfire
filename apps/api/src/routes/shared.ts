@@ -24,6 +24,7 @@ import {
   resolveLabs,
 } from "@rakazo/contracts";
 import { chatPreferencesSelect } from "@rakazo/db";
+// KOALA: installazione
 import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
 import { isAdmin } from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
@@ -62,9 +63,11 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
   // Where the deployment runs computers once an admin's choice in Settings applies.
   const sandboxProvider = effectiveSandboxProvider(setup.settings, deps.env.sandboxProvider);
   const deploymentLabs = deps.env.deploymentLabs ?? [];
+  // KOALA: installazione
   const labs = resolveLabs(user.labs, deploymentLabs).filter(pilotWorkspaceAppEnabled);
   return {
     labs,
+    // KOALA: installazione
     labsAvailable: LAB_FEATURES.filter(
       (feature) => !deploymentLabs.includes(feature) && pilotWorkspaceAppEnabled(feature),
     ),

@@ -29,6 +29,7 @@ import {
   setupWithCallAutoLanguage,
 } from "./call-language-preference";
 import { endCall, getSnapshot, startCall, subscribe as subscribeCall } from "./call-session";
+// KOALA: voce-locale
 import { localCallUnavailableReason, resolveLocalCallThread } from "./local-call-koala";
 
 type Ringing = NonNullable<ReturnType<typeof ringingCall>>;
@@ -291,6 +292,7 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         ),
       );
     else {
+      // KOALA: voce-locale
       const localCall =
         process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
           ? await resolveLocalCallThread(
@@ -328,6 +330,7 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         rpc("threads/answerCall", target, { requestContext: context }),
       );
       answered = true;
+      // KOALA: voce-locale
       const threadId =
         call.threadId ??
         localCall?.threadId ??
@@ -348,14 +351,17 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         botName: call.name,
         botColor: call.color,
         botAvatarSet: call.avatarSet,
+        // KOALA: voce-locale
         transcribe,
         autoLanguage,
         autoLanguageChoices,
+        // KOALA: voce-locale
         localOnly: localCall?.localOnly,
         greeting: result.opening,
         answered: { callId: target.callId },
         session: generation,
         requestContext: context,
+        // KOALA: voce-locale
         threadId,
       });
       await native?.finishAnswer(target.callId, true);

@@ -3,6 +3,7 @@ import { Button, Input } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
+// KOALA: computer-privato
 import { KoalaComputerDefaults } from "../../components/computers/KoalaComputerDefaults";
 import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
 import { SpaceMembersSettings } from "../../components/spaces/SpaceMembersSettings";
@@ -111,7 +112,7 @@ export function SpaceSettingsPanel({
       ) : null}
       <SpaceMembersSettings space={space} onLeft={onLeft} />
       <SpacePolicySettings spaceId={space.id} />
-      {/* KOALA: computer-predefinito */}
+      {/* KOALA: computer-privato */}
       <KoalaComputerDefaults scope="space" />
       <SpaceSettingOverrides
         hideUntilCustomized={lone}

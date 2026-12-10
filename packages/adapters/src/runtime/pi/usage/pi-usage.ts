@@ -383,6 +383,7 @@ export function observedPiStream(
     operationKind: "answer",
   },
   hooks?: {
+    // KOALA: modelli-concessi
     beforeCall?: () => Promise<void>;
     prepareContext?: (context: Context, model: Model<Api>) => Context;
     imageTokens?: ContextBudget["imageTokens"];
@@ -482,6 +483,7 @@ export function observedPiStream(
         // aborting. It is not a model invocation and must not create unknown usage.
         options?.signal?.throwIfAborted();
         // Reject an unsupported declared control before reserving or making any request.
+        // KOALA: modelli-concessi
         await hooks?.beforeCall?.();
         const cacheRetention = resolvePiCacheRetention(model, options?.cacheRetention);
         const preparedContext = hooks?.prepareContext?.(context, model) ?? context;

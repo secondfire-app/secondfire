@@ -27,6 +27,7 @@ import {
   assertCanChangeLockedBot,
   BotCreationLockedError,
   cancelRunsInTransaction,
+  // KOALA: computer-privato
   computerModeUnlessGuest,
   computerScopeKey,
   createRepos,
@@ -116,7 +117,7 @@ export async function spawnBot(
       // Creation provenance only; bots remain peers in the roster.
       parentBotId: input.spawnedBy.id,
       spawnKey: input.spawnKey,
-      // KOALA: computer-predefinito
+      // KOALA: computer-privato
       computerMode: await computerModeUnlessGuest(deps.prisma, actor, input.computerMode),
       initialMessage: {
         role: "system",

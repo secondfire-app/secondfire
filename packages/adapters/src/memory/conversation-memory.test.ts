@@ -8,6 +8,7 @@ import { memoryRetainTurnJob } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import { createHindsightProvider } from "../providers/memory/hindsight/hindsight-memory-provider.js";
+// KOALA: livelli
 import { encodeRunCode } from "../secrets/bot-secrets.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
 import {
@@ -324,6 +325,7 @@ const fromBea = () =>
   });
 
 describe("retainRunConversation", () => {
+  // KOALA: livelli
   it("keeps a completed turn with a restricted attachment out of external memory", async () => {
     const { deps, prisma, provider } = harness({
       sourceMessageId: "m-1",

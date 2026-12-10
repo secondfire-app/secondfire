@@ -8,6 +8,7 @@ import { historyCompactJob } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
+// KOALA: livelli
 import { currentDbContext } from "@rakazo/db";
 import { createLogger, createTestSink, installLogger, wrapJobPayload } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
@@ -370,10 +371,12 @@ function compactionHarness(
     message: {
       findMany: vi.fn(
         async (args: {
+          // KOALA: livelli
           where: { seq?: { gt?: number; lte?: number } };
           orderBy?: { seq: "asc" | "desc" };
           take?: number;
         }) => {
+          // KOALA: livelli
           const matching = !args.where.seq
             ? messages
             : args.where.seq.lte !== undefined
@@ -1582,6 +1585,7 @@ describe("compactHistory", () => {
     expect(harness.saveMemory).not.toHaveBeenCalled();
   });
 
+  // KOALA: livelli
   it("compacts locally without sending summaries to external memory when the thread has restricted Studio Acero data", async () => {
     const messages: HarnessMessage[] = Array.from({ length: 50 }, (_, i) => ({
       seq: i,

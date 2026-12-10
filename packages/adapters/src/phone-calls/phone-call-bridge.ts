@@ -35,6 +35,7 @@ import {
 } from "./phone-call-service.js";
 
 /** The call's owner, whose voice connection the call agent speaks through. */
+// KOALA: voce-locale
 export type PhoneCallOwner = {
   userId: string;
   spaceId: string;
@@ -394,6 +395,7 @@ export class PhoneCallBridge {
 
     try {
       session = await this.deps.openRealtime(
+        // KOALA: voce-locale
         { userId: call.userId, spaceId: call.spaceId, botId: call.botId, threadId: call.threadId },
         {
           instructions: callAgentInstructions(

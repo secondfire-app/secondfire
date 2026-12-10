@@ -569,6 +569,7 @@ describe("BotSettings model autosave", () => {
     expect(onSave).toHaveBeenCalledTimes(2);
   });
 
+  // KOALA: computer-privato
   it("warns before saving Own computer and puts back a refused change", async () => {
     await render();
     const toggle = () => container.querySelector<HTMLButtonElement>('button[id$="-own-computer"]')!;
@@ -577,12 +578,14 @@ describe("BotSettings model autosave", () => {
     const warning = () => document.querySelector('[role="alertdialog"]')?.textContent;
     const notice = "Files stay on the computer where they were saved.";
     await act(async () => toggle().click());
+    // KOALA: computer-privato
     expect(warning()).toContain(notice);
     expect(onSave).not.toHaveBeenCalled();
     await act(async () => confirm().click());
     expect(onSave.mock.lastCall?.[0]).toMatchObject({ computerMode: "dedicated" });
     onSave.mockRejectedValueOnce(new Error("offline"));
     await act(async () => toggle().click());
+    // KOALA: computer-privato
     expect(warning()).toContain(notice);
     await act(async () => confirm().click());
     expect(onSave.mock.lastCall?.[0]).toMatchObject({ computerMode: "team" });

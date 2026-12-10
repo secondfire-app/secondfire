@@ -12,6 +12,7 @@ export function isChatMovedError(error: unknown): boolean {
 export function createCallThreadGuard(options: { threadId?: string; onFeedLost: () => void }) {
   let callThreadId = options.threadId;
   return {
+    // KOALA: voce-locale
     get threadId() {
       return callThreadId;
     },

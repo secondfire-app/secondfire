@@ -24,7 +24,7 @@ import {
   parseComputerMode,
   teamComputerUserId,
 } from "../computers/computers.js";
-import { newBotComputerMode } from "../computers/koala-computer-defaults.js";
+import { newBotComputerMode } from "../computers/koala-computer-defaults.js"; // KOALA: computer-privato
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { runAsSystemInTransaction } from "../database/row-security.js";
@@ -632,6 +632,7 @@ export function createRepos(
           disabledBuiltinTools = parent.disabledBuiltinTools;
         }
       }
+      // KOALA: computer-privato
       const settings = await prisma.deploymentSettings.findUnique({ where: { id: "default" } });
       const kind = newComputerKind(
         process.env.SANDBOX_PROVIDER ?? "docker",
@@ -677,7 +678,7 @@ export function createRepos(
             input.color,
             { family: input.avatarFamily, avatarSet, id: input.id },
           );
-          // KOALA: computer-predefinito
+          // KOALA: computer-privato
           const computerMode = input.computerMode ?? (await newBotComputerMode(tx, actor.spaceId));
           const computer = await ensureComputerRecord(
             tx,
@@ -748,6 +749,7 @@ export function createRepos(
               userId: actor.userId,
             },
           });
+          // KOALA: computer-privato
           await runAsSystemInTransaction(tx, "seed initial bot memory document", () =>
             tx.memoryDocument.create({
               data: {

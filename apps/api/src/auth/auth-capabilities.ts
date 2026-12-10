@@ -29,6 +29,7 @@ export function mountAuthCapabilities(
 ) {
   const setupAvailability = cacheFirstAccountAvailability(() => firstAccountAvailable(prisma));
   app.get("/api/auth/capabilities", async (c) => {
+    // KOALA: installazione
     const registrationOpen = auth.registrationOpen(c.req.raw.headers);
     return c.json({
       sso: env.oidc
@@ -40,6 +41,7 @@ export function mountAuthCapabilities(
       resetUrl:
         env.passwordAuth !== false && email ? new URL("/reset-password", env.webOrigin).href : null,
       emailCode: auth.emailCodeSignIn,
+      // KOALA: installazione
       registrationOpen:
         env.firstAccountSetup || !registrationOpen
           ? false

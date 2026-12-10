@@ -200,6 +200,7 @@ export function SettingsOverlays({
       {overlay?.kind === "settings" && showSettings ? (
         <SettingsOverlay
           shellRpc={rpc}
+          // KOALA: guida-aggiornamenti
           hasKoalaNews={bootstrapMe?.navLinks?.some(({ id }) => id === "koala-news")}
           space={settingsSpace}
           spaces={spaces}

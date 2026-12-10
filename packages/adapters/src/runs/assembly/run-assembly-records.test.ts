@@ -1,9 +1,12 @@
+// KOALA: ospiti
 import { teamChatRunClientNonce } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
+// KOALA: ospiti
 import { connectRun, loadRunRecords, tracksRoutineItemsIn } from "./run-assembly-records.js";
 
 type ConnectRunInput = Parameters<typeof connectRun>;
 
+// KOALA: ospiti
 it.each([
   ["team-guest", false],
   ["team-owner", true],

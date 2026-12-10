@@ -93,6 +93,7 @@ describe("promptFocus", () => {
     return { deps, actor, run };
   }
 
+  // KOALA: installazione
   function postedChoices(): { id: string; letter: string }[] {
     const choice = posted
       .flatMap((message) => message.blocks)
@@ -105,6 +106,7 @@ describe("promptFocus", () => {
   it("posts the fixed focus card when the bot has no creation intro", async () => {
     const { deps, actor } = focusFixture();
     await promptFocus(deps, actor, "bot");
+    // KOALA: installazione
     expect(postedChoices()).toEqual([
       { id: "day", letter: "A" },
       { id: "inbox", letter: "B" },
@@ -114,6 +116,7 @@ describe("promptFocus", () => {
     expect(deps.prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), budget);
   });
 
+  // KOALA: installazione
   it("omits inbox when mail is turned off and letters stay consecutive", async () => {
     vi.stubEnv("KOALA_PILOT", "1");
     vi.stubEnv("KOALA_DISABLED_WORKSPACE_APPS", "mail,calendar,collections");

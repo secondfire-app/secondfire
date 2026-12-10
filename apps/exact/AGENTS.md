@@ -1,3 +1,6 @@
+<!-- KOALA: mappa -->
+Per lavorare su Koala Team, segui le [istruzioni dalla radice](../../AGENTS.md) e leggi la [mappa](../../docs/koala/MAPPA.md).
+
 <!-- exact:begin (exact new writes this block; bun exact.mjs update rewrites it) -->
 # rakazo: an Exact app
 

@@ -377,6 +377,7 @@ export interface StackAliasDeps {
 }
 
 export interface LocalStackDeps extends StackAliasDeps {
+  // KOALA: distribuzione
   unavailableMessage?: string;
   hostComputer?: { url: string; token: string };
   platform: string;
@@ -593,6 +594,7 @@ export class LocalStackController extends StackLifecycle {
   async matchesDesiredStack(url = this.currentWebUrl): Promise<boolean> {
     // A successful stop during either file read invalidates the probe result.
     const stopGeneration = this.stopGeneration;
+    // KOALA: distribuzione
     if (this.stopInFlight() || this.deps.unavailableMessage !== undefined) return false;
     if (
       this.deps.hostComputer &&
@@ -634,6 +636,7 @@ export class LocalStackController extends StackLifecycle {
 
   /** Stops the containers (`compose stop`); volumes and images stay for the next start. */
   protected async shutdown() {
+    // KOALA: distribuzione
     if (this.deps.unavailableMessage !== undefined) return;
     const binary = resolveDockerBinary(this.deps.platform, this.deps.env, this.deps.exists);
     const stopped = binary === null ? null : await this.compose(binary, ["stop"], STOP_TIMEOUT_MS);
@@ -661,6 +664,7 @@ export class LocalStackController extends StackLifecycle {
 
   protected async attempt(signal: AbortSignal) {
     this.push({ type: "check-start" });
+    // KOALA: distribuzione
     if (this.deps.unavailableMessage !== undefined) {
       this.push({ type: "failed", message: this.deps.unavailableMessage });
       return;

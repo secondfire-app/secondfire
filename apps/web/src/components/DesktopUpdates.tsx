@@ -160,6 +160,7 @@ export function useSidebarUpdate() {
   };
 }
 
+// KOALA: guida-aggiornamenti
 export function DesktopUpdateSection({ hasKoalaNews = false }: { hasKoalaNews?: boolean }) {
   const updates = useContext(UpdatesContext);
   if (!updates?.state) return null;
@@ -177,6 +178,7 @@ export function DesktopUpdateSection({ hasKoalaNews = false }: { hasKoalaNews?: 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-baseline gap-3 text-body text-muted-foreground">
           <span>v{state.currentVersion}</span>
+          {/* KOALA: guida-aggiornamenti */}
           {!hasKoalaNews && (
             <a
               href={CHANGELOG_URL}

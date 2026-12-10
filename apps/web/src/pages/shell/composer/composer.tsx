@@ -111,7 +111,7 @@ const ComposerBody = memo(function Composer({
   onSlashOpen,
   onSlashAction,
   draftKey,
-  threadId,
+  threadId, // KOALA: voce-locale
   loadDictationLocalOnly,
   enterToSend,
   sendColors,
@@ -160,7 +160,7 @@ const ComposerBody = memo(function Composer({
   onSlashOpen?: () => void;
   onSlashAction?: (action: SlashActionId) => void;
   draftKey: string;
-  threadId?: string;
+  threadId?: string; // KOALA: voce-locale
   loadDictationLocalOnly?: () => Promise<boolean>;
   enterToSend: boolean;
   /** The bot's color, as your messages to it wear it; the send button matches them. */
@@ -260,7 +260,7 @@ const ComposerBody = memo(function Composer({
   const onCall = useCallSession() !== null;
   const talk = useHoldToTalk({
     transcribe: dictationTranscribe,
-    threadId,
+    threadId, // KOALA: voce-locale
     localOnly: loadDictationLocalOnly,
     disabled: disabled || onCall || !phoneCallsEnabled,
     onText: (text) => {

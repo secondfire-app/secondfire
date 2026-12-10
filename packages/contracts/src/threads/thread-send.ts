@@ -113,6 +113,7 @@ export const threadSendInput = threadSendFields.superRefine((input, ctx) => {
   }
 });
 
+// KOALA: johnny
 export const threadSendOutput = z.union([
   z.object({
     taskId: Id,

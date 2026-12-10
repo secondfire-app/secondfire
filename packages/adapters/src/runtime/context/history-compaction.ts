@@ -3,6 +3,7 @@ import { historyCompactJob } from "@rakazo/adapter-kit";
 import { blocksToAgentHistoryText, botMessageContext } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { recordUsage, runAsTenant, storedMessageBlocks } from "@rakazo/db";
+// KOALA: livelli
 import { pilotRunHasRestrictedData, pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
 import { getLogger, unwrapJobPayload } from "@rakazo/logging";
 import type {
@@ -516,6 +517,7 @@ export async function compactHistory(
   // Private member chats never write summaries to Space-owned external semantic memory.
   // Saving only after the compare-and-set also prevents losing workers from creating duplicates.
   let semanticMemory: ConfiguredMemoryProvider | null = null;
+  // KOALA: livelli
   const externalSummaryAllowed =
     !isPrivateMemberThread &&
     (await pilotWorkspaceInsider(deps.prisma, { spaceId, userId: thread.userId })) &&

@@ -29,6 +29,7 @@ import {
   pruneRoutineItems,
   securityEventRetentionDays,
 } from "@rakazo/db";
+// KOALA: livelli
 import { pilotRunArtifacts, pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels";
 import { cliModelRuntime } from "../../cli-models/runtime.js";
 import { reconcileCloudAgents } from "../../cloud-agents/cloud-agent-service.js";
@@ -324,6 +325,7 @@ export function createRunRuntime(
     pageRevisionRuntime,
     ...executorDeps
   } = deps;
+  // KOALA: livelli
   const guard = (runtime: AgentRuntime) =>
     pilotRuntimeWithPermissions(deps.prisma, runtime, deps.events);
   const runtime = guard(cliModelRuntime(env, deps.runtime, deps));
@@ -334,6 +336,7 @@ export function createRunRuntime(
         messaging,
         events: deps.events,
         jobs: deps.jobs,
+        // KOALA: livelli
         artifacts,
         webOrigin: env.webOrigin,
       })
@@ -363,6 +366,7 @@ export function createRunRuntime(
     : undefined;
   const executor = createRunExecutor({
     ...executorDeps,
+    // KOALA: livelli
     artifacts,
     runtime,
     browserEgress: browserEgressRouteIssuer(
@@ -411,6 +415,7 @@ export function createRunRuntime(
     prisma: deps.prisma,
     events: deps.events,
     jobs: deps.jobs,
+    // KOALA: livelli
     runtime: guard(cliModelRuntime(env, pageRevisionRuntime, deps)),
     resolveModel: executor.resolveModel,
   });

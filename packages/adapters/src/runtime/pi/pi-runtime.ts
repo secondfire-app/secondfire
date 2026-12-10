@@ -550,6 +550,7 @@ export class PiAgentRuntime implements AgentRuntime {
                     },
                     {
                       ...usageHooks,
+                      // KOALA: modelli-concessi
                       beforeCall: () =>
                         request.beforeModelCall?.(target.config) ?? Promise.resolve(),
                       onProviderError: (message) => providerFailures.set(message.content, accepted),

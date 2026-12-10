@@ -1,3 +1,4 @@
+// KOALA: marchio
 import koalaMark from "@rakazo/koala-pilot-guide/brand-mark";
 import "./zod-config";
 import "./monitoring-bootstrap";
@@ -31,6 +32,7 @@ registerServiceWorker();
 lockStandaloneZoom();
 applyUiDirection(resolveUiLocale());
 applyUiAppearance();
+// KOALA: marchio
 if (import.meta.env.KOALA_PILOT) {
   document.documentElement.dataset.koalaPilot = "true";
   document.title = "Koala Team";

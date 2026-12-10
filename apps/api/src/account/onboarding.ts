@@ -18,6 +18,7 @@ import {
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
+// KOALA: installazione
 import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
 import { bestEffort } from "@rakazo/logging";
 import { requireBotThread } from "../bots/bot-thread.js";
@@ -76,6 +77,7 @@ const FOCUS_OPTIONS: FocusOption[] = [
   },
 ];
 
+// KOALA: installazione
 function focusOptionsForPrompt(): FocusOption[] {
   const options = pilotWorkspaceAppEnabled("mail")
     ? FOCUS_OPTIONS
@@ -183,6 +185,7 @@ export async function promptFocus(
     {
       kind: "choice",
       question: "What do you want me on first?",
+      // KOALA: installazione
       options: focusOptionsForPrompt().map(({ id, letter, label }) => ({ id, letter, label })),
     },
   ];

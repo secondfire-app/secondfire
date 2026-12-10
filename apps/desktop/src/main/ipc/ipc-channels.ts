@@ -113,6 +113,7 @@ export const ipcChannels = {
   "desktop.server.switch": appPage<NonNullable<Desktop["server"]["switch"]>>(undefined),
   "desktop.speech.abort": appPage<Desktop["speech"]["abort"]>(undefined),
   "desktop.speech.start": appPage<Desktop["speech"]["start"]>(false),
+  // KOALA: voce-locale
   "desktop.speech.startOnDevice": appPage<Desktop["speech"]["start"]>(false),
   "desktop.speech.stop": appPage<Desktop["speech"]["stop"]>(undefined),
   "desktop.tray.setRecentBots": appPage<Desktop["tray"]["setRecentBots"]>(undefined),
