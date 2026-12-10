@@ -166,6 +166,18 @@ export async function available(): Promise<boolean> {
   }
 }
 
+/** True when the device supports offline speech recognition for `preferredLang`. */
+export async function localAvailable(preferredLang?: string): Promise<boolean> {
+  try {
+    const recognizer = await load();
+    if (!recognizer.isRecognitionAvailable()) return false;
+    const lang = supportedSpeechTag(preferredLang || "en-US", await supportedLocales(recognizer));
+    return Boolean(await onDeviceLanguage(recognizer, lang));
+  } catch {
+    return false;
+  }
+}
+
 export function stop(): void {
   const session = active;
   active = null;

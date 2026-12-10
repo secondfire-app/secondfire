@@ -3,6 +3,7 @@ import { flush } from "@rakazo/core/test-async";
 import { afterEach, expect, it, vi } from "vitest";
 import { rpc } from "../api/api";
 import { setSpeechRecognizer, stop } from "../voice/dictation";
+import { speakText } from "../voice/voice";
 import { recordClip, transcribeClip } from "../voice/voice-clip";
 import { endCall, getSnapshot, startCall, toggleMute } from "./call-session";
 
@@ -129,4 +130,31 @@ it.each([
     );
     expect(getSnapshot()?.muted).toBe(true);
   }
+});
+
+it("keeps call read-aloud on-device when started in localOnly mode", async () => {
+  vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "1");
+  vi.mocked(speakText).mockResolvedValueOnce(true);
+  vi.mocked(rpc).mockImplementation((async (path: string) => {
+    if (path === "threads/get") {
+      return { threadId: "thread", voiceLocalOnly: true, messages: [], cursor: 0 };
+    }
+    return {};
+  }) as typeof rpc);
+
+  startCall({
+    botId: "bot",
+    botName: "Agent",
+    threadId: "thread",
+    transcribe: false,
+    localOnly: true,
+    greeting: "Ciao",
+    requestContext: { apiBase: "https://example.invalid", headers: {}, sessionGeneration: 1 },
+  });
+  await flush();
+
+  expect(speakText).toHaveBeenCalledWith(
+    "Ciao",
+    expect.objectContaining({ botId: "bot", threadId: "thread", localOnly: true }),
+  );
 });

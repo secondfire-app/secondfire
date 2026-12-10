@@ -55,6 +55,8 @@ type SpeechOptions = {
   speaker?: PlaybackSpeaker;
   /** Tags this speech for its starter, so stopSpeaking(owner) cuts only this playback. */
   owner?: SpeechOwner;
+  /** Forces on-device speech regardless of settings, for Restricted chats. */
+  localOnly?: boolean;
 };
 
 // Playback status lets a persistent mini-player show and control what's speaking, without every
@@ -330,13 +332,15 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
     prepareControl,
   );
   try {
-    let useDeviceVoice = false;
-    try {
-      useDeviceVoice = await loadDeviceVoiceEnabled();
-    } catch {
-      // A read failure must not be treated as "off": that would send reply text
-      // through hosted voice after the user opted for on-device only.
-      useDeviceVoice = true;
+    let useDeviceVoice = opts.localOnly === true;
+    if (!useDeviceVoice) {
+      try {
+        useDeviceVoice = await loadDeviceVoiceEnabled();
+      } catch {
+        // A read failure must not be treated as "off": that would send reply text
+        // through hosted voice after the user opted for on-device only.
+        useDeviceVoice = true;
+      }
     }
     if (!isCurrentSpeech(epoch)) return false;
     if (useDeviceVoice) {
@@ -440,6 +444,7 @@ type QueuedSpeech = {
   epoch: number;
   owner?: SpeechOwner;
   threadId?: string;
+  localOnly?: boolean;
   control: VoiceControl;
   /** Texts pushed and not yet said. */
   pending: number;
@@ -468,6 +473,7 @@ export async function queueSpeech(text: string, opts: SpeechOptions = {}): Promi
     queued.feed.stopped ||
     queued.owner !== opts.owner ||
     queued.threadId !== opts.threadId ||
+    queued.localOnly !== opts.localOnly ||
     !isCurrentSpeech(queued.epoch)
   ) {
     queued = openQueuedSpeech(opts);
@@ -500,7 +506,9 @@ export async function queueSpeech(text: string, opts: SpeechOptions = {}): Promi
 function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
   const epoch = beginSpeech(opts.owner);
   // A read failure must not send reply text through hosted voice: see speakPrepared.
-  const onDevice = loadDeviceVoiceEnabled().catch(() => true);
+  const onDevice = opts.localOnly
+    ? Promise.resolve(true)
+    : loadDeviceVoiceEnabled().catch(() => true);
   const context = opts.requestContext
     ? Promise.resolve(opts.requestContext)
     : captureApiRequestContext();
@@ -564,7 +572,15 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
       setPlayback(IDLE_PLAYBACK, null);
     },
   };
-  return { feed, epoch, owner: opts.owner, threadId: opts.threadId, control, pending: 0 };
+  return {
+    feed,
+    epoch,
+    owner: opts.owner,
+    threadId: opts.threadId,
+    localOnly: opts.localOnly,
+    control,
+    pending: 0,
+  };
 }
 
 let deviceSpeechSession = 0;

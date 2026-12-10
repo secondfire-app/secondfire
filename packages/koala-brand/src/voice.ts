@@ -13,6 +13,9 @@ export const localDictationLanguageDownloading =
 export const localReadAloudUnavailable =
   "In questa chat serve una voce disponibile sul dispositivo.";
 
+export const localCallRecognitionUnavailable =
+  "In questa chat le chiamate funzionano solo sul dispositivo, e questo dispositivo non supporta il riconoscimento vocale locale.";
+
 type ThreadVoice = { threadId: string; voiceLocalOnly?: boolean };
 
 /** Unavailable or mismatched classification may never enable a remote voice path. */

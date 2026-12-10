@@ -261,6 +261,8 @@ export function startCall(
     session?: number;
     /** The chat the call was placed from; a turn after the bot moves this person elsewhere ends it. */
     threadId?: string;
+    /** Keeps both microphone and read-aloud on the device for Restricted chats. */
+    localOnly?: boolean;
   },
   overrides: Partial<CallDeps> = {},
 ): string | undefined {
@@ -273,7 +275,7 @@ export function startCall(
   // after the caller read `autoLanguage` stands.
   const choices = callAutoLanguageChoices();
   if ((call.autoLanguageChoices ?? choices) === choices) chosenAutoLanguage = autoLanguage;
-  deps = { ...ownDeps(call.requestContext, call.threadId), ...overrides };
+  deps = { ...ownDeps(call.requestContext, call.threadId, call.localOnly), ...overrides };
   switchBot = call.switchBot;
   callRunId = null;
   canTranscribe = call.transcribe ?? !autoLanguage;
@@ -931,12 +933,17 @@ function onCallEnded(ended: CallEnded): void {
 }
 
 /** This call's production deps; a hang-up or a newer call leaves them inert. */
-function ownDeps(requestContext?: ApiRequestContext, threadId?: string): CallDeps {
+function ownDeps(
+  requestContext?: ApiRequestContext,
+  threadId?: string,
+  localOnly?: boolean,
+): CallDeps {
   const ownCallId = callId;
   return productionDeps({
     callId: ownCallId,
     autoLanguage: () => autoLanguage,
     threadId,
+    localOnly,
     generation: callSessionGeneration,
     requestContext,
     // The server rejected this call's session: stop listening instead of opening the

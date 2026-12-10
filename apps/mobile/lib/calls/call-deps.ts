@@ -10,7 +10,7 @@ import {
   retryDelayMs,
   speechFromBlocks,
 } from "@rakazo/core";
-import { needsLocalVoice } from "@rakazo/koala-brand/voice";
+import { localReadAloudUnavailable, needsLocalVoice } from "@rakazo/koala-brand/voice";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import type { ApiRequestContext } from "../api/api";
 import { captureApiRequestContext, rpc } from "../api/api";
@@ -59,6 +59,8 @@ export type CallDepsContext = {
   onFeedLost: () => void;
   /** The chat the call was placed from, when the caller knew it. */
   threadId?: string;
+  /** Keeps both microphone and read-aloud on the device for Restricted chats. */
+  localOnly?: boolean;
 };
 
 export function productionDeps({
@@ -69,6 +71,7 @@ export function productionDeps({
   onUnauthorized,
   onFeedLost,
   threadId,
+  localOnly,
 }: CallDepsContext): CallDeps {
   // One owner per call: its hang-up stops only its own speech, never
   // unrelated read-aloud that has since replaced it.
@@ -90,16 +93,22 @@ export function productionDeps({
     }
   };
   const threadGuard = createCallThreadGuard({ threadId, onFeedLost });
+  let voiceLocalOnly = localOnly === true;
   const own: CallDeps = {
     dictate: dictateTurn,
     ...(process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
       ? {
-          localOnly: (botId, signal) =>
-            needsLocalVoice(
-              async () =>
-                rpc("threads/get", { botId }, { requestContext: await callContext(), signal }),
-              threadGuard.threadId,
-            ),
+          localOnly: async (botId, signal) => {
+            const local =
+              voiceLocalOnly ||
+              (await needsLocalVoice(
+                async () =>
+                  rpc("threads/get", { botId }, { requestContext: await callContext(), signal }),
+                threadGuard.threadId,
+              ));
+            if (local) voiceLocalOnly = true;
+            return local;
+          },
         }
       : {}),
     record: async (signal) => {
@@ -155,6 +164,7 @@ export function productionDeps({
         threadGuard.threadId,
         requestContext,
         queue,
+        voiceLocalOnly,
       ),
     stopSpeaking: () => stopSpeaking(speechOwner),
     audio: setCallAudio,
@@ -174,6 +184,9 @@ export function productionDeps({
           onEnded,
           onThread: (thread, reply) => {
             threadGuard.recordThreadId(thread.threadId);
+            if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1" && thread.voiceLocalOnly !== false) {
+              voiceLocalOnly = true;
+            }
             onThread(thread, reply);
           },
           onFeedLost,
@@ -226,10 +239,13 @@ async function speakReply(
   threadId?: string,
   requestContext?: ApiRequestContext,
   queue = false,
+  localOnly = false,
 ): Promise<void> {
   const say = queue ? queueSpeech : speakText;
-  if (!(await say(text, { botId, owner, callId, threadId, requestContext }))) {
-    throw new Error(t`Add a voice provider in Voice settings.`);
+  if (!(await say(text, { botId, owner, callId, threadId, requestContext, localOnly }))) {
+    throw new Error(
+      localOnly ? localReadAloudUnavailable : t`Add a voice provider in Voice settings.`,
+    );
   }
 }
 

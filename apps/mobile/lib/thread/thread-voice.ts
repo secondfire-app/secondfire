@@ -27,6 +27,7 @@ import {
   startCall,
 } from "../calls/call-session";
 import { loadCallGreetingEnabled } from "../calls/call-sounds";
+import { localCallUnavailableReason, resolveLocalCallThread } from "../calls/local-call-koala";
 import {
   loadCallCallerName,
   probeProviderTranscribe,
@@ -233,6 +234,52 @@ export function useThreadVoiceCall({
       setupSession === currentSessionGeneration() &&
       selectedSpaceId() === spaceId;
     try {
+      const localCall =
+        process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
+          ? await resolveLocalCallThread(
+              () => rpc("threads/get", { botId: targetBotId }),
+              shownThreadIdRef.current,
+            )
+          : undefined;
+      if (!stillHere()) return;
+      if (localCall?.localOnly) {
+        const unavailable = await localCallUnavailableReason();
+        if (!stillHere()) return;
+        if (unavailable) {
+          Alert.alert(t`Could not start the call`, unavailable);
+          return;
+        }
+        const [callerName, greet, requestContext] = await Promise.all([
+          loadCallCallerName(() => rpc("me")),
+          loadCallGreetingEnabled().catch(() => true),
+          captureApiRequestContext(spaceId),
+        ]);
+        if (!stillHere()) return;
+        const botName = displayName ?? t`Bot`;
+        const threadId =
+          localCall.threadId ??
+          shownThreadIdRef.current ??
+          mentionBotsRef.current.find((bot) => bot.id === targetBotId)?.threadId;
+        startCall({
+          botId: targetBotId,
+          botName,
+          botColor: mentionBots.find((bot) => bot.id === targetBotId)?.color,
+          botAvatarSet: mentionBots.find((bot) => bot.id === targetBotId)?.avatarSet,
+          transcribe: false,
+          autoLanguage: false,
+          localOnly: true,
+          greeting: greet ? callGreeting(botName, callerName, switchedHere) : undefined,
+          session: setupSession,
+          requestContext,
+          threadId,
+          switchBot: (text) => {
+            const target = findSwitchTarget(text, mentionBotsRef.current);
+            if (!target || target.id === targetBotId) return undefined;
+            return { name: target.name, ring: () => openBotChat(target, true) };
+          },
+        });
+        return;
+      }
       const {
         autoLanguage,
         autoLanguageChoices,
@@ -297,7 +344,7 @@ export function useThreadVoiceCall({
       // not move its turns, speech or hang-up to another Space.
       const requestContext: ApiRequestContext = await captureApiRequestContext(spaceId);
       if (!stillHere()) return;
-      let threadId = shownThreadIdRef.current;
+      let threadId = shownThreadIdRef.current ?? localCall?.threadId;
       if (!threadId && plan.threadRequired) {
         threadId = (await rpc("threads/get", { botId: targetBotId }, { requestContext })).threadId;
       } else if (!threadId) {

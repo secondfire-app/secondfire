@@ -29,6 +29,7 @@ import {
   setupWithCallAutoLanguage,
 } from "./call-language-preference";
 import { endCall, getSnapshot, startCall, subscribe as subscribeCall } from "./call-session";
+import { localCallUnavailableReason, resolveLocalCallThread } from "./local-call-koala";
 
 type Ringing = NonNullable<ReturnType<typeof ringingCall>>;
 export function usesNativeIncomingCallRingtone() {
@@ -290,18 +291,36 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         ),
       );
     else {
-      const {
-        autoLanguage,
-        autoLanguageChoices,
-        result: [voice, deviceVoice],
-      } = await setupWithCallAutoLanguage(() =>
-        Promise.all([
-          rpc("voice/status", {}, { requestContext: context }),
-          loadDeviceVoiceEnabled().catch(() => true),
-        ]),
-      );
-      if (autoLanguage && !voice.transcribe) throw new Error(autoLanguageNeedsTranscription());
-      if (!voice.ready && !deviceVoice) throw new Error(t`Add a voice provider in Voice settings.`);
+      const localCall =
+        process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
+          ? await resolveLocalCallThread(
+              () => rpc("threads/get", { botId: target.botId }, { requestContext: context }),
+              call.threadId,
+            )
+          : undefined;
+      let autoLanguage = false;
+      let autoLanguageChoices: number | undefined;
+      let transcribe = false;
+      let threadRequired: true | undefined;
+      if (localCall?.localOnly) {
+        const unavailable = await localCallUnavailableReason();
+        if (unavailable) throw new Error(unavailable);
+      } else {
+        const setup = await setupWithCallAutoLanguage(() =>
+          Promise.all([
+            rpc("voice/status", {}, { requestContext: context }),
+            loadDeviceVoiceEnabled().catch(() => true),
+          ]),
+        );
+        const [voice, deviceVoice] = setup.result;
+        autoLanguage = setup.autoLanguage;
+        autoLanguageChoices = setup.autoLanguageChoices;
+        transcribe = voice.transcribe;
+        threadRequired = voice.threadRequired;
+        if (autoLanguage && !voice.transcribe) throw new Error(autoLanguageNeedsTranscription());
+        if (!voice.ready && !deviceVoice)
+          throw new Error(t`Add a voice provider in Voice settings.`);
+      }
       if (generation !== currentSessionGeneration())
         throw new Error(t`Something went wrong. Try again.`);
       if (nativeEnded.has(target.callId)) throw new Error(t`This call is no longer ringing.`);
@@ -309,16 +328,15 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         rpc("threads/answerCall", target, { requestContext: context }),
       );
       answered = true;
-      // The session changed mid-answer: rpc drops the hang-up below locally, because its
-      // context belongs to the old generation, so the server keeps the call answered.
-      if (generation !== currentSessionGeneration())
-        throw new Error(t`Something went wrong. Try again.`);
       const threadId =
         call.threadId ??
-        (voice.threadRequired
+        localCall?.threadId ??
+        (threadRequired
           ? (await rpc("threads/get", { botId: target.botId }, { requestContext: context }))
               .threadId
           : undefined);
+      // The session changed mid-answer: rpc drops the hang-up below locally, because its
+      // context belongs to the old generation, so the server keeps the call answered.
       if (generation !== currentSessionGeneration())
         throw new Error(t`Something went wrong. Try again.`);
       if (nativeEnded.has(target.callId)) throw new Error(t`This call is no longer ringing.`);
@@ -330,9 +348,10 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         botName: call.name,
         botColor: call.color,
         botAvatarSet: call.avatarSet,
-        transcribe: voice.transcribe,
+        transcribe,
         autoLanguage,
         autoLanguageChoices,
+        localOnly: localCall?.localOnly,
         greeting: result.opening,
         answered: { callId: target.callId },
         session: generation,
