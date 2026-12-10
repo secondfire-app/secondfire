@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, it } from "vitest";
+import { gitTestEnv } from "../git-test-env.js"; // KOALA: map
 
 it("lists eval cases without importing a generated database client or runtime adapters", () => {
   const guard = `
@@ -102,7 +103,8 @@ it("plans one trial per case and strategy by default and records why it did not 
 it("fingerprints a tracked report diff larger than the child-process default buffer", async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "eval-large-diff-"));
   const output = path.join(dir, "report.json");
-  const git = (args: string[]) => execFileSync("git", args, { cwd: dir, stdio: "pipe" });
+  const env = gitTestEnv(); // KOALA: map
+  const git = (args: string[]) => execFileSync("git", args, { cwd: dir, env, stdio: "pipe" });
   try {
     git(["init", "--quiet"]);
     writeFileSync(path.join(dir, "notes.md"), "before\n");
@@ -139,7 +141,7 @@ it("fingerprints a tracked report diff larger than the child-process default buf
             "--output",
             output,
           ],
-          { cwd, stdio: "pipe", timeout: 20_000 },
+          { cwd, env, stdio: "pipe", timeout: 20_000 }, // KOALA: map
         ),
       ).toThrow();
       return JSON.parse(readFileSync(output, "utf8")).workingDiffHash;

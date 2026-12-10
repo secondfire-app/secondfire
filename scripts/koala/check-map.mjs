@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { gitEnvironment } from "../git-environment.mjs";
 
 const mapPath = "docs/koala/MAP.md";
 const upstreamPath = "docs/koala/UPSTREAM";
@@ -7,9 +8,10 @@ const marker =
 const diffOptions = ["--no-renames", "--no-color", "--no-ext-diff", "--no-textconv"];
 const trailingMarker = /\S[ \t]+\/\/\s*KOALA:\s*([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 const markerDistance = 3;
+const env = gitEnvironment();
 
 function git(args, allowed = [0]) {
-  const result = spawnSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const result = spawnSync("git", args, { env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (!allowed.includes(result.status)) {
     throw new Error(`git ${args[0]} failed: ${result.error ?? result.stderr.trim()}`);
   }

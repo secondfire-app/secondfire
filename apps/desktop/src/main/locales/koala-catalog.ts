@@ -6,7 +6,7 @@ const translations = {
   de: "Dieser Computer ist nicht verfügbar, da keine lokalen Images konfiguriert sind.",
   es: "Este equipo no está disponible porque no hay imágenes locales configuradas.",
   fr: "Cet ordinateur est indisponible, car aucune image locale n’est configurée.",
-  he: "מחשב זה אינו זמין כי לא הוגדרו תמונות מקומיות.",
+  he: "מחשב זה אינו זמין כי האימג׳ים המקומיים לא הוגדרו.",
   hi: "यह कंप्यूटर उपलब्ध नहीं है क्योंकि कोई स्थानीय इमेज कॉन्फ़िगर नहीं है।",
   id: "Komputer ini tidak tersedia karena tidak ada image lokal yang dikonfigurasi.",
   it: "Questo computer non è disponibile perché non sono configurate immagini locali.",
@@ -19,7 +19,7 @@ const translations = {
   th: "คอมพิวเตอร์เครื่องนี้ไม่พร้อมใช้งานเนื่องจากยังไม่ได้กำหนดค่าอิมเมจในเครื่อง",
   tr: "Yerel imajlar yapılandırılmadığı için bu bilgisayar kullanılamıyor.",
   uk: "Цей комп’ютер недоступний, оскільки локальні образи не налаштовано.",
-  vi: "Máy tính này không khả dụng vì chưa thiết lập ảnh cục bộ.",
+  vi: "Máy tính này không khả dụng vì chưa thiết lập image cục bộ.",
   "zh-CN": "未配置本地镜像，无法使用此计算机。",
   "zh-TW": "未設定本機映像，無法使用這部電腦。",
 };

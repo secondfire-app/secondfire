@@ -43,18 +43,26 @@ People working on Koala Team find features, hooks and tests from the repository 
 
 **Tests.** `node --test scripts/checks/koala-map.test.mjs`, then `pnpm koala:check-map` on the commit.
 
+The map check and tests that run Git in disposable checkouts strip inherited `GIT_*` variables. The map test also verifies that a separate temporary directory named by those variables is left intact.
+
 **Decision.** Request of 10 December 2026 to record the differences and keep the features separate. The project wiki, `wiki/decisioni.md`, records on 9 December 2026 the rule to follow upstream.
 
 ### Koala files
 
 - `docs/koala/`
+- `packages/testkit/src/git-test-env.ts`
 - `scripts/checks/koala-map.test.mjs`
+- `scripts/git-environment.mjs`
 - `scripts/koala/check-map.mjs`
 
 ### Upstream hooks
 
 - `AGENTS.md` — Makes the map the starting point for every model.
 - `apps/exact/AGENTS.md` — Points at the Koala rules outside the block Exact regenerates.
+- `packages/testkit/src/evals/cli.test.ts` — Isolates Git in the evaluation fingerprint fixture.
+- `packages/testkit/src/infra/deploy-script.test.ts` — Isolates Git in the deploy fixture.
+- `packages/testkit/src/infra/dev-database.test.ts` — Isolates Git in the development database fixture.
+- `scripts/setup-worktree.test.mjs` — Isolates Git in the worktree fixture.
 
 `CLAUDE.md` at the root imports the root instructions. `apps/exact/CLAUDE.md` is a symlink to `apps/exact/AGENTS.md`.
 
@@ -718,7 +726,7 @@ Whoever chooses Italian also reads errors, voice permissions, memory and menus w
 
 **Decision.** Wiki `aggiornamenti-rakazo.md`, "What of Koala is not lost in a merge", Italian and error messages. Catalog updates must be tried again on the screens that use those entries.
 
-Vite and Metro apply Koala entries before Lingui resolves fallbacks and compiles ICU messages. Electron uses Vite for its renderer and applies a separate overlay when packaging the native JSON catalogs. The shared catalog contains Italian corrections, English defaults for Koala messages, and the localized memory-document Archive label. Keep the tracked PO files from the upstream merge. The overlap check in `pnpm checks` requires review when a recorded upstream translation changes or a new overlap appears.
+Vite and Metro apply Koala entries before Lingui resolves fallbacks and compiles ICU messages. Electron uses Vite for its renderer and applies a separate overlay when packaging the native JSON catalogs. In the native message for a computer without local images, Hebrew and Vietnamese follow the terminology of the Docker setup messages. The shared catalog contains Italian corrections, English defaults for Koala messages, and the localized memory-document Archive label. Keep the tracked PO files from the upstream merge. The overlap check in `pnpm checks` requires review when a recorded upstream translation changes or a new overlap appears.
 
 On the Koala branch, `pnpm intl:extract` refreshes the ignored source template used by the web build. The upstream instructions in `CONTRIBUTING.md` and both `translate` skills describe upstream's workflow for updating tracked PO files. Keep Koala translations in the overlay catalogs.
 

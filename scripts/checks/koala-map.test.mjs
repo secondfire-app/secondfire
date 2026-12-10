@@ -1,17 +1,19 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { gitEnvironment } from "../git-environment.mjs";
 
 const script = fileURLToPath(new URL("../koala/check-map.mjs", import.meta.url));
 
-function fixture(t, original = "<p>before</p>\n\nexport const text = 1;\n") {
+function fixture(t, { original = "<p>before</p>\n\nexport const text = 1;\n", env } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), "koala-map-"));
   t.after(() => rmSync(cwd, { force: true, recursive: true }));
-  const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  const options = { cwd, env: gitEnvironment(env), encoding: "utf8" };
+  const git = (...args) => execFileSync("git", args, options).trim();
   function write(path, content) {
     const target = join(cwd, path);
     mkdirSync(dirname(target), { recursive: true });
@@ -52,12 +54,39 @@ function fixture(t, original = "<p>before</p>\n\nexport const text = 1;\n") {
   write("ours/code.ts", "export const example = true;\n");
   write("package.json", '{ "name": "koala" }\n');
   return {
+    cwd,
     write,
     map,
     commit,
-    check: () => spawnSync(process.execPath, [script], { cwd, encoding: "utf8" }),
+    check: () => spawnSync(process.execPath, [script], options),
   };
 }
+
+test("keeps the fixture and direct map check away from an inherited Git repository", (t) => {
+  const sentinel = mkdtempSync(join(tmpdir(), "koala-map-sentinel-"));
+  t.after(() => rmSync(sentinel, { force: true, recursive: true }));
+  const marker = join(sentinel, "marker");
+  writeFileSync(marker, "untouched\n");
+  const env = {
+    ...gitEnvironment(),
+    GIT_DIR: join(sentinel, ".git"),
+    GIT_WORK_TREE: sentinel,
+    GIT_INDEX_FILE: join(sentinel, "index"),
+  };
+  const repo = fixture(t, { env });
+  repo.commit();
+
+  const fixtureCheck = repo.check();
+  assert.equal(fixtureCheck.status, 0, fixtureCheck.stderr);
+  const directCheck = spawnSync(process.execPath, [script], {
+    cwd: repo.cwd,
+    env,
+    encoding: "utf8",
+  });
+  assert.equal(directCheck.status, 0, directCheck.stderr);
+  assert.deepEqual(readdirSync(sentinel), ["marker"]);
+  assert.equal(readFileSync(marker, "utf8"), "untouched\n");
+});
 
 test("counts replacements, additions and deletions, excluding markers", (t) => {
   const repo = fixture(t);
@@ -103,7 +132,7 @@ test("rejects a distant block even when another block in the file has a marker",
     "export const five = 5;",
     "",
   ].join("\n");
-  const repo = fixture(t, original);
+  const repo = fixture(t, { original });
   repo.write("upstream with spaces.tsx", `// KOALA: voice\n${original}export const extra = 6;\n`);
   repo.commit();
   const { status, stderr } = repo.check();
@@ -114,7 +143,7 @@ test("rejects a distant block even when another block in the file has a marker",
 test("accepts a marker near a deletion-only block", (t) => {
   const before = "// KOALA: voice\nexport const one = 1;\nexport const two = 2;\n";
   const after = "export const four = 4;\n";
-  const repo = fixture(t, `${before}export const three = 3;\n${after}`);
+  const repo = fixture(t, { original: `${before}export const three = 3;\n${after}` });
   repo.write("upstream with spaces.tsx", before + after);
   repo.commit();
   const { status, stderr, stdout } = repo.check();
