@@ -20,6 +20,7 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { MessagingSendError, providerOfThreadId } from "./chat-sdk-surface.js";
+import { protectedOutboundSource } from "./koala-outbound-source.js"; // KOALA: data-levels
 import {
   applyMessagingOutboundStatus,
   lockDeliveryHandle,
@@ -656,6 +657,9 @@ export class MessagingOutboundQueue {
       signal: AbortSignal.timeout(MESSAGING_SEND_TIMEOUT_MS),
     };
     const work = (async (): Promise<SendOutcome> => {
+      if (await protectedOutboundSource(this.deps.prisma, row.sourceMessageId))
+        // KOALA: data-levels
+        return { kind: "failed" };
       if (row.kind !== "dm") return this.sendToThread(row, context);
       const identity = row.identityId
         ? await this.deps.prisma.messagingIdentity.findUnique({ where: { id: row.identityId } })

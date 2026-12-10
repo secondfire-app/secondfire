@@ -12,6 +12,7 @@ import {
 } from "@rakazo/contracts/bot-memory";
 import { activeOrganizationForSpace, canShareWithOrganization } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
+import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // KOALA: memory
 import {
   Badge,
   Button,
@@ -134,7 +135,10 @@ function MemoryDocumentList({
     },
     onConflict: () => setConflicted(true),
   });
-  const error = actionError ?? (listQuery.isError ? t`Could not load` : null);
+  const error = // KOALA: memory
+    actionError ??
+    koalaMemoryErrorText(listQuery.error) ??
+    (listQuery.isError ? t`Could not load` : null);
 
   function openDoc(doc: MemoryDocument) {
     setLoadedRevision(doc.revision);

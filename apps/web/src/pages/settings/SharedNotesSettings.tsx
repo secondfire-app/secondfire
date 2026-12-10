@@ -3,6 +3,7 @@ import { ORPCError } from "@orpc/client";
 import type { MemoryDocument } from "@rakazo/contracts";
 import { isDeletableMemoryDocument } from "@rakazo/contracts/bot-memory";
 import { fetchFresh, writeSaved } from "@rakazo/core/query";
+import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // KOALA: memory
 import { Button, FormActions, SectionHeading, Skeleton, Textarea } from "@rakazo/ui-web";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@rakazo/ui-web/components/ui/tooltip";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -134,15 +135,8 @@ export function useMemoryDocumentActions({
     },
   });
 
-  const arkbrainStatus = change.error instanceof ORPCError ? change.error.code : undefined; // KOALA: memory
-  const memoryError =
-    arkbrainStatus === "MEMORY_SENSITIVITY_RAISED"
-      ? t`Memory was not saved because it contains more sensitive information.`
-      : arkbrainStatus === "MEMORY_DOCUMENT_TOO_LARGE"
-        ? t`This memory document exceeds the 64 KB limit.`
-        : undefined;
   const actionError =
-    memoryError ?? // KOALA: memory
+    koalaMemoryErrorText(change.error) ?? // KOALA: memory
     (change.error && !(change.input?.kind === "save" && isConflict(change.error))
       ? change.input?.kind === "remove"
         ? t`Could not remove`
@@ -236,11 +230,10 @@ function SharedNotesSpaceRow({
           <Skeleton className="mt-1.5 h-4 w-48" />
         ) : (
           <p className="mt-0.5 truncate text-body-sm text-muted-foreground" dir="auto">
-            {listQuery.isError && docs.length === 0 ? (
-              <Trans>Could not load</Trans>
-            ) : (
-              (preview ?? <Trans>Nothing remembered yet</Trans>)
-            )}
+            {listQuery.isError && docs.length === 0
+              ? // KOALA: memory
+                (koalaMemoryErrorText(listQuery.error) ?? <Trans>Could not load</Trans>)
+              : (preview ?? <Trans>Nothing remembered yet</Trans>)}
           </p>
         )}
       </div>
@@ -366,7 +359,10 @@ function SpaceSharedNotesPageContent({
     return () => onBusyChange?.(false);
   }, [busy, onBusyChange]);
 
-  const error = actionError ?? (listQuery.isError ? t`Could not load` : null);
+  const error = // KOALA: memory
+    actionError ??
+    koalaMemoryErrorText(listQuery.error) ??
+    (listQuery.isError ? t`Could not load` : null);
 
   function handleBack() {
     if (busy) return;

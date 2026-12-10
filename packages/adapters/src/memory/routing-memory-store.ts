@@ -10,10 +10,11 @@ import type {
   PortableFile,
   SecretStore,
 } from "@rakazo/adapter-kit";
-import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { ArkbrainMemoryStore } from "../providers/memory/arkbrain/arkbrain-memory-store.js";
 import { spaceMemoryConnection } from "../providers/memory/arkbrain/organization-memory.js";
+
+import { MemoryTransferInProgressError } from "./koala-memory-errors.js";
 
 export class RoutingMemoryStore implements MemoryStore {
   constructor(
@@ -29,8 +30,7 @@ export class RoutingMemoryStore implements MemoryStore {
   async arkbrain(context: Pick<AdapterContext, "spaceId">, writing = false) {
     const connection = await spaceMemoryConnection(this.prisma, context.spaceId);
     if (!connection) return undefined;
-    if (writing && connection.status !== "active")
-      throw new ClientError("CONFLICT", "Memory is moving. Wait for the transfer to finish.");
+    if (writing && connection.status !== "active") throw new MemoryTransferInProgressError();
     return new ArkbrainMemoryStore(this.prisma, this.secrets, connection);
   }
 

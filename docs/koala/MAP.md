@@ -104,7 +104,7 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 
 ## `data-levels` — Data levels and approvals
 
-Members classify documents and can approve allowed deliveries, while Reserved material stays inside the company.
+Members classify documents and can approve allowed deliveries, while Reserved material stays inside the company. An Arkbrain level 3 result protects its thread across later turns. Notices use generic copy, list and activity previews omit snippets, search omits message hits, and external task results omit replies. Markdown and bot exports refuse Reserved histories. Account archives leave protected threads out.
 
 **Activation.** `KOALA_PILOT=1`, Levels and approvals page. Allowed delivery destinations are set with `KOALA_PILOT_DELIVERY_URLS`. Voice for Reserved threads follows [the local rule](#local-voice--voice-and-dictation).
 
@@ -116,8 +116,13 @@ Members classify documents and can approve allowed deliveries, while Reserved ma
 
 ### Koala files
 
+- `apps/api/src/threads/koala-chat-export.test.ts`
+- `packages/adapters/src/runs/lifecycle/koala-chat-notice.ts`
+- `packages/adapters/src/runs/lifecycle/koala-chat-notice.test.ts`
+- `packages/db/src/threads/koala-thread-previews.ts`
 - `apps/api/src/meetings/meeting-koala.test.ts`
 - `apps/koala-pilot/pages/levels.tsx`
+- `packages/adapters/src/messaging/koala-outbound-source.ts`
 - `packages/adapters/src/memory/koala-conversation-memory.test.ts`
 - `packages/adapters/src/runtime/context/koala-history-compaction.test.ts`
 - `packages/adapters/src/secrets/run-secret-redactions.ts`
@@ -130,6 +135,21 @@ Members classify documents and can approve allowed deliveries, while Reserved ma
 
 ### Upstream hooks
 
+- `apps/api/src/bots/bot-export.ts` — Refuses archives of bots with Reserved histories.
+- `apps/api/src/content/search.ts` — Excludes protected message and link hits before pagination.
+- `apps/api/src/routes/threads.ts` — Passes the actor to the Markdown export.
+- `apps/api/src/threads/chat-export.ts` — Checks the level before reading and after loading the history.
+- `apps/api/src/threads/runs.ts` — Suppresses activity snippets of protected threads.
+- `packages/adapters/src/messaging/bot-messages.ts` — Keeps protected automatic peer replies and wait notices in their originating chat.
+- `packages/adapters/src/messaging/messaging-delivery.ts` — Blocks copying a protected reply into a channel's peer chats.
+- `packages/adapters/src/messaging/messaging-outbound-queue.ts` — Checks the source before sending queued chat replies to external messaging services.
+- `packages/adapters/src/runs/lifecycle/run-notifications.ts` — Protects notices before publishing to open apps and push providers.
+- `packages/adapters/src/runs/lifecycle/run-notifications.test.ts` — Keeps the database exports the notice guard uses.
+- `packages/adapters/src/tasks/public-task.ts` — Hides protected replies from the public API and webhook callbacks.
+- `packages/db/src/account/account-export.ts` — Skips protected threads and checks each message page again before export.
+- `packages/db/src/bots/bot-previews.ts` — Drops direct chat snippets while keeping recency.
+- `packages/db/src/index.ts` — Exposes the thread marker lookup for server queries.
+- `packages/db/src/threads/preview-messages.ts` — Suppresses protected snippets in group, bot and external conversation listings.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/api/src/bots/agent-import.ts` — Applies the computer choice on import and keeps the errors; checks secrets inside imported data.
 - `apps/api/src/meetings/meeting-routes.ts` — Checks the level before exporting a meeting transcript.
@@ -489,12 +509,14 @@ Internal members use base notes. An organization owner can connect Arkbrain for 
 
 **Tests.** `pnpm exec vitest run packages/adapters/src/providers/memory/arkbrain packages/adapters/src/memory/memory-context.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts`. See [Local trial database](LOCAL-DATABASE.md) for the application login. Set `KOALA_TEST_ARKBRAIN_URL` and `KOALA_TEST_ARKBRAIN_KEY_FILE` for the Studio Acero integration.
 
-**Decision.** Wiki `decisioni.md`, 9 December 2026, “Koala Team memory: base like upstream, Arkbrain as external memory”. The organization directory uses Arkbrain 1a and the document store uses 1b. Current notes use level 1 with a level 1 ceiling. Private recommendations are proposed to the group using the private-room agent, and approval publishes them as separate bot notes. Sheets and rules are editable by the author or group manager. New bots stage an initial document for the directory worker to seed with the author's credential. The organization stores human credentials when Arkbrain issues them. Existing links without a human key fail closed for human document calls.
+**Decision.** Wiki `decisioni.md`, 9 December 2026, “Koala Team memory: base like upstream, Arkbrain as external memory”. The organization directory uses Arkbrain 1a and the document store uses 1b. Current notes use level 1 with a level 1 ceiling. Private recommendations are proposed to the group using the private-room agent, and approval publishes them as separate bot notes. Sheets and rules are editable by the author or group manager. New bots stage an initial document for the directory worker to seed with the author's credential. The organization stores human credentials when Arkbrain issues them. Existing links without a human key ask for reissuance and refuse human document calls. Arkbrain validation errors and transfers in progress use stable codes and localized copy.
 
 Only turns with explicitly local organization OpenAI-compatible connections for the main and all fallback models can use the local key. A level 3 response marks its thread Reserved before content is returned. The marker covers later turns, compaction and tool calls. Other agent keys are capped at level 2, or level 0 when a Space has model-level blocks. Pause and deactivation retain keys and memberships. Pausing also clears the agents' grants. Membership removal revokes the associated agents. Reconciliation respects HTTP 429 Retry-After.
 
 ### Koala files
 
+- `apps/web/src/pages/settings/koala-memory-feedback.test.tsx`
+- `packages/i18n/src/koala-memory-errors.ts`
 - `apps/koala-pilot/memory-host.tsx`
 - `apps/koala-pilot/memory-page.tsx`
 - `apps/web/src/pages/settings/memory-document-label.test.ts`
@@ -529,6 +551,7 @@ Only turns with explicitly local organization OpenAI-compatible connections for 
 
 ### Upstream hooks
 
+- `apps/mobile/app/(settings)/memory.tsx` — Displays a localized recovery action if a personal key needs reissuing.
 - `apps/api/src/cli/space-transfer/transfer-export.ts` — Refuses transfers with connected organization memory.
 - `apps/api/src/cli/space-transfer/transfer-tables.ts` — Names the optional organization memory tables.
 - `apps/api/src/routes/memory.ts` — Routes note settings and the Markdown export through the organization store.
@@ -849,8 +872,8 @@ The list includes only upstream files that change. Brand images are new Koala fi
 | `apps/web/package.json`                                | `install`               | JSON has no comments. Web depends on the Koala brand and pages.                                                                                       |
 | `infra/compose/docker-compose.standalone.yml`          | `install`               | Generated from `docker-compose.images.yml` and the standalone overlay. The generator drops comments, so the markers stay in the source Compose files. |
 | `package.json`                                         | `map`                   | JSON has no comments. It registers the map check and points translation extraction at the source template.                                            |
-| `packages/adapters/package.json`                       | `install`               | JSON has no comments. It connects the adapters to the pilot checks.                                                                                   |
-| `packages/koala-pilot/package.json` | `memory` | JSON has no comments. It exports the organization document access and the Reserved marker. |
+| `packages/adapters/package.json`                       | `install`               | JSON has no comments. It connects adapters to the pilot checks and the notice catalog.                                                                |
+| `packages/koala-pilot/package.json`                    | `memory`                | JSON has no comments. It exports the organization document access and the Reserved marker.                                                            |
 | `packages/i18n/package.json`                           | `bot-computer-defaults` | JSON has no comments. It exports the localized computer messages and the Koala catalog build tools.                                                   |
 | `packages/testkit/package.json`                        | `tests`                 | JSON has no comments. It connects the product testkit to the pilot.                                                                                   |
 | `packages/ui-web/package.json`                         | `brand`                 | JSON has no comments. It connects the shared web components to the brand.                                                                             |

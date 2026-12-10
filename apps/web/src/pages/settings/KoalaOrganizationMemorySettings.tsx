@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // KOALA: memory
 import { Button, Field, FieldLabel, Input, Switch } from "@rakazo/ui-web";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useId, useState } from "react";
@@ -140,8 +141,7 @@ export function KoalaConnectedMemory({
         copy={{
           approve: t`Approve`,
           reject: t`Reject`,
-          sensitivityRaised: t`Memory was not saved because it contains more sensitive information.`,
-          tooLarge: t`This memory document exceeds the 64 KB limit.`,
+          errorText: koalaMemoryErrorText,
           masked: t`Some information was masked before saving.`,
           unreadable: t`Saved, but unavailable to read.`,
         }}

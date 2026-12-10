@@ -3,6 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { MemoryDocument } from "@rakazo/contracts";
 import { isDeletableMemoryDocument } from "@rakazo/contracts";
 import { fetchFresh } from "@rakazo/core/query";
+import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // KOALA: memory
 import { useLocalSearchParams, usePreventRemove, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput } from "react-native";
@@ -123,15 +124,8 @@ export default function MemoryNoteScreen() {
   const busy = saving.pending || removal.pending;
   const loadFailed = Boolean(listQuery.error) && !listQuery.isFetching && !note && !gone;
   const state = gone ? "gone" : note ? "ready" : loadFailed ? "failed" : "loading";
-  const arkbrainError = errorCode(saving.error); // KOALA: memory
-  const memoryError =
-    arkbrainError === "MEMORY_SENSITIVITY_RAISED"
-      ? t`Memory was not saved because it contains more sensitive information.`
-      : arkbrainError === "MEMORY_DOCUMENT_TOO_LARGE"
-        ? t`This memory document exceeds the 64 KB limit.`
-        : undefined;
   const error =
-    memoryError ??
+    koalaMemoryErrorText(saving.error ?? removal.error ?? listQuery.error) ?? // KOALA: memory
     (loadFailed
       ? errorText(listQuery.error, t`Could not load memory`)
       : saving.error

@@ -1,6 +1,6 @@
 import type { MessageBlock, PublicTask, TaskStatus } from "@rakazo/contracts";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { storedMessageBlocks } from "@rakazo/db";
+import { restrictedMemoryThreadIds, storedMessageBlocks } from "@rakazo/db"; // KOALA: data-levels
 
 const RUN_TASK_STATUS: Record<string, TaskStatus> = {
   queued: "working",
@@ -103,6 +103,7 @@ export async function readPublicTask(
     where: { id: owner.taskId, userId: owner.userId, spaceId: owner.spaceId },
     select: {
       id: true,
+      threadId: true, // KOALA: data-levels
       botId: true,
       createdAt: true,
       updatedAt: true,
@@ -124,5 +125,6 @@ export async function readPublicTask(
     orderBy: { seq: "asc" },
     select: { id: true, blocks: true, createdAt: true },
   });
-  return publicTaskView(task, task.runs, replies);
+  const restricted = await restrictedMemoryThreadIds(prisma, [task.threadId]); // KOALA: data-levels
+  return publicTaskView(task, task.runs, restricted.size ? [] : replies);
 }

@@ -1,0 +1,47 @@
+import type { NotificationMessage } from "@rakazo/adapter-kit";
+import type { PrismaClient } from "@rakazo/db";
+import { runAsSystem } from "@rakazo/db";
+import {
+  pilotRunHasRestrictedData,
+  pilotThreadArtifactMessages,
+} from "@rakazo/koala-pilot/data-levels";
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { getLogger } from "@rakazo/logging";
+
+export async function koalaChatNotice(
+  prisma: PrismaClient,
+  message: NotificationMessage,
+  recipients: string[],
+): Promise<(userId: string) => NotificationMessage> {
+  if (!pilotEnabled() || !recipients.length) return () => message;
+  const restricted = await runAsSystem("check chat notice classification", async () =>
+    pilotRunHasRestrictedData(prisma, {
+      ...message,
+      history: await pilotThreadArtifactMessages(prisma, message.threadId),
+    }),
+  ).catch((error) => {
+    getLogger().error("chat notice classification", error);
+    return true;
+  });
+  if (!restricted) return () => message;
+  const generic = { ...message, title: "Chat update", body: "Open the chat to see the update." };
+  const people = await runAsSystem("read locales for chat notices", () =>
+    prisma.user.findMany({ where: { id: { in: recipients } }, select: { id: true, locale: true } }),
+  ).catch((error) => {
+    getLogger().error("chat notice locale lookup", error);
+    return [];
+  });
+  const italian = new Set(
+    people.filter(({ locale }) => locale?.split("-")[0] === "it").map(({ id }) => id),
+  );
+  if (!italian.size) return () => generic;
+  const { default: catalog } = await import("@rakazo/i18n/koala-catalog", {
+    with: { type: "json" },
+  });
+  const localized = {
+    ...generic,
+    title: catalog.it.zyvUyw.translation,
+    body: catalog.it.aNCLm7.translation,
+  };
+  return (userId) => (italian.has(userId) ? localized : generic);
+}

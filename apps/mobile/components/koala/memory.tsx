@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // KOALA: memory
 import { useState } from "react";
 import { Alert } from "react-native";
 import { SettingsGroup, SettingsInputRow, SettingsRow } from "../settings/settings-group";
@@ -25,7 +26,7 @@ export function KoalaMemoryDocuments({ space }: { space: string | null }) {
   const [body, setBody] = useState("");
   const [history, setHistory] = useState<Entry[]>();
   const [editing, setEditing] = useState(false);
-  const action = usePilotAction();
+  const action = usePilotAction(koalaMemoryErrorText);
 
   const selected =
     picked &&
@@ -46,29 +47,23 @@ export function KoalaMemoryDocuments({ space }: { space: string | null }) {
 
   function save(path: string, method: "POST" | "PUT", data: unknown) {
     void action.run(async () => {
-      try {
-        const result = await pilotRequest<{ readable?: boolean; masked?: boolean }>(
-          space,
-          path,
-          method,
-          data,
-        );
-        if (result?.readable === false) Alert.alert(t`Saved, but unavailable to read.`);
-        else if (result?.masked) Alert.alert(t`Some information was masked before saving.`);
-        open();
-        await read.refetch();
-      } catch (error) {
-        const code = error instanceof Error && "code" in error ? error.code : undefined;
-        if (code === "MEMORY_SENSITIVITY_RAISED")
-          throw new Error(t`Memory was not saved because it contains more sensitive information.`);
-        if (code === "MEMORY_DOCUMENT_TOO_LARGE")
-          throw new Error(t`This memory document exceeds the 64 KB limit.`);
-        throw error;
-      }
+      const result = await pilotRequest<{ readable?: boolean; masked?: boolean }>(
+        space,
+        path,
+        method,
+        data,
+      );
+      if (result?.readable === false) Alert.alert(t`Saved, but unavailable to read.`);
+      else if (result?.masked) Alert.alert(t`Some information was masked before saving.`);
+      open();
+      await read.refetch();
     });
   }
 
-  if (!read.data) return <PilotStatus pending={read.isPending} error={read.error} />;
+  if (!read.data)
+    return (
+      <PilotStatus pending={read.isPending} error={read.error} errorText={koalaMemoryErrorText} />
+    );
   const lists = [
     {
       title: t`Sheets`,

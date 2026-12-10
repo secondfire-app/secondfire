@@ -25,6 +25,7 @@ import {
   isUniqueViolation,
   privateMemberOfRun,
   readMessageBlocks,
+  restrictedMemoryThreadIds, // KOALA: data-levels
   spaceTakesWork,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -615,6 +616,7 @@ export async function returnDelegatedReplyQuietly(
   const message = text.trim();
   if (!message) return "skipped";
   if (!(await answersQuietly(deps.prisma, run, message))) return "skipped";
+  if ((await restrictedMemoryThreadIds(deps.prisma, [run.threadId])).size) return "undelivered"; // KOALA: data-levels
   if (message.length > BOT_MESSAGE_MAX_LENGTH) return "undelivered";
   const requesterId = await requesterBotId(deps.prisma, run);
   if (!requesterId) return "undelivered";
@@ -641,7 +643,9 @@ export async function returnBotMessageOutcome(
     failed?: boolean;
   },
 ) {
-  const requesterId = await requesterBotId(deps.prisma, run);
+  const requesterId = (await restrictedMemoryThreadIds(deps.prisma, [run.threadId])).size // KOALA: data-levels
+    ? null
+    : await requesterBotId(deps.prisma, run);
   if (!requesterId) {
     await markBotOutcomeReturned(deps.prisma, run.id);
     // Handled: nothing to deliver. Return true so callers do not release a reservation.
@@ -710,6 +714,7 @@ export async function reportBotMessageWait(
   waitId: string,
 ) {
   if (run.trigger !== "bot_message") return;
+  if ((await restrictedMemoryThreadIds(deps.prisma, [run.threadId])).size) return; // KOALA: data-levels
   // The delivery key makes a repeat a replay, so any failure is worth another try.
   await bestEffort(
     "bot message wait notice",

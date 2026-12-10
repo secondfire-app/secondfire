@@ -1,6 +1,7 @@
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
+import { redactRestrictedThreadPreviews } from "./koala-thread-previews.js"; // KOALA: data-levels
 
 /** Scalar columns a sidebar row reads from its thread's newest message. */
 export interface SidebarPreviewMessage {
@@ -46,7 +47,8 @@ export async function withNewestThreadMessages<T extends { thread: { id: string 
         `);
   const opened = (await contentEncryptionOf(prisma)?.openRows("Message", loaded)) ?? loaded;
   const byThread = new Map<string, SidebarPreviewMessage[]>();
-  for (const row of opened) {
+  for (const row of await redactRestrictedThreadPreviews(prisma, opened)) {
+    // KOALA: data-levels
     const list = byThread.get(row.threadId);
     if (list) list.push(row);
     else byThread.set(row.threadId, [row]);

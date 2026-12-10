@@ -33,17 +33,25 @@ export function PilotPicker({
   );
 }
 
-export function PilotStatus({ pending, error }: { pending: boolean; error?: Error | null }) {
+export function PilotStatus({
+  pending,
+  error,
+  errorText,
+}: {
+  pending: boolean;
+  error?: Error | null;
+  errorText?: (error: unknown) => string | undefined;
+}) {
   const tokens = useMobileTokens();
   if (pending) return <ActivityIndicator />;
   return error ? (
     <Text accessibilityRole="alert" style={{ color: tokens.foreground }}>
-      {error.message}
+      {errorText?.(error) ?? error.message}
     </Text>
   ) : null;
 }
 
-export function usePilotAction() {
+export function usePilotAction(errorText?: (error: unknown) => string | undefined) {
   const { t } = useLingui();
   const lock = useRef(false);
   const [pending, setPending] = useState(false);
@@ -54,7 +62,10 @@ export function usePilotAction() {
     try {
       await action();
     } catch (error) {
-      Alert.alert(error instanceof Error ? error.message : t`Operazione non riuscita.`);
+      Alert.alert(
+        errorText?.(error) ??
+          (error instanceof Error ? error.message : t`Operazione non riuscita.`),
+      );
     } finally {
       lock.current = false;
       setPending(false);

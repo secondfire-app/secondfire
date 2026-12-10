@@ -1177,6 +1177,30 @@
       "message": "The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again.",
       "translation": "L’account ha raggiunto il limite di computer. Passa un bot al computer di squadra o archivialo, poi riprova."
     },
+    "Tgu9Oq": {
+      "message": "Ask your organization administrator to reissue your personal memory key.",
+      "translation": "Chiedi a chi amministra l’organizzazione di riemettere la tua chiave personale della memoria."
+    },
+    "skgTFO": {
+      "message": "Memory proposals need a shared group.",
+      "translation": "Le proposte di memoria richiedono un gruppo condiviso."
+    },
+    "3l9ls7": {
+      "message": "Your clearance does not allow this memory sensitivity level.",
+      "translation": "La tua autorizzazione non consente questo livello di sensibilità della memoria."
+    },
+    "BRb66G": {
+      "message": "Memory is moving. Wait for the transfer to finish.",
+      "translation": "La memoria è in trasferimento. Attendi che finisca."
+    },
+    "zyvUyw": {
+      "message": "Chat update",
+      "translation": "Aggiornamento della chat"
+    },
+    "aNCLm7": {
+      "message": "Open the chat to see the update.",
+      "translation": "Apri la chat per vedere l’aggiornamento."
+    },
     "t7YiJ6": {
       "message": "Memory was not saved because it contains more sensitive information.",
       "translation": "La memoria non è stata salvata perché contiene informazioni più sensibili."

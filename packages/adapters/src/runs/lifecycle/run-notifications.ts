@@ -23,6 +23,7 @@ import { memorySuggestionNotice } from "../../memory/memory-suggestions.prompt.j
 import { notificationIdentity } from "../../notifications/notification-identity.js";
 import { messageBlocksText } from "../assembly/run-replies.prompt.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
+import { koalaChatNotice } from "./koala-chat-notice.js"; // KOALA: data-levels
 
 const COMPLETION_NOTIFICATION_MAX_CHARS = 180;
 const NOTIFY_RECIPIENTS_AT_ONCE = 5;
@@ -281,11 +282,12 @@ async function deliverChatNotice(
         })
       : new Set<string>();
   const recipients = input.recipients.filter((userId) => !snoozing.has(userId));
+  const noticeFor = await koalaChatNotice(deps.prisma, message, recipients); // KOALA: data-levels
   for (const userId of recipients) {
     publishChatAlert(
       deps.events,
       { spaceId, userId },
-      message,
+      noticeFor(userId), // KOALA: data-levels
       groupId,
       input.externalConversationId,
     );
@@ -303,7 +305,7 @@ async function deliverChatNotice(
     return notifications
       .send(
         {
-          ...message,
+          ...noticeFor(userId), // KOALA: data-levels
           ...(sender ? { sender } : {}),
           ...(groupId ? { groupId } : {}),
           ...(badge === undefined ? {} : { badge }),

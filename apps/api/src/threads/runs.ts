@@ -16,7 +16,7 @@ import {
   truncatePlainText,
 } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { memberVisibleWhere, Prisma } from "@rakazo/db";
+import { memberVisibleWhere, Prisma, restrictedMemoryThreadIds } from "@rakazo/db"; // KOALA: data-levels
 
 const RECENT_LIMIT = 20;
 // Background ticket work belongs on the board, not in the activity list. A background helper and
@@ -135,6 +135,10 @@ export async function listSpaceRuns(
         : [{ completedAt: "desc" }, { updatedAt: "desc" }, { id: "desc" }],
   });
 
+  const restricted = await restrictedMemoryThreadIds(
+    prisma,
+    rows.map((row) => row.threadId),
+  ); // KOALA: data-levels
   return rows.map((row) => ({
     runId: row.id,
     botId: row.botId,
@@ -152,8 +156,8 @@ export async function listSpaceRuns(
     notificationsEnabled: activityNotificationsEnabled(row.thread.groupId, row.bot.notifyOnFinish),
     ...activityPreview({
       trigger: row.trigger,
-      prompt: row.task.prompt,
-      sourceBlocks: row.sourceMessage?.blocks,
+      prompt: restricted.has(row.threadId) ? "" : row.task.prompt, // KOALA: data-levels
+      sourceBlocks: restricted.has(row.threadId) ? undefined : row.sourceMessage?.blocks,
     }),
     updatedAt: (filter === "recent" && row.completedAt
       ? row.completedAt

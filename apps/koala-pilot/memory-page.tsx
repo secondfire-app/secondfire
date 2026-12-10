@@ -23,8 +23,7 @@ type Source = {
 export type MemoryPageCopy = {
   approve: string;
   reject: string;
-  sensitivityRaised: string;
-  tooLarge: string;
+  errorText: (error: unknown) => string | undefined;
   masked: string;
   unreadable: string;
 };
@@ -158,14 +157,10 @@ export function MemoryPage({
     try {
       await work();
     } catch (error) {
-      const code = error instanceof MemoryRequestError ? error.code : undefined;
-      const translated =
-        code === "MEMORY_SENSITIVITY_RAISED"
-          ? copy?.sensitivityRaised
-          : code === "MEMORY_DOCUMENT_TOO_LARGE"
-            ? copy?.tooLarge
-            : undefined;
-      setError(translated ?? (error instanceof Error ? error.message : "Operazione non riuscita."));
+      setError(
+        copy?.errorText(error) ??
+          (error instanceof Error ? error.message : "Operazione non riuscita."),
+      );
     } finally {
       setWorking(false);
     }

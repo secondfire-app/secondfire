@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
 import { createDb, createRepos, runAsSystem, runAsTenant } from "@rakazo/db";
 import {
+  assertPilotThreadExportAllowed,
   pilotRunHasRestrictedData,
   pilotRuntimeWithPermissions,
 } from "@rakazo/koala-pilot/data-levels";
@@ -16,6 +17,8 @@ import { loadAgentMemory } from "../../../memory/memory-context.js";
 import { stampMemoryEntry } from "../../../memory/memory-expiry.js";
 import { SpaceMemoryProviderResolver } from "../../../memory/memory-provider-factory.js";
 import { PostgresRealtimeFanout } from "../../../notifications/realtime.js";
+import type { ExecutorDeps } from "../../../runs/executor/executor-deps.js";
+import { notifyRun } from "../../../runs/lifecycle/run-notifications.js";
 import { EncryptedSecretStore } from "../../../secrets/secrets.js";
 import { ArkbrainMemoryStore } from "./arkbrain-memory-store.js";
 import { organizationDocuments } from "./arkbrain-workspace-documents.js";
@@ -193,6 +196,29 @@ it.skipIf(!enabled || !url || !keyFile)(
       await syncOrganizationMemory(deps, org);
       const connection = (await spaceMemoryConnection(prisma, office))!;
       const notes = new ArkbrainMemoryStore(prisma, secrets, connection);
+      const [person] = await directory(
+        () => prisma.$queryRaw<{ secret_id: string }[]>`
+        SELECT secret_id FROM koala_organization_memory_links
+        WHERE organization_id = ${org} AND user_id = ${ada} AND kind = 'person'
+      `,
+      );
+      expect(person?.secret_id).toBeTruthy();
+      const setPersonKey = (id: string | null) =>
+        directory(
+          () => prisma.$executeRaw`
+        UPDATE koala_organization_memory_links SET secret_id = ${id}
+        WHERE organization_id = ${org} AND user_id = ${ada} AND kind = 'person'
+      `,
+        );
+      await setPersonKey(null);
+      try {
+        await expect(notes.read({ scope: "user" }, context)).rejects.toMatchObject({
+          kind: "UNPROCESSABLE_CONTENT",
+          code: "MEMORY_PERSON_KEY_REQUIRED",
+        });
+      } finally {
+        await setPersonKey(person!.secret_id);
+      }
       const index = { scope: "bot" as const, botId: bot.id, path: "MEMORY.md" };
       const [seed] = (await notes.read(index, context)).documents;
       expect(seed?.content).toContain("Cedro");
@@ -220,6 +246,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       await expect(
         notes.commit({ ...index, content: "La quercia è lontana." }, context),
       ).rejects.toMatchObject({
+        kind: "UNPROCESSABLE_CONTENT",
         code: "MEMORY_SENSITIVITY_RAISED",
       });
       expect((await notes.read(index, context)).documents[0]?.revision).toBe(updated?.revision);
@@ -380,7 +407,10 @@ it.skipIf(!enabled || !url || !keyFile)(
             }),
           true,
         ),
-      ).rejects.toMatchObject({ message: "Memory proposals need a shared group." });
+      ).rejects.toMatchObject({
+        kind: "UNPROCESSABLE_CONTENT",
+        code: "MEMORY_REVIEW_REQUIRES_GROUP",
+      });
 
       const restricted = await documents(ownerContext, (store) =>
         store.write("", {
@@ -410,6 +440,63 @@ it.skipIf(!enabled || !url || !keyFile)(
       await expect(
         runAsTenant(member, () => pilotRunHasRestrictedData(prisma, { threadId: run.threadId })),
       ).resolves.toBe(true);
+      await expect(
+        assertPilotThreadExportAllowed(prisma, member, run.threadId),
+      ).rejects.toMatchObject({ kind: "FORBIDDEN" });
+      const sampleReply = "Invented Acero detail from a later turn.";
+      const laterRun = await directory(async () => {
+        await prisma.bot.update({ where: { id: bot.id }, data: { notifyOnFinish: true } });
+        const later = await prisma.run.create({
+          data: { ...now, taskId: run.taskId, trigger: "user", status: "completed" },
+        });
+        await prisma.message.create({
+          data: {
+            threadId: run.threadId,
+            seq: 1,
+            role: "bot",
+            botId: bot.id,
+            runId: later.id,
+            blocks: [{ kind: "text", text: sampleReply }],
+          },
+        });
+        return later;
+      });
+      const adaActor = { ...member, email: `${ada}@example.test`, isDeploymentOwner: false };
+      const roster = await runAsTenant(member, () => createRepos(prisma).listBots(adaActor));
+      expect(roster.find(({ id }) => id === bot.id)).toMatchObject({ preview: "" });
+      const publishChatAlert = vi.fn(
+        async (_userId: string, _alert: { body: string }) => undefined,
+      );
+      const send = vi.fn(
+        async (_notice: { body: string }, _context: { userId: string }) => undefined,
+      );
+      await runAsTenant(member, () =>
+        notifyRun(
+          {
+            prisma,
+            events: { publishChatAlert },
+            notifications: { send },
+          } as unknown as ExecutorDeps,
+          laterRun,
+          {
+            kind: "completion",
+            title: "Cedro finished",
+            body: sampleReply,
+            botId: bot.id,
+            runId: laterRun.id,
+            threadId: laterRun.threadId,
+          },
+        ),
+      );
+      const genericBody = "Open the chat to see the update.";
+      expect(publishChatAlert.mock.calls.map(([id]) => id)).toEqual(
+        expect.arrayContaining([nora, ada]),
+      );
+      expect(send.mock.calls.map(([, { userId }]) => userId)).toEqual(
+        expect.arrayContaining([nora, ada]),
+      );
+      for (const [, alert] of publishChatAlert.mock.calls) expect(alert.body).toBe(genericBody);
+      for (const [notice] of send.mock.calls) expect(notice.body).toBe(genericBody);
       let reachedModel = false;
       const runtime: AgentRuntime = {
         describe: () => ({

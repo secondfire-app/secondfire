@@ -29,7 +29,7 @@ export default function MemoryHost({
     <MemoryPage
       data={read.data}
       pending={read.isPending}
-      failure={read.error?.message}
+      failure={copy.errorText(read.error) ?? read.error?.message}
       request={(path, method, value) => memoryRequest(spaceId, path, method, value)}
       refresh={refresh}
       copy={copy}

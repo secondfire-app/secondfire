@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { AdapterContext } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
-import { storedMessageBlocks } from "@rakazo/db";
+import { restrictedMemoryThreadIds, storedMessageBlocks } from "@rakazo/db";
 import { chatContent } from "../chat/content.js";
 import type { DataLevel, PilotActor } from "../data-levels.js";
 import type { OrganizationMemoryResolver } from "./arkbrain-koala-memory.js";
@@ -169,7 +169,12 @@ async function personalSources(
         externalTranscriptFor: null,
         thread: { spaceId, userId, groupId: null, externalConversationId: null },
       },
-      select: { id: true, blocks: true, thread: { select: { bot: { select: { name: true } } } } },
+      select: {
+        id: true,
+        threadId: true,
+        blocks: true,
+        thread: { select: { bot: { select: { name: true } } } },
+      },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 200,
     }),
@@ -188,17 +193,23 @@ async function personalSources(
           take: 200,
         }),
   ]);
+  const restricted = await restrictedMemoryThreadIds(
+    prisma,
+    chats.map(({ threadId }) => threadId),
+  );
   return [
-    ...chats.map(
-      (m): MemorySource => ({
-        id: m.id,
-        kind: "chat",
-        title: m.thread.bot?.name ?? "Chat",
-        body: storedMessageBlocks(m)
-          .map((block) => (block.kind === "text" ? block.text : ""))
-          .join("\n"),
-      }),
-    ),
+    ...chats
+      .filter(({ threadId }) => !restricted.has(threadId))
+      .map(
+        (m): MemorySource => ({
+          id: m.id,
+          kind: "chat",
+          title: m.thread.bot?.name ?? "Chat",
+          body: storedMessageBlocks(m)
+            .map((block) => (block.kind === "text" ? block.text : ""))
+            .join("\n"),
+        }),
+      ),
     ...notes.map((n): MemorySource => ({ id: n.id, kind: "note", title: n.title, body: n.notes })),
     ...documents.map(
       (d): MemorySource => ({ id: d.id, kind: "sheet", title: d.path, body: d.content }),

@@ -66,19 +66,27 @@ export function documentError(error: unknown): never {
       case "revision_conflict":
         throw new MemoryRevisionConflictError();
       case "sensitivity_raised":
-      case "sensitivity_above_clearance":
-        throw new ClientError(
-          "BAD_REQUEST",
+        throw documentRefusal(
+          "UNPROCESSABLE_CONTENT",
           "Memory was not saved because it contains more sensitive information.",
           "MEMORY_SENSITIVITY_RAISED",
-          { details: {} },
+        );
+      case "sensitivity_above_clearance":
+        throw documentRefusal(
+          "UNPROCESSABLE_CONTENT",
+          "Your clearance does not allow this memory sensitivity level.",
+          "MEMORY_SENSITIVITY_ABOVE_CLEARANCE",
         );
       case "document_too_large":
         throw memorySizeError();
       case "not_editable":
         throw documentRefusal("FORBIDDEN", "You cannot edit this memory.");
       case "review_requires_group":
-        throw documentRefusal("BAD_REQUEST", "Memory proposals need a shared group.");
+        throw documentRefusal(
+          "UNPROCESSABLE_CONTENT",
+          "Memory proposals need a shared group.",
+          "MEMORY_REVIEW_REQUIRES_GROUP",
+        );
       case "idempotency_conflict":
         throw documentRefusal(
           "CONFLICT",

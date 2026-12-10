@@ -5,6 +5,7 @@ import type { PrismaClient } from "@rakazo/db";
 import type { OrganizationMemoryResolver } from "@rakazo/koala-pilot/memory/arkbrain-koala-memory";
 import { markRestrictedMemory } from "@rakazo/koala-pilot/memory/restricted-memory";
 import * as z from "zod";
+import { MemoryTransferInProgressError } from "../../../memory/koala-memory-errors.js";
 import { withArkbrainAccess } from "./arkbrain-access.js";
 import {
   arkbrainSensitivity,
@@ -34,8 +35,7 @@ export function organizationDocuments(
   return async (context, operation, writing) => {
     const connection = await spaceMemoryConnection(prisma, context.spaceId);
     if (!connection) return undefined;
-    if (writing && connection.status !== "active")
-      throw new ClientError("CONFLICT", "Memory is moving. Wait for the transfer to finish.");
+    if (writing && connection.status !== "active") throw new MemoryTransferInProgressError();
     async function protect<T extends { sensitivity: number }>(rows: T[]) {
       if (context.runId) await markRestrictedMemory(prisma, context, rows);
       return rows;

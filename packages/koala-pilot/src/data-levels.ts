@@ -166,10 +166,9 @@ export async function pilotRunHasRestrictedData(prisma: PrismaClient, request: R
   return pilotEnabled() && (await pilotRunDataLevel(prisma, request)) === "riservato";
 }
 
-export async function pilotThreadVoiceFields(prisma: PrismaClient, threadId: string) {
-  if (!pilotEnabled()) return {};
+export async function pilotThreadArtifactMessages(prisma: PrismaClient, threadId: string) {
   // Match the pilot's partial index. Quote IDs still need to be read through Prisma.
-  const history = await prisma.$queryRaw<{ id: string }[]>`
+  return prisma.$queryRaw<{ id: string }[]>`
     SELECT m.id FROM messages m
     WHERE m."threadId" = ${threadId}
       AND (
@@ -178,6 +177,11 @@ export async function pilotThreadVoiceFields(prisma: PrismaClient, threadId: str
         OR m."replyQuotes" <> '[]'::jsonb
       )
   `;
+}
+
+export async function pilotThreadVoiceFields(prisma: PrismaClient, threadId: string) {
+  if (!pilotEnabled()) return {};
+  const history = await pilotThreadArtifactMessages(prisma, threadId);
   return {
     voiceLocalOnly:
       (await hasRestrictedMemory(prisma, threadId)) ||

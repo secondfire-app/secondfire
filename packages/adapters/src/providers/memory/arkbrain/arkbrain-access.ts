@@ -1,6 +1,9 @@
 import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
 import { runAsSystem } from "@rakazo/db";
-import { MemoryStoreUnavailableError } from "../../../memory/koala-memory-errors.js";
+import {
+  MemoryPersonKeyRequiredError,
+  MemoryStoreUnavailableError,
+} from "../../../memory/koala-memory-errors.js";
 import { arkbrainClient } from "./arkbrain-client.js";
 import { organizationMemoryAgentLocation } from "./arkbrain-location.js";
 import type { MemoryConnection, MemoryDatabase } from "./organization-memory.js";
@@ -8,7 +11,7 @@ import { loadMemoryCredential } from "./organization-memory.js";
 
 type Database = Pick<MemoryDatabase, "$queryRaw" | "secret">;
 type Access = {
-  secret_id: string;
+  secret_id: string | null;
   revision: bigint;
   group_scope: string;
   group_id: string;
@@ -52,7 +55,7 @@ export async function withArkbrainAccess<T>(
         WHERE c.organization_id = ${org} AND c.tenant_id = ${connection.tenant_id}::uuid
           AND c.status = 'active' AND c.base_url = ${connection.base_url} AND c.secret_id = ${connection.secret_id}
           AND NOT m.pending_sync AND m.synced_role = koala_memory_role(s.id, m.user_id)
-          AND a.secret_id IS NOT NULL AND (${kind} = 'person' OR ${location} = 'local' OR NOT EXISTS (
+          AND (${kind} = 'person' OR a.secret_id IS NOT NULL) AND (${kind} = 'person' OR ${location} = 'local' OR NOT EXISTS (
             SELECT 1 FROM koala_model_level_blocks b WHERE b.space_id = s.id AND b.level = 'pubblico'
           ))
       `;
@@ -60,6 +63,7 @@ export async function withArkbrainAccess<T>(
     };
     const access = await read();
     if (!access) throw new MemoryStoreUnavailableError();
+    if (!access.secret_id) throw new MemoryPersonKeyRequiredError();
     const key = await loadMemoryCredential(db, secrets, org, access.secret_id, context.signal);
     const client = await arkbrainClient(connection, key, context.signal);
     const result = await operation(access, client);

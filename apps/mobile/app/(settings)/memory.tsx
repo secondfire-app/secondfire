@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // KOALA: memory
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -21,7 +22,9 @@ export default function MemoryScreen() {
   const read = rpcQuery("memory/list", { scope: "user" });
   // A refetch replaces one still running, so a slow earlier read cannot bring back a deleted note.
   const { data: notes, error: failure, refetch } = useQuery(read, queryClient);
-  const error = failure ? errorText(failure, t`Could not load memory`) : null;
+  const error =
+    koalaMemoryErrorText(failure) ??
+    (failure ? errorText(failure, t`Could not load memory`) : null); // KOALA: memory
   const [refreshing, setRefreshing] = useState(false);
 
   // Bots write memory as they run, and a note may have changed in its editor.
