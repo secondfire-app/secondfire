@@ -32,6 +32,7 @@ import {
 import { pilotRunArtifacts, pilotRuntimeWithPermissions } from "@rakazo/koala-pilot/data-levels";
 import { cliModelRuntime } from "../../cli-models/runtime.js";
 import { reconcileCloudAgents } from "../../cloud-agents/cloud-agent-service.js";
+import { browserEgressRouteIssuer } from "../../computers/browser-egress-run.js";
 import { createIdleComputerSweeper } from "../../computers/computer-idle.js";
 import { reconcileComputerUpdates } from "../../computers/computer-update.js";
 import { createConnectorStack } from "../../integrations/connector-registry.js";
@@ -275,6 +276,7 @@ export function createConnectorRuntime(
 export type ConnectorRuntime = ReturnType<typeof createConnectorRuntime>;
 
 type SetByRunRuntime =
+  | "browserEgress"
   | "connector"
   | "connectors"
   | "mcpEvents"
@@ -363,6 +365,12 @@ export function createRunRuntime(
     ...executorDeps,
     artifacts,
     runtime,
+    browserEgress: browserEgressRouteIssuer(
+      deps.prisma,
+      deps.userDevices,
+      env.webOrigin,
+      env.encryptionKey,
+    ),
     maxUploadSizeBytes: env.maxUploadSizeBytes,
     maxAttachmentsPerMessage: env.maxAttachmentsPerMessage,
     connector: connectors.stack.connector,

@@ -69,7 +69,7 @@ it.each([
         },
         secrets: [],
       } as unknown as Input[1],
-      { saved: { pinnedComputerModels: {} } } as Input[2],
+      { saved: { pinnedTurnModels: {} } } as Input[2],
     );
     expect(records).toMatchObject({
       messagingChannelRun: false,
@@ -127,7 +127,7 @@ it("disables ticket board and marks spaceInsider false for guest Ivo in Studio A
         },
         secrets: [],
       } as unknown as Input[1],
-      { saved: { pinnedComputerModels: {} } } as Input[2],
+      { saved: { pinnedTurnModels: {} } } as Input[2],
     );
     expect(records).toMatchObject({
       spaceInsider: false,
