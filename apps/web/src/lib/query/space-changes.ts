@@ -16,6 +16,11 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
   browserRouting: [["bots", "browserEgress"]],
   computerDefaults: [["computerDefaults", "get"]], // KOALA: bot-computer-defaults
   deploymentModel: [],
+  botTemplates: [
+    ["bots", "templates"],
+    ["bots", "templateSharing"],
+    ["bots", "templateShares"],
+  ],
   capabilities: [],
   integrations: [
     ["connections", "catalog"],

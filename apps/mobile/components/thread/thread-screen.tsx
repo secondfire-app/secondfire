@@ -210,6 +210,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     mentionGroups,
     rosterSource,
     refreshMentionBots,
+    refreshMentionGroups,
     refreshMentionRoster,
   } = useThreadBots({
     botId,
@@ -350,7 +351,8 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   });
 
   const agentSkills: AgentSkillCatalogEntry[] =
-    useScreenQuery(rpcQuery("agentSkills/list"), { onForeground: false }).data ?? noAgentSkills;
+    useScreenQuery(rpcQuery("agentSkills/list"), { onFocus: false, onForeground: false }).data ??
+    noAgentSkills;
 
   const scroll = useThreadListScroll({
     history,
@@ -370,10 +372,15 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     botId,
     readOnly,
     notificationThreadId,
-    refreshMentionBots: refreshMentionRoster,
+    refreshMentionBots: inGroup ? refreshMentionRoster : refreshMentionBots,
     markReadIfVisible,
     speakFinishedReplyRef,
   });
+
+  const handleMentionRequested = useCallback(() => {
+    onMentionRequested();
+    if (!inGroup) void refreshMentionGroups();
+  }, [inGroup, onMentionRequested, refreshMentionGroups]);
 
   const { isCurrentTarget, refresh, applyMessageJump, showLatest } = useThreadSync({
     history,
@@ -542,7 +549,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     // A chat attachment opens the version it was sent with, not the newest.
     previewFile: (artifactId) =>
       router.push({ pathname: "/artifact", params: { artifactId, exact: "1" } }),
-    previewImage: (target, gallery) =>
+    previewImage: (target, gallery, messageId) =>
       router.push({
         pathname: "/image",
         params: {
@@ -550,6 +557,9 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
           name: target.name,
           mimeType: target.mimeType,
           ...(groupId ? { groupId } : { botId }),
+          // Where the picture is shown, which a markup of it is sent back to.
+          ...(shownThreadId ? { threadId: shownThreadId } : {}),
+          ...(messageId ? { messageId } : {}),
           ...(gallery
             ? {
                 gallery: JSON.stringify(
@@ -578,7 +588,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     layout: scroll.layoutJumpRow,
   });
 
-  const { liveItems, renderMessageRow, renderItem } = useThreadRows({
+  const { liveItems, renderMessageRow, renderItem, listExtraData } = useThreadRows({
     snap,
     userId,
     transcript,
@@ -685,6 +695,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             liveItems={liveItems}
             renderItem={renderItem}
             renderMessageRow={renderMessageRow}
+            extraData={listExtraData}
             loadEarlierControl={loadEarlierControl}
             failedSendBubbles={failedSendBubbles}
             // KOALA: johnny
@@ -749,7 +760,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             {...koala.voice}
             agentSkills={agentSkills}
             composerMentionTargets={composerMentionTargets}
-            onMentionRequested={onMentionRequested}
+            onMentionRequested={handleMentionRequested}
             composerPrompt={composerPrompt}
             replyTargetId={replyTarget?.id}
             replyQuotes={replyQuotes.map(({ message, text, comment }) => ({

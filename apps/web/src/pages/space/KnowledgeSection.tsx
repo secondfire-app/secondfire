@@ -10,7 +10,7 @@ import {
   isEmptyBotMemory,
   omittedMemoryKilobytes,
 } from "@rakazo/contracts/bot-memory";
-import { activeOrganizationForSpace, canShareWithOrganization } from "@rakazo/core";
+import { activeOrganizationForSpace, canShareWithOrganization, sortOwnSkills } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
 import { koalaMemoryErrorText } from "@rakazo/i18n/koala-memory-errors"; // KOALA: memory
 import {
@@ -343,9 +343,16 @@ Steps the agent should follow.
 export function AgentSkills({
   canCreate = true,
   onCreateWithChat,
+  hideCreateButton = false,
+  hasExternalSkills = false,
+  createRequest = 0,
 }: {
-  canCreate?: boolean;
+  canCreate?: boolean; // KOALA: guests
   onCreateWithChat?: () => void;
+  hideCreateButton?: boolean;
+  hasExternalSkills?: boolean;
+  /** Incrementing this opens the inline new-skill editor when controlled by a parent menu. */
+  createRequest?: number;
 } = {}) {
   const organizationList = useOrganizations();
   const canShare = canShareWithOrganization(activeOrganizationForSpace(organizationList));
@@ -359,7 +366,7 @@ export function AgentSkills({
   // The same list the composer offers as skill mentions, so a change here shows there at once.
   const list = queries.agentSkills.list.queryOptions();
   const listQuery = useQuery({ ...list, refetchOnMount: "always" });
-  const skills = (listQuery.data ?? NO_SKILLS).filter((skill) => skill.source !== "plugin");
+  const skills = sortOwnSkills(listQuery.data ?? NO_SKILLS);
   const loading = listQuery.isPending;
   const [open, setOpen] = useState<AgentSkill | null>(null);
   const [creating, setCreating] = useState(false);
@@ -381,6 +388,24 @@ export function AgentSkills({
     },
     [],
   );
+
+  const handledCreateRequest = useRef(createRequest);
+  const editorStateRef = useRef({ busy, creating, open: Boolean(open) });
+  editorStateRef.current = { busy, creating, open: Boolean(open) };
+
+  useEffect(() => {
+    if (createRequest <= handledCreateRequest.current) return;
+    handledCreateRequest.current = createRequest;
+    const state = editorStateRef.current;
+    if (state.busy || state.creating || state.open) return;
+    selection.current += 1;
+    setOpen(null);
+    setForOrganization(false);
+    setCreating(true);
+    setConfirmingDelete(false);
+    setDraft(NEW_SKILL_TEMPLATE);
+    setError(null);
+  }, [createRequest]);
 
   async function openSkill(entry: AgentSkillCatalogEntry) {
     if (busy) return;
@@ -460,7 +485,7 @@ export function AgentSkills({
     <div data-testid="bot-knowledge-skills">
       {error ? <div className="px-2.5 pb-2 text-body-sm text-destructive">{error}</div> : null}
       {loading ? <Skeleton className="h-10 w-full" /> : null}
-      {!loading && skills.length === 0 && !editorOpen && !error ? (
+      {!loading && skills.length === 0 && !hasExternalSkills && !editorOpen && !error ? (
         <div className="px-2.5 py-1 text-body text-muted-foreground">
           <Trans>No skills yet</Trans>
         </div>
@@ -557,7 +582,7 @@ export function AgentSkills({
           <FormActions
             className="mt-3"
             destructive={
-              open && !open.readOnly ? (
+              open && (!open.readOnly || open.source === "builtin") ? (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -569,11 +594,15 @@ export function AgentSkills({
                   }
                 >
                   {confirmingDelete ? (
-                    reachesOtherSpaces(open.availability, spaceCount) ? (
+                    open.source === "builtin" ? (
+                      <Trans>Confirm removal</Trans>
+                    ) : reachesOtherSpaces(open.availability, spaceCount) ? (
                       <Trans>Remove from every space?</Trans>
                     ) : (
                       <Trans>Confirm delete</Trans>
                     )
+                  ) : open.source === "builtin" ? (
+                    <Trans>Remove</Trans>
                   ) : (
                     <Trans>Delete</Trans>
                   )}
@@ -609,9 +638,7 @@ export function AgentSkills({
             ) : null}
           </FormActions>
         </div>
-      ) : null}
-      {/* KOALA: guests */}
-      {!editorOpen && canCreate ? (
+      ) : hideCreateButton || !canCreate ? null : ( // KOALA: guests
         <Button
           variant="ghost"
           type="button"
@@ -634,8 +661,7 @@ export function AgentSkills({
           <Trans>New skill</Trans>
           <Plus aria-hidden="true" className="size-4 text-muted-foreground" />
         </Button>
-      ) : null}
-      {/* KOALA: guests */}
+      )}
     </div>
   );
 }

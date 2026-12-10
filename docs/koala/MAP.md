@@ -208,7 +208,7 @@ Web, Electron, and mobile hide the Skills menu entry and the New skill action us
 
 Run `pnpm exec vitest run apps/web/src/pages/shell/sidebar/sidebar-footer.test.tsx apps/web/src/pages/space/KnowledgeSection.test.tsx apps/mobile/lib/account/account-screen.test.tsx apps/mobile/lib/integrations/skills-screen.test.tsx` for the menus and create action.
 
-Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for the active Space capability in the account response. The PostgreSQL suite above checks that response against real guest and internal memberships and checks that the field is omitted with the pilot off.
+Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for the active Space capability in the account response. Run `pnpm exec vitest run apps/api/src/routes/koala-bot-template-share.test.ts` for the refusal when a guest sends a bot for listing as a shared template. The PostgreSQL suite above checks that response against real guest and internal memberships and checks that the field is omitted with the pilot off.
 
 ### Koala files
 
@@ -217,6 +217,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `apps/api/src/routes/koala-memory-insiders.postgres.test.ts`
 - `apps/api/src/routes/koala-memory-insiders.test.ts`
 - `apps/api/src/routes/koala-memory-insiders.ts`
+- `apps/api/src/routes/koala-bot-template-share.test.ts`
 - `apps/api/src/routes/koala-skill-access.test.ts`
 - `apps/api/src/routes/koala-skill-access.ts`
 - `apps/mobile/components/koala/access.tsx`
@@ -245,6 +246,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `apps/api/src/bots/agent-skills.ts` — Excludes personal skills from lists, lookups and routine launches in Spaces where their owner is a guest.
 - `apps/api/src/integrations/memory-provider-config.ts` — Hides Space provider settings and labels from guests.
 - `apps/api/src/integrations/plugin-installs.ts` — Guards adding and removing plugin skills.
+- `apps/api/src/routes/bot-templates.ts` — Lets only internal members send a bot for listing as a server-wide template.
 - `apps/api/src/routes/bots.ts` — Requires an internal member to edit someone else's agent or restore its instructions. Protects taught skills when a guest deletes an agent.
 - `apps/api/src/routes/capabilities.ts` — Guards installation and removal of skill capabilities.
 - `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
@@ -257,7 +259,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `apps/mobile/lib/api/mobile-types.ts` — Exposes the account capability to mobile.
 - `apps/mobile/lib/integrations/skills-screen.test.tsx` — Checks New skill visibility.
 - `apps/mobile/lib/spaces/organizations.ts` — Refreshes the account read when organization membership changes.
-- `apps/web/src/components/integrations/skills-dialog.tsx` — Passes the account capability to the skills editor.
+- `apps/web/src/components/integrations/skills-dialog.tsx` — Passes the account capability to the skills editor and hides the Add menu without it.
 - `apps/web/src/lib/spaces/organizations.ts` — Refreshes the account read when organization membership changes.
 - `apps/web/src/pages/Shell.tsx` — Shares the active Space's capability with the account menu, command palette, and skills dialog.
 - `apps/web/src/pages/shell/shell-overlays.tsx` — Passes the capability to the skills dialog even when the URL opens it directly.

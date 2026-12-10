@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { Me } from "@rakazo/contracts";
 import {
+  FolderPlus,
   Import,
   Keyboard,
   LayoutTemplate,
@@ -30,6 +31,7 @@ export function usePaletteActions({
   messagingEnabled,
   onNewBot,
   onNewGroup,
+  onNewSection,
   onNewSpace,
   onShortcuts,
   setOverlay,
@@ -40,6 +42,7 @@ export function usePaletteActions({
   messagingEnabled: boolean;
   onNewBot: () => void;
   onNewGroup: () => void;
+  onNewSection: () => void;
   onNewSpace: () => void;
   onShortcuts: () => void;
   setOverlay: (overlay: ShellOverlay) => void;
@@ -72,6 +75,12 @@ export function usePaletteActions({
       label: t`New group chat`,
       icon: Users,
       onSelect: onNewGroup,
+    },
+    {
+      id: "new-section",
+      label: t`New section`,
+      icon: FolderPlus,
+      onSelect: onNewSection,
     },
     {
       id: "new-space",

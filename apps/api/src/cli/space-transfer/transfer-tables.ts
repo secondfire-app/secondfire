@@ -351,6 +351,10 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   deployment_settings: { skip: INSTALL },
   integration_provider_configs: { skip: INSTALL },
   plugin_submissions: { skip: INSTALL },
+  bot_template_shares: {
+    skip: "a shared template is listed by the admins who reviewed it; share again on the destination",
+    ...leftWith(`"botId" IN (${SPACE_BOTS})`),
+  },
   _prisma_migrations: { skip: INSTALL },
   koala_organization_memory_connections: { skip: INSTALL, optional: true }, // KOALA: memory
   koala_organization_memory_links: { skip: INSTALL, optional: true },

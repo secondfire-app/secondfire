@@ -35,6 +35,8 @@ A local install used Docker Compose, an empty PostgreSQL, and Chromium. External
 | Payments, credit, reconciliation, affiliation and analytics | **Off by configuration.** Services and credentials absent. |
 | SSO, SCIM, passkeys on native clients and push | **Off by configuration.** A trial password and no external service. iOS package requirements are in [PHONES.md](PHONES.md). |
 | Desktop stack **This computer**, ingress, continuous backup and updates | **Off by configuration.** The demo package uses the connected server. The local stack needs a configured bundle and images. |
+| Server updates from **/admin** and the updater sidecar | **Off by configuration.** The updater installs upstream images, so the preset passes an empty `RAKAZO_UPDATER_URL` and `RAKAZO_UPDATER_TOKEN` and never enables the `updater` Compose profile. Koala updates follow [CUTOVER.md](CUTOVER.md). |
+| Bots shared as templates | **On.** A server admin reviews each request before the template is listed. Guests cannot send a bot. A shared template carries the name, description, instructions, recurring routines and the owner's own skills, never memory, chats, files, keys or models. Creating a bot from a template that adds skills follows the guest rule for skills. |
 | **Labs**, **Board**, **Short messages**, **Connect apps** | **On** for navigation, the board, the preference and the integrations catalog. Connections need the configuration above. |
 
 Koala rules for levels, grants and access also apply to the original paths. Phone trial packages have the signing and distribution limits in [PHONES.md](PHONES.md).

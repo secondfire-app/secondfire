@@ -38,6 +38,12 @@ config.transformer.babelTransformerPath =
   process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
     ? require.resolve("../koala-pilot/mobile-brand-transformer.cjs")
     : require.resolve("./metro-transformer");
+config.transformer.getTransformOptions = async () => ({
+  transform: {
+    experimentalImportSupport: false,
+    inlineRequires: true,
+  },
+});
 config.resolver.sourceExts = [...config.resolver.sourceExts, "po"];
 const defaultResolveRequest = config.resolver.resolveRequest;
 const pinned = new Set(["react", "react/jsx-runtime", "react/jsx-dev-runtime", "react-native"]);

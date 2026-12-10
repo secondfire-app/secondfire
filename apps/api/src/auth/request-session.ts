@@ -4,9 +4,8 @@ import { createRouterClient } from "@orpc/server";
 import type { AgentRuntime } from "@rakazo/adapter-kit";
 import { organizationDocuments, wakeRun } from "@rakazo/adapters";
 import type { Auth } from "@rakazo/auth";
-import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { IsolationError, requireMembership, SpacePausedError, spacePaused } from "@rakazo/db";
+import { IsolationError, requireMembershipStatus, SpacePausedError, spacePaused } from "@rakazo/db";
 // KOALA: guests
 import { PilotPermissionError, pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
 import { mountPilotPermissions } from "@rakazo/koala-pilot/permissions-routes";
@@ -31,7 +30,7 @@ export function preventSessionResponseCaching(app: Hono) {
  * failure, including the deployment-settings lookup, must stay a server error
  * so a blip does not look like a rejected session.
  */
-export async function actorFromMembership(membership: Promise<Actor>): Promise<Actor | null> {
+export async function actorFromMembership<T>(membership: Promise<T>): Promise<T | null> {
   try {
     return await membership;
   } catch (error) {
@@ -81,12 +80,22 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     // KOALA: johnny
     if (isJohnnyAccount(session.user.id))
       throw new PilotPermissionError("NOT_FOUND", "Elemento non trovato.");
-    const actor = await actorFromMembership(
-      requireMembership(prisma, session.user, spaceId, session.session),
+    const membership = await actorFromMembership(
+      requireMembershipStatus(prisma, session.user, spaceId, session.session),
     );
     // KOALA: guests
-    if (!actor || (pilotEnabled() && !(await pilotCanEnterSpace(prisma, actor)))) return null;
-    return { actor, sessionId: session.session.id };
+    if (membership && pilotEnabled() && !(await pilotCanEnterSpace(prisma, membership.actor)))
+      return null;
+    const rawLabs = (session.user as { labs?: unknown }).labs;
+    const userLabs = Array.isArray(rawLabs) ? (rawLabs as string[]) : undefined;
+    return (
+      membership && {
+        actor: membership.actor,
+        sessionId: session.session.id,
+        spacePaused: membership.spacePaused,
+        userLabs,
+      }
+    );
   };
   /**
    * The signed-in member, added to the request's log context; null answers 401. A request the
@@ -94,9 +103,14 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
    * paused Space answers 403, as its RPC procedures do.
    */
   const sessionActor = async (request: Request, spaceId?: string | null) => {
-    const actor = (await requestSession(request, false, spaceId ?? undefined))?.actor ?? null;
+    const resolved = await requestSession(request, false, spaceId ?? undefined);
+    const actor = resolved?.actor ?? null;
     if (actor) enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
-    if (actor && (await spacePaused(prisma, actor.spaceId))) {
+    if (
+      actor &&
+      (resolved?.spacePaused === true ||
+        (resolved?.spacePaused === undefined && (await spacePaused(prisma, actor.spaceId))))
+    ) {
       const refusal = new SpacePausedError();
       warnExpectedFailure("session refused: space paused", refusal);
       throw refusal;

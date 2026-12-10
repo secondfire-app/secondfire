@@ -69,6 +69,7 @@ import {
   createRepos,
   recordSecurityEvent,
   runAsTenant,
+  SpacePausedError,
 } from "@rakazo/db";
 // KOALA: guests
 import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
@@ -121,6 +122,10 @@ export async function asTenant<T extends { output: unknown }>(
 export function createRouterContext(deps: RouterDeps) {
   const os = implement(appContract).$context<{
     actor: Actor | null;
+    /** Whether the actor's space was paused when membership was resolved, avoiding a second read. */
+    spacePaused?: boolean;
+    /** The signed-in user's labs flags from session auth, avoiding a second user read. */
+    userLabs?: string[];
     /** The signed-in session, so a push token ends with the session that registered it. */
     sessionId?: string;
     browserSessionCookie?: string;
@@ -332,7 +337,13 @@ export function createRouterContext(deps: RouterDeps) {
             offering.modelId === entry.id &&
             fundedProviders.has(entry.provider),
         );
-        return offering ? { ...entry, creditOfferingId: offering.id } : entry;
+        return offering
+          ? {
+              ...entry,
+              creditOfferingId: offering.id,
+              ...(offering.label ? { offeringLabel: offering.label } : {}),
+            }
+          : entry;
       })
       .map((entry) =>
         (
@@ -536,18 +547,18 @@ export function createRouterContext(deps: RouterDeps) {
           (entry.managed && !entry.creditOfferingId)
         )
           return entry;
-        const serving: string[] = [];
-        for (const owner of owners)
-          if (
-            await connectionServesModel(
+        const flags = await Promise.all(
+          owners.map((owner) =>
+            connectionServesModel(
               requestServingDeps,
               actor.userId,
               owner,
               entry.provider,
               entry.id,
-            )
-          )
-            serving.push(owner.id);
+            ),
+          ),
+        );
+        const serving = owners.filter((_, index) => flags[index]).map((owner) => owner.id);
         return serving.length === owners.length ? entry : { ...entry, credentialIds: serving };
       }),
     );
@@ -694,7 +705,10 @@ export function createRouterContext(deps: RouterDeps) {
     const actor = context.actor;
     if (!actor) throw new ORPCError("UNAUTHORIZED");
     // Listing their Spaces stays open, so a member can switch out of a paused one.
-    if (path.join(".") !== "spaces.list") await assertSpaceNotPaused(deps.prisma, actor.spaceId);
+    if (path.join(".") !== "spaces.list") {
+      if (context.spacePaused === true) throw new SpacePausedError();
+      if (context.spacePaused === undefined) await assertSpaceNotPaused(deps.prisma, actor.spaceId);
+    }
     return asTenant(actor, () => next({ context: { ...context, actor } }));
   });
 
@@ -714,16 +728,22 @@ export function createRouterContext(deps: RouterDeps) {
     return next();
   });
 
+  const readUserLabs = async (actor: Actor, userLabs: string[] | undefined) => {
+    if (userLabs !== undefined) return userLabs;
+    const user = await deps.prisma.user.findUnique({
+      where: { id: actor.userId },
+      select: { labs: true },
+    });
+    return user?.labs;
+  };
+
   const boardEnabled = authed.use(async ({ context, next }) => {
     // KOALA: guests
     if (!(await pilotWorkspaceInsider(deps.prisma, context.actor)))
       throw new ORPCError("FORBIDDEN");
     if (deps.env?.deploymentLabs?.includes("board")) return next();
-    const user = await deps.prisma.user.findUnique({
-      where: { id: context.actor.userId },
-      select: { labs: true },
-    });
-    if (!hasLab(user?.labs, "board")) throw new ORPCError("NOT_FOUND");
+    if (!hasLab(await readUserLabs(context.actor, context.userLabs), "board"))
+      throw new ORPCError("NOT_FOUND");
     return next();
   });
 
@@ -733,11 +753,7 @@ export function createRouterContext(deps: RouterDeps) {
     if (!(await pilotWorkspaceInsider(deps.prisma, context.actor)))
       throw new ORPCError("FORBIDDEN");
     if (deps.env?.deploymentLabs?.includes("calendar")) return next();
-    const user = await deps.prisma.user.findUnique({
-      where: { id: context.actor.userId },
-      select: { labs: true },
-    });
-    if (!hasLab(user?.labs, "calendar")) {
+    if (!hasLab(await readUserLabs(context.actor, context.userLabs), "calendar")) {
       throw new ClientError("FORBIDDEN", "Calendar is not enabled for this account");
     }
     return next();
@@ -749,11 +765,7 @@ export function createRouterContext(deps: RouterDeps) {
     if (!(await pilotWorkspaceInsider(deps.prisma, context.actor)))
       throw new ORPCError("FORBIDDEN");
     if (deps.env?.deploymentLabs?.includes("collections")) return next();
-    const user = await deps.prisma.user.findUnique({
-      where: { id: context.actor.userId },
-      select: { labs: true },
-    });
-    if (!hasLab(user?.labs, "collections")) {
+    if (!hasLab(await readUserLabs(context.actor, context.userLabs), "collections")) {
       throw new ClientError("FORBIDDEN", "Collections is not enabled for this account");
     }
     return next();
@@ -763,11 +775,7 @@ export function createRouterContext(deps: RouterDeps) {
     // KOALA: install
     if (!pilotWorkspaceAppEnabled("mail")) throw new ORPCError("NOT_FOUND");
     if (deps.env?.deploymentLabs?.includes("mail")) return next();
-    const user = await deps.prisma.user.findUnique({
-      where: { id: context.actor.userId },
-      select: { labs: true },
-    });
-    if (!hasLab(user?.labs, "mail")) {
+    if (!hasLab(await readUserLabs(context.actor, context.userLabs), "mail")) {
       throw new ClientError("FORBIDDEN", "Mail is not enabled for this account");
     }
     return next();

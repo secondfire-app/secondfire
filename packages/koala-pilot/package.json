@@ -18,14 +18,14 @@
     "./turn-choice": "./src/models/turn-choice.ts"
   },
   "dependencies": {
-    "@hono/node-server": "2.1.6",
+    "@hono/node-server": "2.1.11",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@rakazo/adapter-kit": "workspace:*",
     "@rakazo/contracts": "workspace:*",
     "@rakazo/core": "workspace:*",
     "@rakazo/db": "workspace:*",
     "@rakazo/koala-brand": "workspace:*",
-    "hono": "4.13.17",
+    "hono": "4.13.24",
     "zod": "4.6.7"
   }
 }

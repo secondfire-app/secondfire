@@ -92,10 +92,6 @@
     }
   },
   "it": {
-    "xcx021": {
-      "message": "{0, plural, one {# memory} other {# memories}}",
-      "translation": "{0, plural, one {# memoria} other {# memorie}}"
-    },
     "gDMCF2": {
       "message": "A subscription is required to use Rakazo.",
       "translation": "È necessario un abbonamento per usare Koala Team."
@@ -103,10 +99,6 @@
     "qfZoXN": {
       "message": "Administrator key",
       "translation": "Chiave di amministrazione"
-    },
-    "FArdgC": {
-      "message": "All tickets",
-      "translation": "Tutti i ticket"
     },
     "eP3GOS": {
       "message": "Allow Rakazo to use Speech Recognition and the microphone in System Settings.",
@@ -161,10 +153,6 @@
       "message": "Every bot in a space reads its memory and keeps it up to date.",
       "translation": "Ogni bot di uno spazio legge questa memoria e la tiene aggiornata."
     },
-    "frZCzO": {
-      "message": "Every bot reads this memory and keeps it up to date.",
-      "translation": "Ogni bot legge questa memoria e la tiene aggiornata."
-    },
     "OyQTk9": {
       "message": "How will you use Rakazo?",
       "translation": "Come userai Koala Team?"
@@ -176,10 +164,6 @@
     "GYrUh5": {
       "message": "In your browser, sign in and paste this code when asked. Then return to Rakazo.",
       "translation": "Nel browser, accedi e incolla questo codice quando richiesto. Poi torna su Koala Team."
-    },
-    "6t057w": {
-      "message": "Main memory",
-      "translation": "Memoria principale"
     },
     "icpEdc": {
       "message": "Make private",
@@ -265,10 +249,6 @@
       "message": "Set up Rakazo",
       "translation": "Configura Koala Team"
     },
-    "DMHVY3": {
-      "message": "Shared memory",
-      "translation": "Memoria condivisa"
-    },
     "cvJXTB": {
       "message": "Sign in to Rakazo",
       "translation": "Accedi a Koala Team"
@@ -341,30 +321,6 @@
       "message": "Each member gets their own chat.",
       "translation": "Ogni membro ha la sua chat."
     },
-    "N-zOb-": {
-      "message": "{0} reply",
-      "translation": "Risposta {0}"
-    },
-    "QV0czF": {
-      "message": "+{0} credits",
-      "translation": "+{0} crediti"
-    },
-    "NAgCHJ": {
-      "message": "All public sites",
-      "translation": "Tutti i siti pubblici"
-    },
-    "9ZOAWQ": {
-      "message": "All set",
-      "translation": "Tutto pronto"
-    },
-    "JKCEJ7": {
-      "message": "Allowed domain",
-      "translation": "Dominio consentito"
-    },
-    "BLfSJT": {
-      "message": "Allowed domains",
-      "translation": "Domini consentiti"
-    },
     "bTBsvI": {
       "message": "Approval settings…",
       "translation": "Impostazioni approvazioni…"
@@ -372,14 +328,6 @@
     "ke1j35": {
       "message": "Ask your server administrator for help, or configure an email provider on the server to enable password resets.",
       "translation": "Chiedi aiuto all’amministratore del server, oppure configura un provider email sul server per abilitare il recupero della password."
-    },
-    "-eQGWj": {
-      "message": "Back to CRM",
-      "translation": "Torna al CRM"
-    },
-    "AKO0D6": {
-      "message": "Browse through this computer",
-      "translation": "Naviga tramite questo computer"
     },
     "VxsNqh": {
       "message": "Browser routing",
@@ -393,10 +341,6 @@
       "message": "Connect an app",
       "translation": "Collega un’app"
     },
-    "v64uxN": {
-      "message": "Contacts, Deals, Projects",
-      "translation": "Contatti, trattative, progetti"
-    },
     "79-WcK": {
       "message": "Could not create list",
       "translation": "Impossibile creare l’elenco"
@@ -409,37 +353,9 @@
       "message": "Could not save browser routing",
       "translation": "Impossibile salvare il percorso di navigazione"
     },
-    "tLaaqR": {
-      "message": "Could not search skills.sh.",
-      "translation": "Impossibile cercare su skills.sh."
-    },
-    "P76Crp": {
-      "message": "Could not update allowed domains",
-      "translation": "Impossibile aggiornare i domini consentiti"
-    },
-    "FQHWl_": {
-      "message": "Couldn’t copy the draft",
-      "translation": "Impossibile copiare la bozza"
-    },
     "aBCVmg": {
       "message": "Create a list for contacts, deals, projects, or anything your bots track.",
       "translation": "Crea un elenco per contatti, trattative, progetti o per tutto ciò che i bot tengono aggiornato."
-    },
-    "k8P8Ej": {
-      "message": "Create a routine",
-      "translation": "Crea una routine"
-    },
-    "cGRNwy": {
-      "message": "Create a second bot",
-      "translation": "Crea un secondo bot"
-    },
-    "MSlbwg": {
-      "message": "CRM",
-      "translation": "CRM"
-    },
-    "ZYPY82": {
-      "message": "Draft copied",
-      "translation": "Bozza copiata"
     },
     "R-qAQh": {
       "message": "Email setup guide",
@@ -453,10 +369,6 @@
       "message": "Expired {expiry}",
       "translation": "Scaduto il {expiry}"
     },
-    "ZDIydz": {
-      "message": "Get started",
-      "translation": "Inizia"
-    },
     "r-csmf": {
       "message": "Help me create a new skill for ",
       "translation": "Aiutami a creare una nuova competenza per "
@@ -465,81 +377,25 @@
       "message": "If this computer is offline when a run starts, the bot browses from the cloud.",
       "translation": "Se questo computer è offline quando inizia un’esecuzione, il bot naviga dal cloud."
     },
-    "Sb2gYF": {
-      "message": "New list",
-      "translation": "Nuovo elenco"
-    },
-    "7zHEKI": {
-      "message": "No chat app connected",
-      "translation": "Nessuna app di chat collegata"
-    },
-    "vRiqEs": {
-      "message": "No CRM lists yet",
-      "translation": "Ancora nessun elenco CRM"
-    },
     "GCOK1_": {
       "message": "Only email addresses on these domains can join.",
       "translation": "Solo gli indirizzi email di questi domini possono unirsi."
-    },
-    "Y3m5JR": {
-      "message": "Only these sites (optional)",
-      "translation": "Solo questi siti (facoltativo)"
-    },
-    "EJBPtI": {
-      "message": "Open in CRM",
-      "translation": "Apri nel CRM"
     },
     "dpzPzC": {
       "message": "Pair this computer in Computers settings first.",
       "translation": "Associa prima questo computer nelle impostazioni Computer."
     },
-    "9aFtP2": {
-      "message": "Paired computer",
-      "translation": "Computer associato"
-    },
     "LRQdhX": {
       "message": "Password reset emails aren’t enabled on this server because outgoing email isn’t configured.",
       "translation": "Le email per reimpostare la password non sono attive su questo server, perché l’email in uscita non è configurata."
-    },
-    "IO-rcC": {
-      "message": "Playback speed: {label}",
-      "translation": "Velocità di riproduzione: {label}"
-    },
-    "y28hnO": {
-      "message": "Post",
-      "translation": "Pubblica"
-    },
-    "eQAswh": {
-      "message": "Quit and stop bots",
-      "translation": "Esci e ferma i bot"
-    },
-    "2Fpuzx": {
-      "message": "Remove {allowed}",
-      "translation": "Rimuovi {allowed}"
-    },
-    "BsUX4I": {
-      "message": "Search skills.sh for “{0}”",
-      "translation": "Cerca “{0}” su skills.sh"
     },
     "T3lAoM": {
       "message": "See original post",
       "translation": "Vedi il post originale"
     },
-    "aQyGJc": {
-      "message": "Something else",
-      "translation": "Altro"
-    },
     "UWCzrS": {
       "message": "Track contacts, deals, projects, and custom lists your bots keep up to date",
       "translation": "Tieni traccia di contatti, trattative, progetti ed elenchi personalizzati che i bot tengono aggiornati"
-    },
-    "BshglP": {
-      "message": "Use cloud only",
-      "translation": "Usa solo il cloud"
-    },
-    "eWlz27": {
-      "message": "Write a message",
-      "translation": "Scrivi un messaggio"
     },
     "e8nzDD": {
       "message": "{0} · Versione {1}",
@@ -556,10 +412,6 @@
     "O55rd3": {
       "message": "Accettato",
       "translation": "Accettato"
-    },
-    "SbL5Je": {
-      "message": "Add domain",
-      "translation": "Aggiungi dominio"
     },
     "cEPXEw": {
       "message": "Agente",
@@ -600,14 +452,6 @@
     "vXb64E": {
       "message": "Apri invito",
       "translation": "Apri invito"
-    },
-    "KfjfyC": {
-      "message": "Archive record",
-      "translation": "Archivia record"
-    },
-    "U62IsM": {
-      "message": "Archive record?",
-      "translation": "Archiviare il record?"
     },
     "n8QOWv": {
       "message": "Archived records are hidden from this list.",
@@ -653,10 +497,6 @@
       "message": "Chiedi alla memoria",
       "translation": "Chiedi alla memoria"
     },
-    "6RpzCH": {
-      "message": "Clear {0}",
-      "translation": "Cancella {0}"
-    },
     "w_w6UR": {
       "message": "Cliente",
       "translation": "Cliente"
@@ -681,10 +521,6 @@
       "message": "Condividi un estratto",
       "translation": "Condividi un estratto"
     },
-    "tBXpkG": {
-      "message": "Connect a voice provider",
-      "translation": "Collega un provider vocale"
-    },
     "CFUd4R": {
       "message": "Coordinatore",
       "translation": "Coordinatore"
@@ -693,18 +529,6 @@
       "message": "Could not create event",
       "translation": "Impossibile creare l’evento"
     },
-    "TAKBD1": {
-      "message": "Could not create ticket",
-      "translation": "Impossibile creare il ticket"
-    },
-    "VrhtkM": {
-      "message": "Could not load bots.",
-      "translation": "Impossibile caricare i bot."
-    },
-    "jYraMI": {
-      "message": "Could not load CRM.",
-      "translation": "Impossibile caricare il CRM."
-    },
     "P_qGzX": {
       "message": "Crea progetto",
       "translation": "Crea progetto"
@@ -712,10 +536,6 @@
     "W1L70S": {
       "message": "Crea squadra",
       "translation": "Crea squadra"
-    },
-    "tSWf_n": {
-      "message": "Create a bot first to assign tickets.",
-      "translation": "Crea prima un bot per assegnare i ticket."
     },
     "cbXl0J": {
       "message": "Cronologia",
@@ -733,10 +553,6 @@
       "message": "Da rivedere",
       "translation": "Da rivedere"
     },
-    "Fxf4jq": {
-      "message": "Description (optional)",
-      "translation": "Descrizione (facoltativa)"
-    },
     "SCbZjF": {
       "message": "Documento",
       "translation": "Documento"
@@ -744,10 +560,6 @@
     "lphK81": {
       "message": "Domanda",
       "translation": "Domanda"
-    },
-    "BuJ3vH": {
-      "message": "Edit record",
-      "translation": "Modifica record"
     },
     "8Gsc5p": {
       "message": "Email della persona invitata",
@@ -885,10 +697,6 @@
       "message": "Nessuno",
       "translation": "Nessuno"
     },
-    "jVyc7D": {
-      "message": "New event",
-      "translation": "Nuovo evento"
-    },
     "WrY6XI": {
       "message": "Nome del progetto",
       "translation": "Nome del progetto"
@@ -904,10 +712,6 @@
     "6S5z6Q": {
       "message": "Nome della squadra",
       "translation": "Nome della squadra"
-    },
-    "4aIVmV": {
-      "message": "Notes (optional)",
-      "translation": "Note (facoltative)"
     },
     "1fn120": {
       "message": "Nuova chat di pratica",
@@ -1033,10 +837,6 @@
       "message": "Scuro",
       "translation": "Scuro"
     },
-    "BOoVTr": {
-      "message": "Search skills.sh for “{query}”",
-      "translation": "Cerca “{query}” su skills.sh"
-    },
     "fC48QU": {
       "message": "Segna come superata",
       "translation": "Segna come superata"
@@ -1044,10 +844,6 @@
     "s1J6pt": {
       "message": "Set date",
       "translation": "Imposta la data"
-    },
-    "oESMXQ": {
-      "message": "Show all tickets",
-      "translation": "Mostra tutti i ticket"
     },
     "GvaGfB": {
       "message": "Sistema",
@@ -1081,17 +877,9 @@
       "message": "This also removes its message filter.",
       "translation": "Questo rimuove anche il filtro dei messaggi."
     },
-    "LhMjLm": {
-      "message": "Time",
-      "translation": "Ora"
-    },
     "xogrva": {
       "message": "Titolo",
       "translation": "Titolo"
-    },
-    "wja8aL": {
-      "message": "Untitled",
-      "translation": "Senza titolo"
     },
     "dtcKYR": {
       "message": "Upcoming events, daily routines, and meetings appear here.",
@@ -1105,18 +893,6 @@
       "message": "View profile",
       "translation": "Vedi profilo"
     },
-    "c7ZmxP": {
-      "message": "Voice calls work best with a connected voice provider in Voice settings.",
-      "translation": "Le chiamate vocali funzionano meglio con un provider vocale collegato nelle impostazioni Voce."
-    },
-    "4vDQXh": {
-      "message": "{app} message",
-      "translation": "Messaggio {app}"
-    },
-    "psx6jD": {
-      "message": "Allow every site",
-      "translation": "Consenti ogni sito"
-    },
     "x0qTMJ": {
       "message": "Browsing through cloud",
       "translation": "Navigazione tramite il cloud"
@@ -1124,10 +900,6 @@
     "FrKJfi": {
       "message": "Browsing through paired computer",
       "translation": "Navigazione tramite il computer associato"
-    },
-    "aR_OU2": {
-      "message": "Every site",
-      "translation": "Ogni sito"
     },
     "The model endpoint is paused. Resume it with your provider or choose another model.": {
       "message": "The model endpoint is paused. Resume it with your provider or choose another model.",

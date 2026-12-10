@@ -35,6 +35,9 @@ services:
       <<: *koala-runtime
       BOT_ACCESS_ENABLED: ${BOT_ACCESS_ENABLED:-false}
       MARKETING_EMAIL_ROUTES_ENABLED: ${MARKETING_EMAIL_ROUTES_ENABLED:-false}
+      # The upstream updater replaces the running images with Rakazo ones.
+      RAKAZO_UPDATER_URL: ""
+      RAKAZO_UPDATER_TOKEN: ""
   worker:
     image: ${RAKAZO_IMAGE:?Set the local Koala image}:${RAKAZO_IMAGE_TAG:?Set the Koala revision}
     build: !reset null
