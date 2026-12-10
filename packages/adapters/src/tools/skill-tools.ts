@@ -16,10 +16,11 @@ import {
   availableInSpace,
   lockOwner,
   personalOrOrganizationItemIn,
-  personalOrOrganizationItemListIn,
+  // KOALA: guests
   runAsSystemInTransaction,
   spaceAvailability,
 } from "@rakazo/db";
+import { agentSkillIn, agentSkillListIn } from "@rakazo/koala-pilot/agent-skills"; // KOALA: guests
 import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
 import { BUILTIN_AGENT_SKILLS } from "./builtin-skills.prompt.js";
 
@@ -189,7 +190,7 @@ function visibleSkillQuery(owner: SkillOwner) {
 
 async function visibleSkillListQuery(prisma: PrismaClient, owner: SkillOwner) {
   return {
-    where: await personalOrOrganizationItemListIn(prisma, owner),
+    where: await agentSkillListIn(prisma, owner), // KOALA: guests
     orderBy: VISIBLE_SKILL_ORDER,
   } satisfies Prisma.AgentSkillFindManyArgs;
 }
@@ -286,7 +287,7 @@ export async function skillReadFromTool(
     : await prisma.agentSkill.findFirst({
         where: {
           id: key.id,
-          ...personalOrOrganizationItemIn(owner),
+          ...(await agentSkillIn(prisma, owner)), // KOALA: guests
           ...(input.skillId ? {} : { name: key.name }),
         },
         select: {

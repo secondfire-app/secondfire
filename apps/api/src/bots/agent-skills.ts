@@ -28,7 +28,7 @@ import {
   Prisma,
   personalOrManagedOrganizationItemIn,
   personalOrOrganizationItemIn,
-  personalOrOrganizationItemListIn,
+  // KOALA: guests
   readJsonColumn,
   requireManagedOrganizationId,
   runAsSystemInTransaction,
@@ -36,6 +36,7 @@ import {
   TransactionConflictError,
   withTransactionRetry,
 } from "@rakazo/db";
+import { agentSkillIn, agentSkillListIn } from "@rakazo/koala-pilot/agent-skills"; // KOALA: guests
 import { z } from "zod";
 import { userAddedAvailability } from "../spaces/name-claims.js";
 import { signalOrganizationCapabilities } from "../spaces/organization-capabilities.js";
@@ -171,7 +172,7 @@ export function createAgentSkillsService(
 ) {
   async function visible(actor: Actor, skillId: string, db: Prisma.TransactionClient = prisma) {
     const row = await db.agentSkill.findFirst({
-      where: { id: skillId, ...personalOrOrganizationItemIn(actor) },
+      where: { id: skillId, ...(await agentSkillIn(db, actor)) }, // KOALA: guests
       omit: { files: true },
       include: { availableIn: AVAILABILITY_SELECT },
     });
@@ -181,7 +182,7 @@ export function createAgentSkillsService(
 
   async function listAvailableRows(actor: Actor) {
     return prisma.agentSkill.findMany({
-      where: await personalOrOrganizationItemListIn(prisma, actor),
+      where: await agentSkillListIn(prisma, actor), // KOALA: guests
       omit: { files: true },
       include: { availableIn: AVAILABILITY_SELECT },
       orderBy: LIST_ORDER,
@@ -190,7 +191,7 @@ export function createAgentSkillsService(
 
   async function listAvailableRowsWithoutContent(actor: Actor) {
     const rows = await prisma.agentSkill.findMany({
-      where: await personalOrOrganizationItemListIn(prisma, actor),
+      where: await agentSkillListIn(prisma, actor), // KOALA: guests
       omit: { files: true, content: true },
       include: { availableIn: AVAILABILITY_SELECT },
       orderBy: LIST_ORDER,

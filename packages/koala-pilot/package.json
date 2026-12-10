@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./agent-skills": "./src/agent-skills.ts",
     "./data-levels": "./src/data-levels.ts",
     "./guest-tools": "./src/guest-tools.ts",
     "./johnny": "./src/johnny/cases.ts",

@@ -150,7 +150,7 @@ For calls and synthesis, see also Voice and dictation.
 
 A guest uses the assigned chat, with limited tools and limited space access.
 
-**Activation.** `KOALA_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks. Only insiders can create, edit, remove or change the availability of taught or reusable skills. This includes agent tools, installations, plugins and imports. Imports with new skills are refused before an agent is written. In a batch, the refusal applies to the entry with skills. Guest account restores leave out skill records. Guests can read the taught skills shared with their bot, including the playbook. Only the teacher sees the recording. Guests can read the Space memory provider and default scope, with its settings and connection label hidden. PostgreSQL row policies restrict memory document edits, suggestion reviews and existing scratchpad item edits to insiders.
+**Activation.** `KOALA_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks. Only insiders can create, edit, remove or change the availability of taught or reusable skills. This includes agent tools, installations, plugins and imports. Personal skills appear in the reusable skill catalog and agent turns only in Spaces where their owner is an insider, even if the owner made them available in every Space from elsewhere. Built-in skills and organization sharing follow the usual catalog rules. Imports with new skills are refused before an agent is written. In a batch, the refusal applies to the entry with skills. Guest account restores leave out skill records. Guests can read the taught skills shared with their bot, including the playbook. Only the teacher sees the recording. Guests can read the Space memory provider and default scope, with its settings and connection label hidden. PostgreSQL row policies restrict memory document edits, suggestion reviews and existing scratchpad item edits to insiders.
 
 **Migrations.** `20270130010000_koala_space_permissions`. Chat and invites use `20270130050000_koala_chat_projects_teams`. Memory and scratchpad row policies use `20270130160000_koala_base_memory`.
 
@@ -160,19 +160,21 @@ A guest uses the assigned chat, with limited tools and limited space access.
 
 ### Koala files
 
+- `apps/api/src/integrations/koala-memory-provider-config.ts`
+- `apps/api/src/integrations/koala-skill-installs.ts`
 - `apps/api/src/routes/koala-memory-insiders.postgres.test.ts`
 - `apps/api/src/routes/koala-memory-insiders.test.ts`
 - `apps/api/src/routes/koala-memory-insiders.ts`
-- `apps/api/src/integrations/koala-skill-installs.ts`
 - `apps/mobile/components/koala/access.tsx`
 - `packages/adapters/src/memory/koala-conversation-memory.test.ts`
 - `packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts`
 - `packages/adapters/src/runtime/context/koala-history-compaction.test.ts`
 - `packages/koala-pilot/migrations/20270130010000_koala_space_permissions/migration.sql`
 - `packages/koala-pilot/migrations/20270130050000_koala_chat_projects_teams/migration.sql`
+- `packages/koala-pilot/src/agent-skills.ts`
+- `packages/koala-pilot/src/data-levels.ts`
 - `packages/koala-pilot/src/guest-tools.test.ts`
 - `packages/koala-pilot/src/guest-tools.ts`
-- `packages/koala-pilot/src/data-levels.ts`
 - `packages/koala-pilot/src/permissions-routes.ts`
 
 ### Upstream hooks
@@ -181,6 +183,7 @@ A guest uses the assigned chat, with limited tools and limited space access.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
 - `apps/api/src/bots/agent-import.ts` — Guards new skills in individual imports, batch imports and templates.
+- `apps/api/src/bots/agent-skills.ts` — Excludes personal skills from lists, lookups and routine launches in Spaces where their owner is a guest.
 - `apps/api/src/integrations/memory-provider-config.ts` — Hides Space provider settings and labels from guests.
 - `apps/api/src/integrations/plugin-installs.ts` — Guards adding and removing plugin skills.
 - `apps/api/src/routes/bots.ts` — Requires an internal member to edit someone else's agent or restore its instructions. Protects taught skills when a guest deletes an agent.
@@ -191,7 +194,7 @@ A guest uses the assigned chat, with limited tools and limited space access.
 - `packages/adapters/src/bots/child-bots.ts` — Guards taught skills before agent teardown and again under the agent lock before deletion.
 - `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Computes the tools disabled for guests once and reuses the result in selection.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; filters apps that are off and loads secrets to redact.
-- `packages/adapters/src/tools/skill-tools.ts` — Checks the caller's role again at the skill tools' write entry points.
+- `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns, routines and tool reads. Checks the caller's role again at the skill tools' write entry points.
 
 Invite doors are in Practices. The move to a computer is in Private or team computer.
 

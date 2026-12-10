@@ -5,9 +5,11 @@ import path from "node:path";
 import { createRouterClient } from "@orpc/server";
 import {
   LocalAgentHomeStore,
+  listAgentSkillRecords,
   previewPluginInstall,
   skillCreateFromTool,
   skillDeleteFromTool,
+  skillReadFromTool,
   skillUpdateFromTool,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
@@ -103,6 +105,7 @@ describe.skipIf(!enabled)("Koala guest memory and skill access on PostgreSQL", (
       prisma: app.prisma,
       env: {},
       events: createThreadEvents(app.prisma),
+      jobs: { enqueue: async () => {} },
       memory,
       home: new LocalAgentHomeStore(dataDir),
       dataDir,
@@ -244,12 +247,87 @@ describe.skipIf(!enabled)("Koala guest memory and skill access on PostgreSQL", (
     await expect(as(insider).agentSkills.create(skill)).resolves.toMatchObject(skill);
   });
 
+  it("uses personal skills only in Spaces where their owner is an insider", async () => {
+    const home = await createOrganizationForUser(system, {
+      userId: guest.userId,
+      name: "Sample home",
+    });
+    const homeClient = as({ ...guest, spaceId: home.defaultSpaceId });
+    const spec = { ...skill, name: "home-checklist", body: "Count the blue tiles." };
+    try {
+      const personal = await homeClient.agentSkills.create(spec);
+      await expect(homeClient.agentSkills.get({ skillId: personal.id })).resolves.toMatchObject({
+        id: personal.id,
+      });
+      const internal = await as(insider).agentSkills.create(spec);
+      const { id: threadId } = await system.thread.create({
+        data: { spaceId, botId, userId: guest.userId },
+      });
+      const prompt = `Follow @${spec.name}.`;
+      const routine = await system.routine.create({
+        data: {
+          spaceId,
+          botId,
+          threadId,
+          userId: guest.userId,
+          name: spec.name,
+          prompt,
+          crons: [],
+        },
+      });
+
+      for (const [person, own, allowed] of [
+        [guest, personal, false],
+        [insider, internal, true],
+      ] as const) {
+        const client = as(person);
+        const list = await client.agentSkills.list();
+        expect(list.some(({ id }) => id === own.id)).toBe(allowed);
+        for (const lookup of [{ skillId: own.id }, { name: own.name }]) {
+          const result = client.agentSkills.get(lookup);
+          if (allowed) await expect(result).resolves.toMatchObject({ id: own.id });
+          else await expect(result).rejects.toBeInstanceOf(IsolationError);
+        }
+
+        const { runId } = await client.routines.testRun({ routineId: routine.id });
+        const { routineRunIds } = await client.threads.sendWithRoutines({
+          botId,
+          clientNonce: "personal-skill",
+          routineIds: [routine.id],
+        });
+        expect(routineRunIds).toHaveLength(1);
+        for (const id of [runId, routineRunIds[0]!]) {
+          const run = await system.run.findUniqueOrThrow({
+            where: { id },
+            include: { task: true },
+          });
+          if (allowed) expect(run.task.prompt).toContain(spec.body);
+          else expect(run.task.prompt).toBe(prompt);
+        }
+
+        await runAsTenant(person, async () => {
+          const catalog = await listAgentSkillRecords(app.prisma, person);
+          expect(catalog.some(({ id }) => id === own.id)).toBe(allowed);
+          await expect(
+            skillReadFromTool(app.prisma, person, { skillId: own.id }),
+          ).resolves.toMatchObject(
+            allowed
+              ? { content: expect.stringContaining(spec.body) }
+              : { error: "Skill not found." },
+          );
+        });
+      }
+    } finally {
+      await system.organization.delete({ where: { id: home.id } });
+    }
+  });
+
   it("agentSkills.update denies guests even for their own skill", async () => {
     const { id } = await savedSkill(guest, "sample-update");
     await expect(
       as(guest).agentSkills.update({ skillId: id, description: changed }),
     ).rejects.toMatchObject(skillDenied);
-    await expect(as(guest).agentSkills.get({ skillId: id })).resolves.toMatchObject({
+    await expect(system.agentSkill.findUnique({ where: { id } })).resolves.toMatchObject({
       description: skill.description,
     });
     const own = await as(insider).agentSkills.create({ ...skill, name: "sample-insider-update" });
@@ -261,7 +339,7 @@ describe.skipIf(!enabled)("Koala guest memory and skill access on PostgreSQL", (
   it("agentSkills.remove denies guests even for their own skill", async () => {
     const { id } = await savedSkill(guest, "sample-remove");
     await expect(as(guest).agentSkills.remove({ skillId: id })).rejects.toMatchObject(skillDenied);
-    await expect(as(guest).agentSkills.get({ skillId: id })).resolves.toMatchObject({ id });
+    await expect(system.agentSkill.count({ where: { id } })).resolves.toBe(1);
     const own = await as(insider).agentSkills.create({ ...skill, name: "sample-insider-remove" });
     await expect(as(insider).agentSkills.remove({ skillId: own.id })).resolves.toEqual({
       ok: true,
