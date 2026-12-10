@@ -3,6 +3,7 @@ import type { Actor } from "@rakazo/contracts";
 import { appContract } from "@rakazo/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterContext } from "./context.js";
+import { memoryInsiderOverrides } from "./koala-memory-insiders.js";
 import { memoryRoutes } from "./memory.js";
 
 const actor: Actor = {
@@ -18,19 +19,76 @@ function setup(allowed: boolean) {
   const query = vi.fn(async () => [{ allowed }]);
   const remove = vi.fn(async () => ({ ok: true as const }));
   const list = vi.fn(async () => []);
-  const routes = memoryRoutes({
+  const ctx = {
     deps: { prisma: { $queryRaw: query } },
     authed: implement(appContract).$context<{ actor: Actor }>(),
     repos: { getBot: async () => ({}) },
     taughtSkills: { remove, list },
     agentSkills: {},
-  } as unknown as RouterContext);
-  return { client: createRouterClient(routes, { context: { actor } }), query, remove, list };
+  } as unknown as RouterContext;
+  const routes = memoryRoutes(ctx);
+  return {
+    ctx,
+    routes,
+    client: createRouterClient(routes, { context: { actor } }),
+    query,
+    remove,
+    list,
+  };
 }
+
+const protectedByRowSecurity = {
+  memory: ["update", "remove", "reviewSuggestion"],
+  scratchpad: ["update", "remove"],
+  skills: [],
+  agentSkills: [],
+};
+
+const guestAccess = {
+  memory: {
+    list: "Row policies filter shared memory and only insiders can initialize private memory.",
+    budget: "Reports the prompt budget for a visible bot using memory the actor can read.",
+    suggestions: "Returns suggestions visible under the actor's row policies.",
+    exportMarkdown: "Exports only memory visible under the actor's row policies.",
+    providerConfig: "Returns scoped provider settings without credentials.",
+    providers: "Lists public provider descriptors.",
+    connectProvider:
+      "Guests can change their own account connection. Space changes require ownership.",
+    updateProvider:
+      "Guests can change their own account connection. Space changes require ownership.",
+    setDefaultScope:
+      "Guests can change their own account defaults. Space changes require ownership.",
+    disconnectProvider:
+      "Guests can remove their own account connection. Space changes require ownership.",
+  },
+  scratchpad: { list: "Lists items visible under the actor's row policies." },
+  skills: {
+    list: "Lists taught skills visible on the requested bot.",
+    get: "Reads one taught skill through the existing access checks.",
+  },
+  agentSkills: {
+    list: "Lists the skills available to the actor.",
+    get: "Reads a visible skill or a built-in skill.",
+  },
+};
 
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Koala memory route permissions", () => {
+  it.each(["memory", "scratchpad", "skills", "agentSkills"] as const)(
+    "classifies every %s procedure in the API contract",
+    (group) => {
+      const { ctx, routes } = setup(false);
+      const overrides = memoryInsiderOverrides(ctx.deps.prisma, routes);
+      const classified = [
+        ...Object.keys(group === "memory" ? {} : overrides[group]),
+        ...protectedByRowSecurity[group],
+        ...Object.keys(guestAccess[group]),
+      ];
+      expect(classified.sort()).toEqual(Object.keys(appContract[group]).sort());
+    },
+  );
+
   it("denies the guarded scratchpad and skill actions for guests", async () => {
     vi.stubEnv("KOALA_PILOT", "1");
     const { client, query, remove } = setup(false);

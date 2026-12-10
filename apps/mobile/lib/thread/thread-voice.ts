@@ -27,8 +27,6 @@ import {
   startCall,
 } from "../calls/call-session";
 import { loadCallGreetingEnabled } from "../calls/call-sounds";
-// KOALA: local-voice
-import { localCallUnavailableReason, resolveLocalCallThread } from "../calls/local-call-koala";
 import {
   loadCallCallerName,
   probeProviderTranscribe,
@@ -39,6 +37,7 @@ import { loadDeviceVoiceEnabled } from "../voice/device-voice";
 import { available as dictationAvailable } from "../voice/dictation";
 import { speakQueue, speakText } from "../voice/voice";
 import { speakerColorFor } from "./thread-message-text";
+import { useLocalThreadVoiceCall } from "./thread-voice-koala"; // KOALA: local-voice
 
 function speakableMessageText(message: MobileMessage): string {
   return speechFromBlocks(message.blocks);
@@ -223,6 +222,12 @@ export function useThreadVoiceCall({
       : t`Hello, ${ph({ bot: botName })} here.`;
   }
 
+  const startLocal = useLocalThreadVoiceCall(
+    { displayName, mentionBots, mentionBotsRef, shownThreadIdRef },
+    openBotChat,
+    callGreeting,
+  ); // KOALA: local-voice
+
   /**
    * `switchedHere`: the caller asked another bot to put them through, so this bot answers.
    * `setupSession`: the session the call belongs to. The checks below wait on the server; a
@@ -241,53 +246,11 @@ export function useThreadVoiceCall({
       setupSession === currentSessionGeneration() &&
       selectedSpaceId() === spaceId;
     try {
-      // KOALA: local-voice
-      const localCall =
+      const localCall = // KOALA: local-voice
         process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
-          ? await resolveLocalCallThread(
-              () => rpc("threads/get", { botId: targetBotId }),
-              shownThreadIdRef.current,
-            )
+          ? await startLocal(targetBotId, spaceId, { setupSession, switchedHere, stillHere })
           : undefined;
-      if (!stillHere()) return;
-      if (localCall?.localOnly) {
-        const unavailable = await localCallUnavailableReason();
-        if (!stillHere()) return;
-        if (unavailable) {
-          Alert.alert(t`Could not start the call`, unavailable);
-          return;
-        }
-        const [callerName, greet, requestContext] = await Promise.all([
-          loadCallCallerName(() => rpc("me")),
-          loadCallGreetingEnabled().catch(() => true),
-          captureApiRequestContext(spaceId),
-        ]);
-        if (!stillHere()) return;
-        const botName = displayName ?? t`Bot`;
-        const threadId =
-          localCall.threadId ??
-          shownThreadIdRef.current ??
-          mentionBotsRef.current.find((bot) => bot.id === targetBotId)?.threadId;
-        startCall({
-          botId: targetBotId,
-          botName,
-          botColor: mentionBots.find((bot) => bot.id === targetBotId)?.color,
-          botAvatarSet: mentionBots.find((bot) => bot.id === targetBotId)?.avatarSet,
-          transcribe: false,
-          autoLanguage: false,
-          localOnly: true,
-          greeting: greet ? callGreeting(botName, callerName, switchedHere) : undefined,
-          session: setupSession,
-          requestContext,
-          threadId,
-          switchBot: (text) => {
-            const target = findSwitchTarget(text, mentionBotsRef.current);
-            if (!target || target.id === targetBotId) return undefined;
-            return { name: target.name, ring: () => openBotChat(target, true) };
-          },
-        });
-        return;
-      }
+      if (localCall?.handled || !stillHere()) return; // KOALA: local-voice
       const {
         autoLanguage,
         autoLanguageChoices,
@@ -352,14 +315,12 @@ export function useThreadVoiceCall({
       // not move its turns, speech or hang-up to another Space.
       const requestContext: ApiRequestContext = await captureApiRequestContext(spaceId);
       if (!stillHere()) return;
-      // KOALA: local-voice
-      let threadId = shownThreadIdRef.current ?? localCall?.threadId;
-      if (!threadId && plan.threadRequired) {
+      let threadId = shownThreadIdRef.current ?? localCall?.threadId; // KOALA: local-voice
+      if (!threadId && plan.threadRequired)
         threadId = (await rpc("threads/get", { botId: targetBotId }, { requestContext })).threadId;
-      } else if (!threadId) {
+      else if (!threadId)
         threadId = mentionBotsRef.current.find((bot) => bot.id === targetBotId)?.threadId;
-      }
-      if (!stillHere()) return;
+      if (!stillHere()) return; // KOALA: local-voice
       const startedCallId = startCall({
         botId: targetBotId,
         botName,

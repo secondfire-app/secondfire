@@ -150,16 +150,17 @@ For calls and synthesis, see also Voice and dictation.
 
 A guest uses the assigned chat, with limited tools and limited space access.
 
-**Activation.** `KOALA_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks.
+**Activation.** `KOALA_PILOT=1` and the guest role in the space. Shared chat goes through a practice invite. Common notes, tickets, calendar, collections and agent edits follow the internal-role checks. Only insiders can write taught or reusable skills. PostgreSQL row policies restrict memory document edits, suggestion reviews and existing scratchpad item edits to insiders.
 
-**Migrations.** `20270130010000_koala_space_permissions`; chat and invites use `20270130050000_koala_chat_projects_teams`.
+**Migrations.** `20270130010000_koala_space_permissions`. Chat and invites use `20270130050000_koala_chat_projects_teams`. Memory and scratchpad row policies use `20270130160000_koala_base_memory`.
 
-**Tests.** `pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.test.ts packages/koala-pilot/src/guest-tools.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests).
+**Tests.** `pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.test.ts packages/koala-pilot/src/guest-tools.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/assembly/koala-run-assembly-records.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts apps/mobile/components/koala/workspace.test.tsx` and the [PostgreSQL product tests](#tests--product-tests). The route test checks that every procedure in the memory, scratchpad and both skill groups has an explicit access decision. With the local trial database, run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/routes/koala-memory-insiders.postgres.test.ts` to check the write routes with the application login.
 
 **Decision.** Wiki `decisioni.md`, 30 November 2026, the three access circles, and 9 December 2026, replies to guests without access to the space notes.
 
 ### Koala files
 
+- `apps/api/src/routes/koala-memory-insiders.postgres.test.ts`
 - `apps/api/src/routes/koala-memory-insiders.test.ts`
 - `apps/api/src/routes/koala-memory-insiders.ts`
 - `apps/mobile/components/koala/access.tsx`
@@ -179,7 +180,7 @@ A guest uses the assigned chat, with limited tools and limited space access.
 - `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
 - `apps/api/src/routes/bots.ts` — Requires an internal member to edit someone else's agent or restore its instructions.
 - `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
-- `apps/api/src/routes/memory.ts` — Mounts the Koala check on note creation and on skill write actions. The private-memory list returns an empty list to guests.
+- `apps/api/src/routes/memory.ts` — Mounts the Koala check on scratchpad creation and on taught and reusable skill writes. The private-memory list returns an empty list to guests.
 - `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Computes the tools disabled for guests once and reuses the result in selection.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; filters apps that are off and loads secrets to redact.
 
@@ -524,6 +525,7 @@ Whoever uses the microphone, calls or read-aloud keeps recognition on the device
 - `apps/mobile/lib/calls/local-call-koala.ts`
 - `apps/mobile/lib/composer/composer-dictation-koala.test.tsx`
 - `apps/mobile/lib/thread/thread-voice-koala.test.tsx`
+- `apps/mobile/lib/thread/thread-voice-koala.ts`
 - `apps/mobile/lib/voice/dictation-koala.test.ts`
 - `apps/mobile/lib/voice/on-device-language.ts`
 - `apps/mobile/lib/voice/voice-koala.test.ts`
@@ -559,7 +561,7 @@ Whoever uses the microphone, calls or read-aloud keeps recognition on the device
 - `apps/mobile/lib/calls/incoming-calls.ts` — Loads the thread for a call received from the system screen.
 - `apps/mobile/lib/calls/voice-call-entry.ts` — Passes the thread requirement the server declared into the call plan.
 - `apps/mobile/lib/composer/composer-dictation.ts` — Checks the thread level before starting mobile dictation.
-- `apps/mobile/lib/thread/thread-voice.ts` — Binds mobile reading and the call to the thread, including when it still has to load.
+- `apps/mobile/lib/thread/thread-voice.ts` — Binds mobile reading and the call to the thread and delegates on-device call startup to the Koala hook.
 - `apps/mobile/lib/voice/dictation.ts` — Checks on-phone recognition for the language and requires it on every resume.
 - `apps/mobile/lib/voice/voice-clip.ts` — Passes the thread to clip transcription.
 - `apps/mobile/lib/voice/voice.ts` — Passes the thread and the interface language to mobile voice preparation and playback.

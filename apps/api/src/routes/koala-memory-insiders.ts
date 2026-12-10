@@ -1,14 +1,21 @@
 import type { MiddlewareNextFn } from "@orpc/server";
-import type { Actor } from "@rakazo/contracts";
+import type { Actor, appContract } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { requireInsider } from "@rakazo/koala-pilot/data-levels";
 import type { RouterContext } from "./context.js";
 
 type Authed = RouterContext["authed"];
+type Contract = typeof appContract;
 type Procedures<Router, Key extends keyof Router> = {
   [Name in Key]: Router[Name] extends { handler: (...args: never[]) => infer Procedure }
     ? Procedure
     : never;
+};
+type GuardedRoutes = {
+  [Group in "scratchpad" | "skills" | "agentSkills"]: Procedures<
+    Authed[Group],
+    keyof Contract[Group] & keyof Authed[Group]
+  >;
 };
 
 function insiderGuard(prisma: PrismaClient, message: string) {
@@ -18,16 +25,10 @@ function insiderGuard(prisma: PrismaClient, message: string) {
   };
 }
 
-export function withMemoryInsiders<
-  Routes extends {
-    scratchpad: Procedures<Authed["scratchpad"], "create">;
-    skills: Procedures<
-      Authed["skills"],
-      "start" | "appendEvent" | "snapshot" | "stop" | "updateDraft" | "save" | "testRun" | "remove"
-    >;
-  },
->(prisma: PrismaClient, routes: Routes) {
-  const { scratchpad, skills } = routes;
+export function memoryInsiderOverrides(
+  prisma: PrismaClient,
+  { scratchpad, skills, agentSkills }: GuardedRoutes,
+) {
   const editScratchpad = insiderGuard(
     prisma,
     "Only internal Space members can edit the scratchpad.",
@@ -36,10 +37,8 @@ export function withMemoryInsiders<
 
   // Append middleware to completed procedures so input validation still runs first.
   return {
-    ...routes,
-    scratchpad: { ...scratchpad, create: scratchpad.create.use(editScratchpad) },
+    scratchpad: { create: scratchpad.create.use(editScratchpad) },
     skills: {
-      ...skills,
       start: skills.start.use(editSkills),
       appendEvent: skills.appendEvent.use(editSkills),
       snapshot: skills.snapshot.use(editSkills),
@@ -49,5 +48,23 @@ export function withMemoryInsiders<
       testRun: skills.testRun.use(editSkills),
       remove: skills.remove.use(editSkills),
     },
+    agentSkills: {
+      create: agentSkills.create.use(editSkills),
+      update: agentSkills.update.use(editSkills),
+      remove: agentSkills.remove.use(editSkills),
+    },
+  };
+}
+
+export function withMemoryInsiders<Routes extends GuardedRoutes>(
+  prisma: PrismaClient,
+  routes: Routes,
+) {
+  const overrides = memoryInsiderOverrides(prisma, routes);
+  return {
+    ...routes,
+    scratchpad: { ...routes.scratchpad, ...overrides.scratchpad },
+    skills: { ...routes.skills, ...overrides.skills },
+    agentSkills: { ...routes.agentSkills, ...overrides.agentSkills },
   };
 }
