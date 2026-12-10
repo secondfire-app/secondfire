@@ -7911,6 +7911,10 @@ msgstr "In corso"
 msgid "In review"
 msgstr "In revisione"
 
+#: apps/mobile/app/pair.tsx
+msgid "In the Koala Team desktop app, open Settings → Computers → Phone access to scan the QR code or paste a pairing link below."
+msgstr "Nell’app desktop Koala Team, apri Impostazioni → Computer → Accesso dei telefoni per scansionare il codice QR o incolla sotto un link di associazione."
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
 msgid "In the meeting"
@@ -10287,6 +10291,10 @@ msgstr "Inserisci solo un codice inviato da {codeHost}."
 msgid "Only enter a code {host} sent you."
 msgstr "Inserisci solo un codice inviato da {host}."
 
+#: apps/mobile/app/pair.tsx
+msgid "Only for Koala Team running locally on your computer. If you use a server, enter its address on the previous screen instead."
+msgstr "Solo per Koala Team in esecuzione in locale sul tuo computer. Se usi un server, inserisci il suo indirizzo nella schermata precedente."
+
 #: apps/mobile/components/routines/routine-email-trigger.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Only me"
@@ -11347,7 +11355,7 @@ msgstr "Crediti Koala Team"
 
 #: apps/mobile/lib/billing/self-hosted-support.ts
 msgid "Rakazo is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help."
-msgstr "Koala Team è gratuito da ospitare in proprio. Se vuoi supportarlo, gli abbonati possono chiedere assistenza."
+msgstr "Koala Team è gratuito da ospitare in proprio. Gli abbonati possono chiedere assistenza."
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "rakazo-shared and IDs starting with bot- are reserved for Rakazo."
