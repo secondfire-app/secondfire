@@ -136,4 +136,29 @@ describe("Koala pilot model egress", () => {
       vi.unstubAllEnvs();
     }
   });
+
+  it("hides Officina until Johnny is enabled", () => {
+    const base = [{ id: "custom-acero", label: "Acero", path: "/ext/acero/", trusted: false }];
+    vi.stubEnv("KOALA_PILOT", "1");
+    try {
+      vi.stubEnv("KOALA_JOHNNY_ENABLED", "");
+      expect(pilotNavLinks(base)?.map((link) => link.id)).not.toContain("koala-officina");
+      vi.stubEnv("KOALA_JOHNNY_ENABLED", "false");
+      expect(pilotNavLinks(base)?.map((link) => link.id)).not.toContain("koala-officina");
+      vi.stubEnv("KOALA_JOHNNY_ENABLED", "true");
+      expect(pilotNavLinks(base)?.map((link) => link.id)).toContain("koala-officina");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("does not add Officina when the pilot is off", () => {
+    vi.stubEnv("KOALA_JOHNNY_ENABLED", "true");
+    try {
+      const base = [{ id: "custom-acero", label: "Acero", path: "/ext/acero/", trusted: false }];
+      expect(pilotNavLinks(base)?.map((link) => link.id)).toEqual(["custom-acero"]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
