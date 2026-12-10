@@ -71,7 +71,7 @@ Have the operator create Ada, Ivo and Elena with the same command, one address e
 ## 10 · Memory
 
 1. In **Area ospiti**, have the operator prepare a test bot with a base memory note containing invented text. As Nora, open the bot's **Impostazioni** and check that the note is readable.
-2. As Ivo, open the same bot in **Area ospiti**. The note must stay out of view. For the API check, call the upstream `memory/list` for that bot as each person. Nora must receive the note and Ivo must receive an empty list.
+2. With the application database login, call `memory/list` for the same bot in **Area ospiti** using its `botId`. Nora must receive the base note. Ivo must receive an empty list because PostgreSQL hides base notes from guests. To check private memory, call `memory/list` as Ivo with `scope: "member"` and the ID of a private bot in that space. The API must return an empty list.
 3. Check that the Koala **Memoria** entry is absent from the workspace menu for both users. As Nora, open `/ext/koala-memoria/` on the trial server and check that the panel is unavailable. Test sheets, search, protected writing and Arkbrain when those features are enabled.
 
 ## 11 · Appearance, Guide and News

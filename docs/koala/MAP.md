@@ -621,7 +621,7 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 
 Whoever installs Koala receives packages with the icons, permissions, updates and addresses of their own distribution.
 
-**Activation.** `EXPO_PUBLIC_KOALA_PILOT=1` for Expo, `KOALA_PILOT=1` for Electron and web. `EXPO_PUBLIC_KOALA_UPDATE_URL` and `EXPO_PUBLIC_KOALA_SUPPORT_URL` set updates and support. For an Electron package, set `KOALA_DESKTOP_CLOUD_URL` to the server origin from the operator's local build configuration. The default `https://koala.example.test` is a placeholder. Electron also uses `KOALA_DESKTOP_UPDATE_URL`, `KOALA_DESKTOP_STACK_DIR`, `RAKAZO_COMPUTER_IMAGE` and, for the native stack, `RAKAZO_SERVER_BUNDLE`. The preset turns updates or the local stack off when the matching configuration is missing.
+**Activation.** `EXPO_PUBLIC_KOALA_PILOT=1` for Expo, `KOALA_PILOT=1` for Electron and web. `EXPO_PUBLIC_KOALA_UPDATE_URL` and `EXPO_PUBLIC_KOALA_SUPPORT_URL` set updates and support. Electron packages default to `https://app.koalamanager.com`. Set `KOALA_DESKTOP_CLOUD_URL` in the operator's local build configuration to use a different server origin. Electron also uses `KOALA_DESKTOP_UPDATE_URL`, `KOALA_DESKTOP_STACK_DIR`, `RAKAZO_COMPUTER_IMAGE` and, for the native stack, `RAKAZO_SERVER_BUNDLE`. The preset turns updates or the local stack off when the matching configuration is missing.
 
 **Migrations.** None.
 

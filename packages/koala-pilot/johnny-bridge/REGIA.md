@@ -2,7 +2,9 @@
 
 This file sits next to the bridge (`~/.koala-manager/johnny/REGIA.md`, copied from `packages/koala-pilot/johnny-bridge/` by `installa-ponte.sh`). It tells direction what to do when the bridge delivers a case.
 
-The phrases in quotes are the Italian text the person sees in the app. Leave them as written.
+Delivered lines begin with `[Johnny]`. Agent requests begin with `[Johnny] from agent <name>`. Use the ID in `· case <id> ·` for the commands below.
+
+The phrases in guillemets are the Italian text the person sees in the app. Leave them as written.
 
 ## What the writer sees
 

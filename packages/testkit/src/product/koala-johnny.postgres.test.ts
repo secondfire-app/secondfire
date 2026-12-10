@@ -405,7 +405,7 @@ esac
       const caseId = handoffs
         .split("\n")
         .find((line) => line.includes("rifiuto inventato"))
-        ?.match(/caso ([\w-]+)/)?.[1];
+        ?.match(/ · case ([\w-]+) · /)?.[1];
       expect(caseId).toBeTruthy();
       await expect
         .poll(async () => (await status()).state?.phase, { timeout: 8000 })
@@ -601,11 +601,11 @@ esac
       await ask();
       await expect
         .poll(() => readFile(output, "utf8"), { timeout: 8000 })
-        .toContain("da agente Cedro");
+        .toContain("from agent Cedro");
       const agentCase = (await readFile(output, "utf8"))
         .split("\n")
-        .find((line) => line.includes("da agente Cedro"))
-        ?.match(/caso ([\w-]+)/)?.[1];
+        .find((line) => line.includes("from agent Cedro"))
+        ?.match(/ · case ([\w-]+) · /)?.[1];
       expect(agentCase).toBeTruthy();
       await exec(
         script("johnny-rispondi.sh"),
@@ -625,7 +625,7 @@ esac
       const pendingCase = (await readFile(output, "utf8"))
         .split("\n")
         .find((line) => line.includes("L’agente segnala un errore."))
-        ?.match(/caso ([\w-]+)/)?.[1];
+        ?.match(/ · case ([\w-]+) · /)?.[1];
       expect(pendingCase).toBeTruthy();
       expect(await readFile(output, "utf8")).not.toContain("Dominio Fittizio");
       await exec(script("johnny-rispondi.sh"), [pendingCase!, "Verifica il caso con fonte."], {
@@ -653,7 +653,7 @@ esac
       const toolCase = (await readFile(output, "utf8"))
         .split("\n")
         .find((line) => line.includes("L’agente segnala una funzione indisponibile."))
-        ?.match(/caso ([\w-]+)/)?.[1];
+        ?.match(/ · case ([\w-]+) · /)?.[1];
       expect(toolCase).toBeTruthy();
       await exec(script("johnny-rispondi.sh"), [toolCase!, "Controlla lo strumento."], { env });
       expect(await api(`johnny/tables/${toolTable.id}`, ada, 200, undefined, "GET")).toMatchObject({

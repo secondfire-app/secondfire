@@ -373,7 +373,7 @@ try {
       { timeout: 15_000 },
     )
     .toContain("rifiuto inventato");
-  const caseId = readFileSync(delivery, "utf8").match(/caso ([\w-]+)/)?.[1];
+  const caseId = readFileSync(delivery, "utf8").match(/ · case ([\w-]+) · /)?.[1];
   assert(caseId);
   const johnnyStatus = () => api(member, "johnny/status", "POST", { kind: "room", id: room.id });
   await expect
