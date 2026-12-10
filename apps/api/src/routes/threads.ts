@@ -44,6 +44,7 @@ import {
 } from "../routines/routines.js";
 import { exportChat } from "../threads/chat-export.js";
 import { assertShownThread } from "../threads/chat-moved.js";
+import { koalaThreadNoticeEvent } from "../threads/koala-thread-notice-event.js"; // KOALA: data-levels
 import { skipThreadImage } from "../threads/thread-images.js";
 import { purgeClearedThreadMemory } from "../threads/thread-memory.js";
 import {
@@ -297,7 +298,7 @@ export function threadsRoutes(ctx: RouterContext) {
             };
             continue;
           }
-          yield event;
+          yield await koalaThreadNoticeEvent(deps.prisma, event); // KOALA: data-levels
         }
       }),
       send: authed.threads.send.handler(({ context, input }) =>

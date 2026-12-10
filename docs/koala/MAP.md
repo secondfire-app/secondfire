@@ -104,7 +104,7 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 
 ## `data-levels` — Data levels and approvals
 
-Members classify documents and can approve allowed deliveries, while Reserved material stays inside the company. An Arkbrain level 3 result protects its thread across later turns. Notices use generic copy. Lists, group edits and run history omit snippets. Search omits message hits and external task results omit replies. Calls still ring and can be answered, with the reason and opening kept in the chat. Markdown and bot exports refuse Reserved histories. Account archives leave protected threads out.
+Members classify documents and can approve allowed deliveries, while Reserved material stays inside the company. An Arkbrain level 3 result protects its thread across later turns. Chat notices, Live Activities and browser or desktop notifications use generic copy. Lists, group edits and run history omit snippets. Search omits message hits and external task results omit replies. Calls still ring and can be answered, with the reason and opening kept in the chat. Markdown and bot exports refuse Reserved histories. Account archives leave protected threads out.
 
 **Activation.** `KOALA_PILOT=1`, Levels and approvals page. Allowed delivery destinations are set with `KOALA_PILOT_DELIVERY_URLS`. Voice for Reserved threads follows [the local rule](#local-voice--voice-and-dictation).
 
@@ -112,14 +112,22 @@ Members classify documents and can approve allowed deliveries, while Reserved ma
 
 **Tests.** `pnpm exec vitest run apps/web/src/pages/koala-workspace.test.tsx apps/api/src/meetings/meeting-koala.test.ts packages/adapters/src/runtime/context/koala-history-compaction.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/memory/koala-conversation-memory.test.ts packages/db/src/threads/koala-thread-previews.test.ts`. On the [local trial database](LOCAL-DATABASE.md), run `KOALA_PILOT_VERIFY=1 VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/bots/koala-restricted-previews.postgres.test.ts` with the application login.
 
+For out-of-app notices, run `pnpm exec vitest run packages/adapters/src/runs/lifecycle/koala-work-activity.test.ts apps/api/src/threads/koala-thread-notice-event.test.ts apps/web/src/lib/platform/koala-browser-notice.test.ts`.
+
 **Decision.** Wiki `decisioni.md`, 9 December 2026, memory and Reserved. The model and its fallbacks must run on the company server to read Reserved data.
 
 ### Koala files
 
 - `apps/api/src/threads/koala-chat-export.test.ts`
+- `apps/api/src/threads/koala-thread-notice-event.ts`
+- `apps/api/src/threads/koala-thread-notice-event.test.ts`
 - `apps/api/src/bots/koala-restricted-previews.postgres.test.ts`
+- `apps/web/src/lib/platform/koala-browser-notice.ts`
+- `apps/web/src/lib/platform/koala-browser-notice.test.ts`
 - `packages/adapters/src/runs/lifecycle/koala-chat-notice.ts`
 - `packages/adapters/src/runs/lifecycle/koala-chat-notice.test.ts`
+- `packages/adapters/src/runs/lifecycle/koala-work-activity.ts`
+- `packages/adapters/src/runs/lifecycle/koala-work-activity.test.ts`
 - `packages/db/src/threads/koala-call-text.ts`
 - `packages/db/src/threads/koala-thread-previews.ts`
 - `packages/db/src/threads/koala-thread-previews.test.ts`
@@ -140,15 +148,17 @@ Members classify documents and can approve allowed deliveries, while Reserved ma
 
 - `apps/api/src/bots/bot-export.ts` — Refuses archives of bots with Reserved histories.
 - `apps/api/src/content/search.ts` — Excludes protected message and link hits before pagination.
-- `apps/api/src/routes/threads.ts` — Passes the actor to the Markdown export.
+- `apps/api/src/routes/threads.ts` — Passes the actor to the Markdown export and marks protected message events for generic OS notices.
 - `apps/api/src/threads/chat-export.ts` — Checks the level before reading and after loading the history.
 - `apps/api/src/threads/runs.ts` — Suppresses activity snippets of protected threads.
+- `apps/web/src/lib/platform/browser-notifications.ts` — Uses generic copy for marked events on web and Electron.
 - `packages/adapters/src/calls/call-request.ts` — Keeps Reserved text out of the live incoming call feed and the answer response.
 - `packages/adapters/src/messaging/bot-messages.ts` — Keeps protected automatic peer replies and wait notices in their originating chat.
 - `packages/adapters/src/messaging/messaging-delivery.ts` — Blocks copying a protected reply into a channel's peer chats.
 - `packages/adapters/src/messaging/messaging-outbound-queue.ts` — Checks the source before sending queued chat replies to external messaging services.
 - `packages/adapters/src/runs/lifecycle/run-notifications.ts` — Protects notices before publishing to open apps and push providers.
 - `packages/adapters/src/runs/lifecycle/run-notifications.test.ts` — Keeps the database exports the notice guard uses.
+- `packages/adapters/src/runs/lifecycle/work-activity.ts` — Checks the thread marker after reading progress and before starting or updating the Live Activity.
 - `packages/adapters/src/tasks/public-task.ts` — Hides protected replies from the public API and webhook callbacks.
 - `packages/db/src/account/account-export.ts` — Skips protected threads and checks each message page again before export.
 - `packages/db/src/bots/bot-previews.ts` — Drops direct chat snippets while keeping recency.
