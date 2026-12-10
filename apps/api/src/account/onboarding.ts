@@ -77,8 +77,14 @@ const FOCUS_OPTIONS: FocusOption[] = [
 ];
 
 function focusOptionsForPrompt(): FocusOption[] {
-  if (pilotWorkspaceAppEnabled("mail")) return FOCUS_OPTIONS;
-  return FOCUS_OPTIONS.filter((option) => option.id !== "inbox");
+  const options = pilotWorkspaceAppEnabled("mail")
+    ? FOCUS_OPTIONS
+    : FOCUS_OPTIONS.filter((option) => option.id !== "inbox");
+  // Letters belong to the card that is sent. An older card is answered by id.
+  return options.map((option, index) => ({
+    ...option,
+    letter: String.fromCharCode("A".charCodeAt(0) + index),
+  }));
 }
 
 async function post(

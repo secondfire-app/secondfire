@@ -93,29 +93,55 @@ describe("promptFocus", () => {
     return { deps, actor, run };
   }
 
-  function postedChoiceIds(): string[] {
+  function postedChoices(): { id: string; letter: string }[] {
     const choice = posted
       .flatMap((message) => message.blocks)
       .find((block) => (block as { kind: string }).kind === "choice") as
-      | { options: { id: string }[] }
+      | { options: { id: string; letter: string }[] }
       | undefined;
-    return choice?.options.map((option) => option.id) ?? [];
+    return choice?.options.map((option) => ({ id: option.id, letter: option.letter })) ?? [];
   }
 
   it("posts the fixed focus card when the bot has no creation intro", async () => {
     const { deps, actor } = focusFixture();
     await promptFocus(deps, actor, "bot");
-    expect(postedChoiceIds()).toEqual(["day", "inbox", "research", "everything"]);
+    expect(postedChoices()).toEqual([
+      { id: "day", letter: "A" },
+      { id: "inbox", letter: "B" },
+      { id: "research", letter: "C" },
+      { id: "everything", letter: "D" },
+    ]);
     expect(deps.prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), budget);
   });
 
-  it("omits inbox when mail is turned off", async () => {
+  it("omits inbox when mail is turned off and letters stay consecutive", async () => {
     vi.stubEnv("KOALA_PILOT", "1");
     vi.stubEnv("KOALA_DISABLED_WORKSPACE_APPS", "mail,calendar,collections");
     try {
       const { deps, actor } = focusFixture();
       await promptFocus(deps, actor, "bot");
-      expect(postedChoiceIds()).toEqual(["day", "research", "everything"]);
+      expect(postedChoices()).toEqual([
+        { id: "day", letter: "A" },
+        { id: "research", letter: "B" },
+        { id: "everything", letter: "C" },
+      ]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("still answers an older card that offered inbox", async () => {
+    vi.stubEnv("KOALA_PILOT", "1");
+    vi.stubEnv("KOALA_DISABLED_WORKSPACE_APPS", "mail");
+    try {
+      const { deps, actor } = fixture([]);
+      await chooseFocus(deps, actor, "bot", "inbox");
+      expect(posted[0]?.blocks).toEqual([
+        expect.objectContaining({
+          kind: "text",
+          text: expect.stringContaining("Email and calendar"),
+        }),
+      ]);
     } finally {
       vi.unstubAllEnvs();
     }
