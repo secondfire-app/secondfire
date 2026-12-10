@@ -1,10 +1,14 @@
 import type { AgentRunRequest, SemanticMemoryProvider } from "@rakazo/adapter-kit";
-import { modelRoleConnectionId } from "@rakazo/contracts";
-import { runAsSystem } from "@rakazo/db";
+import { appliedModelRole, runAsSystem } from "@rakazo/db";
 import { gatewayRouteLocation } from "@rakazo/koala-pilot/runtime";
 import type { ModelLocation } from "../../models/koala-model-location.js";
 import { selectedOrganizationModelConnection } from "../../models/model-roles.js";
 import { parseModelSecret } from "../../models/model-secret.js";
+import {
+  memoryTurnLocation,
+  organizationMemoryAgentLocation,
+  reservedMemoryRecallEnabled,
+} from "../../providers/memory/arkbrain/arkbrain-location.js";
 import type { RunHold } from "../lifecycle/run-attempt.js";
 import { resolvedModelRunFields } from "../turn/run-model.js";
 import type { StartedTurnModel } from "./run-assembly-capabilities.js";
@@ -56,33 +60,21 @@ async function prepareOrganizationMemoryTurn(
     );
     if (!row) return "external";
     const secret = parseModelSecret(await deps.secretStore.load(row.ciphertext, row.secretId));
-    return secret && "modelLocation" in secret ? (secret.modelLocation ?? "external") : "external";
+    return secret.kind === "openai_compatible" ? (secret.modelLocation ?? "external") : "external";
   }
 
-  let modelLocation: ModelLocation = "external";
-  try {
-    const main =
-      "modelLocation" in model.resolved
-        ? (model.resolved.modelLocation ?? "external")
-        : await location(mainRunModel.provider, mainRunModel.id, mainRunModel.connectionId);
-    const backups = await Promise.all(
-      fallbacks.fallbackModels.map((fallback) =>
-        location(fallback.provider, fallback.modelId, modelRoleConnectionId(fallback)),
-      ),
-    );
-    const computer = saved.pinnedTurnModels?.computer;
-    const computerLocation = computer
-      ? await location(computer.provider, computer.id, computer.connectionId)
-      : main;
-    if (
-      !saved.storedTurnCheckpoint &&
-      backups.every((backup) => backup === main) &&
-      computerLocation === main
-    )
-      modelLocation = main;
-  } catch {
-    // An unreadable declaration cannot grant access to more sensitive memory.
-  }
+  let modelLocation = organizationMemoryAgentLocation(
+    reservedMemoryRecallEnabled
+      ? await memoryTurnLocation({
+          main: () => location(mainRunModel.provider, mainRunModel.id, mainRunModel.connectionId),
+          pinnedComputer: saved.pinnedTurnModels?.computer,
+          backups: fallbacks.fallbackModels,
+          computer: () => appliedModelRole(deps.prisma, run, "computer"),
+          location,
+          resumed: Boolean(saved.storedTurnCheckpoint),
+        })
+      : "external",
+  );
 
   const [blocks] = await runAsSystem(
     "read memory level blocks for the current model",

@@ -24,7 +24,7 @@ import {
 } from "./organization-memory.js";
 
 type Actor = { spaceId: string; userId: string };
-export type OrganizationMemoryAction =
+type OrganizationMemoryAction =
   | { action: "connect"; baseUrl: string; key: string }
   | { action: "disable" | "enable" | "rotate" };
 
@@ -142,6 +142,11 @@ export async function changeOrganizationMemory(
         `;
         if (current && secretId !== current.secret_id)
           await tx.secret.delete({ where: { id: current.secret_id } });
+        await tx.$executeRaw`
+          UPDATE koala_organization_memory_links l SET pending_sync = true, access_revision = c.revision
+          FROM koala_organization_memory_connections c
+          WHERE c.organization_id = ${org} AND l.organization_id = c.organization_id AND l.kind = 'membership'
+        `;
         await tx.$queryRaw`SELECT 1 AS queued FROM koala_queue_memory_sync(${org}, 30)`;
       });
       // Queueing is transactional. The listener starts the immediate attempt after the lease is released.

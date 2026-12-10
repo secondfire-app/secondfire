@@ -116,6 +116,40 @@ it.skipIf(!enabled || !url || !keyFile)(
       await expect(provider.recall(search, { ...context, spaceId: desk })).resolves.toMatchObject({
         ok: false,
       });
+      const deskProvider = (await resolve.resolve(desk))!.provider;
+      const guestContext = { ...context, spaceId: desk, userId: ivo };
+      const agentLinks = () =>
+        directory(
+          () => prisma.$queryRaw<
+            {
+              space_id: string;
+              user_id: string;
+              kind: string;
+              remote_id: string;
+              secret_id: string;
+            }[]
+          >`
+            SELECT space_id, user_id, kind, remote_id, secret_id
+            FROM koala_organization_memory_links WHERE organization_id = ${org} AND secret_id IS NOT NULL
+            ORDER BY space_id, user_id, kind
+          `,
+        );
+      const originalAgents = await agentLinks();
+      expect(originalAgents).toHaveLength(5);
+      expect(originalAgents.every((agent) => agent.kind.endsWith(":external"))).toBe(true);
+      await expect(
+        directory(
+          () => prisma.$queryRaw`
+        SELECT DISTINCT applied_state->>'model_location' AS location,
+          (applied_state->>'max_sensitivity')::int AS clearance
+        FROM koala_organization_memory_links
+        WHERE organization_id = ${org} AND secret_id IS NOT NULL
+      `,
+        ),
+      ).resolves.toEqual([{ location: "external", clearance: 2 }]);
+      await expect(
+        provider.recall(search, { ...context, modelLocation: "local" }),
+      ).resolves.toMatchObject({ ok: true });
       const adminSearch = await fetch(`${url}/v1/search`, {
         method: "POST",
         headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
@@ -141,13 +175,75 @@ it.skipIf(!enabled || !url || !keyFile)(
       ).rejects.toThrow("rollback");
       await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: true });
 
-      await runAsTenant(
-        owner,
-        () =>
-          prisma.$executeRaw`INSERT INTO koala_model_level_blocks (space_id, level) VALUES (${office}, 'privato')`,
-      );
+      const realFetch = globalThis.fetch;
+      vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+        const response = await realFetch(input, init);
+        if (String(input).endsWith("/v1/search")) {
+          // Commit a change in the other space before Koala rechecks the search it just sent.
+          await runAsTenant(
+            owner,
+            () => prisma.$executeRaw`
+            INSERT INTO koala_model_level_blocks (space_id, level) VALUES (${office}, 'privato')
+          `,
+          );
+        }
+        return response;
+      });
+      try {
+        await expect(deskProvider.recall(search, guestContext)).resolves.toMatchObject({
+          ok: true,
+        });
+      } finally {
+        vi.unstubAllGlobals();
+      }
       await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: false });
-      await syncOrganizationMemory(deps, org);
+      await expect(deskProvider.recall(search, guestContext)).resolves.toMatchObject({ ok: true });
+      // Arkbrain is real. Only the next PATCH response is simulated to exercise rate limiting.
+      let patches = 0;
+      vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method !== "PATCH") return realFetch(input, init);
+        if (++patches === 1)
+          return Promise.resolve(
+            new Response(null, {
+              status: 429,
+              headers: { "Retry-After": "45" },
+            }),
+          );
+        return realFetch(input, init);
+      });
+      try {
+        await syncOrganizationMemory(deps, org);
+        await syncOrganizationMemory(deps, org);
+        expect(patches).toBe(1);
+        await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: false });
+        const [backoff] = await directory(
+          () => prisma.$queryRaw<{ delayed: boolean }[]>`
+            SELECT j.run_at = c.retry_after AND j.run_at > now() + interval '40 seconds' AS delayed
+            FROM graphile_worker.jobs j JOIN koala_organization_memory_connections c
+              ON j.key = 'org-memory-sync:' || c.organization_id
+            WHERE c.organization_id = ${org}
+          `,
+        );
+        expect(backoff?.delayed).toBe(true);
+        await directory(
+          () => prisma.$executeRaw`
+          UPDATE koala_organization_memory_connections SET retry_after = now() WHERE organization_id = ${org}
+        `,
+        );
+        await syncOrganizationMemory(deps, org);
+        expect(patches).toBe(5);
+        // A second level block does not change the grant ceiling once the first exists.
+        await runAsTenant(
+          owner,
+          () => prisma.$executeRaw`
+          INSERT INTO koala_model_level_blocks (space_id, level) VALUES (${office}, 'riservato')
+        `,
+        );
+        await syncOrganizationMemory(deps, org);
+        expect(patches).toBe(5);
+      } finally {
+        vi.unstubAllGlobals();
+      }
       await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: true });
 
       await directory(() =>
@@ -160,11 +256,15 @@ it.skipIf(!enabled || !url || !keyFile)(
       );
       await syncOrganizationMemory(deps, org);
       await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: true });
+      expect(await agentLinks()).toEqual(originalAgents);
 
       await directory(() =>
         prisma.user.update({ where: { id: ada }, data: { deactivatedAt: new Date() } }),
       );
       await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: false });
+      await expect(provider.recall(search, { ...context, userId: nora })).resolves.toMatchObject({
+        ok: true,
+      });
       await syncOrganizationMemory(deps, org);
       await directory(() =>
         prisma.user.update({ where: { id: ada }, data: { deactivatedAt: null } }),
@@ -172,6 +272,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       await syncOrganizationMemory(deps, org);
       await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: true });
 
+      expect(await agentLinks()).toEqual(originalAgents);
       vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "false");
       await runAsTenant(
         owner,
@@ -184,10 +285,20 @@ it.skipIf(!enabled || !url || !keyFile)(
       vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "true");
       await startOrganizationMemorySync(deps, realtime);
       await expect
-        .poll(() => provider.recall(search, { ...context, modelLocation: "local" }), {
-          timeout: 10_000,
-        })
-        .toMatchObject({ ok: true });
+        .poll(
+          () =>
+            directory(
+              () => prisma.$queryRaw`
+          SELECT 1 FROM koala_organization_memory_connections
+          WHERE organization_id = ${org} AND revision = synced_revision
+        `,
+            ),
+          { timeout: 10_000 },
+        )
+        .toHaveLength(1);
+      await expect(
+        provider.recall(search, { ...context, modelLocation: "local" }),
+      ).resolves.toMatchObject({ ok: false });
       await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: false });
       await runAsTenant(
         owner,

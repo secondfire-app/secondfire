@@ -12,7 +12,10 @@ import {
 export type ArkbrainEndpoint = { base_url: string; settings: { endpointTrust?: string } };
 
 export class ArkbrainRequestError extends Error {
-  constructor(readonly status?: number) {
+  constructor(
+    readonly status?: number,
+    readonly retryAfterMs?: number,
+  ) {
     super(status === undefined ? "Arkbrain is unavailable" : `Arkbrain returned HTTP ${status}`);
   }
 }
@@ -61,7 +64,11 @@ export async function arkbrainClient(
       readJson: true,
       fetch: (url, init) => fetchLocalService({ baseUrl, ...pin }, url, init),
     });
-    if (!result.ok) throw new ArkbrainRequestError(result.status);
+    if (!result.ok)
+      throw new ArkbrainRequestError(
+        result.status,
+        result.status === undefined ? undefined : result.retryAfterMs,
+      );
     const parsed = schema.safeParse(result.data);
     if (!parsed.success) throw new ArkbrainRequestError();
     return parsed.data;

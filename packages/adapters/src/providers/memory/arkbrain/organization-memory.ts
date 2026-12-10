@@ -5,7 +5,7 @@ import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import type { EffectiveMemoryProvider } from "../../../memory/memory-provider-factory.js";
 import type { ArkbrainEndpoint } from "./arkbrain-client.js";
 
-export type MemoryCredentials = Pick<SecretStore, "put" | "load">;
+type MemoryCredentials = Pick<SecretStore, "put" | "load">;
 export type MemoryDependencies = { prisma: PrismaClient; secrets: MemoryCredentials };
 export type MemoryDatabase = Prisma.TransactionClient;
 export type MemoryRole = "manager" | "member" | "guest";
@@ -17,6 +17,7 @@ export type MemoryConnection = ArkbrainEndpoint & {
   tenant_id: string;
   status: "off" | "active" | "migrating" | "migrating_back";
   revision: bigint;
+  retry_after: Date | null;
   synced_revision: bigint;
   secret_id: string;
   settings: ArkbrainEndpoint["settings"] & { enclave_allowed?: boolean };

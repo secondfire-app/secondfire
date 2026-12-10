@@ -7,7 +7,7 @@ export const arkbrainGroup = z.object({ id: z.uuid(), scope_id: z.uuid(), space_
 export const arkbrainPerson = z.object({ id: z.uuid(), scope_id: z.uuid() }).merge(arkbrainKey);
 export const arkbrainAgent = z.object({ id: z.uuid() }).merge(arkbrainKey);
 export const arkbrainUpdated = z.object({});
-export const arkbrainDeleted = z.object({ deleted: z.literal(true) });
+const arkbrainDeleted = z.object({ deleted: z.literal(true) });
 
 export async function deleteDirectoryRecord(client: ArkbrainClient, path: string) {
   try {
@@ -25,7 +25,7 @@ export function agentGrants(
 ) {
   return {
     model_location: location,
-    max_sensitivity: blocked && location !== "local" ? 0 : null,
+    max_sensitivity: blocked && location !== "local" ? 0 : location === "external" ? 2 : null,
     read_scope_ids: personScope ? [personScope, groupScope] : [groupScope],
     propose_scope_ids: personScope ? [groupScope] : [],
     write_scope_ids: [personScope ?? groupScope],

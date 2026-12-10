@@ -1,4 +1,4 @@
-// KOALA: memory
+import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import { APP_USAGE_TODAY, disabledBuiltinToolSet } from "@rakazo/contracts";
 import {
@@ -90,11 +90,7 @@ import {
   USER_COMPUTER_SHELL_TOOL,
   userComputerOwner,
 } from "../tools/run-tools-user-computer.js";
-import {
-  modelCreditBillingEnabled,
-  // KOALA: memory
-  runtimeFallbackModel,
-} from "../turn/run-model.js";
+import { modelCreditBillingEnabled, runtimeFallbackModel } from "../turn/run-model.js"; // KOALA: memory
 import { runModelBackups, startRunModel } from "../turn/run-model-start.js";
 import { RECENT_TURN_IMAGE_TURNS } from "../turn/run-turn-images.js";
 import { refreshTakeoverContinuePlan } from "../turn/takeover-resume.js";
@@ -545,7 +541,7 @@ export async function resolveRunCapabilities(
   // Pausing for the takeover saved nothing, so this turn saves the work from before and during it.
   if (hold.takeover.resumeCheckpoint) parts.computer.workspaceCheckpoint.markDirty();
   const { heldForTakeover } = hold.takeover;
-  const mainRunModel = mainTurnModel(parts.saved, parts.model); // KOALA: memory
+  const mainRunModel: AgentRunRequest["model"] = mainTurnModel(parts.saved, parts.model); // KOALA: memory
   // Saved identities win on resume, including when the setting was cleared meanwhile.
   const computerModel =
     pinnedTurnModels?.computer ??

@@ -470,13 +470,13 @@ Whoever uses Koala sees their own brand and can save the theme and the agent app
 
 Internal members use base notes. An organization owner can connect Arkbrain for read-only recall in the scope of each room.
 
-**Activation.** Base notes open from agent settings. The Arkbrain switch and administrator key rotation live in Organization settings under `KOALA_PILOT=1`. The Memory page appears to internal members when linked and shows the connection status. An unsynchronized directory blocks recall. The document store still uses base notes until document migration is available.
+**Activation.** Base notes open from agent settings. The Arkbrain switch and administrator key rotation live in Organization settings under `KOALA_PILOT=1`. The Memory page appears to internal members when linked and shows the connection status. A pending directory update blocks recall for the affected space or member. The document store still uses base notes until document migration is available.
 
-**Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory` `20270130170000_koala_erasure_receipt_space_name` and `20270130190000_koala_organization_memory`.
+**Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory`, `20270130170000_koala_erasure_receipt_space_name`, `20270130190000_koala_organization_memory` and `20270130200000_koala_memory_sync_state`.
 
 **Tests.** `pnpm exec vitest run packages/db/src/spaces/space-memory-copy.test.ts packages/koala-pilot/src/runtime.test.ts apps/web/src/pages/settings/memory-document-label.test.ts apps/mobile/components/koala/workspace.test.tsx`. The [PostgreSQL product tests](#tests--product-tests) check base memory, guest filters and deletion on the way out.
 
-**Decision.** Wiki `decisioni.md`, 9 December 2026, "Koala Team memory: base like upstream, Arkbrain as external memory". The organization directory and read-only provider follow Arkbrain release 1a. Agent scope, role, model location and space level blocks determine what it can recall.
+**Decision.** Wiki `decisioni.md`, 9 December 2026, "Koala Team memory: base like upstream, Arkbrain as external memory". The organization directory and read-only provider follow Arkbrain release 1a. The settings keep the name Arkbrain. All agents use external keys, capped at level 2. Step 4 must mark turns that read level 3 as Reserved before enabling the model-location calculation for recall. Local and enclave declarations require an OpenAI-compatible connection with its own address. Pause and deactivation retain keys and memberships. A paused space also clears its agents' grants because Arkbrain's group pause only protects the shared scope. Membership removal revokes the associated agents. Reconciliation records confirmed permissions and waits out HTTP 429 Retry-After before retrying.
 
 **Arkbrain tests.** `pnpm exec vitest run packages/adapters/src/providers/memory/arkbrain`. See [Local trial database](LOCAL-DATABASE.md) for the application login and set `KOALA_TEST_ARKBRAIN_URL` and `KOALA_TEST_ARKBRAIN_KEY_FILE` for the local integration test.
 
@@ -497,9 +497,11 @@ Internal members use base notes. An organization owner can connect Arkbrain for 
 - `apps/mobile/components/koala/organization-memory.tsx`
 - `apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx`
 - `packages/adapters/src/models/koala-model-location.ts`
+- `packages/adapters/src/models/koala-organization-model-location.ts`
 - `packages/adapters/src/providers/memory/arkbrain/`
 - `packages/adapters/src/runs/assembly/koala-memory-turn.ts`
 - `packages/koala-pilot/migrations/20270130190000_koala_organization_memory/migration.sql`
+- `packages/koala-pilot/migrations/20270130200000_koala_memory_sync_state/migration.sql`
 
 ### Upstream hooks
 
@@ -533,7 +535,6 @@ Internal members use base notes. An organization owner can connect Arkbrain for 
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Carries room and model information into recall.
 - `packages/adapters/src/runs/assembly/run-assembly.ts` — Verifies model selection and fallbacks before linked memory loads.
 - `packages/adapters/src/runs/assembly/run-model-fallbacks.ts` — Allows fallback loading before capabilities are finalized.
-- `packages/adapters/src/runs/turn/run-model.ts` — Carries organization model location from the selected credential.
 - `packages/adapters/src/runs/wakeups/background-job-handlers.ts` — Retries directory synchronization.
 - `packages/adapters/src/runs/wakeups/wakeup-graphile-host.test-support.ts` — Provides the new handler in the test fixture.
 - `packages/adapters/src/runs/wakeups/wakeup.postgres.test.ts` — Provides the new handler in the test fixture.

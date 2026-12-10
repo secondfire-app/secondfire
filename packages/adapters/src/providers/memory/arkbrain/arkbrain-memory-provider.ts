@@ -7,6 +7,7 @@ import type {
 import { runAsSystem } from "@rakazo/db";
 import * as z from "zod";
 import { arkbrainClient } from "./arkbrain-client.js";
+import { organizationMemoryAgentLocation } from "./arkbrain-location.js";
 import type { MemoryConnection, MemoryDatabase } from "./organization-memory.js";
 import { loadMemoryCredential, organizationMemoryIdentity } from "./organization-memory.js";
 
@@ -30,11 +31,11 @@ export function createArkbrainMemoryProvider(
 ): SemanticMemoryProvider {
   const org = connection.organization_id;
   async function agentAccess(context: AdapterContext): Promise<AgentAccess | undefined> {
-    const location = context.modelLocation ?? "external";
+    const location = organizationMemoryAgentLocation(context.modelLocation);
     if (context.privateMemberUserId && context.privateMemberUserId !== context.userId) return;
     const room = context.privateMemberUserId ? "private" : "shared";
     const [access] = await db.$queryRaw<AgentAccess[]>`
-      SELECT a.secret_id, CASE WHEN ${room} = 'private' THEN p.scope_id ELSE g.scope_id END AS scope_id, c.revision
+      SELECT a.secret_id, CASE WHEN ${room} = 'private' THEN p.scope_id ELSE g.scope_id END AS scope_id, m.access_revision AS revision
       FROM koala_organization_memory_connections c
       JOIN spaces s ON s."organizationId" = c.organization_id AND s.id = ${context.spaceId}
       JOIN koala_organization_memory_links m ON m.organization_id = c.organization_id
@@ -46,7 +47,7 @@ export function createArkbrainMemoryProvider(
       JOIN koala_organization_memory_links p ON p.organization_id = m.organization_id
         AND p.space_id = '' AND p.user_id = m.user_id AND p.kind = 'person'
       WHERE c.organization_id = ${org} AND c.tenant_id = ${connection.tenant_id}::uuid
-        AND c.status = 'active' AND c.synced_revision = c.revision
+        AND c.status = 'active'
         AND NOT m.pending_sync AND m.synced_role = koala_memory_role(s.id, m.user_id)
         AND a.secret_id IS NOT NULL AND (${location} = 'local' OR NOT EXISTS (
           SELECT 1 FROM koala_model_level_blocks b WHERE b.space_id = s.id AND b.level = 'pubblico'

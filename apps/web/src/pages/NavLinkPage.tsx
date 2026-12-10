@@ -22,10 +22,10 @@ import { KoalaConnectedMemory } from "./settings/KoalaOrganizationMemorySettings
 import { watchJohnny } from "./shell/chat/watch-johnny";
 
 const PilotPage = lazy(() => import("@rakazo/koala-pilot-guide/pages"));
-// KOALA: memory
 const Officina = lazy(() => import("@rakazo/koala-pilot-guide/officina"));
 
 function watchSpace(kind: "memory" | "koalaWorkspace", spaceId: string, refresh: () => void) {
+  // KOALA: memory
   const space = createSpaceRpc(spaceId);
   return followStream(
     (signal) => space.notifications.subscribe(undefined, { signal }),
@@ -36,9 +36,8 @@ function watchSpace(kind: "memory" | "koalaWorkspace", spaceId: string, refresh:
   );
 }
 
-// KOALA: memory
 const watchWorkspace = (spaceId: string, refresh: () => void) =>
-  watchSpace("koalaWorkspace", spaceId, refresh);
+  watchSpace("koalaWorkspace", spaceId, refresh); // KOALA: memory
 
 export function NavLinkPage() {
   const { t } = useLingui();

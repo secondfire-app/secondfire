@@ -30,8 +30,8 @@ export interface BackgroundJobPayloads {
    */
   "phone_call.recover": { callId: string };
   "history.compact": { threadId: string; userId?: string };
-  /** Retry a failed post-clear purge without relying on deleted thread/run rows. */
   "koala.memory.sync": { organizationId: string }; // KOALA: memory
+  /** Retry a failed post-clear purge without relying on deleted thread/run rows. */
   "memory.purge-history": {
     spaceId: string;
     userId: string;

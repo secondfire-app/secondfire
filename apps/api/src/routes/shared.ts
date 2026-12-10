@@ -76,10 +76,9 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     meetingsEnabled,
     inboundOrigin: deps.env.publishedInboundOrigin,
     phoneCallsEnabled: deps.env.phoneCallsEnabled === true,
-    navLinks:
-      pilotNavLinks(deps.env.navLinks, {
-        koalaMemory: await organizationMemoryVisible(deps.prisma, actor),
-      }) ?? [], // KOALA: memory
+    navLinks: (await organizationMemoryVisible(deps.prisma, actor)) // KOALA: memory
+      ? (pilotNavLinks(deps.env.navLinks, { koalaMemory: true }) ?? [])
+      : (deps.env.navLinks ?? []),
     maxUploadSizeBytes: attachmentMaxBytes(deps.env),
     maxAttachmentsPerMessage: attachmentMaxCount(deps.env),
     userId: actor.userId,

@@ -72,13 +72,17 @@ export function pilotNavLinks<T extends { id: string }>(
   options?: { koalaMemory?: boolean },
 ) {
   if (!pilotEnabled()) return links;
+  const showWorkshop = johnnyEnabled();
   const activePilotLinks = options?.koalaMemory ? [...pilotLinks, koalaMemoryLink] : pilotLinks;
   return [
-    ...(johnnyEnabled()
+    ...(showWorkshop
       ? [{ id: "koala-officina", label: "Officina", path: "/ext/koala-officina/", trusted: false }]
       : []),
     ...(links ?? []).filter(
-      ({ id }) => id !== koalaMemoryLink.id && !pilotLinks.some((link) => link.id === id),
+      ({ id }) =>
+        !(showWorkshop && id === "koala-officina") &&
+        id !== koalaMemoryLink.id &&
+        !pilotLinks.some((link) => link.id === id),
     ),
     ...activePilotLinks,
   ];

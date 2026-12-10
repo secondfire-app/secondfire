@@ -1,10 +1,11 @@
+import { isDeepStrictEqual } from "node:util";
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import type { HeldLease } from "@rakazo/db";
 import { assertLeaseHeld, LeaseHeldError, runAsSystem, withLease } from "@rakazo/db";
 import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { getLogger } from "@rakazo/logging";
 import * as z from "zod";
-import { arkbrainClient } from "./arkbrain-client.js";
+import { ArkbrainRequestError, arkbrainClient } from "./arkbrain-client.js";
 import {
   agentGrants,
   arkbrainAgent,
@@ -13,6 +14,10 @@ import {
   arkbrainUpdated,
   deleteDirectoryRecord,
 } from "./arkbrain-directory.js";
+import {
+  organizationMemoryAgentLocation,
+  reservedMemoryRecallEnabled,
+} from "./arkbrain-location.js";
 import type {
   MemoryConnection,
   MemoryDependencies,
@@ -36,12 +41,15 @@ type DirectoryLink = {
   remote_space_id: string | null;
   secret_id: string | null;
   synced_role: MemoryRole | null;
+  applied_state: unknown;
 };
 type DirectorySpace = { id: string; paused: boolean; blocked: boolean };
 type DirectoryPerson = { id: string; active: boolean; guest: boolean };
 type DirectoryMember = { space_id: string; user_id: string; role: MemoryRole | null };
 
-const locations: readonly ModelLocation[] = ["external", "local", "enclave"];
+const locations: readonly ModelLocation[] = reservedMemoryRecallEnabled
+  ? ["external", "local", "enclave"]
+  : [organizationMemoryAgentLocation()];
 const job = z.object({ organizationId: z.string().min(1) });
 const admin = "/v1/admin";
 
@@ -65,7 +73,11 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
     prisma.$queryRaw<DirectoryMember[]>`
       SELECT m."spaceId" AS space_id, m."userId" AS user_id,
         koala_memory_role(m."spaceId", m."userId") AS role
-      FROM space_members m WHERE m."organizationId" = ${org}
+      FROM space_members m
+      JOIN spaces s ON s.id = m."spaceId" AND s."organizationId" = m."organizationId"
+      JOIN member o ON o."organizationId" = m."organizationId" AND o."userId" = m."userId"
+      WHERE m."organizationId" = ${org} AND s."deletingAt" IS NULL
+        AND (o.role <> 'guest' OR NOT s."isDefault")
     `,
     prisma.$queryRaw<DirectoryLink[]>`
       SELECT * FROM koala_organization_memory_links WHERE organization_id = ${org}
@@ -77,6 +89,13 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
     links.map((link) => [linkKey(link.space_id, link.user_id, link.kind), link]),
   );
   const kept = new Set<string>();
+  const membersBySpace = new Map<string, DirectoryMember[]>();
+  for (const member of members) {
+    const spaceMembers = membersBySpace.get(member.space_id);
+    if (spaceMembers) spaceMembers.push(member);
+    else membersBySpace.set(member.space_id, [member]);
+  }
+  const inactivePeople = new Set(people.filter(({ active }) => !active).map(({ id }) => id));
   const get = (space: string, user: string, kind: string) =>
     directory.get(linkKey(space, user, kind));
 
@@ -84,7 +103,16 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
     input: Pick<DirectoryLink, "space_id" | "user_id" | "kind"> & Partial<DirectoryLink>,
     credential?: string,
   ) {
-    const { space_id, user_id, kind, remote_id, scope_id, remote_space_id, synced_role } = input;
+    const {
+      space_id,
+      user_id,
+      kind,
+      remote_id,
+      scope_id,
+      remote_space_id,
+      synced_role,
+      applied_state,
+    } = input;
     const link = await prisma.$transaction(async (tx) => {
       await assertLeaseHeld(tx, lease);
       const secretId = credential
@@ -99,11 +127,11 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
         : undefined;
       const [row] = await tx.$queryRaw<DirectoryLink[]>`
         INSERT INTO koala_organization_memory_links
-          (organization_id, space_id, user_id, kind, remote_id, scope_id, remote_space_id, secret_id, synced_role)
+          (organization_id, space_id, user_id, kind, remote_id, scope_id, remote_space_id, secret_id, synced_role, applied_state)
         VALUES (${org}, ${space_id}, ${user_id}, ${kind}, ${remote_id ?? null}::uuid,
-          ${scope_id ?? null}::uuid, ${remote_space_id ?? null}::uuid, ${secretId ?? null}, ${synced_role ?? null})
+          ${scope_id ?? null}::uuid, ${remote_space_id ?? null}::uuid, ${secretId ?? null}, ${synced_role ?? null}, ${JSON.stringify(applied_state ?? null)}::jsonb)
         ON CONFLICT (organization_id, space_id, user_id, kind) DO UPDATE SET
-          synced_role = excluded.synced_role, pending_sync = true
+          synced_role = excluded.synced_role, applied_state = excluded.applied_state, pending_sync = true
         RETURNING *
       `;
       if (!row) throw new Error("Missing Arkbrain directory link");
@@ -113,12 +141,31 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
     return link;
   }
 
+  async function rememberPatch(link: DirectoryLink, state: object | null) {
+    await prisma.$transaction(async (tx) => {
+      await assertLeaseHeld(tx, lease);
+      await tx.$executeRaw`UPDATE koala_organization_memory_links
+        SET applied_state = ${JSON.stringify(state)}::jsonb
+        WHERE organization_id = ${org} AND space_id = ${link.space_id}
+          AND user_id = ${link.user_id} AND kind = ${link.kind}`;
+    });
+    link.applied_state = state;
+  }
+
+  async function patch(link: DirectoryLink, collection: string, state: object) {
+    if (isDeepStrictEqual(link.applied_state, state)) return;
+    // A lost response can leave the remote state changed, even if Koala later reverts its change.
+    if (link.applied_state != null) await rememberPatch(link, null);
+    await client("PATCH", `${admin}/${collection}/${link.remote_id}`, arkbrainUpdated, state);
+    await rememberPatch(link, state);
+  }
+
   for (const person of people) {
     const { id, active, guest } = person;
     const previous = get("", id, "person");
     const state = { active, clearance: guest ? 0 : 3 };
     if (previous?.remote_id) {
-      await client("PATCH", `${admin}/people/${previous.remote_id}`, arkbrainUpdated, state);
+      await patch(previous, "people", state);
     } else {
       const row = await client("POST", `${admin}/people`, arkbrainPerson, { label: id, ...state });
       await save({
@@ -127,6 +174,7 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
         kind: "person",
         remote_id: row.id,
         scope_id: row.scope_id,
+        applied_state: state,
       });
     }
     kept.add(linkKey("", id, "person"));
@@ -149,27 +197,35 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
               remote_id: row.id,
               scope_id: row.scope_id,
               remote_space_id: row.space_id,
+              applied_state: { paused: true },
             });
           })();
     kept.add(linkKey(space.id, "", "group"));
-    if (space.paused) {
-      await client("PATCH", `${admin}/groups/${group.remote_id}`, arkbrainUpdated, {
-        paused: true,
-      });
-    }
-    for (const member of members) {
-      if (member.space_id !== space.id) continue;
-      const { user_id, role } = member;
+    if (space.paused) await patch(group, "groups", { paused: true });
+    for (const member of membersBySpace.get(space.id) ?? []) {
+      const { user_id } = member;
       const person = get("", user_id, "person");
       if (!person?.remote_id || !person.scope_id || !group.scope_id) continue;
+      const previousMembership = get(space.id, user_id, "membership");
+      const suspended = space.paused || inactivePeople.has(user_id);
+      const role = member.role ?? (suspended ? previousMembership?.synced_role : null);
       if (!role) continue;
-      await client(
-        "PUT",
-        `${admin}/groups/${group.remote_id}/members/${person.remote_id}`,
-        arkbrainUpdated,
-        { role },
-      );
-      await save({ space_id: space.id, user_id, kind: "membership", synced_role: role });
+      const membershipState = { role };
+      if (
+        previousMembership?.synced_role !== role ||
+        !isDeepStrictEqual(previousMembership?.applied_state, membershipState)
+      ) {
+        const membership = { space_id: space.id, user_id, kind: "membership" };
+        if (previousMembership?.applied_state != null)
+          await rememberPatch(previousMembership, null);
+        await client(
+          "PUT",
+          `${admin}/groups/${group.remote_id}/members/${person.remote_id}`,
+          arkbrainUpdated,
+          membershipState,
+        );
+        await save({ ...membership, synced_role: role, applied_state: membershipState });
+      }
       kept.add(linkKey(space.id, user_id, "membership"));
       for (const location of locations) {
         if (location === "enclave" && !connection.settings.enclave_allowed) continue;
@@ -181,6 +237,12 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
             group.scope_id,
             room === "private" ? person.scope_id : undefined,
           );
+          // Pausing a group blocks its shared scope. Its agents can otherwise still read private memory.
+          if (space.paused) {
+            grants.read_scope_ids = [];
+            grants.propose_scope_ids = [];
+            grants.write_scope_ids = [];
+          }
           let agent = get(space.id, user_id, kind);
           if (!agent?.remote_id) {
             // An unrecorded create response can leave a remote agent behind. With no grants it
@@ -190,7 +252,7 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
             });
             agent = await save({ space_id: space.id, user_id, kind, remote_id: row.id }, row.key);
           }
-          await client("PATCH", `${admin}/agents/${agent.remote_id}`, arkbrainUpdated, grants);
+          await patch(agent, "agents", grants);
           kept.add(linkKey(space.id, user_id, kind));
         }
       }
@@ -223,21 +285,15 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
     if (link.kind === "group")
       await deleteDirectoryRecord(client, `${admin}/groups/${link.remote_id}`);
     if (link.kind === "person") {
-      await client("PATCH", `${admin}/people/${link.remote_id}`, arkbrainUpdated, {
-        active: false,
-      });
+      await patch(link, "people", { active: false, clearance: 0 });
       continue;
     }
     await prisma.$executeRaw`DELETE FROM koala_organization_memory_links
       WHERE organization_id = ${org} AND space_id = ${link.space_id} AND user_id = ${link.user_id} AND kind = ${link.kind}`;
   }
   for (const space of spaces.filter(({ paused }) => !paused)) {
-    await client(
-      "PATCH",
-      `${admin}/groups/${get(space.id, "", "group")?.remote_id}`,
-      arkbrainUpdated,
-      { paused: false },
-    );
+    const group = get(space.id, "", "group");
+    if (group) await patch(group, "groups", { paused: false });
   }
 }
 
@@ -253,11 +309,27 @@ export async function syncOrganizationMemory(deps: MemoryDependencies, organizat
           const connection = await readMemoryConnection(deps.prisma, organizationId);
           if (connection?.status !== "active" || connection.revision === connection.synced_revision)
             return;
-          await reconcile(deps, connection, lease);
+          if (connection.retry_after && connection.retry_after.getTime() > Date.now()) return;
+          try {
+            await reconcile(deps, connection, lease);
+          } catch (error) {
+            if (!(error instanceof ArkbrainRequestError) || !error.retryAfterMs) throw error;
+            const delaySeconds = error.retryAfterMs / 1000;
+            await deps.prisma.$transaction(async (tx) => {
+              await assertLeaseHeld(tx, lease);
+              await tx.$executeRaw`
+                UPDATE koala_organization_memory_connections
+                SET retry_after = statement_timestamp() + make_interval(secs => ${delaySeconds})
+                WHERE organization_id = ${organizationId}
+              `;
+              await tx.$queryRaw`SELECT 1 AS queued FROM koala_queue_memory_sync(${organizationId}, 0)`;
+            });
+            return;
+          }
           const settled = await deps.prisma.$transaction(async (tx) => {
             await assertLeaseHeld(tx, lease);
             const n = await tx.$executeRaw`
-            UPDATE koala_organization_memory_connections SET synced_revision = revision
+            UPDATE koala_organization_memory_connections SET synced_revision = revision, retry_after = NULL
             WHERE organization_id = ${organizationId} AND status = 'active' AND revision = ${connection.revision}
           `;
             if (!n) return false;

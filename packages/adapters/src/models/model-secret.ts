@@ -82,7 +82,6 @@ export type StoredModelSecret =
       projectId?: string;
       region?: string;
       zeroDataRetention?: true;
-      modelLocation?: ModelLocation; // KOALA: memory
     } & StoredModelLimits &
       StoredModelSettings)
   | ({ kind: "oauth"; reconnectRequired: true; maxTokens?: number } & StoredModelSettings)
@@ -225,7 +224,6 @@ export function parseModelSecret(plaintext: string): StoredModelSecret {
     return {
       kind: "api_key",
       key: parsed.key,
-      ...modelLocationField(parsed.modelLocation), // KOALA: memory
       ...(parsed.zeroDataRetention === true ? { zeroDataRetention: true as const } : {}),
       ...(maxTokens !== undefined ? { maxTokens } : {}),
       ...(accountId ? { accountId } : {}),
@@ -335,7 +333,6 @@ export function serializeModelSecret(secret: StoredModelSecret): string {
     secret.projectId === undefined &&
     secret.region === undefined &&
     secret.zeroDataRetention === undefined &&
-    secret.modelLocation === undefined && // KOALA: memory
     secret.contextWindow === undefined &&
     secret.cacheCapabilities === undefined &&
     !models.models
@@ -345,7 +342,6 @@ export function serializeModelSecret(secret: StoredModelSecret): string {
   return JSON.stringify({
     kind: "api_key",
     key: secret.key,
-    ...modelLocationField(secret.modelLocation), // KOALA: memory
     ...(secret.maxTokens !== undefined ? { maxTokens: secret.maxTokens } : {}),
     ...(secret.accountId ? { accountId: secret.accountId } : {}),
     ...(secret.gatewayId ? { gatewayId: secret.gatewayId } : {}),
