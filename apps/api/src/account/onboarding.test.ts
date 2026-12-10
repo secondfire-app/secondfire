@@ -93,13 +93,32 @@ describe("promptFocus", () => {
     return { deps, actor, run };
   }
 
+  function postedChoiceIds(): string[] {
+    const choice = posted
+      .flatMap((message) => message.blocks)
+      .find((block) => (block as { kind: string }).kind === "choice") as
+      | { options: { id: string }[] }
+      | undefined;
+    return choice?.options.map((option) => option.id) ?? [];
+  }
+
   it("posts the fixed focus card when the bot has no creation intro", async () => {
     const { deps, actor } = focusFixture();
     await promptFocus(deps, actor, "bot");
-    expect(posted.flatMap((message) => message.blocks)).toContainEqual(
-      expect.objectContaining({ kind: "choice" }),
-    );
+    expect(postedChoiceIds()).toEqual(["day", "inbox", "research", "everything"]);
     expect(deps.prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), budget);
+  });
+
+  it("omits inbox when mail is turned off", async () => {
+    vi.stubEnv("KOALA_PILOT", "1");
+    vi.stubEnv("KOALA_DISABLED_WORKSPACE_APPS", "mail,calendar,collections");
+    try {
+      const { deps, actor } = focusFixture();
+      await promptFocus(deps, actor, "bot");
+      expect(postedChoiceIds()).toEqual(["day", "research", "everything"]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("leaves the question to a bot whose creation intro is queued or running", async () => {

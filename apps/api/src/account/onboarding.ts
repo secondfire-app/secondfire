@@ -18,6 +18,7 @@ import {
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
+import { pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
 import { bestEffort } from "@rakazo/logging";
 import { requireBotThread } from "../bots/bot-thread.js";
 import { appConnectedPrompt } from "../bots/hidden-turns.prompt.js";
@@ -74,6 +75,11 @@ const FOCUS_OPTIONS: FocusOption[] = [
     apps: ["slack", "gmail", "googlecalendar"],
   },
 ];
+
+function focusOptionsForPrompt(): FocusOption[] {
+  if (pilotWorkspaceAppEnabled("mail")) return FOCUS_OPTIONS;
+  return FOCUS_OPTIONS.filter((option) => option.id !== "inbox");
+}
 
 async function post(
   deps: OnboardingDeps,
@@ -171,7 +177,7 @@ export async function promptFocus(
     {
       kind: "choice",
       question: "What do you want me on first?",
-      options: FOCUS_OPTIONS.map(({ id, letter, label }) => ({ id, letter, label })),
+      options: focusOptionsForPrompt().map(({ id, letter, label }) => ({ id, letter, label })),
     },
   ];
   // Check + insert + event in one transaction so concurrent promptFocus calls
