@@ -154,6 +154,7 @@
       "translation": "Collega Arkbrain"
     },
     "Connect your own API key in Models or choose Rakazo credits in Billing.": {
+      "message": "Connect your own API key in Models or choose Rakazo credits in Billing.",
       "translation": "Connetti la tua chiave API in Modelli o scegli i crediti Koala Team in Fatturazione."
     },
     "u9ZDzC": {
@@ -1125,6 +1126,7 @@
       "translation": "Navigazione tramite il cloud"
     },
     "FrKJfi": {
+      "message": "Browsing through paired computer",
       "translation": "Navigazione tramite il computer associato"
     },
     "aR_OU2": {
@@ -1132,12 +1134,15 @@
       "translation": "Ogni sito"
     },
     "The model endpoint is paused. Resume it with your provider or choose another model.": {
+      "message": "The model endpoint is paused. Resume it with your provider or choose another model.",
       "translation": "L’endpoint del modello è in pausa. Riattivalo dal provider oppure scegli un altro modello."
     },
     "The model provider rejected the request as too large. Send less content or choose another model.": {
+      "message": "The model provider rejected the request as too large. Send less content or choose another model.",
       "translation": "Il provider del modello ha rifiutato la richiesta perché è troppo grande. Invia meno contenuto oppure scegli un altro modello."
     },
     "This request is too large for the model. Send less content or choose a model with a larger context window.": {
+      "message": "This request is too large for the model. Send less content or choose a model with a larger context window.",
       "translation": "Questa richiesta è troppo grande per il modello. Invia meno contenuto oppure scegli un modello con una finestra di contesto più ampia."
     },
     "jqsTM5": {

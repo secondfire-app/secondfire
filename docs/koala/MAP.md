@@ -17,9 +17,10 @@ How to install, what the preset leaves on, how to prepare a disposable database,
 ## Merge an upstream version
 
 1. On a local integration branch, find the new Rakazo commit. Compare it with `UPSTREAM` so you also see the upstream changes.
-2. Merge that commit into Koala. On each conflict, search the file for `KOALA:` and read the feature section. Keep the hook at the new extension point, and update the path and the reason in the map if it moves. Take the catalogs from upstream and review the separate Koala overrides against them. Regenerate the lockfile when needed.
-3. Write the Rakazo commit you just merged into `docs/koala/UPSTREAM`. Record the reference and the map in the same integration, then run `pnpm koala:check-map` on the saved result. Fix every error before you call the merge ready.
-4. Nightly automation must keep enough history to read the Rakazo commit, update `UPSTREAM`, run the check after the commit, and report the result, the line counts and the leftover conflicts. The merge and the install are two operations. The owner confirms the install.
+2. Merge that commit into Koala. On each conflict, search the file for `KOALA:` and read the feature section. Keep the hook at the new extension point, and update the path and the reason in the map if it moves. Take the catalogs from upstream. Regenerate the lockfile when needed.
+3. Run `node --test scripts/checks/koala-translation-overrides.test.mjs` to find overrides that need review. Remove overrides that now match upstream. For each changed or new overlap you keep, record the upstream translation in `packages/i18n/koala/upstream-translations.json`. Remove records for pairs that no longer overlap.
+4. Write the Rakazo commit you just merged into `docs/koala/UPSTREAM`. Record the reference and the map in the same integration, then run `pnpm koala:check-map` on the saved result. Fix every error before you call the merge ready.
+5. Nightly automation must keep enough history to read the Rakazo commit, update `UPSTREAM`, run the check after the commit, and report the result, the line counts and the leftover conflicts. The merge and the install are two operations. The owner confirms the install.
 
 The check compares the commit with upstream using a diff without context. Each text block must have a marker inside it or within three lines of its edges, except the exceptions in the table. For a block that only deletes lines, the distance is measured from the lines that now sit beside the removed point. Three lines also cover a marker placed before a multi-line expression.
 
@@ -713,31 +714,38 @@ Whoever chooses Italian also reads errors, voice permissions, memory and menus w
 
 **Migrations.** The starter note strings and the computer messages follow their own features.
 
-**Tests.** `pnpm intl:extract`, `node --test scripts/checks/i18n-source-paths.test.mjs`, and `pnpm exec vitest run apps/web/src/lib/locale apps/mobile/lib/i18n apps/desktop/src/main/i18n.test.ts apps/desktop/src/main/i18n-bundle.test.ts apps/web/src/pages/settings/memory-document-label.test.ts packages/db/src/spaces/space-memory-copy.test.ts`.
+**Tests.** `pnpm intl:extract`, `node --test scripts/checks/i18n-source-paths.test.mjs scripts/checks/koala-translation-overrides.test.mjs`, and `pnpm exec vitest run apps/web/src/lib/locale apps/mobile/lib/i18n apps/desktop/src/main/i18n.test.ts apps/desktop/src/main/i18n-bundle.test.ts apps/web/src/pages/settings/memory-document-label.test.ts packages/db/src/spaces/space-memory-copy.test.ts`.
 
 **Decision.** Wiki `aggiornamenti-rakazo.md`, "What of Koala is not lost in a merge", Italian and error messages. Catalog updates must be tried again on the screens that use those entries.
 
-Koala entries override matching Lingui IDs for the same locale before ICU compilation. The shared catalog contains Italian corrections, English defaults for Koala messages, and the localized memory-document Archive label. Keep the tracked upstream PO files from the upstream merge. Use `pnpm intl:extract` to refresh the source template used by the web build. The template is generated locally and does not rewrite the tracked PO files.
+Vite and Metro apply Koala entries before Lingui resolves fallbacks and compiles ICU messages. Electron uses Vite for its renderer and applies a separate overlay when packaging the native JSON catalogs. The shared catalog contains Italian corrections, English defaults for Koala messages, and the localized memory-document Archive label. Keep the tracked PO files from the upstream merge. The overlap check in `pnpm checks` requires review when a recorded upstream translation changes or a new overlap appears.
+
+On the Koala branch, `pnpm intl:extract` refreshes the ignored source template used by the web build. The upstream instructions in `CONTRIBUTING.md` and both `translate` skills describe upstream's workflow for updating tracked PO files. Keep Koala translations in the overlay catalogs.
 
 ### Koala files
 
-- `apps/desktop/src/main/locales/koala-it.ts`
-- `apps/web/server/koala-catalog-watch.ts`
+- `apps/desktop/src/main/locales/koala-catalog.ts`
+- `apps/mobile/koala-catalog-cache.cjs`
+- `apps/mobile/koala-lingui-transformer.cjs`
+- `apps/web/koala-lingui.ts`
 - `apps/web/src/lib/locale/space-policy-locales.test.ts`
 - `apps/web/src/lib/locale/trial-it-copy.test.ts`
 - `packages/db/src/spaces/space-memory-copy.ts`
 - `packages/i18n/koala/`
 - `packages/i18n/src/koala-computer-defaults.ts`
 - `packages/koala-brand/src/auth-copy.ts`
+- `scripts/checks/koala-translation-overrides.test.mjs`
 
 ### Upstream hooks
 
-- `apps/desktop/src/main/locale-catalogs.ts` — Adds the Italian override to the native catalog before Electron packages it as JSON.
+- `apps/desktop/scripts/build.mjs` — Emits the native JSON catalogs with their overlays.
+- `apps/desktop/src/main/i18n.test.ts` — Checks the active native catalog with its overlay.
+- `apps/desktop/src/main/locale-catalogs.ts` — Applies the Koala overlays to the native catalogs.
 - `apps/mobile/app/pair.tsx` — Names Koala Team in the phone-pairing instructions.
 - `apps/mobile/metro.config.js` — Includes the Koala catalog in the translation cache version.
+- `apps/mobile/metro-transformer.js` — Compiles the merged catalog for Metro.
 - `apps/web/src/pages/shell/bots/bot-settings-sections.tsx` — Separates chat visibility from the computer choice in the description.
-- `apps/web/vite.config.ts` — Watches the Koala catalog while compiling the shared Lingui catalogs.
-- `lingui.config.ts` — Applies the shared Koala catalog for web, the Electron renderer and mobile.
+- `apps/web/vite.config.ts` — Compiles and watches the merged catalogs for web and the Electron renderer.
 - `packages/testkit/src/lingui-core-macro.ts` — Supports the Lingui context in the test macro so Archive is distinct from the other entries.
 
 ## `pages` — Opening panels
@@ -818,7 +826,7 @@ The list includes only upstream files that change. Brand images are new Koala fi
 | `infra/compose/docker-compose.standalone.yml`          | `install`               | Generated from `docker-compose.images.yml` and the standalone overlay. The generator drops comments, so the markers stay in the source Compose files. |
 | `package.json`                                         | `map`                   | JSON has no comments. It registers the map check and points translation extraction at the source template.                                            |
 | `packages/adapters/package.json`                       | `install`               | JSON has no comments. It connects the adapters to the pilot checks.                                                                                   |
-| `packages/i18n/package.json`                           | `bot-computer-defaults` | JSON has no comments. It exports the entry point for the localized computer messages.                                                                 |
+| `packages/i18n/package.json`                           | `bot-computer-defaults` | JSON has no comments. It exports the localized computer messages and the Koala catalog build tools.                                                   |
 | `packages/testkit/package.json`                        | `tests`                 | JSON has no comments. It connects the product testkit to the pilot.                                                                                   |
 | `packages/ui-web/package.json`                         | `brand`                 | JSON has no comments. It connects the shared web components to the brand.                                                                             |
 | `pnpm-lock.yaml`                                       | `install`               | Lockfile regenerated by pnpm for the shared dependencies.                                                                                             |

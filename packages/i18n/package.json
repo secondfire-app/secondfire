@@ -18,6 +18,8 @@
     "./image-skip": "./src/image-skip.ts",
     "./import-need": "./src/import-need.ts",
     "./identity-display": "./src/identity-display.ts",
+    "./koala-catalog": "./koala/messages.json",
+    "./koala-compile-catalog": "./koala/compile-catalog.ts",
     "./koala-computer-defaults": "./src/koala-computer-defaults.ts",
     "./meeting": "./src/meeting.ts",
     "./meeting-status": "./src/meeting-status.ts",

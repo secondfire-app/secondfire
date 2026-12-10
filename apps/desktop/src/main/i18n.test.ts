@@ -17,10 +17,7 @@ import {
 } from "./i18n.js";
 import { CATALOGS } from "./locale-catalogs.js";
 import { ES_MESSAGES } from "./locales/es.js";
-import { HE_MESSAGES } from "./locales/he.js";
-import { PL_MESSAGES } from "./locales/pl.js";
-import { TH_MESSAGES } from "./locales/th.js";
-import { VI_MESSAGES } from "./locales/vi.js";
+// KOALA: translations
 import { readUiLocale, writeUiLocale } from "./setup/setup-store.js";
 
 const srcDir = path.resolve(import.meta.dirname, "..");
@@ -90,7 +87,7 @@ describe("desktop language", () => {
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
       "Rakazo 1.2.0 está listo para instalarse.",
     );
-    expect(desktopMessages()).toBe(ES_MESSAGES);
+    expect(desktopMessages()).toBe(CATALOGS.es); // KOALA: translations
 
     expect(startDesktopLocale("es; rm -rf /", "en-US")).toBe("en");
     expect(t("Check for Updates…")).toBe("Check for Updates…");
@@ -99,7 +96,7 @@ describe("desktop language", () => {
 
   it("uses the Polish catalog at startup and interpolates native messages", () => {
     expect(startDesktopLocale("pl-PL", "en-US")).toBe("pl");
-    expect(desktopMessages()).toBe(PL_MESSAGES);
+    expect(desktopMessages()).toBe(CATALOGS.pl); // KOALA: translations
     expect(t("Check for Updates…")).toBe("Sprawdź aktualizacje…");
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
       "Rakazo 1.2.0 jest gotowe do zainstalowania.",
@@ -108,7 +105,7 @@ describe("desktop language", () => {
 
   it("uses the Thai catalog at startup and interpolates native messages", () => {
     expect(startDesktopLocale("th-TH", "en-US")).toBe("th");
-    expect(desktopMessages()).toBe(TH_MESSAGES);
+    expect(desktopMessages()).toBe(CATALOGS.th); // KOALA: translations
     expect(t("Check for Updates…")).toBe("ตรวจสอบการอัปเดต…");
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
       "Rakazo 1.2.0 พร้อมติดตั้งแล้ว",
@@ -117,7 +114,7 @@ describe("desktop language", () => {
 
   it("uses the Vietnamese catalog at startup and interpolates native messages", () => {
     expect(startDesktopLocale("vi-VN", "en-US")).toBe("vi");
-    expect(desktopMessages()).toBe(VI_MESSAGES);
+    expect(desktopMessages()).toBe(CATALOGS.vi); // KOALA: translations
     expect(t("Check for Updates…")).toBe("Kiểm tra cập nhật…");
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
       "Rakazo 1.2.0 đã sẵn sàng để cài.",
@@ -127,7 +124,7 @@ describe("desktop language", () => {
   it("uses Hebrew text and rtl when that catalog loads", () => {
     expect(startDesktopLocale("he", "en-US")).toBe("he");
     expect(desktopDirection()).toBe("rtl");
-    expect(desktopMessages()).toBe(HE_MESSAGES);
+    expect(desktopMessages()).toBe(CATALOGS.he); // KOALA: translations
     expect(t("Check for Updates…")).toBe("בדיקת עדכונים…");
   });
 

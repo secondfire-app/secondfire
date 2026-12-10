@@ -8,7 +8,7 @@ import { ID_MESSAGES } from "./locales/id.js";
 import { IT_MESSAGES } from "./locales/it.js";
 import { JA_MESSAGES } from "./locales/ja.js";
 import { KO_MESSAGES } from "./locales/ko.js";
-import { KOALA_IT_MESSAGES } from "./locales/koala-it.js"; // KOALA: translations
+import { withKoalaDesktopMessages } from "./locales/koala-catalog.js"; // KOALA: translations
 import { NL_MESSAGES } from "./locales/nl.js";
 import { PL_MESSAGES } from "./locales/pl.js";
 import { PT_BR_MESSAGES } from "./locales/pt-BR.js";
@@ -21,7 +21,8 @@ import { ZH_CN_MESSAGES } from "./locales/zh-CN.js";
 import { ZH_TW_MESSAGES } from "./locales/zh-TW.js";
 
 // The desktop build replaces these exports with a loader for the packaged JSON files.
-export const CATALOGS = {
+export const CATALOGS = withKoalaDesktopMessages({
+  // KOALA: translations
   ar: AR_MESSAGES,
   de: DE_MESSAGES,
   es: ES_MESSAGES,
@@ -29,7 +30,7 @@ export const CATALOGS = {
   he: HE_MESSAGES,
   hi: HI_MESSAGES,
   id: ID_MESSAGES,
-  it: { ...IT_MESSAGES, ...KOALA_IT_MESSAGES }, // KOALA: translations
+  it: IT_MESSAGES,
   ja: JA_MESSAGES,
   ko: KO_MESSAGES,
   nl: NL_MESSAGES,
@@ -42,7 +43,7 @@ export const CATALOGS = {
   vi: VI_MESSAGES,
   "zh-CN": ZH_CN_MESSAGES,
   "zh-TW": ZH_TW_MESSAGES,
-} as const satisfies Record<string, DesktopMessages>;
+}); // KOALA: translations
 
 export type DesktopMessages = Readonly<Record<string, string>>;
 export type DesktopCatalogTag = keyof typeof CATALOGS;

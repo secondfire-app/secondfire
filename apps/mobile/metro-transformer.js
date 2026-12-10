@@ -1,4 +1,4 @@
-const lingui = require("@lingui/metro-transformer/expo");
+const lingui = require("./koala-lingui-transformer.cjs"); // KOALA: translations
 
 const upstream = require(process.env.RAKAZO_UPSTREAM_BABEL_TRANSFORMER);
 

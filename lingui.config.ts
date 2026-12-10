@@ -1,6 +1,5 @@
 import { defineConfig } from "@lingui/conf";
 import { formatter } from "@lingui/format-po";
-import { withKoalaTranslations } from "./packages/i18n/koala/catalog-formatter.ts"; // KOALA: translations
 
 // One catalog for web and mobile, so a string both apps show is translated once. Lingui finds this
 // file from either app's folder.
@@ -46,5 +45,5 @@ export default defineConfig({
   compileNamespace: "es",
   // Keep file paths in `#:` origins, but drop line numbers. A shift in a large
   // source file otherwise rewrites the same reference in every locale catalog.
-  format: withKoalaTranslations(formatter({ lineNumbers: false })), // KOALA: translations
+  format: formatter({ lineNumbers: false }),
 });

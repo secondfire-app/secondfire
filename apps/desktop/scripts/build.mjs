@@ -66,17 +66,11 @@ const zodEnglishLocaleOnly = {
 
 // KOALA: distribution
 const localesDir = path.join(root, "dist", "locales");
-const localeTags = await emitDesktopLocaleCatalogs(localesDir);
+const localeTags = await emitDesktopLocaleCatalogs(localesDir); // KOALA: translations
 const plugins = [zodEnglishLocaleOnly, desktopLocaleCatalogFiles(localeTags)];
 const koalaSetupFile = path.join(root, "dist", "koala-setup.html");
 if (preset) {
   plugins.push(koalaSources(preset));
-  const italian = path.join(localesDir, "it.json");
-  const messages = JSON.parse(await readFile(italian, "utf8"));
-  messages["This computer is unavailable because no local images are configured."] =
-    "Questo computer non è disponibile perché le immagini locali non sono configurate.";
-  await writeFile(italian, JSON.stringify(messages));
-
   const setup = path.join(root, "src", "setup-renderer", "setup.html");
   const charset = '<meta charset="utf-8" />';
   const html = replaceLiteral(
