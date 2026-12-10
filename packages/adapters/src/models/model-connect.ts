@@ -509,3 +509,5 @@ export function modelCredentialDto(
     modelId: row.defaultModel ?? undefined,
   };
 }
+
+export { withOrganizationModelLocation } from "./koala-organization-model-location.js"; // KOALA: memory

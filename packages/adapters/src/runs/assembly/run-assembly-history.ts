@@ -294,7 +294,7 @@ export async function loadTurnContext(
     await Promise.all([
       discoveredPromise,
       loadCurrentTurnImages(deps, turnBlocks, context),
-      savedContextHidden
+      savedContextHidden || parts.connected.memoryTurn?.hideNotes // KOALA: memory
         ? Promise.resolve({ documents: [], hasArchive: false })
         : loadAgentMemory(deps.memory, bot.id, context, {
             today: latestEndedDate(deps.now?.() ?? new Date()),

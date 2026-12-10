@@ -1564,6 +1564,10 @@ msgstr "Aggiunge"
 msgid "Admin"
 msgstr "Amministratore"
 
+#: apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx
+msgid "Administrator key"
+msgstr "Chiave di amministrazione"
+
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -2143,6 +2147,30 @@ msgstr "Artefatto"
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Artifacts"
 msgstr "Artefatti"
+
+#: apps/mobile/components/koala/organization-memory.tsx
+#: apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx
+msgid "Arkbrain"
+msgstr "Arkbrain"
+
+#: apps/mobile/components/koala/organization-memory.tsx
+#: apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx
+msgid "Arkbrain administrator key"
+msgstr "Chiave di amministrazione di Arkbrain"
+
+#: apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx
+msgid "Arkbrain could not complete the request. Try again."
+msgstr "Arkbrain non ha potuto completare la richiesta. Riprova."
+
+#: apps/mobile/components/koala/organization-memory.tsx
+#: apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx
+msgid "Arkbrain HTTPS address"
+msgstr "Indirizzo HTTPS di Arkbrain"
+
+#: apps/mobile/components/koala/organization-memory.tsx
+#: apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx
+msgid "Arkbrain is connected. Memory is read-only."
+msgstr "Arkbrain è collegato. La memoria è in sola lettura."
 
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/mobile/components/settings/approval-settings-rows.tsx
@@ -3789,6 +3817,11 @@ msgstr "Connetti un client MCP"
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Connect API key"
 msgstr "Connetti chiave API"
+
+#: apps/mobile/components/koala/organization-memory.tsx
+#: apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx
+msgid "Connect Arkbrain"
+msgstr "Collega Arkbrain"
 
 #: apps/mobile/components/inbox/inbox-footer.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
@@ -12315,6 +12348,10 @@ msgstr "Destra"
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Root filesystem"
 msgstr "Filesystem root"
+
+#: apps/mobile/components/koala/organization-memory.tsx
+msgid "Rotate Arkbrain administrator key"
+msgstr "Ruota la chiave di amministrazione di Arkbrain"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Rotate key"

@@ -480,15 +480,17 @@ Whoever uses Koala sees their own brand and can save the theme and the agent app
 
 ## `memory` — Notes and memory
 
-Internal members use the agents' base notes, with the Italian starter titles and the space access limits.
+Internal members use base notes. An organization owner can connect Arkbrain for read-only recall in the scope of each room.
 
-**Activation.** Base notes open from the agent settings. The Memory page and its routes are prepared for sheets, search and protected writing. In this commit `pilotKoalaMemoryEnabled()` always returns `false`: no variable turns Arkbrain or the panel on. Reserved turns go through the Levels checks.
+**Activation.** Base notes open from agent settings. The Arkbrain switch and administrator key rotation live in Organization settings under `KOALA_PILOT=1`. The Memory page appears to internal members when linked and shows the connection status. A pending directory update blocks recall for the affected space or member. The document store still uses base notes until document migration is available.
 
-**Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory` and `20270130170000_koala_erasure_receipt_space_name`.
+**Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory`, `20270130170000_koala_erasure_receipt_space_name`, `20270130190000_koala_organization_memory` and `20270130200000_koala_memory_sync_state`.
 
 **Tests.** `pnpm exec vitest run packages/db/src/spaces/space-memory-copy.test.ts packages/koala-pilot/src/runtime.test.ts apps/web/src/pages/settings/memory-document-label.test.ts apps/mobile/components/koala/workspace.test.tsx`. The [PostgreSQL product tests](#tests--product-tests) check base memory, guest filters and deletion on the way out.
 
-**Decision.** Wiki `decisioni.md`, 9 December 2026, "Koala Team memory: base like upstream, Arkbrain as external memory". The per-company Arkbrain integration waits for later steps.
+**Decision.** Wiki `decisioni.md`, 9 December 2026, "Koala Team memory: base like upstream, Arkbrain as external memory". The organization directory and read-only provider follow Arkbrain release 1a. The settings keep the name Arkbrain. All agents use external keys, capped at level 2. Step 4 must mark turns that read level 3 as Reserved before enabling the model-location calculation for recall. Local and enclave declarations require an OpenAI-compatible connection with its own address. Pause and deactivation retain keys and memberships. A paused space also clears its agents' grants because Arkbrain's group pause only protects the shared scope. Membership removal revokes the associated agents. Reconciliation records confirmed permissions and waits out HTTP 429 Retry-After before retrying.
+
+**Arkbrain tests.** `pnpm exec vitest run packages/adapters/src/providers/memory/arkbrain`. See [Local trial database](LOCAL-DATABASE.md) for the application login and set `KOALA_TEST_ARKBRAIN_URL` and `KOALA_TEST_ARKBRAIN_KEY_FILE` for the local integration test.
 
 ### Koala files
 
@@ -503,6 +505,16 @@ Internal members use the agents' base notes, with the Italian starter titles and
 - `packages/koala-pilot/migrations/20270130170000_koala_erasure_receipt_space_name/migration.sql`
 - `packages/koala-pilot/src/memory/`
 
+- `apps/api/src/routes/koala-organization-memory.ts`
+- `apps/mobile/components/koala/organization-memory.tsx`
+- `apps/web/src/pages/settings/KoalaOrganizationMemorySettings.tsx`
+- `packages/adapters/src/models/koala-model-location.ts`
+- `packages/adapters/src/models/koala-organization-model-location.ts`
+- `packages/adapters/src/providers/memory/arkbrain/`
+- `packages/adapters/src/runs/assembly/koala-memory-turn.ts`
+- `packages/koala-pilot/migrations/20270130190000_koala_organization_memory/migration.sql`
+- `packages/koala-pilot/migrations/20270130200000_koala_memory_sync_state/migration.sql`
+
 ### Upstream hooks
 
 - `apps/api/src/cli/space-transfer/space-transfer.postgres.test.ts` — Updates the transfer test with the Italian starter title.
@@ -511,6 +523,36 @@ Internal members use the agents' base notes, with the Italian starter titles and
 - `apps/web/src/pages/space/KnowledgeSection.tsx` — Translates Archive and archived agents as separate entries.
 - `packages/db/src/account/bootstrap-user.ts` — Initializes the new account's notes with the Italian starter text.
 - `packages/db/src/spaces/spaces.ts` — Initializes the space notes with the Italian starter text.
+
+- `apps/api/src/app.ts` — Starts the memory directory listener.
+- `apps/api/src/auth/request-session.ts` — Mounts organization memory settings.
+- `apps/api/src/routes/organization-model-connections.ts` — Seals the organization model location declaration.
+- `apps/api/src/routes/shared.ts` — Adds Memory to the current organization’s navigation when linked.
+- `apps/mobile/app/(settings)/koala-workspace.tsx` — Displays the linked memory status.
+- `apps/mobile/app/(settings)/organization/index.tsx` — Mounts native organization memory settings.
+- `apps/web/src/pages/NavLinkPage.tsx` — Displays the linked memory status.
+- `apps/web/src/pages/settings/OrganizationSettingsPanel.tsx` — Mounts organization memory settings.
+- `apps/worker/src/index.ts` — Starts the memory directory listener.
+- `packages/adapter-kit/src/background-jobs.ts` — Registers the directory recovery task.
+- `packages/adapter-kit/src/background-jobs.test.ts` — Provides the new handler in the test fixture.
+- `packages/adapter-kit/src/memory.ts` — Declares room-scoped recall and read-only provider capabilities.
+- `packages/adapter-kit/src/types.ts` — Carries the verified model location and private member context.
+- `packages/adapters/src/index.ts` — Exports organization memory wiring.
+- `packages/adapters/src/memory/memory-http.ts` — Allows the directory HTTP verbs.
+- `packages/adapters/src/memory/memory-provider-factory.ts` — Prefers the linked organization over per-space and account providers.
+- `packages/adapters/src/models/model-connect.ts` — Exports location serialization for managed model setup.
+- `packages/adapters/src/models/model-secret.ts` — Reads and seals an explicit model location.
+- `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Hides note tools when level blocks apply and disables semantic writes for read-only providers.
+- `packages/adapters/src/runs/assembly/run-assembly-history.ts` — Skips loading notes when their level is blocked.
+- `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Carries room and model information into recall.
+- `packages/adapters/src/runs/assembly/run-assembly.ts` — Verifies model selection and fallbacks before linked memory loads.
+- `packages/adapters/src/runs/assembly/run-model-fallbacks.ts` — Allows fallback loading before capabilities are finalized.
+- `packages/adapters/src/runs/wakeups/background-job-handlers.ts` — Retries directory synchronization.
+- `packages/adapters/src/runs/wakeups/wakeup-graphile-host.test-support.ts` — Provides the new handler in the test fixture.
+- `packages/adapters/src/runs/wakeups/wakeup.postgres.test.ts` — Provides the new handler in the test fixture.
+- `packages/adapters/src/runs/wakeups/wakeup.test.ts` — Provides the new handler in the test fixture.
+- `packages/adapters/src/runtime/context/history-compaction.ts` — Skips external writes to read-only memory.
+- `packages/contracts/src/models/model-connections.ts` — Accepts a model location on the organization connection contract.
 
 Guest and Reserved limits are in the Guests and Data levels hooks.
 

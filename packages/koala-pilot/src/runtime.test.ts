@@ -146,7 +146,12 @@ describe("Koala pilot model egress", () => {
       vi.stubEnv("KOALA_JOHNNY_ENABLED", "false");
       expect(pilotNavLinks(base)?.map((link) => link.id)).not.toContain("koala-officina");
       vi.stubEnv("KOALA_JOHNNY_ENABLED", "true");
-      expect(pilotNavLinks(base)?.map((link) => link.id)).toContain("koala-officina");
+      const startup = pilotNavLinks(base);
+      expect(startup?.filter((link) => link.id === "koala-officina")).toHaveLength(1);
+      expect(pilotNavLinks(startup, { koalaMemory: false })).toEqual(startup);
+      const connected = pilotNavLinks(startup, { koalaMemory: true });
+      expect(connected?.filter((link) => link.id === "koala-officina")).toHaveLength(1);
+      expect(connected?.filter((link) => link.id !== "koala-memoria")).toEqual(startup);
     } finally {
       vi.unstubAllEnvs();
     }

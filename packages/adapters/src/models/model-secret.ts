@@ -17,6 +17,8 @@ import {
 } from "@rakazo/contracts";
 import type { ListedModelDetails } from "./endpoints/listed-model-details.js";
 import { listedDetails } from "./endpoints/listed-model-details.js";
+import type { ModelLocation } from "./koala-model-location.js"; // KOALA: memory
+import { modelLocationField } from "./koala-model-location.js"; // KOALA: memory
 
 const CORRUPT_MODEL_SECRET_MESSAGE =
   "Stored model credential is corrupt. Connect the provider again.";
@@ -92,6 +94,7 @@ export type StoredModelSecret =
   | ({
       kind: "openai_compatible";
       baseUrl: string;
+      modelLocation?: ModelLocation; // KOALA: memory
       apiProtocol?: ModelApiProtocol;
       headers?: Record<string, string>;
       apiKey?: string;
@@ -193,6 +196,7 @@ export function parseModelSecret(plaintext: string): StoredModelSecret {
     return {
       kind: "openai_compatible",
       baseUrl: parsed.baseUrl.trim(),
+      ...modelLocationField(parsed.modelLocation), // KOALA: memory
       ...(apiProtocol !== undefined ? { apiProtocol } : {}),
       ...(headers !== undefined ? { headers } : {}),
       ...(apiKey ? { apiKey } : {}),
@@ -302,6 +306,7 @@ export function serializeModelSecret(secret: StoredModelSecret): string {
       kind: "openai_compatible",
       ...modelLimits(secret as unknown as Record<string, unknown>),
       baseUrl: secret.baseUrl,
+      ...modelLocationField(secret.modelLocation), // KOALA: memory
       ...(secret.apiProtocol !== undefined
         ? { apiProtocol: ModelApiProtocolSchema.parse(secret.apiProtocol) }
         : {}),

@@ -7,6 +7,7 @@ import { READ_MEETING_TRANSCRIPT } from "../../meetings/meeting-chat.tool-defini
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { mayOpenModelStream, requeueComputerRun } from "../lifecycle/run-lifecycle.js";
 import { takeoverCheckpointOf } from "../turn/takeover-resume.js";
+import { startOrganizationMemoryModel } from "./koala-memory-turn.js"; // KOALA: memory
 import {
   prepareRunComputer,
   resolveRunCapabilities,
@@ -24,10 +25,18 @@ import { loadModelFallbacks } from "./run-model-fallbacks.js";
 export async function assembleRunTurn(services: RunExecutorServices, hold: RunHold) {
   const saved = await loadSavedTurn(services, hold);
   const records = await loadRunRecords(services, hold, { saved });
-  const connected = await connectRun(services, hold, { records });
+  // KOALA: memory
+  const early = await startOrganizationMemoryModel(
+    () => startTurnModel(hold, { saved, records }),
+    hold,
+    { saved, records },
+  );
+  if (early && !early.model) return;
+  const memoryTurn = early?.memoryTurn;
+  const connected = await connectRun(services, hold, { records, memoryTurn });
   const thread = await readThreadHistory(hold, { records });
   const turnContext = await loadTurnContext(hold, { records, connected, thread });
-  const model = await startTurnModel(hold, { saved, records });
+  const model = early?.model ?? (await startTurnModel(hold, { saved, records })); // KOALA: memory
   if (!model) return;
   const computer = await prepareRunComputer(hold, { records, connected, turnContext, model });
   const capabilities = await resolveRunCapabilities(services, hold, {
@@ -103,7 +112,8 @@ export async function assembleRunTurn(services: RunExecutorServices, hold: RunHo
     ),
   });
   if (!(await turnMayStillStart(hold, { connected }))) return;
-  const fallbacks = await loadModelFallbacks(hold, { records, model, capabilities });
+  const fallbacks =
+    memoryTurn?.fallbacks ?? (await loadModelFallbacks(hold, { records, model, capabilities })); // KOALA: memory
   return {
     saved,
     records,

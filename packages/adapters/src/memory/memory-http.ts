@@ -1,11 +1,16 @@
-import { cancelResponseBody, deadlineSignal, readResponseWithin } from "@rakazo/core";
+import {
+  cancelResponseBody,
+  deadlineSignal,
+  parseRetryAfter,
+  readResponseWithin,
+} from "@rakazo/core"; // KOALA: memory
 
 export const MAX_MEMORY_RESPONSE_BYTES = 1024 * 1024;
 
 export type MemoryHttpResult =
   | { ok: true; status: number; data: unknown }
   /** The server answered with a non-2xx status. */
-  | { ok: false; status: number }
+  | { ok: false; status: number; retryAfterMs?: number } // KOALA: memory
   /** The request could not be sent or its reply could not be read; `read` says which. */
   | { ok: false; status?: undefined; read: boolean; error: unknown };
 
@@ -15,7 +20,7 @@ export type MemoryHttpResult =
  */
 export async function memoryHttpRequest(options: {
   url: string;
-  method: "GET" | "POST" | "DELETE";
+  method: "GET" | "POST" | "DELETE" | "PATCH" | "PUT"; // KOALA: memory
   /** Sent as a bearer token unless empty. */
   apiKey?: string;
   headers?: Record<string, string>;
@@ -50,9 +55,15 @@ export async function memoryHttpRequest(options: {
   if (!response.ok || !options.readJson) {
     // Never wait for the stream to close, and never let its cleanup cost the result.
     cancelResponseBody(response);
+    const retryAfterMs =
+      response.status === 429 ? parseRetryAfter(response.headers.get("Retry-After")) : undefined; // KOALA: memory
     return response.ok
       ? { ok: true, status: response.status, data: undefined }
-      : { ok: false, status: response.status };
+      : {
+          ok: false,
+          status: response.status,
+          ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
+        }; // KOALA: memory
   }
   try {
     const bytes = await readResponseWithin(response, {

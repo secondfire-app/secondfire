@@ -30,6 +30,7 @@ export interface BackgroundJobPayloads {
    */
   "phone_call.recover": { callId: string };
   "history.compact": { threadId: string; userId?: string };
+  "koala.memory.sync": { organizationId: string }; // KOALA: memory
   /** Retry a failed post-clear purge without relying on deleted thread/run rows. */
   "memory.purge-history": {
     spaceId: string;
@@ -291,6 +292,7 @@ const payloadSchemas = {
     threadId: z.string().min(1),
     userId: z.string().min(1).optional(),
   }),
+  "koala.memory.sync": z.object({ organizationId: z.string().min(1) }), // KOALA: memory
   "memory.purge-history": z.object({
     spaceId: z.string().min(1),
     userId: z.string().min(1),
