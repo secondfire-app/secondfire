@@ -11,7 +11,7 @@ import {
 export async function loadRunSecretRedactions(
   deps: {
     prisma: PrismaClient;
-    secretStore: Pick<SecretStore, "load">;
+    secretStore: SecretStore;
     paymentWallet?: PaymentWalletProvider | null;
   },
   run: { id: string; spaceId: string; userId: string; botId: string },
