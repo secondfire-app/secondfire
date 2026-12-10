@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CatalogType } from "@lingui/cli/api";
 import {
+  createCompilationErrorMessage,
   createCompiledCatalog,
   getCatalogDependentFiles,
   getCatalogForFile,
@@ -40,11 +41,14 @@ export async function compileKoalaCatalog(
     sourceLocale: config.sourceLocale,
   });
   const pseudoLocale = config.pseudoLocale.find((item) => item.locale === locale);
-  const compiled = createCompiledCatalog(locale, messages, {
+  const { source, errors } = createCompiledCatalog(locale, messages, {
     namespace: "es",
     strict: options.strict,
     pseudoLocale: pseudoLocale?.locale,
     pseudoLocaleOptions: pseudoLocale?.options,
   });
-  return { ...compiled, locale };
+  return {
+    source,
+    warning: errors.length ? createCompilationErrorMessage(locale, errors) : undefined,
+  };
 }

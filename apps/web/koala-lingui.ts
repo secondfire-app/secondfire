@@ -1,5 +1,3 @@
-import { createCompilationErrorMessage } from "@lingui/cli/api";
-import { compileKoalaCatalog } from "@rakazo/i18n/koala-compile-catalog";
 import type { Plugin } from "vite";
 
 export function koalaLingui(): Plugin {
@@ -10,10 +8,11 @@ export function koalaLingui(): Plugin {
       filter: { id: catalogImport },
       async handler(_source, id) {
         if (!catalogImport.test(id)) return;
-        const { source, errors, locale } = await compileKoalaCatalog(id.replace(/\?.*$/, ""), {
+        const { compileKoalaCatalog } = await import("@rakazo/i18n/koala-compile-catalog");
+        const { source, warning } = await compileKoalaCatalog(id.replace(/\?.*$/, ""), {
           watchFile: (file) => this.addWatchFile(file),
         });
-        if (errors.length) this.warn(createCompilationErrorMessage(locale, errors));
+        if (warning) this.warn(warning);
         return { code: source, map: null, moduleType: "js" };
       },
     },

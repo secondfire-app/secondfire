@@ -728,6 +728,8 @@ Whoever chooses Italian also reads errors, voice permissions, memory and menus w
 
 Vite and Metro apply Koala entries before Lingui resolves fallbacks and compiles ICU messages. Electron uses Vite for its renderer and applies a separate overlay when packaging the native JSON catalogs. In the native message for a computer without local images, Hebrew and Vietnamese follow the terminology of the Docker setup messages. The shared catalog contains Italian corrections, English defaults for Koala messages, and the localized memory-document Archive label. Keep the tracked PO files from the upstream merge. The overlap check in `pnpm checks` requires review when a recorded upstream translation changes or a new overlap appears.
 
+The Vite plugin loads the catalog compiler only when transforming a catalog. The production web container runs `vite preview` with production dependencies and serves the compiled catalogs. To verify this path, build the image from [CUTOVER.md](CUTOVER.md), run the Compose web command, and check that `/` returns 200 and a served JavaScript chunk contains an Italian Koala translation.
+
 On the Koala branch, `pnpm intl:extract` refreshes the ignored source template used by the web build. The upstream instructions in `CONTRIBUTING.md` and both `translate` skills describe upstream's workflow for updating tracked PO files. Keep Koala translations in the overlay catalogs.
 
 ### Koala files
