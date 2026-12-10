@@ -5,7 +5,7 @@ export const guide = [
     `Koala Team è lo spazio di lavoro della tua azienda. Scegli lo spazio e apri un agente dalla barra. Scrivigli come scriveresti a un collega. Per esempio: «Riassumi i prossimi passi per il progetto Acero».
 
 ## Dove trovare le funzioni
-Il menu dell’account apre Guida, Novità e le impostazioni. Sul web e nell’app desktop apre anche le pagine del pilota. Sul telefono puoi leggere Guida e Novità dall’account.
+Il menu dell’account apre Guida, Novità e le impostazioni. Sul web e nell’app desktop apre anche le altre pagine dello spazio. Sul telefono puoi leggere Guida e Novità dall’account.
 
 In **Impostazioni → Labs** trovi **Bacheca**, per i ticket, e **Messaggi brevi**, per le risposte degli agenti. **Connetti app** apre le integrazioni. I collegamenti esterni richiedono un fornitore e l’accesso abilitati sul server.`,
   ],
@@ -99,16 +99,18 @@ Descrivi il passaggio che non riesce e il messaggio che vedi. Per esempio: «@Jo
   [
     "memoria",
     "Memoria",
-    `Apri **Memoria** per trovare fogli e insegnamenti dello spazio, leggere una fonte o aggiornare una regola. Solo chi ha accesso vede le fonti. Le versioni precedenti dei fogli restano consultabili.
+    `Senza Arkbrain i bot tengono i loro appunti in **Impostazioni → Memoria**. La pagina **Memoria** resta nascosta.
+
+Con Arkbrain collegato compare la pagina **Memoria**, con fogli, ricerca e regole. Solo chi ha accesso vede le fonti. Le versioni precedenti dei fogli restano consultabili.
 
 Per esempio, insegna al team «Le scadenze di Acero si controllano il lunedì». Se la regola cambia, sostituiscila nel foglio e conserva la storia.
 
 ## Ritrovare e correggere
 1. In **Memoria**, usa la ricerca per chiedere «Quando si controllano le scadenze di Acero?».
 2. Apri la fonte trovata e controlla lo spazio e il testo.
-3. Se puoi modificare la voce, salva la regola aggiornata. La storia permette di recuperare una versione precedente. Se serve un’eccezione personale, salvala separatamente dalla regola comune.
+3. Se puoi modificare la voce, salva la regola aggiornata. La storia permette di recuperare una versione precedente.
 
-L’ospite di una pratica può cercare soltanto nelle fonti condivise con quella pratica. La memoria esterna è disponibile negli spazi con un fornitore configurato.`,
+Per un ospite il bot non legge né scrive la memoria.`,
   ],
   [
     "lavorare-con-le-persone",
