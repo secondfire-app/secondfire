@@ -30,6 +30,7 @@ import {
 } from "../runs/lifecycle/user-progress.js";
 // KOALA: data-levels
 import { loadRunSecretRedactions } from "../secrets/run-secret-redactions.js";
+import { conversationRetentionRoom } from "./koala-conversation-retention.js"; // KOALA: memory
 import { warnMemoryAccountRefused } from "./memory-failures.js";
 import type { MemoryProviderResolver } from "./memory-provider-factory.js";
 
@@ -248,17 +249,9 @@ export async function retainRunConversation(
   const configured = await deps.memoryProviders.resolve(run.spaceId);
   const provider = configured?.provider;
   if (!configured || !provider?.retainConversation) return done;
-  // KOALA: memory
-  const privateMemberUserId =
-    thread.memberUserId === run.userId && provider.describe().capabilities.privateMemberScope
-      ? thread.memberUserId
-      : undefined;
-  if (
-    thread.botId !== run.botId &&
-    !thread.groupId &&
-    !(privateMemberUserId && thread.memberBotId === run.botId)
-  )
-    return done;
+  const retentionRoom = conversationRetentionRoom(thread, run, provider); // KOALA: memory
+  if (!retentionRoom) return done;
+  const { privateMemberUserId } = retentionRoom;
   const connectionIdentity = provider.connectionIdentity;
   if (!connectionIdentity?.trim()) {
     throw new Error("Conversation retention requires a stable connection identity.");

@@ -32,14 +32,14 @@ export async function reissueHumanKey(
         AND kind = 'person' AND secret_id IS NULL AND NOT human_key_reissue_started
     `;
   });
-  if (!claimed) return;
+  if (!claimed) return null;
   try {
     const issued = await client(
       "POST",
       `/v1/admin/people/${person.remote_id}/keys`,
       z.object({ person_id: z.literal(person.remote_id), key: z.string().min(1) }),
     );
-    await prisma.$transaction(async (tx) => {
+    return await prisma.$transaction(async (tx) => {
       await assertLeaseHeld(tx, lease);
       const secretId = await saveMemoryCredential(tx, secrets, org, issued.key, {
         organizationId: org,
@@ -49,14 +49,17 @@ export async function reissueHumanKey(
         traceId: organizationMemorySyncTopic,
         signal: lease.signal,
       });
-      await tx.$executeRaw`
+      const saved = await tx.$executeRaw`
         UPDATE koala_organization_memory_links SET secret_id = ${secretId}
         WHERE organization_id = ${org} AND space_id = '' AND user_id = ${person.user_id}
           AND kind = 'person' AND secret_id IS NULL
       `;
+      if (!saved) throw new Error("Missing Arkbrain person link for the reissued key");
+      return secretId;
     });
   } catch {
     getLogger().warn("Arkbrain human key reissue could not be completed");
+    return null;
   }
 }
 

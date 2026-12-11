@@ -6,6 +6,7 @@ import {
   createDb,
   createOwnSpace,
   createRepos,
+  LeaseHeldError,
   runAsSystem,
   runAsTenant,
 } from "@rakazo/db";
@@ -207,60 +208,6 @@ it.skipIf(!enabled || !url || !keyFile)(
       await syncOrganizationMemory(deps, org);
       const connection = (await spaceMemoryConnection(prisma, office))!;
       const notes = new ArkbrainMemoryStore(prisma, secrets, connection);
-      const [person] = await directory(
-        () => prisma.$queryRaw<{ secret_id: string }[]>`
-        SELECT secret_id FROM koala_organization_memory_links
-        WHERE organization_id = ${org} AND user_id = ${ada} AND kind = 'person'
-      `,
-      );
-      expect(person?.secret_id).toBeTruthy();
-      const setPersonKey = (id: string | null) =>
-        directory(
-          () => prisma.$executeRaw`
-        UPDATE koala_organization_memory_links SET secret_id = ${id}
-        WHERE organization_id = ${org} AND user_id = ${ada} AND kind = 'person'
-      `,
-        );
-      await setPersonKey(null);
-      try {
-        await expect(notes.read({ scope: "user" }, context)).rejects.toMatchObject({
-          kind: "UNPROCESSABLE_CONTENT",
-          code: "MEMORY_PERSON_KEY_REQUIRED",
-        });
-        await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: false });
-        await directory(
-          () => prisma.$executeRaw`
-          UPDATE koala_organization_memory_connections SET revision = revision + 1
-          WHERE organization_id = ${org}
-        `,
-        );
-        await Promise.allSettled([
-          syncOrganizationMemory(deps, org),
-          syncOrganizationMemory(deps, org),
-        ]);
-        const readKey = () =>
-          directory(
-            () => prisma.$queryRaw<{ secret_id: string }[]>`
-          SELECT secret_id FROM koala_organization_memory_links
-          WHERE organization_id = ${org} AND user_id = ${ada} AND kind = 'person'
-        `,
-          );
-        const [issued] = await readKey();
-        expect(issued?.secret_id).toBeTruthy();
-        expect(issued?.secret_id).not.toBe(person?.secret_id);
-        await syncOrganizationMemory(deps, org);
-        expect(await readKey()).toEqual([issued]);
-        const oldKey = await directory(() =>
-          loadMemoryCredential(prisma, secrets, org, person!.secret_id),
-        );
-        expect(
-          (await fetch(`${url}/v1/documents`, { headers: { authorization: `Bearer ${oldKey}` } }))
-            .status,
-        ).toBe(401);
-      } catch (error) {
-        await setPersonKey(person!.secret_id);
-        throw error;
-      }
       const index = { scope: "bot" as const, botId: bot.id, path: "MEMORY.md" };
       const [seed] = (await notes.read(index, context)).documents;
       expect(seed?.content).toContain("Cedro");
@@ -381,32 +328,55 @@ it.skipIf(!enabled || !url || !keyFile)(
         },
       );
       expect(JSON.stringify(await noraHasInvoice())).toContain("Cedro sent the Acero invoice");
-      vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "false");
-      try {
+      const setConnectionStatus = (status: "active" | "migrating" | "migrating_back") =>
+        directory(
+          () => prisma.$executeRaw`
+          UPDATE koala_organization_memory_connections SET status = ${status}
+          WHERE organization_id = ${org}
+        `,
+        );
+      const queuedChatPurges = () =>
+        directory(
+          () => prisma.$queryRaw`
+          SELECT generation FROM koala_arkbrain_event_purges
+          WHERE organization_id = ${org} AND thread_id = ${bot.threadId} ORDER BY generation
+        `,
+        );
+      for (const [generation, status] of (["migrating", "migrating_back"] as const).entries()) {
+        await setConnectionStatus(status);
         await directory(() =>
           clearThread(prisma, { ...owner, threadId: bot.threadId, botId: bot.id }),
         );
-        await expect(syncOrganizationMemory(deps, org)).rejects.toThrow();
-        await expect(provider.recall(search, agent)).resolves.toMatchObject({ ok: false });
+        await syncOrganizationMemory(deps, org);
+        await expect(queuedChatPurges()).resolves.toHaveLength(generation + 1);
+      }
+
+      await setConnectionStatus("active");
+      expect(JSON.stringify(await noraHasInvoice())).toContain("Cedro sent the Acero invoice");
+      vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "false");
+      try {
         await expect(
           directory(
             () => prisma.$queryRaw`
-          SELECT 1 FROM koala_arkbrain_event_purges WHERE organization_id = ${org} AND thread_id = ${bot.threadId}
-        `,
+            SELECT 1 FROM graphile_worker.jobs WHERE key = ${`org-memory-sync:${org}`}
+          `,
           ),
         ).resolves.toHaveLength(1);
+        await expect(syncOrganizationMemory(deps, org)).rejects.toThrow();
+        await expect(provider.recall(search, agent)).resolves.toMatchObject({ ok: false });
+        await expect(queuedChatPurges()).resolves.toHaveLength(2);
       } finally {
         vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "true");
       }
+      await setConnectionStatus("migrating_back");
       const recovery = new PostgresRealtimeFanout({
         connectionString: process.env.DATABASE_URL!,
         publisher: db.pool,
       });
       try {
         await startOrganizationMemorySync(deps, recovery);
-        await expect
-          .poll(async () => JSON.stringify(await noraHasInvoice()), { timeout: 10_000 })
-          .not.toContain("Cedro sent the Acero invoice");
+        await setConnectionStatus("active");
+        await expect.poll(queuedChatPurges, { timeout: 10_000 }).toEqual([]);
       } finally {
         await recovery.close();
       }
@@ -907,7 +877,16 @@ it.skipIf(!enabled || !url || !keyFile)(
       const privateInAnnex = { ...annexContext, privateMemberUserId: ada };
       await privateEvent("Ada assembled the Office binder.", agent);
       await privateEvent("Ada archived the Sportello binder.", annexContext);
-      await withArkbrainAccess(
+      const findBinder = async (label: string) => {
+        const found = await provider.recall({ ...search, query: label }, privateInOffice);
+        if (!found.ok) throw new Error("Could not read the Studio Acero event");
+        const hit = found.value.find(({ memory }) => memory.includes(label));
+        if (!hit) throw new Error("Missing Studio Acero event");
+        return hit.id;
+      };
+      const officeEventId = await findBinder("Ada assembled the Office binder");
+      const deskEventId = await findBinder("Ada archived the Sportello binder");
+      const document = await withArkbrainAccess(
         prisma,
         secrets,
         connection,
@@ -922,38 +901,111 @@ it.skipIf(!enabled || !url || !keyFile)(
             body: "Ada's private binder.",
             metadata: { spaceId: annex },
           }),
-      ).then(async (doc) => {
-        await directory(() =>
+      );
+      const readPersonKey = async () => {
+        const [person] = await directory(
+          () => prisma.$queryRaw<{ secret_id: string | null }[]>`
+          SELECT secret_id FROM koala_organization_memory_links
+          WHERE organization_id = ${org} AND user_id = ${ada} AND kind = 'person'
+        `,
+        );
+        return person?.secret_id;
+      };
+      const setPersonKey = (id: string | null) =>
+        directory(
+          () => prisma.$executeRaw`
+          UPDATE koala_organization_memory_links SET secret_id = ${id}
+          WHERE organization_id = ${org} AND user_id = ${ada} AND kind = 'person'
+        `,
+        );
+      const leaveAnnex = () =>
+        directory(() =>
           prisma.spaceMember.delete({ where: { spaceId_userId: { spaceId: annex, userId: ada } } }),
         );
-        await syncOrganizationMemory(deps, org);
-        await withArkbrainAccess(
-          prisma,
-          secrets,
-          connection,
-          privateInOffice,
-          "human",
-          async (_access, client) => {
-            const archived = await client(
-              "GET",
-              `/v1/documents/${doc.id}`,
-              z.object({ state: z.string() }),
-            );
-            expect(archived.state).toBe("archived");
-          },
-        );
+      const oldSecretId = await readPersonKey();
+      expect(oldSecretId).toBeTruthy();
+      await setPersonKey(null);
+      await expect(notes.read({ scope: "user" }, context)).rejects.toMatchObject({
+        kind: "UNPROCESSABLE_CONTENT",
+        code: "MEMORY_PERSON_KEY_REQUIRED",
       });
-      const officeBinder = await provider.recall(
-        { ...search, query: "Ada assembled the Office binder." },
-        privateInOffice,
+      await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: false });
+      const departedMembership = await leaveAnnex();
+      const syncs = await Promise.allSettled([
+        syncOrganizationMemory(deps, org),
+        syncOrganizationMemory(deps, org),
+      ]);
+      for (const result of syncs)
+        if (result.status === "rejected" && !(result.reason instanceof LeaseHeldError))
+          throw result.reason;
+      const secretId = await readPersonKey();
+      expect(secretId).toBeTruthy();
+      expect(secretId).not.toBe(oldSecretId);
+      const oldKey = await directory(() =>
+        loadMemoryCredential(prisma, secrets, org, oldSecretId!),
       );
-      const deskBinder = await provider.recall(
-        { ...search, query: "Ada archived the Sportello binder." },
+      expect(
+        (await fetch(`${url}/v1/documents`, { headers: { authorization: `Bearer ${oldKey}` } }))
+          .status,
+      ).toBe(401);
+      await withArkbrainAccess(
+        prisma,
+        secrets,
+        connection,
         privateInOffice,
+        "human",
+        async (_access, client) => {
+          await expect(
+            client("GET", `/v1/documents/${document.id}`, z.object({ state: z.string() })),
+          ).resolves.toMatchObject({ state: "archived" });
+          await expect(
+            client("GET", `/v1/events/${deskEventId}`, z.unknown()),
+          ).rejects.toMatchObject({
+            status: 404,
+          });
+          await expect(
+            client("GET", `/v1/events/${officeEventId}`, z.unknown()),
+          ).resolves.toBeTruthy();
+        },
       );
-      expect(JSON.stringify(officeBinder)).toContain("Ada assembled the Office binder");
-      expect(JSON.stringify(deskBinder)).not.toContain("Ada archived the Sportello binder");
       await expect(provider.recall(search, privateInAnnex)).resolves.toMatchObject({ ok: false });
+      await syncOrganizationMemory(deps, org);
+      expect(await readPersonKey()).toBe(secretId);
+
+      await directory(() => prisma.spaceMember.create({ data: departedMembership }));
+      await syncOrganizationMemory(deps, org);
+      await privateEvent("Ada labeled the Sportello shelf.", annexContext);
+      const shelfEventId = await findBinder("Ada labeled the Sportello shelf");
+      const pendingMembership = () =>
+        directory(
+          () => prisma.$queryRaw`
+          SELECT 1 FROM koala_organization_memory_links WHERE organization_id = ${org}
+            AND space_id = ${annex} AND user_id = ${ada} AND kind = 'membership'
+        `,
+        );
+      await setPersonKey(null);
+      await leaveAnnex();
+      await syncOrganizationMemory(deps, org);
+      await expect(pendingMembership()).resolves.toHaveLength(1);
+      await expect(provider.recall(search, privateInAnnex)).resolves.toMatchObject({ ok: false });
+      await setPersonKey(secretId!);
+      await findBinder("Ada labeled the Sportello shelf");
+      await syncOrganizationMemory(deps, org);
+      await expect(pendingMembership()).resolves.toEqual([]);
+      await withArkbrainAccess(
+        prisma,
+        secrets,
+        connection,
+        privateInOffice,
+        "human",
+        async (_access, client) => {
+          await expect(
+            client("GET", `/v1/events/${shelfEventId}`, z.unknown()),
+          ).rejects.toMatchObject({
+            status: 404,
+          });
+        },
+      );
       vi.stubGlobal("fetch", () =>
         Promise.resolve(
           Response.json(

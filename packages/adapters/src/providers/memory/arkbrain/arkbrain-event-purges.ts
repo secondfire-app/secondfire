@@ -96,6 +96,8 @@ export async function drainArkbrainEventPurges(
       DELETE FROM koala_arkbrain_event_purges
       WHERE organization_id = ${org} AND space_id = ${row.space_id} AND thread_id = ${row.thread_id}
         AND bot_id = ${row.bot_id} AND generation = ${row.generation}
+        AND EXISTS (SELECT FROM koala_organization_memory_connections c
+          WHERE c.organization_id = ${org} AND c.status = 'active')
     `;
   }
 }

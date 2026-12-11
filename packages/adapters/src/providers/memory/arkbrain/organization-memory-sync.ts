@@ -174,7 +174,8 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
     const state = { active, clearance: guest ? 0 : 3 };
     if (previous?.remote_id) {
       await patch(previous, "people", state);
-      if (active && !previous.secret_id) await reissueHumanKey(deps, org, previous, client, lease);
+      if (active && !previous.secret_id)
+        previous.secret_id = await reissueHumanKey(deps, org, previous, client, lease);
     } else {
       const row = await client("POST", `${admin}/people`, arkbrainPerson, { label: id, ...state });
       await save(
@@ -303,9 +304,9 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
     if (link.kind === "membership") {
       const group = get(link.space_id, "", "group");
       const person = get("", link.user_id, "person");
-      if (group?.remote_id && person?.remote_id && !departedPeople.has(link.user_id)) {
+      if (person?.remote_id && !departedPeople.has(link.user_id)) {
         // Group-private exceptions stop being visible even to their author after revocation.
-        if (kept.has(linkKey(link.space_id, "", "group")))
+        if (group?.remote_id && kept.has(linkKey(link.space_id, "", "group")))
           await purgeDepartingMemberMemory(
             deps,
             connection,
@@ -314,10 +315,15 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
             group.scope_id,
             lease.signal,
           );
-        await deleteDirectoryRecord(
-          client,
-          `${admin}/groups/${group.remote_id}/members/${person.remote_id}`,
-        );
+        if (link.applied_state != null) await rememberPatch(link, null);
+        if (group?.remote_id) {
+          await deleteDirectoryRecord(
+            client,
+            `${admin}/groups/${group.remote_id}/members/${person.remote_id}`,
+          );
+        }
+        // Keep the link as a cleanup record until a human key is available.
+        if (!person.secret_id) continue;
         await purgeDepartingMemberMemory(
           deps,
           connection,
@@ -343,6 +349,20 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
   }
 }
 
+async function hasReadyMembershipCleanup(prisma: MemoryDependencies["prisma"], org: string) {
+  // A revoked membership can still need personal cleanup after its revision settles.
+  const [row] = await prisma.$queryRaw<{ ready: boolean }[]>`
+    SELECT EXISTS (
+      SELECT FROM koala_organization_memory_links m
+      JOIN koala_organization_memory_links p ON p.organization_id = m.organization_id
+        AND p.user_id = m.user_id AND p.kind = 'person' AND p.space_id = ''
+      WHERE m.organization_id = ${org} AND m.kind = 'membership'
+        AND m.applied_state = 'null'::jsonb AND p.secret_id IS NOT NULL
+    ) AS ready
+  `;
+  return row?.ready;
+}
+
 export async function syncOrganizationMemory(deps: MemoryDependencies, organizationId: string) {
   return runAsSystem("synchronize the organization memory directory", () =>
     withLease(
@@ -363,7 +383,10 @@ export async function syncOrganizationMemory(deps: MemoryDependencies, organizat
           }
           try {
             await drainArkbrainEventPurges(deps, connection, lease.signal);
-            if (connection.revision !== connection.synced_revision)
+            if (
+              connection.revision !== connection.synced_revision ||
+              (await hasReadyMembershipCleanup(deps.prisma, organizationId))
+            )
               await reconcile(deps, connection, lease);
           } catch (error) {
             if (!(error instanceof ArkbrainRequestError) || !error.retryAfterMs) throw error;
