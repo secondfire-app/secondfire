@@ -30,7 +30,7 @@ The count skips lines that contain only a marker and includes code lines that ha
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop).
-- Interface: [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels).
+- Interface: [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `map` — Map and check
@@ -972,6 +972,31 @@ The mobile Koala pages share the pathless `(koala)` route group inside Settings,
 - `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Connects internal pages to the menu on Electron too and shows the Workshop when it is available.
 - `apps/web/src/styles.css` — Includes the Koala panels in the Tailwind scan.
 - `packages/contracts/src/spaces/space.ts` — Declares the content-free signals for panels, Johnny and computer preferences.
+
+## `chat-send-queue` — Queued chat messages
+
+Whoever writes while the bot is still answering sees the message wait above the composer, on web and Electron. Each queued message can go back to the composer to edit, be deleted, or be sent now. When the turn ends, the whole queue goes, in order. The new English and Italian copy is in the Koala catalog, `packages/i18n/koala/messages.json`.
+
+**Activation.** No switch. The queue appears only while the chat on screen has a bot turn working (queued, leased or running). A card that waits on the person does not queue: the message answers it. A message with a skill, an armed reply or quotes, an open page, or a file resend goes at once, as in the original.
+
+**Migrations.** None. The queue lives in the browser's `localStorage` under `koala.chatSendQueue.<user>.<chat>`, one per person and chat, and files stay in memory only. Signing out clears it with the drafts, so a Reserved chat's queued words never stay on the browser or leave the device before they are sent to their own chat.
+
+**Tests.** `pnpm exec vitest run apps/web/src/lib/composer/koala-chat-queue.test.ts apps/web/src/pages/shell/composer/koala-chat-queue.test.tsx`.
+
+**Decision.** Owner request of 11 December 2026 (item 315), modelled on the queue in Orca's chat. The original stores a message sent during a run at once and hands it to that run as steering before its next model step; an unclaimed one starts a continuation. So Send now is a normal send that joins the running turn, and the queue empties as a batch when the turn ends: the first send starts the next turn and the others join it as steering. Each queued message keeps the nonce of its send, so a retry cannot store it twice. A failed send goes back to the head and the queue waits on it. Only the chat on screen sends its queue, and only once the snapshot on screen is that chat's. Files do not survive a reload: the message then asks for them again and holds the queue. Mobile keeps the original behaviour for now.
+
+### Koala files
+
+- `apps/web/src/lib/composer/koala-chat-queue.ts`
+- `apps/web/src/lib/composer/koala-chat-queue.test.ts`
+- `apps/web/src/pages/shell/composer/koala-chat-queue.tsx`
+- `apps/web/src/pages/shell/composer/koala-chat-queue.test.tsx`
+
+### Upstream hooks
+
+- `apps/web/src/lib/composer/composer-draft.ts` — Clears the queues when the drafts are cleared at sign-out.
+- `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows the queue above the composer and routes the composer's send through it.
+- `apps/web/src/pages/shell/composer/use-composer-actions.ts` — Lets a queued message send its own files instead of the composer's.
 
 ## `tests` — Product tests
 

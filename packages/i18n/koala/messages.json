@@ -54,6 +54,22 @@
     "Q1QTmD": {
       "message": "The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again.",
       "translation": "The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again."
+    },
+    "Eldtfl": {
+      "message": "Queued messages",
+      "translation": "Queued messages"
+    },
+    "Z1gwQi": {
+      "message": "Attachments: {count}",
+      "translation": "Attachments: {count}"
+    },
+    "5CS1xd": {
+      "message": "Attach the files again",
+      "translation": "Attach the files again"
+    },
+    "NpEm3p": {
+      "message": "Send now",
+      "translation": "Send now"
     }
   },
   "es": {
@@ -1296,6 +1312,22 @@
     "Q3P_4s": {
       "message": "Task",
       "translation": "Compito"
+    },
+    "Eldtfl": {
+      "message": "Queued messages",
+      "translation": "Messaggi in coda"
+    },
+    "Z1gwQi": {
+      "message": "Attachments: {count}",
+      "translation": "Allegati: {count}"
+    },
+    "5CS1xd": {
+      "message": "Attach the files again",
+      "translation": "Riallega i file"
+    },
+    "NpEm3p": {
+      "message": "Send now",
+      "translation": "Invia subito"
     }
   },
   "ja": {

@@ -485,6 +485,7 @@ export function useComposerActions({
       mentions: ComposerMention[],
       clientNonce: string,
       imageHandling?: "file",
+      koalaAttachments?: PendingAttachment[], // KOALA: chat-send-queue
     ) => {
       const initialBotTarget = activeBotId.current;
       const initialGroupTarget = activeGroupId.current;
@@ -497,10 +498,12 @@ export function useComposerActions({
       // after this point is for the next message.
       const { target: replyAtSend, quotes: quotesAtSend } = armedReply.current;
       const originThreadKey = initialGroupTarget ?? initialBotTarget;
-      const attachments = attachmentsForThread(
-        pendingAttachments,
-        initialGroupTarget ?? botAttachmentKey(initialBotTarget),
-      );
+      const attachments =
+        koalaAttachments ?? // KOALA: chat-send-queue
+        attachmentsForThread(
+          pendingAttachments,
+          initialGroupTarget ?? botAttachmentKey(initialBotTarget),
+        );
       const plan = resolveComposerSendPlan({
         text: draft,
         mentions,
