@@ -57,9 +57,24 @@ function koalaSources(root, { default: config, desktopCloudUrl, desktopComputerI
     name: "koala-desktop-sources",
     setup(pluginBuild) {
       pluginBuild.onLoad(
-        { filter: /[\\/](page-app|setup-config|setup-window|native-stack|deep-link)\.ts$/ },
+        {
+          filter:
+            /[\\/](page-app|setup-config|setup-window|native-stack|deep-link|linux-update-signature)\.ts$/,
+        },
         async ({ path: file }) => {
-          const edits = replacements[path.relative(root, file).split(path.sep).join("/")];
+          const relative = path.relative(root, file).split(path.sep).join("/");
+          if (relative === "src/main/updates/linux-update-signature.ts" && !config.publish) {
+            return {
+              contents: `
+                export class SignatureUnreachableError extends Error {}
+                export async function verifyDownloadedLinuxUpdate() {
+                  throw new Error("Desktop updates are disabled.");
+                }
+              `,
+              loader: "js",
+            };
+          }
+          const edits = replacements[relative];
           if (!edits) return;
           let contents = await readFile(file, "utf8");
           for (const [literal, replacement] of edits) {

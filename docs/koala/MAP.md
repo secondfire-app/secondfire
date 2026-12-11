@@ -821,7 +821,9 @@ Whoever installs Koala receives packages with the icons, permissions, updates an
 
 **Migrations.** None.
 
-**Tests.** `KOALA_PILOT=1 pnpm --filter @rakazo/desktop build` and `KOALA_PILOT=1 pnpm --filter @rakazo/web build`. For mobile builds and package scans, see [PHONES.md](PHONES.md).
+**Tests.** `KOALA_PILOT=1 pnpm --filter @rakazo/desktop build` and `KOALA_PILOT=1 pnpm --filter @rakazo/web build`. The Electron preset scans the compiled entry points and the packaged application for upstream author addresses. For mobile builds and package scans, see [PHONES.md](PHONES.md).
+
+When no update feed is configured, the Koala desktop build replaces the Linux update verifier with a module that rejects verification. This keeps the upstream signature download address out of the bundle.
 
 **Decision.** Wiki `decisioni.md`, 8 December 2026, the pilot and the Apple account, and 9 December 2026 on a separate yes for the install.
 
