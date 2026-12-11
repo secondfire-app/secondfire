@@ -70,6 +70,10 @@
     "NpEm3p": {
       "message": "Send now",
       "translation": "Send now"
+    },
+    "fVSKWl": {
+      "message": "The bot just asked you something. Answer it, then send the queued message.",
+      "translation": "The bot just asked you something. Answer it, then send the queued message."
     }
   },
   "es": {
@@ -1328,6 +1332,10 @@
     "NpEm3p": {
       "message": "Send now",
       "translation": "Invia subito"
+    },
+    "fVSKWl": {
+      "message": "The bot just asked you something. Answer it, then send the queued message.",
+      "translation": "Il bot ti ha appena chiesto qualcosa. Rispondi, poi invia il messaggio in coda."
     }
   },
   "ja": {

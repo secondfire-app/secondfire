@@ -1,5 +1,6 @@
 import type { ComposerMention, ComposerMentionBinding } from "@rakazo/core";
 import { validateComposerMentionBindings } from "@rakazo/core";
+import { desktopBridge } from "../platform/desktop";
 
 /** Where a queued message goes: fixed when it is written, never the chat on screen at send time. */
 type QueuedChatTarget = {
@@ -110,16 +111,23 @@ export function createChatQueueStore(storage: QueueStorage | null) {
     return items;
   }
 
+  /** Copies a queue for a reload; false when the tab has no storage, or it is full or refused. */
+  function save(key: string, next: readonly QueuedChatMessage[]) {
+    if (!storage) return false;
+    try {
+      if (next.length) storage.setItem(key, JSON.stringify(next));
+      else storage.removeItem(key);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function write(key: string, next: readonly QueuedChatMessage[]) {
     queues.set(key, next.length ? next : EMPTY);
-    unsaved.delete(key);
-    try {
-      if (next.length) storage?.setItem(key, JSON.stringify(next));
-      else storage?.removeItem(key);
-    } catch {
-      // Full or refused: the queue still holds in this tab's memory; only a reload loses it.
-      if (next.length) unsaved.add(key);
-    }
+    // A queue the tab could not save still holds in its memory; only a reload loses it.
+    if (save(key, next) || !next.length) unsaved.delete(key);
+    else unsaved.add(key);
     for (const listener of listeners.get(key) ?? []) listener();
   }
 
@@ -253,8 +261,21 @@ let browserStore: ChatQueueStore | null = null;
 
 /** This tab's queues. */
 export function chatQueueStore() {
-  browserStore ??= createChatQueueStore(browserStorage());
+  if (!browserStore) {
+    browserStore = createChatQueueStore(browserStorage());
+    // Electron would keep the window open without asking, so only a browser asks.
+    if (typeof window !== "undefined" && !desktopBridge())
+      window.addEventListener("beforeunload", askBeforeLosingWork);
+  }
   return browserStore;
+}
+
+/** Leaving would lose queued files or words the tab could not save: the browser asks first. */
+function askBeforeLosingWork(event: BeforeUnloadEvent) {
+  if (!browserStore?.holdsUnsavedWork()) return;
+  event.preventDefault();
+  // Older browsers ask only when a value is set; each browser shows its own words, in its language.
+  event.returnValue = true;
 }
 
 /** Signing out leaves no queued words or files for whoever uses this tab next. */

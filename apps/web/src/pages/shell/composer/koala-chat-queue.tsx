@@ -31,6 +31,8 @@ export type KoalaQueuedSend = {
   armed: { target: null; quotes: readonly never[] };
   /** The model cannot see its pictures: the message's row asks whether to send them as files. */
   onImageConfirmation: () => void;
+  /** No question was on screen when it left: the server never takes it as an answer. */
+  noQuestionSeen?: true;
 };
 
 /** What the queue needs from `useComposerActions`. */
@@ -116,18 +118,17 @@ export function useKoalaChatQueue({
   latest.current = state;
   // Once a turn ends the whole queue goes, even after its first send starts the next turn.
   const batch = useRef<string | null>(null);
-  // A message Edit gave back, and the composer nonce that stands for its own: sent with the same
-  // words, chips and files it is the same message, whose earlier send may have been stored.
-  const edited = useRef<{ draftKey: string; message: QueuedChatMessage; files: File[] } | null>(
-    null,
-  );
-  const sameAs = useRef<{ composer: string; queued: string } | null>(null);
+  // The message Edit gave back to each chat's composer, and the queued nonce each composer nonce
+  // stands for: sent with the same words, chips and files it is the same message, whose earlier
+  // send may have been stored.
+  const edited = useRef(new Map<string, { message: QueuedChatMessage; files: File[] }>());
+  const sameAs = useRef(new Map<string, string>());
 
   const deliver = useCallback(
     async (message: QueuedChatMessage, imageHandling?: "file") => {
       // Read right before the send, with nothing awaited in between: the chat, the person and
       // teaching are the ones on screen when it leaves.
-      const { key, live, teaching, target, composer } = latest.current;
+      const { key, live, teaching, target, composer, waiting } = latest.current;
       // Until the live snapshot is in, the screen may hide a turn or a question.
       if (!key || !live || teaching || inFlight.current || composer.sending) return;
       const queued = store.read(key).find((item) => item.id === message.id);
@@ -157,6 +158,8 @@ export function useKoalaChatQueue({
             onImageConfirmation: () => {
               outcome = "picture";
             },
+            // With a question on screen, Send now is the person's choice to answer it.
+            ...(waiting ? {} : { noQuestionSeen: true as const }),
           },
         );
         if (accepted) {
@@ -219,19 +222,19 @@ export function useKoalaChatQueue({
         !mentions.some((mention) => mention.kind === "group" || mention.kind === "routine") &&
         serializeComposerPrompt(draft, null) === text;
       const attachments = composer.activePendingAttachments;
-      const back = edited.current;
-      edited.current = null;
+      const back = edited.current.get(draftKey);
+      edited.current.delete(draftKey);
       if (
-        back?.draftKey === draftKey &&
+        back &&
         plain &&
         back.message.text === text &&
         JSON.stringify(back.message.mentions) === JSON.stringify(mentions) &&
         back.files.length === attachments.length &&
         back.files.every((file, index) => file === attachments[index]?.file)
       )
-        sameAs.current = { composer: clientNonce, queued: back.message.id };
+        sameAs.current.set(clientNonce, back.message.id);
       // The composer retries an unchanged send with its nonce, so the stand-in holds for it too.
-      const nonce = sameAs.current?.composer === clientNonce ? sameAs.current.queued : clientNonce;
+      const nonce = sameAs.current.get(clientNonce) ?? clientNonce;
       if (!key || !target || !plain || waiting || (!running && !items.length))
         return imageHandling
           ? composer.sendMessage(text, mentions, nonce, imageHandling)
@@ -269,7 +272,7 @@ export function useKoalaChatQueue({
         (_, files) => !files.length || latest.current.composer.onAttachmentPick(files, true),
       );
       if (!taken) return;
-      edited.current = { draftKey, message: taken.message, files: taken.files };
+      edited.current.set(draftKey, { message: taken.message, files: taken.files });
       const current = readComposerDraft(draftKey);
       const offset = taken.message.draft.length + 1;
       replaceComposerDraft(

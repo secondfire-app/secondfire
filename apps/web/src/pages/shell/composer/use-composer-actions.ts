@@ -683,6 +683,7 @@ export function useComposerActions({
           replyQuotes: sentQuotes.length ? sentQuotes : undefined,
           fromPage: !reroutedToGroup && replyToMessageId ? true : undefined,
           expectedThreadId,
+          noQuestionSeen: koala?.noQuestionSeen, // KOALA: chat-send-queue
         } as const;
         // The routines run in the same server operation as the message: both or neither.
         const sent = plan.shouldRunRoutines

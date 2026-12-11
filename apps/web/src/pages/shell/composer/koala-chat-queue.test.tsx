@@ -423,3 +423,49 @@ it("sends nothing by hand while the chat shows its first frame from memory", asy
   await settle();
   expect(sent()).toEqual(["two"]);
 });
+
+it("keeps each edited message's nonce for its own chat, whatever another chat sends", async () => {
+  const first = { draftKey: "bot:bot-a:t1", threadId: "t1" };
+  const second = { draftKey: "bot:bot-a:t2", threadId: "t2" };
+  await render();
+  await type("for-one", "one-queued");
+  await act(async () => queue.edit(queue.items[0]!));
+  chat = { ...second, snapshot: snapshot("t2", "running") };
+  await render();
+  await type("for-two", "two-queued");
+  await act(async () => queue.edit(queue.items[0]!));
+
+  // Back in the first chat its unchanged words go as its message; the answer is lost again.
+  chat = { ...first, snapshot: snapshot("t1", null) };
+  await render();
+  composer.sendMessage.mockResolvedValueOnce(false);
+  await type("for-one", "one-composer");
+  // The second chat's unchanged words are still its own message too.
+  chat = { ...second, snapshot: snapshot("t2", null) };
+  await render();
+  await type("for-two", "two-composer");
+  // The first chat's composer retries its send with its own nonce.
+  chat = { ...first, snapshot: snapshot("t1", null) };
+  await render();
+  await type("for-one", "one-composer");
+
+  expect(sent()).toEqual(["one-queued", "two-queued", "one-queued"]);
+});
+
+it("tells the server that queued words met no question, unless the person sends them to one", async () => {
+  await render();
+  await type("one");
+  await type("two");
+  chat.snapshot = snapshot("t1", null);
+  composer.sendMessage.mockResolvedValueOnce(false);
+  await render();
+  expect(koalaOf(0).noQuestionSeen).toBe(true);
+
+  // With the question on screen, Send now is the person's choice to answer it.
+  chat.snapshot = snapshot("t1", "waiting_input");
+  await render();
+  await act(async () => queue.sendNow(queue.items[0]!));
+  await settle();
+  expect(sent()).toEqual(["one", "one"]);
+  expect(koalaOf(1).noQuestionSeen).toBeUndefined();
+});

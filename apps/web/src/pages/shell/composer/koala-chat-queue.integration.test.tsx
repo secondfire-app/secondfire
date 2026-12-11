@@ -235,6 +235,7 @@ it("sends a queued message to its own chat, without a reply or page opened after
     text: "first",
     expectedThreadId: "t1",
     replyToMessageId: undefined,
+    noQuestionSeen: true,
   });
   // The reply waits for the message the person writes next.
   expect(actions.replyTarget).toBe(earlier);

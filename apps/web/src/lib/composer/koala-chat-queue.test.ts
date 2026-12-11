@@ -134,3 +134,52 @@ it("tells a reload what it would lose: files in memory and words the tab could n
   unsaved.remove(KEY, "words");
   expect(unsaved.holdsUnsavedWork()).toBe(false);
 });
+
+it("counts every queued message as unsaved when the tab has no session storage", () => {
+  const store = createChatQueueStore(null);
+  store.enqueue(KEY, message("words"));
+  expect(store.holdsUnsavedWork()).toBe(true);
+  store.remove(KEY, "words");
+  expect(store.holdsUnsavedWork()).toBe(false);
+});
+
+/** Whether the browser asks before the page leaves. */
+function asksBeforeLeaving() {
+  const leaving = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(leaving);
+  return leaving.defaultPrevented;
+}
+
+it("has the browser ask before the tab leaves while queued words have nowhere to be saved", async () => {
+  const storage = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage")!;
+  Object.defineProperty(globalThis, "sessionStorage", {
+    configurable: true,
+    get() {
+      throw new DOMException("denied", "SecurityError");
+    },
+  });
+  try {
+    const queues = await import("./koala-chat-queue");
+    queues.chatQueueStore().enqueue(KEY, message("words"));
+    expect(queues.chatQueuesHoldUnsavedWork()).toBe(true);
+    expect(asksBeforeLeaving()).toBe(true);
+    queues.clearChatQueues();
+    expect(asksBeforeLeaving()).toBe(false);
+  } finally {
+    Object.defineProperty(globalThis, "sessionStorage", storage);
+  }
+});
+
+it("never holds the desktop app's window, which would stay open without asking", async () => {
+  const desktop = window as { rakazoDesktop?: unknown };
+  desktop.rakazoDesktop = {};
+  try {
+    const queues = await import("./koala-chat-queue");
+    queues.chatQueueStore().enqueue(KEY, message("photo"), [new File(["x"], "photo.png")]);
+    expect(queues.chatQueuesHoldUnsavedWork()).toBe(true);
+    expect(asksBeforeLeaving()).toBe(false);
+    queues.clearChatQueues();
+  } finally {
+    delete desktop.rakazoDesktop;
+  }
+});
