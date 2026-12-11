@@ -1,6 +1,5 @@
 """Refresh generated labels and paths in the mounted home."""
 
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -34,11 +33,25 @@ def home_names(home):
     state = home / ".config"
     marker = state / "koala-desktop-home"
     config = Path(os.environ.get("XDG_CONFIG_HOME") or state)
-    previous = (read(marker) or read(config / marker.name) or "").removeprefix("/home/")
+    history = state / "koala-desktop-home-names"
+    previous = read(marker) or read(config / marker.name)
+    saved = read(history)
+    if previous is None and saved is None:
+        # Older images leave no identity record. Recognize populated volumes before
+        # startup seeds package directories or desktop configuration in a fresh home.
+        populated = any(
+            entry.name not in {".bash_logout", ".bashrc", ".profile", ".config"}
+            for entry in home.iterdir()
+        ) or (state.is_dir() and any(
+            not entry.name.startswith(".koala-desktop-home-names-") for entry in state.iterdir()
+        ))
+        saved = read(history)
+        if populated and saved is None:
+            previous = "/home/rakazo"
     return {
-        name for name in [previous, *(read(state / "koala-desktop-home-names") or "").splitlines()]
+        name for name in [(previous or "").strip().removeprefix("/home/"), *(saved or "").splitlines()]
         if re.fullmatch(r"[a-z][a-z0-9-]{0,31}", name)
-    } | {"rakazo", home.name}
+    } | {home.name}
 
 
 def home_pattern(home, names):
@@ -47,20 +60,44 @@ def home_pattern(home, names):
     return rf"(?:{roots})/(?:{folders})"
 
 
+def install_aliases(root, names):
+    workspace = root / ".workspace"
+    current = workspace.readlink().name
+    aliases = set()
+    for name in names:
+        if name in {current, "root"} or not re.fullmatch(r"[a-z][a-z0-9-]{0,31}", name):
+            continue
+        alias = root / name
+        try:
+            alias.symlink_to(workspace.name, target_is_directory=True)
+        except FileExistsError:
+            if not alias.is_symlink() or alias.readlink() != Path(workspace.name):
+                continue
+        aliases.add(name)
+    if aliases:
+        hidden = root / ".hidden"
+        contents = read(hidden) or ""
+        names = set(contents.splitlines()) | aliases
+        updated = "\n".join(sorted(names)) + "\n"
+        if updated != contents:
+            replace(hidden, updated)
+            hidden.chmod(0o644)
+
+
 def rename_home(home):
     state = home / ".config"
+    names = home_names(home)
     state.mkdir(parents=True, exist_ok=True)
     config = Path(os.environ.get("XDG_CONFIG_HOME") or state)
     marker = state / "koala-desktop-home"
     history = state / "koala-desktop-home-names"
-    names = home_names(home)
     target = f"/home/{home.name}" if home.parent == Path("/home") else str(home)
 
     saved_names = "\n".join(sorted(names)) + "\n"
     if read(history) != saved_names:
         replace(history, saved_names)
 
-    old = home_pattern(home, names)
+    old = home_pattern(home, names | {"rakazo"})
     config.mkdir(parents=True, exist_ok=True)
     for path, pattern, replacement in (
         (config / "user-dirs.dirs", rf'^(XDG_[A-Z_]+_DIR="){old}(?=[/"])', "$HOME"),
@@ -77,15 +114,6 @@ def rename_home(home):
     if not (config / "user-dirs.dirs").exists() and not (config / "user-dirs.dirs").is_symlink():
         replace(config / "user-dirs.dirs", localize_desktop_directory(home, ""))
     localize_thunar_action(config / "Thunar/uca.xml")
-    workspace_marker = state / "koala-workspace-paths"
-    if read(workspace_marker) != home.name:
-        spec = importlib.util.spec_from_file_location(
-            "koala_workspace_migration", Path(__file__).with_name("koala-workspace-migration.py")
-        )
-        migration = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(migration)
-        if migration.migrate_workspace(home, names, read, replace):
-            replace(workspace_marker, home.name)
     if read(marker) != f"/home/{home.name}":
         replace(marker, f"/home/{home.name}")
 
@@ -151,10 +179,17 @@ def rename_profile(directory, name, home):
     marker = directory / ".koala-desktop-profile-name"
     previous = {"rakazo", (read(marker) or "rakazo").casefold()}
     state_path = directory / "Local State"
+    default_preferences = directory / "Default/Preferences"
+    if not os.path.lexists(state_path) and not os.path.lexists(default_preferences.parent):
+        default_preferences.parent.mkdir()
+        replace(default_preferences, json.dumps({"profile": {"name": name, "using_default_name": False}}))
+        replace(state_path, json.dumps({"profile": {"info_cache": {
+            "Default": {"name": name, "is_using_default_name": False},
+        }}}))
     state = read_json(state_path)
     profiles = as_object(as_object(state.get("profile")).get("info_cache"))
     changed = False
-    old = re.compile(home_pattern(home, home_names(home)) + r"(?=/|$)")
+    old = re.compile(home_pattern(home, home_names(home) | {"rakazo"}) + r"(?=/|$)")
     for folder, info in profiles.items():
         if Path(folder).name != folder or folder in ("", ".", "..") or (directory / folder).is_symlink():
             continue
@@ -193,6 +228,11 @@ if __name__ == "__main__":
     operation, path, *args = sys.argv[1:]
     if operation == "home":
         rename_home(Path(path))
+    elif operation == "aliases":
+        home = Path(path)
+        print("\n".join(sorted(home_names(home) - {home.name})))
+    elif operation == "install-aliases":
+        install_aliases(Path(path), args)
     elif operation == "profile":
         name, home = args
         rename_profile(Path(path), name, Path(home))

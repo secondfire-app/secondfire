@@ -104,13 +104,16 @@ class IdentityStateTest(unittest.TestCase):
                     command.write_text(f"#!{project}/.venv/bin/python\nprint('venv ready')\n")
                     command.chmod(0o755)
             for name in ("rakazo", "agente"):
-                self.assertFalse((root / name).exists())
+                identity.install_aliases(root, identity.home_names(home))
+                self.assertTrue((root / name).samefile(home))
                 project = home / f"{name}-project"
+                self.assertIn(f"#!{root / name}/", (project / "venv-command").read_text())
                 git("-C", project, "status", "--short")
                 output = subprocess.check_output([project / "venv-command"], text=True)
                 self.assertEqual(output, "venv ready\n")
+            self.assertEqual((root / ".hidden").read_text(), "agente\nrakazo\n")
 
-    def test_retry_repairs_v4_paths_without_creating_public_aliases(self):
+    def test_retry_repairs_config_paths_and_records_the_alias(self):
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary) / "provanome"
             config = home / ".config"
@@ -134,10 +137,31 @@ class IdentityStateTest(unittest.TestCase):
             self.assertEqual(marker.read_text(), "/home/agente")
             identity.rename_home(home)
             self.assertEqual(marker.read_text(), "/home/provanome")
-            self.assertFalse((home.parent / "agente").exists())
+            self.assertEqual(identity.home_names(home), {"agente", "provanome"})
             self.assertEqual(bookmarks.read_bytes(), f"file://{home}/Work Work".encode() + b"\xff\n")
             self.assertEqual(xdg.read_text(), 'XDG_DOWNLOAD_DIR="$HOME/Work"\nXDG_DESKTOP_DIR="$HOME/Scrivania"\n')
             self.assertEqual(xdg.stat().st_mode & 0o777, 0o644)
+
+    def test_fresh_home_gets_no_legacy_alias(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "agente"
+            home.mkdir()
+            (root / ".workspace").symlink_to(home.name, target_is_directory=True)
+            identity.rename_home(home)
+            (home / "saved.txt").touch()
+            identity.rename_home(home)
+            identity.install_aliases(root, identity.home_names(home))
+            self.assertEqual(set(root.iterdir()), {home, root / ".workspace"})
+
+    def test_initial_profile_uses_the_desktop_name(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            profile = home / "chromium"
+            profile.mkdir()
+            identity.rename_profile(profile, "Agente", home)
+            state = json.loads((profile / "Local State").read_text())
+            self.assertEqual(state["profile"]["info_cache"]["Default"]["name"], "Agente")
 
     def test_malformed_profile_is_left_intact(self):
         with tempfile.TemporaryDirectory() as temporary:

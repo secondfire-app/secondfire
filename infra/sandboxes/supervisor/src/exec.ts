@@ -17,6 +17,7 @@ import {
 const STREAM_OUTPUT_HALF_CHARS = Math.floor((1024 * 1024 - 128) / 6);
 
 interface ContainerCommandOptions {
+  user?: string; // KOALA: agent-desktop
   workingDir?: string;
   env?: string[];
   timeoutMs?: number;
@@ -64,6 +65,7 @@ async function execContainerCommand(
     AttachStderr: true,
     ...(options.signal ? { AttachStdin: true } : {}),
     WorkingDir: options.workingDir, // KOALA: agent-desktop
+    ...(options.user ? { User: options.user } : {}), // KOALA: agent-desktop
     Env: options.env ?? ["DISPLAY=:1"], // KOALA: agent-desktop
   });
   options.signal?.throwIfAborted();

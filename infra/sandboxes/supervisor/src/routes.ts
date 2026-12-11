@@ -70,7 +70,10 @@ import {
   isRakazoContainer,
   managedContainer,
 } from "./identity.js";
-import { resolveContainerWorkspacePath } from "./koala-workspace-home.js"; // KOALA: agent-desktop
+import {
+  installContainerHomeAliases,
+  resolveContainerWorkspacePath,
+} from "./koala-workspace-home.js"; // KOALA: agent-desktop
 import { withBotLifecycleLock, withSpaceComputerLock } from "./locks.js";
 import {
   computerNetworkName,
@@ -285,6 +288,7 @@ app.post("/computers", async (c) => {
         ) {
           const started = !info.State.Running;
           if (started) await existing.start();
+          await installContainerHomeAliases(existing); // KOALA: agent-desktop
           return c.json({
             id: existing.id,
             image: COMPUTER_IMAGE,
@@ -373,6 +377,7 @@ app.post("/computers", async (c) => {
             removeNamedComputer,
           );
           await container.start();
+          await installContainerHomeAliases(container); // KOALA: agent-desktop
         } catch (error) {
           // Never force removal: a lost start response may hide a running computer.
           // Docker also refuses network removal while any endpoint is attached.

@@ -43,6 +43,11 @@ vi.mock("dockerode", () => ({
   },
 }));
 vi.mock("./home-ownership.js", () => ({ assertComputerHomeWritable: mocks.assertHomeWritable }));
+// KOALA: agent-desktop
+vi.mock("./koala-workspace-home.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./koala-workspace-home.js")>()),
+  installContainerHomeAliases: vi.fn(),
+}));
 vi.mock("./egress-probe.js", () => ({
   EgressNotEnforced: class EgressNotEnforced extends Error {},
   verifyRestrictedEgress: mocks.verifyRestrictedEgress,
@@ -404,9 +409,13 @@ describe("computer loopback provision lifecycle", () => {
       );
       // KOALA: agent-desktop
       expect(options.HostConfig.Binds).toEqual([`${homePath}:/home/.workspace`]);
+      // KOALA: agent-desktop
+      expect(options.Labels["koala.desktop.control-token"]).toEqual(expect.any(String));
       expect(options.Env).toContainEqual(
-        expect.stringMatching(/^RAKAZO_COMPUTER_CONTROL_TOKEN=.+/),
+        expect.stringMatching(/^KOALA_DESKTOP_CONTROL_DIGEST=[0-9a-f]{64}$/),
       );
+      // KOALA: agent-desktop
+      expect(options.Env.join("\n")).not.toContain(options.Labels["koala.desktop.control-token"]);
     }
   });
 });

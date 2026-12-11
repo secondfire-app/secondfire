@@ -660,7 +660,8 @@ describe("graphical computer spec", () => {
     );
     const beforeUserEnvironment = start.split("source /usr/local/lib/rakazo-user-env.sh")[0];
     expect(beforeUserEnvironment).toMatch(
-      /if \(\( EUID == 0 \)\); then\n {2}exec \/usr\/bin\/setpriv --reuid=1000 --regid=1000 --init-groups --no-new-privs/,
+      // KOALA: agent-desktop
+      /exec \/usr\/bin\/setpriv --reuid=1000 --regid=1000 --init-groups --no-new-privs/,
     );
   });
 

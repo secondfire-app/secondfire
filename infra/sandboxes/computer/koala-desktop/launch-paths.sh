@@ -18,7 +18,8 @@ koala_launch_path() {
     .workspace|rakazo) ;;
     *)
       koala_history="$HOME/.config/koala-desktop-home-names"
-      if [ -e "/home/$koala_name" ] || ! grep -Fxq -- "$koala_name" "$koala_history" 2>/dev/null; then
+      if { [ -e "/home/$koala_name" ] && ! [ "/home/$koala_name" -ef "$HOME" ]; } ||
+        ! grep -Fxq -- "$koala_name" "$koala_history" 2>/dev/null; then
         return
       fi
       ;;

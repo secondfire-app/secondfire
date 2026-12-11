@@ -18,18 +18,24 @@ building a custom computer image. Use lowercase ASCII letters, digits and hyphen
 starting with a letter. The image derives the display name by capitalizing the first
 letter. For example, `--build-arg KOALA_AGENT_USER=provanome` gives “Provanome”.
 
-Recreate existing computers with the image and supervisor from the same release.
+Update the image and supervisor together and recreate existing computers before
+use. A running computer from an earlier release can still use the old paths.
 Keep their original home volume or bind mount. Mount it at `/home/.workspace`
 when starting the image directly. The image maps that address to the configured
 home with UID and GID 1000. Use the private mount for scripts that need a stable
 absolute path and `$HOME` for commands and shortcuts.
 
-The supervisor and desktop launchers recognize previous workspace addresses in
-saved requests. At startup, the image updates Git worktrees and generated Python
-virtual environment launchers, saves XDG paths relative to `$HOME` and points
-GTK bookmarks at the current home. The browser launcher migrates the former
-profile name and chooser directories on the same volume. Other scripts with
-hard-coded absolute paths may need to use `$HOME` after the upgrade.
+For a reused volume, the Docker supervisor restores prior home names as links
+to the configured home. Thunar hides them by default. Existing Git worktrees,
+uv tools, virtual environments and scripts can keep using their original
+paths. New uv and npm installs use the stable mount. Boot updates XDG paths
+and GTK bookmarks, and the browser launcher updates the managed profile label
+and chooser directories. The first boot after an upgrade includes these updates.
+
+To roll back, restore the previous image and supervisor together, keeping the
+volume and using that release's mount path. Tools installed before the upgrade
+keep their absolute paths. Tools installed under the stable mount require an
+image that provides it.
 
 XFCE and desktop apps use Italian. Agent commands and the interactive shell use
 `C.UTF-8`. The browser continues to use its separately configured language.

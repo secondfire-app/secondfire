@@ -3,6 +3,8 @@
 
 import base64
 import ctypes
+# KOALA: agent-desktop
+import hashlib
 import hmac
 import json
 import os
@@ -12,7 +14,8 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-TOKEN = os.environ.get("RAKAZO_COMPUTER_CONTROL_TOKEN", "")
+# KOALA: agent-desktop
+TOKEN_DIGEST = os.environ.get("KOALA_DESKTOP_CONTROL_DIGEST", "")
 # Commands this server starts are found only in the image's folders, never in the user's
 # ~/.local/bin, and never get the control token.
 # KOALA: agent-desktop
@@ -20,7 +23,9 @@ CHILD_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/
 
 
 def child_env(display):
-    env = {key: value for key, value in os.environ.items() if key != "RAKAZO_COMPUTER_CONTROL_TOKEN"}
+    # KOALA: agent-desktop
+    env = {key: value for key, value in os.environ.items()
+           if key not in {"KOALA_DESKTOP_CONTROL_DIGEST", "RAKAZO_COMPUTER_CONTROL_TOKEN"}}
     return {**env, "PATH": CHILD_PATH, "DISPLAY": display}
 MAX_BODY_BYTES = 256 * 1024
 MAX_ARGV = 32
@@ -362,8 +367,10 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
-        if self.path != "/v1/desktop" or not TOKEN or not hmac.compare_digest(
-            self.headers.get("Authorization", "").removeprefix("Bearer "), TOKEN
+        # KOALA: agent-desktop
+        scheme, _, token = self.headers.get("Authorization", "").partition(" ")
+        if self.path != "/v1/desktop" or scheme != "Bearer" or not hmac.compare_digest(
+            hashlib.sha256(token.encode()).hexdigest(), TOKEN_DIGEST
         ):
             self.send_error(401)
             return

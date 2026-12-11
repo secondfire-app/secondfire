@@ -2,6 +2,8 @@
 set -uo pipefail
 # Some VM runtimes ignore the image's USER. Drop privileges before reading the workspace.
 if (( EUID == 0 )); then
+  # KOALA: agent-desktop
+  . /opt/koala-desktop/prepare-home-aliases.sh
   exec /usr/bin/setpriv --reuid=1000 --regid=1000 --init-groups --no-new-privs /bin/bash "$0" "$@"
 fi
 # KOALA: agent-desktop
@@ -11,11 +13,13 @@ export DISPLAY="${DISPLAY:-:1}"
 export HOME="${HOME:-/home/rakazo}"
 AGENT_HOME="$HOME"
 # KOALA: agent-desktop
-mkdir -p "$AGENT_HOME" "$AGENT_HOME/.local/bin" "$AGENT_HOME/.config" /tmp/koala-desktop /tmp/.X11-unix
+mkdir -p "$AGENT_HOME"
 /usr/bin/python3 -I /opt/koala-desktop/identity-state.py home "$AGENT_HOME"
+mkdir -p "$AGENT_HOME/.local/bin" /tmp/koala-desktop /tmp/.X11-unix
 # Login shells re-apply ~/.local/bin from /etc/profile.d/rakazo-local-bin.sh.
 export PATH="$AGENT_HOME/.local/bin:/usr/local/bin:$PATH"
-export NPM_CONFIG_PREFIX="$AGENT_HOME/.local"
+# KOALA: agent-desktop
+export NPM_CONFIG_PREFIX=/home/.workspace/.local
 export PIP_USER=1
 cd "$AGENT_HOME"
 
@@ -36,13 +40,16 @@ shutdown() {
 }
 trap shutdown TERM INT
 
-if [[ -n "${RAKAZO_COMPUTER_CONTROL_TOKEN:-}" ]]; then
+# KOALA: agent-desktop
+if [[ -n "${KOALA_DESKTOP_CONTROL_DIGEST:-}" ]]; then
   while true; do
     /usr/local/bin/koala-computer-control # KOALA: agent-desktop
     sleep 1
   # KOALA: agent-desktop
   done >/tmp/koala-desktop/control.log 2>&1 &
 fi
+# KOALA: agent-desktop
+unset KOALA_DESKTOP_CONTROL_DIGEST RAKAZO_COMPUTER_CONTROL_TOKEN
 
 rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
 

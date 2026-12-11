@@ -271,10 +271,10 @@ RUN /bin/sh /opt/koala-desktop/install-identity "$KOALA_AGENT_USER"
 ENV HOME=/home/${KOALA_AGENT_USER}
 ENV PIP_USER=1 \
     PATH=/home/${KOALA_AGENT_USER}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/koala-desktop/compat-bin \
-    NPM_CONFIG_PREFIX=/home/${KOALA_AGENT_USER}/.local \
-    UV_TOOL_DIR=/home/${KOALA_AGENT_USER}/.local/share/uv/tools \
-    UV_TOOL_BIN_DIR=/home/${KOALA_AGENT_USER}/.local/bin \
-    UV_PYTHON_INSTALL_DIR=/home/${KOALA_AGENT_USER}/.local/share/uv/python
+    NPM_CONFIG_PREFIX=/home/.workspace/.local \
+    UV_TOOL_DIR=/home/.workspace/.local/share/uv/tools \
+    UV_TOOL_BIN_DIR=/home/.workspace/.local/bin \
+    UV_PYTHON_INSTALL_DIR=/home/.workspace/.local/share/uv/python
 WORKDIR /home/${KOALA_AGENT_USER}
 RUN /tmp/apt-security.sh --check && rm -f /tmp/apt-security.sh
 EXPOSE 7070 6080 6081 6082 6083 6084 6085 6086 6087 6088 6089 6090 6091 6092 6093 6094 6095

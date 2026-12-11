@@ -7,6 +7,7 @@ import {
   resolveComputerControlEndpoint,
 } from "./computer-spec.js";
 import { controlViaLoopback } from "./context.js";
+import { readComputerControlToken } from "./koala-computer-control.js"; // KOALA: agent-desktop
 import type { computerActionSchema } from "./supervisor-logic.js";
 import {
   ComputerControlUnavailableError,
@@ -16,9 +17,7 @@ import {
 } from "./supervisor-logic.js";
 
 export function computerControlEndpoint(info: Docker.ContainerInspectInfo) {
-  const token = info.Config.Env?.find((value) =>
-    value.startsWith("RAKAZO_COMPUTER_CONTROL_TOKEN="),
-  )?.slice("RAKAZO_COMPUTER_CONTROL_TOKEN=".length);
+  const token = readComputerControlToken(info); // KOALA: agent-desktop
   const publishedHostPort = controlViaLoopback
     ? publishedLoopbackControlHostPort(info.NetworkSettings?.Ports)
     : undefined;

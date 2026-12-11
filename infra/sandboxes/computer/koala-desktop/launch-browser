@@ -9,9 +9,11 @@ if [ "${KOALA_DESKTOP_APP_LANG+x}" ]; then
   export LANG="$KOALA_DESKTOP_APP_LANG"
   export LANGUAGE="$KOALA_DESKTOP_APP_LANGUAGE"
   export LC_MESSAGES="$KOALA_DESKTOP_APP_MESSAGES"
+  export LC_TIME="${KOALA_DESKTOP_APP_TIME:-}"
   export LC_ALL="$KOALA_DESKTOP_APP_LC_ALL"
   [ -n "$LANGUAGE" ] || unset LANGUAGE
   [ -n "$LC_MESSAGES" ] || unset LC_MESSAGES
+  [ -n "$LC_TIME" ] || unset LC_TIME
   [ -n "$LC_ALL" ] || unset LC_ALL
 fi
 exec /usr/local/bin/koala-browser "$@"

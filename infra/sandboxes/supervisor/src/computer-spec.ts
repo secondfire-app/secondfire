@@ -12,6 +12,7 @@ import type { ComputerGpu } from "./computer-gpu.js";
 import { BROWSER_GPU_ENV, computerGpuHostConfig } from "./computer-gpu.js";
 import type { ComputerLocale } from "./computer-locale.js";
 import { computerLocaleEnv } from "./computer-locale.js";
+import { computerControlCredentials } from "./koala-computer-control.js"; // KOALA: agent-desktop
 
 /**
  * The computer image. RAKAZO_COMPUTER_IMAGE_TAG is appended the way Compose does, so a
@@ -730,6 +731,7 @@ export type SandboxInput =
 export function containerCreateOptions(input: ComputerCreateInput) {
   const ports = computerPortBindings(input.publishControlPort);
   const extraMounts = (input.mounts ?? []).map(computerMountSettings);
+  const control = computerControlCredentials(input.controlToken); // KOALA: agent-desktop
   return {
     Image: input.image,
     name: input.name,
@@ -742,13 +744,14 @@ export function containerCreateOptions(input: ComputerCreateInput) {
       // KOALA: agent-desktop
       // inherit the configured home and tool paths from the image.
       "PIP_USER=1",
-      ...(input.controlToken ? [`RAKAZO_COMPUTER_CONTROL_TOKEN=${input.controlToken}`] : []),
+      ...control.env, // KOALA: agent-desktop
       // Only the render node setting is for the browser; compute GPUs alone keep it in software.
       ...(input.gpu ? [BROWSER_GPU_ENV] : []),
       ...computerLocaleEnv(input.locale),
       ...(input.browserProxyPacUrl ? [`${BROWSER_PROXY_PAC_ENV}=${input.browserProxyPacUrl}`] : []),
     ],
     Labels: {
+      ...control.labels, // KOALA: agent-desktop
       "rakazo.managed": "true",
       "rakazo.botId": input.botId,
       "rakazo.spaceId": input.spaceId,

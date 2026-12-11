@@ -2,6 +2,7 @@
 set -eu
 
 desktop=/opt/koala-desktop
+unset KOALA_DESKTOP_CONTROL_DIGEST RAKAZO_COMPUTER_CONTROL_TOKEN
 . "$desktop/session-home.sh"
 if [[ "${1:-}" = --xfce-session ]]; then
   # Activate xfconf with private settings before other D-Bus services can start.

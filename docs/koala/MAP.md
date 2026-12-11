@@ -39,15 +39,16 @@ The Debian 13 agent computer starts XFCE on the first display and on additional 
 
 **Activation.** Rebuild the managed computer image from `infra/sandboxes/computer`. Set the build argument `KOALA_AGENT_USER` to change the login name. The image derives the home path and capitalizes the first letter for the display name. Each display gets an Italian-language XFCE session with its own xfconf settings. Applications use the normal user configuration, and the panel and Applications menu open the assigned browser. See [server setup](../self-host-docker-computers.md#agent-computer-name).
 
-**Migrations.** Reuse the same home volume when recreating the computer with the image and supervisor from the same release. The image keeps UID and GID 1000 and points the hidden mount `/home/.workspace` at the configured home. File, desktop and shell working-directory requests map recorded home names without creating public aliases. Boot converts XDG paths to `$HOME`, localizes the default desktop directory and updates GTK bookmarks, Git worktrees and Python virtual-environment entry points. Before opening a stopped browser, the launcher updates the former managed profile label and saved file chooser and download paths.
+**Migrations.** Reuse the same home volume when recreating the computer with the image and supervisor from the same release. The image keeps UID and GID 1000 and points the hidden mount `/home/.workspace` at the configured home. Docker startup restores saved home names as symlinks hidden by `/home/.hidden`. A populated home from before identity tracking gets the original home alias. Fresh volumes only record the configured name. Boot localizes the default desktop directory and updates XDG paths and GTK bookmarks. Existing Git and Python files keep their original absolute paths, so the volume can return to the image that created them. The browser launcher seeds the default profile label and updates former managed labels and saved file chooser and download paths.
 
-**Tests.** Run the supervisor computer spec, image and focus-or-launch tests. The last runs the Python identity suite, including a virtual environment and a Git worktree created before each rename. Run the core home alias, Docker sandbox and attachment tests. Build and run the Chromium image and check Italian menus, file manager and settings. Check 1280 × 800 captures and input through the desktop control endpoint and noVNC on the first and an additional display. Exercise the interactive VNC grant and release.
+**Tests.** Run the supervisor computer spec, image, loopback and focus-or-launch tests. The last runs the Python identity suite, including a virtual environment and a Git worktree created before each rename. Run the core home alias, Docker sandbox and attachment tests. Build and run the Chromium image with fresh and reused volumes. Check a uv tool and managed Python before and after the upgrade and after returning to the former image. Check 1280 × 800 captures, Italian dates in Thunar and input through the desktop control endpoint and noVNC on the first and an additional display. Exercise the interactive VNC grant and release.
 
-**Decision.** Share startup and appearance across displays. Keep X11, Xvfb, x11vnc and noVNC. Start XFCE without compositing, animations, a screen locker or a notification daemon. Set Italian messages for graphical apps and keep machine-readable locale categories on `C.UTF-8`. Preserve the browser's independently configured locale. Resolve workspace aliases against the running computer's mount and saved identity state. Shells and graphical apps use the configured home. The browser translates the stable mount and saved aliases before opening local files.
+**Decision.** Share startup and appearance across displays. Keep X11, Xvfb, x11vnc and noVNC. Start XFCE without compositing, animations, a screen locker or a notification daemon. Set Italian messages and dates for graphical apps and keep machine-readable locale categories on `C.UTF-8`. Preserve the browser's independently configured locale. Use the stable mount for uv and npm install paths. Docker creates former home links with a narrowly scoped privileged command. Shells and graphical apps use the configured home. The control token lives in Docker metadata read by the supervisor. The guest verifies it against a digest.
 
 ### Koala files
 
 - `infra/sandboxes/computer/koala-desktop/`
+- `infra/sandboxes/supervisor/src/koala-computer-control.ts`
 - `infra/sandboxes/supervisor/src/koala-workspace-home.ts`
 - `packages/adapters/src/computers/screens/koala-workspace-home.ts`
 - `packages/core/src/node/koala-workspace-home.ts`
@@ -62,11 +63,13 @@ The Debian 13 agent computer starts XFCE on the first display and on additional 
 - `infra/sandboxes/computer/test_focus_or_launch.py` — Checks the configured identity in the NSS fallback and matches browser profiles through aliases.
 - `infra/sandboxes/computer/rakazo-browser.desktop` — Opens the assigned browser from the Applications menu and desktop launchers.
 - `infra/sandboxes/computer/start.sh` — Starts the desktop on the first display.
-- `infra/sandboxes/supervisor/src/computer-spec.ts` — Includes the desktop assets in local image builds and sets a neutral guest hostname.
+- `infra/sandboxes/supervisor/src/computer-spec.ts` — Includes the desktop assets in local image builds, sets a neutral guest hostname and passes a control token digest into the guest.
+- `infra/sandboxes/supervisor/src/computer-control.ts` — Reads the control token from Docker metadata.
 - `infra/sandboxes/supervisor/src/computer-image.test.ts` — Copies the desktop context directory when testing a missing file.
 - `infra/sandboxes/supervisor/src/computer-spec.test.ts` — Checks the desktop entry forwards URLs to the managed browser launcher.
+- `infra/sandboxes/supervisor/src/computer-loopback.test.ts` — Checks that the control token is outside the guest command environment.
 - `infra/sandboxes/supervisor/src/focus-or-launch.test.ts` — Runs the image's Python identity tests in CI.
-- `infra/sandboxes/supervisor/src/routes.ts` — Resolves workspace aliases before file, shell, terminal and open actions.
+- `infra/sandboxes/supervisor/src/routes.ts` — Restores former home paths when provisioning and resolves workspace aliases before file, shell, terminal and open actions.
 - `infra/sandboxes/supervisor/src/exec.ts`, `supervisor-logic.ts` and `screens.ts` in the same directory — Use the private mount, the image's configured command environment and neutral display runtime paths.
 - `infra/sandboxes/computer/control.py` — Allows the stable profile path and resolves the image's compatibility commands in its restricted search path.
 - `packages/core/src/node/desktop-runtime.ts` and `packages/core/src/node/terminal-server.ts` — Start the desktop on additional displays and pass the desktop identity to interactive shells.

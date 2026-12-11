@@ -1178,15 +1178,17 @@ class IsolatedHelperTest(unittest.TestCase):
                 fake.write_text(f"#!/bin/sh\necho ran >> {shlex.quote(str(marker))}\nexit 0\n")
                 fake.chmod(0o755)
             argv = ["env", "DISPLAY=:1", "xdotool", "key", "a"]
+            # KOALA: agent-desktop
             with patch.dict(os.environ, {"PATH": f"{local_bin}{os.pathsep}{control.CHILD_PATH}",
-                                         "RAKAZO_COMPUTER_CONTROL_TOKEN": "secret-token"}):
+                                         "KOALA_DESKTOP_CONTROL_DIGEST": "fixture-digest"}):
                 with patch.object(control.subprocess, "run",
                                   return_value=subprocess.CompletedProcess(argv, 0)) as run:
                     control.run_control_argv(argv, ":1")
                 child = run.call_args.kwargs["env"]
                 self.assertEqual(child["PATH"], control.CHILD_PATH)
                 self.assertEqual(child["DISPLAY"], ":1")
-                self.assertNotIn("RAKAZO_COMPUTER_CONTROL_TOKEN", child)
+                # KOALA: agent-desktop
+                self.assertNotIn("KOALA_DESKTOP_CONTROL_DIGEST", child)
                 try:
                     control.run_control_argv(argv, ":1")
                 except RuntimeError:
