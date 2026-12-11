@@ -2,7 +2,11 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import type { ComputerAction, ComputerObservation, ComputerRef } from "@rakazo/adapter-kit";
 import type { ComputerMode } from "@rakazo/contracts";
-import { managedHomePrefix } from "@rakazo/core/node/desktop-runtime"; // KOALA: agent-desktop
+import {
+  MANAGED_WORKSPACE_HOME,
+  managedHomePrefix,
+  LEGACY_WORKSPACE_HOME as VIRTUAL_HOME,
+} from "@rakazo/core/node/desktop-runtime"; // KOALA: agent-desktop
 
 export function toComputerRef(computer: {
   homeKey: string;
@@ -87,7 +91,11 @@ export function normalizeWorkspacePath(value: string): string {
  * instead of nesting the root inside itself.
  */
 export function workspaceRelativePath(root: string, value: string): string {
-  const normalized = normalizeWorkspacePath(value);
+  const normalized = normalizeWorkspacePath(
+    root === MANAGED_WORKSPACE_HOME && managedHomePrefix(value) === VIRTUAL_HOME
+      ? value.slice(VIRTUAL_HOME.length)
+      : value,
+  ); // KOALA: agent-desktop
   const rootRelative = normalizeWorkspacePath(root);
   if (!rootRelative) return normalized;
   if (normalized === rootRelative) return "";
@@ -101,9 +109,7 @@ export function workspacePath(root: string, relative: string): string {
   return tail ? path.posix.join(root, tail) : root;
 }
 
-/** The workspace path bots see on every computer. */
-const VIRTUAL_HOME = "/home/rakazo";
-
+// KOALA: agent-desktop
 /**
  * The directory a command runs in. Empty, ".", "/", the workspace root and any home alias
  * mean the root; absolute paths under one of them keep their tail; anything else is taken
@@ -216,10 +222,12 @@ export function outsideWorkspaceHome(value: string): boolean {
   return /^[\\/]/.test(value) && expandHomePrefix(value) === value;
 }
 
-// A leading ~ or /home/rakazo means the workspace root, the same as a leading /.
+// KOALA: agent-desktop
+// accept the stable and legacy addresses as workspace roots.
 function expandHomePrefix(value: string): string {
   return value.replace(
-    /^(?:~|[\\/]home[\\/]rakazo)([\\/]|$)/,
+    // KOALA: agent-desktop
+    /^(?:~|[\\/]home[\\/](?:rakazo|\.workspace))([\\/]|$)/,
     (_, separator: string) => separator || "/",
   );
 }

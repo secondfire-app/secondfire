@@ -11,7 +11,7 @@ export DISPLAY="${DISPLAY:-:1}"
 export HOME="${HOME:-/home/rakazo}"
 AGENT_HOME="$HOME"
 # KOALA: agent-desktop
-mkdir -p "$AGENT_HOME" "$AGENT_HOME/.local/bin" "$AGENT_HOME/.config" /tmp/rakazo /tmp/.X11-unix
+mkdir -p "$AGENT_HOME" "$AGENT_HOME/.local/bin" "$AGENT_HOME/.config" /tmp/koala-desktop /tmp/.X11-unix
 /usr/bin/python3 -I /opt/koala-desktop/identity-state.py home "$AGENT_HOME"
 # Login shells re-apply ~/.local/bin from /etc/profile.d/rakazo-local-bin.sh.
 export PATH="$AGENT_HOME/.local/bin:/usr/local/bin:$PATH"
@@ -38,14 +38,16 @@ trap shutdown TERM INT
 
 if [[ -n "${RAKAZO_COMPUTER_CONTROL_TOKEN:-}" ]]; then
   while true; do
-    /usr/local/bin/rakazo-computer-control
+    /usr/local/bin/koala-computer-control # KOALA: agent-desktop
     sleep 1
-  done >/tmp/rakazo/control.log 2>&1 &
+  # KOALA: agent-desktop
+  done >/tmp/koala-desktop/control.log 2>&1 &
 fi
 
 rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
 
-Xvfb :1 -screen 0 1280x800x24 -ac +extension RANDR +render -noreset >/tmp/rakazo/xvfb.log 2>&1 &
+# KOALA: agent-desktop
+Xvfb :1 -screen 0 1280x800x24 -ac +extension RANDR +render -noreset >/tmp/koala-desktop/xvfb.log 2>&1 &
 XVFB_PID=$!
 
 ready=0
@@ -58,17 +60,21 @@ for _ in $(seq 1 100); do
 done
 if [[ "$ready" -ne 1 ]]; then
   echo "Xvfb failed to start" >&2
-  cat /tmp/rakazo/xvfb.log >&2 || true
+  # KOALA: agent-desktop
+  cat /tmp/koala-desktop/xvfb.log >&2 || true
   exit 1
 fi
 
-rm -f /tmp/rakazo/session-bus /tmp/rakazo/dbus-session
+# KOALA: agent-desktop
+rm -f /tmp/koala-desktop/session-bus /tmp/koala-desktop/dbus-session
 # The image sets this; keep a default for runtimes that drop image ENV.
-export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/tmp/rakazo/session-bus}"
+# KOALA: agent-desktop
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/tmp/koala-desktop/session-bus}"
 if dbus-daemon --session --fork --address="$DBUS_SESSION_BUS_ADDRESS"; then
   # Keep the address file for browser launchers with a minimal environment.
+  # KOALA: agent-desktop
   printf 'export DBUS_SESSION_BUS_ADDRESS=%q\n' "$DBUS_SESSION_BUS_ADDRESS" \
-    > /tmp/rakazo/dbus-session
+    > /tmp/koala-desktop/dbus-session
 fi
 
 # Chromium's file chooser talks to xdg-desktop-portal over the session bus.
@@ -77,12 +83,13 @@ fi
 # daemons install as flat files in /usr/libexec on Debian trixie.
 if [ -x /usr/libexec/xdg-desktop-portal ] && [ -x /usr/libexec/xdg-desktop-portal-gtk ]; then
   # KOALA: agent-desktop
-  /opt/koala-desktop/start-portal /usr/libexec/xdg-desktop-portal >/tmp/rakazo/portal.log 2>&1 &
-  /opt/koala-desktop/launch-app /usr/libexec/xdg-desktop-portal-gtk >/tmp/rakazo/portal-gtk.log 2>&1 &
+  /opt/koala-desktop/start-portal /usr/libexec/xdg-desktop-portal >/tmp/koala-desktop/portal.log 2>&1 &
+  # KOALA: agent-desktop
+  /opt/koala-desktop/launch-app /usr/libexec/xdg-desktop-portal-gtk >/tmp/koala-desktop/portal-gtk.log 2>&1 &
 fi
 
 # KOALA: agent-desktop
-/opt/koala-desktop/start-desktop >/tmp/rakazo/desktop.log 2>&1 &
+/opt/koala-desktop/start-desktop >/tmp/koala-desktop/desktop.log 2>&1 &
 
 register_browser_handler() {
   local mime="$1"
@@ -134,7 +141,8 @@ if ! browser_handlers_set; then
   fi
 fi
 
-x11vnc -display :1 -forever -shared -viewonly -repeat -nopw -listen 127.0.0.1 -rfbport 5900 -xkb -ncache 0 >/tmp/rakazo/x11vnc.log 2>&1 &
+# KOALA: agent-desktop
+x11vnc -display :1 -forever -shared -viewonly -repeat -nopw -listen 127.0.0.1 -rfbport 5900 -xkb -ncache 0 >/tmp/koala-desktop/x11vnc.log 2>&1 &
 
 NOVNC_ROOT=/usr/share/novnc
 if [[ ! -d "$NOVNC_ROOT" ]]; then
@@ -155,7 +163,8 @@ if [[ ! -f "$NOVNC_ROOT/mobile-keyboard.js" ]]; then
 fi
 # The screen proxy reaches this isolated container through its bridge interface. Started by its
 # full path and without the user's site-packages, so nothing in the home runs inside it.
-PYTHONNOUSERSITE=1 /usr/bin/websockify --heartbeat=30 --web="$NOVNC_ROOT" --token-plugin=TokenFile --token-source=/tmp/rakazo/view-target-1 0.0.0.0:6080 >/tmp/rakazo/novnc.log 2>&1 &
+# KOALA: agent-desktop
+PYTHONNOUSERSITE=1 /usr/bin/websockify --heartbeat=30 --web="$NOVNC_ROOT" --token-plugin=TokenFile --token-source=/tmp/koala-desktop/view-target-1 0.0.0.0:6080 >/tmp/koala-desktop/novnc.log 2>&1 &
 
 wait "$XVFB_PID"
 echo "Xvfb exited" >&2

@@ -143,11 +143,13 @@ describe("graphical computer spec", () => {
     expect(options.Image).not.toMatch(/alpine/);
     expect(options).not.toHaveProperty("Entrypoint");
     expect(JSON.stringify(options)).not.toMatch(/sleep/);
-    expect(options.HostConfig.Binds).toEqual(["/var/rakazo/homes/abc:/home/rakazo"]);
-    expect(options.Env).toContain(
-      "PATH=/home/rakazo/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    expect(options.HostConfig.Binds).toEqual(["/var/rakazo/homes/abc:/home/.workspace"]);
+    // KOALA: agent-desktop
+    // These defaults come from the image's configured account.
+    expect(options.Env).not.toContainEqual(
+      expect.stringMatching(/^(HOME|PATH|NPM_CONFIG_PREFIX)=/),
     );
-    expect(options.Env).toContain("NPM_CONFIG_PREFIX=/home/rakazo/.local");
+    // KOALA: agent-desktop
     expect(options.Env?.join("\n")).not.toMatch(/AXIOM_|LOG_LEVEL|LOG_FORMAT/);
     expect(options.ExposedPorts).toEqual({ "6080/tcp": {} });
     // Browser debugging stays inside the computer trust boundary.
@@ -345,7 +347,8 @@ describe("graphical computer spec", () => {
       "srv/docs:/mnt/docs",
       "/srv/docs:mnt/docs",
       "/:/mnt/host",
-      "/srv/docs:/home/rakazo/docs",
+      // KOALA: agent-desktop
+      "/srv/docs:/home/.workspace/docs",
       "/srv/docs:/mnt",
       "/srv/docs:/usr/local/bin",
       "/srv/docs:/mnt/../etc/docs",
@@ -380,14 +383,16 @@ describe("graphical computer spec", () => {
     ];
     expect(containerCreateOptions(base).HostConfig.Mounts).toBeUndefined();
     const bound = containerCreateOptions({ ...base, mounts }).HostConfig;
-    expect(bound.Binds).toEqual(["/data/x:/home/rakazo"]);
+    // KOALA: agent-desktop
+    expect(bound.Binds).toEqual(["/data/x:/home/.workspace"]);
     expect(bound.Mounts).toEqual(expected);
     const volume = containerCreateOptions({
       ...base,
       homeVolume: { name: "appdata", subpath: "homes/x" },
       mounts,
     }).HostConfig;
-    expect(volume.Mounts?.[0]).toMatchObject({ Type: "volume", Target: "/home/rakazo" });
+    // KOALA: agent-desktop
+    expect(volume.Mounts?.[0]).toMatchObject({ Type: "volume", Target: "/home/.workspace" });
     expect(volume.Mounts?.slice(1)).toEqual(expected);
   });
 
@@ -395,7 +400,8 @@ describe("graphical computer spec", () => {
     const desired = resolveComputerMounts(
       "/srv/docs:/mnt/docs:ro,/srv/shares:/mnt/shares:rw:rslave",
     );
-    const home = { Type: "bind", Source: "/data/x", Target: "/home/rakazo" };
+    // KOALA: agent-desktop
+    const home = { Type: "bind", Source: "/data/x", Target: "/home/.workspace" };
     const docs = { Type: "bind", Source: "/srv/docs", Target: "/mnt/docs", ReadOnly: true };
     const shares = {
       Type: "bind",
@@ -668,7 +674,8 @@ describe("graphical computer spec", () => {
     expect(dockerfile).toMatch(/rakazo-browser\.desktop/);
     expect(dockerfile).toMatch(/control.py/);
     expect(dockerfile).toMatch(/USER 1000:1000/);
-    expect(start).toMatch(/rakazo-computer-control/);
+    // KOALA: agent-desktop
+    expect(start).toMatch(/koala-computer-control/);
     expect(start).toMatch(/rakazo-browser/);
     expect(start).not.toMatch(/browser\.log/);
     expect(start).toMatch(/xdg-mime default rakazo-browser\.desktop/);
@@ -1018,7 +1025,8 @@ describe("graphical computer spec", () => {
         mkdirSync(path.dirname(menuPath), { recursive: true });
         writeFileSync(
           menuPath,
-          "[begin] (Desktop)\n[exec] (Browser) {/tmp/rakazo/browser-launch-1}\n[end]\n",
+          // KOALA: agent-desktop
+          "[begin] (Desktop)\n[exec] (Browser) {/tmp/koala-desktop/browser-launch-1}\n[end]\n",
         );
         writeFileSync(initPath, init);
         const lines = generated
@@ -1046,7 +1054,8 @@ describe("graphical computer spec", () => {
         expect(written).toBe(
           [
             "[begin] (Desktop)",
-            "[exec] (Browser) {/tmp/rakazo/browser-launch-1}",
+            // KOALA: agent-desktop
+            "[exec] (Browser) {/tmp/koala-desktop/browser-launch-1}",
             terminalLine,
             "[end]",
             "",
@@ -1349,7 +1358,8 @@ describe("graphical computer spec", () => {
       writeFileSync(
         wrapper,
         readFileSync(path.join(root, "rakazo-browser"), "utf8").replaceAll(
-          "/tmp/rakazo/",
+          // KOALA: agent-desktop
+          "/tmp/koala-desktop/",
           `${runtime}/`,
         ),
       );
@@ -2749,7 +2759,8 @@ describe("computer home storage", () => {
       {
         Type: "volume",
         Source: "example_appdata",
-        Target: "/home/rakazo",
+        // KOALA: agent-desktop
+        Target: "/home/.workspace",
         VolumeOptions: { NoCopy: true, Subpath: "homes/bot" },
       },
     ]);
@@ -2849,7 +2860,8 @@ describe("computer home storage", () => {
       "utf8",
     );
     expect(start).toMatch(
-      /while true; do\s+\/usr\/local\/bin\/rakazo-computer-control\s+sleep 1\s+done >\/tmp\/rakazo\/control\.log 2>&1 &/,
+      // KOALA: agent-desktop
+      /while true; do\s+\/usr\/local\/bin\/koala-computer-control[^\n]*\s+sleep 1\s+(?:# [^\n]*\s+)?done >\/tmp\/koala-desktop\/control\.log 2>&1 &/,
     );
     // PID 1 terminates both the background loop and its current child on stop.
     expect(start).toContain("kill -TERM -- -1");
@@ -2863,7 +2875,8 @@ describe("computer home storage", () => {
         "utf8",
       );
       const loop = start.match(
-        /while true; do[\s\S]*?done >\/tmp\/rakazo\/control\.log 2>&1 &/,
+        // KOALA: agent-desktop
+        /while true; do[\s\S]*?done >\/tmp\/koala-desktop\/control\.log 2>&1 &/,
       )?.[0];
       expect(loop).toBeDefined();
       const result = spawnSync(
@@ -2875,8 +2888,9 @@ describe("computer home storage", () => {
             "control() { echo control; return 137; }",
             'sleep() { echo "delay $1"; attempts=$((attempts + 1)); if [ "$attempts" -eq 2 ]; then exit 0; fi; }',
             loop
-              ?.replace("/usr/local/bin/rakazo-computer-control", "control")
-              .replace(" >/tmp/rakazo/control.log 2>&1 &", ""),
+              // KOALA: agent-desktop
+              ?.replace("/usr/local/bin/koala-computer-control", "control")
+              .replace(" >/tmp/koala-desktop/control.log 2>&1 &", ""),
           ].join("\n"),
         ],
         { encoding: "utf8", timeout: 5_000 },

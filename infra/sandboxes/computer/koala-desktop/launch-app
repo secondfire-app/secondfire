@@ -2,5 +2,14 @@
 set -eu
 
 . /opt/koala-desktop/session-home.sh
+. /opt/koala-desktop/save-app-environment.sh
 . /opt/koala-desktop/desktop-locale.sh
-exec "$@"
+. /opt/koala-desktop/launch-paths.sh
+command=$1
+shift
+for arg do
+  shift
+  koala_launch_path "$arg"
+  set -- "$@" "$koala_path"
+done
+exec "$command" "$@"

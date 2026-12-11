@@ -16,10 +16,7 @@ fi
 display=$(printf '%s\n' "$name" | sed 's/^./\U&/')
 groupmod --new-name "$name" rakazo
 usermod --login "$name" --comment "$display" --home "/home/$name" --move-home rakazo
-ln -s "$name" /home/rakazo
-# Boot normally runs unprivileged, including when a bind mount supplies its UID.
-# The sticky bit protects the system-owned compatibility link and other users' entries.
-chmod 1777 /home
+ln -s "$name" /home/.workspace
 
 printf "KOALA_AGENT_USER='%s'\nKOALA_AGENT_DISPLAY_NAME='%s'\n" "$name" "$display" \
   > /opt/koala-desktop/identity.conf

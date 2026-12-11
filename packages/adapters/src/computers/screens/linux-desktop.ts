@@ -29,7 +29,10 @@ import {
   desktopTerminalCommand,
   desktopUrl,
   desktopWorkCommand,
+  LEGACY_WORKSPACE_HOME, // KOALA: agent-desktop
+  MANAGED_WORKSPACE_HOME,
   managedDesktopCommand,
+  managedHomeAliasCommand,
   releaseDesktopCommand,
   resolveManagedHomePath, // KOALA: agent-desktop
   SCREEN_NOT_READY_EXIT,
@@ -117,10 +120,18 @@ export class LinuxDesktop {
     value: string,
     context: AdapterContext,
   ) {
-    if (env.workspaceDir !== "/home/rakazo") return value;
+    if (env.workspaceDir !== MANAGED_WORKSPACE_HOME && env.workspaceDir !== LEGACY_WORKSPACE_HOME)
+      return value;
     return resolveManagedHomePath(
       value,
-      async (argv) => (await this.host.run(computer, argv.map(shellQuote).join(" "), context)).code,
+      async (prefix) =>
+        (
+          await this.host.run(
+            computer,
+            managedHomeAliasCommand(prefix).map(shellQuote).join(" "),
+            context,
+          )
+        ).code === 0,
     );
   }
 
@@ -330,7 +341,10 @@ export class LinuxDesktop {
           ...(request.command !== "purchase_check" && this.host.browserVmMemory
             ? ["RAKAZO_BROWSER_VM_MEMORY=1"]
             : []),
-          "/usr/local/bin/rakazo-page-browser",
+          // KOALA: agent-desktop
+          env.workspaceDir === MANAGED_WORKSPACE_HOME
+            ? "/usr/local/bin/koala-page-browser"
+            : "/usr/local/bin/rakazo-page-browser",
           request.command,
         ].join(" "),
       ),
@@ -520,7 +534,8 @@ function browserActionCommand(
       file === undefined
         ? ""
         : `[ -e ${shellQuote(file)} ] || { echo ${shellQuote(`file '${file}' does not exist`)} >&2; exit 2; }\n`;
-    return `${exists}nohup ${browserLauncherPath(layout.displayNumber)} ${shellQuote(browser)} </dev/null >/tmp/rakazo/browser-open-${layout.displayNumber}.log 2>&1 &`;
+    // KOALA: agent-desktop
+    return `${exists}nohup ${browserLauncherPath(layout.displayNumber)} ${shellQuote(browser)} </dev/null >/tmp/koala-desktop/browser-open-${layout.displayNumber}.log 2>&1 &`;
   }
   return `cd ${shellQuote(workspace)}\n${extraDisplayActionCommand(layout, action)}`;
 }
@@ -564,7 +579,8 @@ function focusOrLaunchActionCommand(
   // Like rakazo-focus-or-launch, the launch never adopts the app's lifetime: a GUI that stays
   // up must not hold the command open, and one that exits at once with an error still fails.
   const launch = browser
-    ? `nohup ${browserLauncherPath(layout.displayNumber)} ${shellQuote(action.uri ?? "about:blank")} </dev/null >/tmp/rakazo/browser-open-${layout.displayNumber}.log 2>&1 &`
+    ? // KOALA: agent-desktop
+      `nohup ${browserLauncherPath(layout.displayNumber)} ${shellQuote(action.uri ?? "about:blank")} </dev/null >/tmp/koala-desktop/browser-open-${layout.displayNumber}.log 2>&1 &`
     : `DISPLAY=${layout.display} python3 -I -c ${shellQuote(FOCUS_LAUNCH_PROBE)} ${quotedApp}${quotedArg} || exit $?`;
   if (!browser && !binary) return launch;
   const classCase = browser ? CHROME_WM_CLASSES : binary.toLowerCase();

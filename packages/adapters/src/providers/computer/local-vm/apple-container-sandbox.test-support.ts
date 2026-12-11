@@ -23,11 +23,13 @@ if (command === "exec") {
   log(stdin);
   if (state.vms[name]?.status.state !== "running") { process.stderr.write("not running"); process.exit(1); }
   const uid = argv.includes("--uid") ? option("--uid") : "";
-  const workdir = argv.includes("--workdir") ? option("--workdir") : "/home/rakazo";
+  // KOALA: agent-desktop
+  const workdir = argv.includes("--workdir") ? option("--workdir") : "/home/.workspace";
   // uid 0 has no DAC override, so a 0700 image home is not a cwd. Only "/" is.
   if (uid === "0" && state.homeMode === "0700" && workdir !== "/") {
     process.stderr.write(
-      "Error: failed to change directory to '/home/rakazo' " +
+      // KOALA: agent-desktop
+      "Error: failed to change directory to '/home/.workspace' " +
         '... Code=13 "Permission denied"',
     );
     process.exit(13);
@@ -47,7 +49,8 @@ if (command === "exec") {
   const file = state.files[tool.at(-1)];
   if (file !== undefined && tool[0] === "stat") { process.stdout.write(String(Buffer.from(file, "base64").length)); process.exit(0); }
   if (file !== undefined && tool[0] === "cat") { process.stdout.write(Buffer.from(file, "base64")); process.exit(0); }
-  const execAt = rest.indexOf("rakazo-exec");
+  // KOALA: agent-desktop
+  const execAt = rest.indexOf("workspace-exec");
   const requested = execAt >= 0 ? rest.slice(rest.indexOf("timeout", execAt) + 4) : [];
   if (requested[0] === "echo") { process.stdout.write(requested.slice(1).join(" ") + "\\n"); process.exit(0); }
   const script = rest.join(" ");
@@ -55,14 +58,16 @@ if (command === "exec") {
     process.stdout.write("RAKAZO_DESKTOP=0:view-token\\n");
     process.exit(0);
   }
-  if (script.includes("/usr/local/bin/rakazo-page-browser")) {
+  // KOALA: agent-desktop
+  if (script.includes("/usr/local/bin/koala-page-browser")) {
     const request = JSON.parse(stdin);
     process.stdout.write(JSON.stringify({
       ok: true, completed: request.actions.length, url: "https://example.test/login", title: "Sign in"
     }));
     process.exit(0);
   }
-  if (script.includes("mkdir -p -- '/home/rakazo'")) process.exit(0);
+  // KOALA: agent-desktop
+  if (script.includes("mkdir -p -- '/home/.workspace'")) process.exit(0);
   if (script.includes("/dev/tcp/127.0.0.1/6080") || script.includes("rakazo-write")) process.exit(0);
   if (script.includes("sleep")) setInterval(() => {}, 1000);
   else { process.stdout.write("out:" + script.slice(-5)); process.stderr.write("err"); process.exit(7); }

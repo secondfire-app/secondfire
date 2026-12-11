@@ -166,7 +166,7 @@ describe("attach_file with a path it cannot read", () => {
             // KOALA: agent-desktop
             readFile,
             async *execute(_: unknown, request: { argv: string[] }) {
-              const known = ["/home/provanome", "/home/agente"].includes(request.argv[1] ?? "");
+              const known = ["provanome", "agente"].includes(request.argv.at(-1) ?? ""); // KOALA: agent-desktop
               yield { type: "exit", code: known ? 0 : 1 };
             },
           },

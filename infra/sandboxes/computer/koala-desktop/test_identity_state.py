@@ -36,7 +36,12 @@ class IdentityStateTest(unittest.TestCase):
             profile = home / ".browser-profiles/chromium"
             preferences = profile / "Default/Preferences"
             preferences.parent.mkdir(parents=True)
-            preferences.write_text(json.dumps({"profile": {"name": "Rakazo", "avatar_index": 3}}))
+            preferences.write_text(json.dumps({
+                "profile": {"name": "Rakazo", "avatar_index": 3},
+                "selectfile": {"last_directory": "/home/rakazo/Work"},
+                "savefile": {"default_directory": "/home/rakazo/Work"},
+                "download": {"default_directory": "/home/rakazoo/Work"},
+            }))
             cookies = preferences.parent / "Cookies"
             cookies.write_bytes(b"session fixture")
             state = profile / "Local State"
@@ -51,38 +56,41 @@ class IdentityStateTest(unittest.TestCase):
                 home = new_home
                 subprocess.run([sys.executable, "-I", SCRIPT, "home", home], check=True)
                 profile = home / ".browser-profiles/chromium"
-                subprocess.run([sys.executable, "-I", SCRIPT, "profile", profile, name.capitalize()], check=True)
+                subprocess.run([sys.executable, "-I", SCRIPT, "profile", profile, name.capitalize(), home], check=True)
 
                 self.assertEqual((home / note.name).read_text(), "Saved work")
                 self.assertEqual((profile / "Default" / cookies.name).read_bytes(), b"session fixture")
                 labels = json.loads((profile / state.name).read_text())["profile"]["info_cache"]
                 self.assertEqual(labels["Default"]["name"], name.capitalize())
                 self.assertEqual(labels["Profile 1"]["name"], "Personal")
-                settings = json.loads((profile / "Default" / preferences.name).read_text())["profile"]
-                self.assertEqual(settings["name"], name.capitalize())
-                self.assertEqual(settings["avatar_index"], 3)
+                settings = json.loads((profile / "Default" / preferences.name).read_text())
+                self.assertEqual(settings["profile"]["name"], name.capitalize())
+                self.assertEqual(settings["profile"]["avatar_index"], 3)
+                self.assertEqual(settings["selectfile"]["last_directory"], f"{home}/Work")
+                self.assertEqual(settings["savefile"]["default_directory"], f"{home}/Work")
+                self.assertEqual(settings["download"]["default_directory"], "/home/rakazoo/Work")
                 self.assertEqual(
                     (home / ".config/gtk-3.0/bookmarks").read_text(),
-                    "file:///home/rakazo/Work My work\nfile:///home/rakazoo/Work\n",
+                    f"file://{home}/Work My work\nfile:///home/rakazoo/Work\n",
                 )
                 self.assertEqual(
                     (home / ".config" / xdg.name).read_text(),
-                    'XDG_DOWNLOAD_DIR="$HOME/Download"\nXDG_DOCUMENTS_DIR="$HOME/Work"\n',
+                    'XDG_DOWNLOAD_DIR="$HOME/Download"\nXDG_DOCUMENTS_DIR="$HOME/Work"\nXDG_DESKTOP_DIR="$HOME/Scrivania"\n',
                 )
 
     def test_absolute_worktree_and_venv_paths_survive_two_renames(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
             home = root / "rakazo"
+            mount = root / ".workspace"
             home.mkdir()
             for name in ("rakazo", "agente", "provanome"):
                 new_home = root / name
                 if home != new_home:
                     home.rename(new_home)
-                    for alias in root.iterdir():
-                        if alias.is_symlink():
-                            alias.unlink()
+                mount.unlink(missing_ok=True)
                 home = new_home
+                mount.symlink_to(home.name, target_is_directory=True)
                 identity.rename_home(home)
                 if name != "provanome":
                     repo = home / f"{name}-repo"
@@ -96,13 +104,13 @@ class IdentityStateTest(unittest.TestCase):
                     command.write_text(f"#!{project}/.venv/bin/python\nprint('venv ready')\n")
                     command.chmod(0o755)
             for name in ("rakazo", "agente"):
-                self.assertEqual((root / name).resolve(), home)
+                self.assertFalse((root / name).exists())
                 project = home / f"{name}-project"
                 git("-C", project, "status", "--short")
                 output = subprocess.check_output([project / "venv-command"], text=True)
                 self.assertEqual(output, "venv ready\n")
 
-    def test_retry_repairs_v4_paths_and_keeps_rollback_paths(self):
+    def test_retry_repairs_v4_paths_without_creating_public_aliases(self):
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary) / "provanome"
             config = home / ".config"
@@ -126,9 +134,9 @@ class IdentityStateTest(unittest.TestCase):
             self.assertEqual(marker.read_text(), "/home/agente")
             identity.rename_home(home)
             self.assertEqual(marker.read_text(), "/home/provanome")
-            self.assertTrue((home.parent / "agente").samefile(home))
-            self.assertEqual(bookmarks.read_bytes(), b"file:///home/rakazo/Work Work\xff\n")
-            self.assertEqual(xdg.read_text(), 'XDG_DOWNLOAD_DIR="$HOME/Work"\n')
+            self.assertFalse((home.parent / "agente").exists())
+            self.assertEqual(bookmarks.read_bytes(), f"file://{home}/Work Work".encode() + b"\xff\n")
+            self.assertEqual(xdg.read_text(), 'XDG_DOWNLOAD_DIR="$HOME/Work"\nXDG_DESKTOP_DIR="$HOME/Scrivania"\n')
             self.assertEqual(xdg.stat().st_mode & 0o777, 0o644)
 
     def test_malformed_profile_is_left_intact(self):
@@ -136,8 +144,26 @@ class IdentityStateTest(unittest.TestCase):
             directory = Path(temporary)
             state = directory / "Local State"
             state.write_text('{"profile":"invalid"}')
-            identity.rename_profile(directory, "Agente")
+            identity.rename_profile(directory, "Agente", directory)
             self.assertEqual(state.read_text(), '{"profile":"invalid"}')
+
+    def test_migrates_with_unwritable_home_parent(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "agente"
+            desktop = home / "Desktop"
+            desktop.mkdir(parents=True)
+            (desktop / "note.txt").write_text("Saved work")
+            root.chmod(0o555)
+            try:
+                identity.rename_home(home)
+            finally:
+                root.chmod(0o700)
+            self.assertEqual(list(root.iterdir()), [home])
+            self.assertEqual((home / "Scrivania/note.txt").read_text(), "Saved work")
+            self.assertEqual((desktop / "note.txt").read_text(), "Saved work")
+            self.assertEqual((home / ".hidden").read_text(), "Desktop\n")
+            self.assertIn('XDG_DESKTOP_DIR="$HOME/Scrivania"', (home / ".config/user-dirs.dirs").read_text())
 
     def test_localizes_only_the_default_thunar_terminal_action(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -170,6 +196,26 @@ class IdentityStateTest(unittest.TestCase):
                     output = subprocess.check_output(
                         ["/bin/sh", "-ec", source + '\nprintf "%s" "$HOME"', "session-home", identity_config],
                         env={**os.environ, "HOME": legacy}, text=True,
+                    )
+                    self.assertEqual(output, expected)
+
+    def test_launch_path_maps_local_paths_and_preserves_url_escapes(self):
+        source = SCRIPT.with_name("launch-paths.sh").read_text()
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            (home / ".config").mkdir()
+            (home / ".config/koala-desktop-home-names").write_text("provanome\n")
+            for value, expected in (
+                ("file:///home/rakazo/Un%20file.html#parte", f"file://{home}/Un%20file.html#parte"),
+                ("file:///home/.workspace#parte", f"file://{home}#parte"),
+                ("/home/provanome/Work\n", f"{home}/Work\n"),
+                ("/home/rakazo?altro", "/home/rakazo?altro"),
+                ("https://example.test/home/rakazo/Work", "https://example.test/home/rakazo/Work"),
+            ):
+                with self.subTest(value=value):
+                    output = subprocess.check_output(
+                        ["/bin/sh", "-ec", source + '\nkoala_launch_path "$1"; printf "%s" "$koala_path"', "launch-path", value],
+                        env={**os.environ, "HOME": str(home)}, text=True,
                     )
                     self.assertEqual(output, expected)
 

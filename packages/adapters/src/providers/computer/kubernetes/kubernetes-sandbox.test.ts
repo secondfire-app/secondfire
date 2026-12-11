@@ -366,7 +366,10 @@ describe("KubernetesSandboxProvider", () => {
         },
         containers: [
           {
-            volumeMounts: [{ name: "home", mountPath: "/home/rakazo", subPath: "homes/team-ab12" }],
+            // KOALA: agent-desktop
+            volumeMounts: [
+              { name: "home", mountPath: "/home/.workspace", subPath: "homes/team-ab12" },
+            ],
           },
         ],
       });
@@ -429,7 +432,8 @@ describe("KubernetesSandboxProvider", () => {
                     : [
                         {
                           name: "home",
-                          mountPath: kind === "wrong-path" ? "/other" : "/home/rakazo",
+                          // KOALA: agent-desktop
+                          mountPath: kind === "wrong-path" ? "/other" : "/home/.workspace",
                           subPath: kind === "wrong-home" ? "homes/other" : "homes/bot-a",
                         },
                       ],
@@ -455,7 +459,10 @@ describe("KubernetesSandboxProvider", () => {
           containers: [
             {
               name: "computer",
-              volumeMounts: [{ name: "home", mountPath: "/home/rakazo", subPath: "homes/bot-a" }],
+              // KOALA: agent-desktop
+              volumeMounts: [
+                { name: "home", mountPath: "/home/.workspace", subPath: "homes/bot-a" },
+              ],
             },
           ],
         },
@@ -477,7 +484,10 @@ describe("KubernetesSandboxProvider", () => {
           containers: [
             {
               name: "computer",
-              volumeMounts: [{ name: "home", mountPath: "/home/rakazo", subPath: "homes/bot-a" }],
+              // KOALA: agent-desktop
+              volumeMounts: [
+                { name: "home", mountPath: "/home/.workspace", subPath: "homes/bot-a" },
+              ],
             },
           ],
         },
@@ -712,7 +722,8 @@ describe("KubernetesSandboxProvider", () => {
       /* consume */
     }
     const command = exec.mock.calls[0]?.[3];
-    expect(command).toContain("/home/rakazo/nested/dir");
+    // KOALA: agent-desktop
+    expect(command).toContain("/home/.workspace/nested/dir");
     expect(command).toContain("OK_1=yes");
     expect(command).toContain("2s");
     const invalid = provider
@@ -1146,7 +1157,8 @@ describe("KubernetesSandboxProvider", () => {
               args[4]?.write(
                 execFileSync("bash", [
                   "-c",
-                  script.replace(`cd ${shellQuote("/home/rakazo")}`, `cd ${shellQuote(root)}`),
+                  // KOALA: agent-desktop
+                  script.replace(`cd ${shellQuote("/home/.workspace")}`, `cd ${shellQuote(root)}`),
                 ]),
               );
             } else if (args[6]) {

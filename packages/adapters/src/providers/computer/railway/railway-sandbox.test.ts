@@ -1103,7 +1103,8 @@ describe("Railway computers", () => {
         cwd: "/home/rakazo/notes",
         env: expect.objectContaining({
           FAKE_TOKEN: "fake-secret",
-          UV_CACHE_DIR: "/tmp/rakazo-cache/uv",
+          // KOALA: agent-desktop
+          UV_CACHE_DIR: "/tmp/koala-cache/uv",
         }),
         timeoutSec: 5,
       }),
@@ -1180,9 +1181,10 @@ describe("Railway computers", () => {
     // The shell server starts in the sandbox and joins the gateway on the port with the domain.
     const started = sandbox.exec.mock.calls
       .map(([command]) => String(command))
-      .findLast((command) => command.includes("rakazo-terminal.py"));
+      // KOALA: agent-desktop
+      .findLast((command) => command.includes("terminal.py"));
     expect(started).toContain(String(token));
-    expect(started).toContain("/tmp/rakazo/sockets/terminal-");
+    expect(started).toContain("/tmp/koala-desktop/sockets/terminal-");
     expect(started).toContain("0.0.0.0:6080 8>&-");
     expect(started).toContain("/home/rakazo");
   });

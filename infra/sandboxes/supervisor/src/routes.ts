@@ -499,7 +499,7 @@ app.post("/computers/:id/exec", async (c) => {
               workingDir:
                 body.cwd && managedHomePrefix(body.cwd)
                   ? workspaceTarget(await resolveContainerWorkspacePath(container, body.cwd))
-                  : (body.cwd ?? "/home/rakazo"),
+                  : body.cwd,
               env: [
                 ...computerCommandEnv(layout),
                 ...Object.entries(body.env ?? {}).map(([k, v]) => `${k}=${v}`),
@@ -666,7 +666,7 @@ app.post("/computers/:id/browser", async (c) => {
       // also keep the argv copy so a computer still on an older image keeps working until it is
       // replaced.
       [
-        "/usr/local/bin/rakazo-page-browser",
+        "/usr/local/bin/koala-page-browser", // KOALA: agent-desktop
         body.command,
         ...(carriesSavedLogin ? [] : [JSON.stringify(body)]),
       ],
@@ -674,8 +674,8 @@ app.post("/computers/:id/browser", async (c) => {
         env: [
           `DISPLAY=${layout.display}`,
           `RAKAZO_CDP_PORT=${layout.debugPort}`,
-          "HOME=/home/rakazo",
-          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          // KOALA: agent-desktop
+          // inherit the configured home and image PATH.
           "RAKAZO_BROWSER_WATCH_STDIN=1",
           "RAKAZO_BROWSER_ARGS_STDIN=1",
           ...(process.env.RAKAZO_BROWSER_UPLOAD_MAX_BYTES !== undefined

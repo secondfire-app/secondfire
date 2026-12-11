@@ -2,12 +2,18 @@
 set -eu
 RAKAZO_HOME="${HOME:-/home/rakazo}"
 # KOALA: agent-desktop
-[ ! -r /opt/koala-desktop/session-home.sh ] || . /opt/koala-desktop/session-home.sh
-[ "$RAKAZO_HOME" != "/home/${KOALA_AGENT_USER:-}" ] || RAKAZO_HOME=/home/rakazo
+if [ -r /opt/koala-desktop/session-home.sh ]; then
+  . /opt/koala-desktop/session-home.sh
+  . /opt/koala-desktop/launch-paths.sh
+  RAKAZO_HOME="$HOME"
+  for arg do shift; koala_launch_path "$arg"; set -- "$@" "$koala_path"; done
+fi
 # start.sh exports the session bus for the whole desktop; the supervisor may
 # launch this script with a minimal environment, so recover the bus address.
-if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -r /tmp/rakazo/dbus-session ]; then
-  . /tmp/rakazo/dbus-session
+# KOALA: agent-desktop
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -r /tmp/koala-desktop/dbus-session ]; then
+  # KOALA: agent-desktop
+  . /tmp/koala-desktop/dbus-session
 fi
 # Page-browser tools and desktop launchers share the assigned display profile.
 DISPLAY_NUM="${DISPLAY:-:1}"
@@ -22,8 +28,10 @@ DISPLAY_NUM="${DISPLAY_NUM:-0}"
 DEBUG_PORT=$((9221 + DISPLAY_NUM))
 if [ -n "${RAKAZO_BROWSER_PROFILE:-}" ]; then
   PROFILE="$RAKAZO_BROWSER_PROFILE"
-elif [ -s "/tmp/rakazo/browser-profile-$DISPLAY_NUM" ]; then
-  PROFILE="$(cat "/tmp/rakazo/browser-profile-$DISPLAY_NUM")"
+# KOALA: agent-desktop
+elif [ -s "/tmp/koala-desktop/browser-profile-$DISPLAY_NUM" ]; then
+  # KOALA: agent-desktop
+  PROFILE="$(cat "/tmp/koala-desktop/browser-profile-$DISPLAY_NUM")"
 else
   case "$DISPLAY_NUM" in
     1) PROFILE="$RAKAZO_HOME/.browser-profiles/chromium" ;;
@@ -72,9 +80,11 @@ done
 
 # The default URL handler uses the same launcher as the screen. That launcher passes an
 # explicit profile, so its call back into this wrapper does not redispatch.
-SCREEN_LAUNCHER="/tmp/rakazo/browser-launch-$DISPLAY_NUM"
+# KOALA: agent-desktop
+SCREEN_LAUNCHER="/tmp/koala-desktop/browser-launch-$DISPLAY_NUM"
+# KOALA: agent-desktop
 if [ "$USER_DATA_DIR_SET" -eq 0 ] && [ -z "${RAKAZO_BROWSER_PROFILE:-}" ] \
-  && [ -s "/tmp/rakazo/browser-profile-$DISPLAY_NUM" ] && [ -x "$SCREEN_LAUNCHER" ]; then
+  && [ -s "/tmp/koala-desktop/browser-profile-$DISPLAY_NUM" ] && [ -x "$SCREEN_LAUNCHER" ]; then
   exec "$SCREEN_LAUNCHER" "$@"
 fi
 
@@ -131,7 +141,8 @@ is_wrapper_pid() {
   case "${exe##*/}" in
     chromium|chromium-browser|chrome|google-chrome|google-chrome-stable|brave|brave-browser) return 1 ;;
   esac
-  cmdline_text "$pid" | grep -qE '^([^=]*/)?rakazo-browser$'
+  # KOALA: agent-desktop
+  cmdline_text "$pid" | grep -qE '^([^=]*/)?(rakazo|koala)-browser$'
 }
 
 profile_lock_is_live() {
@@ -397,7 +408,7 @@ if [ -d "$ACTUAL_PROFILE" ]; then
   if ! profile_lock_is_live "$ACTUAL_PROFILE" && [ -z "$live_pid" ]; then
     # KOALA: agent-desktop
     if [ -n "${KOALA_AGENT_DISPLAY_NAME:-}" ]; then
-      /usr/bin/python3 -I /opt/koala-desktop/identity-state.py profile "$ACTUAL_PROFILE" "$KOALA_AGENT_DISPLAY_NAME" || true
+      /usr/bin/python3 -I /opt/koala-desktop/identity-state.py profile "$ACTUAL_PROFILE" "$KOALA_AGENT_DISPLAY_NAME" "$HOME" || true
     fi
     rm -f "$ACTUAL_PROFILE/SingletonLock" "$ACTUAL_PROFILE/SingletonCookie" "$ACTUAL_PROFILE/SingletonSocket" 2>/dev/null || true
     find "$ACTUAL_PROFILE" \( -name Preferences -o -name 'Local State' \) -type f 2>/dev/null |

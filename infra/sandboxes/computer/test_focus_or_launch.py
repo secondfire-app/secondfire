@@ -1003,7 +1003,8 @@ class ComputerUserEnvTest(unittest.TestCase):
             line.removeprefix("CMD ") for line in dockerfile.splitlines()
             if line.startswith("CMD ")
         ))
-        self.assertEqual(command[-1], "/usr/local/bin/rakazo-computer")
+        # KOALA: agent-desktop
+        self.assertEqual(command[-1], "/usr/local/bin/koala-computer")
         # Exercise the image's startup environment without starting the desktop.
         script = '''
 set -uo pipefail

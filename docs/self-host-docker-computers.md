@@ -18,18 +18,18 @@ building a custom computer image. Use lowercase ASCII letters, digits and hyphen
 starting with a letter. The image derives the display name by capitalizing the first
 letter. For example, `--build-arg KOALA_AGENT_USER=provanome` gives “Provanome”.
 
-Recreate existing computers with the new image and keep their original home
-volume or bind mount. Keep mounting it at `/home/rakazo`. The image maps that
-address to the configured home with UID and GID 1000. At boot, the image restores
-links for all home names recorded on that volume. Existing scripts and Git
-worktrees can continue to use their original absolute paths.
+Recreate existing computers with the image and supervisor from the same release.
+Keep their original home volume or bind mount. Mount it at `/home/.workspace`
+when starting the image directly. The image maps that address to the configured
+home with UID and GID 1000. Use the private mount for scripts that need a stable
+absolute path and `$HOME` for commands and shortcuts.
 
-The image saves XDG directories relative to `$HOME` and uses `/home/rakazo` for
-GTK bookmarks into the home. Those paths also work after rolling back to the
-image with the original account. Absolute paths written by projects while using
-a newer account still require an image that provides the corresponding alias.
-The browser launcher updates the previous managed profile label in place before
-launch. These updates keep profiles, cookies and workspace files on the same volume.
+The supervisor and desktop launchers recognize previous workspace addresses in
+saved requests. At startup, the image updates Git worktrees and generated Python
+virtual environment launchers, saves XDG paths relative to `$HOME` and points
+GTK bookmarks at the current home. The browser launcher migrates the former
+profile name and chooser directories on the same volume. Other scripts with
+hard-coded absolute paths may need to use `$HOME` after the upgrade.
 
 XFCE and desktop apps use Italian. Agent commands and the interactive shell use
 `C.UTF-8`. The browser continues to use its separately configured language.

@@ -21,7 +21,8 @@ export function execComputerShell() {
       exportedNames = input.toString().split("\0").filter(Boolean);
       return {};
     }
-    const exec = command.indexOf("rakazo-exec");
+    // KOALA: agent-desktop
+    const exec = command.indexOf("workspace-exec");
     if (exec >= 0) {
       // `cd`, the request's environment, then `timeout` and its three options before the command.
       const timeout = command.indexOf("timeout");
@@ -37,7 +38,8 @@ export function execComputerShell() {
     if (command.includes("find") || command.some((arg) => arg.includes("find . -regextype"))) {
       const directory = command.includes("find")
         ? command[command.indexOf("find") + 1]!
-        : "/home/rakazo";
+        : // KOALA: agent-desktop
+          "/home/.workspace";
       let stdout = "";
       for (const [name, file] of files) {
         if (!name.startsWith(`${directory}/`)) continue;
@@ -55,7 +57,8 @@ export function execComputerShell() {
     }
     if (command.includes("tar")) {
       const chunks = exportedNames.flatMap((name) => {
-        const file = files.get(`/home/rakazo/${name}`)!;
+        // KOALA: agent-desktop
+        const file = files.get(`/home/.workspace/${name}`)!;
         return [...encodeTarEntry(name, file.content, file.executable)];
       });
       return { stdout: Buffer.concat([...chunks, Buffer.alloc(1024)]) };

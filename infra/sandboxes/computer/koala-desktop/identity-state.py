@@ -1,5 +1,6 @@
 """Refresh generated labels and paths in the mounted home."""
 
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -29,43 +30,91 @@ def replace(path, text):
         Path(temporary).unlink(missing_ok=True)
 
 
+def home_names(home):
+    state = home / ".config"
+    marker = state / "koala-desktop-home"
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or state)
+    previous = (read(marker) or read(config / marker.name) or "").removeprefix("/home/")
+    return {
+        name for name in [previous, *(read(state / "koala-desktop-home-names") or "").splitlines()]
+        if re.fullmatch(r"[a-z][a-z0-9-]{0,31}", name)
+    } | {"rakazo", home.name}
+
+
+def home_pattern(home, names):
+    roots = "|".join(re.escape(root) for root in sorted({"/home", str(home.parent)}))
+    folders = "|".join(re.escape(name) for name in sorted(names | {".workspace"}))
+    return rf"(?:{roots})/(?:{folders})"
+
+
 def rename_home(home):
     state = home / ".config"
     state.mkdir(parents=True, exist_ok=True)
     config = Path(os.environ.get("XDG_CONFIG_HOME") or state)
     marker = state / "koala-desktop-home"
     history = state / "koala-desktop-home-names"
-    previous = (read(marker) or read(config / marker.name) or "/home/rakazo").removeprefix("/home/")
-    names = {
-        name for name in [previous, *(read(history) or "").splitlines()]
-        if re.fullmatch(r"[a-z][a-z0-9-]{0,31}", name)
-    } | {"rakazo", home.name}
-    for name in sorted(names - {home.name}):
-        alias = home.with_name(name)
-        try:
-            alias.symlink_to(home.name, target_is_directory=True)
-        except FileExistsError:
-            if not alias.is_symlink() or not alias.exists() or not alias.samefile(home):
-                print(f"Could not restore former home address {alias}", file=sys.stderr)
+    names = home_names(home)
+    target = f"/home/{home.name}" if home.parent == Path("/home") else str(home)
 
     saved_names = "\n".join(sorted(names)) + "\n"
     if read(history) != saved_names:
         replace(history, saved_names)
 
-    old = r"/home/(?:" + "|".join(re.escape(name) for name in sorted(names)) + ")"
+    old = home_pattern(home, names)
+    config.mkdir(parents=True, exist_ok=True)
     for path, pattern, replacement in (
         (config / "user-dirs.dirs", rf'^(XDG_[A-Z_]+_DIR="){old}(?=[/"])', "$HOME"),
-        (config / "gtk-3.0/bookmarks", rf'^(file://){old}(?=[/ \n]|$)', "/home/rakazo"),
+        (config / "gtk-3.0/bookmarks", rf'^(file://){old}(?=[/ \n]|$)', target),
     ):
         existing = read(path)
         if existing is None:
             continue
         migrated = re.sub(pattern, lambda match: match[1] + replacement, existing, flags=re.MULTILINE)
+        if path.name == "user-dirs.dirs":
+            migrated = localize_desktop_directory(home, migrated)
         if migrated != existing:
             replace(path, migrated)
+    if not (config / "user-dirs.dirs").exists() and not (config / "user-dirs.dirs").is_symlink():
+        replace(config / "user-dirs.dirs", localize_desktop_directory(home, ""))
     localize_thunar_action(config / "Thunar/uca.xml")
+    workspace_marker = state / "koala-workspace-paths"
+    if read(workspace_marker) != home.name:
+        spec = importlib.util.spec_from_file_location(
+            "koala_workspace_migration", Path(__file__).with_name("koala-workspace-migration.py")
+        )
+        migration = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(migration)
+        if migration.migrate_workspace(home, names, read, replace):
+            replace(workspace_marker, home.name)
     if read(marker) != f"/home/{home.name}":
         replace(marker, f"/home/{home.name}")
+
+
+def localize_desktop_directory(home, config):
+    default = 'XDG_DESKTOP_DIR="$HOME/Desktop"'
+    localized = 'XDG_DESKTOP_DIR="$HOME/Scrivania"'
+    if not re.search(r"^XDG_DESKTOP_DIR=", config, re.MULTILINE):
+        config = config.rstrip("\n") + ("\n" if config else "") + default + "\n"
+    if default not in config.splitlines():
+        return config
+    desktop, scrivania = home / "Desktop", home / "Scrivania"
+    if desktop.is_dir() and not desktop.is_symlink() and not (scrivania.exists() or scrivania.is_symlink()):
+        desktop.rename(scrivania)
+    if not desktop.exists() and not desktop.is_symlink() and scrivania.is_dir():
+        desktop.symlink_to(scrivania.name, target_is_directory=True)
+    if desktop.is_symlink() and desktop.readlink() == Path(scrivania.name):
+        hidden = home / ".hidden"
+        if not hidden.is_symlink():
+            contents = read(hidden) or ""
+            if "Desktop" not in contents.splitlines():
+                replace(hidden, contents.rstrip("\n") + ("\n" if contents else "") + "Desktop\n")
+        return config.replace(default, localized)
+    if desktop.exists() or desktop.is_symlink():
+        return config
+    if scrivania.exists() and not scrivania.is_dir():
+        return config
+    scrivania.mkdir(exist_ok=True)
+    return config.replace(default, localized)
 
 
 def localize_thunar_action(path):
@@ -98,13 +147,14 @@ def as_object(value):
     return value if isinstance(value, dict) else {}
 
 
-def rename_profile(directory, name):
+def rename_profile(directory, name, home):
     marker = directory / ".koala-desktop-profile-name"
     previous = {"rakazo", (read(marker) or "rakazo").casefold()}
     state_path = directory / "Local State"
     state = read_json(state_path)
     profiles = as_object(as_object(state.get("profile")).get("info_cache"))
     changed = False
+    old = re.compile(home_pattern(home, home_names(home)) + r"(?=/|$)")
     for folder, info in profiles.items():
         if Path(folder).name != folder or folder in ("", ".", "..") or (directory / folder).is_symlink():
             continue
@@ -115,8 +165,23 @@ def rename_profile(directory, name):
         preferences_path = directory / folder / "Preferences"
         preferences = read_json(preferences_path)
         profile = as_object(preferences.get("profile"))
+        preferences_changed = False
         if str(profile.get("name", "")).casefold() in previous and profile["name"] != name:
             profile.update(name=name, using_default_name=False)
+            preferences_changed = True
+        for section, key in (
+            ("selectfile", "last_directory"),
+            ("savefile", "default_directory"),
+            ("download", "default_directory"),
+        ):
+            settings = as_object(preferences.get(section))
+            value = settings.get(key)
+            if isinstance(value, str) and old.match(value):
+                mapped = old.sub(lambda _: str(home), value, count=1)
+                if mapped != value:
+                    settings[key] = mapped
+                    preferences_changed = True
+        if preferences_changed:
             replace(preferences_path, json.dumps(preferences))
     if changed:
         replace(state_path, json.dumps(state))
@@ -129,6 +194,7 @@ if __name__ == "__main__":
     if operation == "home":
         rename_home(Path(path))
     elif operation == "profile":
-        rename_profile(Path(path), *args)
+        name, home = args
+        rename_profile(Path(path), name, Path(home))
     elif operation == "thunar":
         localize_thunar_action(Path(path))

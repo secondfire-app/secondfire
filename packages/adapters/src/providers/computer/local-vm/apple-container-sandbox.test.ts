@@ -66,12 +66,14 @@ describe("AppleContainerSandboxProvider", () => {
     });
 
     const helper = calls().find(({ argv }) =>
-      argv.some((arg) => arg.includes("/usr/local/bin/rakazo-page-browser act")),
+      // KOALA: agent-desktop
+      argv.some((arg) => arg.includes("/usr/local/bin/koala-page-browser act")),
     );
     expect(helper?.argv).toContain("--interactive");
     expect(helper?.argv).not.toContain("--tty");
     expect(helper?.argv.at(-1)).toContain(
-      "DISPLAY=:20 RAKAZO_CDP_PORT=9241 HOME='/home/rakazo' RAKAZO_BROWSER_ARGS_STDIN=1",
+      // KOALA: agent-desktop
+      "DISPLAY=:20 RAKAZO_CDP_PORT=9241 HOME='/home/.workspace' RAKAZO_BROWSER_ARGS_STDIN=1",
     );
     expect(helper?.argv.at(-1)).not.toContain(password);
     expect(helper?.stdin).toBe(`${JSON.stringify({ command: "act", actions })}\n`);
@@ -111,7 +113,8 @@ describe("AppleContainerSandboxProvider", () => {
       "/usr/bin/env",
       "-u",
       "LD_PRELOAD",
-      "/usr/local/bin/rakazo-computer",
+      // KOALA: agent-desktop
+      "/usr/local/bin/koala-computer",
     ]);
   });
 
@@ -225,11 +228,13 @@ describe("AppleContainerSandboxProvider", () => {
 
     const denied = spawnSync(
       fake.cli,
-      ["exec", "--uid", "0", "--gid", "0", "--workdir", "/home/rakazo", name, "nft", "-f", "-"],
+      // KOALA: agent-desktop
+      ["exec", "--uid", "0", "--gid", "0", "--workdir", "/home/.workspace", name, "nft", "-f", "-"],
       { encoding: "utf8" },
     );
     expect(denied.status).toBe(13);
-    expect(denied.stderr).toContain("failed to change directory to '/home/rakazo'");
+    // KOALA: agent-desktop
+    expect(denied.stderr).toContain("failed to change directory to '/home/.workspace'");
     expect(denied.stderr).toContain('Code=13 "Permission denied"');
 
     const inherited = spawnSync(
@@ -242,7 +247,8 @@ describe("AppleContainerSandboxProvider", () => {
 
     const imageUser = spawnSync(
       fake.cli,
-      ["exec", "--uid", "1000", "--workdir", "/home/rakazo", name, "true"],
+      // KOALA: agent-desktop
+      ["exec", "--uid", "1000", "--workdir", "/home/.workspace", name, "true"],
       { encoding: "utf8" },
     );
     expect(imageUser.status).not.toBe(13);
@@ -268,11 +274,12 @@ describe("AppleContainerSandboxProvider", () => {
 
   it("removes the VM when a root exec cannot change directory", async () => {
     const chdirDenied =
-      "Error: failed to change directory to '/home/rakazo' ... Code=13 \"Permission denied\"";
+      // KOALA: agent-desktop
+      "Error: failed to change directory to '/home/.workspace' ... Code=13 \"Permission denied\"";
     const fake = fakeCli({}, false, {}, { rootStartError: chdirDenied });
     const provision = fake.provider.provision({ botId: "bot-a", homePath: "/unused" }, context);
     await expect(provision).rejects.toThrow(
-      /could not lock down its network: Error: failed to change directory to '\/home\/rakazo'/,
+      /could not lock down its network: Error: failed to change directory to '\/home\/\.workspace'/, // KOALA: agent-desktop
     );
     await expect(provision).rejects.not.toThrow(/needs a computer image with nft/);
     const name = fake.calls().find((call) => call.argv[0] === "run")!.argv[3];
@@ -400,7 +407,8 @@ describe("AppleContainerSandboxProvider", () => {
       "--gid",
       "1000",
       "--workdir",
-      "/home/rakazo",
+      // KOALA: agent-desktop
+      "/home/.workspace",
     ]);
     expect(exec.slice(exec.indexOf("rakazo-1"), exec.indexOf("rakazo-1") + 4)).toEqual([
       "rakazo-1",
@@ -500,7 +508,8 @@ write();
   it("refuses a file over a read's size limit by type and returns one at the limit", async () => {
     const content = new TextEncoder().encode("portable");
     const fake = fakeCli({ "rakazo-1": { botId: "bot-a" } }, false, {
-      "/home/rakazo/notes/result.txt": content,
+      // KOALA: agent-desktop
+      "/home/.workspace/notes/result.txt": content,
     });
     await assertSandboxReadLimit(fake.provider, ref("rakazo-1"), context, {
       path: "notes/result.txt",

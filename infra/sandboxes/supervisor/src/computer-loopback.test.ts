@@ -402,7 +402,8 @@ describe("computer loopback provision lifecycle", () => {
       expect(options.HostConfig.PortBindings["7070/tcp"]).toEqual(
         enabled ? [{ HostIp: "127.0.0.1", HostPort: "0" }] : undefined,
       );
-      expect(options.HostConfig.Binds).toEqual([`${homePath}:/home/rakazo`]);
+      // KOALA: agent-desktop
+      expect(options.HostConfig.Binds).toEqual([`${homePath}:/home/.workspace`]);
       expect(options.Env).toContainEqual(
         expect.stringMatching(/^RAKAZO_COMPUTER_CONTROL_TOKEN=.+/),
       );
@@ -465,7 +466,8 @@ describe("provisioning network rollback", () => {
         expect(mocks.docker.createContainer).toHaveBeenCalledWith(
           expect.objectContaining({
             HostConfig: expect.objectContaining({
-              Binds: ["/var/lib/docker/volumes/example_appdata/_data/homes/bot:/home/rakazo"],
+              // KOALA: agent-desktop
+              Binds: ["/var/lib/docker/volumes/example_appdata/_data/homes/bot:/home/.workspace"],
             }),
           }),
         );
@@ -478,7 +480,8 @@ describe("provisioning network rollback", () => {
                 expect.objectContaining({
                   Type: "volume",
                   Source: "example_appdata",
-                  Target: "/home/rakazo",
+                  // KOALA: agent-desktop
+                  Target: "/home/.workspace",
                   VolumeOptions: { NoCopy: true, Subpath: "homes/bot" },
                 }),
               ],
@@ -1407,7 +1410,8 @@ describe("screen release status", () => {
         "if browser_running; then found_open=1; else launch_browser; fi",
       );
       expect(setupCommand).not.toContain("Browser.close");
-      expect(setupCommand).not.toContain("for marker in /tmp/rakazo/browser-profile-*");
+      // KOALA: agent-desktop
+      expect(setupCommand).not.toContain("for marker in /tmp/koala-desktop/browser-profile-*");
     },
   );
 
@@ -1661,8 +1665,10 @@ describe("computer deletion", () => {
       inspect: vi.fn().mockRejectedValue(dockerError(404)),
     });
     const resets = () =>
-      commands.filter((command) => command.includes("for marker in /tmp/rakazo/browser-profile-*"))
-        .length;
+      // KOALA: agent-desktop
+      commands.filter((command) =>
+        command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+      ).length;
     return { container, resets };
   }
 
@@ -1782,11 +1788,17 @@ describe("screen registry across run boundaries", () => {
     expect(registry.get("failed-first-setup")?.get("writer")).toMatchObject({ index: 0 });
     expect(boots.get("failed-first-setup")).toBe("boot-2");
     expect(
-      commands.filter((command) => command.includes("for marker in /tmp/rakazo/browser-profile-*")),
+      // KOALA: agent-desktop
+      commands.filter((command) =>
+        command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+      ),
     ).toHaveLength(2);
     expect((await view()).status).toBe(200);
     expect(
-      commands.filter((command) => command.includes("for marker in /tmp/rakazo/browser-profile-*")),
+      // KOALA: agent-desktop
+      commands.filter((command) =>
+        command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+      ),
     ).toHaveLength(2);
   });
 
@@ -1822,13 +1834,15 @@ describe("screen registry across run boundaries", () => {
           if (claiming) {
             const [, boots] = currentScreens.mock.calls.at(-1)!;
             expect(boots.has("mid-claim")).toBe(
-              !command.includes("for marker in /tmp/rakazo/browser-profile-*"),
+              // KOALA: agent-desktop
+              !command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
             );
           }
           commands.push(command);
           const restartsDuringCommand =
             phase === "reset"
-              ? command.includes("for marker in /tmp/rakazo/browser-profile-*")
+              ? // KOALA: agent-desktop
+                command.includes("for marker in /tmp/koala-desktop/browser-profile-*")
               : command.includes("computer browser CDP not ready");
           if (restartsDuringCommand && restart) {
             boot += 1;
@@ -1855,7 +1869,8 @@ describe("screen registry across run boundaries", () => {
       expect(response.status).toBe(continuous ? 400 : 200);
       expect(
         commands.filter((command) =>
-          command.includes("for marker in /tmp/rakazo/browser-profile-*"),
+          // KOALA: agent-desktop
+          command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
         ).length,
       ).toBe(continuous ? 3 : 2);
       if (continuous) {
@@ -1866,12 +1881,14 @@ describe("screen registry across run boundaries", () => {
       expect(next.status).toBe(200);
       if (!continuous) expect(await next.json()).toEqual(await response.json());
       const resets = commands.filter((command) =>
-        command.includes("for marker in /tmp/rakazo/browser-profile-*"),
+        // KOALA: agent-desktop
+        command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
       ).length;
       expect((await view()).status).toBe(200);
       expect(
         commands.filter((command) =>
-          command.includes("for marker in /tmp/rakazo/browser-profile-*"),
+          // KOALA: agent-desktop
+          command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
         ).length,
       ).toBe(resets);
     },
@@ -1954,12 +1971,15 @@ describe("screen registry across run boundaries", () => {
     expect(boots.has(existing.id)).toBe(false);
     // Let the mock answer for the old ID to observe whether its registry was forgotten.
     const resets = commands.filter((command) =>
-      command.includes("for marker in /tmp/rakazo/browser-profile-*"),
+      // KOALA: agent-desktop
+      command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
     ).length;
     expect((await view()).status).toBe(200);
     expect(
-      commands.filter((command) => command.includes("for marker in /tmp/rakazo/browser-profile-*"))
-        .length,
+      // KOALA: agent-desktop
+      commands.filter((command) =>
+        command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+      ).length,
     ).toBe(resets + 1);
   });
 
@@ -2018,7 +2038,8 @@ describe("screen registry across run boundaries", () => {
         });
       const resets = () =>
         commands.filter((command) =>
-          command.includes("for marker in /tmp/rakazo/browser-profile-*"),
+          // KOALA: agent-desktop
+          command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
         ).length;
       expect((await view()).status).toBe(200);
       blockCommand = true;
@@ -2094,8 +2115,10 @@ describe("screen registry across run boundaries", () => {
         body: JSON.stringify({ interactive: false, revokeControl: false }),
       });
     const resets = () =>
-      commands.filter((command) => command.includes("for marker in /tmp/rakazo/browser-profile-*"))
-        .length;
+      // KOALA: agent-desktop
+      commands.filter((command) =>
+        command.includes("for marker in /tmp/koala-desktop/browser-profile-*"),
+      ).length;
 
     expect((await view()).status).toBe(200);
     expect(resets()).toBe(1);

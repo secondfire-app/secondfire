@@ -30,6 +30,7 @@ import {
 import { withComputerScreenAvailability } from "../../computers/screens/computer-screens.js";
 import {
   displayBotWorkspacePath,
+  outsideWorkspaceHome, // KOALA: agent-desktop
   resolveBotUploadPath,
   resolveBotWorkspaceCwd,
   resolveBotWorkspacePath,
@@ -316,7 +317,7 @@ export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
             // KOALA: agent-desktop
             resolveUploadPath: async (path) => {
               const resolved = await resolveComputerHomePath(deps.sandbox, computer, path, context);
-              return ctx.computer.mode === "team"
+              return ctx.computer.mode === "team" || !outsideWorkspaceHome(resolved)
                 ? resolveBotUploadPath(ctx.computer.mode, bot.id, resolved)
                 : resolved;
             },
