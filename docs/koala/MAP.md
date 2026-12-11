@@ -563,6 +563,8 @@ Whoever uses Koala sees their own brand and can save the theme and the agent app
 
 Internal members use base notes. An organization owner can connect Arkbrain for room-scoped recall and versioned memory documents.
 
+The move review lists each document by title and shows its type, space and reason in secondary text. The settings route offers archive restoration only from a readable settings object.
+
 **Activation.** Base notes open from agent settings. With `KOALA_PILOT=1`, the owner connects Arkbrain under Organization settings. The Memory page shows sheets, rules and proposals for internal members of a connected organization. A pending directory update blocks memory access for the affected member. A temporary outage leaves a notice in the turn and disables note writes.
 
 **Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory`, `20270130170000_koala_erasure_receipt_space_name`, `20270130190000_koala_organization_memory`, `20270130200000_koala_memory_sync_state`, `20270130210000_koala_arkbrain_documents`, `20270130220000_koala_arkbrain_lifecycle`, `20270130230000_koala_arkbrain_deferred_purge` and `20270130240000_koala_memory_migration`.

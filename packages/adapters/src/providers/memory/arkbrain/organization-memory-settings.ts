@@ -2,8 +2,10 @@ import type { AdapterContext } from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
 import {
   assertLeaseHeld,
+  JsonObject,
   lockOrganizationMembers,
   organizationRole,
+  readJsonColumn,
   runAsSystem,
   withLease,
 } from "@rakazo/db";
@@ -71,7 +73,12 @@ export async function organizationMemorySettings(deps: MemoryDependencies, actor
   return runAsSystem("read Arkbrain settings for the organization owner", async () => {
     const org = await ownerOrganization(deps.prisma, actor);
     const connection = await readMemoryConnection(deps.prisma, org);
-    const settings = (connection?.settings ?? {}) as Record<string, unknown>;
+    const settings = readJsonColumn(
+      JsonObject,
+      connection?.settings ?? {},
+      { table: "koala_organization_memory_connections", column: "settings", id: org },
+      { fallback: {} },
+    );
     return {
       enabled: connection?.status === "active",
       status: connection?.status ?? "off",

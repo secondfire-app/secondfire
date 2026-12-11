@@ -111,11 +111,14 @@ function MigrationState({
         <ul className="space-y-1 text-body-sm">
           {migration.review.map((item, index) => (
             <li key={index} className="flex justify-between gap-3">
-              <span className="min-w-0 truncate">
-                {koalaMemoryReviewKind(item.kind)} · {item.title}
-                {item.space ? ` · ${item.space}` : ""}
-              </span>
-              <span className="shrink-0 text-muted-foreground">
+              <div className="min-w-0">
+                <div className="truncate">{item.title}</div>
+                <div className="flex flex-wrap gap-x-2 text-muted-foreground">
+                  <span>{koalaMemoryReviewKind(item.kind)}</span>
+                  {item.space && <span>{item.space}</span>}
+                </div>
+              </div>
+              <span className="text-right text-muted-foreground">
                 {koalaMemoryReviewProblem(item.code)}
               </span>
             </li>

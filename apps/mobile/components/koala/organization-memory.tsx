@@ -147,8 +147,9 @@ export function KoalaOrganizationMemorySettings({ spaceId }: { spaceId: string }
           {migration.review.map((item, index) => (
             <SettingsRow
               key={index}
-              title={`${koalaMemoryReviewKind(item.kind)} · ${item.title}`}
-              detail={[item.space, koalaMemoryReviewProblem(item.code)].filter(Boolean).join(" · ")}
+              title={item.title}
+              detail={[item.space, koalaMemoryReviewProblem(item.code)].filter(Boolean).join("\n")}
+              value={koalaMemoryReviewKind(item.kind)}
             />
           ))}
           <SettingsRow
