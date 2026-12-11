@@ -48,16 +48,18 @@ it("finds this tab's queue after a reload, with the files it lost named", () => 
   expect(reloaded.files(words!)).toEqual({ state: "ready", files: [] });
 });
 
+/** A tab storage that is full. */
+const full = {
+  length: 0,
+  key: () => null,
+  getItem: () => null,
+  setItem() {
+    throw new DOMException("full", "QuotaExceededError");
+  },
+  removeItem() {},
+};
+
 it("keeps and shows a queued message when the tab cannot save it", () => {
-  const full = {
-    length: 0,
-    key: () => null,
-    getItem: () => null,
-    setItem() {
-      throw new DOMException("full", "QuotaExceededError");
-    },
-    removeItem() {},
-  };
   const store = createChatQueueStore(full);
   const changed = vi.fn();
   store.subscribe(KEY, changed);
@@ -115,4 +117,20 @@ it("leaves nothing of a Reserved chat's queue in the tab after sign-out", async 
 it("skips a damaged record instead of failing the chat", () => {
   sessionStorage.setItem(KEY, '[{"id":1},null,{"id":"ok","text":"hi","target":{"userId":"u"}}]');
   expect(ids(createChatQueueStore(sessionStorage))).toEqual(["ok"]);
+});
+
+it("tells a reload what it would lose: files in memory and words the tab could not save", () => {
+  const store = createChatQueueStore(sessionStorage);
+  store.enqueue(KEY, message("words"));
+  expect(store.holdsUnsavedWork()).toBe(false);
+  store.enqueue(KEY, message("photo"), [new File(["x"], "photo.png")]);
+  expect(store.holdsUnsavedWork()).toBe(true);
+  store.settle(KEY, "photo", "sent");
+  expect(store.holdsUnsavedWork()).toBe(false);
+
+  const unsaved = createChatQueueStore(full);
+  unsaved.enqueue(KEY, message("words"));
+  expect(unsaved.holdsUnsavedWork()).toBe(true);
+  unsaved.remove(KEY, "words");
+  expect(unsaved.holdsUnsavedWork()).toBe(false);
 });

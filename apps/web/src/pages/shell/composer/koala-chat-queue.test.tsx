@@ -385,3 +385,41 @@ it("asks the model's picture question on the queued message's own row and waits 
   expect(sent()).toEqual(["look at this", "after it", "look at this"]);
   expect(queued()).toEqual([]);
 });
+
+it("never answers the bot's question with queued words, and sends a typed answer past a stuck one", async () => {
+  await render();
+  await type("one");
+  await type("two");
+  // The bot asks the person something: the queued words were written before the question.
+  chat.snapshot = snapshot("t1", "waiting_input");
+  await render();
+  expect(sent()).toEqual([]);
+
+  // The first message is stuck; what the person types now is the answer, and goes at once.
+  store.settle(chatQueueKey(USER, null, chat.draftKey), "one", "failed");
+  expect(await type("answer")).toBe(true);
+  expect(sent()).toEqual(["answer"]);
+  expect(queued()).toEqual([
+    ["one", true],
+    ["two", false],
+  ]);
+});
+
+it("sends nothing by hand while the chat shows its first frame from memory", async () => {
+  await render();
+  await type("one");
+  store.settle(chatQueueKey(USER, null, chat.draftKey), "one", "picture");
+  await type("two");
+  chat.snapshot = koalaFirstFrame(snapshot("t1", null));
+  await render();
+  expect(queue.live).toBe(false);
+  await act(async () => queue.sendAsFile(queue.items[0]!));
+  await act(async () => queue.sendNow(queue.items[1]!));
+  expect(sent()).toEqual([]);
+
+  chat.snapshot = snapshot("t1", "running");
+  await render();
+  await act(async () => queue.sendNow(queue.items[1]!));
+  await settle();
+  expect(sent()).toEqual(["two"]);
+});

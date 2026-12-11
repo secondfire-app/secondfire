@@ -24,6 +24,7 @@ import { useThreadState } from "../chat/use-thread-state";
 import { useThreadSync } from "../chat/use-thread-sync";
 import type { ComputerState } from "../computers/use-computer";
 import { ChatComposerArea } from "./chat-composer-area";
+import { STAR_PROMPT_SENT_KEY } from "./github-star-prompt";
 import { useComposerActions } from "./use-composer-actions";
 
 vi.mock("../../../lib/query/rpc", async (importOriginal) => ({
@@ -507,4 +508,61 @@ it("waits for the live chat after a reload, and sends once the feed reconnects a
     text: "written before the reload",
   });
   expect(queued()).toEqual([]);
+});
+
+it("keeps a message's nonce when Edit sends it back unchanged after its answer was lost", async () => {
+  const lost = () => rpc.threads.send.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  const nonces = () => rpc.threads.send.mock.calls.map(([input]) => input.clientNonce);
+  const edit = async () => {
+    act(() =>
+      container
+        .querySelector<HTMLButtonElement>(
+          '[data-testid="koala-queued-message"] [aria-label="Edit"]',
+        )
+        ?.click(),
+    );
+    await settle();
+  };
+  const enter = async () => {
+    act(() => {
+      textarea().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    await settle();
+  };
+  await send("did it arrive?");
+  // The server stores it, but its answer never comes back.
+  lost();
+  await show(null);
+  expect(queued()).toEqual(["did it arrive?"]);
+
+  await edit();
+  expect(textarea().value).toBe("did it arrive?");
+  lost();
+  await enter();
+  // The composer keeps the words for its own retry, which must still be the same message.
+  expect(textarea().value).toBe("did it arrive?");
+  await enter();
+  const [first] = nonces();
+  expect(nonces()).toEqual([first, first, first]);
+
+  // Changed words are a new message, with a nonce of their own.
+  await show("running");
+  await send("second");
+  lost();
+  await show(null);
+  await edit();
+  await write("second, changed");
+  await enter();
+  const [, , , second, changed] = nonces();
+  expect(changed).not.toBe(second);
+});
+
+it("counts a queued message as sent only once it goes", async () => {
+  await send("one");
+  await send("two");
+  expect(localStorage.getItem(STAR_PROMPT_SENT_KEY)).toBeNull();
+
+  await show(null);
+  expect(rpc.threads.send).toHaveBeenCalledTimes(2);
+  expect(localStorage.getItem(STAR_PROMPT_SENT_KEY)).toBe("2");
 });

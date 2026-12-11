@@ -1,7 +1,12 @@
 import { useLingui } from "@lingui/react/macro";
 import type { ThreadSnapshot } from "@rakazo/contracts";
 import type { ComposerMention } from "@rakazo/core";
-import { activeThreadRuns, isRunWorking, serializeComposerPrompt } from "@rakazo/core";
+import {
+  activeThreadRuns,
+  isRunWaitingOnUser,
+  isRunWorking,
+  serializeComposerPrompt,
+} from "@rakazo/core";
 import { Button } from "@rakazo/ui-web";
 import { ArrowUp, CircleAlert, File as FileIcon, Paperclip, Pencil, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -15,6 +20,7 @@ import { chatQueueKey, chatQueueStore, isFirstFrame } from "../../../lib/compose
 import { usePageSession } from "../../../lib/pages/pages";
 import { selectedSpaceId } from "../../../lib/query/rpc";
 import type { PendingAttachment } from "../chat/chat-shared";
+import { recordMessageSent } from "./github-star-prompt";
 
 /** How `sendMessage` sends a queued message: to its own chat, with its own files, and nothing armed since. */
 export type KoalaQueuedSend = {
@@ -47,10 +53,12 @@ const NONE: readonly QueuedChatMessage[] = [];
 const NOTHING_ARMED = { target: null, quotes: [] } as const;
 const noDockState = { page: null };
 const noDock = { subscribe: () => () => {}, get: () => noDockState };
+/** Nonces of composer sends the queue kept: the star prompt counts them when they go. */
+const queuedSends = new Set<string>();
 
-/** The chat's bot is working on a turn; a card waiting on the person is not, its answer goes now. */
-function chatTurnRunning(snapshot: ThreadSnapshot | null) {
-  return activeThreadRuns(snapshot).some((run) => isRunWorking(run.status));
+/** The composer counts a sent message; one it handed to the queue counts when it goes. */
+export function koalaRecordMessageSent(clientNonce: string) {
+  if (!queuedSends.delete(clientNonce)) recordMessageSent();
 }
 
 /**
@@ -84,9 +92,6 @@ export function useKoalaChatQueue({
   // The Shell's space is fixed while it is mounted, and so is this one.
   const [spaceId] = useState(selectedSpaceId);
   const key = userId ? chatQueueKey(userId, spaceId, draftKey) : null;
-  useEffect(() => {
-    if (userId) store.signedIn(userId);
-  }, [userId, store]);
   const subscribe = useCallback(
     (listener: () => void) => (key ? store.subscribe(key, listener) : () => {}),
     [key, store],
@@ -98,21 +103,33 @@ export function useKoalaChatQueue({
   const live = Boolean(
     chat && snapshot && threadId && snapshot.threadId === threadId && !isFirstFrame(snapshot),
   );
-  const running = live && chatTurnRunning(snapshot);
+  const runs = live ? activeThreadRuns(snapshot) : [];
+  const running = runs.some((run) => isRunWorking(run.status));
+  // A question, an approval or a takeover waits on the person: what they type now answers it,
+  // and words queued before it never do.
+  const waiting = runs.some((run) => isRunWaitingOnUser(run.status));
   const target = userId && chat && threadId ? { userId, spaceId, threadId, ...chat } : null;
   const [sendingId, setSendingId] = useState<string | null>(null);
   const inFlight = useRef<string | null>(null);
-  const latest = useRef({ composer, key, items, running, pageOpen, target, teaching });
-  latest.current = { composer, key, items, running, pageOpen, target, teaching };
+  const state = { composer, key, items, live, running, waiting, pageOpen, target, teaching };
+  const latest = useRef(state);
+  latest.current = state;
   // Once a turn ends the whole queue goes, even after its first send starts the next turn.
   const batch = useRef<string | null>(null);
+  // A message Edit gave back, and the composer nonce that stands for its own: sent with the same
+  // words, chips and files it is the same message, whose earlier send may have been stored.
+  const edited = useRef<{ draftKey: string; message: QueuedChatMessage; files: File[] } | null>(
+    null,
+  );
+  const sameAs = useRef<{ composer: string; queued: string } | null>(null);
 
   const deliver = useCallback(
     async (message: QueuedChatMessage, imageHandling?: "file") => {
       // Read right before the send, with nothing awaited in between: the chat, the person and
       // teaching are the ones on screen when it leaves.
-      const { key, teaching, target, composer } = latest.current;
-      if (!key || teaching || inFlight.current || composer.sending) return;
+      const { key, live, teaching, target, composer } = latest.current;
+      // Until the live snapshot is in, the screen may hide a turn or a question.
+      if (!key || !live || teaching || inFlight.current || composer.sending) return;
       const queued = store.read(key).find((item) => item.id === message.id);
       if (!queued || !sameChat(queued, target)) return;
       const held = store.files(queued);
@@ -142,7 +159,10 @@ export function useKoalaChatQueue({
             },
           },
         );
-        if (accepted) outcome = "sent";
+        if (accepted) {
+          outcome = "sent";
+          recordMessageSent();
+        }
       } catch {
         // A thrown send failed like a refused one.
       } finally {
@@ -164,6 +184,7 @@ export function useKoalaChatQueue({
       return;
     }
     if (
+      waiting ||
       head.failed ||
       store.files(head).state !== "ready" ||
       !sameChat(head, latest.current.target)
@@ -174,9 +195,12 @@ export function useKoalaChatQueue({
     if (running && batch.current !== key) return;
     batch.current = key;
     void deliver(head);
-  }, [key, live, teaching, running, items, sendingId, composer.sending, deliver, store]);
+  }, [key, live, teaching, running, waiting, items, sendingId, composer.sending, deliver, store]);
 
-  /** The composer's send: while the bot works, or behind earlier queued words, it queues. */
+  /**
+   * The composer's send: while the bot works, or behind earlier queued words, it queues. While the
+   * bot waits on the person it goes at once, as the answer.
+   */
   const send = useCallback(
     async (
       text: string,
@@ -184,7 +208,7 @@ export function useKoalaChatQueue({
       clientNonce: string,
       imageHandling?: "file",
     ) => {
-      const { composer, key, items, running, pageOpen, target } = latest.current;
+      const { composer, key, items, running, waiting, pageOpen, target } = latest.current;
       const draft = readComposerDraft(draftKey);
       // A skill, a reply, an open page, a group or routine mention, or a file resend shape the
       // send at the moment it goes.
@@ -194,16 +218,30 @@ export function useKoalaChatQueue({
         !composer.replyTarget &&
         !mentions.some((mention) => mention.kind === "group" || mention.kind === "routine") &&
         serializeComposerPrompt(draft, null) === text;
-      if (!key || !target || !plain || (!running && !items.length))
-        return imageHandling
-          ? composer.sendMessage(text, mentions, clientNonce, imageHandling)
-          : composer.sendMessage(text, mentions, clientNonce);
       const attachments = composer.activePendingAttachments;
+      const back = edited.current;
+      edited.current = null;
+      if (
+        back?.draftKey === draftKey &&
+        plain &&
+        back.message.text === text &&
+        JSON.stringify(back.message.mentions) === JSON.stringify(mentions) &&
+        back.files.length === attachments.length &&
+        back.files.every((file, index) => file === attachments[index]?.file)
+      )
+        sameAs.current = { composer: clientNonce, queued: back.message.id };
+      // The composer retries an unchanged send with its nonce, so the stand-in holds for it too.
+      const nonce = sameAs.current?.composer === clientNonce ? sameAs.current.queued : clientNonce;
+      if (!key || !target || !plain || waiting || (!running && !items.length))
+        return imageHandling
+          ? composer.sendMessage(text, mentions, nonce, imageHandling)
+          : composer.sendMessage(text, mentions, nonce);
       for (const attachment of attachments) composer.removeAttachment(attachment);
+      queuedSends.add(clientNonce);
       store.enqueue(
         key,
         {
-          id: clientNonce,
+          id: nonce,
           text,
           mentions,
           draft,
@@ -231,6 +269,7 @@ export function useKoalaChatQueue({
         (_, files) => !files.length || latest.current.composer.onAttachmentPick(files, true),
       );
       if (!taken) return;
+      edited.current = { draftKey, message: taken.message, files: taken.files };
       const current = readComposerDraft(draftKey);
       const offset = taken.message.draft.length + 1;
       replaceComposerDraft(
@@ -264,7 +303,7 @@ export function useKoalaChatQueue({
     [deliver],
   );
 
-  return { items, store, sendingId, send, edit, remove, sendNow: deliver, sendAsFile };
+  return { items, store, live, sendingId, send, edit, remove, sendNow: deliver, sendAsFile };
 }
 
 /** The message was written in this chat, thread and space, by the person signed in. */
@@ -298,6 +337,8 @@ export function KoalaChatQueue({
 }) {
   const { t } = useLingui();
   if (!queue.items.length) return null;
+  // Nothing goes by hand until the chat's live snapshot shows whether the bot works or asks.
+  const held = disabled || !queue.live || queue.sendingId !== null;
   return (
     <section
       aria-label={t`Queued messages`}
@@ -357,7 +398,7 @@ export function KoalaChatQueue({
                   size="sm"
                   aria-label={t`Send as file`}
                   title={t`The bot can use the file but won't see the picture.`}
-                  disabled={disabled || queue.sendingId !== null || sending || files !== "ready"}
+                  disabled={held || files !== "ready"}
                   onClick={() => void queue.sendAsFile(message)}
                   className="shrink-0 rounded-full text-muted-foreground"
                 >
@@ -370,7 +411,7 @@ export function KoalaChatQueue({
                   size="sm"
                   aria-label={t`Send now`}
                   title={t`Send now`}
-                  disabled={disabled || queue.sendingId !== null || sending || files !== "ready"}
+                  disabled={held || files !== "ready"}
                   onClick={() => void queue.sendNow(message)}
                   className="shrink-0 rounded-full text-muted-foreground"
                 >

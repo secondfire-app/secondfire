@@ -88,6 +88,8 @@ export function createChatQueueStore(storage: QueueStorage | null) {
   const queues = new Map<string, readonly QueuedChatMessage[]>();
   const files = new Map<string, File[]>();
   const listeners = new Map<string, Set<() => void>>();
+  /** Queues whose last change the tab could not save: a reload would lose them. */
+  const unsaved = new Set<string>();
 
   function stored(key: string) {
     try {
@@ -110,11 +112,13 @@ export function createChatQueueStore(storage: QueueStorage | null) {
 
   function write(key: string, next: readonly QueuedChatMessage[]) {
     queues.set(key, next.length ? next : EMPTY);
+    unsaved.delete(key);
     try {
       if (next.length) storage?.setItem(key, JSON.stringify(next));
       else storage?.removeItem(key);
     } catch {
       // Full or refused: the queue still holds in this tab's memory; only a reload loses it.
+      if (next.length) unsaved.add(key);
     }
     for (const listener of listeners.get(key) ?? []) listener();
   }
@@ -166,6 +170,11 @@ export function createChatQueueStore(storage: QueueStorage | null) {
       };
     },
     files: filesOf,
+
+    /** Files held in memory, or words the tab could not save: a reload would lose them. */
+    holdsUnsavedWork() {
+      return files.size > 0 || unsaved.size > 0;
+    },
 
     enqueue(
       key: string,
@@ -251,6 +260,17 @@ export function chatQueueStore() {
 /** Signing out leaves no queued words or files for whoever uses this tab next. */
 export function clearChatQueues() {
   chatQueueStore().clear();
+}
+
+/** The page learned who is signed in: another person, or nobody, finds no queued words here. */
+export function syncChatQueueOwner(userId: string | null) {
+  if (userId) chatQueueStore().signedIn(userId);
+  else clearChatQueues();
+}
+
+/** An update reload waits while it would lose queued files or words the tab could not save. */
+export function chatQueuesHoldUnsavedWork() {
+  return chatQueueStore().holdsUnsavedWork();
 }
 
 const firstFrames = new WeakSet<object>();

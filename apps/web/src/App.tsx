@@ -45,6 +45,7 @@ import { releaseSsoAutoStart } from "./lib/auth/sso-auto-start";
 import { completeSsoCallback, SSO_CALLBACK_PATH } from "./lib/auth/sso-flow";
 import { syncWebLogoAvatarIdentity } from "./lib/bots/logo-avatar-activity";
 import { syncCallIdentity } from "./lib/calls/call-session";
+import { syncChatQueueOwner } from "./lib/composer/koala-chat-queue"; // KOALA: chat-send-queue
 import { analyticsSurface } from "./lib/platform/desktop";
 import { identifyMonitoringUser } from "./lib/platform/monitoring";
 import { markAfterPaint, markOnce } from "./lib/platform/performance";
@@ -244,6 +245,7 @@ function SessionApp() {
     syncWebLogoAvatarIdentity(analyticsUserId ?? null);
     syncCallIdentity(analyticsUserId ?? null);
     syncLogOutFailure(gate === "authenticated");
+    syncChatQueueOwner(analyticsUserId ?? null); // KOALA: chat-send-queue
     if (gate === "authenticated") {
       rememberSignedIn();
       if (sessionCreatedAt) releaseSsoAutoStart(new Date(sessionCreatedAt));

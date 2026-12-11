@@ -289,3 +289,32 @@ it("tells the call session who is signed in, without counting an unreachable loo
     vi.unstubAllGlobals();
   }
 });
+
+// KOALA: chat-send-queue
+it("leaves no queued words of the person before in a tab another account takes over", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const root = createRoot(document.createElement("div"));
+  const render = async (session: SessionState) => {
+    capability.session = session;
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/app"]}>
+          <App />
+        </MemoryRouter>,
+      ),
+    );
+  };
+  const queued = () => Object.keys(sessionStorage).filter((key) => key.includes(".user-1."));
+  // The page shown has no composer (the Shell is a stand-in here), as on the admin pages.
+  try {
+    await render(signedIn);
+    sessionStorage.setItem("koala.chatSendQueue.user-1.-.bot:a:t1", "[]");
+    await render({ isPending: false, data: { user: { id: "user-2" } }, error: null });
+    expect(queued()).toEqual([]);
+  } finally {
+    capability.session = null;
+    sessionStorage.clear();
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
