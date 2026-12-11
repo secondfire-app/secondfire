@@ -1,17 +1,29 @@
 // @vitest-environment node
 
+import { fileURLToPath } from "node:url";
 import type { Messages } from "@lingui/core";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
-import { messages } from "@rakazo/i18n/locales/it/messages.po";
-import { afterEach, expect, it } from "vitest";
+import { compileKoalaCatalog } from "@rakazo/i18n/koala-compile-catalog";
+import { afterEach, beforeAll, expect, it } from "vitest";
+
+let messages: Messages;
+
+beforeAll(async () => {
+  const filename = fileURLToPath(
+    new URL("../../../../../packages/i18n/locales/it/messages.po", import.meta.url),
+  );
+  const { source } = await compileKoalaCatalog(filename);
+  const moduleUrl = `data:text/javascript,${encodeURIComponent(source)}`;
+  ({ messages } = await import(/* @vite-ignore */ moduleUrl));
+});
 
 afterEach(() => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
 });
 
 function italian() {
-  i18n.loadAndActivate({ locale: "it", messages: messages as Messages });
+  i18n.loadAndActivate({ locale: "it", messages });
 }
 
 it("names the bot style Koala in Italian", () => {
@@ -20,9 +32,10 @@ it("names the bot style Koala in Italian", () => {
   expect(t`Original`).toBe("Originale");
 });
 
-it("translates the board filter All tickets into Italian", () => {
+it("translates the Tasks filter into Italian", () => {
   italian();
-  expect(t`All tickets`).toBe("Tutti i ticket");
+  expect(t`Tasks`).toBe("Attività");
+  expect(t`All tasks`).toBe("Tutte le attività");
 });
 
 it("translates shared memory labels into Italian", () => {

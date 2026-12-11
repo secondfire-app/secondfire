@@ -125,6 +125,8 @@ Members classify documents and can approve allowed deliveries, while Reserved ma
 
 For out-of-app notices, run `pnpm exec vitest run packages/adapters/src/runs/lifecycle/koala-work-activity.test.ts apps/api/src/threads/koala-thread-notice-event.test.ts apps/web/src/lib/platform/koala-browser-notice.test.ts`.
 
+For public task replies, run `pnpm exec vitest run packages/adapters/src/tasks/koala-public-task.test.ts`.
+
 **Decision.** Wiki `decisioni.md`, 9 December 2026, memory and Reserved. The model and its fallbacks must run on the company server to read Reserved data.
 
 ### Koala files
@@ -147,6 +149,7 @@ For out-of-app notices, run `pnpm exec vitest run packages/adapters/src/runs/lif
 - `packages/adapters/src/messaging/koala-outbound-source.ts`
 - `packages/adapters/src/memory/koala-conversation-memory.test.ts`
 - `packages/adapters/src/runtime/context/koala-history-compaction.test.ts`
+- `packages/adapters/src/tasks/koala-public-task.test.ts`
 - `packages/adapters/src/secrets/run-secret-redactions.ts`
 - `packages/koala-pilot/migrations/20270130020000_koala_data_levels/migration.sql`
 - `packages/koala-pilot/migrations/20270130030000_koala_approvals_and_keys/migration.sql`
@@ -170,7 +173,7 @@ For out-of-app notices, run `pnpm exec vitest run packages/adapters/src/runs/lif
 - `packages/adapters/src/runs/lifecycle/run-notifications.ts` — Protects notices before publishing to open apps and push providers.
 - `packages/adapters/src/runs/lifecycle/run-notifications.test.ts` — Keeps the database exports the notice guard uses.
 - `packages/adapters/src/runs/lifecycle/work-activity.ts` — Checks the thread marker after reading progress and before starting or updating the Live Activity.
-- `packages/adapters/src/tasks/public-task.ts` — Hides protected replies from the public API and webhook callbacks.
+- `packages/adapters/src/tasks/public-task.ts` — Hides protected replies in the shared task reader used by the public API and webhook callbacks.
 - `packages/db/src/account/account-export.ts` — Skips protected threads and checks each message page again before export.
 - `packages/db/src/bots/bot-previews.ts` — Drops direct chat snippets while keeping recency.
 - `packages/db/src/bots/bot-repository.ts` — Keeps Reserved text out of the roster's incoming call.
@@ -251,7 +254,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `apps/api/src/routes/bot-templates.ts` — Lets only internal members send a bot for listing as a server-wide template.
 - `apps/api/src/routes/bots.ts` — Requires an internal member to edit someone else's agent or restore its instructions. Protects taught skills when a guest deletes an agent.
 - `apps/api/src/routes/capabilities.ts` — Guards installation and removal of skill capabilities.
-- `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
+- `apps/api/src/routes/context.ts` — Excludes guests from Tasks, Calendar and Collections; filters granted models and applies the app switches.
 - `apps/api/src/routes/memory.ts` — Mounts the Koala check on scratchpad creation and on taught and reusable skill writes. The private-memory list returns an empty list to guests.
 - `apps/api/src/routes/shared.ts` — Includes the active Space's skill creation capability in the account read.
 - `apps/api/src/spaces/name-claims.ts` — Guards availability changes for skills and plugins that contain skills.
@@ -882,6 +885,8 @@ Vite and Metro apply Koala entries before Lingui resolves fallbacks and compiles
 The Vite plugin loads the catalog compiler only when transforming a catalog. The production web container runs `vite preview` with production dependencies and serves the compiled catalogs. To verify this path, build the image from [CUTOVER.md](CUTOVER.md), run the Compose web command, and check that `/` returns 200 and a served JavaScript chunk contains an Italian Koala translation.
 
 On the Koala branch, `pnpm intl:extract` refreshes the ignored source template used by the web build. The upstream instructions in `CONTRIBUTING.md` and both `translate` skills describe upstream's workflow for updating tracked PO files. Keep Koala translations in the overlay catalogs.
+
+The Italian overlay translates the v0.26.0 Tasks labels until the upstream PO catalog catches up.
 
 ### Koala files
 

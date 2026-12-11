@@ -389,10 +389,6 @@
       "message": "Password reset emails aren’t enabled on this server because outgoing email isn’t configured.",
       "translation": "Le email per reimpostare la password non sono attive su questo server, perché l’email in uscita non è configurata."
     },
-    "T3lAoM": {
-      "message": "See original post",
-      "translation": "Vedi il post originale"
-    },
     "UWCzrS": {
       "message": "Track contacts, deals, projects, and custom lists your bots keep up to date",
       "translation": "Tieni traccia di contatti, trattative, progetti ed elenchi personalizzati che i bot tengono aggiornati"
@@ -1208,6 +1204,98 @@
     "KudUHi": {
       "message": "Notes written since the move to Arkbrain are not in the archive.",
       "translation": "Le note scritte dopo lo spostamento in Arkbrain non sono nell'archivio."
+    },
+    "GtycJ_": {
+      "message": "Tasks",
+      "translation": "Attività"
+    },
+    "SSI_Bo": {
+      "message": "A shared task list and kanban board your bots can work on",
+      "translation": "Un elenco condiviso di attività e una bacheca kanban su cui possono lavorare i tuoi bot"
+    },
+    "6cFjei": {
+      "message": "Could not move the task",
+      "translation": "Impossibile spostare l’attività"
+    },
+    "7sEJTf": {
+      "message": "Could not archive the task",
+      "translation": "Impossibile archiviare l’attività"
+    },
+    "yuhpNB": {
+      "message": "Could not restore the task",
+      "translation": "Impossibile ripristinare l’attività"
+    },
+    "NYmeom": {
+      "message": "All tasks",
+      "translation": "Tutte le attività"
+    },
+    "VVBlwg": {
+      "message": "Open tasks",
+      "translation": "Attività aperte"
+    },
+    "vxSz4V": {
+      "message": "Filter tasks",
+      "translation": "Filtra attività"
+    },
+    "wl18ST": {
+      "message": "New task",
+      "translation": "Nuova attività"
+    },
+    "TLkN5Z": {
+      "message": "No tasks yet.",
+      "translation": "Non ci sono ancora attività."
+    },
+    "qg0XeA": {
+      "message": "No tasks yet",
+      "translation": "Non ci sono ancora attività"
+    },
+    "zfB5Bv": {
+      "message": "No matching tasks",
+      "translation": "Nessuna attività corrispondente"
+    },
+    "26dtmt": {
+      "message": "Show all tasks",
+      "translation": "Mostra tutte le attività"
+    },
+    "EPFfyP": {
+      "message": "Create a task on the Tasks board for ",
+      "translation": "Crea un’attività nella bacheca Attività per "
+    },
+    "1w6eib": {
+      "message": "Restore task",
+      "translation": "Ripristina attività"
+    },
+    "qkYT2S": {
+      "message": "Archive task",
+      "translation": "Archivia attività"
+    },
+    "RAdZNa": {
+      "message": "Task actions",
+      "translation": "Azioni attività"
+    },
+    "WCqD0g": {
+      "message": "Could not refresh tasks. {detail}",
+      "translation": "Impossibile aggiornare le attività. {detail}"
+    },
+    "qZxOKS": {
+      "message": "Could not create task",
+      "translation": "Impossibile creare l’attività"
+    },
+    "BRerd4": {
+      "message": "Create a bot first to assign tasks.",
+      "translation": "Crea prima un bot per assegnare le attività."
+    },
+    "V5Q2xv": {
+      "message": "Live task updates are unavailable.",
+      "translation": "Gli aggiornamenti in tempo reale delle attività non sono disponibili."
+    },
+    "-jNKDL": {
+      "message": "Tasks view",
+      "translation": "Vista attività"
+    },
+    "Q3P_4s": {
+      "message": "Task",
+      "translation": "Attività"
     }
   },
   "ja": {

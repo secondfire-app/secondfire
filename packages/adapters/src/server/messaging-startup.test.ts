@@ -6,7 +6,7 @@ import { configuredMessaging } from "./server-foundation.js";
 afterEach(() => vi.unstubAllEnvs());
 
 it.each([true, false])(
-  "leaves messaging unconfigured in Koala with inbound polling set to %s",
+  "honors the messaging switch in Koala with inbound polling set to %s",
   (pollInboundMessages) => {
     const config = {
       prisma: {} as Parameters<typeof configuredMessaging>[0]["prisma"],
@@ -29,12 +29,13 @@ it.each([true, false])(
       deploymentCodecs: registeredDeploymentMessagingCodecs(),
     };
 
-    vi.stubEnv("KOALA_PILOT", "0");
-    const rakazo = configuredMessaging(config);
-    expect(rakazo.messaging).toBeDefined();
-    expect(rakazo.installations).toBeDefined();
-
     vi.stubEnv("KOALA_PILOT", "1");
+    vi.stubEnv("MESSAGING_ENABLED", "true");
+    const enabled = configuredMessaging(config);
+    expect(enabled.messaging).toBeDefined();
+    expect(enabled.installations).toBeDefined();
+
+    vi.stubEnv("MESSAGING_ENABLED", "false");
     expect(configuredMessaging(config)).toEqual({
       messaging: undefined,
       installations: undefined,
