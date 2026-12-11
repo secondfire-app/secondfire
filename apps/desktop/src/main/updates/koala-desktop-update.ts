@@ -17,9 +17,15 @@ export function startChecks() {
   setInterval(check, 60 * 60 * 1_000).unref();
 }
 
-export async function check(manual: boolean, parent: BrowserWindow | null) {
+export function menuCheck(manual: boolean, alertParent: () => BrowserWindow | null) {
+  if (!enabled()) return undefined;
+  return check(manual, alertParent);
+}
+
+async function check(manual: boolean, alertParent: () => BrowserWindow | null) {
   const updater = desktop.desktopUpdater;
   if (!manual || updater.state().phase === "ready") return updater.state();
+  const parent = alertParent();
   const message = t("Checking for and downloading updates…");
   const dismiss = new AbortController();
   const sheet = parent

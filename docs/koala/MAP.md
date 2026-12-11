@@ -823,11 +823,11 @@ Whoever installs Koala receives packages with the icons, permissions, updates an
 
 **Tests.** `KOALA_PILOT=1 pnpm --filter @rakazo/desktop build` and `KOALA_PILOT=1 pnpm --filter @rakazo/web build`. The Electron preset scans the compiled entry points and the packaged application for upstream author addresses. For mobile builds and package scans, see [PHONES.md](PHONES.md).
 
-When a feed is configured, macOS packages use the generic Electron update provider. The app checks at launch, hourly and from the application menu. The menu shows a native notice during a manual check and reports when the app is current or the check fails. The restart dialog uses the packaged product name. Koala packages replace the Linux update verifier with a module that rejects verification. Linux and Windows updates remain off, and macOS updates are off without a feed. This keeps the upstream signature download address out of the bundle.
+When both the feed and signing are configured, macOS packages use the generic Electron update provider. A feed URL without signing configuration fails the build. The app checks at launch, hourly and from the application menu. The menu shows a native notice during a manual check and reports when the app is current or the check fails. The restart dialog uses the packaged product name. Koala packages replace the Linux update verifier with a module that rejects verification. Linux and Windows updates remain off, and macOS updates are off without a feed. This keeps the upstream signature download address out of the bundle.
 
-After building the desktop bundle, run `node apps/koala-pilot/package-mac.mjs` to package the arm64 DMG and ZIP. Set `KOALA_MAC_SIGNING_KEYCHAIN` to the absolute path of the dedicated keychain and `KOALA_MAC_SIGNING_IDENTITY` to the signing identity. The wrapper reads `keychain-password` beside the keychain, unlocks the keychain for packaging and locks it when packaging ends. Without these settings, the preset signs ad hoc. The update feed contains the ZIP, its blockmap and the manifest. The DMG is for first installs. The pilot uses the same self-signed identity for successive releases and skips notarization. Switching to Developer ID requires one manual reinstall.
+After building the desktop bundle, run `node apps/koala-pilot/package-mac.mjs` to package the arm64 DMG and ZIP. Set `KOALA_MAC_SIGNING_KEYCHAIN` to the absolute path of the dedicated keychain and `KOALA_MAC_SIGNING_IDENTITY` to the signing identity. The wrapper reads `keychain-password` beside the keychain, sends it to the unlock command on stdin and locks the keychain when packaging ends. Without these settings and without a feed, the preset signs ad hoc. The update feed contains the ZIP, its blockmap and the manifest. The DMG is for first installs. The pilot uses the same self-signed identity for successive releases and skips notarization. Switching to Developer ID requires one manual reinstall.
 
-The optional desktop downloads Compose overlay mounts a release directory on Caddy. It serves the first-install DMG and the update metadata and ZIP at `/downloads/desktop/` on the same origin. Set `KOALA_DESKTOP_DOWNLOADS_DIR` to an absolute path on the server and `KOALA_DESKTOP_UPDATE_URL` to the corresponding HTTPS directory at package build time.
+The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site block. The pinned Caddy image validates the base config with a warning when the glob has no match. The desktop downloads Compose overlay mounts the matching route fragment and a read-only release directory. The route strips `/downloads/desktop/` and serves the files on that origin before the web catch-all. It sets `Cache-Control: no-cache` on `latest-mac.yml` and `Koala-Team.dmg`. Set `KOALA_DESKTOP_DOWNLOADS_DIR` to an absolute path on the server and `KOALA_DESKTOP_UPDATE_URL` to the corresponding HTTPS directory at package build time.
 
 **Decision.** Wiki `decisioni.md`, 8 December 2026, the pilot and the Apple account, and 9 December 2026 on a separate yes for the install.
 
@@ -836,6 +836,7 @@ The optional desktop downloads Compose overlay mounts a release directory on Cad
 - `apps/desktop/scripts/koala-build.mjs`
 - `apps/desktop/src/main/koala-desktop.ts`
 - `apps/desktop/src/main/updates/koala-desktop-update.ts`
+- `apps/desktop/src/main/updates/koala-update-messages.ts`
 - `apps/koala-pilot/assets/it.lproj/InfoPlist.strings`
 - `apps/koala-pilot/check-desktop-package.mjs`
 - `apps/koala-pilot/check-mobile-package.py`
@@ -853,6 +854,7 @@ The optional desktop downloads Compose overlay mounts a release directory on Cad
 ### Upstream hooks
 
 - `apps/desktop/scripts/build.mjs` — Wraps the two Electron bundles with the desktop preset.
+- `apps/desktop/src/main/i18n.ts` — Uses the Koala English messages in packages configured for updates.
 - `apps/desktop/src/main/main.ts` — Reads the update and local-stack switches; also connects the IPC for local voice.
 - `apps/desktop/src/main/windows/app-menu.ts` — Hooks Koala Mac update checks and copy into the native menu and restart dialog.
 - `apps/desktop/src/main/this-computer/local-stack.ts` — Handles the desktop stack when local images are disabled.

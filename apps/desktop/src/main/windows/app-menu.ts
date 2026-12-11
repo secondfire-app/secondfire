@@ -37,15 +37,13 @@ async function runMenuUpdateCheck(manual: boolean) {
     const parent = alertParent();
     return parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options);
   };
-  let state = koalaUpdate.enabled()
-    ? await koalaUpdate.check(manual, alertParent())
-    : await desktop.desktopUpdater.check(true); // KOALA: distribution
+  const koalaCheck = koalaUpdate.menuCheck(manual, alertParent); // KOALA: distribution
+  let state = await (koalaCheck ?? desktop.desktopUpdater.check(true)); // KOALA: distribution
   // A found update starts downloading on its own; wait for it so the answer can be "restart".
-  if (!koalaUpdate.enabled() && (state.phase === "available" || state.phase === "downloading")) {
+  if (!koalaCheck && (state.phase === "available" || state.phase === "downloading")) {
     // KOALA: distribution
     // Say so now: the download can take minutes, and the menu click has no other answer.
     const downloading = alert({
-      // KOALA: distribution
       message: t("Downloading Rakazo {version}…", { version: state.availableVersion ?? "" }),
     });
     state = await desktop.desktopUpdater.download();

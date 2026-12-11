@@ -4,9 +4,11 @@ import { translate } from "@rakazo/core/translate";
 import { matchUiLocale } from "@rakazo/core/ui-locale";
 import type { DesktopCatalogTag, DesktopMessages } from "./locale-catalogs.js";
 import { desktopCatalogTags, loadDesktopCatalog } from "./locale-catalogs.js";
+import { englishKoalaUpdateMessages } from "./updates/koala-update-messages.js"; // KOALA: distribution
 
 export type DesktopLocale = "en" | DesktopCatalogTag;
-const ENGLISH_MESSAGES: DesktopMessages = {};
+const ENGLISH_MESSAGES: DesktopMessages =
+  process.env.KOALA_DESKTOP_UPDATES === "1" ? englishKoalaUpdateMessages : {}; // KOALA: distribution
 const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/;
 
 let activeLocale: DesktopLocale = "en";
@@ -24,7 +26,7 @@ export function desktopLocale(): DesktopLocale {
   return activeLocale;
 }
 
-/** The active translations, keyed by the English text; empty for English. */
+/** The active translations, keyed by the English source text. */ // KOALA: distribution
 export function desktopMessages(): DesktopMessages {
   return activeMessages;
 }

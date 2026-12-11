@@ -47,6 +47,10 @@ export function withKoalaDesktopMessages(catalogs: Catalogs): Catalogs {
     "Checking for and downloading updates…": "Verifica e download degli aggiornamenti…",
     "{name} {version} is ready to install.": "{name} {version} è pronto per l’installazione.",
     "{name} is up to date.": "{name} è aggiornato",
+    "Move Rakazo to Applications to install updates.":
+      "Sposta Koala Team in Applicazioni per installare gli aggiornamenti.",
+    "This update could not be verified. Reinstall Rakazo from a trusted download.":
+      "Impossibile verificare questo aggiornamento. Reinstalla Koala Team da una fonte attendibile.",
   };
   return merged;
 }

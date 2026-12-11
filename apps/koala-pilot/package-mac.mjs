@@ -1,4 +1,4 @@
-import { execFile, spawn } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -14,6 +14,19 @@ async function security(...args) {
     // Child process errors embed the full command, including arguments.
     throw new Error(`Could not ${args[0]} for Koala Mac signing.`);
   }
+}
+
+function unlockKeychain(password, keychain) {
+  const quote = (value) => {
+    if (/[\r\n\0]/.test(value)) throw new Error("Invalid input for Koala Mac signing.");
+    return `"${value.replace(/["\\]/g, "\\$&")}"`;
+  };
+  // Interactive security reads the command from stdin. Suppress its output on every path.
+  const { status } = spawnSync("/usr/bin/security", ["-i"], {
+    input: `unlock-keychain -p ${quote(password)} ${quote(keychain)}\n`,
+    stdio: ["pipe", "ignore", "ignore"],
+  });
+  if (status !== 0) throw new Error("Could not unlock-keychain for Koala Mac signing.");
 }
 
 async function pack() {
@@ -55,7 +68,7 @@ if (signing) {
   const { keychain } = signing;
   const password = await readFile(path.join(path.dirname(keychain), "keychain-password"), "utf8");
   try {
-    await security("unlock-keychain", "-p", password.trimEnd(), keychain);
+    unlockKeychain(password.trimEnd(), keychain);
     await pack();
   } finally {
     await security("lock-keychain", keychain);
