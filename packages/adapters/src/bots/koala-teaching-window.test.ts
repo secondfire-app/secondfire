@@ -48,3 +48,12 @@ it("uses the same short deadline for a slow fallback", async () => {
     vi.useRealTimers();
   }
 });
+
+it("records a captured screen when Docker reports no focused window title", async () => {
+  const act = vi.fn(async () => ({ completed: 0, windowTitle: null }));
+  const observe = vi.fn();
+  await expect(
+    teachingWindowTitle({ act, observe } as unknown as SandboxProvider, computer, context),
+  ).resolves.toBe("screen captured");
+  expect(observe).not.toHaveBeenCalled();
+});

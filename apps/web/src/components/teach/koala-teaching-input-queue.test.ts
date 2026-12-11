@@ -2,7 +2,11 @@ import type { TeachGesture, TeachInputBatch } from "@rakazo/contracts";
 import { abortableDelay } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import { expect, it, vi } from "vitest";
-import { enqueueTeachGesture, stopTeachGestures } from "./koala-teaching-input-queue";
+import {
+  enqueueTeachGesture,
+  stopTeachGestures,
+  TeachInputQueueFullError,
+} from "./koala-teaching-input-queue";
 
 it("dispatches the first gesture immediately and coalesces compatible events within 12 ms", async () => {
   vi.useFakeTimers();
@@ -173,9 +177,11 @@ it("reports overload and keeps the release of an accepted press", async () => {
   const press = add(down);
   await started.promise;
   const keys = Array.from({ length: 48 }, (_, index) => add({ kind: "key", key: String(index) }));
-  await expect(add({ kind: "key", key: "overflow" })).rejects.toThrow("queue is full");
+  await expect(add({ kind: "key", key: "overflow" })).rejects.toBeInstanceOf(
+    TeachInputQueueFullError,
+  );
   const release = add({ ...down, type: "up" });
-  await expect(add({ ...down, type: "down" })).rejects.toThrow("queue is full");
+  await expect(add({ ...down, type: "down" })).rejects.toBeInstanceOf(TeachInputQueueFullError);
   gate.resolve();
   await Promise.all([press, ...keys, release]);
   expect(dispatched).toHaveLength(6);

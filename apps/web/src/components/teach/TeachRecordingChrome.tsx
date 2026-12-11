@@ -134,10 +134,10 @@ function ProtectedTeachInput({ botId, skillId }: { botId: string; skillId: strin
         );
         if (activeSkillIdRef.current !== queuedSkillId) return;
         setProtectedText((current) => (current === text ? "" : current));
-      } catch {
+      } catch (error) {
         // KOALA: teach-fast-input
         if (activeSkillIdRef.current === queuedSkillId) {
-          showTeachInputFailure(queuedSkillId);
+          showTeachInputFailure(queuedSkillId, error);
           protectedInputRef.current?.focus();
         }
       } finally {

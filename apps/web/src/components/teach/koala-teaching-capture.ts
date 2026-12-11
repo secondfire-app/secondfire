@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import type { TeachGesture, TeachInputBatch } from "@rakazo/contracts";
 import { mapTeachPointer, teachCaptureKey } from "@rakazo/core";
 import { toast } from "@rakazo/ui-web";
-import { enqueueTeachGesture } from "./koala-teaching-input-queue";
+import { enqueueTeachGesture, TeachInputQueueFullError } from "./koala-teaching-input-queue";
 
 // An Escape inside one of these belongs to that popup, not to the demo.
 const POPUP_SELECTOR = "[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']";
@@ -16,8 +16,8 @@ export function captureTeachGestures(
   dispatch: (batch: TeachInputBatch, signal: AbortSignal) => Promise<unknown>,
 ) {
   function send(gesture: TeachGesture) {
-    void enqueueTeachGesture(botId, skillId, gesture, dispatch).catch(() =>
-      showTeachInputFailure(skillId),
+    void enqueueTeachGesture(botId, skillId, gesture, dispatch).catch((error: unknown) =>
+      showTeachInputFailure(skillId, error),
     );
   }
 
@@ -130,11 +130,11 @@ export function captureTeachGestures(
   };
 }
 
-export function showTeachInputFailure(skillId: string) {
+export function showTeachInputFailure(skillId: string, error: unknown) {
   toast.error(
-    t`Some recording input could not be confirmed. Check the computer before trying again.`,
-    {
-      id: `teach-input-${skillId}`,
-    },
+    error instanceof TeachInputQueueFullError
+      ? t`The recording input queue is full. Wait a moment, then repeat the last action.`
+      : t`Some recording input could not be confirmed. Check the computer before trying again.`,
+    { id: `teach-input-${skillId}` },
   );
 }

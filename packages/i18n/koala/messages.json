@@ -1296,6 +1296,14 @@
     "Q3P_4s": {
       "message": "Task",
       "translation": "Compito"
+    },
+    "Cd5arg": {
+      "message": "The recording input queue is full. Wait a moment, then repeat the last action.",
+      "translation": "La coda dei comandi della registrazione è piena. Attendi un momento, poi ripeti l'ultima azione."
+    },
+    "4PbfG0": {
+      "message": "Some recording input could not be confirmed. Check the computer before trying again.",
+      "translation": "Alcuni comandi della registrazione non sono stati confermati. Controlla il computer prima di riprovare."
     }
   },
   "ja": {

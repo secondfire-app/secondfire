@@ -24,6 +24,12 @@ type Stream = {
 };
 const streams = new Map<string, Stream>();
 
+export class TeachInputQueueFullError extends Error {
+  constructor() {
+    super("Recording input queue is full.");
+  }
+}
+
 function mergeAdjacent(gestures: TeachGesture[], next: TeachGesture): boolean {
   const last = gestures.at(-1);
   if (
@@ -76,7 +82,7 @@ export function enqueueTeachGesture(
 
   // Leave one slot for releasing a button whose press was already accepted.
   if (stream.waiting >= MAX_WAITING_BATCHES && !up) {
-    return Promise.reject(new Error("Recording input queue is full."));
+    return Promise.reject(new TeachInputQueueFullError());
   }
   if (down || up) stream.pressed = down;
   tail?.ready();

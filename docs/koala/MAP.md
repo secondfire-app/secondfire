@@ -1048,9 +1048,9 @@ The list includes only upstream files that change. Brand images are new Koala fi
 
 ## `teach-fast-input` — Responsive computer teaching
 
-The web and Electron capture surfaces send the first gesture immediately. Later batches are eligible after 12 ms and can still combine intermediate positions or compatible scrolls until dispatch. Four batches can wait, plus a reserved slot for an accepted press's release. A failure shows a notice. Unsent gestures get a new stream after a failed batch, without replaying it.
+The web and Electron capture surfaces send the first gesture immediately. Later batches are eligible after 12 ms and can still combine intermediate positions or compatible scrolls until dispatch. Four batches can wait, plus a reserved slot for an accepted press's release. A failure shows a notice, and a full queue says so. Unsent gestures get a new stream after a failed batch, without replaying it.
 
-The API binds each batch to the recording and its current driver lease. A committed sequence receipt prevents replay after uncertain delivery. Stream receipts stay on the recording row until the lesson is deleted. The row serializes applied input with Stop. Docker reuses the authenticated screen assignment for the current boot and sends actions to the desktop control service. Teaching snapshots request a title only from an already-ready Docker screen, with full observation available from providers that only supply a screenshot. Both attempts share a three-second deadline and Stop can finish without a snapshot.
+The API binds each batch to the recording and its current driver lease. A committed sequence receipt prevents replay after uncertain delivery. Stream receipts stay on the recording row until the lesson is deleted. The row serializes applied input with Stop. Docker reuses the authenticated screen assignment for the current boot and sends actions to the desktop control service. Teaching snapshots request a title only from an already-ready Docker screen, with full observation available from providers that only supply a screenshot. Both attempts share a three-second deadline and Stop can finish without a snapshot. When Docker reports no focused window, the snapshot reads "screen captured" as before.
 
 **Activation.** Existing computer teaching. The capture surface is shared by web and Electron. Expo has no matching teaching input overlay.
 
@@ -1066,6 +1066,7 @@ The API binds each batch to the recording and its current driver lease. A commit
 - `apps/api/src/computers/koala-teaching-input.postgres.test.ts`
 - `apps/api/src/computers/koala-teaching-input.test.ts`
 - `apps/web/src/components/teach/koala-teaching-capture.ts`
+- `apps/web/src/components/teach/koala-teaching-capture.test.ts`
 - `apps/web/src/components/teach/koala-teaching-input-queue.ts`
 - `apps/web/src/components/teach/koala-teaching-input-queue.test.ts`
 - `infra/sandboxes/supervisor/src/koala-teaching-input.ts`
