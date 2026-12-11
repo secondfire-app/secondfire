@@ -49,11 +49,20 @@ it("uses the same short deadline for a slow fallback", async () => {
   }
 });
 
-it("records a captured screen when Docker reports no focused window title", async () => {
+it("records no snapshot when Docker reads no window title", async () => {
   const act = vi.fn(async () => ({ completed: 0, windowTitle: null }));
   const observe = vi.fn();
   await expect(
     teachingWindowTitle({ act, observe } as unknown as SandboxProvider, computer, context),
-  ).resolves.toBe("screen captured");
+  ).resolves.toBeUndefined();
   expect(observe).not.toHaveBeenCalled();
+});
+
+it("reads a captured screen only from a full observation without a window title", async () => {
+  const act = vi.fn(async () => ({ completed: 0 }));
+  const observe = vi.fn(async () => ({ image: new Uint8Array(), width: 1, height: 1 }));
+  await expect(
+    teachingWindowTitle({ act, observe } as unknown as SandboxProvider, computer, context),
+  ).resolves.toBe("screen captured");
+  expect(observe).toHaveBeenCalledTimes(1);
 });

@@ -2,13 +2,12 @@ import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapt
 import { requestDeadline, withAbort } from "@rakazo/core";
 
 const SNAPSHOT_TIMEOUT_MS = 3_000;
-const SCREEN_CAPTURED = "screen captured";
 
 export async function teachingWindowTitle(
   sandbox: SandboxProvider,
   computer: ComputerRef,
   context: AdapterContext,
-): Promise<string> {
+): Promise<string | undefined> {
   const deadline = requestDeadline(
     SNAPSHOT_TIMEOUT_MS,
     "Teaching snapshot timed out.",
@@ -22,14 +21,15 @@ export async function teachingWindowTitle(
         sandbox.act(computer, { actions: [], observe: false, windowTitle: true }, bounded),
         deadline.signal,
       );
-      // Docker answers null when no window is focused or its screen is not ready yet.
-      if (metadata.windowTitle !== undefined) return metadata.windowTitle ?? SCREEN_CAPTURED;
+      // Docker answers null whenever it read no title (screen not ready, another lease, timeout
+      // or no focused window): nothing was captured, so Stop records no snapshot.
+      if (metadata.windowTitle !== undefined) return metadata.windowTitle ?? undefined;
     } catch {
       // Older providers can still return their normal observation within the same deadline.
     }
     deadline.signal.throwIfAborted();
     const observation = await withAbort(sandbox.observe(computer, bounded), deadline.signal);
-    return observation.activeWindow?.title ?? SCREEN_CAPTURED;
+    return observation.activeWindow?.title ?? "screen captured";
   } finally {
     deadline.dispose();
   }

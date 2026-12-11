@@ -195,7 +195,7 @@ export async function observeStopSnapshot(
       toComputerRef(bot.computer as never),
       computerContext(actor, bot.id, "skills.snapshot"),
     );
-    return { at: new Date().toISOString(), summary: title }; // KOALA: teach-fast-input
+    return title ? { at: new Date().toISOString(), summary: title } : undefined; // KOALA: teach-fast-input
   } catch {
     return undefined;
   }
