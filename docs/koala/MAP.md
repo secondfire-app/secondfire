@@ -37,11 +37,11 @@ The count skips lines that contain only a marker and includes code lines that ha
 
 The Debian 13 agent computer starts XFCE on the first display and on additional displays. A fixed bottom panel contains the Applications menu, launchers and the running windows. XFCE shows files and folders along the left edge of the Koala wallpaper and includes Thunar and Settings.
 
-**Activation.** Rebuild the managed computer image from `infra/sandboxes/computer`. Each display gets its own Italian-language XFCE session and settings for its lifetime.
+**Activation.** Rebuild the managed computer image from `infra/sandboxes/computer`. Each display gets an Italian-language XFCE session with its own xfconf settings. Applications use the normal user configuration, and the panel and Applications menu open the assigned browser.
 
 **Migrations.** None.
 
-**Tests.** Build and run the Chromium image. Check 1280 × 800 captures and input through the desktop control endpoint and noVNC on the first and an additional display. Exercise the interactive VNC grant and release.
+**Tests.** Run the supervisor computer spec and image tests. Build and run the Chromium image. Check 1280 × 800 captures and input through the desktop control endpoint and noVNC on the first and an additional display. Exercise the interactive VNC grant and release.
 
 **Decision.** Share startup and appearance across displays. Keep X11, Xvfb, x11vnc and noVNC. Start XFCE without compositing, animations, a screen locker or a notification daemon.
 
@@ -54,6 +54,9 @@ The Debian 13 agent computer starts XFCE on the first display and on additional 
 - `infra/sandboxes/computer/Dockerfile` — Installs the XFCE components and desktop assets.
 - `infra/sandboxes/computer/rakazo-browser.desktop` — Opens the assigned browser from the Applications menu and desktop launchers.
 - `infra/sandboxes/computer/start.sh` — Starts the desktop on the first display.
+- `infra/sandboxes/supervisor/src/computer-spec.ts` — Includes the desktop assets in local image builds.
+- `infra/sandboxes/supervisor/src/computer-image.test.ts` — Copies the desktop context directory when testing a missing file.
+- `infra/sandboxes/supervisor/src/computer-spec.test.ts` — Checks the desktop entry forwards URLs to the managed browser launcher.
 - `packages/core/src/node/desktop-runtime.ts` — Starts the desktop on additional displays and supports older images.
 
 ## `map` — Map and check

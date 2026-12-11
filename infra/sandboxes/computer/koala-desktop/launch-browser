@@ -1,11 +1,4 @@
 #!/bin/sh
 set -eu
 
-if [ "${KOALA_DESKTOP_APP_BUS+x}" ]; then
-  export DBUS_SESSION_BUS_ADDRESS="$KOALA_DESKTOP_APP_BUS"
-  export XDG_CONFIG_HOME="$KOALA_DESKTOP_APP_CONFIG"
-  export XDG_CURRENT_DESKTOP="$KOALA_DESKTOP_APP_CURRENT"
-  [ -n "$XDG_CONFIG_HOME" ] || unset XDG_CONFIG_HOME
-  [ -n "$XDG_CURRENT_DESKTOP" ] || unset XDG_CURRENT_DESKTOP
-fi
-exec /usr/local/bin/rakazo-browser "$@"
+exec /opt/koala-desktop/launch-app /usr/local/bin/rakazo-browser "$@"

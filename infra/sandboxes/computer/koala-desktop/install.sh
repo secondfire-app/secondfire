@@ -11,6 +11,10 @@ DEBIAN_FRONTEND=noninteractive apt-get -o 'Dpkg::Options::=--path-include=/usr/s
   xfce4-appfinder xfce4-panel xfce4-settings xfce4-terminal xfdesktop4 xfwm4
 rm -rf /var/lib/apt/lists/*
 localedef -i it_IT -f UTF-8 it_IT.UTF-8
+install -m 644 /opt/koala-desktop/koala-*.desktop /usr/share/xfce4/helpers/
+sed -i -e "s/^WebBrowser=.*/WebBrowser=koala-browser/" \
+  -e "s/^TerminalEmulator=.*/TerminalEmulator=koala-terminal/" /etc/xdg/xfce4/helpers.rc
+install -D -m 644 /opt/koala-desktop/xfce/xfce4/terminal/terminalrc /etc/xdg/xfce4/terminal/terminalrc
 
 convert -size 64x64 xc:none -fill '#333338' \
   -draw 'roundrectangle 4,9 59,54 8,8' \

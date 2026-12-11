@@ -3,7 +3,6 @@
   <property name="configver" type="int" value="2"/>
   <property name="panels" type="array">
     <value type="int" value="1"/>
-    <property name="dark-mode" type="bool" value="true"/>
     <property name="panel-1" type="empty">
       <property name="position" type="string" value="p=8;x=640;y=800"/>
       <property name="position-locked" type="bool" value="true"/>
@@ -20,10 +19,10 @@
   </property>
   <property name="plugins" type="empty">
     <property name="plugin-1" type="string" value="launcher">
-      <property name="items" type="array"><value type="string" value="browser.desktop"/></property>
+      <property name="items" type="array"><value type="string" value="koala-browser.desktop"/></property>
     </property>
     <property name="plugin-2" type="string" value="launcher">
-      <property name="items" type="array"><value type="string" value="terminal.desktop"/></property>
+      <property name="items" type="array"><value type="string" value="koala-terminal.desktop"/></property>
     </property>
     <property name="plugin-3" type="string" value="tasklist">
       <property name="show-handle" type="bool" value="false"/>

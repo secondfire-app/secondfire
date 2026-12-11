@@ -14,6 +14,7 @@
     <property name="gravity" type="int" value="0"/>
     <property name="icon-size" type="uint" value="40"/>
     <property name="file-icons" type="empty">
+      <property name="show-home" type="bool" value="false"/>
       <property name="show-filesystem" type="bool" value="false"/>
       <property name="show-removable" type="bool" value="false"/>
       <property name="show-trash" type="bool" value="false"/>

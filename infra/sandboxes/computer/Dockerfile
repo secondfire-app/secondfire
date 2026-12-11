@@ -264,7 +264,7 @@ RUN ldconfig \
 RUN ln -s /usr/bin/python3 /usr/local/bin/python \
   && python -c 'import sys; assert sys.version_info.major == 3'
 # KOALA: agent-desktop
-COPY --chmod=755 koala-desktop/ /opt/koala-desktop/
+COPY koala-desktop/ /opt/koala-desktop/
 RUN /opt/koala-desktop/install.sh
 RUN /tmp/apt-security.sh --check && rm -f /tmp/apt-security.sh
 EXPOSE 7070 6080 6081 6082 6083 6084 6085 6086 6087 6088 6089 6090 6091 6092 6093 6094 6095

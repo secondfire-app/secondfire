@@ -3,6 +3,10 @@ set -eu
 
 desktop=/opt/koala-desktop
 if [[ "${1:-}" = --xfce-session ]]; then
+  # Activate xfconf with private settings before other D-Bus services can start.
+  dbus-update-activation-environment XDG_CONFIG_HOME="$2"
+  xfconf-query -c xfwm4 -p /general/use_compositing >/dev/null
+  dbus-update-activation-environment XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
   xfsettingsd --no-daemon &
   settings=$!
   xfdesktop &
@@ -17,10 +21,17 @@ fi
 # XFCE components must not reuse a session registered on another X display.
 config=$(mktemp -d)
 trap 'rm -rf "$config"' EXIT
-cp -R "$desktop/xfce/." "$config/"
+mkdir "$config/xfce4"
+cp -R "$desktop/xfce/xfce4/xfconf" "$config/xfce4/"
+# Seed stable launcher files so each panel does not import a new copy.
+panel_config="${XDG_CONFIG_HOME:-$HOME/.config}/xfce4/panel"
+for launcher in "$desktop"/xfce/xfce4/panel/launcher-*; do
+  target="$panel_config/${launcher##*/}"
+  mkdir -p "$target"
+  cp --update=none "$launcher"/koala-*.desktop "$target/"
+done
 mkdir -p "$HOME/Desktop"
 export KOALA_DESKTOP_APP_BUS="${DBUS_SESSION_BUS_ADDRESS:-}"
-export KOALA_DESKTOP_APP_CONFIG="${XDG_CONFIG_HOME:-}"
-export KOALA_DESKTOP_APP_CURRENT="${XDG_CURRENT_DESKTOP:-}"
-LANG=it_IT.UTF-8 LC_ALL=it_IT.UTF-8 LANGUAGE=it \
-  XDG_CURRENT_DESKTOP=XFCE XDG_CONFIG_HOME="$config" dbus-run-session -- "$0" --xfce-session
+export KOALA_DESKTOP_APP_LANGUAGE="${LANGUAGE:-}"
+export KOALA_DESKTOP_APP_MESSAGES="${LC_MESSAGES:-}"
+LC_MESSAGES=it_IT.UTF-8 LANGUAGE=it dbus-run-session -- "$0" --xfce-session "$config"

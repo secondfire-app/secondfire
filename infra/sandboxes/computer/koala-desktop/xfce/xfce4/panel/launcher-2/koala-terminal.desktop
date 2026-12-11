@@ -3,4 +3,4 @@ Type=Application
 Name=Terminal
 Name[it]=Terminale
 Icon=utilities-terminal-symbolic
-Exec=xfce4-terminal --disable-server
+Exec=/opt/koala-desktop/launch-app xfce4-terminal --disable-server

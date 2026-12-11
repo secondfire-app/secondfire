@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=X-XFCE-Helper
+Name=Koala Browser
+X-XFCE-Category=WebBrowser
+X-XFCE-Commands=/opt/koala-desktop/launch-browser;
+X-XFCE-CommandsWithParameter=/opt/koala-desktop/launch-browser "%s";

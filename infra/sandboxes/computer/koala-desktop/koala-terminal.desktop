@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=X-XFCE-Helper
+Name=Koala Terminal
+X-XFCE-Category=TerminalEmulator
+X-XFCE-Commands=/opt/koala-desktop/launch-app xfce4-terminal --disable-server;
+X-XFCE-CommandsWithParameter=/opt/koala-desktop/launch-app xfce4-terminal --disable-server "%s";
