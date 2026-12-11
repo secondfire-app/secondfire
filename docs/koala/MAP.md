@@ -41,7 +41,7 @@ The Debian 13 agent computer starts XFCE on the first display and on additional 
 
 **Migrations.** None.
 
-**Tests.** Run the supervisor computer spec and image tests. Build and run the Chromium image. Check 1280 × 800 captures and input through the desktop control endpoint and noVNC on the first and an additional display. Exercise the interactive VNC grant and release.
+**Tests.** Run the supervisor computer spec and image tests. Build and run the Chromium image. Check 1280 × 800 captures and input through the desktop control endpoint and noVNC on the first and an additional display. Exercise the interactive VNC grant and release. Check that the desktop user can open the Applications menu: the install script restores `/etc/xdg` to 755 after BuildKit creates it with the 644 mode of the upstream `COPY --chmod`.
 
 **Decision.** Share startup and appearance across displays. Keep X11, Xvfb, x11vnc and noVNC. Start XFCE without compositing, animations, a screen locker or a notification daemon.
 

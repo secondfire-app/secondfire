@@ -10,6 +10,9 @@ DEBIAN_FRONTEND=noninteractive apt-get -o 'Dpkg::Options::=--path-include=/usr/s
   adwaita-icon-theme libgtk-3-common librsvg2-common thunar \
   xfce4-appfinder xfce4-panel xfce4-settings xfce4-terminal xfdesktop4 xfwm4
 rm -rf /var/lib/apt/lists/*
+# BuildKit creates /etc/xdg with the 644 mode of the first COPY --chmod into it. The desktop user
+# must enter it to read the Applications menu and the XFCE defaults.
+chmod 755 /etc/xdg
 localedef -i it_IT -f UTF-8 it_IT.UTF-8
 install -m 644 /opt/koala-desktop/koala-*.desktop /usr/share/xfce4/helpers/
 sed -i -e "s/^WebBrowser=.*/WebBrowser=koala-browser/" \
