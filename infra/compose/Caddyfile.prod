@@ -66,6 +66,9 @@
 		import api
 	}
 
+	# KOALA: distribution
+	import koala-desktop-downloads/*.caddy
+
 	handle {
 		reverse_proxy web:5173 {
 			import deploy_retry

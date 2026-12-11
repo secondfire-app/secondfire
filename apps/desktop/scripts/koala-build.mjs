@@ -63,7 +63,7 @@ function koalaSources(root, { default: config, desktopCloudUrl, desktopComputerI
         },
         async ({ path: file }) => {
           const relative = path.relative(root, file).split(path.sep).join("/");
-          if (relative === "src/main/updates/linux-update-signature.ts" && !config.publish) {
+          if (relative === "src/main/updates/linux-update-signature.ts") {
             return {
               contents: `
                 export class SignatureUnreachableError extends Error {}

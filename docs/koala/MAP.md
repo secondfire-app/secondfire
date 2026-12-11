@@ -823,7 +823,9 @@ Whoever installs Koala receives packages with the icons, permissions, updates an
 
 **Tests.** `KOALA_PILOT=1 pnpm --filter @rakazo/desktop build` and `KOALA_PILOT=1 pnpm --filter @rakazo/web build`. The Electron preset scans the compiled entry points and the packaged application for upstream author addresses. For mobile builds and package scans, see [PHONES.md](PHONES.md).
 
-When no update feed is configured, the Koala desktop build replaces the Linux update verifier with a module that rejects verification. This keeps the upstream signature download address out of the bundle.
+When a feed is configured, macOS packages use the generic Electron update provider and the native restart dialog. The app checks at launch, hourly and from the application menu. Koala packages replace the Linux update verifier with a module that rejects verification. Linux and Windows updates remain off, and macOS updates are off without a feed. This keeps the upstream signature download address out of the bundle.
+
+The optional desktop downloads Compose overlay mounts a release directory on Caddy. It serves the first-install DMG and the update metadata and ZIP at `/downloads/desktop/` on the same origin. Set `KOALA_DESKTOP_DOWNLOADS_DIR` to an absolute path on the server and `KOALA_DESKTOP_UPDATE_URL` to the corresponding HTTPS directory at package build time.
 
 **Decision.** Wiki `decisioni.md`, 8 December 2026, the pilot and the Apple account, and 9 December 2026 on a separate yes for the install.
 
@@ -831,9 +833,12 @@ When no update feed is configured, the Koala desktop build replaces the Linux up
 
 - `apps/desktop/scripts/koala-build.mjs`
 - `apps/desktop/src/main/koala-desktop.ts`
+- `apps/desktop/src/main/updates/koala-desktop-update.ts`
 - `apps/koala-pilot/assets/it.lproj/InfoPlist.strings`
 - `apps/koala-pilot/check-desktop-package.mjs`
 - `apps/koala-pilot/check-mobile-package.py`
+- `apps/koala-pilot/desktop-downloads.caddy`
+- `apps/koala-pilot/docker-compose.desktop-downloads.yml`
 - `apps/koala-pilot/electron-builder.mjs`
 - `apps/koala-pilot/mobile-brand-transformer.cjs`
 - `apps/mobile/koala-app-config.cjs`
@@ -845,12 +850,14 @@ When no update feed is configured, the Koala desktop build replaces the Linux up
 
 - `apps/desktop/scripts/build.mjs` — Wraps the two Electron bundles with the desktop preset.
 - `apps/desktop/src/main/main.ts` — Reads the update and local-stack switches; also connects the IPC for local voice.
+- `apps/desktop/src/main/windows/app-menu.ts` — Reuses the restart dialog when a Koala Mac update finishes downloading.
 - `apps/desktop/src/main/this-computer/local-stack.ts` — Handles the desktop stack when local images are disabled.
 - `apps/mobile/app.config.ts` — Wraps Expo configuration with the mobile preset and accepts its iOS bundle identifier fallback.
 - `apps/mobile/lib/api/client-update.ts` — Uses the Koala distribution channel for the required update.
 - `apps/mobile/lib/billing/self-hosted-support.ts` — Uses the support link configured for the Koala package.
 - `apps/mobile/metro.config.js` — Separates the Metro cache, applies the brand transformer and checks destinations in the bundle.
 - `apps/web/vite.config.ts` — Passes the brand preset to the web renderer at compile time.
+- `infra/compose/Caddyfile.prod` — Imports the optional Koala desktop downloads route.
 
 ## `translations` — Italian
 

@@ -1,7 +1,9 @@
 import { t } from "./i18n.js";
 
 /** Package switches that turn off desktop services the Koala demo build does not ship. */
-export const updatesOff = () => process.env.RAKAZO_DESKTOP_NO_UPDATES === "1";
+export const updatesOff = () =>
+  process.env.KOALA_DESKTOP_UPDATES === "0" ||
+  (process.env.KOALA_DESKTOP_UPDATES === "1" && process.platform !== "darwin");
 export const nativeStackOff = () => process.env.RAKAZO_DESKTOP_NO_NATIVE_STACK === "1";
 export const localStackOff = () => process.env.RAKAZO_DESKTOP_NO_LOCAL_STACK === "1";
 

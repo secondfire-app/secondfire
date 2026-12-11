@@ -10,6 +10,7 @@ import {
 import type { createLocalComputerChoice } from "../this-computer/local-settings.js";
 import { quitAndStopBotsItem } from "../this-computer/stop-local-stack.js";
 import { updaterSupport } from "../updates/auto-update.js";
+import { koalaMacUpdates, startKoalaUpdateChecks } from "../updates/koala-desktop-update.js"; // KOALA: distribution
 import { remoteServerOrigin } from "./app-window.js";
 import { revealSecondInstanceWindow, secondInstanceWindow } from "./second-instance.js";
 import { switchServer } from "./server-switch.js";
@@ -37,9 +38,12 @@ async function runMenuUpdateCheck() {
   // A found update starts downloading on its own; wait for it so the answer can be "restart".
   if (state.phase === "available" || state.phase === "downloading") {
     // Say so now: the download can take minutes, and the menu click has no other answer.
-    const downloading = alert({
-      message: t("Downloading Rakazo {version}…", { version: state.availableVersion ?? "" }),
-    });
+    const downloading = koalaMacUpdates()
+      ? undefined
+      : alert({
+          // KOALA: distribution
+          message: t("Downloading Rakazo {version}…", { version: state.availableVersion ?? "" }),
+        });
     state = await desktop.desktopUpdater.download();
     // The result waits for that alert, so the two never show at once.
     await downloading;
@@ -95,6 +99,7 @@ export async function installUpdate() {
 }
 /** Keeps the menu item's label and the Dock or taskbar progress bar in step with the updater. */
 export function followUpdateState(rebuildMenu: () => void) {
+  startKoalaUpdateChecks(); // KOALA: distribution
   let phase = desktop.desktopUpdater.state().phase;
   return desktop.desktopUpdater.subscribe((state) => {
     const window = desktop.mainWindow;
@@ -104,6 +109,7 @@ export function followUpdateState(rebuildMenu: () => void) {
     if (state.phase !== phase) {
       phase = state.phase;
       rebuildMenu();
+      if (state.phase === "ready" && koalaMacUpdates()) void checkForUpdatesFromMenu(); // KOALA: distribution
     }
   });
 }

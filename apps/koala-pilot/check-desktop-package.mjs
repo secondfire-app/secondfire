@@ -6,6 +6,11 @@ import { pathToFileURL } from "node:url";
 const authorAddresses = /ghcr\.io\/elie222|rakazo\.com|elie222/i;
 const overlap = "ghcr.io/elie222".length - 1;
 
+export function assertNoAuthorAddressIn(value, source) {
+  const match = authorAddresses.exec(value);
+  if (match) throw new Error(`Original author address "${match[0]}" in ${source}`);
+}
+
 // ASAR file contents are stored uncompressed. Scan them along with unpacked resources.
 export async function assertNoAuthorAddresses(entry) {
   const info = await lstat(entry);
@@ -17,8 +22,7 @@ export async function assertNoAuthorAddresses(entry) {
     let tail = "";
     for await (const chunk of createReadStream(entry, { encoding: "latin1" })) {
       const sample = tail + chunk;
-      const match = authorAddresses.exec(sample);
-      if (match) throw new Error(`Original author address "${match[0]}" in ${entry}`);
+      assertNoAuthorAddressIn(sample, entry);
       tail = sample.slice(-overlap);
     }
   }

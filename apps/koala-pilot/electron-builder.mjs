@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { assertNoAuthorAddresses } from "./check-desktop-package.mjs";
+import { assertNoAuthorAddresses, assertNoAuthorAddressIn } from "./check-desktop-package.mjs";
 
 const { build } = JSON.parse(
   readFileSync(new URL("../desktop/package.json", import.meta.url), "utf8"),
@@ -25,14 +25,36 @@ export const desktopCloudUrl =
   process.env.KOALA_DESKTOP_CLOUD_URL?.trim() || "https://app.koalamanager.com";
 
 export const desktopComputerImage = process.env.RAKAZO_COMPUTER_IMAGE?.trim() ?? "";
-const updateUrl = process.env.KOALA_DESKTOP_UPDATE_URL?.trim();
+const updateUrl = desktopUpdateUrl(process.env.KOALA_DESKTOP_UPDATE_URL);
 const nativeStack = process.env.RAKAZO_SERVER_BUNDLE && desktopComputerImage;
 
+function desktopUpdateUrl(value) {
+  if (!value?.trim()) return null;
+  const url = new URL(value.trim());
+  const loopback = url.protocol === "http:" && url.hostname === "127.0.0.1";
+  if (
+    (!loopback && url.protocol !== "https:") ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  ) {
+    throw new Error(
+      "KOALA_DESKTOP_UPDATE_URL must be an HTTPS directory or an HTTP loopback test directory.",
+    );
+  }
+  if (!url.pathname.endsWith("/")) url.pathname += "/";
+  assertNoAuthorAddressIn(decodeURIComponent(url.href), "KOALA_DESKTOP_UPDATE_URL");
+  return url.href;
+}
+
 export const desktopDefines = {
-  "process.env.RAKAZO_DESKTOP_NO_UPDATES": JSON.stringify(updateUrl ? "" : "1"),
+  "process.env.KOALA_DESKTOP_UPDATES": JSON.stringify(updateUrl ? "1" : "0"),
   "process.env.RAKAZO_DESKTOP_NO_NATIVE_STACK": JSON.stringify(nativeStack ? "" : "1"),
   "process.env.RAKAZO_DESKTOP_NO_LOCAL_STACK": JSON.stringify(stack || nativeStack ? "" : "1"),
 };
+
+const publish = updateUrl ? { provider: "generic", url: updateUrl } : null;
 
 export default {
   ...build,
@@ -47,7 +69,7 @@ export default {
       ? stackFiles.map((file) => ({ from: path.resolve(stack, file), to: `stack/${file}` }))
       : []),
   ],
-  publish: updateUrl ? { provider: "generic", url: updateUrl } : null,
+  publish: null,
   beforePack: async ({ packager }) => {
     const dist = path.join(packager.projectDir, "dist");
     for (const file of ["main.js", "page-app.js", "launch.js"]) {
@@ -59,6 +81,7 @@ export default {
   },
   mac: {
     ...build.mac,
+    publish,
     icon: mark,
     notarize: false,
     extendInfo: {
