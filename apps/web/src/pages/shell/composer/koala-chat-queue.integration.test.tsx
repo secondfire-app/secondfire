@@ -1,16 +1,28 @@
 // @vitest-environment jsdom
 
 import { i18n } from "@lingui/core";
-import type { Bot, ComputerStatus, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
-import { flush as flushTimer } from "@rakazo/core/test-async";
+import type {
+  AppBootstrap,
+  Bot,
+  ComputerStatus,
+  Group,
+  ProductEvent,
+  ThreadMessage,
+  ThreadSnapshot,
+} from "@rakazo/contracts";
+import { deferred, flush as flushTimer } from "@rakazo/core/test-async";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { dictation } from "../../../lib/calls/dictation";
 import { clearComposerDrafts } from "../../../lib/composer/composer-draft";
 import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import { createPageSession } from "../../../lib/pages/pages";
+import { spaceQueries } from "../../../lib/query/query";
 import { createQueryRoot } from "../../../lib/query/query-root.test-support";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
+import { useThreadState } from "../chat/use-thread-state";
+import { useThreadSync } from "../chat/use-thread-sync";
+import type { ComputerState } from "../computers/use-computer";
 import { ChatComposerArea } from "./chat-composer-area";
 import { useComposerActions } from "./use-composer-actions";
 
@@ -29,14 +41,18 @@ vi.mock("../../../lib/pages/artifact-open", () => ({
 
 const USER = "user-1";
 const bot = { id: "bot-1", name: "Ada", threadId: "t1" } as Bot;
+const group = { id: "group-1", name: "Sales", threadId: "tg" } as Group;
 const earlier = { id: "m-1", seq: 1, role: "assistant", blocks: [] } as unknown as ThreadMessage;
-let rpc: {
-  threads: Record<"get" | "send" | "sendWithRoutines" | "retry", ReturnType<typeof vi.fn>>;
-};
+type Methods = Record<string, ReturnType<typeof vi.fn>>;
+let calls: Record<string, Methods>;
+/** Every RPC the page makes is recorded, including ones this test does not expect. */
+let rpc: { threads: Record<"get" | "send" | "subscribe", ReturnType<typeof vi.fn>> };
+/** Which chat is open: a bot, or a group. */
+let inGroup = false;
 let root: ReturnType<typeof createQueryRoot>;
 let container: HTMLDivElement;
 let actions: ReturnType<typeof useComposerActions>;
-let snapshot: ThreadSnapshot;
+let snapshot: ThreadSnapshot | null;
 const ref = <T,>(current: T) => ({ current });
 const activeBotId = ref<string | undefined>(bot.id);
 const refs = {
@@ -50,11 +66,14 @@ const refs = {
 const noop = () => undefined;
 const pageSession = createPageSession();
 
-function chatSnapshot(status: string | null): ThreadSnapshot {
+function chatSnapshot(status: string | null, cursor = 1): ThreadSnapshot {
   const runs = status ? [{ id: "run-1", status, botId: bot.id }] : [];
   return {
-    botId: bot.id,
-    threadId: "t1",
+    ...(inGroup
+      ? { groupId: group.id, threadId: group.threadId }
+      : { botId: bot.id, threadId: "t1" }),
+    cursor,
+    olderCursor: null,
     run: runs[0] ?? null,
     activeRuns: runs,
     messages: [earlier],
@@ -66,9 +85,9 @@ function Harness() {
     ...refs,
     rpc: rpc as unknown as ReturnType<typeof createSpaceRpc>,
     pageSession,
-    activeId: bot.id,
-    inGroup: false,
-    groupId: undefined,
+    activeId: inGroup ? undefined : bot.id,
+    inGroup,
+    groupId: inGroup ? group.id : undefined,
     activeBotId,
     bootstrapMe: null,
     activeSnapshot: snapshot,
@@ -82,22 +101,22 @@ function Harness() {
   return (
     <ChatComposerArea
       composer={actions}
-      inGroup={false}
-      groupId={undefined}
-      active={bot}
-      activeGroup={undefined}
+      inGroup={inGroup}
+      groupId={inGroup ? group.id : undefined}
+      active={inGroup ? undefined : bot}
+      activeGroup={inGroup ? group : undefined}
       activeSnapshot={snapshot}
       meId={USER}
       memberName={() => undefined}
       recordingSkill={false}
-      running={Boolean(snapshot.activeRuns?.length)}
+      running={Boolean(snapshot?.activeRuns?.length)}
       enterToSend
       sendColors={undefined}
       modelPicker={null}
       onBotSaved={noop}
       space={{ spaceId: "space-1", phoneCallsEnabled: true }}
       dictationTranscribe={undefined}
-      artifactTarget={{ botId: bot.id }}
+      artifactTarget={inGroup ? { groupId: group.id } : { botId: bot.id }}
       mentionTargets={[]}
       agentSkills={[]}
       onSlashOpen={noop}
@@ -154,14 +173,14 @@ beforeEach(async () => {
   };
   window.matchMedia ??= () =>
     ({ matches: true, addEventListener() {}, removeEventListener() {} }) as never;
-  rpc = {
-    threads: {
-      get: vi.fn(),
-      send: vi.fn(async () => ({ seq: 2 })),
-      sendWithRoutines: vi.fn(),
-      retry: vi.fn(),
-    },
+  const newMethod = (): ReturnType<typeof vi.fn> => vi.fn(async () => undefined);
+  calls = {
+    threads: recording<ReturnType<typeof vi.fn>>(
+      { send: vi.fn(async () => ({ seq: 2 })) },
+      newMethod,
+    ),
   };
+  rpc = recording(calls, () => recording({}, newMethod)) as unknown as typeof rpc;
   vi.mocked(uploadArtifactFile).mockReset();
   vi.mocked(uploadArtifactFile).mockResolvedValue({ id: "artifact-1" } as never);
   container = document.createElement("div");
@@ -176,7 +195,30 @@ afterEach(() => {
   container.remove();
   clearComposerDrafts();
   localStorage.clear();
+  sessionStorage.clear();
+  inGroup = false;
+  activeBotId.current = bot.id;
+  refs.activeGroupId.current = undefined;
+  vi.restoreAllMocks();
 });
+
+/** Hands out, and keeps, a new entry for any name the page asks for. */
+function recording<T>(table: Record<string, T>, create: () => T) {
+  return new Proxy(table, {
+    get(entries, name: string) {
+      entries[name] ??= create();
+      return entries[name];
+    },
+  });
+}
+
+/** The RPCs the page made, by name. */
+const used = () =>
+  Object.entries(calls).flatMap(([namespace, methods]) =>
+    Object.entries(methods)
+      .filter(([, method]) => method.mock.calls.length)
+      .map(([method]) => `${namespace}.${method}`),
+  );
 
 it("sends a queued message to its own chat, without a reply or page opened after it was written", async () => {
   await send("first");
@@ -250,8 +292,8 @@ it("keeps each file with the message it was attached to when two are sent at onc
   });
   enter();
   await settle();
-  const [stored] = Object.entries(localStorage).filter(([key]) =>
-    key.startsWith("koala.chatSendQueue."),
+  const [stored] = Object.entries(sessionStorage).filter(([key]) =>
+    key.startsWith(`koala.chatSendQueue.${USER}.`),
   );
   expect(
     JSON.parse(stored![1]).map((item: { text: string; attachmentNames: string[] }) => [
@@ -284,22 +326,185 @@ it("queues words dictated while the bot answers", async () => {
   }
 });
 
-it("keeps a Reserved chat's queued words and files on this device until they are sent", async () => {
-  act(() => void actions.onAttachmentPick([new File(["x"], "contract.pdf")]));
-  await send("Contratto cliente");
+it("sends a queued group message only to the group thread it was written in", async () => {
+  act(() => root.unmount());
+  inGroup = true;
+  activeBotId.current = undefined;
+  refs.activeGroupId.current = group.id;
+  root = createQueryRoot(container);
+  await show("running");
+  act(() => void actions.onAttachmentPick([new File(["x"], "plan.pdf")]));
+  await send("for the group");
+  expect(queued()).toEqual(["for the group"]);
 
-  // Nothing left the device: no message, no upload.
-  expect(rpc.threads.send).not.toHaveBeenCalled();
+  await show(null);
+
+  expect(rpc.threads.send.mock.calls[0]?.[0]).toMatchObject({
+    groupId: group.id,
+    text: "for the group",
+    expectedThreadId: group.threadId,
+  });
+  expect(vi.mocked(uploadArtifactFile).mock.calls[0]?.[0]).toEqual({ groupId: group.id });
+  expect(vi.mocked(uploadArtifactFile).mock.calls[0]?.[2]).toMatchObject({
+    expectedThreadId: group.threadId,
+  });
+});
+
+it("in a Reserved chat, sends nothing beyond the normal send, and keeps nothing after sign-out", async () => {
+  // The chat holds a Reserved contract: its words must not reach anything but the chat itself.
+  snapshot = {
+    ...chatSnapshot("running"),
+    messages: [
+      {
+        ...earlier,
+        blocks: [{ kind: "text", text: "Contratto riservato Acero allegato." }],
+      } as unknown as ThreadMessage,
+    ],
+  };
+  await act(async () => root.render(<Harness />));
+  await settle();
+  const outward = {
+    fetch: vi.fn(async () => new Response(null)),
+    beacon: vi.fn(() => true),
+    broadcast: vi.fn(),
+  };
+  vi.stubGlobal("fetch", outward.fetch);
+  Object.defineProperty(navigator, "sendBeacon", { value: outward.beacon, configurable: true });
+  vi.stubGlobal(
+    "BroadcastChannel",
+    class {
+      postMessage = outward.broadcast;
+      close() {}
+    },
+  );
+  const kept = vi.spyOn(Storage.prototype, "setItem");
+
+  act(() => void actions.onAttachmentPick([new File(["x"], "contratto.pdf")]));
+  await send("Contratto cliente Acero");
+
+  expect(queued()).toEqual(["Contratto cliente Acero"]);
+  expect(used()).toEqual([]);
   expect(uploadArtifactFile).not.toHaveBeenCalled();
-  const stored = Object.keys(localStorage).filter((key) => key.startsWith("koala.chatSendQueue."));
-  expect(stored.map((key) => localStorage.getItem(key))).toEqual([
-    expect.stringContaining("Contratto cliente"),
-  ]);
+  // The queue keeps the words in this tab's session only; the sent draft left the shared storage.
+  const queueWrites = kept.mock.calls.flatMap(([key], index) =>
+    key.startsWith("koala.chatSendQueue.")
+      ? [kept.mock.contexts[index] === sessionStorage ? "session" : "local"]
+      : [],
+  );
+  expect(new Set(queueWrites)).toEqual(new Set(["session"]));
+  expect(Object.values(localStorage).join()).not.toContain("Acero");
 
+  await show(null);
+
+  expect(used()).toEqual(["threads.send"]);
+  expect(rpc.threads.send).toHaveBeenCalledTimes(1);
+  expect(rpc.threads.send.mock.calls[0]?.[0]).toMatchObject({
+    botId: bot.id,
+    expectedThreadId: "t1",
+    text: "Contratto cliente Acero",
+    artifactIds: ["artifact-1"],
+  });
+  expect(uploadArtifactFile).toHaveBeenCalledTimes(1);
+  expect(outward.fetch).not.toHaveBeenCalled();
+  expect(outward.beacon).not.toHaveBeenCalled();
+  expect(outward.broadcast).not.toHaveBeenCalled();
+
+  // Queued again, then signed out before it went.
+  await show("running");
+  await send("Seconda bozza riservata");
   clearComposerDrafts();
   await show(null);
-  expect(rpc.threads.send).not.toHaveBeenCalled();
-  expect(Object.keys(localStorage).some((key) => key.startsWith("koala.chatSendQueue."))).toBe(
-    false,
+  expect(rpc.threads.send).toHaveBeenCalledTimes(1);
+  expect(
+    Object.keys(sessionStorage).filter((key) => key.startsWith("koala.chatSendQueue.")),
+  ).toEqual([]);
+});
+
+/** The open chat as the Shell runs it: the saved first frame, the live load and the live feed. */
+function LiveHarness({ seed }: { seed: AppBootstrap }) {
+  const thread = useThreadState(true);
+  useThreadSync({
+    rpc: rpc as unknown as ReturnType<typeof createSpaceRpc>,
+    queries: spaceQueries(USER, null),
+    thread,
+    computerState: liveComputer,
+    seed,
+    active: bot,
+    inGroup: false,
+    groupId: undefined,
+    activeGroup: undefined,
+    activeBotId,
+    activeGroupId: refs.activeGroupId,
+    botsRef: refs.botsRef,
+    searchParamsRef: ref(new URLSearchParams()),
+    refreshBots: async () => undefined,
+    notifyBrowserForEvent: noop,
+    markBotReadIfVisible: noop,
+    markGroupReadOnReply: noop,
+    meId: USER,
+  });
+  snapshot = thread.snapshot;
+  return <Harness />;
+}
+
+const liveComputer = {
+  computerRef: ref(null),
+  commitComputer: noop,
+  cacheComputerFor: noop,
+  showCachedComputer: noop,
+  computerOpenRef: ref(false),
+  computerBotIdRef: ref(null),
+  refreshComputerScreen: async () => undefined,
+  isOwnControlEvent: () => false,
+  isOwnAnswer: () => false,
+} as unknown as ComputerState;
+
+it("waits for the live chat after a reload, and sends once the feed reconnects after the turn ended", async () => {
+  // Written while the bot answered; then the tab reloads and the queue comes back.
+  await send("written before the reload");
+  expect(queued()).toEqual(["written before the reload"]);
+  act(() => root.unmount());
+  root = createQueryRoot(container);
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  const firstLoad = deferred<ThreadSnapshot>();
+  const reconnectLoad = deferred<ThreadSnapshot>();
+  rpc.threads.get.mockReturnValueOnce(firstLoad.promise).mockReturnValueOnce(reconnectLoad.promise);
+  const dropped = deferred<void>();
+  rpc.threads.subscribe.mockImplementation(async () => ({
+    [Symbol.asyncIterator]: () => ({
+      // The server closes the stream: the feed is lost and reconnects.
+      next: async (): Promise<IteratorResult<ProductEvent>> => {
+        await dropped.promise;
+        return { done: true, value: undefined };
+      },
+    }),
+  }));
+  // The space's saved start says the bot is idle, from before this turn began.
+  await act(async () =>
+    root.render(<LiveHarness seed={{ thread: chatSnapshot(null, 1) } as AppBootstrap} />),
   );
+  await settle();
+  expect(queued()).toEqual(["written before the reload"]);
+  expect(rpc.threads.send).not.toHaveBeenCalled();
+
+  firstLoad.resolve(chatSnapshot("running", 2));
+  await settle();
+  expect(rpc.threads.subscribe).toHaveBeenCalledTimes(1);
+  expect(rpc.threads.send).not.toHaveBeenCalled();
+
+  // The turn ends while the feed is down; the reconnect reloads the chat.
+  dropped.resolve();
+  await settle();
+  expect(rpc.threads.get).toHaveBeenCalledTimes(2);
+  expect(rpc.threads.send).not.toHaveBeenCalled();
+  reconnectLoad.resolve(chatSnapshot(null, 3));
+  await settle();
+
+  expect(rpc.threads.send).toHaveBeenCalledTimes(1);
+  expect(rpc.threads.send.mock.calls[0]?.[0]).toMatchObject({
+    botId: bot.id,
+    expectedThreadId: "t1",
+    text: "written before the reload",
+  });
+  expect(queued()).toEqual([]);
 });

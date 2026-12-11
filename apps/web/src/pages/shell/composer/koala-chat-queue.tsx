@@ -11,9 +11,8 @@ import {
   replaceComposerDraft,
 } from "../../../lib/composer/composer-draft";
 import type { ChatQueueStore, QueuedChatMessage } from "../../../lib/composer/koala-chat-queue";
-import { chatQueueKey, chatQueueStore } from "../../../lib/composer/koala-chat-queue";
+import { chatQueueKey, chatQueueStore, isFirstFrame } from "../../../lib/composer/koala-chat-queue";
 import { usePageSession } from "../../../lib/pages/pages";
-import { queryClient, spaceQueries } from "../../../lib/query/query";
 import { selectedSpaceId } from "../../../lib/query/rpc";
 import type { PendingAttachment } from "../chat/chat-shared";
 
@@ -55,11 +54,11 @@ function chatTurnRunning(snapshot: ThreadSnapshot | null) {
 }
 
 /**
- * Messages written while the bot answers wait here, on this device, and go when its turn ends:
+ * Messages written while the bot answers wait here, in this tab, and go when its turn ends:
  * all together, as the original folds every message that lands during a run into that run. Send
  * now delivers one at once, into the running turn. Only the chat on screen sends its queue, each
  * message to the chat, thread and space it was written in, and only once that chat's snapshot is
- * the live one rather than the cached first frame.
+ * the live one rather than the first frame painted from memory.
  */
 export function useKoalaChatQueue({
   composer,
@@ -82,7 +81,12 @@ export function useKoalaChatQueue({
   teaching: boolean;
   store?: ChatQueueStore;
 }) {
-  const key = userId ? chatQueueKey(userId, draftKey) : null;
+  // The Shell's space is fixed while it is mounted, and so is this one.
+  const [spaceId] = useState(selectedSpaceId);
+  const key = userId ? chatQueueKey(userId, spaceId, draftKey) : null;
+  useEffect(() => {
+    if (userId) store.signedIn(userId);
+  }, [userId, store]);
   const subscribe = useCallback(
     (listener: () => void) => (key ? store.subscribe(key, listener) : () => {}),
     [key, store],
@@ -90,21 +94,13 @@ export function useKoalaChatQueue({
   const items = useSyncExternalStore(subscribe, () => (key ? store.read(key) : NONE));
   const dock = usePageSession()?.dock ?? noDock;
   const pageOpen = useSyncExternalStore(dock.subscribe, () => dock.get().page !== null);
-  // The Shell's space is fixed while it is mounted, and so is this one.
-  const [spaceId] = useState(selectedSpaceId);
-  // The snapshot shown belongs to this chat, so its runs say whether this bot is working.
-  const ready = Boolean(chat && snapshot && threadId && snapshot.threadId === threadId);
-  // Reopening a chat paints its last snapshot from the cache until the live one arrives.
-  const cachedFrame =
-    ready &&
-    snapshot ===
-      queryClient.getQueryData(
-        spaceQueries(userId ?? null, spaceId).threads.get.queryKey({ input: chat! }),
-      );
-  const running = ready && chatTurnRunning(snapshot);
+  // The snapshot shown is this chat's live one, so its runs say whether this bot is working.
+  const live = Boolean(
+    chat && snapshot && threadId && snapshot.threadId === threadId && !isFirstFrame(snapshot),
+  );
+  const running = live && chatTurnRunning(snapshot);
   const target = userId && chat && threadId ? { userId, spaceId, threadId, ...chat } : null;
   const [sendingId, setSendingId] = useState<string | null>(null);
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const inFlight = useRef<string | null>(null);
   const latest = useRef({ composer, key, items, running, pageOpen, target, teaching });
   latest.current = { composer, key, items, running, pageOpen, target, teaching };
@@ -113,61 +109,60 @@ export function useKoalaChatQueue({
 
   const deliver = useCallback(
     async (message: QueuedChatMessage, imageHandling?: "file") => {
-      const { key, teaching, target } = latest.current;
-      if (!key || teaching || inFlight.current || latest.current.composer.sending) return;
-      if (!sameChat(message, target)) return;
-      inFlight.current = message.id;
-      setSendingId(message.id);
-      setConfirmingId(null);
-      let confirmation = false;
+      // Read right before the send, with nothing awaited in between: the chat, the person and
+      // teaching are the ones on screen when it leaves.
+      const { key, teaching, target, composer } = latest.current;
+      if (!key || teaching || inFlight.current || composer.sending) return;
+      const queued = store.read(key).find((item) => item.id === message.id);
+      if (!queued || !sameChat(queued, target)) return;
+      const held = store.files(queued);
+      if (held.state !== "ready") return;
+      inFlight.current = queued.id;
+      setSendingId(queued.id);
+      let outcome: "sent" | "failed" | "picture" = "failed";
       try {
-        const claimed = await store.claim(key, message.id);
-        if (!claimed) return;
-        let outcome: "sent" | "failed" | "released" = "released";
-        try {
-          // A send that began while the claim was taken would refuse this one unseen.
-          if (latest.current.composer.sending) return;
-          const { botId, groupId, threadId } = claimed.message.target;
-          const accepted = await latest.current.composer.sendMessage(
-            claimed.message.text,
-            claimed.message.mentions,
-            claimed.message.id,
-            imageHandling,
-            {
-              botId,
-              groupId,
-              threadId,
-              attachments: claimed.files.map((file, index) => ({
-                id: `${claimed.message.id}:${index}`,
-                threadKey: draftKey,
-                file,
-              })),
-              armed: NOTHING_ARMED,
-              onImageConfirmation: () => {
-                confirmation = true;
-              },
+        const { botId, groupId, threadId } = queued.target;
+        const accepted = await composer.sendMessage(
+          queued.text,
+          queued.mentions,
+          queued.id,
+          imageHandling,
+          {
+            botId,
+            groupId,
+            threadId,
+            attachments: held.files.map((file, index) => ({
+              id: `${queued.id}:${index}`,
+              threadKey: draftKey,
+              file,
+            })),
+            armed: NOTHING_ARMED,
+            onImageConfirmation: () => {
+              outcome = "picture";
             },
-          );
-          outcome = accepted ? "sent" : "failed";
-        } catch {
-          outcome = "failed";
-        } finally {
-          // The composer's error strip says why; the message keeps its place and the queue waits.
-          await store.settle(key, message.id, outcome);
-        }
+          },
+        );
+        if (accepted) outcome = "sent";
+      } catch {
+        // A thrown send failed like a refused one.
       } finally {
+        // The composer's error strip says why; the message keeps its place and the queue waits.
+        store.settle(key, queued.id, outcome);
         inFlight.current = null;
         setSendingId(null);
-        if (confirmation) setConfirmingId(message.id);
       }
     },
     [draftKey, store],
   );
 
   useEffect(() => {
-    if (!key || !ready || cachedFrame || teaching || sendingId || composer.sending) return;
+    if (!key || !live || teaching || sendingId || composer.sending) return;
     const head = items[0];
-    if (!head || store.claimed(head)) return;
+    if (!head) {
+      // The batch is over: words written in the next turn wait for its end.
+      batch.current = null;
+      return;
+    }
     if (
       head.failed ||
       store.files(head).state !== "ready" ||
@@ -179,18 +174,7 @@ export function useKoalaChatQueue({
     if (running && batch.current !== key) return;
     batch.current = key;
     void deliver(head);
-  }, [
-    key,
-    ready,
-    cachedFrame,
-    teaching,
-    running,
-    items,
-    sendingId,
-    composer.sending,
-    deliver,
-    store,
-  ]);
+  }, [key, live, teaching, running, items, sendingId, composer.sending, deliver, store]);
 
   /** The composer's send: while the bot works, or behind earlier queued words, it queues. */
   const send = useCallback(
@@ -214,11 +198,9 @@ export function useKoalaChatQueue({
         return imageHandling
           ? composer.sendMessage(text, mentions, clientNonce, imageHandling)
           : composer.sendMessage(text, mentions, clientNonce);
-      // The files leave the composer now, before the queue's lock, so a message sent right after
-      // this one cannot carry them too.
       const attachments = composer.activePendingAttachments;
       for (const attachment of attachments) composer.removeAttachment(attachment);
-      await store.enqueue(
+      store.enqueue(
         key,
         {
           id: clientNonce,
@@ -240,10 +222,10 @@ export function useKoalaChatQueue({
    * composer cannot take all the files the message stays queued, and the composer says why.
    */
   const edit = useCallback(
-    async (message: QueuedChatMessage) => {
+    (message: QueuedChatMessage) => {
       const { key } = latest.current;
-      if (!key) return;
-      const taken = await store.take(
+      if (!key || inFlight.current === message.id) return;
+      const taken = store.take(
         key,
         message.id,
         (_, files) => !files.length || latest.current.composer.onAttachmentPick(files, true),
@@ -269,9 +251,9 @@ export function useKoalaChatQueue({
   );
 
   const remove = useCallback(
-    async (message: QueuedChatMessage) => {
+    (message: QueuedChatMessage) => {
       const { key } = latest.current;
-      if (key) await store.remove(key, message.id);
+      if (key && inFlight.current !== message.id) store.remove(key, message.id);
     },
     [store],
   );
@@ -282,17 +264,7 @@ export function useKoalaChatQueue({
     [deliver],
   );
 
-  return {
-    items,
-    store,
-    sendingId,
-    confirmingId,
-    send,
-    edit,
-    remove,
-    sendNow: deliver,
-    sendAsFile,
-  };
+  return { items, store, sendingId, send, edit, remove, sendNow: deliver, sendAsFile };
 }
 
 /** The message was written in this chat, thread and space, by the person signed in. */
@@ -334,7 +306,7 @@ export function KoalaChatQueue({
     >
       <ol className="flex flex-col gap-0.5 rounded-[18px] border border-border bg-background p-1 dark:bg-card">
         {queue.items.map((message) => {
-          const sending = queue.sendingId === message.id || queue.store.claimed(message);
+          const sending = queue.sendingId === message.id;
           const files = queue.store.files(message).state;
           const count = message.attachmentNames.length;
           const words = message.draft.trim() || message.attachmentNames.join(", ");
@@ -362,8 +334,6 @@ export function KoalaChatQueue({
                 <span className="shrink-0 text-caption text-muted-foreground">{t`Sending…`}</span>
               ) : files === "lost" ? (
                 <span className="shrink-0 text-caption text-warning">{t`Attach the files again`}</span>
-              ) : files === "elsewhere" ? (
-                <span className="shrink-0 text-caption text-muted-foreground">{t`In another tab`}</span>
               ) : message.failed ? (
                 <span className="flex shrink-0 items-center gap-1 text-caption text-muted-foreground">
                   <CircleAlert size={12} strokeWidth={2} className="text-destructive" aria-hidden />
@@ -375,13 +345,13 @@ export function KoalaChatQueue({
                 size="icon-sm"
                 aria-label={t`Edit`}
                 title={t`Edit`}
-                disabled={sending || files === "elsewhere"}
-                onClick={() => void queue.edit(message)}
+                disabled={sending}
+                onClick={() => queue.edit(message)}
                 className="shrink-0 rounded-full text-muted-foreground"
               >
                 <Pencil size={14} strokeWidth={1.75} />
               </Button>
-              {queue.confirmingId === message.id ? (
+              {message.picture ? (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -415,7 +385,7 @@ export function KoalaChatQueue({
                 aria-label={t`Delete`}
                 title={t`Delete`}
                 disabled={sending}
-                onClick={() => void queue.remove(message)}
+                onClick={() => queue.remove(message)}
                 className="shrink-0 rounded-full text-muted-foreground"
               >
                 <X size={14} strokeWidth={1.75} />

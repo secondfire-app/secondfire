@@ -6,6 +6,7 @@ import {
   sessionChangedUnderPage,
 } from "../calls/call-session";
 import { clearComposerDrafts } from "../composer/composer-draft";
+import { clearChatQueues } from "../composer/koala-chat-queue"; // KOALA: chat-send-queue
 import { clearSpaceSelection } from "../query/rpc";
 import { authClient } from "./auth";
 import { holdSsoAutoStart } from "./sso-auto-start";
@@ -51,6 +52,9 @@ export async function signOut(destination: string): Promise<void> {
  * is still signed in; either way the marker is read once.
  */
 export function syncLogOutFailure(signedIn: boolean): void {
+  // KOALA: chat-send-queue
+  // A tab signed out from another one keeps no queued words.
+  if (!signedIn) clearChatQueues();
   try {
     if (sessionStorage.getItem(LOG_OUT_FAILED_KEY) === null) return;
     sessionStorage.removeItem(LOG_OUT_FAILED_KEY);

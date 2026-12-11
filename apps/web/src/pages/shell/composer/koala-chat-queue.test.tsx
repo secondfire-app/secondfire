@@ -12,9 +12,11 @@ import {
   writeComposerDraft,
 } from "../../../lib/composer/composer-draft";
 import type { ChatQueueStore } from "../../../lib/composer/koala-chat-queue";
-import { chatQueueKey, createChatQueueStore } from "../../../lib/composer/koala-chat-queue";
-import { browserTabs } from "../../../lib/composer/koala-chat-queue.test-support";
-import { queryClient, spaceQueries } from "../../../lib/query/query";
+import {
+  chatQueueKey,
+  createChatQueueStore,
+  koalaFirstFrame,
+} from "../../../lib/composer/koala-chat-queue";
 import type { PendingAttachment } from "../chat/chat-shared";
 import type { KoalaQueueComposer, KoalaQueuedSend } from "./koala-chat-queue";
 import { useKoalaChatQueue } from "./koala-chat-queue";
@@ -36,17 +38,15 @@ function snapshot(threadId: string, status: string | null): ThreadSnapshot {
   return { threadId, run: runs[0] ?? null, activeRuns: runs, messages: [] } as never;
 }
 
-function Harness({ tab = store, onQueue = (next: typeof queue) => (queue = next) }) {
-  onQueue(
-    useKoalaChatQueue({
-      composer,
-      userId: USER,
-      chat: { botId: "bot-a" },
-      teaching: false,
-      ...chat,
-      store: tab,
-    }),
-  );
+function Harness() {
+  queue = useKoalaChatQueue({
+    composer,
+    userId: USER,
+    chat: { botId: "bot-a" },
+    teaching: false,
+    ...chat,
+    store,
+  });
   return null;
 }
 
@@ -73,7 +73,9 @@ async function type(text: string, nonce = text) {
 }
 
 const queued = () =>
-  store.read(chatQueueKey(USER, chat.draftKey)).map((item) => [item.id, item.failed ?? false]);
+  store
+    .read(chatQueueKey(USER, null, chat.draftKey))
+    .map((item) => [item.id, item.failed ?? false]);
 const sent = () => composer.sendMessage.mock.calls.map((call) => call[2]);
 const koalaOf = (index: number) => composer.sendMessage.mock.calls[index]?.[4] as KoalaQueuedSend;
 
@@ -88,15 +90,14 @@ beforeEach(() => {
     replyTarget: null,
   };
   chat = { draftKey: "bot:bot-a:t1", threadId: "t1", snapshot: snapshot("t1", "running") };
-  store = createChatQueueStore({ storage: localStorage, locks: null });
+  store = createChatQueueStore(sessionStorage);
   root = createRoot(document.createElement("div"));
 });
 
 afterEach(() => {
   act(() => root.unmount());
   clearComposerDrafts();
-  localStorage.clear();
-  queryClient.clear();
+  sessionStorage.clear();
 });
 
 it("queues what is sent while the bot answers and sends it all, in order, when the turn ends", async () => {
@@ -122,6 +123,13 @@ it("queues what is sent while the bot answers and sends it all, in order, when t
 
   expect(sent()).toEqual(["first", "second"]);
   expect(queued()).toEqual([]);
+
+  // Words written during the turn the batch started wait for its end.
+  chat.snapshot = snapshot("t1", "running");
+  await render();
+  await type("third");
+  expect(sent()).toEqual(["first", "second"]);
+  expect(queued()).toEqual([["third", false]]);
 });
 
 it("sends at once when the bot is idle, and while a question card waits on the person", async () => {
@@ -261,16 +269,16 @@ it("never sends a chat's queue into another chat", async () => {
 });
 
 it("keeps, and never sends, a message written by someone else or for another chat", async () => {
-  const key = chatQueueKey(USER, chat.draftKey);
+  const key = chatQueueKey(USER, null, chat.draftKey);
   const words = { mentions: [], bindings: [] };
-  await store.enqueue(key, {
+  store.enqueue(key, {
     ...words,
     id: "other-person",
     text: "a",
     draft: "a",
     target: { userId: "user-2", spaceId: null, botId: "bot-a", threadId: "t1" },
   });
-  await store.enqueue(key, {
+  store.enqueue(key, {
     ...words,
     id: "other-bot",
     text: "b",
@@ -323,22 +331,18 @@ it("sends a message once when Send now and the end of the turn meet", async () =
   expect(queued()).toEqual([]);
 });
 
-it("waits while a skill is taught and while the chat shows its cached snapshot", async () => {
+it("waits while a skill is taught and while the chat shows its first frame from memory", async () => {
   await render();
   await type("one");
   chat.teaching = true;
   chat.snapshot = snapshot("t1", null);
   await render();
+  await act(async () => queue.sendNow(queue.items[0]!));
   expect(sent()).toEqual([]);
 
-  // Reopened, or back after a lost connection: the cache paints first, the live snapshot follows.
+  // Reopened: the cache or the space's saved start paints first, the live snapshot follows.
   chat.teaching = false;
-  const cached = snapshot("t1", null);
-  queryClient.setQueryData(
-    spaceQueries(USER, null).threads.get.queryKey({ input: { botId: "bot-a" } }),
-    cached,
-  );
-  chat.snapshot = cached;
+  chat.snapshot = koalaFirstFrame(snapshot("t1", null));
   await render();
   expect(sent()).toEqual([]);
   chat.snapshot = snapshot("t1", null);
@@ -357,52 +361,27 @@ it("asks the model's picture question on the queued message's own row and waits 
   chat.snapshot = snapshot("t1", null);
   await render();
   expect(sent()).toEqual(["look at this"]);
-  expect(queue.confirmingId).toBe("look at this");
+  expect(queue.items[0]?.picture).toBe(true);
   expect(queued()).toEqual([
     ["look at this", true],
     ["after it", false],
   ]);
 
+  // Sending another message first leaves the question on its own row.
+  await act(async () => queue.sendNow(queue.items[1]!));
+  await settle();
+  expect(queue.items.map((item) => [item.id, item.picture ?? false])).toEqual([
+    ["look at this", true],
+  ]);
+
   await act(async () => queue.sendAsFile(queue.items[0]!));
   await settle();
-  expect(composer.sendMessage.mock.calls[1]?.slice(0, 4)).toEqual([
+  expect(composer.sendMessage.mock.calls[2]?.slice(0, 4)).toEqual([
     "look at this",
     [],
     "look at this",
     "file",
   ]);
-  expect(queue.confirmingId).toBeNull();
-  expect(sent()).toEqual(["look at this", "look at this", "after it"]);
+  expect(sent()).toEqual(["look at this", "after it", "look at this"]);
   expect(queued()).toEqual([]);
-});
-
-it("sends each message once when two tabs on the same chat see the turn end", async () => {
-  const tabs = browserTabs();
-  const first = tabs.open();
-  const second = tabs.open();
-  const other = createRoot(document.createElement("div"));
-  let otherQueue!: typeof queue;
-  store = first;
-  await act(async () => {
-    root.render(<Harness tab={first} />);
-    other.render(<Harness tab={second} onQueue={(next) => (otherQueue = next)} />);
-  });
-  await settle();
-  await type("one");
-  await act(async () => {
-    writeComposerDraft(chat.draftKey, "two");
-    await otherQueue.send("two", [], "two");
-  });
-  await settle();
-  expect(queue.items.map((item) => item.id)).toEqual(["one", "two"]);
-
-  chat.snapshot = snapshot("t1", null);
-  await act(async () => {
-    root.render(<Harness tab={first} />);
-    other.render(<Harness tab={second} onQueue={(next) => (otherQueue = next)} />);
-  });
-  await settle();
-  expect(sent()).toEqual(["one", "two"]);
-  expect(otherQueue.items).toEqual([]);
-  act(() => other.unmount());
 });

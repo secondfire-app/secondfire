@@ -34,6 +34,7 @@ import {
   transcriptCanSnapAfterFrame,
   transcriptIsNearEnd,
 } from "../../../lib/chat/transcript-scroll";
+import { koalaFirstFrame } from "../../../lib/composer/koala-chat-queue"; // KOALA: chat-send-queue
 import { relistPagesForBlocks } from "../../../lib/pages/page-actions";
 import { markOnce } from "../../../lib/platform/performance";
 import type { SpaceQueries } from "../../../lib/query/query";
@@ -402,7 +403,7 @@ export function useThreadSync({
         activeThreadRuns(cachedThread).some((run) => isRunWorking(run.status)) ===
           isRunWorking(active.threadStatus))
     )
-      commitSnapshot(cachedThread);
+      commitSnapshot(koalaFirstFrame(cachedThread)); // KOALA: chat-send-queue
     const sidebarRefresh = createRefreshCoalescer(() => refreshBots());
     const snapshotRefresh = createRefreshCoalescer(() => refreshThread(active.id));
     const abort = new AbortController();
@@ -517,7 +518,8 @@ export function useThreadSync({
     historyEpoch.current += 1;
     const threadKey = cachedThreadKey({ groupId });
     const cachedThread = pendingJump ? undefined : queryClient.getQueryData(threadKey);
-    if (cachedThread && snapshotRef.current?.groupId !== groupId) commitSnapshot(cachedThread);
+    if (cachedThread && snapshotRef.current?.groupId !== groupId)
+      commitSnapshot(koalaFirstFrame(cachedThread)); // KOALA: chat-send-queue
     const sidebarRefresh = createRefreshCoalescer(() => refreshBots());
     const snapshotRefresh = createRefreshCoalescer(() => refreshGroupThread(groupId));
     const abort = new AbortController();

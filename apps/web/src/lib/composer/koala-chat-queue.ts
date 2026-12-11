@@ -1,5 +1,5 @@
 import type { ComposerMention, ComposerMentionBinding } from "@rakazo/core";
-import { newClientId, validateComposerMentionBindings } from "@rakazo/core";
+import { validateComposerMentionBindings } from "@rakazo/core";
 
 /** Where a queued message goes: fixed when it is written, never the chat on screen at send time. */
 type QueuedChatTarget = {
@@ -11,7 +11,7 @@ type QueuedChatTarget = {
 };
 
 /**
- * A message written while the bot was still answering, kept on this device until it goes.
+ * A message written while the bot was still answering, kept in this tab until it goes.
  * `id` is also the client nonce of its send, so a retry after an unanswered send cannot
  * create a second message.
  */
@@ -24,36 +24,25 @@ export type QueuedChatMessage = {
   draft: string;
   bindings: ComposerMentionBinding[];
   target: QueuedChatTarget;
-  /** Files live only in the memory of the tab that queued them; their names say what is missing. */
+  /** Files live only in this tab's memory; their names say what a reload lost. */
   attachmentNames: string[];
-  filesTab?: string;
-  /** The tab sending it now: no other tab sends, edits or deletes it while that tab is open. */
-  claim?: { tab: string; at: number };
   /** Its last send failed: the queue waits on it, in its place, until the person acts. */
   failed?: true;
+  /** The model cannot see its pictures: its row offers to send them as files. */
+  picture?: true;
 };
 
-type QueuedChatFiles =
-  | { state: "ready"; files: File[] }
-  /** Another open tab holds them and sends the message. */
-  | { state: "elsewhere" }
-  /** The tab that held them is gone: the message asks for them again. */
-  | { state: "lost" };
-
+type QueuedChatFiles = { state: "ready"; files: File[] } | { state: "lost" };
 type QueueStorage = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
-type QueueLocks = {
-  request: (name: string, callback: () => unknown) => Promise<unknown>;
-};
 
 const PREFIX = "koala.chatSendQueue.";
-const LOCK_PREFIX = "koala.chatSendQueue:";
-/** Without Web Locks a tab cannot see whether another is still open: its claim lapses instead. */
-const CLAIM_LAPSE_MS = 120_000;
+/** The person whose queues this tab keeps: someone else signing in here finds none. */
+const OWNER = `${PREFIX}owner`;
 const EMPTY: readonly QueuedChatMessage[] = [];
 
-/** One queue per person and chat: another account on this browser never sees it. */
-export function chatQueueKey(userId: string, chatKey: string) {
-  return `${PREFIX}${userId}.${chatKey}`;
+/** One queue per person, space and chat. */
+export function chatQueueKey(userId: string, spaceId: string | null, chatKey: string) {
+  return `${PREFIX}${userId}.${spaceId ?? "-"}.${chatKey}`;
 }
 
 function parse(raw: string | null): readonly QueuedChatMessage[] {
@@ -81,11 +70,8 @@ function parse(raw: string | null): readonly QueuedChatMessage[] {
           attachmentNames: Array.isArray(item.attachmentNames)
             ? item.attachmentNames.filter((name) => typeof name === "string")
             : [],
-          ...(typeof item.filesTab === "string" ? { filesTab: item.filesTab } : {}),
-          ...(typeof item.claim?.tab === "string" && typeof item.claim.at === "number"
-            ? { claim: { tab: item.claim.tab, at: item.claim.at } }
-            : {}),
           ...(item.failed ? { failed: true as const } : {}),
+          ...(item.picture ? { picture: true as const } : {}),
         },
       ];
     });
@@ -95,36 +81,13 @@ function parse(raw: string | null): readonly QueuedChatMessage[] {
 }
 
 /**
- * The queues of every chat, shared by the tabs of this browser. Each change re-reads the stored
- * queue under a Web Lock and writes it back before the lock is released, and a `storage` event
- * tells the other tabs, so no tab writes over another's change. A message goes only after its
- * tab claims it; each tab holds a lock for as long as it is open, so the others know when a
- * claim, or the files only that tab holds, are gone with it.
+ * The queues of the tab they were written in. Memory holds them; the tab's session storage keeps
+ * a copy so a reload of the same tab finds them again. Other tabs never see or send them.
  */
-export function createChatQueueStore({
-  storage,
-  locks,
-  tab = newClientId(),
-  now = Date.now,
-}: {
-  storage: QueueStorage | null;
-  locks: QueueLocks | null;
-  tab?: string;
-  now?: () => number;
-}) {
-  const cache = new Map<string, { raw: string | null; items: readonly QueuedChatMessage[] }>();
-  const files = new Map<string, { key: string; files: File[] }>();
+export function createChatQueueStore(storage: QueueStorage | null) {
+  const queues = new Map<string, readonly QueuedChatMessage[]>();
+  const files = new Map<string, File[]>();
   const listeners = new Map<string, Set<() => void>>();
-  const watched = new Set<string>();
-  const closed = new Set<string>();
-  const chains = new Map<string, Promise<unknown>>();
-
-  // Held until the tab closes; another tab waiting on it learns the moment this one is gone.
-  void locks?.request(`${LOCK_PREFIX}tab:${tab}`, () => new Promise(() => {}));
-
-  function notify(key: string) {
-    for (const listener of listeners.get(key) ?? []) listener();
-  }
 
   function stored(key: string) {
     try {
@@ -134,85 +97,62 @@ export function createChatQueueStore({
     }
   }
 
-  /** The queue as stored now; the cached copy when this browser keeps nothing. */
-  function load(key: string) {
-    if (!storage) return cache.get(key)?.items ?? EMPTY;
-    const raw = stored(key);
-    const cached = cache.get(key);
-    if (cached && cached.raw === raw) return cached.items;
-    const items = parse(raw);
-    cache.set(key, { raw, items });
-    // Files of messages another tab took out are no longer this tab's to keep.
-    for (const [id, held] of files)
-      if (held.key === key && !items.some((item) => item.id === id)) files.delete(id);
-    if (cached) notify(key);
+  let owner = stored(OWNER);
+
+  function read(key: string) {
+    let items = queues.get(key);
+    if (!items) {
+      items = parse(stored(key));
+      queues.set(key, items);
+    }
     return items;
   }
 
   function write(key: string, next: readonly QueuedChatMessage[]) {
-    const raw = next.length ? JSON.stringify(next) : null;
-    cache.set(key, { raw, items: next.length ? next : EMPTY });
+    queues.set(key, next.length ? next : EMPTY);
     try {
-      if (raw) storage?.setItem(key, raw);
+      if (next.length) storage?.setItem(key, JSON.stringify(next));
       else storage?.removeItem(key);
     } catch {
-      // Quota or private mode: the queue still holds in this tab until reload.
+      // Full or refused: the queue still holds in this tab's memory; only a reload loses it.
     }
-    notify(key);
+    for (const listener of listeners.get(key) ?? []) listener();
   }
 
-  function isOpen(other: string) {
-    if (other === tab) return true;
-    if (!locks) return false;
-    if (!watched.has(other)) {
-      watched.add(other);
-      void locks.request(`${LOCK_PREFIX}tab:${other}`, () => {
-        closed.add(other);
-        // A new array, so screens reading the queue see its claims and files change.
-        for (const [key, entry] of cache)
-          if (entry.items.some((item) => item.claim?.tab === other || item.filesTab === other)) {
-            cache.set(key, { ...entry, items: [...entry.items] });
-            notify(key);
-          }
-      });
-    }
-    return !closed.has(other);
-  }
-
-  /** Another tab, or this one, is sending the message right now. */
-  function claimed(message: QueuedChatMessage) {
-    const claim = message.claim;
-    if (!claim) return false;
-    if (claim.tab === tab) return true;
-    return locks ? isOpen(claim.tab) : now() - claim.at < CLAIM_LAPSE_MS;
+  function without(key: string, id: string) {
+    files.delete(id);
+    write(
+      key,
+      read(key).filter((item) => item.id !== id),
+    );
   }
 
   function filesOf(message: QueuedChatMessage): QueuedChatFiles {
-    if (!message.attachmentNames.length) return { state: "ready", files: [] };
-    if (message.filesTab === tab) {
-      const kept = files.get(message.id)?.files ?? [];
-      return kept.length === message.attachmentNames.length
-        ? { state: "ready", files: kept }
-        : { state: "lost" };
-    }
-    return message.filesTab && isOpen(message.filesTab)
-      ? { state: "elsewhere" }
+    const kept = files.get(message.id) ?? [];
+    return kept.length === message.attachmentNames.length
+      ? { state: "ready", files: kept }
       : { state: "lost" };
   }
 
-  /** Runs `change` on the stored queue with no other tab in between. */
-  function locked<T>(key: string, change: (current: readonly QueuedChatMessage[]) => T) {
-    const run = () => change(load(key));
-    if (locks) return locks.request(`${LOCK_PREFIX}${key}`, run) as Promise<T>;
-    const result = (chains.get(key) ?? Promise.resolve()).then(run);
-    // The caller gets the failure; the next change still runs after it.
-    chains.set(key, Promise.allSettled([result]));
-    return result;
+  /** Leaves no queued words or files for whoever uses this tab next. */
+  function clear() {
+    files.clear();
+    owner = null;
+    try {
+      if (storage) {
+        for (let index = storage.length - 1; index >= 0; index--) {
+          const key = storage.key(index);
+          if (key?.startsWith(PREFIX)) storage.removeItem(key);
+        }
+      }
+    } catch {
+      // Without storage nothing was saved.
+    }
+    for (const key of queues.keys()) write(key, EMPTY);
   }
 
   return {
-    tab,
-    read: (key: string) => (cache.has(key) ? cache.get(key)!.items : load(key)),
+    read,
     subscribe(key: string, listener: () => void) {
       let set = listeners.get(key);
       if (!set) {
@@ -225,7 +165,6 @@ export function createChatQueueStore({
         if (!set.size) listeners.delete(key);
       };
     },
-    claimed,
     files: filesOf,
 
     enqueue(
@@ -236,58 +175,24 @@ export function createChatQueueStore({
       >,
       attached: readonly File[] = [],
     ) {
-      return locked(key, (current) => {
-        if (attached.length) files.set(message.id, { key, files: [...attached] });
-        write(key, [
-          ...current.filter((item) => item.id !== message.id),
-          {
-            ...message,
-            attachmentNames: attached.map((file) => file.name),
-            ...(attached.length ? { filesTab: tab } : {}),
-          },
-        ]);
-      });
+      if (attached.length) files.set(message.id, [...attached]);
+      write(key, [
+        ...read(key).filter((item) => item.id !== message.id),
+        { ...message, attachmentNames: attached.map((file) => file.name) },
+      ]);
     },
 
-    /** Marks the message as this tab's to send; null when it is gone or another tab has it. */
-    claim(key: string, id: string) {
-      return locked(key, (current) => {
-        const message = current.find((item) => item.id === id);
-        if (!message || claimed(message)) return null;
-        const held = filesOf(message);
-        if (held.state !== "ready") return null;
-        const claim = { tab, at: now() };
-        write(
-          key,
-          current.map((item) => (item === message ? { ...item, claim } : item)),
-        );
-        return { message: { ...message, claim }, files: held.files };
-      });
-    },
-
-    /** Ends this tab's claim: a sent message leaves, a failed one stays in its place. */
-    settle(key: string, id: string, outcome: "sent" | "failed" | "released") {
-      return locked(key, (current) => {
-        if (outcome === "sent") files.delete(id);
-        const message = current.find((item) => item.id === id);
-        if (!message) return;
-        if (outcome === "sent") {
-          write(
-            key,
-            current.filter((item) => item !== message),
-          );
-          return;
-        }
-        const { claim: _claim, ...rest } = message;
-        write(
-          key,
-          current.map((item) =>
-            item === message
-              ? { ...rest, ...(outcome === "failed" ? { failed: true as const } : {}) }
-              : item,
-          ),
-        );
-      });
+    /** A sent message leaves; a failed one stays in its place and holds the queue. */
+    settle(key: string, id: string, outcome: "sent" | "failed" | "picture") {
+      if (outcome === "sent") return without(key, id);
+      write(
+        key,
+        read(key).map((item) =>
+          item.id === id
+            ? { ...item, failed: true, ...(outcome === "picture" ? { picture: true } : {}) }
+            : item,
+        ),
+      );
     },
 
     /**
@@ -299,59 +204,29 @@ export function createChatQueueStore({
       id: string,
       accept: (message: QueuedChatMessage, files: File[]) => boolean = () => true,
     ) {
-      return locked(key, (current) => {
-        const message = current.find((item) => item.id === id);
-        if (!message || claimed(message)) return null;
-        const held = filesOf(message);
-        if (held.state === "elsewhere") return null;
-        const kept = held.state === "ready" ? held.files : [];
-        if (!accept(message, kept)) return null;
-        files.delete(id);
-        write(
-          key,
-          current.filter((item) => item !== message),
-        );
-        return { message, files: kept };
-      });
+      const message = read(key).find((item) => item.id === id);
+      if (!message) return null;
+      const held = filesOf(message);
+      const kept = held.state === "ready" ? held.files : [];
+      if (!accept(message, kept)) return null;
+      without(key, id);
+      return { message, files: kept };
     },
 
-    remove(key: string, id: string) {
-      return locked(key, (current) => {
-        const message = current.find((item) => item.id === id);
-        if (!message || claimed(message)) return false;
-        files.delete(id);
-        write(
-          key,
-          current.filter((item) => item !== message),
-        );
-        return true;
-      });
-    },
+    remove: without,
 
-    /** Another tab changed the stored queues (`null`: it cleared them all). */
-    changed(key: string | null) {
-      if (key !== null && !key.startsWith(PREFIX)) return;
-      const keys = key === null ? [...cache.keys()] : [key];
-      for (const changed of keys) if (cache.has(changed)) load(changed);
-    },
-
-    /** Signing out leaves no queued words or files for whoever uses this browser next. */
-    clear() {
-      files.clear();
+    /** The person signed in to this tab; another one before them leaves nothing queued. */
+    signedIn(userId: string) {
+      if (owner !== null && owner !== userId) clear();
+      owner = userId;
       try {
-        if (storage) {
-          for (let index = storage.length - 1; index >= 0; index--) {
-            const key = storage.key(index);
-            if (key?.startsWith(PREFIX)) storage.removeItem(key);
-          }
-        }
+        storage?.setItem(OWNER, userId);
       } catch {
-        // Without storage nothing was saved.
+        // The owner then lives in memory only, as the queues do.
       }
-      const keys = [...cache.keys()];
-      cache.clear();
-      for (const key of keys) notify(key);
     },
+
+    clear,
   };
 }
 
@@ -359,30 +234,36 @@ export type ChatQueueStore = ReturnType<typeof createChatQueueStore>;
 
 function browserStorage(): QueueStorage | null {
   try {
-    return typeof localStorage === "undefined" ? null : localStorage;
+    return typeof sessionStorage === "undefined" ? null : sessionStorage;
   } catch {
     return null;
   }
 }
 
-function browserLocks(): QueueLocks | null {
-  return typeof navigator !== "undefined" && navigator.locks ? navigator.locks : null;
-}
-
 let browserStore: ChatQueueStore | null = null;
 
-/** This tab's view of the browser's queues. */
+/** This tab's queues. */
 export function chatQueueStore() {
-  if (!browserStore) {
-    const store = createChatQueueStore({ storage: browserStorage(), locks: browserLocks() });
-    if (typeof window !== "undefined")
-      window.addEventListener("storage", (event) => store.changed(event.key));
-    browserStore = store;
-  }
+  browserStore ??= createChatQueueStore(browserStorage());
   return browserStore;
 }
 
-/** Signing out leaves no queued words or files for whoever uses this browser next. */
+/** Signing out leaves no queued words or files for whoever uses this tab next. */
 export function clearChatQueues() {
   chatQueueStore().clear();
+}
+
+const firstFrames = new WeakSet<object>();
+
+/**
+ * Marks the snapshot a chat paints from memory (its cache or the space's saved start) as it
+ * opens, before its live load: the queue sends nothing on it. Every later commit is a new object.
+ */
+export function koalaFirstFrame<T extends object>(snapshot: T): T {
+  firstFrames.add(snapshot);
+  return snapshot;
+}
+
+export function isFirstFrame(snapshot: object) {
+  return firstFrames.has(snapshot);
 }

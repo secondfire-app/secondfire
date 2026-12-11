@@ -523,7 +523,7 @@ export function useComposerActions({
       const botTarget = reroutedToGroup ? undefined : initialBotTarget;
       // The chat on screen: a bot that has since switched between shared and private chats refuses it.
       const expectedThreadId =
-        (koala?.botId && koala.threadId) || // KOALA: chat-send-queue
+        koala?.threadId || // KOALA: chat-send-queue
         shownBotThreadId(
           botTarget,
           activeSnapshot,
@@ -661,7 +661,8 @@ export function useComposerActions({
               name: pending.file.name,
               mimeType,
               clientNonce: uploadNonce,
-              ...(groupTarget || !expectedThreadId ? {} : { expectedThreadId }),
+              // KOALA: chat-send-queue
+              ...((groupTarget && !koala) || !expectedThreadId ? {} : { expectedThreadId }),
             },
             spaceId,
           );

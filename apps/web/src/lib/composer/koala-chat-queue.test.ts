@@ -1,131 +1,110 @@
 // @vitest-environment jsdom
 
-import { flush } from "@rakazo/core/test-async";
 import { afterEach, expect, it, vi } from "vitest";
 import { clearComposerDrafts } from "./composer-draft";
 import { chatQueueKey, chatQueueStore, createChatQueueStore } from "./koala-chat-queue";
-import { browserTabs } from "./koala-chat-queue.test-support";
 
-const KEY = chatQueueKey("user-1", "bot:a:t1");
-const message = (id: string, text = id) => ({
+const KEY = chatQueueKey("user-1", "space-1", "bot:a:t1");
+const message = (id: string, text = id, userId = "user-1") => ({
   id,
   text,
   mentions: [],
   draft: text,
   bindings: [],
-  target: { userId: "user-1", spaceId: null, botId: "a", threadId: "t1" },
+  target: { userId, spaceId: "space-1", botId: "a", threadId: "t1" },
 });
-const ids = (tab: { read: (key: string) => readonly { id: string }[] }, key = KEY) =>
-  tab.read(key).map((item) => item.id);
-
-async function settle() {
-  for (let index = 0; index < 20; index++) await flush();
-}
+const ids = (store: { read: (key: string) => readonly { id: string }[] }, key = KEY) =>
+  store.read(key).map((item) => item.id);
 
 afterEach(() => {
   clearComposerDrafts();
+  sessionStorage.clear();
   vi.resetModules();
 });
 
-it("keeps messages in order, and a failed send in its place", async () => {
-  const tab = browserTabs().open();
-  for (const id of ["one", "two", "three"]) await tab.enqueue(KEY, message(id));
-  await tab.claim(KEY, "two");
-  await tab.settle(KEY, "two", "failed");
-  expect(tab.read(KEY).map((item) => [item.id, item.failed ?? false])).toEqual([
-    ["one", false],
-    ["two", true],
-    ["three", false],
+it("keeps messages in order, a failed send in its place, and a picture question on its message", () => {
+  const store = createChatQueueStore(sessionStorage);
+  for (const id of ["one", "two", "three"]) store.enqueue(KEY, message(id));
+  store.settle(KEY, "two", "failed");
+  store.settle(KEY, "three", "picture");
+  store.settle(KEY, "one", "sent");
+  expect(store.read(KEY).map(({ id, failed, picture }) => [id, failed, picture])).toEqual([
+    ["two", true, undefined],
+    ["three", true, true],
   ]);
 });
 
-it("never loses or brings back another tab's change", async () => {
-  const tabs = browserTabs();
-  const first = tabs.open();
-  const second = tabs.open();
-  await first.enqueue(KEY, message("one"));
-  // The second tab writes before the first one's storage event reaches it.
-  await second.enqueue(KEY, message("two"));
-  expect(JSON.parse(tabs.data.get(KEY)!).map((item: { id: string }) => item.id)).toEqual([
-    "one",
-    "two",
-  ]);
-  await settle();
-  expect(ids(first)).toEqual(["one", "two"]);
-
-  await second.remove(KEY, "one");
-  await first.enqueue(KEY, message("three"));
-  await settle();
-  expect(ids(first)).toEqual(["two", "three"]);
-  expect(ids(second)).toEqual(["two", "three"]);
-
-  second.clear();
-  await first.claim(KEY, "two");
-  await settle();
-  expect(tabs.data.has(KEY)).toBe(false);
-  expect(ids(first)).toEqual([]);
-});
-
-it("lets exactly one tab take a message to send it", async () => {
-  const tabs = browserTabs();
-  const first = tabs.open();
-  const second = tabs.open();
-  await first.enqueue(KEY, message("one"));
-  const [mine, theirs] = await Promise.all([first.claim(KEY, "one"), second.claim(KEY, "one")]);
-  expect([Boolean(mine), Boolean(theirs)]).toEqual([true, false]);
-  await settle();
-  // While the first tab sends, the second can neither edit nor delete the message.
-  expect(second.claimed(second.read(KEY)[0]!)).toBe(true);
-  expect(await second.take(KEY, "one")).toBeNull();
-  expect(await second.remove(KEY, "one")).toBe(false);
-
-  await first.settle(KEY, "one", "sent");
-  await settle();
-  expect(ids(second)).toEqual([]);
-  expect(await second.claim(KEY, "one")).toBeNull();
-});
-
-it("frees a closed tab's message, and asks again for the files only that tab held", async () => {
-  const tabs = browserTabs();
-  const first = tabs.open();
-  const second = tabs.open();
+it("finds this tab's queue after a reload, with the files it lost named", () => {
   const photo = new File(["x"], "photo.png", { type: "image/png" });
-  await first.enqueue(KEY, message("photo"), [photo]);
-  await first.enqueue(KEY, message("words"));
-  await first.claim(KEY, "words");
-  await settle();
-  const [withFile, words] = second.read(KEY);
-  expect(first.files(withFile!)).toEqual({ state: "ready", files: [photo] });
-  expect(second.files(withFile!)).toEqual({ state: "elsewhere" });
-  expect(second.claimed(words!)).toBe(true);
+  const before = createChatQueueStore(sessionStorage);
+  before.enqueue(KEY, message("photo"), [photo]);
+  before.enqueue(KEY, message("words"));
+  expect(before.files(before.read(KEY)[0]!)).toEqual({ state: "ready", files: [photo] });
+
+  const reloaded = createChatQueueStore(sessionStorage);
+  const [withFile, words] = reloaded.read(KEY);
+  expect(withFile?.attachmentNames).toEqual(["photo.png"]);
+  expect(reloaded.files(withFile!)).toEqual({ state: "lost" });
+  expect(reloaded.files(words!)).toEqual({ state: "ready", files: [] });
+});
+
+it("keeps and shows a queued message when the tab cannot save it", () => {
+  const full = {
+    length: 0,
+    key: () => null,
+    getItem: () => null,
+    setItem() {
+      throw new DOMException("full", "QuotaExceededError");
+    },
+    removeItem() {},
+  };
+  const store = createChatQueueStore(full);
   const changed = vi.fn();
-  second.subscribe(KEY, changed);
-
-  first.close();
-  await settle();
-  expect(changed).toHaveBeenCalled();
-  expect(second.files(second.read(KEY)[0]!)).toEqual({ state: "lost" });
-  expect(await second.claim(KEY, "words")).not.toBeNull();
+  store.subscribe(KEY, changed);
+  store.enqueue(KEY, message("one"));
+  store.enqueue(KEY, message("two"));
+  store.settle(KEY, "one", "failed");
+  expect(changed).toHaveBeenCalledTimes(3);
+  expect(store.read(KEY).map((item) => [item.id, item.failed ?? false])).toEqual([
+    ["one", true],
+    ["two", false],
+  ]);
 });
 
-it("keeps each chat and each person apart", async () => {
-  const tab = browserTabs().open();
-  await tab.enqueue(KEY, message("mine"));
-  expect(ids(tab, chatQueueKey("user-1", "bot:a:t2"))).toEqual([]);
-  expect(ids(tab, chatQueueKey("user-1", "group:g"))).toEqual([]);
-  expect(ids(tab, chatQueueKey("user-2", "bot:a:t1"))).toEqual([]);
+it("keeps each chat, space and person apart", () => {
+  const store = createChatQueueStore(sessionStorage);
+  store.enqueue(KEY, message("mine"));
+  expect(ids(store, chatQueueKey("user-1", "space-1", "bot:a:t2"))).toEqual([]);
+  expect(ids(store, chatQueueKey("user-1", "space-1", "group:g"))).toEqual([]);
+  expect(ids(store, chatQueueKey("user-1", "space-2", "bot:a:t1"))).toEqual([]);
+  expect(ids(store, chatQueueKey("user-2", "space-1", "bot:a:t1"))).toEqual([]);
 });
 
-it("leaves nothing of a Reserved chat's queue on this browser after sign-out", async () => {
-  const key = chatQueueKey("user-1", "bot:reserved:t9");
+it("leaves nothing queued for another person who signs in to the tab", () => {
+  const store = createChatQueueStore(sessionStorage);
+  store.signedIn("user-1");
+  store.enqueue(KEY, message("mine"), [new File(["x"], "a.pdf")]);
+  store.signedIn("user-1");
+  expect(ids(store)).toEqual(["mine"]);
+
+  // The tab reloads after another tab switched the account.
+  const reloaded = createChatQueueStore(sessionStorage);
+  reloaded.signedIn("user-2");
+  expect(ids(reloaded)).toEqual([]);
+  expect(Object.keys(sessionStorage)).toEqual(["koala.chatSendQueue.owner"]);
+});
+
+it("leaves nothing of a Reserved chat's queue in the tab after sign-out", async () => {
+  const key = chatQueueKey("user-1", "space-1", "bot:reserved:t9");
   const store = chatQueueStore();
-  await store.enqueue(key, message("riservato", "Contratto cliente"), [new File(["x"], "a.pdf")]);
-  expect(localStorage.getItem(key)).toContain("Contratto cliente");
+  store.enqueue(key, message("riservato", "Contratto cliente"), [new File(["x"], "a.pdf")]);
+  expect(sessionStorage.getItem(key)).toContain("Contratto cliente");
+  expect(Object.values(localStorage).join()).not.toContain("Contratto cliente");
   const queued = store.read(key)[0]!;
 
   clearComposerDrafts();
 
-  expect(localStorage.getItem(key)).toBeNull();
+  expect(sessionStorage.getItem(key)).toBeNull();
   expect(store.read(key)).toEqual([]);
   expect(store.files(queued)).toEqual({ state: "lost" });
   vi.resetModules();
@@ -134,8 +113,6 @@ it("leaves nothing of a Reserved chat's queue on this browser after sign-out", a
 });
 
 it("skips a damaged record instead of failing the chat", () => {
-  localStorage.setItem(KEY, '[{"id":1},null,{"id":"ok","text":"hi","target":{"userId":"u"}}]');
-  const store = createChatQueueStore({ storage: localStorage, locks: null });
-  expect(ids(store)).toEqual(["ok"]);
-  localStorage.removeItem(KEY);
+  sessionStorage.setItem(KEY, '[{"id":1},null,{"id":"ok","text":"hi","target":{"userId":"u"}}]');
+  expect(ids(createChatQueueStore(sessionStorage))).toEqual(["ok"]);
 });
