@@ -17,7 +17,10 @@ def identity(env):
         return env, []
     except KeyError:
         pass
-    env = dict(env, USER="rakazo", LOGNAME="rakazo")
+    # KOALA: agent-desktop
+    name = env.get("KOALA_AGENT_USER", "agente")
+    display = env.get("KOALA_AGENT_DISPLAY_NAME", "Agente")
+    env = dict(env, USER=name, LOGNAME=name)
     libraries = glob.glob("/usr/lib/*/libnss_wrapper.so") + glob.glob("/usr/lib/libnss_wrapper.so")
     if not libraries:
         return env, []
@@ -26,9 +29,10 @@ def identity(env):
         passwd = source.read()
     with open("/etc/group") as source:
         group = source.read()
-    passwd += "rakazo:x:%d:%d:Rakazo:%s:/bin/bash\\n" % (uid, gid, home)
+    # KOALA: agent-desktop
+    passwd += "%s:x:%d:%d:%s:%s:/bin/bash\\n" % (name, uid, gid, display, home)
     if not any(line.split(":")[2:3] == [str(gid)] for line in group.splitlines()):
-        group += "rakazo:x:%d:\\n" % gid
+        group += "%s:x:%d:\\n" % (name, gid)
     names = {}
     for kind, content in (("passwd", passwd), ("group", group)):
         handle, name = tempfile.mkstemp(prefix=kind + "-", dir=state)

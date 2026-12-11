@@ -731,6 +731,7 @@ export function containerCreateOptions(input: ComputerCreateInput) {
   return {
     Image: input.image,
     name: input.name,
+    Hostname: "computer", // KOALA: agent-desktop
     User: input.user ?? COMPUTER_USER,
     Tty: true,
     Env: [

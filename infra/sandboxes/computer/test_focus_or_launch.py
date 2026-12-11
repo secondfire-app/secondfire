@@ -1000,7 +1000,9 @@ id() {
         -g) echo 42425 ;;
     esac
 }
-''' + before + '\nsource "$1"\n[[ "$LD_PRELOAD" == /usr/local/lib/libnss_wrapper.so ]]'
+''' + before
+        # KOALA: agent-desktop
+        script += '\nKOALA_AGENT_USER=agente KOALA_AGENT_DISPLAY_NAME=Agente\nsource "$1"\n[[ "$LD_PRELOAD" == /usr/local/lib/libnss_wrapper.so ]]'
         return subprocess.run(
             command[:-1] + ["bash", "-c", script, "bash", str(computer / "user-env.sh")],
             env={**os.environ, "LD_PRELOAD": "",
@@ -1015,8 +1017,9 @@ id() {
             result = self.run_user_env(root)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
-            self.assertIn("rakazo-runtime:x:42424:42425:", (root / "passwd").read_text())
-            self.assertIn("rakazo-runtime:x:42425:", (root / "group").read_text())
+            # KOALA: agent-desktop
+            self.assertIn("agente:x:42424:42425:Agente:/home/agente:", (root / "passwd").read_text())
+            self.assertIn("agente:x:42425:", (root / "group").read_text())
             for name in ("passwd", "group"):
                 self.assertEqual(stat.S_IMODE((root / name).stat().st_mode), 0o600)
 

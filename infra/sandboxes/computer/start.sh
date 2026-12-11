@@ -4,12 +4,15 @@ set -uo pipefail
 if (( EUID == 0 )); then
   exec /usr/bin/setpriv --reuid=1000 --regid=1000 --init-groups --no-new-privs /bin/bash "$0" "$@"
 fi
+# KOALA: agent-desktop
+source /opt/koala-desktop/session-home.sh
 source /usr/local/lib/rakazo-user-env.sh
 export DISPLAY="${DISPLAY:-:1}"
 export HOME="${HOME:-/home/rakazo}"
 AGENT_HOME="$HOME"
 # KOALA: agent-desktop
 mkdir -p "$AGENT_HOME" "$AGENT_HOME/.local/bin" "$AGENT_HOME/.config" /tmp/rakazo /tmp/.X11-unix
+/usr/bin/python3 -I /opt/koala-desktop/identity-state.py home "$AGENT_HOME"
 # Login shells re-apply ~/.local/bin from /etc/profile.d/rakazo-local-bin.sh.
 export PATH="$AGENT_HOME/.local/bin:/usr/local/bin:$PATH"
 export NPM_CONFIG_PREFIX="$AGENT_HOME/.local"

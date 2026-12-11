@@ -2,6 +2,7 @@
 set -eu
 
 desktop=/opt/koala-desktop
+. "$desktop/session-home.sh"
 if [[ "${1:-}" = --xfce-session ]]; then
   # Activate xfconf with private settings before other D-Bus services can start.
   dbus-update-activation-environment XDG_CONFIG_HOME="$2"

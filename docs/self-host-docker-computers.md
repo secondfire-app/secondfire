@@ -9,6 +9,23 @@ it is equivalent to control of the Docker host. Docker sandboxes require `SANDBO
 (API, worker, supervisor). `SCREEN_PROXY_SECRET` signs browser-screen capabilities (API and web
 proxy). Keep both distinct from `BETTER_AUTH_SECRET`.
 
+<!-- KOALA: agent-desktop -->
+## Agent computer name
+
+The managed image defaults to the Linux account `agente`, home `/home/agente`, and
+display name “Agente”. Set the Docker build argument `KOALA_AGENT_USER` when
+building a custom computer image. Use lowercase ASCII letters, digits and hyphens,
+starting with a letter. The image derives the display name by capitalizing the first
+letter. For example, `--build-arg KOALA_AGENT_USER=provanome` gives “Provanome”.
+
+Recreate existing computers with the new image and keep their original home
+volume or bind mount. Keep mounting it at `/home/rakazo`. The image maps that
+address to the configured home with UID and GID 1000. The boot updates absolute
+home paths in XDG directories and GTK bookmarks from the preceding image's name.
+The browser launcher updates the previous managed profile label in place before
+launch. These updates keep profiles, cookies and workspace files on the same volume.
+<!-- KOALA: agent-desktop -->
+
 ## Resource ceilings
 
 Each Docker computer runs Xvfb, a window manager and a full Chromium driven by an agent that

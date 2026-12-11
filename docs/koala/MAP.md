@@ -35,11 +35,11 @@ The count skips lines that contain only a marker and includes code lines that ha
 
 ## `agent-desktop` — Linux agent desktop
 
-The Debian 13 agent computer starts XFCE on the first display and on additional displays. A fixed bottom panel contains the Applications menu, launchers and the running windows. XFCE shows files and folders along the left edge of the Koala wallpaper and includes Thunar and Settings.
+The Debian 13 agent computer starts XFCE on the first display and on additional displays. A fixed bottom panel contains the Applications menu, launchers and the running windows. XFCE shows files and folders along the left edge of the Koala wallpaper and includes Thunar and Settings. The Linux account defaults to `agente`, home `/home/agente`, and display name “Agente”.
 
-**Activation.** Rebuild the managed computer image from `infra/sandboxes/computer`. Each display gets an Italian-language XFCE session with its own xfconf settings. Applications use the normal user configuration, and the panel and Applications menu open the assigned browser.
+**Activation.** Rebuild the managed computer image from `infra/sandboxes/computer`. Set the build argument `KOALA_AGENT_USER` to change the login name. The image derives the home path and capitalizes the first letter for the display name. Each display gets an Italian-language XFCE session with its own xfconf settings. Applications use the normal user configuration, and the panel and Applications menu open the assigned browser. See [server setup](../self-host-docker-computers.md#agent-computer-name).
 
-**Migrations.** None.
+**Migrations.** Reuse the same home volume when recreating the computer. The image keeps UID and GID 1000 and points the stable mount address at the configured home. Boot updates the former home path in XDG directories and GTK bookmarks. Before opening a stopped browser, the launcher updates the former managed profile label in place. The home and each profile remember the previous name across subsequent renames.
 
 **Tests.** Run the supervisor computer spec and image tests. Build and run the Chromium image. Check 1280 × 800 captures and input through the desktop control endpoint and noVNC on the first and an additional display. Exercise the interactive VNC grant and release.
 
@@ -52,12 +52,17 @@ The Debian 13 agent computer starts XFCE on the first display and on additional 
 ### Upstream hooks
 
 - `infra/sandboxes/computer/Dockerfile` — Installs the XFCE components and desktop assets.
+- `docs/self-host-docker-computers.md` — Documents the build argument and how to reuse existing homes.
+- `infra/sandboxes/computer/embed.html` and `infra/sandboxes/computer/fluxbox.menu` — Give the viewer and fallback desktop neutral titles.
+- `infra/sandboxes/computer/rakazo-browser`, `infra/sandboxes/computer/rakazo-focus-or-launch` and `infra/sandboxes/computer/user-env.sh` — Use the desktop identity for browser profiles and numeric user lookup while accepting the existing workspace path.
+- `infra/sandboxes/computer/test_focus_or_launch.py` — Checks the configured identity in the NSS fallback.
 - `infra/sandboxes/computer/rakazo-browser.desktop` — Opens the assigned browser from the Applications menu and desktop launchers.
 - `infra/sandboxes/computer/start.sh` — Starts the desktop on the first display.
-- `infra/sandboxes/supervisor/src/computer-spec.ts` — Includes the desktop assets in local image builds.
+- `infra/sandboxes/supervisor/src/computer-spec.ts` — Includes the desktop assets in local image builds and sets a neutral guest hostname.
 - `infra/sandboxes/supervisor/src/computer-image.test.ts` — Copies the desktop context directory when testing a missing file.
 - `infra/sandboxes/supervisor/src/computer-spec.test.ts` — Checks the desktop entry forwards URLs to the managed browser launcher.
-- `packages/core/src/node/desktop-runtime.ts` — Starts the desktop on additional displays and supports older images.
+- `packages/core/src/node/desktop-runtime.ts` and `packages/core/src/node/terminal-server.ts` — Start the desktop on additional displays and pass the desktop identity to interactive shells.
+- `packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.ts` — Uses a neutral guest hostname in the shell.
 
 ## `map` — Map and check
 

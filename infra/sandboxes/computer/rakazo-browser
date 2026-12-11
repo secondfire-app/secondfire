@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 RAKAZO_HOME="${HOME:-/home/rakazo}"
+# KOALA: agent-desktop
+[ ! -r /opt/koala-desktop/session-home.sh ] || . /opt/koala-desktop/session-home.sh
+[ "$RAKAZO_HOME" != "/home/${KOALA_AGENT_USER:-}" ] || RAKAZO_HOME=/home/rakazo
 # start.sh exports the session bus for the whole desktop; the supervisor may
 # launch this script with a minimal environment, so recover the bus address.
 if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -r /tmp/rakazo/dbus-session ]; then
@@ -392,6 +395,10 @@ if [ -d "$ACTUAL_PROFILE" ]; then
   fi
   lock_pid=$(profile_lock_pid "$ACTUAL_PROFILE" || true)
   if ! profile_lock_is_live "$ACTUAL_PROFILE" && [ -z "$live_pid" ]; then
+    # KOALA: agent-desktop
+    if [ -n "${KOALA_AGENT_DISPLAY_NAME:-}" ]; then
+      /usr/bin/python3 -I /opt/koala-desktop/identity-state.py profile "$ACTUAL_PROFILE" "$KOALA_AGENT_DISPLAY_NAME" || true
+    fi
     rm -f "$ACTUAL_PROFILE/SingletonLock" "$ACTUAL_PROFILE/SingletonCookie" "$ACTUAL_PROFILE/SingletonSocket" 2>/dev/null || true
     find "$ACTUAL_PROFILE" \( -name Preferences -o -name 'Local State' \) -type f 2>/dev/null |
       while IFS= read -r f; do

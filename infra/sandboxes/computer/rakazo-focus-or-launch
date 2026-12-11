@@ -111,7 +111,8 @@ def matching_window(listing, wanted, profile=None):
         if owner is None:
             continue
         saw_profile = True
-        if owner == profile:
+        # KOALA: agent-desktop
+        if owner == profile or os.path.realpath(owner) == os.path.realpath(profile):
             return window_id
     if saw_profile:
         return ""
