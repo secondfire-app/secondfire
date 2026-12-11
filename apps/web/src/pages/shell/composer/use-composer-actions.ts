@@ -59,6 +59,7 @@ import { errorText } from "../../../lib/query/user-error";
 import { takeFocusPrompt } from "../bots/create-bot-in-space";
 import type { PendingAttachment } from "../chat/chat-shared";
 import type { useShellNavigation } from "../use-shell-navigation";
+import type { KoalaQueuedSend } from "./koala-chat-queue"; // KOALA: chat-send-queue
 
 type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
 
@@ -420,7 +421,8 @@ export function useComposerActions({
     [t],
   );
   const onAttachmentPick = useCallback(
-    (files: FileList | readonly File[] | null) => {
+    // KOALA: chat-send-queue — `koalaAll`: take every file or none.
+    (files: FileList | readonly File[] | null, koalaAll?: true) => {
       const threadKey = activeGroupId.current ?? botAttachmentKey(activeBotId.current);
       if (!threadKey || !files?.length) return false;
       const ATTACHMENT_MAX_COUNT = attachmentMaxCount(bootstrapMe);
@@ -453,6 +455,8 @@ export function useComposerActions({
           previewUrl: isAttachmentImageMimeType(mimeType) ? URL.createObjectURL(file) : undefined,
         });
       }
+      // KOALA: chat-send-queue
+      if (koalaAll && skipped.length) revokePendingAttachmentPreviews(next.splice(0));
       if (next.length) setPendingAttachments((current) => [...current, ...next]);
       setAttachmentNotice(skipped.length ? t`Skipped ${skipped.join(", ")}` : null);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -485,10 +489,10 @@ export function useComposerActions({
       mentions: ComposerMention[],
       clientNonce: string,
       imageHandling?: "file",
-      koalaAttachments?: PendingAttachment[], // KOALA: chat-send-queue
+      koala?: KoalaQueuedSend, // KOALA: chat-send-queue
     ) => {
-      const initialBotTarget = activeBotId.current;
-      const initialGroupTarget = activeGroupId.current;
+      const initialBotTarget = koala ? koala.botId : activeBotId.current; // KOALA: chat-send-queue
+      const initialGroupTarget = koala ? koala.groupId : activeGroupId.current; // KOALA: chat-send-queue
       if ((!initialBotTarget && !initialGroupTarget) || sending) return false;
       const selectionAtSend = chatSelection.current;
       const originStillOpen = () => chatSelection.current === selectionAtSend;
@@ -496,10 +500,10 @@ export function useComposerActions({
       // The reply this send carries, read from the ref so a callback that outlived
       // a re-pick of the same message still carries the armed one; a reply picked
       // after this point is for the next message.
-      const { target: replyAtSend, quotes: quotesAtSend } = armedReply.current;
+      const { target: replyAtSend, quotes: quotesAtSend } = koala?.armed ?? armedReply.current; // KOALA: chat-send-queue
       const originThreadKey = initialGroupTarget ?? initialBotTarget;
       const attachments =
-        koalaAttachments ?? // KOALA: chat-send-queue
+        koala?.attachments ?? // KOALA: chat-send-queue
         attachmentsForThread(
           pendingAttachments,
           initialGroupTarget ?? botAttachmentKey(initialBotTarget),
@@ -510,18 +514,20 @@ export function useComposerActions({
         // Quotes are a message of their own.
         hasAttachments: attachments.length > 0 || quotesAtSend.length > 0,
       });
-      if (plan.isNoOp) return false;
+      if (plan.isNoOp || (koala && plan.rerouteGroupId)) return false; // KOALA: chat-send-queue
       const reroutedToGroup = Boolean(
         plan.rerouteGroupId && plan.rerouteGroupId !== initialGroupTarget,
       );
       const groupTarget = plan.rerouteGroupId ?? initialGroupTarget;
       const botTarget = reroutedToGroup ? undefined : initialBotTarget;
       // The chat on screen: a bot that has since switched between shared and private chats refuses it.
-      const expectedThreadId = shownBotThreadId(
-        botTarget,
-        activeSnapshot,
-        botsRef.current.find((bot) => bot.id === botTarget)?.threadId,
-      );
+      const expectedThreadId =
+        (koala?.botId && koala.threadId) || // KOALA: chat-send-queue
+        shownBotThreadId(
+          botTarget,
+          activeSnapshot,
+          botsRef.current.find((bot) => bot.id === botTarget)?.threadId,
+        );
       if (
         plan.shouldSend &&
         (groupTarget || botsRef.current.find((bot) => bot.id === botTarget)?.notifyOnFinish)
@@ -531,7 +537,7 @@ export function useComposerActions({
       }
       // The open page rides only on text this chat sends, never on a group or routine-only send.
       const fromPage =
-        plan.shouldSend && !reroutedToGroup
+        plan.shouldSend && !reroutedToGroup && !koala // KOALA: chat-send-queue
           ? pageSession.send(plan.trimmed, activeSnapshot?.messages ?? [], replyAtSend?.id)
           : { text: plan.trimmed, replyToMessageId: undefined };
       const trimmed = fromPage.text.trim();
@@ -719,7 +725,9 @@ export function useComposerActions({
         settlePendingSend();
         const isConfirmation = isImageInputConfirmation(error);
         // Offer the file resend only for the unchanged draft this send carried.
-        const confirmation = isConfirmation && draftEdits.current === editsAtSend;
+        // KOALA: chat-send-queue — a queued message's question is answered on its own row.
+        const confirmation = isConfirmation && !koala && draftEdits.current === editsAtSend;
+        if (isConfirmation) koala?.onImageConfirmation(); // KOALA: chat-send-queue
         const failure = {
           message: errorText(error, t`Failed to send message`),
           imageConfirmation: confirmation,

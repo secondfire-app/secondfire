@@ -977,26 +977,29 @@ The mobile Koala pages share the pathless `(koala)` route group inside Settings,
 
 Whoever writes while the bot is still answering sees the message wait above the composer, on web and Electron. Each queued message can go back to the composer to edit, be deleted, or be sent now. When the turn ends, the whole queue goes, in order. The new English and Italian copy is in the Koala catalog, `packages/i18n/koala/messages.json`.
 
-**Activation.** No switch. The queue appears only while the chat on screen has a bot turn working (queued, leased or running). A card that waits on the person does not queue: the message answers it. A message with a skill, an armed reply or quotes, an open page, or a file resend goes at once, as in the original.
+**Activation.** No switch. The queue appears only while the chat on screen has a bot turn working (queued, leased or running). A card that waits on the person does not queue: the message answers it. A message with a skill, an armed reply or quotes, an open page, a group or routine mention, or a file resend goes at once, as in the original. Nothing leaves the queue while a skill is taught or while the chat shows its cached snapshot instead of the live one.
 
-**Migrations.** None. The queue lives in the browser's `localStorage` under `koala.chatSendQueue.<user>.<chat>`, one per person and chat, and files stay in memory only. Signing out clears it with the drafts, so a Reserved chat's queued words never stay on the browser or leave the device before they are sent to their own chat.
+**Migrations.** None. The queue lives in the browser's `localStorage` under `koala.chatSendQueue.<user>.<chat>`, one per person and chat, and files stay in the memory of the tab that queued them. Each message stores the person, space, bot or group and thread it was written for, and goes only there. Signing out clears it with the drafts, so a Reserved chat's queued words never stay on the browser or leave the device before they are sent to their own chat.
 
-**Tests.** `pnpm exec vitest run apps/web/src/lib/composer/koala-chat-queue.test.ts apps/web/src/pages/shell/composer/koala-chat-queue.test.tsx`.
+**Tests.** `pnpm exec vitest run apps/web/src/lib/composer/koala-chat-queue.test.ts apps/web/src/pages/shell/composer/koala-chat-queue.test.tsx apps/web/src/pages/shell/composer/koala-chat-queue.integration.test.tsx`.
 
-**Decision.** Owner request of 11 December 2026 (item 315), modelled on the queue in Orca's chat. The original stores a message sent during a run at once and hands it to that run as steering before its next model step; an unclaimed one starts a continuation. So Send now is a normal send that joins the running turn, and the queue empties as a batch when the turn ends: the first send starts the next turn and the others join it as steering. Each queued message keeps the nonce of its send, so a retry cannot store it twice. A failed send goes back to the head and the queue waits on it. Only the chat on screen sends its queue, and only once the snapshot on screen is that chat's. Files do not survive a reload: the message then asks for them again and holds the queue. Mobile keeps the original behaviour for now.
+**Decision.** Owner request of 11 December 2026 (item 315), modelled on the queue in Orca's chat. The original stores a message sent during a run at once and hands it to that run as steering before its next model step; an unclaimed one starts a continuation. So Send now is a normal send that joins the running turn, and the queue empties as a batch when the turn ends: the first send starts the next turn and the others join it as steering. Each queued message keeps the nonce of its send, so a retry cannot store it twice. Tabs of one browser share the queue: every change re-reads and writes it under a Web Lock, a `storage` event tells the other tabs, and a tab claims a message before sending it, so it goes once. Each tab holds a lock while it is open, so the others see when its claim or its files are gone. A failed send keeps its place and the queue waits on it. Edit takes a message back only when the composer accepts all its files. When the model cannot see a queued message's pictures, "Send as file" in the composer sends that message, not the draft. Only the chat on screen sends its queue, and only once the snapshot on screen is that chat's live one. Files do not survive a reload: the message then asks for them again and holds the queue. Mobile keeps the original behaviour for now.
 
 ### Koala files
 
 - `apps/web/src/lib/composer/koala-chat-queue.ts`
 - `apps/web/src/lib/composer/koala-chat-queue.test.ts`
+- `apps/web/src/lib/composer/koala-chat-queue.test-support.ts`
 - `apps/web/src/pages/shell/composer/koala-chat-queue.tsx`
 - `apps/web/src/pages/shell/composer/koala-chat-queue.test.tsx`
+- `apps/web/src/pages/shell/composer/koala-chat-queue.integration.test.tsx`
 
 ### Upstream hooks
 
 - `apps/web/src/lib/composer/composer-draft.ts` — Clears the queues when the drafts are cleared at sign-out.
 - `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows the queue above the composer and routes the composer's send through it.
-- `apps/web/src/pages/shell/composer/use-composer-actions.ts` — Lets a queued message send its own files instead of the composer's.
+- `apps/web/src/pages/shell/composer/composer.tsx` — Lets "Send as file" send the queued message the model's question is about.
+- `apps/web/src/pages/shell/composer/use-composer-actions.ts` — Sends a queued message to its own chat with its own files and nothing armed since, and takes back files only all together.
 
 ## `tests` — Product tests
 
