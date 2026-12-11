@@ -16,6 +16,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
     let db: ReturnType<typeof createDb>;
     let system: PrismaClient;
     let actor: Actor;
+    let viewer: Actor;
     let botId: string;
     let computerId: string;
     let skillId: string;
@@ -26,7 +27,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
       ...(request.windowTitle ? { windowTitle: "Example window" } : {}),
     }));
     const sandbox = { act, setScreenControl: async () => {} };
-    const client = () =>
+    const client = (caller = actor) =>
       createRouterClient(
         createRouter({
           prisma: db.prisma,
@@ -35,7 +36,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
           jobs: { enqueue: async () => {}, cancel: async () => {} },
           events: { notify: async () => {}, releaseUserControl: async () => false },
         } as unknown as RouterDeps),
-        { context: { actor } },
+        { context: { actor: caller } },
       );
 
     beforeAll(async () => {
@@ -46,6 +47,34 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
       await system.user.create({ data: { id: userId, name: "Example teacher", email } });
       const { spaceId } = await bootstrapUserSpace(system, { id: userId });
       actor = { userId, spaceId, email, isDeploymentOwner: false };
+      const viewerId = randomUUID();
+      const viewerEmail = `${viewerId}@example.test`;
+      viewer = { userId: viewerId, spaceId, email: viewerEmail, isDeploymentOwner: false };
+      const { organizationId } = await system.space.findUniqueOrThrow({ where: { id: spaceId } });
+      await system.user.create({
+        data: { id: viewerId, name: "Example viewer", email: viewerEmail },
+      });
+      await system.member.create({
+        data: {
+          id: randomUUID(),
+          organizationId,
+          userId: viewerId,
+          role: "member",
+          createdAt: new Date(),
+        },
+      });
+      await system.spaceMember.upsert({
+        where: { spaceId_userId: { spaceId, userId: viewerId } },
+        create: {
+          id: randomUUID(),
+          spaceId,
+          organizationId,
+          userId: viewerId,
+          role: "member",
+          createdAt: new Date(),
+        },
+        update: {},
+      });
       const computer = await system.computer.create({
         data: {
           spaceId,
@@ -95,11 +124,93 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
           await system.organization.deleteMany({
             where: { members: { some: { userId: actor.userId } } },
           });
-          await system.user.deleteMany({ where: { id: actor.userId } });
+          await system.user.deleteMany({
+            where: { id: { in: [actor.userId, viewer?.userId].filter(Boolean) } },
+          });
         }
       } finally {
         await db.prisma.$disconnect();
         await db.pool.end();
+      }
+    });
+
+    it("refuses a second member who can view the screen but does not hold control", async () => {
+      await expect(
+        client(viewer).computer.input({
+          botId,
+          kind: "batch",
+          payload: {
+            skillId,
+            streamId: randomUUID(),
+            sequence: 1,
+            gestures: [{ kind: "key", key: "a" }],
+          },
+        }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(act).not.toHaveBeenCalled();
+    });
+
+    it("refuses an expired recording before reserving input", async () => {
+      await system.taughtSkill.update({ where: { id: skillId }, data: { expiresAt: new Date(0) } });
+      try {
+        await expect(
+          client().computer.input({
+            botId,
+            kind: "batch",
+            payload: {
+              skillId,
+              streamId: randomUUID(),
+              sequence: 1,
+              gestures: [{ kind: "key", key: "a" }],
+            },
+          }),
+        ).rejects.toMatchObject({ code: "CONFLICT" });
+        expect(act).not.toHaveBeenCalled();
+      } finally {
+        await system.taughtSkill.update({
+          where: { id: skillId },
+          data: { expiresAt: new Date(Date.now() + 60_000) },
+        });
+      }
+    });
+
+    it("refuses the batch if control changes after the receipt is reserved", async () => {
+      const locked = deferred();
+      const release = deferred();
+      const racedStream = randomUUID();
+      const revoke = system.$transaction(async (tx) => {
+        await tx.computer.update({ where: { id: computerId }, data: { state: "suspending" } });
+        locked.resolve();
+        await release.promise;
+      });
+      await locked.promise;
+      const pending = client().computer.input({
+        botId,
+        kind: "batch",
+        payload: {
+          skillId,
+          streamId: racedStream,
+          sequence: 1,
+          gestures: [{ kind: "key", key: "a" }],
+        },
+      });
+      const refused = expect(pending).rejects.toMatchObject({ code: "CONFLICT" });
+      try {
+        await vi.waitFor(async () => {
+          const row = await system.taughtSkill.findUniqueOrThrow({ where: { id: skillId } });
+          expect(row.koalaInputSequences).toMatchObject({
+            [racedStream]: { sequence: 1, applied: false },
+          });
+        });
+      } finally {
+        release.resolve();
+        await revoke;
+      }
+      try {
+        await refused;
+        expect(act).not.toHaveBeenCalled();
+      } finally {
+        await system.computer.update({ where: { id: computerId }, data: { state: "running" } });
       }
     });
 
@@ -123,6 +234,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
       const uncertain = randomUUID();
       await expect(input(1, uncertain)).rejects.toThrow("lost acknowledgement");
       await expect(input(1, uncertain)).rejects.toThrow("could not be confirmed");
+      await expect(input(2, uncertain)).rejects.toThrow("could not be confirmed");
       await expect(input(2)).rejects.toThrow("could not be confirmed");
       await input(1);
       await input(1);
@@ -142,7 +254,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
         where: { id: computerId },
         data: { controlLeaseId: randomUUID() },
       });
-      await input(3);
+      await expect(input(3)).rejects.toMatchObject({ code: "CONFLICT" });
       expect(act).toHaveBeenCalledTimes(3);
       await system.computer.update({
         where: { id: computerId },
@@ -182,7 +294,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
           ],
         },
       });
-      await input(4);
+      await expect(input(4)).rejects.toMatchObject({ code: "CONFLICT" });
       expect(act).toHaveBeenCalledTimes(5);
     });
   },

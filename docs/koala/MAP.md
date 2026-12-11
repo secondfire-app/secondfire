@@ -1003,13 +1003,15 @@ The list includes only upstream files that change. Brand images are new Koala fi
 
 ## `teach-fast-input` — Responsive computer teaching
 
-The web and Electron capture surfaces send the first gesture immediately and group nearby gestures for up to 12 ms. The API binds each batch to the recording and its current driver lease. A committed sequence receipt prevents replay after an uncertain delivery. The recording row serializes applied input with Stop. Docker reuses the authenticated screen assignment for the current boot and sends actions to the desktop control service. Teaching snapshots request a window title, with full observation available from providers that only supply a screenshot.
+The web and Electron capture surfaces send the first gesture immediately. Later batches are eligible after 12 ms and can still combine intermediate positions or compatible scrolls until dispatch. Four batches can wait, plus a reserved slot for an accepted press's release. A failure shows a notice. Unsent gestures get a new stream after a failed batch, without replaying it.
+
+The API binds each batch to the recording and its current driver lease. A committed sequence receipt prevents replay after uncertain delivery. Stream receipts stay on the recording row until the lesson is deleted. The row serializes applied input with Stop. Docker reuses the authenticated screen assignment for the current boot and sends actions to the desktop control service. Teaching snapshots request a title only from an already-ready Docker screen, with full observation available from providers that only supply a screenshot. Both attempts share a three-second deadline and Stop can finish without a snapshot.
 
 **Activation.** Existing computer teaching. The capture surface is shared by web and Electron. Expo has no matching teaching input overlay.
 
 **Migrations.** `20270130000001_koala_teaching_input_sequences` adds a nullable receipt column. The existing recording and event format remains readable by the previous release.
 
-**Tests.** Run the teaching overlay, input queue, supervisor teaching input and adapter teaching-session tests. With a disposable migrated database, run `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/computers/koala-teaching-input.postgres.test.ts`.
+**Tests.** Run the teaching overlay, input queue, desktop action mapping, supervisor teaching route, teaching window and adapter teaching-session tests. With a disposable migrated database, run `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/computers/koala-teaching-input.postgres.test.ts`.
 
 **Decision.** Item 316. Use ordered bounded batches and the existing desktop control service with provider fallback. An uncertain batch is never replayed. Keep the existing video transport and settings.
 
@@ -1017,12 +1019,14 @@ The web and Electron capture surfaces send the first gesture immediately and gro
 
 - `apps/api/src/computers/koala-teaching-input.ts`
 - `apps/api/src/computers/koala-teaching-input.postgres.test.ts`
+- `apps/api/src/computers/koala-teaching-input.test.ts`
 - `apps/web/src/components/teach/koala-teaching-capture.ts`
 - `apps/web/src/components/teach/koala-teaching-input-queue.ts`
 - `apps/web/src/components/teach/koala-teaching-input-queue.test.ts`
 - `infra/sandboxes/supervisor/src/koala-teaching-input.ts`
 - `infra/sandboxes/supervisor/src/koala-teaching-input.test.ts`
 - `packages/adapters/src/bots/koala-teaching-window.ts`
+- `packages/adapters/src/bots/koala-teaching-window.test.ts`
 - `packages/contracts/src/computers/koala-teaching-input.ts`
 - `packages/db/prisma/migrations/20270130000001_koala_teaching_input_sequences/migration.sql`
 

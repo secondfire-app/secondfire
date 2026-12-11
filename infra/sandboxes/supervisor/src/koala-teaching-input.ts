@@ -1,14 +1,10 @@
+import { requestDeadline, withAbort } from "@rakazo/core";
 import { z } from "zod";
 import { computerControlEndpoint, controlDesktop } from "./computer-control.js";
 import { screenPorts } from "./computer-spec.js";
 import { applyContainerActions, runContainerCommand } from "./exec.js";
 import { managedContainer } from "./identity.js";
-import {
-  computerScreenBoots,
-  computerScreens,
-  ensureManagedScreen,
-  withComputerScreenLock,
-} from "./screens.js";
+import { computerScreenBoots, computerScreens, withComputerScreenLock } from "./screens.js";
 import type { computerActionSchema, ScreenAssignment } from "./supervisor-logic.js";
 import {
   attemptComputerControl,
@@ -47,36 +43,70 @@ export function holdsTeachingScreen(
   );
 }
 
+type TeachingScreenHeaders = {
+  botId?: string;
+  spaceId?: string;
+  screenId?: string;
+  screenLeaseId?: string;
+};
+
+async function readTeachingWindowTitle(id: string, headers: TeachingScreenHeaders) {
+  const { botId, spaceId, screenId, screenLeaseId } = headers;
+  const empty = { completed: 0, windowTitle: null };
+  const deadline = requestDeadline(2_000, "Teaching window title timed out.");
+  try {
+    return await withAbort(
+      withComputerScreenLock(id, async () => {
+        deadline.signal.throwIfAborted();
+        const { container, info } = await withAbort(
+          managedContainer(id, botId, spaceId),
+          deadline.signal,
+        );
+        const slot = computerScreens.get(id)?.get(screenId || botId || id);
+        if (
+          !info.State.Running ||
+          !readyOnBoot(slot, info.State.StartedAt, computerScreenBoots.get(id)) ||
+          (screenLeaseId && slot.leaseId !== screenLeaseId)
+        )
+          return empty;
+
+        const { display } = screenPorts(slot.index);
+        const result = await withAbort(
+          runContainerCommand(
+            container,
+            ["env", `DISPLAY=${display}`, "xdotool", "getactivewindow", "getwindowname"],
+            { signal: deadline.signal },
+          ),
+          deadline.signal,
+        );
+        return {
+          completed: 0,
+          windowTitle: result.code === 0 ? result.stdout.trim() || null : null,
+        };
+      }),
+      deadline.signal,
+    );
+  } catch (error) {
+    if (!deadline.signal.aborted) throw error;
+    return empty;
+  } finally {
+    deadline.dispose();
+  }
+}
+
 export async function runTeachingDesktopActions(
   id: string,
-  headers: { botId?: string; spaceId?: string; screenId?: string; screenLeaseId?: string },
+  headers: TeachingScreenHeaders,
   request: {
     actions: Array<z.infer<typeof computerActionSchema>>;
     userControlLeaseId?: string;
     windowTitle?: boolean;
   },
 ) {
-  const { botId, spaceId, screenId, screenLeaseId } = headers;
+  const { botId, spaceId, screenId } = headers;
   if (request.windowTitle) {
     if (request.actions.length) throw new Error("Window title requests cannot include actions");
-    return withComputerScreenLock(id, async () => {
-      const { container, info } = await managedContainer(id, botId, spaceId);
-      const slot = computerScreens.get(id)?.get(screenId || botId || id);
-      const layout =
-        info.State.Running &&
-        readyOnBoot(slot, info.State.StartedAt, computerScreenBoots.get(id)) &&
-        (!screenLeaseId || slot.leaseId === screenLeaseId)
-          ? screenPorts(slot.index)
-          : (await ensureManagedScreen(id, container, botId, screenId, screenLeaseId)).layout;
-      const result = await runContainerCommand(container, [
-        "env",
-        `DISPLAY=${layout.display}`,
-        "xdotool",
-        "getactivewindow",
-        "getwindowname",
-      ]);
-      return { completed: 0, windowTitle: result.code === 0 ? result.stdout.trim() || null : null };
-    });
+    return readTeachingWindowTitle(id, headers);
   }
 
   const leaseId = request.userControlLeaseId;

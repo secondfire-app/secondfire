@@ -29,11 +29,15 @@ async function lockRecording(
   return recording;
 }
 
+function staleInput() {
+  return new ClientError("CONFLICT", "The recording no longer controls this computer.");
+}
+
 function uncertainInput() {
   return new ClientError("CONFLICT", "The previous recording input could not be confirmed.");
 }
 
-function teachingDesktopActions(gestures: TeachGesture[]): ComputerAction[] {
+export function teachingDesktopActions(gestures: TeachGesture[]): ComputerAction[] {
   return gestures.flatMap((gesture): ComputerAction[] => {
     switch (gesture.kind) {
       case "key": {
@@ -90,11 +94,13 @@ export async function recordTeachingInputBatch(
   // Approximate capture time with the client queue delay. The capture clock never controls access.
   const at = new Date(Date.now() - (batch.queuedMs ?? 0)).toISOString();
 
+  const actions = teachingDesktopActions(batch.gestures);
+
   // Commit an intent before leaving Postgres. Crashes or ambiguous timeouts can lose an
   // acknowledgement, but a retry must never inject the same keystroke or click twice.
   const claimed = await deps.prisma.$transaction(async (tx) => {
     const row = await lockRecording(tx, actor, botId, leaseId, batch);
-    if (!row) return false;
+    if (!row) throw staleInput();
     const previous = row.receipt;
     if (
       previous &&
@@ -125,11 +131,10 @@ export async function recordTeachingInputBatch(
         computer.state !== "running" ||
         !holdsComputerControl(computer, botId, actor)
       )
-        return false;
+        throw staleInput();
       const row = await lockRecording(tx, actor, botId, leaseId, batch);
-      if (!row) return false;
+      if (!row) throw staleInput();
 
-      const actions = teachingDesktopActions(batch.gestures);
       const result = await deps.sandbox.act(
         toComputerRef(computer),
         {

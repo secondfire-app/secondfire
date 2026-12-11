@@ -1,6 +1,7 @@
+import { t } from "@lingui/core/macro";
 import type { TeachGesture, TeachInputBatch } from "@rakazo/contracts";
 import { mapTeachPointer, teachCaptureKey } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+import { toast } from "@rakazo/ui-web";
 import { enqueueTeachGesture } from "./koala-teaching-input-queue";
 
 // An Escape inside one of these belongs to that popup, not to the demo.
@@ -12,12 +13,11 @@ export function captureTeachGestures(
   skillId: string,
   width: number,
   height: number,
-  dispatch: (batch: TeachInputBatch) => Promise<unknown>,
+  dispatch: (batch: TeachInputBatch, signal: AbortSignal) => Promise<unknown>,
 ) {
   function send(gesture: TeachGesture) {
-    void bestEffort(
-      "Dispatch recorded computer input",
-      enqueueTeachGesture(botId, skillId, gesture, dispatch),
+    void enqueueTeachGesture(botId, skillId, gesture, dispatch).catch(() =>
+      showTeachInputFailure(skillId),
     );
   }
 
@@ -128,4 +128,13 @@ export function captureTeachGestures(
     target.removeEventListener("contextmenu", onContextMenu);
     window.removeEventListener("keydown", onKeyDown, true);
   };
+}
+
+export function showTeachInputFailure(skillId: string) {
+  toast.error(
+    t`Some recording input could not be confirmed. Check the computer before trying again.`,
+    {
+      id: `teach-input-${skillId}`,
+    },
+  );
 }

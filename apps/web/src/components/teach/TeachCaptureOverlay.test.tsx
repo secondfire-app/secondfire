@@ -70,7 +70,10 @@ it("marks a recorded Escape as handled before the page's own Escape handler sees
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
     );
   });
-  await vi.waitFor(() => expect(computerInput).toHaveBeenCalledWith(escapeInput));
+  // KOALA: teach-fast-input
+  await vi.waitFor(() =>
+    expect(computerInput).toHaveBeenCalledWith(escapeInput, { signal: expect.any(AbortSignal) }),
+  );
   expect(sawPrevented).toEqual([true]);
   document.removeEventListener("keydown", pageEscape);
   act(() => root.unmount());
@@ -103,7 +106,10 @@ it("leaves an Escape inside an open dialog to the dialog", async () => {
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
     );
   });
-  await vi.waitFor(() => expect(computerInput).toHaveBeenCalledWith(escapeInput));
+  // KOALA: teach-fast-input
+  await vi.waitFor(() =>
+    expect(computerInput).toHaveBeenCalledWith(escapeInput, { signal: expect.any(AbortSignal) }),
+  );
   expect(computerInput).toHaveBeenCalledTimes(1);
   dialog.remove();
   act(() => root.unmount());
@@ -139,6 +145,7 @@ it("sends a wheel scroll with the screen point it was made at", async () => {
   // KOALA: teach-fast-input
   expect(computerInput).toHaveBeenCalledWith(
     recordedInput({ kind: "scroll", direction: "down", amount: 2, x: 600, y: 420 }),
+    { signal: expect.any(AbortSignal) }, // KOALA: teach-fast-input
   );
   // A mostly sideways swipe scrolls right, at its own point.
   computerInput.mockClear();
@@ -157,6 +164,7 @@ it("sends a wheel scroll with the screen point it was made at", async () => {
   // KOALA: teach-fast-input
   expect(computerInput).toHaveBeenCalledWith(
     recordedInput({ kind: "scroll", direction: "right", amount: 1, x: 200, y: 100 }),
+    { signal: expect.any(AbortSignal) }, // KOALA: teach-fast-input
   );
   act(() => root.unmount());
   container.remove();

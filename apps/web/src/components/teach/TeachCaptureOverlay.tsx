@@ -29,8 +29,8 @@ export function TeachCaptureOverlay({
     const overlay = rootRef.current;
     if (!overlay) return;
     // KOALA: teach-fast-input
-    return captureTeachGestures(overlay, botId, recordingId, width, height, (payload) =>
-      rpc.computer.input({ botId, kind: "batch", payload }),
+    return captureTeachGestures(overlay, botId, recordingId, width, height, (payload, signal) =>
+      rpc.computer.input({ botId, kind: "batch", payload }, { signal }),
     );
   }, [botId, enabled, height, recordingId, rpc, width]); // KOALA: teach-fast-input
 

@@ -6,6 +6,7 @@ import { CornerDownLeft } from "lucide-react";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
+import { showTeachInputFailure } from "./koala-teaching-capture"; // KOALA: teach-fast-input
 import { enqueueTeachGesture } from "./koala-teaching-input-queue"; // KOALA: teach-fast-input
 
 export function formatRemaining(expiresAt: string | null, now = Date.now()): string {
@@ -128,13 +129,17 @@ function ProtectedTeachInput({ botId, skillId }: { botId: string; skillId: strin
           botId,
           queuedSkillId,
           { kind: "clipboard", text, sensitive: true },
-          (payload) => rpc.computer.input({ botId, kind: "batch", payload }),
+          (payload, signal) => rpc.computer.input({ botId, kind: "batch", payload }, { signal }),
           () => activeSkillIdRef.current === queuedSkillId,
         );
         if (activeSkillIdRef.current !== queuedSkillId) return;
         setProtectedText((current) => (current === text ? "" : current));
       } catch {
-        if (activeSkillIdRef.current === queuedSkillId) protectedInputRef.current?.focus();
+        // KOALA: teach-fast-input
+        if (activeSkillIdRef.current === queuedSkillId) {
+          showTeachInputFailure(queuedSkillId);
+          protectedInputRef.current?.focus();
+        }
       } finally {
         pendingRef.current = false;
         if (activeSkillIdRef.current === queuedSkillId) setPending(false);
