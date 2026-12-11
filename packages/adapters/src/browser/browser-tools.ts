@@ -178,7 +178,7 @@ export async function browserActFromTool(
     resolveCodeFill?: ResolveCodeFill;
     redactions?: () => string[];
     /** Maps a bot-facing workspace path to its path in the computer's home. */
-    resolveUploadPath?: (path: string) => string;
+    resolveUploadPath?: (path: string) => string | Promise<string>; // KOALA: agent-desktop
     /** Trusted upload roots relative to the computer home, set by the executor. */
     uploadRoots?: string[];
     /** The purchase the user approved for this call; its clicks alone may complete it. */
@@ -212,7 +212,7 @@ export async function browserActFromTool(
         const resolve = options.resolveUploadPath ?? ((path: string) => path);
         let paths: string[];
         try {
-          paths = step.paths.map(resolve);
+          paths = await Promise.all(step.paths.map(resolve)); // KOALA: agent-desktop
         } catch (error) {
           // A path outside the bot's folder is the call's mistake, settled before anything runs.
           throw new BrowserToolInputError(error instanceof Error ? error.message : String(error));

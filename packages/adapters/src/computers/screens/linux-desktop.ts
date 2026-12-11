@@ -31,12 +31,13 @@ import {
   desktopWorkCommand,
   managedDesktopCommand,
   releaseDesktopCommand,
+  resolveManagedHomePath, // KOALA: agent-desktop
   SCREEN_NOT_READY_EXIT,
   screenDisplayArgv,
   screenPorts,
   shellQuote,
   stopAllDesktopBrowsersCommand,
-} from "@rakazo/core/node/desktop-runtime";
+} from "@rakazo/core/node/desktop-runtime"; // KOALA: agent-desktop
 import { getLogger } from "@rakazo/logging";
 import {
   BrowserStillRunningError,
@@ -108,6 +109,20 @@ export function onBotScreen(
 /** Provider SDKs supply only command execution, workspace paths, and protected port URLs. */
 export class LinuxDesktop {
   constructor(private readonly host: LinuxDesktopHost) {}
+
+  // KOALA: agent-desktop
+  private workspaceAlias(
+    computer: ComputerRef,
+    env: DesktopEnvironment,
+    value: string,
+    context: AdapterContext,
+  ) {
+    if (env.workspaceDir !== "/home/rakazo") return value;
+    return resolveManagedHomePath(
+      value,
+      async (argv) => (await this.host.run(computer, argv.map(shellQuote).join(" "), context)).code,
+    );
+  }
 
   private async run(
     computer: ComputerRef,
@@ -203,7 +218,10 @@ export class LinuxDesktop {
         screen.env,
         request.controlToken,
         terminalToken,
-        workspacePath(screen.env.workspaceDir, request.cwd ?? ""),
+        workspacePath(
+          screen.env.workspaceDir,
+          await this.workspaceAlias(computer, screen.env, request.cwd ?? "", context),
+        ), // KOALA: agent-desktop
       ),
       context,
     );
@@ -266,9 +284,15 @@ export class LinuxDesktop {
     const { layout, env, key } = await this.ensure(computer, context);
     let completed = 0;
     for (const action of boundedComputerActions(request.actions)) {
+      // KOALA: agent-desktop
+      const resolved =
+        action.kind === "open"
+          ? { ...action, path: await this.workspaceAlias(computer, env, action.path, context) }
+          : action;
+      // KOALA: agent-desktop
       await this.run(
         computer,
-        `export CHROME_USER_DATA_DIR=${shellQuote(browserProfilePathForScreen(key, env))} BROWSER=${browserLauncherPath(layout.displayNumber)}\n${browserActionCommand(action, layout, env)}`,
+        `export CHROME_USER_DATA_DIR=${shellQuote(browserProfilePathForScreen(key, env))} BROWSER=${browserLauncherPath(layout.displayNumber)}\n${browserActionCommand(resolved, layout, env)}`,
         context,
       );
       completed += 1;

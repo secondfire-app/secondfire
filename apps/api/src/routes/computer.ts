@@ -20,6 +20,8 @@ import {
   resolveBotUploadPath,
   resolveBotWorkspaceCwd,
   resolveBotWorkspacePath,
+  resolveComputerHomePath, // KOALA: agent-desktop
+  resolveSavedComputerHomePath, // KOALA: agent-desktop
   sandboxKindCapabilities,
   scheduleComputerSleep,
   screenLeaseIdForRun,
@@ -528,8 +530,13 @@ export function computerRoutes(ctx: RouterContext) {
         const computer = bot.computer;
         const computerMode = parseComputerMode(computer.scope);
         const ctx = computerContext(context.actor, bot.id, "files");
-        const storedPath = callerWorkspacePath(() =>
-          resolveBotWorkspacePath(computerMode, bot.id, input.path),
+        // KOALA: agent-desktop
+        const path =
+          computer.state === "running" && computer.providerRef
+            ? input.path
+            : await resolveSavedComputerHomePath(deps.home, computer.homeKey, input.path, ctx);
+        const storedPath = callerWorkspacePath(
+          () => resolveBotWorkspacePath(computerMode, bot.id, path), // KOALA: agent-desktop
         );
         let entries: Awaited<ReturnType<SandboxProvider["listFiles"]>>;
         if (computer.state === "running" && computer.providerRef) {
@@ -554,8 +561,13 @@ export function computerRoutes(ctx: RouterContext) {
         if (!bot.computer) throw new IsolationError();
         const computerMode = parseComputerMode(bot.computer.scope);
         const ctx = computerContext(context.actor, bot.id, "read");
-        const storedPath = callerWorkspacePath(() =>
-          resolveBotWorkspacePath(computerMode, bot.id, input.path),
+        // KOALA: agent-desktop
+        const path =
+          bot.computer.state === "running" && bot.computer.providerRef
+            ? input.path
+            : await resolveSavedComputerHomePath(deps.home, bot.computer.homeKey, input.path, ctx);
+        const storedPath = callerWorkspacePath(
+          () => resolveBotWorkspacePath(computerMode, bot.id, path), // KOALA: agent-desktop
         );
         let content: string;
         if (bot.computer.state === "running" && bot.computer.providerRef) {
@@ -657,14 +669,14 @@ export function computerRoutes(ctx: RouterContext) {
           });
         }
         await keepComputerAwake(deps, computer.id);
-        const storedPath = callerWorkspacePath(() =>
-          resolveBotUploadPath(parseComputerMode(computer.scope), bot.id, input.path),
+        // KOALA: agent-desktop
+        const ref = await wakeableComputerRef(deps.prisma, computer);
+        const ctx = computerContext(context.actor, bot.id, "upload");
+        const path = await resolveComputerHomePath(deps.sandbox, ref, input.path, ctx);
+        const storedPath = callerWorkspacePath(
+          () => resolveBotUploadPath(parseComputerMode(computer.scope), bot.id, path), // KOALA: agent-desktop
         );
-        await deps.sandbox.writeFile(
-          await wakeableComputerRef(deps.prisma, computer),
-          { path: storedPath, content },
-          computerContext(context.actor, bot.id, "upload"),
-        );
+        await deps.sandbox.writeFile(ref, { path: storedPath, content }, ctx); // KOALA: agent-desktop
         return { ok: true as const };
       }),
       commands: authed.computer.commands.handler(async ({ context, input }) => {

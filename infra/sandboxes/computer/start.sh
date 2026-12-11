@@ -76,8 +76,9 @@ fi
 # chosen file never reaches the page — uploads silently do nothing. The
 # daemons install as flat files in /usr/libexec on Debian trixie.
 if [ -x /usr/libexec/xdg-desktop-portal ] && [ -x /usr/libexec/xdg-desktop-portal-gtk ]; then
-  /usr/libexec/xdg-desktop-portal >/tmp/rakazo/portal.log 2>&1 &
-  /usr/libexec/xdg-desktop-portal-gtk >/tmp/rakazo/portal-gtk.log 2>&1 &
+  # KOALA: agent-desktop
+  /opt/koala-desktop/start-portal /usr/libexec/xdg-desktop-portal >/tmp/rakazo/portal.log 2>&1 &
+  /opt/koala-desktop/launch-app /usr/libexec/xdg-desktop-portal-gtk >/tmp/rakazo/portal-gtk.log 2>&1 &
 fi
 
 # KOALA: agent-desktop

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import type { ComputerAction, ComputerObservation, ComputerRef } from "@rakazo/adapter-kit";
 import type { ComputerMode } from "@rakazo/contracts";
+import { managedHomePrefix } from "@rakazo/core/node/desktop-runtime"; // KOALA: agent-desktop
 
 export function toComputerRef(computer: {
   homeKey: string;
@@ -132,6 +133,11 @@ export function resolveBotWorkspacePath(
 ): string {
   const requestedPath = expandHomePrefix(rawPath);
   if (scope !== "team") return requestedPath;
+  // KOALA: agent-desktop
+  if (requestedPath === rawPath && managedHomePrefix(rawPath)) {
+    normalizeWorkspacePath(rawPath);
+    return rawPath;
+  }
   const explicitRootPath = stripVirtualWorkspaceRoot(requestedPath);
   const normalized = normalizeWorkspacePath(explicitRootPath ?? requestedPath);
   if (explicitRootPath !== null || isTeamRootPath(normalized)) return normalized;

@@ -33,6 +33,9 @@ for launcher in "$desktop"/xfce/xfce4/panel/launcher-*; do
 done
 mkdir -p "$HOME/Desktop"
 export KOALA_DESKTOP_APP_BUS="${DBUS_SESSION_BUS_ADDRESS:-}"
+export KOALA_DESKTOP_APP_LANG="${LANG:-C.UTF-8}"
 export KOALA_DESKTOP_APP_LANGUAGE="${LANGUAGE:-}"
 export KOALA_DESKTOP_APP_MESSAGES="${LC_MESSAGES:-}"
-LC_MESSAGES=it_IT.UTF-8 LANGUAGE=it dbus-run-session -- "$0" --xfce-session "$config"
+export KOALA_DESKTOP_APP_LC_ALL="${LC_ALL:-}"
+. "$desktop/desktop-locale.sh"
+dbus-run-session -- "$0" --xfce-session "$config"

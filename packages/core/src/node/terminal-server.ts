@@ -26,9 +26,11 @@ def identity(env):
         return env, []
     uid, gid, home = os.getuid(), os.getgid(), env.get("HOME", "/")
     with open("/etc/passwd") as source:
-        passwd = source.read()
+        # KOALA: agent-desktop
+        passwd = "".join(line for line in source if not line.startswith(name + ":"))
     with open("/etc/group") as source:
-        group = source.read()
+        # KOALA: agent-desktop
+        group = "".join(line for line in source if not line.startswith(name + ":"))
     # KOALA: agent-desktop
     passwd += "%s:x:%d:%d:%s:%s:/bin/bash\\n" % (name, uid, gid, display, home)
     if not any(line.split(":")[2:3] == [str(gid)] for line in group.splitlines()):

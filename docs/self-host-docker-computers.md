@@ -20,10 +20,19 @@ letter. For example, `--build-arg KOALA_AGENT_USER=provanome` gives “Provanome
 
 Recreate existing computers with the new image and keep their original home
 volume or bind mount. Keep mounting it at `/home/rakazo`. The image maps that
-address to the configured home with UID and GID 1000. The boot updates absolute
-home paths in XDG directories and GTK bookmarks from the preceding image's name.
+address to the configured home with UID and GID 1000. At boot, the image restores
+links for all home names recorded on that volume. Existing scripts and Git
+worktrees can continue to use their original absolute paths.
+
+The image saves XDG directories relative to `$HOME` and uses `/home/rakazo` for
+GTK bookmarks into the home. Those paths also work after rolling back to the
+image with the original account. Absolute paths written by projects while using
+a newer account still require an image that provides the corresponding alias.
 The browser launcher updates the previous managed profile label in place before
 launch. These updates keep profiles, cookies and workspace files on the same volume.
+
+XFCE and desktop apps use Italian. Agent commands and the interactive shell use
+`C.UTF-8`. The browser continues to use its separately configured language.
 <!-- KOALA: agent-desktop -->
 
 ## Resource ceilings

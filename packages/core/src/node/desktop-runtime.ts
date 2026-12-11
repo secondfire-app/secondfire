@@ -1260,3 +1260,5 @@ export function desktopUrl(screenUrl: string, token: string) {
   url.searchParams.set("path", `websockify?${socketQuery}`);
   return url.toString();
 }
+// KOALA: agent-desktop
+export { managedHomePrefix, resolveManagedHomePath } from "./koala-workspace-home.js";

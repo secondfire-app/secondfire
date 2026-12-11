@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+
+. /opt/koala-desktop/desktop-locale.sh
+dbus-update-activation-environment LANG LANGUAGE LC_ALL LC_MESSAGES || true
+exec "$@"

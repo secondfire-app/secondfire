@@ -23,6 +23,7 @@ import {
   workspacePath,
   workspaceRelativePath,
 } from "../screens/computer-support.js";
+import { resolveComputerHomePath } from "../screens/koala-workspace-home.js"; // KOALA: agent-desktop
 import { sandboxCommandArgv } from "./sandbox-command-environment.js";
 import { abortedCommandEvents } from "./sandbox-command-events.js";
 import { FIND_ENTRY_FORMAT, parseFindEntries } from "./workspace-shell.js";
@@ -271,7 +272,10 @@ export class ExecComputer {
       return;
     }
     const timeoutMs = boundedSandboxCommandTimeoutMs(request.timeoutMs);
-    const command = commandRequestArgv(request, timeoutMs);
+    // KOALA: agent-desktop
+    const cwd =
+      request.cwd && (await resolveComputerHomePath(this, computer, request.cwd, context));
+    const command = commandRequestArgv({ ...request, cwd }, timeoutMs);
     const decoders = {
       stdout: new TextDecoder(),
       stderr: new TextDecoder(),
@@ -302,7 +306,10 @@ export class ExecComputer {
     directory: string,
     context: AdapterContext,
   ): Promise<ComputerFileEntry[]> {
-    const relative = workspaceRelativePath(WORKSPACE, directory);
+    const relative = workspaceRelativePath(
+      WORKSPACE,
+      await resolveComputerHomePath(this, computer, directory, context),
+    ); // KOALA: agent-desktop
     const target = workspacePath(WORKSPACE, relative);
     const result = await this.run(
       computer,
@@ -329,7 +336,10 @@ export class ExecComputer {
     context: AdapterContext,
     options?: { maxBytes?: number },
   ): Promise<Uint8Array> {
-    const target = workspacePath(WORKSPACE, filePath);
+    const target = workspacePath(
+      WORKSPACE,
+      await resolveComputerHomePath(this, computer, filePath, context),
+    ); // KOALA: agent-desktop
     const maxBytes = options?.maxBytes ?? MAX_FILE_BYTES;
     if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) throw new Error("invalid file size limit");
     const size = await this.run(computer, ["stat", "-c", "%s", "--", target], context);
@@ -359,7 +369,10 @@ export class ExecComputer {
     file: PortableFile,
     context: AdapterContext,
   ): Promise<void> {
-    const target = workspacePath(WORKSPACE, file.path);
+    const target = workspacePath(
+      WORKSPACE,
+      await resolveComputerHomePath(this, computer, file.path, context),
+    ); // KOALA: agent-desktop
     const command = [
       "bash",
       "-c",

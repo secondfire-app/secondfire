@@ -94,6 +94,20 @@ class MatchingWindowTest(unittest.TestCase):
         # No profile request keeps the first class match, including when profiles are unreadable.
         self.assertEqual(helper.matching_window(listing, "chromium"), "0x01800003")
 
+    # KOALA: agent-desktop
+    def test_browser_profile_matches_across_a_former_home_alias(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "provanome"
+            profile = home / "profile"
+            profile.mkdir(parents=True)
+            alias = home.with_name("agente")
+            alias.symlink_to(home, target_is_directory=True)
+            with patch.object(helper, "window_profile", return_value=str(profile)):
+                self.assertEqual(
+                    helper.matching_window(LISTING, "chromium", str(alias / profile.name)),
+                    "0x01800003",
+                )
+
 
 class MainTest(unittest.TestCase):
     def run_wrapper(self, argv, listing=LISTING, launch_code=None):

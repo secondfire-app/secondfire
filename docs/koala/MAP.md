@@ -39,15 +39,19 @@ The Debian 13 agent computer starts XFCE on the first display and on additional 
 
 **Activation.** Rebuild the managed computer image from `infra/sandboxes/computer`. Set the build argument `KOALA_AGENT_USER` to change the login name. The image derives the home path and capitalizes the first letter for the display name. Each display gets an Italian-language XFCE session with its own xfconf settings. Applications use the normal user configuration, and the panel and Applications menu open the assigned browser. See [server setup](../self-host-docker-computers.md#agent-computer-name).
 
-**Migrations.** Reuse the same home volume when recreating the computer. The image keeps UID and GID 1000 and points the stable mount address at the configured home. Boot updates the former home path in XDG directories and GTK bookmarks. Before opening a stopped browser, the launcher updates the former managed profile label in place. The home and each profile remember the previous name across subsequent renames.
+**Migrations.** Reuse the same home volume when recreating the computer. The image keeps UID and GID 1000 and points the stable mount address at the configured home. Boot restores links for every recorded home name, converts XDG paths to `$HOME`, and anchors GTK bookmarks at `/home/rakazo` for rollback. Before opening a stopped browser, the launcher updates the former managed profile label in place.
 
-**Tests.** Run the supervisor computer spec and image tests. Build and run the Chromium image. Check 1280 × 800 captures and input through the desktop control endpoint and noVNC on the first and an additional display. Exercise the interactive VNC grant and release.
+**Tests.** Run the supervisor computer spec, image and focus-or-launch tests. The last runs the Python identity suite, including a virtual environment and a Git worktree created before each rename. Run the core home alias, Docker sandbox and attachment tests. Build and run the Chromium image and check Italian menus, file manager and settings. Check 1280 × 800 captures and input through the desktop control endpoint and noVNC on the first and an additional display. Exercise the interactive VNC grant and release.
 
-**Decision.** Share startup and appearance across displays. Keep X11, Xvfb, x11vnc and noVNC. Start XFCE without compositing, animations, a screen locker or a notification daemon.
+**Decision.** Share startup and appearance across displays. Keep X11, Xvfb, x11vnc and noVNC. Start XFCE without compositing, animations, a screen locker or a notification daemon. Use Italian for graphical apps and `C.UTF-8` for shells. Preserve the browser's own language preference. Resolve alternative workspace paths against the running computer's mount, or against the saved identity state when browsing a stopped computer.
 
 ### Koala files
 
 - `infra/sandboxes/computer/koala-desktop/`
+- `infra/sandboxes/supervisor/src/koala-workspace-home.ts`
+- `packages/adapters/src/computers/screens/koala-workspace-home.ts`
+- `packages/core/src/node/koala-workspace-home.ts`
+- `packages/core/src/node/koala-workspace-home.test.ts`
 
 ### Upstream hooks
 
@@ -55,14 +59,21 @@ The Debian 13 agent computer starts XFCE on the first display and on additional 
 - `docs/self-host-docker-computers.md` — Documents the build argument and how to reuse existing homes.
 - `infra/sandboxes/computer/embed.html` and `infra/sandboxes/computer/fluxbox.menu` — Give the viewer and fallback desktop neutral titles.
 - `infra/sandboxes/computer/rakazo-browser`, `infra/sandboxes/computer/rakazo-focus-or-launch` and `infra/sandboxes/computer/user-env.sh` — Use the desktop identity for browser profiles and numeric user lookup while accepting the existing workspace path.
-- `infra/sandboxes/computer/test_focus_or_launch.py` — Checks the configured identity in the NSS fallback.
+- `infra/sandboxes/computer/test_focus_or_launch.py` — Checks the configured identity in the NSS fallback and matches browser profiles through aliases.
 - `infra/sandboxes/computer/rakazo-browser.desktop` — Opens the assigned browser from the Applications menu and desktop launchers.
 - `infra/sandboxes/computer/start.sh` — Starts the desktop on the first display.
 - `infra/sandboxes/supervisor/src/computer-spec.ts` — Includes the desktop assets in local image builds and sets a neutral guest hostname.
 - `infra/sandboxes/supervisor/src/computer-image.test.ts` — Copies the desktop context directory when testing a missing file.
 - `infra/sandboxes/supervisor/src/computer-spec.test.ts` — Checks the desktop entry forwards URLs to the managed browser launcher.
+- `infra/sandboxes/supervisor/src/focus-or-launch.test.ts` — Runs the image's Python identity tests in CI.
+- `infra/sandboxes/supervisor/src/routes.ts` — Resolves workspace aliases before file, shell, terminal and open actions.
 - `packages/core/src/node/desktop-runtime.ts` and `packages/core/src/node/terminal-server.ts` — Start the desktop on additional displays and pass the desktop identity to interactive shells.
+- `packages/adapters/src/computers/sandbox/exec-computer.ts`, `packages/adapters/src/computers/screens/computer-support.ts` and `packages/adapters/src/computers/screens/linux-desktop.ts` — Resolve alias paths for image-backed file and shell operations and desktop actions.
+- `packages/adapters/src/providers/computer/docker/docker-sandbox.ts` and `packages/adapters/src/providers/computer/railway/railway-sandbox.ts` — Preserve or translate alias paths at the provider boundary.
 - `packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.ts` — Uses a neutral guest hostname in the shell.
+- `packages/adapters/src/index.ts` and `apps/api/src/routes/computer.ts` — Resolve saved identities and validate upload paths against the same workspace rules.
+- `packages/adapters/src/browser/browser-tools.ts`, `packages/adapters/src/routines/routine-watch.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` — Resolve aliases before enforcing upload and watch path scope.
+- `packages/adapters/src/runs/tools/run-tools-files.ts`, `packages/adapters/src/runs/tools/run-tools-files.test.ts` and `packages/adapters/src/runs/tools/run-tools-messaging.ts` — Resolve alias paths before identifying workspace files to attach or share.
 
 ## `map` — Map and check
 
