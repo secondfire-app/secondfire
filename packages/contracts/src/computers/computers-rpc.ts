@@ -95,7 +95,7 @@ export const computersRpc = {
       .input(
         z.object({
           botId: Id,
-          kind: z.enum(["key", "pointer", "clipboard", "scroll"]),
+          kind: z.enum(["key", "pointer", "clipboard", "scroll", "batch"]), // KOALA: teach-fast-input
           payload: z.record(z.string(), z.unknown()),
         }),
       )

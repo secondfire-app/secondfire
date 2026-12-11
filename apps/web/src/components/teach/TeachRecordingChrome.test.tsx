@@ -12,7 +12,9 @@ const computerInput = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/query/rpc", () => ({
   rpc: { computer: { input: computerInput } },
 }));
+const toastError = vi.hoisted(() => vi.fn()); // KOALA: teach-fast-input
 vi.mock("@rakazo/ui-web", () => ({
+  toast: { error: toastError }, // KOALA: teach-fast-input
   Button: ({
     variant: _variant,
     size: _size,
@@ -148,11 +150,18 @@ it("clears protected input after the sandbox accepts it", async () => {
       await Promise.resolve();
       await computerInput.mock.results[0]?.value;
     });
-    expect(computerInput).toHaveBeenCalledWith({
-      botId: "bot-ok",
-      kind: "clipboard",
-      payload: { text: "pw-fixture", sensitive: true, skillId: "skill-ok" },
-    });
+    expect(computerInput).toHaveBeenCalledWith(
+      {
+        botId: "bot-ok",
+        // KOALA: teach-fast-input
+        kind: "batch",
+        payload: expect.objectContaining({
+          skillId: "skill-ok",
+          gestures: [{ kind: "clipboard", text: "pw-fixture", sensitive: true }],
+        }),
+      },
+      { signal: expect.any(AbortSignal) },
+    ); // KOALA: teach-fast-input
     expect(field(view.container).value).toBe("");
   } finally {
     await view.cleanup();
@@ -169,6 +178,10 @@ it("keeps protected input when the sandbox request fails", async () => {
       await Promise.resolve();
       await computerInput.mock.results[0]?.value.catch(() => undefined);
     });
+    expect(toastError).toHaveBeenCalledWith(
+      expect.stringContaining("could not be confirmed"),
+      expect.any(Object),
+    ); // KOALA: teach-fast-input
     expect(field(view.container).value).toBe("pw-fixture");
     expect(submit(view.container).disabled).toBe(false);
   } finally {
@@ -203,11 +216,18 @@ it("drops a queued protected submit when recording ends or the skill changes", a
       await computerInput.mock.results[0]?.value;
     });
     expect(computerInput).toHaveBeenCalledTimes(1);
-    expect(computerInput).toHaveBeenCalledWith({
-      botId,
-      kind: "clipboard",
-      payload: { text: "next-fixture", sensitive: true, skillId: "skill-b" },
-    });
+    expect(computerInput).toHaveBeenCalledWith(
+      {
+        botId,
+        // KOALA: teach-fast-input
+        kind: "batch",
+        payload: expect.objectContaining({
+          skillId: "skill-b",
+          gestures: [{ kind: "clipboard", text: "next-fixture", sensitive: true }],
+        }),
+      },
+      { signal: expect.any(AbortSignal) },
+    ); // KOALA: teach-fast-input
   } finally {
     gate.resolve();
     await blocked.catch(() => undefined);

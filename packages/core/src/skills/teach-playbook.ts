@@ -15,6 +15,7 @@ export type TeachRecordingEvent = {
   button?: string;
   type?: string;
   key?: string;
+  modifiers?: string[]; // KOALA: teach-fast-input
   text?: string;
   summary?: string;
   sensitive?: boolean;
@@ -136,13 +137,14 @@ export function buildPlaybookFromRecording(
       const key = event.key;
       if (!key) continue;
       flushDrag();
-      if (isTypedCharacter(key)) {
+      if (isTypedCharacter(key) && !event.modifiers?.length) {
+        // KOALA: teach-fast-input
         flushSensitiveTyped();
         typed += key;
         continue;
       }
       flushPendingInput();
-      steps.push(`Press key: ${key}.`);
+      steps.push(`Press key: ${[...(event.modifiers ?? []), key].join("+")}.`); // KOALA: teach-fast-input
       continue;
     }
     flushPendingInput();

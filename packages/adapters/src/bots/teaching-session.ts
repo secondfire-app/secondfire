@@ -27,6 +27,7 @@ import { wakeableComputerRef } from "../computers/computer-wake.js";
 import { botForMember } from "../computers/member-computers.js";
 import { releaseComputerControlLease } from "../computers/screens/computer-control.js";
 import { toComputerRef } from "../computers/screens/computer-support.js";
+import { teachingWindowTitle } from "./koala-teaching-window.js"; // KOALA: teach-fast-input
 
 export type TaughtSkillRow = {
   id: string;
@@ -188,20 +189,13 @@ export async function observeStopSnapshot(
 ): Promise<TeachSnapshot | undefined> {
   if (!bot.computer?.providerRef) return undefined;
   try {
-    const observation = await deps.sandbox.observe(
+    // KOALA: teach-fast-input
+    const title = await teachingWindowTitle(
+      deps.sandbox,
       toComputerRef(bot.computer as never),
       computerContext(actor, bot.id, "skills.snapshot"),
     );
-    const summary =
-      typeof observation === "object" &&
-      observation &&
-      "activeWindow" in observation &&
-      observation.activeWindow &&
-      typeof observation.activeWindow === "object" &&
-      "title" in observation.activeWindow
-        ? String((observation.activeWindow as { title?: string }).title ?? "screen captured")
-        : "screen captured";
-    return { at: new Date().toISOString(), summary };
+    return title ? { at: new Date().toISOString(), summary: title } : undefined; // KOALA: teach-fast-input
   } catch {
     return undefined;
   }
@@ -212,9 +206,10 @@ async function finalizeTeachingRecording(
   actor: Actor,
   skillId: string,
   reason: "stopped" | "expired",
-  stopSnapshot?: TeachSnapshot,
+  stopSnapshot?: TeachSnapshot | (() => Promise<TeachSnapshot | undefined>), // KOALA: teach-fast-input
 ): Promise<{ skill: TaughtSkillRow | null; stopped: { threadId: string; seq: number } | null }> {
-  return deps.prisma.$transaction(async (tx) => {
+  const finalize = async (tx: Prisma.TransactionClient) => {
+    // KOALA: teach-fast-input
     await tx.$executeRaw`SELECT id FROM taught_skills WHERE id = ${skillId} FOR UPDATE`;
     const skill = await tx.taughtSkill.findUnique({ where: { id: skillId } });
     if (!skill) return { skill: null, stopped: null };
@@ -227,9 +222,10 @@ async function finalizeTeachingRecording(
     return draftTeachingRecordingInTransaction(tx, skill, {
       spaceId: actor.spaceId,
       reason,
-      stopSnapshot,
+      stopSnapshot: typeof stopSnapshot === "function" ? await stopSnapshot() : stopSnapshot, // KOALA: teach-fast-input
     });
-  });
+  }; // KOALA: teach-fast-input
+  return deps.prisma.$transaction(finalize, { timeout: 35_000 });
 }
 
 export async function appendRecordingEvent(
@@ -404,7 +400,7 @@ async function finishTeachingSession(
   actor: Actor,
   skillId: string,
   reason: "stopped" | "expired",
-  stopSnapshot?: TeachSnapshot,
+  stopSnapshot?: TeachSnapshot | (() => Promise<TeachSnapshot | undefined>), // KOALA: teach-fast-input
 ): Promise<TaughtSkillRow | null> {
   const { skill: finalized, stopped } = await finalizeTeachingRecording(
     deps,
@@ -434,7 +430,7 @@ export async function completeTeachingSession(
   actor: Actor,
   skillId: string,
   reason: "stopped" | "expired",
-  stopSnapshot?: TeachSnapshot,
+  stopSnapshot?: TeachSnapshot | (() => Promise<TeachSnapshot | undefined>), // KOALA: teach-fast-input
 ): Promise<TaughtSkillRow> {
   const finalized = await finishTeachingSession(deps, actor, skillId, reason, stopSnapshot);
   if (!finalized) throw new IsolationError();
@@ -460,7 +456,7 @@ export async function expireTaughtSkillTeaching(
   const bot = await botForMember(deps.prisma, skill.botId, actor.userId);
   if (!bot) return skill;
   const stopSnapshot = bot.computer?.providerRef
-    ? await observeStopSnapshot(deps, actor, bot)
+    ? () => observeStopSnapshot(deps, actor, bot) // KOALA: teach-fast-input
     : undefined;
   const finalized = await finishTeachingSession(deps, actor, skill.id, "expired", stopSnapshot);
   await deps.jobs.cancel(skillTeachingExpireJobKey(skill.id));

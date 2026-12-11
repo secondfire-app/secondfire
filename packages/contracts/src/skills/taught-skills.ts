@@ -22,6 +22,7 @@ export const TeachRecordingEventSchema = z.object({
   button: z.string().optional(),
   type: z.string().optional(),
   key: z.string().optional(),
+  modifiers: z.array(z.string()).optional(), // KOALA: teach-fast-input
   text: z.string().optional(),
   summary: z.string().optional(),
   sensitive: z.boolean().optional(),
