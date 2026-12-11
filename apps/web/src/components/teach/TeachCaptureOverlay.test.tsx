@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 
-import type { TaughtSkill } from "@rakazo/contracts";
+import type { TaughtSkill, TeachGesture, TeachInputBatch } from "@rakazo/contracts"; // KOALA: teach-fast-input
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { TeachCaptureOverlay } from "./TeachCaptureOverlay";
 
 const computerInput = vi.hoisted(() =>
-  vi.fn(async (_input: { payload: unknown }) => ({ ok: true })),
+  // KOALA: teach-fast-input
+  vi.fn(async (_input: { payload: TeachInputBatch }) => ({ ok: true })),
 );
 vi.mock("../../lib/query/rpc", () => ({ rpc: { computer: { input: computerInput } } }));
 
@@ -34,7 +35,15 @@ const skill = {
   updatedAt: "2026-01-01T00:00:00.000Z",
 } as unknown as TaughtSkill;
 
-const escapeInput = { botId: "bot-1", kind: "key", payload: { key: "Escape", skillId: skill.id } };
+// KOALA: teach-fast-input
+function recordedInput(gesture: TeachGesture) {
+  return {
+    botId: "bot-1",
+    kind: "batch",
+    payload: expect.objectContaining({ skillId: skill.id, gestures: [gesture] }),
+  };
+}
+const escapeInput = recordedInput({ kind: "key", key: "Escape" });
 
 afterEach(() => {
   computerInput.mockClear();
@@ -127,11 +136,10 @@ it("sends a wheel scroll with the screen point it was made at", async () => {
     );
   });
   await vi.waitFor(() => expect(computerInput).toHaveBeenCalled());
-  expect(computerInput).toHaveBeenCalledWith({
-    botId: "bot-1",
-    kind: "scroll",
-    payload: { direction: "down", amount: 2, x: 600, y: 420, skillId: skill.id },
-  });
+  // KOALA: teach-fast-input
+  expect(computerInput).toHaveBeenCalledWith(
+    recordedInput({ kind: "scroll", direction: "down", amount: 2, x: 600, y: 420 }),
+  );
   // A mostly sideways swipe scrolls right, at its own point.
   computerInput.mockClear();
   await act(async () => {
@@ -146,11 +154,10 @@ it("sends a wheel scroll with the screen point it was made at", async () => {
     );
   });
   await vi.waitFor(() => expect(computerInput).toHaveBeenCalled());
-  expect(computerInput).toHaveBeenCalledWith({
-    botId: "bot-1",
-    kind: "scroll",
-    payload: { direction: "right", amount: 1, x: 200, y: 100, skillId: skill.id },
-  });
+  // KOALA: teach-fast-input
+  expect(computerInput).toHaveBeenCalledWith(
+    recordedInput({ kind: "scroll", direction: "right", amount: 1, x: 200, y: 100 }),
+  );
   act(() => root.unmount());
   container.remove();
 });
@@ -178,7 +185,7 @@ function pointer(overlay: HTMLDivElement, type: string, init: PointerEventInit =
 }
 
 function pointerPayloads() {
-  return computerInput.mock.calls.map(([input]) => input.payload);
+  return computerInput.mock.calls.flatMap(([input]) => input.payload.gestures); // KOALA: teach-fast-input
 }
 
 it.each([
@@ -200,10 +207,11 @@ it("forwards a right drag and its release, even when the release is a cancel", a
     pointer(overlay, "pointercancel", { button: -1, clientX: 20 });
   });
   await vi.waitFor(() =>
+    // KOALA: teach-fast-input
     expect(pointerPayloads()).toEqual([
-      { type: "down", button: "right", x: 10, y: 0, skillId: skill.id },
-      { type: "move", button: "right", x: 20, y: 0, skillId: skill.id },
-      { type: "up", button: "right", x: 20, y: 0, skillId: skill.id },
+      { kind: "pointer", type: "down", button: "right", x: 10, y: 0 },
+      { kind: "pointer", type: "move", button: "right", x: 20, y: 0 },
+      { kind: "pointer", type: "up", button: "right", x: 20, y: 0 },
     ]),
   );
 });
@@ -216,10 +224,11 @@ it("releases a supported button while an unsupported button stays held", async (
     pointer(overlay, "pointerup", { button: 1, clientX: 40 });
   });
   await vi.waitFor(() =>
+    // KOALA: teach-fast-input
     expect(pointerPayloads()).toEqual([
-      { type: "down", button: "left", x: 10, y: 0, skillId: skill.id },
-      { type: "move", button: "left", x: 20, y: 0, skillId: skill.id },
-      { type: "up", button: "left", x: 30, y: 0, skillId: skill.id },
+      { kind: "pointer", type: "down", button: "left", x: 10, y: 0 },
+      { kind: "pointer", type: "move", button: "left", x: 20, y: 0 },
+      { kind: "pointer", type: "up", button: "left", x: 30, y: 0 },
     ]),
   );
 });

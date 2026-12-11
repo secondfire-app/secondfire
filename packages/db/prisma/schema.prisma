@@ -2206,6 +2206,7 @@ model TaughtSkill {
   goal      String
   status    String
   playbook  Json      @default("{}")
+  koalaInputSequences Json? // KOALA: teach-fast-input
   recording Json      @default("{\"events\":[],\"snapshots\":[]}")
   startedAt DateTime?
   expiresAt DateTime?

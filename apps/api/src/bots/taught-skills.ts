@@ -330,7 +330,7 @@ export async function stopTeachingSession(
   if (!bot) throw new IsolationError();
   const stopSnapshot =
     current.status === "recording" && bot.computer?.providerRef
-      ? await observeStopSnapshot(deps, actor, bot)
+      ? () => observeStopSnapshot(deps, actor, bot) // KOALA: teach-fast-input
       : undefined;
   const finalized = await completeTeachingSession(deps, actor, skillId, "stopped", stopSnapshot);
   await deps.jobs.cancel(skillTeachingExpireJobKey(current.id));

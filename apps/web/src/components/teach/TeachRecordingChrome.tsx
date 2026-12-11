@@ -6,7 +6,7 @@ import { CornerDownLeft } from "lucide-react";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
-import { enqueueTeachComputerInput } from "./teach-computer-input-chain";
+import { enqueueTeachGesture } from "./koala-teaching-input-queue"; // KOALA: teach-fast-input
 
 export function formatRemaining(expiresAt: string | null, now = Date.now()): string {
   if (!expiresAt) return "10:00";
@@ -119,14 +119,18 @@ function ProtectedTeachInput({ botId, skillId }: { botId: string; skillId: strin
     const queuedSkillId = skillId;
     pendingRef.current = true;
     setPending(true);
-    void enqueueTeachComputerInput(botId, async () => {
+    void (async () => {
+      // KOALA: teach-fast-input
       try {
         if (activeSkillIdRef.current !== queuedSkillId) return;
-        await rpc.computer.input({
+        // KOALA: teach-fast-input
+        await enqueueTeachGesture(
           botId,
-          kind: "clipboard",
-          payload: { text, sensitive: true, skillId: queuedSkillId },
-        });
+          queuedSkillId,
+          { kind: "clipboard", text, sensitive: true },
+          (payload) => rpc.computer.input({ botId, kind: "batch", payload }),
+          () => activeSkillIdRef.current === queuedSkillId,
+        );
         if (activeSkillIdRef.current !== queuedSkillId) return;
         setProtectedText((current) => (current === text ? "" : current));
       } catch {
@@ -135,7 +139,7 @@ function ProtectedTeachInput({ botId, skillId }: { botId: string; skillId: strin
         pendingRef.current = false;
         if (activeSkillIdRef.current === queuedSkillId) setPending(false);
       }
-    });
+    })(); // KOALA: teach-fast-input
     protectedInputRef.current?.blur();
   }
 

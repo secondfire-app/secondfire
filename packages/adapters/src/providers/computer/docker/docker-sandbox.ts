@@ -550,6 +550,8 @@ export class DockerSandboxProvider implements SandboxProvider {
       body: JSON.stringify({
         actions,
         observe: request.observe,
+        userControlLeaseId: request.userControlLeaseId, // KOALA: teach-fast-input
+        windowTitle: request.windowTitle, // KOALA: teach-fast-input
         settleMs: clampRounded(request.settleMs ?? 0, 0, 5_000),
       }),
       signal: context.signal,
@@ -561,6 +563,7 @@ export class DockerSandboxProvider implements SandboxProvider {
     }
     const body = await readSandboxJson<{
       completed: number;
+      windowTitle?: string | null; // KOALA: teach-fast-input
       observation?: {
         image: string;
         mimeType: "image/png" | "image/jpeg";
@@ -572,6 +575,7 @@ export class DockerSandboxProvider implements SandboxProvider {
     }>(res, context.signal);
     return {
       completed: body.completed,
+      ...(body.windowTitle === undefined ? {} : { windowTitle: body.windowTitle }), // KOALA: teach-fast-input
       ...(body.observation
         ? {
             observation: computerObservation(

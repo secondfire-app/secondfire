@@ -80,6 +80,7 @@ import {
 import { scrollPoint } from "../computers/computer-input.js";
 // KOALA: bot-computer-defaults
 import { koalaComputerDefaultRoutes } from "../computers/koala-computer-default-routes.js";
+import { recordTeachingInputBatch } from "../computers/koala-teaching-input.js"; // KOALA: teach-fast-input
 import type { RouterContext } from "./context.js";
 import { computerContext } from "./shared.js";
 
@@ -463,13 +464,30 @@ export function computerRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       input: authed.computer.input.handler(async ({ context, input }) => {
-        const bot = await computerBot(context.actor, input.botId);
+        // KOALA: teach-fast-input
+        const bot =
+          input.kind === "batch"
+            ? await getComputerBot(deps, context.actor, input.botId)
+            : await computerBot(context.actor, input.botId);
         const computer = bot.computer;
         if (!computer || !holdsComputerControl(computer, bot.id, context.actor)) {
           await expireStaleComputerControl(deps, computer);
           throw new ORPCError("FORBIDDEN");
         }
         if (!computer.providerRef) return { ok: true as const };
+        // KOALA: teach-fast-input
+        if (input.kind === "batch") {
+          if (!computer.controlLeaseId) throw new ORPCError("FORBIDDEN");
+          await recordTeachingInputBatch(
+            deps,
+            context.actor,
+            bot.id,
+            computer.id,
+            computer.controlLeaseId,
+            input.payload,
+          );
+          return { ok: true as const };
+        }
         const sensitive = input.payload.sensitive === true;
         const skillId =
           typeof input.payload.skillId === "string" && input.payload.skillId

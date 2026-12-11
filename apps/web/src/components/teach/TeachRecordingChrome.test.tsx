@@ -150,8 +150,12 @@ it("clears protected input after the sandbox accepts it", async () => {
     });
     expect(computerInput).toHaveBeenCalledWith({
       botId: "bot-ok",
-      kind: "clipboard",
-      payload: { text: "pw-fixture", sensitive: true, skillId: "skill-ok" },
+      // KOALA: teach-fast-input
+      kind: "batch",
+      payload: expect.objectContaining({
+        skillId: "skill-ok",
+        gestures: [{ kind: "clipboard", text: "pw-fixture", sensitive: true }],
+      }),
     });
     expect(field(view.container).value).toBe("");
   } finally {
@@ -205,8 +209,12 @@ it("drops a queued protected submit when recording ends or the skill changes", a
     expect(computerInput).toHaveBeenCalledTimes(1);
     expect(computerInput).toHaveBeenCalledWith({
       botId,
-      kind: "clipboard",
-      payload: { text: "next-fixture", sensitive: true, skillId: "skill-b" },
+      // KOALA: teach-fast-input
+      kind: "batch",
+      payload: expect.objectContaining({
+        skillId: "skill-b",
+        gestures: [{ kind: "clipboard", text: "next-fixture", sensitive: true }],
+      }),
     });
   } finally {
     gate.resolve();

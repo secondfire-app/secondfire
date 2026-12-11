@@ -358,8 +358,9 @@ static int xinput_argv_locked(XCapture *capture, int argc, const char *const *ar
     XTestFakeButtonEvent(capture->display, (unsigned int)atoi(argv[4]), False, CurrentTime);
     XFlush(capture->display); return 1;
   }
-  if (!strcmp(argv[3], "click") && argc == 6) {
-    const int count = atoi(argv[4]); const unsigned int button = (unsigned int)atoi(argv[5]);
+  // KOALA: teach-fast-input
+  if (!strcmp(argv[3], "click") && argc == 7 && !strcmp(argv[4], "--repeat")) {
+    const int count = atoi(argv[5]); const unsigned int button = (unsigned int)atoi(argv[6]);
     if (count < 1 || count > 20) return 0;
     for (int i = 0; i < count; i++) { XTestFakeButtonEvent(capture->display, button, True, CurrentTime); XTestFakeButtonEvent(capture->display, button, False, CurrentTime); }
     XFlush(capture->display); return 1;

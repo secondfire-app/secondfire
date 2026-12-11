@@ -69,6 +69,7 @@ import {
   isRakazoContainer,
   managedContainer,
 } from "./identity.js";
+import { runTeachingDesktopActions, teachingDesktopActionsSchema } from "./koala-teaching-input.js"; // KOALA: teach-fast-input
 import { withBotLifecycleLock, withSpaceComputerLock } from "./locks.js";
 import {
   computerNetworkName,
@@ -763,12 +764,16 @@ app.post("/computers/:id/actions", async (c) => {
   const headers = identityHeaders(c);
   const body = z
     .object({
+      ...teachingDesktopActionsSchema, // KOALA: teach-fast-input
       actions: z.array(computerActionSchema).max(24),
       observe: z.boolean().optional(),
       settleMs: z.number().min(0).max(5_000).optional(),
     })
     .parse(await c.req.json());
   try {
+    // KOALA: teach-fast-input
+    if (body.userControlLeaseId || body.windowTitle)
+      return c.json(await runTeachingDesktopActions(c.req.param("id"), headers, body));
     const { container, info, layout, browserProfile } = await managedScreen(
       c.req.param("id"),
       headers.botId,
