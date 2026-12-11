@@ -1,6 +1,7 @@
 import type { AdapterContext } from "@rakazo/adapter-kit";
 import {
   destroyBot,
+  eraseArkbrainAccount, // KOALA: memory
   forgetPageShareSecrets,
   removeDeletedBotsFromLegacyTeamHome,
 } from "@rakazo/adapters";
@@ -102,6 +103,7 @@ export async function deleteAccountContent(
       await handBack(claim);
       lease.signal.throwIfAborted();
     }
+    await eraseArkbrainAccount(deps, userId, lease.signal); // KOALA: memory
     stage = "teardown";
     const leaving = { OR: [{ userId }, { spaceId: { in: spaceIds } }] };
     // Then leave other people's Spaces, so what this account made there passes to their owners

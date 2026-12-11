@@ -242,6 +242,10 @@ export * from "./providers/integration/digitalocean/digitalocean-connector.js";
 export * from "./providers/integration/pipedream/pipedream-connector.js";
 export * from "./providers/key/aws-kms/aws-kms-key-provider.js";
 export * from "./providers/mail/bot/index.js";
+export {
+  deleteArkbrainSpace,
+  eraseArkbrainAccount,
+} from "./providers/memory/arkbrain/arkbrain-lifecycle.js"; // KOALA: memory
 export { organizationDocuments } from "./providers/memory/arkbrain/arkbrain-workspace-documents.js"; // KOALA: memory
 export {
   changeOrganizationMemory,

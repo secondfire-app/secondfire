@@ -13,7 +13,12 @@ export async function deleteDirectoryRecord(client: ArkbrainClient, path: string
   try {
     await client("DELETE", path, arkbrainDeleted);
   } catch (error) {
-    if (!(error instanceof ArkbrainRequestError) || error.status !== 404) throw error;
+    if (
+      !(error instanceof ArkbrainRequestError) ||
+      error.status !== 404 ||
+      (error.code !== "not_found" && error.code !== undefined)
+    )
+      throw error;
   }
 }
 

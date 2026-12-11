@@ -87,6 +87,7 @@ export * from "./spaces/organizations.js";
 export * from "./spaces/space-changes.js";
 export * from "./spaces/space-invites.js";
 export * from "./spaces/space-members.js";
+export { newSpaceMemoryContent } from "./spaces/space-memory-copy.js"; // KOALA: memory
 export * from "./spaces/space-pause.js";
 export * from "./spaces/space-policy.js";
 export * from "./spaces/space-settings.js";

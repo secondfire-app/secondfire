@@ -8,6 +8,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import type { MeetingCalendarService, MemoryProviderResolver } from "@rakazo/adapters";
 import {
+  deleteArkbrainSpace, // KOALA: memory
   destroyBot,
   forgetPageShareSecrets,
   removeAgentHome,
@@ -62,7 +63,7 @@ export type SpaceDeletionDeps = {
     "disconnectSpace" | "disconnectOwner" | "disconnectUser"
   >;
   /** Removes deleted page links' tokens from a remote secret store. */
-  secrets?: Pick<SecretStore, "delete">;
+  secrets?: Pick<SecretStore, "delete"> & Partial<Pick<SecretStore, "load">>; // KOALA: memory
 };
 
 /** Keep provider handles available until the disconnect has been confirmed. */
@@ -163,6 +164,7 @@ export async function deleteSpaceWithContent(
     // A pending calendar disconnect is safe to retry before structural teardown begins.
     await disconnectMeetingCalendarsForDeletion(deps, { spaceId });
     lease.signal.throwIfAborted();
+    if (await deleteArkbrainSpace(deps, spaceId, lease.signal)) releasable = false; // KOALA: memory
     for (const bot of await listClaimedSpaceBots(deps.prisma, claimedInput)) {
       try {
         await teardown(

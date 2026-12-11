@@ -133,7 +133,7 @@ export interface SemanticMemoryForgetRequest {
 }
 
 export type SemanticMemoryResponse<T = void> =
-  | { ok: true; value: T }
+  | { ok: true; value: T; notice?: string } // KOALA: memory
   | {
       ok: false;
       error: string;

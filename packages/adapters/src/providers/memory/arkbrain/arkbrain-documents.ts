@@ -62,6 +62,7 @@ const documentRefusal = (kind: ClientErrorKind, message: string, code?: string) 
 export function documentError(error: unknown): never {
   if (error instanceof ClientError || error instanceof MemoryRevisionConflictError) throw error;
   if (error instanceof ArkbrainRequestError) {
+    if (error.status === 413) throw memorySizeError();
     switch (error.code) {
       case "revision_conflict":
         throw new MemoryRevisionConflictError();

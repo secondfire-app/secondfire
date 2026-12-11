@@ -563,13 +563,15 @@ Internal members use base notes. An organization owner can connect Arkbrain for 
 
 **Activation.** Base notes open from agent settings. With `KOALA_PILOT=1`, the owner connects Arkbrain under Organization settings. The Memory page shows sheets, rules and proposals for internal members of a connected organization. A pending directory update blocks memory access for the affected member. A temporary outage leaves a notice in the turn and disables note writes.
 
-**Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory`, `20270130170000_koala_erasure_receipt_space_name`, `20270130190000_koala_organization_memory`, `20270130200000_koala_memory_sync_state` and `20270130210000_koala_arkbrain_documents`.
+**Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory`, `20270130170000_koala_erasure_receipt_space_name`, `20270130190000_koala_organization_memory`, `20270130200000_koala_memory_sync_state`, `20270130210000_koala_arkbrain_documents` and `20270130220000_koala_arkbrain_lifecycle`.
 
 **Tests.** `pnpm exec vitest run packages/adapters/src/providers/memory/arkbrain packages/adapters/src/memory/memory-context.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts`. See [Local trial database](LOCAL-DATABASE.md) for the application login. Set `KOALA_TEST_ARKBRAIN_URL` and `KOALA_TEST_ARKBRAIN_KEY_FILE` for the Studio Acero integration.
 
-**Decision.** Wiki `decisioni.md`, 9 December 2026, “Koala Team memory: base like upstream, Arkbrain as external memory”. The organization directory uses Arkbrain 1a and the document store uses 1b. Current notes use level 1 with a level 1 ceiling. Private recommendations are proposed to the group using the private-room agent, and approval publishes them as separate bot notes. Sheets and rules are editable by the author or group manager. New bots stage an initial document for the directory worker to seed with the author's credential. The organization stores human credentials when Arkbrain issues them. Existing links without a human key ask for reissuance and refuse human document calls. Arkbrain validation errors and transfers in progress use stable codes and localized copy.
+**Decision.** Wiki `decisioni.md`, 9 December 2026, “Koala Team memory: base like upstream, Arkbrain as external memory”. The organization directory uses Arkbrain 1a and the document store uses 1b. Current notes use level 1 with a level 1 ceiling. Private recommendations are proposed to the group using the private-room agent, and approval publishes them as separate bot notes. Sheets and rules are editable by the author or group manager. New bots stage an initial document for the directory worker to seed with the author's credential. The organization stores human credentials when Arkbrain issues them. Existing links without a saved human key claim one reissue under the organization lease. Access stays closed if the reissue cannot be confirmed and stored. Arkbrain validation errors and transfers in progress use stable codes and localized copy.
 
 Only turns with explicitly local organization OpenAI-compatible connections for the main and all fallback models can use the local key. A level 3 response marks its thread Reserved before content is returned. The marker covers later turns, compaction and tool calls. Other agent keys are capped at level 2, or level 0 when a Space has model-level blocks. Pause and deactivation retain keys and memberships. Pausing also clears the agents' grants. Membership removal revokes the associated agents. Reconciliation respects HTTP 429 Retry-After.
+
+Arkbrain 1c adds initial space notes through an idempotent import, conversation events, and organization and space cleanup. Clearing a chat or deleting a bot records a purge in the same transaction. The directory runs it using the space's agents and keeps a keyed fallback job. Arkbrain 1c hides unreadable events from the delete policy and archives private documents on its document DELETE route. Person erasure preserves shared content. Shared events carry the Arkbrain group and space IDs. Arkbrain 1c refuses a group space ID on a private-scope event. Private events carry the Koala space ID in metadata for selective cleanup.
 
 ### Koala files
 
@@ -607,7 +609,17 @@ Only turns with explicitly local organization OpenAI-compatible connections for 
 - `packages/db/src/bots/koala-memory-seed.ts`
 - `packages/koala-pilot/migrations/20270130210000_koala_arkbrain_documents/migration.sql`
 
+- `packages/db/src/threads/koala-memory-cleanup.ts`
+- `packages/koala-pilot/migrations/20270130220000_koala_arkbrain_lifecycle/migration.sql`
+
 ### Upstream hooks
+
+- `apps/api/src/account/account-deletion.ts` — Erases linked people before local account teardown.
+- `apps/api/src/spaces/space-deletion.ts` — Checks the Arkbrain group deletion outcome before removing local content.
+- `packages/adapters/src/memory/conversation-memory.ts` — Retains private-room turns with the member's room credential.
+- `packages/adapters/src/runs/lifecycle/run-complete.ts` — Schedules retention for private member threads when supported.
+- `packages/adapters/src/runs/tools/run-tools-memory.ts` — Supplies stable call identity and displays semantic event write outcomes.
+- `packages/db/src/threads/events.ts` — Stages the cleared chat generation in the write transaction.
 
 - `apps/mobile/app/(settings)/memory.tsx` — Displays a localized recovery action if a personal key needs reissuing.
 - `apps/api/src/cli/space-transfer/transfer-export.ts` — Refuses transfers with connected organization memory.

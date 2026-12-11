@@ -351,7 +351,9 @@ export async function loadTurnContext(
     currentTurnImages,
     memoryDocuments: memoryResult.documents,
     memoryArchiveAvailable: memoryResult.hasArchive,
-    memoryUnavailable: "unavailable" in memoryResult && memoryResult.unavailable === true, // KOALA: memory
+    memoryUnavailable:
+      ("unavailable" in memoryResult && memoryResult.unavailable === true) ||
+      (capabilities?.privateMemberScope === true && recalled?.ok === false), // KOALA: memory
     scratchpadContext,
     ticketContext,
     semanticMemoryEnabled,

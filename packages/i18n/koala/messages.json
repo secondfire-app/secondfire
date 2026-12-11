@@ -1020,6 +1020,38 @@
     "xeiujy": {
       "message": "Text",
       "translation": "Testo"
+    },
+    "8u2I7V": {
+      "message": "This space controls where Arkbrain can write. Change the write boundary before deleting it.",
+      "translation": "Questo spazio controlla dove Arkbrain può scrivere. Cambia il confine di scrittura prima di eliminarlo."
+    },
+    "DibfUX": {
+      "message": "Organization memory deletion could not be completed. Try again.",
+      "translation": "Impossibile completare la cancellazione della memoria dell’organizzazione. Riprova."
+    },
+    "Nd719C": {
+      "message": "Memory saved, but this agent cannot read it.",
+      "translation": "Ricordo salvato. Questo agente non può rileggerlo."
+    },
+    "jFdu0z": {
+      "message": "Memory saved with sensitive details hidden.",
+      "translation": "Ricordo salvato con i dettagli sensibili oscurati."
+    },
+    "DwJEeh": {
+      "message": "Arkbrain could not confirm whether the memory was saved.",
+      "translation": "Arkbrain non ha potuto confermare il salvataggio del ricordo."
+    },
+    "t4SOJ6": {
+      "message": "This memory was already deleted.",
+      "translation": "Questo ricordo era già stato cancellato."
+    },
+    "8M9VVt": {
+      "message": "This memory is too large to save.",
+      "translation": "Questo ricordo è troppo grande per essere salvato."
+    },
+    "5aobl_": {
+      "message": "The memory request already exists with different content.",
+      "translation": "Esiste già una richiesta di memoria con contenuto diverso."
     }
   },
   "ja": {

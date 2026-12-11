@@ -234,14 +234,31 @@ export async function retainRunConversation(
   if (!run?.sourceMessageId) return done;
   const thread = await deps.prisma.thread.findUnique({
     where: { id: run.threadId },
-    select: { botId: true, groupId: true, spaceId: true, historyCompactionGeneration: true },
+    select: {
+      botId: true,
+      groupId: true,
+      spaceId: true,
+      historyCompactionGeneration: true,
+      memberBotId: true,
+      memberUserId: true,
+    }, // KOALA: memory
   });
-  if (!thread || thread.spaceId !== run.spaceId || (thread.botId !== run.botId && !thread.groupId))
-    return done;
+  if (!thread || thread.spaceId !== run.spaceId) return done; // KOALA: memory
   const inGroup = Boolean(thread.groupId);
   const configured = await deps.memoryProviders.resolve(run.spaceId);
   const provider = configured?.provider;
   if (!configured || !provider?.retainConversation) return done;
+  // KOALA: memory
+  const privateMemberUserId =
+    thread.memberUserId === run.userId && provider.describe().capabilities.privateMemberScope
+      ? thread.memberUserId
+      : undefined;
+  if (
+    thread.botId !== run.botId &&
+    !thread.groupId &&
+    !(privateMemberUserId && thread.memberBotId === run.botId)
+  )
+    return done;
   const connectionIdentity = provider.connectionIdentity;
   if (!connectionIdentity?.trim()) {
     throw new Error("Conversation retention requires a stable connection identity.");
@@ -375,7 +392,7 @@ export async function retainRunConversation(
     ? turns.map((turn) => ({ ...turn, content: redactSecrets(turn.content, secrets) }))
     : turns;
   const generation = thread.historyCompactionGeneration;
-  const context = retainContext(run);
+  const context = { ...retainContext(run), privateMemberUserId }; // KOALA: memory
   const pending: PendingTurn = {
     generation,
     connectionIdentity,

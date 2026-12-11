@@ -66,6 +66,7 @@ import {
   notifyCommittedEvent,
   notifyRealtime,
 } from "./event-stream.js";
+import { stageClearedArkbrainMemory } from "./koala-memory-cleanup.js"; // KOALA: memory
 import { readMessageBlocks } from "./message-blocks.js";
 import type { RunLease } from "./messages.js";
 import {
@@ -350,6 +351,7 @@ export async function clearThread(
       data: { nextMessageSeq: { increment: 0 } },
       select: { nextMessageSeq: true, historyCompactionGeneration: true, userId: true },
     });
+    await stageClearedArkbrainMemory(tx, input, thread.historyCompactionGeneration); // KOALA: memory
     await clearThreadReads(tx, input.threadId);
     const activeRuns = await tx.run.findMany({
       where: {

@@ -18,6 +18,7 @@ type Access = {
   remote_space_id: string;
   person_scope: string;
   person_id: string;
+  channel_id: string | null;
   role: "manager" | "member" | "guest";
 };
 
@@ -40,7 +41,7 @@ export async function withArkbrainAccess<T>(
       const [access] = await db.$queryRaw<Access[]>`
         SELECT a.secret_id, m.access_revision AS revision,
           g.scope_id AS group_scope, g.remote_id AS group_id, g.remote_space_id,
-          p.scope_id AS person_scope, p.remote_id AS person_id, m.synced_role AS role
+          p.scope_id AS person_scope, p.remote_id AS person_id, m.synced_role AS role, channel.remote_id AS channel_id
         FROM koala_organization_memory_connections c
         JOIN spaces s ON s."organizationId" = c.organization_id AND s.id = ${context.spaceId}
         JOIN koala_organization_memory_links m ON m.organization_id = c.organization_id
@@ -52,10 +53,12 @@ export async function withArkbrainAccess<T>(
           AND g.space_id = m.space_id AND g.user_id = '' AND g.kind = 'group'
         JOIN koala_organization_memory_links p ON p.organization_id = m.organization_id
           AND p.space_id = '' AND p.user_id = m.user_id AND p.kind = 'person'
+        LEFT JOIN koala_organization_memory_links channel ON channel.organization_id = m.organization_id
+          AND channel.space_id = '' AND channel.user_id = '' AND channel.kind = 'chat-channel'
         WHERE c.organization_id = ${org} AND c.tenant_id = ${connection.tenant_id}::uuid
           AND c.status = 'active' AND c.base_url = ${connection.base_url} AND c.secret_id = ${connection.secret_id}
           AND NOT m.pending_sync AND m.synced_role = koala_memory_role(s.id, m.user_id)
-          AND (${kind} = 'person' OR a.secret_id IS NOT NULL) AND (${kind} = 'person' OR ${location} = 'local' OR NOT EXISTS (
+          AND (${kind} = 'person' OR (a.secret_id IS NOT NULL AND p.secret_id IS NOT NULL)) AND (${kind} = 'person' OR ${location} = 'local' OR NOT EXISTS (
             SELECT 1 FROM koala_model_level_blocks b WHERE b.space_id = s.id AND b.level = 'pubblico'
           ))
       `;

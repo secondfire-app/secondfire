@@ -63,7 +63,7 @@ export async function arkbrainClient(
       timeoutMs: 8_000,
       service: "Arkbrain",
       readJson: true,
-      readErrorCode: path.startsWith("/v1/documents"),
+      readErrorCode: true,
       fetch: (url, init) => fetchLocalService({ baseUrl, ...pin }, url, init),
     });
     if (!result.ok)

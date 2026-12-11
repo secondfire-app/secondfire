@@ -19,11 +19,7 @@ import {
 import { bestEffort } from "@rakazo/logging";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
 import { memoryWriteRefusal } from "../../memory/koala-memory-errors.js"; // KOALA: memory
-import {
-  memorySaveStatus,
-  organizationMemoryNoteCall,
-  proposeOrganizationMemory,
-} from "../../memory/koala-memory-tools.js"; // KOALA: memory
+import { memorySaveStatus, proposeOrganizationMemory } from "../../memory/koala-memory-tools.js"; // KOALA: memory
 import { stampMemoryEntry, userMemoryDate } from "../../memory/memory-expiry.js";
 import { reportRecallFailure } from "../../memory/memory-failures.js";
 import {
@@ -463,20 +459,21 @@ export const memoryTools: ToolHandlers = {
   async save_memory(ctx, call) {
     const { bot, context } = ctx;
     const { args } = call;
-    const note = await organizationMemoryNoteCall(ctx, call); // KOALA: memory
-    if (note) return memoryTools.remember!(ctx, note); // KOALA: memory
-    return call.finish(
-      await ctx.memory.semantic!.save(
-        {
-          // KOALA: data-levels
-          content: redactSecrets(String(args.content ?? ""), ctx.secrets),
-          scope: ctx.memory.scope!,
-          botId: bot.id,
-          source: { kind: "durable" },
-        },
-        context,
-      ),
+    const semantic = ctx.memory.semantic!;
+    const saved = await semantic.save(
+      // KOALA: memory
+      {
+        // KOALA: data-levels
+        content: redactSecrets(String(args.content ?? ""), ctx.secrets),
+        scope: ctx.memory.scope!,
+        botId: bot.id,
+        source: { kind: "durable" },
+      },
+      semantic.describe?.()?.capabilities.privateMemberScope
+        ? { ...context, operationId: call.effectKey }
+        : context, // KOALA: memory
     );
+    return call.finish(saved.ok && saved.notice ? { ...saved, value: saved.notice } : saved); // KOALA: memory
   },
   async forget_memory(ctx, call) {
     const { bot, context } = ctx;

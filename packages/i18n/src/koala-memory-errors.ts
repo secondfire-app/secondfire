@@ -13,6 +13,10 @@ export function koalaMemoryErrorText(error: unknown): string | undefined {
       return t`Memory is moving. Wait for the transfer to finish.`;
     case "MEMORY_SENSITIVITY_RAISED":
       return t`Memory was not saved because it contains more sensitive information.`;
+    case "MEMORY_GROUP_WRITE_BOUNDARY":
+      return t`This space controls where Arkbrain can write. Change the write boundary before deleting it.`;
+    case "MEMORY_DELETION_UNAVAILABLE":
+      return t`Organization memory deletion could not be completed. Try again.`;
     case "MEMORY_DOCUMENT_TOO_LARGE":
       return t`This memory document exceeds the 64 KB limit.`;
   }
