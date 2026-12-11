@@ -3,6 +3,8 @@ import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { McpSourcePreset } from "@rakazo/contracts";
 import type { ConnectionOwnerChoice } from "@rakazo/core";
+import { BUILD_A_PLUGIN_DOCS_URL } from "@rakazo/core";
+import { localizeKoalaIntegrationCopy } from "@rakazo/i18n/plugin-catalog"; // KOALA: translations
 import { Text, TextInput, View } from "react-native";
 import { native, useResolvedAppearance, useThemedStyles } from "../../lib/native/native";
 import type { ScreenHeaderMenuProps } from "../../lib/navigation/screen-header";
@@ -118,6 +120,18 @@ export function AddCustomForm({
             maxLength={2048}
             style={styles.input}
           />
+          <Text style={styles.explanation}>
+            {t`Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude, or Cursor) or SKILL.md files.`}
+          </Text>
+          {/* KOALA: brand */}
+          {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" ? (
+            <NativeActionButton
+              fill={false}
+              label={t`Plugin format`}
+              prominence="secondary"
+              onPress={() => void openExternalUrl(BUILD_A_PLUGIN_DOCS_URL)}
+            />
+          ) : null}
           <NativeActionButton
             disabled={!gitUrl.trim()}
             label={t`Preview`}
@@ -148,7 +162,10 @@ export function AddCustomForm({
                 </View>
               </View>
               {sourcePreset.description ? (
-                <Text style={styles.explanation}>{sourcePreset.description}</Text>
+                <Text style={styles.explanation}>
+                  {/* KOALA: translations */}
+                  {localizeKoalaIntegrationCopy(sourcePreset.description)}
+                </Text>
               ) : null}
             </>
           ) : (
@@ -170,22 +187,30 @@ export function AddCustomForm({
             />
           ) : null}
           {!sourcePreset?.url ? (
-            <TextInput
-              value={url}
-              onChangeText={setUrl}
-              autoCapitalize="none"
-              autoCorrect={false}
-              placeholder={
-                sourcePreset?.urlPlaceholder ??
-                (sourceKind === "mcp"
-                  ? t`https://example.com/mcp`
-                  : sourceKind === "graphql"
-                    ? t`https://example.com/graphql`
-                    : t`https://example.com/openapi.json`)
-              }
-              placeholderTextColor={native.tertiaryLabel}
-              style={styles.input}
-            />
+            <>
+              <TextInput
+                value={url}
+                onChangeText={setUrl}
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder={
+                  sourcePreset?.urlPlaceholder ??
+                  (sourceKind === "mcp"
+                    ? t`https://example.com/mcp`
+                    : sourceKind === "graphql"
+                      ? t`https://example.com/graphql`
+                      : t`https://example.com/openapi.json`)
+                }
+                placeholderTextColor={native.tertiaryLabel}
+                style={styles.input}
+              />
+              {sourcePreset?.connectHint ? (
+                <Text style={styles.secondary}>
+                  {/* KOALA: translations */}
+                  {localizeKoalaIntegrationCopy(sourcePreset.connectHint)}
+                </Text>
+              ) : null}
+            </>
           ) : null}
           {organizationName ? (
             <ConnectionOwnerPicker

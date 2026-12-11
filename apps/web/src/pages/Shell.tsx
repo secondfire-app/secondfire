@@ -738,6 +738,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
         openSettings={openSettings}
         openIntegrations={() => setOverlay({ kind: "integrations" })}
         openSkills={canCreateSkills ? () => setOverlay({ kind: "skills" }) : undefined} // KOALA: guests
+        openTemplates={() => setOverlay({ kind: "templates" })}
         openAgentImport={() => setOverlay({ kind: "import" })}
         openSpaceChat={openSpaceChat}
       />

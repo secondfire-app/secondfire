@@ -29,3 +29,5 @@ export function mcpServerStatusLabel(state: McpServerConnection): string {
       return i18n._({ id: "Not connected", message: "Not connected" });
   }
 }
+
+export { localizeKoalaIntegrationCopy } from "./koala-integration-copy.js"; // KOALA: translations

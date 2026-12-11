@@ -569,6 +569,7 @@ Whoever uses Koala sees their own brand and can save the theme and the agent app
 - `apps/koala-pilot/assets/`
 - `apps/koala-pilot/brand-mark.ts`
 - `apps/koala-pilot/theme.json`
+- `apps/web/src/components/integrations/koala-plugin-format-link.tsx`
 - `apps/mobile/components/bots/koala-avatar.tsx`
 - `apps/mobile/components/koala/appearance.tsx`
 - `apps/mobile/components/koala/preferences.tsx`
@@ -581,6 +582,8 @@ Whoever uses Koala sees their own brand and can save the theme and the agent app
 ### Upstream hooks
 
 - `apps/desktop/src/setup-renderer/setup.js` — Uses the app name from the preset in the setup sentences.
+- `apps/mobile/app/(settings)/skills.tsx` — Keeps the plugin format link on upstream builds.
+- `apps/mobile/components/integrations/add-custom-integration.tsx` — Keeps the plugin format link on upstream builds.
 - `apps/mobile/app/(settings)/general.tsx` — Uses the pilot Appearance panel instead of the general control on the phone.
 - `apps/mobile/app/_layout.tsx` — Mounts appearance preferences in the mobile layout.
 - `apps/mobile/app/sign-in.tsx` — Selects the Koala heading from the brand package.
@@ -589,6 +592,9 @@ Whoever uses Koala sees their own brand and can save the theme and the agent app
 - `apps/web/src/App.tsx` — Keeps the invite path through sign-in; also mounts appearance preferences.
 - `apps/web/src/main.tsx` — Applies the Koala name, favicon and renderer variant at web bootstrap.
 - `apps/web/src/pages/auth/Auth.tsx` — Shows Koala Team on the web and Electron sign-in form.
+- `apps/web/src/components/integrations/skills-dialog.tsx` — Uses the optional plugin format link.
+- `apps/web/src/pages/plugins/github-import.tsx` — Uses the optional plugin format link.
+- `packages/core/src/integrations/mcp-source-presets.ts` — Suggests GitHub MCP as the name for new personal access tokens.
 - `apps/web/src/pages/settings/AppearancePicker.tsx` — Connects the general theme picker to the Koala preferences.
 - `packages/ui-web/src/bot-avatar.tsx` — Renders the Koala avatar in the shared renderer, with agent state and reduced motion.
 - `packages/ui-web/src/logo-avatar.tsx` — Renders the Koala logo on surfaces that use the shared logo.
@@ -942,6 +948,7 @@ The Italian overlay calls the v0.26.0 Tasks feature “Compiti” and the agent'
 - `apps/web/src/lib/locale/trial-it-copy.test.ts`
 - `packages/db/src/spaces/space-memory-copy.ts`
 - `packages/i18n/koala/`
+- `packages/i18n/src/koala-integration-copy.ts`
 - `packages/i18n/src/koala-computer-defaults.ts`
 - `packages/koala-brand/src/auth-copy.ts`
 - `scripts/checks/koala-translation-overrides.test.mjs`
@@ -954,6 +961,13 @@ The Italian overlay calls the v0.26.0 Tasks feature “Compiti” and the agent'
 - `apps/mobile/app/pair.tsx` — Names Koala Team in the phone-pairing instructions.
 - `apps/mobile/metro.config.js` — Includes the Koala catalog in the translation cache version.
 - `apps/mobile/metro-transformer.js` — Compiles the merged catalog for Metro.
+- `apps/mobile/app/(settings)/integrations.tsx` — Localizes preset descriptions.
+- `apps/mobile/components/cards/AppConnectCard.tsx` — Localizes the connection hint.
+- `apps/mobile/components/integrations/add-custom-integration.tsx` — Localizes preset descriptions and connection hints.
+- `apps/web/src/pages/plugins/plugin-browse.tsx` — Localizes preset descriptions.
+- `apps/web/src/pages/plugins/source-form.tsx` — Localizes preset descriptions and connection hints.
+- `apps/web/src/pages/shell/chat/message-cards.tsx` — Localizes the connection hint.
+- `packages/i18n/src/plugin-catalog.ts` — Exposes the shared translations for preset text.
 - `apps/web/src/pages/shell/bots/bot-settings-sections.tsx` — Separates chat visibility from the computer choice in the description.
 - `apps/web/vite.config.ts` — Compiles and watches the merged catalogs for web and the Electron renderer.
 - `packages/testkit/src/lingui-core-macro.ts` — Supports the Lingui context in the test macro so Archive is distinct from the other entries.

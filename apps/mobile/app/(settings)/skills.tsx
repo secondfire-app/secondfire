@@ -2,6 +2,7 @@ import { ph, plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { CapabilityInstall, SkillDirectoryEntry } from "@rakazo/contracts";
 import {
+  BUILD_A_PLUGIN_DOCS_URL,
   browseSkillPacks,
   filterSkillDirectoryResults,
   pluginSite,
@@ -31,6 +32,7 @@ import {
 } from "../../lib/integrations/plugin-marketplace";
 import { native, useThemedStyles } from "../../lib/native/native";
 import { useScreenHeader } from "../../lib/navigation/screen-header";
+import { openExternalUrl } from "../../lib/platform/open-url";
 import { rpcQuery } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
 
@@ -109,6 +111,18 @@ export default function SkillsScreen() {
             maxLength={2048}
             style={styles.input}
           />
+          <Text style={styles.secondary}>
+            {t`Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude, or Cursor) or SKILL.md files.`}
+          </Text>
+          {/* KOALA: brand */}
+          {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" ? (
+            <NativeActionButton
+              fill={false}
+              label={t`Plugin format`}
+              prominence="secondary"
+              onPress={() => void openExternalUrl(BUILD_A_PLUGIN_DOCS_URL)}
+            />
+          ) : null}
           <NativeActionButton
             disabled={!gitUrl.trim()}
             label={t`Preview`}

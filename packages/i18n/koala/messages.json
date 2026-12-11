@@ -1304,6 +1304,50 @@
     "4PbfG0": {
       "message": "Some recording input could not be confirmed. Check the computer before trying again.",
       "translation": "Alcuni comandi della registrazione non sono stati confermati. Controlla il computer prima di riprovare."
+    },
+    "ooU9Ri": {
+      "message": "CRM list: {0}",
+      "translation": "Lista CRM: {0}"
+    },
+    "1QLbNm": {
+      "message": "Everyone in {organizationName} Organization",
+      "translation": "Tutti i membri dell’organizzazione {organizationName}"
+    },
+    "Slm3sB": {
+      "message": "Plugin format",
+      "translation": "Formato del plugin"
+    },
+    "bVh3TE": {
+      "message": "Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude, or Cursor) or SKILL.md files.",
+      "translation": "Repository GitHub pubblico o sottocartella con un file plugin.json (Agent Plugins, Claude o Cursor) o file SKILL.md."
+    },
+    "avNzkR": {
+      "message": "Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude, or Cursor) or SKILL.md files. <0>Plugin format</0>",
+      "translation": "Repository GitHub pubblico o sottocartella con un file plugin.json (Agent Plugins, Claude o Cursor) o file SKILL.md. <0>Formato del plugin</0>"
+    },
+    "dUrEGF": {
+      "message": "Show tool activity and thinking",
+      "translation": "Mostra attività degli strumenti e ragionamento"
+    },
+    "f8HOUp": {
+      "message": "Thought",
+      "translation": "Ragionamento"
+    },
+    "Manage repositories, issues, and pull requests": {
+      "message": "Manage repositories, issues, and pull requests",
+      "translation": "Gestisci repository, issue e pull request"
+    },
+    "Query SERP, keyword, backlink, and SEO data": {
+      "message": "Query SERP, keyword, backlink, and SEO data",
+      "translation": "Consulta dati su SERP, parole chiave, backlink e SEO"
+    },
+    "Run coding tasks in your T3 Code environment": {
+      "message": "Run coding tasks in your T3 Code environment",
+      "translation": "Esegui attività di sviluppo nel tuo ambiente T3 Code"
+    },
+    "Copy the /mcp URL from T3 Code (Use T3 Code in another app) and choose Auto access when approving.": {
+      "message": "Copy the /mcp URL from T3 Code (Use T3 Code in another app) and choose Auto access when approving.",
+      "translation": "Copia l’URL /mcp da T3 Code (Use T3 Code in another app) e scegli Auto access quando confermi."
     }
   },
   "ja": {

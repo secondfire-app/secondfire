@@ -101,7 +101,7 @@ function mapBot(
     userId?: string;
     name: string;
     description: string;
-    instructions: string;
+    instructions?: string;
     color: string;
     avatarSet?: string;
     notifyOnFinish: boolean;
@@ -147,7 +147,7 @@ function mapBot(
     name: bot.name,
     title: "",
     description: bot.description,
-    instructions: bot.instructions,
+    instructions: bot.instructions ?? "",
     color: bot.color,
     avatarSet: resolveBotAvatarSet(bot.avatarSet),
     notifyOnFinish: bot.notifyOnFinish,
@@ -344,7 +344,10 @@ export function createRepos(
     const read = () =>
       prisma.bot.findMany({
         where,
-        omit: { instructionHistory: options.botId === undefined },
+        omit: {
+          instructionHistory: options.botId === undefined,
+          instructions: options.botId === undefined,
+        },
         include: {
           thread: { include: { reads: readStateFor(actor.userId) } },
           memberThreads: {
@@ -577,6 +580,7 @@ export function createRepos(
           spaceId: actor.spaceId,
           ...(options.includeArchived ? {} : { archivedAt: null }),
         },
+        omit: { instructionHistory: true },
         include: { thread: true, computer: true },
       });
       if (!bot) throw new IsolationError();

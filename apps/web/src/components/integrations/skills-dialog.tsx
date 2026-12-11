@@ -1,6 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { CapabilityInstall, PluginMarketplaceEntry } from "@rakazo/contracts";
 import {
+  // KOALA: brand
   browseSkillPacks,
   filterSkillDirectoryResults,
   installedPluginSelection,
@@ -17,6 +18,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Field,
+  FieldDescription,
   FieldLabel,
   Input,
   SectionHeading,
@@ -28,6 +30,7 @@ import { useState } from "react";
 import { useSpaceQueries } from "../../lib/query/query";
 import { AgentSkills } from "../../pages/space/KnowledgeSection";
 import { OverlayDialog } from "../OverlayDialog";
+import { KoalaPluginFormatLink } from "./koala-plugin-format-link"; // KOALA: brand
 import type { PluginSelection } from "./plugin-marketplace";
 import { PluginDetail, PluginRow, pluginSelection } from "./plugin-marketplace";
 
@@ -150,12 +153,21 @@ export function SkillsDialog({
               </FieldLabel>
               <Input
                 id="skills-git-url"
+                aria-describedby="skills-git-url-description"
                 value={gitSource}
                 onChange={(event) => setGitSource(event.target.value)}
                 placeholder="https://github.com/owner/plugin"
                 maxLength={2048}
                 autoFocus
               />
+              <FieldDescription id="skills-git-url-description">
+                <Trans>
+                  Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude,
+                  or Cursor) or SKILL.md files.{" "}
+                  <KoalaPluginFormatLink>Plugin format</KoalaPluginFormatLink>
+                </Trans>
+                {/* KOALA: brand */}
+              </FieldDescription>
             </Field>
             <Button type="submit" disabled={!gitSource.trim()}>
               <Trans>Preview</Trans>

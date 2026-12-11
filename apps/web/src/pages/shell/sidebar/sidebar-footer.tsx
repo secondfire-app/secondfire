@@ -25,6 +25,7 @@ import {
   FolderOpen,
   Gauge,
   History,
+  LayoutTemplate,
   Link2,
   LogOut,
   Mail,
@@ -57,6 +58,7 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   onIntegrations: () => void;
   onSkills?: () => void; // KOALA: guests
+  onTemplates?: () => void;
   workspaceApps?: readonly WorkspaceAppDescriptor[];
   onWorkspaceApp?: (app: WorkspaceAppDescriptor) => void;
   links?: NavLink[];
@@ -102,6 +104,7 @@ export function SidebarFooter({
   onOpenChange,
   onIntegrations,
   onSkills,
+  onTemplates,
   workspaceApps = [],
   onWorkspaceApp,
   links = [],
@@ -235,6 +238,17 @@ export function SidebarFooter({
             </Button>
             {/* KOALA: guests */}
             <SkillsMenuItem onClick={onSkills} />
+            {onTemplates ? (
+              <Button
+                variant="ghost"
+                size="lg"
+                className="w-full justify-start gap-2.5 font-normal"
+                onClick={onTemplates}
+              >
+                <LayoutTemplate className="text-muted-foreground" strokeWidth={1.75} />
+                <Trans>Bot templates</Trans>
+              </Button>
+            ) : null}
             <Button
               variant="ghost"
               size="lg"

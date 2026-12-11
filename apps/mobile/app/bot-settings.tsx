@@ -14,6 +14,7 @@ import {
   botModelKey,
   botModelState,
   DEFAULT_BOT_AVATAR_COLOR,
+  isServerUnreachable,
   MODEL_SEARCH_THRESHOLD,
 } from "@rakazo/core";
 // KOALA: bot-computer-defaults
@@ -117,7 +118,10 @@ function BotSettings() {
   const catalog = catalogQuery.data ?? NO_MODELS;
   const credentials = credentialsQuery.data ?? NO_CREDENTIALS;
   const modelMetaReady = Boolean(meQuery.data && catalogQuery.data && credentialsQuery.data);
-  const modelMetaFailure = meQuery.error ?? catalogQuery.error ?? credentialsQuery.error;
+  const modelMetaFailure =
+    [meQuery.error, catalogQuery.error, credentialsQuery.error].find(
+      (failure): failure is Error => Boolean(failure) && !isServerUnreachable(failure),
+    ) ?? null;
   const modelMetaError =
     modelMetaFailure && !modelMetaReady
       ? errorText(modelMetaFailure, t`Could not load model settings`)
