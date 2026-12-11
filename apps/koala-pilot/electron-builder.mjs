@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { assertNoAuthorAddresses, assertNoAuthorAddressIn } from "./check-desktop-package.mjs";
+import { macSigningOptions, signDmg, signingIdentity } from "./mac-signing.mjs";
 
 const { build } = JSON.parse(
   readFileSync(new URL("../desktop/package.json", import.meta.url), "utf8"),
@@ -55,6 +56,7 @@ export const desktopDefines = {
 };
 
 const publish = updateUrl ? { provider: "generic", url: updateUrl } : null;
+const signing = signingIdentity();
 
 export default {
   ...build,
@@ -81,6 +83,7 @@ export default {
   },
   mac: {
     ...build.mac,
+    ...macSigningOptions(signing),
     publish,
     icon: mark,
     notarize: false,
@@ -94,6 +97,11 @@ export default {
       ...build.mac.extraResources.filter(({ to }) => to === "speech/rakazo-speech"),
       { from: "../koala-pilot/assets/it.lproj", to: "it.lproj" },
     ],
+  },
+  // Only the ZIP and its blockmap belong in the update manifest.
+  dmg: { ...build.dmg, writeUpdateInfo: false },
+  artifactBuildCompleted: async ({ file, target }) => {
+    if (signing && file && target?.name === "dmg") await signDmg(file, signing);
   },
   win: { ...build.win, icon: "../../packages/koala-brand/assets/koala-icon.ico" },
   linux: { ...build.linux, executableName: scheme, icon: mark },

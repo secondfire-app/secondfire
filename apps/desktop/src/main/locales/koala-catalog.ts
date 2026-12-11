@@ -26,10 +26,27 @@ const translations = {
 
 type Catalogs = Record<keyof typeof translations, DesktopMessages>;
 
+const updateMessages = {
+  "Checking for and downloading updates…": "Checking for and downloading updates…",
+  OK: "OK",
+  "{name} {version} is ready to install.": "{name} {version} is ready to install.",
+  "{name} is up to date.": "{name} is up to date.",
+};
+
 export function withKoalaDesktopMessages(catalogs: Catalogs): Catalogs {
   const merged = { ...catalogs };
   for (const locale of Object.keys(translations) as (keyof Catalogs)[]) {
-    merged[locale] = { ...catalogs[locale], [unavailable]: translations[locale] };
+    merged[locale] = {
+      ...updateMessages,
+      ...catalogs[locale],
+      [unavailable]: translations[locale],
+    };
   }
+  merged.it = {
+    ...merged.it,
+    "Checking for and downloading updates…": "Verifica e download degli aggiornamenti…",
+    "{name} {version} is ready to install.": "{name} {version} è pronto per l’installazione.",
+    "{name} is up to date.": "{name} è aggiornato",
+  };
   return merged;
 }

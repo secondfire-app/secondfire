@@ -10,16 +10,18 @@ import {
 import type { createLocalComputerChoice } from "../this-computer/local-settings.js";
 import { quitAndStopBotsItem } from "../this-computer/stop-local-stack.js";
 import { updaterSupport } from "../updates/auto-update.js";
-import { koalaMacUpdates, startKoalaUpdateChecks } from "../updates/koala-desktop-update.js"; // KOALA: distribution
+import * as koalaUpdate from "../updates/koala-desktop-update.js"; // KOALA: distribution
 import { remoteServerOrigin } from "./app-window.js";
 import { revealSecondInstanceWindow, secondInstanceWindow } from "./second-instance.js";
 import { switchServer } from "./server-switch.js";
 
 let menuUpdateCheck: Promise<void> | null = null;
 /** Works before sign-in, unlike the settings section, and answers with native alerts. */
-function checkForUpdatesFromMenu() {
+function checkForUpdatesFromMenu(manual = true) {
+  // KOALA: distribution
   // One request at a time, so repeated clicks cannot stack alerts.
-  menuUpdateCheck ??= runMenuUpdateCheck().finally(() => {
+  menuUpdateCheck ??= runMenuUpdateCheck(manual).finally(() => {
+    // KOALA: distribution
     menuUpdateCheck = null;
   });
   return menuUpdateCheck;
@@ -29,30 +31,35 @@ function alertParent() {
   const win = secondInstanceWindow(desktop.setupWindow, desktop.mainWindow);
   return win?.isVisible() && !win.isMinimized() ? win : null;
 }
-async function runMenuUpdateCheck() {
+async function runMenuUpdateCheck(manual: boolean) {
+  // KOALA: distribution
   const alert = (options: Electron.MessageBoxOptions) => {
     const parent = alertParent();
     return parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options);
   };
-  let state = await desktop.desktopUpdater.check(true);
+  let state = koalaUpdate.enabled()
+    ? await koalaUpdate.check(manual, alertParent())
+    : await desktop.desktopUpdater.check(true); // KOALA: distribution
   // A found update starts downloading on its own; wait for it so the answer can be "restart".
-  if (state.phase === "available" || state.phase === "downloading") {
+  if (!koalaUpdate.enabled() && (state.phase === "available" || state.phase === "downloading")) {
+    // KOALA: distribution
     // Say so now: the download can take minutes, and the menu click has no other answer.
-    const downloading = koalaMacUpdates()
-      ? undefined
-      : alert({
-          // KOALA: distribution
-          message: t("Downloading Rakazo {version}…", { version: state.availableVersion ?? "" }),
-        });
+    const downloading = alert({
+      // KOALA: distribution
+      message: t("Downloading Rakazo {version}…", { version: state.availableVersion ?? "" }),
+    });
     state = await desktop.desktopUpdater.download();
     // The result waits for that alert, so the two never show at once.
     await downloading;
   }
   if (state.phase === "ready") {
     const { response } = await alert({
-      message: t("Rakazo {version} is ready to install.", {
-        version: state.availableVersion ?? "",
-      }),
+      message:
+        koalaUpdate.readyMessage(state) ??
+        t("Rakazo {version} is ready to install.", {
+          // KOALA: distribution
+          version: state.availableVersion ?? "",
+        }),
       buttons: [t("Restart"), t("Later")],
       defaultId: 0,
       cancelId: 1,
@@ -74,9 +81,10 @@ async function runMenuUpdateCheck() {
       message: t("Could not check for updates."),
       detail: state.message,
     });
-  } else if (state.phase === "idle") {
+  } else if (state.phase === "idle" && manual) {
+    // KOALA: distribution
     await alert({
-      message: t("Rakazo is up to date."),
+      message: koalaUpdate.currentMessage() ?? t("Rakazo is up to date."), // KOALA: distribution
       detail: t("Version {version}", { version: state.currentVersion }),
     });
   }
@@ -99,7 +107,7 @@ export async function installUpdate() {
 }
 /** Keeps the menu item's label and the Dock or taskbar progress bar in step with the updater. */
 export function followUpdateState(rebuildMenu: () => void) {
-  startKoalaUpdateChecks(); // KOALA: distribution
+  koalaUpdate.startChecks(); // KOALA: distribution
   let phase = desktop.desktopUpdater.state().phase;
   return desktop.desktopUpdater.subscribe((state) => {
     const window = desktop.mainWindow;
@@ -109,7 +117,7 @@ export function followUpdateState(rebuildMenu: () => void) {
     if (state.phase !== phase) {
       phase = state.phase;
       rebuildMenu();
-      if (state.phase === "ready" && koalaMacUpdates()) void checkForUpdatesFromMenu(); // KOALA: distribution
+      if (state.phase === "ready" && koalaUpdate.enabled()) void checkForUpdatesFromMenu(false); // KOALA: distribution
     }
   });
 }
