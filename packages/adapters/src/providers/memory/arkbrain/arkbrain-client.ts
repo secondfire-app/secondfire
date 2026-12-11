@@ -41,6 +41,7 @@ export async function arkbrainClient(
   endpoint: ArkbrainEndpoint,
   key: string,
   signal?: AbortSignal,
+  limits: { timeoutMs: number; maxResponseBytes?: number } = { timeoutMs: 8_000 },
 ) {
   const baseUrl = httpsUrl(endpoint.base_url);
   const trust = localServiceTrust({ endpointTrust: endpoint.settings.endpointTrust ?? "" });
@@ -60,7 +61,7 @@ export async function arkbrainClient(
       apiKey: key,
       body,
       signal,
-      timeoutMs: 8_000,
+      ...limits,
       service: "Arkbrain",
       readJson: true,
       readErrorCode: true,

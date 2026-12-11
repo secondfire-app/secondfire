@@ -134,6 +134,7 @@ export function organizationsChanged(client = queryClient): Promise<void> {
   return client.invalidateQueries({
     predicate: ({ queryKey }) =>
       queryKey[1] === ORGANIZATIONS_KEY ||
+      queryKey[0] === "koala-organization-memory" || // KOALA: memory
       (Array.isArray(queryKey[0]) &&
         (queryKey[0].slice(-2).join(".") === "billing.status" ||
           queryKey[0][2] === "me" || // KOALA: guests

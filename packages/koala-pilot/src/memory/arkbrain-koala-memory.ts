@@ -5,7 +5,7 @@ import { runAsSystem } from "@rakazo/db";
 import type { Entry, EntryBody } from "./entries.js";
 import type { AgentMemoryScope } from "./search-service.js";
 
-export type OrganizationMemoryDocument = {
+type OrganizationMemoryDocument = {
   id: string;
   scope_id: string;
   audience: "team" | "person";

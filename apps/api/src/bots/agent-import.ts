@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/server";
 import type { SecretStore } from "@rakazo/adapter-kit";
 import type { AgentImportSettings, ImportedMcpServer } from "@rakazo/adapters";
 import {
+  assertBaseMemoryImport, // KOALA: memory
   BUILTIN_AGENT_SKILLS,
   isCatalogModelChoice,
   readAgentImportSettings,
@@ -559,6 +560,7 @@ export async function writeImportedBot<PreparedKey>(
   ).map((item) => item.id);
   const skillIds = selected(plan.skills, input.selection.skills).map((item) => item.id);
   if (skillIds.length) await requireSkillEditor(services.prisma, actor); // KOALA: guests
+  if (memoryIds.length) await assertBaseMemoryImport(services.prisma, actor.spaceId); // KOALA: memory
   const servers = selected(plan.mcpServers, input.selection.mcpServers).map(
     (item) => mcpConfigs.get(item.id)!,
   );

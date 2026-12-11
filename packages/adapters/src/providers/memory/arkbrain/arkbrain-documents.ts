@@ -15,7 +15,7 @@ export const arkbrainSensitivity = z.union([
 ]);
 const state = z.enum(["active", "review", "archived"]);
 const revision = z.number().int().positive();
-export const documentRow = z.object({
+const documentRow = z.object({
   id: z.uuid(),
   scope_id: z.uuid(),
   group_id: z.uuid().nullable(),

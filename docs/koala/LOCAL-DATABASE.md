@@ -37,6 +37,10 @@ pg_ctl -D "$pilot_dir/db" -w stop
 
 `DATABASE_URL` is the application login. It must not be a superuser and must not bypass row security. `DATABASE_MIGRATION_URL` is the migration role.
 
+The memory migration suite (`organization-memory-migration.postgres.test.ts`) also needs `DATABASE_MIGRATION_URL`: it adds and removes a check on the archive table to force an archive failure. It runs against a fresh Arkbrain tenant with special categories allowed, so the test classifier refuses one fixture note, and a second empty tenant of the same Arkbrain whose administrator key is in `KOALA_TEST_ARKBRAIN_SECOND_KEY_FILE`.
+
+Both Arkbrain suites expect a test classifier that flags sentences containing «quercia». Arkbrain has no such switch: start it through a small app factory that passes `create_app` a `Store` with a two-axis embedder and a matching `Head`, as Arkbrain's own `tests/test_phase2.py` does with its trigger word. Use a fresh Arkbrain database for a batch of runs: its person export gets slower as the shared database fills, and after a handful of runs it times out with HTTP 503.
+
 The product command above is the suite named in the map under `tests`. A wider local run can also include `packages/koala-pilot/src` when you are changing the pilot package.
 
 For a browser look at the same database, start the API and the web with `KOALA_PILOT=1` in both. On the API use `ANALYTICS_PROVIDER=none`, `RAKAZO_LIVE_MODEL_CATALOG=off`, `SANDBOX_PROVIDER=fake`, `RAKAZO_MODEL_PROVIDER_ALLOWLIST=local`, `RAKAZO_LOCAL_MODELS=cedro` and `RAKAZO_LOCAL_MODELS_URL` pointing at a local emulator under `/v1`. The default model uses `PI_DEFAULT_PROVIDER=local`, `PI_DEFAULT_MODEL=cedro` and `PI_DEFAULT_CREDENTIALS=host`. On the web set `VITE_DEFAULT_UI_LOCALE=it` and `RAKAZO_THEME="$PWD/apps/koala-pilot/theme.json"` from the repository root.

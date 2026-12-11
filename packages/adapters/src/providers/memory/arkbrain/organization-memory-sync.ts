@@ -26,6 +26,7 @@ import {
   organizationMemoryAgentLocation,
   reservedMemoryRecallEnabled,
 } from "./arkbrain-location.js";
+import { runMemoryMigration } from "./arkbrain-memory-migration.js";
 import type {
   MemoryConnection,
   MemoryDependencies,
@@ -373,7 +374,9 @@ export async function syncOrganizationMemory(deps: MemoryDependencies, organizat
         // Keep reconciling committed changes that arrived during this attempt before releasing it.
         for (;;) {
           const connection = await readMemoryConnection(deps.prisma, organizationId);
-          if (connection?.status !== "active") return;
+          const moving =
+            connection?.status === "migrating" || connection?.status === "migrating_back";
+          if (!connection || (connection.status !== "active" && !moving)) return;
           if (connection.retry_after) {
             const [backoff] = await deps.prisma.$queryRaw<{ waiting: boolean }[]>`
               SELECT retry_after > statement_timestamp() AS waiting
@@ -382,6 +385,10 @@ export async function syncOrganizationMemory(deps: MemoryDependencies, organizat
             if (backoff?.waiting) return;
           }
           try {
+            if (moving) {
+              if (await runMemoryMigration(deps, connection, lease, reconcile)) continue;
+              return;
+            }
             await drainArkbrainEventPurges(deps, connection, lease.signal);
             if (
               connection.revision !== connection.synced_revision ||
@@ -464,7 +471,10 @@ export async function startOrganizationMemorySync(
     void runAsSystem("resume pending organization memory synchronization", async () => {
       const pending = await deps.prisma.$queryRaw<{ organization_id: string }[]>`
         SELECT organization_id FROM koala_organization_memory_connections
-        WHERE status = 'active' AND (revision <> synced_revision OR EXISTS (
+        WHERE (status IN ('migrating', 'migrating_back') AND EXISTS (
+          SELECT FROM koala_organization_memory_migrations m
+          WHERE m.organization_id = koala_organization_memory_connections.organization_id AND m.phase = 'running'
+        )) OR status = 'active' AND (revision <> synced_revision OR EXISTS (
           SELECT FROM koala_arkbrain_bot_seeds seed WHERE seed.organization_id = koala_organization_memory_connections.organization_id
         ) OR EXISTS (
           SELECT FROM koala_arkbrain_space_seeds seed WHERE seed.organization_id = koala_organization_memory_connections.organization_id
