@@ -214,7 +214,10 @@ export function useKoalaChatQueue({
         return imageHandling
           ? composer.sendMessage(text, mentions, clientNonce, imageHandling)
           : composer.sendMessage(text, mentions, clientNonce);
+      // The files leave the composer now, before the queue's lock, so a message sent right after
+      // this one cannot carry them too.
       const attachments = composer.activePendingAttachments;
+      for (const attachment of attachments) composer.removeAttachment(attachment);
       await store.enqueue(
         key,
         {
@@ -227,7 +230,6 @@ export function useKoalaChatQueue({
         },
         attachments.map((attachment) => attachment.file),
       );
-      for (const attachment of attachments) composer.removeAttachment(attachment);
       return true;
     },
     [draftKey, store],

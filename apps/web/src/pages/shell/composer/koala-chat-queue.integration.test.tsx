@@ -234,6 +234,36 @@ it("answers the model's picture question for the queued message, not the draft",
   expect(queued()).toEqual([]);
 });
 
+it("keeps each file with the message it was attached to when two are sent at once", async () => {
+  act(() => void actions.onAttachmentPick([new File(["x"], "photo.png", { type: "image/png" })]));
+  const enter = () =>
+    act(() => {
+      textarea().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+  await write("with the photo");
+  enter();
+  // The second message goes before the first one's turn in the queue's lock comes up.
+  const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+  act(() => {
+    setValue?.call(textarea(), "without it");
+    textarea().dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  enter();
+  await settle();
+  const [stored] = Object.entries(localStorage).filter(([key]) =>
+    key.startsWith("koala.chatSendQueue."),
+  );
+  expect(
+    JSON.parse(stored![1]).map((item: { text: string; attachmentNames: string[] }) => [
+      item.text,
+      item.attachmentNames,
+    ]),
+  ).toEqual([
+    ["with the photo", ["photo.png"]],
+    ["without it", []],
+  ]);
+});
+
 it("queues words dictated while the bot answers", async () => {
   let onFinal!: (text: string) => void;
   const listen = vi.spyOn(dictation, "listen").mockImplementation(async (options) => {
