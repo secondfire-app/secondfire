@@ -51,7 +51,8 @@ function desktopWindow() {
 type SsoResult = { nonce: string; url: string };
 
 /** A desktop release that signs in through the browser, with no popup path to fall back to. */
-function browserDesktop() {
+function browserDesktop(returnUrl?: string) {
+  // KOALA: distribution
   const location = {
     href: "https://rakazo.example.test/sign-in",
     origin: "https://rakazo.example.test",
@@ -61,7 +62,7 @@ function browserDesktop() {
   };
   let listener: ((result: SsoResult) => void) | undefined;
   const sso = {
-    prepare: vi.fn(async () => ({ nonce: "attempt", challenge: "challenge_1" })),
+    prepare: vi.fn(async () => ({ nonce: "attempt", challenge: "challenge_1", returnUrl })), // KOALA: distribution
     open: vi.fn<(authorizationUrl: string, nonce: string) => Promise<void>>(async () => undefined),
     cancel: vi.fn<(nonce: string) => Promise<void>>(async () => undefined),
     onComplete: vi.fn((next: (result: SsoResult) => void) => {
@@ -355,9 +356,12 @@ it.each<[string, string]>([
 });
 
 it("ignores browser returns for other attempts, other origins and pages this flow does not end on", async () => {
-  const desktop = browserDesktop();
+  const desktop = browserDesktop("koala-team://sso"); // KOALA: distribution
   const flow = runSsoFlow(desktop.begin, ["/app"]);
   await vi.waitFor(() => expect(desktop.sso.open).toHaveBeenCalledOnce());
+  expect(desktop.callback()).toBe(
+    "koala-team://sso?nonce=attempt&returnTo=https%3A%2F%2Frakazo.example.test%2Fapp&challenge=challenge_1",
+  ); // KOALA: distribution
   const nonce = new URL(desktop.callback()).searchParams.get("nonce");
   for (const returned of [
     { nonce: "another-attempt", url: "https://rakazo.example.test/app" },

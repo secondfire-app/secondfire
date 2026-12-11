@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type {
   AdapterContext,
+  AgentRunModel,
   AgentRunRequest,
   AgentRuntime,
   ArtifactStore,
@@ -336,9 +337,89 @@ export async function* runPilotChatModel(
   }
 }
 
-function chatModelPolicy(request: AgentRunRequest) {
+function chatModelPolicy(request: RunData) {
   const scope = chatModelScope.getStore();
   return scope?.runId === request.runId ? scope : undefined;
+}
+
+async function authorizePilotModelCall(
+  prisma: PrismaClient,
+  actor: PilotActor,
+  request: RunData,
+  target: AgentRunModel,
+  organizationMemory?: OrganizationMemoryRuntime,
+) {
+  const chat = chatModelPolicy(request);
+  await chat?.check();
+  const { level, blocked, johnny } = await runAsTenant(actor, async () => {
+    if (
+      (target.billing === "subscription" ||
+        target.billing === "api_key" ||
+        target.billing === "custom_endpoint") &&
+      !(await personalModelSettings(prisma, actor)).enabled
+    ) {
+      throw new PilotPermissionError("FORBIDDEN", "L’azienda ha disattivato i modelli personali.");
+    }
+    const recalledRestricted =
+      organizationMemory && !chat && (await hasRestrictedMemory(prisma, request.threadId));
+    const level = recalledRestricted
+      ? "riservato"
+      : (chat?.level() ?? (await pilotRunDataLevel(prisma, request)));
+    return {
+      level,
+      blocked:
+        (await pilotModelLevelBlocked(prisma, actor.spaceId, level)) &&
+        !(recalledRestricted && (await organizationMemory?.permitRestrictedModel(actor, target))),
+      johnny: await johnnyTurnAuthor(prisma, request.threadId, request.sourceMessageId),
+    };
+  });
+  const model = target.provider === "local" ? gatewayModel(target.id) : undefined;
+  const record = (outcome: "success" | "failure" | "denied", status?: number | null) =>
+    recordAuditEvent({
+      action: "koala.model_call",
+      actor: { type: "user", id: chat?.actor.userId ?? johnny ?? actor.userId },
+      spaceId: actor.spaceId,
+      threadId: request.threadId,
+      runId: request.runId,
+      target: { type: "model", id: target.id },
+      metadata: {
+        level,
+        ...(status != null && { status }),
+        provider: model?.provider ?? target.provider,
+        method: model?.method ?? "consumption",
+        model: companyModelLabel(target.id),
+        payer: target.billing ?? "deployment",
+        ...(johnny && { purpose: "risposta a Johnny", modelOwner: actor.userId }),
+        ...(chat && { chatId: request.threadId }),
+      },
+      outcome,
+    });
+  if (blocked) {
+    await record("denied");
+    throw new PilotPermissionError("FORBIDDEN", "Il livello dei dati blocca questo modello.");
+  }
+  return (status: number | null) =>
+    record(status !== null && status >= 200 && status < 300 ? "success" : "failure", status);
+}
+
+export function pilotDecisionFetch(
+  prisma: PrismaClient,
+  scope: PilotActor & RunData,
+  model: AgentRunModel,
+): typeof fetch | undefined {
+  if (!pilotEnabled()) return;
+  return async (input, init) => {
+    const record = await authorizePilotModelCall(prisma, scope, scope, model);
+    let response: Response;
+    try {
+      response = await fetch(input, init);
+    } catch (error) {
+      await record(null);
+      throw error;
+    }
+    await record(response.status);
+    return response;
+  };
 }
 
 export function pilotRuntimeWithPermissions(
@@ -446,66 +527,15 @@ export function pilotRuntimeWithPermissions(
     withRules,
     (use) => canUsePilotModel(prisma, use),
     undefined,
-    async (use, request, dispatching, target) => {
-      const chat = chatModelPolicy(request);
-      await chat?.check();
-      const { level, blocked, johnny } = await runAsTenant(use, async () => {
-        if (
-          (target.billing === "subscription" ||
-            target.billing === "api_key" ||
-            target.billing === "custom_endpoint") &&
-          !(await personalModelSettings(prisma, use)).enabled
-        ) {
-          throw new PilotPermissionError(
-            "FORBIDDEN",
-            "L’azienda ha disattivato i modelli personali.",
-          );
-        }
-        const recalledRestricted =
-          organizationMemory && !chat && (await hasRestrictedMemory(prisma, request.threadId));
-        const level = recalledRestricted
-          ? "riservato"
-          : (chat?.level() ?? (await pilotRunDataLevel(prisma, request)));
-        return {
-          level,
-          blocked:
-            (await pilotModelLevelBlocked(prisma, use.spaceId, level)) &&
-            !(recalledRestricted && (await organizationMemory?.permitRestrictedModel(use, target))),
-          johnny: await johnnyTurnAuthor(prisma, request.threadId, request.sourceMessageId),
-        };
-      });
-      const model = target.provider === "local" ? gatewayModel(use.modelId) : undefined;
-      const record = (outcome: "success" | "failure" | "denied", status?: number | null) =>
-        recordAuditEvent({
-          action: "koala.model_call",
-          actor: { type: "user", id: chat?.actor.userId ?? johnny ?? use.userId },
-          spaceId: use.spaceId,
-          threadId: request.threadId,
-          runId: request.runId,
-          target: { type: "model", id: use.modelId },
-          metadata: {
-            level,
-            ...(status != null && { status }),
-            provider: model?.provider ?? target.provider,
-            method: model?.method ?? "consumption",
-            model: companyModelLabel(use.modelId),
-            payer: target.billing ?? "deployment",
-            ...(johnny && { purpose: "risposta a Johnny", modelOwner: use.userId }),
-            ...(chat && { chatId: request.threadId }),
-          },
-          outcome,
-        });
-      if (blocked) {
-        await record("denied");
-        throw new PilotPermissionError("FORBIDDEN", "Il livello dei dati blocca questo modello.");
-      }
-      if (dispatching)
-        return async (status) => {
-          await record(
-            status !== null && status >= 200 && status < 300 ? "success" : "failure",
-            status,
-          );
-        };
+    async (actor, request, dispatching, model) => {
+      const record = await authorizePilotModelCall(
+        prisma,
+        actor,
+        request,
+        model,
+        organizationMemory,
+      );
+      if (dispatching) return record;
     },
   );
 }

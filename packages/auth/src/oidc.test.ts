@@ -309,6 +309,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   auth?.disposeOidcDiscovery();
+  vi.unstubAllEnvs(); // KOALA: distribution
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -872,28 +873,29 @@ describe("OIDC callbacks", () => {
     const verifier = "desktop-verifier-with-enough-entropy-for-the-test";
     const challenge = createHash("sha256").update(verifier).digest("base64url");
 
-    async function desktopReturn() {
+    async function desktopReturn(returnUrl = DESKTOP_SSO_RETURN_URL) {
+      // KOALA: distribution
       setup();
       const callback = await start(
         undefined,
         false,
-        `${DESKTOP_SSO_RETURN_URL}?${new URLSearchParams({ nonce: "n1", returnTo: `${origin}/app`, challenge })}`,
+        `${returnUrl}?${new URLSearchParams({ nonce: "n1", returnTo: `${origin}/app`, challenge })}`, // KOALA: distribution
       );
       const returned = new URL((await request(callback)).headers.get("location")!);
       cookies = "";
       return returned;
     }
 
-    it("returns the attempt and a code in place of the session cookie, which the verifier exchanges", async () => {
-      const returned = await desktopReturn();
-      expect(returned.protocol).toBe("rakazo:");
+    async function expectDesktopReturn(returnUrl: string) {
+      // KOALA: distribution
+      const returned = await desktopReturn(returnUrl);
+      expect(returned.protocol).toBe(new URL(returnUrl).protocol);
       expect(returned.host).toBe("sso");
       expect([...returned.searchParams.keys()].sort()).toEqual(["code", "nonce", "returnTo"]);
+      expect(returned.searchParams.get("nonce")).toBe("n1"); // KOALA: distribution
       expect(returned.searchParams.get("returnTo")).toBe(`${origin}/app`);
-      const exchanged = await request("/exact-sign-in/exchange", {
-        code: returned.searchParams.get("code"),
-        verifier,
-      });
+      const proof = { code: returned.searchParams.get("code"), verifier }; // KOALA: distribution
+      const exchanged = await request("/exact-sign-in/exchange", proof);
       expect(exchanged.status).toBe(200);
       const { token, setCookies } = (await exchanged.json()) as {
         token: string;
@@ -906,6 +908,16 @@ describe("OIDC callbacks", () => {
       expect(setCookies.some((cookie) => cookie.includes("_account-"))).toBe(true);
       const session = await request("/get-session", undefined, token);
       expect(await session.json()).toMatchObject({ user: { email: "sso@example.test" } });
+      expect((await request("/exact-sign-in/exchange", proof)).status).toBe(400); // KOALA: distribution
+    }
+
+    it("returns the attempt and a code in place of the session cookie, which the verifier exchanges", () =>
+      expectDesktopReturn(DESKTOP_SSO_RETURN_URL)); // KOALA: distribution
+
+    it("returns a one-time desktop sign-in code to Koala Team", async () => {
+      // KOALA: distribution
+      vi.stubEnv("KOALA_PILOT", "1");
+      await expectDesktopReturn("koala-team://sso");
     });
     it("refuses a wrong verifier, so a return meant for the app signs nobody else in", async () => {
       const code = (await desktopReturn()).searchParams.get("code");

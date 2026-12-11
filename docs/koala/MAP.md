@@ -127,6 +127,8 @@ For out-of-app notices, run `pnpm exec vitest run packages/adapters/src/runs/lif
 
 For public task replies, run `pnpm exec vitest run packages/adapters/src/tasks/koala-public-task.test.ts`.
 
+Decision-model approval checkers share the model authorization and audit policy at the HTTP call. Run `pnpm exec vitest run packages/adapters/src/runs/turn/koala-decision-review.test.ts`.
+
 **Decision.** Wiki `decisioni.md`, 9 December 2026, memory and Reserved. The model and its fallbacks must run on the company server to read Reserved data.
 
 ### Koala files
@@ -141,6 +143,7 @@ For public task replies, run `pnpm exec vitest run packages/adapters/src/tasks/k
 - `packages/adapters/src/runs/lifecycle/koala-chat-notice.test.ts`
 - `packages/adapters/src/runs/lifecycle/koala-work-activity.ts`
 - `packages/adapters/src/runs/lifecycle/koala-work-activity.test.ts`
+- `packages/adapters/src/runs/turn/koala-decision-review.test.ts`
 - `packages/db/src/threads/koala-call-text.ts`
 - `packages/db/src/threads/koala-thread-previews.ts`
 - `packages/db/src/threads/koala-thread-previews.test.ts`
@@ -191,6 +194,8 @@ For public task replies, run `pnpm exec vitest run packages/adapters/src/tasks/k
 - `packages/adapters/src/runs/tools/run-tools-memory.test.ts` — Checks that secrets are redacted when writing to memory.
 - `packages/adapters/src/runs/tools/run-tools-memory.ts` — Redacts secrets before the turn tool writes a note.
 - `packages/adapters/src/runs/tools/run-tools.ts` — Checks the level before preparing or calling an external tool.
+- `packages/adapters/src/runs/tools/run-tool-review.ts` — Carries the source message into the decision review's authorization and audit.
+- `packages/adapters/src/runs/turn/run-auto-review.ts` — Wraps decision-model HTTP calls with the Koala model policy.
 - `packages/adapters/src/runs/wakeups/background-job-handlers.ts` — Passes the secret-redaction services to the memory-retention job.
 - `packages/adapters/src/runtime/context/history-compaction.ts` — Excludes external memory from the protected summary.
 - `packages/db/src/database/row-security.ts` — Applies the expected RLS context to attempts.
@@ -826,6 +831,8 @@ Whoever installs Koala receives packages with the icons, permissions, updates an
 
 **Tests.** `KOALA_PILOT=1 pnpm --filter @rakazo/desktop build` and `KOALA_PILOT=1 pnpm --filter @rakazo/web build`. The Electron preset scans the compiled entry points and the packaged application for upstream author addresses. For mobile builds and package scans, see [PHONES.md](PHONES.md).
 
+Desktop browser SSO returns to `koala-team://sso` when the installed package owns the scheme and the server has `KOALA_PILOT=1`. The Electron bridge supplies the return URL with the nonce and challenge. The server exchanges a one-time code for the session. Offline coverage lives in the desktop, web and auth SSO tests.
+
 When both the feed and signing are configured, macOS packages use the generic Electron update provider. A feed URL without signing configuration fails the build. The app checks at launch, hourly and from the application menu. The menu shows a native notice during a manual check and reports when the app is current or the check fails. The restart dialog uses the packaged product name. Koala packages replace the Linux update verifier with a module that rejects verification. Linux and Windows updates remain off, and macOS updates are off without a feed. This keeps the upstream signature download address out of the bundle.
 
 After building the desktop bundle, run `node apps/koala-pilot/package-mac.mjs` to package the arm64 DMG and ZIP. Set `KOALA_MAC_SIGNING_KEYCHAIN` to the absolute path of the dedicated keychain and `KOALA_MAC_SIGNING_IDENTITY` to the signing identity. The wrapper reads `keychain-password` beside the keychain, sends it to the unlock command on stdin and locks the keychain when packaging ends. Without these settings and without a feed, the preset signs ad hoc. The update feed contains the ZIP, its blockmap and the manifest. The DMG is for first installs. The pilot uses the same self-signed identity for successive releases and skips notarization. Switching to Developer ID requires one manual reinstall.
@@ -852,12 +859,16 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/mobile/koala-app-config.cjs`
 - `apps/mobile/koala-app-config.d.cts`
 - `docs/koala/PHONES.md`
+- `packages/auth/src/koala-desktop-sso.ts`
+- `packages/core/src/deployment/koala-desktop-scheme.ts`
 - `packages/koala-brand/assets/`
 
 ### Upstream hooks
 
 - `apps/desktop/scripts/build.mjs` — Wraps the two Electron bundles with the desktop preset.
 - `apps/desktop/src/main/i18n.ts` — Uses the Koala English messages in packages configured for updates.
+- `apps/desktop/src/main/auth/sso-browser.ts` — Sends the registered scheme's SSO URL with the attempt.
+- `apps/desktop/src/main/auth/sso-browser.test.ts` — Checks the attempt's return URL.
 - `apps/desktop/src/main/main.ts` — Reads the update and local-stack switches; also connects the IPC for local voice.
 - `apps/desktop/src/main/windows/app-menu.ts` — Hooks Koala Mac update checks and copy into the native menu and restart dialog.
 - `apps/desktop/src/main/this-computer/local-stack.ts` — Handles the desktop stack when local images are disabled.
@@ -866,7 +877,14 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/mobile/lib/billing/self-hosted-support.ts` — Uses the support link configured for the Koala package.
 - `apps/mobile/metro.config.js` — Separates the Metro cache, applies the brand transformer and checks destinations in the bundle.
 - `apps/web/vite.config.ts` — Passes the brand preset to the web renderer at compile time.
+- `apps/web/src/lib/auth/sso-flow.ts` — Reads the SSO return URL from the app that opened the browser.
+- `apps/web/src/lib/auth/sso-flow.test.ts` — Exercises nonce filtering with the Koala return URL.
 - `infra/compose/Caddyfile.prod` — Imports the optional Koala desktop downloads route.
+- `packages/auth/src/index.ts` — Trusts the Koala SSO destination when the pilot is on.
+- `packages/auth/src/exact-sign-in.ts` — Issues one-time codes for the configured desktop return.
+- `packages/auth/src/oidc.test.ts` — Checks return parameters, verifier exchange and replay refusal.
+- `packages/contracts/src/clients/desktop.ts` — Makes the return URL available to the renderer.
+- `packages/core/package.json` — Exposes the package scheme to the auth server and Electron preset.
 
 ## `translations` — Italian
 
@@ -886,7 +904,7 @@ The Vite plugin loads the catalog compiler only when transforming a catalog. The
 
 On the Koala branch, `pnpm intl:extract` refreshes the ignored source template used by the web build. The upstream instructions in `CONTRIBUTING.md` and both `translate` skills describe upstream's workflow for updating tracked PO files. Keep Koala translations in the overlay catalogs.
 
-The Italian overlay translates the v0.26.0 Tasks labels until the upstream PO catalog catches up.
+The Italian overlay calls the v0.26.0 Tasks feature “Compiti” and the agent's Activity view “Attività”.
 
 ### Koala files
 
@@ -997,5 +1015,6 @@ The list includes only upstream files that change. Brand images are new Koala fi
 | `packages/testkit/package.json`                        | `tests`                 | JSON has no comments. It connects the product testkit to the pilot.                                                                                   |
 | `packages/ui-web/package.json`                         | `brand`                 | JSON has no comments. It connects the shared web components to the brand.                                                                             |
 | `pnpm-lock.yaml`                                       | `install`               | Lockfile regenerated by pnpm for the shared dependencies.                                                                                             |
+| `packages/core/package.json`                           | `distribution`          | Exports the desktop scheme through the package boundary.                                                                                              |
 | `scripts/checks/no-unreferenced-exports.baseline.json` | `guests`                | The generated JSON baseline drops the tool-name type used by the guest restrictions.                                                                  |
 | `vitest.processes.json`                                | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |

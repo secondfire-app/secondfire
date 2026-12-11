@@ -29,11 +29,11 @@ const invalidCode = () =>
 
 /** The returns any app on the device can claim: the Exact alpha's scheme, and the desktop app's. */ function isAppReturn(
   destination: URL,
+  desktopReturn: URL = DESKTOP_SSO_RETURN, // KOALA: distribution
 ): boolean {
   return (
     destination.protocol === EXACT_PROTOCOL ||
-    (destination.protocol === DESKTOP_SSO_RETURN.protocol &&
-      destination.host === DESKTOP_SSO_RETURN.host)
+    (destination.protocol === desktopReturn.protocol && destination.host === desktopReturn.host) // KOALA: distribution
   );
 }
 
@@ -44,7 +44,8 @@ const invalidCode = () =>
  * (as in PKCE). The exchange hands back every cookie the sign-in set, so the app ends up with
  * the session and the remembered accounts the server meant it to have.
  */
-export function exactSignIn(): BetterAuthPlugin {
+export function exactSignIn(koalaReturn?: URL): BetterAuthPlugin {
+  // KOALA: distribution
   return {
     id: "exact-sign-in",
     hooks: {
@@ -56,7 +57,11 @@ export function exactSignIn(): BetterAuthPlugin {
             const location = headers?.get("location");
             if (!location || !URL.canParse(location)) return;
             const destination = new URL(location);
-            if (!isAppReturn(destination)) return;
+            if (
+              !isAppReturn(destination) &&
+              !(koalaReturn && isAppReturn(destination, koalaReturn))
+            )
+              return; // KOALA: distribution
             const challenge = destination.searchParams.get("challenge");
             destination.searchParams.delete("challenge");
             destination.searchParams.delete("cookie");

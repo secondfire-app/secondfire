@@ -32,10 +32,11 @@ it("names the bot style Koala in Italian", () => {
   expect(t`Original`).toBe("Originale");
 });
 
-it("translates the Tasks filter into Italian", () => {
+it("distinguishes Tasks from Activity in Italian", () => {
   italian();
-  expect(t`Tasks`).toBe("Attività");
-  expect(t`All tasks`).toBe("Tutte le attività");
+  expect(t`Tasks`).toBe("Compiti");
+  expect(t`Activity`).toBe("Attività");
+  expect(t`All tasks`).toBe("Tutti i compiti");
 });
 
 it("translates shared memory labels into Italian", () => {

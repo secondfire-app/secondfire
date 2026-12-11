@@ -50,7 +50,8 @@ function koalaSources(root, { default: config, desktopCloudUrl, desktopComputerI
     ],
     "src/main/windows/deep-link.ts": [
       ['"rakazo"', JSON.stringify(scheme)],
-      ["/^rakazo:", `/^${scheme}:`],
+      [String.raw`/^rakazo:\/\/app\/`, String.raw`/^${scheme}:\/\/app\/`],
+      [String.raw`/^rakazo:\/\/sso(?:`, String.raw`/^${scheme}:\/\/sso(?:`],
     ],
   };
   return {

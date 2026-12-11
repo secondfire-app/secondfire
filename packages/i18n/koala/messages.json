@@ -1207,95 +1207,95 @@
     },
     "GtycJ_": {
       "message": "Tasks",
-      "translation": "Attività"
+      "translation": "Compiti"
     },
     "SSI_Bo": {
       "message": "A shared task list and kanban board your bots can work on",
-      "translation": "Un elenco condiviso di attività e una bacheca kanban su cui possono lavorare i tuoi bot"
+      "translation": "Un elenco condiviso di compiti e una bacheca kanban su cui possono lavorare i tuoi bot"
     },
     "6cFjei": {
       "message": "Could not move the task",
-      "translation": "Impossibile spostare l’attività"
+      "translation": "Impossibile spostare il compito"
     },
     "7sEJTf": {
       "message": "Could not archive the task",
-      "translation": "Impossibile archiviare l’attività"
+      "translation": "Impossibile archiviare il compito"
     },
     "yuhpNB": {
       "message": "Could not restore the task",
-      "translation": "Impossibile ripristinare l’attività"
+      "translation": "Impossibile ripristinare il compito"
     },
     "NYmeom": {
       "message": "All tasks",
-      "translation": "Tutte le attività"
+      "translation": "Tutti i compiti"
     },
     "VVBlwg": {
       "message": "Open tasks",
-      "translation": "Attività aperte"
+      "translation": "Compiti aperti"
     },
     "vxSz4V": {
       "message": "Filter tasks",
-      "translation": "Filtra attività"
+      "translation": "Filtra compiti"
     },
     "wl18ST": {
       "message": "New task",
-      "translation": "Nuova attività"
+      "translation": "Nuovo compito"
     },
     "TLkN5Z": {
       "message": "No tasks yet.",
-      "translation": "Non ci sono ancora attività."
+      "translation": "Non ci sono ancora compiti."
     },
     "qg0XeA": {
       "message": "No tasks yet",
-      "translation": "Non ci sono ancora attività"
+      "translation": "Non ci sono ancora compiti"
     },
     "zfB5Bv": {
       "message": "No matching tasks",
-      "translation": "Nessuna attività corrispondente"
+      "translation": "Nessun compito corrispondente"
     },
     "26dtmt": {
       "message": "Show all tasks",
-      "translation": "Mostra tutte le attività"
+      "translation": "Mostra tutti i compiti"
     },
     "EPFfyP": {
       "message": "Create a task on the Tasks board for ",
-      "translation": "Crea un’attività nella bacheca Attività per "
+      "translation": "Crea un compito nella bacheca Compiti per "
     },
     "1w6eib": {
       "message": "Restore task",
-      "translation": "Ripristina attività"
+      "translation": "Ripristina compito"
     },
     "qkYT2S": {
       "message": "Archive task",
-      "translation": "Archivia attività"
+      "translation": "Archivia compito"
     },
     "RAdZNa": {
       "message": "Task actions",
-      "translation": "Azioni attività"
+      "translation": "Azioni del compito"
     },
     "WCqD0g": {
       "message": "Could not refresh tasks. {detail}",
-      "translation": "Impossibile aggiornare le attività. {detail}"
+      "translation": "Impossibile aggiornare i compiti. {detail}"
     },
     "qZxOKS": {
       "message": "Could not create task",
-      "translation": "Impossibile creare l’attività"
+      "translation": "Impossibile creare il compito"
     },
     "BRerd4": {
       "message": "Create a bot first to assign tasks.",
-      "translation": "Crea prima un bot per assegnare le attività."
+      "translation": "Crea prima un bot per assegnare i compiti."
     },
     "V5Q2xv": {
       "message": "Live task updates are unavailable.",
-      "translation": "Gli aggiornamenti in tempo reale delle attività non sono disponibili."
+      "translation": "Gli aggiornamenti in tempo reale dei compiti non sono disponibili."
     },
     "-jNKDL": {
       "message": "Tasks view",
-      "translation": "Vista attività"
+      "translation": "Vista Compiti"
     },
     "Q3P_4s": {
       "message": "Task",
-      "translation": "Attività"
+      "translation": "Compito"
     }
   },
   "ja": {

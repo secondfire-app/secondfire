@@ -68,6 +68,7 @@ import type { EmailLocaleOf } from "./email.js";
 import { emailLocale, passwordResetEmail, signInCodeEmail, verificationEmail } from "./email.js";
 import { EXACT_SIGN_IN_CODE_PREFIX, exactSignIn } from "./exact-sign-in.js";
 import { hasRecentIdentityConfirmation, identityConfirmation } from "./identity-confirmation.js";
+import { koalaDesktopSsoReturn } from "./koala-desktop-sso.js"; // KOALA: distribution
 import type { mcpOAuthPlugins } from "./mcp-oauth.js";
 import { MOBILE_PASSKEY_CODE_PREFIX, mobilePasskeySignIn } from "./mobile-passkey.js";
 import type { OidcConfig } from "./oidc.js";
@@ -261,6 +262,7 @@ export function authRateLimitOptions(
 }
 
 export function createAuth(prisma: PrismaClient, env: AuthEnv) {
+  const koalaReturn = koalaDesktopSsoReturn(); // KOALA: distribution
   if (env.passwordAuth === false && !env.oidc)
     throw new Error("Password auth requires OIDC when disabled");
   // A failed lookup still sends the email, in the asking browser's language.
@@ -335,6 +337,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       }),
       APP_SCHEME_ORIGIN,
       EXACT_SCHEME_ORIGIN,
+      ...(koalaReturn ? [koalaReturn.href] : []), // KOALA: distribution
       ...socialTrustedOrigins(env.social, request),
     ],
     account: {
@@ -556,7 +559,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         : []),
       accountSwitching(),
       // After account switching, so an app's return carries the cookies it changed as well.
-      exactSignIn(),
+      exactSignIn(koalaReturn), // KOALA: distribution
       accountSecurity(
         env.email,
         emailLocaleOf,

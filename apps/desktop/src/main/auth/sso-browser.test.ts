@@ -131,10 +131,11 @@ describe("cookieChangeFrom", () => {
 describe("desktop SSO through the browser", () => {
   it("prepares an attempt the page names by a nonce, and a challenge that is the hash of a verifier only the app keeps", async () => {
     const { handlers } = signedIn();
-    const { nonce, challenge } = await handlers.prepare(fakePage().event);
+    const { nonce, challenge, returnUrl } = await handlers.prepare(fakePage().event); // KOALA: distribution
     expect(nonce).toMatch(/^[A-Za-z0-9_-]{16}$/);
     expect(challenge).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(await handlers.prepare(fakePage().event)).not.toEqual({ nonce, challenge });
+    expect(returnUrl).toBe("rakazo://sso"); // KOALA: distribution
+    expect((await handlers.prepare(fakePage().event)).nonce).not.toBe(nonce); // KOALA: distribution
   });
 
   it("hands the provider's page to the browser through the server's own state transfer", async () => {

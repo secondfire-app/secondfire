@@ -218,7 +218,7 @@ async function signInThroughBrowser(
       });
     });
     const callbackURL = (url: string) => {
-      const callback = new URL(DESKTOP_SSO_RETURN_URL);
+      const callback = new URL(attempt.returnUrl ?? DESKTOP_SSO_RETURN_URL); // KOALA: distribution
       callback.searchParams.set("nonce", attempt.nonce);
       callback.searchParams.set("returnTo", new URL(url, window.location.href).href);
       callback.searchParams.set("challenge", attempt.challenge);

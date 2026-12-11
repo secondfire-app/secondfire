@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { KOALA_DESKTOP_SCHEME } from "@rakazo/core/koala-desktop-scheme";
 import { assertNoAuthorAddresses, assertNoAuthorAddressIn } from "./check-desktop-package.mjs";
 import { macSigningOptions, signDmg, signingIdentity } from "./mac-signing.mjs";
 
@@ -8,7 +9,7 @@ const { build } = JSON.parse(
 );
 const mark = "../../packages/koala-brand/assets/mobile/icon.png";
 const productName = "Koala Team";
-const scheme = "koala-team";
+const scheme = KOALA_DESKTOP_SCHEME;
 const stack = process.env.KOALA_DESKTOP_STACK_DIR?.trim();
 const stackFiles = ["docker-compose.images.yml", ".env.images.example"];
 if (stack) {

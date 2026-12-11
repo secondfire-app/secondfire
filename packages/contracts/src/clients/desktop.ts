@@ -45,6 +45,7 @@ export interface RakazoDesktopSsoAttempt {
   nonce: string;
   /** Hash of the verifier the app keeps, which alone can swap the code the return carries. */
   challenge: string;
+  returnUrl?: string; // KOALA: distribution
 }
 
 /** Where a single sign-in the app started in the browser ended: an app page, `error` included. */
