@@ -1097,6 +1097,9 @@ it.skipIf(!enabled || !url || !keyFile)(
 
       await eraseArkbrainAccount(deps, ivo, agent.signal);
       await expect(deskProvider.recall(search, guestContext)).resolves.toMatchObject({ ok: false });
+      // The account deletion then removes Ivo, and the sync drops his link.
+      await directory(() => prisma.user.delete({ where: { id: ivo } }));
+      await syncOrganizationMemory(deps, org);
 
       await changeOrganizationMemory(deps, owner, { action: "rotate" });
       const old = await fetch(`${url}/v1/admin/tenant`, {

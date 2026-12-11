@@ -48,7 +48,7 @@ export const importLimits = {
   revisionMargin: 512,
 };
 
-export function importSize(document: ImportDocument, limits = importLimits) {
+function importSize(document: ImportDocument, limits = importLimits) {
   return (
     Buffer.byteLength(JSON.stringify(document)) +
     limits.documentMargin +

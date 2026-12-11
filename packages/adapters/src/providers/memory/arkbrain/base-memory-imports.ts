@@ -2,7 +2,7 @@ import { ClientError } from "@rakazo/core";
 import type { MemoryDatabase } from "./organization-memory.js";
 import { spaceMemoryConnection } from "./organization-memory.js";
 
-export class MemoryImportInArkbrainError extends ClientError {
+class MemoryImportInArkbrainError extends ClientError {
   constructor() {
     super(
       "CONFLICT",

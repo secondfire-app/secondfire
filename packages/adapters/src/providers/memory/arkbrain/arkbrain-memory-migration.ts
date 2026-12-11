@@ -4,7 +4,6 @@ import { assertLeaseHeld } from "@rakazo/db";
 import * as z from "zod";
 import type { ArkbrainClient } from "./arkbrain-client.js";
 import { ArkbrainRequestError } from "./arkbrain-client.js";
-import { deleteDirectoryRecord } from "./arkbrain-directory.js";
 import { memoryWriteKey } from "./arkbrain-documents.js";
 import type { ImportDocument, ImportItem, ImportRevision } from "./arkbrain-import-plan.js";
 import { planImportBatches } from "./arkbrain-import-plan.js";
@@ -14,8 +13,11 @@ import type { MemoryMigration, MemoryReviewItem } from "./arkbrain-memory-transi
 import {
   activateMemoryConnection,
   adminClient,
-  lockMemorySwitch,
+  groupExportPath,
+  holdMemoryMove,
   MemoryMigrationStop,
+  personExportPath,
+  readExport,
   readMemoryDirectory,
   readMemoryMigration,
   signalMemoryChange,
@@ -34,7 +36,7 @@ import {
 import type { MemoryConnection, MemoryDependencies } from "./organization-memory.js";
 
 type Directory = Awaited<ReturnType<typeof readMemoryDirectory>>;
-export type ReconcileDirectory = (
+type ReconcileDirectory = (
   deps: MemoryDependencies,
   connection: MemoryConnection,
   lease: HeldLease,
@@ -54,62 +56,107 @@ const importResult = z.union([
   z.object({ import_key: z.string(), code: z.string() }),
 ]);
 const importResponse = z.object({ documents: z.array(importResult) });
-const exportedRevisions = z.object({
+const tenantExport = z.object({
   data: z.object({
+    documents: z.array(z.object({ id: z.uuid() })),
     document_revisions: z.array(z.object({ document_id: z.uuid(), revision: z.number() })),
+    events: z.array(z.unknown()).optional(),
   }),
+});
+type DirectoryRecords = { groups: string[]; people: string[] };
+const retiredDirectory = z.object({
+  base_url: z.string(),
+  tenant_id: z.string(),
+  groups: z.array(z.uuid()),
+  people: z.array(z.uuid()),
+});
+type RetiredDirectory = z.infer<typeof retiredDirectory>;
+
+/** The groups and people an organization left in a tenant when it moved to another one. */
+export function retiredDirectories(settings: unknown) {
+  const list = (settings as { retired_directories?: unknown } | null)?.retired_directories;
+  return z
+    .array(retiredDirectory)
+    .catch([])
+    .parse(list ?? []);
+}
+
+/** What Koala can reach in the tenant through the groups and people it linked there. */
+async function readTenantContent(client: ArkbrainClient, records: DirectoryRecords) {
+  const documents = new Set<string>();
+  const revisions = new Set<string>();
+  const gone: DirectoryRecords = { groups: [], people: [] };
+  let events = 0;
+  const read = async (kind: keyof DirectoryRecords, id: string) => {
+    const path = kind === "groups" ? groupExportPath(id) : personExportPath(id);
+    const data = await readExport(client, path, tenantExport);
+    if (!data) {
+      gone[kind].push(id);
+      return;
+    }
+    for (const row of data.documents) documents.add(row.id);
+    for (const row of data.document_revisions) revisions.add(`${row.document_id}:${row.revision}`);
+    events += data.events?.length ?? 0;
+  };
+  for (const id of new Set(records.groups)) await read("groups", id);
+  for (const id of new Set(records.people)) await read("people", id);
+  return { documents, revisions, events, gone };
+}
+
+const linkedRecords = (directory: Directory): DirectoryRecords => ({
+  groups: [...directory.groups.values()].map(({ remote_id }) => remote_id),
+  people: [...directory.people.values()].map(({ remote_id }) => remote_id),
 });
 
 /**
- * Removes what an earlier connection period or stopped attempt left in the tenant, so a new move
- * starts from an empty tenant: agents, then groups with their documents, then people with theirs.
+ * A move never deletes anything in Arkbrain. Before it writes there, the tenant must hold no
+ * document or event Koala can reach: what an earlier period left, after a return or a cold
+ * disconnection, stays where it is and the move stops.
  */
-async function clearTenant(
+async function checkTenantEmpty(
   deps: MemoryDependencies,
   connection: MemoryConnection,
+  migration: MemoryMigration,
   lease: HeldLease,
 ) {
   const org = connection.organization_id;
-  const links = await deps.prisma.$queryRaw<{ kind: string; remote_id: string | null }[]>`
-    SELECT kind, remote_id::text FROM koala_organization_memory_links
-    WHERE organization_id = ${org} AND kind <> 'chat-channel'
-  `;
-  if (links.length) {
-    const client = await adminClient(deps, connection, lease.signal);
-    const remove = async (kinds: (kind: string) => boolean, path: string) => {
-      for (const link of links)
-        if (link.remote_id && kinds(link.kind))
-          await deleteDirectoryRecord(client, `${admin}/${path}/${link.remote_id}`);
-    };
-    await remove((kind) => kind.includes(":"), "agents");
-    await remove((kind) => kind === "group", "groups");
-    for (const link of links)
-      if (link.kind === "person" && link.remote_id) await erasePerson(client, link.remote_id);
+  const retired = retiredDirectories(connection.settings);
+  const here = (entry: RetiredDirectory) =>
+    entry.base_url === connection.base_url && entry.tenant_id === connection.tenant_id;
+  const records = linkedRecords(await readMemoryDirectory(deps.prisma, org));
+  for (const entry of retired.filter(here)) {
+    records.groups.push(...entry.groups);
+    records.people.push(...entry.people);
   }
+  const client = await adminClient(deps, connection, lease.signal);
+  const content = await readTenantContent(client, records);
+  if (content.documents.size || content.events) throw new MemoryMigrationStop("tenant_not_empty");
   await deps.prisma.$transaction(async (tx) => {
     await assertLeaseHeld(tx, lease);
-    const secrets = await tx.$queryRaw<{ secret_id: string }[]>`
-      DELETE FROM koala_organization_memory_links
-      WHERE organization_id = ${org} AND kind <> 'chat-channel'
-      RETURNING secret_id
+    // Records Arkbrain no longer has are created again by the directory synchronization.
+    const secrets = await tx.$queryRaw<{ secret_id: string | null }[]>`
+      DELETE FROM koala_organization_memory_links l
+      WHERE l.organization_id = ${org} AND (
+        l.space_id IN (SELECT g.space_id FROM koala_organization_memory_links g
+          WHERE g.organization_id = ${org} AND g.kind = 'group' AND g.remote_id = ANY(${content.gone.groups}::uuid[]))
+        OR l.user_id IN (SELECT p.user_id FROM koala_organization_memory_links p
+          WHERE p.organization_id = ${org} AND p.kind = 'person' AND p.remote_id = ANY(${content.gone.people}::uuid[])))
+      RETURNING l.secret_id
     `;
     const ids = secrets.flatMap(({ secret_id }) => secret_id ?? []);
     if (ids.length) await tx.secret.deleteMany({ where: { id: { in: ids } } });
-    await tx.$executeRaw`DELETE FROM koala_arkbrain_event_purges WHERE organization_id = ${org}`;
     await tx.$executeRaw`
-      UPDATE koala_organization_memory_migrations SET cleared = true, updated_at = now()
-      WHERE organization_id = ${org} AND phase = 'running'
+      UPDATE koala_organization_memory_connections
+      SET settings = settings || jsonb_build_object('retired_directories',
+        ${JSON.stringify(retired.filter((entry) => !here(entry)))}::jsonb)
+      WHERE organization_id = ${org}
+    `;
+    await tx.$executeRaw`
+      UPDATE koala_organization_memory_migrations SET tenant_checked = true, updated_at = now()
+      WHERE organization_id = ${org} AND migration_id = ${migration.migration_id}::uuid
+        AND phase = 'running'
     `;
   });
-}
-
-/** Erases a person with everything they wrote, shared documents included. */
-async function erasePerson(client: ArkbrainClient, personId: string) {
-  try {
-    await client("DELETE", `${admin}/people/${personId}`, z.object({}));
-  } catch (error) {
-    if (!(error instanceof ArkbrainRequestError) || error.status !== 404) throw error;
-  }
 }
 
 function buildImport(
@@ -348,50 +395,43 @@ async function importBatches(
   return results;
 }
 
-/** Checks every document came back whole: the head text's hash and the number of revisions. */
+/**
+ * Checks every document came back whole, the head text's hash and the number of revisions, and
+ * that the tenant holds nothing else Koala can reach.
+ */
 async function verifyImport(
   client: ArkbrainClient,
+  directory: Directory,
   items: ImportItem[],
   results: Map<string, { id: string; masked: boolean; content_hash: string }>,
 ) {
   const review: MemoryReviewItem[] = [];
-  const groups = new Set<string>();
-  const people = new Set<string>();
   for (const item of items) {
     const result = results.get(item.document.import_key);
-    if (!result) continue;
     const head = item.document.revisions.at(-1);
-    if (!result.masked && head && result.content_hash !== sha256(head.body))
+    if (result && !result.masked && head && result.content_hash !== sha256(head.body))
       review.push(asReview(item, "content_changed"));
-    if (item.document.group_id) groups.add(item.document.group_id);
-    if (item.document.audience === "person" && item.document.author_id)
-      people.add(item.document.author_id);
   }
-  const exported = new Set<string>();
-  const add = (data: z.infer<typeof exportedRevisions>) => {
-    for (const row of data.data.document_revisions)
-      exported.add(`${row.document_id}:${row.revision}`);
-  };
-  for (const group of groups)
-    add(await client("GET", `${admin}/groups/${group}/export`, exportedRevisions));
-  // Ask for the person export version explicitly: its default can change between releases.
-  for (const person of people)
-    add(await client("GET", `${admin}/people/${person}/export?version=4`, exportedRevisions));
+  const content = await readTenantContent(client, linkedRecords(directory));
+  const imported = new Set<string>();
   for (const item of items) {
     const result = results.get(item.document.import_key);
     if (!result) continue;
+    imported.add(result.id);
     const count = item.document.revisions.length;
     for (let revision = 1; revision <= count; revision++)
-      if (!exported.has(`${result.id}:${revision}`)) {
+      if (!content.revisions.has(`${result.id}:${revision}`)) {
         review.push(asReview(item, "count_mismatch"));
         break;
       }
-    if (exported.has(`${result.id}:${count + 1}`)) review.push(asReview(item, "count_mismatch"));
+    if (content.revisions.has(`${result.id}:${count + 1}`))
+      review.push(asReview(item, "count_mismatch"));
   }
-  return review;
+  const extra = [...content.documents].some((id) => !imported.has(id));
+  return { review, foreign: extra || content.events > 0 };
 }
 
-export async function migrateToArkbrain(
+async function migrateToArkbrain(
   deps: MemoryDependencies,
   connection: MemoryConnection,
   migration: MemoryMigration,
@@ -399,7 +439,7 @@ export async function migrateToArkbrain(
   reconcileDirectory: ReconcileDirectory,
 ) {
   const org = connection.organization_id;
-  if (!migration.cleared) await clearTenant(deps, connection, lease);
+  if (!migration.tenant_checked) await checkTenantEmpty(deps, connection, migration, lease);
   await reconcileDirectory(deps, connection, lease);
   const snapshot = await readBaseMemory(deps.prisma, org);
   const directory = await readMemoryDirectory(deps.prisma, org);
@@ -422,8 +462,10 @@ export async function migrateToArkbrain(
     else imported.set(item.document.import_key, result);
   }
   if (review.length) throw new MemoryMigrationStop("documents_refused", review);
-  const mismatches = await verifyImport(client, items, imported);
-  if (mismatches.length) throw new MemoryMigrationStop("verification_failed", mismatches);
+  const verified = await verifyImport(client, directory, items, imported);
+  if (verified.review.length) throw new MemoryMigrationStop("verification_failed", verified.review);
+  // Documents left by an earlier attempt whose Base source changed or went away.
+  if (verified.foreign) throw new MemoryMigrationStop("tenant_not_empty");
 
   // Nothing leaves Postgres before the encrypted archive is written and read back.
   let archive: Awaited<ReturnType<typeof writeMemoryArchive>>;
@@ -443,7 +485,7 @@ export async function migrateToArkbrain(
   await deps.prisma.$transaction(
     async (tx) => {
       await assertLeaseHeld(tx, lease);
-      await lockMemorySwitch(tx, org);
+      await holdMemoryMove(tx, org);
       const [running] = await tx.$queryRaw<{ running: boolean }[]>`
         SELECT EXISTS (
           SELECT FROM koala_organization_memory_migrations

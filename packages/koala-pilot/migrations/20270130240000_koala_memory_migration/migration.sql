@@ -8,7 +8,8 @@ CREATE TABLE koala_organization_memory_migrations (
   migration_id uuid NOT NULL,
   phase text NOT NULL CHECK (phase IN ('running', 'stopped', 'done')),
   stop_reason text,
-  cleared boolean NOT NULL DEFAULT false,
+  -- The tenant was found empty before this move wrote anything; a resumed or retried attempt replays its keys.
+  tenant_checked boolean NOT NULL DEFAULT false,
   documents_total integer NOT NULL DEFAULT 0 CHECK (documents_total >= 0),
   documents_done integer NOT NULL DEFAULT 0 CHECK (documents_done >= 0),
   review jsonb NOT NULL DEFAULT '[]',
@@ -59,53 +60,85 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION koala_memory_switch_lock(text, boolean) TO rakazo_app;
 
--- Base memory is written only while the organization memory is off, or by the return to Base.
+-- Base memory is written only while the organization memory is off, or by the move itself: the
+-- transaction that holds the switch lock exclusively and names the organization in koala.memory_move.
+-- A delete cascading from a space, bot or person removed as a whole is not a memory write.
 CREATE FUNCTION koala_guard_base_memory_write() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
+  rows jsonb[];
+  item jsonb;
   target_space text;
   org text;
   current_status text;
 BEGIN
-  target_space := CASE TG_TABLE_NAME
-    WHEN 'memory_revisions' THEN
-      (SELECT d."spaceId" FROM public.memory_documents d WHERE d.id = (to_jsonb(NEW)->>'documentId'))
-    WHEN 'member_memory_revisions' THEN
-      (SELECT d."spaceId" FROM public.member_memory_documents d WHERE d.id = (to_jsonb(NEW)->>'documentId'))
-    WHEN 'koala_pilot_memory_revisions' THEN
-      (SELECT e.space_id FROM public.koala_pilot_memory_entries e WHERE e.id = (to_jsonb(NEW)->>'entry_id')::uuid)
-    WHEN 'koala_pilot_memory_entries' THEN to_jsonb(NEW)->>'space_id'
-    ELSE to_jsonb(NEW)->>'spaceId'
+  IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1 THEN
+    RETURN OLD;
+  END IF;
+  rows := CASE TG_OP
+    WHEN 'INSERT' THEN ARRAY[to_jsonb(NEW)]
+    WHEN 'DELETE' THEN ARRAY[to_jsonb(OLD)]
+    ELSE ARRAY[to_jsonb(OLD), to_jsonb(NEW)]
   END;
-  SELECT s."organizationId" INTO org FROM public.spaces s WHERE s.id = target_space;
-  IF org IS NULL THEN
-    RETURN NEW;
-  END IF;
-  PERFORM public.koala_memory_switch_lock(org, false);
-  SELECT c.status INTO current_status FROM public.koala_organization_memory_connections c
-    WHERE c.organization_id = org;
-  IF current_status IS NULL OR current_status = 'off'
-    OR (current_status = 'migrating_back' AND current_setting('koala.memory_restore', true) = org) THEN
-    RETURN NEW;
-  END IF;
-  RAISE EXCEPTION 'Organization memory is kept in Arkbrain' USING ERRCODE = 'P0001',
-    HINT = 'koala_memory_in_arkbrain';
+  FOREACH item IN ARRAY rows LOOP
+    target_space := CASE TG_TABLE_NAME
+      WHEN 'memory_revisions' THEN
+        (SELECT d."spaceId" FROM public.memory_documents d WHERE d.id = item->>'documentId')
+      WHEN 'member_memory_revisions' THEN
+        (SELECT d."spaceId" FROM public.member_memory_documents d WHERE d.id = item->>'documentId')
+      WHEN 'koala_pilot_memory_revisions' THEN
+        (SELECT e.space_id FROM public.koala_pilot_memory_entries e WHERE e.id = (item->>'entry_id')::uuid)
+      WHEN 'koala_pilot_memory_entries' THEN item->>'space_id'
+      ELSE item->>'spaceId'
+    END;
+    SELECT s."organizationId" INTO org FROM public.spaces s WHERE s.id = target_space;
+    CONTINUE WHEN org IS NULL;
+    PERFORM public.koala_memory_switch_lock(org, false);
+    SELECT c.status INTO current_status FROM public.koala_organization_memory_connections c
+      WHERE c.organization_id = org;
+    CONTINUE WHEN current_status IS NULL OR current_status = 'off'
+      OR (current_status IN ('migrating', 'migrating_back')
+        AND current_setting('koala.memory_move', true) = org);
+    RAISE EXCEPTION 'Organization memory is kept in Arkbrain' USING ERRCODE = 'P0001',
+      HINT = 'koala_memory_in_arkbrain';
+  END LOOP;
+  RETURN CASE TG_OP WHEN 'DELETE' THEN OLD ELSE NEW END;
 END;
 $$;
 
-CREATE TRIGGER koala_guard_base_memory BEFORE INSERT OR UPDATE OF content ON memory_documents
-  FOR EACH ROW EXECUTE FUNCTION koala_guard_base_memory_write();
-CREATE TRIGGER koala_guard_base_memory BEFORE INSERT ON memory_revisions
-  FOR EACH ROW EXECUTE FUNCTION koala_guard_base_memory_write();
-CREATE TRIGGER koala_guard_base_memory BEFORE INSERT OR UPDATE OF content ON member_memory_documents
-  FOR EACH ROW EXECUTE FUNCTION koala_guard_base_memory_write();
-CREATE TRIGGER koala_guard_base_memory BEFORE INSERT ON member_memory_revisions
-  FOR EACH ROW EXECUTE FUNCTION koala_guard_base_memory_write();
-CREATE TRIGGER koala_guard_base_memory BEFORE INSERT OR UPDATE OF content, status ON memory_suggestions
-  FOR EACH ROW EXECUTE FUNCTION koala_guard_base_memory_write();
-CREATE TRIGGER koala_guard_base_memory BEFORE INSERT ON koala_pilot_memory_entries
-  FOR EACH ROW EXECUTE FUNCTION koala_guard_base_memory_write();
-CREATE TRIGGER koala_guard_base_memory BEFORE INSERT ON koala_pilot_memory_revisions
-  FOR EACH ROW EXECUTE FUNCTION koala_guard_base_memory_write();
+-- The row trigger runs after an update or delete has locked its row. A move closing in that moment
+-- holds the switch lock and waits for the row: each statement first waits for running moves, before
+-- it locks any row. The move itself, which already holds its lock, skips this.
+CREATE FUNCTION koala_wait_for_memory_moves() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+DECLARE
+  org text;
+BEGIN
+  IF coalesce(current_setting('koala.memory_move', true), '') <> '' THEN
+    RETURN NULL;
+  END IF;
+  FOR org IN SELECT c.organization_id FROM public.koala_organization_memory_connections c
+    WHERE c.status IN ('migrating', 'migrating_back') ORDER BY c.organization_id
+  LOOP
+    PERFORM public.koala_memory_switch_lock(org, false);
+  END LOOP;
+  RETURN NULL;
+END;
+$$;
+
+DO $$
+DECLARE
+  memory_table text;
+BEGIN
+  FOREACH memory_table IN ARRAY ARRAY['memory_documents', 'memory_revisions', 'member_memory_documents',
+    'member_memory_revisions', 'memory_suggestions', 'koala_pilot_memory_entries', 'koala_pilot_memory_revisions']
+  LOOP
+    EXECUTE format('CREATE TRIGGER koala_wait_for_memory_moves BEFORE INSERT OR UPDATE OR DELETE ON %I
+      FOR EACH STATEMENT EXECUTE FUNCTION koala_wait_for_memory_moves()', memory_table);
+    EXECUTE format('CREATE TRIGGER koala_guard_base_memory BEFORE INSERT OR UPDATE OR DELETE ON %I
+      FOR EACH ROW EXECUTE FUNCTION koala_guard_base_memory_write()', memory_table);
+  END LOOP;
+END;
+$$;
 
 COMMIT;

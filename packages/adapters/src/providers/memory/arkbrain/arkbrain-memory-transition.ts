@@ -3,7 +3,8 @@ import { initialBotMemory, MEMORY_INDEX_PATH } from "@rakazo/contracts";
 import type { HeldLease, Prisma } from "@rakazo/db";
 import { assertLeaseHeld, newSpaceMemoryContent } from "@rakazo/db";
 import * as z from "zod";
-import { arkbrainClient } from "./arkbrain-client.js";
+import type { ArkbrainClient } from "./arkbrain-client.js";
+import { ArkbrainRequestError, arkbrainClient } from "./arkbrain-client.js";
 import type { ImportSource } from "./arkbrain-import-plan.js";
 import type { MemoryConnection, MemoryDependencies } from "./organization-memory.js";
 import { loadMemoryCredential, organizationMemorySyncTopic } from "./organization-memory.js";
@@ -24,7 +25,7 @@ export type MemoryMigration = {
   migration_id: string;
   phase: "running" | "stopped" | "done";
   stop_reason: string | null;
-  cleared: boolean;
+  tenant_checked: boolean;
   documents_total: number;
   documents_done: number;
   review: MemoryReviewItem[];
@@ -39,13 +40,13 @@ export class MemoryMigrationStop extends Error {
   }
 }
 
-export const directoryGroup = z.object({
+const directoryGroup = z.object({
   space_id: z.string(),
   remote_id: z.uuid(),
   scope_id: z.uuid(),
   remote_space_id: z.uuid(),
 });
-export const directoryPerson = z.object({
+const directoryPerson = z.object({
   user_id: z.string(),
   remote_id: z.uuid(),
   scope_id: z.uuid(),
@@ -128,6 +129,31 @@ export function lockMemorySwitch(tx: Pick<Transaction, "$queryRaw">, organizatio
   return tx.$queryRaw`SELECT 1 AS locked FROM koala_memory_switch_lock(${organizationId}, true)`;
 }
 
+/** Marks the transaction as the move itself: Base memory of the organization may change in it. */
+export async function holdMemoryMove(tx: Pick<Transaction, "$queryRaw">, organizationId: string) {
+  await lockMemorySwitch(tx, organizationId);
+  await tx.$queryRaw`SELECT set_config('koala.memory_move', ${organizationId}, true) AS moving`;
+}
+
+export const groupExportPath = (groupId: string) => `/v1/admin/groups/${groupId}/export`;
+// Ask for the person export version explicitly: its default can change between releases.
+export const personExportPath = (personId: string) =>
+  `/v1/admin/people/${personId}/export?version=4`;
+
+/** Reads one export. Undefined when Arkbrain no longer has the group or person. */
+export async function readExport<T>(
+  client: ArkbrainClient,
+  path: string,
+  schema: z.ZodType<{ data: T }>,
+): Promise<T | undefined> {
+  try {
+    return (await client("GET", path, schema)).data;
+  } catch (error) {
+    if (error instanceof ArkbrainRequestError && error.status === 404) return undefined;
+    throw error;
+  }
+}
+
 /** Content-free signals after commit: members re-read the settings, apps re-read the workspace. */
 export async function signalMemoryChange(
   tx: Pick<Transaction, "$queryRaw">,
@@ -188,8 +214,10 @@ export async function activateMemoryConnection(tx: Transaction, organizationId: 
 /**
  * Bots and spaces created while memory was moving waited for Arkbrain. When memory stays in or
  * returns to Base, they get the same first note Base gives them. Run after the status is `off`.
+ * Returns how many notes it wrote.
  */
 export async function settleStagedSeeds(tx: Transaction, organizationId: string) {
+  let seeded = 0;
   const bots = await tx.$queryRaw<
     { bot_id: string; author_id: string; name: string; space_id: string }[]
   >`
@@ -202,17 +230,18 @@ export async function settleStagedSeeds(tx: Transaction, organizationId: string)
       where: { spaceId: bot.space_id, scope: "bot", botId: bot.bot_id, path: MEMORY_INDEX_PATH },
       select: { id: true },
     });
-    if (!existing)
-      await tx.memoryDocument.create({
-        data: {
-          spaceId: bot.space_id,
-          userId: bot.author_id,
-          botId: bot.bot_id,
-          scope: "bot",
-          path: MEMORY_INDEX_PATH,
-          content: initialBotMemory(bot.name),
-        },
-      });
+    if (existing) continue;
+    seeded++;
+    await tx.memoryDocument.create({
+      data: {
+        spaceId: bot.space_id,
+        userId: bot.author_id,
+        botId: bot.bot_id,
+        scope: "bot",
+        path: MEMORY_INDEX_PATH,
+        content: initialBotMemory(bot.name),
+      },
+    });
   }
   await tx.$executeRaw`DELETE FROM koala_arkbrain_bot_seeds WHERE organization_id = ${organizationId}`;
   const spaces = await tx.$queryRaw<{ space_id: string; creator: string | null }[]>`
@@ -225,18 +254,20 @@ export async function settleStagedSeeds(tx: Transaction, organizationId: string)
       where: { spaceId: space.space_id, scope: "user", botId: null, path: MEMORY_INDEX_PATH },
       select: { id: true },
     });
-    if (!existing)
-      await tx.memoryDocument.create({
-        data: {
-          spaceId: space.space_id,
-          userId: space.creator ?? "",
-          scope: "user",
-          path: MEMORY_INDEX_PATH,
-          content: newSpaceMemoryContent,
-        },
-      });
+    if (existing) continue;
+    seeded++;
+    await tx.memoryDocument.create({
+      data: {
+        spaceId: space.space_id,
+        userId: space.creator ?? "",
+        scope: "user",
+        path: MEMORY_INDEX_PATH,
+        content: newSpaceMemoryContent,
+      },
+    });
   }
   await tx.$executeRaw`DELETE FROM koala_arkbrain_space_seeds WHERE organization_id = ${organizationId}`;
+  return seeded;
 }
 
 /**

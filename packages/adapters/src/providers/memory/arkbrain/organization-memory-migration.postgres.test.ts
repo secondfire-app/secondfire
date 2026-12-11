@@ -19,10 +19,12 @@ import { syncOrganizationMemory } from "./organization-memory-sync.js";
 
 const url = process.env.KOALA_TEST_ARKBRAIN_URL;
 const keyFile = process.env.KOALA_TEST_ARKBRAIN_KEY_FILE;
+// A second, empty tenant of the same Arkbrain.
+const secondKeyFile = process.env.KOALA_TEST_ARKBRAIN_SECOND_KEY_FILE;
 const migrationUrl = process.env.DATABASE_MIGRATION_URL;
 const enabled = process.env.VERIFY_DATABASE === "1" && process.env.KOALA_PILOT_VERIFY === "1";
 
-it.skipIf(!enabled || !url || !keyFile || !migrationUrl)(
+it.skipIf(!enabled || !url || !keyFile || !secondKeyFile || !migrationUrl)(
   "moves Studio Acero memory to Arkbrain, back to Base, and restores it after a cold disconnection",
   async () => {
     const db = createDb(process.env.DATABASE_URL!);
@@ -38,6 +40,7 @@ it.skipIf(!enabled || !url || !keyFile || !migrationUrl)(
     const ivo = randomUUID();
     const owner = { spaceId: office, userId: nora };
     const key = (await readFile(keyFile!, "utf8")).trim();
+    const secondKey = (await readFile(secondKeyFile!, "utf8")).trim();
     const context = (userId: string, spaceId: string = office) => ({
       spaceId,
       userId,
@@ -62,6 +65,40 @@ it.skipIf(!enabled || !url || !keyFile || !migrationUrl)(
       });
       expect(response.status).toBe(200);
       return ((await response.json()) as { data: { documents: { id: string }[] } }).data;
+    };
+    const linkedRecords = async () => {
+      const links = await system(
+        () => prisma.$queryRaw<{ kind: string; remote_id: string }[]>`
+          SELECT kind, remote_id::text FROM koala_organization_memory_links
+          WHERE organization_id = ${org} AND kind IN ('group', 'person') AND remote_id IS NOT NULL
+          ORDER BY remote_id
+        `,
+      );
+      const of = (kind: string) => links.filter((l) => l.kind === kind).map((l) => l.remote_id);
+      return { groups: of("group"), people: of("person") };
+    };
+    // Every document and event Koala reaches in a tenant, read with the tenant's own key.
+    const tenantContent = async (
+      records: { groups: string[]; people: string[] },
+      tenantKey: string,
+    ) => {
+      const documents = new Set<string>();
+      let events = 0;
+      for (const path of [
+        ...records.groups.map((id) => `groups/${id}/export`),
+        ...records.people.map((id) => `people/${id}/export?version=4`),
+      ]) {
+        const response = await fetch(`${url}/v1/admin/${path}`, {
+          headers: { authorization: `Bearer ${tenantKey}` },
+        });
+        expect(response.status).toBe(200);
+        const { data } = (await response.json()) as {
+          data: { documents: { id: string }[]; events?: unknown[] };
+        };
+        for (const document of data.documents) documents.add(document.id);
+        events += data.events?.length ?? 0;
+      }
+      return { documents: [...documents].sort(), events };
     };
     const failArchive = (on: boolean) =>
       schemaOwner.prisma.$executeRawUnsafe(
@@ -294,14 +331,10 @@ it.skipIf(!enabled || !url || !keyFile || !migrationUrl)(
       const copied = (await officeExport()).documents.map(({ id }) => id).sort();
       expect(copied.length).toBeGreaterThan(0);
 
-      // The same move started again replays its import keys: Arkbrain keeps the same documents.
+      // The stopped move started again replays its import keys: Arkbrain keeps the same documents,
+      // and the copies it already holds do not count as someone else's memory.
       await failArchive(false);
-      await system(async () => {
-        await prisma.$executeRaw`UPDATE koala_organization_memory_connections SET status = 'migrating'
-          WHERE organization_id = ${org}`;
-        await prisma.$executeRaw`UPDATE koala_organization_memory_migrations
-          SET phase = 'running', stop_reason = NULL WHERE organization_id = ${org}`;
-      });
+      await changeOrganizationMemory(deps, owner, { action: "enable" });
       await syncOrganizationMemory(deps, org);
       await expect(settings()).resolves.toMatchObject({
         status: "active",
@@ -378,12 +411,28 @@ it.skipIf(!enabled || !url || !keyFile || !migrationUrl)(
           }),
         true,
       );
+      const firstTenant = await linkedRecords();
+      const beforeReturn = await tenantContent(firstTenant, key);
       await changeOrganizationMemory(deps, owner, { action: "return" });
+      // A bot created during the return gets its first note in Base, counted with the rest.
+      const abete = await createBot("Abete");
       await syncOrganizationMemory(deps, org);
       await expect(settings()).resolves.toMatchObject({
         status: "off",
-        migration: { direction: "to_base", phase: "done", reason: null, review: [] },
+        migration: {
+          direction: "to_base",
+          phase: "done",
+          reason: null,
+          review: [],
+          total: beforeReturn.documents.length + 1,
+          done: beforeReturn.documents.length + 1,
+        },
       });
+      await system(async () =>
+        expect(
+          await prisma.memoryDocument.count({ where: { botId: abete.id, path: "MEMORY.md" } }),
+        ).toBe(1),
+      );
       await assertBaseMemoryImport(prisma, office);
       const returned = await base();
       expect(returned).toMatchObject({ privateNotes: 1, entries: 2 });
@@ -420,11 +469,33 @@ it.skipIf(!enabled || !url || !keyFile || !migrationUrl)(
         expect(kept).toBeDefined();
       });
 
-      // Cold disconnection on empty tables, then restore from the encrypted archive.
+      // Connecting the same tenant again stops before it touches anything: Arkbrain still holds
+      // the whole copy, and nothing in it is deleted.
       await changeOrganizationMemory(deps, owner, { action: "enable" });
+      await syncOrganizationMemory(deps, org);
+      await expect(settings()).resolves.toMatchObject({
+        status: "off",
+        migration: { direction: "to_arkbrain", phase: "stopped", reason: "tenant_not_empty" },
+      });
+      expect(await base()).toEqual(returned);
+      expect(await linkedRecords()).toEqual(firstTenant);
+      expect(await tenantContent(firstTenant, key)).toEqual(beforeReturn);
+
+      // An empty tenant takes the memory; the first tenant keeps its copy.
+      await changeOrganizationMemory(deps, owner, {
+        action: "connect",
+        baseUrl: url!,
+        key: secondKey,
+      });
       await syncOrganizationMemory(deps, org);
       await expect(settings()).resolves.toMatchObject({ status: "active" });
       expect(await base()).toEqual(emptyBaseCounts);
+      const secondTenant = await linkedRecords();
+      const moved = await tenantContent(secondTenant, secondKey);
+      expect(moved.documents.length).toBeGreaterThan(0);
+
+      // Cold disconnection on empty tables. Connecting the same tenant again is refused while it
+      // holds memory, and the restore stays offered.
       await changeOrganizationMemory(deps, owner, { action: "disconnect", confirm: "disconnect" });
       await expect(settings()).resolves.toMatchObject({
         status: "off",
@@ -432,11 +503,34 @@ it.skipIf(!enabled || !url || !keyFile || !migrationUrl)(
         restore: true,
       });
       expect(await base()).toEqual(emptyBaseCounts);
+      await changeOrganizationMemory(deps, owner, {
+        action: "connect",
+        baseUrl: url!,
+        key: secondKey,
+      });
+      await syncOrganizationMemory(deps, org);
+      await expect(settings()).resolves.toMatchObject({
+        status: "off",
+        migration: { phase: "stopped", reason: "tenant_not_empty" },
+        restore: true,
+      });
+      expect(await base()).toEqual(emptyBaseCounts);
+      expect(await tenantContent(secondTenant, secondKey)).toEqual(moved);
       await expect(changeOrganizationMemory(deps, owner, { action: "restore" })).resolves.toEqual({
         skipped: 0,
       });
       expect(await base()).toEqual(returned);
       await expect(settings()).resolves.toMatchObject({ status: "off", restore: false });
+
+      // Back to the first tenant: what Koala left there is still checked.
+      await changeOrganizationMemory(deps, owner, { action: "connect", baseUrl: url!, key });
+      await syncOrganizationMemory(deps, org);
+      await expect(settings()).resolves.toMatchObject({
+        status: "off",
+        migration: { phase: "stopped", reason: "tenant_not_empty" },
+      });
+      expect(await base()).toEqual(returned);
+      expect(await tenantContent(firstTenant, key)).toEqual(beforeReturn);
     } finally {
       await failArchive(false);
       await system(async () => {

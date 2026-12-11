@@ -4,7 +4,6 @@ import { assertLeaseHeld } from "@rakazo/db";
 import type { PilotEntrySnapshot } from "@rakazo/koala-pilot/memory/base-entries-transfer";
 import * as z from "zod";
 import type { ArkbrainClient } from "./arkbrain-client.js";
-import { ArkbrainRequestError } from "./arkbrain-client.js";
 import {
   MemoryArchiveError,
   readMemoryArchive,
@@ -13,8 +12,12 @@ import {
 import type { MemoryMigration } from "./arkbrain-memory-transition.js";
 import {
   adminClient,
+  groupExportPath,
+  holdMemoryMove,
   lockMemorySwitch,
   MemoryMigrationStop,
+  personExportPath,
+  readExport,
   readMemoryDirectory,
   settleStagedSeeds,
   signalMemoryChange,
@@ -36,7 +39,6 @@ import {
 import type { MemoryConnection, MemoryDependencies } from "./organization-memory.js";
 
 type Transaction = Prisma.TransactionClient;
-const admin = "/v1/admin";
 
 const exportedDocument = z.object({
   id: z.uuid(),
@@ -85,7 +87,7 @@ const restricted = 3;
 const iso = (value: string) => new Date(value).toISOString();
 const stringValue = (value: unknown) => (typeof value === "string" ? value : undefined);
 
-async function readExports(
+export async function readExports(
   client: ArkbrainClient,
   directory: Awaited<ReturnType<typeof readMemoryDirectory>>,
 ) {
@@ -103,19 +105,14 @@ async function readExports(
     for (const event of data.events ?? [])
       events.set(stringValue(event.id) ?? JSON.stringify(event), event);
   };
-  // A link can outlive its remote record while its cleanup is pending: nothing is left to export.
+  // A linked group or person Arkbrain cannot export may still hold memory: the return stops.
   const read = async (path: string) => {
-    try {
-      add((await client("GET", path, exportedData)).data);
-    } catch (error) {
-      if (!(error instanceof ArkbrainRequestError) || error.status !== 404) throw error;
-    }
+    const data = await readExport(client, path, exportedData);
+    if (!data) throw new MemoryMigrationStop("export_missing");
+    add(data);
   };
-  for (const group of directory.groups.values())
-    await read(`${admin}/groups/${group.remote_id}/export`);
-  // Ask for the person export version explicitly: its default can change between releases.
-  for (const person of directory.people.values())
-    await read(`${admin}/people/${person.remote_id}/export?version=4`);
+  for (const group of directory.groups.values()) await read(groupExportPath(group.remote_id));
+  for (const person of directory.people.values()) await read(personExportPath(person.remote_id));
   for (const [id, document] of documents)
     document.revisions = [...(revisions.get(id)?.values() ?? [])].sort(
       (a, b) => a.revision - b.revision,
@@ -135,14 +132,19 @@ async function organizationShape(db: Pick<Transaction, "$queryRaw">, organizatio
     SELECT b.id, b."spaceId" AS space_id FROM bots b
     JOIN spaces s ON s.id = b."spaceId" WHERE s."organizationId" = ${organizationId}
   `;
+  const members = await db.$queryRaw<{ space_id: string; user_id: string }[]>`
+    SELECT m."spaceId" AS space_id, m."userId" AS user_id FROM space_members m
+    JOIN spaces s ON s.id = m."spaceId" WHERE s."organizationId" = ${organizationId}
+  `;
   return {
     owners: new Map(spaces.map(({ id, owner }) => [id, owner])),
     bots: new Map(bots.map(({ id, space_id }) => [id, space_id])),
+    members: new Set(members.map(({ space_id, user_id }) => JSON.stringify([space_id, user_id]))),
   };
 }
 
 /** Rebuilds Base rows from the Arkbrain exports. What Base cannot hold goes to the archive. */
-function rebuildBase(
+export function rebuildBase(
   organizationId: string,
   exported: Awaited<ReturnType<typeof readExports>>,
   directory: Awaited<ReturnType<typeof readMemoryDirectory>>,
@@ -286,7 +288,21 @@ function rebuildBase(
       snapshot.privateNotes.push(note);
       continue;
     }
-    // A shared note visible to one person has no Base place: it stays with the owner's archive.
+    // A note in the space visible to one person is that person's private note with the bot. If
+    // the person left the space, it goes to the space owner.
+    if (document.audience === "person" && groupScopes.get(document.scope_id) === spaceId) {
+      const writer = user(document.author_id);
+      const member =
+        writer && shape.members.has(JSON.stringify([spaceId, writer])) ? writer : owner;
+      const key = JSON.stringify([spaceId, botId, member, head.path]);
+      if (!member || !botInSpace || !botId || noteKeys.has(key)) {
+        keep(noteKeys.has(key) ? "duplicate" : "unmapped", document);
+        continue;
+      }
+      noteKeys.add(key);
+      snapshot.privateNotes.push({ ...common, botId, memberUserId: member });
+      continue;
+    }
     if ((scope !== "user" && scope !== "bot") || document.audience !== "team" || !author) {
       keep("unmapped", document);
       continue;
@@ -361,7 +377,7 @@ export async function returnToBase(
   await deps.prisma.$transaction(
     async (tx) => {
       await assertLeaseHeld(tx, lease);
-      await lockMemorySwitch(tx, org);
+      await holdMemoryMove(tx, org);
       const [running] = await tx.$queryRaw<{ running: boolean }[]>`
         SELECT EXISTS (
           SELECT FROM koala_organization_memory_migrations m
@@ -373,10 +389,7 @@ export async function returnToBase(
       if (!running?.running) return;
       if (!sameCounts(await countBaseMemory(tx, org), emptyBaseCounts))
         throw new MemoryMigrationStop("base_not_empty");
-      await tx.$queryRaw`SELECT set_config('koala.memory_restore', ${org}, true) AS restoring`;
       await writeBaseMemory(deps.prisma, tx, snapshot);
-      if (!sameCounts(await countBaseMemory(tx, org), snapshotCounts(snapshot)))
-        throw new MemoryMigrationStop("verification_failed");
       await tx.$executeRaw`
         UPDATE koala_organization_memory_connections
         SET status = 'off', retry_after = NULL,
@@ -384,11 +397,16 @@ export async function returnToBase(
             ELSE settings || jsonb_build_object('return_archive', ${JSON.stringify(returnArchive ?? null)}::jsonb) END
         WHERE organization_id = ${org}
       `;
-      await settleStagedSeeds(tx, org);
+      // Bots and spaces created during the return get their first note, counted with the rest.
+      const seeded = await settleStagedSeeds(tx, org);
+      const expected = snapshotCounts(snapshot);
+      expected.notes += seeded;
+      if (!sameCounts(await countBaseMemory(tx, org), expected))
+        throw new MemoryMigrationStop("verification_failed");
       await tx.$executeRaw`
         UPDATE koala_organization_memory_migrations
         SET phase = 'done', stop_reason = NULL, review = '[]'::jsonb,
-          documents_done = ${total}, updated_at = now()
+          documents_total = ${total + seeded}, documents_done = ${total + seeded}, updated_at = now()
         WHERE organization_id = ${org}
       `;
       await signalMemoryChange(tx, org);
@@ -399,16 +417,11 @@ export async function returnToBase(
 
 /**
  * «Disconnect cold»: for an Arkbrain server that is gone for good. Memory switches off on empty
- * Base tables; the encrypted archive stays for a restore the administrator starts.
+ * Base tables; the encrypted archive stays for a restore the administrator starts. The directory
+ * links stay: if the same tenant comes back, a new connection finds what it still holds.
  */
 export async function disconnectCold(tx: Transaction, organizationId: string) {
   await lockMemorySwitch(tx, organizationId);
-  const secrets = await tx.$queryRaw<{ secret_id: string }[]>`
-    DELETE FROM koala_organization_memory_links WHERE organization_id = ${organizationId}
-    RETURNING secret_id
-  `;
-  const ids = secrets.flatMap(({ secret_id }) => secret_id ?? []);
-  if (ids.length) await tx.secret.deleteMany({ where: { id: { in: ids } } });
   await tx.$executeRaw`DELETE FROM koala_arkbrain_event_purges WHERE organization_id = ${organizationId}`;
   await tx.$executeRaw`DELETE FROM koala_organization_memory_migrations WHERE organization_id = ${organizationId}`;
   await tx.$executeRaw`

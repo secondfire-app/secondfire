@@ -1121,6 +1121,14 @@
       "message": "The encrypted archive could not be saved. Nothing was deleted.",
       "translation": "Non è stato possibile salvare l'archivio cifrato. Non è stato cancellato nulla."
     },
+    "TkMpN5": {
+      "message": "Arkbrain already holds memory for this key. Nothing was copied or deleted. Use the key of an empty Arkbrain.",
+      "translation": "Arkbrain contiene già della memoria per questa chiave. Non è stato copiato né cancellato nulla. Usa la chiave di un Arkbrain vuoto."
+    },
+    "UcCPDk": {
+      "message": "Arkbrain could not export part of the memory. Nothing was copied back.",
+      "translation": "Arkbrain non è riuscito a esportare una parte della memoria. Non è stato riportato nulla."
+    },
     "727vp-": {
       "message": "Koala memory is not empty. Nothing was copied back.",
       "translation": "La memoria di Koala non è vuota. Non è stato riportato nulla."

@@ -13,6 +13,7 @@ import {
   arkbrainTenant,
   classifyArkbrainEndpoint,
 } from "./arkbrain-client.js";
+import { retiredDirectories } from "./arkbrain-memory-migration.js";
 import { disconnectCold, restoreMemoryArchive } from "./arkbrain-memory-return.js";
 import type { MemoryMigration, MemoryReviewItem } from "./arkbrain-memory-transition.js";
 import { readMemoryMigration, stopMemoryMigration } from "./arkbrain-memory-transition.js";
@@ -82,25 +83,36 @@ export async function organizationMemorySettings(deps: MemoryDependencies, actor
   });
 }
 
-/** Starts a move by recording it; the synchronization job does the work. */
+/**
+ * Starts a move by recording it; the synchronization job does the work. A move to Arkbrain started
+ * again after it stopped, on the same tenant, keeps its import keys: Arkbrain replays the documents
+ * it already holds instead of copying them twice.
+ */
 async function startMove(
   tx: MemoryDatabase,
   organizationId: string,
   direction: MemoryMigration["direction"],
+  sameTenant = true,
 ) {
   await tx.$queryRaw`SELECT 1 AS locked FROM koala_memory_switch_lock(${organizationId}, true)`;
+  const [previous] = await tx.$queryRaw<{ retry: boolean }[]>`
+    SELECT direction = 'to_arkbrain' AND phase = 'stopped' AND tenant_checked AS retry
+    FROM koala_organization_memory_migrations WHERE organization_id = ${organizationId}
+  `;
+  const retry = direction === "to_arkbrain" && sameTenant && previous?.retry === true;
   await tx.$executeRaw`
-    INSERT INTO koala_organization_memory_migrations
-      (organization_id, direction, migration_id, phase, cleared, documents_total, documents_done, review)
+    INSERT INTO koala_organization_memory_migrations AS m
+      (organization_id, direction, migration_id, phase, tenant_checked, documents_total, documents_done, review)
     VALUES (${organizationId}, ${direction}, gen_random_uuid(), 'running', false, 0, 0, '[]'::jsonb)
     ON CONFLICT (organization_id) DO UPDATE SET direction = excluded.direction,
-      migration_id = excluded.migration_id, phase = 'running', stop_reason = NULL, cleared = false,
+      migration_id = CASE WHEN ${retry} THEN m.migration_id ELSE excluded.migration_id END,
+      tenant_checked = ${retry}, phase = 'running', stop_reason = NULL,
       documents_total = 0, documents_done = 0, review = '[]'::jsonb, updated_at = now()
   `;
   await tx.$executeRaw`
     UPDATE koala_organization_memory_connections
     SET status = ${direction === "to_arkbrain" ? "migrating" : "migrating_back"},
-      revision = revision + 1, retry_after = NULL, settings = settings - 'restore_offered'
+      revision = revision + 1, retry_after = NULL
     WHERE organization_id = ${organizationId}
   `;
   await tx.$queryRaw`SELECT 1 AS queued FROM koala_queue_memory_sync(${organizationId}, 30)`;
@@ -234,7 +246,29 @@ export async function changeOrganizationMemory(
             ? await saveMemoryCredential(tx, secrets, org, action.key, context)
             : current!.secret_id;
         const settings = { ...endpoint.settings, enclave_allowed: tenant.enclave_allowed };
-        if (moved) {
+        if (moved && current) {
+          // The old tenant keeps its memory. Its records are remembered, so coming back to it is checked.
+          const left = await tx.$queryRaw<{ kind: string; remote_id: string }[]>`
+            SELECT kind, remote_id::text FROM koala_organization_memory_links
+            WHERE organization_id = ${org} AND kind IN ('group', 'person') AND remote_id IS NOT NULL
+          `;
+          const old = { base_url: current.base_url, tenant_id: current.tenant_id };
+          const records = {
+            ...old,
+            groups: left.flatMap((link) => (link.kind === "group" ? link.remote_id : [])),
+            people: left.flatMap((link) => (link.kind === "person" ? link.remote_id : [])),
+          };
+          const retired = [
+            ...retiredDirectories(current.settings).filter(
+              (entry) => entry.base_url !== old.base_url || entry.tenant_id !== old.tenant_id,
+            ),
+            ...(left.length ? [records] : []),
+          ];
+          await tx.$executeRaw`
+            UPDATE koala_organization_memory_connections
+            SET settings = settings || jsonb_build_object('retired_directories', ${JSON.stringify(retired)}::jsonb)
+            WHERE organization_id = ${org}
+          `;
           const stale = await tx.$queryRaw<{ secret_id: string | null }[]>`
             DELETE FROM koala_organization_memory_links WHERE organization_id = ${org} RETURNING secret_id
           `;
@@ -254,7 +288,7 @@ export async function changeOrganizationMemory(
         `;
         if (current && secretId !== current.secret_id)
           await tx.secret.delete({ where: { id: current.secret_id } });
-        await startMove(tx, org, "to_arkbrain");
+        await startMove(tx, org, "to_arkbrain", !moved);
       });
       // Queueing is transactional. The listener starts the immediate attempt after the lease is released.
     }).then(async () => {

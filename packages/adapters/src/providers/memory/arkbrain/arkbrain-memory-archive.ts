@@ -3,7 +3,7 @@ import type { AdapterContext } from "@rakazo/adapter-kit";
 import type { MemoryDependencies } from "./organization-memory.js";
 import { loadMemoryCredential, saveMemoryCredential } from "./organization-memory.js";
 
-export type MemoryArchiveRecord = {
+type MemoryArchiveRecord = {
   id: string;
   sha256: string;
   secret_id: string;
@@ -21,7 +21,7 @@ const additionalData = (organizationId: string, id: string) =>
   Buffer.from(`koala-memory-archive:${organizationId}:${id}`);
 
 /** AES-256-GCM: the 12-byte nonce, then the 16-byte tag, then the ciphertext. */
-export function sealArchive(key: Buffer, organizationId: string, id: string, plaintext: Buffer) {
+function sealArchive(key: Buffer, organizationId: string, id: string, plaintext: Buffer) {
   const nonce = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, nonce);
   cipher.setAAD(additionalData(organizationId, id));
@@ -29,7 +29,7 @@ export function sealArchive(key: Buffer, organizationId: string, id: string, pla
   return Buffer.concat([nonce, cipher.getAuthTag(), body]);
 }
 
-export function openArchive(key: Buffer, organizationId: string, id: string, sealed: Buffer) {
+function openArchive(key: Buffer, organizationId: string, id: string, sealed: Buffer) {
   const decipher = createDecipheriv("aes-256-gcm", key, sealed.subarray(0, 12));
   decipher.setAAD(additionalData(organizationId, id));
   decipher.setAuthTag(sealed.subarray(12, 28));
