@@ -56,6 +56,7 @@ export const COMPUTER_IMAGE_CONTEXT_FILES = [
   "fluxbox.apps",
   "fluxbox.menu",
   "rakazo-local-bin.sh",
+  "koala-desktop/", // KOALA: agent-desktop
 ] as const;
 
 /**

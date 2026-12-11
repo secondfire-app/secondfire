@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+
+exec /opt/koala-desktop/launch-app /usr/local/bin/rakazo-browser "$@"

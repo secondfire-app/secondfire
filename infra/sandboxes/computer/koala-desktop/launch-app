@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+if [ "${KOALA_DESKTOP_APP_BUS+x}" ]; then
+  export DBUS_SESSION_BUS_ADDRESS="$KOALA_DESKTOP_APP_BUS"
+  export LANGUAGE="$KOALA_DESKTOP_APP_LANGUAGE"
+  export LC_MESSAGES="$KOALA_DESKTOP_APP_MESSAGES"
+  [ -n "$DBUS_SESSION_BUS_ADDRESS" ] || unset DBUS_SESSION_BUS_ADDRESS
+  [ -n "$LANGUAGE" ] || unset LANGUAGE
+  [ -n "$LC_MESSAGES" ] || unset LC_MESSAGES
+fi
+exec "$@"

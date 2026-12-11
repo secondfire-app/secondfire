@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Browser
+Icon=/opt/koala-desktop/browser.png
+Exec=/opt/koala-desktop/launch-browser
