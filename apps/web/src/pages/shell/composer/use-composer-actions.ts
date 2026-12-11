@@ -421,7 +421,8 @@ export function useComposerActions({
     [t],
   );
   const onAttachmentPick = useCallback(
-    // KOALA: chat-send-queue — `koalaAll`: take every file or none.
+    // KOALA: chat-send-queue
+    // `koalaAll`: take every file or none.
     (files: FileList | readonly File[] | null, koalaAll?: true) => {
       const threadKey = activeGroupId.current ?? botAttachmentKey(activeBotId.current);
       if (!threadKey || !files?.length) return false;
@@ -725,7 +726,8 @@ export function useComposerActions({
         settlePendingSend();
         const isConfirmation = isImageInputConfirmation(error);
         // Offer the file resend only for the unchanged draft this send carried.
-        // KOALA: chat-send-queue — a queued message's question is answered on its own row.
+        // KOALA: chat-send-queue
+        // A queued message's picture question is answered on its own row.
         const confirmation = isConfirmation && !koala && draftEdits.current === editsAtSend;
         if (isConfirmation) koala?.onImageConfirmation(); // KOALA: chat-send-queue
         const failure = {
