@@ -235,7 +235,7 @@ it("sends a queued message to its own chat, without a reply or page opened after
     text: "first",
     expectedThreadId: "t1",
     replyToMessageId: undefined,
-    noQuestionSeen: true,
+    queued: { questionsOnScreen: [] },
   });
   // The reply waits for the message the person writes next.
   expect(actions.replyTarget).toBe(earlier);
@@ -275,6 +275,38 @@ it("answers the model's picture question for the queued message, not the draft",
     artifactIds: ["artifact-1"],
   });
   expect(textarea().value).toBe("draft in progress");
+  expect(queued()).toEqual([]);
+});
+
+it("sends a refused queued message's saved file again after Edit, without saving it twice", async () => {
+  // The server hands back the file an upload id already saved.
+  vi.mocked(uploadArtifactFile).mockImplementation(
+    async (_target, _file, meta) => ({ id: `saved:${meta.clientNonce}` }) as never,
+  );
+  const notes = new File(["x"], "notes.pdf", { type: "application/pdf" });
+  act(() => void actions.onAttachmentPick([notes]));
+  await send("with the notes");
+  rpc.threads.send.mockRejectedValueOnce(
+    Object.assign(new Error("The bot just asked you something."), { code: "QUESTION_WAITING" }),
+  );
+  await show(null);
+  const [saved] = rpc.threads.send.mock.calls[0]?.[0].artifactIds ?? [];
+  expect(saved).toBeDefined();
+  expect(queued()).toEqual(["with the notes"]);
+
+  // Changed words are a new message, carrying the file the refused send saved.
+  const edit = container.querySelector<HTMLButtonElement>(
+    '[data-testid="koala-queued-message"] button[aria-label="Edit"]',
+  );
+  act(() => edit?.click());
+  await settle();
+  await send("with the notes, read them first");
+
+  expect(rpc.threads.send).toHaveBeenCalledTimes(2);
+  expect(rpc.threads.send.mock.calls[1]?.[0]).toMatchObject({
+    text: "with the notes, read them first",
+    artifactIds: [saved],
+  });
   expect(queued()).toEqual([]);
 });
 

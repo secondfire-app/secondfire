@@ -308,3 +308,21 @@ export function koalaFirstFrame<T extends object>(snapshot: T): T {
 export function isFirstFrame(snapshot: object) {
   return firstFrames.has(snapshot);
 }
+
+const uploadIds = new WeakMap<File, string>();
+
+/**
+ * The id a queued file uploads under, kept from its first send. A send the server refused may have
+ * saved the file already: sent again, from its row or from the composer after Edit, the same id
+ * gets back the saved copy, and the server keeps no second one.
+ */
+export function queuedUploadId(file: File, id: string): string {
+  const kept = uploadIds.get(file) ?? id;
+  uploadIds.set(file, kept);
+  return kept;
+}
+
+/** A pending attachment uploads under the id its queued send gave its file, if it had one. */
+export function koalaUploadId(attachment: { id: string; file: File }): string {
+  return uploadIds.get(attachment.file) ?? attachment.id;
+}

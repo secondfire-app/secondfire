@@ -26,6 +26,7 @@ describe.skipIf(!enabled)(
     let actor: Actor;
     let bot: Extract<ThreadTarget, { kind: "bot" }>;
     let group: Extract<ThreadTarget, { kind: "group" }>;
+    let peerId: string;
     const question: MessageBlock = {
       kind: "ask",
       text: "Which city?",
@@ -62,6 +63,7 @@ describe.skipIf(!enabled)(
       const peer = await system.bot.create({
         data: { spaceId: actor.spaceId, userId: actor.userId, name: "Beta", color: "primary" },
       });
+      peerId = peer.id;
       const chatGroup = await system.chatGroup.create({
         data: {
           spaceId: actor.spaceId,
@@ -91,13 +93,13 @@ describe.skipIf(!enabled)(
       await close?.();
     });
 
-    /** The bot has just asked the person something, in the given chat. */
-    async function asks(threadId: string) {
+    /** A bot has just asked the person something, in the given chat. */
+    async function asks(threadId: string, botId = bot.botId, updatedAt = new Date()) {
       const task = await system.task.create({
         data: {
           spaceId: actor.spaceId,
           userId: actor.userId,
-          botId: bot.botId,
+          botId,
           threadId,
           prompt: "Choose a city",
           status: "waiting_input",
@@ -107,18 +109,19 @@ describe.skipIf(!enabled)(
         data: {
           spaceId: actor.spaceId,
           userId: actor.userId,
-          botId: bot.botId,
+          botId,
           threadId,
           taskId: task.id,
           status: "waiting_input",
           trigger: "user",
           checkpoint: JSON.stringify({ pending: true }),
+          updatedAt,
         },
       });
       await system.attempt.create({ data: { runId: run.id, fence: 1, status: "waiting_input" } });
       const card = await createThreadMessage(system, {
         threadId,
-        botId: bot.botId,
+        botId,
         runId: run.id,
         role: "bot",
         blocks: [question],
@@ -126,7 +129,7 @@ describe.skipIf(!enabled)(
       return { run, card };
     }
 
-    function send(target: ThreadTarget, input: { noQuestionSeen?: true }) {
+    function send(target: ThreadTarget, input: { queued?: { questionsOnScreen: string[] } }) {
       return runAsTenant(actor, () =>
         sendThreadMessage(
           {
@@ -148,7 +151,7 @@ describe.skipIf(!enabled)(
         const target = kind === "bot" ? bot : group;
         const { run, card } = await asks(target.threadId);
 
-        await expect(send(target, { noQuestionSeen: true })).rejects.toMatchObject({
+        await expect(send(target, { queued: { questionsOnScreen: [] } })).rejects.toMatchObject({
           code: QUESTION_WAITING_ERROR_CODE,
         });
 
@@ -165,5 +168,34 @@ describe.skipIf(!enabled)(
         expect(answered.runIds).toEqual([run.id]);
       },
     );
+
+    it("answers only the question on screen: a newer one in a group refuses Send now", async () => {
+      const shown = await asks(group.threadId, bot.botId, new Date(Date.now() - 60_000));
+      const newer = await asks(group.threadId, peerId);
+
+      // The plain message would answer the newest question, which has not reached the screen.
+      await expect(
+        send(group, { queued: { questionsOnScreen: [shown.card.id] } }),
+      ).rejects.toMatchObject({ code: QUESTION_WAITING_ERROR_CODE });
+      for (const { run } of [shown, newer])
+        expect(await system.run.findUniqueOrThrow({ where: { id: run.id } })).toMatchObject({
+          status: "waiting_input",
+        });
+      expect(await system.message.count({ where: { threadId: group.threadId } })).toBe(2);
+
+      // Once it is on screen too, Send now answers it, as the same words typed would.
+      const answered = await send(group, {
+        queued: { questionsOnScreen: [shown.card.id, newer.card.id] },
+      });
+      expect(answered.runIds).toEqual([newer.run.id]);
+    });
+
+    it("answers the question on screen in a bot chat", async () => {
+      const { run, card } = await asks(bot.threadId);
+
+      const answered = await send(bot, { queued: { questionsOnScreen: [card.id] } });
+
+      expect(answered.runIds).toEqual([run.id]);
+    });
   },
 );

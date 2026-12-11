@@ -37,6 +37,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readSeenRunErrorIds, rememberSeenRunErrorId } from "../../../lib/chat/run-error-storage";
 import { setComposerUnsavedWork } from "../../../lib/composer/composer-draft";
 import { scheduleFocusPrompt } from "../../../lib/composer/focus-prompt";
+import { koalaUploadId } from "../../../lib/composer/koala-chat-queue"; // KOALA: chat-send-queue
 import {
   revokePendingAttachmentPreviews,
   usePendingAttachmentPreviewCleanup,
@@ -653,7 +654,8 @@ export function useComposerActions({
           // (an edited draft) gets back the artifact this upload already made.
           // Scoped to the target: a retry rerouted to a group uploads afresh
           // rather than replaying another chat's artifact.
-          const uploadNonce = `attachment:${groupTarget ?? botTarget}:${pending.id}`;
+          // KOALA: chat-send-queue
+          const uploadNonce = `attachment:${groupTarget ?? botTarget}:${koalaUploadId(pending)}`;
           const artifact = await uploadArtifactFile(
             groupTarget ? { groupId: groupTarget } : { botId: botTarget! },
             file,
@@ -683,7 +685,7 @@ export function useComposerActions({
           replyQuotes: sentQuotes.length ? sentQuotes : undefined,
           fromPage: !reroutedToGroup && replyToMessageId ? true : undefined,
           expectedThreadId,
-          noQuestionSeen: koala?.noQuestionSeen, // KOALA: chat-send-queue
+          queued: koala && { questionsOnScreen: koala.questionsOnScreen }, // KOALA: chat-send-queue
         } as const;
         // The routines run in the same server operation as the message: both or neither.
         const sent = plan.shouldRunRoutines

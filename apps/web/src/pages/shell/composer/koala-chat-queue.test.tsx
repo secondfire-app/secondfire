@@ -452,20 +452,33 @@ it("keeps each edited message's nonce for its own chat, whatever another chat se
   expect(sent()).toEqual(["one-queued", "two-queued", "one-queued"]);
 });
 
-it("tells the server that queued words met no question, unless the person sends them to one", async () => {
+it("tells the server which question cards were on screen when queued words left", async () => {
   await render();
   await type("one");
   await type("two");
   chat.snapshot = snapshot("t1", null);
   composer.sendMessage.mockResolvedValueOnce(false);
   await render();
-  expect(koalaOf(0).noQuestionSeen).toBe(true);
+  expect(koalaOf(0).questionsOnScreen).toEqual([]);
 
-  // With the question on screen, Send now is the person's choice to answer it.
-  chat.snapshot = snapshot("t1", "waiting_input");
+  // With a question on screen, Send now is the person's choice to answer that one, and no other.
+  const card = (id: string, runId: string, status: string) => ({
+    id,
+    runId,
+    role: "assistant",
+    blocks: [{ kind: "ask", text: "Which city?", status }],
+  });
+  chat.snapshot = {
+    ...snapshot("t1", "waiting_input"),
+    messages: [
+      card("asked-before", "run-t1", "answered"),
+      card("asking", "run-t1", "pending"),
+      card("left-by-an-ended-run", "run-old", "pending"),
+    ],
+  } as never;
   await render();
   await act(async () => queue.sendNow(queue.items[0]!));
   await settle();
   expect(sent()).toEqual(["one", "one"]);
-  expect(koalaOf(1).noQuestionSeen).toBeUndefined();
+  expect(koalaOf(1).questionsOnScreen).toEqual(["asking"]);
 });

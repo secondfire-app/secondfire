@@ -16,7 +16,12 @@ import {
   replaceComposerDraft,
 } from "../../../lib/composer/composer-draft";
 import type { ChatQueueStore, QueuedChatMessage } from "../../../lib/composer/koala-chat-queue";
-import { chatQueueKey, chatQueueStore, isFirstFrame } from "../../../lib/composer/koala-chat-queue";
+import {
+  chatQueueKey,
+  chatQueueStore,
+  isFirstFrame,
+  queuedUploadId,
+} from "../../../lib/composer/koala-chat-queue";
 import { usePageSession } from "../../../lib/pages/pages";
 import { selectedSpaceId } from "../../../lib/query/rpc";
 import type { PendingAttachment } from "../chat/chat-shared";
@@ -31,8 +36,8 @@ export type KoalaQueuedSend = {
   armed: { target: null; quotes: readonly never[] };
   /** The model cannot see its pictures: the message's row asks whether to send them as files. */
   onImageConfirmation: () => void;
-  /** No question was on screen when it left: the server never takes it as an answer. */
-  noQuestionSeen?: true;
+  /** The question cards on screen when it left: it answers none other, and none if empty. */
+  questionsOnScreen: string[];
 };
 
 /** What the queue needs from `useComposerActions`. */
@@ -113,7 +118,19 @@ export function useKoalaChatQueue({
   const target = userId && chat && threadId ? { userId, spaceId, threadId, ...chat } : null;
   const [sendingId, setSendingId] = useState<string | null>(null);
   const inFlight = useRef<string | null>(null);
-  const state = { composer, key, items, live, running, waiting, pageOpen, target, teaching };
+  const state = {
+    composer,
+    key,
+    items,
+    live,
+    running,
+    waiting,
+    pageOpen,
+    target,
+    teaching,
+    messages: snapshot?.messages ?? [],
+    runs,
+  };
   const latest = useRef(state);
   latest.current = state;
   // Once a turn ends the whole queue goes, even after its first send starts the next turn.
@@ -128,7 +145,7 @@ export function useKoalaChatQueue({
     async (message: QueuedChatMessage, imageHandling?: "file") => {
       // Read right before the send, with nothing awaited in between: the chat, the person and
       // teaching are the ones on screen when it leaves.
-      const { key, live, teaching, target, composer, waiting } = latest.current;
+      const { key, live, teaching, target, composer, messages, runs } = latest.current;
       // Until the live snapshot is in, the screen may hide a turn or a question.
       if (!key || !live || teaching || inFlight.current || composer.sending) return;
       const queued = store.read(key).find((item) => item.id === message.id);
@@ -150,7 +167,7 @@ export function useKoalaChatQueue({
             groupId,
             threadId,
             attachments: held.files.map((file, index) => ({
-              id: `${queued.id}:${index}`,
+              id: queuedUploadId(file, `${queued.id}:${index}`),
               threadKey: draftKey,
               file,
             })),
@@ -158,8 +175,8 @@ export function useKoalaChatQueue({
             onImageConfirmation: () => {
               outcome = "picture";
             },
-            // With a question on screen, Send now is the person's choice to answer it.
-            ...(waiting ? {} : { noQuestionSeen: true as const }),
+            // With a question on screen, Send now is the person's choice to answer that one.
+            questionsOnScreen: questionCards(messages, runs),
           },
         );
         if (accepted) {
@@ -307,6 +324,23 @@ export function useKoalaChatQueue({
   );
 
   return { items, store, live, sendingId, send, edit, remove, sendNow: deliver, sendAsFile };
+}
+
+/** The messages holding the cards of the questions the chat on screen shows waiting. */
+function questionCards(
+  messages: ThreadSnapshot["messages"],
+  runs: readonly { id: string; status: string }[],
+) {
+  const asking = new Set(runs.filter((run) => run.status === "waiting_input").map((run) => run.id));
+  if (!asking.size) return [];
+  return messages
+    .filter(
+      (message) =>
+        message.runId !== undefined &&
+        asking.has(message.runId) &&
+        message.blocks.some((block) => block.kind === "ask" && block.status !== "answered"),
+    )
+    .map((message) => message.id);
 }
 
 /** The message was written in this chat, thread and space, by the person signed in. */
