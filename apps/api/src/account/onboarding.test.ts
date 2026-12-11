@@ -1,6 +1,7 @@
 import type * as db from "@rakazo/db";
 import { appendEventInTransaction } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
+import { testKoalaOnboarding } from "./koala-onboarding.test-cases.js"; // KOALA: install
 import { chooseFocus, dismissFocus, markAppConnected, promptFocus } from "./onboarding.js";
 
 const posted = vi.hoisted(() => [] as Array<{ blocks: unknown[]; markUnread?: boolean }>);
@@ -93,61 +94,15 @@ describe("promptFocus", () => {
     return { deps, actor, run };
   }
 
-  // KOALA: install
-  function postedChoices(): { id: string; letter: string }[] {
-    const choice = posted
-      .flatMap((message) => message.blocks)
-      .find((block) => (block as { kind: string }).kind === "choice") as
-      | { options: { id: string; letter: string }[] }
-      | undefined;
-    return choice?.options.map((option) => ({ id: option.id, letter: option.letter })) ?? [];
-  }
+  testKoalaOnboarding(focusFixture, fixture, posted); // KOALA: install
 
   it("posts the fixed focus card when the bot has no creation intro", async () => {
     const { deps, actor } = focusFixture();
     await promptFocus(deps, actor, "bot");
-    // KOALA: install
-    expect(postedChoices()).toEqual([
-      { id: "day", letter: "A" },
-      { id: "inbox", letter: "B" },
-      { id: "research", letter: "C" },
-      { id: "everything", letter: "D" },
-    ]);
+    expect(posted.flatMap((message) => message.blocks)).toContainEqual(
+      expect.objectContaining({ kind: "choice" }),
+    );
     expect(deps.prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), budget);
-  });
-
-  // KOALA: install
-  it("omits inbox when mail is turned off and letters stay consecutive", async () => {
-    vi.stubEnv("KOALA_PILOT", "1");
-    vi.stubEnv("KOALA_DISABLED_WORKSPACE_APPS", "mail,calendar,collections");
-    try {
-      const { deps, actor } = focusFixture();
-      await promptFocus(deps, actor, "bot");
-      expect(postedChoices()).toEqual([
-        { id: "day", letter: "A" },
-        { id: "research", letter: "B" },
-        { id: "everything", letter: "C" },
-      ]);
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  it("still answers an older card that offered inbox", async () => {
-    vi.stubEnv("KOALA_PILOT", "1");
-    vi.stubEnv("KOALA_DISABLED_WORKSPACE_APPS", "mail");
-    try {
-      const { deps, actor } = fixture([]);
-      await chooseFocus(deps, actor, "bot", "inbox");
-      expect(posted[0]?.blocks).toEqual([
-        expect.objectContaining({
-          kind: "text",
-          text: expect.stringContaining("Email and calendar"),
-        }),
-      ]);
-    } finally {
-      vi.unstubAllEnvs();
-    }
   });
 
   it("leaves the question to a bot whose creation intro is queued or running", async () => {

@@ -12,7 +12,7 @@ import {
 } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
 // KOALA: brand
-import { koalaAuthCopy, visibleKoalaAuthMode } from "@rakazo/koala-brand/auth-copy";
+import { koalaAuthTitle, visibleKoalaAuthMode } from "@rakazo/koala-brand/auth-copy";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   useCallback,
@@ -37,6 +37,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
+import { AuthModeSwitchRow } from "../components/koala/auth-mode-switch-row"; // KOALA: install
 import { NativeActionButton } from "../components/native/native-action-button";
 import { SocialSignInButtons } from "../components/settings/social-sign-in-buttons";
 import { currentApiBase } from "../lib/api/api";
@@ -71,7 +72,6 @@ export default function SignIn() {
   const call = useContext(CallKeyboardContext);
   // KOALA: brand
   const { t, i18n } = useLingui();
-  const koala = process.env.EXPO_PUBLIC_KOALA_PILOT === "1";
   const tokens = useMobileTokens();
   const router = useRouter();
   const { mode: requestedMode } = useLocalSearchParams<{ mode?: string | string[] }>();
@@ -80,9 +80,7 @@ export default function SignIn() {
     initialAuthMode(requestedMode),
     initialAuthFlow<PasswordResetCapabilities>,
   );
-  // KOALA: install
-  const reset = authCapabilities(flow);
-  // KOALA: install
+  const reset = authCapabilities(flow); // KOALA: install
   const registrationClosed = reset?.registrationOpen === false;
   const mode = visibleKoalaAuthMode(flow.mode, registrationClosed);
   const capabilityError = flow.capabilities.status === "failed";
@@ -191,6 +189,12 @@ export default function SignIn() {
   const presented = Boolean(
     reset?.passwordAuth && providers.length > 0 && mode !== "forgot" && !codeStep && !resetSent,
   );
+
+  // KOALA: brand
+  const koalaTitle =
+    process.env.EXPO_PUBLIC_KOALA_PILOT === "1" && !resetSent && !codeStep
+      ? koalaAuthTitle(i18n.locale, mode, chooser)
+      : undefined;
 
   async function submit(enteredCode = code) {
     if (pending || !reset?.passwordAuth) return;
@@ -313,26 +317,6 @@ export default function SignIn() {
   const custom = usesCustomApiBase(apiBase);
   // Inside the card, fields take the page color: the muted fill matches the card.
   const fieldBackground = presented ? tokens.background : tokens.muted;
-  // KOALA: brand
-  const copy = koala ? koalaAuthCopy(i18n.locale) : undefined;
-  const signInTitle = copy?.signIn ?? t`Sign in to Rakazo`;
-  const signUpTitle = copy?.signUp ?? t`Sign up for Rakazo`;
-  const resetTitle = copy?.reset ?? t`Reset your password`;
-  const welcomeTitle = copy?.welcome ?? t`Welcome to Rakazo`;
-  const title =
-    resetSent || codeStep
-      ? t`Check your email`
-      : chooser
-        ? welcomeTitle
-        : mode === "forgot"
-          ? resetTitle
-          : mode === "in"
-            ? presented && !koala
-              ? t`Welcome back`
-              : signInTitle
-            : presented && !koala
-              ? t`Create your account`
-              : signUpTitle;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: tokens.background }}>
@@ -414,7 +398,19 @@ export default function SignIn() {
                   }}
                 >
                   {/* KOALA: brand */}
-                  {title}
+                  {resetSent || codeStep || koalaTitle
+                    ? (koalaTitle ?? t`Check your email`)
+                    : chooser
+                      ? t`Welcome to Rakazo`
+                      : presented && mode === "in"
+                        ? t`Welcome back`
+                        : presented && mode === "up"
+                          ? t`Create your account`
+                          : mode === "in"
+                            ? t`Sign in to Rakazo`
+                            : mode === "up"
+                              ? t`Sign up for Rakazo`
+                              : t`Reset your password`}
                 </Text>
                 {chooser ? (
                   <Text
@@ -751,51 +747,43 @@ export default function SignIn() {
                             </Text>
                           </Pressable>
                         ) : null}
-                        {/* KOALA: install */}
-                        {mode === "in" && registrationClosed ? null : (
-                          <View
-                            style={{
-                              flexDirection: "row",
-                              justifyContent: "center",
-                              alignItems: "center",
-                              marginTop: 24,
+                        <AuthModeSwitchRow
+                          hidden={mode === "in" && registrationClosed} // KOALA: install
+                          style={{
+                            flexDirection: "row",
+                            justifyContent: "center",
+                            alignItems: "center",
+                            marginTop: 24,
+                          }}
+                        >
+                          <Text style={{ color: tokens.mutedForeground, fontSize: 15 }}>
+                            {mode === "in"
+                              ? t`Don’t have an account?`
+                              : mode === "up"
+                                ? t`Already have an account?`
+                                : ""}
+                          </Text>
+                          <Pressable
+                            accessibilityRole="button"
+                            hitSlop={8}
+                            onPress={() => {
+                              dispatch({ type: "switchMode", mode: mode === "in" ? "up" : "in" });
+                              setError(null);
                             }}
-                            // KOALA: install
+                            style={{ marginLeft: 5 }}
                           >
-                            <Text style={{ color: tokens.mutedForeground, fontSize: 15 }}>
-                              {/* KOALA: install */}
-                              {mode === "in"
-                                ? t`Don’t have an account?`
-                                : mode === "up"
-                                  ? t`Already have an account?`
-                                  : ""}
-                            </Text>
-                            {/* KOALA: install */}
-                            <Pressable
-                              accessibilityRole="button"
-                              hitSlop={8}
-                              onPress={() => {
-                                dispatch({ type: "switchMode", mode: mode === "in" ? "up" : "in" });
-                                setError(null);
-                              }}
-                              style={{ marginLeft: 5 }}
+                            <Text
+                              style={{ color: tokens.foreground, fontSize: 15, fontWeight: "600" }}
                             >
-                              <Text
-                                style={{
-                                  color: tokens.foreground,
-                                  fontSize: 15,
-                                  fontWeight: "600",
-                                }}
-                              >
-                                {mode === "in"
-                                  ? t`Sign up`
-                                  : mode === "up"
-                                    ? t`Sign in`
-                                    : t`Back to sign in`}
-                              </Text>
-                            </Pressable>
-                          </View>
-                        )}
+                              {mode === "in"
+                                ? t`Sign up`
+                                : mode === "up"
+                                  ? t`Sign in`
+                                  : t`Back to sign in`}
+                            </Text>
+                          </Pressable>
+                        </AuthModeSwitchRow>
+                        {/* KOALA: install */}
                       </>
                     ) : null}
                   </>

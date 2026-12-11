@@ -74,17 +74,19 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 
 **Migrations.** The pilot package includes the migrations listed under the other features. The install places them beside the upstream migrations through `RAKAZO_DB_PACKAGE_DIR`. See [CUTOVER.md](CUTOVER.md) and [LOCAL-DATABASE.md](LOCAL-DATABASE.md).
 
-**Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts packages/adapters/src/server/messaging-startup.test.ts packages/koala-pilot/src/runtime.test.ts`.
+**Tests.** `pnpm exec vitest run apps/api/src/account/onboarding.test.ts apps/api/src/auth/auth-capabilities.test.ts apps/mobile/lib/auth/sign-in.test.tsx packages/adapters/src/server/messaging-startup.test.ts packages/koala-pilot/src/runtime.test.ts`.
 
 **Decision.** Option A (owner decision of 2026-12-08, see the project wiki). Keep the upstream code and turn off from configuration what the pilot does not use.
 
 ### Koala files
 
 - `apps/api/src/auth/auth-capabilities.test.ts`
+- `apps/api/src/account/koala-onboarding.test-cases.ts`
 - `apps/koala-pilot/check-egress.mjs`
 - `apps/koala-pilot/deployment.sh`
 - `apps/koala-pilot/docker-compose.pilot.yml`
 - `apps/koala-pilot/server-dockerfile.mjs`
+- `apps/mobile/components/koala/auth-mode-switch-row.tsx`
 - `docs/koala/CUTOVER.md`
 - `docs/koala/LOCAL-DATABASE.md`
 - `docs/koala/PRESET.md`
@@ -95,7 +97,7 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 
 ### Upstream hooks
 
-- `apps/api/src/account/onboarding.test.ts` — Tests the first choices and the consecutive letters when mail is off.
+- `apps/api/src/account/onboarding.test.ts` — Runs the Koala focus cases with the existing fixtures.
 - `apps/api/src/account/onboarding.ts` — Removes the mail choice from the first entry when mail is off.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/api/src/auth/auth-capabilities.ts` — Tells clients whether sign-up is available.
@@ -103,7 +105,7 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 - `apps/api/src/routes/account.ts` — Blocks workspace apps the install turned off.
 - `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
 - `apps/api/src/routes/shared.ts` — Filters experimental workspace features from the install.
-- `apps/mobile/app/sign-in.tsx` — Shows the Koala sign-in copy and honors closed sign-up.
+- `apps/mobile/app/sign-in.tsx` — Uses the server's registration capability to select the sign-in form and show the mode switch.
 - `infra/compose/docker-compose.images.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.prod.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.topology.yml` — Passes the install switches to the API.
@@ -547,7 +549,7 @@ Whoever uses Koala sees their own brand and can save the theme and the agent app
 - `apps/desktop/src/setup-renderer/setup.js` — Uses the app name from the preset in the setup sentences.
 - `apps/mobile/app/(settings)/general.tsx` — Uses the pilot Appearance panel instead of the general control on the phone.
 - `apps/mobile/app/_layout.tsx` — Mounts appearance preferences in the mobile layout.
-- `apps/mobile/app/sign-in.tsx` — Shows the Koala sign-in copy and honors closed sign-up.
+- `apps/mobile/app/sign-in.tsx` — Selects the Koala heading from the brand package.
 - `apps/mobile/components/bots/bot-avatar.tsx` — Uses the Koala avatar for agents on the phone.
 - `apps/mobile/components/ui/app-mark.tsx` — Uses the Koala mark on mobile screens.
 - `apps/web/src/App.tsx` — Keeps the invite path through sign-in; also mounts appearance preferences.
@@ -823,21 +825,24 @@ Whoever installs Koala receives packages with the icons, permissions, updates an
 
 ### Koala files
 
+- `apps/desktop/scripts/koala-build.mjs`
 - `apps/desktop/src/main/koala-desktop.ts`
 - `apps/koala-pilot/assets/it.lproj/InfoPlist.strings`
 - `apps/koala-pilot/check-desktop-package.mjs`
 - `apps/koala-pilot/check-mobile-package.py`
 - `apps/koala-pilot/electron-builder.mjs`
 - `apps/koala-pilot/mobile-brand-transformer.cjs`
+- `apps/mobile/koala-app-config.cjs`
+- `apps/mobile/koala-app-config.d.cts`
 - `docs/koala/PHONES.md`
 - `packages/koala-brand/assets/`
 
 ### Upstream hooks
 
-- `apps/desktop/scripts/build.mjs` — Applies the Electron preset and the brand, address and asset replacements.
+- `apps/desktop/scripts/build.mjs` — Wraps the two Electron bundles with the desktop preset.
 - `apps/desktop/src/main/main.ts` — Reads the update and local-stack switches; also connects the IPC for local voice.
 - `apps/desktop/src/main/this-computer/local-stack.ts` — Handles the desktop stack when local images are disabled.
-- `apps/mobile/app.config.ts` — Configures the Expo name, icons, permissions, identifier and assets.
+- `apps/mobile/app.config.ts` — Wraps Expo configuration with the mobile preset and accepts its iOS bundle identifier fallback.
 - `apps/mobile/lib/api/client-update.ts` — Uses the Koala distribution channel for the required update.
 - `apps/mobile/lib/billing/self-hosted-support.ts` — Uses the support link configured for the Koala package.
 - `apps/mobile/metro.config.js` — Separates the Metro cache, applies the brand transformer and checks destinations in the bundle.

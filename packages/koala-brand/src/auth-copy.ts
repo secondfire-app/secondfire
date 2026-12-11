@@ -18,6 +18,13 @@ export function koalaAuthCopy(locale: string) {
   return locale.split("-")[0] === "it" ? italian : english;
 }
 
+export function koalaAuthTitle(locale: string, mode: AuthMode, chooser: boolean): string {
+  const copy = koalaAuthCopy(locale);
+  if (chooser) return copy.welcome;
+  if (mode === "in") return copy.signIn;
+  return mode === "up" ? copy.signUp : copy.reset;
+}
+
 export function visibleKoalaAuthMode(mode: AuthMode, registrationClosed: boolean): AuthMode {
   return registrationClosed && mode === "up" ? "in" : mode;
 }
