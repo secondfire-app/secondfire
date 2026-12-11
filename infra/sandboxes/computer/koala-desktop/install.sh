@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+
+# Start the desktop components directly. The managed display needs no login,
+# power manager, screen locker or notification daemon.
+apt-get update
+# Debian slim omits message catalogs, including those in the already installed GTK package.
+DEBIAN_FRONTEND=noninteractive apt-get -o 'Dpkg::Options::=--path-include=/usr/share/locale/it*' \
+  install -y --no-install-recommends --reinstall \
+  adwaita-icon-theme libgtk-3-common librsvg2-common thunar \
+  xfce4-appfinder xfce4-panel xfce4-settings xfce4-terminal xfdesktop4 xfwm4
+rm -rf /var/lib/apt/lists/*
+localedef -i it_IT -f UTF-8 it_IT.UTF-8
+
+convert -size 64x64 xc:none -fill '#333338' \
+  -draw 'roundrectangle 4,9 59,54 8,8' \
+  -fill '#f5f4f1' -draw 'roundrectangle 8,24 55,50 4,4 circle 14,17 16,17 circle 22,17 24,17' \
+  -strip /opt/koala-desktop/browser.png
+
+convert -size 1280x800 gradient:'#0b0b0b-#26262a' \
+  -fill '#303035' -draw 'path "M 0,625 C 320,710 680,675 1280,240 L 1280,800 L 0,800 Z"' \
+  -fill '#232326' -draw 'path "M 0,720 C 420,755 850,580 1280,385 L 1280,800 L 0,800 Z"' \
+  -fill none -stroke '#4a4a50' -strokewidth 1 \
+  -draw 'path "M 0,625 C 320,710 680,675 1280,240"' \
+  -strip /opt/koala-desktop/wallpaper.png

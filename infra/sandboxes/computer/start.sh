@@ -8,7 +8,8 @@ source /usr/local/lib/rakazo-user-env.sh
 export DISPLAY="${DISPLAY:-:1}"
 export HOME="${HOME:-/home/rakazo}"
 AGENT_HOME="$HOME"
-mkdir -p "$AGENT_HOME" "$AGENT_HOME/.local/bin" "$AGENT_HOME/.config" /tmp/rakazo /tmp/.X11-unix /tmp/fluxbox-home
+# KOALA: agent-desktop
+mkdir -p "$AGENT_HOME" "$AGENT_HOME/.local/bin" "$AGENT_HOME/.config" /tmp/rakazo /tmp/.X11-unix
 # Login shells re-apply ~/.local/bin from /etc/profile.d/rakazo-local-bin.sh.
 export PATH="$AGENT_HOME/.local/bin:/usr/local/bin:$PATH"
 export NPM_CONFIG_PREFIX="$AGENT_HOME/.local"
@@ -76,18 +77,8 @@ if [ -x /usr/libexec/xdg-desktop-portal ] && [ -x /usr/libexec/xdg-desktop-porta
   /usr/libexec/xdg-desktop-portal-gtk >/tmp/rakazo/portal-gtk.log 2>&1 &
 fi
 
-xsetroot -solid "#111113" >/dev/null 2>&1 || true
-mkdir -p /tmp/fluxbox-home/.fluxbox
-cp /etc/rakazo/fluxbox/init /tmp/fluxbox-home/.fluxbox/init
-cp /etc/rakazo/fluxbox/apps /tmp/fluxbox-home/.fluxbox/apps 2>/dev/null || true
-cp /etc/rakazo/fluxbox/menu /tmp/fluxbox-home/.fluxbox/menu 2>/dev/null || true
-cat > /tmp/fluxbox-home/.fluxbox/startup <<'EOF'
-#!/bin/sh
-xsetroot -solid "#111113"
-exec fluxbox -rc /tmp/fluxbox-home/.fluxbox/init
-EOF
-chmod +x /tmp/fluxbox-home/.fluxbox/startup
-HOME=/tmp/fluxbox-home /tmp/fluxbox-home/.fluxbox/startup >/tmp/rakazo/fluxbox.log 2>&1 &
+# KOALA: agent-desktop
+/opt/koala-desktop/start-desktop >/tmp/rakazo/desktop.log 2>&1 &
 
 register_browser_handler() {
   local mime="$1"

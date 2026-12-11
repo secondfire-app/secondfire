@@ -30,8 +30,31 @@ The count skips lines that contain only a marker and includes code lines that ha
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop).
-- Interface: [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels).
+- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
+
+## `agent-desktop` — Linux agent desktop
+
+The Debian 13 agent computer starts XFCE on the first display and on additional displays. A fixed bottom panel contains the Applications menu, launchers and the running windows. XFCE shows files and folders along the left edge of the Koala wallpaper and includes Thunar and Settings.
+
+**Activation.** Rebuild the managed computer image from `infra/sandboxes/computer`. Each display gets its own Italian-language XFCE session and settings for its lifetime.
+
+**Migrations.** None.
+
+**Tests.** Build and run the Chromium image. Check 1280 × 800 captures and input through the desktop control endpoint and noVNC on the first and an additional display. Exercise the interactive VNC grant and release.
+
+**Decision.** Share startup and appearance across displays. Keep X11, Xvfb, x11vnc and noVNC. Start XFCE without compositing, animations, a screen locker or a notification daemon.
+
+### Koala files
+
+- `infra/sandboxes/computer/koala-desktop/`
+
+### Upstream hooks
+
+- `infra/sandboxes/computer/Dockerfile` — Installs the XFCE components and desktop assets.
+- `infra/sandboxes/computer/rakazo-browser.desktop` — Opens the assigned browser from the Applications menu and desktop launchers.
+- `infra/sandboxes/computer/start.sh` — Starts the desktop on the first display.
+- `packages/core/src/node/desktop-runtime.ts` — Starts the desktop on additional displays and supports older images.
 
 ## `map` — Map and check
 

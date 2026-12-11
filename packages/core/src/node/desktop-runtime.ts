@@ -847,7 +847,9 @@ function renderEnsureScreenCommand(
           `  mkdir -p ${fluxHome}/bin && printf '#!/bin/sh\\nexec xsetroot -solid "#111113"\\n' >${fluxHome}/bin/fbsetbg && chmod +x ${fluxHome}/bin/fbsetbg`,
           // Without $HOME/.fluxbox, fluxbox copies the system's default settings over its -rc file.
           `  mkdir -p ${shellQuote(`${env.homeDir}/.fluxbox`)}`,
-          `  PATH=${fluxHome}/bin:$PATH HOME=${shellQuote(env.homeDir)} CHROME_USER_DATA_DIR=${shellQuote(profile)} BROWSER=${browserLauncherPath(layout.displayNumber)} DISPLAY=${layout.display} nohup fluxbox -rc ${fluxHome}/.fluxbox/init 8>&- 9>&- </dev/null >${log}-fluxbox.log 2>&1 &`,
+          // KOALA: agent-desktop
+          `  wm=(fluxbox -rc ${fluxHome}/.fluxbox/init); if [ -x /opt/koala-desktop/start-desktop ]; then wm=(/opt/koala-desktop/start-desktop); fi`,
+          `  PATH=${fluxHome}/bin:$PATH HOME=${shellQuote(env.homeDir)} CHROME_USER_DATA_DIR=${shellQuote(profile)} BROWSER=${browserLauncherPath(layout.displayNumber)} DISPLAY=${layout.display} nohup "\${wm[@]}" 8>&- 9>&- </dev/null >${log}-fluxbox.log 2>&1 &`,
           "fi",
         ];
   const targetFile = `${TARGETS}/view-${layout.displayNumber}`;
