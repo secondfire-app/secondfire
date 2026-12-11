@@ -258,12 +258,15 @@ export function KoalaChatQueue({
               <Button
                 variant="ghost"
                 size="sm"
+                aria-label={t`Send now`}
+                title={t`Send now`}
                 disabled={disabled || queue.sendingId !== null || lost}
                 onClick={() => void queue.sendNow(message)}
                 className="shrink-0 rounded-full text-muted-foreground"
               >
                 <ArrowUp size={14} strokeWidth={2} />
-                {t`Send now`}
+                {/* A phone keeps the arrow alone, so the words keep their room. */}
+                <span className="hidden sm:inline">{t`Send now`}</span>
               </Button>
               <Button
                 variant="destructive-ghost"
