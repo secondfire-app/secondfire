@@ -19,7 +19,16 @@ In **Impostazioni → Labs** trovi **Bacheca**, per i ticket, e **Messaggi brevi
 2. Scrivi il suo compito, per esempio «Raccogli le scadenze di Acero e segnalami quelle in ritardo».
 3. Dalla scheda controlla il modello e le istruzioni. Chiedi a chi gestisce lo spazio una concessione se manca.
 
-Per cambiare il koala apri **Aspetto**, scegli l’agente e salva la combinazione. Il tema può seguire il sistema oppure essere sempre chiaro o scuro.`,
+Per cambiare il koala apri **Aspetto**, scegli l’agente e salva la combinazione. Il tema può seguire il sistema oppure essere sempre chiaro o scuro.
+
+## Computer dei bot nuovi
+Chi gestisce l’azienda sceglie il computer dei bot nuovi in **Impostazioni → Computer**, nel gruppo **Organizzazione**. Chi gestisce lo spazio può scegliere diversamente in **Impostazioni → Spazi**, nella pagina dello spazio. Vale la scelta dello spazio. Se nessuno ha scelto, di solito il bot nuovo usa il computer di squadra, condiviso nello spazio.
+
+L’altra scelta è un computer privato. C’è un limite ai computer privati dell’account. Se il limite è pieno, passa un bot al computer di squadra oppure archivialo, poi riprova.
+
+Nella scheda di un bot che esiste, **Proprio computer** chiede conferma. Premi **Continua** per cambiare. I file restano sul computer dove sono stati salvati. Un ospite non sceglie il computer del bot.
+
+Sul telefono le stesse scelte sono in **Computer** e in **Impostazioni per questo Spazio**.`,
   ],
   [
     "chat",
@@ -31,6 +40,13 @@ Quando hai più modelli aziendali concessi, puoi scegliere quello adatto prima d
 Usa il microfono nel campo del messaggio per dettare. La cornetta su web e desktop apre le impostazioni **Voce** se le chiamate non sono ancora pronte.
 
 Koala controlla il livello del filo ogni volta che apri il microfono del compositore o di una chiamata al bot. Nei fili con allegati **Riservati**, o se Koala non riesce a verificare il livello, la voce viene riconosciuta solo sul dispositivo. Se il filo diventa Riservato mentre il microfono è già aperto, l’audio può continuare a essere inviato al servizio di riconoscimento fino a quando il microfono si chiude. Per passare subito al riconoscimento sul dispositivo, chiudi e riapri il microfono. Se il riconoscimento locale per la tua lingua non è disponibile, puoi scrivere.
+
+## Chat Riservata
+Le notifiche di una chat Riservata dicono solo «Aggiornamento della chat» e «Apri la chat per vedere l’aggiornamento.» Sul telefono l’avviso di lavoro dice solo «Al lavoro». Negli elenchi non compare il testo del messaggio. La chiamata squilla, ma il motivo e la prima frase restano nella chat.
+
+Non puoi scaricare né esportare una chat Riservata. Una copia dell’account la lascia fuori. Non puoi esportare un bot che ha una chat Riservata.
+
+Se la memoria restituisce un risultato Riservato, la chat diventa Riservata da quel momento.
 
 Negli altri fili, il riconoscimento del browser o del telefono può inviare l’audio a servizi come Apple, Google o Microsoft. Se usi la trascrizione collegata in **Voce**, l’audio va a quel fornitore.
 
@@ -58,7 +74,12 @@ Da **Pratiche**, apri **Nuova conversazione**, scegli il tipo **Squadra** e sele
 3. Nelle **Fonti** aggiungi il testo che la persona può consultare. Un testo Riservato non entra nella chat della pratica.
 4. Per chiudere l’accesso, torna in **Inviti alla pratica** e scegli **Revoca**.
 
-I documenti del progetto restano distinti dalle fonti della chat. Le fonti conservano le versioni. Per una domanda al modello l’agente e il modello aziendale devono essere abilitati per la pratica.`,
+I documenti del progetto restano distinti dalle fonti della chat. Le fonti conservano le versioni. Per una domanda al modello l’agente e il modello aziendale devono essere abilitati per la pratica.
+
+## Competenze
+Un ospite non vede **Competenze** né **Nuova skill**. Non può creare, cambiare o togliere competenze. Può leggere quelle condivise con il suo bot.
+
+Un ospite non può proporre un bot in **Modelli di bot** perché altri lo copino.`,
   ],
   [
     "approvazioni",
@@ -101,7 +122,9 @@ Descrivi il passaggio che non riesce e il messaggio che vedi. Per esempio: «@Jo
     "Memoria",
     `Senza Arkbrain i bot tengono i loro appunti in **Impostazioni → Memoria**. La pagina **Memoria** resta nascosta.
 
-Con Arkbrain collegato compare la pagina **Memoria**, con fogli, ricerca e regole. Solo chi ha accesso vede le fonti. Le versioni precedenti dei fogli restano consultabili.
+Con Arkbrain collegato la pagina **Memoria** compare solo per i membri interni di un’azienda collegata. Ha fogli, ricerca e regole, e le proposte in **Da rivedere**. Le altre etichette sono **Fogli**, **Regole condivise** e **Chiedi alla memoria**. Solo chi ha accesso vede le fonti. Le versioni precedenti dei fogli restano in **Cronologia**.
+
+Se Arkbrain non risponde, la risposta lo dice e gli appunti non si salvano. Chi non fa più parte di uno spazio perde lì i suoi dati personali, anche con **Esci dallo spazio**. I fogli condivisi restano.
 
 Per esempio, insegna al team «Le scadenze di Acero si controllano il lunedì». Se la regola cambia, sostituiscila nel foglio e conserva la storia.
 

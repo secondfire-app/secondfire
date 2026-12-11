@@ -15,4 +15,19 @@ it("explains bot notes without Arkbrain and the Memory page with it", () => {
 
 it("does not use the internal word pilota", () => {
   expect(text.toLowerCase()).not.toContain("pilota");
+  expect(text).not.toContain("KOALA_PILOT");
+  expect(text.toLowerCase()).not.toContain("preset");
+});
+
+it("explains new bot computers, guest skills and reserved chats", () => {
+  expect(text).toContain("Impostazioni → Computer");
+  expect(text).toContain("computer di squadra");
+  expect(text).toContain("Proprio computer");
+  expect(text).toContain("Competenze");
+  expect(text).toContain("Nuova skill");
+  expect(text).toContain("Modelli di bot");
+  expect(text).toContain("Aggiornamento della chat");
+  expect(text).toContain("Al lavoro");
+  expect(text).toContain("Esci dallo spazio");
+  expect(text).toContain("gli appunti non si salvano");
 });
