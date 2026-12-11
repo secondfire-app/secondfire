@@ -247,6 +247,7 @@ export {
   eraseArkbrainAccount,
 } from "./providers/memory/arkbrain/arkbrain-lifecycle.js"; // KOALA: memory
 export { organizationDocuments } from "./providers/memory/arkbrain/arkbrain-workspace-documents.js"; // KOALA: memory
+export { assertBaseMemoryImport } from "./providers/memory/arkbrain/base-memory-imports.js"; // KOALA: memory
 export {
   changeOrganizationMemory,
   organizationMemorySettings,

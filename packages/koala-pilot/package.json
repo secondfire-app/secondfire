@@ -11,6 +11,7 @@
     "./memory/arkbrain-koala-memory": "./src/memory/arkbrain-koala-memory.ts",
     "./memory/restricted-memory": "./src/memory/restricted-memory.ts",
     "./memory/entries": "./src/memory/entries.ts",
+    "./memory/base-entries-transfer": "./src/memory/base-entries-transfer.ts",
     "./model-grants": "./src/model-grants.ts",
     "./permissions-routes": "./src/permissions-routes.ts",
     "./runtime": "./src/runtime.ts",

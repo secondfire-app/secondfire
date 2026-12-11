@@ -1,0 +1,281 @@
+import type { AdapterContext } from "@rakazo/adapter-kit";
+import { initialBotMemory, MEMORY_INDEX_PATH } from "@rakazo/contracts";
+import type { HeldLease, Prisma } from "@rakazo/db";
+import { assertLeaseHeld, newSpaceMemoryContent } from "@rakazo/db";
+import * as z from "zod";
+import { arkbrainClient } from "./arkbrain-client.js";
+import type { ImportSource } from "./arkbrain-import-plan.js";
+import type { MemoryConnection, MemoryDependencies } from "./organization-memory.js";
+import { loadMemoryCredential, organizationMemorySyncTopic } from "./organization-memory.js";
+
+type Transaction = Prisma.TransactionClient;
+
+/** A document the administrator must review. It names the source, never the memory text. */
+export type MemoryReviewItem = {
+  kind: ImportSource["kind"];
+  title: string;
+  spaceId: string;
+  code: string;
+};
+
+export type MemoryMigration = {
+  organization_id: string;
+  direction: "to_arkbrain" | "to_base";
+  migration_id: string;
+  phase: "running" | "stopped" | "done";
+  stop_reason: string | null;
+  cleared: boolean;
+  documents_total: number;
+  documents_done: number;
+  review: MemoryReviewItem[];
+};
+
+export class MemoryMigrationStop extends Error {
+  constructor(
+    readonly reason: string,
+    readonly review: MemoryReviewItem[] = [],
+  ) {
+    super("The organization memory migration stopped");
+  }
+}
+
+export const directoryGroup = z.object({
+  space_id: z.string(),
+  remote_id: z.uuid(),
+  scope_id: z.uuid(),
+  remote_space_id: z.uuid(),
+});
+export const directoryPerson = z.object({
+  user_id: z.string(),
+  remote_id: z.uuid(),
+  scope_id: z.uuid(),
+});
+
+export async function readMemoryMigration(
+  db: Pick<Transaction, "$queryRaw">,
+  organizationId: string,
+) {
+  const [row] = await db.$queryRaw<MemoryMigration[]>`
+    SELECT * FROM koala_organization_memory_migrations WHERE organization_id = ${organizationId}
+  `;
+  return row;
+}
+
+export async function readMemoryDirectory(
+  db: Pick<Transaction, "$queryRaw">,
+  organizationId: string,
+) {
+  const links = await db.$queryRaw<
+    {
+      kind: string;
+      space_id: string;
+      user_id: string;
+      remote_id: string | null;
+      scope_id: string | null;
+      remote_space_id: string | null;
+    }[]
+  >`
+    SELECT kind, space_id, user_id, remote_id, scope_id, remote_space_id
+    FROM koala_organization_memory_links
+    WHERE organization_id = ${organizationId} AND kind IN ('group', 'person')
+    ORDER BY kind, space_id, user_id
+  `;
+  const groups = new Map<string, z.infer<typeof directoryGroup>>();
+  const people = new Map<string, z.infer<typeof directoryPerson>>();
+  for (const link of links) {
+    if (link.kind === "group") {
+      const group = directoryGroup.safeParse(link);
+      if (group.success) groups.set(link.space_id, group.data);
+    } else {
+      const person = directoryPerson.safeParse(link);
+      if (person.success) people.set(link.user_id, person.data);
+    }
+  }
+  return { groups, people };
+}
+
+export async function adminClient(
+  { prisma, secrets }: MemoryDependencies,
+  connection: MemoryConnection,
+  signal: AbortSignal,
+) {
+  const key = await loadMemoryCredential(
+    prisma,
+    secrets,
+    connection.organization_id,
+    connection.secret_id,
+    signal,
+  );
+  // Imports run the guard and classifier on every revision, and exports carry whole histories.
+  return arkbrainClient(connection, key, signal, {
+    timeoutMs: 120_000,
+    maxResponseBytes: 64 * 1024 * 1024,
+  });
+}
+
+export function transitionContext(organizationId: string, signal: AbortSignal): AdapterContext {
+  return {
+    organizationId,
+    spaceId: "",
+    userId: "",
+    operationId: organizationMemorySyncTopic,
+    traceId: organizationMemorySyncTopic,
+    signal,
+  };
+}
+
+export function lockMemorySwitch(tx: Pick<Transaction, "$queryRaw">, organizationId: string) {
+  return tx.$queryRaw`SELECT 1 AS locked FROM koala_memory_switch_lock(${organizationId}, true)`;
+}
+
+/** Content-free signals after commit: members re-read the settings, apps re-read the workspace. */
+export async function signalMemoryChange(
+  tx: Pick<Transaction, "$queryRaw">,
+  organizationId: string,
+) {
+  await tx.$queryRaw`
+    SELECT count(pg_notify('rakazo_events', json_build_object('topic', 'organization-changes:' || m."userId",
+      'payload', '')::text))::int AS sent
+    FROM member m WHERE m."organizationId" = ${organizationId} AND m.role <> 'guest'
+  `;
+  await tx.$queryRaw`
+    SELECT count(pg_notify('rakazo_events', json_build_object('topic', 'space-changes:' || s.id,
+      'payload', 'koalaWorkspace')::text))::int AS sent
+    FROM spaces s WHERE s."organizationId" = ${organizationId}
+  `;
+}
+
+export async function updateMigrationProgress(
+  deps: MemoryDependencies,
+  organizationId: string,
+  lease: HeldLease,
+  progress: { documents_total: number; documents_done: number },
+) {
+  await deps.prisma.$transaction(async (tx) => {
+    await assertLeaseHeld(tx, lease);
+    const updated = await tx.$executeRaw`
+      UPDATE koala_organization_memory_migrations
+      SET documents_total = ${progress.documents_total}, documents_done = ${progress.documents_done},
+        updated_at = now()
+      WHERE organization_id = ${organizationId} AND phase = 'running'
+    `;
+    // The administrator cancelled the move: stop before sending anything more.
+    if (!updated) throw new MemoryMigrationStop("cancelled");
+    await signalMemoryChange(tx, organizationId);
+  });
+}
+
+/**
+ * Brings the directory back under synchronization when Arkbrain becomes the memory again. Changes
+ * made during the transition were not tracked, so every membership is reconciled.
+ */
+export async function activateMemoryConnection(tx: Transaction, organizationId: string) {
+  await tx.$executeRaw`
+    UPDATE koala_organization_memory_connections SET status = 'active', revision = revision + 1
+    WHERE organization_id = ${organizationId}
+  `;
+  await tx.$executeRaw`
+    UPDATE koala_organization_memory_links l SET pending_sync = true, access_revision = c.revision
+    FROM koala_organization_memory_connections c
+    WHERE c.organization_id = ${organizationId} AND l.organization_id = c.organization_id
+      AND l.kind = 'membership'
+  `;
+  await tx.$queryRaw`SELECT 1 AS queued FROM koala_queue_memory_sync(${organizationId}, 30)`;
+  await tx.$queryRaw`SELECT 1 AS sent FROM pg_notify('rakazo_events', json_build_object('topic',
+    ${organizationMemorySyncTopic}::text, 'payload', ${organizationId}::text)::text)`;
+}
+
+/**
+ * Bots and spaces created while memory was moving waited for Arkbrain. When memory stays in or
+ * returns to Base, they get the same first note Base gives them. Run after the status is `off`.
+ */
+export async function settleStagedSeeds(tx: Transaction, organizationId: string) {
+  const bots = await tx.$queryRaw<
+    { bot_id: string; author_id: string; name: string; space_id: string }[]
+  >`
+    SELECT seed.bot_id, seed.author_id, b.name, b."spaceId" AS space_id
+    FROM koala_arkbrain_bot_seeds seed JOIN bots b ON b.id = seed.bot_id
+    WHERE seed.organization_id = ${organizationId}
+  `;
+  for (const bot of bots) {
+    const existing = await tx.memoryDocument.findFirst({
+      where: { spaceId: bot.space_id, scope: "bot", botId: bot.bot_id, path: MEMORY_INDEX_PATH },
+      select: { id: true },
+    });
+    if (!existing)
+      await tx.memoryDocument.create({
+        data: {
+          spaceId: bot.space_id,
+          userId: bot.author_id,
+          botId: bot.bot_id,
+          scope: "bot",
+          path: MEMORY_INDEX_PATH,
+          content: initialBotMemory(bot.name),
+        },
+      });
+  }
+  await tx.$executeRaw`DELETE FROM koala_arkbrain_bot_seeds WHERE organization_id = ${organizationId}`;
+  const spaces = await tx.$queryRaw<{ space_id: string; creator: string | null }[]>`
+    SELECT seed.space_id, s."createdByUserId" AS creator
+    FROM koala_arkbrain_space_seeds seed JOIN spaces s ON s.id = seed.space_id
+    WHERE seed.organization_id = ${organizationId}
+  `;
+  for (const space of spaces) {
+    const existing = await tx.memoryDocument.findFirst({
+      where: { spaceId: space.space_id, scope: "user", botId: null, path: MEMORY_INDEX_PATH },
+      select: { id: true },
+    });
+    if (!existing)
+      await tx.memoryDocument.create({
+        data: {
+          spaceId: space.space_id,
+          userId: space.creator ?? "",
+          scope: "user",
+          path: MEMORY_INDEX_PATH,
+          content: newSpaceMemoryContent,
+        },
+      });
+  }
+  await tx.$executeRaw`DELETE FROM koala_arkbrain_space_seeds WHERE organization_id = ${organizationId}`;
+}
+
+/**
+ * Stops a running move. Nothing is deleted: a move to Arkbrain leaves memory in Base and switches
+ * it off; a return leaves memory in Arkbrain and makes it active again.
+ */
+export async function stopMemoryMigration(
+  deps: MemoryDependencies,
+  organizationId: string,
+  stop: { reason: string; review?: MemoryReviewItem[] },
+  lease?: HeldLease,
+) {
+  await deps.prisma.$transaction(
+    async (tx) => {
+      if (lease) await assertLeaseHeld(tx, lease);
+      await lockMemorySwitch(tx, organizationId);
+      const [migration] = await tx.$queryRaw<{ direction: MemoryMigration["direction"] }[]>`
+        UPDATE koala_organization_memory_migrations
+        SET phase = 'stopped', stop_reason = ${stop.reason},
+          review = ${JSON.stringify(stop.review ?? [])}::jsonb, updated_at = now()
+        WHERE organization_id = ${organizationId} AND phase = 'running'
+        RETURNING direction
+      `;
+      if (!migration) return;
+      if (migration.direction === "to_arkbrain") {
+        await tx.$executeRaw`
+          UPDATE koala_organization_memory_connections SET status = 'off'
+          WHERE organization_id = ${organizationId} AND status = 'migrating'
+        `;
+        await settleStagedSeeds(tx, organizationId);
+      } else {
+        const [back] = await tx.$queryRaw<{ status: string }[]>`
+          SELECT status FROM koala_organization_memory_connections
+          WHERE organization_id = ${organizationId} FOR UPDATE
+        `;
+        if (back?.status === "migrating_back") await activateMemoryConnection(tx, organizationId);
+      }
+      await signalMemoryChange(tx, organizationId);
+    },
+    { timeout: 60_000 },
+  );
+}

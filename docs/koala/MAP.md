@@ -563,7 +563,7 @@ Internal members use base notes. An organization owner can connect Arkbrain for 
 
 **Activation.** Base notes open from agent settings. With `KOALA_PILOT=1`, the owner connects Arkbrain under Organization settings. The Memory page shows sheets, rules and proposals for internal members of a connected organization. A pending directory update blocks memory access for the affected member. A temporary outage leaves a notice in the turn and disables note writes.
 
-**Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory`, `20270130170000_koala_erasure_receipt_space_name`, `20270130190000_koala_organization_memory`, `20270130200000_koala_memory_sync_state`, `20270130210000_koala_arkbrain_documents`, `20270130220000_koala_arkbrain_lifecycle` and `20270130230000_koala_arkbrain_deferred_purge`.
+**Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory`, `20270130170000_koala_erasure_receipt_space_name`, `20270130190000_koala_organization_memory`, `20270130200000_koala_memory_sync_state`, `20270130210000_koala_arkbrain_documents`, `20270130220000_koala_arkbrain_lifecycle`, `20270130230000_koala_arkbrain_deferred_purge` and `20270130240000_koala_memory_migration`.
 
 **Tests.** `pnpm exec vitest run packages/adapters/src/providers/memory/arkbrain packages/adapters/src/memory/memory-context.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts`. See [Local trial database](LOCAL-DATABASE.md) for the application login. Set `KOALA_TEST_ARKBRAIN_URL` and `KOALA_TEST_ARKBRAIN_KEY_FILE` for the Studio Acero integration.
 
@@ -572,6 +572,8 @@ Internal members use base notes. An organization owner can connect Arkbrain for 
 Only turns with explicitly local organization OpenAI-compatible connections for the main and all fallback models can use the local key. A level 3 response marks its thread Reserved before content is returned. The marker covers later turns, compaction and tool calls. Other agent keys are capped at level 2, or level 0 when a Space has model-level blocks. Pause and deactivation retain keys and memberships. Pausing also clears the agents' grants. Membership removal revokes the associated agents. Reconciliation respects HTTP 429 Retry-After.
 
 Arkbrain 1c adds initial space notes through an idempotent import, conversation events, and organization and space cleanup. Clearing a chat or deleting a bot records a purge in the same transaction, including during transfers. Activation wakes the directory and schedules its keyed fallback job. The directory runs the purge using the space's agents and removes the record after success. When someone leaves a space, the directory uses the human key from the same sync and retains the membership link for cleanup if the key is unavailable. Koala access follows current space membership. Arkbrain 1c hides unreadable events from the delete policy and archives private documents on its document DELETE route. Person erasure preserves shared content. Shared events carry the Arkbrain group and space IDs. Arkbrain 1c refuses a group space ID on a private-scope event. Private events carry the Koala space ID in metadata for selective cleanup.
+
+Connecting Arkbrain moves existing Base memory with the Arkbrain 1c admin import, in batches of at most 100 documents, 1,000 revisions and 8 MiB. Memory writes wait while the move runs; a database trigger refuses Base memory writes unless memory is off or the return to Base is writing. Each document has a deterministic import key, so a restarted move replays instead of duplicating. A refused document, an import key conflict or a document larger than one batch stops the move before activation and lists the documents for the owner. Base rows are deleted only after an encrypted archive is written and read back, and after the import is verified against the Arkbrain exports. The owner can bring memory back to Base, which keeps level 3 content in a separate encrypted archive, or disconnect cold after two confirmations and restore the archive later. Imports of agents and accounts are refused for memory while Arkbrain holds it.
 
 ### Koala files
 
@@ -613,6 +615,7 @@ Arkbrain 1c adds initial space notes through an idempotent import, conversation 
 - `packages/db/src/threads/koala-memory-cleanup.ts`
 - `packages/koala-pilot/migrations/20270130220000_koala_arkbrain_lifecycle/migration.sql`
 - `packages/koala-pilot/migrations/20270130230000_koala_arkbrain_deferred_purge/migration.sql`
+- `packages/koala-pilot/migrations/20270130240000_koala_memory_migration/migration.sql`
 
 ### Upstream hooks
 
@@ -657,7 +660,7 @@ Arkbrain 1c adds initial space notes through an idempotent import, conversation 
 - `packages/adapter-kit/src/memory.ts` — Declares room-scoped recall and read-only provider capabilities.
 - `packages/adapter-kit/src/types.ts` — Carries the verified model location and private member context.
 - `packages/adapters/src/index.ts` — Exports organization memory wiring.
-- `packages/adapters/src/memory/memory-http.ts` — Allows the directory HTTP verbs and bounded document error codes.
+- `packages/adapters/src/memory/memory-http.ts` — Allows the directory HTTP verbs and bounded document error codes; raises the response cap for admin exports.
 - `packages/adapters/src/memory/memory-provider-factory.ts` — Prefers the linked organization over per-space and account providers.
 - `packages/adapters/src/models/model-connect.ts` — Exports location serialization for managed model setup.
 - `packages/adapters/src/models/model-secret.ts` — Reads and seals an explicit model location.
@@ -672,6 +675,10 @@ Arkbrain 1c adds initial space notes through an idempotent import, conversation 
 - `packages/adapters/src/runs/wakeups/wakeup.test.ts` — Provides the new handler in the test fixture.
 - `packages/adapters/src/runtime/context/history-compaction.ts` — Skips external writes to read-only memory.
 - `packages/contracts/src/models/model-connections.ts` — Accepts a model location on the organization connection contract.
+
+- `apps/api/src/account/account-import.ts` — Refuses memory records while organization memory is in Arkbrain.
+- `apps/api/src/bots/agent-import.ts` — Refuses imported memory while organization memory is in Arkbrain.
+- `apps/web/src/lib/spaces/organizations.ts` — Rereads organization memory settings after the organization signal.
 
 Guest and Reserved limits are in the Guests and Data levels hooks.
 

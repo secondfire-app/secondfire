@@ -20,7 +20,9 @@ const input = z.discriminatedUnion("action", [
       key: z.string().trim().min(1).max(512),
     })
     .strict(),
-  z.object({ action: z.enum(["enable", "disable", "rotate"]) }).strict(),
+  z.object({ action: z.literal("disconnect"), confirm: z.literal("disconnect") }).strict(),
+  z.object({ action: z.enum(["cancel", "restore"]) }).strict(),
+  z.object({ action: z.enum(["enable", "return", "rotate"]) }).strict(),
 ]);
 
 export function mountOrganizationMemory(
@@ -58,8 +60,9 @@ export function mountOrganizationMemory(
       const result = input.safeParse(await c.req.json().catch(() => undefined));
       if (!result.success)
         throw new ClientError("BAD_REQUEST", "Enter an Arkbrain address and key.");
+      let outcome: Awaited<ReturnType<typeof changeOrganizationMemory>>;
       try {
-        await changeOrganizationMemory(deps, actor, result.data);
+        outcome = await changeOrganizationMemory(deps, actor, result.data);
       } catch (error) {
         if (error instanceof ClientError) throw error;
         if (error instanceof LeaseHeldError)
@@ -74,7 +77,7 @@ export function mountOrganizationMemory(
           })
         ).organizationId,
       );
-      return c.json(await organizationMemorySettings(deps, actor));
+      return c.json({ ...(await organizationMemorySettings(deps, actor)), ...outcome });
     }),
   );
 }

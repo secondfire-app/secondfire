@@ -1052,6 +1052,154 @@
     "5aobl_": {
       "message": "The memory request already exists with different content.",
       "translation": "Esiste già una richiesta di memoria con contenuto diverso."
+    },
+    "aXRGM6": {
+      "message": "This organization keeps its memory in Arkbrain. Leave memory out of the import.",
+      "translation": "Questa organizzazione tiene la memoria in Arkbrain. Togli la memoria dall'importazione."
+    },
+    "zxFxcH": {
+      "message": "Private note",
+      "translation": "Nota privata"
+    },
+    "qcybNQ": {
+      "message": "Proposal",
+      "translation": "Proposta"
+    },
+    "5nK0bw": {
+      "message": "Sheet",
+      "translation": "Scheda"
+    },
+    "oAN4H_": {
+      "message": "Rule",
+      "translation": "Regola"
+    },
+    "qNuTh3": {
+      "message": "Exception",
+      "translation": "Eccezione"
+    },
+    "KiJn9B": {
+      "message": "Note",
+      "translation": "Nota"
+    },
+    "XSQSP5": {
+      "message": "Contains more sensitive information",
+      "translation": "Contiene informazioni più sensibili"
+    },
+    "pEWdqG": {
+      "message": "Its author's clearance is too low",
+      "translation": "L'autorizzazione di chi l'ha scritto è troppo bassa"
+    },
+    "7mD8th": {
+      "message": "Too large to move",
+      "translation": "Troppo grande da spostare"
+    },
+    "DPieB9": {
+      "message": "Its space is unavailable",
+      "translation": "Il suo spazio non è disponibile"
+    },
+    "Vt3-Zi": {
+      "message": "Its author is unavailable",
+      "translation": "Chi l'ha scritto non è disponibile"
+    },
+    "GG6VvR": {
+      "message": "Arrived changed",
+      "translation": "È arrivato modificato"
+    },
+    "L49M_F": {
+      "message": "Arrived incomplete",
+      "translation": "È arrivato incompleto"
+    },
+    "3PXVia": {
+      "message": "Refused by Arkbrain",
+      "translation": "Rifiutato da Arkbrain"
+    },
+    "h-FXrG": {
+      "message": "The move was cancelled.",
+      "translation": "Lo spostamento è stato annullato."
+    },
+    "EcOqF2": {
+      "message": "The encrypted archive could not be saved. Nothing was deleted.",
+      "translation": "Non è stato possibile salvare l'archivio cifrato. Non è stato cancellato nulla."
+    },
+    "727vp-": {
+      "message": "Koala memory is not empty. Nothing was copied back.",
+      "translation": "La memoria di Koala non è vuota. Non è stato riportato nulla."
+    },
+    "Y80mZI": {
+      "message": "The move stopped. Nothing was deleted.",
+      "translation": "Lo spostamento si è fermato. Non è stato cancellato nulla."
+    },
+    "p8UAhq": {
+      "message": "Moving memory to Arkbrain",
+      "translation": "Spostamento della memoria in Arkbrain"
+    },
+    "OdCG1L": {
+      "message": "Bringing notes back to Koala",
+      "translation": "Le note tornano in Koala"
+    },
+    "SgPyLT": {
+      "message": "{0} of {1} documents. Memory changes wait until it ends.",
+      "translation": "{0} di {1} documenti. Le modifiche alla memoria attendono la fine."
+    },
+    "4ZQu5r": {
+      "message": "Memory changes wait until it ends.",
+      "translation": "Le modifiche alla memoria attendono la fine."
+    },
+    "ws7MXQ": {
+      "message": "Review these documents in Koala, then try again. Memory stays in Koala.",
+      "translation": "Rivedi questi documenti in Koala, poi riprova. La memoria resta in Koala."
+    },
+    "cfFdr6": {
+      "message": "Review these documents, then try again. Memory stays in Arkbrain.",
+      "translation": "Rivedi questi documenti, poi riprova. La memoria resta in Arkbrain."
+    },
+    "KG3_Tv": {
+      "message": "Encrypted archive",
+      "translation": "Archivio cifrato"
+    },
+    "_8XDdC": {
+      "message": "Restore memory",
+      "translation": "Ripristina la memoria"
+    },
+    "5quGa7": {
+      "message": "{skipped} items belonged to deleted spaces or bots and were left out.",
+      "translation": "{skipped} elementi appartenevano a spazi o bot eliminati e sono stati esclusi."
+    },
+    "u63tBW": {
+      "message": "Arkbrain server lost",
+      "translation": "Server Arkbrain perduto"
+    },
+    "FlUD3Y": {
+      "message": "Disconnect cold",
+      "translation": "Scollega a freddo"
+    },
+    "hiv1EU": {
+      "message": "Bring notes back to Koala and disconnect?",
+      "translation": "Riportare le note in Koala e scollegare?"
+    },
+    "4uRoGD": {
+      "message": "Memory changes wait until every note is back in Koala.",
+      "translation": "Le modifiche alla memoria attendono che ogni nota sia tornata in Koala."
+    },
+    "M8u1Md": {
+      "message": "Bring notes back",
+      "translation": "Riporta le note in Koala e scollega"
+    },
+    "DXtXjy": {
+      "message": "Disconnect without copying notes back?",
+      "translation": "Scollegare senza riportare le note?"
+    },
+    "GLUpmK": {
+      "message": "Use this only if the Arkbrain server is gone. Koala starts with empty memory, and you can restore it from the encrypted archive.",
+      "translation": "Usalo solo se il server Arkbrain non esiste più. Koala riparte con la memoria vuota e puoi ripristinarla dall'archivio cifrato."
+    },
+    "kB506u": {
+      "message": "Disconnect Arkbrain now?",
+      "translation": "Scollegare Arkbrain adesso?"
+    },
+    "KudUHi": {
+      "message": "Notes written since the move to Arkbrain are not in the archive.",
+      "translation": "Le note scritte dopo lo spostamento in Arkbrain non sono nell'archivio."
     }
   },
   "ja": {

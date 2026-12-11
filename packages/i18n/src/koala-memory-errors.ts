@@ -11,6 +11,8 @@ export function koalaMemoryErrorText(error: unknown): string | undefined {
       return t`Your clearance does not allow this memory sensitivity level.`;
     case "MEMORY_TRANSFER_IN_PROGRESS":
       return t`Memory is moving. Wait for the transfer to finish.`;
+    case "MEMORY_IMPORT_IN_ARKBRAIN":
+      return t`This organization keeps its memory in Arkbrain. Leave memory out of the import.`;
     case "MEMORY_SENSITIVITY_RAISED":
       return t`Memory was not saved because it contains more sensitive information.`;
     case "MEMORY_GROUP_WRITE_BOUNDARY":
@@ -19,5 +21,59 @@ export function koalaMemoryErrorText(error: unknown): string | undefined {
       return t`Organization memory deletion could not be completed. Try again.`;
     case "MEMORY_DOCUMENT_TOO_LARGE":
       return t`This memory document exceeds the 64 KB limit.`;
+  }
+}
+
+/** What a document waiting for review is, in the memory move list. */
+export function koalaMemoryReviewKind(kind: string): string {
+  switch (kind) {
+    case "private_note":
+      return t`Private note`;
+    case "proposal":
+      return t`Proposal`;
+    case "sheet":
+      return t`Sheet`;
+    case "rule":
+      return t`Rule`;
+    case "exception":
+      return t`Exception`;
+    default:
+      return t`Note`;
+  }
+}
+
+/** Why a document stopped the memory move. */
+export function koalaMemoryReviewProblem(code: string): string {
+  switch (code) {
+    case "sensitivity_raised":
+      return t`Contains more sensitive information`;
+    case "sensitivity_above_clearance":
+      return t`Its author's clearance is too low`;
+    case "too_large":
+      return t`Too large to move`;
+    case "space_unavailable":
+      return t`Its space is unavailable`;
+    case "person_unavailable":
+      return t`Its author is unavailable`;
+    case "content_changed":
+      return t`Arrived changed`;
+    case "count_mismatch":
+      return t`Arrived incomplete`;
+    default:
+      return t`Refused by Arkbrain`;
+  }
+}
+
+/** Why a memory move stopped without a list of documents. */
+export function koalaMemoryMoveStopped(reason: string | null): string {
+  switch (reason) {
+    case "cancelled":
+      return t`The move was cancelled.`;
+    case "archive_failed":
+      return t`The encrypted archive could not be saved. Nothing was deleted.`;
+    case "base_not_empty":
+      return t`Koala memory is not empty. Nothing was copied back.`;
+    default:
+      return t`The move stopped. Nothing was deleted.`;
   }
 }

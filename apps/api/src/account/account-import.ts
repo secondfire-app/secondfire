@@ -8,6 +8,7 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import type { AdapterContext, RealtimeFanout } from "@rakazo/adapter-kit";
 import {
+  assertBaseMemoryImport, // KOALA: memory
   carriedBotModelPin,
   carriedRoutineModelPin,
   ObjectStorageUnavailableError,
@@ -616,6 +617,7 @@ class AccountImporter implements ArchiveSink {
     const space = this.current!;
     const { prisma } = this.deps;
     const { spaceId } = space;
+    if (record.type.includes("memory")) await assertBaseMemoryImport(prisma, spaceId); // KOALA: memory
     const userId = this.actor.userId;
     const newId = () => {
       if (space.taken(record.id)) throw unreadable();

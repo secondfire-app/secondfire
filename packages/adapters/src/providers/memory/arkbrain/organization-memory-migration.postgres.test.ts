@@ -1,0 +1,454 @@
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import type { MemoryStore } from "@rakazo/adapter-kit";
+import { createDb, createOwnSpace, createRepos, runAsSystem, runAsTenant } from "@rakazo/db";
+import { writePilotEntries } from "@rakazo/koala-pilot/memory/base-entries-transfer";
+import { expect, it, vi } from "vitest";
+import { RoutingMemoryStore } from "../../../memory/routing-memory-store.js";
+import { EncryptedSecretStore } from "../../../secrets/secrets.js";
+import { ArkbrainMemoryStore } from "./arkbrain-memory-store.js";
+import { organizationDocuments } from "./arkbrain-workspace-documents.js";
+import { assertBaseMemoryImport } from "./base-memory-imports.js";
+import { countBaseMemory, emptyBaseCounts } from "./base-memory-snapshot.js";
+import { spaceMemoryConnection } from "./organization-memory.js";
+import {
+  changeOrganizationMemory,
+  organizationMemorySettings,
+} from "./organization-memory-settings.js";
+import { syncOrganizationMemory } from "./organization-memory-sync.js";
+
+const url = process.env.KOALA_TEST_ARKBRAIN_URL;
+const keyFile = process.env.KOALA_TEST_ARKBRAIN_KEY_FILE;
+const migrationUrl = process.env.DATABASE_MIGRATION_URL;
+const enabled = process.env.VERIFY_DATABASE === "1" && process.env.KOALA_PILOT_VERIFY === "1";
+
+it.skipIf(!enabled || !url || !keyFile || !migrationUrl)(
+  "moves Studio Acero memory to Arkbrain, back to Base, and restores it after a cold disconnection",
+  async () => {
+    const db = createDb(process.env.DATABASE_URL!);
+    const schemaOwner = createDb(migrationUrl!);
+    const prisma = db.prisma;
+    const secrets = new EncryptedSecretStore(randomUUID());
+    const deps = { prisma, secrets };
+    const org = randomUUID();
+    const office = randomUUID();
+    const desk = randomUUID();
+    const nora = randomUUID();
+    const ada = randomUUID();
+    const ivo = randomUUID();
+    const owner = { spaceId: office, userId: nora };
+    const key = (await readFile(keyFile!, "utf8")).trim();
+    const context = (userId: string, spaceId: string = office) => ({
+      spaceId,
+      userId,
+      signal: new AbortController().signal,
+      operationId: "acero",
+      traceId: "acero",
+    });
+    vi.stubEnv("KOALA_PILOT", "1");
+    vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "true");
+    const system = <T>(work: () => Promise<T>) => runAsSystem("Studio Acero fixture", work);
+    const base = () => system(() => countBaseMemory(prisma, org));
+    const settings = () => organizationMemorySettings(deps, owner);
+    const officeExport = async () => {
+      const [group] = await system(
+        () => prisma.$queryRaw<{ remote_id: string }[]>`
+          SELECT remote_id::text FROM koala_organization_memory_links
+          WHERE organization_id = ${org} AND space_id = ${office} AND kind = 'group'
+        `,
+      );
+      const response = await fetch(`${url}/v1/admin/groups/${group!.remote_id}/export`, {
+        headers: { authorization: `Bearer ${key}` },
+      });
+      expect(response.status).toBe(200);
+      return ((await response.json()) as { data: { documents: { id: string }[] } }).data;
+    };
+    const failArchive = (on: boolean) =>
+      schemaOwner.prisma.$executeRawUnsafe(
+        on
+          ? `ALTER TABLE koala_organization_memory_archives ADD CONSTRAINT koala_acero_archive_fails CHECK (organization_id <> '${org}') NOT VALID`
+          : "ALTER TABLE koala_organization_memory_archives DROP CONSTRAINT IF EXISTS koala_acero_archive_fails",
+      );
+    try {
+      await system(async () => {
+        await prisma.organization.create({
+          data: { id: org, name: "Studio Acero", slug: org, createdAt: new Date() },
+        });
+        await prisma.space.createMany({
+          data: [
+            { id: office, organizationId: org, name: "Ufficio", isDefault: true },
+            { id: desk, organizationId: org, name: "Sportello" },
+          ],
+        });
+        for (const [userId, name, role] of [
+          [nora, "Nora", "owner"],
+          [ada, "Ada", "member"],
+          [ivo, "Ivo", "guest"],
+        ] as const) {
+          await prisma.user.create({ data: { id: userId, name, email: `${userId}@example.test` } });
+          await prisma.member.create({
+            data: { id: randomUUID(), userId, organizationId: org, role, createdAt: new Date() },
+          });
+        }
+        for (const [spaceId, userId, role] of [
+          [office, nora, "owner"],
+          [office, ada, "member"],
+          [desk, ivo, "guest"],
+        ] as const)
+          await prisma.spaceMember.upsert({
+            where: { spaceId_userId: { spaceId, userId } },
+            create: {
+              id: randomUUID(),
+              spaceId,
+              userId,
+              role,
+              organizationId: org,
+              createdAt: new Date(),
+            },
+            update: { role },
+          });
+      });
+      const createBot = (name: string) =>
+        runAsTenant(owner, () =>
+          createRepos(prisma).createBot(
+            { ...owner, email: "nora@example.test", isDeploymentOwner: false },
+            { name, description: "", instructions: "", notifyOnFinish: false },
+          ),
+        );
+      const bot = await createBot("Cedro");
+      const day = (n: number) => new Date(Date.UTC(2026, 10, n)).toISOString();
+      const ruleId = randomUUID();
+      await system(() =>
+        prisma.$transaction(async (tx) => {
+          const clients = await tx.memoryDocument.create({
+            data: {
+              spaceId: office,
+              userId: nora,
+              botId: bot.id,
+              scope: "bot",
+              path: "clienti.md",
+              content: "Il cliente Rossi paga a 30 giorni.",
+              revision: 2,
+              createdAt: new Date(day(1)),
+              updatedAt: new Date(day(2)),
+            },
+          });
+          await tx.memoryRevision.createMany({
+            data: [
+              {
+                documentId: clients.id,
+                revision: 1,
+                content: "Il cliente Rossi paga a 60 giorni.",
+                createdAt: new Date(day(1)),
+              },
+              {
+                documentId: clients.id,
+                revision: 2,
+                content: "Il cliente Rossi paga a 30 giorni.",
+                createdAt: new Date(day(2)),
+              },
+            ],
+          });
+          for (const [userId, path, content] of [
+            [nora, "accessi.md", "Password del gestionale: sk-invented-secret-839105-acero"],
+            [ada, "natura.md", "La quercia è lontana."],
+          ] as const)
+            await tx.memoryDocument.create({
+              data: { spaceId: office, userId, scope: "user", path, content },
+            });
+          const preferences = await tx.memberMemoryDocument.create({
+            data: {
+              spaceId: office,
+              botId: bot.id,
+              memberUserId: ada,
+              path: "preferenze.md",
+              content: "Preferisco risposte brevi.",
+            },
+          });
+          await tx.memberMemoryRevision.create({
+            data: {
+              documentId: preferences.id,
+              revision: 1,
+              content: "Preferisco risposte brevi.",
+            },
+          });
+          await tx.memorySuggestion.createMany({
+            data: [
+              {
+                spaceId: office,
+                botId: bot.id,
+                proposerUserId: ada,
+                content: "Ricorda il listino 2027.",
+              },
+              {
+                spaceId: office,
+                botId: bot.id,
+                proposerUserId: ada,
+                content: "Le offerte valgono 30 giorni.",
+                status: "approved",
+                reviewerUserId: nora,
+                reviewedAt: new Date(day(3)),
+              },
+            ],
+          });
+          const revision = (
+            n: number,
+            title: string,
+            body: string,
+            editorId: string,
+            createdAt: string,
+          ) => ({
+            id: randomUUID(),
+            revision: n,
+            title,
+            body,
+            state: "active" as const,
+            editorId,
+            createdAt,
+          });
+          await writePilotEntries(prisma, tx, [
+            {
+              id: ruleId,
+              spaceId: office,
+              authorId: nora,
+              kind: "rule",
+              exceptionOf: null,
+              revisions: [
+                revision(1, "Fatture", "Le fatture partono in PDF.", nora, day(4)),
+                revision(2, "Fatture", "Le fatture partono in PDF entro il 5.", nora, day(5)),
+              ],
+            },
+            {
+              id: randomUUID(),
+              spaceId: office,
+              authorId: ada,
+              kind: "rule",
+              exceptionOf: ruleId,
+              revisions: [
+                revision(1, "Fatture estere", "Ai clienti esteri in inglese.", ada, day(6)),
+              ],
+            },
+          ]);
+        }),
+      );
+      const original = await base();
+      expect(original).toMatchObject({
+        privateNotes: 1,
+        suggestions: 2,
+        entries: 2,
+        entryRevisions: 3,
+      });
+
+      // Connecting starts the move: memory writes wait and Base rows cannot change.
+      await changeOrganizationMemory(deps, owner, { action: "connect", baseUrl: url!, key });
+      await expect(settings()).resolves.toMatchObject({
+        status: "migrating",
+        migration: { direction: "to_arkbrain", phase: "running" },
+      });
+      const baseStore = { commit: vi.fn() } as unknown as MemoryStore;
+      await expect(
+        new RoutingMemoryStore(baseStore, prisma, secrets).commit(
+          { scope: "user", path: "MEMORY.md", content: "Scrittura concorrente" },
+          context(ada),
+        ),
+      ).rejects.toMatchObject({ code: "MEMORY_TRANSFER_IN_PROGRESS" });
+      expect(baseStore.commit).not.toHaveBeenCalled();
+      await expect(
+        system(() =>
+          prisma.memoryDocument.create({
+            data: { spaceId: office, userId: ada, scope: "user", path: "x.md", content: "x" },
+          }),
+        ),
+      ).rejects.toThrow("Organization memory is kept in Arkbrain");
+      await expect(assertBaseMemoryImport(prisma, office)).rejects.toMatchObject({
+        code: "MEMORY_IMPORT_IN_ARKBRAIN",
+      });
+
+      // A refused document stops the move before active and is listed for the owner.
+      await syncOrganizationMemory(deps, org);
+      await expect(settings()).resolves.toMatchObject({
+        status: "off",
+        migration: {
+          phase: "stopped",
+          reason: "documents_refused",
+          review: [
+            { kind: "note", title: "natura.md", space: "Ufficio", code: "sensitivity_raised" },
+          ],
+        },
+      });
+      expect(await base()).toEqual(original);
+      await system(() =>
+        prisma.memoryDocument.deleteMany({ where: { spaceId: office, path: "natura.md" } }),
+      );
+      const prepared = await base();
+
+      // A failing encrypted archive stops the move after the copy and deletes nothing.
+      await failArchive(true);
+      await changeOrganizationMemory(deps, owner, { action: "enable" });
+      await syncOrganizationMemory(deps, org);
+      await expect(settings()).resolves.toMatchObject({
+        status: "off",
+        migration: { phase: "stopped", reason: "archive_failed" },
+      });
+      expect(await base()).toEqual(prepared);
+      const copied = (await officeExport()).documents.map(({ id }) => id).sort();
+      expect(copied.length).toBeGreaterThan(0);
+
+      // The same move started again replays its import keys: Arkbrain keeps the same documents.
+      await failArchive(false);
+      await system(async () => {
+        await prisma.$executeRaw`UPDATE koala_organization_memory_connections SET status = 'migrating'
+          WHERE organization_id = ${org}`;
+        await prisma.$executeRaw`UPDATE koala_organization_memory_migrations
+          SET phase = 'running', stop_reason = NULL WHERE organization_id = ${org}`;
+      });
+      await syncOrganizationMemory(deps, org);
+      await expect(settings()).resolves.toMatchObject({
+        status: "active",
+        migration: { direction: "to_arkbrain", phase: "done" },
+      });
+      expect((await officeExport()).documents.map(({ id }) => id).sort()).toEqual(copied);
+      expect(await base()).toEqual(emptyBaseCounts);
+      const [archive] = await system(
+        () => prisma.$queryRaw<{ sha256: string; recorded: string; secret: boolean }[]>`
+          SELECT a.sha256, c.settings->'archive'->>'sha256' AS recorded,
+            (c.settings->'archive'->>'secret_id') = a.secret_id AS secret
+          FROM koala_organization_memory_archives a
+          JOIN koala_organization_memory_connections c USING (organization_id)
+          WHERE a.organization_id = ${org} AND a.kind = 'migration'
+        `,
+      );
+      expect(archive).toEqual({
+        sha256: archive!.recorded,
+        recorded: expect.any(String),
+        secret: true,
+      });
+
+      const connection = (await spaceMemoryConnection(prisma, office))!;
+      const notes = new ArkbrainMemoryStore(prisma, secrets, connection);
+      const clients = { scope: "bot" as const, botId: bot.id, path: "clienti.md" };
+      expect((await notes.read(clients, context(nora))).documents[0]).toMatchObject({
+        content: "Il cliente Rossi paga a 30 giorni.",
+        revision: 2,
+      });
+      const [access] = (await notes.read({ scope: "user", path: "accessi.md" }, context(nora)))
+        .documents;
+      expect(access).toMatchObject({ masked: true });
+      expect(access?.content).not.toContain("invented-secret");
+      expect(
+        (await notes.read({ scope: "member", botId: bot.id, path: "preferenze.md" }, context(ada)))
+          .documents[0]?.content,
+      ).toBe("Preferisco risposte brevi.");
+
+      // After active, a new bot and a new space write nothing to the local database.
+      const larch = await createBot("Larice");
+      const annex = await system(() =>
+        prisma.$transaction((tx) =>
+          createOwnSpace(tx, { organizationId: org, userId: ada, name: "Archivio Acero" }),
+        ),
+      );
+      await syncOrganizationMemory(deps, org);
+      expect(await base()).toEqual(emptyBaseCounts);
+      expect(
+        (await notes.read({ scope: "bot", botId: larch.id, path: "MEMORY.md" }, context(nora)))
+          .documents,
+      ).toHaveLength(1);
+      expect(
+        (await notes.read({ scope: "user", path: "MEMORY.md" }, context(ada, annex))).documents,
+      ).toHaveLength(1);
+
+      // Ordinary return: newer Arkbrain text comes back; level 3 goes to a separate archive.
+      await notes.commit(
+        { ...clients, content: "Il cliente Rossi paga a 45 giorni.", expectedRevision: 2 },
+        context(nora),
+      );
+      await organizationDocuments(prisma, secrets)(
+        context(nora),
+        (store) =>
+          store.write("", {
+            scope_id: store.groupScope,
+            space_id: store.remoteSpaceId,
+            audience: "team",
+            labels: ["koala-sheet"],
+            metadata: { spaceId: office },
+            sensitivity: 3,
+            title: "Riservato Acero",
+            path: "riservato.md",
+            body: "Nota riservata di prova.",
+          }),
+        true,
+      );
+      await changeOrganizationMemory(deps, owner, { action: "return" });
+      await syncOrganizationMemory(deps, org);
+      await expect(settings()).resolves.toMatchObject({
+        status: "off",
+        migration: { direction: "to_base", phase: "done", reason: null, review: [] },
+      });
+      await assertBaseMemoryImport(prisma, office);
+      const returned = await base();
+      expect(returned).toMatchObject({ privateNotes: 1, entries: 2 });
+      await system(async () => {
+        expect(
+          await prisma.memoryDocument.findFirstOrThrow({
+            where: { spaceId: office, path: "clienti.md" },
+          }),
+        ).toMatchObject({ botId: bot.id, content: "Il cliente Rossi paga a 45 giorni." });
+        expect(await prisma.memoryDocument.count({ where: { path: "riservato.md" } })).toBe(0);
+        expect(
+          await prisma.memberMemoryDocument.findFirstOrThrow({ where: { spaceId: office } }),
+        ).toMatchObject({ memberUserId: ada, content: "Preferisco risposte brevi." });
+        expect(
+          (await prisma.memorySuggestion.findMany({ where: { spaceId: office } }))
+            .map(({ content, status }) => `${status}:${content}`)
+            .sort(),
+        ).toContain("pending:Ricorda il listino 2027.");
+        const entries = await prisma.$queryRaw<{ author_id: string; parent: string | null }[]>`
+          SELECT e.author_id, p.author_id AS parent FROM koala_pilot_memory_entries e
+          LEFT JOIN koala_pilot_memory_entries p ON p.id = e.exception_of
+          WHERE e.space_id = ${office} ORDER BY e.exception_of NULLS FIRST
+        `;
+        expect(entries).toEqual([
+          { author_id: nora, parent: null },
+          { author_id: ada, parent: nora },
+        ]);
+        const [kept] = await prisma.$queryRaw<{ id: string }[]>`
+          SELECT a.id::text FROM koala_organization_memory_archives a
+          JOIN koala_organization_memory_connections c USING (organization_id)
+          WHERE a.organization_id = ${org} AND a.kind = 'return'
+            AND c.settings->'return_archive'->>'id' = a.id::text
+        `;
+        expect(kept).toBeDefined();
+      });
+
+      // Cold disconnection on empty tables, then restore from the encrypted archive.
+      await changeOrganizationMemory(deps, owner, { action: "enable" });
+      await syncOrganizationMemory(deps, org);
+      await expect(settings()).resolves.toMatchObject({ status: "active" });
+      expect(await base()).toEqual(emptyBaseCounts);
+      await changeOrganizationMemory(deps, owner, { action: "disconnect", confirm: "disconnect" });
+      await expect(settings()).resolves.toMatchObject({
+        status: "off",
+        migration: null,
+        restore: true,
+      });
+      expect(await base()).toEqual(emptyBaseCounts);
+      await expect(changeOrganizationMemory(deps, owner, { action: "restore" })).resolves.toEqual({
+        skipped: 0,
+      });
+      expect(await base()).toEqual(returned);
+      await expect(settings()).resolves.toMatchObject({ status: "off", restore: false });
+    } finally {
+      await failArchive(false);
+      await system(async () => {
+        await prisma.organization.deleteMany({ where: { id: org } });
+        await prisma.user.deleteMany({ where: { id: { in: [nora, ada, ivo] } } });
+      });
+      await prisma.$disconnect();
+      await schemaOwner.prisma.$disconnect();
+      await db.pool.end();
+      await schemaOwner.pool.end();
+      vi.unstubAllEnvs();
+    }
+  },
+  300_000,
+);

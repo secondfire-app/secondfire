@@ -32,6 +32,7 @@ export async function memoryHttpRequest(options: {
   /** Parse a successful reply as JSON; otherwise `data` is undefined. */
   readJson?: boolean;
   readErrorCode?: boolean; // KOALA: memory
+  maxResponseBytes?: number; // KOALA: memory
   /** Names the service in the too-large error. */
   service: string;
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
@@ -75,7 +76,7 @@ export async function memoryHttpRequest(options: {
   }
   try {
     const bytes = await readResponseWithin(response, {
-      maxBytes: MAX_MEMORY_RESPONSE_BYTES,
+      maxBytes: options.maxResponseBytes ?? MAX_MEMORY_RESPONSE_BYTES, // KOALA: memory
       tooLargeMessage: `${options.service} response is too large.`,
       signal,
     });

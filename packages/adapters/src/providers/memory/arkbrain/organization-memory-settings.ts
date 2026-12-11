@@ -13,6 +13,9 @@ import {
   arkbrainTenant,
   classifyArkbrainEndpoint,
 } from "./arkbrain-client.js";
+import { disconnectCold, restoreMemoryArchive } from "./arkbrain-memory-return.js";
+import type { MemoryMigration, MemoryReviewItem } from "./arkbrain-memory-transition.js";
+import { readMemoryMigration, stopMemoryMigration } from "./arkbrain-memory-transition.js";
 import type { MemoryDatabase, MemoryDependencies } from "./organization-memory.js";
 import {
   loadMemoryCredential,
@@ -25,7 +28,9 @@ import {
 type Actor = { spaceId: string; userId: string };
 type OrganizationMemoryAction =
   | { action: "connect"; baseUrl: string; key: string }
-  | { action: "disable" | "enable" | "rotate" };
+  | { action: "disconnect"; confirm: "disconnect" }
+  | { action: "cancel" | "restore" }
+  | { action: "enable" | "return" | "rotate" };
 
 async function ownerOrganization(db: MemoryDatabase, actor: Actor) {
   const [owner] = await db.$queryRaw<{ id: string; role: string }[]>`
@@ -38,15 +43,104 @@ async function ownerOrganization(db: MemoryDatabase, actor: Actor) {
   return owner.id;
 }
 
+async function migrationView(db: MemoryDatabase, migration: MemoryMigration | undefined) {
+  if (!migration) return null;
+  const review: MemoryReviewItem[] = migration.review ?? [];
+  const spaceIds = [...new Set(review.map(({ spaceId }) => spaceId))];
+  const spaces = spaceIds.length
+    ? await db.space.findMany({ where: { id: { in: spaceIds } }, select: { id: true, name: true } })
+    : [];
+  const names = new Map(spaces.map(({ id, name }) => [id, name]));
+  return {
+    direction: migration.direction,
+    phase: migration.phase,
+    reason: migration.stop_reason,
+    total: migration.documents_total,
+    done: migration.documents_done,
+    review: review.map(({ kind, title, spaceId, code }) => ({
+      kind,
+      title,
+      space: names.get(spaceId) ?? null,
+      code,
+    })),
+  };
+}
+
 export async function organizationMemorySettings(deps: MemoryDependencies, actor: Actor) {
   return runAsSystem("read Arkbrain settings for the organization owner", async () => {
     const org = await ownerOrganization(deps.prisma, actor);
     const connection = await readMemoryConnection(deps.prisma, org);
+    const settings = (connection?.settings ?? {}) as Record<string, unknown>;
     return {
       enabled: connection?.status === "active",
+      status: connection?.status ?? "off",
       baseUrl: connection?.base_url ?? null,
+      migration: await migrationView(deps.prisma, await readMemoryMigration(deps.prisma, org)),
+      restore:
+        connection?.status === "off" && settings.restore_offered === true && !!settings.archive,
     };
   });
+}
+
+/** Starts a move by recording it; the synchronization job does the work. */
+async function startMove(
+  tx: MemoryDatabase,
+  organizationId: string,
+  direction: MemoryMigration["direction"],
+) {
+  await tx.$queryRaw`SELECT 1 AS locked FROM koala_memory_switch_lock(${organizationId}, true)`;
+  await tx.$executeRaw`
+    INSERT INTO koala_organization_memory_migrations
+      (organization_id, direction, migration_id, phase, cleared, documents_total, documents_done, review)
+    VALUES (${organizationId}, ${direction}, gen_random_uuid(), 'running', false, 0, 0, '[]'::jsonb)
+    ON CONFLICT (organization_id) DO UPDATE SET direction = excluded.direction,
+      migration_id = excluded.migration_id, phase = 'running', stop_reason = NULL, cleared = false,
+      documents_total = 0, documents_done = 0, review = '[]'::jsonb, updated_at = now()
+  `;
+  await tx.$executeRaw`
+    UPDATE koala_organization_memory_connections
+    SET status = ${direction === "to_arkbrain" ? "migrating" : "migrating_back"},
+      revision = revision + 1, retry_after = NULL, settings = settings - 'restore_offered'
+    WHERE organization_id = ${organizationId}
+  `;
+  await tx.$queryRaw`SELECT 1 AS queued FROM koala_queue_memory_sync(${organizationId}, 30)`;
+}
+
+/** Changes that must work while a move holds the synchronization lease. */
+async function changeDuringMove(
+  deps: MemoryDependencies,
+  actor: Actor,
+  org: string,
+  action: Extract<OrganizationMemoryAction, { action: "cancel" | "restore" | "disconnect" }>,
+) {
+  const { prisma } = deps;
+  if (action.action === "cancel") {
+    const migration = await readMemoryMigration(prisma, org);
+    if (migration?.phase !== "running")
+      throw new ClientError("CONFLICT", "No memory move is running.");
+    await stopMemoryMigration(deps, org, { reason: "cancelled" });
+    return;
+  }
+  if (action.action === "disconnect") {
+    if (action.confirm !== "disconnect")
+      throw new ClientError("BAD_REQUEST", "Confirm the cold disconnection.");
+    await prisma.$transaction(
+      async (tx) => {
+        await lockOrganizationMembers(tx, org);
+        await ownerOrganization(tx, actor);
+        if (!(await readMemoryConnection(tx, org)))
+          throw new ClientError("NOT_FOUND", "Connect Arkbrain first.");
+        await disconnectCold(tx, org);
+      },
+      { timeout: 60_000 },
+    );
+    return;
+  }
+  const restored = await restoreMemoryArchive(deps, org);
+  if (!restored) throw new ClientError("CONFLICT", "There is no memory archive to restore.");
+  if (!restored.restored)
+    throw new ClientError("CONFLICT", "Koala memory is not empty. Nothing was restored.");
+  return { skipped: restored.skipped };
 }
 
 export async function changeOrganizationMemory(
@@ -57,6 +151,8 @@ export async function changeOrganizationMemory(
   const { prisma, secrets } = deps;
   return runAsSystem("change the organization memory connection as owner", async () => {
     const org = await ownerOrganization(prisma, actor);
+    if (action.action === "cancel" || action.action === "disconnect" || action.action === "restore")
+      return changeDuringMove(deps, actor, org, action);
     return withLease(prisma, organizationMemoryLease(org), { ttlMs: 30_000 }, async (lease) => {
       const current = await readMemoryConnection(prisma, org);
       const context: AdapterContext = {
@@ -70,6 +166,22 @@ export async function changeOrganizationMemory(
         throw new ClientError("NOT_FOUND", "Connect Arkbrain first.");
       if (current?.status === "migrating" || current?.status === "migrating_back")
         throw new ClientError("CONFLICT", "The organization is moving its memory.");
+      if (action.action === "return") {
+        if (current?.status !== "active")
+          throw new ClientError("CONFLICT", "Koala memory is not in Arkbrain.");
+        await prisma.$transaction(async (tx) => {
+          await assertLeaseHeld(tx, lease);
+          await lockOrganizationMembers(tx, org);
+          await ownerOrganization(tx, actor);
+          await startMove(tx, org, "to_base");
+        });
+        return;
+      }
+      if (
+        (action.action === "connect" || action.action === "enable") &&
+        current?.status === "active"
+      )
+        throw new ClientError("CONFLICT", "Koala memory is already in Arkbrain.");
 
       if (action.action === "rotate" && current) {
         const key = await loadMemoryCredential(
@@ -98,29 +210,20 @@ export async function changeOrganizationMemory(
       const endpoint =
         action.action === "connect" ? await classifyArkbrainEndpoint(action.baseUrl) : current;
       if (!endpoint) throw new ClientError("NOT_FOUND", "Connect Arkbrain first.");
-      let tenant: { tenant_id: string; enclave_allowed: boolean } | undefined;
-      if (action.action !== "disable") {
-        if (current && endpoint.base_url !== current.base_url)
-          throw new ClientError("CONFLICT", "Use the existing Arkbrain address.");
-        const key =
-          action.action === "connect"
-            ? action.key
-            : await loadMemoryCredential(prisma, secrets, org, current!.secret_id, lease.signal);
-        const client = await arkbrainClient(endpoint, key, lease.signal);
-        tenant = await client("GET", "/v1/admin/tenant", arkbrainTenant);
-        if (current && current.tenant_id !== tenant.tenant_id)
-          throw new ClientError("CONFLICT", "Use a key for the connected Arkbrain tenant.");
-      }
+      const key =
+        action.action === "connect"
+          ? action.key
+          : await loadMemoryCredential(prisma, secrets, org, current!.secret_id, lease.signal);
+      const client = await arkbrainClient(endpoint, key, lease.signal);
+      const tenant = await client("GET", "/v1/admin/tenant", arkbrainTenant);
+      // A switched-off organization may move to another Arkbrain; links of the old tenant mean nothing there.
+      const moved =
+        !!current &&
+        (current.base_url !== endpoint.base_url || current.tenant_id !== tenant.tenant_id);
       await prisma.$transaction(async (tx) => {
         await assertLeaseHeld(tx, lease);
         await lockOrganizationMembers(tx, org);
         await ownerOrganization(tx, actor);
-        if (action.action === "disable") {
-          await tx.$executeRaw`UPDATE koala_organization_memory_connections SET status = 'off'
-            WHERE organization_id = ${org}`;
-          return;
-        }
-        if (!tenant) throw new Error("Missing Arkbrain tenant");
         const [queue] = await tx.$queryRaw<{ ready: boolean }[]>`
           SELECT to_regnamespace('graphile_worker') IS NOT NULL AS ready
         `;
@@ -131,26 +234,31 @@ export async function changeOrganizationMemory(
             ? await saveMemoryCredential(tx, secrets, org, action.key, context)
             : current!.secret_id;
         const settings = { ...endpoint.settings, enclave_allowed: tenant.enclave_allowed };
+        if (moved) {
+          const stale = await tx.$queryRaw<{ secret_id: string | null }[]>`
+            DELETE FROM koala_organization_memory_links WHERE organization_id = ${org} RETURNING secret_id
+          `;
+          const ids = stale.flatMap(({ secret_id }) => secret_id ?? []);
+          if (ids.length) await tx.secret.deleteMany({ where: { id: { in: ids } } });
+          await tx.$executeRaw`DELETE FROM koala_arkbrain_event_purges WHERE organization_id = ${org}`;
+        }
+        // Memory starts moving at once: the job imports Base into Arkbrain, then switches to active.
         await tx.$executeRaw`
           INSERT INTO koala_organization_memory_connections
             (organization_id, provider, base_url, tenant_id, secret_id, status, settings, revision)
-          VALUES (${org}, 'arkbrain', ${endpoint.base_url}, ${tenant.tenant_id}::uuid, ${secretId}, 'active',
+          VALUES (${org}, 'arkbrain', ${endpoint.base_url}, ${tenant.tenant_id}::uuid, ${secretId}, 'off',
             ${JSON.stringify(settings)}::jsonb, 1)
-          ON CONFLICT (organization_id) DO UPDATE SET secret_id = excluded.secret_id, status = 'active',
-            settings = excluded.settings, revision = koala_organization_memory_connections.revision + 1
+          ON CONFLICT (organization_id) DO UPDATE SET base_url = excluded.base_url,
+            tenant_id = excluded.tenant_id, secret_id = excluded.secret_id,
+            settings = koala_organization_memory_connections.settings || excluded.settings
         `;
         if (current && secretId !== current.secret_id)
           await tx.secret.delete({ where: { id: current.secret_id } });
-        await tx.$executeRaw`
-          UPDATE koala_organization_memory_links l SET pending_sync = true, access_revision = c.revision
-          FROM koala_organization_memory_connections c
-          WHERE c.organization_id = ${org} AND l.organization_id = c.organization_id AND l.kind = 'membership'
-        `;
-        await tx.$queryRaw`SELECT 1 AS queued FROM koala_queue_memory_sync(${org}, 30)`;
+        await startMove(tx, org, "to_arkbrain");
       });
       // Queueing is transactional. The listener starts the immediate attempt after the lease is released.
     }).then(async () => {
-      if (action.action !== "connect" && action.action !== "enable") return;
+      if (action.action === "rotate") return;
       await prisma.$queryRaw`SELECT 1 AS sent FROM pg_notify('rakazo_events',
         json_build_object('topic', ${organizationMemorySyncTopic}::text, 'payload', ${org}::text)::text)`;
     });
