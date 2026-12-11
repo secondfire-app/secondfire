@@ -3,13 +3,21 @@ title: Lezioni
 description: "Una riga per lezione: che cosa è successo, la regola da seguire, la data."
 tags:
   - lezioni
-updated_at: 2026-12-08T11:55:00Z
+updated_at: 2026-12-10T03:40:00Z
 ---
 # Lezioni
 
 Una riga per lezione: che cosa è successo, la regola da seguire, la data. Il Koala nuovo è in [Koala nuovo](./koala-nuovo.md).
 
 ## Koala nuovo
+
+- 10/12/2026 — Chiudendo agli ospiti la strada per cambiare le istruzioni dei bot dello spazio, Gemini ha bloccato anche routine, competenze, MCP, gruppi, archivio e import, e Ivo poteva creare un bot ma non modificarlo. L'ha fermato il ricontrollo di Claude; la correzione `83c2e1970c` ha ridotto i blocchi a quelli decisi il 9/12. Regola: un blocco per proteggere un dato copre solo quel dato; tutto il resto dell'originale resta aperto (strada A), e il ricontrollo verifica anche che non si chiuda troppo. Fonte: voce 260 del bot, `artifacts/koala-manager/memoria-arkbrain/ricontrollo-n2.md`.
+
+- 10/12/2026 — Dopo l'unione dell'originale fino a `9da791ff06` il rapporto di Gemini dava per superata una prova del telefono che invece era rotta; la rilettura di Claude l'ha trovata rilanciando le prove. Regola: il ricontrollo rilancia le prove da sé e non si fida del conteggio scritto nel rapporto di chi ha costruito. Fonte: voce 222 del bot, `artifacts/koala-manager/prova-insieme-2026-12-09/revisione-unione-9da791ff06.md`.
+
+- 09/12/2026 — La ricevuta di cancellazione del passo 2 della memoria funzionava nelle prove, ma bloccava uscite, cancellazioni di account e inviti quando il database non girava da superuser, cioè come in produzione. Regola: le prove PostgreSQL del Koala nuovo girano con un proprietario del database non superuser. Fonte: voce 260 del bot, `artifacts/koala-manager/memoria-arkbrain/rapporto-correzione-passo2.md`.
+
+- 09/12/2026 — Il server di prova sembrava lento (quasi 30 secondi per creare uno spazio), ma l'app rispondeva in circa 40 ms: il ritardo stava nel tunnel Cloudflare su QUIC. Riavviare il tunnel non è servito; passare a http2 sì (mediana 0,2 secondi). Regola: prima di toccare l'app si misura dove si perde il tempo, sul server e sul tunnel separatamente. Fonte: voce 222 del bot, rapporti del bot Server del 9/12.
 
 - 08/12/2026 — La prima versione della dettatura solo sul dispositivo nelle chat Riservate (commit `8e0a9c5c05`) proteggeva il microfono per scrivere, ma non la cornetta per chiamare il bot: in una chat Riservata l'audio della chiamata poteva ancora andare ad Apple o Google. L'ha trovato la rilettura di un'altra famiglia; corretto in `12239336f7`. Regola: quando si protegge un dato, si cercano tutte le strade da cui può uscire (microfono, chiamata, squillo in arrivo, lettura), non solo quella chiesta.
 

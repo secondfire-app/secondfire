@@ -4,11 +4,29 @@ description: "Ogni decisione dell'owner che riguarda Koala Manager: data, parole
 tags:
   - koala-manager
   - decisioni
-updated_at: 2026-12-09T03:10:00Z
+updated_at: 2026-12-11T04:30:00Z
 ---
 # Decisioni
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
+
+## 10/12/2026 — Sette installazioni sul server di prova, fino a `3e87a9829f`
+
+- Parole dell'owner, voci 222 e 278 del bot, 10/12/2026: «Sì, installa» per `83c2e1970c`, `045c62bf77`, `8c8b642845`, `774ac0493c`, `54fd587014` e `dd60207325`; dopo il fallimento di `dd60207325`, «Sì, stesso sì» per installare la correzione già riletta e provata sull'immagine vera senza chiederlo di nuovo.
+- Fonte: voci 222 e 278 del bot, rapporti del bot Server del 10/12.
+- Cambia: sul server c'è `3e87a9829f`. Ogni installazione resta un sì dell'owner, con copia di sicurezza prima e ritorno pronto. Il sì dato per una versione vale anche per la sua correzione solo quando l'owner lo dice, come qui.
+
+## 10/12/2026 — Modelli e computer come l'originale, più il computer privato a scelta
+
+- Parole dell'owner, in chat, voce 222 del bot, 10/12/2026: «sì, tutte e due come l originale. aggiungerei anche l opzione eventuale con l impostazione che lo dà a ogni bot o team». Rispondeva a due domande: aprire i modelli con uscita verso Internet come l'originale, e accendere i computer uno per spazio, condiviso dai bot.
+- Fonte: voce 222 del bot. Prima il bot aveva proposto uscita solo verso i fornitori e un computer per bot; il controllo sull'originale ha mostrato che lì il programma esce liberamente e il computer è per spazio, e la domanda è stata corretta.
+- Cambia: dal 10/12 pomeriggio sul server l'elenco dei fornitori è aperto, API e worker escono verso Internet, i computer di squadra girano in Docker con un tetto. In più è costruita la scelta «Computer dei bot nuovi» (squadra o privato, per azienda e spazio), sul server da `8c8b642845`. Vedi [Koala nuovo](./koala-nuovo.md).
+
+## 10/12/2026 — Le nostre funzioni separate dall'originale; nel codice tutto in inglese
+
+- Come è registrato nella memoria del bot: ogni funzione nostra del Koala nuovo va tenuta il più possibile separata dai file dell'originale, con il codice in file e moduli nostri e nei file dell'originale solo agganci di poche righe, perché gli aggiornamenti dall'originale restino facili. Nel codice tutto è in inglese (documenti, mappa, nomi dei file, commenti, identificativi dei segni, istruzioni per i modelli); l'italiano resta solo nei testi che l'utente legge. Quando si decide il nome nuovo, «koala» va sostituito dappertutto in un giro apposta.
+- Fonte: memoria del bot, 10/12/2026; voce 278 del bot («Separare le nostre personalizzazioni dall originale»). In questa verifica non ci sono le parole esatte dell'owner.
+- Cambia: la separazione va avanti a giri (quattro fatti fra il 10 e l'11/12), misurati con il controllo della mappa `docs/koala/MAP.md`. I documenti di `docs/koala-nuovo/` sono tradotti in inglese in `docs/koala/` e i rapporti italiani sono spostati negli artefatti. Le due regole si scrivono in ogni incarico ai worker.
 
 ## 10/12/2026 — Human7 scartato; il nome resta da trovare
 
@@ -27,7 +45,7 @@ La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, co
 - Parole dell'owner, risposte alle cinque domande della voce 255 del bot, 9/12/2026: «Sì (A)» (Riservato leggibile solo se il modello e le sue riserve girano sul server dell'azienda); «Sì, nascondi (A)» (senza Arkbrain solo gli appunti dei bot, pagina Memoria nascosta); «Sì, restano (A)» (chi lascia l'azienda: fogli e regole che ha scritto restano senza il suo nome); «Sì (A)» (ospite: il bot risponde senza leggere né cambiare gli appunti dello spazio); «Sì, rispondono e avvisano (A)» (Arkbrain spento: i bot rispondono e avvisano, la memoria resta ferma).
 - Prima, lo stesso giorno, come è registrato nella memoria del bot: la memoria di base funziona come nell'originale, con lo schema organizzazione, spazi, più utenti; Koala Team deve poter lavorare tutto con Arkbrain come memoria; i due prodotti restano separati e Koala parla con Arkbrain solo tramite il collegamento.
 - Fonte: voce 255 del bot (chiusa il 9/12) e voce 260, che porta la costruzione. Il disegno sta negli artefatti, `memoria-arkbrain/2026-12-09-disegno-koala-con-arkbrain.md`. Sulla voce 262 di Arkbrain l'owner ha approvato il suo passo 1 con undici punti di contratto; chi esce lascia anche i ricordi delle chat condivise, senza autore.
-- Cambia: un interruttore per azienda. Con Arkbrain acceso tutta la memoria (note dei bot, fogli, regole) va in Arkbrain; chat, allegati e pratiche restano in Koala. Il passo 2 (memoria senza Arkbrain) è costruito sul Mac, ramo `koala-nuovo/unione-2`, testa `83c2e1970c`, non ancora sul server. I passi 3 e 4 aspettano le consegne di Arkbrain. Vedi [Koala nuovo](./koala-nuovo.md).
+- Cambia: un interruttore per azienda. Con Arkbrain acceso tutta la memoria (note dei bot, fogli, regole) va in Arkbrain; chat, allegati e pratiche restano in Koala. Il passo 2 (memoria senza Arkbrain) è sul server dal 10/12 (`83c2e1970c`). Il passo 3 è sul server, spento, da `3e87a9829f`; i passi 4a e 4b sono sul ramo dall'11/12 e il 4c è in costruzione. Vedi [Koala nuovo](./koala-nuovo.md).
 
 ## 09/12/2026 — Il Koala nuovo segue sempre l'ultima versione dell'originale
 

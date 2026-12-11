@@ -8,7 +8,7 @@ updated_at: 2026-12-08T11:55:00Z
 ---
 # Aggiornamenti dal Rakazo ufficiale
 
-Dal 5/12/2026 Koala Update è chiuso ([decisioni](./decisioni.md)). Gli aggiornamenti dall'originale li segue il bot di Koala Team e non si installano più sul Koala di oggi. Il prodotto in prova è il [Koala nuovo](./koala-nuovo.md). Qui sotto restano la procedura archiviata e il registro di quando il giro partiva da solo, fino al 5/12. Lo stato aggiornato è nella wiki locale (Open Knowledge).
+Dal 5/12/2026 Koala Update è chiuso ([decisioni](./decisioni.md)). Gli aggiornamenti dall'originale li segue il bot di Koala Team e non si installano più sul Koala di oggi. Il prodotto in prova è il [Koala nuovo](./koala-nuovo.md). Dal 9/12 il Koala nuovo segue sempre l'ultima versione dell'originale, con un controllo ogni notte alle 00:30 e l'unione fatta dai worker senza aspettare un sì; come funziona sta nella sua pagina, sezione «Aggiornamenti dall'originale». Qui sotto restano la procedura archiviata e il registro di quando il giro partiva da solo, fino al 5/12. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
 Decisione dell'owner del 15/11/2026, con le sue parole nel [diario](./log.md): gli aggiornamenti ufficiali di Rakazo entrano nel nostro prodotto ogni giorno, e ogni volta gli si dicono le funzioni nuove arrivate. Dal 5/12 quella decisione è sostituita dalla chiusura di Koala Update.
 

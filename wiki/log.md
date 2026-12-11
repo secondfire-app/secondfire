@@ -433,3 +433,9 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 - 08/12 — L'owner accende nel browser microfono e cornetta, vuole nelle chat Riservate la dettatura solo sul dispositivo e la lettura ad alta voce con la voce del browser quando manca un fornitore. Il server passa a `c9426cd5f1` alle 16:01 e a `d5c12daf2a` alle 17:23: ora ha la strada A e la voce nuova. Pacchetti dei telefoni rifatti da `d5c12daf2a`, non ancora provati su un telefono fisico. Voce dell'08/12 in [decisioni](./decisioni.md).
 
 - 09/12 — Controllo 9/12: server su `d5c12daf2a` con strada A e voce nuova; aggiornate panoramica, Koala nuovo, come si prova, decisioni (voce dell'8/12 pomeriggio) e lezioni (tutte le strade della voce).
+
+- 09/12 — Il bot prova da solo nel browser la guida su `d5c12daf2a`: 11 prove su 14 superate. Il tunnel passa a http2 e la lentezza sparisce. L'originale v0.23.0 entra nel ramo e alle 20:32 il server passa a `480d5139cb`. L'owner decide la memoria (base come l'originale, Arkbrain come memoria esterna, cinque scelte A), chiede di seguire sempre l'ultima versione dell'originale e rimanda nome e aspetto. Voci del 09/12 in [decisioni](./decisioni.md).
+
+- 10/12 — Sul Mac il ramo `koala-nuovo/unione-2` arriva a `83c2e1970c`: originale fino a `9da791ff06`, memoria senza Arkbrain, limiti degli ospiti, chiamate Riservate solo sul telefono. Non è ancora sul server. Human7 scartato. Voci del 10/12 in [decisioni](./decisioni.md), come è fatto in [Koala nuovo](./koala-nuovo.md).
+
+- 10/12 — Controllo 10/12: server su `480d5139cb` e tunnel http2, ramo a `83c2e1970c`; aggiornate panoramica, Koala nuovo (aggiornamenti, memoria, chat Riservate), come si prova, decisioni (9 e 10/12), lezioni (4 nuove) e aggiornamenti dall'originale.
