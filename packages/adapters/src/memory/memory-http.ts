@@ -4,14 +4,14 @@ import {
   parseRetryAfter,
   readResponseWithin,
 } from "@rakazo/core"; // KOALA: memory
-import { memoryResponseErrorCode } from "./koala-memory-http.js"; // KOALA: memory
+import { memoryResponseError } from "./koala-memory-http.js"; // KOALA: memory
 
 export const MAX_MEMORY_RESPONSE_BYTES = 1024 * 1024;
 
 export type MemoryHttpResult =
   | { ok: true; status: number; data: unknown }
   /** The server answered with a non-2xx status. */
-  | { ok: false; status: number; retryAfterMs?: number; errorCode?: string } // KOALA: memory
+  | { ok: false; status: number; retryAfterMs?: number; errorCode?: string; changed?: string[] } // KOALA: memory
   /** The request could not be sent or its reply could not be read; `read` says which. */
   | { ok: false; status?: undefined; read: boolean; error: unknown };
 
@@ -57,20 +57,22 @@ export async function memoryHttpRequest(options: {
   }
   if (!response.ok || !options.readJson) {
     // KOALA: memory
-    const errorCode =
+    const error =
       !response.ok && options.readErrorCode
-        ? await memoryResponseErrorCode(response, signal)
+        ? await memoryResponseError(response, signal)
         : undefined;
     // Never wait for the stream to close, and never let its cleanup cost the result.
     cancelResponseBody(response);
     const retryAfterMs =
-      response.status === 429 ? parseRetryAfter(response.headers.get("Retry-After")) : undefined; // KOALA: memory
+      response.status === 429 || response.status === 503
+        ? parseRetryAfter(response.headers.get("Retry-After"))
+        : undefined; // KOALA: memory
     return response.ok
       ? { ok: true, status: response.status, data: undefined }
       : {
           ok: false,
           status: response.status,
-          ...(errorCode && { errorCode }), // KOALA: memory
+          ...error, // KOALA: memory
           ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
         }; // KOALA: memory
   }

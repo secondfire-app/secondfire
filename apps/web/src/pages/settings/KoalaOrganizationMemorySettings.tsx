@@ -196,7 +196,7 @@ export function KoalaOrganizationMemorySettings({ spaceId }: { spaceId: string }
         >
           <Field>
             <FieldLabel htmlFor={`${id}-address`}>
-              <Trans>Arkbrain HTTPS address</Trans>
+              <Trans>Arkbrain address</Trans>
             </FieldLabel>
             <Input
               required

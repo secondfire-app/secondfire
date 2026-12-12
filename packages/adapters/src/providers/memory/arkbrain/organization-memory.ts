@@ -89,7 +89,7 @@ export const organizationMemoryLease = (organizationId: string) =>
   `org-memory-sync:${organizationId}`;
 
 export async function readOrganizationMemoryProvider(
-  db: Pick<MemoryDatabase, "$queryRaw" | "$executeRaw" | "secret">,
+  db: Pick<PrismaClient, "$queryRaw" | "$executeRaw" | "secret" | "$transaction">,
   secrets: Pick<SecretStore, "load">,
   spaceId: string,
 ): Promise<EffectiveMemoryProvider | undefined> {

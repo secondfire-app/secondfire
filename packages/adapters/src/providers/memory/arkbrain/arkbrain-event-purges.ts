@@ -35,28 +35,29 @@ export async function purgeSpaceEvents(
   signal: AbortSignal,
 ) {
   const org = connection.organization_id;
-  const agents = await db.$queryRaw<{ secret_id: string; scope_id: string; person_id: string }[]>`
-    SELECT a.secret_id, p.remote_id AS person_id, CASE WHEN a.kind LIKE 'private:%' THEN p.scope_id ELSE g.scope_id END AS scope_id
-    FROM koala_organization_memory_links a
-    JOIN koala_organization_memory_connections c ON c.organization_id = a.organization_id
+  const writers = await db.$queryRaw<{ secret_id: string; scope_id: string; person_id: string }[]>`
+    SELECT DISTINCT p.secret_id, scope.id AS scope_id, p.remote_id AS person_id
+    FROM koala_organization_memory_links m
+    JOIN koala_organization_memory_connections c ON c.organization_id = m.organization_id
       AND c.tenant_id = ${connection.tenant_id}::uuid AND c.base_url = ${connection.base_url} AND c.status = 'active'
-    JOIN koala_organization_memory_links p ON p.organization_id = a.organization_id
-      AND p.space_id = '' AND p.kind = 'person' AND p.user_id = a.user_id
-    JOIN koala_organization_memory_links g ON g.organization_id = a.organization_id
-      AND g.space_id = a.space_id AND g.kind = 'group'
-    WHERE a.organization_id = ${org} AND a.space_id = ${spaceId}
-      AND (a.kind LIKE 'shared:%' OR a.kind LIKE 'private:%') AND a.secret_id IS NOT NULL
-    ORDER BY a.user_id, a.kind
+    JOIN koala_organization_memory_links p ON p.organization_id = m.organization_id
+      AND p.space_id = '' AND p.kind = 'person' AND p.user_id = m.user_id
+    JOIN koala_organization_memory_links g ON g.organization_id = m.organization_id
+      AND g.space_id = m.space_id AND g.kind = 'group'
+    CROSS JOIN LATERAL (VALUES (g.scope_id), (p.scope_id)) AS scope(id)
+    WHERE m.organization_id = ${org} AND m.space_id = ${spaceId}
+      AND m.kind = 'membership' AND p.secret_id IS NOT NULL AND scope.id IS NOT NULL
+    ORDER BY p.secret_id, scope_id
   `;
-  for (const agent of agents) {
-    const key = await loadMemoryCredential(db, secrets, org, agent.secret_id, signal);
+  for (const writer of writers) {
+    const key = await loadMemoryCredential(db, secrets, org, writer.secret_id, signal);
     const client = await arkbrainClient(connection, key, signal);
     for (const metadata of filters) {
       try {
-        await purgeEvents(client, agent.scope_id, {
+        await purgeEvents(client, writer.scope_id, {
           ...metadata,
           spaceId,
-          writer: memoryWriteKey("event-writer", agent.person_id),
+          writer: memoryWriteKey("event-writer", writer.person_id),
         });
       } catch (error) {
         // Revoked keys or scopes no longer authorize this author to delete anything.

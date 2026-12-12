@@ -162,8 +162,8 @@ export function KoalaOrganizationMemorySettings({ spaceId }: { spaceId: string }
       {connecting && (
         <>
           <SettingsInputRow
-            accessibilityLabel={t`Arkbrain HTTPS address`}
-            placeholder={t`Arkbrain HTTPS address`}
+            accessibilityLabel={t`Arkbrain address`}
+            placeholder={t`Arkbrain address`}
             autoCapitalize="none"
             keyboardType="url"
             value={baseUrl}

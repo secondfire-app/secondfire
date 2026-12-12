@@ -30,6 +30,7 @@ import type { ExecutorDeps } from "../../../runs/executor/executor-deps.js";
 import { notifyRun } from "../../../runs/lifecycle/run-notifications.js";
 import { EncryptedSecretStore } from "../../../secrets/secrets.js";
 import { withArkbrainAccess } from "./arkbrain-access.js";
+import { ArkbrainRequestError, arkbrainClient } from "./arkbrain-client.js";
 import { purgeEvents } from "./arkbrain-event-purges.js";
 import { deleteArkbrainSpace, eraseArkbrainAccount } from "./arkbrain-lifecycle.js";
 import { ArkbrainMemoryStore } from "./arkbrain-memory-store.js";
@@ -68,6 +69,29 @@ it.skipIf(!enabled || !url || !keyFile)(
     vi.stubEnv("KOALA_PILOT", "1");
     vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "true");
     const directory = <T>(work: () => Promise<T>) => runAsSystem("Studio Acero fixture", work);
+    const consented = new Set<string>();
+    const sync = async () => {
+      await syncOrganizationMemory(deps, org);
+      const agents = await directory(
+        () => prisma.$queryRaw<{ agent_id: string; secret_id: string }[]>`
+        SELECT a.remote_id AS agent_id, p.secret_id
+        FROM koala_organization_memory_links a
+        JOIN koala_organization_memory_links p ON p.organization_id = a.organization_id
+          AND p.user_id = a.user_id AND p.kind = 'person'
+        WHERE a.organization_id = ${org} AND a.kind LIKE '%:external' AND p.secret_id IS NOT NULL
+      `,
+      );
+      for (const { agent_id, secret_id } of agents) {
+        if (consented.has(agent_id)) continue;
+        const key = await directory(() => loadMemoryCredential(prisma, secrets, org, secret_id));
+        const response = await fetch(`${url}/v1/agents/${agent_id}/consent`, {
+          method: "PUT",
+          headers: { authorization: `Bearer ${key}` },
+        });
+        expect(response.status).toBe(200);
+        consented.add(agent_id);
+      }
+    };
     try {
       await directory(async () => {
         await prisma.organization.create({
@@ -122,7 +146,7 @@ it.skipIf(!enabled || !url || !keyFile)(
         changeOrganizationMemory(deps, member, { action: "connect", baseUrl: url!, key }),
       ).rejects.toThrow("owner");
       await changeOrganizationMemory(deps, owner, { action: "connect", baseUrl: url!, key });
-      await syncOrganizationMemory(deps, org);
+      await sync();
       const provider = (await resolve.resolve(office))!.provider;
       const context = {
         ...member,
@@ -205,7 +229,7 @@ it.skipIf(!enabled || !url || !keyFile)(
           { name: "Cedro", description: "", instructions: "", notifyOnFinish: false },
         ),
       );
-      await syncOrganizationMemory(deps, org);
+      await sync();
       const connection = (await spaceMemoryConnection(prisma, office))!;
       const notes = new ArkbrainMemoryStore(prisma, secrets, connection);
       const index = { scope: "bot" as const, botId: bot.id, path: "MEMORY.md" };
@@ -231,13 +255,12 @@ it.skipIf(!enabled || !url || !keyFile)(
           context,
         ),
       ).resolves.toMatchObject({ masked: true, content: "[redacted]" });
-      // The local fixture classifier raises this sentence above the note ceiling.
       await expect(
-        notes.commit({ ...index, content: "La quercia è lontana." }, context),
-      ).rejects.toMatchObject({
-        kind: "UNPROCESSABLE_CONTENT",
-        code: "MEMORY_SENSITIVITY_RAISED",
-      });
+        notes.commit(
+          { ...index, path: "masked-note.md", content: "La quercia è lontana." },
+          context,
+        ),
+      ).resolves.toMatchObject({ masked: true, content: "[masked]." });
       expect((await notes.read(index, context)).documents[0]?.revision).toBe(updated?.revision);
 
       const documents = organizationDocuments(prisma, secrets);
@@ -278,7 +301,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       });
       await expect(provider.retainConversation!(event, agent)).resolves.toMatchObject({
         ok: true,
-        notice: "Arkbrain could not confirm whether the memory was saved.",
+        notice: "Memory saved, but this agent cannot read it.",
       });
       await expect(
         provider.save(
@@ -294,6 +317,43 @@ it.skipIf(!enabled || !url || !keyFile)(
         ok: false,
         error: "Memory was not saved because it contains more sensitive information.",
       });
+
+      const withheld = z.array(z.object({ action: z.string(), event_id: z.uuid().nullable() }));
+      const admin = await arkbrainClient(connection, key);
+      const remembered = await admin("GET", "/v1/admin/audit", withheld);
+      const eventId = remembered.find((row) => row.action === "remember")?.event_id;
+      expect(eventId).toBeTruthy();
+      await withArkbrainAccess(prisma, secrets, connection, agent, "agent", async (_, client) => {
+        await expect(client("GET", `/v1/events/${eventId}`, z.unknown())).rejects.toMatchObject({
+          status: 404,
+        });
+      });
+      const adminAudit = await admin("GET", "/v1/admin/audit", withheld);
+      expect(adminAudit).toContainEqual({ action: "withheld", event_id: eventId });
+      for (const [ctx, credential, visible] of [
+        [agent, "human", true],
+        [ownerContext, "human", false],
+        [agent, "agent", false],
+      ] as const) {
+        await withArkbrainAccess(
+          prisma,
+          secrets,
+          connection,
+          ctx,
+          credential,
+          async (_, client) => {
+            const trail = await client(
+              "GET",
+              "/v1/audit",
+              z.array(z.record(z.string(), z.unknown())),
+            );
+            expect(trail.some((row) => row.action === "withheld" && row.event_id === eventId)).toBe(
+              visible,
+            );
+            expect(JSON.stringify(trail)).not.toContain("quercia");
+          },
+        );
+      }
 
       const clearable = {
         ...event,
@@ -327,6 +387,10 @@ it.skipIf(!enabled || !url || !keyFile)(
           ).resolves.toEqual({ deleted: 1 });
         },
       );
+      await expect(provider.retainConversation!(clearable, agent)).resolves.toMatchObject({
+        ok: true,
+        notice: "This memory was already deleted.",
+      });
       expect(JSON.stringify(await noraHasInvoice())).toContain("Cedro sent the Acero invoice");
       const setConnectionStatus = (status: "active" | "migrating" | "migrating_back") =>
         directory(
@@ -347,7 +411,7 @@ it.skipIf(!enabled || !url || !keyFile)(
         await directory(() =>
           clearThread(prisma, { ...owner, threadId: bot.threadId, botId: bot.id }),
         );
-        await syncOrganizationMemory(deps, org);
+        await sync();
         await expect(queuedChatPurges()).resolves.toHaveLength(generation + 1);
       }
 
@@ -731,8 +795,8 @@ it.skipIf(!enabled || !url || !keyFile)(
         return realFetch(input, init);
       });
       try {
-        await syncOrganizationMemory(deps, org);
-        await syncOrganizationMemory(deps, org);
+        await sync();
+        await sync();
         expect(patches).toBe(1);
         await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: false });
         const [backoff] = await directory(
@@ -749,7 +813,7 @@ it.skipIf(!enabled || !url || !keyFile)(
           UPDATE koala_organization_memory_connections SET retry_after = now() WHERE organization_id = ${org}
         `,
         );
-        await syncOrganizationMemory(deps, org);
+        await sync();
         expect(patches).toBe(5);
         // A second level block does not change the grant ceiling once the first exists.
         await runAsTenant(
@@ -758,7 +822,7 @@ it.skipIf(!enabled || !url || !keyFile)(
           INSERT INTO koala_model_level_blocks (space_id, level) VALUES (${office}, 'riservato')
         `,
         );
-        await syncOrganizationMemory(deps, org);
+        await sync();
         expect(patches).toBe(5);
       } finally {
         vi.unstubAllGlobals();
@@ -769,11 +833,11 @@ it.skipIf(!enabled || !url || !keyFile)(
         prisma.space.update({ where: { id: office }, data: { pausedAt: new Date() } }),
       );
       await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: false });
-      await syncOrganizationMemory(deps, org);
+      await sync();
       await directory(() =>
         prisma.space.update({ where: { id: office }, data: { pausedAt: null } }),
       );
-      await syncOrganizationMemory(deps, org);
+      await sync();
       await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: true });
       expect(await agentLinks()).toEqual(originalAgents);
 
@@ -784,11 +848,11 @@ it.skipIf(!enabled || !url || !keyFile)(
       await expect(provider.recall(search, { ...context, userId: nora })).resolves.toMatchObject({
         ok: true,
       });
-      await syncOrganizationMemory(deps, org);
+      await sync();
       await directory(() =>
         prisma.user.update({ where: { id: ada }, data: { deactivatedAt: null } }),
       );
-      await syncOrganizationMemory(deps, org);
+      await sync();
       await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: true });
 
       expect(await agentLinks()).toEqual(originalAgents);
@@ -844,7 +908,7 @@ it.skipIf(!enabled || !url || !keyFile)(
           createOwnSpace(tx, { organizationId: org, userId: ada, name: "Sportello Acero" }),
         ),
       );
-      await syncOrganizationMemory(deps, org);
+      await sync();
       const annexContext = { ...agent, spaceId: annex };
       const [starter] = (await notes.read({ scope: "user", path: "MEMORY.md" }, annexContext))
         .documents;
@@ -852,7 +916,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       await expect(
         directory(() => prisma.memoryDocument.count({ where: { spaceId: annex } })),
       ).resolves.toBe(0);
-      await syncOrganizationMemory(deps, org);
+      await sync();
       expect(
         (await notes.read({ scope: "user", path: "MEMORY.md" }, annexContext)).documents[0]?.id,
       ).toBe(starter?.id);
@@ -877,15 +941,103 @@ it.skipIf(!enabled || !url || !keyFile)(
       const privateInAnnex = { ...annexContext, privateMemberUserId: ada };
       await privateEvent("Ada assembled the Office binder.", agent);
       await privateEvent("Ada archived the Sportello binder.", annexContext);
-      const findBinder = async (label: string) => {
-        const found = await provider.recall({ ...search, query: label }, privateInOffice);
+      const findBinder = async (label: string, ctx = privateInAnnex) => {
+        const found = await provider.recall({ ...search, query: label }, ctx);
         if (!found.ok) throw new Error("Could not read the Studio Acero event");
         const hit = found.value.find(({ memory }) => memory.includes(label));
         if (!hit) throw new Error("Missing Studio Acero event");
         return hit.id;
       };
-      const officeEventId = await findBinder("Ada assembled the Office binder");
+      const officeEventId = await findBinder("Ada assembled the Office binder", privateInOffice);
       const deskEventId = await findBinder("Ada archived the Sportello binder");
+      await withArkbrainAccess(
+        prisma,
+        secrets,
+        connection,
+        privateInAnnex,
+        "human",
+        async (access, client) => {
+          await expect(
+            client(
+              "GET",
+              `/v1/events/${deskEventId}`,
+              z.object({
+                audience: z.string(),
+                group_id: z.uuid().nullable(),
+                scope_id: z.uuid(),
+                space_id: z.uuid(),
+              }),
+            ),
+          ).resolves.toEqual({
+            audience: "person",
+            group_id: null,
+            scope_id: access.group_scope,
+            space_id: access.remote_space_id,
+          });
+          await expect(client("GET", "/v1/admin/tenant", z.unknown())).rejects.toMatchObject({
+            status: 403,
+          });
+          await expect(
+            client("POST", "/v1/admin/imports/rollback", z.unknown(), {
+              import_keys: ["invented"],
+            }),
+          ).rejects.toMatchObject({ status: 403 });
+        },
+      );
+      const legacyEvent = await withArkbrainAccess(
+        prisma,
+        secrets,
+        connection,
+        privateInAnnex,
+        "human",
+        (access, client) =>
+          client("POST", "/v1/events", z.object({ id: z.uuid() }), {
+            text: "An older Sportello reminder.",
+            source: bot.id,
+            channel_id: access.channel_id,
+            scope_id: access.person_scope,
+            audience: "person",
+            metadata: { spaceId: annex },
+          }),
+      );
+      await expect(findBinder("An older Sportello reminder.")).resolves.toBe(legacyEvent.id);
+      const privateNote = await notes.commit(
+        {
+          scope: "member",
+          botId: bot.id,
+          path: "marked-private.md",
+          content: "A private reminder.",
+        },
+        privateInAnnex,
+      );
+      await notes.commit(
+        {
+          scope: "member",
+          botId: bot.id,
+          path: "marked-private.md",
+          content: "A revised private reminder.",
+        },
+        privateInAnnex,
+      );
+      await withArkbrainAccess(
+        prisma,
+        secrets,
+        connection,
+        privateInAnnex,
+        "human",
+        async (_, client) => {
+          const receipt = z.object({
+            metadata: z.record(z.string(), z.unknown()),
+            revision: z.number(),
+          });
+          await expect(
+            client("GET", `/v1/documents/${privateNote.id}`, receipt),
+          ).resolves.toMatchObject({
+            metadata: { koala_space_id: annex, koala_visibility: "private" },
+            revision: 2,
+          });
+        },
+      );
       const document = await withArkbrainAccess(
         prisma,
         secrets,
@@ -901,6 +1053,37 @@ it.skipIf(!enabled || !url || !keyFile)(
             body: "Ada's private binder.",
             metadata: { spaceId: annex },
           }),
+      );
+      await documents(
+        privateInAnnex,
+        async (store) => {
+          const created = await store.write("", {
+            scope_id: store.personScope,
+            audience: "person",
+            path: "restore-private.md",
+            title: "Private history",
+            body: "First reminder.",
+            metadata: { spaceId: annex },
+          });
+          const edited = await store.write(created.id, {
+            expected_revision: created.revision,
+            body: "Second reminder.",
+            metadata: { spaceId: annex },
+          });
+          await store.write(
+            `${created.id}/restore`,
+            {
+              expected_revision: edited.revision,
+              revision: created.revision,
+            },
+            "POST",
+          );
+          await expect(store.get(created.id)).resolves.toMatchObject({
+            metadata: { koala_space_id: annex, koala_visibility: "private" },
+            body: "First reminder.",
+          });
+        },
+        true,
       );
       const readPersonKey = async () => {
         const [person] = await directory(
@@ -957,23 +1140,29 @@ it.skipIf(!enabled || !url || !keyFile)(
         async (_access, client) => {
           await expect(
             client("GET", `/v1/documents/${document.id}`, z.object({ state: z.string() })),
-          ).resolves.toMatchObject({ state: "archived" });
+          ).rejects.toMatchObject({ status: 404 });
+          await expect(
+            client("GET", `/v1/documents/${privateNote.id}`, z.unknown()),
+          ).rejects.toMatchObject({ status: 404 });
           await expect(
             client("GET", `/v1/events/${deskEventId}`, z.unknown()),
           ).rejects.toMatchObject({
             status: 404,
           });
           await expect(
+            client("GET", `/v1/events/${legacyEvent.id}`, z.unknown()),
+          ).rejects.toMatchObject({ status: 404 });
+          await expect(
             client("GET", `/v1/events/${officeEventId}`, z.unknown()),
           ).resolves.toBeTruthy();
         },
       );
       await expect(provider.recall(search, privateInAnnex)).resolves.toMatchObject({ ok: false });
-      await syncOrganizationMemory(deps, org);
+      await sync();
       expect(await readPersonKey()).toBe(secretId);
 
       await directory(() => prisma.spaceMember.create({ data: departedMembership }));
-      await syncOrganizationMemory(deps, org);
+      await sync();
       await privateEvent("Ada labeled the Sportello shelf.", annexContext);
       const shelfEventId = await findBinder("Ada labeled the Sportello shelf");
       const pendingMembership = () =>
@@ -985,12 +1174,25 @@ it.skipIf(!enabled || !url || !keyFile)(
         );
       await setPersonKey(null);
       await leaveAnnex();
-      await syncOrganizationMemory(deps, org);
+      await sync();
       await expect(pendingMembership()).resolves.toHaveLength(1);
       await expect(provider.recall(search, privateInAnnex)).resolves.toMatchObject({ ok: false });
       await setPersonKey(secretId!);
-      await findBinder("Ada labeled the Sportello shelf");
-      await syncOrganizationMemory(deps, org);
+      const fetchArkbrain = globalThis.fetch;
+      const interrupted = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+        if (String(input).endsWith("/v1/documents/purge"))
+          return new Response(JSON.stringify({ code: "unavailable" }), { status: 503 });
+        return fetchArkbrain(input, init);
+      });
+      try {
+        await expect(syncOrganizationMemory(deps, org)).rejects.toBeInstanceOf(
+          ArkbrainRequestError,
+        );
+        await expect(pendingMembership()).resolves.toHaveLength(1);
+      } finally {
+        interrupted.mockRestore();
+      }
+      await sync();
       await expect(pendingMembership()).resolves.toEqual([]);
       await withArkbrainAccess(
         prisma,
@@ -1030,7 +1232,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       await expect(deleteArkbrainSpace(deps, annex, agent.signal)).resolves.toBe(true);
       await expect(deleteArkbrainSpace(deps, annex, agent.signal)).resolves.toBe(true);
       await directory(() => prisma.space.delete({ where: { id: annex } }));
-      await syncOrganizationMemory(deps, org);
+      await sync();
 
       const sharedBeforeLeaving = {
         ...event,
@@ -1043,7 +1245,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       await directory(() =>
         prisma.member.deleteMany({ where: { userId: ada, organizationId: org } }),
       );
-      await syncOrganizationMemory(deps, org);
+      await sync();
       await expect(provider.recall(search, privateInOffice)).resolves.toMatchObject({ ok: false });
       expect(
         JSON.stringify(
@@ -1069,7 +1271,7 @@ it.skipIf(!enabled || !url || !keyFile)(
           { name: "Abete", description: "", instructions: "", notifyOnFinish: false },
         ),
       );
-      await syncOrganizationMemory(deps, org);
+      await sync();
       const botHistory = {
         ...event,
         botId: botToRemove.id,
@@ -1092,14 +1294,17 @@ it.skipIf(!enabled || !url || !keyFile)(
         );
       expect(JSON.stringify(await recallBot())).toContain("Abete prepared the meeting room");
       await directory(() => prisma.bot.delete({ where: { id: botToRemove.id } }));
-      await syncOrganizationMemory(deps, org);
+      await sync();
       expect(JSON.stringify(await recallBot())).not.toContain("Abete prepared the meeting room");
 
       await eraseArkbrainAccount(deps, ivo, agent.signal);
-      await expect(deskProvider.recall(search, guestContext)).resolves.toMatchObject({ ok: false });
+      await expect(deskProvider.recall(search, guestContext)).resolves.toEqual({
+        ok: true,
+        value: [],
+      });
       // The account deletion then removes Ivo, and the sync drops his link.
       await directory(() => prisma.user.delete({ where: { id: ivo } }));
-      await syncOrganizationMemory(deps, org);
+      await sync();
 
       await changeOrganizationMemory(deps, owner, { action: "rotate" });
       const old = await fetch(`${url}/v1/admin/tenant`, {
@@ -1118,7 +1323,7 @@ it.skipIf(!enabled || !url || !keyFile)(
         enabled: true,
       });
       await changeOrganizationMemory(deps, owner, { action: "return" });
-      await syncOrganizationMemory(deps, org);
+      await sync();
       await expect(organizationMemorySettings(deps, owner)).resolves.toMatchObject({
         status: "off",
         migration: { direction: "to_base", phase: "done", reason: null, review: [] },

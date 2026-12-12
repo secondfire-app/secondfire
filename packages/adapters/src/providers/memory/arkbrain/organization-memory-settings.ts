@@ -90,11 +90,6 @@ export async function organizationMemorySettings(deps: MemoryDependencies, actor
   });
 }
 
-/**
- * Starts a move by recording it; the synchronization job does the work. A move to Arkbrain started
- * again after it stopped, on the same tenant, keeps its import keys: Arkbrain replays the documents
- * it already holds instead of copying them twice.
- */
 async function startMove(
   tx: MemoryDatabase,
   organizationId: string,
@@ -103,7 +98,7 @@ async function startMove(
 ) {
   await tx.$queryRaw`SELECT 1 AS locked FROM koala_memory_switch_lock(${organizationId}, true)`;
   const [previous] = await tx.$queryRaw<{ retry: boolean }[]>`
-    SELECT direction = 'to_arkbrain' AND phase = 'stopped' AND tenant_checked AS retry
+    SELECT direction = 'to_arkbrain' AND phase = 'stopped' AND (tenant_checked OR restart_import) AS retry
     FROM koala_organization_memory_migrations WHERE organization_id = ${organizationId}
   `;
   const retry = direction === "to_arkbrain" && sameTenant && previous?.retry === true;
@@ -113,7 +108,8 @@ async function startMove(
     VALUES (${organizationId}, ${direction}, gen_random_uuid(), 'running', false, 0, 0, '[]'::jsonb)
     ON CONFLICT (organization_id) DO UPDATE SET direction = excluded.direction,
       migration_id = CASE WHEN ${retry} THEN m.migration_id ELSE excluded.migration_id END,
-      tenant_checked = ${retry}, phase = 'running', stop_reason = NULL,
+      import_keys = CASE WHEN ${retry} THEN m.import_keys ELSE NULL END,
+      restart_import = ${retry}, tenant_checked = false, phase = 'running', stop_reason = NULL,
       documents_total = 0, documents_done = 0, review = '[]'::jsonb, updated_at = now()
   `;
   await tx.$executeRaw`

@@ -26,6 +26,8 @@ export type MemoryMigration = {
   phase: "running" | "stopped" | "done";
   stop_reason: string | null;
   tenant_checked: boolean;
+  import_keys: string[] | null;
+  restart_import: boolean;
   documents_total: number;
   documents_done: number;
   review: MemoryReviewItem[];
@@ -107,9 +109,8 @@ export async function adminClient(
     connection.secret_id,
     signal,
   );
-  // Imports run the guard and classifier on every revision, and exports carry whole histories.
+  // Exports carry whole histories.
   return arkbrainClient(connection, key, signal, {
-    timeoutMs: 120_000,
     maxResponseBytes: 64 * 1024 * 1024,
   });
 }

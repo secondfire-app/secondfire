@@ -1,10 +1,9 @@
-import { createHash } from "node:crypto";
 import type { HeldLease } from "@rakazo/db";
 import { assertLeaseHeld } from "@rakazo/db";
 import * as z from "zod";
 import type { ArkbrainClient } from "./arkbrain-client.js";
 import { ArkbrainRequestError } from "./arkbrain-client.js";
-import { memoryWriteKey } from "./arkbrain-documents.js";
+import { memoryContentHash, memoryWriteKey, privateSpaceMetadata } from "./arkbrain-documents.js";
 import type { ImportDocument, ImportItem, ImportRevision } from "./arkbrain-import-plan.js";
 import { planImportBatches } from "./arkbrain-import-plan.js";
 import { MemoryArchiveError, writeMemoryArchive } from "./arkbrain-memory-archive.js";
@@ -43,7 +42,6 @@ type ReconcileDirectory = (
 ) => Promise<void>;
 
 const admin = "/v1/admin";
-const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 const reviewTitle = (title: string) => [...title].slice(0, 120).join("");
 
 const importResult = z.union([
@@ -59,7 +57,9 @@ const importResponse = z.object({ documents: z.array(importResult) });
 const tenantExport = z.object({
   data: z.object({
     documents: z.array(z.object({ id: z.uuid() })),
-    document_revisions: z.array(z.object({ document_id: z.uuid(), revision: z.number() })),
+    document_revisions: z.array(
+      z.object({ document_id: z.uuid(), revision: z.number(), content_hash: z.string() }),
+    ),
     events: z.array(z.unknown()).optional(),
   }),
 });
@@ -84,7 +84,7 @@ export function retiredDirectories(settings: unknown) {
 /** What Koala can reach in the tenant through the groups and people it linked there. */
 async function readTenantContent(client: ArkbrainClient, records: DirectoryRecords) {
   const documents = new Set<string>();
-  const revisions = new Set<string>();
+  const revisions = new Map<string, string>();
   const gone: DirectoryRecords = { groups: [], people: [] };
   let events = 0;
   const read = async (kind: keyof DirectoryRecords, id: string) => {
@@ -95,7 +95,8 @@ async function readTenantContent(client: ArkbrainClient, records: DirectoryRecor
       return;
     }
     for (const row of data.documents) documents.add(row.id);
-    for (const row of data.document_revisions) revisions.add(`${row.document_id}:${row.revision}`);
+    for (const row of data.document_revisions)
+      revisions.set(`${row.document_id}:${row.revision}`, row.content_hash);
     events += data.events?.length ?? 0;
   };
   for (const id of new Set(records.groups)) await read("groups", id);
@@ -108,11 +109,18 @@ const linkedRecords = (directory: Directory): DirectoryRecords => ({
   people: [...directory.people.values()].map(({ remote_id }) => remote_id),
 });
 
-/**
- * A move never deletes anything in Arkbrain. Before it writes there, the tenant must hold no
- * document or event Koala can reach: what an earlier period left, after a return or a cold
- * disconnection, stays where it is and the move stops.
- */
+const count = z.number().int().nonnegative();
+const tenantCounts = z.object({
+  counts: z.object({ documents: count, revisions: count, events: count, facts: count }),
+});
+const openImports = z.object({ imports: z.array(z.object({ import_key: z.string() })) });
+const rollback = z.object({
+  documents_removed: count,
+  revisions_removed: count,
+  unknown: z.array(z.string()),
+  dry_run: z.boolean(),
+});
+
 async function checkTenantEmpty(
   deps: MemoryDependencies,
   connection: MemoryConnection,
@@ -120,15 +128,67 @@ async function checkTenantEmpty(
   lease: HeldLease,
 ) {
   const org = connection.organization_id;
+  const client = await adminClient(deps, connection, lease.signal);
+  const pending = (await client("GET", `${admin}/imports`, openImports)).imports;
+  const owned = new Set(migration.import_keys ?? []);
+  let legacy: ImportItem[] | undefined;
+  if (migration.restart_import && migration.import_keys === null) {
+    // Older releases kept only the migration ID. Keys for sources that no longer exist cannot be recovered.
+    legacy = buildImport(
+      await readBaseMemory(deps.prisma, org),
+      await readMemoryDirectory(deps.prisma, org),
+      migration.migration_id,
+    ).items;
+    for (const { document } of legacy) owned.add(document.import_key);
+  }
+
+  if (pending.some(({ import_key }) => !owned.has(import_key)))
+    throw new MemoryMigrationStop("tenant_not_empty");
+  if (migration.restart_import) {
+    for (const { import_key } of pending) {
+      try {
+        await client("DELETE", `${admin}/imports/${encodeURIComponent(import_key)}`, z.object({}));
+      } catch (error) {
+        if (!(error instanceof ArkbrainRequestError && error.status === 404)) throw error;
+      }
+    }
+    const keys = [...owned];
+    // Children precede their parents when rollback spans more than one request.
+    for (let end = keys.length; end > 0; end -= 1000) {
+      const import_keys = keys.slice(Math.max(0, end - 1000), end);
+      try {
+        await client("POST", `${admin}/imports/rollback`, rollback, {
+          import_keys,
+          dry_run: false,
+        });
+      } catch (error) {
+        if (error instanceof ArkbrainRequestError && error.code === "import_changed") {
+          const changed = new Set(error.changed ?? []);
+          const items =
+            legacy ??
+            buildImport(
+              await readBaseMemory(deps.prisma, org),
+              await readMemoryDirectory(deps.prisma, org),
+              migration.migration_id,
+            ).items;
+          throw new MemoryMigrationStop(
+            "import_conflict",
+            items
+              .filter(({ document }) => changed.has(document.import_key))
+              .map((item) => asReview(item, "import_changed")),
+          );
+        }
+        throw error;
+      }
+    }
+  }
+
+  const { counts } = await client("GET", `${admin}/tenant`, tenantCounts);
+  if (Object.values(counts).some(Boolean)) throw new MemoryMigrationStop("tenant_not_empty");
   const retired = retiredDirectories(connection.settings);
   const here = (entry: RetiredDirectory) =>
     entry.base_url === connection.base_url && entry.tenant_id === connection.tenant_id;
   const records = linkedRecords(await readMemoryDirectory(deps.prisma, org));
-  for (const entry of retired.filter(here)) {
-    records.groups.push(...entry.groups);
-    records.people.push(...entry.people);
-  }
-  const client = await adminClient(deps, connection, lease.signal);
   const content = await readTenantContent(client, records);
   if (content.documents.size || content.events) throw new MemoryMigrationStop("tenant_not_empty");
   await deps.prisma.$transaction(async (tx) => {
@@ -152,7 +212,7 @@ async function checkTenantEmpty(
       WHERE organization_id = ${org}
     `;
     await tx.$executeRaw`
-      UPDATE koala_organization_memory_migrations SET tenant_checked = true, updated_at = now()
+      UPDATE koala_organization_memory_migrations SET tenant_checked = true, restart_import = false, import_keys = NULL, updated_at = now()
       WHERE organization_id = ${org} AND migration_id = ${migration.migration_id}::uuid
         AND phase = 'running'
     `;
@@ -244,7 +304,12 @@ function buildImport(
         path: note.path,
         title: note.path,
         labels: ["koala-note", "koala-note-scope:member", `koala-note-bot:${note.botId}`],
-        metadata: { scope: "member", spaceId: note.spaceId, botId: note.botId },
+        metadata: {
+          scope: "member",
+          spaceId: note.spaceId,
+          botId: note.botId,
+          ...privateSpaceMetadata(note.spaceId),
+        },
         revisions: noteHistory(note).map((revision) => ({
           body: revision.content,
           person_id: member.remote_id,
@@ -337,6 +402,7 @@ function buildImport(
         labels: ["koala-entry", `koala-${entry.kind}`],
         metadata: {
           spaceId: entry.spaceId,
+          ...(entry.exceptionOf && privateSpaceMetadata(entry.spaceId)),
           ...(head.state === "review" && { reviewKind: "archive" }),
         },
         ...(entry.exceptionOf && {
@@ -380,6 +446,7 @@ async function importBatches(
     } catch (error) {
       if (!(error instanceof ArkbrainRequestError) || error.status === undefined) throw error;
       // A key conflict rolls back the whole batch; a refused batch names no document.
+      if (error.code === "import_out_of_order") throw error;
       if (error.status === 409) throw new MemoryMigrationStop("import_conflict");
       if (error.status === 413 || error.status === 422)
         throw new MemoryMigrationStop(
@@ -388,8 +455,17 @@ async function importBatches(
         );
       throw error;
     }
-    for (const result of response.documents) results.set(result.import_key, result);
-    done += batch.length;
+    for (const result of response.documents) {
+      if ("code" in result) {
+        const item = batch.find(({ document }) => document.import_key === result.import_key);
+        throw new MemoryMigrationStop(
+          "documents_refused",
+          item ? [asReview(item, result.code)] : [],
+        );
+      }
+      results.set(result.import_key, result);
+    }
+    done += batch.filter(({ document }) => !document.more_parts).length;
     await progress(done);
   }
   return results;
@@ -409,7 +485,7 @@ async function verifyImport(
   for (const item of items) {
     const result = results.get(item.document.import_key);
     const head = item.document.revisions.at(-1);
-    if (result && !result.masked && head && result.content_hash !== sha256(head.body))
+    if (result && !result.masked && head && result.content_hash !== memoryContentHash(head.body))
       review.push(asReview(item, "content_changed"));
   }
   const content = await readTenantContent(client, linkedRecords(directory));
@@ -424,11 +500,22 @@ async function verifyImport(
         review.push(asReview(item, "count_mismatch"));
         break;
       }
+    if (result.masked && content.revisions.get(`${result.id}:${count}`) !== result.content_hash)
+      review.push(asReview(item, "content_changed"));
     if (content.revisions.has(`${result.id}:${count + 1}`))
       review.push(asReview(item, "count_mismatch"));
   }
   const extra = [...content.documents].some((id) => !imported.has(id));
-  return { review, foreign: extra || content.events > 0 };
+  const { counts } = await client("GET", `${admin}/tenant`, tenantCounts);
+  return {
+    review,
+    foreign:
+      extra ||
+      counts.events > 0 ||
+      counts.facts > 0 ||
+      counts.documents !== imported.size ||
+      counts.revisions !== content.revisions.size,
+  };
 }
 
 async function migrateToArkbrain(
@@ -451,9 +538,40 @@ async function migrateToArkbrain(
   const client = await adminClient(deps, connection, lease.signal);
   const total = { documents_total: items.length, documents_done: 0 };
   await updateMigrationProgress(deps, org, lease, total);
-  const results = await importBatches(client, batches, (done) =>
-    updateMigrationProgress(deps, org, lease, { ...total, documents_done: done }),
-  );
+  const keys = [
+    ...new Set(batches.flatMap((batch) => batch.map(({ document }) => document.import_key))),
+  ];
+  await deps.prisma.$transaction(async (tx) => {
+    await assertLeaseHeld(tx, lease);
+    // Keep the keys from every attempt, including sources removed before a retry.
+    const allKeys = [
+      ...new Set([...(migration.restart_import ? [] : (migration.import_keys ?? [])), ...keys]),
+    ];
+    const recorded = await tx.$executeRaw`
+      UPDATE koala_organization_memory_migrations SET import_keys = ${allKeys}::text[]
+      WHERE organization_id = ${org} AND migration_id = ${migration.migration_id}::uuid
+        AND phase = 'running'
+    `;
+    if (!recorded) throw new MemoryMigrationStop("cancelled");
+  });
+  const send = () =>
+    importBatches(client, batches, (done) =>
+      updateMigrationProgress(deps, org, lease, { ...total, documents_done: done }),
+    );
+  let results: Awaited<ReturnType<typeof send>>;
+  try {
+    results = await send();
+  } catch (error) {
+    if (!(error instanceof ArkbrainRequestError && error.code === "import_out_of_order"))
+      throw error;
+    try {
+      results = await send();
+    } catch (replayError) {
+      if (replayError instanceof ArkbrainRequestError && replayError.code === "import_out_of_order")
+        throw new MemoryMigrationStop("import_conflict");
+      throw replayError;
+    }
+  }
   const imported = new Map<string, { id: string; masked: boolean; content_hash: string }>();
   for (const item of items) {
     const result = results.get(item.document.import_key);

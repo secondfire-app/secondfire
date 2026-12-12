@@ -15,7 +15,10 @@ import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { assertCanChangeLockedBot, lockOwner } from "@rakazo/db";
-import { markRestrictedMemory } from "@rakazo/koala-pilot/memory/restricted-memory";
+import {
+  markRestrictedMemory,
+  markRestrictedMemoryWrite,
+} from "@rakazo/koala-pilot/memory/restricted-memory";
 import * as z from "zod";
 import { withArkbrainAccess } from "./arkbrain-access.js";
 import {
@@ -24,7 +27,9 @@ import {
   documentIndex,
   documentUrl,
   listDocuments,
+  memoryContentHash,
   memoryWriteKey,
+  privateSpaceMetadata,
   readDocument,
   writeDocument,
 } from "./arkbrain-documents.js";
@@ -81,6 +86,7 @@ export class ArkbrainMemoryStore implements MemoryStore {
   private async access<T>(
     context: AdapterContext,
     operation: Parameters<typeof withArkbrainAccess<T>>[5],
+    writing = false,
   ) {
     try {
       return await withArkbrainAccess(
@@ -90,6 +96,7 @@ export class ArkbrainMemoryStore implements MemoryStore {
         context,
         context.runId ? "agent" : "human",
         operation,
+        writing,
       );
     } catch (error) {
       documentError(error);
@@ -207,65 +214,77 @@ export class ArkbrainMemoryStore implements MemoryStore {
         const current = existing?.revision ?? 0;
         if (request.expectedRevision !== undefined && request.expectedRevision !== current)
           throw new MemoryRevisionConflictError();
-        return this.access(context, async (access, client) => {
-          const saved = await writeDocument(
-            client,
-            "PUT",
-            existing ? documentUrl(existing.id) : documentIndex,
-            {
-              body: content,
-              sensitivity: 1,
-              sensitivity_ceiling: 1,
-              editable_by: "members",
-              idempotency_key:
-                request.idempotencyKey ??
-                memoryWriteKey(
-                  "note",
-                  context.spaceId,
+        return this.access(
+          context,
+          async (access, client) => {
+            const saved = await writeDocument(
+              client,
+              "PUT",
+              existing ? documentUrl(existing.id) : documentIndex,
+              {
+                body: content,
+                sensitivity: 1,
+                sensitivity_ceiling: 1,
+                editable_by: "members",
+                idempotency_key:
+                  request.idempotencyKey ??
+                  memoryWriteKey(
+                    "note",
+                    context.spaceId,
+                    scope,
+                    botId ?? "",
+                    path,
+                    String(current),
+                    existing?.id ?? "",
+                    content,
+                  ),
+                path,
+                title: path,
+                labels: [
+                  notes,
+                  `koala-note-scope:${scope}`,
+                  ...(botId ? [`koala-note-bot:${botId}`] : []),
+                ],
+                metadata: {
                   scope,
-                  botId ?? "",
-                  path,
-                  String(current),
-                  existing?.id ?? "",
-                  content,
-                ),
-              path,
-              title: path,
-              labels: [
-                notes,
-                `koala-note-scope:${scope}`,
-                ...(botId ? [`koala-note-bot:${botId}`] : []),
-              ],
-              metadata: { scope, spaceId: context.spaceId, ...(botId && { botId }) },
-              ...(existing
-                ? { expected_revision: current }
-                : {
-                    scope_id: this.scope(access, request, context),
-                    space_id: access.remote_space_id,
-                    audience: scope === "member" ? "person" : "team",
-                  }),
-            },
-          );
-          if (!saved.readable)
+                  spaceId: context.spaceId,
+                  ...(botId && { botId }),
+                  ...(scope === "member" && privateSpaceMetadata(context.spaceId)),
+                },
+                ...(existing
+                  ? { expected_revision: current }
+                  : {
+                      scope_id: this.scope(access, request, context),
+                      ...(scope !== "member" && { space_id: access.remote_space_id }),
+                      audience: scope === "member" ? "person" : "team",
+                    }),
+              },
+            );
+            await markRestrictedMemoryWrite(this.prisma, context, saved);
+            if (!saved.readable)
+              return {
+                id: saved.id,
+                path,
+                revision: 0,
+                content: "",
+                readable: false,
+                masked: saved.masked,
+              };
+            const doc = saved.masked ? await readDocument(client, saved.id) : undefined;
+            if (saved.masked && (!doc || doc.revision !== saved.revision || !doc.masked))
+              throw new MemoryRevisionConflictError();
+            if ((doc?.content_hash ?? memoryContentHash(content)) !== saved.content_hash)
+              throw new MemoryRevisionConflictError();
             return {
               id: saved.id,
               path,
-              revision: 0,
-              content: "",
-              readable: false,
+              revision: saved.revision,
+              content: doc?.body ?? content,
               masked: saved.masked,
             };
-          const doc = saved.masked ? await readDocument(client, saved.id) : undefined;
-          if (saved.masked && (!doc || doc.revision !== saved.revision))
-            throw new MemoryRevisionConflictError();
-          return {
-            id: saved.id,
-            path,
-            revision: saved.revision,
-            content: doc?.body ?? content,
-            masked: saved.masked,
-          };
-        });
+          },
+          true,
+        );
       },
       { timeout: 60_000 },
     );
@@ -278,12 +297,15 @@ export class ArkbrainMemoryStore implements MemoryStore {
       ({ id }) => !request.id || request.id === id,
     );
     if (!existing) return { removed: false };
-    await this.access(context, (_access, client) =>
-      writeDocument(
-        client,
-        "DELETE",
-        `${documentUrl(existing.id)}?expected_revision=${existing.revision}`,
-      ),
+    await this.access(
+      context,
+      (_access, client) =>
+        writeDocument(
+          client,
+          "DELETE",
+          `${documentUrl(existing.id)}?expected_revision=${existing.revision}`,
+        ),
+      true,
     );
     return { removed: true };
   }
@@ -320,22 +342,28 @@ export class ArkbrainMemoryStore implements MemoryStore {
     if (!context.runId || context.privateMemberUserId !== context.userId)
       throw new ClientError("FORBIDDEN", "Propose team learning from a private chat.");
     const key = memoryWriteKey(proposals, context.runId, botId, content);
-    return this.access(context, async (access, client) =>
-      writeDocument(client, "PUT", documentIndex, {
-        scope_id: access.group_scope,
-        space_id: access.remote_space_id,
-        audience: "team",
-        state: "review",
-        editable_by: "members",
-        sensitivity: 1,
-        sensitivity_ceiling: 1,
-        path: `team-learning/${key}.md`,
-        title: "Team learning",
-        body: content,
-        labels: [proposals, notes, "koala-note-scope:bot", `koala-note-bot:${botId}`],
-        metadata: { botId, spaceId: context.spaceId, scope: "bot" },
-        idempotency_key: key,
-      }),
+    return this.access(
+      context,
+      async (access, client) => {
+        const saved = await writeDocument(client, "PUT", documentIndex, {
+          scope_id: access.group_scope,
+          space_id: access.remote_space_id,
+          audience: "team",
+          state: "review",
+          editable_by: "members",
+          sensitivity: 1,
+          sensitivity_ceiling: 1,
+          path: `team-learning/${key}.md`,
+          title: "Team learning",
+          body: content,
+          labels: [proposals, notes, "koala-note-scope:bot", `koala-note-bot:${botId}`],
+          metadata: { botId, spaceId: context.spaceId, scope: "bot" },
+          idempotency_key: key,
+        });
+        await markRestrictedMemoryWrite(this.prisma, context, saved);
+        return saved;
+      },
+      true,
     );
   }
 }

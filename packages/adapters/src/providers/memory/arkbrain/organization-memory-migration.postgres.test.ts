@@ -4,9 +4,15 @@ import type { MemoryStore } from "@rakazo/adapter-kit";
 import { createDb, createOwnSpace, createRepos, runAsSystem, runAsTenant } from "@rakazo/db";
 import { writePilotEntries } from "@rakazo/koala-pilot/memory/base-entries-transfer";
 import { expect, it, vi } from "vitest";
+import * as z from "zod";
 import { RoutingMemoryStore } from "../../../memory/routing-memory-store.js";
 import { EncryptedSecretStore } from "../../../secrets/secrets.js";
+import { arkbrainClient } from "./arkbrain-client.js";
+import { memoryWriteKey } from "./arkbrain-documents.js";
+import type { ImportItem } from "./arkbrain-import-plan.js";
+import { importLimits, planImportBatches } from "./arkbrain-import-plan.js";
 import { ArkbrainMemoryStore } from "./arkbrain-memory-store.js";
+import { readMemoryDirectory, readMemoryMigration } from "./arkbrain-memory-transition.js";
 import { organizationDocuments } from "./arkbrain-workspace-documents.js";
 import { assertBaseMemoryImport } from "./base-memory-imports.js";
 import { countBaseMemory, emptyBaseCounts } from "./base-memory-snapshot.js";
@@ -278,6 +284,25 @@ it.skipIf(!enabled || !url || !keyFile || !secondKeyFile || !migrationUrl)(
 
       // Connecting starts the move: memory writes wait and Base rows cannot change.
       await changeOrganizationMemory(deps, owner, { action: "connect", baseUrl: url!, key });
+      const admin = await arkbrainClient({ base_url: url!, settings: {} }, key);
+      const retired = await admin(
+        "POST",
+        "/v1/admin/groups",
+        z.object({
+          id: z.uuid(),
+          scope_id: z.uuid(),
+          space_id: z.uuid(),
+        }),
+        { label: "Retired fixture directory" },
+      );
+      await system(
+        () => prisma.$executeRaw`
+        INSERT INTO koala_organization_memory_links
+          (organization_id, space_id, kind, remote_id, scope_id, remote_space_id)
+        VALUES (${org}, ${"retired-fixture-space"}, 'group',
+          ${retired.id}::uuid, ${retired.scope_id}::uuid, ${retired.space_id}::uuid)
+      `,
+      );
       await expect(settings()).resolves.toMatchObject({
         status: "migrating",
         migration: { direction: "to_arkbrain", phase: "running" },
@@ -314,6 +339,91 @@ it.skipIf(!enabled || !url || !keyFile || !secondKeyFile || !migrationUrl)(
         },
       });
       expect(await base()).toEqual(original);
+      await expect(
+        admin("GET", `/v1/admin/groups/${retired.id}/export`, z.object({})),
+      ).resolves.toEqual({});
+      const stopped = await system(() => readMemoryMigration(prisma, org));
+      const refused = await system(() =>
+        prisma.memoryDocument.findFirstOrThrow({
+          where: { spaceId: office, path: "natura.md" },
+        }),
+      );
+      const group = (await system(() => readMemoryDirectory(prisma, org))).groups.get(office)!;
+      const importKey = memoryWriteKey(
+        "koala-base-import",
+        stopped!.migration_id,
+        "memory_documents",
+        refused.id,
+      );
+      const source = {
+        kind: "note",
+        id: refused.id,
+        spaceId: office,
+        title: "Test import",
+      } as const;
+      const item: ImportItem = {
+        source,
+        document: {
+          import_key: importKey,
+          scope_id: group.scope_id,
+          group_id: group.remote_id,
+          space_id: group.remote_space_id,
+          author_id: null,
+          audience: "team",
+          state: "active",
+          editable_by: "members",
+          sensitivity: 1,
+          sensitivity_ceiling: 1,
+          path: "parts.md",
+          title: "Parts",
+          labels: [],
+          metadata: {},
+          revisions: ["First part", "Second part"].map((body) => ({
+            body,
+            person_id: null,
+            created_at: "2026-11-01T00:00:00.000Z",
+          })),
+        },
+      };
+      const [first, last] = planImportBatches([item], {
+        ...importLimits,
+        revisions: 1,
+      }).batches.flat();
+      if (!first || !last) throw new Error("Missing multipart fixture");
+      const part = (item: ImportItem, key = importKey) =>
+        admin(
+          "POST",
+          "/v1/admin/import",
+          z.object({ documents: z.array(z.object({ id: z.uuid() })).length(1) }),
+          { documents: [{ ...item.document, import_key: key }] },
+        );
+      await expect(part(last)).rejects.toMatchObject({ status: 409, code: "import_out_of_order" });
+      const multipart = memoryWriteKey("studio-test-multipart");
+      const opened = await part(first, multipart);
+      const closed = await part(last, multipart);
+      expect(closed.documents[0]?.id).toBe(opened.documents[0]?.id);
+      const rolledBack = z.object({
+        documents_removed: z.number(),
+        revisions_removed: z.number(),
+        unknown: z.array(z.string()),
+      });
+      for (const dry_run of [true, false]) {
+        await expect(
+          admin("POST", "/v1/admin/imports/rollback", rolledBack, {
+            import_keys: [multipart, "missing-test-fixture"],
+            dry_run,
+          }),
+        ).resolves.toEqual({
+          documents_removed: 1,
+          revisions_removed: 2,
+          unknown: ["missing-test-fixture"],
+        });
+      }
+      await part(first);
+      const openImports = z.object({ imports: z.array(z.object({ import_key: z.string() })) });
+      await expect(admin("GET", "/v1/admin/imports", openImports)).resolves.toEqual({
+        imports: [{ import_key: importKey }],
+      });
       await system(() =>
         prisma.memoryDocument.deleteMany({ where: { spaceId: office, path: "natura.md" } }),
       );
@@ -328,11 +438,13 @@ it.skipIf(!enabled || !url || !keyFile || !secondKeyFile || !migrationUrl)(
         migration: { phase: "stopped", reason: "archive_failed" },
       });
       expect(await base()).toEqual(prepared);
+      await expect(admin("GET", "/v1/admin/imports", openImports)).resolves.toEqual({
+        imports: [],
+      });
       const copied = (await officeExport()).documents.map(({ id }) => id).sort();
       expect(copied.length).toBeGreaterThan(0);
 
-      // The stopped move started again replays its import keys: Arkbrain keeps the same documents,
-      // and the copies it already holds do not count as someone else's memory.
+      // The stopped move rolls back its own copies before it imports again.
       await failArchive(false);
       await changeOrganizationMemory(deps, owner, { action: "enable" });
       await syncOrganizationMemory(deps, org);
@@ -340,7 +452,9 @@ it.skipIf(!enabled || !url || !keyFile || !secondKeyFile || !migrationUrl)(
         status: "active",
         migration: { direction: "to_arkbrain", phase: "done" },
       });
-      expect((await officeExport()).documents.map(({ id }) => id).sort()).toEqual(copied);
+      const imported = (await officeExport()).documents.map(({ id }) => id).sort();
+      expect(imported).toHaveLength(copied.length);
+      expect(imported.some((id) => copied.includes(id))).toBe(false);
       expect(await base()).toEqual(emptyBaseCounts);
       const [archive] = await system(
         () => prisma.$queryRaw<{ sha256: string; recorded: string; secret: boolean }[]>`

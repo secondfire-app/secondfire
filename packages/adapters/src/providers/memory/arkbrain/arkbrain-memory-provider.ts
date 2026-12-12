@@ -6,16 +6,21 @@ import type {
   SemanticMemorySaveRequest,
 } from "@rakazo/adapter-kit";
 import { RetryJobLaterError } from "@rakazo/adapter-kit";
+import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
-import { markRestrictedMemory } from "@rakazo/koala-pilot/memory/restricted-memory";
+import {
+  markRestrictedMemory,
+  markRestrictedMemoryWrite,
+} from "@rakazo/koala-pilot/memory/restricted-memory";
 import * as z from "zod";
 import { MemoryStoreUnavailableError } from "../../../memory/koala-memory-errors.js";
 import { withArkbrainAccess } from "./arkbrain-access.js";
 import { ArkbrainRequestError } from "./arkbrain-client.js";
-import { arkbrainSensitivity, memoryWriteKey } from "./arkbrain-documents.js";
+import { arkbrainSensitivity, memoryWriteKey, privateSpaceMetadata } from "./arkbrain-documents.js";
 import { purgeSpaceEvents } from "./arkbrain-event-purges.js";
 import { arkbrainEventFailure, conversationExpiry, writeArkbrainEvent } from "./arkbrain-events.js";
-import type { MemoryConnection, MemoryDatabase } from "./organization-memory.js";
+import { organizationMemoryAgentLocation } from "./arkbrain-location.js";
+import type { MemoryConnection } from "./organization-memory.js";
 import { organizationMemoryIdentity } from "./organization-memory.js";
 
 const searchResults = z.array(
@@ -31,7 +36,7 @@ const searchResults = z.array(
 );
 
 export function createArkbrainMemoryProvider(
-  db: Pick<MemoryDatabase, "$queryRaw" | "secret" | "$executeRaw">,
+  db: Pick<PrismaClient, "$queryRaw" | "secret" | "$executeRaw" | "$transaction">,
   secrets: Pick<SecretStore, "load">,
   connection: MemoryConnection,
 ): SemanticMemoryProvider {
@@ -41,35 +46,56 @@ export function createArkbrainMemoryProvider(
     key: string,
     occurredAt?: string,
   ) =>
-    withArkbrainAccess(db, secrets, connection, context, "agent", (access, client) => {
-      if (!access.channel_id) throw new MemoryStoreUnavailableError();
-      const privateRoom = Boolean(context.privateMemberUserId);
-      return writeArkbrainEvent(client, {
-        text: request.content,
-        source: request.botId,
-        channel_id: access.channel_id,
-        scope_id: privateRoom ? access.person_scope : access.group_scope,
-        ...(privateRoom
-          ? { audience: "person" }
-          : {
-              audience: "team",
-              group_id: access.group_id,
-              space_id: access.remote_space_id,
-            }),
-        sensitivity: 1,
-        ...(request.source.kind === "durable" ? { sensitivity_ceiling: 1 } : {}),
-        idempotency_key: key,
-        occurred_at: occurredAt,
-        expires_at: occurredAt ? conversationExpiry(occurredAt) : undefined,
-        metadata: {
-          spaceId: context.spaceId,
-          writer: memoryWriteKey("event-writer", access.person_id),
-          botId: request.botId,
-          threadId: context.threadId,
-          generation: request.source.kind === "history" ? request.source.generation : undefined,
-        },
-      });
-    });
+    withArkbrainAccess(
+      db,
+      secrets,
+      connection,
+      context,
+      context.privateMemberUserId ? "human" : "agent",
+      (access, client) => {
+        if (!access.channel_id) throw new MemoryStoreUnavailableError();
+        const privateRoom = Boolean(context.privateMemberUserId);
+        return writeArkbrainEvent(
+          client,
+          {
+            text: request.content,
+            source: request.botId,
+            channel_id: access.channel_id,
+            scope_id: access.group_scope,
+            space_id: access.remote_space_id,
+            ...(privateRoom
+              ? { audience: "person", group_id: null }
+              : {
+                  audience: "team",
+                  group_id: access.group_id,
+                }),
+            sensitivity: 1,
+            ...(request.source.kind === "durable" ? { sensitivity_ceiling: 1 } : {}),
+            idempotency_key: key,
+            occurred_at: occurredAt,
+            expires_at: occurredAt ? conversationExpiry(occurredAt) : undefined,
+            metadata: {
+              ...(privateRoom && privateSpaceMetadata(context.spaceId)),
+              spaceId: context.spaceId,
+              writer: memoryWriteKey("event-writer", access.person_id),
+              botId: request.botId,
+              threadId: context.threadId,
+              generation: request.source.kind === "history" ? request.source.generation : undefined,
+            },
+          },
+          async (handle) => {
+            await markRestrictedMemoryWrite(db, context, handle);
+            return (
+              handle.readable &&
+              (!privateRoom ||
+                handle.sensitivity !== 3 ||
+                organizationMemoryAgentLocation(context.modelLocation) === "local")
+            );
+          },
+        );
+      },
+      true,
+    );
   return {
     connectionIdentity: organizationMemoryIdentity(connection),
     describe: () => ({
@@ -96,18 +122,44 @@ export function createArkbrainMemoryProvider(
           context,
           "agent",
           async (access, client) => {
-            const scope = context.privateMemberUserId ? access.person_scope : access.group_scope;
-            const hits = await client("POST", "/v1/search", searchResults, {
+            const scope = access.group_scope;
+            const privateRoom = Boolean(context.privateMemberUserId);
+            const filters = {
               query: [...request.query].slice(0, 3200).join(""),
               limit: Math.min(50, Math.max(1, request.limit)),
-              scope_id: scope,
+              audience: privateRoom ? "person" : "team",
               ...(request.scope === "isolated" ? { source: request.botId } : {}),
+            };
+            const hits = await client("POST", "/v1/search", searchResults, {
+              ...filters,
+              scope_id: scope,
             });
+            if (privateRoom && hits.length < filters.limit) {
+              // Older private events share the person's scope. Verify their space before returning them.
+              const legacy = await client("POST", "/v1/search", searchResults, {
+                ...filters,
+                scope_id: access.person_scope,
+              });
+              const metadata = z.object({ metadata: z.record(z.string(), z.unknown()) });
+              for (const hit of legacy) {
+                try {
+                  const row = await client("GET", `/v1/events/${hit.id}`, metadata);
+                  if ((row.metadata.koala_space_id ?? row.metadata.spaceId) === context.spaceId)
+                    hits.push(hit);
+                } catch (error) {
+                  if (!(error instanceof ArkbrainRequestError && error.status === 404)) throw error;
+                }
+                if (hits.length >= filters.limit) break;
+              }
+            }
             await markRestrictedMemory(db, context, hits);
             return {
               ok: true as const,
               value: hits
-                .filter((hit) => hit.scope_id === scope)
+                .filter(
+                  (hit) =>
+                    hit.scope_id === scope || (privateRoom && hit.scope_id === access.person_scope),
+                )
                 .map((hit) => ({
                   id: hit.id,
                   memory: hit.text,
@@ -119,6 +171,8 @@ export function createArkbrainMemoryProvider(
           },
         );
       } catch (error) {
+        if (error instanceof ArkbrainRequestError && (error.status === 401 || error.status === 404))
+          return { ok: true, value: [] };
         return { ok: false, error: arkbrainEventFailure(error).error };
       }
     },
@@ -160,7 +214,7 @@ export function createArkbrainMemoryProvider(
         );
         return { ok: true, value: {}, notice };
       } catch (error) {
-        if (error instanceof ArkbrainRequestError && error.status === 429 && error.retryAfterMs)
+        if (error instanceof ArkbrainRequestError && error.retryAfterMs)
           throw new RetryJobLaterError(error.retryAfterMs);
         const failure = arkbrainEventFailure(error);
         return {

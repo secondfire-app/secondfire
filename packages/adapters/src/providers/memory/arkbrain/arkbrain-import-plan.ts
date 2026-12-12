@@ -23,6 +23,8 @@ export type ImportDocument = {
   labels: string[];
   metadata: Record<string, unknown>;
   parent_import_key?: string;
+  revisions_before?: number;
+  more_parts?: boolean;
   revisions: ImportRevision[];
 };
 
@@ -56,13 +58,9 @@ function importSize(document: ImportDocument, limits = importLimits) {
   );
 }
 
-/**
- * Splits documents into batches within the limits. Parents precede their children, so a child
- * finds its parent in the same or an earlier batch. A document that alone exceeds a batch is
- * returned in `oversized`: delivery 1d splits one document's history across batches
- * (`revisions_before`, `more_parts`); until then the caller stops and shows it.
- */
+/** Parents must be published before the first part of their children. */
 export function planImportBatches(items: ImportItem[], limits = importLimits) {
+  if (limits.revisions < 1) throw new RangeError("An import must allow at least one revision");
   const ordered = [
     ...items.filter(({ document }) => !document.parent_import_key),
     ...items.filter(({ document }) => document.parent_import_key),
@@ -72,27 +70,72 @@ export function planImportBatches(items: ImportItem[], limits = importLimits) {
   let current: ImportItem[] = [];
   let revisions = 0;
   let bytes = 0;
+  function flush() {
+    if (current.length) batches.push(current);
+    current = [];
+    revisions = 0;
+    bytes = 0;
+  }
+
   for (const item of ordered) {
-    const size = importSize(item.document, limits);
-    const count = item.document.revisions.length;
+    const { document } = item;
+    const size = importSize(document, limits);
+    const count = document.revisions.length;
     if (count > limits.revisions || size > limits.bytes) {
-      oversized.push(item);
+      const overhead = importSize(
+        {
+          ...document,
+          revisions_before: count,
+          more_parts: false,
+          revisions: [],
+        },
+        limits,
+      );
+      const sizes = document.revisions.map(
+        (revision) => Buffer.byteLength(JSON.stringify(revision)) + limits.revisionMargin + 1,
+      );
+      if (!count || sizes.some((size) => overhead + size > limits.bytes)) {
+        oversized.push(item);
+        continue;
+      }
+      flush();
+      let start = 0;
+      while (start < count) {
+        let end = start;
+        let partBytes = overhead;
+        while (
+          end < count &&
+          end - start < limits.revisions &&
+          partBytes + sizes[end]! <= limits.bytes
+        ) {
+          partBytes += sizes[end]!;
+          end++;
+        }
+        batches.push([
+          {
+            ...item,
+            document: {
+              ...document,
+              revisions_before: start,
+              more_parts: end < count,
+              revisions: document.revisions.slice(start, end),
+            },
+          },
+        ]);
+        start = end;
+      }
       continue;
     }
     if (
       current.length === limits.documents ||
       revisions + count > limits.revisions ||
       bytes + size > limits.bytes
-    ) {
-      batches.push(current);
-      current = [];
-      revisions = 0;
-      bytes = 0;
-    }
+    )
+      flush();
     current.push(item);
     revisions += count;
     bytes += size;
   }
-  if (current.length) batches.push(current);
+  flush();
   return { batches, oversized };
 }

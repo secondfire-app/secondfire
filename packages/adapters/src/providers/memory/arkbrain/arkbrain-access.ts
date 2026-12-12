@@ -1,4 +1,5 @@
 import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
+import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import {
   MemoryPersonKeyRequiredError,
@@ -6,10 +7,10 @@ import {
 } from "../../../memory/koala-memory-errors.js";
 import { arkbrainClient } from "./arkbrain-client.js";
 import { organizationMemoryAgentLocation } from "./arkbrain-location.js";
-import type { MemoryConnection, MemoryDatabase } from "./organization-memory.js";
+import type { MemoryConnection } from "./organization-memory.js";
 import { loadMemoryCredential } from "./organization-memory.js";
 
-type Database = Pick<MemoryDatabase, "$queryRaw" | "secret">;
+type Database = Pick<PrismaClient, "$queryRaw" | "secret" | "$transaction">;
 type Access = {
   secret_id: string | null;
   revision: bigint;
@@ -22,6 +23,14 @@ type Access = {
   role: "manager" | "member" | "guest";
 };
 
+export const lockArkbrainMemberWrites = (
+  db: Pick<Database, "$queryRaw">,
+  org: string,
+  spaceId: string,
+  userId: string,
+) => db.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(
+  ${JSON.stringify(["arkbrain-member-write", org, spaceId, userId])}, 0))::text AS lock`;
+
 export async function withArkbrainAccess<T>(
   db: Database,
   secrets: Pick<SecretStore, "load">,
@@ -29,6 +38,7 @@ export async function withArkbrainAccess<T>(
   context: AdapterContext,
   credential: "human" | "agent",
   operation: (access: Access, client: Awaited<ReturnType<typeof arkbrainClient>>) => Promise<T>,
+  writing = false,
 ): Promise<T> {
   const org = connection.organization_id;
   const location = organizationMemoryAgentLocation(context.modelLocation);
@@ -36,9 +46,10 @@ export async function withArkbrainAccess<T>(
   if (context.privateMemberUserId && context.privateMemberUserId !== context.userId)
     throw new MemoryStoreUnavailableError();
   const kind = credential === "human" ? "person" : `${room}:${location}`;
-  return runAsSystem("authorize Arkbrain memory for the current member and room", async () => {
+  const use = async (tx: Pick<Database, "$queryRaw" | "secret">) => {
+    if (writing) await lockArkbrainMemberWrites(tx, org, context.spaceId, context.userId);
     const read = async () => {
-      const [access] = await db.$queryRaw<Access[]>`
+      const [access] = await tx.$queryRaw<Access[]>`
         SELECT a.secret_id, m.access_revision AS revision,
           g.scope_id AS group_scope, g.remote_id AS group_id, g.remote_space_id,
           p.scope_id AS person_scope, p.remote_id AS person_id, m.synced_role AS role, channel.remote_id AS channel_id
@@ -57,8 +68,8 @@ export async function withArkbrainAccess<T>(
           AND channel.space_id = '' AND channel.user_id = '' AND channel.kind = 'chat-channel'
         WHERE c.organization_id = ${org} AND c.tenant_id = ${connection.tenant_id}::uuid
           AND c.status = 'active' AND c.base_url = ${connection.base_url} AND c.secret_id = ${connection.secret_id}
-          AND NOT m.pending_sync AND m.synced_role = koala_memory_role(s.id, m.user_id)
-          AND (${kind} = 'person' OR (a.secret_id IS NOT NULL AND p.secret_id IS NOT NULL)) AND (${kind} = 'person' OR ${location} = 'local' OR NOT EXISTS (
+          AND NOT m.pending_sync AND NOT COALESCE(m.applied_state @> '{"exiting":true}'::jsonb, false) AND m.synced_role = koala_memory_role(s.id, m.user_id)
+          AND (${kind} = 'person' OR (a.secret_id IS NOT NULL AND p.secret_id IS NOT NULL)) AND (${kind} = 'person' AND NOT ${context.runId != null} OR ${location} = 'local' OR NOT EXISTS (
             SELECT 1 FROM koala_model_level_blocks b WHERE b.space_id = s.id AND b.level = 'pubblico'
           ))
       `;
@@ -67,12 +78,14 @@ export async function withArkbrainAccess<T>(
     const access = await read();
     if (!access) throw new MemoryStoreUnavailableError();
     if (!access.secret_id) throw new MemoryPersonKeyRequiredError();
-    const key = await loadMemoryCredential(db, secrets, org, access.secret_id, context.signal);
+    const key = await loadMemoryCredential(tx, secrets, org, access.secret_id, context.signal);
     const client = await arkbrainClient(connection, key, context.signal);
     const result = await operation(access, client);
     const current = await read();
     if (current?.revision !== access.revision || current.secret_id !== access.secret_id)
       throw new MemoryStoreUnavailableError();
     return result;
-  });
+  };
+  const reason = "authorize Arkbrain memory for the current member and room";
+  return runAsSystem(reason, () => (writing ? db.$transaction(use, { timeout: 60_000 }) : use(db)));
 }

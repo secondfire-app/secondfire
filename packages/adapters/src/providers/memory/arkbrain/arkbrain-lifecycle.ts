@@ -6,8 +6,14 @@ import * as z from "zod";
 import type { ArkbrainClient } from "./arkbrain-client.js";
 import { ArkbrainRequestError, arkbrainClient } from "./arkbrain-client.js";
 import { deleteDirectoryRecord } from "./arkbrain-directory.js";
-import { documentUrl, listDocuments, memoryWriteKey, writeDocument } from "./arkbrain-documents.js";
+import {
+  markPrivateDocument,
+  memoryWriteKey,
+  privateSpaceMetadata,
+  readDocument,
+} from "./arkbrain-documents.js";
 import { purgeEvents } from "./arkbrain-event-purges.js";
+import { personExportPath, readExport } from "./arkbrain-memory-transition.js";
 import type { MemoryConnection, MemoryDependencies } from "./organization-memory.js";
 import {
   loadMemoryCredential,
@@ -128,36 +134,112 @@ export async function seedOrganizationSpaces(
   }
 }
 
+const privateMemoryExport = z.object({
+  data: z.object({
+    documents: z.array(z.object({ id: z.uuid(), audience: z.string() })),
+    document_revisions: z.array(
+      z.object({
+        document_id: z.uuid(),
+        metadata: z.record(z.string(), z.unknown()).default({}),
+      }),
+    ),
+    events: z.array(
+      z.object({
+        id: z.uuid(),
+        scope_id: z.uuid(),
+        space_id: z.uuid().nullable(),
+        author_id: z.uuid().nullable(),
+        audience: z.string(),
+        metadata: z.record(z.string(), z.unknown()).default({}),
+      }),
+    ),
+  }),
+});
+
 export async function purgeDepartingMemberMemory(
   { prisma, secrets }: MemoryDependencies,
   connection: MemoryConnection,
-  person: { secret_id: string | null; scope_id: string | null; remote_id: string | null },
+  admin: ArkbrainClient,
+  person: { secret_id: string; remote_id: string },
   spaceId: string,
-  scope: string | null | undefined,
+  groupScope: string,
+  remoteSpaceId: string | null,
   signal: AbortSignal,
 ) {
-  if (!person.secret_id || !scope) return;
-  const key = await loadMemoryCredential(
-    prisma,
-    secrets,
-    connection.organization_id,
-    person.secret_id,
-    signal,
+  const org = connection.organization_id;
+  // The person key must still have membership and write access when the event purge runs.
+  const key = await loadMemoryCredential(prisma, secrets, org, person.secret_id, signal);
+  const human = await arkbrainClient(connection, key, signal, {
+    maxResponseBytes: 64 * 1024 * 1024,
+  });
+  const exported = await readExport(admin, personExportPath(person.remote_id), privateMemoryExport);
+  if (!exported) throw new Error("Missing Arkbrain person during space cleanup");
+  await purgeDepartingMemberEvents(
+    human,
+    exported.events,
+    person.remote_id,
+    spaceId,
+    groupScope,
+    remoteSpaceId,
   );
-  const client = await arkbrainClient(connection, key, signal);
-  if (scope === person.scope_id) await purgeEvents(client, scope, { spaceId });
-  for (const row of await listDocuments(client, { scope_id: scope, audience: "person" })) {
-    if (row.author_id !== person.remote_id || row.metadata.spaceId !== spaceId) continue;
-    try {
-      await writeDocument(
-        client,
-        "DELETE",
-        `${documentUrl(row.id)}?expected_revision=${row.revision}`,
-      );
-    } catch (error) {
-      if (!(error instanceof ArkbrainRequestError && error.status === 404)) throw error;
-    }
+
+  const marker = privateSpaceMetadata(spaceId);
+  const ownDocuments = new Set(
+    exported.documents.filter(({ audience }) => audience === "person").map(({ id }) => id),
+  );
+  const legacy = new Set(
+    exported.document_revisions
+      .filter(
+        ({ document_id, metadata }) =>
+          ownDocuments.has(document_id) &&
+          metadata.spaceId === spaceId &&
+          metadata.koala_space_id === undefined,
+      )
+      .map(({ document_id }) => document_id),
+  );
+  for (const id of legacy) {
+    const head = await readDocument(human, id);
+    if (!head) throw new Error("Arkbrain could not mark a private document before departure");
+    if (head.metadata.spaceId !== spaceId || head.metadata.koala_space_id !== undefined) continue;
+    await markPrivateDocument(human, head, spaceId);
   }
+  await admin("POST", "/v1/documents/purge", z.object({}), {
+    person_id: person.remote_id,
+    metadata: marker,
+  });
+}
+
+async function purgeDepartingMemberEvents(
+  human: ArkbrainClient,
+  events: z.infer<typeof privateMemoryExport>["data"]["events"],
+  personId: string,
+  spaceId: string,
+  groupScope: string,
+  remoteSpaceId: string | null,
+) {
+  let marked = 0;
+  for (const event of events) {
+    if (event.author_id !== personId || event.audience !== "person") continue;
+    if (
+      event.metadata.koala_space_id !== undefined
+        ? event.metadata.koala_space_id !== spaceId
+        : event.metadata.spaceId !== spaceId &&
+          (remoteSpaceId === null || event.space_id !== remoteSpaceId)
+    )
+      continue;
+    if (
+      event.scope_id === groupScope &&
+      event.metadata.koala_space_id === spaceId &&
+      event.metadata.koala_visibility === "private"
+    ) {
+      marked++;
+      continue;
+    }
+    await human("DELETE", `/v1/events/${event.id}`, z.object({ deleted: z.literal(true) }));
+  }
+  const { deleted } = await purgeEvents(human, groupScope, privateSpaceMetadata(spaceId));
+  if (deleted < marked)
+    throw new Error("Arkbrain could not purge all private events before departure");
 }
 
 const counts = z.record(z.string(), z.number().int().nonnegative());

@@ -22,10 +22,15 @@ const eventHandle = z.object({
   masked: z.boolean().optional(),
 });
 
-export async function writeArkbrainEvent(client: ArkbrainClient, body: Record<string, unknown>) {
+export async function writeArkbrainEvent(
+  client: ArkbrainClient,
+  body: Record<string, unknown>,
+  protect?: (handle: z.infer<typeof eventHandle>) => Promise<boolean>,
+) {
   try {
     const handle = await client("POST", "/v1/events", eventHandle, body);
-    if (!handle.readable) return memorySavedWithoutRead;
+    const readable = protect ? await protect(handle) : handle.readable;
+    if (!readable) return memorySavedWithoutRead;
     if (handle.masked) return memorySavedWithMasking;
   } catch (error) {
     if (error instanceof ArkbrainRequestError) {
@@ -38,6 +43,8 @@ export async function writeArkbrainEvent(client: ArkbrainClient, body: Record<st
 
 export function arkbrainEventFailure(error: unknown) {
   if (error instanceof ArkbrainRequestError) {
+    if (error.status === 401 || error.status === 404 || error.code === "consent_required")
+      return { error: memoryTemporarilyUnavailable, terminal: true };
     if (error.status === 413) return { error: memoryEventTooLarge, terminal: true };
     if (error.code === "sensitivity_raised")
       return { error: memorySensitivityRaised, terminal: true };

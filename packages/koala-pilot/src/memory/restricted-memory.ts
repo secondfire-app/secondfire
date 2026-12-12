@@ -10,6 +10,19 @@ export async function markRestrictedMemory(
   if (!Array.from(results).some(({ sensitivity }) => sensitivity === 3)) return;
   if (!context.threadId || !context.runId || context.modelLocation !== "local")
     throw new Error("Restricted memory requires a verified local turn");
+  await protectMemoryThread(db, context);
+}
+
+export async function markRestrictedMemoryWrite(
+  db: Pick<PrismaClient, "$executeRaw">,
+  context: AdapterContext,
+  handle: { sensitivity: number },
+) {
+  if (handle.sensitivity === 3 && context.runId) await protectMemoryThread(db, context);
+}
+
+async function protectMemoryThread(db: Pick<PrismaClient, "$executeRaw">, context: AdapterContext) {
+  if (!context.threadId || !context.runId) throw new Error("Missing memory turn");
   const count = await runAsSystem(
     "protect a turn before exposing restricted memory",
     () =>

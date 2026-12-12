@@ -24,8 +24,10 @@ describe("Arkbrain turn boundaries", () => {
       write_scope_ids: ["person"],
     });
   });
-  it("requires HTTPS before resolving an endpoint", async () => {
-    await expect(classifyArkbrainEndpoint("http://127.0.0.1:1234")).rejects.toThrow("HTTPS");
+  it("keeps HTTPS support for a loopback endpoint", async () => {
+    await expect(classifyArkbrainEndpoint("https://127.0.0.1:1234")).resolves.toMatchObject({
+      base_url: "https://127.0.0.1:1234",
+    });
   });
   it("accepts local and enclave declarations only for OpenAI-compatible connections", () => {
     const key = "test-key-not-a-secret";

@@ -22,6 +22,9 @@ it.each([
 });
 
 it.each([
+  [401, "unauthorized", true],
+  [404, "not_found", true],
+  [503, "unavailable", false],
   [429, "rate_limited", false],
   [413, undefined, true],
   [422, "sensitivity_raised", true],

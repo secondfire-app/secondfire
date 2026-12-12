@@ -47,12 +47,20 @@ const handle = z.discriminatedUnion("readable", [
     sensitivity: arkbrainSensitivity,
     masked: z.boolean(),
     readable: z.literal(true),
+    content_hash: z.string(),
     revision,
   }),
 ]);
 
 export const documentIndex = "/v1/documents";
 export const documentUrl = (id: string) => `${documentIndex}/${z.uuid().parse(id)}`;
+export const privateSpaceMetadata = (spaceId: string) => ({
+  koala_space_id: spaceId,
+  koala_visibility: "private",
+});
+
+export const memoryContentHash = (body: string) => createHash("sha256").update(body).digest("hex");
+
 export const memoryWriteKey = (...parts: string[]) =>
   createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 
@@ -62,6 +70,9 @@ const documentRefusal = (kind: ClientErrorKind, message: string, code?: string) 
 export function documentError(error: unknown): never {
   if (error instanceof ClientError || error instanceof MemoryRevisionConflictError) throw error;
   if (error instanceof ArkbrainRequestError) {
+    if (error.status === 401)
+      throw documentRefusal("UNAUTHORIZED", "Your memory access has ended.");
+    if (error.status === 404) throw documentRefusal("NOT_FOUND", "This memory is unavailable.");
     if (error.status === 413) throw memorySizeError();
     switch (error.code) {
       case "revision_conflict":
@@ -140,4 +151,17 @@ export async function writeDocument(
   if (typeof body?.body === "string" && Buffer.byteLength(body.body) > 64 * 1024)
     throw memorySizeError();
   return client(method, path, handle, body);
+}
+
+export function markPrivateDocument(
+  client: ArkbrainClient,
+  head: z.infer<typeof documentContent>,
+  spaceId: string,
+) {
+  return writeDocument(client, "PUT", documentUrl(head.id), {
+    expected_revision: head.revision,
+    body: head.body,
+    metadata: { ...head.metadata, ...privateSpaceMetadata(spaceId) },
+    idempotency_key: memoryWriteKey("mark-private-space", head.id, String(head.revision)),
+  });
 }

@@ -47,14 +47,21 @@ it("keeps every batch within the document, revision and size limits", () => {
   ]);
 });
 
-it("returns a document larger than one batch instead of splitting its history", () => {
+it("splits a long history and rejects a revision larger than one batch", () => {
   const plan = planImportBatches([
     item("small"),
     item("long", importLimits.revisions + 1),
     item("huge", 1, "x".repeat(importLimits.bytes)),
   ]);
-  expect(keys(plan.batches)).toEqual([["small"]]);
-  expect(plan.oversized.map(({ document }) => document.import_key)).toEqual(["long", "huge"]);
+  expect(keys(plan.batches)).toEqual([["small"], ["long"], ["long"]]);
+  expect(plan.batches[1]?.[0]?.document).toMatchObject({ revisions_before: 0, more_parts: true });
+  expect(plan.batches[1]?.[0]?.document.revisions).toHaveLength(1000);
+  expect(plan.batches[2]?.[0]?.document).toMatchObject({
+    revisions_before: 1000,
+    more_parts: false,
+  });
+  expect(plan.batches[2]?.[0]?.document.revisions).toHaveLength(1);
+  expect(plan.oversized.map(({ document }) => document.import_key)).toEqual(["huge"]);
 });
 
 it("sends an exception after the rule it belongs to", () => {
@@ -63,4 +70,20 @@ it("sends an exception after the rule it belongs to", () => {
     documents: 1,
   });
   expect(keys(plan.batches)).toEqual([["rule"], ["exception"]]);
+});
+
+it("splits by bytes before publication and leaves the child after the last part", () => {
+  const limits = { ...importLimits, bytes: 2800 };
+  const plan = planImportBatches(
+    [item("child", 1, "Note", "parent"), item("parent", 3, "é".repeat(200))],
+    limits,
+  );
+  expect(keys(plan.batches)).toEqual([["parent"], ["parent"], ["parent"], ["child"]]);
+  expect(plan.batches.flat().map(({ document }) => document.more_parts)).toEqual([
+    true,
+    true,
+    false,
+    undefined,
+  ]);
+  expect(plan.oversized).toEqual([]);
 });
