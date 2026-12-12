@@ -41,8 +41,12 @@ describe("teaching through /actions", () => {
     vi.spyOn(docker, "getContainer").mockReturnValue({
       inspect: async () => ({
         Config: {
-          Env: ["RAKAZO_COMPUTER_CONTROL_TOKEN=fixture-token"],
-          Labels: { "rakazo.managed": "true", "rakazo.botId": "bot", "rakazo.spaceId": "space" },
+          Labels: {
+            "koala.desktop.control-token": "fixture-token",
+            "rakazo.managed": "true",
+            "rakazo.botId": "bot",
+            "rakazo.spaceId": "space",
+          },
         },
         State: { Running: true, StartedAt: "boot" },
         HostConfig: { NetworkMode: "bridge" },
