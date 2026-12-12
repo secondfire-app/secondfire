@@ -65,9 +65,15 @@ Negli altri fili, il riconoscimento del browser o del telefono può inviare l’
 Dal menu di una risposta scegli **Leggi ad alta voce**. Se Koala non ha una voce collegata, il browser può leggere nella lingua dell’app. Nei fili Riservati o di livello ignoto serve una voce locale. Negli altri fili una voce online può inviare il testo al servizio che la fornisce, come Apple, Google o Microsoft. Premi il quadrato accanto alla risposta per fermare la lettura. La lettura automatica dei bot sul web richiede una voce collegata in **Voce**.
 
 ## Messaggi in coda
-Sul web e nell’app desktop, se invii un normale messaggio mentre l’agente sta ancora rispondendo, lo vedi in coda sopra il campo di scrittura. Quando l’agente finisce, i messaggi partono in ordine dalla chat aperta nella stessa scheda.
+Sul web e nell’app desktop, se invii un normale messaggio mentre l’agente sta ancora rispondendo, lo vedi in coda sopra il campo di scrittura. La coda è salvata per ogni chat: la vedi uguale in ogni scheda e su ogni dispositivo, anche dopo aver ricaricato la pagina. Quando l’agente finisce, i messaggi partono uno alla volta, in ordine.
 
-Premi **Modifica** per riportare il messaggio nel campo di scrittura, **Elimina** per toglierlo dalla coda o **Invia subito** per mandarlo mentre l’agente lavora.
+Su un messaggio in coda premi **Modifica** per cambiarne il testo lì dove si trova, poi **Salva** o **Annulla**. Per cambiare gli allegati, eliminalo e scrivilo di nuovo. **Elimina** lo toglie dalla coda e **Invia subito** lo manda mentre l’agente lavora. Per cambiare l’ordine, trascina il messaggio dalla sua maniglia, oppure usa le frecce su e giù della tastiera sulla maniglia.
+
+Quando l’agente non sta lavorando, **Invia tutti** manda subito l’intera coda. **Svuota** toglie tutti i messaggi in coda.
+
+Se fermi l’agente con il quadrato accanto al campo di scrittura, o se l’ultimo turno non riesce, la coda va in pausa e lo dice. Premi **Riprendi** per farla ripartire, oppure invia un nuovo messaggio. Se l’agente ti fa una domanda, la coda aspetta la tua risposta.
+
+In **Impostazioni → Generale**, sotto **Preferenze**, la voce **Mentre il bot lavora** sceglie che cosa fa l’invio mentre l’agente lavora: **Metti in coda**, la scelta iniziale, o **Invia subito**. Se Invio manda il messaggio, Cmd o Ctrl+Invio fa l’altra scelta.
 
 ## Consegnare un lavoro
 Scrivi il risultato che ti serve e le fonti che l’agente può usare. Per esempio: «Dal riepilogo Acero ricava le scadenze di dicembre, con l’origine di ciascuna data». Se la risposta riguarda un passaggio preciso, usa **Rispondi** sul messaggio. Controlla la fonte prima di usare la risposta.`,
