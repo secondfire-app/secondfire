@@ -72,6 +72,14 @@ it("refuses a symlink at the socket or in a parent directory", async () => {
   await expect(classifyArkbrainEndpoint(unixUrl(throughParent))).rejects.toMatchObject(badRequest);
 });
 
+it("refuses an allowed path that exists but is not a socket", async () => {
+  vi.stubEnv("KOALA_ARKBRAIN_ALLOWED_SOCKETS", directory);
+  await expect(classifyArkbrainEndpoint(unixUrl(directory))).rejects.toMatchObject({
+    ...badRequest,
+    message: "The Arkbrain socket must exist at its configured path.",
+  });
+});
+
 it("refuses a socket replaced by a symlink after the client was created", async () => {
   vi.stubEnv("KOALA_ARKBRAIN_ALLOWED_SOCKETS", socket);
   const endpoint = await classifyArkbrainEndpoint(unixUrl(socket));
@@ -105,6 +113,22 @@ it("keeps public HTTPS available without a private allowlist", async () => {
   await expect(classifyArkbrainEndpoint("https://192.0.2.3")).resolves.toMatchObject({
     settings: { endpointTrust: "public" },
   });
+});
+
+it("refuses unlisted HTTP loopback even with MCP enabled", async () => {
+  const base_url = "http://127.0.0.1:8765";
+  vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "true");
+  vi.stubEnv("KOALA_ARKBRAIN_ALLOWED_PRIVATE_URLS", undefined);
+  await expect(classifyArkbrainEndpoint(base_url)).rejects.toMatchObject(badRequest);
+  await expect(arkbrainClient({ base_url, settings: {} }, "fixture")).rejects.toMatchObject(
+    badRequest,
+  );
+});
+
+it("refuses a private hostname even when its exact origin appears in the allowlist", async () => {
+  const origin = "https://localhost:8765";
+  vi.stubEnv("KOALA_ARKBRAIN_ALLOWED_PRIVATE_URLS", origin);
+  await expect(classifyArkbrainEndpoint(origin)).rejects.toMatchObject(badRequest);
 });
 
 it.each(["https://192.168.10.12:8765", "https://192.168.10.11:8766", "http://192.168.10.11:8765"])(
