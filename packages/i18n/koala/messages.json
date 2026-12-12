@@ -54,6 +54,26 @@
     "Q1QTmD": {
       "message": "The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again.",
       "translation": "The account has reached its computer limit. Switch a bot to the team computer or archive it, then try again."
+    },
+    "Eldtfl": {
+      "message": "Queued messages",
+      "translation": "Queued messages"
+    },
+    "Z1gwQi": {
+      "message": "Attachments: {count}",
+      "translation": "Attachments: {count}"
+    },
+    "5CS1xd": {
+      "message": "Attach the files again",
+      "translation": "Attach the files again"
+    },
+    "NpEm3p": {
+      "message": "Send now",
+      "translation": "Send now"
+    },
+    "fVSKWl": {
+      "message": "The bot just asked you something. Answer it, then send the queued message.",
+      "translation": "The bot just asked you something. Answer it, then send the queued message."
     }
   },
   "es": {
@@ -1348,6 +1368,26 @@
     "Copy the /mcp URL from T3 Code (Use T3 Code in another app) and choose Auto access when approving.": {
       "message": "Copy the /mcp URL from T3 Code (Use T3 Code in another app) and choose Auto access when approving.",
       "translation": "Copia l’URL /mcp da T3 Code (Use T3 Code in another app) e scegli Auto access quando confermi."
+    },
+    "Eldtfl": {
+      "message": "Queued messages",
+      "translation": "Messaggi in coda"
+    },
+    "Z1gwQi": {
+      "message": "Attachments: {count}",
+      "translation": "Allegati: {count}"
+    },
+    "5CS1xd": {
+      "message": "Attach the files again",
+      "translation": "Riallega i file"
+    },
+    "NpEm3p": {
+      "message": "Send now",
+      "translation": "Invia subito"
+    },
+    "fVSKWl": {
+      "message": "The bot just asked you something. Answer it, then send the queued message.",
+      "translation": "Il bot ti ha appena chiesto qualcosa. Rispondi, poi invia il messaggio in coda."
     }
   },
   "ja": {

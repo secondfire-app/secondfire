@@ -113,6 +113,7 @@ export * from "./threads/chart-limits.js";
 export * from "./threads/events.js";
 export * from "./threads/external-conversations.js";
 export * from "./threads/history.js";
+export { QUESTION_WAITING_ERROR_CODE } from "./threads/koala-chat-send-queue.js"; // KOALA: chat-send-queue
 export * from "./threads/message-blocks.js";
 export * from "./threads/reactions.js";
 export * from "./threads/search.js";

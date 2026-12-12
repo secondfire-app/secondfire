@@ -62,6 +62,7 @@ import {
   resolveGroupSendAttachments,
   resolveSendAttachments,
 } from "../content/artifacts.js";
+import { assertQueuedSendSawQuestions } from "./koala-chat-send-queue.js"; // KOALA: chat-send-queue
 import { pickReplyQuotes, verifiedQuote } from "./reply-quotes.js";
 import type { ImageAdmissionRun } from "./thread-image-admission.js";
 import { assertThreadImageInput } from "./thread-image-admission.js";
@@ -563,6 +564,7 @@ export async function sendThreadMessage(
     nativeCalendarDeviceDigest?: string;
     /** No model to start a turn: the send may only stop active work. */
     noModel?: boolean;
+    queued?: { questionsOnScreen: string[] }; // KOALA: chat-send-queue
     // KOALA: johnny
     personCallOnly?: boolean;
   },
@@ -754,6 +756,7 @@ export async function sendThreadMessage(
             routine: { select: { inChat: true } },
           },
         });
+        await assertQueuedSendSawQuestions(tx, target.threadId, input, activeRuns, actor); // KOALA: chat-send-queue
         if (input.imageHandling === "confirm") {
           await assertImageRecipients(tx, actor, target, text, attachmentBlocks, {
             botId: target.botId,
@@ -1014,6 +1017,7 @@ export async function sendThreadMessage(
         namesNobody = false;
         activeRuns = activeRuns.filter((run) => run.botId === asking.botId);
       }
+      await assertQueuedSendSawQuestions(tx, target.threadId, input, activeRuns, actor); // KOALA: chat-send-queue
       if (input.imageHandling === "confirm") {
         for (const botId of targetBotIds) {
           await assertImageRecipients(tx, actor, target, text, attachmentBlocks, {

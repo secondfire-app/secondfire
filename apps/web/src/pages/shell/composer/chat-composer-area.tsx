@@ -23,6 +23,7 @@ import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
 import { Composer } from "./composer";
 import { ComposerModelPicker } from "./composer-model-picker";
+import { KoalaChatQueue, useKoalaChatQueue } from "./koala-chat-queue"; // KOALA: chat-send-queue
 import type { useComposerActions } from "./use-composer-actions";
 
 type ComposerProps = ComponentProps<typeof Composer>;
@@ -96,6 +97,16 @@ export function ChatComposerArea({
     : shownBotThreadId(active?.id, activeSnapshot, active?.threadId);
   const draftKey = inGroup ? chatKey : chatThreadKey(chatKey, threadId);
   useEffect(() => forwardComposerOffers(chatKey, draftKey), [chatKey, draftKey]);
+  // KOALA: chat-send-queue
+  const queue = useKoalaChatQueue({
+    composer,
+    userId: meId,
+    draftKey,
+    chat: inGroup ? (groupId ? { groupId } : null) : active ? { botId: active.id } : null,
+    threadId,
+    snapshot: activeSnapshot,
+    teaching: recordingSkill,
+  });
   if (!active && !activeGroup) return null;
   const { replyTarget } = composer;
   const authorOf = (message: ThreadMessage) =>
@@ -127,6 +138,8 @@ export function ChatComposerArea({
           <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
         </div>
       ) : null}
+      {/* KOALA: chat-send-queue */}
+      <KoalaChatQueue queue={queue} disabled={recordingSkill} />
       <Composer
         key={draftKey}
         draftKey={draftKey}
@@ -185,7 +198,7 @@ export function ChatComposerArea({
         fileInputRef={composer.fileInputRef}
         onAttachmentPick={composer.onAttachmentPick}
         onRemoveAttachment={composer.removeAttachment}
-        onSend={composer.sendMessage}
+        onSend={queue.send} // KOALA: chat-send-queue
         onStop={composer.stopRun}
         // KOALA: local-voice
         phoneCallsEnabled={space?.phoneCallsEnabled === true}

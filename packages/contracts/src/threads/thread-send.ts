@@ -2,6 +2,7 @@ import * as z from "zod";
 import { Id } from "../ids.js";
 import { NativeCalendarDeviceKey } from "../personal-calendar/personal-calendar.js";
 import { ATTACHMENT_COUNT_CEILING } from "./attachments.js";
+import { queuedSendFields } from "./koala-chat-send-queue.js"; // KOALA: chat-send-queue
 import {
   messageTextFits,
   REPLY_QUOTE_MAX_LENGTH,
@@ -63,6 +64,7 @@ const threadSendFields = threadTarget.safeExtend({
   clientNonce: z.string().min(1).max(200).optional(),
   /** The chat the client shows; the send is refused when the bot's chat for this person moved. */
   expectedThreadId: Id.optional(),
+  ...queuedSendFields, // KOALA: chat-send-queue
 });
 
 /** A send carries something: its own words, an attachment, or a quote it picked. */

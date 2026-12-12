@@ -15,6 +15,8 @@ import {
   MODEL_IMAGE_INPUT_UNKNOWN,
   userErrorMessage,
 } from "@rakazo/core";
+// KOALA: chat-send-queue
+import { chatQueueErrorText } from "./koala-chat-send-queue.js";
 // KOALA: bot-computer-defaults
 import { computerChoiceErrorText } from "./koala-computer-defaults.js";
 
@@ -40,6 +42,7 @@ export function errorText(error: unknown, fallback = t`Something went wrong. Try
   return (
     // KOALA: bot-computer-defaults
     computerChoiceErrorText(error) ??
+    chatQueueErrorText(error) ?? // KOALA: chat-send-queue
     voiceAccountErrorText(error) ??
     userErrorMessage(error, { fallback, offline: t`Could not reach the server` })
   );

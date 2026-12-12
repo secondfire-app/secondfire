@@ -64,8 +64,8 @@ import {
 } from "./composer-parts";
 import type { QuoteActions } from "./composer-quotes";
 import { ComposerQuotes } from "./composer-quotes";
-import { recordMessageSent } from "./github-star-prompt";
 import { HoldToTalkStrip, useHoldToTalk } from "./hold-to-talk";
+import { koalaRecordMessageSent } from "./koala-chat-queue"; // KOALA: chat-send-queue
 import type { ArmedQuote } from "./use-composer-actions";
 import { useComposerFileDrop } from "./use-composer-file-drop";
 import { useComposerLayout } from "./use-composer-layout";
@@ -520,7 +520,7 @@ const ComposerBody = memo(function Composer({
           : onSend(text, mentions, clientNonce))) !== false;
       settleComposerDraftSubmission(draftKey, submission, accepted);
       if (accepted) {
-        recordMessageSent();
+        koalaRecordMessageSent(clientNonce); // KOALA: chat-send-queue
         return;
       }
     } catch {
