@@ -14,6 +14,8 @@ export const CHAT_QUEUE_GONE_ERROR_CODE = "CHAT_QUEUE_GONE";
 export const CHAT_QUEUE_INVALID_ERROR_CODE = "CHAT_QUEUE_INVALID";
 /** The code of a queue request for a chat the person cannot see, or that is gone. */
 export const CHAT_QUEUE_NO_CHAT_ERROR_CODE = "CHAT_QUEUE_NO_CHAT";
+/** The code of a queued file that is gone, or that this chat's sends may not carry. */
+export const CHAT_QUEUE_FILE_UNAVAILABLE_ERROR_CODE = "CHAT_QUEUE_FILE_UNAVAILABLE";
 
 const send = threadSendInput.shape;
 
@@ -33,33 +35,38 @@ export type ChatQueueSubmitInput = z.infer<typeof ChatQueueSubmitInput>;
 const card = Id;
 const lease = z.string().min(1).max(100);
 
-/** A change to one chat's queue; the body also names the chat (`botId` or `groupId`). */
-export const ChatQueueAction = z.discriminatedUnion("action", [
-  /** Send the first card if the bot is idle: a client asks when the chat it shows becomes idle. */
-  z.object({ action: z.literal("drain") }),
-  /** Clear a pause left by Stop or a failed turn. */
-  z.object({ action: z.literal("resume") }),
-  z.object({ action: z.literal("clear") }),
-  /** Every card as one message, only while the bot is idle; `ids`, the cards on screen, in order. */
-  z.object({ action: z.literal("send-all"), ids: z.array(card).min(1).max(500) }),
-  /** Into the running turn, or at once when idle; refused while a question waits. */
-  z.object({ action: z.literal("send-now"), id: card }),
-  /** A card held because the model cannot see its pictures: send them as files. */
-  z.object({ action: z.literal("send-as-file"), id: card }),
-  z.object({ action: z.literal("delete"), id: card }),
-  /** Put the card before another, or last with `before: null`. */
-  z.object({ action: z.literal("move"), id: card, before: card.nullable() }),
-  /** Holds automatic sending at this card until the edit ends; answers with the lease. */
-  z.object({ action: z.literal("edit-start"), id: card }),
-  /** Empty words are kept only on a card with files. */
-  z.object({
-    action: z.literal("edit-save"),
-    id: card,
-    lease,
-    text: z.string().max(THREAD_MESSAGE_TEXT_MAX_LENGTH),
-  }),
-  z.object({ action: z.literal("edit-cancel"), id: card, lease }),
-]);
+/**
+ * A change to one chat's queue; the body also names the chat (`botId` or `groupId`), and the
+ * thread the client shows: the change is refused when the bot's chat for this person moved.
+ */
+export const ChatQueueAction = z
+  .discriminatedUnion("action", [
+    /** Send the first card if the bot is idle: a client asks when the chat it shows becomes idle. */
+    z.object({ action: z.literal("drain") }),
+    /** Clear a pause left by Stop or a failed turn. */
+    z.object({ action: z.literal("resume") }),
+    z.object({ action: z.literal("clear") }),
+    /** Every card as one message, only while the bot is idle; `ids`, the cards on screen, in order. */
+    z.object({ action: z.literal("send-all"), ids: z.array(card).min(1).max(500) }),
+    /** Into the running turn, or at once when idle; refused while a question waits. */
+    z.object({ action: z.literal("send-now"), id: card }),
+    /** A card held because the model cannot see its pictures: send them as files. */
+    z.object({ action: z.literal("send-as-file"), id: card }),
+    z.object({ action: z.literal("delete"), id: card }),
+    /** Put the card before another, or last with `before: null`. */
+    z.object({ action: z.literal("move"), id: card, before: card.nullable() }),
+    /** Holds automatic sending at this card until the edit ends; answers with the lease. */
+    z.object({ action: z.literal("edit-start"), id: card }),
+    /** Empty words are kept only on a card with files. */
+    z.object({
+      action: z.literal("edit-save"),
+      id: card,
+      lease,
+      text: z.string().max(THREAD_MESSAGE_TEXT_MAX_LENGTH),
+    }),
+    z.object({ action: z.literal("edit-cancel"), id: card, lease }),
+  ])
+  .and(z.object({ expectedThreadId: Id.optional() }));
 export type ChatQueueAction = z.infer<typeof ChatQueueAction>;
 
 export const ChatQueueCard = z.object({

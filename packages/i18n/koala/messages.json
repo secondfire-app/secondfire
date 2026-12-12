@@ -159,6 +159,10 @@
       "message": "Clear",
       "context": "chat queue",
       "translation": "Clear"
+    },
+    "p73GTH": {
+      "message": "A file in this message is no longer available in this chat.",
+      "translation": "A file in this message is no longer available in this chat."
     }
   },
   "es": {
@@ -1558,6 +1562,10 @@
       "message": "Clear",
       "context": "chat queue",
       "translation": "Svuota"
+    },
+    "p73GTH": {
+      "message": "A file in this message is no longer available in this chat.",
+      "translation": "Un file di questo messaggio non è più disponibile in questa chat."
     }
   },
   "ja": {

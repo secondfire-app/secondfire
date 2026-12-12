@@ -10,7 +10,7 @@ import type {
   ThreadMessage,
   ThreadSnapshot,
 } from "@rakazo/contracts";
-import { flush as flushTimer } from "@rakazo/core/test-async";
+import { deferred, flush as flushTimer } from "@rakazo/core/test-async";
 import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences";
 import { toast } from "@rakazo/ui-web";
 import { act } from "react";
@@ -71,6 +71,8 @@ let server: {
   requests: { method: string; path: string; body?: Record<string, unknown> }[];
   /** The answer of the next POST, when a test needs one other than the stored queue. */
   next?: { status: number; body: unknown };
+  /** Holds every POST's answer until it settles, as a slow server does. */
+  slow?: Promise<unknown>;
 };
 
 function card(id: string, text: string, extra: Partial<ChatQueueCard> = {}): ChatQueueCard {
@@ -252,6 +254,7 @@ beforeEach(async () => {
       server.requests.push({ method: init.method ?? "GET", path: pathname, body });
       const answer = init.method === "POST" ? server.next : undefined;
       server.next = undefined;
+      if (init.method === "POST") await server.slow;
       const json =
         answer?.body ??
         (pathname.endsWith("/submit")
@@ -370,9 +373,9 @@ it("shows the server's queue and sends each action for the card it names", async
   await click(button("Delete", rows()[0]));
   await click(button("Clear queue"));
   expect(posted("/action")).toEqual([
-    { botId: bot.id, action: "send-now", id: "c2" },
-    { botId: bot.id, action: "delete", id: "c1" },
-    { botId: bot.id, action: "clear" },
+    { botId: bot.id, expectedThreadId: "t1", action: "send-now", id: "c2" },
+    { botId: bot.id, expectedThreadId: "t1", action: "delete", id: "c1" },
+    { botId: bot.id, expectedThreadId: "t1", action: "clear" },
   ]);
   // Send all joins the cards into one message, so it waits for the bot to be idle.
   expect(button("Send all")).toBeUndefined();
@@ -389,9 +392,9 @@ it("pauses after Stop until Resume, and offers Send all while the bot is idle", 
   await click(button("Resume"));
   await click(button("Send all"));
   expect(posted("/action")).toEqual([
-    { botId: bot.id, action: "resume" },
+    { botId: bot.id, expectedThreadId: "t1", action: "resume" },
     // The cards on screen: one queued or opened for editing elsewhere meanwhile refuses it.
-    { botId: bot.id, action: "send-all", ids: ["c1", "c2"] },
+    { botId: bot.id, expectedThreadId: "t1", action: "send-all", ids: ["c1", "c2"] },
   ]);
 });
 
@@ -429,8 +432,15 @@ it("edits a card under a lease that stops the queue there, and saves only the wo
   await click(button("Save", rows()[0]));
 
   expect(posted("/action")).toEqual([
-    { botId: bot.id, action: "edit-start", id: "c1" },
-    { botId: bot.id, action: "edit-save", id: "c1", lease: "L1", text: "first, but better" },
+    { botId: bot.id, expectedThreadId: "t1", action: "edit-start", id: "c1" },
+    {
+      botId: bot.id,
+      expectedThreadId: "t1",
+      action: "edit-save",
+      id: "c1",
+      lease: "L1",
+      text: "first, but better",
+    },
   ]);
   expect(rows()[0]?.querySelector("textarea")).toBeNull();
 });
@@ -442,7 +452,9 @@ it("edits one card at a time, so an open edit's lease never outlives its editor"
 
   expect(button("Edit", rows()[1])?.disabled).toBe(true);
   await click(button("Edit", rows()[1]));
-  expect(posted("/action")).toEqual([{ botId: bot.id, action: "edit-start", id: "c1" }]);
+  expect(posted("/action")).toEqual([
+    { botId: bot.id, expectedThreadId: "t1", action: "edit-start", id: "c1" },
+  ]);
 });
 
 it("drops an open edit whose card leaves the queue, so Edit works on the cards that follow", async () => {
@@ -467,8 +479,8 @@ it("moves a card with the keyboard as dragging does", async () => {
   await press(button("Drag to reorder", rows()[0]), "ArrowDown");
 
   expect(posted("/action")).toEqual([
-    { botId: bot.id, action: "move", id: "c3", before: "c2" },
-    { botId: bot.id, action: "move", id: "c1", before: "c3" },
+    { botId: bot.id, expectedThreadId: "t1", action: "move", id: "c3", before: "c2" },
+    { botId: bot.id, expectedThreadId: "t1", action: "move", id: "c1", before: "c3" },
   ]);
 });
 
@@ -479,7 +491,7 @@ it("asks the server to send the next card when the chat on screen goes idle", as
   server.view = queueView([card("c1", "first")], { busy: false });
   await show(null);
 
-  expect(posted("/action")).toEqual([{ botId: bot.id, action: "drain" }]);
+  expect(posted("/action")).toEqual([{ botId: bot.id, expectedThreadId: "t1", action: "drain" }]);
 });
 
 it("marks a card the server holds, with its reason, and offers Send as file for pictures", async () => {
@@ -498,7 +510,9 @@ it("marks a card the server holds, with its reason, and offers Send as file for 
   expect(rows()[1]?.textContent).toContain("Too long");
   expect(button("Send now", rows()[0])).toBeUndefined();
   await click(button("Send as file", rows()[0]));
-  expect(posted("/action")).toEqual([{ botId: bot.id, action: "send-as-file", id: "c1" }]);
+  expect(posted("/action")).toEqual([
+    { botId: bot.id, expectedThreadId: "t1", action: "send-as-file", id: "c1" },
+  ]);
 });
 
 it("follows the Shell's queue signal and opens no stream of its own", async () => {
@@ -533,8 +547,8 @@ it("keeps the editor open until the save succeeds, and saves an emptied caption 
   await click(button("Save", rows()[0]));
   expect(editor()).toBeNull();
   expect(posted("/action")?.slice(1)).toEqual([
-    { botId: bot.id, action: "edit-save", id: "c1", lease: "L1", text: "" },
-    { botId: bot.id, action: "edit-save", id: "c1", lease: "L1", text: "" },
+    { botId: bot.id, expectedThreadId: "t1", action: "edit-save", id: "c1", lease: "L1", text: "" },
+    { botId: bot.id, expectedThreadId: "t1", action: "edit-save", id: "c1", lease: "L1", text: "" },
   ]);
 });
 
@@ -557,7 +571,9 @@ it("saves no empty words from the keyboard on a card without files", async () =>
   });
   await settle();
 
-  expect(posted("/action")).toEqual([{ botId: bot.id, action: "edit-start", id: "c1" }]);
+  expect(posted("/action")).toEqual([
+    { botId: bot.id, expectedThreadId: "t1", action: "edit-start", id: "c1" },
+  ]);
 });
 
 it("lets go of an edit when the person opens another chat", async () => {
@@ -572,6 +588,7 @@ it("lets go of an edit when the person opens another chat", async () => {
 
   expect(posted("/action")).toContainEqual({
     botId: bot.id,
+    expectedThreadId: "t1",
     action: "edit-cancel",
     id: "c1",
     lease: "L1",
@@ -586,7 +603,7 @@ it("clears a pause when a new message goes straight to the bot", async () => {
   await send("start again");
 
   expect(rpc.threads.send).toHaveBeenCalledTimes(1);
-  expect(posted("/action")).toEqual([{ botId: bot.id, action: "resume" }]);
+  expect(posted("/action")).toEqual([{ botId: bot.id, expectedThreadId: "t1", action: "resume" }]);
 });
 
 it("words a held card's refusal and a refused request in the person's language", async () => {
@@ -610,4 +627,74 @@ it("words a held card's refusal and a refused request in the person's language",
   expect(shown).toHaveBeenCalledWith(
     "The queue could not take this request. Reload the page and try again.",
   );
+});
+
+/** Opens the group chat, as the person does from the chat list. */
+async function openGroup() {
+  inGroup = true;
+  activeBotId.current = undefined;
+  refs.activeGroupId.current = group.id;
+  await show("running");
+}
+
+it("sends the queue's words as the server holds them when an edit opens", async () => {
+  await serve(queueView([card("c1", "old words")]));
+  // Another window saved new words before this one heard of them.
+  server.next = {
+    status: 200,
+    body: { queue: queueView([card("c1", "new words", { editing: true })]), lease: "L1" },
+  };
+
+  await click(button("Edit", rows()[0]));
+
+  expect(rows()[0]?.querySelector("textarea")?.value).toBe("new words");
+});
+
+it("lets go of an edit whose lease comes back after the person opened another chat", async () => {
+  await serve(queueView([card("c1", "first")]));
+  const answer = deferred();
+  server.slow = answer.promise;
+  server.next = { status: 200, body: { queue: server.view, lease: "L1" } };
+  await click(button("Edit", rows()[0]));
+
+  await openGroup();
+  server.slow = undefined;
+  act(() => answer.resolve());
+  await settle();
+
+  expect(posted("/action")).toContainEqual({
+    botId: bot.id,
+    expectedThreadId: "t1",
+    action: "edit-cancel",
+    id: "c1",
+    lease: "L1",
+  });
+});
+
+it("clears the pause of the chat a direct send came from, not the chat opened meanwhile", async () => {
+  chatSend = "steer";
+  server.view = queueView([card("c1", "first")], { busy: false, paused: "stopped" });
+  await show(null);
+  const sent = deferred<unknown>();
+  rpc.threads.send.mockImplementationOnce(() => sent.promise);
+
+  await send("start again");
+  await openGroup();
+  act(() => sent.resolve({ seq: 2 }));
+  await settle();
+
+  expect(posted("/action")).toEqual([{ botId: bot.id, expectedThreadId: "t1", action: "resume" }]);
+});
+
+it("drops the queues the first version kept in the tab", async () => {
+  sessionStorage.setItem("koala.chatSendQueue.owner", "user-1");
+  sessionStorage.setItem("koala.chatSendQueue.space-1:bot:bot-1", "[]");
+  sessionStorage.setItem("other.key", "kept");
+
+  act(() => root.unmount());
+  root = createQueryRoot(container);
+  await show("running");
+
+  expect(Object.keys(sessionStorage)).toEqual(["other.key"]);
+  sessionStorage.clear();
 });

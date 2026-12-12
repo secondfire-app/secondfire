@@ -10,7 +10,7 @@ import type {
 } from "@rakazo/contracts";
 import {
   CHAT_QUEUE_BUSY_ERROR_CODE,
-  CHAT_QUEUE_GONE_ERROR_CODE,
+  CHAT_QUEUE_FILE_UNAVAILABLE_ERROR_CODE,
   CHAT_QUEUE_INVALID_ERROR_CODE,
   messageTextFits,
   QUESTION_WAITING_ERROR_CODE,
@@ -31,7 +31,11 @@ import {
 } from "@rakazo/db";
 import { resolveGroupSendAttachments, resolveSendAttachments } from "../content/artifacts.js";
 import { assertShownThread } from "./chat-moved.js";
-import { QuestionWaitingError } from "./koala-chat-send-queue.js";
+import {
+  QuestionWaitingError,
+  QueuedCardGoneError,
+  sendQueuedCards,
+} from "./koala-chat-send-queue.js";
 
 type Tx = Prisma.TransactionClient;
 type Mentions = ChatQueueSubmitInput["mentions"];
@@ -253,9 +257,10 @@ function refusal(error: unknown): string | undefined {
 }
 
 /**
- * Sends cards already claimed (`sending`) as one message and settles them: gone once accepted;
- * held when one card was refused; otherwise (a question came first, the server failed, or a
- * joined message was refused) each card goes back to how it was before the claim.
+ * Sends cards already claimed (`sending`) as one message and settles them: the send removes them
+ * in the transaction that stores the message, and refuses when one was cleared, deleted or edited
+ * since the claim. A card refused alone is held; otherwise (a question came first, the server
+ * failed, or a joined message was refused) each card goes back to how it was before the claim.
  */
 async function deliver(
   deps: ChatQueueDeps,
@@ -266,7 +271,13 @@ async function deliver(
 ) {
   const ids = cards.map((card) => card.id);
   try {
-    await deps.send(actor, input);
+    await sendQueuedCards(
+      {
+        threadId: target.threadId,
+        cards: cards.map((card) => ({ id: card.id, nonce: card.client_nonce })),
+      },
+      () => deps.send(actor, input),
+    );
   } catch (error) {
     const picture = isImageInputConfirmation(error);
     const words = picture ? undefined : refusal(error);
@@ -297,6 +308,7 @@ async function deliver(
     });
     throw error;
   }
+  // A replay of a message the previous release stored still leaves its cards here.
   await deps.prisma.$executeRaw`
     DELETE FROM koala_chat_send_queue WHERE id = ANY(${ids}::uuid[]) AND state = 'sending'`;
 }
@@ -462,10 +474,7 @@ export async function submitToChatQueue(
     const state = await chatState(tx, actor, target, oldestOf(list));
     const head = list[0];
     const stopped = !head || Boolean(state.paused || head.state === "held" || head.editing);
-    if (state.asking || (!state.busy && stopped)) {
-      if (state.paused) await markResumed(tx, actor, target);
-      return "send" as const;
-    }
+    if (state.asking || (!state.busy && stopped)) return { paused: Boolean(state.paused) };
     await assertQueueFiles(tx, deps, actor, target, input.artifactIds);
     await tx.$executeRaw`
       INSERT INTO koala_chat_send_queue
@@ -479,7 +488,7 @@ export async function submitToChatQueue(
       ON CONFLICT (thread_id, user_id, client_nonce) DO NOTHING`;
     return "queue" as const;
   });
-  if (decision === "send") {
+  if (decision !== "queue") {
     const { queued: _asAnswer, ...own } = sendInput(
       target,
       {
@@ -490,7 +499,10 @@ export async function submitToChatQueue(
       },
       "confirm",
     );
-    return { queued: false, sent: await deps.send(actor, own) };
+    const sent = await deps.send(actor, own);
+    // Only a message that went clears the pause: a refused one leaves the cards where they were.
+    if (decision.paused) await markResumed(deps.prisma, actor, target);
+    return { queued: false, sent };
   }
   await deps.changed?.(actor);
   await drainChatQueue(deps, actor, target);
@@ -504,6 +516,8 @@ export async function changeChatQueue(
   target: ChatQueueTarget,
   change: ChatQueueAction,
 ): Promise<ChatQueueActionOutput> {
+  // A change meant for the queue on screen never reaches another chat the bot moved to.
+  assertShownThread(target, change.expectedThreadId);
   const { prisma } = deps;
   const inLock = <T>(fn: (tx: Tx) => Promise<T>) =>
     prisma.$transaction(async (tx) => {
@@ -655,14 +669,14 @@ async function assertQueueFiles(
     if (error instanceof AttachmentValidationError)
       throw new ClientError("BAD_REQUEST", error.message);
     if (!(error instanceof IsolationError)) throw error;
-    throw new ClientError("NOT_FOUND", "A file in this message is not available in this chat.");
+    throw new ClientError(
+      "NOT_FOUND",
+      "A file in this message is not available in this chat.",
+      CHAT_QUEUE_FILE_UNAVAILABLE_ERROR_CODE,
+    );
   }
 }
 
 function gone() {
-  return new ClientError(
-    "CONFLICT",
-    "This queued message was already sent, deleted or changed elsewhere.",
-    CHAT_QUEUE_GONE_ERROR_CODE,
-  );
+  return new QueuedCardGoneError();
 }

@@ -7,16 +7,17 @@ Design note for the `chat-send-queue` feature in [MAP.md](MAP.md#chat-send-queue
 - While the bot is idle, a message goes at once, as in the original. While the bot asks the person something, a new message goes at once too, as the answer.
 - While the bot works, the message waits as a card above the composer. Every tab, the Mac app and, later, the phone show the same cards. They survive reloads and server restarts.
 - A setting chooses what a plain send does while the bot works: queue (the default) or send to the bot now, into the running turn. Where Enter sends, Cmd/Ctrl+Enter does the other one; where the person turned "Enter to send" off, Cmd/Ctrl+Enter is the send itself and follows the setting. A message with a reply, quotes, an open page, a skill, or a group or routine mention goes as in the original, and still clears a pause.
-- A send is refused (`CHAT_MOVED`) when the chat the client shows is no longer the bot's chat for the person, so words written in a private chat never go to a shared one.
+- A send, or any change to the queue, is refused (`CHAT_MOVED`) when the chat the client shows is no longer the bot's chat for the person, so words written in a private chat never go to a shared one, and Clear never empties a queue the person did not see.
 - When the turn ends, the queue sends its first card. That send starts a turn; when that turn ends, the next card goes. Each card waits for the turn before it.
 - Each card offers Edit, Send now and Delete, and can be dragged to a new place. The header offers Send all (only while the bot is idle) and Clear.
 - The queue pauses:
   - while the bot asks the person something (a question, an approval, a takeover): nothing goes on its own, and Send now is refused with an Italian message;
-  - after Stop or a failed turn: until Resume, or until the person sends a new message;
+  - after Stop or a failed turn: until Resume, or until a new message from the person goes (one the server refuses leaves the pause);
   - at a card being edited: until the edit is saved or cancelled. Opening another chat cancels the edit; a closed tab's edit stops holding the queue after 10 minutes;
   - at a card that could not be sent: the card stays, held, with the reason.
 - Files are uploaded when the card is queued, and pass the checks the chat's own send makes. The card keeps the uploaded file references, so a reload never asks for the files again. Editing may empty the caption of a card with files.
-- Clearing the chat drops every card queued in it.
+- Clearing the chat drops every card queued in it, and a card already on its way is not written into the cleared chat.
+- The first version kept the queue in the tab's session storage. Version 2 removes those keys on its first load; no queue there ever held a message.
 
 ## Data model
 
@@ -55,7 +56,7 @@ Pause is derived, not stored: the queue is paused when the sender's latest run i
                                                             └─ server failure ─▶ as before the claim
 ```
 
-A card stuck in `sending` for two minutes (a server that stopped mid-send) goes back to `waiting`; its nonce makes the retry safe. Saving an edit gives the card a new nonce: new words are a new send, never a replay of words an earlier attempt stored.
+The send removes its cards in the transaction that stores the message, after the thread's lock, matching each card by id and nonce: a message stored never leaves its cards behind, and a card cleared with the chat, deleted or edited since the claim refuses the send (`CHAT_QUEUE_GONE`). A card stuck in `sending` for two minutes (a server that stopped mid-send) goes back to `waiting`; since nothing was stored with it, the retry is safe. Saving an edit gives the card a new nonce: new words are a new send, never a replay of words an earlier attempt stored.
 
 ## When the queue sends
 
@@ -76,9 +77,9 @@ Koala HTTP routes under `/api/koala-pilot/chat-queue`, with the session cookie o
 
 - `GET ?botId=…` or `?groupId=…`: the cards, the pause and whether the bot is busy or asking.
 - `POST /submit`: a plain composer send with already uploaded files. The server decides: it sends at once (the bot is idle and the queue is empty or stopped) and answers with the send receipt, or it queues and answers with the queue.
-- `POST /action` with one of: `drain`, `send-now`, `send-as-file`, `send-all`, `delete`, `clear`, `move`, `edit-start`, `edit-save`, `edit-cancel`, `resume`. `send-all` names the cards on screen; a card queued, sent or opened for editing elsewhere meanwhile refuses it. When the joined message is refused, each card keeps the state and hold it had.
+- `POST /action`, with the chat and the `expectedThreadId` the client shows, and one of: `drain`, `send-now`, `send-as-file`, `send-all`, `delete`, `clear`, `move`, `edit-start`, `edit-save`, `edit-cancel`, `resume`. `send-all` names the cards on screen; a card queued, sent or opened for editing elsewhere meanwhile refuses it. When the joined message is refused, each card keeps the state and hold it had.
 
-The routes answer `Cache-Control: no-store`, trust the same origins as `/rpc/*`, and refuse a cookie read started by another site. Their own refusals carry `CHAT_QUEUE_INVALID` or `CHAT_QUEUE_NO_CHAT`, so the client words them.
+The routes answer `Cache-Control: no-store`, trust the same origins as `/rpc/*`, and refuse a cookie read started by another site. Their own refusals carry `CHAT_QUEUE_INVALID`, `CHAT_QUEUE_NO_CHAT`, `CHAT_QUEUE_GONE` or `CHAT_QUEUE_FILE_UNAVAILABLE` (a queued file gone, or one this chat's sends may not carry), so the client words them.
 
 Each change publishes the content-free `chatQueue` signal on the person's own scope; the Shell's one notification stream receives it and re-reads the queue of the chat on screen.
 
@@ -97,7 +98,7 @@ The person's choice (queue or send now) is stored with the other Koala preferenc
 | Send now steers into the running turn, or sends when idle                                    | `send-now` is a normal send: the original stores it and the running turn takes it as steering |
 | Send all joins the cards into one message (`journal-domain-queue-batch`), only when idle     | `send-all`, only when idle                                                                    |
 | `nativeChatQueueFollowUps` setting, alternate key                                            | `chat_send` preference, Cmd/Ctrl+Enter                                                        |
-| Fingerprint and `consumed_as` make a consume idempotent                                      | The card's nonce: the original replays a stored send                                          |
+| Fingerprint and `consumed_as` make a consume idempotent                                      | The cards leave the queue in the transaction that stores their message                        |
 
 ## What differs from Orca
 

@@ -3,6 +3,7 @@ import type { Actor, MessageBlock } from "@rakazo/contracts";
 import {
   CHAT_MOVED_ERROR_CODE,
   CHAT_QUEUE_BUSY_ERROR_CODE,
+  CHAT_QUEUE_FILE_UNAVAILABLE_ERROR_CODE,
   CHAT_QUEUE_GONE_ERROR_CODE,
   CHAT_QUEUE_INVALID_ERROR_CODE,
   QUESTION_WAITING_ERROR_CODE,
@@ -525,7 +526,7 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
           artifactIds: [file.id],
         }),
       ),
-    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    ).rejects.toMatchObject({ code: CHAT_QUEUE_FILE_UNAVAILABLE_ERROR_CODE });
     expect((await view()).cards).toEqual([]);
   });
 
@@ -632,6 +633,81 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     deps.send = real;
     await change({ action: "send-all", ids: [first!.id, second!.id] });
     expect(await stored()).toEqual(["First part\n\nSecond part"]);
+  });
+
+  it("keeps the pause when the new message that would clear it is refused", async () => {
+    await turn("running");
+    await submit("Waiting card");
+    await endTurns("cancelled");
+    const real = deps.send;
+    deps.send = async () => {
+      throw new ClientError("BAD_REQUEST", "The model cannot see pictures.");
+    };
+
+    await expect(submit("Refused words")).rejects.toThrow("The model cannot see pictures.");
+
+    expect((await view()).paused).toBe("stopped");
+    deps.send = real;
+    expect(await drain()).toBe("person");
+    expect(await stored()).toEqual([]);
+  });
+
+  it("refuses a change aimed at a chat the bot moved away from", async () => {
+    await turn("running");
+    await submit("Keep me");
+
+    await expect(change({ action: "clear", expectedThreadId: "th_other" })).rejects.toMatchObject({
+      code: CHAT_MOVED_ERROR_CODE,
+    });
+    expect((await view()).cards.map((card) => card.text)).toEqual(["Keep me"]);
+
+    await change({ action: "clear", expectedThreadId: chat.threadId });
+    expect((await view()).cards).toEqual([]);
+  });
+
+  it("writes nothing into a chat cleared after the card was claimed", async () => {
+    await turn("running");
+    await submit("Before the clear");
+    const real = deps.send;
+    // Another tab clears the chat between the claim and the send that stores the card.
+    deps.send = async (who, input) => {
+      await clearThread(prisma, {
+        spaceId: actor.spaceId,
+        threadId: chat.threadId,
+        botId: chat.botId,
+      });
+      return real(who, input);
+    };
+    await endTurns();
+
+    await drain();
+
+    expect(await stored()).toEqual([]);
+    expect((await view()).cards).toEqual([]);
+  });
+
+  it("never sends the cards again after Send all stored them and the server stopped", async () => {
+    await turn("running");
+    await submit("First part");
+    const ids = (await queuedCards("Second part")).map((card) => card.id);
+    await endTurns("cancelled");
+    const real = deps.send;
+    deps.send = async (who, input) => {
+      await real(who, input);
+      throw new Error("The server stopped before removing the cards");
+    };
+    await expect(change({ action: "send-all", ids })).rejects.toThrow("The server stopped");
+    deps.send = real;
+    // Two minutes later a claim left behind goes back to waiting.
+    await system.$executeRaw`
+      UPDATE koala_chat_send_queue SET sending_since = now() - interval '3 minutes'
+      WHERE thread_id = ${chat.threadId} AND state = 'sending'`;
+
+    await endTurns();
+    await change({ action: "resume" });
+
+    expect(await stored()).toEqual(["First part\n\nSecond part"]);
+    expect((await view()).cards).toEqual([]);
   });
 
   it("keeps the server's refusal code with a held card, so clients can word it", async () => {

@@ -9,6 +9,7 @@ import type {
 import type { ComposerMention } from "@rakazo/core";
 import { activeThreadRuns, isRunWorking, serializeComposerPrompt } from "@rakazo/core";
 import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { Button, Textarea, toast } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -23,7 +24,11 @@ import {
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { readComposerDraft } from "../../../lib/composer/composer-draft";
 import type { ChatQueueChat } from "../../../lib/composer/koala-chat-queue";
-import { CHAT_QUEUE_QUERY, chatQueueApi } from "../../../lib/composer/koala-chat-queue";
+import {
+  CHAT_QUEUE_QUERY,
+  chatQueueApi,
+  forgetTabQueues,
+} from "../../../lib/composer/koala-chat-queue";
 import { usePageSession } from "../../../lib/pages/pages";
 import { selectedSpaceId } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
@@ -58,8 +63,7 @@ const noDock = { subscribe: () => () => {}, get: () => noDockState };
 
 /**
  * The person's queue for the chat on screen, kept on the server (docs/koala/chat-send-queue.md):
- * every tab, the desktop app and the phone show the same cards, and the server sends them one
- * per turn. A plain send goes to the queue's route, which hands an idle bot the message at once;
+ * every tab and the desktop app show the same cards, and the server sends them one per turn. A plain send goes to the queue's route, which hands an idle bot the message at once;
  * the setting chooses whether a send while the bot works waits or goes into the running turn.
  * Where Enter sends, Cmd or Ctrl+Enter does the other; where Enter writes a new line, Cmd or
  * Ctrl+Enter is the send itself and follows the setting.
@@ -104,22 +108,32 @@ export function useKoalaChatQueue({
     : false;
   const latest = useRef({ composer, chat, chatSend, pageOpen, view, working, queryKey });
   latest.current = { composer, chat, chatSend, pageOpen, view, working, queryKey };
+  useEffect(forgetTabQueues, []);
 
-  const change = useCallback(
-    async (action: ChatQueueAction) => {
-      const { chat, queryKey } = latest.current;
-      if (!chat) return undefined;
+  /** A change to the queue of one chat, the one on screen when the person acted. */
+  const changeIn = useCallback(
+    async (at: QueueOnScreen, action: ChatQueueAction) => {
       try {
-        const result = await chatQueueApi.change(chat, action);
-        queryClient.setQueryData(queryKey, result.queue);
+        const result = await chatQueueApi.change(at.chat, {
+          ...action,
+          ...(at.threadId ? { expectedThreadId: at.threadId } : {}),
+        });
+        queryClient.setQueryData(at.queryKey, result.queue);
         return result;
       } catch (error) {
         toast.error(errorText(error, t`Could not change the queue`));
-        void refetch();
+        void queryClient.invalidateQueries({ queryKey: at.queryKey });
         return undefined;
       }
     },
-    [queryClient, refetch, t],
+    [queryClient, t],
+  );
+  const change = useCallback(
+    async (action: ChatQueueAction) => {
+      const at = onScreen(latest.current);
+      return at ? changeIn(at, action) : undefined;
+    },
+    [changeIn],
   );
 
   // The server sends the next card when a turn ends; the chat on screen asks too, so a queue
@@ -160,6 +174,7 @@ export function useKoalaChatQueue({
       const alternate = performance.now() - alternateAt.current < ALTERNATE_MS;
       alternateAt.current = Number.NEGATIVE_INFINITY;
       const { composer, chat, chatSend, pageOpen, view, working, queryKey } = latest.current;
+      const at = onScreen(latest.current);
       // A skill, a reply, an open page, a group or routine mention, or a file resend shape the
       // send at the moment it goes, so they go as in the original.
       const plain =
@@ -172,8 +187,9 @@ export function useKoalaChatQueue({
         const sent = await (imageHandling
           ? composer.sendMessage(text, mentions, clientNonce, imageHandling)
           : composer.sendMessage(text, mentions, clientNonce));
-        // A new message clears a pause, as one sent through the queue's route does.
-        if (sent && chat && view?.paused && !view.asking) void change({ action: "resume" });
+        // A new message clears a pause, as one sent through the queue's route does: in the chat it
+        // went to, even when the person opened another one meanwhile.
+        if (sent && at && view?.paused && !view.asking) void changeIn(at, { action: "resume" });
         return sent;
       }
       return composer.sendMessage(text, mentions, clientNonce, undefined, {
@@ -193,10 +209,22 @@ export function useKoalaChatQueue({
         },
       });
     },
-    [draftKey, queryClient, change],
+    [draftKey, queryClient, changeIn],
   );
 
   return { view, chatId, change, send };
+}
+
+/** The chat whose queue a change is for, with the thread its client shows. */
+type QueueOnScreen = { chat: ChatQueueChat; queryKey: unknown[]; threadId: string | undefined };
+
+function onScreen(latest: {
+  chat: ChatQueueChat | null;
+  queryKey: unknown[];
+  view: { threadId: string } | undefined;
+}): QueueOnScreen | null {
+  const { chat, queryKey, view } = latest;
+  return chat ? { chat, queryKey, threadId: view?.threadId } : null;
 }
 
 /** The chat a `chatId` names. */
@@ -205,30 +233,48 @@ function chatOfId(chatId: string): ChatQueueChat {
   return kind === "group" ? { groupId: id } : { botId: id };
 }
 
+/** Ends an edit in a chat no longer on screen, so its lease stops holding that queue. */
+function letGo(chatId: string, edit: { id: string; lease: string; threadId: string }) {
+  // A cancel that fails leaves the lease to expire on its own.
+  void bestEffort(
+    "end a queued message's edit",
+    chatQueueApi.change(chatOfId(chatId), {
+      action: "edit-cancel",
+      id: edit.id,
+      lease: edit.lease,
+      expectedThreadId: edit.threadId,
+    }),
+  );
+}
+
 type Queue = ReturnType<typeof useKoalaChatQueue>;
 
 /** The queue above the composer: its state, and each card with its own actions. */
 export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: boolean }) {
   const { t } = useLingui();
-  const [editing, setEditing] = useState<{ id: string; lease: string; text: string } | null>(null);
+  const [editing, setEditing] = useState<{
+    id: string;
+    lease: string;
+    text: string;
+    threadId: string;
+  } | null>(null);
   const [dragged, setDragged] = useState<string | null>(null);
   const { view, chatId, change } = queue;
   const cards = view?.cards ?? [];
   const openEdit = useRef(editing);
   openEdit.current = editing;
   const starting = useRef(false);
+  const shownChat = useRef<string | null>(null);
   // Another chat, or leaving the chats, ends an edit here, so its lease stops holding the queue.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    shownChat.current = chatId;
+    return () => {
+      shownChat.current = null;
       const edit = openEdit.current;
       setEditing(null);
-      if (edit && chatId)
-        void chatQueueApi
-          .change(chatOfId(chatId), { action: "edit-cancel", id: edit.id, lease: edit.lease })
-          .catch(() => undefined);
-    },
-    [chatId],
-  );
+      if (edit && chatId) letGo(chatId, edit);
+    };
+  }, [chatId]);
   // Clear queue, or another tab, can take the card under edit away with its lease.
   const editedGone = Boolean(view && editing && !cards.some((card) => card.id === editing.id));
   useEffect(() => {
@@ -250,10 +296,21 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
   const startEdit = async (card: ChatQueueCard) => {
     if (starting.current || openEdit.current) return;
     starting.current = true;
+    const startedIn = chatId;
+    const threadId = view.threadId;
     const result = await change({ action: "edit-start", id: card.id }).finally(() => {
       starting.current = false;
     });
-    if (result?.lease) setEditing({ id: card.id, lease: result.lease, text: card.text });
+    if (!result?.lease) return;
+    const edit = { id: card.id, lease: result.lease, threadId };
+    // The person left that chat before the lease came back: the queue there must not stop.
+    if (!startedIn || shownChat.current !== startedIn) {
+      if (startedIn) letGo(startedIn, edit);
+      return;
+    }
+    // The words the server holds now: another device may have saved new ones meanwhile.
+    const text = result.queue.cards.find((queued) => queued.id === card.id)?.text ?? card.text;
+    setEditing({ ...edit, text });
   };
   /** Words to save: a card with files may lose its caption, one without may not. */
   const savable = (edit: NonNullable<typeof editing>) =>
