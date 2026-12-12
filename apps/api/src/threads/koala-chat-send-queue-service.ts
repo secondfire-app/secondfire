@@ -15,7 +15,12 @@ import {
   messageTextFits,
   QUESTION_WAITING_ERROR_CODE,
 } from "@rakazo/contracts";
-import { ClientError, errorCode, isImageInputConfirmation } from "@rakazo/core";
+import {
+  AttachmentValidationError,
+  ClientError,
+  errorCode,
+  isImageInputConfirmation,
+} from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
   ciphertextKeyId,
@@ -54,6 +59,8 @@ export type ChatQueueDeps = {
   send: (actor: Actor, input: ChatQueueSendInput) => Promise<ChatQueueSent>;
   /** Tells the person's clients their queue changed. */
   changed?: (actor: Actor) => Promise<void>;
+  /** The deployment's files-per-message limit, the one its direct sends apply. */
+  maxAttachmentsPerMessage?: number;
 };
 
 /** What a drain found: a card went, the queue is empty, a turn works, or the person must act. */
@@ -459,7 +466,7 @@ export async function submitToChatQueue(
       if (state.paused) await markResumed(tx, actor, target);
       return "send" as const;
     }
-    await assertQueueFiles(tx, actor, target, input.artifactIds);
+    await assertQueueFiles(tx, deps, actor, target, input.artifactIds);
     await tx.$executeRaw`
       INSERT INTO koala_chat_send_queue
         (id, space_id, thread_id, user_id, bot_id, group_id, client_nonce, position, body, artifact_ids)
@@ -612,6 +619,7 @@ export async function changeChatQueue(
 /** Queued files pass the checks the chat's own send makes: this chat's, and not another's private ones. */
 async function assertQueueFiles(
   tx: Tx,
+  deps: Pick<ChatQueueDeps, "maxAttachmentsPerMessage">,
   actor: Actor,
   target: ChatQueueTarget,
   artifactIds: string[] | undefined,
@@ -624,7 +632,7 @@ async function assertQueueFiles(
         select: { memberUserId: true },
       });
       await resolveSendAttachments(
-        { prisma: tx },
+        { prisma: tx, maxAttachmentsPerMessage: deps.maxAttachmentsPerMessage },
         actor,
         target.botId,
         artifactIds,
@@ -636,7 +644,7 @@ async function assertQueueFiles(
         select: { botId: true },
       });
       await resolveGroupSendAttachments(
-        { prisma: tx },
+        { prisma: tx, maxAttachmentsPerMessage: deps.maxAttachmentsPerMessage },
         actor,
         target.groupId,
         members.map((member) => member.botId),
@@ -644,6 +652,8 @@ async function assertQueueFiles(
       );
     }
   } catch (error) {
+    if (error instanceof AttachmentValidationError)
+      throw new ClientError("BAD_REQUEST", error.message);
     if (!(error instanceof IsolationError)) throw error;
     throw new ClientError("NOT_FOUND", "A file in this message is not available in this chat.");
   }

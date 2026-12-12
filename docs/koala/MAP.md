@@ -1045,7 +1045,7 @@ Whoever writes while the bot is still answering sees the message wait as a card 
 
 **Migrations.** `20270130250000_koala_chat_send_queue` adds `koala_chat_send_queue` (one row per card, words sealed with the space's content key, files as uploaded artifact ids) and `koala_chat_send_queue_marks` (the last Resume), both with forced row-level security, and the `chat_send` column of `koala_appearance`.
 
-**Tests.** `pnpm exec vitest run apps/web/src/pages/shell/composer/koala-chat-queue.integration.test.tsx`, then, on the trial database of [tests](#tests--product-tests), `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/threads/koala-chat-send-queue-service.postgres.test.ts apps/api/src/threads/koala-chat-send-queue-routes.postgres.test.ts apps/api/src/threads/koala-chat-send-queue.postgres.test.ts` and `KOALA_PILOT_VERIFY=1 pnpm exec vitest run packages/testkit/src/product/koala-pilot.postgres.test.ts`.
+**Tests.** `pnpm exec vitest run apps/web/src/pages/shell/composer/koala-chat-queue.integration.test.tsx`, then, on the trial database of [tests](#tests--product-tests), `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/threads/koala-chat-send-queue-service.postgres.test.ts apps/api/src/threads/koala-chat-send-queue-routes.postgres.test.ts apps/api/src/threads/koala-chat-send-queue.postgres.test.ts --no-file-parallelism` and `KOALA_PILOT_VERIFY=1 pnpm exec vitest run packages/testkit/src/product/koala-pilot.postgres.test.ts`.
 
 **Decision.** Owner request of 11 December 2026 (item 315), version 2 approved on 12 December 2026 ("Sì, come Orca"): the queue moved from the browser tab to the server so every device shows it and it survives reloads. The server sends each card through the app's own `threads.send` as the person, so every check of a composer send applies, with `queued: { questionsOnScreen: [] }` so a question that arrives meanwhile refuses the send instead of being answered by it. An advisory lock per thread and sender and a `sending` claim let only one send through, and each card keeps its nonce, so a retry replays the stored message. Turn ends reach the queue from an in-process follower of the thread's events and from the chat on screen, which asks for a drain when it goes idle. Editing changes the words only; to change chips or files, delete the card and write it again.
 
@@ -1076,12 +1076,13 @@ Whoever writes while the bot is still answering sees the message wait as a card 
 - `apps/api/src/threads/thread-target.ts` — Refuses a queued message that would answer a question that was not on its sender's screen, or hand back a computer waiting for its sender.
 - `apps/web/src/lib/query/space-changes.ts` — Re-reads the queue on the queue's signal from the Shell's notification stream.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the "While the bot is working" setting under Preferences.
+- `apps/web/src/pages/shell/chat/use-thread-sync.ts` — Re-reads the queue when the chat on screen is cleared.
 - `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows the queue above the composer and routes the composer's send through it.
 - `apps/web/src/pages/shell/composer/use-composer-actions.ts` — Sends a plain message through the queue's route instead of `threads.send`, and shows it in the chat at once only when the bot is idle and nothing waits.
 - `packages/contracts/src/index.ts` — Exports the queue's API and the code of a queued send refused for a waiting question.
 - `packages/contracts/src/spaces/space.ts` — Declares the content-free signal that a person's queue changed.
 - `packages/contracts/src/threads/thread-send.ts` — Lets a send carry the question cards its sender saw, which the queue sets to none.
-- `packages/db/src/threads/events.ts` — Drops a chat's queued cards when the chat is cleared.
+- `packages/db/src/threads/events.ts` — Drops a chat's queued cards when the chat is cleared, and signals each sender after the clear commits.
 - `packages/i18n/src/user-error.ts` — Words the queue's refusals.
 
 ## `tests` — Product tests

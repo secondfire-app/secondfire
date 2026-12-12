@@ -435,6 +435,16 @@ it("edits a card under a lease that stops the queue there, and saves only the wo
   expect(rows()[0]?.querySelector("textarea")).toBeNull();
 });
 
+it("edits one card at a time, so an open edit's lease never outlives its editor", async () => {
+  await serve(queueView([card("c1", "first"), card("c2", "second")]));
+  server.next = { status: 200, body: { queue: server.view, lease: "L1" } };
+  await click(button("Edit", rows()[0]));
+
+  expect(button("Edit", rows()[1])?.disabled).toBe(true);
+  await click(button("Edit", rows()[1]));
+  expect(posted("/action")).toEqual([{ botId: bot.id, action: "edit-start", id: "c1" }]);
+});
+
 it("moves a card with the keyboard as dragging does", async () => {
   await serve(queueView([card("c1", "first"), card("c2", "second"), card("c3", "third")]));
   await press(button("Drag to reorder", rows()[2]), "ArrowUp");

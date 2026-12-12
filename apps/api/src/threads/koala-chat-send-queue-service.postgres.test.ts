@@ -466,6 +466,39 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     expect(shown.queued).toBe(true);
   });
 
+  it("queues files up to the server's own limit per message, as a direct send does", async () => {
+    await turn("running");
+    const upload = (name: string) =>
+      system.artifact.create({
+        data: {
+          spaceId: actor.spaceId,
+          botId: chat.botId,
+          userId: actor.userId,
+          name,
+          mimeType: "application/pdf",
+          size: 3,
+          hash: "abc",
+          storageKey: `test/${randomUUID()}`,
+        },
+      });
+    const files = [await upload("one.pdf"), await upload("two.pdf")];
+    deps.maxAttachmentsPerMessage = 1;
+
+    await expect(
+      asPerson(() =>
+        submitToChatQueue(deps, actor, chat, {
+          botId: chat.botId,
+          clientNonce: randomUUID(),
+          artifactIds: files.map((file) => file.id),
+        }),
+      ),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "At most 1 attachments per message",
+    });
+    expect((await view()).cards).toEqual([]);
+  });
+
   it("queues only files this chat's own sends may carry", async () => {
     await turn("running");
     const elsewhere = await system.bot.create({
@@ -621,10 +654,23 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     await turn("running");
     await submit("Before the clear");
 
+    const published: Array<[string, string]> = [];
+    const realtime = {
+      publish: async (topic: string, payload: string) => void published.push([topic, payload]),
+    } as unknown as Parameters<typeof clearThread>[2];
+
     await asPerson(() =>
-      clearThread(prisma, { spaceId: actor.spaceId, threadId: chat.threadId, botId: chat.botId }),
+      clearThread(
+        prisma,
+        { spaceId: actor.spaceId, threadId: chat.threadId, botId: chat.botId },
+        realtime,
+      ),
     );
 
     expect((await view()).cards).toEqual([]);
+    // The sender's other tabs and devices re-read their queue, now empty.
+    await vi.waitFor(() =>
+      expect(published).toContainEqual([`space-changes:preferences:${actor.userId}`, "chatQueue"]),
+    );
   });
 });

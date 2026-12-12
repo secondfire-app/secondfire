@@ -35,6 +35,7 @@ import {
   transcriptCanSnapAfterFrame,
   transcriptIsNearEnd,
 } from "../../../lib/chat/transcript-scroll";
+import { CHAT_QUEUE_QUERY } from "../../../lib/composer/koala-chat-queue"; // KOALA: chat-send-queue
 import { relistPagesForBlocks } from "../../../lib/pages/page-actions";
 import { markOnce } from "../../../lib/platform/performance";
 import type { SpaceQueries } from "../../../lib/query/query";
@@ -500,7 +501,10 @@ export function useThreadSync({
           currentBot?.notifyOnFinish ?? false,
           undefined,
         );
-        if (event.type === "thread.cleared") resetHistory();
+        if (event.type === "thread.cleared") {
+          resetHistory();
+          void queryClient.invalidateQueries({ queryKey: [CHAT_QUEUE_QUERY] }); // KOALA: chat-send-queue
+        }
         if (event.type === "bot.archived") {
           void refreshBots(true).catch(() => undefined);
         } else if (

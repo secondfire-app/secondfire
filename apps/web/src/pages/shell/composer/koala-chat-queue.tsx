@@ -216,6 +216,7 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
   const cards = view?.cards ?? [];
   const openEdit = useRef(editing);
   openEdit.current = editing;
+  const starting = useRef(false);
   // Another chat, or leaving the chats, ends an edit here, so its lease stops holding the queue.
   useEffect(
     () => () => {
@@ -239,8 +240,14 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
   const move = (id: string, before: string | null) => {
     if (id !== before) void change({ action: "move", id, before });
   };
+  // One editor at a time, as in Orca: another card's Edit waits for this one's Save or Cancel,
+  // so no lease is left holding the queue without an editor.
   const startEdit = async (card: ChatQueueCard) => {
-    const result = await change({ action: "edit-start", id: card.id });
+    if (starting.current || openEdit.current) return;
+    starting.current = true;
+    const result = await change({ action: "edit-start", id: card.id }).finally(() => {
+      starting.current = false;
+    });
     if (result?.lease) setEditing({ id: card.id, lease: result.lease, text: card.text });
   };
   /** Words to save: a card with files may lose its caption, one without may not. */
@@ -440,7 +447,7 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
                       size="icon-sm"
                       aria-label={t`Edit`}
                       title={t`Edit`}
-                      disabled={sending}
+                      disabled={sending || editing !== null}
                       onClick={() => void startEdit(card)}
                       className="shrink-0 rounded-full text-muted-foreground"
                     >

@@ -54,6 +54,7 @@ export function mountChatSendQueue(
 ) {
   const queue: ChatQueueDeps = {
     prisma: deps.prisma,
+    maxAttachmentsPerMessage: deps.env.maxAttachmentsPerMessage,
     send: (actor, input) =>
       createRouterClient(router, {
         interceptors: [onError((error, { path }) => handleRpcError(error, path))],
