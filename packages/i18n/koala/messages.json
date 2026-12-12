@@ -63,10 +63,6 @@
       "message": "Attachments: {count}",
       "translation": "Attachments: {count}"
     },
-    "5CS1xd": {
-      "message": "Attach the files again",
-      "translation": "Attach the files again"
-    },
     "NpEm3p": {
       "message": "Send now",
       "translation": "Send now"
@@ -126,6 +122,18 @@
     "Audq9p": {
       "message": "This message was already sent, deleted or opened for editing elsewhere.",
       "translation": "This message was already sent, deleted or opened for editing elsewhere."
+    },
+    "T78Mv7": {
+      "message": "The queue could not take this request. Reload the page and try again.",
+      "translation": "The queue could not take this request. Reload the page and try again."
+    },
+    "kstG25": {
+      "message": "This chat is gone, or you can no longer see it.",
+      "translation": "This chat is gone, or you can no longer see it."
+    },
+    "t0WEkI": {
+      "message": "This chat changed. Open it again to send.",
+      "translation": "This chat changed. Open it again to send."
     },
     "3J4kts": {
       "message": "While the bot is working",
@@ -1454,10 +1462,6 @@
       "message": "Attachments: {count}",
       "translation": "Allegati: {count}"
     },
-    "5CS1xd": {
-      "message": "Attach the files again",
-      "translation": "Riallega i file"
-    },
     "NpEm3p": {
       "message": "Send now",
       "translation": "Invia subito"
@@ -1517,6 +1521,18 @@
     "Audq9p": {
       "message": "This message was already sent, deleted or opened for editing elsewhere.",
       "translation": "Questo messaggio è già stato inviato, eliminato o aperto per la modifica altrove."
+    },
+    "T78Mv7": {
+      "message": "The queue could not take this request. Reload the page and try again.",
+      "translation": "La coda non ha accettato questa richiesta. Ricarica la pagina e riprova."
+    },
+    "kstG25": {
+      "message": "This chat is gone, or you can no longer see it.",
+      "translation": "Questa chat non c'è più, o non puoi più vederla."
+    },
+    "t0WEkI": {
+      "message": "This chat changed. Open it again to send.",
+      "translation": "Questa chat è cambiata. Riaprila per inviare."
     },
     "3J4kts": {
       "message": "While the bot is working",

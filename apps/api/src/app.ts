@@ -829,7 +829,11 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     app.route("/", marketingEmailRoutes(prisma, env.authSecret));
   mountApiRequestBodyLimits(app);
   // KOALA: install
-  sessions.mountPilot(app, routerDeps, router, sessionHandlers, runtime);
+  sessions.mountPilot(app, routerDeps, router, sessionHandlers, runtime, {
+    // KOALA: chat-send-queue
+    origins: env,
+    stopping: shutdown.signal,
+  });
   mountScreenTarget(app, prisma, env.screenProxySecret);
   mountScriptAssets(app);
   mountBotAvatarFiles(app, prisma, async (request) => (await readSession(request, true))?.user.id);

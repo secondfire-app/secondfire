@@ -7,12 +7,7 @@ import type {
   ThreadSnapshot,
 } from "@rakazo/contracts";
 import type { ComposerMention } from "@rakazo/core";
-import {
-  activeThreadRuns,
-  followStream,
-  isRunWorking,
-  serializeComposerPrompt,
-} from "@rakazo/core";
+import { activeThreadRuns, isRunWorking, serializeComposerPrompt } from "@rakazo/core";
 import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences";
 import { Button, Textarea, toast } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -28,9 +23,9 @@ import {
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { readComposerDraft } from "../../../lib/composer/composer-draft";
 import type { ChatQueueChat } from "../../../lib/composer/koala-chat-queue";
-import { chatQueueApi } from "../../../lib/composer/koala-chat-queue";
+import { CHAT_QUEUE_QUERY, chatQueueApi } from "../../../lib/composer/koala-chat-queue";
 import { usePageSession } from "../../../lib/pages/pages";
-import { createSpaceRpc, selectedSpaceId } from "../../../lib/query/rpc";
+import { selectedSpaceId } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
 import { useEventListener } from "../../../lib/use-event-listener";
 
@@ -65,20 +60,23 @@ const noDock = { subscribe: () => () => {}, get: () => noDockState };
  * The person's queue for the chat on screen, kept on the server (docs/koala/chat-send-queue.md):
  * every tab, the desktop app and the phone show the same cards, and the server sends them one
  * per turn. A plain send goes to the queue's route, which hands an idle bot the message at once;
- * the setting chooses whether a send while the bot works waits or goes into the running turn,
- * and Cmd or Ctrl+Enter does the other.
+ * the setting chooses whether a send while the bot works waits or goes into the running turn.
+ * Where Enter sends, Cmd or Ctrl+Enter does the other; where Enter writes a new line, Cmd or
+ * Ctrl+Enter is the send itself and follows the setting.
  */
 export function useKoalaChatQueue({
   composer,
   chat,
   draftKey,
   snapshot,
+  enterToSend,
 }: {
   composer: KoalaQueueComposer;
   chat: ChatQueueChat | null;
   /** The composer's draft key: one bot thread or one group. */
   draftKey: string;
   snapshot: ThreadSnapshot | null;
+  enterToSend: boolean;
 }) {
   const { t } = useLingui();
   // The Shell's space is fixed while it is mounted, and so is this one.
@@ -86,7 +84,8 @@ export function useKoalaChatQueue({
   const chatSend = useContext(KoalaPreferencesContext)?.data?.chatSend ?? "queue";
   const queryClient = useQueryClient();
   const chatId = chat ? ("botId" in chat ? `bot:${chat.botId}` : `group:${chat.groupId}`) : null;
-  const queryKey = ["koala-chat-queue", spaceId, chatId];
+  // The Shell's one notification stream re-reads it on the `chatQueue` signal (space-changes.ts).
+  const queryKey = [CHAT_QUEUE_QUERY, spaceId, chatId];
   const { data: view, refetch } = useQuery({
     queryKey,
     queryFn: ({ signal }) => chatQueueApi.read(chat!, signal),
@@ -105,22 +104,6 @@ export function useKoalaChatQueue({
     : false;
   const latest = useRef({ composer, chat, chatSend, pageOpen, view, working, queryKey });
   latest.current = { composer, chat, chatSend, pageOpen, view, working, queryKey };
-
-  useEffect(() => {
-    if (!chatId) return;
-    const space = createSpaceRpc(spaceId);
-    return followStream(
-      async (signal) => {
-        const stream = await space.notifications.subscribe(undefined, { signal });
-        // What changed while the stream was away is read once it is back.
-        void refetch();
-        return stream;
-      },
-      (frame) => {
-        if (frame.type === "chatQueue") void refetch();
-      },
-    );
-  }, [chatId, spaceId, refetch]);
 
   const change = useCallback(
     async (action: ChatQueueAction) => {
@@ -159,7 +142,7 @@ export function useKoalaChatQueue({
       if (!(event.target instanceof HTMLTextAreaElement) || event.target.name !== "chat-message")
         return;
       alternateAt.current =
-        event.key === "Enter" && (event.metaKey || event.ctrlKey)
+        enterToSend && event.key === "Enter" && (event.metaKey || event.ctrlKey)
           ? performance.now()
           : Number.NEGATIVE_INFINITY;
     },
@@ -185,10 +168,14 @@ export function useKoalaChatQueue({
         !composer.replyTarget &&
         !mentions.some((mention) => mention.kind === "group" || mention.kind === "routine") &&
         serializeComposerPrompt(readComposerDraft(draftKey), null) === text;
-      if (!chat || !plain || (chatSend === "queue") === alternate)
-        return imageHandling
+      if (!chat || !plain || (chatSend === "queue") === alternate) {
+        const sent = await (imageHandling
           ? composer.sendMessage(text, mentions, clientNonce, imageHandling)
-          : composer.sendMessage(text, mentions, clientNonce);
+          : composer.sendMessage(text, mentions, clientNonce));
+        // A new message clears a pause, as one sent through the queue's route does.
+        if (sent && chat && view?.paused && !view.asking) void change({ action: "resume" });
+        return sent;
+      }
       return composer.sendMessage(text, mentions, clientNonce, undefined, {
         showAtOnce: !working && !view?.cards.length,
         submit: async (payload) => {
@@ -206,10 +193,16 @@ export function useKoalaChatQueue({
         },
       });
     },
-    [draftKey, queryClient],
+    [draftKey, queryClient, change],
   );
 
-  return { view, change, send };
+  return { view, chatId, change, send };
+}
+
+/** The chat a `chatId` names. */
+function chatOfId(chatId: string): ChatQueueChat {
+  const [kind, id = ""] = chatId.split(":");
+  return kind === "group" ? { groupId: id } : { botId: id };
 }
 
 type Queue = ReturnType<typeof useKoalaChatQueue>;
@@ -219,8 +212,22 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
   const { t } = useLingui();
   const [editing, setEditing] = useState<{ id: string; lease: string; text: string } | null>(null);
   const [dragged, setDragged] = useState<string | null>(null);
-  const { view, change } = queue;
+  const { view, chatId, change } = queue;
   const cards = view?.cards ?? [];
+  const openEdit = useRef(editing);
+  openEdit.current = editing;
+  // Another chat, or leaving the chats, ends an edit here, so its lease stops holding the queue.
+  useEffect(
+    () => () => {
+      const edit = openEdit.current;
+      setEditing(null);
+      if (edit && chatId)
+        void chatQueueApi
+          .change(chatOfId(chatId), { action: "edit-cancel", id: edit.id, lease: edit.lease })
+          .catch(() => undefined);
+    },
+    [chatId],
+  );
   if (!view || !cards.length) return null;
   const status = view.asking
     ? t`Waiting for your answer`
@@ -236,13 +243,20 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
     const result = await change({ action: "edit-start", id: card.id });
     if (result?.lease) setEditing({ id: card.id, lease: result.lease, text: card.text });
   };
+  /** Words to save: a card with files may lose its caption, one without may not. */
+  const savable = (edit: NonNullable<typeof editing>) =>
+    Boolean(edit.text.trim() || cards.find((card) => card.id === edit.id)?.files.length);
   const finishEdit = async (save: boolean) => {
-    if (!editing) return;
-    setEditing(null);
+    if (!editing || (save && !savable(editing))) return;
     const { id, lease, text } = editing;
-    await change(
-      save ? { action: "edit-save", id, lease, text } : { action: "edit-cancel", id, lease },
-    );
+    if (!save) {
+      setEditing(null);
+      await change({ action: "edit-cancel", id, lease });
+      return;
+    }
+    // The editor stays, with the words, until the server keeps them.
+    if (await change({ action: "edit-save", id, lease, text }))
+      setEditing((current) => (current?.id === id ? null : current));
   };
   return (
     <section
@@ -272,8 +286,8 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
               variant="ghost"
               size="sm"
               aria-label={t`Send all`}
-              disabled={disabled}
-              onClick={() => void change({ action: "send-all" })}
+              disabled={disabled || cards.some((card) => card.editing || card.state === "sending")}
+              onClick={() => void change({ action: "send-all", ids: cards.map((card) => card.id) })}
               className="shrink-0 rounded-full"
             >
               {t`Send all`}
@@ -298,7 +312,11 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
               card.hold?.reason === "picture"
                 ? t`The model can't see pictures`
                 : card.hold
-                  ? (card.hold.message ?? t`Not sent`)
+                  ? // The server's refusal, in the person's language where the app has the words.
+                    errorText(
+                      Object.assign(new Error(card.hold.message ?? ""), { code: card.hold.code }),
+                      t`Not sent`,
+                    )
                   : card.editing && !mine
                     ? t`Editing on another device`
                     : sending
@@ -399,7 +417,7 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
                       variant="ghost"
                       size="sm"
                       aria-label={t`Save`}
-                      disabled={!editing.text.trim() && !count}
+                      disabled={!savable(editing)}
                       onClick={() => void finishEdit(true)}
                       className="shrink-0 rounded-full"
                     >

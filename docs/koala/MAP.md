@@ -1041,16 +1041,17 @@ The mobile Koala pages share the pathless `(koala)` route group inside Settings,
 
 Whoever writes while the bot is still answering sees the message wait as a card above the composer, on web and Electron, and every tab and window shows the same cards: the queue lives on the server, per chat thread and per sender. When a turn ends the server sends the first card, and each card waits for the turn before it. Each card can be edited in place, reordered by drag or arrow keys, sent now into the running turn, or deleted; the queue can be sent all at once while the bot is idle, or cleared. The design and the mapping to Orca's queue are in [chat-send-queue.md](chat-send-queue.md). The new English and Italian copy is in the Koala catalog, `packages/i18n/koala/messages.json`.
 
-**Activation.** No switch. A plain send (no reply, quotes, open page, skill, group or routine mention, or file resend) goes through `POST /api/koala-pilot/chat-queue/submit`: the server sends it at once when the bot is idle, or when the bot asks the person something, and queues it otherwise. The setting "While the bot is working" in account settings chooses between Queue (the default) and Send now (into the running turn); Cmd or Ctrl+Enter does the other one. Nothing leaves the queue while the bot asks the sender something, and Send now is refused then with a message saying why. After Stop or a failed turn the queue pauses until Resume or a new message. A card being edited stops the queue there; a card the server cannot send stays, held, with the reason, and a card whose pictures the model cannot see offers "Send as file". Mobile keeps the original behaviour for now: the routes take its bearer token, but the app has no cards yet.
+**Activation.** No switch. A plain send (no reply, quotes, open page, skill, group or routine mention, or file resend) goes through `POST /api/koala-pilot/chat-queue/submit`: the server sends it at once when the bot is idle, or when the bot asks the person something, and queues it otherwise. The setting "While the bot is working" in account settings chooses between Queue (the default) and Send now (into the running turn); where Enter sends, Cmd or Ctrl+Enter does the other one, and where it does not, Cmd or Ctrl+Enter follows the setting. A send aimed at a chat the bot has moved away from is refused, so private words never reach a shared chat. Clearing the chat drops its queued cards. Nothing leaves the queue while the bot asks the sender something, and Send now is refused then with a message saying why. After Stop or a failed turn the queue pauses until Resume or a new message. A card being edited stops the queue there; a card the server cannot send stays, held, with the reason, and a card whose pictures the model cannot see offers "Send as file". Mobile keeps the original behaviour for now: the routes take its bearer token, but the app has no cards yet.
 
 **Migrations.** `20270130250000_koala_chat_send_queue` adds `koala_chat_send_queue` (one row per card, words sealed with the space's content key, files as uploaded artifact ids) and `koala_chat_send_queue_marks` (the last Resume), both with forced row-level security, and the `chat_send` column of `koala_appearance`.
 
-**Tests.** `pnpm exec vitest run apps/web/src/pages/shell/composer/koala-chat-queue.integration.test.tsx`, then, on the trial database of [tests](#tests--product-tests), `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/threads/koala-chat-send-queue-service.postgres.test.ts apps/api/src/threads/koala-chat-send-queue.postgres.test.ts` and `KOALA_PILOT_VERIFY=1 pnpm exec vitest run packages/testkit/src/product/koala-pilot.postgres.test.ts`.
+**Tests.** `pnpm exec vitest run apps/web/src/pages/shell/composer/koala-chat-queue.integration.test.tsx`, then, on the trial database of [tests](#tests--product-tests), `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/threads/koala-chat-send-queue-service.postgres.test.ts apps/api/src/threads/koala-chat-send-queue-routes.postgres.test.ts apps/api/src/threads/koala-chat-send-queue.postgres.test.ts` and `KOALA_PILOT_VERIFY=1 pnpm exec vitest run packages/testkit/src/product/koala-pilot.postgres.test.ts`.
 
 **Decision.** Owner request of 11 December 2026 (item 315), version 2 approved on 12 December 2026 ("Sì, come Orca"): the queue moved from the browser tab to the server so every device shows it and it survives reloads. The server sends each card through the app's own `threads.send` as the person, so every check of a composer send applies, with `queued: { questionsOnScreen: [] }` so a question that arrives meanwhile refuses the send instead of being answered by it. An advisory lock per thread and sender and a `sending` claim let only one send through, and each card keeps its nonce, so a retry replays the stored message. Turn ends reach the queue from an in-process follower of the thread's events and from the chat on screen, which asks for a drain when it goes idle. Editing changes the words only; to change chips or files, delete the card and write it again.
 
 ### Koala files
 
+- `apps/api/src/threads/koala-chat-send-queue-routes.postgres.test.ts`
 - `apps/api/src/threads/koala-chat-send-queue-routes.ts`
 - `apps/api/src/threads/koala-chat-send-queue-service.postgres.test.ts`
 - `apps/api/src/threads/koala-chat-send-queue-service.ts`
@@ -1063,21 +1064,24 @@ Whoever writes while the bot is still answering sees the message wait as a card 
 - `docs/koala/chat-send-queue.md`
 - `packages/contracts/src/threads/koala-chat-send-queue-api.ts`
 - `packages/contracts/src/threads/koala-chat-send-queue.ts`
+- `packages/db/src/threads/koala-chat-send-queue-cleanup.ts`
 - `packages/i18n/src/koala-chat-send-queue.ts`
 - `packages/koala-pilot/migrations/20270130250000_koala_chat_send_queue/migration.sql`
 
 ### Upstream hooks
 
+- `apps/api/src/app.ts` — Hands the queue's routes the trusted origins and the server's stop signal.
 - `apps/api/src/auth/request-session.ts` — Mounts the queue's routes with the pilot's routes.
 - `apps/api/src/routes/account.ts` — Lets the queue's signal through to the person's preference stream.
-- `apps/api/src/threads/thread-target.ts` — Refuses a queued message that would answer a question that was not on its sender's screen.
-- `apps/web/src/lib/query/space-changes.ts` — Gives the queue's signal no shared reads: the queue re-reads its own.
+- `apps/api/src/threads/thread-target.ts` — Refuses a queued message that would answer a question that was not on its sender's screen, or hand back a computer waiting for its sender.
+- `apps/web/src/lib/query/space-changes.ts` — Re-reads the queue on the queue's signal from the Shell's notification stream.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the "While the bot is working" setting under Preferences.
 - `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows the queue above the composer and routes the composer's send through it.
 - `apps/web/src/pages/shell/composer/use-composer-actions.ts` — Sends a plain message through the queue's route instead of `threads.send`, and shows it in the chat at once only when the bot is idle and nothing waits.
 - `packages/contracts/src/index.ts` — Exports the queue's API and the code of a queued send refused for a waiting question.
 - `packages/contracts/src/spaces/space.ts` — Declares the content-free signal that a person's queue changed.
 - `packages/contracts/src/threads/thread-send.ts` — Lets a send carry the question cards its sender saw, which the queue sets to none.
+- `packages/db/src/threads/events.ts` — Drops a chat's queued cards when the chat is cleared.
 - `packages/i18n/src/user-error.ts` — Words the queue's refusals.
 
 ## `tests` — Product tests

@@ -103,6 +103,7 @@ export function ChatComposerArea({
     chat: inGroup ? (groupId ? { groupId } : null) : active ? { botId: active.id } : null,
     draftKey,
     snapshot: activeSnapshot,
+    enterToSend,
   });
   if (!active && !activeGroup) return null;
   const { replyTarget } = composer;

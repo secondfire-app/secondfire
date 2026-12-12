@@ -1,7 +1,10 @@
 import { t } from "@lingui/core/macro";
 import {
+  CHAT_MOVED_ERROR_CODE,
   CHAT_QUEUE_BUSY_ERROR_CODE,
   CHAT_QUEUE_GONE_ERROR_CODE,
+  CHAT_QUEUE_INVALID_ERROR_CODE,
+  CHAT_QUEUE_NO_CHAT_ERROR_CODE,
   QUESTION_WAITING_ERROR_CODE,
 } from "@rakazo/contracts";
 import { errorCode } from "@rakazo/core";
@@ -15,6 +18,12 @@ export function chatQueueErrorText(error: unknown): string | undefined {
       return t`Send all works only while the bot is idle.`;
     case CHAT_QUEUE_GONE_ERROR_CODE:
       return t`This message was already sent, deleted or opened for editing elsewhere.`;
+    case CHAT_QUEUE_INVALID_ERROR_CODE:
+      return t`The queue could not take this request. Reload the page and try again.`;
+    case CHAT_QUEUE_NO_CHAT_ERROR_CODE:
+      return t`This chat is gone, or you can no longer see it.`;
+    case CHAT_MOVED_ERROR_CODE:
+      return t`This chat changed. Open it again to send.`;
     default:
       return undefined;
   }

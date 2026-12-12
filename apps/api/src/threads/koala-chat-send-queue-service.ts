@@ -11,11 +11,21 @@ import type {
 import {
   CHAT_QUEUE_BUSY_ERROR_CODE,
   CHAT_QUEUE_GONE_ERROR_CODE,
+  CHAT_QUEUE_INVALID_ERROR_CODE,
+  messageTextFits,
   QUESTION_WAITING_ERROR_CODE,
 } from "@rakazo/contracts";
 import { ClientError, errorCode, isImageInputConfirmation } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { ciphertextKeyId, contentEncryptionOf, decryptText, encryptText } from "@rakazo/db";
+import {
+  ciphertextKeyId,
+  contentEncryptionOf,
+  decryptText,
+  encryptText,
+  IsolationError,
+} from "@rakazo/db";
+import { resolveGroupSendAttachments, resolveSendAttachments } from "../content/artifacts.js";
+import { assertShownThread } from "./chat-moved.js";
 import { QuestionWaitingError } from "./koala-chat-send-queue.js";
 
 type Tx = Prisma.TransactionClient;
@@ -51,6 +61,7 @@ type DrainOutcome = "sent" | "empty" | "busy" | "person";
 
 const EDIT_LEASE_MS = 10 * 60_000;
 const HOLD_MESSAGE_MAX = 500;
+const HOLD_CODE_MAX = 100;
 
 type Row = {
   id: string;
@@ -60,6 +71,7 @@ type Row = {
   state: ChatQueueCard["state"];
   hold_reason: "picture" | "refused" | null;
   hold_message: string | null;
+  hold_code: string | null;
   editing: boolean;
   created_at: Date;
 };
@@ -103,7 +115,7 @@ async function lock(tx: Tx, actor: Actor, target: ChatQueueTarget) {
 
 async function rows(db: Tx | PrismaClient, actor: Actor, target: ChatQueueTarget) {
   return db.$queryRaw<Row[]>`
-    SELECT id::text, client_nonce, body, artifact_ids, state, hold_reason, hold_message,
+    SELECT id::text, client_nonce, body, artifact_ids, state, hold_reason, hold_message, hold_code,
       (edit_lease IS NOT NULL AND edit_lease_until > statement_timestamp()) AS editing, created_at
     FROM koala_chat_send_queue
     WHERE thread_id = ${target.threadId} AND user_id = ${actor.userId}
@@ -197,6 +209,7 @@ export async function readChatQueue(
             hold: {
               reason: card.hold_reason,
               ...(card.hold_message ? { message: card.hold_message } : {}),
+              ...(card.hold_code ? { code: card.hold_code } : {}),
             },
           }
         : {}),
@@ -234,7 +247,8 @@ function refusal(error: unknown): string | undefined {
 
 /**
  * Sends cards already claimed (`sending`) as one message and settles them: gone once accepted;
- * back to waiting when a question came first or the server failed; held when refused.
+ * held when one card was refused; otherwise (a question came first, the server failed, or a
+ * joined message was refused) each card goes back to how it was before the claim.
  */
 async function deliver(
   deps: ChatQueueDeps,
@@ -252,16 +266,27 @@ async function deliver(
     const held = errorCode(error) !== QUESTION_WAITING_ERROR_CODE && (picture || words);
     await deps.prisma.$transaction(async (tx) => {
       await lock(tx, actor, target);
-      if (held && cards.length === 1)
+      if (held && cards.length === 1) {
+        const raw = errorCode(error);
+        const code = !picture && typeof raw === "string" ? raw.slice(0, HOLD_CODE_MAX) : null;
         await tx.$executeRaw`
           UPDATE koala_chat_send_queue SET state = 'held', sending_since = NULL,
             hold_reason = ${picture ? "picture" : "refused"},
-            hold_message = ${words ? words.slice(0, HOLD_MESSAGE_MAX) : null}
+            hold_message = ${words ? words.slice(0, HOLD_MESSAGE_MAX) : null},
+            hold_code = ${code}
           WHERE id = ANY(${ids}::uuid[]) AND state = 'sending'`;
-      else
+      } else
         await tx.$executeRaw`
-          UPDATE koala_chat_send_queue SET state = 'waiting', sending_since = NULL
-          WHERE id = ANY(${ids}::uuid[]) AND state = 'sending'`;
+          UPDATE koala_chat_send_queue AS q
+          SET state = was.state, sending_since = NULL, hold_reason = was.hold_reason,
+            hold_message = was.hold_message, hold_code = was.hold_code
+          FROM unnest(
+            ${ids}::uuid[], ${cards.map((card) => card.state)}::text[],
+            ${cards.map((card) => card.hold_reason)}::text[],
+            ${cards.map((card) => card.hold_message)}::text[],
+            ${cards.map((card) => card.hold_code)}::text[]
+          ) AS was(id, state, hold_reason, hold_message, hold_code)
+          WHERE q.id = was.id AND q.state = 'sending'`;
     });
     throw error;
   }
@@ -273,7 +298,7 @@ async function claim(tx: Tx, ids: readonly string[]) {
   await tx.$executeRaw`
     UPDATE koala_chat_send_queue
     SET state = 'sending', sending_since = statement_timestamp(),
-      hold_reason = NULL, hold_message = NULL
+      hold_reason = NULL, hold_message = NULL, hold_code = NULL
     WHERE id = ANY(${ids}::uuid[])`;
 }
 
@@ -354,8 +379,16 @@ async function markResumed(db: Tx | PrismaClient, actor: Actor, target: ChatQueu
     ON CONFLICT (thread_id, user_id) DO UPDATE SET resumed_at = statement_timestamp()`;
 }
 
-/** Every card as one message, in order, only while the bot is idle. */
-async function sendAll(deps: ChatQueueDeps, actor: Actor, target: ChatQueueTarget) {
+/**
+ * Every card as one message, in order, only while the bot is idle, and only the cards the person
+ * sees (`shown`): a card queued, sent or opened for editing elsewhere meanwhile refuses it.
+ */
+async function sendAll(
+  deps: ChatQueueDeps,
+  actor: Actor,
+  target: ChatQueueTarget,
+  shown: readonly string[],
+) {
   const list = await deps.prisma.$transaction(async (tx) => {
     await lock(tx, actor, target);
     const state = await chatState(tx, actor, target);
@@ -365,12 +398,17 @@ async function sendAll(deps: ChatQueueDeps, actor: Actor, target: ChatQueueTarge
         "Send all works only while the bot is idle.",
         CHAT_QUEUE_BUSY_ERROR_CODE,
       );
-    const waiting = (await rows(tx, actor, target)).filter((row) => row.state !== "sending");
+    const cards = await rows(tx, actor, target);
+    if (
+      cards.length !== shown.length ||
+      cards.some((row, index) => row.id !== shown[index] || row.state === "sending" || row.editing)
+    )
+      throw gone();
     await claim(
       tx,
-      waiting.map((row) => row.id),
+      cards.map((row) => row.id),
     );
-    return waiting;
+    return cards;
   });
   if (!list.length) return;
   const cards = await Promise.all(list.map((row) => open(deps.prisma, actor, row)));
@@ -404,6 +442,8 @@ export async function submitToChatQueue(
   target: ChatQueueTarget,
   input: ChatQueueSubmitInput,
 ): Promise<ChatQueueSubmitOutput> {
+  // Words written for one chat never go to another: the bot may have moved between chats.
+  assertShownThread(target, input.expectedThreadId);
   const id = randomUUID();
   const body = await seal(deps.prisma, actor, id, {
     text: input.text ?? "",
@@ -419,6 +459,7 @@ export async function submitToChatQueue(
       if (state.paused) await markResumed(tx, actor, target);
       return "send" as const;
     }
+    await assertQueueFiles(tx, actor, target, input.artifactIds);
     await tx.$executeRaw`
       INSERT INTO koala_chat_send_queue
         (id, space_id, thread_id, user_id, bot_id, group_id, client_nonce, position, body, artifact_ids)
@@ -514,18 +555,28 @@ export async function changeChatQueue(
     }
     case "edit-save": {
       const row = await inLock((tx) => cardFor(tx, actor, target, change.id));
+      // A card with files may lose its caption; one without needs words, as any send does.
+      if (!messageTextFits(change.text) || (!change.text.trim() && !row.artifact_ids.length))
+        throw new ClientError(
+          "BAD_REQUEST",
+          "A queued message needs words or a file, within the message length.",
+          CHAT_QUEUE_INVALID_ERROR_CODE,
+        );
       const card = await open(prisma, actor, row);
       const body = await seal(prisma, actor, change.id, {
         text: change.text,
         ...(card.mentions?.length ? { mentions: card.mentions } : {}),
       });
       await inLock(async (tx) => {
-        // An edit can fix what the server refused, so a refused card waits again.
+        // An edit can fix what the server refused, so a refused card waits again. New words are
+        // a new send: a nonce an earlier send already used would replay the old words instead.
         const saved = await tx.$executeRaw`
           UPDATE koala_chat_send_queue
           SET body = ${body}, edit_lease = NULL, edit_lease_until = NULL,
+            client_nonce = ${`queue-edit:${randomUUID()}`},
             state = CASE WHEN hold_reason = 'refused' THEN 'waiting' ELSE state END,
             hold_message = CASE WHEN hold_reason = 'refused' THEN NULL ELSE hold_message END,
+            hold_code = CASE WHEN hold_reason = 'refused' THEN NULL ELSE hold_code END,
             hold_reason = CASE WHEN hold_reason = 'refused' THEN NULL ELSE hold_reason END
           WHERE id = ${change.id}::uuid AND edit_lease = ${change.lease} AND state <> 'sending'`;
         if (!saved) throw gone();
@@ -550,12 +601,52 @@ export async function changeChatQueue(
       );
       break;
     case "send-all":
-      await sendAll(deps, actor, target);
+      await sendAll(deps, actor, target, change.ids);
       break;
   }
   await deps.changed?.(actor);
   if (change.action !== "edit-start") await drainChatQueue(deps, actor, target);
   return { queue: await readChatQueue(deps, actor, target), ...(lease ? { lease } : {}) };
+}
+
+/** Queued files pass the checks the chat's own send makes: this chat's, and not another's private ones. */
+async function assertQueueFiles(
+  tx: Tx,
+  actor: Actor,
+  target: ChatQueueTarget,
+  artifactIds: string[] | undefined,
+) {
+  if (!artifactIds?.length) return;
+  try {
+    if ("botId" in target) {
+      const thread = await tx.thread.findUnique({
+        where: { id: target.threadId },
+        select: { memberUserId: true },
+      });
+      await resolveSendAttachments(
+        { prisma: tx },
+        actor,
+        target.botId,
+        artifactIds,
+        thread?.memberUserId ?? null,
+      );
+    } else {
+      const members = await tx.chatGroupMember.findMany({
+        where: { groupId: target.groupId },
+        select: { botId: true },
+      });
+      await resolveGroupSendAttachments(
+        { prisma: tx },
+        actor,
+        target.groupId,
+        members.map((member) => member.botId),
+        artifactIds,
+      );
+    }
+  } catch (error) {
+    if (!(error instanceof IsolationError)) throw error;
+    throw new ClientError("NOT_FOUND", "A file in this message is not available in this chat.");
+  }
 }
 
 function gone() {

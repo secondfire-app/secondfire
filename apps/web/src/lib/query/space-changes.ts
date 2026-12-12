@@ -2,6 +2,7 @@ import type { OnboardingChecklist, SpaceChangeKind } from "@rakazo/contracts";
 import { CAPABILITY_READ_PATHS } from "@rakazo/contracts";
 import { refreshQueriesAfterInFlight, refreshQueriesAfterSignal } from "@rakazo/core";
 import type { QueryFilters } from "@tanstack/react-query";
+import { CHAT_QUEUE_QUERY } from "../composer/koala-chat-queue"; // KOALA: chat-send-queue
 import { queryClient } from "./query";
 import type { RpcClient } from "./rpc";
 
@@ -145,6 +146,7 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
   const procedures = READS[kind].map((procedure) => procedure.join("."));
   const filters: QueryFilters = {
     predicate: ({ queryKey: [path, , segment] }) => {
+      if (kind === "chatQueue") return path === CHAT_QUEUE_QUERY; // KOALA: chat-send-queue
       if (!Array.isArray(path)) return false;
       // The credential provider reads, kept under their own key in the space's.
       if (kind === "vault" && segment === "credential-providers") return true;

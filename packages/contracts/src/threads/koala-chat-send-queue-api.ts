@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { Id } from "../ids.js";
+import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "./thread.js";
 import { sendHasContent, threadSendInput, threadSendOutput, threadTarget } from "./thread-send.js";
 
 /** The queue's HTTP routes: `GET` reads one chat's queue, `POST /submit` and `POST /action` change it. */
@@ -9,6 +10,10 @@ export const CHAT_QUEUE_PATH = "/api/koala-pilot/chat-queue";
 export const CHAT_QUEUE_BUSY_ERROR_CODE = "CHAT_QUEUE_BUSY";
 /** The code of an edit refused because the card was sent, deleted or taken by another edit. */
 export const CHAT_QUEUE_GONE_ERROR_CODE = "CHAT_QUEUE_GONE";
+/** The code of a queue request the server could not read, or a card left with nothing to send. */
+export const CHAT_QUEUE_INVALID_ERROR_CODE = "CHAT_QUEUE_INVALID";
+/** The code of a queue request for a chat the person cannot see, or that is gone. */
+export const CHAT_QUEUE_NO_CHAT_ERROR_CODE = "CHAT_QUEUE_NO_CHAT";
 
 const send = threadSendInput.shape;
 
@@ -35,8 +40,8 @@ export const ChatQueueAction = z.discriminatedUnion("action", [
   /** Clear a pause left by Stop or a failed turn. */
   z.object({ action: z.literal("resume") }),
   z.object({ action: z.literal("clear") }),
-  /** Every card as one message, only while the bot is idle. */
-  z.object({ action: z.literal("send-all") }),
+  /** Every card as one message, only while the bot is idle; `ids`, the cards on screen, in order. */
+  z.object({ action: z.literal("send-all"), ids: z.array(card).min(1).max(500) }),
   /** Into the running turn, or at once when idle; refused while a question waits. */
   z.object({ action: z.literal("send-now"), id: card }),
   /** A card held because the model cannot see its pictures: send them as files. */
@@ -46,7 +51,13 @@ export const ChatQueueAction = z.discriminatedUnion("action", [
   z.object({ action: z.literal("move"), id: card, before: card.nullable() }),
   /** Holds automatic sending at this card until the edit ends; answers with the lease. */
   z.object({ action: z.literal("edit-start"), id: card }),
-  z.object({ action: z.literal("edit-save"), id: card, lease, text: z.string().trim().min(1) }),
+  /** Empty words are kept only on a card with files. */
+  z.object({
+    action: z.literal("edit-save"),
+    id: card,
+    lease,
+    text: z.string().max(THREAD_MESSAGE_TEXT_MAX_LENGTH),
+  }),
   z.object({ action: z.literal("edit-cancel"), id: card, lease }),
 ]);
 export type ChatQueueAction = z.infer<typeof ChatQueueAction>;
@@ -59,7 +70,12 @@ export const ChatQueueCard = z.object({
   state: z.enum(["waiting", "sending", "held"]),
   /** Why a held card did not go: `picture`, the model cannot see its pictures; `refused`, with the server's words. */
   hold: z
-    .object({ reason: z.enum(["picture", "refused"]), message: z.string().optional() })
+    .object({
+      reason: z.enum(["picture", "refused"]),
+      message: z.string().optional(),
+      /** The refusal's stable code, for the client's own words. */
+      code: z.string().optional(),
+    })
     .optional(),
   /** Someone is editing it, here or on another device: it does not go on its own meanwhile. */
   editing: z.boolean(),

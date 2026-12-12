@@ -21,6 +21,7 @@ import { createPageSession, PagesProvider } from "../../../lib/pages/pages";
 import { queryClient } from "../../../lib/query/query";
 import { createQueryRoot } from "../../../lib/query/query-root.test-support";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
+import { spaceChanged } from "../../../lib/query/space-changes";
 import { ChatComposerArea } from "./chat-composer-area";
 import { useComposerActions } from "./use-composer-actions";
 
@@ -46,6 +47,7 @@ let rpc: {
 };
 let inGroup = false;
 let chatSend: "queue" | "steer" = "queue";
+let enterToSend = true;
 let root: ReturnType<typeof createQueryRoot>;
 let container: HTMLDivElement;
 let actions: ReturnType<typeof useComposerActions>;
@@ -69,8 +71,6 @@ let server: {
   requests: { method: string; path: string; body?: Record<string, unknown> }[];
   /** The answer of the next POST, when a test needs one other than the stored queue. */
   next?: { status: number; body: unknown };
-  /** Sends the content-free signal that the person's queue changed. */
-  signal: () => void;
 };
 
 function card(id: string, text: string, extra: Partial<ChatQueueCard> = {}): ChatQueueCard {
@@ -133,7 +133,7 @@ function Harness() {
           memberName={() => undefined}
           recordingSkill={false}
           running={Boolean(snapshot?.activeRuns?.length)}
-          enterToSend
+          enterToSend={enterToSend}
           sendColors={undefined}
           modelPicker={null}
           onBotSaved={noop}
@@ -159,10 +159,10 @@ async function show(status: string | null) {
   await settle();
 }
 
-/** The server's queue changes, and it signals so. */
+/** The server's queue changes, and the Shell's one stream brings its signal. */
 async function serve(view: ChatQueueView) {
   server.view = view;
-  server.signal();
+  await act(async () => spaceChanged("chatQueue", root.queryClient));
   await settle();
 }
 
@@ -235,27 +235,14 @@ beforeEach(async () => {
   };
   window.matchMedia ??= () =>
     ({ matches: true, addEventListener() {}, removeEventListener() {} }) as never;
-  let wake: (() => void) | undefined;
-  server = { view: queueView([]), requests: [], signal: () => wake?.() };
+  server = { view: queueView([]), requests: [] };
   rpc = {
     threads: {
       get: vi.fn(async () => snapshot),
       send: vi.fn(async () => ({ seq: 2 })),
       stop: vi.fn(async () => undefined),
     },
-    notifications: {
-      subscribe: vi.fn(async (_input: unknown, { signal }: { signal: AbortSignal }) =>
-        (async function* () {
-          while (!signal.aborted) {
-            await new Promise<void>((resolve) => {
-              wake = resolve;
-              signal.addEventListener("abort", () => resolve(), { once: true });
-            });
-            if (!signal.aborted) yield { type: "chatQueue" };
-          }
-        })(),
-      ),
-    },
+    notifications: { subscribe: vi.fn() },
   };
   vi.stubGlobal(
     "fetch",
@@ -295,6 +282,7 @@ afterEach(() => {
   localStorage.clear();
   inGroup = false;
   chatSend = "queue";
+  enterToSend = true;
   activeBotId.current = bot.id;
   refs.activeGroupId.current = undefined;
   vi.unstubAllGlobals();
@@ -402,7 +390,8 @@ it("pauses after Stop until Resume, and offers Send all while the bot is idle", 
   await click(button("Send all"));
   expect(posted("/action")).toEqual([
     { botId: bot.id, action: "resume" },
-    { botId: bot.id, action: "send-all" },
+    // The cards on screen: one queued or opened for editing elsewhere meanwhile refuses it.
+    { botId: bot.id, action: "send-all", ids: ["c1", "c2"] },
   ]);
 });
 
@@ -484,4 +473,115 @@ it("marks a card the server holds, with its reason, and offers Send as file for 
   expect(button("Send now", rows()[0])).toBeUndefined();
   await click(button("Send as file", rows()[0]));
   expect(posted("/action")).toEqual([{ botId: bot.id, action: "send-as-file", id: "c1" }]);
+});
+
+it("follows the Shell's queue signal and opens no stream of its own", async () => {
+  await serve(queueView([card("c1", "first")]));
+
+  expect(queued()).toEqual(["first"]);
+  expect(rpc.notifications.subscribe).not.toHaveBeenCalled();
+});
+
+it("with Enter to send off, Cmd or Ctrl+Enter sends as the setting says", async () => {
+  enterToSend = false;
+  await show("running");
+  await send("wait for the turn", { metaKey: true });
+
+  expect(rpc.threads.send).not.toHaveBeenCalled();
+  expect(posted("/submit")).toEqual([expect.objectContaining({ text: "wait for the turn" })]);
+});
+
+it("keeps the editor open until the save succeeds, and saves an emptied caption on a card with files", async () => {
+  await serve(queueView([card("c1", "caption", { files: [{ id: "a1", name: "photo.png" }] })]));
+  server.next = { status: 200, body: { queue: server.view, lease: "L1" } };
+  await click(button("Edit", rows()[0]));
+  const editor = () => rows()[0]?.querySelector("textarea");
+  await type(editor()!, "");
+  server.next = {
+    status: 409,
+    body: { error: "Gone", code: "CHAT_QUEUE_GONE", status: 409 },
+  };
+  await click(button("Save", rows()[0]));
+  expect(editor()?.value).toBe("");
+
+  await click(button("Save", rows()[0]));
+  expect(editor()).toBeNull();
+  expect(posted("/action")?.slice(1)).toEqual([
+    { botId: bot.id, action: "edit-save", id: "c1", lease: "L1", text: "" },
+    { botId: bot.id, action: "edit-save", id: "c1", lease: "L1", text: "" },
+  ]);
+});
+
+it("saves no empty words from the keyboard on a card without files", async () => {
+  await serve(queueView([card("c1", "first")]));
+  server.next = { status: 200, body: { queue: server.view, lease: "L1" } };
+  await click(button("Edit", rows()[0]));
+  const editor = rows()[0]!.querySelector("textarea")!;
+  await type(editor, " ");
+  await press(editor, "Enter");
+  act(() => {
+    editor.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        metaKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  await settle();
+
+  expect(posted("/action")).toEqual([{ botId: bot.id, action: "edit-start", id: "c1" }]);
+});
+
+it("lets go of an edit when the person opens another chat", async () => {
+  await serve(queueView([card("c1", "first")]));
+  server.next = { status: 200, body: { queue: server.view, lease: "L1" } };
+  await click(button("Edit", rows()[0]));
+
+  inGroup = true;
+  activeBotId.current = undefined;
+  refs.activeGroupId.current = group.id;
+  await show("running");
+
+  expect(posted("/action")).toContainEqual({
+    botId: bot.id,
+    action: "edit-cancel",
+    id: "c1",
+    lease: "L1",
+  });
+});
+
+it("clears a pause when a new message goes straight to the bot", async () => {
+  chatSend = "steer";
+  server.view = queueView([card("c1", "first")], { busy: false, paused: "stopped" });
+  await show(null);
+
+  await send("start again");
+
+  expect(rpc.threads.send).toHaveBeenCalledTimes(1);
+  expect(posted("/action")).toEqual([{ botId: bot.id, action: "resume" }]);
+});
+
+it("words a held card's refusal and a refused request in the person's language", async () => {
+  await serve(
+    queueView([
+      card("c1", "for the old chat", {
+        state: "held",
+        hold: { reason: "refused", message: "raw server words", code: "CHAT_MOVED" },
+      }),
+    ]),
+  );
+  expect(rows()[0]?.textContent).toContain("This chat changed. Open it again to send.");
+  expect(rows()[0]?.textContent).not.toContain("raw server words");
+
+  server.next = {
+    status: 400,
+    body: { error: "Invalid request", code: "CHAT_QUEUE_INVALID", status: 400 },
+  };
+  const shown = vi.spyOn(toast, "error");
+  await click(button("Delete", rows()[0]));
+  expect(shown).toHaveBeenCalledWith(
+    "The queue could not take this request. Reload the page and try again.",
+  );
 });

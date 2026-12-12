@@ -1,12 +1,21 @@
 import { createRouterClient, ORPCError, onError } from "@orpc/server";
 import type { Actor, ChatQueueErrorBody, ChatQueueView } from "@rakazo/contracts";
-import { CHAT_QUEUE_PATH, ChatQueueAction, ChatQueueSubmitInput, Id } from "@rakazo/contracts";
+import {
+  CHAT_QUEUE_INVALID_ERROR_CODE,
+  CHAT_QUEUE_NO_CHAT_ERROR_CODE,
+  CHAT_QUEUE_PATH,
+  ChatQueueAction,
+  ChatQueueSubmitInput,
+  Id,
+} from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { accountPreferencesChangesScope, IsolationError, runAsTenant } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { Context, Hono } from "hono";
 import * as z from "zod";
+import { isTrustedOrigin } from "../auth/trusted-origins.js";
 import { clientErrorStatus } from "../client-error-status.js";
+import { cookieAuthenticated, crossSiteCookieGet } from "../http/rpc-route.js";
 import type { createRouter, RouterDeps } from "../router.js";
 import { handleRpcError } from "../rpc-errors.js";
 import type { ChatQueueDeps, ChatQueueTarget } from "./koala-chat-send-queue-service.js";
@@ -36,6 +45,12 @@ export function mountChatSendQueue(
   deps: RouterDeps,
   router: ReturnType<typeof createRouter>,
   sessionActor: (request: Request) => Promise<Actor | null>,
+  server: {
+    /** The origins the rest of the API trusts. */
+    origins: Parameters<typeof isTrustedOrigin>[1];
+    /** Aborts when the server stops, which ends every follower. */
+    stopping: AbortSignal;
+  },
 ) {
   const queue: ChatQueueDeps = {
     prisma: deps.prisma,
@@ -60,11 +75,13 @@ export function mountChatSendQueue(
    */
   function follow(actor: Actor, target: ChatQueueTarget, view: ChatQueueView) {
     const key = `${target.threadId}:${actor.userId}`;
-    if (!view.cards.length || following.has(key)) return;
+    if (!view.cards.length || following.has(key) || server.stopping.aborted) return;
     const stop = new AbortController();
     following.set(key, stop);
     const timer = setTimeout(() => stop.abort(), FOLLOW_MS);
     timer.unref?.();
+    const stopWithServer = () => stop.abort();
+    server.stopping.addEventListener("abort", stopWithServer, { once: true });
     void runAsTenant(actor, async () => {
       const latest = await deps.prisma.event.aggregate({
         where: { threadId: target.threadId },
@@ -77,6 +94,7 @@ export function mountChatSendQueue(
         latest._max.seq ?? 0,
         stop.signal,
       )) {
+        if (stop.signal.aborted) return;
         if (RUN_ENDS.has(event.type) && (await drainChatQueue(queue, actor, target)) === "empty")
           return;
       }
@@ -86,17 +104,26 @@ export function mountChatSendQueue(
       })
       .finally(() => {
         clearTimeout(timer);
+        server.stopping.removeEventListener("abort", stopWithServer);
         stop.abort();
         if (following.get(key) === stop) following.delete(key);
       });
   }
 
   const route = (handler: (c: Context, actor: Actor) => Promise<unknown>) => async (c: Context) => {
-    const origin = c.req.header("origin");
-    if (origin && origin !== deps.env.webOrigin && origin !== "rakazo://") return c.body(null, 403);
-    if (c.req.method !== "GET" && c.req.header("cookie") && origin !== deps.env.webOrigin)
+    // Queued words are the person's own, sometimes Reserved: never kept by a cache.
+    c.header("cache-control", "no-store");
+    const request = c.req.raw;
+    const origin = request.headers.get("origin");
+    if (origin && !isTrustedOrigin(origin, server.origins)) return c.body(null, 403);
+    // A cookie change must come from a trusted page; a cookie read, not from another site.
+    if (
+      c.req.method === "GET"
+        ? crossSiteCookieGet(request, server.origins)
+        : cookieAuthenticated(request) && !origin
+    )
       return c.body(null, 403);
-    const actor = await sessionActor(c.req.raw);
+    const actor = await sessionActor(request);
     if (!actor) return c.body(null, 401);
     try {
       return c.json(await runAsTenant(actor, () => handler(c, actor)));
@@ -115,7 +142,8 @@ export function mountChatSendQueue(
   };
   const body = (c: Context): Promise<unknown> =>
     c.req.json().catch((error: unknown) => {
-      if (error instanceof SyntaxError) throw new ClientError("BAD_REQUEST", "Send a JSON body");
+      if (error instanceof SyntaxError)
+        throw new ClientError("BAD_REQUEST", "Send a JSON body", CHAT_QUEUE_INVALID_ERROR_CODE);
       throw error;
     });
 
@@ -150,12 +178,15 @@ export function mountChatSendQueue(
   );
 }
 
-/** What a refused request answers, in the shape the app's own requests use; undefined for a server failure. */
+/**
+ * What a refused request answers, in the shape the app's own requests use; undefined for a server
+ * failure. The queue's own refusals carry its codes, so clients word them in the person's language.
+ */
 function refusal(error: unknown): ChatQueueErrorBody | undefined {
   if (error instanceof z.ZodError)
-    return { error: "Invalid request", code: "BAD_REQUEST", status: 400 };
+    return { error: "Invalid request", code: CHAT_QUEUE_INVALID_ERROR_CODE, status: 400 };
   if (error instanceof IsolationError)
-    return { error: "Not found", code: "NOT_FOUND", status: 404 };
+    return { error: "Not found", code: CHAT_QUEUE_NO_CHAT_ERROR_CODE, status: 404 };
   if (error instanceof ClientError)
     return { error: error.message, code: error.code, status: clientErrorStatus(error.kind) };
   if (error instanceof ORPCError && error.status < 500)

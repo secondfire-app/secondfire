@@ -9,6 +9,9 @@ import type {
 import { CHAT_QUEUE_PATH } from "@rakazo/contracts";
 import { selectedSpaceId } from "../query/rpc";
 
+/** The first part of a queue read's query key: the Shell's `chatQueue` signal reads these again. */
+export const CHAT_QUEUE_QUERY = "koala-chat-queue";
+
 /** The chat a queue belongs to. */
 export type ChatQueueChat = { botId: string } | { groupId: string };
 

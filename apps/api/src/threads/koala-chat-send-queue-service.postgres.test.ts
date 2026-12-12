@@ -1,14 +1,18 @@
 import { randomUUID } from "node:crypto";
 import type { Actor, MessageBlock } from "@rakazo/contracts";
 import {
+  CHAT_MOVED_ERROR_CODE,
   CHAT_QUEUE_BUSY_ERROR_CODE,
   CHAT_QUEUE_GONE_ERROR_CODE,
+  CHAT_QUEUE_INVALID_ERROR_CODE,
   QUESTION_WAITING_ERROR_CODE,
+  THREAD_MESSAGE_TEXT_MAX_LENGTH,
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   asSystem,
+  clearThread,
   createDb,
   createThreadMessage,
   provisionMessagingIdentity,
@@ -321,13 +325,13 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
   it("joins every card into one message with Send all, only while idle", async () => {
     await turn("running");
     await submit("First part");
-    await submit("Second part");
-    await expect(change({ action: "send-all" })).rejects.toMatchObject({
+    const ids = (await queuedCards("Second part")).map((card) => card.id);
+    await expect(change({ action: "send-all", ids })).rejects.toMatchObject({
       code: CHAT_QUEUE_BUSY_ERROR_CODE,
     });
     await endTurns("cancelled");
 
-    await change({ action: "send-all" });
+    await change({ action: "send-all", ids });
 
     expect(await stored()).toEqual(["First part\n\nSecond part"]);
     expect((await view()).cards).toEqual([]);
@@ -437,5 +441,190 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
       await system.organization.deleteMany({ where: { id: other.spaceId } });
       await system.user.deleteMany({ where: { id: other.userId } });
     }
+  });
+
+  it("refuses a send aimed at a chat the bot moved away from, idle or busy", async () => {
+    const moved = { botId: chat.botId, text: "Private words", expectedThreadId: "th_other" };
+    await expect(
+      asPerson(() => submitToChatQueue(deps, actor, chat, { ...moved, clientNonce: randomUUID() })),
+    ).rejects.toMatchObject({ code: CHAT_MOVED_ERROR_CODE });
+    await turn("running");
+    await expect(
+      asPerson(() => submitToChatQueue(deps, actor, chat, { ...moved, clientNonce: randomUUID() })),
+    ).rejects.toMatchObject({ code: CHAT_MOVED_ERROR_CODE });
+
+    expect(sends).toEqual([]);
+    expect((await view()).cards).toEqual([]);
+    // The chat on screen still takes it.
+    const shown = await asPerson(() =>
+      submitToChatQueue(deps, actor, chat, {
+        ...moved,
+        expectedThreadId: chat.threadId,
+        clientNonce: randomUUID(),
+      }),
+    );
+    expect(shown.queued).toBe(true);
+  });
+
+  it("queues only files this chat's own sends may carry", async () => {
+    await turn("running");
+    const elsewhere = await system.bot.create({
+      data: { spaceId: actor.spaceId, userId: actor.userId, name: "Other", color: "primary" },
+    });
+    const file = await system.artifact.create({
+      data: {
+        spaceId: actor.spaceId,
+        botId: elsewhere.id,
+        userId: actor.userId,
+        name: "secret-plan.pdf",
+        mimeType: "application/pdf",
+        size: 3,
+        hash: "abc",
+        storageKey: `test/${randomUUID()}`,
+      },
+    });
+
+    await expect(
+      asPerson(() =>
+        submitToChatQueue(deps, actor, chat, {
+          botId: chat.botId,
+          clientNonce: randomUUID(),
+          artifactIds: [file.id],
+        }),
+      ),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect((await view()).cards).toEqual([]);
+  });
+
+  it("saves an emptied caption on a card with files, and refuses empty or too long words otherwise", async () => {
+    await turn("running");
+    const file = await system.artifact.create({
+      data: {
+        spaceId: actor.spaceId,
+        botId: chat.botId,
+        userId: actor.userId,
+        name: "photo.pdf",
+        mimeType: "application/pdf",
+        size: 3,
+        hash: "abc",
+        storageKey: `test/${randomUUID()}`,
+      },
+    });
+    const withFile = await asPerson(() =>
+      submitToChatQueue(deps, actor, chat, {
+        botId: chat.botId,
+        text: "A caption",
+        clientNonce: randomUUID(),
+        artifactIds: [file.id],
+      }),
+    );
+    if (!withFile.queued) throw new Error("expected a queued card");
+    const [fileCard] = withFile.queue.cards;
+    const [, textCard] = await queuedCards("Words only");
+
+    const first = await change({ action: "edit-start", id: fileCard!.id });
+    await change({ action: "edit-save", id: fileCard!.id, lease: first.lease!, text: "" });
+    expect((await view()).cards[0]).toMatchObject({ text: "", editing: false });
+
+    const second = await change({ action: "edit-start", id: textCard!.id });
+    for (const text of [" ", "x".repeat(THREAD_MESSAGE_TEXT_MAX_LENGTH + 1)])
+      await expect(
+        change({ action: "edit-save", id: textCard!.id, lease: second.lease!, text }),
+      ).rejects.toMatchObject({ code: CHAT_QUEUE_INVALID_ERROR_CODE });
+    expect((await view()).cards[1]).toMatchObject({ text: "Words only", editing: true });
+  });
+
+  it("sends the edited words even when the first words reached the chat before a crash", async () => {
+    await turn("running");
+    const nonce = randomUUID();
+    await submit("First words", nonce);
+    const [card] = (await view()).cards;
+    // A send that stored the first words, then stopped before the card was removed.
+    await deps.send(actor, {
+      botId: chat.botId,
+      text: "First words",
+      clientNonce: nonce,
+      expectedThreadId: chat.threadId,
+      imageHandling: "confirm",
+    });
+    const { lease } = await change({ action: "edit-start", id: card!.id });
+    await change({ action: "edit-save", id: card!.id, lease: lease!, text: "Better words" });
+
+    await endTurns();
+    await drain();
+
+    expect(await stored()).toEqual(["First words", "Better words"]);
+  });
+
+  it("sends all only the cards on screen, none being edited, and keeps holds when it fails", async () => {
+    await turn("running");
+    await submit("First part");
+    await submit("Second part");
+    // Another device queued a card the person has not seen yet.
+    const [first, second, unseen] = await queuedCards("Unseen");
+    await endTurns("cancelled");
+
+    await expect(
+      change({ action: "send-all", ids: [first!.id, second!.id] }),
+    ).rejects.toMatchObject({ code: CHAT_QUEUE_GONE_ERROR_CODE });
+    await change({ action: "delete", id: unseen!.id });
+
+    const { lease } = await change({ action: "edit-start", id: second!.id });
+    await expect(
+      change({ action: "send-all", ids: [first!.id, second!.id] }),
+    ).rejects.toMatchObject({ code: CHAT_QUEUE_GONE_ERROR_CODE });
+    await change({ action: "edit-cancel", id: second!.id, lease: lease! });
+    expect(await stored()).toEqual([]);
+
+    const real = deps.send;
+    deps.send = async () => {
+      throw Object.assign(new Error("Pictures"), {
+        status: 409,
+        data: { reason: "model_image_input_unsupported" },
+      });
+    };
+    await change({ action: "send-now", id: first!.id });
+    expect((await view()).cards[0]).toMatchObject({ state: "held", hold: { reason: "picture" } });
+    deps.send = async () => {
+      throw new ClientError("BAD_REQUEST", "Too long together.");
+    };
+    await expect(change({ action: "send-all", ids: [first!.id, second!.id] })).rejects.toThrow(
+      "Too long together.",
+    );
+    expect((await view()).cards.map((card) => [card.state, card.hold?.reason])).toEqual([
+      ["held", "picture"],
+      ["waiting", undefined],
+    ]);
+
+    deps.send = real;
+    await change({ action: "send-all", ids: [first!.id, second!.id] });
+    expect(await stored()).toEqual(["First part\n\nSecond part"]);
+  });
+
+  it("keeps the server's refusal code with a held card, so clients can word it", async () => {
+    await turn("running");
+    await submit("Refused");
+    deps.send = async () => {
+      throw new ClientError("CONFLICT", "Some English words.", "SOME_REFUSAL");
+    };
+    await endTurns();
+    await drain();
+
+    expect((await view()).cards[0]?.hold).toEqual({
+      reason: "refused",
+      message: "Some English words.",
+      code: "SOME_REFUSAL",
+    });
+  });
+
+  it("clears the queue with the chat", async () => {
+    await turn("running");
+    await submit("Before the clear");
+
+    await asPerson(() =>
+      clearThread(prisma, { spaceId: actor.spaceId, threadId: chat.threadId, botId: chat.botId }),
+    );
+
+    expect((await view()).cards).toEqual([]);
   });
 });

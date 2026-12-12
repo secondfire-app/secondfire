@@ -132,6 +132,7 @@ export function mountPilot(
     readSession,
   }: Omit<ReturnType<typeof requestSessions>, "sendRenewedCookies">,
   runtime: AgentRuntime,
+  chatQueue: Parameters<typeof mountChatSendQueue>[4], // KOALA: chat-send-queue
 ) {
   mountPilotPermissions(app, {
     ...deps,
@@ -150,5 +151,5 @@ export function mountPilot(
       }),
   });
   mountOrganizationMemory(app, deps, sessionActor); // KOALA: memory
-  mountChatSendQueue(app, deps, router, sessionActor); // KOALA: chat-send-queue
+  mountChatSendQueue(app, deps, router, sessionActor, chatQueue); // KOALA: chat-send-queue
 }

@@ -66,6 +66,7 @@ import {
   notifyCommittedEvent,
   notifyRealtime,
 } from "./event-stream.js";
+import { clearChatSendQueue } from "./koala-chat-send-queue-cleanup.js"; // KOALA: chat-send-queue
 import { stageClearedArkbrainMemory } from "./koala-memory-cleanup.js"; // KOALA: memory
 import { readMessageBlocks } from "./message-blocks.js";
 import type { RunLease } from "./messages.js";
@@ -353,6 +354,7 @@ export async function clearThread(
       select: { nextMessageSeq: true, historyCompactionGeneration: true, userId: true },
     });
     await stageClearedArkbrainMemory(tx, input, thread.historyCompactionGeneration); // KOALA: memory
+    await clearChatSendQueue(tx, input.threadId); // KOALA: chat-send-queue
     await clearThreadReads(tx, input.threadId);
     const activeRuns = await tx.run.findMany({
       where: {
