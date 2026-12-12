@@ -1,0 +1,108 @@
+# Chat send queue, version 2
+
+Design note for the `chat-send-queue` feature in [MAP.md](MAP.md#chat-send-queue--queued-chat-messages). Version 1 kept the queue in the browser tab that wrote it. Version 2 keeps it on the server, modelled on the queue of the Orca desktop chat.
+
+## What the person sees
+
+- While the bot is idle, a message goes at once, as in the original.
+- While the bot works, the message waits as a card above the composer. Every tab, the Mac app and, later, the phone show the same cards. They survive reloads and server restarts.
+- A setting chooses what a plain send does while the bot works: queue (the default) or send to the bot now, into the running turn. Cmd/Ctrl+Enter does the other one when Enter sends.
+- When the turn ends, the queue sends its first card. That send starts a turn; when that turn ends, the next card goes. Each card waits for the turn before it.
+- Each card offers Edit, Send now and Delete, and can be dragged to a new place. The header offers Send all (only while the bot is idle) and Clear.
+- The queue pauses:
+  - while the bot asks the person something (a question, an approval, a takeover): nothing goes on its own, and Send now is refused with an Italian message;
+  - after Stop or a failed turn: until Resume, or until the person sends a new message;
+  - at a card being edited: until the edit is saved or cancelled;
+  - at a card that could not be sent: the card stays, held, with the reason.
+- Files are uploaded when the card is queued. The card keeps the uploaded file references, so a reload never asks for the files again.
+
+## Data model
+
+Two tables in `packages/koala-pilot/migrations/20270130250000_koala_chat_send_queue`, with row-level security like the other Koala tables.
+
+`koala_chat_send_queue`, one row per card:
+
+| Column | Meaning |
+|---|---|
+| `id` | Card id (uuid). |
+| `space_id`, `thread_id`, `user_id` | Where and whose. The queue is per chat thread and per sender. |
+| `bot_id` or `group_id` | The chat the card goes to (exactly one). |
+| `client_nonce` | The send's nonce. A retry of the same card replays the stored message and never stores it twice. Unique per thread and sender. |
+| `position` | Order within the queue. Reordering rewrites the positions. |
+| `body` | Words and mention chips, as JSON, sealed with the space's content key like chat messages. |
+| `artifact_ids` | The files already uploaded for the card. |
+| `state` | `waiting`, `sending` (claimed by one send, with `sending_since`) or `held`. |
+| `hold_reason`, `hold_message` | Why a held card did not go: `picture` (the model cannot see its pictures) or `refused` (the server refused it, with its message). |
+| `edit_lease`, `edit_lease_until` | An edit in progress somewhere. The automatic send stops at that card until the edit ends or the lease expires. |
+
+`koala_chat_send_queue_marks`, one row per thread and sender: `resumed_at`, the last Resume or new direct send. It clears a pause.
+
+Row security: a person reads and writes only their own rows, in the Space their session acts in, in a Space they can see and for a thread they can read. Guests follow the thread's own policy. A card's words never leave the row except through the person's own send.
+
+Pause is derived, not stored: the queue is paused when the sender's latest run in the thread ended `failed` or `cancelled` after the first waiting card was queued and after `resumed_at`.
+
+## States
+
+```
+          submit while busy
+ composer ─────────────────▶ waiting ──drain/send now──▶ sending ──accepted──▶ (deleted)
+                              ▲  │                          │
+                    resume,   │  │ edit start               ├─ question waits ─▶ waiting (paused by the question)
+                    edit end  │  ▼                          ├─ pictures ───────▶ held (picture)
+                             waiting + edit lease           ├─ refused ────────▶ held (refused)
+                                                            └─ server failure ─▶ waiting
+```
+
+A card stuck in `sending` for two minutes (a server that stopped mid-send) goes back to `waiting`; its nonce makes the retry safe.
+
+## When the queue sends
+
+The server sends; the browser never does. `drain` runs under an advisory lock for the thread and sender:
+
+1. No run in the thread is working (`queued`, `leased`, `running`).
+2. No run of the sender waits on them (`waiting_input`, `waiting_takeover`).
+3. The queue is not paused by a stopped or failed turn.
+4. The first card is `waiting` and not held by an edit lease.
+
+Then it marks the card `sending`, commits, and sends it through `threads.send` with the sender's own actor: the same checks as any send (model, teaching, Reserved levels, attachments), and `queued: { questionsOnScreen: [] }`, so a question that arrives meanwhile refuses the send instead of being answered by it.
+
+`drain` runs after every queue change that can let a card go (submit, edit end, move, delete, clear, resume), and when a turn ends. Turn ends reach it two ways: the API process follows the thread's events while the sender has waiting cards and drains on `run.completed`, `run.failed` and `run.cancelled`; and every open client of the sender asks for a drain when the chat it shows becomes idle, on reconnect and on focus. Both are safe together: the lock and the `sending` claim let only one send through.
+
+## API
+
+Koala HTTP routes under `/api/koala-pilot/chat-queue`, with the session cookie or the bearer token, so the Expo app can use them as they are. Schemas are in `packages/contracts/src/threads/koala-chat-send-queue.ts`.
+
+- `GET ?botId=…` or `?groupId=…`: the cards, the pause and whether the bot is busy or asking.
+- `POST /submit`: a plain composer send with already uploaded files. The server decides: it sends at once (the bot is idle and the queue is empty or stopped) and answers with the send receipt, or it queues and answers with the queue.
+- `POST /action` with one of: `drain`, `send-now`, `send-as-file`, `send-all`, `delete`, `clear`, `move`, `edit-start`, `edit-save`, `edit-cancel`, `resume`.
+
+Each change publishes the content-free `chatQueue` signal on the person's own scope; clients re-read the queue of the chat they show.
+
+The person's choice (queue or send now) is stored with the other Koala preferences (`koala_appearance.chat_send`).
+
+## How it maps to Orca
+
+| Orca | Koala |
+|---|---|
+| `queued_messages` table per session in the desktop's SQLite journal | `koala_chat_send_queue` per thread and sender in Postgres, sealed like messages |
+| Host drains the queue at turn end, one card per turn (`journal-domain-submission-consume`) | `drain` on the server, one card per turn |
+| Input eligibility: no prompt pending, no blocked record (`journal-domain-input-eligibility`) | No working run, no question for the sender, not paused |
+| Edit lease (`journal_edit_leases`) stops automatic delivery at that card | `edit_lease` with expiry |
+| Pause after a failed or interrupted turn, cleared by Resume (`queued-message-pause`) | Derived from the sender's latest run and `resumed_at` |
+| Held card with a reason; Send overrides the hold | `held` with `picture` or `refused`; Send now overrides the hold |
+| Send now steers into the running turn, or sends when idle | `send-now` is a normal send: the original stores it and the running turn takes it as steering |
+| Send all joins the cards into one message (`journal-domain-queue-batch`), only when idle | `send-all`, only when idle |
+| `nativeChatQueueFollowUps` setting, alternate key | `chat_send` preference, Cmd/Ctrl+Enter |
+| Fingerprint and `consumed_as` make a consume idempotent | The card's nonce: the original replays a stored send |
+
+## What differs from Orca
+
+- No agent mail, commands, agent switches or automation cards: Koala's queue holds only the person's own messages.
+- Editing changes the words only. Mention chips and files stay as queued; to change them, delete the card and write it again.
+- A paused queue does not hold a new message: the new message goes at once and clears the pause, and the cards follow when its turn ends.
+- The API process follows a thread only while it has waiting cards. A server restart drops the follower; the next client that shows the chat, or any queue action, starts the queue again.
+- Mobile has the API but not the cards yet (see below).
+
+## Mobile
+
+The Expo app can use the same routes with its bearer token and the same `chatQueue` signal. Still missing in the app: the cards above the composer, the actions, the setting, and sending plain messages through `submit` while the bot works. Until then a message sent from the phone goes at once, as in the original, and the phone does not show the queue written elsewhere. A card queued on the computer still goes on its own when the turn ends.
