@@ -58,7 +58,7 @@ const tenantExport = z.object({
   data: z.object({
     documents: z.array(z.object({ id: z.uuid() })),
     document_revisions: z.array(
-      z.object({ document_id: z.uuid(), revision: z.number(), content_hash: z.string() }),
+      z.object({ document_id: z.uuid(), revision: z.number(), body: z.string() }),
     ),
     events: z.array(z.unknown()).optional(),
   }),
@@ -84,7 +84,7 @@ export function retiredDirectories(settings: unknown) {
 /** What Koala can reach in the tenant through the groups and people it linked there. */
 async function readTenantContent(client: ArkbrainClient, records: DirectoryRecords) {
   const documents = new Set<string>();
-  const revisions = new Map<string, string>();
+  const revisions = new Map<string, string | null>();
   const gone: DirectoryRecords = { groups: [], people: [] };
   let events = 0;
   const read = async (kind: keyof DirectoryRecords, id: string) => {
@@ -95,8 +95,12 @@ async function readTenantContent(client: ArkbrainClient, records: DirectoryRecor
       return;
     }
     for (const row of data.documents) documents.add(row.id);
-    for (const row of data.document_revisions)
-      revisions.set(`${row.document_id}:${row.revision}`, row.content_hash);
+    for (const row of data.document_revisions) {
+      const key = `${row.document_id}:${row.revision}`;
+      const digest = memoryContentHash(row.body);
+      const previous = revisions.get(key);
+      revisions.set(key, previous === undefined || previous === digest ? digest : null);
+    }
     events += data.events?.length ?? 0;
   };
   for (const id of new Set(records.groups)) await read("groups", id);

@@ -83,6 +83,7 @@ export async function organizationMemorySettings(deps: MemoryDependencies, actor
       enabled: connection?.status === "active",
       status: connection?.status ?? "off",
       baseUrl: connection?.base_url ?? null,
+      syncDelayed: connection?.status === "active" && connection.retry_after !== null,
       migration: await migrationView(deps.prisma, await readMemoryMigration(deps.prisma, org)),
       restore:
         connection?.status === "off" && settings.restore_offered === true && !!settings.archive,

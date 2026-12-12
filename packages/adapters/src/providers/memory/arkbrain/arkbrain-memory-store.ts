@@ -165,6 +165,7 @@ export class ArkbrainMemoryStore implements MemoryStore {
         typeof row.metadata.botId !== "string"
       )
         return;
+      if (context.runId) await markRestrictedMemory(this.prisma, context, [row]);
       return { id, scope: "member" as const, botId: row.metadata.botId, path: row.path };
     });
   }
@@ -271,9 +272,10 @@ export class ArkbrainMemoryStore implements MemoryStore {
                 masked: saved.masked,
               };
             const doc = saved.masked ? await readDocument(client, saved.id) : undefined;
+            if (doc && context.runId) await markRestrictedMemory(this.prisma, context, [doc]);
             if (saved.masked && (!doc || doc.revision !== saved.revision || !doc.masked))
               throw new MemoryRevisionConflictError();
-            if ((doc?.content_hash ?? memoryContentHash(content)) !== saved.content_hash)
+            if (memoryContentHash(doc?.body ?? content) !== saved.content_hash)
               throw new MemoryRevisionConflictError();
             return {
               id: saved.id,

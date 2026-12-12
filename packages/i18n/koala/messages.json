@@ -1388,6 +1388,30 @@
     "fVSKWl": {
       "message": "The bot just asked you something. Answer it, then send the queued message.",
       "translation": "Il bot ti ha appena chiesto qualcosa. Rispondi, poi invia il messaggio in coda."
+    },
+    "SfzJ2-": {
+      "message": "Your memory access has ended.",
+      "translation": "Il tuo accesso alla memoria è terminato."
+    },
+    "asMb2n": {
+      "message": "This memory is unavailable.",
+      "translation": "Questo contenuto della memoria non è disponibile."
+    },
+    "D47T94": {
+      "message": "You cannot edit this memory.",
+      "translation": "Non puoi modificare questo contenuto della memoria."
+    },
+    "nPdrpK": {
+      "message": "This memory request was already used with different content.",
+      "translation": "Questa richiesta è già stata usata con un contenuto diverso."
+    },
+    "wUQpA6": {
+      "message": "Keep protected placeholders when editing memory.",
+      "translation": "Mantieni i segnaposto protetti quando modifichi la memoria."
+    },
+    "MMeAWX": {
+      "message": "Arkbrain synchronization is delayed.",
+      "translation": "La sincronizzazione di Arkbrain è in ritardo."
     }
   },
   "ja": {

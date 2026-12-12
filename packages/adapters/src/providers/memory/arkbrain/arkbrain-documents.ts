@@ -64,15 +64,20 @@ export const memoryContentHash = (body: string) => createHash("sha256").update(b
 export const memoryWriteKey = (...parts: string[]) =>
   createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 
-const documentRefusal = (kind: ClientErrorKind, message: string, code?: string) =>
+const documentRefusal = (kind: ClientErrorKind, message: string, code: string) =>
   new ClientError(kind, message, code, { details: {} });
 
 export function documentError(error: unknown): never {
   if (error instanceof ClientError || error instanceof MemoryRevisionConflictError) throw error;
   if (error instanceof ArkbrainRequestError) {
     if (error.status === 401)
-      throw documentRefusal("UNAUTHORIZED", "Your memory access has ended.");
-    if (error.status === 404) throw documentRefusal("NOT_FOUND", "This memory is unavailable.");
+      throw documentRefusal("UNAUTHORIZED", "Your memory access has ended.", "MEMORY_ACCESS_ENDED");
+    if (error.status === 404)
+      throw documentRefusal(
+        "NOT_FOUND",
+        "This memory is unavailable.",
+        "MEMORY_DOCUMENT_UNAVAILABLE",
+      );
     if (error.status === 413) throw memorySizeError();
     switch (error.code) {
       case "revision_conflict":
@@ -92,7 +97,7 @@ export function documentError(error: unknown): never {
       case "document_too_large":
         throw memorySizeError();
       case "not_editable":
-        throw documentRefusal("FORBIDDEN", "You cannot edit this memory.");
+        throw documentRefusal("FORBIDDEN", "You cannot edit this memory.", "MEMORY_NOT_EDITABLE");
       case "review_requires_group":
         throw documentRefusal(
           "UNPROCESSABLE_CONTENT",
@@ -103,9 +108,14 @@ export function documentError(error: unknown): never {
         throw documentRefusal(
           "CONFLICT",
           "This memory request was already used with different content.",
+          "MEMORY_IDEMPOTENCY_CONFLICT",
         );
       case "placeholder_missing":
-        throw documentRefusal("BAD_REQUEST", "Keep protected placeholders when editing memory.");
+        throw documentRefusal(
+          "BAD_REQUEST",
+          "Keep protected placeholders when editing memory.",
+          "MEMORY_PLACEHOLDER_MISSING",
+        );
     }
   }
   throw new MemoryStoreUnavailableError();

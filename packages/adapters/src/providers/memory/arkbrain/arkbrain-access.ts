@@ -28,8 +28,8 @@ export const lockArkbrainMemberWrites = (
   org: string,
   spaceId: string,
   userId: string,
-) => db.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(
-  ${JSON.stringify(["arkbrain-member-write", org, spaceId, userId])}, 0))::text AS lock`;
+) =>
+  db.$queryRaw`SELECT 1 AS locked FROM koala_lock_arkbrain_member_writes(${org}, ${spaceId}, ${userId})`;
 
 export async function withArkbrainAccess<T>(
   db: Database,

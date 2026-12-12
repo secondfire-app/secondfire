@@ -78,6 +78,7 @@ export function organizationDocuments(
               write: async (path, body, method = "PUT") => {
                 const current =
                   path && method === "PUT" ? await readDocument(client, path) : undefined;
+                if (current) await protect([current]);
                 const marker =
                   body.audience === "person" || current?.audience === "person"
                     ? privateSpaceMetadata(context.spaceId)
@@ -102,14 +103,16 @@ export function organizationDocuments(
                         z.array(documentContent),
                       )
                     : [];
+                  if (written) await protect([written]);
                   if (
                     (saved.masked && written?.revision !== saved.revision) ||
-                    (written?.content_hash ?? memoryContentHash(body.body)) !== saved.content_hash
+                    memoryContentHash(written?.body ?? body.body) !== saved.content_hash
                   )
                     throw new MemoryRevisionConflictError();
                 }
                 if (saved.readable && method === "POST" && path.endsWith("/restore")) {
                   const head = await readDocument(client, saved.id);
+                  if (head) await protect([head]);
                   if (
                     head?.audience === "person" &&
                     (head.metadata.koala_space_id !== context.spaceId ||

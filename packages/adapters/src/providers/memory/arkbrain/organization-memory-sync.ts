@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
+import { deadlineSignal } from "@rakazo/core";
 import type { HeldLease } from "@rakazo/db";
 import { assertLeaseHeld, LeaseHeldError, runAsSystem, withLease } from "@rakazo/db";
 import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
@@ -18,6 +19,7 @@ import {
 } from "./arkbrain-directory.js";
 import { drainArkbrainEventPurges } from "./arkbrain-event-purges.js";
 import {
+  ArkbrainCleanupIncomplete,
   eraseArkbrainPerson,
   purgeDepartingMemberMemory,
   reissueHumanKey,
@@ -28,6 +30,7 @@ import {
   reservedMemoryRecallEnabled,
 } from "./arkbrain-location.js";
 import { runMemoryMigration } from "./arkbrain-memory-migration.js";
+import { signalMemoryChange } from "./arkbrain-memory-transition.js";
 import type {
   MemoryConnection,
   MemoryDependencies,
@@ -182,8 +185,8 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
     directory.delete(linkKey(link.space_id, link.user_id, link.kind));
   }
 
-  async function revokeAgent(link: DirectoryLink) {
-    await deleteDirectoryRecord(client, `${admin}/agents/${link.remote_id}`);
+  async function revokeAgent(link: DirectoryLink, credential = client) {
+    await deleteDirectoryRecord(credential, `${admin}/agents/${link.remote_id}`);
     await removeLink(link);
   }
 
@@ -250,47 +253,71 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
         continue;
       const member = membersBySpace.get(space_id)?.find((row) => row.user_id === user_id);
       const stage = exitState.safeParse(link.applied_state).data;
-      if (!stage && member && (member.role || space.paused || inactivePeople.has(user_id)))
-        continue;
+      if (member && (member.role || space.paused || inactivePeople.has(user_id))) continue;
       const membershipKey = linkKey(space_id, user_id, "membership");
-      exiting.add(membershipKey);
       if (!stage) await rememberPatch(link, { exiting: true, purged: false });
-      // Wait for writes authorized before the exit was recorded.
-      await prisma.$transaction(async (tx) => {
-        await assertLeaseHeld(tx, lease);
-        await lockArkbrainMemberWrites(tx, org, space_id, user_id);
-      });
-      for (const agent of directory.values()) {
-        if (agent.space_id === space_id && agent.user_id === user_id && agent.kind.includes(":"))
-          await revokeAgent(agent);
-      }
-      if (!stage?.purged) {
-        if (
-          !person.secret_id ||
-          inactivePeople.has(user_id) ||
-          (space.paused && isDeepStrictEqual(group.applied_state, { paused: true }))
-        ) {
-          kept.add(membershipKey);
-          continue;
-        }
-        await purgeDepartingMemberMemory(
-          deps,
-          connection,
-          client,
-          { secret_id: person.secret_id, remote_id: person.remote_id },
-          space_id,
-          group.scope_id,
-          group.remote_space_id,
-          lease.signal,
-        );
-        await rememberPatch(link, { exiting: true, purged: true });
-      }
-      await deleteDirectoryRecord(
-        client,
-        `${admin}/groups/${group.remote_id}/members/${person.remote_id}`,
+      const { remote_id: personId } = person;
+      const { scope_id: groupScope } = group;
+      const timeout = 300_000;
+      const signal = deadlineSignal(timeout - 10_000, lease.signal);
+      const left = await prisma.$transaction(
+        async (tx) => {
+          await lockArkbrainMemberWrites(tx, org, space_id, user_id);
+          const [membership] = await tx.$queryRaw<{ present: boolean }[]>`
+          SELECT EXISTS (
+            SELECT FROM space_members m
+            JOIN spaces s ON s.id = m."spaceId" AND s."organizationId" = m."organizationId"
+            JOIN member o ON o."organizationId" = m."organizationId" AND o."userId" = m."userId"
+            WHERE m."organizationId" = ${org} AND m."spaceId" = ${space_id} AND m."userId" = ${user_id}
+              AND (o.role <> 'guest' OR NOT s."isDefault")
+          ) AS present
+        `;
+          if (membership?.present) return false;
+          exiting.add(membershipKey);
+
+          // A re-add waits on the same lock. Abort remote work before the transaction can expire.
+          signal.throwIfAborted();
+          const exitClient = await arkbrainClient(connection, key, signal, {
+            maxResponseBytes: 64 * 1024 * 1024,
+          });
+          for (const agent of directory.values()) {
+            if (
+              agent.space_id === space_id &&
+              agent.user_id === user_id &&
+              agent.kind.includes(":")
+            )
+              await revokeAgent(agent, exitClient);
+          }
+          if (!stage?.purged) {
+            if (
+              !person.secret_id ||
+              inactivePeople.has(user_id) ||
+              (space.paused && isDeepStrictEqual(group.applied_state, { paused: true }))
+            )
+              return false;
+            await purgeDepartingMemberMemory(
+              deps,
+              connection,
+              exitClient,
+              { secret_id: person.secret_id, remote_id: personId },
+              space_id,
+              groupScope,
+              group.remote_space_id,
+              signal,
+            );
+            await rememberPatch(link, { exiting: true, purged: true });
+          }
+          await deleteDirectoryRecord(
+            exitClient,
+            `${admin}/groups/${group.remote_id}/members/${person.remote_id}`,
+          );
+          await removeLink(link);
+          return true;
+        },
+        { timeout },
       );
-      await removeLink(link);
-      exiting.delete(membershipKey);
+      if (left) exiting.delete(membershipKey);
+      else kept.add(membershipKey);
     }
   }
 
@@ -458,48 +485,61 @@ export async function syncOrganizationMemory(deps: MemoryDependencies, organizat
               (await hasReadyMembershipCleanup(deps.prisma, organizationId))
             )
               await reconcile(deps, connection, lease);
-          } catch (error) {
-            if (!(error instanceof ArkbrainRequestError) || !error.retryAfterMs) throw error;
-            const delaySeconds = error.retryAfterMs / 1000;
-            await deps.prisma.$transaction(async (tx) => {
+            const settled = await deps.prisma.$transaction(async (tx) => {
               await assertLeaseHeld(tx, lease);
-              await tx.$executeRaw`
-                UPDATE koala_organization_memory_connections
-                SET retry_after = statement_timestamp() + make_interval(secs => ${delaySeconds})
-                WHERE organization_id = ${organizationId}
-              `;
-              await tx.$queryRaw`SELECT 1 AS queued FROM koala_queue_memory_sync(${organizationId}, 0)`;
-            });
-            return;
-          }
-          const settled = await deps.prisma.$transaction(async (tx) => {
-            await assertLeaseHeld(tx, lease);
-            const n = await tx.$executeRaw`
-            UPDATE koala_organization_memory_connections SET synced_revision = revision, retry_after = NULL
+              const n = await tx.$executeRaw`
+            UPDATE koala_organization_memory_connections SET synced_revision = revision
             WHERE organization_id = ${organizationId} AND status = 'active' AND revision = ${connection.revision}
           `;
-            if (!n) return false;
-            await tx.$executeRaw`UPDATE koala_organization_memory_links SET pending_sync = false
+              if (!n) return false;
+              await tx.$executeRaw`UPDATE koala_organization_memory_links SET pending_sync = false
             WHERE organization_id = ${organizationId} AND pending_sync`;
-            return true;
-          });
-          if (settled) {
-            await seedOrganizationSpaces(deps, connection, lease.signal);
-            await seedOrganizationBotMemory(deps, connection, lease.signal);
-            await deps.prisma.$transaction(async (tx) => {
-              await assertLeaseHeld(tx, lease);
-              const current = await tx.$queryRaw<unknown[]>`
+              return true;
+            });
+            if (settled) {
+              await seedOrganizationSpaces(deps, connection, lease.signal);
+              await seedOrganizationBotMemory(deps, connection, lease.signal);
+              await deps.prisma.$transaction(async (tx) => {
+                await assertLeaseHeld(tx, lease);
+                const current = await tx.$queryRaw<unknown[]>`
                 SELECT 1 FROM koala_organization_memory_connections WHERE organization_id = ${organizationId}
                   AND revision = synced_revision FOR UPDATE
               `;
-              if (!current.length) return;
-              const [row] = await tx.$queryRaw<{ pending: boolean }[]>`
+                if (!current.length) return;
+                const [row] = await tx.$queryRaw<{ pending: boolean }[]>`
                 SELECT (EXISTS (SELECT FROM koala_arkbrain_bot_seeds WHERE organization_id = ${organizationId})
                   OR EXISTS (SELECT FROM koala_arkbrain_space_seeds WHERE organization_id = ${organizationId})
                   OR EXISTS (SELECT FROM koala_arkbrain_event_purges WHERE organization_id = ${organizationId})) AS pending
               `;
-              if (!row?.pending)
-                await tx.$queryRaw`SELECT 1 AS removed FROM graphile_worker.remove_job(${organizationMemoryLease(organizationId)})`;
+                const cleared = await tx.$executeRaw`
+                UPDATE koala_organization_memory_connections SET retry_after = NULL
+                WHERE organization_id = ${organizationId} AND retry_after IS NOT NULL
+              `;
+                if (cleared) await signalMemoryChange(tx, organizationId);
+                if (!row?.pending)
+                  await tx.$queryRaw`SELECT 1 AS removed FROM graphile_worker.remove_job(${organizationMemoryLease(organizationId)})`;
+              });
+              return;
+            }
+          } catch (error) {
+            const delay =
+              error instanceof ArkbrainCleanupIncomplete ||
+              (error instanceof ArkbrainRequestError &&
+                (error.status === 401 || error.status === 404))
+                ? 60
+                : error instanceof ArkbrainRequestError && error.retryAfterMs
+                  ? error.retryAfterMs / 1000
+                  : undefined;
+            if (delay === undefined) throw error;
+            await deps.prisma.$transaction(async (tx) => {
+              await assertLeaseHeld(tx, lease);
+              await tx.$executeRaw`
+                UPDATE koala_organization_memory_connections
+                SET retry_after = statement_timestamp() + make_interval(secs => ${delay})
+                WHERE organization_id = ${organizationId}
+              `;
+              await tx.$queryRaw`SELECT 1 AS queued FROM koala_queue_memory_sync(${organizationId}, 0)`;
+              if (!connection.retry_after) await signalMemoryChange(tx, organizationId);
             });
             return;
           }
@@ -522,7 +562,7 @@ export async function startOrganizationMemorySync(
         "retry organization memory synchronization",
         () =>
           deps.prisma
-            .$queryRaw`SELECT 1 AS queued FROM koala_queue_memory_sync(${organizationId}, 0)`,
+            .$queryRaw`SELECT 1 AS queued FROM koala_queue_memory_sync(${organizationId}, 30)`,
       ).catch(() => getLogger().warn("Organization memory backup could not be moved forward"));
     });
   };

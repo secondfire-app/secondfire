@@ -3,6 +3,16 @@ import { errorCode } from "@rakazo/core";
 
 export function koalaMemoryErrorText(error: unknown): string | undefined {
   switch (errorCode(error)) {
+    case "MEMORY_ACCESS_ENDED":
+      return t`Your memory access has ended.`;
+    case "MEMORY_DOCUMENT_UNAVAILABLE":
+      return t`This memory is unavailable.`;
+    case "MEMORY_NOT_EDITABLE":
+      return t`You cannot edit this memory.`;
+    case "MEMORY_IDEMPOTENCY_CONFLICT":
+      return t`This memory request was already used with different content.`;
+    case "MEMORY_PLACEHOLDER_MISSING":
+      return t`Keep protected placeholders when editing memory.`;
     case "MEMORY_PERSON_KEY_REQUIRED":
       return t`Ask your organization administrator to reissue your personal memory key.`;
     case "MEMORY_REVIEW_REQUIRES_GROUP":

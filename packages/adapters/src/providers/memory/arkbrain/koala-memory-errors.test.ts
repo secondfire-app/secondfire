@@ -42,6 +42,18 @@ it.each([
   );
 });
 
+it.each([
+  [401, "unauthorized", "UNAUTHORIZED", "MEMORY_ACCESS_ENDED"],
+  [404, "not_found", "NOT_FOUND", "MEMORY_DOCUMENT_UNAVAILABLE"],
+  [403, "not_editable", "FORBIDDEN", "MEMORY_NOT_EDITABLE"],
+  [409, "idempotency_conflict", "CONFLICT", "MEMORY_IDEMPOTENCY_CONFLICT"],
+  [422, "placeholder_missing", "BAD_REQUEST", "MEMORY_PLACEHOLDER_MISSING"],
+] as const)("maps HTTP %i with %s to a document error code", (status, remote, kind, code) => {
+  expect(() => documentError(new ArkbrainRequestError(status, undefined, remote))).toThrow(
+    expect.objectContaining({ kind, code }),
+  );
+});
+
 it("refuses writes while memory is moving before invoking either store", async () => {
   vi.stubEnv("KOALA_PILOT", "1");
   try {

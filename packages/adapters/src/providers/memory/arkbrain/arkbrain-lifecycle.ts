@@ -7,6 +7,7 @@ import type { ArkbrainClient } from "./arkbrain-client.js";
 import { ArkbrainRequestError, arkbrainClient } from "./arkbrain-client.js";
 import { deleteDirectoryRecord } from "./arkbrain-directory.js";
 import {
+  documentUrl,
   markPrivateDocument,
   memoryWriteKey,
   privateSpaceMetadata,
@@ -136,7 +137,7 @@ export async function seedOrganizationSpaces(
 
 const privateMemoryExport = z.object({
   data: z.object({
-    documents: z.array(z.object({ id: z.uuid(), audience: z.string() })),
+    documents: z.array(z.object({ id: z.uuid(), audience: z.string(), scope_id: z.uuid() })),
     document_revisions: z.array(
       z.object({
         document_id: z.uuid(),
@@ -156,6 +157,33 @@ const privateMemoryExport = z.object({
   }),
 });
 
+export class ArkbrainCleanupIncomplete extends Error {}
+
+const purgeReceipt = z.object({
+  documents_purged: z.number().int().nonnegative(),
+  revisions_purged: z.number().int().nonnegative(),
+  dry_run: z.boolean(),
+});
+const revisionPage = z.array(z.object({ revision: z.number().int().positive() }));
+
+async function countDocumentRevisions(client: ArkbrainClient, id: string) {
+  let total = 0;
+  let before: number | undefined;
+  for (;;) {
+    const page = await client(
+      "GET",
+      `${documentUrl(id)}/revisions?limit=50${before === undefined ? "" : `&before_revision=${before}`}`,
+      revisionPage,
+    );
+    total += page.length;
+    if (page.length < 50) return total;
+    const next = page.at(-1)!.revision;
+    if (before !== undefined && next >= before)
+      throw new ArkbrainCleanupIncomplete("Arkbrain document history did not advance");
+    before = next;
+  }
+}
+
 export async function purgeDepartingMemberMemory(
   { prisma, secrets }: MemoryDependencies,
   connection: MemoryConnection,
@@ -173,7 +201,7 @@ export async function purgeDepartingMemberMemory(
     maxResponseBytes: 64 * 1024 * 1024,
   });
   const exported = await readExport(admin, personExportPath(person.remote_id), privateMemoryExport);
-  if (!exported) throw new Error("Missing Arkbrain person during space cleanup");
+  if (!exported) throw new ArkbrainRequestError(404, undefined, "person_not_found");
   await purgeDepartingMemberEvents(
     human,
     exported.events,
@@ -184,29 +212,44 @@ export async function purgeDepartingMemberMemory(
   );
 
   const marker = privateSpaceMetadata(spaceId);
-  const ownDocuments = new Set(
-    exported.documents.filter(({ audience }) => audience === "person").map(({ id }) => id),
-  );
-  const legacy = new Set(
-    exported.document_revisions
-      .filter(
-        ({ document_id, metadata }) =>
-          ownDocuments.has(document_id) &&
-          metadata.spaceId === spaceId &&
-          metadata.koala_space_id === undefined,
-      )
-      .map(({ document_id }) => document_id),
-  );
-  for (const id of legacy) {
-    const head = await readDocument(human, id);
-    if (!head) throw new Error("Arkbrain could not mark a private document before departure");
-    if (head.metadata.spaceId !== spaceId || head.metadata.koala_space_id !== undefined) continue;
-    await markPrivateDocument(human, head, spaceId);
+  const spacesByDocument = new Map<string, Set<string>>();
+  for (const { document_id, metadata } of exported.document_revisions) {
+    const space = metadata.koala_space_id ?? metadata.spaceId;
+    if (typeof space !== "string") continue;
+    const spaces = spacesByDocument.get(document_id) ?? new Set();
+    spaces.add(space);
+    spacesByDocument.set(document_id, spaces);
   }
-  await admin("POST", "/v1/documents/purge", z.object({}), {
-    person_id: person.remote_id,
-    metadata: marker,
-  });
+  let documents = 0;
+  let revisions = 0;
+  for (const { id, audience, scope_id } of exported.documents) {
+    if (audience !== "person") continue;
+    const spaces = spacesByDocument.get(id);
+    if (scope_id !== groupScope && !spaces?.has(spaceId)) continue;
+    const head = await readDocument(human, id);
+    if (!head) throw new ArkbrainRequestError(404, undefined, "document_not_found");
+    const headSpace = head.metadata.koala_space_id ?? head.metadata.spaceId;
+    if (headSpace !== undefined && headSpace !== spaceId) continue;
+    if (headSpace === undefined && scope_id !== groupScope && spaces && spaces.size > 1)
+      throw new ArkbrainCleanupIncomplete("Private document history names multiple spaces");
+    if (head.metadata.koala_space_id !== spaceId || head.metadata.koala_visibility !== "private")
+      await markPrivateDocument(human, head, spaceId);
+    documents++;
+    revisions += await countDocumentRevisions(human, id);
+  }
+  for (const dry_run of [true, false]) {
+    const receipt = await admin("POST", "/v1/documents/purge", purgeReceipt, {
+      person_id: person.remote_id,
+      metadata: marker,
+      dry_run,
+    });
+    if (
+      receipt.dry_run !== dry_run ||
+      receipt.documents_purged !== documents ||
+      receipt.revisions_purged !== revisions
+    )
+      throw new ArkbrainCleanupIncomplete("Arkbrain private document purge counts did not match");
+  }
 }
 
 async function purgeDepartingMemberEvents(
@@ -238,8 +281,8 @@ async function purgeDepartingMemberEvents(
     await human("DELETE", `/v1/events/${event.id}`, z.object({ deleted: z.literal(true) }));
   }
   const { deleted } = await purgeEvents(human, groupScope, privateSpaceMetadata(spaceId));
-  if (deleted < marked)
-    throw new Error("Arkbrain could not purge all private events before departure");
+  if (deleted !== marked)
+    throw new ArkbrainCleanupIncomplete("Arkbrain private event purge counts did not match");
 }
 
 const counts = z.record(z.string(), z.number().int().nonnegative());

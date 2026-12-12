@@ -8,9 +8,9 @@ export async function markRestrictedMemory(
   results: Iterable<{ sensitivity: number }>,
 ) {
   if (!Array.from(results).some(({ sensitivity }) => sensitivity === 3)) return;
-  if (!context.threadId || !context.runId || context.modelLocation !== "local")
-    throw new Error("Restricted memory requires a verified local turn");
   await protectMemoryThread(db, context);
+  if (context.modelLocation !== "local")
+    throw new Error("Restricted memory requires a verified local turn");
 }
 
 export async function markRestrictedMemoryWrite(

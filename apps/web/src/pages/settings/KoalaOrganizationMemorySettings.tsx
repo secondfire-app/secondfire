@@ -36,6 +36,7 @@ type Connection = {
   baseUrl: string | null;
   migration: Migration | null;
   restore: boolean;
+  syncDelayed?: boolean;
   skipped?: number;
 };
 type Action =
@@ -156,13 +157,14 @@ export function KoalaOrganizationMemorySettings({ spaceId }: { spaceId: string }
     },
   });
   if (!connection.data) return null;
-  const { status, baseUrl: savedUrl, migration, restore, skipped } = connection.data;
+  const { status, baseUrl: savedUrl, migration, restore, skipped, syncDelayed } = connection.data;
   const moving = status === "migrating" || status === "migrating_back";
   const busy = mutation.isPending;
   return (
     <SettingsGroup>
       <SettingsRow
         label={<Trans>Arkbrain</Trans>}
+        description={syncDelayed ? <Trans>Arkbrain synchronization is delayed.</Trans> : undefined}
         control={
           <Switch
             checked={status !== "off" || connecting}

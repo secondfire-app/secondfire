@@ -261,9 +261,63 @@ it.skipIf(!enabled || !url || !keyFile)(
           context,
         ),
       ).resolves.toMatchObject({ masked: true, content: "[masked]." });
+      const fetchNote = globalThis.fetch;
+      const tamperNote = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+        const response = await fetchNote(input, init);
+        if (
+          init?.method !== "GET" ||
+          !/\/v1\/documents\/[^/?]+$/.test(String(input)) ||
+          !response.ok
+        )
+          return response;
+        const row = (await response.json()) as { path: string; body: string };
+        if (row.path === "masked-note-hash.md") row.body = "Unexpected body.";
+        return Response.json(row);
+      });
+      try {
+        await expect(
+          notes.commit(
+            { ...index, path: "masked-note-hash.md", content: "La quercia è lontana." },
+            context,
+          ),
+        ).rejects.toMatchObject({ name: "MemoryRevisionConflictError" });
+      } finally {
+        tamperNote.mockRestore();
+      }
       expect((await notes.read(index, context)).documents[0]?.revision).toBe(updated?.revision);
 
       const documents = organizationDocuments(prisma, secrets);
+      const tamperRevision = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (input, init) => {
+          const response = await fetchNote(input, init);
+          if (!String(input).includes("/revisions?before_revision=") || !response.ok)
+            return response;
+          const rows = (await response.json()) as { body: string }[];
+          for (const row of rows) row.body = "Unexpected revision body.";
+          return Response.json(rows);
+        });
+      try {
+        await expect(
+          documents(
+            context,
+            (store) =>
+              store.write("", {
+                scope_id: store.groupScope,
+                space_id: store.remoteSpaceId,
+                audience: "team",
+                path: "masked-sheet.md",
+                title: "Test sheet",
+                body: "La quercia è lontana.",
+                sensitivity: 1,
+                sensitivity_ceiling: 1,
+              }),
+            true,
+          ),
+        ).rejects.toMatchObject({ code: "MEMORY_REVISION_CONFLICT" });
+      } finally {
+        tamperRevision.mockRestore();
+      }
       const now = {
         spaceId: office,
         userId: ada,
@@ -278,6 +332,37 @@ it.skipIf(!enabled || !url || !keyFile)(
         return prisma.run.create({ data: { ...now, taskId: task.id, trigger: "user" } });
       });
       const agent = { ...context, runId: run.id, threadId: run.threadId };
+      const restrictedThread = () =>
+        runAsTenant(member, () => pilotRunHasRestrictedData(prisma, { threadId: run.threadId }));
+      await expect(restrictedThread()).resolves.toBe(false);
+      const returnedRestricted = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (input, init) => {
+          if (!String(input).endsWith("/v1/search")) return fetchNote(input, init);
+          const { scope_id } = JSON.parse(String(init?.body)) as { scope_id: string };
+          return Response.json([
+            {
+              id: randomUUID(),
+              text: "Invented private memory.",
+              source: "fixture",
+              scope_id,
+              score: 1,
+              occurred_at: new Date().toISOString(),
+              sensitivity: 3,
+            },
+          ]);
+        });
+      try {
+        await expect(
+          provider.recall(search, { ...agent, modelLocation: "external" }),
+        ).resolves.toEqual({
+          ok: false,
+          error: "Organization memory is temporarily unavailable.",
+        });
+        await expect(restrictedThread()).resolves.toBe(true);
+      } finally {
+        returnedRestricted.mockRestore();
+      }
       const event = {
         botId: bot.id,
         botName: "Cedro",
@@ -1044,15 +1129,22 @@ it.skipIf(!enabled || !url || !keyFile)(
         connection,
         privateInAnnex,
         "human",
-        (access, client) =>
-          client("PUT", "/v1/documents", z.object({ id: z.uuid() }), {
+        async (access, client) => {
+          const created = await client("PUT", "/v1/documents", z.object({ id: z.uuid() }), {
             scope_id: access.person_scope,
             audience: "person",
             path: "personal.md",
             title: "Sportello binder",
             body: "Ada's private binder.",
             metadata: { spaceId: annex },
-          }),
+          });
+          await client("PUT", `/v1/documents/${created.id}`, z.object({}), {
+            body: "Ada's updated private binder.",
+            expected_revision: 1,
+            metadata: {},
+          });
+          return created;
+        },
       );
       await documents(
         privateInAnnex,
@@ -1178,6 +1270,70 @@ it.skipIf(!enabled || !url || !keyFile)(
       await expect(pendingMembership()).resolves.toHaveLength(1);
       await expect(provider.recall(search, privateInAnnex)).resolves.toMatchObject({ ok: false });
       await setPersonKey(secretId!);
+      await directory(() => prisma.spaceMember.create({ data: departedMembership }));
+      await sync();
+      await expect(findBinder("Ada labeled the Sportello shelf")).resolves.toBe(shelfEventId);
+
+      await leaveAnnex();
+      const fetchLive = globalThis.fetch;
+      const expireDelay = () =>
+        directory(
+          () => prisma.$executeRaw`
+        UPDATE koala_organization_memory_connections SET retry_after = now() WHERE organization_id = ${org}
+      `,
+        );
+      for (const status of [401, 404]) {
+        let exports = 0;
+        const denied = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+          if (String(input).includes("/v1/admin/people/") && String(input).includes("/export?")) {
+            exports++;
+            return Response.json(
+              { code: status === 401 ? "unauthorized" : "not_found" },
+              { status },
+            );
+          }
+          return fetchLive(input, init);
+        });
+        try {
+          await sync();
+          await sync();
+          expect(exports).toBe(1);
+          await expect(pendingMembership()).resolves.toHaveLength(1);
+          await expect(organizationMemorySettings(deps, owner)).resolves.toMatchObject({
+            syncDelayed: true,
+          });
+          const [job] = await directory(
+            () => prisma.$queryRaw<{ delayed: boolean }[]>`
+            SELECT j.run_at = c.retry_after AND j.run_at > now() + interval '50 seconds' AS delayed
+            FROM graphile_worker.jobs j JOIN koala_organization_memory_connections c
+              ON j.key = 'org-memory-sync:' || c.organization_id
+            WHERE c.organization_id = ${org}
+          `,
+          );
+          expect(job?.delayed).toBe(true);
+        } finally {
+          denied.mockRestore();
+        }
+        await expireDelay();
+      }
+
+      const purgeModes: boolean[] = [];
+      const mismatched = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+        if (String(input).endsWith("/v1/documents/purge")) {
+          const { dry_run } = JSON.parse(String(init?.body)) as { dry_run: boolean };
+          purgeModes.push(dry_run);
+          return Response.json({ dry_run, documents_purged: 1, revisions_purged: 1 });
+        }
+        return fetchLive(input, init);
+      });
+      try {
+        await sync();
+        expect(purgeModes).toEqual([true]);
+        await expect(pendingMembership()).resolves.toHaveLength(1);
+      } finally {
+        mismatched.mockRestore();
+      }
+      await expireDelay();
       const fetchArkbrain = globalThis.fetch;
       const interrupted = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
         if (String(input).endsWith("/v1/documents/purge"))

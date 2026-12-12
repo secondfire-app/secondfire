@@ -444,6 +444,36 @@ it.skipIf(!enabled || !url || !keyFile || !secondKeyFile || !migrationUrl)(
       const copied = (await officeExport()).documents.map(({ id }) => id).sort();
       expect(copied.length).toBeGreaterThan(0);
 
+      const fetchExport = globalThis.fetch;
+      const tampered = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+        const response = await fetchExport(input, init);
+        if (!/\/v1\/admin\/groups\/[^/]+\/export$/.test(String(input)) || !response.ok)
+          return response;
+        const exported = (await response.json()) as {
+          data: { document_revisions: { path: string; masked: boolean; body: string }[] };
+        };
+        for (const row of exported.data.document_revisions)
+          if (row.path === "accessi.md" && row.masked) row.body = "Unexpected export body.";
+        return Response.json(exported);
+      });
+      try {
+        await changeOrganizationMemory(deps, owner, { action: "enable" });
+        await syncOrganizationMemory(deps, org);
+        await expect(settings()).resolves.toMatchObject({
+          status: "off",
+          migration: {
+            phase: "stopped",
+            reason: "verification_failed",
+            review: expect.arrayContaining([
+              expect.objectContaining({ code: "content_changed", title: "accessi.md" }),
+            ]),
+          },
+        });
+        expect(await base()).toEqual(prepared);
+      } finally {
+        tampered.mockRestore();
+      }
+
       // The stopped move rolls back its own copies before it imports again.
       await failArchive(false);
       await changeOrganizationMemory(deps, owner, { action: "enable" });
