@@ -1045,7 +1045,7 @@ Whoever writes while the bot is still answering sees the message wait as a card 
 
 **Migrations.** `20270130250000_koala_chat_send_queue` adds `koala_chat_send_queue` (one row per card, words sealed with the space's content key, files as uploaded artifact ids) and `koala_chat_send_queue_marks` (the last Resume), both with forced row-level security, and the `chat_send` column of `koala_appearance`.
 
-**Tests.** `pnpm exec vitest run apps/web/src/pages/shell/composer/koala-chat-queue.integration.test.tsx apps/web/src/pages/shell/chat/use-thread-sync.test.tsx`, then, on the trial database of [tests](#tests--product-tests), `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/threads/koala-chat-send-queue-service.postgres.test.ts apps/api/src/threads/koala-chat-send-queue-routes.postgres.test.ts apps/api/src/threads/koala-chat-send-queue.postgres.test.ts --no-file-parallelism` and `KOALA_PILOT_VERIFY=1 pnpm exec vitest run packages/testkit/src/product/koala-pilot.postgres.test.ts`.
+**Tests.** `pnpm exec vitest run apps/web/src/pages/shell/composer/koala-chat-queue.integration.test.tsx apps/web/src/pages/shell/chat/koala-thread-sync-queue.test.tsx`, then, on the trial database of [tests](#tests--product-tests), `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/threads/koala-chat-send-queue-service.postgres.test.ts apps/api/src/threads/koala-chat-send-queue-routes.postgres.test.ts apps/api/src/threads/koala-chat-send-queue.postgres.test.ts --no-file-parallelism` and `KOALA_PILOT_VERIFY=1 pnpm exec vitest run packages/testkit/src/product/koala-pilot.postgres.test.ts`.
 
 **Decision.** Owner request of 11 December 2026 (item 315), version 2 approved on 12 December 2026 ("Sì, come Orca"): the queue moved from the browser tab to the server so every device shows it and it survives reloads. The server sends each card through the app's own `threads.send` as the person, so every check of a composer send applies, with `queued: { questionsOnScreen: [] }` so a question that arrives meanwhile refuses the send instead of being answered by it. An advisory lock per thread and sender and a `sending` claim let only one send through, and each card keeps its nonce, so a retry replays the stored message. Turn ends reach the queue from an in-process follower of the thread's events and from the chat on screen, which asks for a drain when it goes idle. Editing changes the words only; to change chips or files, delete the card and write it again.
 
@@ -1059,6 +1059,7 @@ Whoever writes while the bot is still answering sees the message wait as a card 
 - `apps/api/src/threads/koala-chat-send-queue.ts`
 - `apps/web/src/lib/composer/koala-chat-queue.ts`
 - `apps/web/src/pages/settings/koala-chat-send-setting.tsx`
+- `apps/web/src/pages/shell/chat/koala-thread-sync-queue.test.tsx`
 - `apps/web/src/pages/shell/composer/koala-chat-queue.tsx`
 - `apps/web/src/pages/shell/composer/koala-chat-queue.integration.test.tsx`
 - `docs/koala/chat-send-queue.md`
