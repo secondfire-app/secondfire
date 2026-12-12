@@ -1590,6 +1590,58 @@
     "MMeAWX": {
       "message": "Arkbrain synchronization is delayed.",
       "translation": "La sincronizzazione di Arkbrain è in ritardo."
+    },
+    "twfEh3": {
+      "message": "Can agents using external models read your memory in this space?",
+      "translation": "Vuoi consentire agli agenti con modelli esterni di leggere la tua memoria in questo spazio?"
+    },
+    "EgPVAi": {
+      "message": "Review consent",
+      "translation": "Controlla il consenso"
+    },
+    "7Cffem": {
+      "message": "The memory archive is temporarily unavailable.",
+      "translation": "L’archivio della memoria è temporaneamente indisponibile."
+    },
+    "uuYXry": {
+      "message": "Organization memory archive",
+      "translation": "Archivio della memoria dell’organizzazione"
+    },
+    "GxvZ84": {
+      "message": "Your memory archive",
+      "translation": "Archivio della tua memoria"
+    },
+    "pRi-u1": {
+      "message": "Download ZIP",
+      "translation": "Scarica ZIP"
+    },
+    "ZS9QN6": {
+      "message": "Could not update memory consent. Try again.",
+      "translation": "Non è stato possibile aggiornare il consenso. Riprova."
+    },
+    "7SwBvX": {
+      "message": "Memory privacy",
+      "translation": "Privacy della memoria"
+    },
+    "xuzwbo": {
+      "message": "External models in private chats",
+      "translation": "Modelli esterni nelle chat private"
+    },
+    "YC3zO0": {
+      "message": "External models in shared chats",
+      "translation": "Modelli esterni nelle chat condivise"
+    },
+    "3oWDQx": {
+      "message": "Withdraw consent",
+      "translation": "Ritira il consenso"
+    },
+    "gO11XC": {
+      "message": "Allow memory access",
+      "translation": "Consenti l’accesso alla memoria"
+    },
+    "GesQP0": {
+      "message": "Consent requested",
+      "translation": "Consenso richiesto"
     }
   },
   "ja": {

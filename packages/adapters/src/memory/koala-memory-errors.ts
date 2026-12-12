@@ -1,12 +1,21 @@
 import { ClientError } from "@rakazo/core";
 
 export class MemoryStoreUnavailableError extends ClientError {
+  constructor(
+    message = "Organization memory is temporarily unavailable.",
+    code = "MEMORY_UNAVAILABLE",
+  ) {
+    super("SERVICE_UNAVAILABLE", message, code, { details: {} });
+  }
+}
+
+export const memoryConsentRequired = "MEMORY_CONSENT_REQUIRED";
+
+export class MemoryConsentRequiredError extends MemoryStoreUnavailableError {
   constructor() {
     super(
-      "SERVICE_UNAVAILABLE",
-      "Organization memory is temporarily unavailable.",
-      "MEMORY_UNAVAILABLE",
-      { details: {} },
+      "Consent is required for external models to read your organization memory.",
+      memoryConsentRequired,
     );
   }
 }

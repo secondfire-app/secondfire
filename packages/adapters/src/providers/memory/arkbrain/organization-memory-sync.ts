@@ -31,6 +31,7 @@ import {
 } from "./arkbrain-location.js";
 import { runMemoryMigration } from "./arkbrain-memory-migration.js";
 import { signalMemoryChange } from "./arkbrain-memory-transition.js";
+import { withArkbrainPersonData } from "./koala-arkbrain-person-data.js";
 import type {
   MemoryConnection,
   MemoryDependencies,
@@ -196,8 +197,6 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
     const state = { active, clearance: guest ? 0 : 3 };
     if (previous?.remote_id) {
       await patch(previous, "people", state);
-      if (active && !previous.secret_id)
-        previous.secret_id = await reissueHumanKey(deps, org, previous, client, lease);
     } else {
       const row = await client("POST", `${admin}/people`, arkbrainPerson, { label: id, ...state });
       await save(
@@ -224,18 +223,14 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
   }
   kept.add(linkKey("", "", "chat-channel"));
 
-  // If a space resumed while an exit was waiting, restore its writable scope first.
-  if (connection.status === "active") {
-    for (const { id, paused } of spaces) {
-      const group = get(id, "", "group");
-      if (group && !paused) await patch(group, "groups", { paused: false });
-    }
-  }
-
   const exiting = new Set<string>();
   if (connection.status === "active") {
     const currentSpaces = new Map(spaces.map((space) => [space.id, space]));
-    const exitState = z.object({ exiting: z.literal(true), purged: z.boolean() });
+    const exitState = z.object({
+      exiting: z.literal(true),
+      purged: z.boolean(),
+      adminPurged: z.boolean(),
+    });
     for (const link of links) {
       if (link.kind !== "membership") continue;
       const { space_id, user_id } = link;
@@ -255,7 +250,7 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
       const stage = exitState.safeParse(link.applied_state).data;
       if (member && (member.role || space.paused || inactivePeople.has(user_id))) continue;
       const membershipKey = linkKey(space_id, user_id, "membership");
-      if (!stage) await rememberPatch(link, { exiting: true, purged: false });
+      if (!stage) await rememberPatch(link, { exiting: true, purged: false, adminPurged: false });
       const { remote_id: personId } = person;
       const { scope_id: groupScope } = group;
       const timeout = 300_000;
@@ -288,24 +283,21 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
             )
               await revokeAgent(agent, exitClient);
           }
-          if (!stage?.purged) {
-            if (
-              !person.secret_id ||
-              inactivePeople.has(user_id) ||
-              (space.paused && isDeepStrictEqual(group.applied_state, { paused: true }))
-            )
-              return false;
+          if (!stage?.purged || !stage.adminPurged) {
             await purgeDepartingMemberMemory(
               deps,
               connection,
               exitClient,
-              { secret_id: person.secret_id, remote_id: personId },
+              {
+                secret_id: space.paused || inactivePeople.has(user_id) ? null : person.secret_id,
+                remote_id: personId,
+                scope_id: person.scope_id!,
+              },
               space_id,
-              groupScope,
-              group.remote_space_id,
+              { id: group.remote_id!, scope: groupScope, space: group.remote_space_id },
               signal,
             );
-            await rememberPatch(link, { exiting: true, purged: true });
+            await rememberPatch(link, { exiting: true, purged: true, adminPurged: true });
           }
           await deleteDirectoryRecord(
             exitClient,
@@ -319,6 +311,12 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
       if (left) exiting.delete(membershipKey);
       else kept.add(membershipKey);
     }
+  }
+
+  for (const { id, active } of people) {
+    const person = get("", id, "person");
+    if (active && person?.remote_id && !person.secret_id)
+      person.secret_id = await reissueHumanKey(deps, org, person, client, lease);
   }
 
   for (const space of spaces) {
@@ -428,8 +426,17 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
         await removeLink(link);
     return;
   }
-  for (const link of removed.filter(({ kind }) => kind === "person"))
-    await eraseArkbrainPerson(client, link.remote_id);
+  for (const link of removed.filter(({ kind }) => kind === "person")) {
+    if (link.remote_id)
+      await withArkbrainPersonData(
+        prisma,
+        connection,
+        link.remote_id,
+        lease.signal,
+        async (lockedSignal) =>
+          eraseArkbrainPerson(await arkbrainClient(connection, key, lockedSignal), link.remote_id),
+      );
+  }
   for (const link of removed.filter(({ kind }) => kind.includes(":"))) await revokeAgent(link);
   for (const link of removed.filter(({ kind }) => !kind.includes(":"))) {
     if (link.kind === "group")
@@ -438,20 +445,12 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
   }
 }
 
-async function hasReadyMembershipCleanup(prisma: MemoryDependencies["prisma"], org: string) {
-  // A pending exit can continue once the person has a usable key and space.
-  const [row] = await prisma.$queryRaw<{ ready: boolean }[]>`
-    SELECT EXISTS (
-      SELECT FROM koala_organization_memory_links m
-      JOIN koala_organization_memory_links p ON p.organization_id = m.organization_id
-        AND p.user_id = m.user_id AND p.kind = 'person' AND p.space_id = ''
-      WHERE m.organization_id = ${org} AND m.kind = 'membership'
-        AND m.applied_state @> '{"exiting":true}'::jsonb AND p.secret_id IS NOT NULL
-        AND EXISTS (SELECT FROM "user" u WHERE u.id = m.user_id AND u."deactivatedAt" IS NULL)
-        AND EXISTS (SELECT FROM spaces s WHERE s.id = m.space_id AND s."pausedAt" IS NULL AND s."deletingAt" IS NULL)
-    ) AS ready
+async function hasPendingMembershipExit(prisma: MemoryDependencies["prisma"], org: string) {
+  const [row] = await prisma.$queryRaw<{ pending: boolean }[]>`
+    SELECT EXISTS (SELECT FROM koala_organization_memory_links WHERE organization_id = ${org}
+      AND kind = 'membership' AND applied_state @> '{"exiting":true}'::jsonb) AS pending
   `;
-  return row?.ready;
+  return row?.pending;
 }
 
 export async function syncOrganizationMemory(deps: MemoryDependencies, organizationId: string) {
@@ -482,7 +481,7 @@ export async function syncOrganizationMemory(deps: MemoryDependencies, organizat
             await drainArkbrainEventPurges(deps, connection, lease.signal);
             if (
               connection.revision !== connection.synced_revision ||
-              (await hasReadyMembershipCleanup(deps.prisma, organizationId))
+              (await hasPendingMembershipExit(deps.prisma, organizationId))
             )
               await reconcile(deps, connection, lease);
             const settled = await deps.prisma.$transaction(async (tx) => {

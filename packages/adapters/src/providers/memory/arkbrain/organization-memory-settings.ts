@@ -35,7 +35,7 @@ type OrganizationMemoryAction =
   | { action: "cancel" | "restore" }
   | { action: "enable" | "return" | "rotate" };
 
-async function ownerOrganization(db: MemoryDatabase, actor: Actor) {
+export async function ownerOrganization(db: MemoryDatabase, actor: Actor) {
   const [owner] = await db.$queryRaw<{ id: string; role: string }[]>`
     SELECT m."organizationId" AS id, m.role FROM member m JOIN spaces s ON s."organizationId" = m."organizationId"
     WHERE s.id = ${actor.spaceId} AND m."userId" = ${actor.userId}

@@ -152,6 +152,11 @@ Durante il controllo manuale compare «Verifica e download degli aggiornamenti�
 
 Con Arkbrain collegato la pagina **Memoria** compare solo per i membri interni di un’azienda collegata. Ha fogli, ricerca e regole, e le proposte in **Da rivedere**. Le altre etichette sono **Fogli**, **Regole condivise** e **Chiedi alla memoria**. Solo chi ha accesso vede le fonti. Le versioni precedenti dei fogli restano in **Cronologia**.
 
+## Consenso e archivio
+Se un agente usa un modello esterno e cerca nella tua memoria, Koala ti chiede il consenso nella chat sul web. Nel frattempo l’agente risponde senza quella memoria. Apri **Impostazioni → Generale → Privacy della memoria** per dare o ritirare il consenso nello spazio in cui ti trovi. I modelli locali non chiedono il consenso.
+
+Sul web e nell’app desktop puoi scaricare il tuo archivio da **Privacy della memoria**. Chi è titolare dell’organizzazione può scaricare quello dell’intera organizzazione da **Impostazioni → Organizzazione**. Il file ZIP contiene i dati di Arkbrain e un breve file di istruzioni.
+
 Se Arkbrain non risponde, la risposta lo dice e gli appunti non si salvano. Chi non fa più parte di uno spazio perde lì i suoi dati personali, anche con **Esci dallo spazio**. I fogli condivisi restano.
 
 Per esempio, insegna al team «Le scadenze di Acero si controllano il lunedì». Se la regola cambia, sostituiscila nel foglio e conserva la storia.

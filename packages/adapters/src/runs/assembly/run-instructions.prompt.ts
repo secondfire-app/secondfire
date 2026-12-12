@@ -429,6 +429,9 @@ const CURRENT_TURN_DATA_LABEL = "Current turn data from Rakazo";
 export const organizationMemoryUnavailablePrompt = // KOALA: memory
   "Tell the user briefly that organization memory is temporarily unavailable for this turn.";
 
+export const organizationMemoryConsentPrompt = // KOALA: memory
+  "Tell the user briefly that you answered without saved organization memory because their consent for external models is missing. They can manage it in the Koala web settings.";
+
 export function currentTurnDataPrompt(durableMemory?: string, openScratchpad?: string) {
   if (!durableMemory && !openScratchpad) return undefined;
   return `${CURRENT_TURN_DATA_LABEL} (JSON):\n${JSON.stringify({

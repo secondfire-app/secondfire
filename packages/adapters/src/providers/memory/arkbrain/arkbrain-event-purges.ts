@@ -9,15 +9,53 @@ import type {
 } from "./organization-memory.js";
 import { loadMemoryCredential } from "./organization-memory.js";
 
+const count = z.number().int().nonnegative();
+const ordinaryReceipt = z.object({ deleted: count, remaining: count });
+const adminReceipt = z.object({
+  events_purged: count,
+  facts_purged: count,
+  jobs_purged: count,
+  dry_run: z.boolean(),
+  remaining: count,
+});
+const purgePath = "/v1/events/purge";
+type Filter =
+  | { metadata: Record<string, string | number>; source?: string }
+  | { source: string; metadata?: Record<string, string | number> };
+
 export async function purgeEvents(
   client: ArkbrainClient,
   scopeId: string,
   metadata: Record<string, string | number>,
 ) {
-  return client("POST", "/v1/events/purge", z.object({ deleted: z.number().int().nonnegative() }), {
-    scope_id: scopeId,
-    metadata,
-  });
+  const request = { scope_id: scopeId, metadata };
+  let deleted = 0;
+  for (;;) {
+    const batch = await client("POST", purgePath, ordinaryReceipt, request);
+    deleted += batch.deleted;
+    if (batch.remaining === 0) return { deleted, remaining: batch.remaining };
+    if (!batch.deleted) throw new ArkbrainRequestError(503, 1_000, "unavailable");
+  }
+}
+
+export async function purgePrivateEvents(
+  client: ArkbrainClient,
+  personId: string,
+  scopeId: string,
+  filter: Filter,
+  dryRun = false,
+) {
+  const request = { person_id: personId, scope_id: scopeId, ...filter, dry_run: dryRun };
+  const total = { events_purged: 0, facts_purged: 0, jobs_purged: 0, dry_run: dryRun };
+  for (;;) {
+    const batch = await client("POST", purgePath, adminReceipt, request);
+    if (batch.dry_run !== dryRun) throw new ArkbrainRequestError(503, 1_000, "unavailable");
+    total.events_purged += batch.events_purged;
+    total.facts_purged += batch.facts_purged;
+    total.jobs_purged += batch.jobs_purged;
+    if (dryRun || batch.remaining === 0) return { ...total, remaining: batch.remaining };
+    if (!batch.events_purged) throw new ArkbrainRequestError(503, 1_000, "unavailable");
+  }
 }
 type Cleanup = {
   space_id: string;

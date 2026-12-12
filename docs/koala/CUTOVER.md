@@ -125,3 +125,12 @@ After acceptance, turn off the API, web, worker and scheduled jobs of today's Ko
 - Real vendors, accounts, costs and allowed data types. A separate authorization for each connection, and a Gateway trial if one is wanted.
 - A trial on the owner's iPhone and Android for access, roles, practices, Memory and Appearance.
 - Cutover day, whether to keep today's Koala data, any transfer that is required, and how long the return window lasts.
+
+## Arkbrain server settings
+
+Keep the Arkbrain defaults for event purge.
+
+- `MEMORY_EVENT_PURGE_BATCH_SIZE` defaults to 4,000 events and accepts 1–50,000.
+- `MEMORY_EVENT_PURGE_BUDGET_MS` defaults to 2,500 ms and accepts 100–8,000.
+
+The budget limits when Arkbrain starts another batch in the same request. Koala repeats the request while the response reports events remaining.

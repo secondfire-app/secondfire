@@ -1,4 +1,6 @@
 import {
+  arkbrainConsentSettings,
+  changeArkbrainConsent,
   changeOrganizationMemory,
   organizationMemorySettings,
   organizationMemoryVisible,
@@ -9,6 +11,7 @@ import { LeaseHeldError } from "@rakazo/db";
 import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import type { Context, Hono } from "hono";
 import * as z from "zod";
+import { downloadKoalaMemoryArchive } from "../account/koala-memory-archive.js";
 import type { RouterDeps } from "../router.js";
 
 const path = "/api/koala-pilot/organization-memory";
@@ -24,6 +27,16 @@ const input = z.discriminatedUnion("action", [
   z.object({ action: z.enum(["cancel", "restore"]) }).strict(),
   z.object({ action: z.enum(["enable", "return", "rotate"]) }).strict(),
 ]);
+
+const consentInput = z.object({ id: z.uuid(), grant: z.boolean() }).strict();
+
+async function parseInput<T>(c: Context, schema: z.ZodType<T>, message: string) {
+  try {
+    return schema.parse(await c.req.json());
+  } catch {
+    throw new ClientError("BAD_REQUEST", message);
+  }
+}
 
 export function mountOrganizationMemory(
   app: Hono,
@@ -54,15 +67,37 @@ export function mountOrganizationMemory(
       }),
     ),
   );
+  app.get(
+    `${path}/consent`,
+    authenticated(async (c, actor) =>
+      c.json(await arkbrainConsentSettings(deps, actor), 200, {
+        "Cache-Control": "private, no-store",
+      }),
+    ),
+  );
+  app.post(
+    `${path}/consent`,
+    authenticated(async (c, actor) => {
+      const consent = await parseInput(c, consentInput, "Invalid memory consent.");
+      await changeArkbrainConsent(deps, actor, consent, c.req.raw.signal);
+      return c.json(await arkbrainConsentSettings(deps, actor), 200, {
+        "Cache-Control": "private, no-store",
+      });
+    }),
+  );
+  for (const scope of ["organization", "person"] as const) {
+    app.get(
+      `${path}/archive/${scope}`,
+      authenticated((c, actor) => downloadKoalaMemoryArchive(deps, actor, scope, c.req.raw.signal)),
+    );
+  }
   app.post(
     path,
     authenticated(async (c, actor) => {
-      const result = input.safeParse(await c.req.json().catch(() => undefined));
-      if (!result.success)
-        throw new ClientError("BAD_REQUEST", "Enter an Arkbrain address and key.");
+      const action = await parseInput(c, input, "Enter an Arkbrain address and key.");
       let outcome: Awaited<ReturnType<typeof changeOrganizationMemory>>;
       try {
-        outcome = await changeOrganizationMemory(deps, actor, result.data);
+        outcome = await changeOrganizationMemory(deps, actor, action);
       } catch (error) {
         if (error instanceof ClientError) throw error;
         if (error instanceof LeaseHeldError)

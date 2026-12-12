@@ -2,17 +2,22 @@ import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import {
+  MemoryConsentRequiredError,
   MemoryPersonKeyRequiredError,
   MemoryStoreUnavailableError,
 } from "../../../memory/koala-memory-errors.js";
-import { arkbrainClient } from "./arkbrain-client.js";
+import { ArkbrainRequestError, arkbrainClient } from "./arkbrain-client.js";
 import { organizationMemoryAgentLocation } from "./arkbrain-location.js";
+import type { ArkbrainConsent } from "./koala-arkbrain-consent.js";
+import { requestArkbrainConsent } from "./koala-arkbrain-consent.js";
 import type { MemoryConnection } from "./organization-memory.js";
 import { loadMemoryCredential } from "./organization-memory.js";
 
 type Database = Pick<PrismaClient, "$queryRaw" | "secret" | "$transaction">;
 type Access = {
   secret_id: string | null;
+  remote_id: string;
+  external_consent: ArkbrainConsent | null;
   revision: bigint;
   group_scope: string;
   group_id: string;
@@ -50,7 +55,7 @@ export async function withArkbrainAccess<T>(
     if (writing) await lockArkbrainMemberWrites(tx, org, context.spaceId, context.userId);
     const read = async () => {
       const [access] = await tx.$queryRaw<Access[]>`
-        SELECT a.secret_id, m.access_revision AS revision,
+        SELECT a.secret_id, a.remote_id, a.external_consent, m.access_revision AS revision,
           g.scope_id AS group_scope, g.remote_id AS group_id, g.remote_space_id,
           p.scope_id AS person_scope, p.remote_id AS person_id, m.synced_role AS role, channel.remote_id AS channel_id
         FROM koala_organization_memory_connections c
@@ -80,8 +85,25 @@ export async function withArkbrainAccess<T>(
     if (!access.secret_id) throw new MemoryPersonKeyRequiredError();
     const key = await loadMemoryCredential(tx, secrets, org, access.secret_id, context.signal);
     const client = await arkbrainClient(connection, key, context.signal);
-    const result = await operation(access, client);
+    const externalRead = credential === "agent" && location === "external" && !writing;
+    if (externalRead && access.external_consent !== "granted") {
+      await requestArkbrainConsent(tx, context, access.remote_id, access.external_consent);
+      throw new MemoryConsentRequiredError();
+    }
+    const result = await operation(access, client).catch(async (error: unknown) => {
+      if (
+        externalRead &&
+        error instanceof ArkbrainRequestError &&
+        error.code === "consent_required"
+      ) {
+        await requestArkbrainConsent(tx, context, access.remote_id, access.external_consent);
+        throw new MemoryConsentRequiredError();
+      }
+      throw error;
+    });
     const current = await read();
+    if (externalRead && current && current.external_consent !== "granted")
+      throw new MemoryConsentRequiredError();
     if (current?.revision !== access.revision || current.secret_id !== access.secret_id)
       throw new MemoryStoreUnavailableError();
     return result;

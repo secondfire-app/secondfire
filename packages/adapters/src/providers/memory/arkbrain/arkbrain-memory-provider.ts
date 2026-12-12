@@ -13,7 +13,11 @@ import {
   markRestrictedMemoryWrite,
 } from "@rakazo/koala-pilot/memory/restricted-memory";
 import * as z from "zod";
-import { MemoryStoreUnavailableError } from "../../../memory/koala-memory-errors.js";
+import {
+  MemoryConsentRequiredError,
+  MemoryStoreUnavailableError,
+  memoryConsentRequired,
+} from "../../../memory/koala-memory-errors.js";
 import { withArkbrainAccess } from "./arkbrain-access.js";
 import { ArkbrainRequestError } from "./arkbrain-client.js";
 import { arkbrainSensitivity, memoryWriteKey, privateSpaceMetadata } from "./arkbrain-documents.js";
@@ -171,6 +175,8 @@ export function createArkbrainMemoryProvider(
           },
         );
       } catch (error) {
+        if (error instanceof MemoryConsentRequiredError)
+          return { ok: false, error: memoryConsentRequired };
         if (error instanceof ArkbrainRequestError && (error.status === 401 || error.status === 404))
           return { ok: true, value: [] };
         return { ok: false, error: arkbrainEventFailure(error).error };

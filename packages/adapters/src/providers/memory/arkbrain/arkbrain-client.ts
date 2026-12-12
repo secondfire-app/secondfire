@@ -1,5 +1,5 @@
 import { isLoopbackAddress, normalizeHost } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, retry } from "@rakazo/core";
 import { Agent } from "undici";
 import * as z from "zod";
 import { memoryHttpRequest } from "../../../memory/memory-http.js";
@@ -23,6 +23,15 @@ export class ArkbrainRequestError extends Error {
     readonly changed?: string[],
   ) {
     super(status === undefined ? "Arkbrain is unavailable" : `Arkbrain returned HTTP ${status}`);
+  }
+}
+
+class ArkbrainRetryableError extends ArkbrainRequestError {
+  constructor(
+    code: string,
+    override readonly retryAfterMs: number,
+  ) {
+    super(503, retryAfterMs, code);
   }
 }
 
@@ -87,51 +96,63 @@ export async function arkbrainClient(
         trust,
         allowPrivateEndpoint,
       });
-  return async <T>(
+  return <T>(
     method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
     path: string,
     schema: z.ZodType<T>,
     body?: unknown,
-  ): Promise<T> => {
-    const result = await memoryHttpRequest({
-      url: baseUrl + path,
-      method,
-      apiKey: key,
-      body,
-      signal,
-      ...limits,
-      timeoutMs:
-        method === "GET" && /^\/v1\/admin\/people\/[^/]+\/export(?:\?|$)/.test(path)
-          ? 120_000
-          : 15_000,
-      service: "Arkbrain",
-      readJson: true,
-      readErrorCode: true,
-      fetch: async (url, init) => {
-        if (!socketPath) return fetchLocalService({ baseUrl, ...pin }, url, init);
-        const agent = new Agent({ connect: { socketPath } });
-        try {
-          return releaseTransportWithBody(
-            await dispatcherFetch(url, { ...init, dispatcher: agent } as RequestInit),
-            () => agent.close(),
-          );
-        } catch (error) {
-          void agent.destroy();
-          throw error;
+  ): Promise<T> =>
+    retry(
+      async () => {
+        signal?.throwIfAborted();
+        const result = await memoryHttpRequest({
+          url: baseUrl + path,
+          method,
+          apiKey: key,
+          body,
+          signal,
+          ...limits,
+          timeoutMs:
+            method === "GET" && /^\/v1\/admin\/people\/[^/]+\/export(?:\?|$)/.test(path)
+              ? 120_000
+              : 15_000,
+          service: "Arkbrain",
+          readJson: true,
+          readErrorCode: true,
+          fetch: async (url, init) => {
+            if (!socketPath) return fetchLocalService({ baseUrl, ...pin }, url, init);
+            const agent = new Agent({ connect: { socketPath } });
+            try {
+              return releaseTransportWithBody(
+                await dispatcherFetch(url, { ...init, dispatcher: agent } as RequestInit),
+                () => agent.close(),
+              );
+            } catch (error) {
+              void agent.destroy();
+              throw error;
+            }
+          },
+        });
+        if (!result.ok) {
+          if (result.status === undefined) throw new ArkbrainRequestError();
+          const { status, errorCode, retryAfterMs, changed } = result;
+          if (status === 503 && errorCode === "tenant_busy")
+            throw new ArkbrainRetryableError(errorCode, retryAfterMs ?? 10_000);
+          if (status === 503 && errorCode === "unavailable" && path === "/v1/events/purge")
+            throw new ArkbrainRetryableError(errorCode, retryAfterMs ?? 500);
+          throw new ArkbrainRequestError(status, retryAfterMs, errorCode, changed);
         }
+        const parsed = schema.safeParse(result.data);
+        if (!parsed.success) throw new ArkbrainRequestError();
+        return parsed.data;
       },
-    });
-    if (!result.ok)
-      throw new ArkbrainRequestError(
-        result.status,
-        result.status === undefined ? undefined : result.retryAfterMs,
-        result.status === undefined ? undefined : result.errorCode,
-        result.status === undefined ? undefined : result.changed,
-      );
-    const parsed = schema.safeParse(result.data);
-    if (!parsed.success) throw new ArkbrainRequestError();
-    return parsed.data;
-  };
+      {
+        attempts: 3,
+        signal,
+        retryable: (error) => error instanceof ArkbrainRetryableError,
+        delayMs: (_, error) => (error instanceof ArkbrainRetryableError ? error.retryAfterMs : 0),
+      },
+    );
 }
 
 export type ArkbrainClient = Awaited<ReturnType<typeof arkbrainClient>>;

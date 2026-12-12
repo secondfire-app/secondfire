@@ -45,6 +45,7 @@ import type { SettingsSpace } from "../shell/create-delete-dialogs";
 import type { SettingsSection } from "../shell/shell-overlay-url";
 import { ComputerSettingsPanel, GeneralSettingsPanels } from "./AccountSettingsOverlay";
 import { BillingSettingsPanel } from "./BillingSettingsPanel";
+import { KoalaMemoryPrivacySettings } from "./koala-memory-privacy"; // KOALA: memory
 import { LabsSettingsPanel } from "./LabsSettingsPanel";
 import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
 import { MessagingSettingsPanel } from "./MessagingSettingsPanel";
@@ -423,6 +424,12 @@ export function SettingsOverlay({
                       : SETTINGS_CONTENT_WIDTH
                   }
                 >
+                  {/* KOALA: memory */}
+                  {import.meta.env.KOALA_PILOT && section === "general" && (
+                    <div className="mb-8 empty:hidden">
+                      <KoalaMemoryPrivacySettings />
+                    </div>
+                  )}
                   {section === "general" ? (
                     <GeneralSettingsPanels
                       email={email}

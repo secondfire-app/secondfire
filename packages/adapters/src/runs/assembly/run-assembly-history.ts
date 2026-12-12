@@ -8,6 +8,7 @@ import {
 } from "@rakazo/db";
 // KOALA: data-levels
 import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels";
+import { memoryConsentRequired } from "../../memory/koala-memory-errors.js"; // KOALA: memory
 import { loadAgentMemory } from "../../memory/memory-context.js";
 import { latestEndedDate } from "../../memory/memory-expiry.js";
 import { reportRecallFailure } from "../../memory/memory-failures.js";
@@ -316,16 +317,21 @@ export async function loadTurnContext(
       recallPromise,
     ]);
   const semanticMemoryEnabled = Boolean(semanticMemory) && !savedContextHidden;
+  // KOALA: memory
+  const memoryConsentDenied =
+    ("consentRequired" in memoryResult && memoryResult.consentRequired === true) ||
+    (recalled?.ok === false && recalled.error === memoryConsentRequired);
   let recalledMemories: SemanticMemoryResult[] = [];
   let recallSucceeded = false;
   if (recalled) {
     if (recalled.ok) {
-      const stored = recalled.value.filter((memory) => !memory.external);
+      const stored = memoryConsentDenied ? [] : recalled.value.filter((memory) => !memory.external); // KOALA: memory
       recallSucceeded = stored.length > 0;
       // Provider extraction and recall return derived knowledge, even when the original
       // conversation was this bot's own. Storage cannot promote it to owner authority.
       recalledMemories = stored;
-    } else {
+    } else if (recalled.error !== memoryConsentRequired) {
+      // KOALA: memory
       reportRecallFailure(recalled);
     }
   }
@@ -349,8 +355,10 @@ export async function loadTurnContext(
     emptyResponseText,
     discovered,
     currentTurnImages,
-    memoryDocuments: memoryResult.documents,
-    memoryArchiveAvailable: memoryResult.hasArchive,
+    // KOALA: memory
+    memoryDocuments: memoryConsentDenied ? [] : memoryResult.documents,
+    memoryArchiveAvailable: !memoryConsentDenied && memoryResult.hasArchive,
+    memoryConsentRequired: memoryConsentDenied,
     memoryUnavailable:
       ("unavailable" in memoryResult && memoryResult.unavailable === true) ||
       (capabilities?.privateMemberScope === true && recalled?.ok === false), // KOALA: memory

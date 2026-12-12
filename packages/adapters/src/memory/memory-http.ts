@@ -55,7 +55,8 @@ export async function memoryHttpRequest(options: {
   } catch (error) {
     return { ok: false, read: false, error };
   }
-  if (!response.ok || !options.readJson) {
+  if (!response.ok || !options.readJson || response.status === 204) {
+    // KOALA: memory
     // KOALA: memory
     const error =
       !response.ok && options.readErrorCode

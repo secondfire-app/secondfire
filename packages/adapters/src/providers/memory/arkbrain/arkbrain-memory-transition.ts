@@ -6,6 +6,7 @@ import * as z from "zod";
 import type { ArkbrainClient } from "./arkbrain-client.js";
 import { ArkbrainRequestError, arkbrainClient } from "./arkbrain-client.js";
 import type { ImportSource } from "./arkbrain-import-plan.js";
+import { withArkbrainPersonData } from "./koala-arkbrain-person-data.js";
 import type { MemoryConnection, MemoryDependencies } from "./organization-memory.js";
 import { loadMemoryCredential, organizationMemorySyncTopic } from "./organization-memory.js";
 
@@ -110,9 +111,17 @@ export async function adminClient(
     signal,
   );
   // Exports carry whole histories.
-  return arkbrainClient(connection, key, signal, {
-    maxResponseBytes: 64 * 1024 * 1024,
-  });
+  const limits = { maxResponseBytes: 64 * 1024 * 1024 };
+  const client = await arkbrainClient(connection, key, signal, limits);
+  const request: ArkbrainClient = async (method, path, schema, body) => {
+    const person =
+      method === "GET" && /^\/v1\/admin\/people\/([^/]+)\/export(?:\?|$)/.exec(path)?.[1];
+    if (!person) return client(method, path, schema, body);
+    return withArkbrainPersonData(prisma, connection, person, signal, async (lockedSignal) =>
+      (await arkbrainClient(connection, key, lockedSignal, limits))(method, path, schema, body),
+    );
+  };
+  return request;
 }
 
 export function transitionContext(organizationId: string, signal: AbortSignal): AdapterContext {

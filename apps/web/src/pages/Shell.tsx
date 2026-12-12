@@ -744,6 +744,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
       />
 
       <ChatColumn
+        onOpenMemoryPrivacy={() => openSettings("general")} // KOALA: memory
         pinTarget={groupId ? { groupId } : active ? { botId: active.id } : undefined}
         onJumpToMessage={jumpToReplyMessage}
         drawerOpen={mobileSidebarOpen}

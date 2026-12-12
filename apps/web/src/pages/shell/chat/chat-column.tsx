@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { CallReturnBar } from "../../../components/call/CallCard";
 import { AttachmentPlaybackPausedContext } from "../../../lib/pages/attachment-playback-context";
 import type { ChatTarget } from "../../../lib/query/query";
+import { KoalaMemoryConsentRequest } from "../../settings/koala-memory-privacy"; // KOALA: memory
 import { FileDropZoneContext } from "../composer/use-composer-file-drop";
 import { ChatFindBar } from "./chat-find-bar";
 import { MessagePinsProvider } from "./message-pins";
@@ -18,6 +19,7 @@ export function ChatColumn({
   header,
   pinTarget,
   onJumpToMessage,
+  onOpenMemoryPrivacy, // KOALA: memory
   children,
   composer,
 }: {
@@ -31,6 +33,7 @@ export function ChatColumn({
   header: ReactNode;
   pinTarget?: ChatTarget;
   onJumpToMessage?: (messageId: string) => void;
+  onOpenMemoryPrivacy?: () => void; // KOALA: memory
   children: ReactNode;
   composer: ReactNode;
 }) {
@@ -80,6 +83,10 @@ export function ChatColumn({
           </AttachmentPlaybackPausedContext>
         </MessagePinsProvider>
       </div>
+      {/* KOALA: memory */}
+      {import.meta.env.KOALA_PILOT && pinTarget && onOpenMemoryPrivacy && (
+        <KoalaMemoryConsentRequest onOpen={onOpenMemoryPrivacy} />
+      )}
       <FileDropZoneContext value={dropZone}>{composer}</FileDropZoneContext>
     </main>
   );

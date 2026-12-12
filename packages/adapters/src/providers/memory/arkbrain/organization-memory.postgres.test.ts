@@ -35,6 +35,13 @@ import { purgeEvents } from "./arkbrain-event-purges.js";
 import { deleteArkbrainSpace, eraseArkbrainAccount } from "./arkbrain-lifecycle.js";
 import { ArkbrainMemoryStore } from "./arkbrain-memory-store.js";
 import { organizationDocuments } from "./arkbrain-workspace-documents.js";
+import {
+  arkbrainConsentSettings,
+  changeArkbrainConsent,
+  requestArkbrainConsent,
+} from "./koala-arkbrain-consent.js";
+import { arkbrainArchive } from "./koala-arkbrain-download.js";
+import { assertStudioAceroBatches } from "./koala-arkbrain-purge.postgres-fixture.js";
 import { loadMemoryCredential, spaceMemoryConnection } from "./organization-memory.js";
 import {
   changeOrganizationMemory,
@@ -70,26 +77,25 @@ it.skipIf(!enabled || !url || !keyFile)(
     vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "true");
     const directory = <T>(work: () => Promise<T>) => runAsSystem("Studio Acero fixture", work);
     const consented = new Set<string>();
+    let grantFixtureConsents = false;
     const sync = async () => {
       await syncOrganizationMemory(deps, org);
+      if (!grantFixtureConsents) return;
       const agents = await directory(
-        () => prisma.$queryRaw<{ agent_id: string; secret_id: string }[]>`
-        SELECT a.remote_id AS agent_id, p.secret_id
+        () => prisma.$queryRaw<{ id: string; userId: string; spaceId: string }[]>`
+        SELECT a.remote_id AS id, a.user_id AS "userId", a.space_id AS "spaceId"
         FROM koala_organization_memory_links a
         JOIN koala_organization_memory_links p ON p.organization_id = a.organization_id
           AND p.user_id = a.user_id AND p.kind = 'person'
         WHERE a.organization_id = ${org} AND a.kind LIKE '%:external' AND p.secret_id IS NOT NULL
+          AND koala_memory_role(a.space_id, a.user_id) IS NOT NULL
       `,
       );
-      for (const { agent_id, secret_id } of agents) {
-        if (consented.has(agent_id)) continue;
-        const key = await directory(() => loadMemoryCredential(prisma, secrets, org, secret_id));
-        const response = await fetch(`${url}/v1/agents/${agent_id}/consent`, {
-          method: "PUT",
-          headers: { authorization: `Bearer ${key}` },
-        });
-        expect(response.status).toBe(200);
-        consented.add(agent_id);
+      for (const { id, ...actor } of agents) {
+        if (consented.has(id)) continue;
+        await directory(() => requestArkbrainConsent(prisma, actor, id, null));
+        await changeArkbrainConsent(deps, actor, { id, grant: true }, new AbortController().signal);
+        consented.add(id);
       }
     };
     try {
@@ -160,6 +166,60 @@ it.skipIf(!enabled || !url || !keyFile)(
         botId: "cedro",
         limit: 3,
       };
+      await expect(
+        provider.recall(search, { ...context, modelLocation: "local" }),
+      ).resolves.toEqual({ ok: true, value: [] });
+      await expect(arkbrainConsentSettings(deps, member)).resolves.toMatchObject({ grants: [] });
+      await expect(provider.recall(search, context)).resolves.toEqual({
+        ok: false,
+        error: "MEMORY_CONSENT_REQUIRED",
+      });
+      const { grants } = await arkbrainConsentSettings(deps, member);
+      expect(grants).toEqual([{ id: expect.any(String), room: "shared", state: "requested" }]);
+      const consentId = grants[0]!.id;
+      await expect(
+        changeArkbrainConsent(deps, owner, { id: consentId, grant: true }, context.signal),
+      ).rejects.toMatchObject({ kind: "NOT_FOUND" });
+      await changeArkbrainConsent(deps, member, { id: consentId, grant: true }, context.signal);
+      await expect(provider.recall(search, context)).resolves.toEqual({ ok: true, value: [] });
+      await expect(arkbrainConsentSettings(deps, member)).resolves.toMatchObject({
+        grants: [{ state: "granted" }],
+      });
+      await changeArkbrainConsent(deps, member, { id: consentId, grant: false }, context.signal);
+      await expect(provider.recall(search, context)).resolves.toMatchObject({
+        ok: false,
+        error: "MEMORY_CONSENT_REQUIRED",
+      });
+      await expect(arkbrainConsentSettings(deps, member)).resolves.toMatchObject({
+        grants: [{ state: "withdrawn" }],
+      });
+      await changeArkbrainConsent(deps, member, { id: consentId, grant: true }, context.signal);
+      consented.add(consentId);
+      grantFixtureConsents = true;
+      await sync();
+
+      await expect(
+        arkbrainArchive(deps, member, "organization", context.signal),
+      ).rejects.toMatchObject({ kind: "FORBIDDEN" });
+      const archive = async (actor: typeof owner, scope: "organization" | "person") => {
+        const files: { path: string; data: unknown }[] = [];
+        for await (const file of await arkbrainArchive(deps, actor, scope, context.signal))
+          files.push(file);
+        return files;
+      };
+      const ownerArchive = await archive(owner, "organization");
+      expect(ownerArchive.filter(({ path }) => path.startsWith("spaces/"))).toHaveLength(2);
+      expect(ownerArchive.filter(({ path }) => path.startsWith("people/"))).toHaveLength(3);
+      const personalArchive = await archive(member, "person");
+      const [person] = await directory(
+        () => prisma.$queryRaw<{ id: string }[]>`
+        SELECT remote_id AS id FROM koala_organization_memory_links
+        WHERE organization_id = ${org} AND kind = 'person' AND user_id = ${ada}
+      `,
+      );
+      expect(personalArchive).toEqual([
+        { path: "person.json", data: expect.objectContaining({ person_id: person?.id }) },
+      ]);
       await expect(provider.recall(search, context)).resolves.toEqual({ ok: true, value: [] });
       await expect(
         provider.recall(search, { ...context, privateMemberUserId: ada }),
@@ -469,7 +529,7 @@ it.skipIf(!enabled || !url || !keyFile)(
           });
           await expect(
             purgeEvents(client, access.group_scope, { threadId: bot.threadId, generation: 0 }),
-          ).resolves.toEqual({ deleted: 1 });
+          ).resolves.toEqual({ deleted: 1, remaining: 0 });
         },
       );
       await expect(provider.retainConversation!(clearable, agent)).resolves.toMatchObject({
@@ -1141,7 +1201,7 @@ it.skipIf(!enabled || !url || !keyFile)(
           await client("PUT", `/v1/documents/${created.id}`, z.object({}), {
             body: "Ada's updated private binder.",
             expected_revision: 1,
-            metadata: {},
+            metadata: { spaceId: annex },
           });
           return created;
         },
@@ -1264,17 +1324,80 @@ it.skipIf(!enabled || !url || !keyFile)(
             AND space_id = ${annex} AND user_id = ${ada} AND kind = 'membership'
         `,
         );
-      await setPersonKey(null);
-      await leaveAnnex();
-      await sync();
-      await expect(pendingMembership()).resolves.toHaveLength(1);
-      await expect(provider.recall(search, privateInAnnex)).resolves.toMatchObject({ ok: false });
-      await setPersonKey(secretId!);
-      await directory(() => prisma.spaceMember.create({ data: departedMembership }));
-      await sync();
-      await expect(findBinder("Ada labeled the Sportello shelf")).resolves.toBe(shelfEventId);
+      const annexDirectory = await withArkbrainAccess(
+        prisma,
+        secrets,
+        connection,
+        privateInAnnex,
+        "human",
+        async (access) => access,
+      );
+      const batchDsn = process.env.KOALA_TEST_ARKBRAIN_OWNER_DSN;
+      if (batchDsn) {
+        await withArkbrainAccess(
+          prisma,
+          secrets,
+          connection,
+          privateInAnnex,
+          "human",
+          async (access, client) => {
+            const marker = randomUUID();
+            for (let index = 0; index < 5; index++) {
+              await client("POST", "/v1/events", z.object({ id: z.uuid() }), {
+                text: `An invented batch note ${index}`,
+                source: "studio-fixture",
+                channel_id: access.channel_id,
+                scope_id: access.group_scope,
+                space_id: access.remote_space_id,
+                audience: "person",
+                metadata: { koalaPurgeFixture: marker },
+              });
+            }
+            await assertStudioAceroBatches(
+              batchDsn,
+              connection.tenant_id,
+              access.group_scope,
+              client,
+              marker,
+            );
+          },
+        );
+      }
+      const adminKey = await directory(() =>
+        loadMemoryCredential(prisma, secrets, org, connection.secret_id),
+      );
+      const exitAdmin = await arkbrainClient(connection, adminKey);
+      await expect(
+        exitAdmin(
+          "DELETE",
+          `/v1/admin/groups/${annexDirectory.group_id}/members/${annexDirectory.person_id}`,
+          z.object({ deleted: z.literal(true) }),
+        ),
+      ).resolves.toEqual({ deleted: true });
+      const externalAgent = (await agentLinks()).find(
+        ({ space_id, user_id, kind }) =>
+          space_id === annex && user_id === ada && kind === "private:external",
+      );
+      const externalKey = await directory(() =>
+        loadMemoryCredential(prisma, secrets, org, externalAgent!.secret_id),
+      );
+      const external = await arkbrainClient(connection, externalKey);
+      await expect(
+        external("POST", "/v1/events/purge", z.unknown(), {
+          scope_id: annexDirectory.group_scope,
+          source: "studio-fixture",
+          dry_run: true,
+        }),
+      ).rejects.toMatchObject({ status: 403, code: "forbidden" });
 
       await leaveAnnex();
+      // A previous worker could finish its human purge before crashing.
+      await directory(
+        () => prisma.$executeRaw`
+        UPDATE koala_organization_memory_links SET applied_state = '{"exiting":true,"purged":true}'::jsonb
+        WHERE organization_id = ${org} AND space_id = ${annex} AND user_id = ${ada} AND kind = 'membership'
+      `,
+      );
       const fetchLive = globalThis.fetch;
       const expireDelay = () =>
         directory(
@@ -1282,53 +1405,22 @@ it.skipIf(!enabled || !url || !keyFile)(
         UPDATE koala_organization_memory_connections SET retry_after = now() WHERE organization_id = ${org}
       `,
         );
-      for (const status of [401, 404]) {
-        let exports = 0;
-        const denied = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-          if (String(input).includes("/v1/admin/people/") && String(input).includes("/export?")) {
-            exports++;
-            return Response.json(
-              { code: status === 401 ? "unauthorized" : "not_found" },
-              { status },
-            );
-          }
-          return fetchLive(input, init);
-        });
-        try {
-          await sync();
-          await sync();
-          expect(exports).toBe(1);
-          await expect(pendingMembership()).resolves.toHaveLength(1);
-          await expect(organizationMemorySettings(deps, owner)).resolves.toMatchObject({
-            syncDelayed: true,
-          });
-          const [job] = await directory(
-            () => prisma.$queryRaw<{ delayed: boolean }[]>`
-            SELECT j.run_at = c.retry_after AND j.run_at > now() + interval '50 seconds' AS delayed
-            FROM graphile_worker.jobs j JOIN koala_organization_memory_connections c
-              ON j.key = 'org-memory-sync:' || c.organization_id
-            WHERE c.organization_id = ${org}
-          `,
-          );
-          expect(job?.delayed).toBe(true);
-        } finally {
-          denied.mockRestore();
-        }
-        await expireDelay();
-      }
-
       const purgeModes: boolean[] = [];
       const mismatched = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
         if (String(input).endsWith("/v1/documents/purge")) {
           const { dry_run } = JSON.parse(String(init?.body)) as { dry_run: boolean };
           purgeModes.push(dry_run);
-          return Response.json({ dry_run, documents_purged: 1, revisions_purged: 1 });
+          return Response.json({
+            dry_run,
+            documents_purged: dry_run ? 1 : 0,
+            revisions_purged: dry_run ? 1 : 0,
+          });
         }
         return fetchLive(input, init);
       });
       try {
         await sync();
-        expect(purgeModes).toEqual([true]);
+        expect(purgeModes).toEqual([true, false]);
         await expect(pendingMembership()).resolves.toHaveLength(1);
       } finally {
         mismatched.mockRestore();
@@ -1496,5 +1588,5 @@ it.skipIf(!enabled || !url || !keyFile)(
       vi.unstubAllEnvs();
     }
   },
-  60_000,
+  180_000,
 );

@@ -14,6 +14,8 @@ import { Notice } from "../../components/Notice";
 import { PageLoading } from "../../components/PageLoading";
 import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
 
+import { KoalaMemoryArchiveRow } from "./koala-memory-privacy";
+
 const MemoryHost = lazy(() => import("@rakazo/koala-pilot-guide/memory"));
 
 type ReviewItem = {
@@ -162,6 +164,7 @@ export function KoalaOrganizationMemorySettings({ spaceId }: { spaceId: string }
   const busy = mutation.isPending;
   return (
     <SettingsGroup>
+      {status === "active" && <KoalaMemoryArchiveRow spaceId={spaceId} scope="organization" />}
       <SettingsRow
         label={<Trans>Arkbrain</Trans>}
         description={syncDelayed ? <Trans>Arkbrain synchronization is delayed.</Trans> : undefined}
