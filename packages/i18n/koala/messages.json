@@ -63,10 +63,6 @@
       "message": "Attachments: {count}",
       "translation": "Attachments: {count}"
     },
-    "5CS1xd": {
-      "message": "Attach the files again",
-      "translation": "Attach the files again"
-    },
     "NpEm3p": {
       "message": "Send now",
       "translation": "Send now"
@@ -74,6 +70,95 @@
     "fVSKWl": {
       "message": "The bot just asked you something. Answer it, then send the queued message.",
       "translation": "The bot just asked you something. Answer it, then send the queued message."
+    },
+    "oEVtpW": {
+      "message": "Waiting for your answer",
+      "translation": "Waiting for your answer"
+    },
+    "BvOKLQ": {
+      "message": "Paused because you stopped the bot",
+      "translation": "Paused because you stopped the bot"
+    },
+    "w5gFqz": {
+      "message": "Paused because the last turn failed",
+      "translation": "Paused because the last turn failed"
+    },
+    "v39wLo": {
+      "message": "Resume",
+      "translation": "Resume"
+    },
+    "hRwQFJ": {
+      "message": "Send all",
+      "translation": "Send all"
+    },
+    "W7TtQ5": {
+      "message": "Clear queue",
+      "translation": "Clear queue"
+    },
+    "KGi3u9": {
+      "message": "Drag to reorder",
+      "translation": "Drag to reorder"
+    },
+    "5soCUZ": {
+      "message": "Edit queued message",
+      "translation": "Edit queued message"
+    },
+    "bSWTyY": {
+      "message": "The model can't see pictures",
+      "translation": "The model can't see pictures"
+    },
+    "cUsz9L": {
+      "message": "Editing on another device",
+      "translation": "Editing on another device"
+    },
+    "bea0Rv": {
+      "message": "Could not change the queue",
+      "translation": "Could not change the queue"
+    },
+    "F3Iy4U": {
+      "message": "Send all works only while the bot is idle.",
+      "translation": "Send all works only while the bot is idle."
+    },
+    "Audq9p": {
+      "message": "This message was already sent, deleted or opened for editing elsewhere.",
+      "translation": "This message was already sent, deleted or opened for editing elsewhere."
+    },
+    "T78Mv7": {
+      "message": "The queue could not take this request. Reload the page and try again.",
+      "translation": "The queue could not take this request. Reload the page and try again."
+    },
+    "kstG25": {
+      "message": "This chat is gone, or you can no longer see it.",
+      "translation": "This chat is gone, or you can no longer see it."
+    },
+    "t0WEkI": {
+      "message": "This chat changed. Open it again to send.",
+      "translation": "This chat changed. Open it again to send."
+    },
+    "3J4kts": {
+      "message": "While the bot is working",
+      "translation": "While the bot is working"
+    },
+    "ZEgUxq": {
+      "message": "Cmd or Ctrl+Enter does the other one.",
+      "translation": "Cmd or Ctrl+Enter does the other one."
+    },
+    "b24kPi": {
+      "message": "Queue",
+      "translation": "Queue"
+    },
+    "GKXpAh": {
+      "message": "Could not save the setting",
+      "translation": "Could not save the setting"
+    },
+    "8wu9lr": {
+      "message": "Queued",
+      "translation": "Queued"
+    },
+    "bKg50a": {
+      "message": "Clear",
+      "context": "chat queue",
+      "translation": "Clear"
     }
   },
   "es": {
@@ -1377,10 +1462,6 @@
       "message": "Attachments: {count}",
       "translation": "Allegati: {count}"
     },
-    "5CS1xd": {
-      "message": "Attach the files again",
-      "translation": "Riallega i file"
-    },
     "NpEm3p": {
       "message": "Send now",
       "translation": "Invia subito"
@@ -1388,6 +1469,95 @@
     "fVSKWl": {
       "message": "The bot just asked you something. Answer it, then send the queued message.",
       "translation": "Il bot ti ha appena chiesto qualcosa. Rispondi, poi invia il messaggio in coda."
+    },
+    "oEVtpW": {
+      "message": "Waiting for your answer",
+      "translation": "In attesa della tua risposta"
+    },
+    "BvOKLQ": {
+      "message": "Paused because you stopped the bot",
+      "translation": "In pausa: hai fermato il bot"
+    },
+    "w5gFqz": {
+      "message": "Paused because the last turn failed",
+      "translation": "In pausa: l'ultimo turno non è riuscito"
+    },
+    "v39wLo": {
+      "message": "Resume",
+      "translation": "Riprendi"
+    },
+    "hRwQFJ": {
+      "message": "Send all",
+      "translation": "Invia tutti"
+    },
+    "W7TtQ5": {
+      "message": "Clear queue",
+      "translation": "Svuota la coda"
+    },
+    "KGi3u9": {
+      "message": "Drag to reorder",
+      "translation": "Trascina per riordinare"
+    },
+    "5soCUZ": {
+      "message": "Edit queued message",
+      "translation": "Modifica il messaggio in coda"
+    },
+    "bSWTyY": {
+      "message": "The model can't see pictures",
+      "translation": "Il modello non vede le immagini"
+    },
+    "cUsz9L": {
+      "message": "Editing on another device",
+      "translation": "In modifica su un altro dispositivo"
+    },
+    "bea0Rv": {
+      "message": "Could not change the queue",
+      "translation": "Non è stato possibile modificare la coda"
+    },
+    "F3Iy4U": {
+      "message": "Send all works only while the bot is idle.",
+      "translation": "Invia tutti funziona solo quando il bot è libero."
+    },
+    "Audq9p": {
+      "message": "This message was already sent, deleted or opened for editing elsewhere.",
+      "translation": "Questo messaggio è già stato inviato, eliminato o aperto per la modifica altrove."
+    },
+    "T78Mv7": {
+      "message": "The queue could not take this request. Reload the page and try again.",
+      "translation": "La coda non ha accettato questa richiesta. Ricarica la pagina e riprova."
+    },
+    "kstG25": {
+      "message": "This chat is gone, or you can no longer see it.",
+      "translation": "Questa chat non c'è più, o non puoi più vederla."
+    },
+    "t0WEkI": {
+      "message": "This chat changed. Open it again to send.",
+      "translation": "Questa chat è cambiata. Riaprila per inviare."
+    },
+    "3J4kts": {
+      "message": "While the bot is working",
+      "translation": "Mentre il bot lavora"
+    },
+    "ZEgUxq": {
+      "message": "Cmd or Ctrl+Enter does the other one.",
+      "translation": "Cmd o Ctrl+Invio fa l'altra scelta."
+    },
+    "b24kPi": {
+      "message": "Queue",
+      "translation": "Metti in coda"
+    },
+    "GKXpAh": {
+      "message": "Could not save the setting",
+      "translation": "Non è stato possibile salvare l'impostazione"
+    },
+    "8wu9lr": {
+      "message": "Queued",
+      "translation": "In coda"
+    },
+    "bKg50a": {
+      "message": "Clear",
+      "context": "chat queue",
+      "translation": "Svuota"
     }
   },
   "ja": {

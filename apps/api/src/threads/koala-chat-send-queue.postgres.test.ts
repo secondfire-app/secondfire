@@ -197,5 +197,39 @@ describe.skipIf(!enabled)(
 
       expect(answered.runIds).toEqual([run.id]);
     });
+
+    it("refuses queued words while the bot waits for the person to take over its computer", async () => {
+      const task = await system.task.create({
+        data: {
+          spaceId: actor.spaceId,
+          userId: actor.userId,
+          botId: bot.botId,
+          threadId: bot.threadId,
+          prompt: "Sign in",
+          status: "waiting_takeover",
+        },
+      });
+      const run = await system.run.create({
+        data: {
+          spaceId: actor.spaceId,
+          userId: actor.userId,
+          botId: bot.botId,
+          threadId: bot.threadId,
+          taskId: task.id,
+          status: "waiting_takeover",
+          trigger: "user",
+        },
+      });
+
+      await expect(send(bot, { queued: { questionsOnScreen: [] } })).rejects.toMatchObject({
+        code: QUESTION_WAITING_ERROR_CODE,
+      });
+
+      expect(await system.message.count({ where: { threadId: bot.threadId } })).toBe(0);
+      expect(await system.steeringMessage.count({ where: { runId: run.id } })).toBe(0);
+      expect(await system.run.findUniqueOrThrow({ where: { id: run.id } })).toMatchObject({
+        status: "waiting_takeover",
+      });
+    });
   },
 );

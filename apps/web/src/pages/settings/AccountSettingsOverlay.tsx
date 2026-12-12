@@ -71,6 +71,7 @@ import { authErrorText } from "../../lib/query/user-error";
 import { CustomAvatarsOption } from "../shell/bots/custom-avatars-option";
 import { AppearancePicker } from "./AppearancePicker";
 import { AppIconPicker } from "./AppIconPicker";
+import { KoalaChatSendSetting } from "./koala-chat-send-setting"; // KOALA: chat-send-queue
 
 export type SettingsGeneralProps = {
   email?: string | null;
@@ -309,6 +310,8 @@ export function GeneralSettingsPanels({
 
       <SettingsGroup title={<Trans>Preferences</Trans>}>
         <SettingsRow label={<Trans>Appearance</Trans>} control={<AppearancePicker />} />
+        {/* KOALA: chat-send-queue */}
+        <KoalaChatSendSetting />
         {onBotAvatarSetChange ? (
           <SettingsRow
             label={

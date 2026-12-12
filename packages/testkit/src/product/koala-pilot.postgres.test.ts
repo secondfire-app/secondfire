@@ -994,6 +994,7 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       expect(await json("appearance", "GET", member.cookie, 200)).toEqual({
         theme: "system",
         agents: {},
+        chatSend: "queue",
       });
       await Promise.all([
         json("appearance", "PUT", member.cookie, 200, { theme: "dark" }),
@@ -1002,10 +1003,12 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       expect(await json("appearance", "GET", member.cookie, 200)).toEqual({
         theme: "dark",
         agents: { [botId]: face },
+        chatSend: "queue",
       });
       expect(await json("appearance", "GET", owner.cookie, 200)).toEqual({
         theme: "system",
         agents: {},
+        chatSend: "queue",
       });
       const phoneLogin = await app.app.request("/api/auth/sign-in/email", {
         method: "POST",
@@ -1043,6 +1046,42 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       `,
         ),
       ).rejects.toThrow(/row-level security/);
+      await json("appearance", "PUT", member.cookie, 200, { chatSend: "steer" });
+      expect(await json("appearance", "GET", member.cookie, 200)).toMatchObject({
+        chatSend: "steer",
+      });
+      expect(await json(`chat-queue?botId=${botId}`, "GET", member.cookie, 200)).toMatchObject({
+        cards: [],
+        paused: null,
+        asking: false,
+      });
+      await json("chat-queue/action", "POST", "", 401, { botId, action: "clear" });
+      await json("chat-queue/action", "POST", member.cookie, 400, { botId, action: "shout" });
+      await json(`chat-queue?botId=${guestBot}`, "GET", member.cookie, 404);
+      const strayQueue = await app.app.request("/api/koala-pilot/chat-queue/action", {
+        method: "POST",
+        headers: { ...headers(member.cookie), origin: "https://elsewhere.example" },
+        body: JSON.stringify({ botId, action: "clear" }),
+      });
+      expect(strayQueue.status).toBe(403);
+      // Queued words are never cached, and the queue answers the pages the rest of the API trusts.
+      const queueRead = await koala(`chat-queue?botId=${botId}`, "GET", member.cookie);
+      expect(queueRead.headers.get("cache-control")).toBe("no-store");
+      const twinQueue = await app.app.request(`/api/koala-pilot/chat-queue?botId=${botId}`, {
+        headers: { ...headers(member.cookie), origin: "http://localhost:5173" },
+      });
+      expect(twinQueue.status).toBe(200);
+      const { origin: _origin, ...noOrigin } = headers(member.cookie);
+      const embeddedQueue = await app.app.request(`/api/koala-pilot/chat-queue?botId=${botId}`, {
+        headers: { ...noOrigin, "sec-fetch-site": "cross-site" },
+      });
+      expect(embeddedQueue.status).toBe(403);
+      expect(
+        await json("chat-queue/action", "POST", member.cookie, 400, { botId, action: "shout" }),
+      ).toMatchObject({ code: "CHAT_QUEUE_INVALID" });
+      expect(await json(`chat-queue?botId=${guestBot}`, "GET", member.cookie, 404)).toMatchObject({
+        code: "CHAT_QUEUE_NO_CHAT",
+      });
       const acero = await json("projects", "POST", member.cookie, 201, {
         name: "Acero",
         client: "Studio Acero",

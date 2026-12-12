@@ -3,7 +3,7 @@ import { ClientError } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import { PENDING_ASK_SCAN, pendingAskIn } from "@rakazo/db";
 
-class QuestionWaitingError extends ClientError {
+export class QuestionWaitingError extends ClientError {
   constructor() {
     super(
       "CONFLICT",
@@ -17,7 +17,8 @@ class QuestionWaitingError extends ClientError {
  * A queued message answers only a question that was on its sender's screen when it left. Any other
  * question waiting on the sender among `runs`, the ones this send would reach, refuses it, even one
  * that reached the server before the screen: nothing is saved, the question stays on its card and
- * the row says "Not sent". A send that is not from the queue goes as before.
+ * the row says "Not sent". A computer waiting for the sender to take over refuses it too, since a
+ * message would hand the computer back. A send that is not from the queue goes as before.
  */
 export async function assertQueuedSendSawQuestions(
   tx: Prisma.TransactionClient,
@@ -29,7 +30,9 @@ export async function assertQueuedSendSawQuestions(
   if (!input.queued) return;
   const seen = new Set(input.queued.questionsOnScreen);
   for (const run of runs) {
-    if (run.status !== "waiting_input" || run.userId !== actor.userId) continue;
+    if (run.userId !== actor.userId) continue;
+    if (run.status === "waiting_takeover") throw new QuestionWaitingError();
+    if (run.status !== "waiting_input") continue;
     if (!seen.size || !seen.has((await questionCard(tx, threadId, run.id)) ?? ""))
       throw new QuestionWaitingError();
   }
