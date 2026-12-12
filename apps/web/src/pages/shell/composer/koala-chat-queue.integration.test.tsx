@@ -595,15 +595,18 @@ it("lets go of an edit when the person opens another chat", async () => {
   });
 });
 
-it("clears a pause when a new message goes straight to the bot", async () => {
+it("leaves a pause to the server when a new message goes straight to the bot", async () => {
   chatSend = "steer";
   server.view = queueView([card("c1", "first")], { busy: false, paused: "stopped" });
   await show(null);
+  // The server clears the pause where the message landed.
+  server.view = queueView([card("c1", "first")], { busy: false });
 
   await send("start again");
 
   expect(rpc.threads.send).toHaveBeenCalledTimes(1);
-  expect(posted("/action")).toEqual([{ botId: bot.id, expectedThreadId: "t1", action: "resume" }]);
+  expect(posted("/action")).toEqual([]);
+  expect(container.textContent).not.toContain("Paused because you stopped the bot");
 });
 
 it("words a held card's refusal and a refused request in the person's language", async () => {
@@ -671,19 +674,28 @@ it("lets go of an edit whose lease comes back after the person opened another ch
   });
 });
 
-it("clears the pause of the chat a direct send came from, not the chat opened meanwhile", async () => {
-  chatSend = "steer";
-  server.view = queueView([card("c1", "first")], { busy: false, paused: "stopped" });
-  await show(null);
-  const sent = deferred<unknown>();
-  rpc.threads.send.mockImplementationOnce(() => sent.promise);
+it("lets go of an edit whose lease comes back after the bot moved to another thread", async () => {
+  await serve(queueView([card("c1", "first")]));
+  const answer = deferred();
+  server.slow = answer.promise;
+  server.next = { status: 200, body: { queue: server.view, lease: "L1" } };
+  await click(button("Edit", rows()[0]));
 
-  await send("start again");
-  await openGroup();
-  act(() => sent.resolve({ seq: 2 }));
+  // The same bot's chat moved from the shared thread to a private one meanwhile.
+  await serve(queueView([card("c9", "private")], { threadId: "t2" }));
+  server.slow = undefined;
+  act(() => answer.resolve());
   await settle();
 
-  expect(posted("/action")).toEqual([{ botId: bot.id, expectedThreadId: "t1", action: "resume" }]);
+  expect(posted("/action")).toContainEqual({
+    botId: bot.id,
+    expectedThreadId: "t1",
+    action: "edit-cancel",
+    id: "c1",
+    lease: "L1",
+  });
+  expect(rows().map((row) => row.textContent)).toEqual([expect.stringContaining("private")]);
+  expect(rows()[0]?.querySelector("textarea")).toBeNull();
 });
 
 it("drops the queues the first version kept in the tab", async () => {

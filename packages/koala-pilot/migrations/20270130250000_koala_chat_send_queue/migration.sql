@@ -16,6 +16,8 @@ CREATE TABLE koala_chat_send_queue (
   artifact_ids text[] NOT NULL DEFAULT '{}',
   state text NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting', 'sending', 'held')),
   sending_since timestamptz,
+  -- The token of the send that claimed the card: only that send may remove or settle it.
+  claim uuid,
   hold_reason text CHECK (hold_reason IN ('picture', 'refused')),
   hold_message text CHECK (char_length(hold_message) <= 500),
   -- The refusal's stable code, so each client words it in the person's language.
@@ -26,6 +28,7 @@ CREATE TABLE koala_chat_send_queue (
   CHECK (num_nonnulls(bot_id, group_id) = 1),
   CHECK ((state = 'held') = (hold_reason IS NOT NULL)),
   CHECK ((state = 'sending') = (sending_since IS NOT NULL)),
+  CHECK ((state = 'sending') = (claim IS NOT NULL)),
   CHECK ((edit_lease IS NULL) = (edit_lease_until IS NULL)),
   UNIQUE (thread_id, user_id, client_nonce)
 );

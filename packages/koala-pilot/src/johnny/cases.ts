@@ -219,6 +219,9 @@ export async function keepNativeJohnnyMessage(
   chat: JohnnyChat,
   input: JohnnySend,
   kind: "mention" | "follow",
+  // Runs under the thread's lock, in the transaction that stores the message (the chat send
+  // queue removes the cards this message carries there).
+  whileLocked?: (tx: Prisma.TransactionClient) => Promise<void>,
 ) {
   const posted = await prisma.$transaction(async (tx) => {
     if (!(await spaceTakesWork(tx, actor.spaceId)) || !(await chatReadable(tx, chat)))
@@ -230,6 +233,7 @@ export async function keepNativeJohnnyMessage(
         })
       : undefined;
     if (earlier) return { message: earlier, eventSeq: undefined };
+    await whileLocked?.(tx);
     const author = found((await loadMessageAuthor(tx, actor.userId)) ?? undefined);
     const parent =
       input.replyToMessageId &&

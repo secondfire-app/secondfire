@@ -4,6 +4,7 @@ import type {
   ChatQueueCard,
   ChatQueueSubmitInput,
   ChatQueueSubmitOutput,
+  ChatQueueView,
   ThreadSnapshot,
 } from "@rakazo/contracts";
 import type { ComposerMention } from "@rakazo/core";
@@ -110,15 +111,22 @@ export function useKoalaChatQueue({
   latest.current = { composer, chat, chatSend, pageOpen, view, working, queryKey };
   useEffect(forgetTabQueues, []);
 
-  /** A change to the queue of one chat, the one on screen when the person acted. */
-  const changeIn = useCallback(
-    async (at: QueueOnScreen, action: ChatQueueAction) => {
+  /** A change to the queue of the chat on screen when the person acted. */
+  const change = useCallback(
+    async (action: ChatQueueAction) => {
+      const at = onScreen(latest.current);
+      if (!at) return undefined;
       try {
         const result = await chatQueueApi.change(at.chat, {
           ...action,
           ...(at.threadId ? { expectedThreadId: at.threadId } : {}),
         });
-        queryClient.setQueryData(at.queryKey, result.queue);
+        // The bot moved to another chat meanwhile: an answer about the chat it left never
+        // replaces the one on screen, which is read again instead.
+        const now = queryClient.getQueryData<ChatQueueView>(at.queryKey)?.threadId ?? at.threadId;
+        if (!now || result.queue.threadId === now)
+          queryClient.setQueryData(at.queryKey, result.queue);
+        else void queryClient.invalidateQueries({ queryKey: at.queryKey });
         return result;
       } catch (error) {
         toast.error(errorText(error, t`Could not change the queue`));
@@ -127,13 +135,6 @@ export function useKoalaChatQueue({
       }
     },
     [queryClient, t],
-  );
-  const change = useCallback(
-    async (action: ChatQueueAction) => {
-      const at = onScreen(latest.current);
-      return at ? changeIn(at, action) : undefined;
-    },
-    [changeIn],
   );
 
   // The server sends the next card when a turn ends; the chat on screen asks too, so a queue
@@ -187,9 +188,9 @@ export function useKoalaChatQueue({
         const sent = await (imageHandling
           ? composer.sendMessage(text, mentions, clientNonce, imageHandling)
           : composer.sendMessage(text, mentions, clientNonce));
-        // A new message clears a pause, as one sent through the queue's route does: in the chat it
-        // went to, even when the person opened another one meanwhile.
-        if (sent && at && view?.paused && !view.asking) void changeIn(at, { action: "resume" });
+        // The server clears the pause where the message landed; the paused queue reads it again.
+        if (sent && at && view?.paused)
+          void queryClient.invalidateQueries({ queryKey: at.queryKey });
         return sent;
       }
       return composer.sendMessage(text, mentions, clientNonce, undefined, {
@@ -209,7 +210,7 @@ export function useKoalaChatQueue({
         },
       });
     },
-    [draftKey, queryClient, changeIn],
+    [draftKey, queryClient],
   );
 
   return { view, chatId, change, send };
@@ -264,17 +265,19 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
   const openEdit = useRef(editing);
   openEdit.current = editing;
   const starting = useRef(false);
-  const shownChat = useRef<string | null>(null);
-  // Another chat, or leaving the chats, ends an edit here, so its lease stops holding the queue.
+  // The queue on screen is one chat's thread: the same bot moving to another thread is another queue.
+  const shownQueue = chatId && view ? `${chatId}|${view.threadId}` : null;
+  const shown = useRef<string | null>(null);
+  // Another queue, or leaving the chats, ends an edit here, so its lease stops holding the queue.
   useEffect(() => {
-    shownChat.current = chatId;
+    shown.current = shownQueue;
     return () => {
-      shownChat.current = null;
+      shown.current = null;
       const edit = openEdit.current;
       setEditing(null);
       if (edit && chatId) letGo(chatId, edit);
     };
-  }, [chatId]);
+  }, [chatId, shownQueue]);
   // Clear queue, or another tab, can take the card under edit away with its lease.
   const editedGone = Boolean(view && editing && !cards.some((card) => card.id === editing.id));
   useEffect(() => {
@@ -303,8 +306,9 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
     });
     if (!result?.lease) return;
     const edit = { id: card.id, lease: result.lease, threadId };
-    // The person left that chat before the lease came back: the queue there must not stop.
-    if (!startedIn || shownChat.current !== startedIn) {
+    // The person left that queue before the lease came back (another chat, or the bot's chat
+    // moved): the queue there must not stop.
+    if (!startedIn || shown.current !== `${startedIn}|${threadId}`) {
       if (startedIn) letGo(startedIn, edit);
       return;
     }

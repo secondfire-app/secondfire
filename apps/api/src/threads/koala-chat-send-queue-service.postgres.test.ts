@@ -10,6 +10,7 @@ import {
   THREAD_MESSAGE_TEXT_MAX_LENGTH,
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
+import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import {
   asSystem,
@@ -21,6 +22,7 @@ import {
   runAsTenant,
 } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { RouterDeps } from "../router.js";
 import type { ChatQueueDeps, ChatQueueSendInput } from "./koala-chat-send-queue-service.js";
 import {
   changeChatQueue,
@@ -28,6 +30,7 @@ import {
   readChatQueue,
   submitToChatQueue,
 } from "./koala-chat-send-queue-service.js";
+import { sendAsUser } from "./thread-send.js";
 import type { ThreadTarget } from "./thread-target.js";
 import { sendThreadMessage } from "./thread-target.js";
 
@@ -89,6 +92,7 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     };
   });
   afterEach(async () => {
+    vi.unstubAllEnvs();
     if (!actor) return;
     await system.messagingIdentity.deleteMany({ where: { userId: actor.userId } });
     await system.organization.deleteMany({ where: { id: actor.spaceId } });
@@ -105,10 +109,10 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     asPerson(() => changeChatQueue(deps, actor, chat, action));
   const view = () => asPerson(() => readChatQueue(deps, actor, chat));
   const drain = () => asPerson(() => drainChatQueue(deps, actor, chat));
-  const stored = async () =>
+  const stored = async (threadId = chat.threadId) =>
     (
       await system.message.findMany({
-        where: { threadId: chat.threadId, role: "user" },
+        where: { threadId, role: "user" },
         orderBy: { seq: "asc" },
         select: { blocks: true },
       })
@@ -122,13 +126,13 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
   }
 
   /** A turn of this bot, in the given state, as if the person had just written. */
-  async function turn(status: string) {
+  async function turn(status: string, threadId = chat.threadId) {
     const task = await system.task.create({
       data: {
         spaceId: actor.spaceId,
         userId: actor.userId,
         botId: chat.botId,
-        threadId: chat.threadId,
+        threadId,
         prompt: "Working",
         status,
       },
@@ -138,7 +142,7 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
         spaceId: actor.spaceId,
         userId: actor.userId,
         botId: chat.botId,
-        threadId: chat.threadId,
+        threadId,
         taskId: task.id,
         status,
         trigger: "user",
@@ -146,9 +150,12 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     });
   }
   /** Every working turn in the chat ends the given way, as the worker finishes it. */
-  async function endTurns(status: "completed" | "failed" | "cancelled" = "completed") {
+  async function endTurns(
+    status: "completed" | "failed" | "cancelled" = "completed",
+    threadId = chat.threadId,
+  ) {
     await system.run.updateMany({
-      where: { threadId: chat.threadId, status: { in: ["queued", "leased", "running"] } },
+      where: { threadId, status: { in: ["queued", "leased", "running"] } },
       data: { status, completedAt: new Date() },
     });
   }
@@ -723,6 +730,236 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
       reason: "refused",
       message: "Some English words.",
       code: "SOME_REFUSAL",
+    });
+  });
+
+  /**
+   * A group chat Johnny follows: a plain text send there takes Johnny's own path in
+   * `sendAsUser`, as the queue's route does, and stores the message without starting a turn.
+   */
+  async function groupFollowedByJohnny() {
+    vi.stubEnv("KOALA_PILOT", "1");
+    vi.stubEnv("KOALA_JOHNNY_ENABLED", "true");
+    const peer = await system.bot.create({
+      data: { spaceId: actor.spaceId, userId: actor.userId, name: "Beta", color: "primary" },
+    });
+    const group = await system.chatGroup.create({
+      data: {
+        spaceId: actor.spaceId,
+        userId: actor.userId,
+        name: "Group",
+        members: { create: [{ botId: chat.botId }, { botId: peer.id }] },
+        thread: { create: { spaceId: actor.spaceId, userId: actor.userId } },
+      },
+      include: { thread: true },
+    });
+    const target = { threadId: group.thread!.id, groupId: group.id };
+    await asPerson(
+      () => prisma.$executeRaw`
+        INSERT INTO koala_johnny_followed (space_id, thread_id)
+        VALUES (${actor.spaceId}, ${target.threadId})`,
+    );
+    const routed = {
+      prisma,
+      events: { notify: vi.fn(), publishSpaceChange: vi.fn() },
+    } as unknown as RouterDeps;
+    deps.send = (who, input) => {
+      sends.push(input);
+      return runAsTenant(who, () => sendAsUser(routed, who, input));
+    };
+    const cases = async () =>
+      (
+        await system.$queryRaw<{ count: bigint }[]>`
+          SELECT count(*) FROM koala_johnny_cases WHERE thread_id = ${target.threadId}`
+      )[0]!.count;
+    return {
+      target,
+      cases,
+      submit: (text: string) =>
+        asPerson(() =>
+          submitToChatQueue(deps, actor, target, {
+            groupId: group.id,
+            text,
+            clientNonce: randomUUID(),
+          }),
+        ),
+      change: (action: Parameters<typeof changeChatQueue>[3]) =>
+        asPerson(() => changeChatQueue(deps, actor, target, action)),
+      view: () => asPerson(() => readChatQueue(deps, actor, target)),
+      drain: () => asPerson(() => drainChatQueue(deps, actor, target)),
+    };
+  }
+
+  it("writes nothing into a chat Johnny follows when it was cleared after the card was claimed", async () => {
+    const group = await groupFollowedByJohnny();
+    await turn("running", group.target.threadId);
+    await group.submit("Before the clear");
+    const real = deps.send;
+    deps.send = async (who, input) => {
+      await clearThread(prisma, { spaceId: actor.spaceId, botId: chat.botId, ...group.target });
+      return real(who, input);
+    };
+    await endTurns("completed", group.target.threadId);
+
+    await group.drain();
+
+    expect(await stored(group.target.threadId)).toEqual([]);
+    expect((await group.view()).cards).toEqual([]);
+    expect(await group.cases()).toBe(0n);
+  });
+
+  it("never sends the cards again after Send all went through Johnny and the server stopped", async () => {
+    const group = await groupFollowedByJohnny();
+    await turn("running", group.target.threadId);
+    await group.submit("First part");
+    const second = await group.submit("Second part");
+    if (!second.queued) throw new Error("expected a queued card");
+    const ids = second.queue.cards.map((card) => card.id);
+    await endTurns("cancelled", group.target.threadId);
+    const real = deps.send;
+    deps.send = async (who, input) => {
+      await real(who, input);
+      throw new Error("The server stopped before removing the cards");
+    };
+    await expect(group.change({ action: "send-all", ids })).rejects.toThrow("The server stopped");
+    deps.send = real;
+    await system.$executeRaw`
+      UPDATE koala_chat_send_queue SET sending_since = now() - interval '3 minutes'
+      WHERE thread_id = ${group.target.threadId} AND state = 'sending'`;
+
+    await group.change({ action: "resume" });
+
+    expect(await stored(group.target.threadId)).toEqual(["First part\n\nSecond part"]);
+    expect((await group.view()).cards).toEqual([]);
+    expect(await group.cases()).toBe(1n);
+  });
+
+  it("keeps a pause that a Stop makes while the new message that cleared it is still sending", async () => {
+    await turn("running");
+    await submit("Old card");
+    await endTurns("cancelled");
+    const real = deps.send;
+    // The new message's turn is stopped before its send call returns.
+    deps.send = async (who, input) => {
+      const sent = await real(who, input);
+      await system.$executeRaw`
+        UPDATE runs SET status = 'cancelled', "completedAt" = now()
+        WHERE "threadId" = ${chat.threadId} AND status IN ('queued', 'leased', 'running')`;
+      return sent;
+    };
+
+    expect((await submit("New words")).queued).toBe(false);
+
+    deps.send = real;
+    expect((await view()).paused).toBe("stopped");
+    expect(await drain()).toBe("person");
+    expect(await stored()).toEqual(["New words"]);
+  });
+
+  it("clears a pause with a new message the person writes straight into that chat", async () => {
+    await turn("running");
+    await submit("Old card");
+    await endTurns("cancelled");
+    expect((await view()).paused).toBe("stopped");
+
+    await deps.send(actor, {
+      botId: chat.botId,
+      text: "Go on",
+      clientNonce: randomUUID(),
+    } as never);
+
+    expect((await view()).paused).toBeNull();
+  });
+
+  it("lets a stale claim take nothing from a card opened for editing since", async () => {
+    await turn("running");
+    const [card] = await queuedCards("Edit me");
+    const real = deps.send;
+    // The send stalls past the two minutes; the card goes back to waiting and an edit opens.
+    deps.send = async (who, input) => {
+      await system.$executeRaw`
+        UPDATE koala_chat_send_queue SET sending_since = now() - interval '3 minutes'
+        WHERE id = ${card!.id}::uuid`;
+      await change({ action: "edit-start", id: card!.id });
+      return real(who, input);
+    };
+    await endTurns();
+
+    expect(await drain()).toBe("person");
+
+    deps.send = real;
+    expect(await stored()).toEqual([]);
+    expect((await view()).cards).toMatchObject([{ id: card!.id, editing: true }]);
+  });
+
+  it("queues a new card while a send holds the chat and waits for a stale card", async () => {
+    await turn("running");
+    const [stale] = await queuedCards("Stale");
+    await system.$executeRaw`
+      UPDATE koala_chat_send_queue
+      SET state = 'sending', sending_since = now() - interval '3 minutes', claim = gen_random_uuid()
+      WHERE id = ${stale!.id}::uuid`;
+    const locked = deferred();
+    const blocked = (async () => {
+      // A send's transaction: the chat's lock, then the stale card it removes.
+      await system.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT id FROM threads WHERE id = ${chat.threadId} FOR UPDATE`;
+          locked.resolve();
+          await vi.waitFor(
+            async () => {
+              const [row] = await system.$queryRaw<{ waiting: bigint }[]>`
+                SELECT count(*) AS waiting FROM pg_stat_activity
+                WHERE wait_event_type = 'Lock' AND query LIKE '%INSERT INTO koala_chat_send_queue%'`;
+              expect(row!.waiting).toBeGreaterThan(0n);
+            },
+            { timeout: 10_000 },
+          );
+          await tx.$executeRaw`DELETE FROM koala_chat_send_queue WHERE id = ${stale!.id}::uuid`;
+        },
+        { timeout: 20_000 },
+      );
+    })();
+    await locked.promise;
+
+    const result = await submit("New card");
+    await blocked;
+
+    expect(result.queued).toBe(true);
+    expect((await view()).cards.map((card) => card.text)).toEqual(["New card"]);
+  });
+
+  it("holds a card whose file was deleted while it waited, with a code clients can word", async () => {
+    await turn("running");
+    const file = await system.artifact.create({
+      data: {
+        spaceId: actor.spaceId,
+        botId: chat.botId,
+        userId: actor.userId,
+        name: "notes.pdf",
+        mimeType: "application/pdf",
+        size: 3,
+        hash: "abc",
+        storageKey: `test/${randomUUID()}`,
+      },
+    });
+    await asPerson(() =>
+      submitToChatQueue(deps, actor, chat, {
+        botId: chat.botId,
+        text: "With a file",
+        clientNonce: randomUUID(),
+        artifactIds: [file.id],
+      }),
+    );
+    await system.artifact.delete({ where: { id: file.id } });
+    await endTurns();
+
+    expect(await drain()).toBe("person");
+
+    expect(await stored()).toEqual([]);
+    expect((await view()).cards[0]).toMatchObject({
+      state: "held",
+      hold: { reason: "refused", code: CHAT_QUEUE_FILE_UNAVAILABLE_ERROR_CODE },
     });
   });
 

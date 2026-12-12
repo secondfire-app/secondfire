@@ -12,10 +12,10 @@ Design note for the `chat-send-queue` feature in [MAP.md](MAP.md#chat-send-queue
 - Each card offers Edit, Send now and Delete, and can be dragged to a new place. The header offers Send all (only while the bot is idle) and Clear.
 - The queue pauses:
   - while the bot asks the person something (a question, an approval, a takeover): nothing goes on its own, and Send now is refused with an Italian message;
-  - after Stop or a failed turn: until Resume, or until a new message from the person goes (one the server refuses leaves the pause);
+  - after Stop or a failed turn: until Resume, or until a new message the person writes lands in that chat. A message the server refuses, one that goes to another chat and work a program key starts leave the pause; when the turn the new message starts stops or fails, the queue pauses again;
   - at a card being edited: until the edit is saved or cancelled. Opening another chat cancels the edit; a closed tab's edit stops holding the queue after 10 minutes;
   - at a card that could not be sent: the card stays, held, with the reason.
-- Files are uploaded when the card is queued, and pass the checks the chat's own send makes. The card keeps the uploaded file references, so a reload never asks for the files again. Editing may empty the caption of a card with files.
+- Files are uploaded when the card is queued, and pass the checks the chat's own send makes. The card keeps the uploaded file references, so a reload never asks for the files again. Editing may empty the caption of a card with files. A file deleted while its card waits holds the card, with the reason worded in the person's language (`CHAT_QUEUE_FILE_UNAVAILABLE`).
 - Clearing the chat drops every card queued in it, and a card already on its way is not written into the cleared chat.
 - The first version kept the queue in the tab's session storage. Version 2 removes those keys on its first load; no queue there ever held a message.
 
@@ -35,10 +35,11 @@ Two tables in `packages/koala-pilot/migrations/20270130250000_koala_chat_send_qu
 | `body`                                     | Words and mention chips, as JSON, sealed with the space's content key like chat messages.                                                                                                      |
 | `artifact_ids`                             | The files already uploaded for the card.                                                                                                                                                       |
 | `state`                                    | `waiting`, `sending` (claimed by one send, with `sending_since`) or `held`.                                                                                                                    |
+| `claim`                                    | The token of the send that claimed the card, set only while `sending`. Only that send may remove the card or settle it after a failure.                                                        |
 | `hold_reason`, `hold_message`, `hold_code` | Why a held card did not go: `picture` (the model cannot see its pictures) or `refused` (the server refused it, with its message and stable code, which clients word in the person's language). |
 | `edit_lease`, `edit_lease_until`           | An edit in progress somewhere. The automatic send stops at that card until the edit ends or the lease expires.                                                                                 |
 
-`koala_chat_send_queue_marks`, one row per thread and sender: `resumed_at`, the last Resume or new direct send. It clears a pause.
+`koala_chat_send_queue_marks`, one row per thread and sender: `resumed_at`, the last Resume, Send all or new message of the person in the thread, written in the transaction that stores the message. It clears a pause; a turn that ends after it pauses again.
 
 Row security: a person reads and writes only their own rows, in the Space their session acts in, in a Space they can see and for a thread they can read. Guests follow the thread's own policy. A card's words never leave the row except through the person's own send.
 
@@ -56,7 +57,9 @@ Pause is derived, not stored: the queue is paused when the sender's latest run i
                                                             └─ server failure ─▶ as before the claim
 ```
 
-The send removes its cards in the transaction that stores the message, after the thread's lock, matching each card by id and nonce: a message stored never leaves its cards behind, and a card cleared with the chat, deleted or edited since the claim refuses the send (`CHAT_QUEUE_GONE`). A card stuck in `sending` for two minutes (a server that stopped mid-send) goes back to `waiting`; since nothing was stored with it, the retry is safe. Saving an edit gives the card a new nonce: new words are a new send, never a replay of words an earlier attempt stored.
+The send removes its cards in the transaction that stores the message, after the thread's lock, matching each card by its claim's token: a message stored never leaves its cards behind, and a card cleared with the chat, deleted, edited or claimed again since refuses the send (`CHAT_QUEUE_GONE`). Johnny's own path for a chat he follows (`keepNativeJohnnyMessage`) does the same under the thread's lock. A card stuck in `sending` for two minutes (a server that stopped mid-send) goes back to `waiting` and loses its token: the old send, should it still arrive, stores nothing and changes nothing, even when the card is being edited or sent again. Saving an edit gives the card a new nonce: new words are a new send, never a replay of words an earlier attempt stored.
+
+A send holds the thread's lock and waits for a card row; a queue change may hold a card row (the two-minute requeue) and wait for the thread (a new card's key). PostgreSQL stops one of the two to break the cycle, and both run again: the send through `threads.send`'s own retry, the queue change through `withTransactionRetry`.
 
 ## When the queue sends
 

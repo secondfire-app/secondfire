@@ -3,7 +3,7 @@ import type { CodexLiveCatalog } from "@rakazo/adapters";
 import { nativeCalendarDeviceDigest } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { AttachmentValidationError, ClientError, MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { Prisma, PrismaClient } from "@rakazo/db";
 // KOALA: johnny
 import {
   johnnyMessageKind,
@@ -15,6 +15,8 @@ import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import type { RouterDeps } from "../router.js";
 import { botsRunOwnModels, modelSetup } from "../routes/shared.js";
 import { assertShownThread } from "./chat-moved.js";
+// KOALA: chat-send-queue
+import { settleQueuedSend } from "./koala-chat-send-queue.js";
 import { isStopMessage } from "./thread-stop.js";
 import { takeoverReleaser } from "./thread-takeover.js";
 import {
@@ -48,12 +50,14 @@ export async function sendAsUser(
   // KOALA: johnny
   const chat = { kind: "native" as const, id: target.threadId };
   const johnny = await johnnyMessageKind(deps.prisma, actor, chat, input);
+  // KOALA: chat-send-queue
+  const settleQueue = (tx: Prisma.TransactionClient) => settleQueuedSend(tx, chat.id, actor, input);
   const hasReferences = Boolean(
     input.artifactIds?.length || input.replyQuotes?.length || input.replyQuote,
   );
   const followedOnly = johnny === "follow" && !startRoutines && !input.mentions?.length;
   if (followedOnly && !hasReferences)
-    return keepNativeJohnnyMessage(deps, actor, chat, input, johnny);
+    return keepNativeJohnnyMessage(deps, actor, chat, input, johnny, settleQueue);
   const setup = await modelSetup(deps, actor);
   // A bot with its own runnable model needs no main model, and stopping work needs none.
   const replied =
@@ -64,7 +68,7 @@ export async function sendAsUser(
   // KOALA: johnny
   const noModelCall = johnny && noModel && !startRoutines && !isStopMessage(input);
   if (noModelCall && !hasReferences)
-    return keepNativeJohnnyMessage(deps, actor, chat, input, johnny);
+    return keepNativeJohnnyMessage(deps, actor, chat, input, johnny, settleQueue);
   const personCallOnly = followedOnly || Boolean(noModelCall);
   if (noModel && !personCallOnly && !isStopMessage(input)) {
     throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
