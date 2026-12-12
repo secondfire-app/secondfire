@@ -299,11 +299,15 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
       if (edit && chatId) letGo(chatId, edit);
     };
   }, [chatId, shownQueue]);
-  // Clear queue, or another tab, can take the card under edit away with its lease.
+  // Clear queue, another tab, or the bot's other thread arriving first can take the card under
+  // edit off the list: its lease, should it still hold the card, stops holding that queue.
   const editedGone = Boolean(view && editing && !cards.some((card) => card.id === editing.id));
   useEffect(() => {
-    if (editedGone) setEditing(null);
-  }, [editedGone]);
+    if (!editedGone) return;
+    const edit = openEdit.current;
+    setEditing(null);
+    if (edit && chatId) letGo(chatId, edit);
+  }, [editedGone, chatId]);
   if (!view || !cards.length) return null;
   const status = view.asking
     ? t`Waiting for your answer`

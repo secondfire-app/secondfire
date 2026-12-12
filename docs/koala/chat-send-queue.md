@@ -59,7 +59,7 @@ Pause is derived, not stored: the queue is paused when the sender's latest run i
 
 The send removes its cards in the transaction that stores the message, after the thread's lock, matching each card by its claim's token: a message stored never leaves its cards behind, and a card cleared with the chat, deleted, edited or claimed again since refuses the send (`CHAT_QUEUE_GONE`). Johnny's own path for a chat he follows (`keepNativeJohnnyMessage`) does the same under the thread's lock. A card stuck in `sending` for two minutes (a server that stopped mid-send) goes back to `waiting` and loses its token: the old send, should it still arrive, stores nothing and changes nothing, even when the card is being edited or sent again. Saving an edit gives the card a new nonce: new words are a new send, never a replay of words an earlier attempt stored.
 
-Every queue change, Resume included, takes the thread's lock before any card or Resume row, the order a send takes them in. A conflict PostgreSQL still reports (a deadlock, a failed serialization) runs the work again: the send through `threads.send`'s own retry, a queue change and Johnny's path through `withTransactionRetry`.
+Every queue change, Resume included, takes the thread's lock before any card or Resume row, the order a send takes them in, with the same time budget for that wait (`THREAD_LOCK_TRANSACTION_OPTIONS`). A conflict PostgreSQL still reports (a deadlock, a failed serialization) runs the work again: the send through `threads.send`'s own retry, a queue change and Johnny's path through `withTransactionRetry`.
 
 ## When the queue sends
 
@@ -84,7 +84,7 @@ Koala HTTP routes under `/api/koala-pilot/chat-queue`, with the session cookie o
 
 The routes answer `Cache-Control: no-store`, trust the same origins as `/rpc/*`, and refuse a cookie read started by another site. Their own refusals carry `CHAT_QUEUE_INVALID`, `CHAT_QUEUE_NO_CHAT`, `CHAT_QUEUE_GONE` or `CHAT_QUEUE_FILE_UNAVAILABLE` (a queued file gone, or one this chat's sends may not carry), so the client words them.
 
-Each change publishes the content-free `chatQueue` signal on the person's own scope; the Shell's one notification stream receives it and re-reads the queue of the chat on screen. The client keeps an answer (a queue, an edit's lease) only when it is for the thread its composer shows now: a late answer for a thread it left is dropped, and a lease it brings is let go with `edit-cancel`.
+Each change publishes the content-free `chatQueue` signal on the person's own scope; the Shell's one notification stream receives it and re-reads the queue of the chat on screen. The client keeps an answer (a queue, an edit's lease) only when it is for the thread its composer shows now: a late answer for a thread it left is dropped, and a lease it brings is let go with `edit-cancel`. An open editor whose card leaves the list on screen (cleared, taken elsewhere, or the bot's other thread arriving first) lets its lease go the same way.
 
 The person's choice (queue or send now) is stored with the other Koala preferences (`koala_appearance.chat_send`).
 
@@ -107,7 +107,7 @@ The person's choice (queue or send now) is stored with the other Koala preferenc
 
 - No agent mail, commands, agent switches or automation cards: Koala's queue holds only the person's own messages.
 - Editing changes the words only. Mention chips and files stay as queued; to change them, delete the card and write it again.
-- A paused queue does not hold a new message: the new message goes at once and clears the pause, and the cards follow when its turn ends, or at once when it starts none. A `/submit` that sends at once while cards wait signals the change and drains after it.
+- A paused queue does not hold a new message: the new message goes at once and clears the pause, and the cards follow when its turn ends, or at once when it starts none. A `/submit` that sends at once while cards wait signals the change and drains after it; the message is already stored, so a failure there is only logged and the next trigger moves the cards.
 - The API process follows a thread only while it has waiting cards. Stopping the server ends every follower; after a restart, the next client that shows the chat, or any queue action, starts the queue again.
 - Mobile has the API but not the cards yet (see below).
 
