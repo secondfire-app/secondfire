@@ -65,7 +65,7 @@ Negli altri fili, il riconoscimento del browser o del telefono può inviare l’
 Dal menu di una risposta scegli **Leggi ad alta voce**. Se Koala non ha una voce collegata, il browser può leggere nella lingua dell’app. Nei fili Riservati o di livello ignoto serve una voce locale. Negli altri fili una voce online può inviare il testo al servizio che la fornisce, come Apple, Google o Microsoft. Premi il quadrato accanto alla risposta per fermare la lettura. La lettura automatica dei bot sul web richiede una voce collegata in **Voce**.
 
 ## Messaggi in coda
-Sul web e nell’app desktop, se invii un normale messaggio mentre l’agente sta ancora rispondendo, lo vedi in coda sopra il campo di scrittura. La coda è salvata per ogni chat: la vedi uguale in ogni scheda e su ogni dispositivo, anche dopo aver ricaricato la pagina. Quando l’agente finisce, i messaggi partono uno alla volta, in ordine.
+Sul web e nell’app desktop, se invii un normale messaggio mentre l’agente sta ancora rispondendo, lo vedi in coda sopra il campo di scrittura. La coda è salvata per ogni chat: la vedi uguale in ogni scheda del browser e nell’app desktop, anche dopo aver ricaricato la pagina. L’app per il telefono non mostra ancora la coda, ma i messaggi in coda partono lo stesso. Quando l’agente finisce, i messaggi partono uno alla volta, in ordine.
 
 Su un messaggio in coda premi **Modifica** per cambiarne il testo lì dove si trova, poi **Salva** o **Annulla**. Per cambiare gli allegati, eliminalo e scrivilo di nuovo. **Elimina** lo toglie dalla coda e **Invia subito** lo manda mentre l’agente lavora. Per cambiare l’ordine, trascina il messaggio dalla sua maniglia, oppure usa le frecce su e giù della tastiera sulla maniglia.
 
