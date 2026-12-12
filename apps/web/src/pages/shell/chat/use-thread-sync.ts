@@ -35,7 +35,7 @@ import {
   transcriptCanSnapAfterFrame,
   transcriptIsNearEnd,
 } from "../../../lib/chat/transcript-scroll";
-import { isFirstFrame, koalaFirstFrame } from "../../../lib/composer/koala-chat-queue"; // KOALA: chat-send-queue
+import { koalaFirstFrame } from "../../../lib/composer/koala-chat-queue"; // KOALA: chat-send-queue
 import { relistPagesForBlocks } from "../../../lib/pages/page-actions";
 import { markOnce } from "../../../lib/platform/performance";
 import type { SpaceQueries } from "../../../lib/query/query";
@@ -467,8 +467,7 @@ export function useThreadSync({
               readScreen: true,
             });
             // KOALA: chat-send-queue
-            if (snapshotRef.current && isFirstFrame(snapshotRef.current))
-              commitSnapshot({ ...paintedCached });
+            if (snapshotRef.current === paintedCached) commitSnapshot({ ...paintedCached });
             return paintedCached;
           }
         }
@@ -600,8 +599,7 @@ export function useThreadSync({
           ) {
             webLogoAvatarActivity.reconcile(paintedCached);
             // KOALA: chat-send-queue
-            if (snapshotRef.current && isFirstFrame(snapshotRef.current))
-              commitSnapshot({ ...paintedCached });
+            if (snapshotRef.current === paintedCached) commitSnapshot({ ...paintedCached });
             return paintedCached;
           }
         }
