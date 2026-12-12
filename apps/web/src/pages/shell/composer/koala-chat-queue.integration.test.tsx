@@ -2,29 +2,26 @@
 
 import { i18n } from "@lingui/core";
 import type {
-  AppBootstrap,
   Bot,
+  ChatQueueCard,
+  ChatQueueView,
   ComputerStatus,
   Group,
-  ProductEvent,
   ThreadMessage,
   ThreadSnapshot,
 } from "@rakazo/contracts";
-import { deferred, flush as flushTimer } from "@rakazo/core/test-async";
+import { flush as flushTimer } from "@rakazo/core/test-async";
+import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences";
+import { toast } from "@rakazo/ui-web";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { dictation } from "../../../lib/calls/dictation";
 import { clearComposerDrafts } from "../../../lib/composer/composer-draft";
 import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
-import { createPageSession } from "../../../lib/pages/pages";
-import { queryClient, spaceQueries } from "../../../lib/query/query";
+import { createPageSession, PagesProvider } from "../../../lib/pages/pages";
+import { queryClient } from "../../../lib/query/query";
 import { createQueryRoot } from "../../../lib/query/query-root.test-support";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
-import { useThreadState } from "../chat/use-thread-state";
-import { useThreadSync } from "../chat/use-thread-sync";
-import type { ComputerState } from "../computers/use-computer";
 import { ChatComposerArea } from "./chat-composer-area";
-import { STAR_PROMPT_SENT_KEY } from "./github-star-prompt";
 import { useComposerActions } from "./use-composer-actions";
 
 vi.mock("../../../lib/query/rpc", async (importOriginal) => ({
@@ -40,16 +37,15 @@ vi.mock("../../../lib/pages/artifact-open", () => ({
   uploadArtifactFile: vi.fn(),
 }));
 
-const USER = "user-1";
 const bot = { id: "bot-1", name: "Ada", threadId: "t1" } as Bot;
 const group = { id: "group-1", name: "Sales", threadId: "tg" } as Group;
 const earlier = { id: "m-1", seq: 1, role: "assistant", blocks: [] } as unknown as ThreadMessage;
-type Methods = Record<string, ReturnType<typeof vi.fn>>;
-let calls: Record<string, Methods>;
-/** Every RPC the page makes is recorded, including ones this test does not expect. */
-let rpc: { threads: Record<"get" | "send" | "subscribe", ReturnType<typeof vi.fn>> };
-/** Which chat is open: a bot, or a group. */
+let rpc: {
+  threads: Record<"get" | "send" | "stop", ReturnType<typeof vi.fn>>;
+  notifications: { subscribe: ReturnType<typeof vi.fn> };
+};
 let inGroup = false;
+let chatSend: "queue" | "steer" = "queue";
 let root: ReturnType<typeof createQueryRoot>;
 let container: HTMLDivElement;
 let actions: ReturnType<typeof useComposerActions>;
@@ -67,13 +63,31 @@ const refs = {
 const noop = () => undefined;
 const pageSession = createPageSession();
 
-function chatSnapshot(status: string | null, cursor = 1): ThreadSnapshot {
+/** The queue's routes, kept in memory: what each request asked, and the queue they answer with. */
+let server: {
+  view: ChatQueueView;
+  requests: { method: string; path: string; body?: Record<string, unknown> }[];
+  /** The answer of the next POST, when a test needs one other than the stored queue. */
+  next?: { status: number; body: unknown };
+  /** Sends the content-free signal that the person's queue changed. */
+  signal: () => void;
+};
+
+function card(id: string, text: string, extra: Partial<ChatQueueCard> = {}): ChatQueueCard {
+  return { id, text, mentions: [], files: [], state: "waiting", editing: false, ...extra };
+}
+
+function queueView(cards: ChatQueueCard[], extra: Partial<ChatQueueView> = {}): ChatQueueView {
+  return { threadId: "t1", cards, paused: null, busy: true, asking: false, ...extra };
+}
+
+function chatSnapshot(status: string | null): ThreadSnapshot {
   const runs = status ? [{ id: "run-1", status, botId: bot.id }] : [];
   return {
     ...(inGroup
       ? { groupId: group.id, threadId: group.threadId }
       : { botId: bot.id, threadId: "t1" }),
-    cursor,
+    cursor: 1,
     olderCursor: null,
     run: runs[0] ?? null,
     activeRuns: runs,
@@ -100,32 +114,42 @@ function Harness() {
     flushPendingBrowserNotifications: noop,
   } as unknown as Parameters<typeof useComposerActions>[0]);
   return (
-    <ChatComposerArea
-      composer={actions}
-      inGroup={inGroup}
-      groupId={inGroup ? group.id : undefined}
-      active={inGroup ? undefined : bot}
-      activeGroup={inGroup ? group : undefined}
-      activeSnapshot={snapshot}
-      meId={USER}
-      memberName={() => undefined}
-      recordingSkill={false}
-      running={Boolean(snapshot?.activeRuns?.length)}
-      enterToSend
-      sendColors={undefined}
-      modelPicker={null}
-      onBotSaved={noop}
-      space={{ spaceId: "space-1", phoneCallsEnabled: true }}
-      dictationTranscribe={undefined}
-      artifactTarget={inGroup ? { groupId: group.id } : { botId: bot.id }}
-      mentionTargets={[]}
-      agentSkills={[]}
-      onSlashOpen={noop}
-      openSettings={noop}
-      openChatSettings={noop}
-      setPanel={noop}
-      setModelFocusRequest={noop}
-    />
+    <PagesProvider value={{ open: noop, session: pageSession }}>
+      <KoalaPreferencesContext.Provider
+        value={{
+          data: { theme: "system", agents: {}, chatSend },
+          error: null,
+          save: async () => {},
+        }}
+      >
+        <ChatComposerArea
+          composer={actions}
+          inGroup={inGroup}
+          groupId={inGroup ? group.id : undefined}
+          active={inGroup ? undefined : bot}
+          activeGroup={inGroup ? group : undefined}
+          activeSnapshot={snapshot}
+          meId="user-1"
+          memberName={() => undefined}
+          recordingSkill={false}
+          running={Boolean(snapshot?.activeRuns?.length)}
+          enterToSend
+          sendColors={undefined}
+          modelPicker={null}
+          onBotSaved={noop}
+          space={{ spaceId: "space-1", phoneCallsEnabled: true }}
+          dictationTranscribe={undefined}
+          artifactTarget={inGroup ? { groupId: group.id } : { botId: bot.id }}
+          mentionTargets={[]}
+          agentSkills={[]}
+          onSlashOpen={noop}
+          openSettings={noop}
+          openChatSettings={noop}
+          setPanel={noop}
+          setModelFocusRequest={noop}
+        />
+      </KoalaPreferencesContext.Provider>
+    </PagesProvider>
   );
 }
 
@@ -135,33 +159,70 @@ async function show(status: string | null) {
   await settle();
 }
 
+/** The server's queue changes, and it signals so. */
+async function serve(view: ChatQueueView) {
+  server.view = view;
+  server.signal();
+  await settle();
+}
+
 async function settle() {
   await act(async () => {
     for (let index = 0; index < 30; index++) await flushTimer();
   });
 }
 
-const textarea = () => container.querySelector<HTMLTextAreaElement>("textarea")!;
-const queued = () =>
-  [...container.querySelectorAll('[data-testid="koala-queued-message"]')].map(
-    (row) => row.querySelector("span")?.textContent,
+const textarea = () =>
+  container.querySelector<HTMLTextAreaElement>('textarea[name="chat-message"]')!;
+const rows = () => [...container.querySelectorAll('[data-testid="koala-queued-message"]')];
+const queued = () => rows().map((row) => row.querySelector("[data-queue-text]")?.textContent);
+const posted = (path: string) =>
+  server.requests
+    .filter((request) => request.path === `/api/koala-pilot/chat-queue${path}`)
+    .map((request) => request.body);
+const button = (label: string, within: ParentNode = container) =>
+  [...within.querySelectorAll("button")].find(
+    (candidate) => candidate.getAttribute("aria-label") === label,
   );
 
-async function write(value: string) {
+async function type(target: HTMLTextAreaElement, value: string) {
   const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
   act(() => {
-    setValue?.call(textarea(), value);
-    textarea().dispatchEvent(new Event("input", { bubbles: true }));
+    setValue?.call(target, value);
+    target.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await settle();
 }
 
-async function send(value: string) {
-  await write(value);
+async function send(value: string, keys: KeyboardEventInit = {}) {
+  await type(textarea(), value);
   act(() => {
-    textarea().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    textarea().dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, ...keys }),
+    );
   });
   await settle();
+}
+
+async function click(target: HTMLElement | undefined) {
+  expect(target).toBeDefined();
+  act(() => target?.click());
+  await settle();
+}
+
+async function press(target: HTMLElement | undefined, key: string) {
+  expect(target).toBeDefined();
+  act(() => {
+    target?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  });
+  await settle();
+}
+
+/** The stored queue's answer to a submit: queued while the bot works, sent when idle. */
+function submitted(body: { clientNonce: string; text?: string }) {
+  if (!server.view.busy) return { queued: false, sent: { seq: 2 } };
+  server.view = queueView([...server.view.cards, card(body.clientNonce, body.text ?? "")]);
+  return { queued: true, queue: server.view };
 }
 
 beforeEach(async () => {
@@ -174,14 +235,49 @@ beforeEach(async () => {
   };
   window.matchMedia ??= () =>
     ({ matches: true, addEventListener() {}, removeEventListener() {} }) as never;
-  const newMethod = (): ReturnType<typeof vi.fn> => vi.fn(async () => undefined);
-  calls = {
-    threads: recording<ReturnType<typeof vi.fn>>(
-      { send: vi.fn(async () => ({ seq: 2 })) },
-      newMethod,
-    ),
+  let wake: (() => void) | undefined;
+  server = { view: queueView([]), requests: [], signal: () => wake?.() };
+  rpc = {
+    threads: {
+      get: vi.fn(async () => snapshot),
+      send: vi.fn(async () => ({ seq: 2 })),
+      stop: vi.fn(async () => undefined),
+    },
+    notifications: {
+      subscribe: vi.fn(async (_input: unknown, { signal }: { signal: AbortSignal }) =>
+        (async function* () {
+          while (!signal.aborted) {
+            await new Promise<void>((resolve) => {
+              wake = resolve;
+              signal.addEventListener("abort", () => resolve(), { once: true });
+            });
+            if (!signal.aborted) yield { type: "chatQueue" };
+          }
+        })(),
+      ),
+    },
   };
-  rpc = recording(calls, () => recording({}, newMethod)) as unknown as typeof rpc;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit = {}) => {
+      const { pathname } = new URL(url, "http://koala.test");
+      const body = init.body ? JSON.parse(String(init.body)) : undefined;
+      server.requests.push({ method: init.method ?? "GET", path: pathname, body });
+      const answer = init.method === "POST" ? server.next : undefined;
+      server.next = undefined;
+      const json =
+        answer?.body ??
+        (pathname.endsWith("/submit")
+          ? submitted(body)
+          : body
+            ? { queue: server.view }
+            : server.view);
+      return new Response(JSON.stringify(json), {
+        status: answer?.status ?? 200,
+        headers: { "content-type": "application/json" },
+      });
+    }),
+  );
   vi.mocked(uploadArtifactFile).mockReset();
   vi.mocked(uploadArtifactFile).mockResolvedValue({ id: "artifact-1" } as never);
   container = document.createElement("div");
@@ -195,437 +291,197 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   clearComposerDrafts();
+  queryClient.clear();
   localStorage.clear();
-  sessionStorage.clear();
   inGroup = false;
+  chatSend = "queue";
   activeBotId.current = bot.id;
   refs.activeGroupId.current = undefined;
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-/** Hands out, and keeps, a new entry for any name the page asks for. */
-function recording<T>(table: Record<string, T>, create: () => T) {
-  return new Proxy(table, {
-    get(entries, name: string) {
-      entries[name] ??= create();
-      return entries[name];
-    },
-  });
-}
-
-/** The RPCs the page made, by name. */
-const used = () =>
-  Object.entries(calls).flatMap(([namespace, methods]) =>
-    Object.entries(methods)
-      .filter(([, method]) => method.mock.calls.length)
-      .map(([method]) => `${namespace}.${method}`),
-  );
-
-it("sends a queued message to its own chat, without a reply or page opened after it was written", async () => {
+it("queues what is written while the bot works on the server, where every device sees it", async () => {
   await send("first");
-  expect(queued()).toEqual(["first"]);
-  act(() => actions.replyToMessage(earlier));
-  act(() => pageSession.dock.set({ page: { id: "p1", title: "Sales" } }));
 
-  await show(null);
-
-  expect(rpc.threads.send).toHaveBeenCalledTimes(1);
-  expect(rpc.threads.send.mock.calls[0]?.[0]).toMatchObject({
-    botId: bot.id,
-    text: "first",
-    expectedThreadId: "t1",
-    replyToMessageId: undefined,
-    queued: { questionsOnScreen: [] },
-  });
-  // The reply waits for the message the person writes next.
-  expect(actions.replyTarget).toBe(earlier);
-  expect(queued()).toEqual([]);
-});
-
-it("answers the model's picture question for the queued message, not the draft", async () => {
-  const photo = new File(["x"], "photo.png", { type: "image/png" });
-  act(() => void actions.onAttachmentPick([photo]));
-  await send("what is this?");
-  expect(queued()).toEqual(["what is this?"]);
-  await write("draft in progress");
-  rpc.threads.send.mockRejectedValueOnce({
-    status: 409,
-    data: { reason: "model_image_input_unsupported" },
-  });
-
-  await show(null);
-  const nonce = rpc.threads.send.mock.calls[0]?.[0].clientNonce;
-  expect(rpc.threads.send.mock.calls[0]?.[0]).toMatchObject({ imageHandling: "confirm" });
-  // Only the queued message's row offers it; the composer's own question would send the draft.
-  const offers = [...container.querySelectorAll("button")].filter(
-    (candidate) =>
-      candidate.getAttribute("aria-label") === "Send as file" ||
-      candidate.textContent?.trim() === "Send as file",
-  );
-  expect(offers).toHaveLength(1);
-  expect(offers[0]?.closest('[data-testid="koala-queued-message"]')).not.toBeNull();
-  act(() => offers[0]?.click());
-  await settle();
-
-  expect(rpc.threads.send).toHaveBeenCalledTimes(2);
-  expect(rpc.threads.send.mock.calls[1]?.[0]).toMatchObject({
-    clientNonce: nonce,
-    text: "what is this?",
-    imageHandling: "file",
-    artifactIds: ["artifact-1"],
-  });
-  expect(textarea().value).toBe("draft in progress");
-  expect(queued()).toEqual([]);
-});
-
-it("sends a refused queued message's saved file again after Edit, without saving it twice", async () => {
-  // The server hands back the file an upload id already saved.
-  vi.mocked(uploadArtifactFile).mockImplementation(
-    async (_target, _file, meta) => ({ id: `saved:${meta.clientNonce}` }) as never,
-  );
-  const notes = new File(["x"], "notes.pdf", { type: "application/pdf" });
-  act(() => void actions.onAttachmentPick([notes]));
-  await send("with the notes");
-  rpc.threads.send.mockRejectedValueOnce(
-    Object.assign(new Error("The bot just asked you something."), { code: "QUESTION_WAITING" }),
-  );
-  await show(null);
-  const [saved] = rpc.threads.send.mock.calls[0]?.[0].artifactIds ?? [];
-  expect(saved).toBeDefined();
-  expect(queued()).toEqual(["with the notes"]);
-
-  // Changed words are a new message, carrying the file the refused send saved.
-  const edit = container.querySelector<HTMLButtonElement>(
-    '[data-testid="koala-queued-message"] button[aria-label="Edit"]',
-  );
-  act(() => edit?.click());
-  await settle();
-  await send("with the notes, read them first");
-
-  expect(rpc.threads.send).toHaveBeenCalledTimes(2);
-  expect(rpc.threads.send.mock.calls[1]?.[0]).toMatchObject({
-    text: "with the notes, read them first",
-    artifactIds: [saved],
-  });
-  expect(queued()).toEqual([]);
-});
-
-it("keeps each file with the message it was attached to when two are sent at once", async () => {
-  act(() => void actions.onAttachmentPick([new File(["x"], "photo.png", { type: "image/png" })]));
-  const enter = () =>
-    act(() => {
-      textarea().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    });
-  await write("with the photo");
-  enter();
-  // The second message goes before the first one's turn in the queue's lock comes up.
-  const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
-  act(() => {
-    setValue?.call(textarea(), "without it");
-    textarea().dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  enter();
-  await settle();
-  const [stored] = Object.entries(sessionStorage).filter(([key]) =>
-    key.startsWith(`koala.chatSendQueue.${USER}.`),
-  );
-  expect(
-    JSON.parse(stored![1]).map((item: { text: string; attachmentNames: string[] }) => [
-      item.text,
-      item.attachmentNames,
-    ]),
-  ).toEqual([
-    ["with the photo", ["photo.png"]],
-    ["without it", []],
+  expect(posted("/submit")).toEqual([
+    expect.objectContaining({ botId: bot.id, text: "first", expectedThreadId: "t1" }),
   ]);
+  expect(rpc.threads.send).not.toHaveBeenCalled();
+  expect(queued()).toEqual(["first"]);
+  expect(textarea().value).toBe("");
 });
 
-it("queues words dictated while the bot answers", async () => {
-  let onFinal!: (text: string) => void;
-  const listen = vi.spyOn(dictation, "listen").mockImplementation(async (options) => {
-    onFinal = options.onFinal;
+it("hands an idle bot the message at once through the same route", async () => {
+  server.view = queueView([], { busy: false });
+  await show(null);
+  await send("hello");
+
+  expect(posted("/submit")).toEqual([expect.objectContaining({ text: "hello" })]);
+  expect(rpc.threads.send).not.toHaveBeenCalled();
+  expect(queued()).toEqual([]);
+});
+
+it("sends into the running turn with Cmd or Ctrl+Enter, the other way round from the setting", async () => {
+  await send("steer this", { ctrlKey: true });
+  expect(rpc.threads.send.mock.calls[0]?.[0]).toMatchObject({ botId: bot.id, text: "steer this" });
+  expect(posted("/submit")).toEqual([]);
+
+  chatSend = "steer";
+  await show("running");
+  await send("straight in");
+  expect(rpc.threads.send).toHaveBeenCalledTimes(2);
+  await send("wait for the turn", { metaKey: true });
+  expect(rpc.threads.send).toHaveBeenCalledTimes(2);
+  expect(posted("/submit")).toEqual([expect.objectContaining({ text: "wait for the turn" })]);
+});
+
+it("sends a reply or an open page as in the original, never through the queue", async () => {
+  act(() => actions.replyToMessage(earlier));
+  await send("about that");
+  act(() => pageSession.dock.set({ page: { id: "p1", title: "Sales" } }));
+  await send("about the page");
+
+  expect(rpc.threads.send).toHaveBeenCalledTimes(2);
+  expect(rpc.threads.send.mock.calls[0]?.[0]).toMatchObject({ replyToMessageId: earlier.id });
+  expect(posted("/submit")).toEqual([]);
+});
+
+it("keeps the uploaded files with the queued message", async () => {
+  act(() => void actions.onAttachmentPick([new File(["x"], "notes.pdf")]));
+  await send("read these");
+
+  expect(vi.mocked(uploadArtifactFile).mock.calls[0]?.[2]).toMatchObject({
+    expectedThreadId: "t1",
   });
-  try {
-    const mic = container.querySelector<HTMLButtonElement>('button[aria-label="Hold to talk"]');
-    act(() => mic?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 })));
-    act(() => onFinal("dictated words"));
-    await settle();
-    expect(rpc.threads.send).not.toHaveBeenCalled();
-    expect(queued()).toEqual(["dictated words"]);
-
-    await show(null);
-    expect(rpc.threads.send.mock.calls[0]?.[0]).toMatchObject({ text: "dictated words" });
-  } finally {
-    listen.mockRestore();
-  }
+  expect(posted("/submit")).toEqual([
+    expect.objectContaining({ text: "read these", artifactIds: ["artifact-1"] }),
+  ]);
+  expect(actions.activePendingAttachments).toEqual([]);
 });
 
-it("sends a queued group message only to the group thread it was written in", async () => {
+it("queues a group message for the group thread", async () => {
   act(() => root.unmount());
   inGroup = true;
   activeBotId.current = undefined;
   refs.activeGroupId.current = group.id;
   root = createQueryRoot(container);
   await show("running");
-  act(() => void actions.onAttachmentPick([new File(["x"], "plan.pdf")]));
   await send("for the group");
-  expect(queued()).toEqual(["for the group"]);
 
-  await show(null);
-
-  expect(rpc.threads.send.mock.calls[0]?.[0]).toMatchObject({
-    groupId: group.id,
-    text: "for the group",
-    expectedThreadId: group.threadId,
-  });
-  expect(vi.mocked(uploadArtifactFile).mock.calls[0]?.[0]).toEqual({ groupId: group.id });
-  expect(vi.mocked(uploadArtifactFile).mock.calls[0]?.[2]).toMatchObject({
-    expectedThreadId: group.threadId,
-  });
+  expect(posted("/submit")).toEqual([
+    expect.objectContaining({ groupId: group.id, text: "for the group" }),
+  ]);
 });
 
-it("in a Reserved chat, sends nothing beyond the normal send, and keeps nothing after sign-out", async () => {
-  // The chat holds a Reserved contract: its words must not reach anything but the chat itself.
-  snapshot = {
-    ...chatSnapshot("running"),
-    messages: [
-      {
-        ...earlier,
-        blocks: [{ kind: "text", text: "Contratto riservato Acero allegato." }],
-      } as unknown as ThreadMessage,
-    ],
+it("shows the server's queue and sends each action for the card it names", async () => {
+  await serve(queueView([card("c1", "first"), card("c2", "second")]));
+  expect(queued()).toEqual(["first", "second"]);
+
+  await click(button("Send now", rows()[1]));
+  await click(button("Delete", rows()[0]));
+  await click(button("Clear queue"));
+  expect(posted("/action")).toEqual([
+    { botId: bot.id, action: "send-now", id: "c2" },
+    { botId: bot.id, action: "delete", id: "c1" },
+    { botId: bot.id, action: "clear" },
+  ]);
+  // Send all joins the cards into one message, so it waits for the bot to be idle.
+  expect(button("Send all")).toBeUndefined();
+});
+
+it("pauses after Stop until Resume, and offers Send all while the bot is idle", async () => {
+  server.view = queueView([card("c1", "first"), card("c2", "second")], {
+    busy: false,
+    paused: "stopped",
+  });
+  await show(null);
+  expect(container.textContent).toContain("Paused because you stopped the bot");
+
+  await click(button("Resume"));
+  await click(button("Send all"));
+  expect(posted("/action")).toEqual([
+    { botId: bot.id, action: "resume" },
+    { botId: bot.id, action: "send-all" },
+  ]);
+});
+
+it("says why Send now waits while the bot asks a question", async () => {
+  server.view = queueView([card("c1", "first")], { busy: false, asking: true });
+  await show("waiting_input");
+  expect(container.textContent).toContain("Waiting for your answer");
+  server.next = {
+    status: 409,
+    body: { error: "A question waits", code: "QUESTION_WAITING", status: 409 },
   };
-  await act(async () => root.render(<Harness />));
-  await settle();
-  const outward = {
-    fetch: vi.fn(async () => new Response(null)),
-    beacon: vi.fn(() => true),
-    broadcast: vi.fn(),
-  };
-  vi.stubGlobal("fetch", outward.fetch);
-  Object.defineProperty(navigator, "sendBeacon", { value: outward.beacon, configurable: true });
-  vi.stubGlobal(
-    "BroadcastChannel",
-    class {
-      postMessage = outward.broadcast;
-      close() {}
+
+  const shown = vi.spyOn(toast, "error");
+  await click(button("Send now", rows()[0]));
+
+  expect(shown).toHaveBeenCalledWith(
+    "The bot just asked you something. Answer it, then send the queued message.",
+  );
+});
+
+it("edits a card under a lease that stops the queue there, and saves only the words", async () => {
+  await serve(queueView([card("c1", "first"), card("c2", "second")]));
+  server.next = {
+    status: 200,
+    body: {
+      queue: queueView([card("c1", "first", { editing: true }), card("c2", "second")]),
+      lease: "L1",
     },
-  );
-  const kept = vi.spyOn(Storage.prototype, "setItem");
-
-  act(() => void actions.onAttachmentPick([new File(["x"], "contratto.pdf")]));
-  await send("Contratto cliente Acero");
-
-  expect(queued()).toEqual(["Contratto cliente Acero"]);
-  expect(used()).toEqual([]);
-  expect(uploadArtifactFile).not.toHaveBeenCalled();
-  // The queue keeps the words in this tab's session only; the sent draft left the shared storage.
-  const queueWrites = kept.mock.calls.flatMap(([key], index) =>
-    key.startsWith("koala.chatSendQueue.")
-      ? [kept.mock.contexts[index] === sessionStorage ? "session" : "local"]
-      : [],
-  );
-  expect(new Set(queueWrites)).toEqual(new Set(["session"]));
-  expect(Object.values(localStorage).join()).not.toContain("Acero");
-
-  await show(null);
-
-  expect(used()).toEqual(["threads.send"]);
-  expect(rpc.threads.send).toHaveBeenCalledTimes(1);
-  expect(rpc.threads.send.mock.calls[0]?.[0]).toMatchObject({
-    botId: bot.id,
-    expectedThreadId: "t1",
-    text: "Contratto cliente Acero",
-    artifactIds: ["artifact-1"],
-  });
-  expect(uploadArtifactFile).toHaveBeenCalledTimes(1);
-  expect(outward.fetch).not.toHaveBeenCalled();
-  expect(outward.beacon).not.toHaveBeenCalled();
-  expect(outward.broadcast).not.toHaveBeenCalled();
-
-  // Queued again, then signed out before it went.
-  await show("running");
-  await send("Seconda bozza riservata");
-  clearComposerDrafts();
-  await show(null);
-  expect(rpc.threads.send).toHaveBeenCalledTimes(1);
-  expect(
-    Object.keys(sessionStorage).filter((key) => key.startsWith("koala.chatSendQueue.")),
-  ).toEqual([]);
-});
-
-/** The open chat as the Shell runs it: the saved first frame, the live load and the live feed. */
-function LiveHarness({ seed }: { seed: AppBootstrap }) {
-  const thread = useThreadState(true);
-  useThreadSync({
-    rpc: rpc as unknown as ReturnType<typeof createSpaceRpc>,
-    queries: spaceQueries(USER, null),
-    thread,
-    computerState: liveComputer,
-    seed,
-    active: bot,
-    inGroup: false,
-    groupId: undefined,
-    activeGroup: undefined,
-    activeBotId,
-    activeGroupId: refs.activeGroupId,
-    botsRef: refs.botsRef,
-    searchParamsRef: ref(new URLSearchParams()),
-    refreshBots: async () => undefined,
-    notifyBrowserForEvent: noop,
-    markBotReadIfVisible: noop,
-    markGroupReadOnReply: noop,
-    meId: USER,
-  });
-  snapshot = thread.snapshot;
-  return <Harness />;
-}
-
-const liveComputer = {
-  computerRef: ref(null),
-  commitComputer: noop,
-  cacheComputerFor: noop,
-  showCachedComputer: noop,
-  computerOpenRef: ref(false),
-  computerBotIdRef: ref(null),
-  refreshComputerScreen: async () => undefined,
-  isOwnControlEvent: () => false,
-  isOwnAnswer: () => false,
-} as unknown as ComputerState;
-
-it("waits for the live chat after a reload, and sends once the feed reconnects after the turn ended", async () => {
-  // Written while the bot answered; then the tab reloads and the queue comes back.
-  await send("written before the reload");
-  expect(queued()).toEqual(["written before the reload"]);
-  act(() => root.unmount());
-  root = createQueryRoot(container);
-  vi.spyOn(Math, "random").mockReturnValue(0);
-  const firstLoad = deferred<ThreadSnapshot>();
-  const reconnectLoad = deferred<ThreadSnapshot>();
-  rpc.threads.get.mockReturnValueOnce(firstLoad.promise).mockReturnValueOnce(reconnectLoad.promise);
-  const dropped = deferred<void>();
-  rpc.threads.subscribe.mockImplementation(async () => ({
-    [Symbol.asyncIterator]: () => ({
-      // The server closes the stream: the feed is lost and reconnects.
-      next: async (): Promise<IteratorResult<ProductEvent>> => {
-        await dropped.promise;
-        return { done: true, value: undefined };
-      },
-    }),
-  }));
-  // The space's saved start says the bot is idle, from before this turn began.
-  await act(async () =>
-    root.render(<LiveHarness seed={{ thread: chatSnapshot(null, 1) } as AppBootstrap} />),
-  );
-  await settle();
-  expect(queued()).toEqual(["written before the reload"]);
-  expect(rpc.threads.send).not.toHaveBeenCalled();
-
-  firstLoad.resolve(chatSnapshot("running", 2));
-  await settle();
-  expect(rpc.threads.subscribe).toHaveBeenCalledTimes(1);
-  expect(rpc.threads.send).not.toHaveBeenCalled();
-
-  // The turn ends while the feed is down; the reconnect reloads the chat.
-  dropped.resolve();
-  await settle();
-  expect(rpc.threads.get).toHaveBeenCalledTimes(2);
-  expect(rpc.threads.send).not.toHaveBeenCalled();
-  reconnectLoad.resolve(chatSnapshot(null, 3));
-  await settle();
-
-  expect(rpc.threads.send).toHaveBeenCalledTimes(1);
-  expect(rpc.threads.send.mock.calls[0]?.[0]).toMatchObject({
-    botId: bot.id,
-    expectedThreadId: "t1",
-    text: "written before the reload",
-  });
-  expect(queued()).toEqual([]);
-});
-
-it("sends after a reload once the head check confirms the chat kept in memory", async () => {
-  await send("written before the reload");
-  act(() => root.unmount());
-  // Earlier tests leave their chats in the app's shared cache.
-  queryClient.clear();
-  root = createQueryRoot(container);
-  const head = deferred<{ threadId: string; cursor: number }>();
-  (rpc.threads as Record<string, ReturnType<typeof vi.fn>>).head!.mockReturnValue(head.promise);
-  rpc.threads.subscribe.mockImplementation(async () => ({
-    [Symbol.asyncIterator]: () => ({ next: () => new Promise<never>(() => {}) }),
-  }));
-  // The chat kept in memory says the turn ended; the queue waits until the server agrees.
-  await act(async () =>
-    root.render(<LiveHarness seed={{ thread: chatSnapshot(null, 1) } as AppBootstrap} />),
-  );
-  await settle();
-  expect(rpc.threads.send).not.toHaveBeenCalled();
-
-  head.resolve({ threadId: "t1", cursor: 1 });
-  await settle();
-
-  expect(rpc.threads.get).not.toHaveBeenCalled();
-  expect(rpc.threads.send).toHaveBeenCalledTimes(1);
-  expect(rpc.threads.send.mock.calls[0]?.[0]).toMatchObject({
-    botId: bot.id,
-    expectedThreadId: "t1",
-    text: "written before the reload",
-  });
-});
-
-it("keeps a message's nonce when Edit sends it back unchanged after its answer was lost", async () => {
-  const lost = () => rpc.threads.send.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-  const nonces = () => rpc.threads.send.mock.calls.map(([input]) => input.clientNonce);
-  const edit = async () => {
-    act(() =>
-      container
-        .querySelector<HTMLButtonElement>(
-          '[data-testid="koala-queued-message"] [aria-label="Edit"]',
-        )
-        ?.click(),
-    );
-    await settle();
   };
-  const enter = async () => {
-    act(() => {
-      textarea().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    });
-    await settle();
-  };
-  await send("did it arrive?");
-  // The server stores it, but its answer never comes back.
-  lost();
-  await show(null);
-  expect(queued()).toEqual(["did it arrive?"]);
+  await click(button("Edit", rows()[0]));
+  const editor = rows()[0]?.querySelector("textarea");
+  expect(editor?.value).toBe("first");
 
-  await edit();
-  expect(textarea().value).toBe("did it arrive?");
-  lost();
-  await enter();
-  // The composer keeps the words for its own retry, which must still be the same message.
-  expect(textarea().value).toBe("did it arrive?");
-  await enter();
-  const [first] = nonces();
-  expect(nonces()).toEqual([first, first, first]);
+  await type(editor!, "first, but better");
+  await click(button("Save", rows()[0]));
 
-  // Changed words are a new message, with a nonce of their own.
-  await show("running");
-  await send("second");
-  lost();
-  await show(null);
-  await edit();
-  await write("second, changed");
-  await enter();
-  const [, , , second, changed] = nonces();
-  expect(changed).not.toBe(second);
+  expect(posted("/action")).toEqual([
+    { botId: bot.id, action: "edit-start", id: "c1" },
+    { botId: bot.id, action: "edit-save", id: "c1", lease: "L1", text: "first, but better" },
+  ]);
+  expect(rows()[0]?.querySelector("textarea")).toBeNull();
 });
 
-it("counts a queued message as sent only once it goes", async () => {
-  await send("one");
-  await send("two");
-  expect(localStorage.getItem(STAR_PROMPT_SENT_KEY)).toBeNull();
+it("moves a card with the keyboard as dragging does", async () => {
+  await serve(queueView([card("c1", "first"), card("c2", "second"), card("c3", "third")]));
+  await press(button("Drag to reorder", rows()[2]), "ArrowUp");
+  await press(button("Drag to reorder", rows()[0]), "ArrowDown");
 
+  expect(posted("/action")).toEqual([
+    { botId: bot.id, action: "move", id: "c3", before: "c2" },
+    { botId: bot.id, action: "move", id: "c1", before: "c3" },
+  ]);
+});
+
+it("asks the server to send the next card when the chat on screen goes idle", async () => {
+  await serve(queueView([card("c1", "first")]));
+  expect(posted("/action")).toEqual([]);
+
+  server.view = queueView([card("c1", "first")], { busy: false });
   await show(null);
-  expect(rpc.threads.send).toHaveBeenCalledTimes(2);
-  expect(localStorage.getItem(STAR_PROMPT_SENT_KEY)).toBe("2");
+
+  expect(posted("/action")).toEqual([{ botId: bot.id, action: "drain" }]);
+});
+
+it("marks a card the server holds, with its reason, and offers Send as file for pictures", async () => {
+  await serve(
+    queueView([
+      card("c1", "what is this?", {
+        state: "held",
+        hold: { reason: "picture" },
+        files: [{ id: "a1", name: "photo.png" }],
+      }),
+      card("c2", "and this", { state: "held", hold: { reason: "refused", message: "Too long" } }),
+    ]),
+  );
+
+  expect(rows()[0]?.textContent).toContain("The model can't see pictures");
+  expect(rows()[1]?.textContent).toContain("Too long");
+  expect(button("Send now", rows()[0])).toBeUndefined();
+  await click(button("Send as file", rows()[0]));
+  expect(posted("/action")).toEqual([{ botId: bot.id, action: "send-as-file", id: "c1" }]);
 });

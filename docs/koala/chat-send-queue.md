@@ -4,9 +4,9 @@ Design note for the `chat-send-queue` feature in [MAP.md](MAP.md#chat-send-queue
 
 ## What the person sees
 
-- While the bot is idle, a message goes at once, as in the original.
+- While the bot is idle, a message goes at once, as in the original. While the bot asks the person something, a new message goes at once too, as the answer.
 - While the bot works, the message waits as a card above the composer. Every tab, the Mac app and, later, the phone show the same cards. They survive reloads and server restarts.
-- A setting chooses what a plain send does while the bot works: queue (the default) or send to the bot now, into the running turn. Cmd/Ctrl+Enter does the other one when Enter sends.
+- A setting chooses what a plain send does while the bot works: queue (the default) or send to the bot now, into the running turn. Cmd/Ctrl+Enter does the other one. A message with a reply, quotes, an open page, a skill, or a group or routine mention goes as in the original.
 - When the turn ends, the queue sends its first card. That send starts a turn; when that turn ends, the next card goes. Each card waits for the turn before it.
 - Each card offers Edit, Send now and Delete, and can be dragged to a new place. The header offers Send all (only while the bot is idle) and Clear.
 - The queue pauses:
@@ -66,11 +66,11 @@ The server sends; the browser never does. `drain` runs under an advisory lock fo
 
 Then it marks the card `sending`, commits, and sends it through `threads.send` with the sender's own actor: the same checks as any send (model, teaching, Reserved levels, attachments), and `queued: { questionsOnScreen: [] }`, so a question that arrives meanwhile refuses the send instead of being answered by it.
 
-`drain` runs after every queue change that can let a card go (submit, edit end, move, delete, clear, resume), and when a turn ends. Turn ends reach it two ways: the API process follows the thread's events while the sender has waiting cards and drains on `run.completed`, `run.failed` and `run.cancelled`; and every open client of the sender asks for a drain when the chat it shows becomes idle, on reconnect and on focus. Both are safe together: the lock and the `sending` claim let only one send through.
+`drain` runs after every queue change that can let a card go (submit, edit end, move, delete, clear, resume), and when a turn ends. Turn ends reach it two ways: the API process follows the thread's events while the sender has waiting cards and drains on `run.completed`, `run.failed` and `run.cancelled`; and every open client of the sender asks for a drain when the chat it shows becomes idle, and re-reads the queue on reconnect and on focus. Both are safe together: the lock and the `sending` claim let only one send through.
 
 ## API
 
-Koala HTTP routes under `/api/koala-pilot/chat-queue`, with the session cookie or the bearer token, so the Expo app can use them as they are. Schemas are in `packages/contracts/src/threads/koala-chat-send-queue.ts`.
+Koala HTTP routes under `/api/koala-pilot/chat-queue`, with the session cookie or the bearer token, so the Expo app can use them as they are. Schemas are in `packages/contracts/src/threads/koala-chat-send-queue-api.ts`.
 
 - `GET ?botId=…` or `?groupId=…`: the cards, the pause and whether the bot is busy or asking.
 - `POST /submit`: a plain composer send with already uploaded files. The server decides: it sends at once (the bot is idle and the queue is empty or stopped) and answers with the send receipt, or it queues and answers with the queue.

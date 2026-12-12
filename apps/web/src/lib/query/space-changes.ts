@@ -15,6 +15,7 @@ type Procedure = {
 const READS: Record<ReadChangeKind, readonly Procedure[]> = {
   browserRouting: [["bots", "browserEgress"]],
   computerDefaults: [["computerDefaults", "get"]], // KOALA: bot-computer-defaults
+  chatQueue: [], // KOALA: chat-send-queue
   deploymentModel: [],
   botTemplates: [
     ["bots", "templates"],
