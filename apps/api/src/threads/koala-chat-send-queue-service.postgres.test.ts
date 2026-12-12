@@ -1054,6 +1054,75 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     expect(deps.changed).toHaveBeenCalled();
   });
 
+  /** Holds the chat's lock for longer than Prisma's default transaction limit of 5 s. */
+  function holdTheChat(threadId: string) {
+    const locked = deferred();
+    const done = system.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM threads WHERE id = ${threadId} FOR UPDATE`;
+        locked.resolve();
+        await someoneWaitsOnALock();
+        await new Promise((resolve) => setTimeout(resolve, 6_000));
+      },
+      { timeout: 20_000 },
+    );
+    return { locked: locked.promise, done };
+  }
+
+  it("resumes when the chat stays locked longer than a default transaction allows", async () => {
+    await turn("running");
+    await submit("Paused card");
+    await endTurns("cancelled");
+    const held = holdTheChat(chat.threadId);
+    await held.locked;
+
+    const resumed = await change({ action: "resume" });
+    await held.done;
+
+    expect(resumed.queue.paused).toBeNull();
+    expect(await stored()).toEqual(["Paused card"]);
+  }, 20_000);
+
+  it("answers a stored send even when the chat stays locked after it for long", async () => {
+    const group = await groupFollowedByJohnny();
+    await turn("running", group.target.threadId);
+    await group.submit("Old card");
+    await endTurns("cancelled", group.target.threadId);
+    const real = deps.send;
+    let held: ReturnType<typeof holdTheChat> | undefined;
+    deps.send = async (who, input) => {
+      const sent = await real(who, input);
+      if (!held) {
+        held = holdTheChat(group.target.threadId);
+        await held.locked;
+      }
+      return sent;
+    };
+
+    const result = await group.submit("New words").finally(() => {
+      deps.send = real;
+    });
+    await held?.done;
+
+    expect(result.queued).toBe(false);
+    expect(await stored(group.target.threadId)).toEqual(["New words", "Old card"]);
+  }, 20_000);
+
+  it("answers a stored send when the queue's work after it fails", async () => {
+    const group = await groupFollowedByJohnny();
+    await turn("running", group.target.threadId);
+    await group.submit("Old card");
+    await endTurns("cancelled", group.target.threadId);
+    vi.mocked(deps.changed!).mockRejectedValueOnce(new Error("signal lost"));
+
+    const result = await group.submit("New words");
+
+    expect(result.queued).toBe(false);
+    expect(await stored(group.target.threadId)).toEqual(["New words"]);
+    // The card waits for the next trigger.
+    expect((await group.view()).cards.map((card) => card.text)).toEqual(["Old card"]);
+  });
+
   it("holds a card whose file was deleted after it was claimed, with a code clients can word", async () => {
     await turn("running");
     const file = await system.artifact.create({

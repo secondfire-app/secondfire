@@ -28,8 +28,10 @@ import {
   decryptText,
   encryptText,
   IsolationError,
+  THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
 } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
 import { resolveGroupSendAttachments, resolveSendAttachments } from "../content/artifacts.js";
 import { assertShownThread } from "./chat-moved.js";
 import {
@@ -133,8 +135,9 @@ async function lock(tx: Tx, actor: Actor, target: ChatQueueTarget) {
 }
 
 /**
- * A change to the queue under its lock. A conflict PostgreSQL reports (a deadlock, a failed
- * serialization) runs the change again.
+ * A change to the queue under its lock. It waits for the thread as a send does, so it has the
+ * same time budget. A conflict PostgreSQL reports (a deadlock, a failed serialization) runs the
+ * change again.
  */
 function inQueue<T>(
   prisma: PrismaClient,
@@ -146,7 +149,7 @@ function inQueue<T>(
     prisma.$transaction(async (tx) => {
       await lock(tx, actor, target);
       return fn(tx);
-    }),
+    }, THREAD_LOCK_TRANSACTION_OPTIONS),
   );
 }
 
@@ -561,10 +564,15 @@ export async function submitToChatQueue(
     // and a turn it starts that stops or fails pauses the queue again.
     const sent = await deps.send(actor, own);
     // A message that starts no turn (Johnny follows the chat) has no turn end to drain after.
-    if (decision.waiting) {
-      await deps.changed?.(actor);
-      await drainChatQueue(deps, actor, target);
-    }
+    // The message is stored: a failure here leaves the cards to the next trigger.
+    if (decision.waiting)
+      await bestEffort(
+        "let the chat queue go on after a direct send",
+        (async () => {
+          await deps.changed?.(actor);
+          await drainChatQueue(deps, actor, target);
+        })(),
+      );
     return { queued: false, sent };
   }
   await deps.changed?.(actor);

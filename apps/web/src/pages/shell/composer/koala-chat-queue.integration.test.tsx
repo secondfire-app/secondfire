@@ -723,6 +723,24 @@ it("lets go of an edit whose lease comes back after the composer moved to the bo
   expect(container.querySelector("[data-testid='koala-chat-queue'] textarea")).toBeNull();
 });
 
+it("lets go of an open edit when the bot's other thread's queue arrives before the composer moves", async () => {
+  await serve(queueView([card("c1", "first")]));
+  server.next = { status: 200, body: { queue: server.view, lease: "L1" } };
+  await click(button("Edit", rows()[0]));
+  expect(rows()[0]?.querySelector("textarea")).not.toBeNull();
+
+  // The composer still shows t1 when the queue of the private thread t2 comes in.
+  await serve(queueView([card("c9", "private")], { threadId: "t2" }));
+
+  expect(posted("/action")).toContainEqual({
+    botId: bot.id,
+    expectedThreadId: "t1",
+    action: "edit-cancel",
+    id: "c1",
+    lease: "L1",
+  });
+});
+
 it("never shows a queued answer for the thread the composer left", async () => {
   const answer = deferred();
   server.slow = answer.promise;
