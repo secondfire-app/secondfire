@@ -1,5 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { AgentRunModel, AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
+import type {
+  AdapterContext,
+  AgentRunModel,
+  AgentRunRequest,
+  AgentRuntime,
+} from "@rakazo/adapter-kit";
 import { ClientError, isRecord, looksLikeCredential } from "@rakazo/core";
 import { johnnyEnabled, johnnyReviewer } from "./johnny/protocol.js";
 
@@ -135,6 +140,7 @@ export function guardedPilotRuntime(
     request: AgentRunRequest,
     dispatching: boolean,
     model: AgentRunModel,
+    turnLocation: AdapterContext["modelLocation"],
   ) => Promise<RecordModelResponse | undefined>,
 ): AgentRuntime {
   if (!settings.enabled) return runtime;
@@ -169,7 +175,13 @@ export function guardedPilotRuntime(
       });
       const checkModel = async (model: AgentRunModel) => {
         await request.beforeModelCall?.(model);
-        await authorizeCall?.({ ...identity, modelId: model.id }, currentRequest(), false, model);
+        await authorizeCall?.(
+          { ...identity, modelId: model.id },
+          currentRequest(),
+          false,
+          model,
+          context.modelLocation,
+        );
         if (company(model)) {
           await authorize(model.id);
           if (!settings.endpoint) throw new PilotModelForbiddenError();
@@ -183,7 +195,13 @@ export function guardedPilotRuntime(
           if (!company(selectedModel) || modelId !== selectedModel.id)
             throw new PilotModelForbiddenError();
           await authorize(modelId);
-          return authorizeCall?.({ ...identity, modelId }, currentRequest(), true, selectedModel);
+          return authorizeCall?.(
+            { ...identity, modelId },
+            currentRequest(),
+            true,
+            selectedModel,
+            context.modelLocation,
+          );
         },
       };
       const backup = company(originalModel) ? pilotBackupModel(originalModel.id) : undefined;

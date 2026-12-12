@@ -59,6 +59,7 @@ export type OrganizationMemoryRuntime = {
   permitRestrictedModel: (
     actor: { spaceId: string; userId: string },
     model: AgentRunModel,
+    turnLocation: AdapterContext["modelLocation"],
   ) => Promise<boolean>;
 };
 

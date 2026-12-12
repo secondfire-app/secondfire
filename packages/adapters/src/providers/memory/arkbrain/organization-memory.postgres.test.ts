@@ -152,6 +152,16 @@ it.skipIf(!enabled || !url || !keyFile)(
         changeOrganizationMemory(deps, member, { action: "connect", baseUrl: url!, key }),
       ).rejects.toThrow("owner");
       await changeOrganizationMemory(deps, owner, { action: "connect", baseUrl: url!, key });
+      expect((await spaceMemoryConnection(prisma, office))?.settings.enclave_allowed).toBe(true);
+      const setSavedEnclave = (allowed: boolean) =>
+        directory(
+          () => prisma.$executeRaw`
+            UPDATE koala_organization_memory_connections
+            SET settings = jsonb_set(settings, '{enclave_allowed}', to_jsonb(${allowed}::boolean))
+            WHERE organization_id = ${org}
+          `,
+        );
+      await setSavedEnclave(false);
       await sync();
       const provider = (await resolve.resolve(office))!.provider;
       const context = {
@@ -168,6 +178,15 @@ it.skipIf(!enabled || !url || !keyFile)(
       };
       await expect(
         provider.recall(search, { ...context, modelLocation: "local" }),
+      ).resolves.toEqual({ ok: true, value: [] });
+      await expect(
+        provider.recall(search, { ...context, modelLocation: "enclave" }),
+      ).resolves.toMatchObject({ ok: false });
+      // An already-synced directory can predate enclave keys.
+      await setSavedEnclave(true);
+      await sync();
+      await expect(
+        provider.recall(search, { ...context, modelLocation: "enclave" }),
       ).resolves.toEqual({ ok: true, value: [] });
       await expect(arkbrainConsentSettings(deps, member)).resolves.toMatchObject({ grants: [] });
       await expect(provider.recall(search, context)).resolves.toEqual({
@@ -249,9 +268,9 @@ it.skipIf(!enabled || !url || !keyFile)(
           `,
         );
       const originalAgents = await agentLinks();
-      expect(originalAgents).toHaveLength(10);
+      expect(originalAgents).toHaveLength(15);
       expect(new Set(originalAgents.map((agent) => agent.kind.split(":")[1]))).toEqual(
-        new Set(["external", "local"]),
+        new Set(["external", "local", "enclave"]),
       );
       await expect(
         directory(
@@ -266,6 +285,7 @@ it.skipIf(!enabled || !url || !keyFile)(
         expect.arrayContaining([
           { location: "external", clearance: 2 },
           { location: "local", clearance: null },
+          { location: "enclave", clearance: null },
         ]),
       );
       await expect(
@@ -763,15 +783,17 @@ it.skipIf(!enabled || !url || !keyFile)(
       await expect(documents(agent, (store) => store.get(restricted!.value.id))).resolves.toEqual({
         value: undefined,
       });
-      await expect(
-        documents({ ...agent, modelLocation: "local" }, (store) =>
-          store.search("Acero billing", "koala-sheet"),
-        ),
-      ).resolves.toMatchObject({
-        value: expect.arrayContaining([
-          expect.objectContaining({ id: restricted!.value.id, sensitivity: 3 }),
-        ]),
-      });
+      for (const modelLocation of ["local", "enclave"] as const) {
+        await expect(
+          documents({ ...agent, modelLocation }, (store) =>
+            store.search("Acero billing", "koala-sheet"),
+          ),
+        ).resolves.toMatchObject({
+          value: expect.arrayContaining([
+            expect.objectContaining({ id: restricted!.value.id, sensitivity: 3 }),
+          ]),
+        });
+      }
       await expect(
         runAsTenant(member, () => pilotRunHasRestrictedData(prisma, { threadId: run.threadId })),
       ).resolves.toBe(true);
@@ -848,8 +870,8 @@ it.skipIf(!enabled || !url || !keyFile)(
       };
       const guarded = pilotRuntimeWithPermissions(prisma, runtime, undefined, {
         documents,
-        permitRestrictedModel: async (_person, model) =>
-          model.connectionId === "org:cedro-test-local",
+        permitRestrictedModel: async (_person, model, turnLocation) =>
+          turnLocation === "enclave" && model.connectionId === "organization:cedro-test-enclave",
       });
       const request: AgentRunRequest = {
         botId: bot.id,
@@ -870,9 +892,9 @@ it.skipIf(!enabled || !url || !keyFile)(
           .run(
             {
               ...request,
-              model: { ...request.model, connectionId: "org:cedro-test-local" },
+              model: { ...request.model, connectionId: "organization:cedro-test-enclave" },
             },
-            { ...agent, modelLocation: "local" },
+            { ...agent, modelLocation: "enclave" },
           )
           [Symbol.asyncIterator]()
           .next(),
@@ -959,7 +981,7 @@ it.skipIf(!enabled || !url || !keyFile)(
         `,
         );
         await sync();
-        expect(patches).toBe(5);
+        expect(patches).toBe(9);
         // A second level block does not change the grant ceiling once the first exists.
         await runAsTenant(
           owner,
@@ -968,7 +990,7 @@ it.skipIf(!enabled || !url || !keyFile)(
         `,
         );
         await sync();
-        expect(patches).toBe(5);
+        expect(patches).toBe(9);
       } finally {
         vi.unstubAllGlobals();
       }

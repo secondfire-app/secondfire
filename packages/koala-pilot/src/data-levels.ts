@@ -348,6 +348,7 @@ async function authorizePilotModelCall(
   request: RunData,
   target: AgentRunModel,
   organizationMemory?: OrganizationMemoryRuntime,
+  turnLocation?: AdapterContext["modelLocation"],
 ) {
   const chat = chatModelPolicy(request);
   await chat?.check();
@@ -369,7 +370,10 @@ async function authorizePilotModelCall(
       level,
       blocked:
         (await pilotModelLevelBlocked(prisma, actor.spaceId, level)) &&
-        !(recalledRestricted && (await organizationMemory?.permitRestrictedModel(actor, target))),
+        !(
+          recalledRestricted &&
+          (await organizationMemory?.permitRestrictedModel(actor, target, turnLocation))
+        ),
       johnny: await johnnyTurnAuthor(prisma, request.threadId, request.sourceMessageId),
     };
   });
@@ -527,13 +531,14 @@ export function pilotRuntimeWithPermissions(
     withRules,
     (use) => canUsePilotModel(prisma, use),
     undefined,
-    async (actor, request, dispatching, model) => {
+    async (actor, request, dispatching, model, turnLocation) => {
       const record = await authorizePilotModelCall(
         prisma,
         actor,
         request,
         model,
         organizationMemory,
+        turnLocation,
       );
       if (dispatching) return record;
     },

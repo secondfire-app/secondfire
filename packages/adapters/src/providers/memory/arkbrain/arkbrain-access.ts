@@ -73,6 +73,7 @@ export async function withArkbrainAccess<T>(
           AND channel.space_id = '' AND channel.user_id = '' AND channel.kind = 'chat-channel'
         WHERE c.organization_id = ${org} AND c.tenant_id = ${connection.tenant_id}::uuid
           AND c.status = 'active' AND c.base_url = ${connection.base_url} AND c.secret_id = ${connection.secret_id}
+          AND (${location} <> 'enclave' OR c.settings->>'enclave_allowed' = 'true')
           AND NOT m.pending_sync AND NOT COALESCE(m.applied_state @> '{"exiting":true}'::jsonb, false) AND m.synced_role = koala_memory_role(s.id, m.user_id)
           AND (${kind} = 'person' OR (a.secret_id IS NOT NULL AND p.secret_id IS NOT NULL)) AND (${kind} = 'person' AND NOT ${context.runId != null} OR ${location} = 'local' OR NOT EXISTS (
             SELECT 1 FROM koala_model_level_blocks b WHERE b.space_id = s.id AND b.level = 'pubblico'

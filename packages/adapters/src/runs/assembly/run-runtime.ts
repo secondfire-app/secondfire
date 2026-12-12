@@ -97,7 +97,7 @@ import { deploymentLabsFromEnv } from "../labs-env.js";
 import { createBackgroundJobHandlers } from "../wakeups/background-job-handlers.js";
 import { createJobReconciler } from "../wakeups/job-reconciler.js";
 // KOALA: data-levels
-import { memoryModelLocation } from "./koala-memory-turn.js"; // KOALA: memory
+import { permitRestrictedMemoryModel } from "./koala-memory-turn.js"; // KOALA: memory
 
 /**
  * Settings the run runtime reads. The API passes its parsed env, so its test overrides apply;
@@ -333,8 +333,8 @@ export function createRunRuntime(
     pilotRuntimeWithPermissions(deps.prisma, runtime, deps.events, {
       // KOALA: memory
       documents: organizationDocuments(deps.prisma, deps.secretStore),
-      permitRestrictedModel: async (actor, model) =>
-        (await memoryModelLocation(deps, actor, model)) === "local",
+      permitRestrictedModel: (actor, model, turnLocation) =>
+        permitRestrictedMemoryModel(deps, actor, model, turnLocation),
     });
   const runtime = guard(cliModelRuntime(env, deps.runtime, deps));
   const artifacts = pilotRunArtifacts(deps.prisma, deps.artifacts);

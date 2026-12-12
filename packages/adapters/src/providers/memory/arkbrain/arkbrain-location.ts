@@ -6,7 +6,7 @@ import type { ModelLocation } from "../../../models/koala-model-location.js";
 export const reservedMemoryRecallEnabled = true;
 
 export function organizationMemoryAgentLocation(location?: ModelLocation): ModelLocation {
-  return location === "local" ? "local" : "external";
+  return location === "local" || location === "enclave" ? location : "external";
 }
 
 export async function memoryTurnLocation(input: {
@@ -20,15 +20,18 @@ export async function memoryTurnLocation(input: {
   location: (provider: string, modelId: string, connectionId?: string) => Promise<ModelLocation>;
   resumed: boolean;
 }): Promise<ModelLocation> {
-  if (input.resumed) return "external";
   try {
     const main = await input.main();
     if (main === "external") return main;
-    const { primary, backups } = await input.computer();
-    const computerChoices = primary ? [primary, ...backups] : [];
-    // The computer resolver can pick another connection when the role does not pin one.
-    if (computerChoices.some((choice) => !modelRoleConnectionId(choice))) return "external";
-    const choices = [...input.backups, ...computerChoices];
+    const choices = [...input.backups];
+    // Resumed turns keep the saved computer model even if the configured role changes.
+    if (!input.resumed) {
+      const { primary, backups } = await input.computer();
+      const computerChoices = primary ? [primary, ...backups] : [];
+      // The computer resolver can pick another connection when the role does not pin one.
+      if (computerChoices.some((choice) => !modelRoleConnectionId(choice))) return "external";
+      choices.push(...computerChoices);
+    }
     const locations = await Promise.all(
       choices.map((choice) =>
         input.location(choice.provider, choice.modelId, modelRoleConnectionId(choice)),

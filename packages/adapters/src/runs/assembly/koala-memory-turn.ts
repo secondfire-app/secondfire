@@ -11,9 +11,9 @@ import { selectedOrganizationModelConnection } from "../../models/model-roles.js
 import { parseModelSecret } from "../../models/model-secret.js";
 import {
   memoryTurnLocation,
-  organizationMemoryAgentLocation,
   reservedMemoryRecallEnabled,
 } from "../../providers/memory/arkbrain/arkbrain-location.js";
+import { spaceMemoryConnection } from "../../providers/memory/arkbrain/organization-memory.js";
 import type { RunHold } from "../lifecycle/run-attempt.js";
 import { resolvedModelRunFields } from "../turn/run-model.js";
 import type { StartedTurnModel } from "./run-assembly-capabilities.js";
@@ -55,6 +55,19 @@ export async function memoryModelLocation(
   return secret.kind === "openai_compatible" ? (secret.modelLocation ?? "external") : "external";
 }
 
+export async function permitRestrictedMemoryModel(
+  deps: Parameters<typeof memoryModelLocation>[0],
+  actor: Parameters<typeof memoryModelLocation>[1],
+  model: AgentRunModel,
+  turnLocation?: ModelLocation,
+) {
+  if (turnLocation !== "local" && turnLocation !== "enclave") return false;
+  if ((await memoryModelLocation(deps, actor, model)) !== turnLocation) return false;
+  if (turnLocation === "local") return true;
+  const connection = await spaceMemoryConnection(deps.prisma, actor.spaceId);
+  return connection?.status === "active" && connection.settings.enclave_allowed === true;
+}
+
 async function prepareOrganizationMemoryTurn(
   hold: RunHold,
   parts: Omit<Parameters<typeof loadModelFallbacks>[1], "capabilities"> & { saved: SavedTurn },
@@ -71,12 +84,12 @@ async function prepareOrganizationMemoryTurn(
   const location = (provider: string, id: string, connectionId?: string) =>
     memoryModelLocation(deps, run, { provider, id, connectionId });
 
-  let modelLocation = organizationMemoryAgentLocation(
+  let modelLocation =
     reservedMemoryRecallEnabled &&
-      (run.trigger === "user" || run.trigger === "follow_up") &&
-      !records.nonOwnerChatRun &&
-      !records.channelId &&
-      !records.conversationThread.externalConversationId
+    (run.trigger === "user" || run.trigger === "follow_up") &&
+    !records.nonOwnerChatRun &&
+    !records.channelId &&
+    !records.conversationThread.externalConversationId
       ? await memoryTurnLocation({
           main: () => location(mainRunModel.provider, mainRunModel.id, mainRunModel.connectionId),
           pinnedComputer: saved.pinnedTurnModels?.computer,
@@ -85,8 +98,7 @@ async function prepareOrganizationMemoryTurn(
           location,
           resumed: Boolean(saved.storedTurnCheckpoint),
         })
-      : "external",
-  );
+      : "external";
 
   const [blocks] = await runAsSystem(
     "read memory level blocks for the current model",
@@ -95,7 +107,7 @@ async function prepareOrganizationMemoryTurn(
       SELECT count(*) > 0 AS blocked, coalesce(bool_or(b.level = 'pubblico'), false) AS public_blocked,
         EXISTS (
           SELECT 1 FROM spaces s JOIN koala_organization_memory_connections c ON c.organization_id = s."organizationId"
-          WHERE s.id = ${run.spaceId} AND c.settings->>'enclave_allowed' = 'true'
+          WHERE s.id = ${run.spaceId} AND c.status = 'active' AND c.settings->>'enclave_allowed' = 'true'
         ) AS enclave
       FROM koala_model_level_blocks b WHERE b.space_id = ${run.spaceId}
     `,

@@ -9,8 +9,8 @@ export async function markRestrictedMemory(
 ) {
   if (!Array.from(results).some(({ sensitivity }) => sensitivity === 3)) return;
   await protectMemoryThread(db, context);
-  if (context.modelLocation !== "local")
-    throw new Error("Restricted memory requires a verified local turn");
+  if (context.modelLocation !== "local" && context.modelLocation !== "enclave")
+    throw new Error("Restricted memory requires a verified in-house turn");
 }
 
 export async function markRestrictedMemoryWrite(

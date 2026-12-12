@@ -83,9 +83,45 @@ describe("Arkbrain turn boundaries", () => {
     ).resolves.toBe("external");
   });
 
-  it("uses the local key only for a verified local model chain", () => {
+  it.each(["local", "enclave", "external"] as const)(
+    "checks the pinned model and the backups on a resumed %s turn",
+    async (location) => {
+      const backup = { provider: "openai", modelId: "backup", credentialId: "org:backup-test" };
+      const pinnedComputer = {
+        provider: "openai",
+        id: "computer",
+        connectionId: "org:screen-test",
+      };
+      const turn = {
+        main: async () => location,
+        backups: [backup],
+        computer: async () => {
+          throw new Error("This turn already has a pinned computer model");
+        },
+        pinnedComputer,
+        location: async () => location,
+        resumed: true,
+      };
+      await expect(memoryTurnLocation(turn)).resolves.toBe(location);
+      await expect(
+        memoryTurnLocation({
+          ...turn,
+          location: async (_provider, id) => (id === backup.modelId ? "external" : location),
+        }),
+      ).resolves.toBe("external");
+      await expect(
+        memoryTurnLocation({
+          ...turn,
+          location: async (_provider, id) => (id === pinnedComputer.id ? "external" : location),
+        }),
+      ).resolves.toBe("external");
+    },
+  );
+
+  it("preserves verified local and enclave locations when choosing a key", () => {
     expect(organizationMemoryAgentLocation("local")).toBe("local");
-    for (const location of [undefined, "enclave", "external"] as const) {
+    expect(organizationMemoryAgentLocation("enclave")).toBe("enclave");
+    for (const location of [undefined, "external"] as const) {
       expect(organizationMemoryAgentLocation(location)).toBe("external");
     }
   });

@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import { deadlineSignal } from "@rakazo/core";
 import type { HeldLease } from "@rakazo/db";
-import { assertLeaseHeld, LeaseHeldError, runAsSystem, withLease } from "@rakazo/db";
+import { assertLeaseHeld, LeaseHeldError, Prisma, runAsSystem, withLease } from "@rakazo/db";
 import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { getLogger } from "@rakazo/logging";
 import * as z from "zod";
@@ -25,10 +25,7 @@ import {
   reissueHumanKey,
   seedOrganizationSpaces,
 } from "./arkbrain-lifecycle.js";
-import {
-  organizationMemoryAgentLocation,
-  reservedMemoryRecallEnabled,
-} from "./arkbrain-location.js";
+import { reservedMemoryRecallEnabled } from "./arkbrain-location.js";
 import { runMemoryMigration } from "./arkbrain-memory-migration.js";
 import { signalMemoryChange } from "./arkbrain-memory-transition.js";
 import { withArkbrainPersonData } from "./koala-arkbrain-person-data.js";
@@ -62,8 +59,8 @@ type DirectoryPerson = { id: string; active: boolean; guest: boolean };
 type DirectoryMember = { space_id: string; user_id: string; role: MemoryRole | null };
 
 const locations: readonly ModelLocation[] = reservedMemoryRecallEnabled
-  ? ["external", "local"]
-  : [organizationMemoryAgentLocation()];
+  ? ["external", "local", "enclave"]
+  : ["external"];
 const job = z.object({ organizationId: z.string().min(1) });
 const admin = "/v1/admin";
 
@@ -453,6 +450,18 @@ async function hasPendingMembershipExit(prisma: MemoryDependencies["prisma"], or
   return row?.pending;
 }
 
+const missingEnclaveAgents = Prisma.sql`
+  ${reservedMemoryRecallEnabled} AND c.settings->>'enclave_allowed' = 'true' AND EXISTS (
+    SELECT FROM koala_organization_memory_links a
+    WHERE a.organization_id = c.organization_id AND a.kind IN ('shared:external', 'private:external')
+      AND NOT EXISTS (
+        SELECT FROM koala_organization_memory_links e
+        WHERE e.organization_id = a.organization_id AND e.space_id = a.space_id AND e.user_id = a.user_id
+          AND e.kind = replace(a.kind, ':external', ':enclave') AND e.applied_state IS NOT NULL
+      )
+  )
+`;
+
 export async function syncOrganizationMemory(deps: MemoryDependencies, organizationId: string) {
   return runAsSystem("synchronize the organization memory directory", () =>
     withLease(
@@ -481,7 +490,14 @@ export async function syncOrganizationMemory(deps: MemoryDependencies, organizat
             await drainArkbrainEventPurges(deps, connection, lease.signal);
             if (
               connection.revision !== connection.synced_revision ||
-              (await hasPendingMembershipExit(deps.prisma, organizationId))
+              (await hasPendingMembershipExit(deps.prisma, organizationId)) ||
+              (connection.settings.enclave_allowed &&
+                (
+                  await deps.prisma.$queryRaw<unknown[]>`
+                  SELECT 1 FROM koala_organization_memory_connections c
+                  WHERE c.organization_id = ${organizationId} AND (${missingEnclaveAgents})
+                `
+                ).length > 0)
             )
               await reconcile(deps, connection, lease);
             const settled = await deps.prisma.$transaction(async (tx) => {
@@ -572,16 +588,16 @@ export async function startOrganizationMemorySync(
     }
     void runAsSystem("resume pending organization memory synchronization", async () => {
       const pending = await deps.prisma.$queryRaw<{ organization_id: string }[]>`
-        SELECT organization_id FROM koala_organization_memory_connections
+        SELECT organization_id FROM koala_organization_memory_connections c
         WHERE (status IN ('migrating', 'migrating_back') AND EXISTS (
           SELECT FROM koala_organization_memory_migrations m
-          WHERE m.organization_id = koala_organization_memory_connections.organization_id AND m.phase = 'running'
-        )) OR status = 'active' AND (revision <> synced_revision OR EXISTS (
-          SELECT FROM koala_arkbrain_bot_seeds seed WHERE seed.organization_id = koala_organization_memory_connections.organization_id
+          WHERE m.organization_id = c.organization_id AND m.phase = 'running'
+        )) OR status = 'active' AND (revision <> synced_revision OR (${missingEnclaveAgents}) OR EXISTS (
+          SELECT FROM koala_arkbrain_bot_seeds seed WHERE seed.organization_id = c.organization_id
         ) OR EXISTS (
-          SELECT FROM koala_arkbrain_space_seeds seed WHERE seed.organization_id = koala_organization_memory_connections.organization_id
+          SELECT FROM koala_arkbrain_space_seeds seed WHERE seed.organization_id = c.organization_id
         ) OR EXISTS (
-          SELECT FROM koala_arkbrain_event_purges purge WHERE purge.organization_id = koala_organization_memory_connections.organization_id
+          SELECT FROM koala_arkbrain_event_purges purge WHERE purge.organization_id = c.organization_id
         ))
       `;
       for (const row of pending) start(row.organization_id);

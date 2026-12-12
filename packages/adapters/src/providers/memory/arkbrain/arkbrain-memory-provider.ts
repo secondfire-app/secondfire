@@ -93,7 +93,7 @@ export function createArkbrainMemoryProvider(
               handle.readable &&
               (!privateRoom ||
                 handle.sensitivity !== 3 ||
-                organizationMemoryAgentLocation(context.modelLocation) === "local")
+                organizationMemoryAgentLocation(context.modelLocation) !== "external")
             );
           },
         );
