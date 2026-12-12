@@ -142,6 +142,15 @@
     "GKXpAh": {
       "message": "Could not save the setting",
       "translation": "Could not save the setting"
+    },
+    "8wu9lr": {
+      "message": "Queued",
+      "translation": "Queued"
+    },
+    "bKg50a": {
+      "message": "Clear",
+      "context": "chat queue",
+      "translation": "Clear"
     }
   },
   "es": {
@@ -1524,6 +1533,15 @@
     "GKXpAh": {
       "message": "Could not save the setting",
       "translation": "Non è stato possibile salvare l'impostazione"
+    },
+    "8wu9lr": {
+      "message": "Queued",
+      "translation": "In coda"
+    },
+    "bKg50a": {
+      "message": "Clear",
+      "context": "chat queue",
+      "translation": "Svuota"
     }
   },
   "ja": {

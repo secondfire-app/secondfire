@@ -286,7 +286,7 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
             onClick={() => void change({ action: "clear" })}
             className="shrink-0 rounded-full text-muted-foreground"
           >
-            {t`Clear`}
+            {t({ message: "Clear", context: "chat queue" })}
           </Button>
         </div>
         <ol className="flex flex-col gap-0.5">
@@ -348,6 +348,10 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
                     rows={2}
                     autoFocus
                     dir="auto"
+                    onFocus={(event) => {
+                      const end = event.currentTarget.value.length;
+                      event.currentTarget.setSelectionRange(end, end);
+                    }}
                     onChange={(event) => setEditing({ ...editing, text: event.target.value })}
                     onKeyDown={(event) => {
                       if (event.key === "Escape") void finishEdit(false);
