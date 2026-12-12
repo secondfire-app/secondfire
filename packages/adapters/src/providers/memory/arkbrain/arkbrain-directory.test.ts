@@ -3,7 +3,6 @@ import { gatewayRouteLocation } from "@rakazo/koala-pilot/runtime";
 import { describe, expect, it, vi } from "vitest";
 import { withOrganizationModelLocation } from "../../../models/koala-organization-model-location.js";
 import { parseModelSecret, serializeModelSecret } from "../../../models/model-secret.js";
-import { classifyArkbrainEndpoint } from "./arkbrain-client.js";
 import { agentGrants } from "./arkbrain-directory.js";
 import { memoryTurnLocation, organizationMemoryAgentLocation } from "./arkbrain-location.js";
 
@@ -22,11 +21,6 @@ describe("Arkbrain turn boundaries", () => {
       read_scope_ids: ["person", "group"],
       propose_scope_ids: ["group"],
       write_scope_ids: ["person"],
-    });
-  });
-  it("keeps HTTPS support for a loopback endpoint", async () => {
-    await expect(classifyArkbrainEndpoint("https://127.0.0.1:1234")).resolves.toMatchObject({
-      base_url: "https://127.0.0.1:1234",
     });
   });
   it("accepts local and enclave declarations only for OpenAI-compatible connections", () => {

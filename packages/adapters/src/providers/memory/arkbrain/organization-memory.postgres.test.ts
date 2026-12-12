@@ -74,7 +74,8 @@ it.skipIf(!enabled || !url || !keyFile)(
     const member = { spaceId: office, userId: ada };
     const key = (await readFile(keyFile!, "utf8")).trim();
     vi.stubEnv("KOALA_PILOT", "1");
-    vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "true");
+    const arkbrainOrigin = new URL(url!).origin;
+    vi.stubEnv("KOALA_ARKBRAIN_ALLOWED_PRIVATE_URLS", arkbrainOrigin);
     const directory = <T>(work: () => Promise<T>) => runAsSystem("Studio Acero fixture", work);
     const consented = new Set<string>();
     let grantFixtureConsents = false;
@@ -582,7 +583,7 @@ it.skipIf(!enabled || !url || !keyFile)(
 
       await setConnectionStatus("active");
       expect(JSON.stringify(await noraHasInvoice())).toContain("Cedro sent the Acero invoice");
-      vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "false");
+      vi.stubEnv("KOALA_ARKBRAIN_ALLOWED_PRIVATE_URLS", undefined);
       try {
         await expect(
           directory(
@@ -595,7 +596,7 @@ it.skipIf(!enabled || !url || !keyFile)(
         await expect(provider.recall(search, agent)).resolves.toMatchObject({ ok: false });
         await expect(queuedChatPurges()).resolves.toHaveLength(2);
       } finally {
-        vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "true");
+        vi.stubEnv("KOALA_ARKBRAIN_ALLOWED_PRIVATE_URLS", arkbrainOrigin);
       }
       await setConnectionStatus("migrating_back");
       const recovery = new PostgresRealtimeFanout({
@@ -1023,7 +1024,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: true });
 
       expect(await agentLinks()).toEqual(originalAgents);
-      vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "false");
+      vi.stubEnv("KOALA_ARKBRAIN_ALLOWED_PRIVATE_URLS", undefined);
       await runAsTenant(
         owner,
         () => prisma.$executeRaw`
@@ -1032,7 +1033,7 @@ it.skipIf(!enabled || !url || !keyFile)(
       );
       await expect(syncOrganizationMemory(deps, org)).rejects.toThrow();
       await expect(provider.recall(search, context)).resolves.toMatchObject({ ok: false });
-      vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "true");
+      vi.stubEnv("KOALA_ARKBRAIN_ALLOWED_PRIVATE_URLS", arkbrainOrigin);
       await startOrganizationMemorySync(deps, realtime);
       await expect
         .poll(

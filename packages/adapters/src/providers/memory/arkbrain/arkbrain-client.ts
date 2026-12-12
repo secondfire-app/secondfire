@@ -1,19 +1,17 @@
-import { isLoopbackAddress, normalizeHost } from "@rakazo/contracts";
-import { ClientError, retry } from "@rakazo/core";
+import { retry } from "@rakazo/core";
 import { Agent } from "undici";
 import * as z from "zod";
 import { memoryHttpRequest } from "../../../memory/memory-http.js";
 import {
-  classifyLocalServiceSettings,
   fetchLocalService,
   localServiceTrust,
-  parseServiceBaseUrl,
-  pinLocalServiceHost,
   releaseTransportWithBody,
 } from "../../../network/local-service-endpoint.js";
 import { dispatcherFetch } from "../../../network/undici-fetch.js";
+import type { ArkbrainEndpoint } from "./koala-arkbrain-endpoint.js";
+import { assertAllowedArkbrainSocket, pinArkbrainEndpoint } from "./koala-arkbrain-endpoint.js";
 
-export type ArkbrainEndpoint = { base_url: string; settings: { endpointTrust?: string } };
+export { type ArkbrainEndpoint, classifyArkbrainEndpoint } from "./koala-arkbrain-endpoint.js";
 
 export class ArkbrainRequestError extends Error {
   constructor(
@@ -35,67 +33,16 @@ class ArkbrainRetryableError extends ArkbrainRequestError {
   }
 }
 
-function arkbrainOrigin(value: string) {
-  try {
-    if (value.startsWith("http+unix://")) {
-      const url = new URL(value);
-      const socketPath = decodeURIComponent(url.hostname);
-      if (
-        socketPath.startsWith("/") &&
-        !socketPath.includes("\0") &&
-        !url.username &&
-        !url.password &&
-        !url.port &&
-        (url.pathname === "" || url.pathname === "/") &&
-        !url.href.includes("?") &&
-        !url.href.includes("#")
-      )
-        return { baseUrl: "http://localhost", socketPath };
-    } else {
-      const url = parseServiceBaseUrl(value);
-      if (url.pathname === "/") {
-        if (url.protocol === "https:") return { baseUrl: url.origin };
-        if (url.hostname === "localhost") url.hostname = "127.0.0.1";
-        if (isLoopbackAddress(normalizeHost(url.hostname))) return { baseUrl: url.origin };
-      }
-    }
-  } catch {
-    // All invalid addresses get the same message without including the submitted value.
-  }
-  throw new ClientError(
-    "BAD_REQUEST",
-    "Enter an HTTPS origin, a loopback HTTP origin, or a Unix socket for Arkbrain.",
-  );
-}
-
-export async function classifyArkbrainEndpoint(value: string): Promise<ArkbrainEndpoint> {
-  const { baseUrl, socketPath } = arkbrainOrigin(value);
-  if (socketPath)
-    return { base_url: `http+unix://${encodeURIComponent(socketPath)}`, settings: {} };
-  const settings = await classifyLocalServiceSettings({ mode: "local", baseUrl });
-  return { base_url: baseUrl, settings: { endpointTrust: settings.endpointTrust } };
-}
-
 export async function arkbrainClient(
   endpoint: ArkbrainEndpoint,
   key: string,
   signal?: AbortSignal,
   limits: { maxResponseBytes?: number } = {},
 ) {
-  const { baseUrl, socketPath } = arkbrainOrigin(endpoint.base_url);
-  const allowPrivateEndpoint = process.env.MCP_ALLOW_PRIVATE_ENDPOINT === "true";
-  if (socketPath && !allowPrivateEndpoint)
-    throw new ClientError(
-      "BAD_REQUEST",
-      "Local memory connections must be enabled by the operator.",
-    );
-  const trust = localServiceTrust({ endpointTrust: endpoint.settings.endpointTrust ?? "" });
-  const pin = socketPath
-    ? undefined
-    : await pinLocalServiceHost(baseUrl, {
-        trust,
-        allowPrivateEndpoint,
-      });
+  const { baseUrl, socketPath, pin } = await pinArkbrainEndpoint(endpoint.base_url, {
+    trust: localServiceTrust({ endpointTrust: endpoint.settings.endpointTrust ?? "" }),
+    signal,
+  });
   return <T>(
     method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
     path: string,
@@ -105,6 +52,7 @@ export async function arkbrainClient(
     retry(
       async () => {
         signal?.throwIfAborted();
+        if (socketPath) await assertAllowedArkbrainSocket(socketPath);
         const result = await memoryHttpRequest({
           url: baseUrl + path,
           method,

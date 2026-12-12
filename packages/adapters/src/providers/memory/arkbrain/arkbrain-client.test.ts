@@ -26,19 +26,6 @@ it.each([
   await expect(classifyArkbrainEndpoint(url)).rejects.toMatchObject({ kind: "BAD_REQUEST" });
 });
 
-it("accepts loopback and Unix endpoints", async () => {
-  await expect(classifyArkbrainEndpoint("http://localhost:8765")).resolves.toMatchObject({
-    base_url: "http://127.0.0.1:8765",
-  });
-  await expect(classifyArkbrainEndpoint("http://[::1]:8765")).resolves.toMatchObject({
-    base_url: "http://[::1]:8765",
-  });
-  await expect(classifyArkbrainEndpoint("http+unix://%2Ftmp%2Farkbrain.sock")).resolves.toEqual({
-    base_url: "http+unix://%2Ftmp%2Farkbrain.sock",
-    settings: {},
-  });
-});
-
 it.each([
   [503, { code: "unavailable" }, { errorCode: "unavailable" }],
   [
@@ -62,7 +49,7 @@ it.each([
 });
 
 it("uses the extended deadline only for person exports", async () => {
-  vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "true");
+  vi.stubEnv("KOALA_ARKBRAIN_ALLOWED_PRIVATE_URLS", "http://127.0.0.1");
   const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}"));
   const timeout = vi.spyOn(AbortSignal, "timeout");
   try {

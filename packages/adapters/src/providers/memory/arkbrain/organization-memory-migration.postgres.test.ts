@@ -55,7 +55,7 @@ it.skipIf(!enabled || !url || !keyFile || !secondKeyFile || !migrationUrl)(
       traceId: "acero",
     });
     vi.stubEnv("KOALA_PILOT", "1");
-    vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "true");
+    vi.stubEnv("KOALA_ARKBRAIN_ALLOWED_PRIVATE_URLS", new URL(url!).origin);
     const system = <T>(work: () => Promise<T>) => runAsSystem("Studio Acero fixture", work);
     const base = () => system(() => countBaseMemory(prisma, org));
     const settings = () => organizationMemorySettings(deps, owner);

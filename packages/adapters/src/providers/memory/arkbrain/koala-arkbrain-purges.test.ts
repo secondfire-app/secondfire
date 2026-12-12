@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 async function clientWithReplies(...replies: Response[]) {
-  vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", "true");
+  vi.stubEnv("KOALA_ARKBRAIN_ALLOWED_PRIVATE_URLS", endpoint.base_url);
   const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
     const reply = replies.shift();
     if (!reply) throw new Error("Unexpected memory request");
