@@ -229,6 +229,11 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
     },
     [chatId],
   );
+  // Clear queue, or another tab, can take the card under edit away with its lease.
+  const editedGone = Boolean(view && editing && !cards.some((card) => card.id === editing.id));
+  useEffect(() => {
+    if (editedGone) setEditing(null);
+  }, [editedGone]);
   if (!view || !cards.length) return null;
   const status = view.asking
     ? t`Waiting for your answer`

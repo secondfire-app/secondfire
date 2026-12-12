@@ -445,6 +445,22 @@ it("edits one card at a time, so an open edit's lease never outlives its editor"
   expect(posted("/action")).toEqual([{ botId: bot.id, action: "edit-start", id: "c1" }]);
 });
 
+it("drops an open edit whose card leaves the queue, so Edit works on the cards that follow", async () => {
+  await serve(queueView([card("c1", "first"), card("c2", "second")]));
+  server.next = { status: 200, body: { queue: server.view, lease: "L1" } };
+  await click(button("Edit", rows()[0]));
+
+  // Another tab deletes the card under edit.
+  await serve(queueView([card("c2", "second")]));
+  expect(rows()[0]?.querySelector("textarea")).toBeNull();
+  expect(button("Edit", rows()[0])?.disabled).toBe(false);
+
+  // Clear queue empties it, and a new message queues later.
+  await serve(queueView([]));
+  await serve(queueView([card("c3", "third")]));
+  expect(button("Edit", rows()[0])?.disabled).toBe(false);
+});
+
 it("moves a card with the keyboard as dragging does", async () => {
   await serve(queueView([card("c1", "first"), card("c2", "second"), card("c3", "third")]));
   await press(button("Drag to reorder", rows()[2]), "ArrowUp");

@@ -634,6 +634,8 @@ export function useThreadSync({
           true,
           groupId,
         );
+        if (event.type === "thread.cleared")
+          void queryClient.invalidateQueries({ queryKey: [CHAT_QUEUE_QUERY] }); // KOALA: chat-send-queue
         if (event.type === "thread.message.created" && messageUnreadFor(event.payload, meId)) {
           markGroupReadOnReply(groupId);
         }
