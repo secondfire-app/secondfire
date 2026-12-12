@@ -548,6 +548,8 @@ Opening panels mounts the pages. Guests checks the tools in the team turn.
 
 Whoever uses Koala opens the Guide and reads the News the install published. The agent can read them too.
 
+The Guide covers queued chat messages, the managed Linux desktop, teaching on the computer, and Mac app updates when configured.
+
 **Activation.** `KOALA_PILOT=1` exposes the menu entries. `KOALA_NEWS_FILE` supplies the news and enables the `read_news` tool. Tickets belong to upstream, are translated, and are limited to insiders by the Guests hooks.
 
 **Migrations.** None.

@@ -28,7 +28,19 @@ L’altra scelta è un computer privato. C’è un limite ai computer privati de
 
 Nella scheda di un bot che esiste, **Proprio computer** chiede conferma. Premi **Continua** per cambiare. I file restano sul computer dove sono stati salvati. Un ospite non sceglie il computer del bot.
 
-Sul telefono le stesse scelte sono in **Computer** e in **Impostazioni per questo Spazio**.`,
+Sul telefono le stesse scelte sono in **Computer** e in **Impostazioni per questo Spazio**.
+
+## Usare il computer dell’agente
+Sul web o nell’app desktop, apri la scheda dell’agente. Nella sezione **Computer**, premi **Apri** sull’anteprima. Se il computer è in pausa, premi **Riattiva**. Se l’installazione usa il computer Linux gestito, qui vedi la scrivania XFCE in italiano.
+
+Premi **Prendi il controllo** per usare mouse e tastiera. Puoi aprire file e cartelle dalla scrivania o avviare programmi dal menu delle applicazioni in basso. L’icona **Browser** apre lo stesso browser gestito che usa l’agente.
+
+## Insegnare un’attività
+Se nel computer vedi **Insegna un'attività**, premilo, scrivi il risultato che vuoi mostrare e scegli **Avvia registrazione**. Clic, tasti e scorrimenti arrivano più in fretta e nell’ordine in cui li fai.
+
+Se fai troppi gesti di seguito, compare «La coda dei comandi della registrazione è piena. Attendi un momento, poi ripeti l'ultima azione.»
+
+Premi **Interrompi insegnamento** quando hai finito. Koala attende i gesti già in coda, chiude la registrazione e torna alla chat.`,
   ],
   [
     "chat",
@@ -51,6 +63,11 @@ Se la memoria restituisce un risultato Riservato, la chat diventa Riservata da q
 Negli altri fili, il riconoscimento del browser o del telefono può inviare l’audio a servizi come Apple, Google o Microsoft. Se usi la trascrizione collegata in **Voce**, l’audio va a quel fornitore.
 
 Dal menu di una risposta scegli **Leggi ad alta voce**. Se Koala non ha una voce collegata, il browser può leggere nella lingua dell’app. Nei fili Riservati o di livello ignoto serve una voce locale. Negli altri fili una voce online può inviare il testo al servizio che la fornisce, come Apple, Google o Microsoft. Premi il quadrato accanto alla risposta per fermare la lettura. La lettura automatica dei bot sul web richiede una voce collegata in **Voce**.
+
+## Messaggi in coda
+Sul web e nell’app desktop, se invii un normale messaggio mentre l’agente sta ancora rispondendo, lo vedi in coda sopra il campo di scrittura. Quando l’agente finisce, i messaggi partono in ordine dalla chat aperta nella stessa scheda.
+
+Premi **Modifica** per riportare il messaggio nel campo di scrittura, **Elimina** per toglierlo dalla coda o **Invia subito** per mandarlo mentre l’agente lavora.
 
 ## Consegnare un lavoro
 Scrivi il risultato che ti serve e le fonti che l’agente può usare. Per esempio: «Dal riepilogo Acero ricava le scadenze di dicembre, con l’origine di ciascuna data». Se la risposta riguarda un passaggio preciso, usa **Rispondi** sul messaggio. Controlla la fonte prima di usare la risposta.`,
@@ -115,7 +132,12 @@ Descrivi il passaggio che non riesce e il messaggio che vedi. Per esempio: «@Jo
   [
     "aggiornamenti",
     "Novità",
-    `La pagina **Novità** contiene le voci pubblicate dall’operatore dell’installazione. Ogni voce spiega che cosa cambia e come usarlo. Anche gli agenti possono consultare la stessa bacheca.`,
+    `La pagina **Novità** contiene le voci pubblicate dall’operatore dell’installazione. Ogni voce spiega che cosa cambia e come usarlo. Anche gli agenti possono consultare la stessa bacheca.
+
+## Aggiornare Koala Team su Mac
+Se l’installazione ha configurato una fonte per gli aggiornamenti, l’app controlla da sola se ci sono nuove versioni. Per controllare quando vuoi, apri il menu **Koala Team** del Mac e scegli **Verifica aggiornamenti…**.
+
+Durante il controllo manuale compare «Verifica e download degli aggiornamenti…». Se c’è una nuova versione, l’app la scarica da sola. Quando è pronta, premi **Riavvia** per installarla o **Più tardi** per continuare a lavorare. Puoi riprendere dal menu con **Riavvia per aggiornare…**.`,
   ],
   [
     "memoria",
