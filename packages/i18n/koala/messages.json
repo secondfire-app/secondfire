@@ -266,10 +266,6 @@
       "message": "How will you use Rakazo?",
       "translation": "Come userai Koala Team?"
     },
-    "fnXUai": {
-      "message": "In the Koala Team desktop app, open Settings → Computers → Phone access to scan the QR code or paste a pairing link below.",
-      "translation": "Nell’app desktop Koala Team, apri Impostazioni → Computer → Accesso dei telefoni per scansionare il codice QR o incolla sotto un link di associazione."
-    },
     "GYrUh5": {
       "message": "In your browser, sign in and paste this code when asked. Then return to Rakazo.",
       "translation": "Nel browser, accedi e incolla questo codice quando richiesto. Poi torna su Koala Team."
@@ -301,10 +297,6 @@
     "90AAFu": {
       "message": "Not used by Rakazo",
       "translation": "Non utilizzato da Koala Team"
-    },
-    "kwYBZ2": {
-      "message": "Only for Koala Team running locally on your computer. If you use a server, enter its address on the previous screen instead.",
-      "translation": "Solo per Koala Team in esecuzione in locale sul tuo computer. Se usi un server, inserisci il suo indirizzo nella schermata precedente."
     },
     "MXHnXk": {
       "message": "Open Rakazo",
@@ -462,10 +454,6 @@
       "message": "Could not save browser routing",
       "translation": "Impossibile salvare il percorso di navigazione"
     },
-    "aBCVmg": {
-      "message": "Create a list for contacts, deals, projects, or anything your bots track.",
-      "translation": "Crea un elenco per contatti, trattative, progetti o per tutto ciò che i bot tengono aggiornato."
-    },
     "R-qAQh": {
       "message": "Email setup guide",
       "translation": "Guida alla configurazione dell’email"
@@ -557,10 +545,6 @@
     "vXb64E": {
       "message": "Apri invito",
       "translation": "Apri invito"
-    },
-    "n8QOWv": {
-      "message": "Archived records are hidden from this list.",
-      "translation": "I record archiviati non compaiono in questo elenco."
     },
     "-fRwad": {
       "message": "Archivia",
@@ -985,10 +969,6 @@
     "xogrva": {
       "message": "Titolo",
       "translation": "Titolo"
-    },
-    "dtcKYR": {
-      "message": "Upcoming events, daily routines, and meetings appear here.",
-      "translation": "Qui compaiono i prossimi eventi, le routine del giorno e le riunioni."
     },
     "ooxPln": {
       "message": "Verifica doppioni",
@@ -1434,14 +1414,6 @@
       "message": "Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude, or Cursor) or SKILL.md files. <0>Plugin format</0>",
       "translation": "Repository GitHub pubblico o sottocartella con un file plugin.json (Agent Plugins, Claude o Cursor) o file SKILL.md. <0>Formato del plugin</0>"
     },
-    "dUrEGF": {
-      "message": "Show tool activity and thinking",
-      "translation": "Mostra attività degli strumenti e ragionamento"
-    },
-    "f8HOUp": {
-      "message": "Thought",
-      "translation": "Ragionamento"
-    },
     "Manage repositories, issues, and pull requests": {
       "message": "Manage repositories, issues, and pull requests",
       "translation": "Gestisci repository, issue e pull request"
@@ -1642,6 +1614,14 @@
     "GesQP0": {
       "message": "Consent requested",
       "translation": "Consenso richiesto"
+    },
+    "g3jOeo": {
+      "message": "Pairing is for Koala Team running on your computer. For a separate server, enter its address on the Server screen.",
+      "translation": "L’associazione è per Koala Team in esecuzione sul tuo computer. Per un server separato, inserisci il suo indirizzo nella schermata Server."
+    },
+    "qefk2w": {
+      "message": "AI included with Rakazo",
+      "translation": "IA inclusa con Koala Team"
     }
   },
   "ja": {

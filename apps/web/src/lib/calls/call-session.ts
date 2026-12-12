@@ -43,7 +43,12 @@ import { errorText } from "../query/user-error";
 import { callDictationOptions, localDictationBlocksMic } from "./call-dictation-koala.js"; // KOALA: local-voice
 import { callAutoLanguage } from "./call-language-preference.js";
 import { pickUp } from "./call-pickup.js";
-import { dictation, usesServerDictation } from "./dictation.js";
+import {
+  dictation as composerDictation,
+  callDictation as dictation,
+  recognitionLanguage,
+  usesServerDictation,
+} from "./dictation.js";
 import { speaker } from "./tts.js";
 
 /** `ringing` until the call picks up; the rest describe the conversation. */
@@ -58,6 +63,7 @@ export interface CallState {
   connectedAt: number | null;
   phase: CallPhase;
   muted: boolean;
+  microphoneError?: string;
   /** The call window is tucked away; the call keeps running. */
   minimized: boolean;
   transcriptOpen: boolean;
@@ -89,6 +95,8 @@ const callSends = createCallSendTracker();
 /** Bumped when the session ends: a hang-up still queued then would run signed out or as someone else. */
 let sessionEpoch = 0;
 let transcribe: boolean | undefined;
+let deviceVoice: SpeechSynthesisVoice | undefined;
+let deviceLanguage: string | undefined;
 /** How the microphone that is open, or last was, transcribes. */
 let autoLanguage = false;
 /** The caller's latest choice, taken up the next time the microphone opens. */
@@ -138,6 +146,7 @@ const interim = createInterimBargeIn(() => {
 const watchers = new Set<() => void>();
 
 callAutoLanguage.subscribe(() => {
+  if (transcribe === false) return;
   chosenAutoLanguage = callAutoLanguage.get();
   // A turn the old choice could not open (no transcription for it) opens with the new one.
   if (state?.phase === "listening" && !micOpen && chosenAutoLanguage !== autoLanguage) {
@@ -177,6 +186,7 @@ export function startCall(call: {
   botColor?: string;
   botAvatarSet?: BotAvatarSet;
   transcribe?: boolean;
+  deviceVoice?: SpeechSynthesisVoice;
   autoLanguage?: boolean;
   /** The bot called and the user picked up: no ringing, and the bot speaks first. */
   answered?: { callId: string; opening: string };
@@ -185,6 +195,7 @@ export function startCall(call: {
 }): void {
   if (leaving) return;
   endCall();
+  if (composerDictation.state.status === "listening") composerDictation.stop("cancel");
   prepareCallAudio();
   callId = call.answered?.callId ?? newClientId();
   const startedCallId = callId;
@@ -197,7 +208,10 @@ export function startCall(call: {
     },
   });
   transcribe = call.transcribe;
-  autoLanguage = call.autoLanguage ?? callAutoLanguage.get();
+  deviceVoice = call.deviceVoice;
+  // A fallback playback voice can have a different region or script from the caller.
+  deviceLanguage = deviceVoice ? recognitionLanguage() : undefined;
+  autoLanguage = transcribe !== false && (call.autoLanguage ?? callAutoLanguage.get());
   chosenAutoLanguage = autoLanguage;
   spokenMemory.clear();
   replySpeech.clear();
@@ -257,8 +271,10 @@ export function startCall(call: {
     } else interim.clear();
     if (heard.error) {
       if (heard.status === "idle") micOpen = false;
+      if (heard.permissionDenied) set({ microphoneError: heard.error, muted: true });
       // KOALA: local-voice
-      set({ caption: heard.error, ...(localDictationBlocksMic(heard.error) && { muted: true }) });
+      else
+        set({ caption: heard.error, ...(localDictationBlocksMic(heard.error) && { muted: true }) });
     }
   });
   watchThread(call.botId);
@@ -283,9 +299,9 @@ export function startCall(call: {
     });
     spokenMemory.remember(opening);
     openingPending = true;
-    // KOALA: local-voice
     void speaker
-      .speak(opening, { botId: call.botId, callId, threadId: callThread.threadId })
+      // KOALA: local-voice
+      .speak(opening, { botId: call.botId, callId, deviceVoice, threadId: callThread.threadId })
       .catch(() => {
         if (callId !== ringingCallId) return;
         openingPending = false;
@@ -322,6 +338,8 @@ export function endCall(): void {
 
 /** Stops the call on this device only. */
 function dropCall(): void {
+  deviceVoice = undefined;
+  deviceLanguage = undefined;
   pickup?.abort();
   pickup = null;
   openingPending = false;
@@ -364,6 +382,7 @@ export function sessionChangedUnderPage(): boolean {
 /** The session is already gone: end the call without a hang-up the old user can no longer send. */
 function endCallSignedOut(): void {
   sessionEpoch += 1;
+  composerDictation.stop("cancel");
   dropCall();
 }
 
@@ -388,6 +407,7 @@ function reloadForNewSession(): void {
  */
 export async function endCallBeforeSignOut(): Promise<void> {
   leaving = true;
+  composerDictation.stop("cancel");
   endCall();
   await callSends.closesSettled();
   sessionEpoch += 1;
@@ -442,7 +462,7 @@ function publishSignedInUser(userId: string | null): void {
 export function toggleMute(): void {
   if (!state) return;
   const muted = !state.muted;
-  set({ muted });
+  set({ muted, microphoneError: undefined });
   if (muted) {
     pendingTranscript = undefined;
     dictation.stop("cancel");
@@ -450,8 +470,10 @@ export function toggleMute(): void {
     set({ heard: "" });
     return;
   }
-  if (state.phase === "listening") void listen();
-  else if (state.phase === "speaking") void openMic();
+  if (state.phase === "listening") {
+    set({ caption: "" });
+    void listen();
+  } else if (state.phase === "speaking") void openMic();
 }
 
 export function toggleTranscript(): void {
@@ -553,7 +575,13 @@ function speakFarewell(payload: Record<string, unknown>) {
   set({ exchanges: [...state.exchanges, { role: "bot", text: farewell }], heard: "" });
   spokenMemory.remember(farewell);
   // KOALA: local-voice
-  const options = { botId: state.botId, messageId, callId, threadId: callThread.threadId };
+  const options = {
+    botId: state.botId,
+    messageId,
+    callId,
+    deviceVoice,
+    threadId: callThread.threadId,
+  };
   void (afterReply ? speaker.queue(farewell, options) : speaker.speak(farewell, options));
 }
 
@@ -632,6 +660,7 @@ async function openMic() {
   try {
     await dictation.listen({
       mode: "endpoint",
+      deviceLanguage,
       callId,
       transcribe,
       // KOALA: local-voice
@@ -826,7 +855,13 @@ function reactToThread() {
             : "";
       const said = instruction ? (rest ? thenSay(rest, instruction) : instruction) : rest;
       // KOALA: local-voice
-      const options = { botId, messageId: lastBot.id, callId, threadId: callThread.threadId };
+      const options = {
+        botId,
+        messageId: lastBot.id,
+        callId,
+        deviceVoice,
+        threadId: callThread.threadId,
+      };
       // The rest follows the sentences still playing; with nothing left, the turn ends once
       // they have played.
       if (!said) {
@@ -873,12 +908,12 @@ function speakAsWritten(runId: string | null, messages: readonly ThreadMessage[]
   spokenMemory.remember(sentences);
   // Until the reply lands as a message, the live message on screen is what is being read.
   void speaker
-    // KOALA: local-voice
     .queue(sentences, {
       botId: state.botId,
       messageId: progressMessageId({ runId }),
       callId,
-      threadId: callThread.threadId,
+      deviceVoice,
+      threadId: callThread.threadId, // KOALA: local-voice
     })
     .then(() => {
       // A failed clip may have gone unheard: the finished reply is said whole instead.

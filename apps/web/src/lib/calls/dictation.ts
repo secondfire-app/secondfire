@@ -1,4 +1,5 @@
 import { t } from "@lingui/core/macro";
+import { secureHttpOrigin } from "@rakazo/contracts/network-host";
 import {
   cancelResponseBody,
   combineTranscript,
@@ -27,6 +28,7 @@ export type DictationSnapshot = {
   status: "idle" | "listening" | "transcribing";
   transcript: string;
   error?: string;
+  permissionDenied?: boolean;
 };
 
 // KOALA: local-voice
@@ -104,6 +106,17 @@ export function usesServerDictation(transcribe: boolean | undefined): boolean {
   );
 }
 
+export function callInputAvailable(transcribe: boolean, automatic: boolean): boolean {
+  if (!automatic && !usesServerDictation(transcribe)) return webSpeechAvailable();
+  return (
+    transcribe &&
+    typeof navigator !== "undefined" &&
+    typeof navigator.mediaDevices?.getUserMedia === "function" &&
+    typeof MediaRecorder === "function" &&
+    Boolean(audioContextCtor())
+  );
+}
+
 /** Connected server transcription should take over after Web Speech cannot run. */
 export function webSpeechNeedsServerFallback(
   error: string | undefined,
@@ -140,7 +153,8 @@ export function transcriptionLanguage(): string | undefined {
 function speechRecognitionCtor(): SpeechRecognitionCtor | undefined {
   if (typeof window === "undefined") return undefined;
   // The desktop app listens through the operating system's recognizer instead.
-  if (desktopBridge()?.speech) return DesktopSpeechRecognition;
+  if (desktopBridge()?.speech)
+    return secureHttpOrigin(window.location?.href) ? DesktopSpeechRecognition : undefined;
   if (electronSpeechHost()) return undefined;
   const host = window as Window & {
     SpeechRecognition?: SpeechRecognitionCtor;
@@ -180,6 +194,7 @@ export class Dictation {
   /** Silence may end an endpoint turn: prior text, or energy in this recording. */
   private endpointArmed = false;
   private onFinal: ((text: string) => void) | null = null;
+  private deviceLanguage?: string;
   /** Mode of the running session: an endpoint turn reports back even without words. */
   private mode: DictationMode | null = null;
 
@@ -210,6 +225,10 @@ export class Dictation {
   }
 
   stop(reason: "submit" | "cancel" | "replace" = "cancel") {
+    this.endSession(reason, IDLE);
+  }
+
+  private endSession(reason: "submit" | "cancel" | "replace", next: DictationSnapshot) {
     this.token += 1;
     this.transcribeAbort?.abort();
     this.transcribeAbort = null;
@@ -246,15 +265,15 @@ export class Dictation {
     this.endpointArmed = false;
     this.onFinal = null;
     this.mode = null;
-    if (this.snapshot.status !== "idle" || this.snapshot.error) this.set(IDLE);
+    if (this.snapshot.status !== "idle" || this.snapshot.error || next.error) this.set(next);
   }
 
   // KOALA: local-voice
   async listen(opts: DictationOptions): Promise<void> {
     this.stop("replace");
     this.requestCallId = opts.callId;
-    // KOALA: local-voice
-    this.requestThreadId = opts.threadId;
+    this.deviceLanguage = opts.deviceLanguage;
+    this.requestThreadId = opts.threadId; // KOALA: local-voice
     const mine = this.token;
     const spaceId = selectedSpaceId();
     // KOALA: local-voice
@@ -313,7 +332,7 @@ export class Dictation {
     rec.continuous = true;
     rec.interimResults = true;
     // KOALA: local-voice
-    if (!localRecognition) rec.lang = recognitionLanguage();
+    if (!localRecognition) rec.lang = this.deviceLanguage ?? recognitionLanguage();
     // Chrome numbers results per session, so a restart starts over: keep the earlier text.
     let carried = "";
     let sessionStartedAt = Date.now();
@@ -358,16 +377,11 @@ export class Dictation {
       if (localRecognition) this.releaseRecognition(rec);
       const localError = localRecognitionError(Boolean(localRecognition), code);
       if (localError) return this.set({ ...IDLE, error: localError });
-      this.set({
-        ...IDLE,
-        error:
-          // macOS asks only once; after a refusal, only System Settings can allow it again.
-          code === "not-allowed" && desktopBridge()?.speech
-            ? t`Allow Rakazo to use Speech Recognition and the microphone in System Settings.`
-            : code
-              ? t`Dictation failed: ${code}`
-              : t`Dictation failed.`,
-      });
+      if (code === "not-allowed") {
+        this.permissionDenied();
+        return;
+      }
+      this.set({ ...IDLE, error: code ? t`Dictation failed: ${code}` : t`Dictation failed.` });
     };
     rec.onend = () => {
       if (!live || this.token !== mine) return;
@@ -464,6 +478,21 @@ export class Dictation {
     }
   }
 
+  private permissionDenied() {
+    const prefix = normalizedTranscript(this.snapshot.transcript);
+    const hold = this.mode === "hold";
+    const onFinal = this.onFinal;
+    this.endSession("cancel", {
+      ...IDLE,
+      transcript: hold ? prefix : "",
+      permissionDenied: true,
+      error: desktopBridge()?.speech
+        ? t`Allow Rakazo to use Speech Recognition and the microphone in System Settings.`
+        : t`Allow microphone access in your device or browser settings.`,
+    });
+    if (!hold && prefix) onFinal?.(prefix);
+  }
+
   private async listenRecorder(
     mine: number,
     mode: DictationMode,
@@ -477,6 +506,9 @@ export class Dictation {
         audio: { echoCancellation: true, noiseSuppression: true },
       });
     } catch (error) {
+      if (this.token !== mine) return;
+      if (error instanceof Error && error.name === "NotAllowedError")
+        return this.permissionDenied();
       this.failListening(mine, errorText(error, t`Microphone failed`));
       return;
     }
@@ -656,7 +688,9 @@ export class Dictation {
           body: JSON.stringify({
             audioBase64,
             mimeType: blob.type,
-            language: autoLanguage ? undefined : transcriptionLanguage(),
+            language: autoLanguage
+              ? undefined
+              : (this.deviceLanguage?.split("-")[0]?.toLowerCase() ?? transcriptionLanguage()),
             callId: requestCallId,
             // KOALA: local-voice
             threadId: requestThreadId,
@@ -701,6 +735,7 @@ export class Dictation {
 
   submitHold() {
     if (this.media && this.media.state !== "inactive") {
+      this.set({ status: "transcribing", transcript: this.snapshot.transcript });
       this.media.stop();
       return;
     }
@@ -749,3 +784,5 @@ function readTranscriptionBody(response: Response, signal: AbortSignal) {
 }
 
 export const dictation = new Dictation();
+// Starting or ending a call must not abort a submitted recording from another chat.
+export const callDictation = new Dictation();

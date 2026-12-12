@@ -60,6 +60,7 @@ it.each([
     abort: vi.fn(),
   };
   vi.stubGlobal("window", {
+    location: { href: "http://127.0.0.1:4173" },
     SpeechRecognition: Recognition,
     ...(test.desktop ? { rakazoDesktop: { speech } } : {}),
   });

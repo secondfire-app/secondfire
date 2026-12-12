@@ -15,6 +15,7 @@ export type LocalDictationOptions = {
 export type DictationOptions = LocalDictationOptions & {
   mode: DictationMode;
   callId?: string;
+  deviceLanguage?: string;
   transcribe?: boolean;
   autoLanguage?: boolean;
   endpointMs?: number;

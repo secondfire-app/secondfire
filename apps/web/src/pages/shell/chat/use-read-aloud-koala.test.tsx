@@ -90,6 +90,8 @@ function ReadHarness({
     snapshot,
     callBotId,
     activeBotId: { current: active.id },
+    sentRunIds: { current: new Set() },
+    pendingSendBotId: undefined,
     openVoiceSettings,
     serverVoiceReady,
     loadVoiceThread,

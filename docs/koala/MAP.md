@@ -150,7 +150,6 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 - `apps/api/src/account/onboarding.test.ts` — Runs the Koala focus cases with the existing fixtures.
 - `apps/api/src/account/onboarding.ts` — Removes the mail choice from the first entry when mail is off.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
-- `apps/api/src/auth/auth-capabilities.ts` — Tells clients whether sign-up is available.
 - `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
 - `apps/api/src/routes/account.ts` — Blocks workspace apps the install turned off.
 - `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
@@ -193,6 +192,7 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/adapters/src/runs/lifecycle/koala-chat-notice.test.ts`
 - `packages/adapters/src/runs/lifecycle/koala-work-activity.ts`
 - `packages/adapters/src/runs/lifecycle/koala-work-activity.test.ts`
+- `packages/adapters/src/runs/tools/koala-tool-search.test.ts`
 - `packages/adapters/src/runs/turn/koala-decision-review.test.ts`
 - `packages/db/src/threads/koala-call-text.ts`
 - `packages/db/src/threads/koala-thread-previews.ts`
@@ -244,6 +244,7 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/adapters/src/runs/tools/run-tools-memory.test.ts` — Checks that secrets are redacted when writing to memory.
 - `packages/adapters/src/runs/tools/run-tools-memory.ts` — Redacts secrets before the turn tool writes a note.
 - `packages/adapters/src/runs/tools/run-tools.ts` — Checks the level before preparing or calling an external tool.
+- `packages/adapters/src/runs/tools/run-tool-search.ts` — Skips external tool and public MCP directory search when the run has Reserved data.
 - `packages/adapters/src/runs/tools/run-tool-review.ts` — Carries the source message into the decision review's authorization and audit.
 - `packages/adapters/src/runs/turn/run-auto-review.ts` — Wraps decision-model HTTP calls with the Koala model policy.
 - `packages/adapters/src/runs/wakeups/background-job-handlers.ts` — Passes the secret-redaction services to the memory-retention job.
@@ -822,10 +823,10 @@ The voice test covers the Reserved memory marker in a thread without document ca
 - `apps/api/src/calls/speech-summary.ts` — Checks the thread before summarizing text for reading.
 - `apps/api/src/calls/voice.ts` — Binds synthesis and transcription to the thread, handles the preview and separates meeting streams.
 - `apps/api/src/meetings/media/meeting-media.ts` — Separates the signed meeting audio session from a thread's voice.
-- `apps/api/src/messaging/intake/direct-intake.ts` — Passes the thread to direct-message transcription.
+- `apps/api/src/messaging/inbound-attachments.ts` — Carries the thread ID into inbound voice-note transcription for direct messages and team chat.
 - `apps/api/src/messaging/messaging-inbound.test.ts` — Adapts the inbound-message test to the thread being passed.
-- `apps/api/src/messaging/messaging-inbound.ts` — Declares the thread in the message-transcription contract.
 - `apps/api/src/messaging/messaging-runtime.ts` — Passes the thread from the messaging runtime to the voice service.
+- `apps/api/src/messaging/team-chat-bridge.ts` — Passes the thread ID when transcribing team-chat voice notes.
 - `apps/api/src/phone-calls/phone-call-voice.ts` — Checks the thread before opening the phone-call voice.
 - `apps/api/src/threads/thread-snapshot.ts` — Puts the flag that requires local voice into the thread.
 - `apps/desktop/native/speech/main.swift` — Asks the Swift recognizer for a language the Mac can use without a network.

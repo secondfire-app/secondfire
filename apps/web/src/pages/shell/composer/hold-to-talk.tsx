@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useNow, useTimeout } from "@rakazo/chat-ui/hooks";
 import { Button, cn } from "@rakazo/ui-web";
-import { ArrowUp, ChevronUp, Lock, Mic, Trash2 } from "lucide-react";
+import { ArrowUp, Check, ChevronUp, Lock, Mic, Trash2 } from "lucide-react";
 import type { PointerEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IconTooltip } from "../../../components/IconTooltip";
@@ -13,7 +13,7 @@ export const LOCK_DISTANCE_PX = 64;
 export const TAP_MS = 350;
 const HINT_MS = 2_500;
 
-type Recording = { locked: boolean; startedAt: number } | null;
+type Recording = { locked: boolean; startedAt: number; startedWithDraft: boolean } | null;
 
 /**
  * Telegram-style dictation: hold to talk and release to send the text; slide up
@@ -25,6 +25,7 @@ export function useHoldToTalk({
   // KOALA: local-voice
   threadId,
   localOnly,
+  hasDraft = false,
   disabled,
   onText,
 }: {
@@ -32,10 +33,12 @@ export function useHoldToTalk({
   // KOALA: local-voice
   threadId?: string;
   localOnly?: () => Promise<boolean>;
+  hasDraft?: boolean;
   disabled?: boolean;
-  onText: (text: string) => void;
+  onText: (text: string, reviewRequired: boolean) => void;
 }) {
   const { t } = useLingui();
+  const hint = hasDraft ? t`Hold to add to your draft` : t`Hold to talk, release to send`;
   const [recording, setRecording] = useState<Recording>(null);
   const [transcribing, setTranscribing] = useState(false);
   const [transcript, setTranscript] = useState("");
@@ -44,6 +47,7 @@ export function useHoldToTalk({
   const [notice, setNotice] = useState<{ text: string } | null>(null);
   useTimeout(() => setNotice(null), notice ? HINT_MS : null, notice);
   const recordingRef = useRef(recording);
+  const reviewRequired = useRef(false);
   const onTextRef = useRef(onText);
   useEffect(() => {
     onTextRef.current = onText;
@@ -68,6 +72,8 @@ export function useHoldToTalk({
         setTranscribing(false);
         setLift(0);
         if (snapshot.error) showNotice(snapshot.error);
+        if (snapshot.permissionDenied && snapshot.transcript)
+          onTextRef.current(snapshot.transcript, true);
       }),
     [showNotice],
   );
@@ -87,7 +93,8 @@ export function useHoldToTalk({
       started.current = false;
       setNotice(null);
       setTranscript("");
-      const next = { locked, startedAt: Date.now() };
+      const next = { locked, startedAt: Date.now(), startedWithDraft: hasDraft };
+      reviewRequired.current = hasDraft;
       recordingRef.current = next;
       setRecording(next);
       void dictation.listen({
@@ -96,17 +103,18 @@ export function useHoldToTalk({
         // KOALA: local-voice
         threadId,
         localOnly,
-        onFinal: (text) => onTextRef.current(text),
+        onFinal: (text) => onTextRef.current(text, reviewRequired.current),
       });
     },
     // KOALA: local-voice
-    [transcribe, threadId, localOnly],
+    [transcribe, hasDraft, threadId, localOnly],
   );
 
   const submit = useCallback(() => {
     if (!recordingRef.current) return;
+    reviewRequired.current ||= hasDraft;
     dictation.submitHold();
-  }, []);
+  }, [hasDraft]);
 
   const cancel = useCallback(() => {
     gesture.current = null;
@@ -134,6 +142,8 @@ export function useHoldToTalk({
   }, [disabled, start]);
 
   return {
+    hasDraft: hasDraft || Boolean(recording?.startedWithDraft),
+    hint,
     recording,
     transcribing,
     transcript,
@@ -167,7 +177,7 @@ export function useHoldToTalk({
         if (!hold || !recordingRef.current || recordingRef.current.locked) return;
         if (Date.now() - hold.startedAt < TAP_MS) {
           cancel();
-          showNotice(t`Hold to talk, release to send`);
+          showNotice(hint);
           return;
         }
         submit();
@@ -249,12 +259,12 @@ export function HoldToTalkControls({
         </Button>
         <Button
           size="icon"
-          aria-label={t`Send recording`}
+          aria-label={talk.hasDraft ? t`Add to draft` : t`Send recording`}
           disabled={talk.transcribing}
           onClick={talk.submit}
           className="shrink-0 rounded-full shadow-sm"
         >
-          <ArrowUp size={16} strokeWidth={2.2} />
+          {talk.hasDraft ? <Check size={16} /> : <ArrowUp size={16} strokeWidth={2.2} />}
         </Button>
       </>
     );
@@ -279,7 +289,7 @@ export function HoldToTalkControls({
           {talk.notice}
         </span>
       ) : null}
-      <IconTooltip label={t`Hold to talk, release to send`}>
+      <IconTooltip label={talk.hint}>
         <Button
           variant="outline"
           size="icon"

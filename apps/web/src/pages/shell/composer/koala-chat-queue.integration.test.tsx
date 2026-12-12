@@ -139,7 +139,9 @@ function Harness() {
           sendColors={undefined}
           modelPicker={null}
           onBotSaved={noop}
-          space={{ spaceId: "space-1", phoneCallsEnabled: true }}
+          space={{ spaceId: "space-1" }}
+          phoneCallsEnabled
+          voiceCall={undefined}
           dictationTranscribe={undefined}
           artifactTarget={inGroup ? { groupId: group.id } : { botId: bot.id }}
           mentionTargets={[]}

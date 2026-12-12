@@ -449,8 +449,7 @@ export async function destroyBot(
   context: AdapterContext,
   options: {
     deleteMemories: boolean;
-    /** Fail before deleting anything when the provider cannot confirm the sandbox is gone,
-     * so the computer row keeps its handle for a retry. */
+    /** Keep the bot and computer handles when the provider cannot confirm destruction. */
     strictTeardown?: boolean;
     protectTaughtSkills?: boolean; // KOALA: guests
   },
@@ -458,7 +457,7 @@ export async function destroyBot(
   // KOALA: guests
   if (options.protectTaughtSkills && pilotEnabled())
     await deps.prisma.$transaction((tx) => assertMayDeleteBotSkills(tx, context, bot.id));
-  await deps.messagingInstallations?.removeForBot(bot);
+  if (!options.strictTeardown) await deps.messagingInstallations?.removeForBot(bot);
   const [dedicated, activeRuns, routines] = await Promise.all([
     deps.prisma.computer.findUnique({
       where: {
@@ -479,6 +478,9 @@ export async function destroyBot(
       deps.prisma.routine.findMany({ where: { botId: bot.id }, select: { id: true } }),
     ),
   ]);
+  const ref = dedicated?.providerRef ? toComputerRef(dedicated) : undefined;
+  if (options.strictTeardown && ref)
+    await deps.sandbox.assertDestroyConnection?.(ref, context.signal);
   // One transaction, so a failed attempt or task write leaves the run active for the retry to find.
   if (activeRuns.length > 0)
     await deps.prisma.$transaction(
@@ -493,10 +495,11 @@ export async function destroyBot(
   const sharedComputer = await releaseTeamComputerScreen(deps, bot, dedicated?.id, context, {
     cancelRunWork: true,
   });
-  if (dedicated?.providerRef) {
-    const destroyed = deps.sandbox.destroy(toComputerRef(dedicated), context);
-    await (options.strictTeardown ? destroyed : destroyed.catch(() => undefined));
+  if (ref) {
+    if (options.strictTeardown) await deps.sandbox.destroy(ref, context, { requireRemoval: true });
+    else await deps.sandbox.destroy(ref, context).catch(() => undefined);
   }
+  if (options.strictTeardown) await deps.messagingInstallations?.removeForBot(bot);
   // Keep the bot deletion transaction from committing if raw transcript cleanup fails.
   await removePiBotSessions(deps.dataDir, bot.userId, bot.id);
   // Deleting the bot deletes its thread, so this waits out snapshot reads holding that row.

@@ -46,8 +46,9 @@ export function ChatComposerArea({
   sendColors,
   modelPicker,
   onBotSaved,
-  // KOALA: johnny
-  space,
+  space, // KOALA: johnny
+  phoneCallsEnabled,
+  voiceCall,
   dictationTranscribe,
   artifactTarget,
   mentionTargets,
@@ -77,7 +78,9 @@ export function ChatComposerArea({
   > | null;
   onBotSaved: (bot: Bot) => void;
   // KOALA: johnny
-  space?: { spaceId: string; navLinks?: NavLink[]; phoneCallsEnabled?: boolean } | null;
+  space?: { spaceId: string; navLinks?: NavLink[] } | null;
+  phoneCallsEnabled: boolean;
+  voiceCall: ComposerProps["voiceCall"];
   dictationTranscribe: boolean | undefined;
   artifactTarget: ArtifactTarget;
   mentionTargets: ComposerProps["mentionTargets"];
@@ -143,16 +146,16 @@ export function ChatComposerArea({
         key={draftKey}
         draftKey={draftKey}
         // KOALA: local-voice
-        threadId={threadId}
-        loadDictationLocalOnly={
-          import.meta.env.KOALA_PILOT
+        localVoice={{
+          threadId,
+          localOnly: import.meta.env.KOALA_PILOT
             ? () =>
                 needsLocalVoice(
                   () => createSpaceRpc(space?.spaceId ?? null).threads.get(artifactTarget),
                   threadId,
                 )
-            : undefined
-        }
+            : undefined,
+        }}
         enterToSend={enterToSend}
         sendColors={sendColors}
         modelPicker={
@@ -199,8 +202,8 @@ export function ChatComposerArea({
         onRemoveAttachment={composer.removeAttachment}
         onSend={queue.send} // KOALA: chat-send-queue
         onStop={composer.stopRun}
-        // KOALA: local-voice
-        phoneCallsEnabled={space?.phoneCallsEnabled === true}
+        phoneCallsEnabled={phoneCallsEnabled}
+        voiceCall={voiceCall}
         dictationTranscribe={dictationTranscribe}
         artifactTarget={artifactTarget}
         replyTarget={replyTarget}
