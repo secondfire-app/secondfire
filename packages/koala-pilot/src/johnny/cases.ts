@@ -8,6 +8,7 @@ import {
   recordAuditEvent,
   runAsTenant,
   spaceTakesWork,
+  withTransactionRetry,
 } from "@rakazo/db";
 import { chatContent } from "../chat/content.js";
 import type { ChatActor } from "../chat/http.js";
@@ -223,38 +224,45 @@ export async function keepNativeJohnnyMessage(
   // queue removes the cards this message carries there).
   whileLocked?: (tx: Prisma.TransactionClient) => Promise<void>,
 ) {
-  const posted = await prisma.$transaction(async (tx) => {
-    if (!(await spaceTakesWork(tx, actor.spaceId)) || !(await chatReadable(tx, chat)))
-      found(undefined);
-    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${chat.id} FOR UPDATE`;
-    const earlier = input.clientNonce
-      ? await tx.message.findFirst({
-          where: { threadId: chat.id, clientNonce: input.clientNonce, authorUserId: actor.userId },
-        })
-      : undefined;
-    if (earlier) return { message: earlier, eventSeq: undefined };
-    await whileLocked?.(tx);
-    const author = found((await loadMessageAuthor(tx, actor.userId)) ?? undefined);
-    const parent =
-      input.replyToMessageId &&
-      (await tx.message.findFirst({
-        where: { id: input.replyToMessageId, threadId: chat.id },
-        select: { id: true },
-      }));
-    const result = await postNative(tx, actor, {
-      threadId: chat.id,
-      text: input.text!,
-      author,
-      nonce: input.clientNonce,
-      replyTo: parent ? parent.id : undefined,
-    });
-    await openCase(tx, prisma, { ...actor, name: author.name }, chat, {
-      kind,
-      text: input.text!,
-      source: `message:${result.message.id}`,
-    });
-    return result;
-  });
+  // A conflict PostgreSQL reports (a deadlock with a queue change) stores the message again.
+  const posted = await withTransactionRetry(() =>
+    prisma.$transaction(async (tx) => {
+      if (!(await spaceTakesWork(tx, actor.spaceId)) || !(await chatReadable(tx, chat)))
+        found(undefined);
+      await tx.$queryRaw`SELECT id FROM threads WHERE id = ${chat.id} FOR UPDATE`;
+      const earlier = input.clientNonce
+        ? await tx.message.findFirst({
+            where: {
+              threadId: chat.id,
+              clientNonce: input.clientNonce,
+              authorUserId: actor.userId,
+            },
+          })
+        : undefined;
+      if (earlier) return { message: earlier, eventSeq: undefined };
+      await whileLocked?.(tx);
+      const author = found((await loadMessageAuthor(tx, actor.userId)) ?? undefined);
+      const parent =
+        input.replyToMessageId &&
+        (await tx.message.findFirst({
+          where: { id: input.replyToMessageId, threadId: chat.id },
+          select: { id: true },
+        }));
+      const result = await postNative(tx, actor, {
+        threadId: chat.id,
+        text: input.text!,
+        author,
+        nonce: input.clientNonce,
+        replyTo: parent ? parent.id : undefined,
+      });
+      await openCase(tx, prisma, { ...actor, name: author.name }, chat, {
+        kind,
+        text: input.text!,
+        source: `message:${result.message.id}`,
+      });
+      return result;
+    }),
+  );
   if (posted.eventSeq !== undefined) await events.notify(chat.id, posted.eventSeq);
   await changed(events, actor);
   return {

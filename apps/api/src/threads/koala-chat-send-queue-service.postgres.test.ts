@@ -23,6 +23,7 @@ import {
 } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
+import { handleRpcError } from "../rpc-errors.js";
 import type { ChatQueueDeps, ChatQueueSendInput } from "./koala-chat-send-queue-service.js";
 import {
   changeChatQueue,
@@ -154,9 +155,11 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     status: "completed" | "failed" | "cancelled" = "completed",
     threadId = chat.threadId,
   ) {
+    // The database's clock, which Resume and new messages use: a container's may run behind.
+    const [clock] = await system.$queryRaw<{ now: Date }[]>`SELECT statement_timestamp() AS now`;
     await system.run.updateMany({
       where: { threadId, status: { in: ["queued", "leased", "running"] } },
-      data: { status, completedAt: new Date() },
+      data: { status, completedAt: clock!.now },
     });
   }
 
@@ -906,15 +909,7 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
         async (tx) => {
           await tx.$queryRaw`SELECT id FROM threads WHERE id = ${chat.threadId} FOR UPDATE`;
           locked.resolve();
-          await vi.waitFor(
-            async () => {
-              const [row] = await system.$queryRaw<{ waiting: bigint }[]>`
-                SELECT count(*) AS waiting FROM pg_stat_activity
-                WHERE wait_event_type = 'Lock' AND query LIKE '%INSERT INTO koala_chat_send_queue%'`;
-              expect(row!.waiting).toBeGreaterThan(0n);
-            },
-            { timeout: 10_000 },
-          );
+          await someoneWaitsOnALock();
           await tx.$executeRaw`DELETE FROM koala_chat_send_queue WHERE id = ${stale!.id}::uuid`;
         },
         { timeout: 20_000 },
@@ -957,6 +952,145 @@ describe.skipIf(!enabled)("the chat send queue on the server (PostgreSQL)", () =
     expect(await drain()).toBe("person");
 
     expect(await stored()).toEqual([]);
+    expect((await view()).cards[0]).toMatchObject({
+      state: "held",
+      hold: { reason: "refused", code: CHAT_QUEUE_FILE_UNAVAILABLE_ERROR_CODE },
+    });
+  });
+
+  /** Waits until another connection waits on a row or table lock. */
+  async function someoneWaitsOnALock() {
+    await vi.waitFor(
+      async () => {
+        const [row] = await system.$queryRaw<{ waiting: bigint }[]>`
+          SELECT count(*) AS waiting FROM pg_stat_activity
+          WHERE wait_event_type = 'Lock' AND datname = current_database()`;
+        expect(row!.waiting).toBeGreaterThan(0n);
+      },
+      { timeout: 10_000 },
+    );
+  }
+
+  it("resumes while a new message holds the chat and writes its own resume", async () => {
+    await turn("running");
+    await submit("Paused card");
+    await endTurns("cancelled");
+    const locked = deferred();
+    let resumeHeldItsRow: number | undefined;
+    // A send's transaction: the chat's lock, then the Resume row its new message writes.
+    const sending = system.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM threads WHERE id = ${chat.threadId} FOR UPDATE`;
+        locked.resolve();
+        await someoneWaitsOnALock();
+        // Resume waits for the chat before it writes its row: a cycle would need it the other way.
+        const [row] = await tx.$queryRaw<{ held: bigint }[]>`
+          SELECT count(*) AS held FROM pg_locks
+          WHERE relation = 'koala_chat_send_queue_marks'::regclass AND pid <> pg_backend_pid()`;
+        resumeHeldItsRow = Number(row!.held);
+        await tx.$executeRaw`
+          INSERT INTO koala_chat_send_queue_marks (thread_id, user_id, space_id)
+          VALUES (${chat.threadId}, ${actor.userId}, ${actor.spaceId})
+          ON CONFLICT (thread_id, user_id) DO UPDATE SET resumed_at = statement_timestamp()`;
+      },
+      { timeout: 20_000 },
+    );
+    await locked.promise;
+
+    await change({ action: "resume" });
+    await sending;
+
+    expect(resumeHeldItsRow).toBe(0);
+    // Resume went through, and the queue sent its card.
+    expect(await stored()).toEqual(["Paused card"]);
+  });
+
+  it("stores a message on Johnny's path again when PostgreSQL stops it to break a lock cycle", async () => {
+    const group = await groupFollowedByJohnny();
+    await turn("running", group.target.threadId);
+    const queued = await group.submit("Through the cycle");
+    if (!queued.queued) throw new Error("expected a queued card");
+    const card = queued.queue.cards[0]!;
+    const real = deps.send;
+    let other: Promise<unknown> = Promise.resolve();
+    // Another transaction holds the card's row, then waits for the chat Johnny's send holds.
+    deps.send = async (who, input) => {
+      const locked = deferred();
+      other = system.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`
+            UPDATE koala_chat_send_queue SET position = position WHERE id = ${card.id}::uuid`;
+          locked.resolve();
+          await someoneWaitsOnALock();
+          await tx.$queryRaw`SELECT id FROM threads WHERE id = ${group.target.threadId} FOR KEY SHARE`;
+        },
+        { timeout: 20_000 },
+      );
+      await locked.promise;
+      return real(who, input);
+    };
+    await endTurns("completed", group.target.threadId);
+
+    await group.drain();
+    await other;
+
+    deps.send = real;
+    expect(await stored(group.target.threadId)).toEqual(["Through the cycle"]);
+    expect((await group.view()).cards).toEqual([]);
+  });
+
+  it("lets the queue go on after a new message that starts no turn clears its pause", async () => {
+    const group = await groupFollowedByJohnny();
+    await turn("running", group.target.threadId);
+    await group.submit("Old card");
+    await endTurns("cancelled", group.target.threadId);
+    vi.mocked(deps.changed!).mockClear();
+
+    const result = await group.submit("New words");
+
+    expect(result.queued).toBe(false);
+    expect(await stored(group.target.threadId)).toEqual(["New words", "Old card"]);
+    expect((await group.view()).cards).toEqual([]);
+    expect(deps.changed).toHaveBeenCalled();
+  });
+
+  it("holds a card whose file was deleted after it was claimed, with a code clients can word", async () => {
+    await turn("running");
+    const file = await system.artifact.create({
+      data: {
+        spaceId: actor.spaceId,
+        botId: chat.botId,
+        userId: actor.userId,
+        name: "notes.pdf",
+        mimeType: "application/pdf",
+        size: 3,
+        hash: "abc",
+        storageKey: `test/${randomUUID()}`,
+      },
+    });
+    await asPerson(() =>
+      submitToChatQueue(deps, actor, chat, {
+        botId: chat.botId,
+        text: "With a file",
+        clientNonce: randomUUID(),
+        artifactIds: [file.id],
+      }),
+    );
+    const real = deps.send;
+    // The file goes between the queue's own checks and the send, which the route answers as
+    // `threads.send` does.
+    deps.send = async (who, input) => {
+      await system.artifact.delete({ where: { id: file.id } });
+      return real(who, input).catch((error: unknown) => {
+        handleRpcError(error, ["threads", "send"]);
+        throw error;
+      });
+    };
+    await endTurns();
+
+    expect(await drain()).toBe("person");
+
+    deps.send = real;
     expect((await view()).cards[0]).toMatchObject({
       state: "held",
       hold: { reason: "refused", code: CHAT_QUEUE_FILE_UNAVAILABLE_ERROR_CODE },

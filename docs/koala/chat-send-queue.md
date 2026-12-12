@@ -15,7 +15,7 @@ Design note for the `chat-send-queue` feature in [MAP.md](MAP.md#chat-send-queue
   - after Stop or a failed turn: until Resume, or until a new message the person writes lands in that chat. A message the server refuses, one that goes to another chat and work a program key starts leave the pause; when the turn the new message starts stops or fails, the queue pauses again;
   - at a card being edited: until the edit is saved or cancelled. Opening another chat cancels the edit; a closed tab's edit stops holding the queue after 10 minutes;
   - at a card that could not be sent: the card stays, held, with the reason.
-- Files are uploaded when the card is queued, and pass the checks the chat's own send makes. The card keeps the uploaded file references, so a reload never asks for the files again. Editing may empty the caption of a card with files. A file deleted while its card waits holds the card, with the reason worded in the person's language (`CHAT_QUEUE_FILE_UNAVAILABLE`).
+- Files are uploaded when the card is queued, and pass the checks the chat's own send makes. The card keeps the uploaded file references, so a reload never asks for the files again. Editing may empty the caption of a card with files. A file deleted while its card waits, even after the send took the card, holds the card, with the reason worded in the person's language (`CHAT_QUEUE_FILE_UNAVAILABLE`): a refused send checks the card's files again.
 - Clearing the chat drops every card queued in it, and a card already on its way is not written into the cleared chat.
 - The first version kept the queue in the tab's session storage. Version 2 removes those keys on its first load; no queue there ever held a message.
 
@@ -59,7 +59,7 @@ Pause is derived, not stored: the queue is paused when the sender's latest run i
 
 The send removes its cards in the transaction that stores the message, after the thread's lock, matching each card by its claim's token: a message stored never leaves its cards behind, and a card cleared with the chat, deleted, edited or claimed again since refuses the send (`CHAT_QUEUE_GONE`). Johnny's own path for a chat he follows (`keepNativeJohnnyMessage`) does the same under the thread's lock. A card stuck in `sending` for two minutes (a server that stopped mid-send) goes back to `waiting` and loses its token: the old send, should it still arrive, stores nothing and changes nothing, even when the card is being edited or sent again. Saving an edit gives the card a new nonce: new words are a new send, never a replay of words an earlier attempt stored.
 
-A send holds the thread's lock and waits for a card row; a queue change may hold a card row (the two-minute requeue) and wait for the thread (a new card's key). PostgreSQL stops one of the two to break the cycle, and both run again: the send through `threads.send`'s own retry, the queue change through `withTransactionRetry`.
+Every queue change, Resume included, takes the thread's lock before any card or Resume row, the order a send takes them in. A conflict PostgreSQL still reports (a deadlock, a failed serialization) runs the work again: the send through `threads.send`'s own retry, a queue change and Johnny's path through `withTransactionRetry`.
 
 ## When the queue sends
 
@@ -72,7 +72,7 @@ The server sends; the browser never does. `drain` runs under an advisory lock fo
 
 Then it marks the card `sending`, commits, and sends it through `threads.send` with the sender's own actor: the same checks as any send (model, teaching, Reserved levels, attachments), and `queued: { questionsOnScreen: [] }`, so a question that arrives meanwhile refuses the send instead of being answered by it.
 
-`drain` runs after every queue change that can let a card go (submit, edit end, move, delete, clear, resume), and when a turn ends. Turn ends reach it two ways: the API process follows the thread's events while the sender has waiting cards and drains on `run.completed`, `run.failed` and `run.cancelled`; and every open client of the sender asks for a drain when the chat it shows becomes idle, and re-reads the queue on reconnect and on focus. Both are safe together: the lock and the `sending` claim let only one send through.
+`drain` runs after every queue change that can let a card go (submit, edit end, move, delete, clear, resume), and when a turn ends. Turn ends reach it two ways: the API process follows the thread's events while the sender has waiting cards and drains on `run.completed`, `run.failed` and `run.cancelled`, and on a message of the sender that starts no turn (a chat Johnny follows), which may have cleared a pause; and every open client of the sender asks for a drain when the chat it shows becomes idle, and re-reads the queue on reconnect and on focus. Both are safe together: the lock and the `sending` claim let only one send through.
 
 ## API
 
@@ -84,7 +84,7 @@ Koala HTTP routes under `/api/koala-pilot/chat-queue`, with the session cookie o
 
 The routes answer `Cache-Control: no-store`, trust the same origins as `/rpc/*`, and refuse a cookie read started by another site. Their own refusals carry `CHAT_QUEUE_INVALID`, `CHAT_QUEUE_NO_CHAT`, `CHAT_QUEUE_GONE` or `CHAT_QUEUE_FILE_UNAVAILABLE` (a queued file gone, or one this chat's sends may not carry), so the client words them.
 
-Each change publishes the content-free `chatQueue` signal on the person's own scope; the Shell's one notification stream receives it and re-reads the queue of the chat on screen.
+Each change publishes the content-free `chatQueue` signal on the person's own scope; the Shell's one notification stream receives it and re-reads the queue of the chat on screen. The client keeps an answer (a queue, an edit's lease) only when it is for the thread its composer shows now: a late answer for a thread it left is dropped, and a lease it brings is let go with `edit-cancel`.
 
 The person's choice (queue or send now) is stored with the other Koala preferences (`koala_appearance.chat_send`).
 
@@ -107,7 +107,7 @@ The person's choice (queue or send now) is stored with the other Koala preferenc
 
 - No agent mail, commands, agent switches or automation cards: Koala's queue holds only the person's own messages.
 - Editing changes the words only. Mention chips and files stay as queued; to change them, delete the card and write it again.
-- A paused queue does not hold a new message: the new message goes at once and clears the pause, and the cards follow when its turn ends.
+- A paused queue does not hold a new message: the new message goes at once and clears the pause, and the cards follow when its turn ends, or at once when it starts none. A `/submit` that sends at once while cards wait signals the change and drains after it.
 - The API process follows a thread only while it has waiting cards. Stopping the server ends every follower; after a restart, the next client that shows the chat, or any queue action, starts the queue again.
 - Mobile has the API but not the cards yet (see below).
 

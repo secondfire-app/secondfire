@@ -73,6 +73,7 @@ export function useKoalaChatQueue({
   composer,
   chat,
   draftKey,
+  threadId,
   snapshot,
   enterToSend,
 }: {
@@ -80,6 +81,8 @@ export function useKoalaChatQueue({
   chat: ChatQueueChat | null;
   /** The composer's draft key: one bot thread or one group. */
   draftKey: string;
+  /** The thread the composer shows, which a bot may move between its shared and private chats. */
+  threadId: string | undefined;
   snapshot: ThreadSnapshot | null;
   enterToSend: boolean;
 }) {
@@ -107,8 +110,25 @@ export function useKoalaChatQueue({
   const working = shown
     ? activeThreadRuns(snapshot).some((run) => isRunWorking(run.status))
     : false;
-  const latest = useRef({ composer, chat, chatSend, pageOpen, view, working, queryKey });
-  latest.current = { composer, chat, chatSend, pageOpen, view, working, queryKey };
+  const latest = useRef({ composer, chat, chatSend, pageOpen, view, working, queryKey, threadId });
+  latest.current = { composer, chat, chatSend, pageOpen, view, working, queryKey, threadId };
+
+  /**
+   * Whether a queue the server answered with is the one on screen: of the thread the composer
+   * shows, and of the queue already shown. An answer that comes back after the bot moved to
+   * another thread never replaces that thread's queue.
+   */
+  const shows = useCallback(
+    (queryKey: unknown[], queueThreadId: string) => {
+      const composerThread = latest.current.threadId;
+      const cached = queryClient.getQueryData<ChatQueueView>(queryKey)?.threadId;
+      return (
+        (!composerThread || composerThread === queueThreadId) &&
+        (!cached || cached === queueThreadId)
+      );
+    },
+    [queryClient],
+  );
   useEffect(forgetTabQueues, []);
 
   /** A change to the queue of the chat on screen when the person acted. */
@@ -121,10 +141,7 @@ export function useKoalaChatQueue({
           ...action,
           ...(at.threadId ? { expectedThreadId: at.threadId } : {}),
         });
-        // The bot moved to another chat meanwhile: an answer about the chat it left never
-        // replaces the one on screen, which is read again instead.
-        const now = queryClient.getQueryData<ChatQueueView>(at.queryKey)?.threadId ?? at.threadId;
-        if (!now || result.queue.threadId === now)
+        if (shows(at.queryKey, result.queue.threadId))
           queryClient.setQueryData(at.queryKey, result.queue);
         else void queryClient.invalidateQueries({ queryKey: at.queryKey });
         return result;
@@ -134,7 +151,7 @@ export function useKoalaChatQueue({
         return undefined;
       }
     },
-    [queryClient, t],
+    [queryClient, shows, t],
   );
 
   // The server sends the next card when a turn ends; the chat on screen asks too, so a queue
@@ -205,15 +222,18 @@ export function useKoalaChatQueue({
             expectedThreadId: payload.expectedThreadId,
           });
           if (!result.queued) return result.sent;
-          queryClient.setQueryData(queryKey, result.queue);
+          if (shows(queryKey, result.queue.threadId))
+            queryClient.setQueryData(queryKey, result.queue);
+          else void queryClient.invalidateQueries({ queryKey });
           return undefined;
         },
       });
     },
-    [draftKey, queryClient],
+    [draftKey, queryClient, shows],
   );
 
-  return { view, chatId, change, send };
+  const shownThread = threadId ?? view?.threadId;
+  return { view, chatId, change, send, shows, queryKey, shownThread };
 }
 
 /** The chat whose queue a change is for, with the thread its client shows. */
@@ -260,13 +280,14 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
     threadId: string;
   } | null>(null);
   const [dragged, setDragged] = useState<string | null>(null);
-  const { view, chatId, change } = queue;
+  const { view, chatId, change, shows, queryKey, shownThread } = queue;
   const cards = view?.cards ?? [];
   const openEdit = useRef(editing);
   openEdit.current = editing;
   const starting = useRef(false);
-  // The queue on screen is one chat's thread: the same bot moving to another thread is another queue.
-  const shownQueue = chatId && view ? `${chatId}|${view.threadId}` : null;
+  // The queue on screen is one chat's thread, the one the composer shows: the same bot moving to
+  // another thread is another queue.
+  const shownQueue = chatId && shownThread ? `${chatId}|${shownThread}` : null;
   const shown = useRef<string | null>(null);
   // Another queue, or leaving the chats, ends an edit here, so its lease stops holding the queue.
   useEffect(() => {
@@ -300,15 +321,15 @@ export function KoalaChatQueue({ queue, disabled }: { queue: Queue; disabled: bo
     if (starting.current || openEdit.current) return;
     starting.current = true;
     const startedIn = chatId;
-    const threadId = view.threadId;
+    const startedOn = shown.current;
     const result = await change({ action: "edit-start", id: card.id }).finally(() => {
       starting.current = false;
     });
     if (!result?.lease) return;
-    const edit = { id: card.id, lease: result.lease, threadId };
-    // The person left that queue before the lease came back (another chat, or the bot's chat
-    // moved): the queue there must not stop.
-    if (!startedIn || shown.current !== `${startedIn}|${threadId}`) {
+    const edit = { id: card.id, lease: result.lease, threadId: result.queue.threadId };
+    // The person left that queue before the lease came back (another chat, or the composer moved
+    // to another thread of the bot): the queue there must not stop.
+    if (!startedIn || shown.current !== startedOn || !shows(queryKey, result.queue.threadId)) {
       if (startedIn) letGo(startedIn, edit);
       return;
     }

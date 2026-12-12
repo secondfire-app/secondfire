@@ -698,6 +698,49 @@ it("lets go of an edit whose lease comes back after the bot moved to another thr
   expect(rows()[0]?.querySelector("textarea")).toBeNull();
 });
 
+/** The composer moves to the bot's other thread before that thread's queue arrives. */
+async function showThread(threadId: string) {
+  snapshot = { ...chatSnapshot("running"), threadId } as ThreadSnapshot;
+  await act(async () => root.render(<Harness />));
+  await settle();
+}
+
+it("lets go of an edit whose lease comes back after the composer moved to the bot's other thread", async () => {
+  await serve(queueView([card("c1", "first")]));
+  const answer = deferred();
+  server.slow = answer.promise;
+  server.next = { status: 200, body: { queue: server.view, lease: "L1" } };
+  await click(button("Edit", rows()[0]));
+
+  await showThread("t2");
+  server.slow = undefined;
+  act(() => answer.resolve());
+  await settle();
+
+  expect(posted("/action")).toContainEqual(
+    expect.objectContaining({ action: "edit-cancel", id: "c1", lease: "L1" }),
+  );
+  expect(container.querySelector("[data-testid='koala-chat-queue'] textarea")).toBeNull();
+});
+
+it("never shows a queued answer for the thread the composer left", async () => {
+  const answer = deferred();
+  server.slow = answer.promise;
+  server.next = {
+    status: 200,
+    body: { queued: true, queue: queueView([card("n1", "For the shared chat")]) },
+  };
+  await send("For the shared chat");
+
+  await showThread("t2");
+  server.view = queueView([], { threadId: "t2" });
+  server.slow = undefined;
+  act(() => answer.resolve());
+  await settle();
+
+  expect(queued()).toEqual([]);
+});
+
 it("drops the queues the first version kept in the tab", async () => {
   sessionStorage.setItem("koala.chatSendQueue.owner", "user-1");
   sessionStorage.setItem("koala.chatSendQueue.space-1:bot:bot-1", "[]");

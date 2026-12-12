@@ -1082,7 +1082,7 @@ Whoever writes while the bot is still answering sees the message wait as a card 
 - `apps/web/src/lib/query/space-changes.ts` — Re-reads the queue on the queue's signal from the Shell's notification stream.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the "While the bot is working" setting under Preferences.
 - `apps/web/src/pages/shell/chat/use-thread-sync.ts` — Re-reads the queue when the chat on screen, a bot's or a group's, is cleared. A head check that answers after the chat was left returns at once: it touches neither the computer state nor the side data of the chat open now.
-- `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows the queue above the composer and routes the composer's send through it.
+- `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows the queue above the composer, for the thread the composer shows, and routes the composer's send through it.
 - `apps/web/src/pages/shell/composer/use-composer-actions.ts` — Sends a plain message through the queue's route instead of `threads.send`, and shows it in the chat at once only when the bot is idle and nothing waits.
 - `packages/contracts/src/index.ts` — Exports the queue's API and the code of a queued send refused for a waiting question.
 - `packages/contracts/src/spaces/space.ts` — Declares the content-free signal that a person's queue changed.

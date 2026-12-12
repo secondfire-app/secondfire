@@ -102,6 +102,7 @@ export function ChatComposerArea({
     composer,
     chat: inGroup ? (groupId ? { groupId } : null) : active ? { botId: active.id } : null,
     draftKey,
+    threadId,
     snapshot: activeSnapshot,
     enterToSend,
   });

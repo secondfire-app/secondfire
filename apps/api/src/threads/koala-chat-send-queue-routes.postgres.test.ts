@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { Actor } from "@rakazo/contracts";
+import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, provisionMessagingIdentity, runAsSystem } from "@rakazo/db";
 import { Hono } from "hono";
-import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { mountChatSendQueue } from "./koala-chat-send-queue-routes.js";
 
@@ -16,6 +17,7 @@ let system: PrismaClient;
 let close: () => Promise<void>;
 let actor: Actor;
 let botId: string;
+let threadId: string;
 
 beforeAll(() => {
   if (!enabled) return;
@@ -34,6 +36,7 @@ beforeEach(async () => {
   );
   actor = { spaceId: identity.spaceId, userId: identity.userId } as Actor;
   botId = identity.botId;
+  threadId = identity.threadId;
   const task = await system.task.create({
     data: {
       spaceId: actor.spaceId,
@@ -101,4 +104,57 @@ it.skipIf(!enabled)("stops following a chat's turns when the server stops", asyn
   stopping.abort();
 
   expect(followed[0]?.aborted).toBe(true);
+});
+
+it.skipIf(!enabled)("drains when the person's own message starts no turn", async () => {
+  const stopping = new AbortController();
+  const published = vi.fn(async () => {});
+  const listening = deferred();
+  const go = deferred();
+  const app = new Hono();
+  mountChatSendQueue(
+    app,
+    {
+      prisma,
+      env: { webOrigin: origin },
+      events: {
+        publishSpaceChange: published,
+        // A message Johnny stored for the person: no turn started with it.
+        follow: async function* (_threadId: string, _cursor: number, signal: AbortSignal) {
+          listening.resolve();
+          await go.promise;
+          yield {
+            type: "thread.message.created",
+            runId: null,
+            payload: { role: "user", author: { id: actor.userId, name: "Person" } },
+          };
+          await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
+        },
+      },
+    } as unknown as RouterDeps,
+    {} as never,
+    async () => actor,
+    { origins: { webOrigin: origin, apiUrl: origin, authUrl: origin }, stopping: stopping.signal },
+  );
+  const submitted = await app.request("/api/koala-pilot/chat-queue/submit", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ botId, text: "Later", clientNonce: randomUUID() }),
+  });
+  expect(submitted.status).toBe(200);
+  // The follower's first drain found the turn still working; it now listens to the chat.
+  await listening.promise;
+  await system.run.updateMany({
+    where: { threadId, status: "running" },
+    data: { status: "completed", completedAt: new Date() },
+  });
+  published.mockClear();
+
+  go.resolve();
+
+  try {
+    await expect.poll(() => published.mock.calls.length, { timeout: 5_000 }).toBeGreaterThan(0);
+  } finally {
+    stopping.abort();
+  }
 });

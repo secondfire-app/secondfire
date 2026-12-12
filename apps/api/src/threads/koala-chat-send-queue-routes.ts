@@ -98,6 +98,12 @@ export function mountChatSendQueue(
         if (stop.signal.aborted) return;
         if (RUN_ENDS.has(event.type) && (await drainChatQueue(queue, actor, target)) === "empty")
           return;
+        // The person's own message that started no turn (Johnny follows the chat) may have
+        // cleared a pause: no turn end will come to drain after it.
+        if (ownMessageWithoutTurn(event, actor)) {
+          await queue.changed?.(actor);
+          if ((await drainChatQueue(queue, actor, target)) === "empty") return;
+        }
       }
     })
       .catch((error: unknown) => {
@@ -176,6 +182,22 @@ export function mountChatSendQueue(
       follow(actor, target, result.queue);
       return result;
     }),
+  );
+}
+
+function ownMessageWithoutTurn(
+  event: { type: string; runId?: string | null; payload: Record<string, unknown> },
+  actor: Actor,
+) {
+  const { role, author } = event.payload;
+  return (
+    event.type === "thread.message.created" &&
+    !event.runId &&
+    role === "user" &&
+    typeof author === "object" &&
+    author !== null &&
+    "id" in author &&
+    author.id === actor.userId
   );
 }
 

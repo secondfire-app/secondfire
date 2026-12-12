@@ -116,9 +116,14 @@ async function open(prisma: PrismaClient, actor: Actor, row: Row): Promise<Card>
   return { ...row, ...(JSON.parse(json) as Body) };
 }
 
-/** One change at a time per queue: sends, edits and moves take turns. */
+/**
+ * One change at a time per queue: sends, edits and moves take turns. Then the thread, before any
+ * card or Resume row: the order a send takes them in, so a change never holds a row a send
+ * waits for while it waits for the send's thread.
+ */
 async function lock(tx: Tx, actor: Actor, target: ChatQueueTarget) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`koala-chat-queue:${target.threadId}:${actor.userId}`}, 0))`;
+  await tx.$queryRaw`SELECT id FROM threads WHERE id = ${target.threadId} FOR KEY SHARE`;
   // A send claimed by a server that stopped mid-send goes again. Dropping its claim token keeps
   // the old send, should it still arrive, from taking or changing the card.
   await tx.$executeRaw`
@@ -128,9 +133,8 @@ async function lock(tx: Tx, actor: Actor, target: ChatQueueTarget) {
 }
 
 /**
- * A change to the queue under its lock. A send locks the thread before it removes its cards, and
- * a change here may wait on the thread (a new card's key) while holding a card row, so PostgreSQL
- * can stop one of the two to break the cycle: the change then runs again.
+ * A change to the queue under its lock. A conflict PostgreSQL reports (a deadlock, a failed
+ * serialization) runs the change again.
  */
 function inQueue<T>(
   prisma: PrismaClient,
@@ -295,15 +299,16 @@ async function deliver(
   const { cards, claim: token } = sending;
   const ids = cards.map((card) => card.id);
   try {
-    const files = [...new Set(cards.flatMap((card) => card.artifact_ids))];
-    // A file deleted while its card waited is said as such, not as a bare "not found".
-    if (files.length)
-      await deps.prisma.$transaction((tx) => assertQueueFiles(tx, deps, actor, target, files));
     await sendQueuedCards(
       { threadId: target.threadId, claim: token, ids, resume: sending.resume ?? false },
       () => deps.send(actor, input),
     );
-  } catch (error) {
+  } catch (refused) {
+    // A file deleted while its card waited is said as such, not as a bare "not found".
+    const error =
+      errorCode(refused) === QUESTION_WAITING_ERROR_CODE
+        ? refused
+        : ((await fileGone(deps, actor, target, cards)) ?? refused);
     const picture = isImageInputConfirmation(error);
     const words = picture ? undefined : refusal(error);
     const held = errorCode(error) !== QUESTION_WAITING_ERROR_CODE && (picture || words);
@@ -336,6 +341,24 @@ async function deliver(
   // that removes them, so the cards still under this claim go here.
   await deps.prisma.$executeRaw`
     DELETE FROM koala_chat_send_queue WHERE id = ANY(${ids}::uuid[]) AND claim = ${token}::uuid`;
+}
+
+/** The refusal for a card's file that is no longer there, if one is gone. */
+async function fileGone(
+  deps: ChatQueueDeps,
+  actor: Actor,
+  target: ChatQueueTarget,
+  cards: readonly Card[],
+) {
+  const files = [...new Set(cards.flatMap((card) => card.artifact_ids))];
+  if (!files.length) return undefined;
+  try {
+    await deps.prisma.$transaction((tx) => assertQueueFiles(tx, deps, actor, target, files));
+    return undefined;
+  } catch (error) {
+    // Any other answer about the files leaves the send's own refusal to settle the cards.
+    return errorCode(error) === CHAT_QUEUE_FILE_UNAVAILABLE_ERROR_CODE ? error : undefined;
+  }
 }
 
 /** Marks the cards `sending` under a new token: only the send holding it may settle them. */
@@ -509,7 +532,7 @@ export async function submitToChatQueue(
     const state = await chatState(tx, actor, target, oldestOf(list));
     const head = list[0];
     const stopped = !head || Boolean(state.paused || head.state === "held" || head.editing);
-    if (state.asking || (!state.busy && stopped)) return "send" as const;
+    if (state.asking || (!state.busy && stopped)) return { waiting: list.length > 0 };
     await assertQueueFiles(tx, deps, actor, target, input.artifactIds);
     await tx.$executeRaw`
       INSERT INTO koala_chat_send_queue
@@ -523,7 +546,7 @@ export async function submitToChatQueue(
       ON CONFLICT (thread_id, user_id, client_nonce) DO NOTHING`;
     return "queue" as const;
   });
-  if (decision === "send") {
+  if (decision !== "queue") {
     const { queued: _asAnswer, ...own } = sendInput(
       target,
       {
@@ -536,7 +559,13 @@ export async function submitToChatQueue(
     );
     // The message clears a pause where it is stored (`settleQueuedSend`): a refused one keeps it,
     // and a turn it starts that stops or fails pauses the queue again.
-    return { queued: false, sent: await deps.send(actor, own) };
+    const sent = await deps.send(actor, own);
+    // A message that starts no turn (Johnny follows the chat) has no turn end to drain after.
+    if (decision.waiting) {
+      await deps.changed?.(actor);
+      await drainChatQueue(deps, actor, target);
+    }
+    return { queued: false, sent };
   }
   await deps.changed?.(actor);
   await drainChatQueue(deps, actor, target);
@@ -560,7 +589,7 @@ export async function changeChatQueue(
     case "drain":
       break;
     case "resume":
-      await markResumed(prisma, actor, target.threadId);
+      await inLock((tx) => markResumed(tx, actor, target.threadId));
       break;
     case "clear":
       await inLock(
