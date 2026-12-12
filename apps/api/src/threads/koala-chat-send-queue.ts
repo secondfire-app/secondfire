@@ -3,7 +3,7 @@ import { ClientError } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import { PENDING_ASK_SCAN, pendingAskIn } from "@rakazo/db";
 
-class QuestionWaitingError extends ClientError {
+export class QuestionWaitingError extends ClientError {
   constructor() {
     super(
       "CONFLICT",

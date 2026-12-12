@@ -1051,6 +1051,9 @@ Whoever writes while the bot is still answering sees the message wait above the 
 
 ### Koala files
 
+- `apps/api/src/threads/koala-chat-send-queue-routes.ts`
+- `apps/api/src/threads/koala-chat-send-queue-service.postgres.test.ts`
+- `apps/api/src/threads/koala-chat-send-queue-service.ts`
 - `apps/api/src/threads/koala-chat-send-queue.postgres.test.ts`
 - `apps/api/src/threads/koala-chat-send-queue.ts`
 - `apps/web/src/lib/composer/koala-chat-queue.ts`
@@ -1058,11 +1061,16 @@ Whoever writes while the bot is still answering sees the message wait above the 
 - `apps/web/src/pages/shell/composer/koala-chat-queue.tsx`
 - `apps/web/src/pages/shell/composer/koala-chat-queue.test.tsx`
 - `apps/web/src/pages/shell/composer/koala-chat-queue.integration.test.tsx`
+- `docs/koala/chat-send-queue.md`
+- `packages/contracts/src/threads/koala-chat-send-queue-api.ts`
 - `packages/contracts/src/threads/koala-chat-send-queue.ts`
 - `packages/i18n/src/koala-chat-send-queue.ts`
+- `packages/koala-pilot/migrations/20270130250000_koala_chat_send_queue/migration.sql`
 
 ### Upstream hooks
 
+- `apps/api/src/auth/request-session.ts` — Mounts the queue's routes with the pilot's routes.
+- `apps/api/src/routes/account.ts` — Lets the queue's signal through to the person's preference stream.
 - `apps/api/src/threads/thread-target.ts` — Refuses a queued message that would answer a question that was not on its sender's screen.
 - `apps/web/src/App.test.tsx` — Checks that a page without a composer clears the queues of the person before.
 - `apps/web/src/App.tsx` — Clears the queues when the page loads signed out or as another person.
@@ -1072,7 +1080,8 @@ Whoever writes while the bot is still answering sees the message wait above the 
 - `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows the queue above the composer and routes the composer's send through it.
 - `apps/web/src/pages/shell/composer/composer.tsx` — Counts a sent message for the star prompt through the queue, which counts a queued one when it goes.
 - `apps/web/src/pages/shell/composer/use-composer-actions.ts` — Sends a queued message to its own chat and thread with its own files and nothing armed since, names the question cards that were on screen, uploads a queued file again under its first upload id, hands its picture question to the queue row, and takes back files only all together.
-- `packages/contracts/src/index.ts` — Exports the code of a queued send refused for a waiting question.
+- `packages/contracts/src/index.ts` — Exports the queue's API and the code of a queued send refused for a waiting question.
+- `packages/contracts/src/spaces/space.ts` — Declares the content-free signal that a person's queue changed.
 - `packages/contracts/src/threads/thread-send.ts` — Lets a send say it is a queued message, with the question cards that were on screen.
 - `packages/i18n/src/user-error.ts` — Says why a queued message was refused for a waiting question.
 

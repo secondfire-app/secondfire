@@ -87,6 +87,8 @@ export function readKoalaAppearance(value: unknown): KoalaAppearance | undefined
 
 export const KoalaPreferenceChange = z.union([
   z.strictObject({ theme: z.enum(["system", "light", "dark"]) }),
+  /** What a plain send does while the bot works: wait in the queue, or go into the running turn. */
+  z.strictObject({ chatSend: z.enum(["queue", "steer"]) }),
   z.strictObject({
     agentId: z.string().min(1).max(160),
     appearance: z.strictObject({
@@ -102,4 +104,6 @@ export type KoalaPreferenceChange = z.infer<typeof KoalaPreferenceChange>;
 export type KoalaPreferences = {
   theme: "system" | "light" | "dark";
   agents: Record<string, KoalaAppearance>;
+  /** Absent from servers that predate the chat send queue: queue. */
+  chatSend?: "queue" | "steer";
 };
