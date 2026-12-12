@@ -19,7 +19,7 @@ Dal 10/12 valgono due regole dell'owner per il codice ([decisioni](./decisioni.m
 - ogni funzione nostra sta in file e moduli nostri; nei file dell'originale solo agganci di poche righe, perché gli aggiornamenti restino facili;
 - nel codice tutto è in inglese (documenti, mappa, commenti, identificativi); l'italiano resta solo nei testi che legge l'utente (catalogo italiano, Guida).
 
-La mappa `docs/koala/MAP.md` elenca ogni funzione nostra, i file dell'originale che tocca e le prove. Il controllo `pnpm koala:check-map` (o `node scripts/koala/check-map.mjs`) verifica che ogni modifica nei file dell'originale sia segnata. L'11/12 dice: 248 file dell'originale toccati, 963 segni, 12 eccezioni. Le traduzioni italiane nostre stanno in cataloghi nostri, uniti a quelli dell'originale al momento della costruzione: i cataloghi dell'originale restano identici a monte.
+La mappa `docs/koala/MAP.md` elenca ogni funzione nostra, i file dell'originale che tocca e le prove. Il controllo `pnpm koala:check-map` (o `node scripts/koala/check-map.mjs`) verifica che ogni modifica nei file dell'originale sia segnata. Il 12/12 dice: 346 file dell'originale toccati, 1.519 segni, 14 eccezioni. Le traduzioni italiane nostre stanno in cataloghi nostri, uniti a quelli dell'originale al momento della costruzione: i cataloghi dell'originale restano identici a monte.
 
 Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. Il ramo `main` di questo repository resta impianto, wiki, design e piano. Il codice del Koala nuovo non è su `main`.
 
@@ -29,7 +29,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | --- | --- | --- |
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` (8/12) |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` (8/12) |
-| `koala-nuovo/unione-2` | Il ramo che va avanti: originale all'ultima versione, separazione, memoria con Arkbrain | testa locale `cbfd8640c2` (11/12); sul server `3e87a9829f` (dal 10/12 sera) |
+| `koala-nuovo/unione-2` | Il ramo che va avanti: originale all'ultima versione, separazione, memoria con Arkbrain | testa locale `429d8e22ae` (12/12, Guida aggiornata); sul server `2b0486394f` (dal 12/12 notte) |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/koala/`:
 
@@ -49,7 +49,8 @@ Dal 9/12 il ramo segue sempre l'ultima versione dell'originale ([decisioni](./de
 
 - v0.23.0 il 9/12 (80 commit, `d8a1bde2b5`);
 - fino a `9da791ff06` il 10/12 (20 commit, `a14f9b55df`, 7 file in conflitto);
-- v0.24.0 e v0.25.0 l'11/12 (80 commit, fino a `bf9e90ffae`; unione `1d0644e9ec`, 13 conflitti, riletta da Grok). Toccano le nostre regole due novità: la condivisione di un bot come modello, rifiutata agli ospiti; il pulsante «Aggiorna il server» per chi installa da sé, spento dalla configurazione perché scaricherebbe le immagini dell'originale.
+- v0.24.0 e v0.25.0 l'11/12 (80 commit, fino a `bf9e90ffae`; unione `1d0644e9ec`, 13 conflitti, riletta da Grok). Toccano le nostre regole due novità: la condivisione di un bot come modello, rifiutata agli ospiti; il pulsante «Aggiorna il server» per chi installa da sé, spento dalla configurazione perché scaricherebbe le immagini dell'originale;
+- v0.26.0 l'11/12 (52 commit, unione `10c85ac5fb`, 4 conflitti, ricontrollata da Gemini) e altri 18 commit il 12/12 notte (fino a `cb29b57e2a`), tutti sul server con `2b0486394f`. Le tre app nuove dell'originale (Mail, Calendar, Collections) restano spente dal preset.
 
 ## Separazione dall'originale
 
@@ -58,11 +59,24 @@ Dal 10/12 una serie di giri sposta le nostre funzioni fuori dai file dell'origin
 - giro 1: strumenti dell'ospite, modello aziendale e controlli della memoria in moduli nostri; mappa e documenti tradotti in inglese;
 - giro 2: un buco vero chiuso, un ospite poteva creare, cambiare e cancellare competenze (anche chiedendolo all'agente, da un indirizzo, con un plugin, importando un agente o portandole da un'altra sua azienda); ora non può, e una prova controlla che ogni azione nuova dell'originale su memoria, appunti e competenze sia classificata;
 - giro 3: traduzioni italiane in cataloghi nostri, con un controllo che avvisa quando l'originale cambia un testo che abbiamo tradotto noi;
-- giro 4: voce solo sul dispositivo in file nostri, schermata chat del telefono più vicina all'originale, «Competenze» e «Nuova skill» nascoste all'ospite.
+- giro 4: voce solo sul dispositivo in file nostri, schermata chat del telefono più vicina all'originale, «Competenze» e «Nuova skill» nascoste all'ospite;
+- giro 5 (11/12): app dei telefoni con il nome Koala Team, con scansioni che fanno fallire la costruzione se resta un indirizzo dell'autore dell'originale; preset di distribuzione e prove di avvio separati. Con il giro 5 il piano di separazione è finito.
 
 ## Computer dei bot
 
 Dal 10/12 i computer funzionano come nell'originale: un computer di squadra per spazio, condiviso dai bot dello spazio, ognuno con il suo schermo. In più c'è la scelta nostra «Computer dei bot nuovi»: chi gestisce l'azienda o lo spazio sceglie se i bot nuovi partono con il computer di squadra o con un computer privato. Lo spazio vince sull'azienda; quando si cambia tipo a un bot che esiste c'è un avviso sui file; i computer privati hanno un limite. Le preferenze stanno in una tabella nostra.
+
+Dal 12/12 (sul server con `2b0486394f`) il computer Linux dell'agente ha una scrivania XFCE in italiano, con cartelle e menu delle applicazioni; «Browser web» nel menu apre il browser gestito, che si chiama «Agente». Le scorciatoie pericolose di XFCE sono tolte. Un secondo schermo con XFCE costa circa 125 MiB in più (contro 33 con la scrivania di prima). Il nome dell'utente Linux è un'impostazione sola, per ora «agente», provvisorio finché non c'è il nome definitivo: cambiandola, i computer già usati spostano da soli i loro file e lasciano un collegamento nascosto con il nome vecchio, così i programmi installati dall'agente continuano a funzionare. Nell'interfaccia del computer non compare più «rakazo».
+
+Insegnare un'attività è più veloce: clic, testo, Invio, scorrimento e trascinamento arrivano in ordine, la coda dei gesti ha un limite (con un avviso quando è piena) e dopo un rifiuto il flusso riparte da solo. Stop chiude in al massimo 3 secondi. La foto «schermo catturato» si salva solo dopo una lettura riuscita dello schermo.
+
+## Coda dei messaggi
+
+Un messaggio scritto mentre il bot sta ancora rispondendo resta in coda nella chat; si può modificare o mandare subito (decisione del 12/12 in [decisioni](./decisioni.md)). La prima versione, nel browser della persona, è sul server con `2b0486394f`: ogni messaggio parte una volta sola e nella sua chat, i file restano con il loro messaggio, una domanda del bot non vista non riceve risposte dalla coda. La seconda versione, come in Orca, tiene la coda sul server per ogni chat: un messaggio per turno in ordine, una modifica ferma l'invio, dopo uno stop o un errore la coda si ferma con «Riprendi», e si sceglie fra coda e invio subito. È sul ramo `matteoeusebi/coda-messaggi-v2`, non ancora unita; il telefono non è ancora fatto.
+
+## App per Mac
+
+L'app per Mac di Koala Team segue l'originale (Electron). Dall'11/12 si aggiorna da sola da un canale configurato nell'installazione, con «Verifica aggiornamenti…» nel menu: scarica la versione nuova e propone il riavvio. È firmata con un certificato nostro gratuito, «Koala Team Self-Signed» (decisione dell'owner dell'11/12): niente Developer ID né notarizzazione per ora. La costruzione si ferma se c'è un indirizzo di aggiornamento senza firma. Il server di prova serve il file di installazione e gli aggiornamenti (versione 0.25.2).
 
 ## Memoria
 
@@ -80,7 +94,9 @@ I passi con Arkbrain seguono le consegne di Arkbrain (1a persone e confini, 1b d
 - passo 3 (10/12, sul server spento): luogo del modello, persone, ruoli e stati sincronizzati con Arkbrain. Per ora nessun bot si presenta «in casa» (tetto di livello 2 per tutti), finché il turno non sa il livello dei risultati;
 - passo 4a (10/12, sul ramo): note, archivio e Memoria Koala vanno su Arkbrain quando l'azienda è collegata, senza ripieghi locali; un risultato di livello 3 rende Riservata la chat;
 - passo 4b (11/12, sul ramo): riemissione delle chiavi delle persone, semina dei nuovi spazi, eventi dalla chat, pulizie e uscite;
-- passo 4c (in costruzione): migrazione dalla memoria di base ad Arkbrain a lotti con archivio cifrato, ritorno alla base, scollegamento.
+- passo 4c (11/12): migrazione dalla memoria di base ad Arkbrain a lotti con archivio cifrato, ritorno alla base, scollegamento; spostando la memoria non si cancella mai niente in Arkbrain.
+
+I passi 4a, 4b e 4c sono sul server dall'11/12, con Arkbrain spento. Il prossimo giro adatta Koala ai nomi finali della consegna 1e di Arkbrain.
 
 All'uscita da uno spazio oggi i documenti personali in Arkbrain vengono archiviati; la cancellazione vera arriva con la consegna 1d. Le prove PostgreSQL girano con un proprietario del database non superuser, come in produzione, e le prove d'integrazione usano un Arkbrain vero con Studio Acero.
 
@@ -88,13 +104,13 @@ All'uscita da uno spazio oggi i documenti personali in Arkbrain vengono archivia
 
 Nelle chat Riservate chiamate e dettatura dal telefono usano sempre e solo il riconoscimento del dispositivo (dal 10/12). Su Android, se manca solo la lingua scaricata, l'avviso dice di scaricarla e dove.
 
-Dal passo 4a (sul ramo, non ancora sul server) nessun testo di una chat Riservata esce dalla chat: notifiche, avvisi sul telefono (anche Live Activities), notifiche del browser e dell'app per computer, anteprime negli elenchi, risposte delle modifiche ai gruppi e chiamate usano solo un testo generico. La chiamata squilla ancora, ma motivo e prima frase restano nella chat. Le chat Riservate non si esportano né si scaricano.
+Dal passo 4a (sul server dall'11/12) nessun testo di una chat Riservata esce dalla chat: notifiche, avvisi sul telefono (anche Live Activities), notifiche del browser e dell'app per computer, anteprime negli elenchi, risposte delle modifiche ai gruppi e chiamate usano solo un testo generico. La chiamata squilla ancora, ma motivo e prima frase restano nella chat. Le chat Riservate non si esportano né si scaricano.
 
 ## Come si prova
 
 I passi sul Mac, sul server di prova e sui telefoni stanno in [Come si prova](./come-si-prova.md). Sul server l'indirizzo è https://test.koalamanager.com. Solo dati inventati. L'azienda di prova si chiama Studio Acero.
 
-Dal 10/12 sera sul server c'è `3e87a9829f`: originale fino al 10/12, memoria senza Arkbrain, passo 3 (Arkbrain presente e spento), computer privato dei bot, separazione giri 1-3, modelli e computer come l'originale. Sul Mac il ramo è più avanti, a `cbfd8640c2`; installare `51a9de9855` (giro 4, passo 4a e originale v0.25.0) aspetta il sì dell'owner.
+Dal 12/12 notte sul server c'è `2b0486394f`, la testa del ramo: originale v0.26.0 più 18 commit, separazione finita, memoria senza Arkbrain e passi 3-4c con Arkbrain spento, computer privato dei bot, scrivania XFCE, insegnamento veloce, prima versione della coda dei messaggi, modelli e computer come l'originale.
 
 La voce, in tre punti da non mescolare:
 

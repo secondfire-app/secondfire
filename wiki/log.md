@@ -439,3 +439,9 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 - 10/12 — Sul Mac il ramo `koala-nuovo/unione-2` arriva a `83c2e1970c`: originale fino a `9da791ff06`, memoria senza Arkbrain, limiti degli ospiti, chiamate Riservate solo sul telefono. Non è ancora sul server. Human7 scartato. Voci del 10/12 in [decisioni](./decisioni.md), come è fatto in [Koala nuovo](./koala-nuovo.md).
 
 - 10/12 — Controllo 10/12: server su `480d5139cb` e tunnel http2, ramo a `83c2e1970c`; aggiornate panoramica, Koala nuovo (aggiornamenti, memoria, chat Riservate), come si prova, decisioni (9 e 10/12), lezioni (4 nuove) e aggiornamenti dall'originale.
+
+- 10/12 — Giornata di installazioni: il server passa per sette versioni fino a `3e87a9829f` (22:53), con memoria senza Arkbrain, computer privato dei bot, modelli e computer come l'originale, separazione giri 1-3 e passo 3 della memoria; `dd60207325` fallisce e torna indietro in 3 minuti. L'owner decide modelli e computer come l'originale, la separazione delle nostre funzioni e il codice tutto in inglese. Voci del 10/12 in [decisioni](./decisioni.md).
+
+- 11/12 — Sul Mac il ramo `koala-nuovo/unione-2` arriva a `cbfd8640c2`: originale v0.24.0 e v0.25.0, giro 4 della separazione, passi 4a e 4b della memoria con Arkbrain, protezioni delle chat Riservate. Installare `51a9de9855` aspetta il sì dell'owner. Come è fatto in [Koala nuovo](./koala-nuovo.md).
+
+- 11/12 — Controllo 11/12: server su `3e87a9829f`, ramo a `cbfd8640c2`; aggiornate panoramica, Koala nuovo (separazione, computer dei bot, memoria con Arkbrain, chat Riservate, documenti in `docs/koala/`), come si prova, decisioni (tre voci del 10/12) e lezioni (tre nuove). Guida dentro Koala indietro: aggiornamento affidato a un worker; mappa in pari.

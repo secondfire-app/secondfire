@@ -3,13 +3,19 @@ title: Lezioni
 description: "Una riga per lezione: che cosa è successo, la regola da seguire, la data."
 tags:
   - lezioni
-updated_at: 2026-12-10T03:40:00Z
+updated_at: 2026-12-11T04:30:00Z
 ---
 # Lezioni
 
 Una riga per lezione: che cosa è successo, la regola da seguire, la data. Il Koala nuovo è in [Koala nuovo](./koala-nuovo.md).
 
 ## Koala nuovo
+
+- 10/12/2026 — L'installazione di `dd60207325` è fallita: un file nostro caricato dalla configurazione della costruzione web importava una dipendenza di sviluppo, che non c'è nell'immagine che avvia la pagina in produzione. Il web si riavviava di continuo; il bot Server è tornato alla versione di prima in 3 minuti. Prove e rilettura erano verdi perché giravano sul Mac con tutte le dipendenze. Regola: prima di mandare al server un commit che tocca la configurazione della costruzione, il worker prova l'immagine vera con `docker run`. Fonte: voce 278 del bot.
+
+- 10/12/2026 — Un test con una cartella git di prova (git init e commit in una cartella temporanea), lanciato da un worker con `GIT_DIR` e `GIT_WORK_TREE` impostati, ha scritto `core.worktree` nella configurazione git del repository principale e un commit «test» su `main`: ogni comando git falliva. Rimedio: tolta la riga a mano e `git reset --soft` al commit giusto, senza perdere file. Regola: test e fixture git girano sempre con un ambiente senza variabili `GIT_*`, e lo scrive ogni incarico ai worker. Fonte: voce 278 del bot.
+
+- 10/12/2026 — Per chiudere agli ospiti le competenze si è bloccata la rotta diretta, ma la rilettura ha trovato altre cinque strade (chiederlo all'agente in chat, installare da un indirizzo, un plugin, importare un agente, portarle da un'altra azienda dove la persona è titolare). Lo stesso è successo con il testo delle chat Riservate: notifiche, anteprime, chiamate, Live Activities e notifiche del computer sono uscite una dopo l'altra in tre riletture. Regola: quando si chiude un accesso o si protegge un testo, la rilettura cerca tutte le strade (strumenti dell'agente, importazioni, plugin, notifiche, anteprime, esportazioni) e una prova controlla che ogni azione nuova dell'originale sia classificata. Fonte: voci 260 e 278 del bot.
 
 - 10/12/2026 — Chiudendo agli ospiti la strada per cambiare le istruzioni dei bot dello spazio, Gemini ha bloccato anche routine, competenze, MCP, gruppi, archivio e import, e Ivo poteva creare un bot ma non modificarlo. L'ha fermato il ricontrollo di Claude; la correzione `83c2e1970c` ha ridotto i blocchi a quelli decisi il 9/12. Regola: un blocco per proteggere un dato copre solo quel dato; tutto il resto dell'originale resta aperto (strada A), e il ricontrollo verifica anche che non si chiuda troppo. Fonte: voce 260 del bot, `artifacts/koala-manager/memoria-arkbrain/ricontrollo-n2.md`.
 
