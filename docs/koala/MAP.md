@@ -633,7 +633,7 @@ The move review lists each document by title and shows its type, space and reaso
 
 **Activation.** Base notes open from agent settings. With `KOALA_PILOT=1`, the owner connects Arkbrain under Organization settings. The Memory page shows sheets, rules and proposals for internal members of a connected organization. A pending directory update blocks memory access for the affected member. A temporary outage leaves a notice in the turn and disables note writes.
 
-**Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory`, `20270130170000_koala_erasure_receipt_space_name`, `20270130190000_koala_organization_memory`, `20270130200000_koala_memory_sync_state`, `20270130210000_koala_arkbrain_documents`, `20270130220000_koala_arkbrain_lifecycle`, `20270130230000_koala_arkbrain_deferred_purge`, `20270130240000_koala_memory_migration`, `20270130250000_koala_arkbrain_import_receipts`, `20270130260000_koala_arkbrain_loopback` and `20270130270000_koala_arkbrain_rejoin_lock`.
+**Migrations.** `20270130060000_koala_memory`, `20270130160000_koala_base_memory`, `20270130170000_koala_erasure_receipt_space_name`, `20270130190000_koala_organization_memory`, `20270130200000_koala_memory_sync_state`, `20270130210000_koala_arkbrain_documents`, `20270130220000_koala_arkbrain_lifecycle`, `20270130230000_koala_arkbrain_deferred_purge`, `20270130240000_koala_memory_migration`, `20270130260000_koala_arkbrain_loopback`, `20270130270000_koala_arkbrain_rejoin_lock` and `20270131000000_koala_arkbrain_import_receipts`.
 
 **Tests.** `pnpm exec vitest run packages/adapters/src/providers/memory/arkbrain packages/adapters/src/memory/memory-context.test.ts packages/adapters/src/runs/tools/run-tools-memory.test.ts packages/adapters/src/runs/tools/run-tools-integrations.test.ts`. See [Local trial database](LOCAL-DATABASE.md) for the application login. Set `KOALA_TEST_ARKBRAIN_URL`, `KOALA_TEST_ARKBRAIN_KEY_FILE` and `KOALA_TEST_ARKBRAIN_SECOND_KEY_FILE` (a second, empty tenant) for the Studio Acero integration.
 
@@ -688,9 +688,9 @@ Connecting Arkbrain moves Base memory in batches of at most 100 documents, 1,000
 - `packages/koala-pilot/migrations/20270130220000_koala_arkbrain_lifecycle/migration.sql`
 - `packages/koala-pilot/migrations/20270130230000_koala_arkbrain_deferred_purge/migration.sql`
 - `packages/koala-pilot/migrations/20270130240000_koala_memory_migration/migration.sql`
-- `packages/koala-pilot/migrations/20270130250000_koala_arkbrain_import_receipts/migration.sql`
 - `packages/koala-pilot/migrations/20270130260000_koala_arkbrain_loopback/migration.sql`
 - `packages/koala-pilot/migrations/20270130270000_koala_arkbrain_rejoin_lock/migration.sql`
+- `packages/koala-pilot/migrations/20270131000000_koala_arkbrain_import_receipts/migration.sql`
 
 ### Upstream hooks
 
