@@ -1069,7 +1069,7 @@ Whoever writes while the bot is still answering sees the message wait above the 
 - `apps/web/src/App.tsx` — Clears the queues when the page loads signed out or as another person.
 - `apps/web/src/lib/composer/composer-draft.ts` — Clears the queues when the drafts are cleared at sign-out.
 - `apps/web/src/lib/platform/client-update.ts` — Holds the update reload while the queue holds files or unsaved words.
-- `apps/web/src/pages/shell/chat/use-thread-sync.ts` — Marks the first frame a chat paints from memory, so the queue waits for the live snapshot. When the head check confirms that frame while it is still on screen, it shows an unmarked copy; a late answer for a chat already left changes nothing.
+- `apps/web/src/pages/shell/chat/use-thread-sync.ts` — Marks the first frame a chat paints from memory, so the queue waits for the live snapshot. When the head check confirms that frame while it is still on screen, it shows an unmarked copy. A head check that answers after the chat was left returns at once: it touches neither the frame, the computer state nor the side data of the chat open now.
 - `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows the queue above the composer and routes the composer's send through it.
 - `apps/web/src/pages/shell/composer/composer.tsx` — Counts a sent message for the star prompt through the queue, which counts a queued one when it goes.
 - `apps/web/src/pages/shell/composer/use-composer-actions.ts` — Sends a queued message to its own chat and thread with its own files and nothing armed since, names the question cards that were on screen, uploads a queued file again under its first upload id, hands its picture question to the queue row, and takes back files only all together.

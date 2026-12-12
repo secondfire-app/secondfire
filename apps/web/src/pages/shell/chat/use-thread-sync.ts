@@ -451,6 +451,8 @@ export function useThreadSync({
             "check bot thread head",
             rpc.threads.head({ botId: active.id }, { signal: abort.signal }),
           );
+          // A chat already left changes nothing in the one open now.
+          if (abort.signal.aborted) return null; // KOALA: chat-send-queue
           if (
             head &&
             head.threadId === paintedCached.threadId &&
@@ -592,6 +594,8 @@ export function useThreadSync({
             "check group thread head",
             rpc.threads.head({ groupId }, { signal: abort.signal }),
           );
+          // A chat already left changes nothing in the one open now.
+          if (abort.signal.aborted) return null; // KOALA: chat-send-queue
           if (
             head &&
             head.threadId === paintedCached.threadId &&
