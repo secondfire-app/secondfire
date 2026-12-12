@@ -9,7 +9,10 @@ it("sets an explicit Unix session bus address in the computer image environment"
   const dockerfile = readFileSync(new URL("Dockerfile", image), "utf8");
   const startup = readFileSync(new URL("start.sh", image), "utf8");
   // A Unix-only address makes clients fail to connect when the socket is absent.
-  expect(dockerfile).toMatch(/^ENV DBUS_SESSION_BUS_ADDRESS=unix:path=\/tmp\/rakazo\/[\w-]+$/m);
+  // KOALA: agent-desktop
+  expect(dockerfile).toMatch(
+    /^ENV DBUS_SESSION_BUS_ADDRESS=unix:path=\/tmp\/koala-desktop\/[\w-]+$/m,
+  );
   expect(startup).toContain('dbus-daemon --session --fork --address="$DBUS_SESSION_BUS_ADDRESS"');
 });
 
@@ -41,7 +44,8 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
               "--tmpfs",
               "/tmp:mode=1777,exec",
               "--tmpfs",
-              `/home/rakazo:uid=${uid},gid=${gid},mode=700`,
+              // KOALA: agent-desktop
+              `/home/.workspace:uid=${uid},gid=${gid},mode=700`,
               process.env.RAKAZO_COMPUTER_IMAGE ?? "rakazo/computer:local",
             ],
             { stdio: "pipe", timeout: 30_000 },
@@ -53,8 +57,9 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
               name,
               "bash",
               "-euc",
-              "for i in $(seq 1 200); do [ -s /tmp/rakazo/dbus-session ] && xdpyinfo -display :1 >/dev/null 2>&1 && break; sleep 0.05; done; " +
-                "test -s /tmp/rakazo/dbus-session; xdpyinfo -display :1 >/dev/null; " +
+              // KOALA: agent-desktop
+              "for i in $(seq 1 200); do [ -s /tmp/koala-desktop/dbus-session ] && xdpyinfo -display :1 >/dev/null 2>&1 && break; sleep 0.05; done; " +
+                "test -s /tmp/koala-desktop/dbus-session; xdpyinfo -display :1 >/dev/null; " +
                 'getent passwd "$(id -u)"; getent group "$(id -g)"; ' +
                 'fc-list | grep -q "Noto Color Emoji"; ' +
                 'python3 -c \'import json; assert json.load(open("/etc/chromium/policies/managed/rakazo-browser.json"))["PasswordManagerEnabled"] is False\'',
@@ -74,7 +79,16 @@ describe.skipIf(process.env.RUN_COMPUTER_REPLAY_DOCKER !== "1")(
           const execOptions = { encoding: "utf8", timeout: 10_000 } as const;
           const bootBus = execFileSync(
             "docker",
-            ["exec", name, "sh", "-ec", '. /tmp/rakazo/dbus-session; exec "$@"', "sh", ...getBusId],
+            // KOALA: agent-desktop
+            [
+              "exec",
+              name,
+              "sh",
+              "-ec",
+              '. /tmp/koala-desktop/dbus-session; exec "$@"',
+              "sh",
+              ...getBusId,
+            ],
             execOptions,
           ).trim();
           expect(bootBus).toMatch(/^[0-9a-f]{32}$/);

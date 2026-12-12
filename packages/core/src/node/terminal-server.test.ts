@@ -104,7 +104,8 @@ describe("terminal server", () => {
     const { socket, state } = await startServer({ uid: 501, gid: 20 });
     const { client, waitFor } = connect(socket);
     client.write(encodeTerminalInput("echo who-$(whoami)-$USER\n"));
-    await expect(waitFor(/who-rakazo-rakazo/)).resolves.toContain("who-rakazo-rakazo");
+    // KOALA: agent-desktop
+    await expect(waitFor(/who-agente-agente/)).resolves.toContain("who-agente-agente");
     expect(readdirSync(state)).toHaveLength(2);
     // Stopping the terminal signals every session; each removes its identity files.
     spawnSync("pkill", ["-TERM", "-f", socket]);
@@ -115,24 +116,29 @@ describe("terminal server", () => {
   });
 });
 
-// Runs the real start script against /tmp/rakazo on a display no computer uses.
+// KOALA: agent-desktop
+// Runs the real start script against /tmp/koala-desktop on a display no computer uses.
 const canRunScript =
   process.platform === "linux" && spawnSync("sh", ["-c", "command -v pgrep"]).status === 0;
 describe.skipIf(!canRunScript)("terminal start script", () => {
   const layout = screenPorts(4000);
   const display = layout.displayNumber;
-  const target = `/tmp/rakazo/desktop-targets/terminal-${display}`;
+  // KOALA: agent-desktop
+  const target = `/tmp/koala-desktop/desktop-targets/terminal-${display}`;
   const stop = () => {
-    spawnSync("pkill", ["-KILL", "-f", `/tmp/rakazo/sockets/terminal-${display}-`]);
-    rmSync(`/tmp/rakazo/control-token-${display}`, { force: true });
+    spawnSync("pkill", ["-KILL", "-f", `/tmp/koala-desktop/sockets/terminal-${display}-`]);
+    // KOALA: agent-desktop
+    rmSync(`/tmp/koala-desktop/control-token-${display}`, { force: true });
     rmSync(target, { recursive: true, force: true });
-    rmSync(`/tmp/rakazo/terminal-state-${display}`, { recursive: true, force: true });
-    rmSync(`/tmp/rakazo/terminal-target-next-${display}`, { recursive: true, force: true });
+    rmSync(`/tmp/koala-desktop/terminal-state-${display}`, { recursive: true, force: true });
+    // KOALA: agent-desktop
+    rmSync(`/tmp/koala-desktop/terminal-target-next-${display}`, { recursive: true, force: true });
   };
   afterEach(stop);
 
   const start = (lease: string, token: string, cwd: string) => {
-    writeFileSync(`/tmp/rakazo/control-token-${display}`, lease);
+    // KOALA: agent-desktop
+    writeFileSync(`/tmp/koala-desktop/control-token-${display}`, lease);
     return spawnSync(
       "bash",
       ["-eu", "-c", startTerminalCommand(lease, token, cwd, undefined, layout)],
@@ -149,12 +155,14 @@ describe.skipIf(!canRunScript)("terminal start script", () => {
 
   it("stops before the gateway when the token cannot be published", () => {
     stop();
-    mkdirSync("/tmp/rakazo", { recursive: true });
+    // KOALA: agent-desktop
+    mkdirSync("/tmp/koala-desktop", { recursive: true });
     const cwd = mkdtempSync(path.join(tmpdir(), "terminal-cwd-"));
     cleanup.push(() => rmSync(cwd, { recursive: true, force: true }));
-    writeFileSync(`/tmp/rakazo/control-token-${display}`, "lease-a");
+    // KOALA: agent-desktop
+    writeFileSync(`/tmp/koala-desktop/control-token-${display}`, "lease-a");
     // A directory where the target file is staged makes publishing fail.
-    mkdirSync(`/tmp/rakazo/terminal-target-next-${display}`);
+    mkdirSync(`/tmp/koala-desktop/terminal-target-next-${display}`);
     // The Docker supervisor runs the script with plain `bash -c`, without -e.
     const script = `${startTerminalCommand("lease-a", "tab-1", cwd, undefined, layout)}\necho reached-gateway`;
     const result = spawnSync("bash", ["-c", script], { encoding: "utf8" });
@@ -164,7 +172,8 @@ describe.skipIf(!canRunScript)("terminal start script", () => {
 
   it("keeps open shells when another tab joins, and replaces the server for a new lease", async () => {
     stop();
-    mkdirSync("/tmp/rakazo", { recursive: true });
+    // KOALA: agent-desktop
+    mkdirSync("/tmp/koala-desktop", { recursive: true });
     const cwd = mkdtempSync(path.join(tmpdir(), "terminal-cwd-"));
     cleanup.push(() => rmSync(cwd, { recursive: true, force: true }));
 
@@ -205,7 +214,8 @@ describe.skipIf(!canRunScript)("terminal start script", () => {
     expect(readFileSync(target, "utf8")).toBe("");
 
     expect(start("lease-c", "tab-4", cwd).status).toBe(0);
-    writeFileSync(`/tmp/rakazo/control-token-${display}`, "lease-d");
+    // KOALA: agent-desktop
+    writeFileSync(`/tmp/koala-desktop/control-token-${display}`, "lease-d");
     const stale = spawnSync(
       "bash",
       ["-eu", "-c", startTerminalCommand("lease-c", "tab-5", cwd, undefined, layout)],
