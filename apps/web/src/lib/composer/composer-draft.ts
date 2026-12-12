@@ -4,7 +4,6 @@ import {
   legacyBotDraftKey,
   validateComposerMentionBindings,
 } from "@rakazo/core";
-import { clearChatQueues } from "./koala-chat-queue"; // KOALA: chat-send-queue
 
 export const COMPOSER_DRAFT_STORAGE_PREFIX = "rakazo.composerDraft.";
 const COMPOSER_BINDINGS_STORAGE_PREFIX = "rakazo.composerBindings.";
@@ -162,7 +161,6 @@ export function hasUnsentComposerDraft(storage: Storage | null = null): boolean 
 
 /** Signing out leaves no saved draft, its mentions or its retry nonce for whoever uses this browser next. */
 export function clearComposerDrafts(): void {
-  clearChatQueues(); // KOALA: chat-send-queue
   try {
     const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
     for (const key of keys) {

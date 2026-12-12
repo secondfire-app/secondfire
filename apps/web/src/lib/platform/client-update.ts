@@ -11,7 +11,6 @@ import {
   composerHoldsWorkInFlight,
   hasUnsentComposerDraft,
 } from "../composer/composer-draft";
-import { chatQueuesHoldUnsavedWork } from "../composer/koala-chat-queue"; // KOALA: chat-send-queue
 import { onRpcResponse } from "../query/rpc";
 import { CLIENT_BUILD } from "./client-build";
 import { hasOpenDialog } from "./has-open-dialog";
@@ -241,12 +240,8 @@ export function clientUpdates(): ReturnType<typeof createClientUpdates> {
       return response.ok ? (await response.text()).trim() : null;
     },
     reload: recoveryReload,
-    // KOALA: chat-send-queue
-    // Queued files, or queued words the tab could not save, hold even a refused build's reload.
-    holdsUnsavedWork: () =>
-      activeCall() !== null || composerHoldsUnsavedWork() || chatQueuesHoldUnsavedWork(),
-    holdsWorkInFlight: () =>
-      activeCall() !== null || composerHoldsWorkInFlight() || chatQueuesHoldUnsavedWork(),
+    holdsUnsavedWork: () => activeCall() !== null || composerHoldsUnsavedWork(),
+    holdsWorkInFlight: () => activeCall() !== null || composerHoldsWorkInFlight(),
     offerReload: () =>
       toast(t`Update required`, {
         id: "client-update-required",

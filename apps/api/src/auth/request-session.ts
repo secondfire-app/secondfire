@@ -15,6 +15,7 @@ import type { Hono, MiddlewareHandler } from "hono";
 // KOALA: guests
 import type { createRouter, RouterDeps } from "../router.js";
 import { mountOrganizationMemory } from "../routes/koala-organization-memory.js"; // KOALA: memory
+import { mountChatSendQueue } from "../threads/koala-chat-send-queue-routes.js"; // KOALA: chat-send-queue
 
 export function preventSessionResponseCaching(app: Hono) {
   for (const path of ["/api/auth/*", "/rpc/*"]) {
@@ -131,6 +132,7 @@ export function mountPilot(
     readSession,
   }: Omit<ReturnType<typeof requestSessions>, "sendRenewedCookies">,
   runtime: AgentRuntime,
+  chatQueue: Parameters<typeof mountChatSendQueue>[4], // KOALA: chat-send-queue
 ) {
   mountPilotPermissions(app, {
     ...deps,
@@ -149,4 +151,5 @@ export function mountPilot(
       }),
   });
   mountOrganizationMemory(app, deps, sessionActor); // KOALA: memory
+  mountChatSendQueue(app, deps, router, sessionActor, chatQueue); // KOALA: chat-send-queue
 }

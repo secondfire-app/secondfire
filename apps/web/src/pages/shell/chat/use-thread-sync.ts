@@ -35,7 +35,7 @@ import {
   transcriptCanSnapAfterFrame,
   transcriptIsNearEnd,
 } from "../../../lib/chat/transcript-scroll";
-import { koalaFirstFrame } from "../../../lib/composer/koala-chat-queue"; // KOALA: chat-send-queue
+import { CHAT_QUEUE_QUERY } from "../../../lib/composer/koala-chat-queue"; // KOALA: chat-send-queue
 import { relistPagesForBlocks } from "../../../lib/pages/page-actions";
 import { markOnce } from "../../../lib/platform/performance";
 import type { SpaceQueries } from "../../../lib/query/query";
@@ -432,7 +432,7 @@ export function useThreadSync({
           isRunWorking(active.threadStatus))
     ) {
       paintedCached = cachedThread;
-      commitSnapshot(koalaFirstFrame(cachedThread)); // KOALA: chat-send-queue
+      commitSnapshot(cachedThread);
     }
     const sidebarRefresh = createRefreshCoalescer(() => refreshBots());
     const snapshotRefresh = createRefreshCoalescer(() => refreshThread(active.id));
@@ -468,8 +468,6 @@ export function useThreadSync({
             loadBotSideData(active.id, historyEpoch.current, ++threadRefreshEpoch.current, {
               readScreen: true,
             });
-            // KOALA: chat-send-queue
-            if (snapshotRef.current === paintedCached) commitSnapshot({ ...paintedCached });
             return paintedCached;
           }
         }
@@ -505,7 +503,10 @@ export function useThreadSync({
           currentBot?.notifyOnFinish ?? false,
           undefined,
         );
-        if (event.type === "thread.cleared") resetHistory();
+        if (event.type === "thread.cleared") {
+          resetHistory();
+          void queryClient.invalidateQueries({ queryKey: [CHAT_QUEUE_QUERY] }); // KOALA: chat-send-queue
+        }
         if (event.type === "bot.archived") {
           void refreshBots(true).catch(() => undefined);
         } else if (
@@ -579,7 +580,7 @@ export function useThreadSync({
     let paintedCached: ThreadSnapshot | undefined;
     if (cachedThread && snapshotRef.current?.groupId !== groupId) {
       paintedCached = cachedThread;
-      commitSnapshot(koalaFirstFrame(cachedThread)); // KOALA: chat-send-queue
+      commitSnapshot(cachedThread);
     }
     const sidebarRefresh = createRefreshCoalescer(() => refreshBots());
     const snapshotRefresh = createRefreshCoalescer(() => refreshGroupThread(groupId));
@@ -602,8 +603,6 @@ export function useThreadSync({
             head.cursor === paintedCached.cursor
           ) {
             webLogoAvatarActivity.reconcile(paintedCached);
-            // KOALA: chat-send-queue
-            if (snapshotRef.current === paintedCached) commitSnapshot({ ...paintedCached });
             return paintedCached;
           }
         }
@@ -639,6 +638,8 @@ export function useThreadSync({
           true,
           groupId,
         );
+        if (event.type === "thread.cleared")
+          void queryClient.invalidateQueries({ queryKey: [CHAT_QUEUE_QUERY] }); // KOALA: chat-send-queue
         if (event.type === "thread.message.created" && messageUnreadFor(event.payload, meId)) {
           markGroupReadOnReply(groupId);
         }

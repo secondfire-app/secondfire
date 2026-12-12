@@ -21,15 +21,23 @@ export function mountPilotAppearance(app: Hono, deps: ChatDependencies) {
     const preferences = await runAsTenant(actor, async (): Promise<KoalaPreferences> => {
       if (!change) {
         const [saved] = await prisma.$queryRaw<KoalaPreferences[]>`
-          SELECT theme, agents FROM koala_appearance WHERE user_id = ${user.id}
+          SELECT theme, agents, chat_send AS "chatSend" FROM koala_appearance WHERE user_id = ${user.id}
         `;
-        return saved ?? { theme: "system", agents: {} };
+        return saved ?? { theme: "system", agents: {}, chatSend: "queue" };
       }
       if ("theme" in change) {
         const [saved] = await prisma.$queryRaw<KoalaPreferences[]>`
           INSERT INTO koala_appearance (user_id, theme) VALUES (${user.id}, ${change.theme})
           ON CONFLICT (user_id) DO UPDATE SET theme = EXCLUDED.theme
-          RETURNING theme, agents
+          RETURNING theme, agents, chat_send AS "chatSend"
+        `;
+        return found(saved);
+      }
+      if ("chatSend" in change) {
+        const [saved] = await prisma.$queryRaw<KoalaPreferences[]>`
+          INSERT INTO koala_appearance (user_id, chat_send) VALUES (${user.id}, ${change.chatSend})
+          ON CONFLICT (user_id) DO UPDATE SET chat_send = EXCLUDED.chat_send
+          RETURNING theme, agents, chat_send AS "chatSend"
         `;
         return found(saved);
       }
@@ -43,7 +51,7 @@ export function mountPilotAppearance(app: Hono, deps: ChatDependencies) {
         INSERT INTO koala_appearance (user_id, agents)
         VALUES (${user.id}, jsonb_build_object(${change.agentId}::text, ${JSON.stringify(change.appearance)}::jsonb))
         ON CONFLICT (user_id) DO UPDATE SET agents = koala_appearance.agents || EXCLUDED.agents
-        RETURNING theme, agents
+        RETURNING theme, agents, chat_send AS "chatSend"
       `;
       return found(saved);
     });

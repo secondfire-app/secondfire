@@ -14,6 +14,7 @@
     "./memory/base-entries-transfer": "./src/memory/base-entries-transfer.ts",
     "./model-grants": "./src/model-grants.ts",
     "./permissions-routes": "./src/permissions-routes.ts",
+    "./program-keys": "./src/program-keys.ts",
     "./runtime": "./src/runtime.ts",
     "./gateway": "./src/models/gateway.ts",
     "./turn-choice": "./src/models/turn-choice.ts"

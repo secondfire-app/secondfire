@@ -66,6 +66,10 @@ import {
   notifyCommittedEvent,
   notifyRealtime,
 } from "./event-stream.js";
+import {
+  clearChatSendQueue,
+  publishChatSendQueueCleared,
+} from "./koala-chat-send-queue-cleanup.js"; // KOALA: chat-send-queue
 import { stageClearedArkbrainMemory } from "./koala-memory-cleanup.js"; // KOALA: memory
 import { readMessageBlocks } from "./message-blocks.js";
 import type { RunLease } from "./messages.js";
@@ -353,6 +357,7 @@ export async function clearThread(
       select: { nextMessageSeq: true, historyCompactionGeneration: true, userId: true },
     });
     await stageClearedArkbrainMemory(tx, input, thread.historyCompactionGeneration); // KOALA: memory
+    const queueSenders = await clearChatSendQueue(tx, input.threadId); // KOALA: chat-send-queue
     await clearThreadReads(tx, input.threadId);
     const activeRuns = await tx.run.findMany({
       where: {
@@ -448,9 +453,11 @@ export async function clearThread(
       cancelledRunIds: runIds,
       historyCompactionGeneration: thread.historyCompactionGeneration,
       removedStorageKeys: screenshots.map((row) => row.storageKey),
+      queueSenders, // KOALA: chat-send-queue
     };
   }, THREAD_LOCK_TRANSACTION_OPTIONS);
   await notifyRealtime(realtime, committed.event.threadId, committed.event.seq);
+  await publishChatSendQueueCleared(realtime, committed.queueSenders); // KOALA: chat-send-queue
   if (committed.cancelledRunIds.length > 0)
     await publishSpaceChange(realtime, input.spaceId, "runs");
   if (!input.groupId && committed.userId)

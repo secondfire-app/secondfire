@@ -143,6 +143,7 @@ export type SpaceMemoryConfig = z.infer<typeof SpaceMemoryConfigSchema>;
 export const SpaceChangeKind = z.enum([
   "computerUpdates",
   "computerDefaults", // KOALA: bot-computer-defaults
+  "chatQueue", // KOALA: chat-send-queue
   "browserRouting",
   "capabilities",
   "deploymentModel",

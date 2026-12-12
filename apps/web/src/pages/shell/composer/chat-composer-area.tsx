@@ -100,12 +100,11 @@ export function ChatComposerArea({
   // KOALA: chat-send-queue
   const queue = useKoalaChatQueue({
     composer,
-    userId: meId,
-    draftKey,
     chat: inGroup ? (groupId ? { groupId } : null) : active ? { botId: active.id } : null,
+    draftKey,
     threadId,
     snapshot: activeSnapshot,
-    teaching: recordingSkill,
+    enterToSend,
   });
   if (!active && !activeGroup) return null;
   const { replyTarget } = composer;
