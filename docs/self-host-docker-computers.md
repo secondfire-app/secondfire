@@ -9,6 +9,38 @@ it is equivalent to control of the Docker host. Docker sandboxes require `SANDBO
 (API, worker, supervisor). `SCREEN_PROXY_SECRET` signs browser-screen capabilities (API and web
 proxy). Keep both distinct from `BETTER_AUTH_SECRET`.
 
+<!-- KOALA: agent-desktop -->
+## Agent computer name
+
+The managed image defaults to the Linux account `agente`, home `/home/agente`, and
+display name “Agente”. Set the Docker build argument `KOALA_AGENT_USER` when
+building a custom computer image. Use lowercase ASCII letters, digits and hyphens,
+starting with a letter. The image derives the display name by capitalizing the first
+letter. For example, `--build-arg KOALA_AGENT_USER=provanome` gives “Provanome”.
+
+Update the image and supervisor together and recreate existing computers before
+use. A running computer from an earlier release can still use the old paths.
+Keep their original home volume or bind mount. Mount it at `/home/.workspace`
+when starting the image directly. The image maps that address to the configured
+home with UID and GID 1000. Use the private mount for scripts that need a stable
+absolute path and `$HOME` for commands and shortcuts.
+
+For a reused volume, the Docker supervisor restores prior home names as links
+to the configured home. Thunar hides them by default. Existing Git worktrees,
+uv tools, virtual environments and scripts can keep using their original
+paths. New uv and npm installs use the stable mount. Boot updates XDG paths
+and GTK bookmarks, and the browser launcher updates the managed profile label
+and chooser directories. The first boot after an upgrade includes these updates.
+
+To roll back, restore the previous image and supervisor together, keeping the
+volume and using that release's mount path. Tools installed before the upgrade
+keep their absolute paths. Tools installed under the stable mount require an
+image that provides it.
+
+XFCE and desktop apps use Italian. Agent commands and the interactive shell use
+`C.UTF-8`. The browser continues to use its separately configured language.
+<!-- KOALA: agent-desktop -->
+
 ## Resource ceilings
 
 Each Docker computer runs Xvfb, a window manager and a full Chromium driven by an agent that

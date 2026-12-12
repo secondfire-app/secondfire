@@ -450,6 +450,7 @@ export class KubernetesSandboxProvider extends ImageComputerSandbox {
         },
       },
       spec: {
+        hostname: "computer", // KOALA: agent-desktop
         automountServiceAccountToken: false,
         enableServiceLinks: false,
         restartPolicy: "Never",

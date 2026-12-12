@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+. /opt/koala-desktop/save-app-environment.sh
+. /opt/koala-desktop/desktop-locale.sh
+dbus-update-activation-environment LANG LANGUAGE LC_MESSAGES LC_TIME \
+  KOALA_DESKTOP_APP_LANG KOALA_DESKTOP_APP_LANGUAGE KOALA_DESKTOP_APP_MESSAGES KOALA_DESKTOP_APP_TIME \
+  KOALA_DESKTOP_APP_LC_ALL || true
+exec "$@"

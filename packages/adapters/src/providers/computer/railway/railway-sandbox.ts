@@ -42,6 +42,7 @@ import {
   workspacePath,
   workspaceRelativePath,
 } from "../../../computers/screens/computer-support.js";
+import { resolveComputerHomePath } from "../../../computers/screens/koala-workspace-home.js"; // KOALA: agent-desktop
 import {
   INSTALL_LINUX_BROWSER,
   LinuxDesktop,
@@ -279,7 +280,11 @@ export class RailwaySandboxProvider extends LinuxDesktopSandbox implements Sandb
     try {
       const sandbox = await this.connect(computer, context);
       const result = await sandbox.exec(sandboxCommandArgv(request).map(shellQuote).join(" "), {
-        cwd: workspaceCwd(WORKSPACE, request.cwd),
+        // KOALA: agent-desktop
+        cwd: workspaceCwd(
+          WORKSPACE,
+          request.cwd && (await resolveComputerHomePath(this, computer, request.cwd, context)),
+        ) /* KOALA: agent-desktop */,
         env: { ...COMPUTER_CACHE_ENV, ...request.env },
         timeoutSec: boundedSandboxCommandTimeoutMs(request.timeoutMs) / 1_000,
         maxOutputBytes: MAX_RESPONSE_BYTES,
@@ -302,7 +307,11 @@ export class RailwaySandboxProvider extends LinuxDesktopSandbox implements Sandb
     context: AdapterContext,
   ): Promise<ComputerFileEntry[]> {
     const sandbox = await this.connect(computer, context);
-    const relative = workspaceRelativePath(WORKSPACE, directory);
+    // KOALA: agent-desktop
+    const relative = workspaceRelativePath(
+      WORKSPACE,
+      await resolveComputerHomePath(this, computer, directory, context),
+    ) /* KOALA: agent-desktop */;
     const entries = await sandbox.files.list(workspacePath(WORKSPACE, relative));
     return entries.map((entry) => ({
       path: normalizeWorkspacePath(path.posix.join(relative, entry.name)),
@@ -319,10 +328,16 @@ export class RailwaySandboxProvider extends LinuxDesktopSandbox implements Sandb
     options?: { maxBytes?: number },
   ): Promise<Uint8Array> {
     const sandbox = await this.connect(computer, context);
-    const content = await sandbox.files.read(workspacePath(WORKSPACE, filePath), {
-      format: "bytes",
-      length: (options?.maxBytes ?? this.maxWorkspaceFileBytes) + 1,
-    });
+    const content = await sandbox.files.read(
+      workspacePath(
+        WORKSPACE, // KOALA: agent-desktop
+        await resolveComputerHomePath(this, computer, filePath, context),
+      ) /* KOALA: agent-desktop */,
+      {
+        format: "bytes",
+        length: (options?.maxBytes ?? this.maxWorkspaceFileBytes) + 1,
+      },
+    );
     const maxBytes = options?.maxBytes ?? this.maxWorkspaceFileBytes;
     if (content.byteLength > maxBytes) {
       throw new SandboxFileTooLargeError(maxBytes);
@@ -332,9 +347,16 @@ export class RailwaySandboxProvider extends LinuxDesktopSandbox implements Sandb
 
   async writeFile(computer: ComputerRef, file: PortableFile, context: AdapterContext) {
     const sandbox = await this.connect(computer, context);
-    await sandbox.files.write(workspacePath(WORKSPACE, file.path), file.content, {
-      mode: file.executable ? 0o700 : 0o600,
-    });
+    await sandbox.files.write(
+      workspacePath(
+        WORKSPACE, // KOALA: agent-desktop
+        await resolveComputerHomePath(this, computer, file.path, context),
+      ) /* KOALA: agent-desktop */,
+      file.content,
+      {
+        mode: file.executable ? 0o700 : 0o600,
+      },
+    );
   }
 
   async *exportWorkspace(

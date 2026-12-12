@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+. /opt/koala-desktop/session-home.sh
+. /opt/koala-desktop/launch-paths.sh
+if [ "$#" -eq 1 ]; then
+  koala_launch_path "$1"
+  set -- "$koala_path"
+fi
+exec /usr/bin/xdg-open "$@"

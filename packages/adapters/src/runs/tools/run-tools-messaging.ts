@@ -20,6 +20,7 @@ import {
   normalizeWorkspacePath,
   resolveBotWorkspacePath,
 } from "../../computers/screens/computer-support.js";
+import { resolveComputerHomePath } from "../../computers/screens/koala-workspace-home.js"; // KOALA: agent-desktop
 import { messageBot, unresolvedBotError } from "../../messaging/bot-messages.js";
 import { startBackgroundHelper } from "../../tasks/background-helpers.js";
 import type { RunContext } from "../assembly/run-context.js";
@@ -189,7 +190,11 @@ async function sharedFiles(
   for (const path of paths) {
     let stored: string;
     try {
-      stored = normalizeWorkspacePath(resolveBotWorkspacePath(ctx.computer.mode, ctx.bot.id, path));
+      // KOALA: agent-desktop
+      const resolved = await resolveComputerHomePath(ctx.deps.sandbox, computer, path, ctx.context);
+      stored = normalizeWorkspacePath(
+        resolveBotWorkspacePath(ctx.computer.mode, ctx.bot.id, resolved),
+      );
     } catch {
       return { error: `${path}: path is outside the computer. Nothing was sent.` };
     }

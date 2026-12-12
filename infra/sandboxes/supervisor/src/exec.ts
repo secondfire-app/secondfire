@@ -17,6 +17,7 @@ import {
 const STREAM_OUTPUT_HALF_CHARS = Math.floor((1024 * 1024 - 128) / 6);
 
 interface ContainerCommandOptions {
+  user?: string; // KOALA: agent-desktop
   workingDir?: string;
   env?: string[];
   timeoutMs?: number;
@@ -51,7 +52,8 @@ async function execContainerCommand(
   options.signal?.throwIfAborted();
   const timeoutMs = options.timeoutMs;
   const completionMarker = timeoutMs
-    ? `/tmp/rakazo-command-${randomUUID()}.completed-124`
+    ? // KOALA: agent-desktop
+      `/tmp/koala-command-${randomUUID()}.completed-124`
     : undefined;
   const command =
     completionMarker && timeoutMs !== undefined
@@ -62,12 +64,9 @@ async function execContainerCommand(
     AttachStdout: true,
     AttachStderr: true,
     ...(options.signal ? { AttachStdin: true } : {}),
-    WorkingDir: options.workingDir ?? "/home/rakazo",
-    Env: options.env ?? [
-      "DISPLAY=:1",
-      "HOME=/home/rakazo",
-      "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-    ],
+    WorkingDir: options.workingDir, // KOALA: agent-desktop
+    ...(options.user ? { User: options.user } : {}), // KOALA: agent-desktop
+    Env: options.env ?? ["DISPLAY=:1"], // KOALA: agent-desktop
   });
   options.signal?.throwIfAborted();
   const stream = await exec.start({ hijack: true, stdin: Boolean(options.signal) });
@@ -213,8 +212,8 @@ async function writeFileInContainer(
     AttachStdin: true,
     AttachStdout: true,
     AttachStderr: true,
-    WorkingDir: "/home/rakazo",
-    Env: ["HOME=/home/rakazo"],
+    // KOALA: agent-desktop
+    // inherit the configured working directory and home.
   });
   const stream = await exec.start({ hijack: true, stdin: true });
   const chunks: Buffer[] = [];

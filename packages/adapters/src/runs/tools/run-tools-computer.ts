@@ -30,6 +30,7 @@ import {
 import { withComputerScreenAvailability } from "../../computers/screens/computer-screens.js";
 import {
   displayBotWorkspacePath,
+  outsideWorkspaceHome, // KOALA: agent-desktop
   resolveBotUploadPath,
   resolveBotWorkspaceCwd,
   resolveBotWorkspacePath,
@@ -44,6 +45,7 @@ import {
   unchangedVisualLoopToolResult,
   unchangedVisualStreakAfterPageBrowser,
 } from "../../computers/screens/computer-tools.js";
+import { resolveComputerHomePath } from "../../computers/screens/koala-workspace-home.js"; // KOALA: agent-desktop
 import { providerCodeFor, providerFillFor } from "../../credential-providers/external-login-use.js";
 import { credentialProxyEnvironment } from "../../credential-proxy/credential-proxy-shell.js";
 import { purchaseApprovalOf } from "../../payments/purchase-gate.js";
@@ -282,10 +284,13 @@ export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
     // A call that presses an approved purchase spends it: a card it types leaves no pass for the next one.
     const paying = purchaseApprovalOf(args.purchaseApproval);
     // The sites of the saved logins this call fills, and the one each was sent for.
+    // KOALA: agent-desktop
+    const computer = await ctx.computer.get("tool", name);
     const loginFills: { origin: string; sites: string[]; index: number }[] = [];
     const result = tool
       ? redactBrowserResult(
-          await tool(pageUrlTrackingBrowser, await ctx.computer.get("tool", name), context, args, {
+          await tool(pageUrlTrackingBrowser, computer, context, args, {
+            // KOALA: agent-desktop
             desktopTools,
             downloads,
           }),
@@ -293,7 +298,7 @@ export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
         )
       : await browserActFromTool(
           pageUrlTrackingBrowser,
-          await ctx.computer.get("tool", name),
+          computer, // KOALA: agent-desktop
           context,
           args,
           {
@@ -309,10 +314,13 @@ export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
               ctx.computer.mode === "team"
                 ? [teamBotWorkspaceDirectory(bot.id), "shared"]
                 : undefined,
-            resolveUploadPath: (path) =>
-              ctx.computer.mode === "team"
-                ? resolveBotUploadPath(ctx.computer.mode, bot.id, path)
-                : path,
+            // KOALA: agent-desktop
+            resolveUploadPath: async (path) => {
+              const resolved = await resolveComputerHomePath(deps.sandbox, computer, path, context);
+              return ctx.computer.mode === "team" || !outsideWorkspaceHome(resolved)
+                ? resolveBotUploadPath(ctx.computer.mode, bot.id, resolved)
+                : resolved;
+            },
             resolveSecretFill: async (step, index) => {
               const resolved = await resolveLoginFill({
                 prisma: deps.prisma,

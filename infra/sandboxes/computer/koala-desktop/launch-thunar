@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /opt/koala-desktop/launch-app /usr/bin/thunar "$@"

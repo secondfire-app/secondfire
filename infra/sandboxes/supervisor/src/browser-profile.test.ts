@@ -22,7 +22,9 @@ function fixture() {
   const shared = path.join(home, ".browser-profiles/chromium");
   mkdirSync(shared, { recursive: true });
   mkdirSync(runtime);
-  const profile = (bot: string) => browserProfilePathForScreen(bot).replace("/home/rakazo", home);
+  // KOALA: agent-desktop
+  const profile = (bot: string) =>
+    browserProfilePathForScreen(bot).replace("/home/.workspace", home);
   const run = (script: string) => {
     // GNU cp's reflink optimization has no macOS equivalent; all copy semantics remain intact.
     const portable =
@@ -35,8 +37,9 @@ function fixture() {
         "-eu",
         "-c",
         portable
-          .replaceAll("/tmp/rakazo", runtime)
-          .replaceAll("/home/rakazo", home)
+          // KOALA: agent-desktop
+          .replaceAll("/tmp/koala-desktop", runtime)
+          .replaceAll("/home/.workspace", home)
           .replaceAll("/proc", path.join(root, "no-proc")),
       ],
       {

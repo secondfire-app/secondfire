@@ -94,6 +94,20 @@ class MatchingWindowTest(unittest.TestCase):
         # No profile request keeps the first class match, including when profiles are unreadable.
         self.assertEqual(helper.matching_window(listing, "chromium"), "0x01800003")
 
+    # KOALA: agent-desktop
+    def test_browser_profile_matches_across_a_former_home_alias(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "provanome"
+            profile = home / "profile"
+            profile.mkdir(parents=True)
+            alias = home.with_name("agente")
+            alias.symlink_to(home, target_is_directory=True)
+            with patch.object(helper, "window_profile", return_value=str(profile)):
+                self.assertEqual(
+                    helper.matching_window(LISTING, "chromium", str(alias / profile.name)),
+                    "0x01800003",
+                )
+
 
 class MainTest(unittest.TestCase):
     def run_wrapper(self, argv, listing=LISTING, launch_code=None):
@@ -989,7 +1003,8 @@ class ComputerUserEnvTest(unittest.TestCase):
             line.removeprefix("CMD ") for line in dockerfile.splitlines()
             if line.startswith("CMD ")
         ))
-        self.assertEqual(command[-1], "/usr/local/bin/rakazo-computer")
+        # KOALA: agent-desktop
+        self.assertEqual(command[-1], "/usr/local/bin/koala-computer")
         # Exercise the image's startup environment without starting the desktop.
         script = '''
 set -uo pipefail
@@ -1000,7 +1015,9 @@ id() {
         -g) echo 42425 ;;
     esac
 }
-''' + before + '\nsource "$1"\n[[ "$LD_PRELOAD" == /usr/local/lib/libnss_wrapper.so ]]'
+''' + before
+        # KOALA: agent-desktop
+        script += '\nKOALA_AGENT_USER=agente KOALA_AGENT_DISPLAY_NAME=Agente\nsource "$1"\n[[ "$LD_PRELOAD" == /usr/local/lib/libnss_wrapper.so ]]'
         return subprocess.run(
             command[:-1] + ["bash", "-c", script, "bash", str(computer / "user-env.sh")],
             env={**os.environ, "LD_PRELOAD": "",
@@ -1015,8 +1032,9 @@ id() {
             result = self.run_user_env(root)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
-            self.assertIn("rakazo-runtime:x:42424:42425:", (root / "passwd").read_text())
-            self.assertIn("rakazo-runtime:x:42425:", (root / "group").read_text())
+            # KOALA: agent-desktop
+            self.assertIn("agente:x:42424:42425:Agente:/home/agente:", (root / "passwd").read_text())
+            self.assertIn("agente:x:42425:", (root / "group").read_text())
             for name in ("passwd", "group"):
                 self.assertEqual(stat.S_IMODE((root / name).stat().st_mode), 0o600)
 
@@ -1160,15 +1178,17 @@ class IsolatedHelperTest(unittest.TestCase):
                 fake.write_text(f"#!/bin/sh\necho ran >> {shlex.quote(str(marker))}\nexit 0\n")
                 fake.chmod(0o755)
             argv = ["env", "DISPLAY=:1", "xdotool", "key", "a"]
+            # KOALA: agent-desktop
             with patch.dict(os.environ, {"PATH": f"{local_bin}{os.pathsep}{control.CHILD_PATH}",
-                                         "RAKAZO_COMPUTER_CONTROL_TOKEN": "secret-token"}):
+                                         "KOALA_DESKTOP_CONTROL_DIGEST": "fixture-digest"}):
                 with patch.object(control.subprocess, "run",
                                   return_value=subprocess.CompletedProcess(argv, 0)) as run:
                     control.run_control_argv(argv, ":1")
                 child = run.call_args.kwargs["env"]
                 self.assertEqual(child["PATH"], control.CHILD_PATH)
                 self.assertEqual(child["DISPLAY"], ":1")
-                self.assertNotIn("RAKAZO_COMPUTER_CONTROL_TOKEN", child)
+                # KOALA: agent-desktop
+                self.assertNotIn("KOALA_DESKTOP_CONTROL_DIGEST", child)
                 try:
                     control.run_control_argv(argv, ":1")
                 except RuntimeError:

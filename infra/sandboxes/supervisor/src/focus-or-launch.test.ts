@@ -8,6 +8,12 @@ import { describe, expect, it, vi } from "vitest";
 const computerDir = path.resolve(import.meta.dirname, "../../computer");
 
 describe("focus-or-launch desktop helper", () => {
+  // KOALA: agent-desktop
+  it("preserves the mounted computer's identity across renames", { timeout: 70_000 }, () => {
+    const tests = path.join(computerDir, "koala-desktop/test_identity_state.py");
+    execFileSync("python3", ["-B", tests], { timeout: 60_000, stdio: "pipe" });
+  });
+
   // A loaded CI runner can take well over ten seconds to start Python and run these checks.
   it("checks the WM_CLASS matcher and control allowlist offline", { timeout: 70_000 }, () => {
     const tests = fileURLToPath(new URL("../../computer/test_focus_or_launch.py", import.meta.url));

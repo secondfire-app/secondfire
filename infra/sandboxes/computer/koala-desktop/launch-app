@@ -1,12 +1,15 @@
 #!/bin/sh
 set -eu
 
-if [ "${KOALA_DESKTOP_APP_BUS+x}" ]; then
-  export DBUS_SESSION_BUS_ADDRESS="$KOALA_DESKTOP_APP_BUS"
-  export LANGUAGE="$KOALA_DESKTOP_APP_LANGUAGE"
-  export LC_MESSAGES="$KOALA_DESKTOP_APP_MESSAGES"
-  [ -n "$DBUS_SESSION_BUS_ADDRESS" ] || unset DBUS_SESSION_BUS_ADDRESS
-  [ -n "$LANGUAGE" ] || unset LANGUAGE
-  [ -n "$LC_MESSAGES" ] || unset LC_MESSAGES
-fi
-exec "$@"
+. /opt/koala-desktop/session-home.sh
+. /opt/koala-desktop/save-app-environment.sh
+. /opt/koala-desktop/desktop-locale.sh
+. /opt/koala-desktop/launch-paths.sh
+command=$1
+shift
+for arg do
+  shift
+  koala_launch_path "$arg"
+  set -- "$@" "$koala_path"
+done
+exec "$command" "$@"

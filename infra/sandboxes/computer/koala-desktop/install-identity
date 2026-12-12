@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+export LC_ALL=C
+
+name=$1
+case "$name" in
+  ''|[!a-z]*|*[!a-z0-9-]*|rakazo|root)
+    echo "KOALA_AGENT_USER must start with a lowercase ASCII letter, use only lowercase letters, digits or hyphens, and differ from rakazo and root" >&2
+    exit 1
+    ;;
+esac
+if [ "${#name}" -gt 32 ] || getent passwd "$name" >/dev/null || getent group "$name" >/dev/null; then
+  echo "KOALA_AGENT_USER must be an unused name of at most 32 characters" >&2
+  exit 1
+fi
+display=$(printf '%s\n' "$name" | sed 's/^./\U&/')
+groupmod --new-name "$name" rakazo
+usermod --login "$name" --comment "$display" --home "/home/$name" --move-home rakazo
+ln -s "$name" /home/.workspace
+
+printf "KOALA_AGENT_USER='%s'\nKOALA_AGENT_DISPLAY_NAME='%s'\n" "$name" "$display" \
+  > /opt/koala-desktop/identity.conf

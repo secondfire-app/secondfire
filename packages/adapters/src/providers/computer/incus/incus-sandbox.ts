@@ -52,7 +52,7 @@ const IMAGE_USER = 1000;
 // The computer image's own command (its Dockerfile CMD). The instance starts it without privilege
 // escalation, as Docker and Kubernetes computers start, which a restricted project cannot set on
 // the container itself.
-const IMAGE_COMMAND = "/usr/bin/env -u LD_PRELOAD /usr/local/bin/rakazo-computer";
+const IMAGE_COMMAND = "/usr/bin/env -u LD_PRELOAD /usr/local/bin/koala-computer"; // KOALA: agent-desktop
 // Names the bot that owns an instance. An instance carrying another bot's value is never
 // reused or replaced.
 const BOT_ID_KEY = "user.rakazo-bot-id";
@@ -194,7 +194,7 @@ export class IncusSandboxProvider extends ImageComputerSandbox {
     await this.removeOrphans(request.botId, request.providerRef, signal);
     // A new name for every start, as the Daytona provider does: a later start never adopts an
     // instance that an abandoned one created, so that one can be deleted without a race.
-    const name = `rakazo-${randomUUID()}`;
+    const name = `computer-${randomUUID()}`; // KOALA: agent-desktop
     const machine = { provider: "incus", machineId: name, homeKey: request.botId };
     // The name is chosen here, so it is recorded before Incus is asked: a create whose answer is
     // lost, or that this process does not outlive, is still deleted.

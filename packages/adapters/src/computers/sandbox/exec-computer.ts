@@ -10,7 +10,7 @@ import type {
   ProcessEvent,
 } from "@rakazo/adapter-kit";
 import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
-import { COMPUTER_CACHE_ENV } from "@rakazo/core/node/desktop-runtime";
+import { COMPUTER_CACHE_ENV, MANAGED_WORKSPACE_HOME } from "@rakazo/core/node/desktop-runtime"; // KOALA: agent-desktop
 import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import {
   shouldSkipPortableWorkspaceFile,
@@ -23,12 +23,13 @@ import {
   workspacePath,
   workspaceRelativePath,
 } from "../screens/computer-support.js";
+import { resolveComputerHomePath } from "../screens/koala-workspace-home.js"; // KOALA: agent-desktop
 import { sandboxCommandArgv } from "./sandbox-command-environment.js";
 import { abortedCommandEvents } from "./sandbox-command-events.js";
 import { FIND_ENTRY_FORMAT, parseFindEntries } from "./workspace-shell.js";
 
 /** The published computer image's user home, which is also the portable workspace. */
-export const COMPUTER_IMAGE_WORKSPACE = "/home/rakazo";
+export const COMPUTER_IMAGE_WORKSPACE = MANAGED_WORKSPACE_HOME; // KOALA: agent-desktop
 const WORKSPACE = COMPUTER_IMAGE_WORKSPACE;
 const MAX_FILE_BYTES = 64 * 1024 * 1024;
 /** How long the `timeout` wrapper waits after SIGTERM before it kills the command's process group. */
@@ -271,7 +272,10 @@ export class ExecComputer {
       return;
     }
     const timeoutMs = boundedSandboxCommandTimeoutMs(request.timeoutMs);
-    const command = commandRequestArgv(request, timeoutMs);
+    // KOALA: agent-desktop
+    const cwd =
+      request.cwd && (await resolveComputerHomePath(this, computer, request.cwd, context));
+    const command = commandRequestArgv({ ...request, cwd }, timeoutMs);
     const decoders = {
       stdout: new TextDecoder(),
       stderr: new TextDecoder(),
@@ -302,7 +306,10 @@ export class ExecComputer {
     directory: string,
     context: AdapterContext,
   ): Promise<ComputerFileEntry[]> {
-    const relative = workspaceRelativePath(WORKSPACE, directory);
+    const relative = workspaceRelativePath(
+      WORKSPACE,
+      await resolveComputerHomePath(this, computer, directory, context),
+    ); // KOALA: agent-desktop
     const target = workspacePath(WORKSPACE, relative);
     const result = await this.run(
       computer,
@@ -329,7 +336,10 @@ export class ExecComputer {
     context: AdapterContext,
     options?: { maxBytes?: number },
   ): Promise<Uint8Array> {
-    const target = workspacePath(WORKSPACE, filePath);
+    const target = workspacePath(
+      WORKSPACE,
+      await resolveComputerHomePath(this, computer, filePath, context),
+    ); // KOALA: agent-desktop
     const maxBytes = options?.maxBytes ?? MAX_FILE_BYTES;
     if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) throw new Error("invalid file size limit");
     const size = await this.run(computer, ["stat", "-c", "%s", "--", target], context);
@@ -359,7 +369,10 @@ export class ExecComputer {
     file: PortableFile,
     context: AdapterContext,
   ): Promise<void> {
-    const target = workspacePath(WORKSPACE, file.path);
+    const target = workspacePath(
+      WORKSPACE,
+      await resolveComputerHomePath(this, computer, file.path, context),
+    ); // KOALA: agent-desktop
     const command = [
       "bash",
       "-c",
@@ -577,8 +590,8 @@ function commandRequestArgv(request: CommandRequest, timeoutMs: number): string[
   return [
     "bash",
     "-c",
-    'cd -- "$1" && shift && exec env "$@"',
-    "rakazo-exec",
+    'cd -P -- "$1" && shift && exec env "$@"', // KOALA: agent-desktop
+    "workspace-exec",
     cwd,
     ...environment,
     ...withTimeout(sandboxCommandArgv(request), timeoutMs),

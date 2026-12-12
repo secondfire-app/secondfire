@@ -3,6 +3,8 @@
 
 import base64
 import ctypes
+# KOALA: agent-desktop
+import hashlib
 import hmac
 import json
 import os
@@ -12,14 +14,18 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-TOKEN = os.environ.get("RAKAZO_COMPUTER_CONTROL_TOKEN", "")
+# KOALA: agent-desktop
+TOKEN_DIGEST = os.environ.get("KOALA_DESKTOP_CONTROL_DIGEST", "")
 # Commands this server starts are found only in the image's folders, never in the user's
 # ~/.local/bin, and never get the control token.
-CHILD_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+# KOALA: agent-desktop
+CHILD_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/koala-desktop/compat-bin"
 
 
 def child_env(display):
-    env = {key: value for key, value in os.environ.items() if key != "RAKAZO_COMPUTER_CONTROL_TOKEN"}
+    # KOALA: agent-desktop
+    env = {key: value for key, value in os.environ.items()
+           if key not in {"KOALA_DESKTOP_CONTROL_DIGEST", "RAKAZO_COMPUTER_CONTROL_TOKEN"}}
     return {**env, "PATH": CHILD_PATH, "DISPLAY": display}
 MAX_BODY_BYTES = 256 * 1024
 MAX_ARGV = 32
@@ -216,7 +222,8 @@ def allowed_control_argv(argv, display):
     command = argv[index]
     if index == 3:
         profile = argv[2].removeprefix("RAKAZO_BROWSER_PROFILE=")
-        if not re.fullmatch(r"/home/rakazo/\.browser-profiles/chromium-bot-[a-f0-9]{32}", profile):
+        # KOALA: agent-desktop
+        if not re.fullmatch(r"/home/(?:rakazo|\.workspace)/\.browser-profiles/chromium-bot-[a-f0-9]{32}", profile):
             return False
         if command not in ("xdg-open", "rakazo-browser", FOCUS_OR_LAUNCH):
             return False
@@ -360,8 +367,10 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
-        if self.path != "/v1/desktop" or not TOKEN or not hmac.compare_digest(
-            self.headers.get("Authorization", "").removeprefix("Bearer "), TOKEN
+        # KOALA: agent-desktop
+        scheme, _, token = self.headers.get("Authorization", "").partition(" ")
+        if self.path != "/v1/desktop" or scheme != "Bearer" or not hmac.compare_digest(
+            hashlib.sha256(token.encode()).hexdigest(), TOKEN_DIGEST
         ):
             self.send_error(401)
             return

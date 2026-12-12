@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 import path from "node:path";
 import {
   COMPUTER_CACHE_ENV,
+  MANAGED_WORKSPACE_HOME, // KOALA: agent-desktop
   MAX_DESKTOP_DISPLAY,
   screenPorts,
 } from "@rakazo/core/node/desktop-runtime";
@@ -11,6 +12,7 @@ import type { ComputerGpu } from "./computer-gpu.js";
 import { BROWSER_GPU_ENV, computerGpuHostConfig } from "./computer-gpu.js";
 import type { ComputerLocale } from "./computer-locale.js";
 import { computerLocaleEnv } from "./computer-locale.js";
+import { computerControlCredentials } from "./koala-computer-control.js"; // KOALA: agent-desktop
 
 /**
  * The computer image. RAKAZO_COMPUTER_IMAGE_TAG is appended the way Compose does, so a
@@ -420,9 +422,10 @@ export function assertComputerMountSources(
  * Host directories mounted into every computer in every Space, from SANDBOX_COMPUTER_MOUNTS:
  * comma-separated `source:target[:option...]` entries with options ro (default), rw and rslave.
  * Both paths are absolute without `..`. A target sits below /mnt, /media or /srv: inside
- * /home/rakazo Docker would create the mount point root-owned in the bot's home, which then
+ * the workspace Docker would create the mount point root-owned in the bot's home, which then
  * fails the home ownership check, and system directories are not the operator's to replace.
  */
+// KOALA: agent-desktop
 export function resolveComputerMounts(
   value = process.env.SANDBOX_COMPUTER_MOUNTS,
   protectedPaths: readonly (string | undefined)[] = [],
@@ -502,7 +505,7 @@ export function computerMountsMatch(
   desired: ComputerMount[],
 ) {
   const binds = (info.HostConfig.Mounts ?? []).filter(
-    (mount) => mount.Type === "bind" && mount.Target !== "/home/rakazo",
+    (mount) => mount.Type === "bind" && mount.Target !== MANAGED_WORKSPACE_HOME, // KOALA: agent-desktop
   );
   const sources = labeledMountSources(info.Config.Labels);
   return (
@@ -682,7 +685,7 @@ export function homeVolumeMatches(
   return (
     mounts?.some(
       (mount) =>
-        mount.Target === "/home/rakazo" &&
+        mount.Target === MANAGED_WORKSPACE_HOME && // KOALA: agent-desktop
         mount.Type === "volume" &&
         mount.Source === volume.name &&
         mount.VolumeOptions?.Subpath === volume.subpath &&
@@ -728,25 +731,27 @@ export type SandboxInput =
 export function containerCreateOptions(input: ComputerCreateInput) {
   const ports = computerPortBindings(input.publishControlPort);
   const extraMounts = (input.mounts ?? []).map(computerMountSettings);
+  const control = computerControlCredentials(input.controlToken); // KOALA: agent-desktop
   return {
     Image: input.image,
     name: input.name,
+    Hostname: "computer", // KOALA: agent-desktop
     User: input.user ?? COMPUTER_USER,
     Tty: true,
     Env: [
       ...Object.entries(COMPUTER_CACHE_ENV).map(([key, value]) => `${key}=${value}`),
       "DISPLAY=:1",
-      "HOME=/home/rakazo",
-      "PATH=/home/rakazo/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-      "NPM_CONFIG_PREFIX=/home/rakazo/.local",
+      // KOALA: agent-desktop
+      // inherit the configured home and tool paths from the image.
       "PIP_USER=1",
-      ...(input.controlToken ? [`RAKAZO_COMPUTER_CONTROL_TOKEN=${input.controlToken}`] : []),
+      ...control.env, // KOALA: agent-desktop
       // Only the render node setting is for the browser; compute GPUs alone keep it in software.
       ...(input.gpu ? [BROWSER_GPU_ENV] : []),
       ...computerLocaleEnv(input.locale),
       ...(input.browserProxyPacUrl ? [`${BROWSER_PROXY_PAC_ENV}=${input.browserProxyPacUrl}`] : []),
     ],
     Labels: {
+      ...control.labels, // KOALA: agent-desktop
       "rakazo.managed": "true",
       "rakazo.botId": input.botId,
       "rakazo.spaceId": input.spaceId,
@@ -761,7 +766,7 @@ export function containerCreateOptions(input: ComputerCreateInput) {
               {
                 Type: "volume" as const,
                 Source: input.homeVolume.name,
-                Target: "/home/rakazo",
+                Target: MANAGED_WORKSPACE_HOME, // KOALA: agent-desktop
                 // Docker makes Labels and DriverConfig optional; dockerode's types do not.
                 VolumeOptions: {
                   NoCopy: true,
@@ -772,7 +777,7 @@ export function containerCreateOptions(input: ComputerCreateInput) {
             ],
           }
         : {
-            Binds: [`${input.homePath}:/home/rakazo`],
+            Binds: [`${input.homePath}:${MANAGED_WORKSPACE_HOME}`], // KOALA: agent-desktop
             Mounts: extraMounts.length ? extraMounts : undefined,
           }),
       PortBindings: ports.PortBindings,
@@ -790,7 +795,7 @@ export function containerCreateOptions(input: ComputerCreateInput) {
         ? { DeviceRequests: [{ Count: input.computeGpus, Capabilities: [["gpu"]] }] }
         : {}),
     },
-    WorkingDir: "/home/rakazo",
+    // KOALA: agent-desktop
   };
 }
 

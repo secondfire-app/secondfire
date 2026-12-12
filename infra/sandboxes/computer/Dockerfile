@@ -265,17 +265,29 @@ RUN ln -s /usr/bin/python3 /usr/local/bin/python \
   && python -c 'import sys; assert sys.version_info.major == 3'
 # KOALA: agent-desktop
 COPY koala-desktop/ /opt/koala-desktop/
-RUN /opt/koala-desktop/install.sh
+RUN /bin/sh /opt/koala-desktop/install.sh
+ARG KOALA_AGENT_USER=agente
+RUN /bin/sh /opt/koala-desktop/install-identity "$KOALA_AGENT_USER"
+ENV HOME=/home/${KOALA_AGENT_USER}
+ENV PIP_USER=1 \
+    PATH=/home/${KOALA_AGENT_USER}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/koala-desktop/compat-bin \
+    NPM_CONFIG_PREFIX=/home/.workspace/.local \
+    UV_TOOL_DIR=/home/.workspace/.local/share/uv/tools \
+    UV_TOOL_BIN_DIR=/home/.workspace/.local/bin \
+    UV_PYTHON_INSTALL_DIR=/home/.workspace/.local/share/uv/python
+WORKDIR /home/${KOALA_AGENT_USER}
 RUN /tmp/apt-security.sh --check && rm -f /tmp/apt-security.sh
 EXPOSE 7070 6080 6081 6082 6083 6084 6085 6086 6087 6088 6089 6090 6091 6092 6093 6094 6095
 # Docker exec does not inherit PID 1's exports, so every process gets the same
 # identity lookup. Startup creates these private files for the effective UID/GID.
+# KOALA: agent-desktop
 ENV LD_PRELOAD=/usr/local/lib/libnss_wrapper.so \
-    NSS_WRAPPER_PASSWD=/tmp/rakazo-nss/passwd \
-    NSS_WRAPPER_GROUP=/tmp/rakazo-nss/group
+    NSS_WRAPPER_PASSWD=/tmp/koala-nss/passwd \
+    NSS_WRAPPER_GROUP=/tmp/koala-nss/group
 # All execs share the boot session bus. An absent socket gives a connection
 # error without triggering D-Bus autolaunch.
-ENV DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/rakazo/session-bus
+ENV DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/koala-desktop/session-bus
 USER 1000:1000
 # Start Bash without the wrapper; user-env enables it once both files exist.
-CMD ["/usr/bin/env", "-u", "LD_PRELOAD", "/usr/local/bin/rakazo-computer"]
+# KOALA: agent-desktop
+CMD ["/usr/bin/env", "-u", "LD_PRELOAD", "/usr/local/bin/koala-computer"]

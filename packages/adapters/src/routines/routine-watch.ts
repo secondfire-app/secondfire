@@ -25,6 +25,7 @@ import {
   redactSecrets,
   watchToolRefusal,
 } from "@rakazo/core";
+import { managedHomePrefix } from "@rakazo/core/node/desktop-runtime"; // KOALA: agent-desktop
 import type { ComputerMode, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
@@ -46,6 +47,7 @@ import {
   resolveBotWorkspaceCwd,
   teamBotWorkspaceDirectory,
 } from "../computers/screens/computer-support.js";
+import { resolveComputerHomePath } from "../computers/screens/koala-workspace-home.js"; // KOALA: agent-desktop
 import { connectedContextFor } from "../integrations/connection-context.js";
 import { isEgressRefused } from "../network/network-address.js";
 import { loadPurchaseRedactions } from "../payments/purchase-service.js";
@@ -476,16 +478,20 @@ async function readComputer(
     return { fingerprint: sha256(stdout), detail: clip(stdout) || null };
   }
 
-  const paths = (watch.paths ?? []).map((path) => {
-    const resolved = resolveWatchPath(mode, bot.id, path);
-    const relative = posix.relative(botFolder, resolved);
-    // Inside the workspace, pass the path relative to the provider's working
-    // directory so a desktop computer resolves it under its own home.
-    const outside = relative === ".." || relative.startsWith("../");
-    if (mode !== "team" && (outside || posix.isAbsolute(relative))) return resolved;
-    // `./` keeps a name such as `-reports` from being read as a `find` option.
-    return !relative ? "." : outside ? relative : `./${relative}`;
-  });
+  // KOALA: agent-desktop
+  const paths = await Promise.all(
+    (watch.paths ?? []).map(async (path) => {
+      const canonical = await resolveComputerHomePath(deps.sandbox, computer, path, ctx);
+      const resolved = resolveWatchPath(mode, bot.id, canonical);
+      const relative = posix.relative(botFolder, resolved);
+      // Inside the workspace, pass the path relative to the provider's working
+      // directory so a desktop computer resolves it under its own home.
+      const outside = relative === ".." || relative.startsWith("../");
+      if (mode !== "team" && (outside || posix.isAbsolute(relative))) return resolved;
+      // `./` keeps a name such as `-reports` from being read as a `find` option.
+      return !relative ? "." : outside ? relative : `./${relative}`;
+    }),
+  ); // KOALA: agent-desktop
   const result = await run(
     deps,
     computer,
@@ -875,8 +881,15 @@ export async function validateRoutineWatch(
   computer?: { scope: string } | null,
 ): Promise<void> {
   if (watch.kind === "files" && computer) {
-    for (const path of watch.paths ?? [])
-      resolveWatchPath(parseComputerMode(computer.scope), target.botId, path);
+    // KOALA: agent-desktop
+    for (const path of watch.paths ?? []) {
+      const home = managedHomePrefix(path);
+      resolveWatchPath(
+        parseComputerMode(computer.scope),
+        target.botId,
+        home ? WORKSPACE + path.slice(home.length) : path,
+      );
+    }
   }
   // The API composition root has a registry, not the run's authorized connector.
   // Without that provider, tool metadata must be checked by readTool at runtime.

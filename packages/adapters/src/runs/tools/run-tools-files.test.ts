@@ -144,20 +144,30 @@ describe("read_file with a suspended computer", () => {
 });
 
 describe("attach_file with a path it cannot read", () => {
-  const attach = (path: string, mode = "personal") =>
+  // KOALA: agent-desktop
+  const attach = (
+    path: string,
+    mode = "personal",
+    readFile = async (_computer: unknown, _path: string) => {
+      throw new Error("missing");
+    },
+  ) =>
     fileTools.attach_file!(
       {
         bot: { id: "bot-1" },
         run: { id: "run-1", spaceId: "space-1", trigger: "user" },
         thread: { id: "thread-1" },
-        computer: { mode, get: async () => ({}) },
+        computer: { mode, get: async () => ({ kind: "docker" }) }, // KOALA: agent-desktop
         context: { signal: new AbortController().signal },
         deps: {
           artifacts: {},
           events: { append: async () => undefined },
           sandbox: {
-            readFile: async () => {
-              throw new Error("missing");
+            // KOALA: agent-desktop
+            readFile,
+            async *execute(_: unknown, request: { argv: string[] }) {
+              const known = ["provanome", "agente"].includes(request.argv.at(-1) ?? ""); // KOALA: agent-desktop
+              yield { type: "exit", code: known ? 0 : 1 };
             },
           },
         },
@@ -177,6 +187,25 @@ describe("attach_file with a path it cannot read", () => {
       error: expect.stringContaining("starts at your home (bots/bot-1)"),
     });
   });
+
+  // KOALA: agent-desktop
+  it.each(["/home/agente", "/home/provanome"])(
+    "reads %s aliases at the workspace root",
+    async (home) => {
+      const readFile = vi.fn(async () => {
+        throw new Error("missing");
+      });
+      await expect(attach(`${home}/report.pdf`, "team", readFile)).resolves.toMatchObject({
+        error: expect.stringContaining("starts at your home"),
+      });
+      expect(readFile).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "docker" }),
+        "report.pdf",
+        expect.anything(),
+        expect.anything(),
+      );
+    },
+  );
 });
 
 vi.mock("../assembly/run-messages.js", async (original) => ({

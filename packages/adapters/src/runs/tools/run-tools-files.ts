@@ -40,6 +40,7 @@ import {
   resolveBotWorkspacePath,
   teamBotWorkspaceDirectory,
 } from "../../computers/screens/computer-support.js";
+import { resolveComputerHomePath } from "../../computers/screens/koala-workspace-home.js"; // KOALA: agent-desktop
 import { MAX_INPUT_PIXELS } from "../../media/image-markup.js";
 import { GENERATED_IMAGE_MIME_TYPES } from "../../media/media-generation-provider.js";
 import {
@@ -509,7 +510,10 @@ export const fileTools: ToolHandlers = {
         const read = await readWorkspaceFile(ctx, call, filePath);
         if ("error" in read) {
           return fail(
-            read.error === FILE_NOT_READABLE ? attachableHomeError(ctx, filePath) : read.error,
+            // KOALA: agent-desktop
+            read.error === FILE_NOT_READABLE
+              ? attachableHomeError(ctx, filePath, read.workspacePath) /* KOALA: agent-desktop */
+              : read.error,
           );
         }
         bytes = read.bytes;
@@ -602,15 +606,21 @@ export async function readWorkspaceFile(
   ctx: RunContext,
   call: ToolCall,
   filePath: string,
-): Promise<{ error: string } | { bytes: Uint8Array }> {
+): Promise<
+  { error: string; workspacePath?: string } | { bytes: Uint8Array } // KOALA: agent-desktop
+> /* KOALA: agent-desktop */ {
   const { deps, bot, context } = ctx;
   if (ctx.computer.available === false) return { error: "no computer is configured for this bot" };
   if (!deps.artifacts) return { error: "artifact storage unavailable" };
   let bytes: Uint8Array;
+  // KOALA: agent-desktop
+  let workspacePath = filePath;
   try {
+    const computer = await ctx.computer.get("tool", call.name);
+    workspacePath = await resolveComputerHomePath(deps.sandbox, computer, filePath, context);
     bytes = await deps.sandbox.readFile(
-      await ctx.computer.get("tool", call.name),
-      resolveBotWorkspacePath(ctx.computer.mode, bot.id, filePath),
+      computer,
+      resolveBotWorkspacePath(ctx.computer.mode, bot.id, workspacePath), // KOALA: agent-desktop
       context,
       { maxBytes: deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES },
     );
@@ -619,7 +629,7 @@ export async function readWorkspaceFile(
       return { error: COMPUTER_UNREACHABLE };
     }
     if (error instanceof SandboxFileTooLargeError) return { error: FILE_TOO_LARGE };
-    return { error: FILE_NOT_READABLE };
+    return { error: FILE_NOT_READABLE, workspacePath }; // KOALA: agent-desktop
   }
   if (!inferAttachmentMimeType(filePath)) return { error: "unsupported attachment type" };
   return { bytes };
@@ -692,10 +702,11 @@ export async function saveWorkspaceFile(
   );
 }
 
-function attachableHomeError(ctx: RunContext, filePath: string): string {
+// KOALA: agent-desktop
+function attachableHomeError(ctx: RunContext, filePath: string, workspacePath = filePath): string {
   const shown = redactSecrets(filePath, ctx.secrets);
   if (ctx.computer.hostEnvironment) return `${shown}: ${FILE_NOT_READABLE}`;
-  if (outsideWorkspaceHome(filePath)) return attachFileOutsideHomeError(shown);
+  if (outsideWorkspaceHome(workspacePath)) return attachFileOutsideHomeError(shown); // KOALA: agent-desktop
   return attachFileNotFoundError(
     shown,
     ctx.computer.mode === "team" ? teamBotWorkspaceDirectory(ctx.bot.id) : undefined,

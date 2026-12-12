@@ -85,6 +85,11 @@ export * from "./computers/screens/computer-screens.js";
 export * from "./computers/screens/computer-support.js";
 export { teamWorkspaceInstruction } from "./computers/screens/computer-support.prompt.js";
 export * from "./computers/screens/computer-tools.js";
+// KOALA: agent-desktop
+export {
+  resolveComputerHomePath,
+  resolveSavedComputerHomePath,
+} from "./computers/screens/koala-workspace-home.js";
 export * from "./computers/sign-in/computer-sign-in.js";
 export * from "./credential-providers/credential-provider-store.js";
 export * from "./credential-providers/external-credentials.js";

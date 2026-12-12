@@ -112,8 +112,9 @@ function fixture() {
           "flock() { :; }",
           `bash() { return ${failLifecycle ? 1 : 0}; }`,
           script
-            .replaceAll("/tmp/rakazo/desktop-assignments", root)
-            .replaceAll("/tmp/rakazo", root),
+            // KOALA: agent-desktop
+            .replaceAll("/tmp/koala-desktop/desktop-assignments", root)
+            .replaceAll("/tmp/koala-desktop", root),
         ].join("\n"),
       ],
       { encoding: "utf8", timeout: 5000, input },
@@ -297,8 +298,9 @@ describe("shared Linux desktop lifecycle", () => {
       expect(f.ensure("a").status).toBe(0);
       const relocate = (command: string) =>
         command
-          .replaceAll("/tmp/rakazo/desktop-assignments", f.root)
-          .replaceAll("/tmp/rakazo", f.root);
+          // KOALA: agent-desktop
+          .replaceAll("/tmp/koala-desktop/desktop-assignments", f.root)
+          .replaceAll("/tmp/koala-desktop", f.root);
       const ready = path.join(f.root, "helper-ready");
       const releasing = path.join(f.root, "release-ready");
       const helper = spawn("bash", [
@@ -360,7 +362,8 @@ describe("shared Linux desktop lifecycle", () => {
     expect(reuse).not.toBeNull();
     const pattern = new RegExp(`${reuse![1]}view${reuse![2]}`);
     const viewer = (flags: string) =>
-      `/usr/bin/x11vnc -display :1 -forever -shared ${flags} -nopw -rfbport 0 -unixsock /tmp/rakazo/sockets/view-1-view -xkb -ncache 0`;
+      // KOALA: agent-desktop
+      `/usr/bin/x11vnc -display :1 -forever -shared ${flags} -nopw -rfbport 0 -unixsock /tmp/koala-desktop/sockets/view-1-view -xkb -ncache 0`;
     expect(viewer("-viewonly -repeat")).toMatch(pattern);
     expect(viewer("-viewonly")).not.toMatch(pattern);
   });
@@ -371,11 +374,15 @@ describe("shared Linux desktop lifecycle", () => {
       const environment = { ...env, bindHost };
       const host = bindHost ?? "127.0.0.1";
       const command = terminalCommand("control", "terminal", "/work", environment);
-      expect(command).toContain(`--token-source=/tmp/rakazo/desktop-targets ${host}:6100 8>&-`);
+      // KOALA: agent-desktop
+      expect(command).toContain(
+        `--token-source=/tmp/koala-desktop/desktop-targets ${host}:6100 8>&-`,
+      );
       const pattern = command.match(/if ! pgrep -f '([^']+)'/)?.[1];
       expect(pattern).toBeDefined();
       const process = (address: string, source = "desktop-targets") =>
-        `/usr/bin/python3 /usr/bin/websockify --token-source=/tmp/rakazo/${source} ${address}:6100`;
+        // KOALA: agent-desktop
+        `/usr/bin/python3 /usr/bin/websockify --token-source=/tmp/koala-desktop/${source} ${address}:6100`;
       expect(process(host)).toMatch(new RegExp(pattern!));
       expect(process("192x0x2x10")).not.toMatch(new RegExp(pattern!));
       expect(process(host, "view-target-1")).not.toMatch(new RegExp(pattern!));
@@ -395,7 +402,8 @@ describe("shared Linux desktop lifecycle", () => {
 
   it("binds IPv6 computer gateways and probes IPv6 loopback", () => {
     const command = terminalCommand("control", "terminal", "/work", { ...env, bindHost: "::" });
-    expect(command).toContain("--token-source=/tmp/rakazo/desktop-targets :::6100 8>&-");
+    // KOALA: agent-desktop
+    expect(command).toContain("--token-source=/tmp/koala-desktop/desktop-targets :::6100 8>&-");
     expect(command).toContain("/dev/tcp/::1/6100");
   });
 
@@ -428,7 +436,8 @@ describe("shared Linux desktop lifecycle", () => {
       f.ensure("beto");
       const run = (bot: string, argv: string[]) => {
         const [program, ...args] = screenDisplayArgv(argv, bot, env.displayStart).map((word) =>
-          word.replaceAll("/tmp/rakazo/desktop-assignments", f.root),
+          // KOALA: agent-desktop
+          word.replaceAll("/tmp/koala-desktop/desktop-assignments", f.root),
         );
         return spawnSync(program ?? "", args, {
           encoding: "utf8",
@@ -476,8 +485,9 @@ describe("shared Linux desktop lifecycle", () => {
       expect(f.ensure("a").status).toBe(0);
       expect(readdirSync(f.root).some((name) => name.endsWith(".slot"))).toBe(true);
       const script = releaseDesktopCommand("a", "run:1", env)
-        .replaceAll("/tmp/rakazo/desktop-assignments", f.root)
-        .replaceAll("/tmp/rakazo", f.root);
+        // KOALA: agent-desktop
+        .replaceAll("/tmp/koala-desktop/desktop-assignments", f.root)
+        .replaceAll("/tmp/koala-desktop", f.root);
       const result = spawnSync(
         "bash",
         [
@@ -509,8 +519,9 @@ describe("shared Linux desktop lifecycle", () => {
       const f = fixture();
       expect(f.ensure("a").status).toBe(0);
       const script = releaseDesktopCommand("a", "run:1", env)
-        .replaceAll("/tmp/rakazo/desktop-assignments", f.root)
-        .replaceAll("/tmp/rakazo", f.root);
+        // KOALA: agent-desktop
+        .replaceAll("/tmp/koala-desktop/desktop-assignments", f.root)
+        .replaceAll("/tmp/koala-desktop", f.root);
       const result = spawnSync(
         "bash",
         [
@@ -593,7 +604,10 @@ describe("shared Linux desktop lifecycle", () => {
     // biome-ignore lint/suspicious/noTemplateCurlyInString: generated shell parameter expansion
     expect(command).toContain("${_rest%%[: ]*}");
     expect(command).toContain("unset LD_PRELOAD");
-    expect(command).toContain('[ "$(cat /tmp/rakazo/desktop-targets/view-1)" != "$desired" ]');
+    // KOALA: agent-desktop
+    expect(command).toContain(
+      '[ "$(cat /tmp/koala-desktop/desktop-targets/view-1)" != "$desired" ]',
+    );
     expect(command).toContain(
       "browser=$(command -v rakazo-browser || command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser)",
     );
@@ -636,7 +650,8 @@ describe("shared Linux desktop lifecycle", () => {
       writeRecorder(path.join(rawBin, "google-chrome"), rawArgs);
 
       const script = ensureScreenCommand(0, "bot", "token", env)
-        .replaceAll("/tmp/rakazo", runtime)
+        // KOALA: agent-desktop
+        .replaceAll("/tmp/koala-desktop", runtime)
         .replaceAll("/usr/share/novnc", root);
       const launcherWritten = script.indexOf("\nchmod 700 ");
       expect(launcherWritten).toBeGreaterThan(-1);
@@ -712,7 +727,8 @@ describe("shared Linux desktop lifecycle", () => {
       )
         .replaceAll("/etc/rakazo/fluxbox/menu", path.join(root, "image-menu"))
         .replaceAll("/tmp/fluxbox-home-", path.join(root, "flux-"))
-        .replaceAll("/tmp/rakazo", root)
+        // KOALA: agent-desktop
+        .replaceAll("/tmp/koala-desktop", root)
         .replaceAll("/usr/share/novnc", root);
       const result = spawnSync(
         "bash",
@@ -768,7 +784,8 @@ describe("shared Linux desktop lifecycle", () => {
       .replaceAll("/etc/rakazo/", path.join(root, "image/"))
       .replaceAll("/tmp/fluxbox-home-", path.join(root, "flux-"))
       .replaceAll("/tmp/.X", path.join(root, ".X"))
-      .replaceAll("/tmp/rakazo", root)
+      // KOALA: agent-desktop
+      .replaceAll("/tmp/koala-desktop", root)
       .replaceAll("/usr/share/novnc", root)
       .replaceAll(env.homeDir, path.join(root, "home"));
     const result = spawnSync(
@@ -825,7 +842,8 @@ describe("shared Linux desktop lifecycle", () => {
         { mode: 0o755 },
       );
       const script = ensureScreenCommand(0, "bot", "token", env)
-        .replaceAll("/tmp/rakazo", root)
+        // KOALA: agent-desktop
+        .replaceAll("/tmp/koala-desktop", root)
         .replaceAll("/usr/share/novnc", root)
         .replaceAll(env.homeDir, path.join(root, "home"));
       // Stop once the browser is ready; the viewer after it is covered elsewhere.
@@ -887,7 +905,8 @@ describe("shared Linux desktop lifecycle", () => {
           ...screenPorts(0),
           controlPort: String(address.port),
         })
-          .replaceAll("/tmp/rakazo", root)
+          // KOALA: agent-desktop
+          .replaceAll("/tmp/koala-desktop", root)
           .replaceAll("/usr/share/novnc", root);
         const result = spawnSync(
           "bash",
@@ -920,7 +939,8 @@ describe("shared Linux desktop lifecycle", () => {
   it("fails without publishing a token when the input server cannot start", () => {
     const root = mkdtempSync("/tmp/rk-control-");
     roots.push(root);
-    const script = interactiveScreenCommand(true, "human").replaceAll("/tmp/rakazo", root);
+    // KOALA: agent-desktop
+    const script = interactiveScreenCommand(true, "human").replaceAll("/tmp/koala-desktop", root);
     const result = spawnSync(
       "bash",
       [
@@ -940,7 +960,7 @@ describe("shared Linux desktop lifecycle", () => {
   });
 
   it("stops the terminal with the control lease and the screen transports", () => {
-    expect(interactiveScreenCommand(false)).toMatch(/pkill -f .*rakazo-terminal\.py/);
+    expect(interactiveScreenCommand(false)).toMatch(/pkill -f .*terminal\.py/); // KOALA: agent-desktop
     expect(interactiveScreenCommand(false)).toContain("desktop-targets/terminal-1");
     expect(stopExtraScreenCommand(1, "a")).toMatch(/pkill -f .*sockets\/terminal-2-/);
   });
@@ -997,7 +1017,8 @@ describe("shared Linux desktop lifecycle", () => {
           [
             "pkill() { :; }; sleep() { :; }",
             `bash() { printf '%s\\n' "$5" >>${shellQuote(record)}; }`,
-            resetDesktopRuntimeCommand(env).replaceAll("/tmp/rakazo", f.root),
+            // KOALA: agent-desktop
+            resetDesktopRuntimeCommand(env).replaceAll("/tmp/koala-desktop", f.root),
           ].join("\n"),
         ],
         { encoding: "utf8", timeout: 5000 },
@@ -1021,7 +1042,8 @@ describe("shared Linux desktop lifecycle", () => {
     expect(
       patterns.some((pattern) =>
         pattern.test(
-          "/usr/bin/x11vnc -display :21 -rfbport 0 -unixsock /tmp/rakazo/sockets/view-21-token -forever",
+          // KOALA: agent-desktop
+          "/usr/bin/x11vnc -display :21 -rfbport 0 -unixsock /tmp/koala-desktop/sockets/view-21-token -forever",
         ),
       ),
     ).toBe(true);
@@ -1136,7 +1158,8 @@ describe("shared Linux desktop lifecycle", () => {
           homeDir: home,
           workspaceDir: home,
           browserProfilesDir: profiles,
-        }).replaceAll("/tmp/rakazo", path.join(root, "runtime"));
+          // KOALA: agent-desktop
+        }).replaceAll("/tmp/koala-desktop", path.join(root, "runtime"));
         waitForReady(joinedReady);
         const result = spawnSync("bash", ["-eu", "-c", command], {
           encoding: "utf8",
@@ -1282,7 +1305,8 @@ describe("shared Linux desktop lifecycle", () => {
       );
       chmodSync(path.join(bin, "rakazo-browser"), 0o755);
       const command = ensureScreenCommand(0, "bot", "token", screenEnv)
-        .replaceAll("/tmp/rakazo", path.join(root, "runtime"))
+        // KOALA: agent-desktop
+        .replaceAll("/tmp/koala-desktop", path.join(root, "runtime"))
         .replaceAll("/usr/share/novnc", root);
       const cdpChecked = command.indexOf("\nfi\n", command.indexOf("CDP not ready")) + 4;
       const profile = browserProfilePathForScreen("bot", screenEnv);
@@ -1646,7 +1670,8 @@ describe("shared Linux desktop lifecycle", () => {
     const relocate = (script: string) =>
       script
         .replaceAll("/usr/libexec", libexec)
-        .replaceAll("/tmp/rakazo", runtime)
+        // KOALA: agent-desktop
+        .replaceAll("/tmp/koala-desktop", runtime)
         .replaceAll("/usr/share/novnc", root)
         .replaceAll("/tmp/fluxbox-home-", path.join(root, "flux-"));
     const run = (script: string, displayUp: boolean) =>
@@ -2391,7 +2416,8 @@ describe("shared Linux desktop lifecycle", () => {
       "python3 -I -c ",
     );
     const termCmd = terminalCommand("ctrl-tok", "term-tok", "/workspace");
-    expect(termCmd).toContain("nohup python3 -I /tmp/rakazo/rakazo-terminal.py");
-    expect(termCmd).toContain("python[0-9.]* (-I )?/tmp/rakazo/rakazo-terminal.py");
+    // KOALA: agent-desktop
+    expect(termCmd).toContain("nohup python3 -I /tmp/koala-desktop/terminal.py");
+    expect(termCmd).toContain("python[0-9.]* (-I )?/tmp/koala-desktop/terminal.py");
   });
 });
