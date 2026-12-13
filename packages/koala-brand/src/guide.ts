@@ -49,7 +49,7 @@ Premi **Interrompi insegnamento** quando hai finito. Koala attende i gesti già 
 
 Quando hai più modelli aziendali concessi, puoi scegliere quello adatto prima di inviare.
 
-Usa il microfono nel campo del messaggio per dettare. La cornetta su web e desktop apre le impostazioni **Voce** se le chiamate non sono ancora pronte.
+Usa il microfono nel campo del messaggio per dettare. Su web e desktop, nella chat di un agente, la cornetta avvia una chiamata con lui. Se le chiamate non sono ancora pronte, la stessa cornetta apre le impostazioni **Voce**. Se la chiamata con quell’agente è già aperta, la cornetta la riporta in vista.
 
 Koala controlla il livello del filo ogni volta che apri il microfono del compositore o di una chiamata al bot. Nei fili con allegati **Riservati**, o se Koala non riesce a verificare il livello, la voce viene riconosciuta solo sul dispositivo. Se il filo diventa Riservato mentre il microfono è già aperto, l’audio può continuare a essere inviato al servizio di riconoscimento fino a quando il microfono si chiude. Per passare subito al riconoscimento sul dispositivo, chiudi e riapri il microfono. Se il riconoscimento locale per la tua lingua non è disponibile, puoi scrivere.
 
@@ -61,6 +61,10 @@ Non puoi scaricare né esportare una chat Riservata. Una copia dell’account la
 Se la memoria restituisce un risultato Riservato, la chat diventa Riservata da quel momento.
 
 Negli altri fili, il riconoscimento del browser o del telefono può inviare l’audio a servizi come Apple, Google o Microsoft. Se usi la trascrizione collegata in **Voce**, l’audio va a quel fornitore.
+
+Una nota vocale mandata all’agente da un’app collegata in **Impostazioni → Messaggistica** viene trascritta. Così l’agente capisce se rispondere. Vale anche in una chat di squadra di quell’app. Se la conversazione contiene materiale **Riservato**, l’audio non va a un servizio esterno. L’agente riceve il file, senza le parole.
+
+Se manca uno strumento, l’agente lo cerca prima fra quelli dell’installazione. Se non lo trova, può guardare un elenco pubblico online. Quella ricerca online è spenta finché l’installazione non la accende. In una chat con materiale **Riservato** l’agente non cerca fuori dagli strumenti già a disposizione.
 
 Dal menu di una risposta scegli **Leggi ad alta voce**. Se Koala non ha una voce collegata, il browser può leggere nella lingua dell’app. Nei fili Riservati o di livello ignoto serve una voce locale. Negli altri fili una voce online può inviare il testo al servizio che la fornisce, come Apple, Google o Microsoft. Premi il quadrato accanto alla risposta per fermare la lettura. La lettura automatica dei bot sul web richiede una voce collegata in **Voce**.
 
@@ -77,6 +81,15 @@ In **Impostazioni → Generale**, sotto **Preferenze**, la voce **Mentre il bot 
 
 ## Consegnare un lavoro
 Scrivi il risultato che ti serve e le fonti che l’agente può usare. Per esempio: «Dal riepilogo Acero ricava le scadenze di dicembre, con l’origine di ciascuna data». Se la risposta riguarda un passaggio preciso, usa **Rispondi** sul messaggio. Controlla la fonte prima di usare la risposta.`,
+  ],
+  [
+    "pagine",
+    "Pagine",
+    `In una pagina privata del tuo agente può esserci un pulsante che avvia una routine già salvata, nella stessa chat.
+
+Il pulsante non parte da solo. Koala mostra sempre una conferma con il nome della routine. La routine parte solo se confermi.
+
+Una routine che usa il tuo computer non parte da quel pulsante. Avviala da **Routine**.`,
   ],
   [
     "squadre",
@@ -155,7 +168,7 @@ Con Arkbrain collegato la pagina **Memoria** compare solo per i membri interni d
 ## Consenso e archivio
 Se un agente usa un modello esterno e cerca nella tua memoria, Koala ti chiede il consenso nella chat sul web. Nel frattempo l’agente risponde senza quella memoria. Apri **Impostazioni → Generale → Privacy della memoria** per dare o ritirare il consenso nello spazio in cui ti trovi. Koala non chiede il consenso se il modello principale e tutte le riserve sono locali oppure se sono tutti modelli in casa abilitati.
 
-Sul web e nell’app desktop puoi scaricare il tuo archivio da **Privacy della memoria**. Chi è titolare dell’organizzazione può scaricare quello dell’intera organizzazione da **Impostazioni → Organizzazione**. Il file ZIP contiene i dati di Arkbrain e un breve file di istruzioni.
+Sul web e nell’app desktop puoi scaricare il tuo archivio da **Privacy della memoria**. Chi è titolare dell’organizzazione può scaricare quello dell’intera organizzazione da **Impostazioni → Organizzazione**. Un membro scarica solo il proprio archivio. Il download dell’archivio dell’organizzazione gli viene rifiutato. Il file ZIP contiene i dati di Arkbrain e un breve file di istruzioni.
 
 Se Arkbrain non risponde, la risposta lo dice e gli appunti non si salvano. Chi non fa più parte di uno spazio perde lì i suoi dati personali, anche con **Esci dallo spazio**. I fogli condivisi restano.
 
@@ -181,7 +194,7 @@ Per un ospite il bot non legge né scrive la memoria.`,
   [
     "strumenti",
     "Per agenti · Strumenti",
-    `Usa gli strumenti disponibili nel turno. Cerca nella memoria e apri solo le fonti restituite dalla ricerca. Usa \`read_news\` per leggere gli aggiornamenti dell’operatore.`,
+    `Usa gli strumenti disponibili nel turno. Se ne manca uno, cercalo prima fra quelli dell’installazione. L’elenco pubblico online si usa solo se l’installazione lo ha acceso, e solo se la ricerca interna non ha trovato nulla. In una chat con materiale Riservato non cercare fuori: la ricerca non esce. Cerca nella memoria e apri solo le fonti restituite dalla ricerca. Usa \`read_news\` per leggere gli aggiornamenti dell’operatore.`,
   ],
   [
     "regole",

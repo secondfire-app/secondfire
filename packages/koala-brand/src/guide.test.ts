@@ -19,6 +19,18 @@ it("does not use the internal word pilota", () => {
   expect(text.toLowerCase()).not.toContain("preset");
 });
 
+it("explains calls, voice notes, tool search, page routines and memory archives", () => {
+  expect(text).toContain("la cornetta avvia una chiamata");
+  expect(text).toContain("Impostazioni → Messaggistica");
+  expect(text).toContain("non va a un servizio esterno");
+  expect(text).toContain("elenco pubblico online");
+  expect(text).toContain("spenta finché l’installazione non la accende");
+  expect(text).toContain("mostra sempre una conferma");
+  expect(text).toContain("Impostazioni → Generale → Privacy della memoria");
+  expect(text).toContain("gli viene rifiutato");
+  expect(text).not.toMatch(/rakazo|originale/i);
+});
+
 it("explains new bot computers, guest skills and reserved chats", () => {
   expect(text).toContain("Impostazioni → Computer");
   expect(text).toContain("computer di squadra");
