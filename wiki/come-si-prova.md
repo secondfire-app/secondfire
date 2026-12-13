@@ -4,7 +4,7 @@ description: Prove del Koala nuovo sul Mac, sul server di prova e sui telefoni, 
 tags:
   - prova
   - koala-nuovo
-updated_at: 2026-12-11T04:30:00Z
+updated_at: 2026-12-12T04:30:00Z
 ---
 # Come si prova
 
@@ -12,7 +12,7 @@ Tre prove: sul Mac, sul server di prova, sui telefoni. I clic e i comandi interi
 
 Come è fatto il prodotto: [Koala nuovo](./koala-nuovo.md). Decisioni: [decisioni](./decisioni.md). Che cosa manca: lo stato aggiornato è nella wiki locale (Open Knowledge).
 
-Dal 12/12 notte sul server c'è `2b0486394f`, la testa del ramo `koala-nuovo/unione-2`: originale v0.26.0 più 18 commit, separazione finita, memoria senza Arkbrain e passi 3-4c con Arkbrain spento, protezioni delle chat Riservate, computer privato dei bot, scrivania XFCE e insegnamento veloce, prima versione della coda dei messaggi, modelli e computer come l'originale, modello finto, Johnny spento. Sul Mac, non ancora sul server, c'è la seconda versione della coda dei messaggi (`matteoeusebi/coda-messaggi-v2`).
+Dal 13/12 notte sul server c'è `e4dab7e742`, la testa del ramo `koala-nuovo/unione-2`: originale v0.27.0, separazione finita, memoria con Arkbrain collegato all'organizzazione di prova, protezioni delle chat Riservate, computer privato dei bot, scrivania XFCE e insegnamento veloce, seconda versione della coda dei messaggi, modelli e computer come l'originale, modello finto, Johnny spento, ricerca di strumenti online spenta.
 
 Le prove nel browser le fa il bot da solo, sulla pagina che l'owner apre su Brave, e all'owner porta l'esito (decisione del 10/12 in [decisioni](./decisioni.md)).
 
@@ -34,7 +34,9 @@ Per tornare indietro si spegne il candidato senza cancellare i volumi e si riacc
 
 ## Sul server di prova
 
-Il Koala nuovo è su `sandbox-eu-01`, all'indirizzo https://test.koalamanager.com. Il vecchio è spento e i suoi dati restano. L'8/12 il server è passato da `db7147f011` a `c9426cd5f1` e poi a `d5c12daf2a`, con una copia di sicurezza e il ritorno indietro pronti a ogni passo. Il bot Server ha verificato `d5c12daf2a`: migrazioni, indice nuovo valido, API e worker senza uscita verso Internet, microfono e cornetta nel browser. Il 9/12 alle 20:32 il server è passato a `480d5139cb`, con migrazioni da 424 a 432. Il 10/12 ci sono state sette installazioni, l'ultima alle 22:53 su `3e87a9829f` (438 migrazioni); l'11/12 `51a9de9855` e `23d7a301ee` (con un riavvio del server); il 12/12 alle 03:23 `2b0486394f`. L'elenco sta nella pagina di stato locale.
+Il Koala nuovo è su `sandbox-eu-01`, all'indirizzo https://test.koalamanager.com. Il vecchio è spento e i suoi dati restano. L'8/12 il server è passato da `db7147f011` a `c9426cd5f1` e poi a `d5c12daf2a`, con una copia di sicurezza e il ritorno indietro pronti a ogni passo. Il bot Server ha verificato `d5c12daf2a`: migrazioni, indice nuovo valido, API e worker senza uscita verso Internet, microfono e cornetta nel browser. Il 9/12 alle 20:32 il server è passato a `480d5139cb`, con migrazioni da 424 a 432. Il 10/12 ci sono state sette installazioni, l'ultima alle 22:53 su `3e87a9829f` (438 migrazioni); l'11/12 `51a9de9855` e `23d7a301ee` (con un riavvio del server); il 12/12 alle 03:23 `2b0486394f`, alle 10:36 `5544c6bc35` (seconda versione della coda) e poi `936e90ca4b` (consenso, archivio e pulizie di Arkbrain, senza Arkbrain). La notte del 13/12 `357ec41bf4` con Arkbrain collegato è tornato indietro a `936e90ca4b` (archivio dell'organizzazione chiesto da un membro: errore 500 invece di 403; pagina Privacy della memoria invisibile); dopo le correzioni e il sì dell'owner delle 02:57, `e4dab7e742` (originale v0.27.0, migrazioni da 453 a 455, fermo di 11 minuti e mezzo). L'elenco sta nella pagina di stato locale.
+
+Arkbrain gira sul server come servizio a parte, raggiungibile da Koala solo da un socket montato nei container API e worker. Con `e4dab7e742` il bot Server ha provato con gli account inventati: Privacy della memoria visibile per Elena, archivio della titolare scaricato e integro, archivio dell'organizzazione rifiutato ad Ada (403), uscita di Ada da uno spazio con i suoi dati tolti. La prova del consenso non si fa ancora: la richiesta nasce solo in un turno con un modello vero, e gli account di prova non ne hanno.
 
 Dal 12/12 l'installazione segue istruzioni a fasi, ognuna con un «Fermati se», e i controlli delicati sono piccoli programmi provati sul Mac (`install-scripts/` nel pacchetto): verifica del commit, costruzione amd64 con prova del browser del computer, immagini di ritorno controllate prima, copia del database con prova di ripristino (con GNU tar), prova privata con il pubblico chiuso, e «INSTALLATO» solo dopo tutte le prove. Le istruzioni devono conoscere com'è fatto il server oggi: tunnel, tutti i file Compose in uso e la cartella da cui partono i download dell'app per Mac. Il bot Server costruisce l'immagine dal commit esatto, fa una copia di sicurezza prima e lascia pronto il ritorno alla versione precedente. Se l'installazione non parte, torna da solo alla versione di prima (è successo il 10/12 alle 22:25, con il sito fermo circa 3 minuti). Prima di una prova nuova si controlla quale commit è acceso.
 

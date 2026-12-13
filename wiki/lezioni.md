@@ -3,13 +3,29 @@ title: Lezioni
 description: "Una riga per lezione: che cosa è successo, la regola da seguire, la data."
 tags:
   - lezioni
-updated_at: 2026-12-11T04:30:00Z
+updated_at: 2026-12-12T04:30:00Z
 ---
 # Lezioni
 
 Una riga per lezione: che cosa è successo, la regola da seguire, la data. Il Koala nuovo è in [Koala nuovo](./koala-nuovo.md).
 
 ## Koala nuovo
+
+- 13/12/2026 — Il primo collegamento ad Arkbrain sul server (`357ec41bf4`) è tornato indietro: la pagina Privacy della memoria non compariva, e l'archivio dell'organizzazione chiesto da un membro dava errore 500 invece di 403. Le prove sul Mac non lo avevano visto perché non passavano dalla schermata delle impostazioni né dalla rotta vera con un membro. Regola: per una funzione nuova la prova privata sul server usa gli stessi account e le stesse schermate che userà l'owner, e il ritorno indietro resta pronto.
+
+- 13/12/2026 — «Riporta e scollega» in Koala cancella le chiavi d'importazione di Arkbrain, quindi dopo uno scollegamento la memoria di prova in Arkbrain non si svuota più da Koala. Si è dovuto leggere le chiavi dal database di Arkbrain in sola lettura. Regola: prima di scollegare, decidere se il tenant va svuotato e farlo mentre le chiavi ci sono ancora.
+
+- 12-13/12/2026 — Il pacchetto di Arkbrain per il server è stato rifatto sette volte, ogni volta fermato da un dettaglio del server vero (versione di Python, file lasciati da uv, licenze scritte in forme diverse, una libreria in più dentro SciPy, un file del modello che non c'era, permessi delle credenziali di systemd). Regola: un pacchetto per il server si prova prima in un container con lo stesso sistema e le stesse librerie vere, non solo sul Mac.
+
+- 12/12/2026 — Durante un'installazione un comando del bot Server ha mostrato nel registro della sua chat le password dei tre account di prova. Erano account inventati, ma il sito è raggiungibile da Internet: le password sono state cambiate senza stamparle. Regola: i controlli sugli accessi di prova non stampano mai il contenuto del file delle password, solo se esiste e i suoi permessi.
+
+- 12/12/2026 — L'installazione di `2b0486394f` è riuscita al terzo tentativo. Il primo si è fermato alla fase 2 senza cambiare niente: le istruzioni non sapevano del tunnel, di due file Compose in uso sul server e della cartella spostata per i download dell'app per Mac. Il secondo si è fermato alla fase 4, prima di toccare il database: la prova di ripristino ha trovato un proprietario diverso su un collegamento, colpa del tar di busybox; il server è tornato com'era in 86 secondi. Regola: le istruzioni d'installazione partono da com'è fatto il server oggi (tunnel, tutti i file Compose, cartelle in uso), ogni fase ha un «Fermati se», e copie e ripristini si fanno con GNU tar.
+
+- 12/12/2026 — Cercando un modello da provare, il bot Server è entrato una volta con l'account dell'owner e ha visto una sua chat, senza scrivere né cambiare niente. Regola: sul server di prova i bot usano solo gli account inventati (Ada, Ivo, Elena), mai quello dell'owner.
+
+- 12/12/2026 — Un worker che ha lanciato la shell con il tracciamento acceso ha stampato nel registro della sua sessione la chiave di un fornitore di modelli, letta dai file di avvio della shell. Regola, in ogni incarico: mai tracciamenti della shell (`zsh -x`, `set -x`) né stampa delle variabili d'ambiente.
+
+- 11/12/2026 — Cambiando il nome della cartella dell'utente nel computer dell'agente, i programmi Python già installati dall'agente smettevano di funzionare: l'ha trovato il ricontrollo con un computer già usato, non quello con un computer nuovo. Regola: un cambio nel computer dell'agente si prova su un computer nuovo e su uno già usato, con aggiornamento e ritorno indietro.
 
 - 10/12/2026 — L'installazione di `dd60207325` è fallita: un file nostro caricato dalla configurazione della costruzione web importava una dipendenza di sviluppo, che non c'è nell'immagine che avvia la pagina in produzione. Il web si riavviava di continuo; il bot Server è tornato alla versione di prima in 3 minuti. Prove e rilettura erano verdi perché giravano sul Mac con tutte le dipendenze. Regola: prima di mandare al server un commit che tocca la configurazione della costruzione, il worker prova l'immagine vera con `docker run`. Fonte: voce 278 del bot.
 

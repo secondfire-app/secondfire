@@ -4,11 +4,53 @@ description: "Ogni decisione dell'owner che riguarda Koala Manager: data, parole
 tags:
   - koala-manager
   - decisioni
-updated_at: 2026-12-11T04:30:00Z
+updated_at: 2026-12-13T04:30:00Z
 ---
 # Decisioni
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
+
+## 13/12/2026 — Nome del Koala nuovo: internazionale, da braccio destro
+
+- Richiesta dell'owner in chat, 13/12/2026 (riassunta, non alla lettera): il nome deve essere internazionale, nascere da quello che il prodotto è oggi (un braccio destro: aiutante, regista, chi lavora dietro le quinte), essere molto orecchiabile e adatto a una mascotte e ai suoi compagni. La prima rosa (Caposcena, Gorvenal, Scudiero) non lo ha convinto perché non era internazionale.
+- Fonte: voci 329 e 340 del bot.
+- Cambia: una seconda rosa con mascotte è pronta e aspetta la sua scelta. Decide lui; prima di decidere serve un avvocato per i nomi simili. Quando il nome è deciso, «koala» si sostituisce dappertutto in un giro apposta.
+
+## 13/12/2026 — Koala con l'originale v0.27.0 e Arkbrain collegato sul server di prova
+
+- Parole dell'owner, voce 332 del bot, 13/12/2026: «Sì, installa» (la versione con l'originale v0.27.0, le due correzioni e il collegamento ad Arkbrain).
+- Fonte: voci 328 e 332 del bot, rapporti del bot Server del 12-13/12. Il sì a installare Arkbrain sul server di prova l'owner l'aveva dato con la voce 328.
+- Cambia: sul server c'è `e4dab7e742`, collegato ad Arkbrain nell'organizzazione di prova. Resta una scelta dell'owner: la prova del consenso ora con un modello di prova (piccola spesa) o più avanti con i fornitori veri. Vedi [Koala nuovo](./koala-nuovo.md) e [Come si prova](./come-si-prova.md).
+
+## 12/12/2026 — Consenso e archivio di Arkbrain sul server, password di prova cambiate
+
+- Parole dell'owner, voce 328 del bot, 12/12/2026: «Si installa» (Koala `936e90ca4b` con consenso, archivio e pulizie di Arkbrain); «Sì, cambiale» (le password dei tre account di prova, dopo che un comando le aveva mostrate in un registro). Voce 315: «l'ho provata va» (la seconda versione della coda, provata sul suo account).
+- Fonte: voci 315 e 328 del bot.
+- Cambia: la seconda versione della coda (`5544c6bc35`) e poi `936e90ca4b` vanno sul server il 12/12; le password di Ada, Ivo ed Elena sono nuove e non stampate. Vedi [lezioni](./lezioni.md).
+
+## 12/12/2026 — Coda dei messaggi come in Orca
+
+- Parole dell'owner, voce 315 del bot, 12/12/2026: «Sì, insieme» (la prima versione della coda nell'installazione di quella notte); «Sì, come Orca» (una seconda versione che funziona come la coda di Orca).
+- Fonte: voce 315 del bot.
+- Cambia: un messaggio mandato mentre il bot sta ancora rispondendo resta in coda nella chat, e si può modificare o mandare subito. La prima versione è sul server con `2b0486394f`; la seconda tiene la coda sul server per ogni chat ed è in costruzione. Vedi [Koala nuovo](./koala-nuovo.md).
+
+## 11/12/2026 — Computer dell'agente: scrivania Linux, insegnamento veloce, niente «rakazo»
+
+- Parole dell'owner, voce 222 del bot, 11/12/2026: «Insieme a scrivania XFCE e insegnamento veloce, appena pronti» (installare l'originale v0.26.0 insieme alle due novità del computer). Voce 317: «Forse è meglio il nome definitivo» (per il nome dell'utente Linux del computer).
+- Fonte: voci 222, 314, 316 e 317 del bot; in chat l'owner aveva chiesto una scrivania Linux completa e più bella, molto più veloce quando si insegna un'attività, e nessun «rakazo» in niente di ciò che l'utente vede, nemmeno nel computer dell'agente.
+- Cambia: il computer dell'agente ha la scrivania XFCE in italiano e un insegnamento più veloce. Nei nomi visibili si usano nomi neutri, non legati al marchio: l'utente Linux è un'impostazione sola, oggi «agente», provvisorio fino al nome definitivo. Tutto sul server con `2b0486394f` il 12/12. Per Windows, che servirebbe soprattutto per il programma di fatturazione Mexal, la strada consigliata è la WebAPI di Mexal dal computer Linux; le condizioni le chiede l'owner al rivenditore.
+
+## 11/12/2026 — App per Mac che si aggiorna da sola
+
+- Parole dell'owner, voci 305 e 306 del bot, 11/12/2026: «Certificato nostro gratuito, per ora» (firma dell'app); «Sì, procedi» (download e aggiornamenti serviti dal server di prova).
+- Fonte: voci 302, 305 e 306 del bot. In chat l'owner aveva chiesto l'app all'ultima versione, scaricabile dal nostro server, con aggiornamento automatico e il pulsante per controllare gli aggiornamenti che installa e riavvia.
+- Cambia: l'app per Mac 0.25.2 è firmata con un certificato nostro gratuito e si aggiorna dal server di prova. L'account sviluppatore Apple resta da decidere. Vedi [Koala nuovo](./koala-nuovo.md).
+
+## 11/12/2026 — Due installazioni, riavvio del server e pulizie
+
+- Parole dell'owner, voci 222 e 305 del bot, 11/12/2026: «Sì, installa» per `51a9de9855`; sì per `23d7a301ee` con il riavvio del server; «Sì, toglile» per tre immagini vecchie del Koala nuovo sul server.
+- Fonte: voci 222 e 305 del bot, rapporti del bot Server dell'11/12.
+- Cambia: sul server arrivano il giro 4 e il giro 5 della separazione e i passi 4a-4c della memoria con Arkbrain (spento). Restano pronti i ritorni alle due versioni precedenti. Il 12/12 segue `2b0486394f` (decisione qui sopra).
 
 ## 10/12/2026 — Sette installazioni sul server di prova, fino a `3e87a9829f`
 

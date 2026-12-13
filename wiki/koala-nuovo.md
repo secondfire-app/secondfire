@@ -4,7 +4,7 @@ description: Come è fatto il Koala nuovo, su quali rami sta, e come si prova.
 tags:
   - koala-nuovo
   - prova
-updated_at: 2026-12-11T04:30:00Z
+updated_at: 2026-12-12T04:30:00Z
 ---
 # Koala nuovo
 
@@ -29,7 +29,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | --- | --- | --- |
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` (8/12) |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` (8/12) |
-| `koala-nuovo/unione-2` | Il ramo che va avanti: originale all'ultima versione, separazione, memoria con Arkbrain | testa locale `429d8e22ae` (12/12, Guida aggiornata); sul server `2b0486394f` (dal 12/12 notte) |
+| `koala-nuovo/unione-2` | Il ramo che va avanti: originale all'ultima versione, separazione, memoria con Arkbrain | testa `e4dab7e742` (13/12: originale v0.27.0, memoria con Arkbrain collegabile), che è anche sul server dal 13/12 |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/koala/`:
 
@@ -50,7 +50,8 @@ Dal 9/12 il ramo segue sempre l'ultima versione dell'originale ([decisioni](./de
 - v0.23.0 il 9/12 (80 commit, `d8a1bde2b5`);
 - fino a `9da791ff06` il 10/12 (20 commit, `a14f9b55df`, 7 file in conflitto);
 - v0.24.0 e v0.25.0 l'11/12 (80 commit, fino a `bf9e90ffae`; unione `1d0644e9ec`, 13 conflitti, riletta da Grok). Toccano le nostre regole due novità: la condivisione di un bot come modello, rifiutata agli ospiti; il pulsante «Aggiorna il server» per chi installa da sé, spento dalla configurazione perché scaricherebbe le immagini dell'originale;
-- v0.26.0 l'11/12 (52 commit, unione `10c85ac5fb`, 4 conflitti, ricontrollata da Gemini) e altri 18 commit il 12/12 notte (fino a `cb29b57e2a`), tutti sul server con `2b0486394f`. Le tre app nuove dell'originale (Mail, Calendar, Collections) restano spente dal preset.
+- v0.26.0 l'11/12 (52 commit, unione `10c85ac5fb`, 4 conflitti, ricontrollata da Gemini) e altri 18 commit il 12/12 notte (fino a `cb29b57e2a`), tutti sul server con `2b0486394f`. Le tre app nuove dell'originale (Mail, Calendar, Collections) restano spente dal preset;
+- v0.27.0 il 13/12 notte (unione `24b28516dc` fino a `a2b0a6cbb3`, riletta da Claude, quattro rilievi corretti in `e4dab7e742`), sul server dal 13/12. Novità: chiamata vocale dal campo di scrittura, trascrizione delle note vocali nelle chat di squadra, ricerca di strumenti in un elenco pubblico online, pulsante nelle Pagine che lancia una routine con conferma, iscrizioni chiuse che portano all'accesso, GPT-6.3 Astra nel catalogo. Le nostre regole sopra: nelle chat Riservate le note vocali e la ricerca di strumenti non escono; la ricerca di strumenti resta spenta sul server finché l'owner non decide; i pacchetti nuovi di Skill restano nascosti agli ospiti.
 
 ## Separazione dall'originale
 
@@ -72,7 +73,7 @@ Insegnare un'attività è più veloce: clic, testo, Invio, scorrimento e trascin
 
 ## Coda dei messaggi
 
-Un messaggio scritto mentre il bot sta ancora rispondendo resta in coda nella chat; si può modificare o mandare subito (decisione del 12/12 in [decisioni](./decisioni.md)). La prima versione, nel browser della persona, è sul server con `2b0486394f`: ogni messaggio parte una volta sola e nella sua chat, i file restano con il loro messaggio, una domanda del bot non vista non riceve risposte dalla coda. La seconda versione, come in Orca, tiene la coda sul server per ogni chat: un messaggio per turno in ordine, una modifica ferma l'invio, dopo uno stop o un errore la coda si ferma con «Riprendi», e si sceglie fra coda e invio subito. È sul ramo `matteoeusebi/coda-messaggi-v2`, non ancora unita; il telefono non è ancora fatto.
+Un messaggio scritto mentre il bot sta ancora rispondendo resta in coda nella chat; si può modificare o mandare subito (decisione del 12/12 in [decisioni](./decisioni.md)). La prima versione, nel browser della persona, è sul server con `2b0486394f`: ogni messaggio parte una volta sola e nella sua chat, i file restano con il loro messaggio, una domanda del bot non vista non riceve risposte dalla coda. La seconda versione, come in Orca, tiene la coda sul server per ogni chat: un messaggio per turno in ordine, una modifica ferma l'invio, dopo uno stop o un errore la coda si ferma con «Riprendi», e si sceglie fra coda e invio subito. È unita nel ramo dal 12/12 ed è sul server dal 12/12 mattina (`5544c6bc35`); l'owner l'ha provata dal vivo sul suo account. Vale sul web e nell'app per computer; il telefono non è ancora fatto.
 
 ## App per Mac
 
@@ -89,16 +90,20 @@ Il passo 2, la memoria senza Arkbrain, è sul server dal 10/12:
 - l'ospite non legge né cambia la memoria dello spazio, i ticket e le istruzioni dei bot dello spazio; il resto dell'originale gli resta aperto, e può modificare i bot che ha creato lui;
 - i segreti si tolgono dai testi che escono, e il Riservato non entra nei riassunti.
 
-I passi con Arkbrain seguono le consegne di Arkbrain (1a persone e confini, 1b documenti, 1c pulizie e uscite, 1d in arrivo):
+I passi con Arkbrain seguono le consegne di Arkbrain (1a persone e confini, 1b documenti, 1c pulizie e uscite, 1d-1g scritture ripetute, lotti, consenso e archivio):
 
 - passo 3 (10/12, sul server spento): luogo del modello, persone, ruoli e stati sincronizzati con Arkbrain. Per ora nessun bot si presenta «in casa» (tetto di livello 2 per tutti), finché il turno non sa il livello dei risultati;
 - passo 4a (10/12, sul ramo): note, archivio e Memoria Koala vanno su Arkbrain quando l'azienda è collegata, senza ripieghi locali; un risultato di livello 3 rende Riservata la chat;
 - passo 4b (11/12, sul ramo): riemissione delle chiavi delle persone, semina dei nuovi spazi, eventi dalla chat, pulizie e uscite;
 - passo 4c (11/12): migrazione dalla memoria di base ad Arkbrain a lotti con archivio cifrato, ritorno alla base, scollegamento; spostando la memoria non si cancella mai niente in Arkbrain.
 
-I passi 4a, 4b e 4c sono sul server dall'11/12, con Arkbrain spento. Il prossimo giro adatta Koala ai nomi finali della consegna 1e di Arkbrain.
+I passi 4a, 4b e 4c sono sul server dall'11/12. Il 12/12 Koala si è adattato alle consegne di Arkbrain 1d-1e (`5fa77f0dae`: scritture ripetute senza doppioni, lotti in più parti, controlli sull'intero tenant e ripartenza pulita di una migrazione fermata) e 1f-1g (`09051d577c` e `936e90ca4b`):
 
-All'uscita da uno spazio oggi i documenti personali in Arkbrain vengono archiviati; la cancellazione vera arriva con la consegna 1d. Le prove PostgreSQL girano con un proprietario del database non superuser, come in produzione, e le prove d'integrazione usano un Arkbrain vero con Studio Acero.
+- uscita da uno spazio: Koala ferma le scritture in corso, revoca le chiavi della persona e cancella davvero i suoi dati personali in Arkbrain; i fogli condivisi restano;
+- consenso: se un agente usa un modello esterno e cerca nella memoria, Koala chiede il consenso in chat (web e app per computer); si dà o si ritira in Impostazioni → Generale → Privacy della memoria, per spazio. Senza consenso l'agente risponde senza quella memoria. Se modello e riserve sono tutti in casa, il consenso non si chiede;
+- archivio: ognuno scarica il suo da Privacy della memoria; chi è titolare scarica quello dell'organizzazione, a un membro è rifiutato (403).
+
+Arkbrain si collega solo da un socket sul server, in un elenco dell'installazione: l'accesso a indirizzi privati resta chiuso per tutto il resto, MCP compresi (`92cc353bff`, documento `docs/koala/arkbrain-socket.md`). Dal 13/12 Arkbrain è installato sul server di prova e collegato all'organizzazione di prova (vedi [Come si prova](./come-si-prova.md)). Restano aperti: consenso e archivio solo dal web e dall'app per computer, non dal telefono. Le prove PostgreSQL girano con un proprietario del database non superuser, come in produzione, e le prove d'integrazione usano un Arkbrain vero con Studio Acero.
 
 ## Chat Riservate
 
@@ -110,7 +115,7 @@ Dal passo 4a (sul server dall'11/12) nessun testo di una chat Riservata esce dal
 
 I passi sul Mac, sul server di prova e sui telefoni stanno in [Come si prova](./come-si-prova.md). Sul server l'indirizzo è https://test.koalamanager.com. Solo dati inventati. L'azienda di prova si chiama Studio Acero.
 
-Dal 12/12 notte sul server c'è `2b0486394f`, la testa del ramo: originale v0.26.0 più 18 commit, separazione finita, memoria senza Arkbrain e passi 3-4c con Arkbrain spento, computer privato dei bot, scrivania XFCE, insegnamento veloce, prima versione della coda dei messaggi, modelli e computer come l'originale.
+Dal 13/12 notte sul server c'è `e4dab7e742`, la testa del ramo: originale v0.27.0, separazione finita, memoria con Arkbrain collegato all'organizzazione di prova, computer privato dei bot, scrivania XFCE, insegnamento veloce, seconda versione della coda dei messaggi, modelli e computer come l'originale.
 
 La voce, in tre punti da non mescolare:
 
