@@ -710,7 +710,7 @@ The consent request belongs to a member’s external agent credential for a spac
 
 - `apps/web/src/pages/Shell.tsx` — Opens General settings from the memory consent request.
 - `apps/web/src/pages/shell/chat/chat-column.tsx` — Surfaces the request above the composer.
-- `apps/web/src/pages/settings/SettingsOverlay.tsx` — Mounts memory privacy settings.
+- `apps/web/src/pages/settings/SettingsOverlay.tsx` — Mounts memory privacy settings with the parent bound space.
 - `apps/web/src/lib/pages/artifact-open.ts` — Shares the existing Blob download helper with memory archives.
 - `apps/api/src/account/account-deletion.ts` — Erases linked people before local account teardown.
 - `apps/api/src/spaces/space-deletion.ts` — Checks the Arkbrain group deletion outcome before removing local content.

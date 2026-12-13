@@ -35,7 +35,7 @@ import { desktopBridge } from "../../lib/platform/desktop";
 import { useQueryUserId } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { selectedSpaceId } from "../../lib/query/rpc";
-import { SpaceRpcProvider } from "../../lib/query/space-rpc";
+import { SpaceRpcProvider, useBoundSpaceId } from "../../lib/query/space-rpc"; // KOALA: memory
 import { useEventListener } from "../../lib/use-event-listener";
 import { ModelSettingsOverlay } from "../model-settings/ModelSettingsOverlay";
 import type { SettingsSpace } from "../shell/create-delete-dialogs";
@@ -183,6 +183,7 @@ export function SettingsOverlay({
       ? "general"
       : requestedSection;
   const panelBusy = memoryBusy || voiceBusy;
+  const parentSpaceId = useBoundSpaceId(); // KOALA: memory
   // Settings are the account's, so they name no Space and the server reads the default one. Only
   // a Space's own page names its Space; billing and the organization follow the one open.
   const spaceId =
@@ -423,7 +424,7 @@ export function SettingsOverlay({
                   {/* KOALA: memory */}
                   {import.meta.env.KOALA_PILOT && section === "general" && (
                     <div className="mb-8 empty:hidden">
-                      <KoalaMemoryPrivacySettings />
+                      <KoalaMemoryPrivacySettings spaceId={parentSpaceId} />
                     </div>
                   )}
                   {section === "general" ? (

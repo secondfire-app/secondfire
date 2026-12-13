@@ -9,9 +9,11 @@ import type { Actor } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { LeaseHeldError } from "@rakazo/db";
 import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context, Hono } from "hono";
 import * as z from "zod";
 import { downloadKoalaMemoryArchive } from "../account/koala-memory-archive.js";
+import { clientErrorStatus } from "../client-error-status.js";
 import type { RouterDeps } from "../router.js";
 
 const path = "/api/koala-pilot/organization-memory";
@@ -53,7 +55,18 @@ export function mountOrganizationMemory(
         return c.body(null, 403);
       const actor = await sessionActor(c.req.raw);
       if (!actor) return c.body(null, 401);
-      return handler(c, actor);
+      try {
+        return await handler(c, actor);
+      } catch (error) {
+        if (error instanceof ClientError) {
+          const status = clientErrorStatus(error.kind);
+          if (status >= 500) markExpectedFailure();
+          return c.json({ error: error.message, code: error.code, ...error.details }, status, {
+            "Cache-Control": "private, no-store",
+          });
+        }
+        throw error;
+      }
     };
   app.get(
     path,

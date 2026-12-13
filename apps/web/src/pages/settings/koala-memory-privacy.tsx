@@ -20,7 +20,7 @@ type Grant = {
 };
 type Consent = { enabled: boolean; grants: Grant[] };
 
-async function request(spaceId: string, path: string, init?: RequestInit) {
+async function request(spaceId: string | null, path: string, init?: RequestInit) {
   const response = await fetch(memoryPath + path, {
     ...init,
     headers: withSpaceHeaders(init?.headers, spaceId),
@@ -32,16 +32,14 @@ async function request(spaceId: string, path: string, init?: RequestInit) {
   return response;
 }
 
-function useConsent() {
+function useConsent(spaceId: string | null) {
   const userId = useQueryUserId();
-  const boundSpace = useBoundSpaceId();
-  const spaceId = boundSpace === undefined ? selectedSpaceId() : boundSpace;
   const queryKey = ["koala-memory-consent", userId, spaceId];
   const query = useQuery({
     queryKey,
-    enabled: Boolean(userId && spaceId),
+    enabled: Boolean(userId),
     queryFn: async ({ signal }): Promise<Consent> =>
-      (await request(spaceId!, "/consent", { signal })).json(),
+      (await request(spaceId, "/consent", { signal })).json(),
     retry: false,
     refetchOnWindowFocus: "always",
     refetchOnReconnect: "always",
@@ -50,7 +48,8 @@ function useConsent() {
 }
 
 export function KoalaMemoryConsentRequest({ onOpen }: { onOpen: () => void }) {
-  const { query } = useConsent();
+  const boundSpace = useBoundSpaceId();
+  const { query } = useConsent(boundSpace === undefined ? selectedSpaceId() : boundSpace);
   if (!query.data?.grants.some(({ state }) => state === "requested")) return null;
   return (
     <Notice tone="warning" className="mx-3 my-2">
@@ -68,7 +67,7 @@ export function KoalaMemoryArchiveRow({
   spaceId,
   scope,
 }: {
-  spaceId: string;
+  spaceId: string | null;
   scope: "organization" | "person";
 }) {
   const { t } = useLingui();
@@ -103,14 +102,16 @@ export function KoalaMemoryArchiveRow({
   );
 }
 
-export function KoalaMemoryPrivacySettings() {
+export function KoalaMemoryPrivacySettings({ spaceId }: { spaceId?: string | null } = {}) {
   const { t } = useLingui();
-  const { query, queryKey, spaceId } = useConsent();
+  const boundSpace = useBoundSpaceId();
+  const resolvedSpace = spaceId !== undefined ? spaceId : (boundSpace ?? selectedSpaceId());
+  const { query, queryKey, spaceId: activeSpace } = useConsent(resolvedSpace);
   const cache = useQueryClient();
   const consent = useMutation({
     mutationFn: async ({ id, grant }: { id: string; grant: boolean }): Promise<Consent> =>
       (
-        await request(spaceId!, "/consent", {
+        await request(activeSpace, "/consent", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ id, grant }),
@@ -119,7 +120,7 @@ export function KoalaMemoryPrivacySettings() {
     onSuccess: (value) => cache.setQueryData(queryKey, value),
     onError: () => toast.error(t`Could not update memory consent. Try again.`),
   });
-  if (!spaceId || (!query.data?.enabled && !query.data?.grants.length)) return null;
+  if (!query.data?.enabled && !query.data?.grants.length) return null;
   return (
     <SettingsGroup title={<Trans>Memory privacy</Trans>}>
       {query.data.grants.map(({ id, room, state }) => (
@@ -149,7 +150,7 @@ export function KoalaMemoryPrivacySettings() {
           }
         />
       ))}
-      {query.data.enabled && <KoalaMemoryArchiveRow spaceId={spaceId} scope="person" />}
+      {query.data.enabled && <KoalaMemoryArchiveRow spaceId={activeSpace} scope="person" />}
     </SettingsGroup>
   );
 }
