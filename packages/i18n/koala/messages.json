@@ -163,6 +163,173 @@
     "p73GTH": {
       "message": "A file in this message is no longer available in this chat.",
       "translation": "A file in this message is no longer available in this chat."
+    },
+    "gDMCF2": {
+      "message": "A subscription is required to use Rakazo.",
+      "translation": "A subscription is required to use Koala Team."
+    },
+    "qefk2w": {
+      "message": "AI included with Rakazo",
+      "translation": "AI included with Koala Team"
+    },
+    "eP3GOS": {
+      "message": "Allow Rakazo to use Speech Recognition and the microphone in System Settings.",
+      "translation": "Allow Koala Team to use Speech Recognition and the microphone in System Settings."
+    },
+    "h-va4I": {
+      "message": "Choose how to use Rakazo",
+      "translation": "Choose how to use Koala Team"
+    },
+    "7_Wq9N": {
+      "message": "Choose where you installed Rakazo.",
+      "translation": "Choose where you installed Koala Team."
+    },
+    "Connect your own API key in Models or choose Rakazo credits in Billing.": {
+      "translation": "Connect your own API key in Models or choose Koala Team credits in Billing."
+    },
+    "u9ZDzC": {
+      "message": "Enjoying Rakazo?",
+      "translation": "Enjoying Koala Team?"
+    },
+    "OyQTk9": {
+      "message": "How will you use Rakazo?",
+      "translation": "How will you use Koala Team?"
+    },
+    "r1znU-": {
+      "message": "In the Rakazo desktop app, open Settings → Computers → Phone access to scan the QR code or paste a pairing link below.",
+      "translation": "In the Koala Team desktop app, open Settings → Computers → Phone access to scan the QR code or paste a pairing link below."
+    },
+    "GYrUh5": {
+      "message": "In your browser, sign in and paste this code when asked. Then return to Rakazo.",
+      "translation": "In your browser, sign in and paste this code when asked. Then return to Koala Team."
+    },
+    "hBC9Vi": {
+      "message": "Not in Rakazo's catalog",
+      "translation": "Not in Koala Team's catalog"
+    },
+    "fdufJL": {
+      "message": "Not reviewed by Rakazo. Only add it if you trust this address.",
+      "translation": "Not reviewed by Koala Team. Only add it if you trust this address."
+    },
+    "fCCSEB": {
+      "message": "Not reviewed by Rakazo. Review the source before adding.",
+      "translation": "Not reviewed by Koala Team. Review the source before adding."
+    },
+    "kR-emp": {
+      "message": "Not supported in Rakazo",
+      "translation": "Not supported in Koala Team"
+    },
+    "90AAFu": {
+      "message": "Not used by Rakazo",
+      "translation": "Not used by Koala Team"
+    },
+    "MqC0Z_": {
+      "message": "Only for Rakazo running locally on your computer. If you use a server, enter its address on the previous screen instead.",
+      "translation": "Only for Koala Team running locally on your computer. If you use a server, enter its address on the previous screen instead."
+    },
+    "MXHnXk": {
+      "message": "Open Rakazo",
+      "translation": "Open Koala Team"
+    },
+    "0IkX_G": {
+      "message": "Rakazo",
+      "translation": "Koala"
+    },
+    "5D8n6r": {
+      "message": "Rakazo credits",
+      "translation": "Koala Team credits"
+    },
+    "daCipj": {
+      "message": "Rakazo is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help.",
+      "translation": "Koala Team is free to self-host. Subscribers can reach out for help."
+    },
+    "IxlvAS": {
+      "message": "rakazo-shared and IDs starting with bot- are reserved for Rakazo.",
+      "translation": "The shared peer ID and IDs starting with bot- are reserved for Koala Team."
+    },
+    "TkbS3b": {
+      "message": "Rate Rakazo",
+      "translation": "Rate Koala Team"
+    },
+    "2LmACL": {
+      "message": "Recall from this peer; save to Rakazo’s own peers.",
+      "translation": "Recall from this peer; save to Koala Team’s own peers."
+    },
+    "4LHaoN": {
+      "message": "Return to Rakazo",
+      "translation": "Return to Koala Team"
+    },
+    "7_0fBV": {
+      "message": "Set up Rakazo",
+      "translation": "Set up Koala Team"
+    },
+    "cvJXTB": {
+      "message": "Sign in to Rakazo",
+      "translation": "Sign in to Koala Team"
+    },
+    "eT9Gv9": {
+      "message": "Sign up for Rakazo",
+      "translation": "Sign up for Koala Team"
+    },
+    "DbdeKl": {
+      "message": "Start using Rakazo",
+      "translation": "Start using Koala Team"
+    },
+    "h3_MpU": {
+      "message": "Support Rakazo",
+      "translation": "Support Koala Team"
+    },
+    "-7RP_X": {
+      "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>.",
+      "translation": "Thanks for being an early user. Running Koala Team in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
+    },
+    "SVuyuf": {
+      "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host.",
+      "translation": "Thanks for being an early user. Running Koala Team in the cloud has real costs, so it's now paid. It's still free if you self-host."
+    },
+    "pEG3kE": {
+      "message": "That doesn’t look like a Rakazo pairing link.",
+      "translation": "That doesn’t look like a Koala Team pairing link."
+    },
+    "rmgYuv": {
+      "message": "That isn't a bot export from Rakazo.",
+      "translation": "That isn't a bot export from Koala Team."
+    },
+    "hPBLAI": {
+      "message": "That URL did not look like a Rakazo server",
+      "translation": "That URL did not look like a Koala Team server"
+    },
+    "VypkZO": {
+      "message": "The transcript will be removed from Rakazo.",
+      "translation": "The transcript will be removed from Koala Team."
+    },
+    "WlJUsY": {
+      "message": "This export is newer than Rakazo can read. Update Rakazo and try again.",
+      "translation": "This export is newer than Koala Team can read. Update Koala Team and try again."
+    },
+    "zln4QB": {
+      "message": "This server has no events Rakazo can watch",
+      "translation": "This server has no events Koala Team can watch"
+    },
+    "dOjo4q": {
+      "message": "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider.",
+      "translation": "This subscription sign-in is not available in Koala Team yet. Use a deployment credential or choose another provider."
+    },
+    "FiDog_": {
+      "message": "Update Rakazo to connect your calendar from the desktop app.",
+      "translation": "Update Koala Team to connect your calendar from the desktop app."
+    },
+    "rMaJiE": {
+      "message": "Use Rakazo credits",
+      "translation": "Use Koala Team credits"
+    },
+    "8UuVvl": {
+      "message": "Welcome to Rakazo",
+      "translation": "Welcome to Koala Team"
+    },
+    "iQCVjE": {
+      "message": "What do you most want Rakazo to help with?",
+      "translation": "What do you most want Koala Team to help with?"
     }
   },
   "es": {
@@ -328,7 +495,7 @@
     },
     "IxlvAS": {
       "message": "rakazo-shared and IDs starting with bot- are reserved for Rakazo.",
-      "translation": "rakazo-shared e gli ID che iniziano con bot- sono riservati a Koala Team."
+      "translation": "L'ID peer condiviso e gli ID che iniziano con bot- sono riservati a Koala Team."
     },
     "TkbS3b": {
       "message": "Rate Rakazo",
@@ -1622,6 +1789,14 @@
     "qefk2w": {
       "message": "AI included with Rakazo",
       "translation": "IA inclusa con Koala Team"
+    },
+    "r1znU-": {
+      "message": "In the Rakazo desktop app, open Settings → Computers → Phone access to scan the QR code or paste a pairing link below.",
+      "translation": "Nell'app desktop di Koala Team, apri Impostazioni → Computer → Accesso dei telefoni per scansionare il codice QR o incolla qui sotto un link di associazione."
+    },
+    "MqC0Z_": {
+      "message": "Only for Rakazo running locally on your computer. If you use a server, enter its address on the previous screen instead.",
+      "translation": "Solo per Koala Team in esecuzione in locale sul tuo computer. Se usi un server, inserisci invece il suo indirizzo nella schermata precedente."
     }
   },
   "ja": {

@@ -244,7 +244,7 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/adapters/src/runs/tools/run-tools-memory.test.ts` — Checks that secrets are redacted when writing to memory.
 - `packages/adapters/src/runs/tools/run-tools-memory.ts` — Redacts secrets before the turn tool writes a note.
 - `packages/adapters/src/runs/tools/run-tools.ts` — Checks the level before preparing or calling an external tool.
-- `packages/adapters/src/runs/tools/run-tool-search.ts` — Skips external tool and public MCP directory search when the run has Reserved data.
+- `packages/adapters/src/runs/tools/run-tool-search.ts` — Skips external tool and public MCP directory search when the run has Reserved data, and gates public MCP directory search behind `INTEGRATIONS_CATALOG_URL`.
 - `packages/adapters/src/runs/tools/run-tool-review.ts` — Carries the source message into the decision review's authorization and audit.
 - `packages/adapters/src/runs/turn/run-auto-review.ts` — Wraps decision-model HTTP calls with the Koala model policy.
 - `packages/adapters/src/runs/wakeups/background-job-handlers.ts` — Passes the secret-redaction services to the memory-retention job.
@@ -827,6 +827,7 @@ The voice test covers the Reserved memory marker in a thread without document ca
 - `apps/api/src/messaging/messaging-inbound.test.ts` — Adapts the inbound-message test to the thread being passed.
 - `apps/api/src/messaging/messaging-runtime.ts` — Passes the thread from the messaging runtime to the voice service.
 - `apps/api/src/messaging/team-chat-bridge.ts` — Passes the thread ID when transcribing team-chat voice notes.
+- `apps/api/src/messaging/team-chat-bridge.test.ts` — Checks that team-chat voice transcription receives the thread ID.
 - `apps/api/src/phone-calls/phone-call-voice.ts` — Checks the thread before opening the phone-call voice.
 - `apps/api/src/threads/thread-snapshot.ts` — Puts the flag that requires local voice into the thread.
 - `apps/desktop/native/speech/main.swift` — Asks the Swift recognizer for a language the Mac can use without a network.

@@ -21,6 +21,15 @@ const modelScope = new AsyncLocalStorage<{
 
 export const pilotEnabled = () => process.env.KOALA_PILOT === "1";
 
+const OFF_CATALOG_VALUES = new Set(["off", "false", "none", "0", "no"]);
+
+export function pilotPublicMcpDirectoryAllowed(source: NodeJS.ProcessEnv = process.env): boolean {
+  const configured = source.INTEGRATIONS_CATALOG_URL?.trim();
+  if (configured && OFF_CATALOG_VALUES.has(configured.toLowerCase())) return false;
+  if (source.KOALA_PILOT !== "1") return true;
+  return Boolean(configured);
+}
+
 export function pilotWorkspaceAppEnabled(app: string): boolean {
   if (!pilotEnabled() || (app !== "mail" && app !== "calendar" && app !== "collections"))
     return true;

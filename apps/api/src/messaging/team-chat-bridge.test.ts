@@ -767,7 +767,12 @@ describe("TeamChatBridge voice notes", () => {
     const target = await chat.bridge.receive(inbound({ content: "", attachments: [voice] }));
 
     expect(transcribe).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ spaceId: "space-1", userId: "owner-1", mimeType: "audio/ogg" }),
+      expect.objectContaining({
+        spaceId: "space-1",
+        userId: "owner-1",
+        threadId: "thread-1", // KOALA: local-voice
+        mimeType: "audio/ogg",
+      }),
     );
     expect(chat.row(target.externalMessageId)).toMatchObject({
       content: "",
@@ -1170,7 +1175,9 @@ describe("TeamChatBridge thread history", () => {
     });
     // Its words are kept, so another delivery does not transcribe it again.
     await chat.bridge.receive({ ...voiceNote, kind: "mention" });
-    expect(transcribe).toHaveBeenCalledOnce();
+    expect(transcribe).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ threadId: "thread-1" }), // KOALA: local-voice
+    );
   });
 
   it("gives up a read of kept audio that hangs once the mirror lease is lost", async () => {

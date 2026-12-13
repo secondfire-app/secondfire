@@ -8,6 +8,7 @@ import { compileKoalaCatalog } from "@rakazo/i18n/koala-compile-catalog";
 import { afterEach, beforeAll, expect, it } from "vitest";
 
 let messages: Messages;
+let englishMessages: Messages;
 
 beforeAll(async () => {
   const filename = fileURLToPath(
@@ -16,6 +17,13 @@ beforeAll(async () => {
   const { source } = await compileKoalaCatalog(filename);
   const moduleUrl = `data:text/javascript,${encodeURIComponent(source)}`;
   ({ messages } = await import(/* @vite-ignore */ moduleUrl));
+
+  const enFilename = fileURLToPath(
+    new URL("../../../../../packages/i18n/locales/en/messages.po", import.meta.url),
+  );
+  const enCompiled = await compileKoalaCatalog(enFilename);
+  const enModuleUrl = `data:text/javascript,${encodeURIComponent(enCompiled.source)}`;
+  ({ messages: englishMessages } = await import(/* @vite-ignore */ enModuleUrl));
 });
 
 afterEach(() => {
@@ -25,6 +33,20 @@ afterEach(() => {
 function italian() {
   i18n.loadAndActivate({ locale: "it", messages });
 }
+
+function english() {
+  i18n.loadAndActivate({ locale: "en", messages: englishMessages });
+}
+
+it("replaces visible Rakazo brand text in compiled English catalog", () => {
+  english();
+  expect(t`Rakazo`).toBe("Koala");
+  expect(t`Allow Rakazo to use Speech Recognition and the microphone in System Settings.`).toBe(
+    "Allow Koala Team to use Speech Recognition and the microphone in System Settings.",
+  );
+  expect(t`Open Rakazo`).toBe("Open Koala Team");
+  expect(t`AI included with Rakazo`).toBe("AI included with Koala Team");
+});
 
 it("names the bot style Koala in Italian", () => {
   italian();

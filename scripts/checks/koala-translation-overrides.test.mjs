@@ -95,3 +95,24 @@ test("Lingui rewrites the upstream Italian catalog without any Koala translation
     assert.notEqual(result[id]?.translation, override.translation, JSON.stringify(id));
   }
 });
+
+test("merged English and Italian catalogs contain no visible Rakazo brand text", async () => {
+  const overrides = await readJson(overridesPath);
+  const leaks = [];
+  for (const locale of ["en", "it"]) {
+    const filename = new URL(`packages/i18n/locales/${locale}/messages.po`, root);
+    const originals = await format.parse(await readFile(filename, "utf8"), {
+      filename: fileURLToPath(filename),
+      locale,
+      sourceLocale: config.sourceLocale,
+    });
+    const merged = { ...originals, ...(overrides[locale] ?? {}) };
+    for (const [id, entry] of Object.entries(merged)) {
+      const text = entry.translation || entry.message || "";
+      if (/rakazo/i.test(text)) {
+        leaks.push(`[${locale}] ${JSON.stringify(id)}: ${JSON.stringify(text)}`);
+      }
+    }
+  }
+  assert.deepEqual(leaks, [], leaks.join("\n"));
+});

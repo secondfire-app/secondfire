@@ -4,9 +4,11 @@ import { writeSaved } from "@rakazo/core/query";
 import { computerDefaultOptions } from "@rakazo/i18n/koala-computer-defaults";
 import { OptionSelect, toast } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { SpaceQueries } from "../../lib/query/query";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { selectedSpaceId } from "../../lib/query/rpc";
 import { SpaceRpcProvider } from "../../lib/query/space-rpc";
+import { SettingsGroup, SettingsRow } from "../settings/SettingsRows";
 
 export function KoalaOrganizationComputerDefaults() {
   return (
@@ -16,13 +18,23 @@ export function KoalaOrganizationComputerDefaults() {
   );
 }
 
-import { SettingsGroup, SettingsRow } from "../settings/SettingsRows";
-
 export function KoalaComputerDefaults({ scope }: { scope: ComputerDefaultScope }) {
-  const { t } = useLingui();
   const queries = useSpaceQueries();
+  const computerDefaults = queries?.computerDefaults?.get;
+  if (!computerDefaults) return null;
+  return <KoalaComputerDefaultsControl scope={scope} computerDefaults={computerDefaults} />;
+}
+
+function KoalaComputerDefaultsControl({
+  scope,
+  computerDefaults,
+}: {
+  scope: ComputerDefaultScope;
+  computerDefaults: SpaceQueries["computerDefaults"]["get"];
+}) {
+  const { t } = useLingui();
   const queryClient = useQueryClient();
-  const read = queries.computerDefaults.get.queryOptions({ input: { scope } });
+  const read = computerDefaults.queryOptions({ input: { scope } });
   const { data } = useQuery(read);
   const change = useSave({
     save: async (mode: ComputerMode | null, rpc) => {

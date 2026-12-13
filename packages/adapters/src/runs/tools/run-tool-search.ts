@@ -1,5 +1,6 @@
 import type { ToolSearchRequest, ToolSearchResult } from "@rakazo/adapter-kit";
 import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels"; // KOALA: data-levels
+import { pilotPublicMcpDirectoryAllowed } from "@rakazo/koala-pilot/runtime"; // KOALA: data-levels
 import { mcpPresetCatalogItems } from "../../integrations/connect-app.js";
 import { connectableApps, withAllowedConnections } from "../../integrations/connection-context.js";
 import { PAID_SERVICE_SEARCH_LIMIT } from "../../payments/paid-service-tools.js";
@@ -46,6 +47,7 @@ export async function searchRunTools(
     request.source !== "paid_services" &&
     "query" in request &&
     ctx.deps.searchPublicMcpCatalog &&
+    pilotPublicMcpDirectoryAllowed() && // KOALA: data-levels
     ctx.tools.offered.some((tool) => tool.name === "add_mcp_server")
   ) {
     const publicSearch = await searchPublicMcpDirectoryHits(
