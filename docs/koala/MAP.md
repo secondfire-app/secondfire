@@ -948,7 +948,7 @@ Whoever installs Koala receives packages with the icons, permissions, updates an
 
 **Migrations.** None.
 
-**Tests.** `KOALA_PILOT=1 pnpm --filter @rakazo/desktop build` and `KOALA_PILOT=1 pnpm --filter @rakazo/web build`. The Electron preset scans the compiled entry points and the packaged application for upstream author addresses. The packaged-application scan also rejects `rakazo`, in any letter case, in `Info.plist` and in the About strings (`InfoPlist.strings` and Credits). It rejects the original cloud choice and example address on the setup page, and it rejects `rakazo` in the packaged setup headings and Change server menu for every language. The dictation helper keeps its file name. Its permission text is Koala Team. The original `LICENSE` and `NOTICE` files stay unchanged. For mobile builds and package scans, see [PHONES.md](PHONES.md).
+**Tests.** `KOALA_PILOT=1 pnpm --filter @rakazo/desktop build` and `KOALA_PILOT=1 pnpm --filter @rakazo/web build`. The Electron preset scans the compiled entry points and the packaged application for upstream author addresses. The packaged-application scan also rejects `rakazo`, in any letter case, in `Info.plist` and in the About strings (`InfoPlist.strings` and Credits). It rejects the original cloud choice and example address on the setup page, and it rejects `rakazo` in the packaged setup headings and Change server menu for every language. It also rejects `rakazo` in every English and Italian catalog value, including menus, the tray, dialogs, Docker, sign-in, accessibility text and screen-control errors. A short allow-list keeps internal ids, log labels and file names that no window shows. The tray tooltip uses the packaged product name. Installed page apps use a Koala Team folder name in a package built for updates. The dictation helper keeps its file name. Its permission text is Koala Team. The original `LICENSE` and `NOTICE` files stay unchanged. For mobile builds and package scans, see [PHONES.md](PHONES.md).
 
 Desktop browser SSO returns to `koala-team://sso` when the installed package owns the scheme and the server has `KOALA_PILOT=1`. The Electron bridge supplies the return URL with the nonce and challenge. The server exchanges a one-time code for the session. Offline coverage lives in the desktop, web and auth SSO tests.
 
@@ -967,6 +967,8 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/desktop/scripts/koala-build.test.mjs`
 - `apps/desktop/src/main/koala-desktop.ts`
 - `apps/desktop/src/main/updates/koala-desktop-update.ts`
+- `apps/desktop/src/main/page-apps/koala-page-apps-folder.ts`
+- `packages/adapters/src/computers/screens/koala-host-screen-copy.ts`
 - `apps/desktop/src/main/updates/koala-update-messages.ts`
 - `apps/koala-pilot/assets/it.lproj/InfoPlist.strings`
 - `apps/koala-pilot/check-desktop-package.mjs`
@@ -994,7 +996,13 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/desktop/src/main/auth/sso-browser.ts` — Sends the registered scheme's SSO URL with the attempt.
 - `apps/desktop/src/main/auth/sso-browser.test.ts` — Checks the attempt's return URL.
 - `apps/desktop/src/main/main.ts` — Reads the update and local-stack switches; also connects the IPC for local voice.
+- `apps/desktop/src/main/page-apps/page-app-files.ts` — Uses the Koala folder name for installed page apps.
+- `apps/desktop/src/main/page-apps/windows-shortcut.ts` — Uses the same folder name in the Windows Start Menu.
+- `apps/desktop/src/main/system/tray-quick-ask.ts` — Sets the tray tooltip from the packaged product name.
+- `packages/adapters/src/computers/screens/agent-desktop-host-screen.ts` — Uses the Koala name when screen control refuses the app's own window or an elevated Windows app.
+- `packages/adapters/src/computers/screens/cua-host-screen.ts` — Uses the Koala name when screen control refuses the app's own window.
 - `apps/desktop/src/main/windows/app-menu.ts` — Hooks Koala Mac update checks and copy into the native menu and restart dialog.
+- `apps/desktop/src/main/this-computer/host-screen.ts` — Uses the Koala name in the Mac permission error for screen control.
 - `apps/desktop/src/main/this-computer/local-stack.ts` — Handles the desktop stack when local images are disabled.
 - `apps/mobile/app.config.ts` — Wraps Expo configuration with the mobile preset and accepts its iOS bundle identifier fallback.
 - `apps/mobile/lib/api/client-update.ts` — Uses the Koala distribution channel for the required update.
@@ -1030,7 +1038,7 @@ On the Koala branch, `pnpm intl:extract` refreshes the ignored source template u
 
 The Italian overlay calls the v0.26.0 Tasks feature “Compiti” and the agent's Activity view “Attività”. It also supplies the v0.28.1 model-page labels, the private-chat confirmation, and the connection-card sentences that the upstream catalog still has in English.
 
-The desktop setup headings use Koala Team in every packaged language. English calls the menu “Change Koala Team server”. Italian calls it “Cambia server di Koala Team”. The setup page uses the configured server as its example address and does not offer a cloud product name.
+The desktop setup headings use Koala Team in every packaged language. English and Italian visible catalog values use Koala Team. English calls the menu “Change Koala Team server”. Italian calls it “Cambia server di Koala Team”. Other languages keep their existing sentences except those setup headings and that menu. The setup page uses the configured server as its example address and does not offer a cloud product name.
 
 ### Koala files
 

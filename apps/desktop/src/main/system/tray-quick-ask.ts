@@ -245,7 +245,7 @@ export function registerDesktopTrayQuickAsk(
           tray?.destroy();
           tray = undefined;
         });
-        tray.setToolTip("Rakazo");
+        tray.setToolTip(app.name); // KOALA: brand
         if (isMac) updateUnreadTitle();
         refreshMenu();
       })(),

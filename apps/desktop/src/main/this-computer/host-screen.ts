@@ -18,7 +18,9 @@ export const SCREEN_LOCKED_MESSAGE =
 export const SCREEN_DRIVER_DOWNLOAD_MESSAGE =
   "Screen control couldn't be set up on this computer. Ask the user to check their internet connection, then try again.";
 export const SCREEN_PERMISSION_MESSAGE =
-  "Rakazo needs Accessibility and Screen Recording access on this Mac. Ask the user to allow Rakazo in System Settings > Privacy & Security, quit and reopen Rakazo, then try again.";
+  process.env.KOALA_DESKTOP_UPDATES === "1"
+    ? "Koala Team needs Accessibility and Screen Recording access on this Mac. Ask the user to allow Koala Team in System Settings > Privacy & Security, quit and reopen Koala Team, then try again."
+    : "Rakazo needs Accessibility and Screen Recording access on this Mac. Ask the user to allow Rakazo in System Settings > Privacy & Security, quit and reopen Rakazo, then try again."; // KOALA: distribution
 
 /** The parts of Electron's macOS permission API this uses. */
 export interface ScreenPermissionApi {

@@ -141,6 +141,292 @@ function assertEnglishMessages(sourceText, source) {
   }
 }
 
+// Lookup ids and internal names. A capital product sentence is not in this set.
+const invisibleExact = new Set(["open page in Rakazo"]);
+
+function previousCodeChar(source, index) {
+  for (let i = index - 1; i >= 0; i--) {
+    const ch = source[i];
+    if (ch !== " " && ch !== "\t" && ch !== "\n" && ch !== "\r") return ch;
+  }
+  return "";
+}
+
+function canBeRegex(source, index) {
+  const ch = previousCodeChar(source, index);
+  return ch !== "" && !/[A-Za-z0-9_$)\]}]/.test(ch) ? true : ch === "";
+}
+
+function skipRegex(source, index) {
+  let inClass = false;
+  for (let i = index + 1; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === "\\") {
+      i += 1;
+      continue;
+    }
+    if (ch === "\n") return -1;
+    if (ch === "[") inClass = true;
+    else if (ch === "]") inClass = false;
+    else if (ch === "/" && !inClass) return i;
+  }
+  return -1;
+}
+
+function readQuoted(source, index) {
+  const quote = source[index];
+  let value = "";
+  for (let i = index + 1; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === "\\") {
+      const next = source[i + 1];
+      if (next === undefined) return null;
+      value += next === "n" ? "\n" : next === "t" ? "\t" : next;
+      i += 1;
+      continue;
+    }
+    if (ch === "\n") return null;
+    if (ch === quote) return { value, start: index, end: i };
+    value += ch;
+  }
+  return null;
+}
+
+// Static pieces of one template. Code inside ${} is scanned on its own.
+function readTemplate(source, index) {
+  const parts = [];
+  let value = "";
+  const inners = [];
+  for (let i = index + 1; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === "\\") {
+      const next = source[i + 1];
+      if (next === undefined) return null;
+      value += next;
+      i += 1;
+      continue;
+    }
+    if (ch === "`") {
+      parts.push({ value, start: index, end: i });
+      return { parts, inners, end: i };
+    }
+    if (ch === "$" && source[i + 1] === "{") {
+      const inner = skipCode(source, i + 2);
+      if (inner < 0) return null;
+      parts.push({ value, start: index, end: i });
+      inners.push([i + 2, inner]);
+      value = "";
+      i = inner;
+      continue;
+    }
+    value += ch;
+  }
+  return null;
+}
+
+function skipCode(source, index) {
+  let depth = 1;
+  for (let i = index; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === "/" && source[i + 1] === "/") {
+      const line = source.indexOf("\n", i);
+      i = line < 0 ? source.length : line;
+      continue;
+    }
+    if (ch === "/" && source[i + 1] === "*") {
+      const end = source.indexOf("*/", i + 2);
+      i = end < 0 ? source.length : end + 1;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      const quoted = readQuoted(source, i);
+      if (quoted) {
+        i = quoted.end;
+        continue;
+      }
+    }
+    if (ch === "`") {
+      const template = readTemplate(source, i);
+      if (template) {
+        i = template.end;
+        continue;
+      }
+    }
+    if (ch === "/" && canBeRegex(source, i)) {
+      const end = skipRegex(source, i);
+      if (end > i) {
+        i = end;
+        continue;
+      }
+    }
+    if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function stringSpans(source) {
+  const spans = [];
+  const visit = (from, to) => {
+    for (let i = from; i < to; i++) {
+      const ch = source[i];
+      if (ch === "/" && source[i + 1] === "/") {
+        const line = source.indexOf("\n", i);
+        i = line < 0 ? to : Math.min(line, to);
+        continue;
+      }
+      if (ch === "/" && source[i + 1] === "*") {
+        const end = source.indexOf("*/", i + 2);
+        i = end < 0 ? to : Math.min(end + 1, to);
+        continue;
+      }
+      if (ch === "'" || ch === '"') {
+        const quoted = readQuoted(source, i);
+        if (quoted && quoted.end < to) {
+          spans.push(quoted);
+          i = quoted.end;
+          continue;
+        }
+      }
+      if (ch === "`") {
+        const template = readTemplate(source, i);
+        if (template && template.end < to) {
+          for (const part of template.parts) {
+            if (part.value) spans.push(part);
+          }
+          for (const [innerFrom, innerTo] of template.inners) visit(innerFrom, innerTo);
+          i = template.end;
+          continue;
+        }
+      }
+      if (ch === "/" && canBeRegex(source, i)) {
+        const end = skipRegex(source, i);
+        if (end > i && end < to) {
+          i = end;
+          continue;
+        }
+      }
+    }
+  };
+  visit(0, source.length);
+  return spans;
+}
+
+function pairValues(source, spans) {
+  const values = new Map();
+  for (let index = 0; index < spans.length - 1; index++) {
+    const between = source.slice(spans[index].end + 1, spans[index + 1].start);
+    if (!/^\s*:\s*$/.test(between)) continue;
+    const key = spans[index].value;
+    const list = values.get(key) ?? [];
+    list.push(spans[index + 1].value);
+    values.set(key, list);
+  }
+  return values;
+}
+
+function invisibleLiteral(value) {
+  if (invisibleExact.has(value)) return true;
+  if (/^RAKAZO_[A-Z0-9_]*$/.test(value)) return true;
+  if (/^RakazoJob[A-Za-z]+$/.test(value)) return true;
+  if (/^(?!.*example)(?!.*https?:)rakazo[A-Za-z0-9_.:@[\]/-]*$/.test(value)) return true;
+  return /^(?!.*example)(?!.*https?:)[a-z0-9_.:@[\]/-]*rakazo[a-z0-9_.:@[\]/-]*$/.test(value);
+}
+
+function cleanKey(value, values) {
+  const list = values.get(value);
+  return list !== undefined && list.every((item) => !/rakazo/i.test(item));
+}
+
+const identChar = /[A-Za-z0-9_.:@[\]/-]/;
+
+// A long script or query can mention an internal id. Judge each mention, not the whole literal.
+function rakazoPieces(value) {
+  const pieces = [];
+  const pattern = /rakazo/gi;
+  let match = pattern.exec(value);
+  while (match) {
+    let start = match.index;
+    let end = match.index + match[0].length;
+    const attached =
+      (start > 0 && identChar.test(value[start - 1])) ||
+      (end < value.length && identChar.test(value[end]));
+    if (attached) {
+      while (start > 0 && identChar.test(value[start - 1])) start -= 1;
+      while (end < value.length && identChar.test(value[end])) end += 1;
+    } else {
+      while (start > 0 && value[start - 1] !== "\n" && match.index - start < 240) start -= 1;
+      while (end < value.length && value[end] !== "\n" && end - match.index < 240) end += 1;
+    }
+    pieces.push(value.slice(start, end).trim());
+    match = pattern.exec(value);
+  }
+  return pieces;
+}
+
+function hiddenPiece(piece, source, rewriteSetup) {
+  if (invisibleLiteral(piece)) return true;
+  if (/^\s*(\/\/|\/\*|\*)/.test(piece)) return true;
+  // Glued to an internal id, struct, attribute, or function name.
+  if (/^[A-Za-z0-9_.:@[\]/-]+$/.test(piece) && piece.length > "rakazo".length && !/^Rakazo\.?$/.test(piece)) {
+    return true;
+  }
+  return (
+    rewriteSetup &&
+    source.includes("\\bRakazo\\b") &&
+    !/rakazo/i.test(piece.replace(/\bRakazo\b/g, "Koala Team"))
+  );
+}
+
+/** English and Italian script text. `rewriteSetup` allows the setup page's source keys. */
+export function visibleRakazoProblems(source, rewriteSetup = false) {
+  const spans = stringSpans(source);
+  const values = pairValues(source, spans);
+  const problems = [];
+  const seen = new Set();
+  for (const span of spans) {
+    if (!/rakazo/i.test(span.value) || cleanKey(span.value, values)) continue;
+    for (const piece of rakazoPieces(span.value)) {
+      if (seen.has(piece) || hiddenPiece(piece, source, rewriteSetup)) continue;
+      seen.add(piece);
+      problems.push(piece);
+    }
+  }
+  return problems;
+}
+
+const htmlSourceKeys = [
+  "Set up Rakazo",
+  "Quit Rakazo",
+  "Welcome to Rakazo",
+  "Choose where Rakazo runs.",
+];
+
+function assertSetupHtml(page, source, rewrites) {
+  assertSetupPage(page, source);
+  let rest = page;
+  if (rewrites) {
+    for (const key of htmlSourceKeys) rest = rest.split(key).join("");
+    rest = rest.replace(/>Rakazo</g, "><");
+  }
+  if (/rakazo/i.test(rest)) failVisible("setup html", source);
+}
+
+function assertScript(text, source, rewriteSetup) {
+  const problems = visibleRakazoProblems(text, rewriteSetup);
+  if (problems.length > 0) failVisible(problems[0], source);
+}
+
+function assertItalianCatalog(messages, source) {
+  assertSetupCatalog(messages, source);
+  for (const value of Object.values(messages)) {
+    if (typeof value === "string" && /rakazo/i.test(value)) failVisible(value, source);
+  }
+}
+
 function assertSpeechPrompt(binary, source) {
   const text = binary.toString("latin1");
   const plists = text.match(/<plist[\s\S]*?<\/plist>/g) ?? [];
@@ -159,12 +445,29 @@ function assertSpeechPrompt(binary, source) {
   }
 }
 
-// The setup window, the Change server menu, and the dictation permission prompt.
-// Locale files keep other original sentences. LICENSE and NOTICE stay unchanged.
+const packagedScripts = {
+  "dist/main.js": false,
+  "dist/page-app.js": false,
+  "dist/setup.js": true,
+  "dist/page-app-shell.js": false,
+  "dist/preload.cjs": false,
+  "dist/setup-preload.cjs": false,
+  "dist/page-app-preload.cjs": false,
+};
+
+// English and Italian catalog values, the setup page, and the dictation prompt.
+// Other languages keep their sentences except the setup headings and Change server menu.
+// LICENSE and NOTICE stay unchanged.
 export async function assertNoVisibleRakazo(entry) {
   const info = await lstat(entry);
   if (!info.isDirectory()) return;
-  const found = { page: false, english: false, italian: false, speech: false };
+  const found = {
+    page: null,
+    scripts: new Map(),
+    italian: false,
+    speech: false,
+    setupRewrites: false,
+  };
   const walk = async (directory) => {
     for (const name of await readdir(directory)) {
       const file = path.join(directory, name);
@@ -180,21 +483,21 @@ export async function assertNoVisibleRakazo(entry) {
           const base = path.posix.basename(packed.path);
           if (base === "setup.html") failVisible("setup.html", packed.path);
           const localeCatalog = /(?:^|\/)locales\/[a-z]{2}(?:-[A-Z]{2})?\.json$/.test(packed.path);
-          const desktopMain = /(?:^|\/)dist\/main\.js$/.test(packed.path);
-          if (base !== "koala-setup.html" && !desktopMain && !localeCatalog) {
-            continue;
-          }
-          const body = await readAsarFile(file, archive.headerSize, packed);
-          const text = body.toString("utf8");
-          if (base === "koala-setup.html") {
-            assertSetupPage(text, packed.path);
-            found.page = true;
-          } else if (desktopMain) {
-            assertEnglishMessages(text, packed.path);
-            found.english = true;
+          const script = Object.keys(packagedScripts).find((item) => packed.path.endsWith(item));
+          if (base !== "koala-setup.html" && script === undefined && !localeCatalog) continue;
+          const text = (await readAsarFile(file, archive.headerSize, packed)).toString("utf8");
+          if (base === "koala-setup.html") found.page = { text, source: packed.path };
+          else if (script !== undefined) {
+            found.scripts.set(script, { text, source: packed.path });
+            if (script === "dist/setup.js" && text.includes("\\bRakazo\\b")) found.setupRewrites = true;
           } else if (localeCatalog) {
-            assertSetupCatalog(JSON.parse(text), packed.path);
-            if (packed.path.endsWith("/it.json")) found.italian = true;
+            const messages = JSON.parse(text);
+            if (packed.path.endsWith("/it.json")) {
+              assertItalianCatalog(messages, packed.path);
+              found.italian = true;
+            } else {
+              assertSetupCatalog(messages, packed.path);
+            }
           }
         }
       } else if (name === "rakazo-speech") {
@@ -204,7 +507,20 @@ export async function assertNoVisibleRakazo(entry) {
     }
   };
   await walk(entry);
-  if (!found.page || !found.english || !found.italian || !found.speech) {
+  if (found.page) assertSetupHtml(found.page.text, found.page.source, found.setupRewrites);
+  const main = found.scripts.get("dist/main.js");
+  if (main) assertEnglishMessages(main.text, main.source);
+  for (const [script, rewriteSetup] of Object.entries(packagedScripts)) {
+    const packed = found.scripts.get(script);
+    if (!packed) continue;
+    assertScript(packed.text, packed.source, rewriteSetup && found.setupRewrites);
+  }
+  if (
+    !found.page ||
+    !found.italian ||
+    !found.speech ||
+    Object.keys(packagedScripts).some((script) => !found.scripts.has(script))
+  ) {
     throw new Error(`Visible setup text was not packaged in ${entry}`);
   }
 }
@@ -235,6 +551,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await assertNoVisibleRakazo(entry);
     console.log(`No original author addresses in ${entry}`);
     console.log(`No rakazo in Info.plist or About strings in ${entry}`);
-    console.log(`No rakazo in the setup window, server menu, or speech prompt in ${entry}`);
+    console.log(`No visible rakazo in the English or Italian desktop catalogs in ${entry}`);
   }
 }

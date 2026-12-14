@@ -13,6 +13,7 @@ import {
   HOST_SCREEN_MAX_IMAGE_DIMENSION,
   HostScreenError,
 } from "./host-screen.js";
+import { ownWindowRefusal } from "./koala-host-screen-copy.js"; // KOALA: distribution
 
 /** What the driver returns for one tool call: MCP content blocks and structured output. */
 export interface CuaToolResult {
@@ -208,7 +209,7 @@ export function createCuaHostScreen(options: CuaHostScreenOptions): HostScreen {
   async function target(query: string, signal: AbortSignal): Promise<Target> {
     const app = matchApp(await listApps(signal), query);
     if (app.running && app.pid === options.selfPid)
-      throw new HostScreenError("Rakazo can't use its own window.");
+      throw new HostScreenError(ownWindowRefusal()); // KOALA: distribution
     const pid = app.running ? app.pid : await launch(app, signal);
     if (!pid) throw new HostScreenError(`${app.name} did not open.`);
     // An app started in the background may open no window; launching it again asks it to

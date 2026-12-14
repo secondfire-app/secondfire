@@ -28,6 +28,15 @@ const messages = {
 
 const page = `<meta name="application-name" content="Koala Team" />`;
 const english = Object.values(messages).join("\n");
+const setupScript = "template.replace(/\\bRakazo\\b/g, productName)";
+const scripts = {
+  "dist/page-app.js": english,
+  "dist/setup.js": setupScript,
+  "dist/page-app-shell.js": "",
+  "dist/preload.cjs": "contextBridge.exposeInMainWorld('rakazoDesktop', {})",
+  "dist/setup-preload.cjs": "contextBridge.exposeInMainWorld('rakazoSetup', {})",
+  "dist/page-app-preload.cjs": "contextBridge.exposeInMainWorld('rakazoPageApp', {})",
+};
 const speech = `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
   <key>CFBundleIdentifier</key><string>dev.rakazo.desktop.speech</string>
@@ -55,9 +64,10 @@ test("reads a real asar and accepts the setup page, catalogs, and speech prompt"
     await pack(dir, {
       "koala-setup.html": page,
       "dist/main.js": english,
+      ...scripts,
       "node_modules/dotenv/lib/main.js": "module.exports = {}",
       "locales/it.json": JSON.stringify(italian),
-      "locales/de.json": JSON.stringify(messages),
+      "locales/de.json": JSON.stringify({ ...messages, "Open Rakazo": "Rakazo öffnen" }),
     });
     await writeFile(path.join(dir, "rakazo-speech"), speech);
     await assertNoVisibleRakazo(dir);
@@ -73,6 +83,7 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
       "setup.html": page,
       "koala-setup.html": page,
       "dist/main.js": english,
+      ...scripts,
       "locales/it.json": JSON.stringify({
         ...messages,
         "Change Rakazo Server…": "Cambia server di Koala Team",
@@ -84,6 +95,7 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
     await pack(dir, {
       "koala-setup.html": page,
       "dist/main.js": english,
+      ...scripts,
       "locales/it.json": JSON.stringify({
         ...messages,
         "Change Rakazo Server…": "Cambia server di Koala Team",
@@ -94,6 +106,57 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
       speech.replace("Koala Team uses the microphone.", "Rakazo uses the microphone."),
     );
     await assert.rejects(() => assertNoVisibleRakazo(dir), /Rakazo uses the microphone/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("accepts a catalog key whose value is Koala Team and an internal struct name", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
+  try {
+    const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Koala Team" };
+    await pack(dir, {
+      "koala-setup.html": `${page}<h1>Welcome to Rakazo</h1><span>Rakazo</span>`,
+      "dist/main.js": `${english}\nconst re = /["']/ const name = rakazoDesktop; "ok"\n"Open Rakazo":"Open Koala Team"\n"RakazoJobLimits"\n"open page in Rakazo"`,
+      ...scripts,
+      "locales/it.json": JSON.stringify(italian),
+      "locales/de.json": JSON.stringify(messages),
+    });
+    await writeFile(path.join(dir, "rakazo-speech"), speech);
+    await assertNoVisibleRakazo(dir);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("rejects a visible catalog value in English or Italian", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
+  const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Koala Team" };
+  try {
+    await pack(dir, {
+      "koala-setup.html": page,
+      "dist/main.js": `${english}\n"Open Rakazo":"Open Rakazo"`,
+      ...scripts,
+      "locales/it.json": JSON.stringify(italian),
+    });
+    await writeFile(path.join(dir, "rakazo-speech"), speech);
+    await assert.rejects(() => assertNoVisibleRakazo(dir), /Open Rakazo/);
+    await rm(path.join(dir, "src"), { recursive: true, force: true });
+    await pack(dir, {
+      "koala-setup.html": page,
+      "dist/main.js": `${english}\nt("Open Rakazo")`,
+      ...scripts,
+      "locales/it.json": JSON.stringify(italian),
+    });
+    await assert.rejects(() => assertNoVisibleRakazo(dir), /Open Rakazo/);
+    await rm(path.join(dir, "src"), { recursive: true, force: true });
+    await pack(dir, {
+      "koala-setup.html": page,
+      "dist/main.js": english,
+      ...scripts,
+      "locales/it.json": JSON.stringify({ ...italian, "Open Rakazo": "Apri Rakazo" }),
+    });
+    await assert.rejects(() => assertNoVisibleRakazo(dir), /Apri Rakazo/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

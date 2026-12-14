@@ -11,6 +11,7 @@ import {
   HostScreenError,
   windowsScreenActionError,
 } from "./host-screen.js";
+import { elevatedAppRefusal, ownWindowRefusal } from "./koala-host-screen-copy.js"; // KOALA: distribution
 
 /** The JSON envelope every agent-desktop command prints. */
 export interface AgentDesktopEnvelope {
@@ -225,7 +226,7 @@ export function createAgentDesktopHostScreen(options: AgentDesktopHostScreenOpti
       matching = await windowsWithin(query, LAUNCH_WAIT_MS, signal);
     }
     if (matching.some((window) => window.pid === options.selfPid))
-      throw new HostScreenError("Rakazo can't use its own window.");
+      throw new HostScreenError(ownWindowRefusal()); // KOALA: distribution
     const usable = matching.filter(
       (window) => window.accessible !== false && window.visible !== false,
     );
@@ -494,7 +495,7 @@ function refusal(app: string, code: string, message: string | undefined) {
     case "POLICY_DENIED":
       return `Windows won't send that to ${app} without taking over the user's pointer or keyboard. Use click, set, or menu instead.`;
     case "PERM_DENIED":
-      return `Windows doesn't let Rakazo use ${app}, usually because it runs as administrator.`;
+      return elevatedAppRefusal(app); // KOALA: distribution
     case "APP_UNRESPONSIVE":
       return `${app} is not responding.`;
     case "TIMEOUT":

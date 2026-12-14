@@ -52,6 +52,12 @@ export function withKoalaDesktopMessages(catalogs: Catalogs): Catalogs {
       ...catalogs[locale],
       [unavailable]: translations[locale],
     };
+    if (locale === "it") {
+      for (const key of Object.keys(messages)) {
+        const value = messages[key];
+        if (value !== undefined && /rakazo/i.test(value)) messages[key] = koalaShown(value);
+      }
+    }
     for (const key of setupSentences) {
       const value = messages[key];
       if (value !== undefined) messages[key] = koalaShown(value);
