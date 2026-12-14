@@ -39,7 +39,8 @@ for (const arch of ["arm64", "x86_64"]) {
       "-Xlinker",
       "__info_plist",
       "-Xlinker",
-      path.join(source, "Info.plist"),
+      // KOALA: distribution
+      path.join(source, process.env.KOALA_PILOT === "1" ? "koala-Info.plist" : "Info.plist"),
       "-o",
       slice,
     ],

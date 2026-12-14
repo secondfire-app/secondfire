@@ -1,4 +1,4 @@
-import { copyFile, mkdir } from "node:fs/promises";
+import { copyFile, mkdir, rm } from "node:fs/promises"; // KOALA: distribution
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,9 +24,17 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
 
 await mkdir(dist, { recursive: true });
+// KOALA: distribution
+const staticFiles =
+  process.env.KOALA_PILOT === "1"
+    ? STATIC_FILES.filter((file) => file !== "setup-renderer/setup.html")
+    : STATIC_FILES;
 await Promise.all([
-  ...STATIC_FILES.map((file) =>
+  // KOALA: distribution
+  ...staticFiles.map((file) =>
     copyFile(path.join(root, "src", file), path.join(dist, path.basename(file))),
   ),
   copyFile(TOKENS_FILE, path.join(dist, "tokens.css")),
 ]);
+// KOALA: distribution
+if (process.env.KOALA_PILOT === "1") await rm(path.join(dist, "setup.html"), { force: true });

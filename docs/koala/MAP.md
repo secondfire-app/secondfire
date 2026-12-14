@@ -627,7 +627,7 @@ Whoever uses Koala sees their own brand and can save the theme and the agent app
 
 ### Upstream hooks
 
-- `apps/desktop/src/setup-renderer/setup.js` — Uses the app name from the preset in the setup sentences.
+- `apps/desktop/src/setup-renderer/setup.js` — Uses the app name from the preset in the setup sentences and hides the hosted cloud choice.
 - `apps/mobile/app/(settings)/skills.tsx` — Keeps the plugin format link on upstream builds.
 - `apps/mobile/components/integrations/add-custom-integration.tsx` — Keeps the plugin format link on upstream builds.
 - `apps/mobile/app/(settings)/general.tsx` — Uses the pilot Appearance panel instead of the general control on the phone.
@@ -948,7 +948,7 @@ Whoever installs Koala receives packages with the icons, permissions, updates an
 
 **Migrations.** None.
 
-**Tests.** `KOALA_PILOT=1 pnpm --filter @rakazo/desktop build` and `KOALA_PILOT=1 pnpm --filter @rakazo/web build`. The Electron preset scans the compiled entry points and the packaged application for upstream author addresses. The packaged-application scan also rejects `rakazo`, in any letter case, in `Info.plist` and in the About strings (`InfoPlist.strings` and Credits). The original `LICENSE` and `NOTICE` files stay unchanged. For mobile builds and package scans, see [PHONES.md](PHONES.md).
+**Tests.** `KOALA_PILOT=1 pnpm --filter @rakazo/desktop build` and `KOALA_PILOT=1 pnpm --filter @rakazo/web build`. The Electron preset scans the compiled entry points and the packaged application for upstream author addresses. The packaged-application scan also rejects `rakazo`, in any letter case, in `Info.plist` and in the About strings (`InfoPlist.strings` and Credits). It rejects the original cloud choice and example address on the setup page, and it rejects `rakazo` in the packaged setup headings and Change server menu for every language. The dictation helper keeps its file name. Its permission text is Koala Team. The original `LICENSE` and `NOTICE` files stay unchanged. For mobile builds and package scans, see [PHONES.md](PHONES.md).
 
 Desktop browser SSO returns to `koala-team://sso` when the installed package owns the scheme and the server has `KOALA_PILOT=1`. The Electron bridge supplies the return URL with the nonce and challenge. The server exchanges a one-time code for the session. Offline coverage lives in the desktop, web and auth SSO tests.
 
@@ -962,6 +962,7 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 
 ### Koala files
 
+- `apps/desktop/native/speech/koala-Info.plist`
 - `apps/desktop/scripts/koala-build.mjs`
 - `apps/desktop/scripts/koala-build.test.mjs`
 - `apps/desktop/src/main/koala-desktop.ts`
@@ -969,6 +970,7 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/desktop/src/main/updates/koala-update-messages.ts`
 - `apps/koala-pilot/assets/it.lproj/InfoPlist.strings`
 - `apps/koala-pilot/check-desktop-package.mjs`
+- `apps/koala-pilot/check-desktop-package.test.mjs`
 - `apps/koala-pilot/check-mobile-package.py`
 - `apps/koala-pilot/desktop-downloads.caddy`
 - `apps/koala-pilot/docker-compose.desktop-downloads.yml`
@@ -986,6 +988,8 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 ### Upstream hooks
 
 - `apps/desktop/scripts/build.mjs` — Wraps the two Electron bundles with the desktop preset.
+- `apps/desktop/scripts/build-speech.mjs` — Links the Koala permission text into the dictation helper when the pilot build is on.
+- `apps/desktop/scripts/copy-static.mjs` — Leaves the original setup page out of the pilot package.
 - `apps/desktop/src/main/i18n.ts` — Uses the Koala English messages in packages configured for updates.
 - `apps/desktop/src/main/auth/sso-browser.ts` — Sends the registered scheme's SSO URL with the attempt.
 - `apps/desktop/src/main/auth/sso-browser.test.ts` — Checks the attempt's return URL.
@@ -1025,6 +1029,8 @@ The Vite plugin loads the catalog compiler only when transforming a catalog. The
 On the Koala branch, `pnpm intl:extract` refreshes the ignored source template used by the web build. The upstream instructions in `CONTRIBUTING.md` and both `translate` skills describe upstream's workflow for updating tracked PO files. Keep Koala translations in the overlay catalogs.
 
 The Italian overlay calls the v0.26.0 Tasks feature “Compiti” and the agent's Activity view “Attività”. It also supplies the v0.28.1 model-page labels, the private-chat confirmation, and the connection-card sentences that the upstream catalog still has in English.
+
+The desktop setup headings use Koala Team in every packaged language. English calls the menu “Change Koala Team server”. Italian calls it “Cambia server di Koala Team”. The setup page uses the configured server as its example address and does not offer a cloud product name.
 
 ### Koala files
 

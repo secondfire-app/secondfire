@@ -33,14 +33,34 @@ const updateMessages = {
   "{name} is up to date.": "{name} is up to date.",
 };
 
+const setupSentences = [
+  "Set up Rakazo",
+  "Welcome to Rakazo",
+  "Choose where Rakazo runs.",
+  "Quit Rakazo",
+] as const;
+
+function koalaShown(value: string): string {
+  return value.replace(/rakazo/gi, "Koala Team");
+}
+
 export function withKoalaDesktopMessages(catalogs: Catalogs): Catalogs {
   const merged = { ...catalogs };
   for (const locale of Object.keys(translations) as (keyof Catalogs)[]) {
-    merged[locale] = {
+    const messages: Record<string, string> = {
       ...updateMessages,
       ...catalogs[locale],
       [unavailable]: translations[locale],
     };
+    for (const key of setupSentences) {
+      const value = messages[key];
+      if (value !== undefined) messages[key] = koalaShown(value);
+    }
+    const changeServer = messages["Change Rakazo Server…"];
+    if (locale !== "it" && changeServer !== undefined) {
+      messages["Change Rakazo Server…"] = koalaShown(changeServer);
+    }
+    merged[locale] = messages;
   }
   merged.it = {
     ...merged.it,
@@ -51,6 +71,7 @@ export function withKoalaDesktopMessages(catalogs: Catalogs): Catalogs {
       "Sposta Koala Team in Applicazioni per installare gli aggiornamenti.",
     "This update could not be verified. Reinstall Rakazo from a trusted download.":
       "Impossibile verificare questo aggiornamento. Reinstalla Koala Team da una fonte attendibile.",
+    "Change Rakazo Server…": "Cambia server di Koala Team",
   };
   return merged;
 }

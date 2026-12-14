@@ -11,11 +11,14 @@ export async function desktopBundleBuilder(build, root) {
   const preset = await import("../../koala-pilot/electron-builder.mjs");
   const asset = path.join(root, "src", "setup-renderer", "setup.html");
   const charset = '<meta charset="utf-8" />';
-  const html = replaceLiteral(
-    await readFile(asset, "utf8"),
-    charset,
-    `${charset}\n    <meta name="application-name" content="${preset.default.productName}" />`,
-    asset,
+  const html = rewriteKoalaSetupPage(
+    replaceLiteral(
+      await readFile(asset, "utf8"),
+      charset,
+      `${charset}\n    <meta name="application-name" content="${preset.default.productName}" />`,
+      asset,
+    ),
+    preset.desktopCloudUrl,
   );
   await writeFile(setupFile, html);
   const plugin = koalaSources(root, preset);
@@ -27,6 +30,25 @@ export async function desktopBundleBuilder(build, root) {
       plugins: [...options.plugins, plugin],
       define: { ...preset.desktopDefines, ...options.define },
     });
+}
+
+/** Drops the hosted cloud choice and the original example address from the setup page we ship. */
+export function rewriteKoalaSetupPage(html, exampleUrl) {
+  const cloudChoice = /\n          <label class="choice" for="mode-cloud">[\s\S]*?\n          <\/label>/;
+  if (!cloudChoice.test(html)) throw new Error("Expected one cloud choice in setup.html");
+  let page = html.replace(cloudChoice, "");
+  const existing = '<input id="mode-existing" type="radio" name="mode" value="existing" />';
+  if (!page.includes(existing)) throw new Error("Expected the existing-server choice in setup.html");
+  page = page.replace(existing, existing.replace("/>", "checked />"));
+  const placeholder = 'placeholder="https://rakazo.example.com"';
+  if (!page.includes(placeholder)) {
+    throw new Error("Expected the example server placeholder in setup.html");
+  }
+  page = page.replace(placeholder, `placeholder="${exampleUrl}"`);
+  if (/rakazo\.example\.com|Rakazo Cloud|mode-cloud/i.test(page)) {
+    throw new Error("Setup page still offers the original cloud choice or example address");
+  }
+  return page;
 }
 
 function replaceLiteral(source, literal, replacement, file) {

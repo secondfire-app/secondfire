@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { rewriteKoalaDesktopSource } from "./koala-build.mjs";
+import { rewriteKoalaDesktopSource, rewriteKoalaSetupPage } from "./koala-build.mjs";
 
 const desktop = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -27,6 +27,14 @@ test("rewrites the desktop deep-link literals from the current sources", () => {
   assert.ok(out.includes("`koala://app/$" + "{encodeURIComponent(botId)}`"));
   assert.equal(out.includes("/^rakazo:\\/\\/"), false);
   assert.equal(out.includes("`rakazo://app/"), false);
+});
+
+test("drops the hosted cloud choice and the original example address", () => {
+  const html = readFileSync(path.join(desktop, "src/setup-renderer/setup.html"), "utf8");
+  const page = rewriteKoalaSetupPage(html, "https://test.koalamanager.com");
+  assert.equal(/mode-cloud|Rakazo Cloud|rakazo\.example\.com/i.test(page), false);
+  assert.match(page, /id="mode-existing"[^>]*checked/);
+  assert.match(page, /placeholder="https:\/\/test\.koalamanager\.com"/);
 });
 
 test("leaves page-app untouched because the app link now lives in deep-link", () => {

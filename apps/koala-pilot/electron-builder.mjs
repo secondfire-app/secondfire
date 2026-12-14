@@ -5,6 +5,7 @@ import {
   assertNoAuthorAddresses,
   assertNoAuthorAddressIn,
   assertNoRakazoInAbout,
+  assertNoVisibleRakazo,
 } from "./check-desktop-package.mjs";
 import { macSigningOptions, signDmg, signingIdentity } from "./mac-signing.mjs";
 
@@ -92,6 +93,7 @@ export default {
   afterPack: async ({ appOutDir }) => {
     await assertNoAuthorAddresses(appOutDir);
     await assertNoRakazoInAbout(appOutDir);
+    await assertNoVisibleRakazo(appOutDir);
   },
   mac: {
     ...build.mac,
