@@ -11,6 +11,10 @@ Una riga per lezione: che cosa è successo, la regola da seguire, la data. Il Ko
 
 ## Koala nuovo
 
+- 14/12/2026 — Nell'unione di v0.28.1 i conflitti erano in ordine, ma la prima rilettura ha trovato 5 bloccanti nelle nostre regole: funzioni nuove dell'originale (ricerca nelle altre chat, «Send feedback», modifica delle immagini da un percorso) che passavano accanto ai controlli su ospiti, chat Riservate e agenti ristretti. Alla seconda rilettura due correzioni non bastavano ancora (una funzione del database senza permesso su Postgres, un percorso scritto in un altro modo). Regola: dopo ogni unione, chi rilegge prova ogni funzione nuova dell'originale contro le nostre regole, non solo i file in conflitto; le query nuove si provano su un Postgres usa e getta.
+
+- 14/12/2026 — Arkrouter ha consigliato come revisore la stessa famiglia che aveva scritto l'unione (Grok). Vince la regola delle famiglie diverse: lo si scrive sulla voce e si sceglie un altro revisore. Inoltre `pnpm checks` su Node 26 dà 11 fallimenti che c'erano già prima dell'unione: prima di dare la colpa a un'unione si confronta con il commit di prima.
+
 - 13/12/2026 — Il primo collegamento ad Arkbrain sul server (`357ec41bf4`) è tornato indietro: la pagina Privacy della memoria non compariva, e l'archivio dell'organizzazione chiesto da un membro dava errore 500 invece di 403. Le prove sul Mac non lo avevano visto perché non passavano dalla schermata delle impostazioni né dalla rotta vera con un membro. Regola: per una funzione nuova la prova privata sul server usa gli stessi account e le stesse schermate che userà l'owner, e il ritorno indietro resta pronto.
 
 - 13/12/2026 — «Riporta e scollega» in Koala cancella le chiavi d'importazione di Arkbrain, quindi dopo uno scollegamento la memoria di prova in Arkbrain non si svuota più da Koala. Si è dovuto leggere le chiavi dal database di Arkbrain in sola lettura. Regola: prima di scollegare, decidere se il tenant va svuotato e farlo mentre le chiavi ci sono ancora.

@@ -4,11 +4,23 @@ description: "Ogni decisione dell'owner che riguarda Koala Manager: data, parole
 tags:
   - koala-manager
   - decisioni
-updated_at: 2026-12-13T04:30:00Z
+updated_at: 2026-12-14T04:30:00Z
 ---
 # Decisioni
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
+
+## 14/12/2026 — Unione dell'originale v0.28.1 avviata con 12 GB liberi
+
+- Parole dell'owner, voce 222 del bot, 14/12/2026: «Lancia lo stesso con 12 GB».
+- Fonte: voce 222 del bot.
+- Cambia: l'unione di v0.28.1 è partita sotto la soglia dei 15 GB liberi, con la regola nell'incarico di non costruire immagini Docker e di fermarsi sotto 6 GB. Vale per quel lavoro, non cambia la soglia. L'unione è finita sul Mac (`b2e2ad5859`, solo in locale); l'installazione sul server aspetta un altro sì. Vedi [Koala nuovo](./koala-nuovo.md).
+
+## 13/12/2026 — Il nome del Koala nuovo lo cerca l'owner
+
+- Parole dell'owner, voce 340 del bot, 13/12/2026: «Fermati, il nome lo cerco io».
+- Fonte: voce 340 del bot (chiusa).
+- Cambia: dopo tre rose scartate (Caposcena, Gorvenal, Scudiero; Koblo, Numbu, Delfo, Pinglo; Trireme Team, Husky Team, Imola Team, Cordata) non si fanno altre ricerche sui nomi senza una sua richiesta. Restano valide le richieste della voce sotto (internazionale, adatto a una mascotte) e il giro apposta per sostituire «koala» quando il nome è deciso.
 
 ## 13/12/2026 — Nome del Koala nuovo: internazionale, da braccio destro
 

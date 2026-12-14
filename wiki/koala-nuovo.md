@@ -29,7 +29,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | --- | --- | --- |
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` (8/12) |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` (8/12) |
-| `koala-nuovo/unione-2` | Il ramo che va avanti: originale all'ultima versione, separazione, memoria con Arkbrain | testa `e4dab7e742` (13/12: originale v0.27.0, memoria con Arkbrain collegabile), che è anche sul server dal 13/12 |
+| `koala-nuovo/unione-2` | Il ramo che va avanti: originale all'ultima versione, separazione, memoria con Arkbrain | testa `b2e2ad5859` (14/12: originale v0.28.1, solo sul Mac); sul server dal 13/12 c'è `e4dab7e742` (originale v0.27.0, memoria con Arkbrain collegabile) |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/koala/`:
 
@@ -52,6 +52,7 @@ Dal 9/12 il ramo segue sempre l'ultima versione dell'originale ([decisioni](./de
 - v0.24.0 e v0.25.0 l'11/12 (80 commit, fino a `bf9e90ffae`; unione `1d0644e9ec`, 13 conflitti, riletta da Grok). Toccano le nostre regole due novità: la condivisione di un bot come modello, rifiutata agli ospiti; il pulsante «Aggiorna il server» per chi installa da sé, spento dalla configurazione perché scaricherebbe le immagini dell'originale;
 - v0.26.0 l'11/12 (52 commit, unione `10c85ac5fb`, 4 conflitti, ricontrollata da Gemini) e altri 18 commit il 12/12 notte (fino a `cb29b57e2a`), tutti sul server con `2b0486394f`. Le tre app nuove dell'originale (Mail, Calendar, Collections) restano spente dal preset;
 - v0.27.0 il 13/12 notte (unione `24b28516dc` fino a `a2b0a6cbb3`, riletta da Claude, quattro rilievi corretti in `e4dab7e742`), sul server dal 13/12. Novità: chiamata vocale dal campo di scrittura, trascrizione delle note vocali nelle chat di squadra, ricerca di strumenti in un elenco pubblico online, pulsante nelle Pagine che lancia una routine con conferma, iscrizioni chiuse che portano all'accesso, GPT-6.3 Astra nel catalogo. Le nostre regole sopra: nelle chat Riservate le note vocali e la ricerca di strumenti non escono; la ricerca di strumenti resta spenta sul server finché l'owner non decide; i pacchetti nuovi di Skill restano nascosti agli ospiti.
+- v0.28.1 il 14/12 notte, solo sul Mac (unione `864b0f2ae7` fino a `c0cb649229`, 85 commit, 16 conflitti; correzioni fino a `b2e2ad5859`). Fatta da Grok, riletta tre volte da Gemini: 5 bloccanti alla prima rilettura, tutti chiusi con prove. Novità: accesso per singolo agente e ruoli di modifica, modelli di agenti e routine visibili e modificabili nelle impostazioni, fornitori CLI locali nei selettori dei modelli, impostazione delle app OAuth dalle schede di collegamento. Le nostre regole sopra: ospiti, chat Riservate e modelli personali restano dietro le impostazioni dell'azienda; una nota di Arkbrain su un agente ristretto chiede di essere membri dello spazio; la ricerca nelle altre chat resta chiusa agli ospiti e alle chat Riservate; il controllo Riservato sulle immagini vale per ogni modo di scrivere il percorso; «Send feedback» non porta all'originale. Non ancora sul server: aspetta il sì dell'owner.
 
 ## Separazione dall'originale
 

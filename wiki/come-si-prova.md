@@ -12,7 +12,7 @@ Tre prove: sul Mac, sul server di prova, sui telefoni. I clic e i comandi interi
 
 Come è fatto il prodotto: [Koala nuovo](./koala-nuovo.md). Decisioni: [decisioni](./decisioni.md). Che cosa manca: lo stato aggiornato è nella wiki locale (Open Knowledge).
 
-Dal 13/12 notte sul server c'è `e4dab7e742`, la testa del ramo `koala-nuovo/unione-2`: originale v0.27.0, separazione finita, memoria con Arkbrain collegato all'organizzazione di prova, protezioni delle chat Riservate, computer privato dei bot, scrivania XFCE e insegnamento veloce, seconda versione della coda dei messaggi, modelli e computer come l'originale, modello finto, Johnny spento, ricerca di strumenti online spenta.
+Dal 14/12 la testa del ramo sul Mac è `b2e2ad5859` (originale v0.28.1, non ancora sul server): sul Mac passano il controllo della mappa (372 file, 1.609 segni), i tipi, il lint e i test toccati; la ricerca nelle altre chat è provata su un Postgres usa e getta. Dal 13/12 notte sul server c'è `e4dab7e742`, la testa di allora del ramo `koala-nuovo/unione-2`: originale v0.27.0, separazione finita, memoria con Arkbrain collegato all'organizzazione di prova, protezioni delle chat Riservate, computer privato dei bot, scrivania XFCE e insegnamento veloce, seconda versione della coda dei messaggi, modelli e computer come l'originale, modello finto, Johnny spento, ricerca di strumenti online spenta.
 
 Le prove nel browser le fa il bot da solo, sulla pagina che l'owner apre su Brave, e all'owner porta l'esito (decisione del 10/12 in [decisioni](./decisioni.md)).
 
