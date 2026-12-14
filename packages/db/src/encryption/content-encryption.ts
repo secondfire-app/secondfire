@@ -70,7 +70,7 @@ export const ENCRYPTED_MODELS: Record<string, ModelSpec> = {
     fields: {
       blocks: { plainKeys: MESSAGE_BLOCK_PLAIN_KEYS },
       toolHistory: { hidden: true },
-      replyQuotes: { plainKeys: NO_PLAINTEXT_KEYS },
+      replyQuotes: { plainKeys: new Set(["messageId"]) }, // KOALA: data-levels
     },
     space: { parent: "threads" },
     ownerRelation: "thread",

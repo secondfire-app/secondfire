@@ -37,10 +37,8 @@ function replaceLiteral(source, literal, replacement, file) {
   return before + replacement + after;
 }
 
-function koalaSources(root, { default: config, desktopCloudUrl, desktopComputerImage }) {
-  const [scheme] = config.protocols[0].schemes;
-  const replacements = {
-    "src/main/page-app.ts": [["`rakazo://app/", `\`${scheme}://app/`]],
+export function desktopSourceReplacements(scheme, desktopCloudUrl, desktopComputerImage) {
+  return {
     "src/main/setup/setup-config.ts": [
       ['"https://app.rakazo.com"', JSON.stringify(desktopCloudUrl)],
     ],
@@ -51,9 +49,32 @@ function koalaSources(root, { default: config, desktopCloudUrl, desktopComputerI
     "src/main/windows/deep-link.ts": [
       ['"rakazo"', JSON.stringify(scheme)],
       [String.raw`/^rakazo:\/\/app\/`, String.raw`/^${scheme}:\/\/app\/`],
-      [String.raw`/^rakazo:\/\/sso(?:`, String.raw`/^${scheme}:\/\/sso(?:`],
+      [String.raw`/^rakazo:\/\/sso\/?(?:`, String.raw`/^${scheme}:\/\/sso\/?(?:`],
+      [String.raw`/^rakazo:\/\/mcp-oauth\/?(?:`, String.raw`/^${scheme}:\/\/mcp-oauth\/?(?:`],
+      ["`rakazo://app/", `\`${scheme}://app/`],
     ],
   };
+}
+
+/** Applies one file's desktop replacements. A file with no entry is returned unchanged. */
+export function rewriteKoalaDesktopSource(
+  relative,
+  source,
+  scheme,
+  desktopCloudUrl,
+  desktopComputerImage,
+) {
+  const edits = desktopSourceReplacements(scheme, desktopCloudUrl, desktopComputerImage)[relative];
+  if (!edits) return source;
+  let contents = source;
+  for (const [literal, replacement] of edits)
+    contents = replaceLiteral(contents, literal, replacement, relative);
+  return contents;
+}
+
+function koalaSources(root, { default: config, desktopCloudUrl, desktopComputerImage }) {
+  const [scheme] = config.protocols[0].schemes;
+  const replacements = desktopSourceReplacements(scheme, desktopCloudUrl, desktopComputerImage);
   return {
     name: "koala-desktop-sources",
     setup(pluginBuild) {

@@ -197,6 +197,7 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/db/src/threads/koala-call-text.ts`
 - `packages/db/src/threads/koala-thread-previews.ts`
 - `packages/db/src/threads/koala-thread-previews.test.ts`
+- `packages/db/src/encryption/koala-reply-quote-plain.test.ts`
 - `packages/adapters/src/runs/tools/koala-page-image-paths.test.ts`
 - `packages/koala-pilot/src/data-levels-reserved-file.test.ts`
 - `apps/api/src/meetings/meeting-koala.test.ts`
@@ -218,7 +219,8 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `apps/api/src/bots/bot-export.ts` — Refuses archives of bots with Reserved histories.
 - `apps/api/src/content/search.ts` — Excludes protected message and link hits before pagination.
 - `packages/db/src/history/history-retrieval.ts` — Excludes Reserved threads, including a chat that holds or quotes a Reserved document, from cross-chat history. This-chat search stays on the current thread.
-- `packages/adapters/src/runs/tools/run-tools-page-images.ts` — Refuses a Reserved chat file, including a computer path named `attachments/<id>`, before its bytes are read for a picture.
+- `packages/adapters/src/runs/tools/run-tools-page-images.ts` — Refuses a Reserved chat file, including a computer path that resolves to `attachments/<id>` with or without an extension, before its bytes are read for a picture.
+- `packages/db/src/encryption/content-encryption.ts` — Keeps a quote's message id queryable when the quote text is sealed, so a Reserved chat found only through that quote stays out of cross-chat history.
 - `apps/api/src/routes/threads.ts` — Passes the actor to the Markdown export and marks protected message events for generic OS notices.
 - `apps/api/src/threads/chat-export.ts` — Checks the level before reading and after loading the history.
 - `apps/api/src/threads/runs.ts` — Suppresses activity snippets of protected threads.
@@ -375,7 +377,8 @@ The company grants models to people and to agents and can block personal connect
 - `apps/api/src/bots/bot-model-update.ts` — Honors the model and effort selection in the agent settings.
 - `apps/api/src/bots/model-pins.ts` — Checks a routine model with the same grant, level and effort rules as an agent.
 - `apps/api/src/bots/model-pins.test.ts` — Checks a granted company model and a refused personal model on a routine.
-- `apps/api/src/routes/models.ts` — Stops a personal connect or CLI probe when the company has turned personal models off.
+- `apps/api/src/routes/models.ts` — Stops a personal connect, OAuth start or CLI probe when the company has turned personal models off.
+- `apps/api/src/models/router-model-credentials.test.ts` — Refuses a personal sign-in when the company has turned personal models off.
 - `apps/api/src/routes/routines.ts` — Sends a routine's model and effort through that check, including a granted company model.
 - `apps/web/src/pages/model-settings/models-in-use.tsx` — Offers granted company models in the routine picker.
 - `apps/api/src/routes/content.ts` — Shows the company model name in usage.
@@ -960,6 +963,7 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 ### Koala files
 
 - `apps/desktop/scripts/koala-build.mjs`
+- `apps/desktop/scripts/koala-build.test.mjs`
 - `apps/desktop/src/main/koala-desktop.ts`
 - `apps/desktop/src/main/updates/koala-desktop-update.ts`
 - `apps/desktop/src/main/updates/koala-update-messages.ts`

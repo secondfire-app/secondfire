@@ -58,10 +58,19 @@ async function addressGiven(ctx: RunContext, url: string, site: string): Promise
   return fetched !== null;
 }
 
-/** `attachments/<artifactId>.<ext>` names a chat file copied onto the computer. */
+/** `attachments/<artifactId>` on the computer, with or without one file extension. */
 function attachmentIdInPath(path: string): string | undefined {
   // KOALA: data-levels
-  return /(?:^|\/)attachments\/([^/]+)\.[^/]+$/.exec(path)?.[1];
+  const parts: string[] = [];
+  for (const segment of path.replace(/\\/g, "/").split("/")) {
+    if (segment === "" || segment === ".") continue;
+    if (segment === "..") {
+      parts.pop();
+      continue;
+    }
+    parts.push(segment);
+  }
+  return /(?:^|\/)attachments\/([^/]+?)(?:\.[^/.]+)?$/.exec(parts.join("/"))?.[1];
 }
 
 function reachableFiles(ctx: RunContext, ids: string[]) {
@@ -128,14 +137,28 @@ export async function chatOrComputerFile(
   try {
     const computer = await ctx.computer.get("tool", call.name);
     const resolved = await resolveComputerHomePath(deps.sandbox, computer, source, context); // KOALA: agent-desktop
-    const attachmentId = attachmentIdInPath(resolved) ?? attachmentIdInPath(source); // KOALA: data-levels
+    let workspacePath: string;
+    try {
+      workspacePath = resolveBotWorkspacePath(ctx.computer.mode, bot.id, resolved); // KOALA: data-levels
+    } catch (error) {
+      const attachmentId = attachmentIdInPath(resolved) ?? attachmentIdInPath(source); // KOALA: data-levels
+      if (attachmentId) {
+        const reserved = await reservedChatFileError(deps.prisma, ctx.run.spaceId, attachmentId); // KOALA: data-levels
+        if (reserved) return reserved;
+      }
+      throw error;
+    }
+    const attachmentId =
+      attachmentIdInPath(workspacePath) ??
+      attachmentIdInPath(resolved) ??
+      attachmentIdInPath(source); // KOALA: data-levels
     if (attachmentId) {
       const reserved = await reservedChatFileError(deps.prisma, ctx.run.spaceId, attachmentId); // KOALA: data-levels
       if (reserved) return reserved;
     }
     const bytes = await deps.sandbox.readFile(
       computer,
-      resolveBotWorkspacePath(ctx.computer.mode, bot.id, resolved), // KOALA: data-levels
+      workspacePath, // KOALA: data-levels
       context,
       { maxBytes: PAGE_IMAGE_SOURCE_MAX_BYTES },
     );

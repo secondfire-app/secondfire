@@ -33,9 +33,10 @@ it("treats a document-level Reserved chat as reserved history and keeps guests o
   expect(reserved).toContain("replyQuotes");
   expect(reserved).toContain("runId");
   expect(sqlText(unrestrictedMemoryThreadSql(thread))).toContain("NOT");
-  expect(sqlText(insiderHistorySql(Prisma.sql`s`, Prisma.sql`u`))).toContain(
-    "koala_pilot_member_role",
-  );
+  const insider = sqlText(insiderHistorySql(Prisma.sql`s`, Prisma.sql`u`));
+  expect(insider).toContain("koala_pilot_insider");
+  expect(insider).toContain("koala_pilot_actor_user");
+  expect(insider).not.toContain("koala_pilot_member_role");
 });
 
 it("leaves history open when the pilot is off", () => {

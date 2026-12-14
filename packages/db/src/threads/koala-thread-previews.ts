@@ -44,7 +44,8 @@ export function unrestrictedMemoryThreadSql(threadId: Prisma.Sql): Prisma.Sql {
 /** Cross-chat history stays with insiders. A missing membership is not an insider. */
 export function insiderHistorySql(spaceId: Prisma.Sql, userId: Prisma.Sql): Prisma.Sql {
   if (process.env.KOALA_PILOT !== "1") return Prisma.sql`TRUE`;
-  return Prisma.sql`public.koala_pilot_member_role(${spaceId}, ${userId}) IN ('owner', 'admin', 'member')`;
+  // The granted insider check reads the session actor. The passed user must be that actor.
+  return Prisma.sql`public.koala_pilot_insider(${spaceId}) AND public.koala_pilot_actor_user() = ${userId}`;
 }
 
 export async function restrictedMemoryThreadIds(

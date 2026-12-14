@@ -888,6 +888,27 @@ describe("model credential persistence", () => {
     expect(begin).toHaveBeenLastCalledWith(expect.objectContaining({ credentialId: null }));
   });
 
+  it("refuses a personal OAuth start when the company turned personal models off", async () => {
+    // KOALA: model-grants
+    vi.stubEnv("KOALA_PILOT", "1");
+    try {
+      const { deps, handler } = persistDeps();
+      const begin = vi.fn();
+      Object.assign(deps.oauthLogins, { begin });
+      (deps.prisma as { $queryRaw?: ReturnType<typeof vi.fn> }).$queryRaw = vi.fn(async () => [
+        { enabled: false },
+      ]);
+      const response = await call(handler, "models/beginOAuth", { provider: "openai-codex" });
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toMatchObject({
+        json: { message: "L’azienda ha disattivato i modelli personali." },
+      });
+      expect(begin).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("answers a provider sign-in outage as a retryable 503", async () => {
     const { deps, handler } = persistDeps();
     Object.assign(deps.oauthLogins, {

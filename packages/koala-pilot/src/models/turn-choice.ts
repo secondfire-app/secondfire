@@ -1,5 +1,6 @@
 import type { AgentRunModel } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
+import { modelCredentialProviderFilter } from "@rakazo/db";
 import { canUsePilotModel, companyModelIds, personalConnectionsEnabled } from "../model-grants.js";
 import { pilotEnabled } from "../runtime.js";
 import {
@@ -89,7 +90,10 @@ export async function validatePilotBotModel(
       (input.provider !== null &&
         input.provider !== "local" &&
         (await prisma.userModelCredential.findFirst({
-          where: { userId: actor.userId, provider: input.provider },
+          where: {
+            userId: actor.userId,
+            provider: modelCredentialProviderFilter(input.provider),
+          },
           select: { id: true },
         })) !== null);
     if (personal) return { ok: false, error: "L’azienda ha disattivato i modelli personali." };

@@ -59,6 +59,28 @@ describe("pilotRunChoiceForTurn", () => {
 const actor = { userId: "user-1", spaceId: "space-1" };
 
 describe("validatePilotBotModel", () => {
+  it("treats an azure alias as a personal credential when personal models are off", async () => {
+    const findFirst = vi.fn(async () => ({ id: "cred-1" }));
+    const prisma = {
+      $queryRaw: vi.fn(async () => [{ enabled: false }]),
+      userModelCredential: { findFirst },
+    } as unknown as PrismaClient;
+    await expect(
+      validatePilotBotModel(prisma, actor, "bot-1", {
+        provider: "azure",
+        model: "gpt",
+        credentialId: null,
+      }),
+    ).resolves.toEqual({ ok: false, error: "L’azienda ha disattivato i modelli personali." });
+    expect(findFirst).toHaveBeenCalledWith({
+      where: {
+        userId: actor.userId,
+        provider: { in: ["azure", "azure-openai-responses"] },
+      },
+      select: { id: true },
+    });
+  });
+
   it("rejects a personal model with no credential id when the company turned personal models off", async () => {
     const prisma = {
       $queryRaw: vi.fn(async () => [{ enabled: false }]),
