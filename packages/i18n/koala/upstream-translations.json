@@ -8,14 +8,13 @@
     "Connect your own API key in Models or choose Rakazo credits in Billing.": "Connect your own API key in Models or choose Rakazo credits in Billing.",
     "u9ZDzC": "Enjoying Rakazo?",
     "OyQTk9": "How will you use Rakazo?",
-    "r1znU-": "In the Rakazo desktop app, open Settings → Computers → Phone access to scan the QR code or paste a pairing link below.",
+    "Sssi_j": "Pairing is for Rakazo running on your computer. For a separate server, enter its address on the Server screen.",
     "GYrUh5": "In your browser, sign in and paste this code when asked. Then return to Rakazo.",
     "hBC9Vi": "Not in Rakazo's catalog",
     "fdufJL": "Not reviewed by Rakazo. Only add it if you trust this address.",
     "fCCSEB": "Not reviewed by Rakazo. Review the source before adding.",
     "kR-emp": "Not supported in Rakazo",
     "90AAFu": "Not used by Rakazo",
-    "MqC0Z_": "Only for Rakazo running locally on your computer. If you use a server, enter its address on the previous screen instead.",
     "MXHnXk": "Open Rakazo",
     "0IkX_G": "Rakazo",
     "5D8n6r": "Rakazo credits",
@@ -146,7 +145,6 @@
     "bVh3TE": "Repository GitHub pubblico o sottocartella con un plugin.json (Agent Plugins, Claude o Cursor) o file SKILL.md.",
     "avNzkR": "Repository GitHub pubblico o sottocartella con un plugin.json (Agent Plugins, Claude o Cursor) o file SKILL.md. <0>Formato dei plugin</0>",
     "qefk2w": "IA inclusa con Rakazo",
-    "r1znU-": "Nell'app desktop di Rakazo, apri Impostazioni → Computer → Accesso dei telefoni per scansionare il codice QR o incolla qui sotto un link di associazione.",
-    "MqC0Z_": "Solo per Rakazo in esecuzione in locale sul tuo computer. Se usi un server, inserisci invece il suo indirizzo nella schermata precedente."
+    "Sssi_j": "L'associazione è per Rakazo in esecuzione sul tuo computer. Per un server separato, inserisci il suo indirizzo nella schermata Server."
   }
 }

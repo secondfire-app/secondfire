@@ -195,9 +195,9 @@
       "message": "How will you use Rakazo?",
       "translation": "How will you use Koala Team?"
     },
-    "r1znU-": {
-      "message": "In the Rakazo desktop app, open Settings → Computers → Phone access to scan the QR code or paste a pairing link below.",
-      "translation": "In the Koala Team desktop app, open Settings → Computers → Phone access to scan the QR code or paste a pairing link below."
+    "Sssi_j": {
+      "message": "Pairing is for Rakazo running on your computer. For a separate server, enter its address on the Server screen.",
+      "translation": "Pairing is for Koala Team running on your computer. For a separate server, enter its address on the Server screen."
     },
     "GYrUh5": {
       "message": "In your browser, sign in and paste this code when asked. Then return to Rakazo.",
@@ -222,10 +222,6 @@
     "90AAFu": {
       "message": "Not used by Rakazo",
       "translation": "Not used by Koala Team"
-    },
-    "MqC0Z_": {
-      "message": "Only for Rakazo running locally on your computer. If you use a server, enter its address on the previous screen instead.",
-      "translation": "Only for Koala Team running locally on your computer. If you use a server, enter its address on the previous screen instead."
     },
     "MXHnXk": {
       "message": "Open Rakazo",
@@ -1782,21 +1778,13 @@
       "message": "Consent requested",
       "translation": "Consenso richiesto"
     },
-    "g3jOeo": {
-      "message": "Pairing is for Koala Team running on your computer. For a separate server, enter its address on the Server screen.",
-      "translation": "L’associazione è per Koala Team in esecuzione sul tuo computer. Per un server separato, inserisci il suo indirizzo nella schermata Server."
+    "Sssi_j": {
+      "message": "Pairing is for Rakazo running on your computer. For a separate server, enter its address on the Server screen.",
+      "translation": "L'associazione è per Koala Team in esecuzione sul tuo computer. Per un server separato, inserisci il suo indirizzo nella schermata Server."
     },
     "qefk2w": {
       "message": "AI included with Rakazo",
       "translation": "IA inclusa con Koala Team"
-    },
-    "r1znU-": {
-      "message": "In the Rakazo desktop app, open Settings → Computers → Phone access to scan the QR code or paste a pairing link below.",
-      "translation": "Nell'app desktop di Koala Team, apri Impostazioni → Computer → Accesso dei telefoni per scansionare il codice QR o incolla qui sotto un link di associazione."
-    },
-    "MqC0Z_": {
-      "message": "Only for Rakazo running locally on your computer. If you use a server, enter its address on the previous screen instead.",
-      "translation": "Solo per Koala Team in esecuzione in locale sul tuo computer. Se usi un server, inserisci invece il suo indirizzo nella schermata precedente."
     }
   },
   "ja": {
