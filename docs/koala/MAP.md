@@ -908,6 +908,7 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 - `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
 - `apps/api/src/threads/thread-send.ts` — Recognizes the mention and saves the request or the receipt without a model turn when that is expected.
 - `apps/api/src/threads/thread-target.ts` — Records and retrieves receipts of messages sent to a person.
+- `apps/api/src/threads/thread-target.test.ts` — Returns every waiting run when a replayed receipt includes its sequence.
 - `apps/mobile/components/thread/thread-screen.tsx` — Shows Johnny's outcome in the conversation; passes the thread to the voice controls.
 - `apps/web/src/pages/Shell.tsx` — Connects browser reading and the thread to the chat; also passes the menu and the space to the panels.
 - `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Shows case status and follow-up; checks the thread level before dictation.
@@ -1067,6 +1068,7 @@ The mobile Koala pages share the pathless `(koala)` route group inside Settings,
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/mobile/lib/api/mobile-types.ts` — Exposes the pilot links in the configuration the mobile chat uses.
 - `apps/mobile/lib/settings/settings-sheet.test.ts` — Includes pathless groups when checking settings links.
+- `packages/testkit/src/screenshots/ios-screenshot-catalog.test.ts` — Leaves the Koala settings screens out of the iOS catalog until a capture exists.
 - `apps/mobile/lib/settings/settings-sheet.ts` — Registers the Koala screens in the mobile settings stack.
 - `apps/web/src/lib/query/space-changes.ts` — Skips the generic Johnny and space reread; rereads computer preferences on their signal.
 - `apps/web/src/pages/NavLinkPage.tsx` — Opens the internal guide and space pages on web and Electron; rereads after notifications.
