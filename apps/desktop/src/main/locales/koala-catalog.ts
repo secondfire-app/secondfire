@@ -77,7 +77,7 @@ export function withKoalaDesktopMessages(catalogs: Catalogs): Catalogs {
       "Sposta Koala Team in Applicazioni per installare gli aggiornamenti.",
     "This update could not be verified. Reinstall Rakazo from a trusted download.":
       "Impossibile verificare questo aggiornamento. Reinstalla Koala Team da una fonte attendibile.",
-    "Change Rakazo Server…": "Cambia server di Koala Team",
+    "Change Rakazo Server…": "Cambia server di Koala Team…",
   };
   return merged;
 }

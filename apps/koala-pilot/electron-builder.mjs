@@ -62,6 +62,7 @@ function desktopUpdateUrl(value) {
 }
 
 export const desktopDefines = {
+  "process.env.KOALA_PILOT": JSON.stringify("1"),
   "process.env.KOALA_DESKTOP_UPDATES": JSON.stringify(updateUrl ? "1" : "0"),
   "process.env.RAKAZO_DESKTOP_NO_NATIVE_STACK": JSON.stringify(nativeStack ? "" : "1"),
   "process.env.RAKAZO_DESKTOP_NO_LOCAL_STACK": JSON.stringify(stack || nativeStack ? "" : "1"),
@@ -75,7 +76,12 @@ export default {
   productName,
   copyright: "Copyright © 2026 Koala Manager",
   protocols: [{ name: productName, schemes: [scheme] }],
-  extraMetadata: { ...build.extraMetadata, name: scheme, productName },
+  extraMetadata: {
+    ...build.extraMetadata,
+    name: scheme,
+    productName,
+    author: { name: "Koala Team" },
+  },
   files: [...build.files, "!dist/**/*.map"],
   extraResources: [
     ...build.extraResources.filter(({ to }) => to === "app-icons"),

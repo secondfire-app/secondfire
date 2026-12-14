@@ -55,7 +55,7 @@ const englishShown = [
   "Welcome to Koala Team",
   "Choose where Koala Team runs.",
   "Quit Koala Team",
-  "Change Koala Team server",
+  "Change Koala Team server…",
 ];
 const promptKeys = [
   "CFBundleName",
@@ -121,7 +121,7 @@ function assertSetupCatalog(messages, source) {
       failVisible(value ?? key, source);
     }
   }
-  if (source.endsWith("/it.json") && messages["Change Rakazo Server…"] !== "Cambia server di Koala Team") {
+  if (source.endsWith("/it.json") && messages["Change Rakazo Server…"] !== "Cambia server di Koala Team…") {
     failVisible(messages["Change Rakazo Server…"], source);
   }
 }
@@ -332,13 +332,37 @@ function invisibleLiteral(value) {
   if (invisibleExact.has(value)) return true;
   if (/^RAKAZO_[A-Z0-9_]*$/.test(value)) return true;
   if (/^RakazoJob[A-Za-z]+$/.test(value)) return true;
-  if (/^(?!.*example)(?!.*https?:)rakazo[A-Za-z0-9_.:@[\]/-]*$/.test(value)) return true;
-  return /^(?!.*example)(?!.*https?:)[a-z0-9_.:@[\]/-]*rakazo[a-z0-9_.:@[\]/-]*$/.test(value);
+  if (/^RakazoPage(?:\.[A-Za-z]+)?$/.test(value)) return true;
+  if (/example|https?:/i.test(value) || /\s/.test(value)) return false;
+  if (/^rakazo\.?$/i.test(value)) return false;
+  if (/^Rakazo[:\-/]/.test(value) || /\/Rakazo/.test(value)) return false;
+  if (/^Rakazo(?!Job|Page)/.test(value)) return false;
+  return /^[A-Za-z0-9_.:@[\]/*+-]+$/.test(value);
 }
 
-function cleanKey(value, values) {
+function catalogValueClean(value, values) {
   const list = values.get(value);
   return list !== undefined && list.every((item) => !/rakazo/i.test(item));
+}
+
+function skippedCatalogSpan(source, span, next, values) {
+  if (!catalogValueClean(span.value, values)) return false;
+  if (next) {
+    const between = source.slice(span.end + 1, next.start);
+    const prev = previousCodeChar(source, span.start);
+    if (/^\s*:\s*$/.test(between) && (prev === "{" || prev === ",")) return true;
+  }
+  const lead = source.slice(Math.max(0, span.start - 16), span.start);
+  return /(?:^|[^A-Za-z0-9_$.])t\s*\(\s*$/.test(lead);
+}
+
+function bareServiceName(source, span) {
+  if (span.value !== "rakazo") return false;
+  const lead = source.slice(Math.max(0, span.start - 80), span.start);
+  if (/(?:^|[^A-Za-z0-9_])["']?(?:service|name)["']?\s*:\s*$/i.test(lead)) return true;
+  if (/[A-Z0-9_]{2,}\s*=\s*$/.test(lead)) return true;
+  const prev = previousCodeChar(source, span.start);
+  return prev === "," || prev === "[";
 }
 
 const identChar = /[A-Za-z0-9_.:@[\]/-]/;
@@ -367,13 +391,10 @@ function rakazoPieces(value) {
   return pieces;
 }
 
-function hiddenPiece(piece, source, rewriteSetup) {
+function hiddenPiece(piece, source, span, rewriteSetup) {
+  if (piece === "rakazo" && bareServiceName(source, span)) return true;
   if (invisibleLiteral(piece)) return true;
   if (/^\s*(\/\/|\/\*|\*)/.test(piece)) return true;
-  // Glued to an internal id, struct, attribute, or function name.
-  if (/^[A-Za-z0-9_.:@[\]/-]+$/.test(piece) && piece.length > "rakazo".length && !/^Rakazo\.?$/.test(piece)) {
-    return true;
-  }
   return (
     rewriteSetup &&
     source.includes("\\bRakazo\\b") &&
@@ -387,10 +408,13 @@ export function visibleRakazoProblems(source, rewriteSetup = false) {
   const values = pairValues(source, spans);
   const problems = [];
   const seen = new Set();
-  for (const span of spans) {
-    if (!/rakazo/i.test(span.value) || cleanKey(span.value, values)) continue;
+  for (let index = 0; index < spans.length; index++) {
+    const span = spans[index];
+    if (!/rakazo/i.test(span.value) || skippedCatalogSpan(source, span, spans[index + 1], values)) {
+      continue;
+    }
     for (const piece of rakazoPieces(span.value)) {
-      if (seen.has(piece) || hiddenPiece(piece, source, rewriteSetup)) continue;
+      if (seen.has(piece) || hiddenPiece(piece, source, span, rewriteSetup)) continue;
       seen.add(piece);
       problems.push(piece);
     }
@@ -416,6 +440,11 @@ function assertSetupHtml(page, source, rewrites) {
 }
 
 function assertScript(text, source, rewriteSetup) {
+  if (source.endsWith(".html")) {
+    const match = visibleName.exec(text);
+    if (match) failVisible(match[0], source);
+    return;
+  }
   const problems = visibleRakazoProblems(text, rewriteSetup);
   if (problems.length > 0) failVisible(problems[0], source);
 }
@@ -448,16 +477,17 @@ function assertSpeechPrompt(binary, source) {
 const packagedScripts = {
   "dist/main.js": false,
   "dist/page-app.js": false,
+  "dist/launch.js": false,
   "dist/setup.js": true,
   "dist/page-app-shell.js": false,
+  "dist/page-app-shell.html": false,
   "dist/preload.cjs": false,
   "dist/setup-preload.cjs": false,
   "dist/page-app-preload.cjs": false,
 };
 
 // English and Italian catalog values, the setup page, and the dictation prompt.
-// Other languages keep their sentences except the setup headings and Change server menu.
-// LICENSE and NOTICE stay unchanged.
+// A Koala package ships no other language file. LICENSE and NOTICE stay unchanged.
 export async function assertNoVisibleRakazo(entry) {
   const info = await lstat(entry);
   if (!info.isDirectory()) return;
@@ -492,12 +522,9 @@ export async function assertNoVisibleRakazo(entry) {
             if (script === "dist/setup.js" && text.includes("\\bRakazo\\b")) found.setupRewrites = true;
           } else if (localeCatalog) {
             const messages = JSON.parse(text);
-            if (packed.path.endsWith("/it.json")) {
-              assertItalianCatalog(messages, packed.path);
-              found.italian = true;
-            } else {
-              assertSetupCatalog(messages, packed.path);
-            }
+            if (!packed.path.endsWith("/it.json")) failVisible(packed.path, packed.path);
+            assertItalianCatalog(messages, packed.path);
+            found.italian = true;
           }
         }
       } else if (name === "rakazo-speech") {

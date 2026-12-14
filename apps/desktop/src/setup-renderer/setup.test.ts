@@ -211,6 +211,22 @@ describe("setup", () => {
     expect(status.textContent).toBe("Rakazo answered at https://two.example.");
   });
 
+  it("fills the saved server when the cloud choice is not on the page", async () => {
+    const saved = {
+      mode: "existing" as const,
+      serverUrl: CLOUD_URL,
+      headers: { "X-Gate": "example" },
+    };
+    const ui = mount(saved);
+    document.querySelector('label[for="mode-cloud"]')?.remove();
+    await flush();
+    ui.resolveStackState(stackState("idle"));
+    await flush();
+    expect(element<HTMLInputElement>("mode-existing").checked).toBe(true);
+    expect(element<HTMLInputElement>("server-url").value).toBe(CLOUD_URL);
+    expect(element<HTMLTextAreaElement>("server-headers").value).toBe("X-Gate: example");
+  });
+
   it("keeps remote setup selected while a local server is ready", async () => {
     const saved = {
       mode: "existing",

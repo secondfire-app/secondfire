@@ -56,20 +56,6 @@
   const quitButton = document.getElementById("quit");
   document.querySelector('label[for="mode-new"]').hidden = bridge?.thisComputer === false;
   // KOALA: brand
-  const cloudChoice = document.querySelector('label[for="mode-cloud"]');
-  if (productName !== "Rakazo" && cloudChoice instanceof HTMLElement) {
-    cloudChoice.hidden = true;
-    const cloudInput = document.getElementById("mode-cloud");
-    const existing = document.getElementById("mode-existing");
-    if (
-      cloudInput instanceof HTMLInputElement &&
-      existing instanceof HTMLInputElement &&
-      cloudInput.checked
-    ) {
-      cloudInput.checked = false;
-      existing.checked = true;
-    }
-  }
 
   const STACK_POLL_MS = 1000;
   /** How often setup looks for Docker again while it waits for the person to install or open it. */
@@ -551,7 +537,14 @@
       defaultLocalUrl = state.defaultLocalUrl;
       cloudUrl = state.cloudUrl;
       if (state.saved !== null) {
-        const savedCloud = state.saved.mode === "existing" && state.saved.serverUrl === cloudUrl;
+        const cloudChoice = document.querySelector('input[name="mode"][value="cloud"]');
+        const cloudLabel = cloudChoice?.closest("label");
+        const savedCloud =
+          state.saved.mode === "existing" &&
+          state.saved.serverUrl === cloudUrl &&
+          cloudChoice instanceof HTMLInputElement &&
+          cloudLabel instanceof HTMLElement &&
+          !cloudLabel.hidden; // KOALA: brand
         const mode = savedCloud ? "cloud" : state.saved.mode;
         const modeInput = document.querySelector(`input[name="mode"][value="${mode}"]`);
         if (modeInput !== null) modeInput.checked = true;

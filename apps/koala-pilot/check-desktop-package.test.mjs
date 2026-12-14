@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import test from "node:test";
-import { assertNoVisibleRakazo } from "./check-desktop-package.mjs";
+import { assertNoVisibleRakazo, visibleRakazoProblems } from "./check-desktop-package.mjs";
 
 const repo = path.resolve(import.meta.dirname, "../..");
 
@@ -23,7 +23,7 @@ const messages = {
   "Welcome to Rakazo": "Welcome to Koala Team",
   "Choose where Rakazo runs.": "Choose where Koala Team runs.",
   "Quit Rakazo": "Quit Koala Team",
-  "Change Rakazo Server…": "Change Koala Team server",
+  "Change Rakazo Server…": "Change Koala Team server…",
 };
 
 const page = `<meta name="application-name" content="Koala Team" />`;
@@ -31,8 +31,10 @@ const english = Object.values(messages).join("\n");
 const setupScript = "template.replace(/\\bRakazo\\b/g, productName)";
 const scripts = {
   "dist/page-app.js": english,
+  "dist/launch.js": "enableCompileCache()",
   "dist/setup.js": setupScript,
   "dist/page-app-shell.js": "",
+  "dist/page-app-shell.html": "<!doctype html><title>Koala Team</title>",
   "dist/preload.cjs": "contextBridge.exposeInMainWorld('rakazoDesktop', {})",
   "dist/setup-preload.cjs": "contextBridge.exposeInMainWorld('rakazoSetup', {})",
   "dist/page-app-preload.cjs": "contextBridge.exposeInMainWorld('rakazoPageApp', {})",
@@ -60,14 +62,13 @@ async function pack(dir, files) {
 test("reads a real asar and accepts the setup page, catalogs, and speech prompt", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
   try {
-    const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Koala Team" };
+    const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Koala Team…" };
     await pack(dir, {
       "koala-setup.html": page,
       "dist/main.js": english,
       ...scripts,
       "node_modules/dotenv/lib/main.js": "module.exports = {}",
       "locales/it.json": JSON.stringify(italian),
-      "locales/de.json": JSON.stringify({ ...messages, "Open Rakazo": "Rakazo öffnen" }),
     });
     await writeFile(path.join(dir, "rakazo-speech"), speech);
     await assertNoVisibleRakazo(dir);
@@ -86,7 +87,7 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
       ...scripts,
       "locales/it.json": JSON.stringify({
         ...messages,
-        "Change Rakazo Server…": "Cambia server di Koala Team",
+        "Change Rakazo Server…": "Cambia server di Koala Team…",
       }),
     });
     await writeFile(path.join(dir, "rakazo-speech"), speech);
@@ -98,7 +99,7 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
       ...scripts,
       "locales/it.json": JSON.stringify({
         ...messages,
-        "Change Rakazo Server…": "Cambia server di Koala Team",
+        "Change Rakazo Server…": "Cambia server di Koala Team…",
       }),
     });
     await writeFile(
@@ -114,13 +115,12 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
 test("accepts a catalog key whose value is Koala Team and an internal struct name", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
   try {
-    const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Koala Team" };
+    const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Koala Team…" };
     await pack(dir, {
       "koala-setup.html": `${page}<h1>Welcome to Rakazo</h1><span>Rakazo</span>`,
-      "dist/main.js": `${english}\nconst re = /["']/ const name = rakazoDesktop; "ok"\n"Open Rakazo":"Open Koala Team"\n"RakazoJobLimits"\n"open page in Rakazo"`,
+      "dist/main.js": `${english}\nconst re = /["']/ const name = rakazoDesktop; "ok"\n{"Open Rakazo":"Open Koala Team"}\n"RakazoJobLimits"\n"open page in Rakazo"`,
       ...scripts,
       "locales/it.json": JSON.stringify(italian),
-      "locales/de.json": JSON.stringify(messages),
     });
     await writeFile(path.join(dir, "rakazo-speech"), speech);
     await assertNoVisibleRakazo(dir);
@@ -131,7 +131,7 @@ test("accepts a catalog key whose value is Koala Team and an internal struct nam
 
 test("rejects a visible catalog value in English or Italian", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
-  const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Koala Team" };
+  const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Koala Team…" };
   try {
     await pack(dir, {
       "koala-setup.html": page,
@@ -157,7 +157,37 @@ test("rejects a visible catalog value in English or Italian", async () => {
       "locales/it.json": JSON.stringify({ ...italian, "Open Rakazo": "Apri Rakazo" }),
     });
     await assert.rejects(() => assertNoVisibleRakazo(dir), /Apri Rakazo/);
+    await rm(path.join(dir, "src"), { recursive: true, force: true });
+    await pack(dir, {
+      "koala-setup.html": page,
+      "dist/main.js": english,
+      ...scripts,
+      "locales/it.json": JSON.stringify(italian),
+      "locales/de.json": JSON.stringify({ ...messages, "Open Rakazo": "Rakazo öffnen" }),
+    });
+    await assert.rejects(() => assertNoVisibleRakazo(dir), /de\.json/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("rejects product words a long token or a colon pair used to hide", () => {
+  const samples = [
+    '"Rakazo: connection failed"',
+    '"Rakazo-Desktop is ready"',
+    '"Koala/Rakazo mode"',
+    '"Visit https://rakazo.example.com for help"',
+    'setTitle("rakazo")',
+    '{"Rakazo":"Koala Team"} cond ? "Rakazo" : "Koala Team"',
+    '{"Open Rakazo":"Open Koala Team"} tray.setToolTip("Open Rakazo")',
+  ];
+  for (const sample of samples) {
+    assert.ok(visibleRakazoProblems(sample).length > 0, sample);
+  }
+});
+
+test("keeps a catalog key, a translate call, and an internal id", () => {
+  const sample =
+    '{"Open Rakazo":"Open Koala Team"} t("Open Rakazo") "RakazoJobLimits" "RakazoPage.mount" "open page in Rakazo" "rakazoDesktop" service: "rakazo" NATIVE_OWNER = "rakazo" _enum2(["organic", "rakazo"])';
+  assert.deepEqual(visibleRakazoProblems(sample), []);
 });

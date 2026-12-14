@@ -1,6 +1,6 @@
 import path from "node:path";
 import { build } from "esbuild";
-import { desktopBundleBuilder } from "./koala-build.mjs"; // KOALA: distribution
+import { desktopBundleBuilder, shippedDesktopLocaleTags } from "./koala-build.mjs"; // KOALA: distribution
 import { desktopLocaleCatalogFiles, emitDesktopLocaleCatalogs } from "./locale-catalogs.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -16,7 +16,11 @@ const zodEnglishLocaleOnly = {
   },
 };
 
-const localeTags = await emitDesktopLocaleCatalogs(path.join(root, "dist", "locales"));
+const localeDir = path.join(root, "dist", "locales");
+const localeTags = await shippedDesktopLocaleTags(
+  localeDir,
+  await emitDesktopLocaleCatalogs(localeDir),
+); // KOALA: distribution
 const buildBundle = await desktopBundleBuilder(build, root); // KOALA: distribution
 
 const result = await buildBundle({

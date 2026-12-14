@@ -12,15 +12,13 @@ import {
 import { createCuaHostScreen, cuaDriverConnector } from "@rakazo/adapters/cua-host-screen";
 import type { HostScreen } from "@rakazo/adapters/host-screen";
 import { HostScreenError } from "@rakazo/adapters/host-screen";
+import { screenPermissionMessage } from "./koala-screen-permission.js"; // KOALA: distribution
 
 export const SCREEN_LOCKED_MESSAGE =
   "The user's screen is locked, so their apps can't be seen or used. Ask them to unlock it, then try again.";
 export const SCREEN_DRIVER_DOWNLOAD_MESSAGE =
   "Screen control couldn't be set up on this computer. Ask the user to check their internet connection, then try again.";
-export const SCREEN_PERMISSION_MESSAGE =
-  process.env.KOALA_DESKTOP_UPDATES === "1"
-    ? "Koala Team needs Accessibility and Screen Recording access on this Mac. Ask the user to allow Koala Team in System Settings > Privacy & Security, quit and reopen Koala Team, then try again."
-    : "Rakazo needs Accessibility and Screen Recording access on this Mac. Ask the user to allow Rakazo in System Settings > Privacy & Security, quit and reopen Rakazo, then try again."; // KOALA: distribution
+export const SCREEN_PERMISSION_MESSAGE = screenPermissionMessage(); // KOALA: distribution
 
 /** The parts of Electron's macOS permission API this uses. */
 export interface ScreenPermissionApi {

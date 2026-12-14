@@ -1,4 +1,4 @@
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 export async function desktopBundleBuilder(build, root) {
@@ -49,6 +49,19 @@ export function rewriteKoalaSetupPage(html, exampleUrl) {
     throw new Error("Setup page still offers the original cloud choice or example address");
   }
   return page;
+}
+
+/** A Koala package ships Italian plus the English strings in the bundle. Other tags fall back to English. */
+export async function shippedDesktopLocaleTags(directory, tags) {
+  if (process.env.KOALA_PILOT !== "1") return tags;
+  const names = await readdir(directory);
+  if (!names.includes("it.json")) throw new Error("Expected the Italian desktop catalog");
+  await Promise.all(
+    names
+      .filter((name) => name !== "it.json")
+      .map((name) => rm(path.join(directory, name), { force: true })),
+  );
+  return ["it"];
 }
 
 function replaceLiteral(source, literal, replacement, file) {

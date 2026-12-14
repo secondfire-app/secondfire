@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { rewriteKoalaDesktopSource, rewriteKoalaSetupPage } from "./koala-build.mjs";
+import {
+  rewriteKoalaDesktopSource,
+  rewriteKoalaSetupPage,
+  shippedDesktopLocaleTags,
+} from "./koala-build.mjs";
 
 const desktop = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -35,6 +41,26 @@ test("drops the hosted cloud choice and the original example address", () => {
   assert.equal(/mode-cloud|Rakazo Cloud|rakazo\.example\.com/i.test(page), false);
   assert.match(page, /id="mode-existing"[^>]*checked/);
   assert.match(page, /placeholder="https:\/\/test\.koalamanager\.com"/);
+});
+
+test("ships only the Italian catalog when the Koala build is on", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "koala-locales-"));
+  const previous = process.env.KOALA_PILOT;
+  try {
+    await writeFile(path.join(dir, "it.json"), "{}");
+    await writeFile(path.join(dir, "de.json"), "{}");
+    process.env.KOALA_PILOT = "1";
+    assert.deepEqual(await shippedDesktopLocaleTags(dir, ["de", "it", "fr"]), ["it"]);
+    assert.deepEqual(readdirSync(dir), ["it.json"]);
+    delete process.env.KOALA_PILOT;
+    await writeFile(path.join(dir, "de.json"), "{}");
+    assert.deepEqual(await shippedDesktopLocaleTags(dir, ["de", "it"]), ["de", "it"]);
+    assert.deepEqual(readdirSync(dir).sort(), ["de.json", "it.json"]);
+  } finally {
+    if (previous === undefined) delete process.env.KOALA_PILOT;
+    else process.env.KOALA_PILOT = previous;
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test("leaves page-app untouched because the app link now lives in deep-link", () => {
