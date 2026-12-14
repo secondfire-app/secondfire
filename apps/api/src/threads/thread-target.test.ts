@@ -2059,18 +2059,17 @@ describe("sendThreadMessage", () => {
       },
       event: {
         // A person-call receipt reads the payload and its sequence together. // KOALA: johnny
-        findFirst: vi.fn(
-          async ({ select }: { select?: { seq?: boolean; payload?: boolean } }) =>
-            select?.payload
-              ? {
-                  seq: 9,
-                  payload: {
-                    messageId: "msg-1",
-                    role: "user",
-                    runIds: ["run-waiting-1", "run-waiting-2"],
-                  },
-                }
-              : { seq: 9 },
+        findFirst: vi.fn(async ({ select }: { select?: { seq?: boolean; payload?: boolean } }) =>
+          select?.payload
+            ? {
+                seq: 9,
+                payload: {
+                  messageId: "msg-1",
+                  role: "user",
+                  runIds: ["run-waiting-1", "run-waiting-2"],
+                },
+              }
+            : { seq: 9 },
         ),
       },
       run: {
