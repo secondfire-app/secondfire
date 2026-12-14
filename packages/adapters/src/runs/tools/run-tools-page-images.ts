@@ -60,6 +60,7 @@ async function addressGiven(ctx: RunContext, url: string, site: string): Promise
 
 /** `attachments/<artifactId>.<ext>` names a chat file copied onto the computer. */
 function attachmentIdInPath(path: string): string | undefined {
+  // KOALA: data-levels
   return /(?:^|\/)attachments\/([^/]+)\.[^/]+$/.exec(path)?.[1];
 }
 
@@ -134,7 +135,7 @@ export async function chatOrComputerFile(
     }
     const bytes = await deps.sandbox.readFile(
       computer,
-      resolveBotWorkspacePath(ctx.computer.mode, bot.id, resolved),
+      resolveBotWorkspacePath(ctx.computer.mode, bot.id, resolved), // KOALA: data-levels
       context,
       { maxBytes: PAGE_IMAGE_SOURCE_MAX_BYTES },
     );

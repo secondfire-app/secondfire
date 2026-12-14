@@ -195,6 +195,7 @@ function SpaceModels({
     catalogEntryFor(catalog, model.provider, model.modelId)?.label ?? t`Saved model`;
   // Bots can run on one connection of a provider that has several; routines run on the provider's.
   const optionsFor = (target: "bot" | "routine"): RoleModelOption[] => {
+    // KOALA: model-grants
     const choices = connectedModelChoices(
       credentials,
       catalog,

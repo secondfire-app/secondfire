@@ -239,13 +239,14 @@ export async function modelDisconnectPreview(
 
 /** A routine may only name a model the space has connected, or a company model it has granted. */
 export async function assertRoutineModel(
+  // KOALA: model-grants
   deps: RouterDeps,
   actor: Actor,
   model: {
     modelProvider?: string | null;
     modelId?: string | null;
     thinkingLevel?: string | null;
-    botId?: string;
+    botId?: string; // KOALA: model-grants
   },
   codexCatalog: CodexLiveCatalog,
 ) {
