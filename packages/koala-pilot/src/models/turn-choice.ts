@@ -83,8 +83,16 @@ export async function validatePilotBotModel(
   | undefined
 > {
   if (!pilotEnabled()) return;
-  if (input.credentialId && !(await personalConnectionsEnabled(prisma, actor))) {
-    return { ok: false, error: "L’azienda ha disattivato i modelli personali." };
+  if (!(await personalConnectionsEnabled(prisma, actor))) {
+    const personal =
+      Boolean(input.credentialId) ||
+      (input.provider !== null &&
+        input.provider !== "local" &&
+        (await prisma.userModelCredential.findFirst({
+          where: { userId: actor.userId, provider: input.provider },
+          select: { id: true },
+        })) !== null);
+    if (personal) return { ok: false, error: "L’azienda ha disattivato i modelli personali." };
   }
   if (
     (input.provider && input.provider !== "local") ||

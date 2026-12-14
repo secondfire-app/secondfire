@@ -22,7 +22,10 @@ import {
   INDEXED_MESSAGE,
   UNINDEXED_MESSAGE,
 } from "../encryption/content-encryption.js";
-import { unrestrictedMemoryThreadSql } from "../threads/koala-thread-previews.js"; // KOALA: data-levels
+import {
+  insiderHistorySql,
+  unrestrictedMemoryThreadSql,
+} from "../threads/koala-thread-previews.js"; // KOALA: data-levels
 import { routineReadableSql } from "../threads/messages.js";
 import {
   historyAttachmentBlocks,
@@ -199,6 +202,8 @@ async function visible(
     AND ${notWaiting}
     -- KOALA: data-levels
     AND ${unrestrictedMemoryThreadSql(Prisma.sql`t.id`)}
+    -- KOALA: guests
+    AND ${insiderHistorySql(Prisma.sql`${scope.spaceId}`, Prisma.sql`${userId}`)}
     ${targetThreadId ? Prisma.sql`AND t.id = ${targetThreadId}` : Prisma.empty}
     AND ((t."groupId" IS NULL AND EXISTS (
       SELECT 1 FROM bots b WHERE b.id = t."botId" AND b."spaceId" = ${scope.spaceId}

@@ -30,6 +30,7 @@ import { SettingsGroup } from "../../components/settings/SettingsRows";
 import { spaceQueries, useSave, useSpaceQueries } from "../../lib/query/query";
 import { SpaceRpcProvider, useSpaceRpc } from "../../lib/query/space-rpc";
 import { errorText } from "../../lib/query/user-error";
+import { grantedLocalCatalogModels } from "./koala-routine-models"; // KOALA: model-grants
 import type { RoleModelOption } from "./role-model-picker";
 import { RoleModelPicker, rolePickerTrigger } from "./role-model-picker";
 
@@ -193,8 +194,8 @@ function SpaceModels({
   const label = (model: Model) =>
     catalogEntryFor(catalog, model.provider, model.modelId)?.label ?? t`Saved model`;
   // Bots can run on one connection of a provider that has several; routines run on the provider's.
-  const optionsFor = (target: "bot" | "routine"): RoleModelOption[] =>
-    connectedModelChoices(
+  const optionsFor = (target: "bot" | "routine"): RoleModelOption[] => {
+    const choices = connectedModelChoices(
       credentials,
       catalog,
       target === "bot" ? { byConnection: true } : { connectedOnly: true },
@@ -206,6 +207,11 @@ function SpaceModels({
       providerName: choice.providerLabel ?? providerLabel(choice.provider),
       ...(choice.credentialId ? { credentialId: choice.credentialId } : {}),
     }));
+    // KOALA: model-grants
+    return target === "routine"
+      ? [...choices, ...grantedLocalCatalogModels(choices, catalog)]
+      : choices;
+  };
   const botOptions = optionsFor("bot");
   const routineOptions = optionsFor("routine");
   const levelsFor = (model: Model, inherited = false) =>

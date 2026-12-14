@@ -156,8 +156,12 @@ it("clears the draft when Cancel is clicked", async () => {
 it("offers GitHub issue and email links for self-hosted deployments", async () => {
   await render(false);
   expect(container.querySelector("textarea")).toBeNull();
-
   const links = [...container.querySelectorAll("a")];
+  if (import.meta.env.KOALA_PILOT) {
+    expect(links).toEqual([]);
+    expect(container.textContent).not.toMatch(/rakazo|elie222/i);
+    return;
+  }
   expect(links.map((a) => a.getAttribute("href"))).toEqual([
     FEEDBACK_ISSUE_URL,
     `mailto:${SUPPORT_EMAIL}`,

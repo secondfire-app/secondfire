@@ -790,6 +790,7 @@ export async function selectRunTools(
           conversationThread.externalConversationId ||
           (sourceMessage && mayBeChannelMessage(sourceMessage)),
       ),
+    parts.records.spaceInsider, // KOALA: guests
   );
   // In a group the members are the room's; a bot elsewhere messages the Space's other bots. A
   // routine with its owner's computer messages none, nor reads their names and descriptions.

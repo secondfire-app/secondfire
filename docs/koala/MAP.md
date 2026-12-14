@@ -197,6 +197,8 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/db/src/threads/koala-call-text.ts`
 - `packages/db/src/threads/koala-thread-previews.ts`
 - `packages/db/src/threads/koala-thread-previews.test.ts`
+- `packages/adapters/src/runs/tools/koala-page-image-paths.test.ts`
+- `packages/koala-pilot/src/data-levels-reserved-file.test.ts`
 - `apps/api/src/meetings/meeting-koala.test.ts`
 - `apps/koala-pilot/pages/levels.tsx`
 - `packages/adapters/src/messaging/koala-outbound-source.ts`
@@ -215,8 +217,8 @@ Decision-model approval checkers share the model authorization and audit policy 
 
 - `apps/api/src/bots/bot-export.ts` — Refuses archives of bots with Reserved histories.
 - `apps/api/src/content/search.ts` — Excludes protected message and link hits before pagination.
-- `packages/db/src/history/history-retrieval.ts` — Excludes Reserved threads from cross-chat history. This-chat search stays on the current thread.
-- `packages/adapters/src/runs/tools/run-tools-page-images.ts` — Refuses a Reserved chat file before its bytes are read for a picture.
+- `packages/db/src/history/history-retrieval.ts` — Excludes Reserved threads, including a chat that holds or quotes a Reserved document, from cross-chat history. This-chat search stays on the current thread.
+- `packages/adapters/src/runs/tools/run-tools-page-images.ts` — Refuses a Reserved chat file, including a computer path named `attachments/<id>`, before its bytes are read for a picture.
 - `apps/api/src/routes/threads.ts` — Passes the actor to the Markdown export and marks protected message events for generic OS notices.
 - `apps/api/src/threads/chat-export.ts` — Checks the level before reading and after loading the history.
 - `apps/api/src/threads/runs.ts` — Suppresses activity snippets of protected threads.
@@ -333,7 +335,10 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `apps/web/src/pages/space/KnowledgeSection.test.tsx` — Checks New skill visibility and opening the prefilled chat.
 - `apps/web/src/pages/space/KnowledgeSection.tsx` — Offers New skill only when available.
 - `packages/adapters/src/bots/child-bots.ts` — Guards taught skills before agent teardown and again under the agent lock before deletion.
-- `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Computes the tools disabled for guests once and reuses the result in selection.
+- `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Computes the tools disabled for guests once and reuses the result in selection. Passes the insider flag into my_chats.
+- `packages/adapters/src/runs/tools/run-tools-memory.ts` — Refuses my_chats when the run is not an insider.
+- `packages/adapters/src/runs/tools/koala-history-grant.test.ts` — Checks that a guest cannot use my_chats.
+- `packages/db/src/history/history-retrieval.ts` — Requires an insider before my_chats search reads other chats.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; filters apps that are off and loads secrets to redact.
 - `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns, routines and tool reads. Checks the caller's role again at the skill tools' write entry points.
 - `packages/contracts/src/account/me.ts` — Declares the optional capability in the account contract.
@@ -360,11 +365,18 @@ The company grants models to people and to agents and can block personal connect
 - `packages/koala-pilot/migrations/20270130090000_koala_company_models/migration.sql`
 - `packages/koala-pilot/migrations/20270130130000_koala_personal_models/migration.sql`
 - `packages/koala-pilot/src/model-grants.ts`
+- `packages/koala-pilot/src/model-grants.test.ts`
 - `packages/koala-pilot/src/models/`
+- `apps/web/src/pages/model-settings/koala-routine-models.ts`
+- `apps/web/src/pages/model-settings/koala-routine-models.test.ts`
 
 ### Upstream hooks
 
 - `apps/api/src/bots/bot-model-update.ts` — Honors the model and effort selection in the agent settings.
+- `apps/api/src/bots/model-pins.ts` — Checks a routine model with the same grant, level and effort rules as an agent.
+- `apps/api/src/routes/models.ts` — Stops a personal connect or CLI probe when the company has turned personal models off.
+- `apps/api/src/routes/routines.ts` — Sends a routine's model and effort through that check, including a granted company model.
+- `apps/web/src/pages/model-settings/models-in-use.tsx` — Offers granted company models in the routine picker.
 - `apps/api/src/routes/content.ts` — Shows the company model name in usage.
 - `apps/api/src/routes/context.ts` — Excludes guests from tickets, calendar and collections; filters granted models and applies the app switches.
 - `apps/api/src/threads/thread-image-admission.ts` — Resolves the granted model when an image must be handled.
@@ -630,7 +642,12 @@ Whoever uses Koala sees their own brand and can save the theme and the agent app
 - `packages/ui-web/src/logo-avatar.tsx` — Renders the Koala logo on surfaces that use the shared logo.
 - `apps/api/src/messaging/messaging-channel-events.ts` — Uses the Koala Team name in group introductions and invite messages.
 - `packages/adapters/src/cli-models/cli-process.ts` — Uses the Koala Team name when a CLI profile directory is refused.
-- `packages/adapters/src/models/model-provider-registry.ts` — Uses the Koala Team name on the Antigravity CLI billing line.
+- `packages/adapters/src/models/model-provider-registry.ts` — Uses the Koala Team name on the Antigravity, ChatGPT, Copilot and xAI billing lines.
+- `apps/web/src/components/account/FeedbackDialog.tsx` — Hides the upstream feedback links when the pilot build is on.
+- `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Hides Send feedback on the pilot build.
+- `apps/mobile/app/(settings)/account.tsx` — Hides Send feedback on the pilot build so the support alert never opens.
+- `apps/web/e2e/fixtures/marketing-shots.tsx` — Uses the Koala Team name on the catalog billing lines.
+- `packages/i18n/koala/messages.json` — Replaces the local CLI setup sentence with Koala Team.
 - `packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.ts` — Uses a Koala profile directory and the Koala Team name in sign-in copy.
 - `packages/adapters/src/providers/agent-cli/kimi-code/kimi-code-agent.ts` — Uses a Koala profile directory and the Koala Team name in sign-in copy.
 - `packages/adapters/src/providers/agent-cli/opencode/opencode-agent.ts` — Uses the Koala Team name when OpenCode is missing.
@@ -734,7 +751,8 @@ The consent request belongs to a member’s external agent credential for a spac
 - `apps/mobile/app/(settings)/memory.tsx` — Displays a localized recovery action if a personal key needs reissuing.
 - `apps/api/src/cli/space-transfer/transfer-export.ts` — Refuses transfers with connected organization memory.
 - `apps/api/src/cli/space-transfer/transfer-tables.ts` — Names the optional organization memory tables.
-- `apps/api/src/routes/memory.ts` — Routes note settings and the Markdown export through the organization store.
+- `apps/api/src/routes/memory.ts` — Routes note settings and the Markdown export through the organization store, and hides notes of restricted bots the member cannot see.
+- `apps/api/src/routes/koala-memory-documents.test.ts` — Checks that a selected bot's notes stay hidden.
 - `apps/mobile/app/(settings)/memory-note.tsx` — Displays document write outcomes.
 - `packages/adapters/src/memory/memory-context.ts` — Reports temporary note unavailability and missing consent to the turn.
 - `packages/adapters/src/memory/memory-suggestions.ts` — Directs organization proposals to Memory.

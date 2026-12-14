@@ -466,8 +466,13 @@ export function routinesRoutes(ctx: RouterContext) {
               ? null
               : existing.thinkingLevel
             : input.thinkingLevel;
-        if (modelChanged) {
-          await assertRoutineModel(deps, context.actor, { modelProvider, modelId }, codexCatalog);
+        if (hasModel && (modelChanged || input.thinkingLevel !== undefined)) {
+          await assertRoutineModel(
+            deps,
+            context.actor,
+            { modelProvider, modelId, thinkingLevel, botId: existing.botId }, // KOALA: model-grants
+            codexCatalog,
+          );
         }
         // A stored watch that no longer reads is still the routine's trigger until it is replaced.
         const keepsUnreadableWatch = input.watch === undefined && existing.watch != null && !watch;

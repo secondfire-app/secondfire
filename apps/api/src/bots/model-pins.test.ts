@@ -9,6 +9,7 @@ const savedAllowlist = process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
 afterEach(() => {
   if (savedAllowlist === undefined) delete process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
   else process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = savedAllowlist;
+  vi.unstubAllEnvs();
 });
 
 describe("a routine's model pin", () => {
@@ -41,5 +42,49 @@ describe("a routine's model pin", () => {
     await expect(
       assertRoutineModel(deps, actor, { modelProvider: null, modelId: null }, {} as never),
     ).resolves.toBeUndefined();
+  });
+
+  it("accepts a granted company model without a personal connection", async () => {
+    vi.stubEnv("KOALA_PILOT", "1");
+    vi.stubEnv("RAKAZO_LOCAL_MODELS", "cedro");
+    const deps = {
+      prisma: {
+        $queryRaw: vi.fn(async (query: TemplateStringsArray) =>
+          query.join(" ").includes("koala_pilot_can_use")
+            ? [{ allowed: true }]
+            : [{ enabled: false }],
+        ),
+        userModelCredential: { findFirst: vi.fn() },
+      },
+      secrets: { load: vi.fn() },
+    } as unknown as RouterDeps;
+    await expect(
+      assertRoutineModel(
+        deps,
+        actor,
+        { modelProvider: "local", modelId: "cedro", botId: "bot-1" },
+        {} as never,
+      ),
+    ).resolves.toBeUndefined();
+    expect(deps.secrets.load).not.toHaveBeenCalled();
+  });
+
+  it("rejects a personal routine model when the company turned personal models off", async () => {
+    vi.stubEnv("KOALA_PILOT", "1");
+    const deps = {
+      prisma: {
+        $queryRaw: vi.fn(async () => [{ enabled: false }]),
+        userModelCredential: { findFirst: vi.fn(async () => ({ id: "cred-1" })) },
+      },
+      secrets: { load: vi.fn() },
+    } as unknown as RouterDeps;
+    await expect(
+      assertRoutineModel(
+        deps,
+        actor,
+        { modelProvider: "anthropic", modelId: "claude", botId: "bot-1" },
+        {} as never,
+      ),
+    ).rejects.toThrow("L’azienda ha disattivato i modelli personali.");
   });
 });

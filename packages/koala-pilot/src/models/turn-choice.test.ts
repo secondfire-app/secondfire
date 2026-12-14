@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { pilotRunChoiceForTurn } from "./turn-choice.js";
+import { pilotRunChoiceForTurn, validatePilotBotModel } from "./turn-choice.js";
 
 const run = { userId: "user-1", spaceId: "space-1", botId: "bot-1" };
 const defaults = {
@@ -53,5 +53,71 @@ describe("pilotRunChoiceForTurn", () => {
       thinkingLevel,
     });
     expect(query).toHaveBeenCalledOnce();
+  });
+});
+
+const actor = { userId: "user-1", spaceId: "space-1" };
+
+describe("validatePilotBotModel", () => {
+  it("rejects a personal model with no credential id when the company turned personal models off", async () => {
+    const prisma = {
+      $queryRaw: vi.fn(async () => [{ enabled: false }]),
+      userModelCredential: { findFirst: vi.fn(async () => ({ id: "cred-1" })) },
+    } as unknown as PrismaClient;
+    await expect(
+      validatePilotBotModel(prisma, actor, "bot-1", {
+        provider: "anthropic",
+        model: "claude",
+        credentialId: null,
+      }),
+    ).resolves.toEqual({ ok: false, error: "L’azienda ha disattivato i modelli personali." });
+  });
+
+  it("accepts a granted company model when personal models are off", async () => {
+    const prisma = {
+      $queryRaw: vi.fn(async (query: TemplateStringsArray) =>
+        query.join(" ").includes("koala_pilot_can_use")
+          ? [{ allowed: true }]
+          : [{ enabled: false }],
+      ),
+      userModelCredential: { findFirst: vi.fn() },
+    } as unknown as PrismaClient;
+    await expect(
+      validatePilotBotModel(prisma, actor, "bot-1", {
+        provider: "local",
+        model: "cedro",
+        credentialId: null,
+      }),
+    ).resolves.toEqual({ ok: true, thinkingLevel: null });
+    expect(prisma.userModelCredential.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("leaves an unconnected hosted model to the upstream choice", async () => {
+    const prisma = {
+      $queryRaw: vi.fn(async () => [{ enabled: false }]),
+      userModelCredential: { findFirst: vi.fn(async () => null) },
+    } as unknown as PrismaClient;
+    await expect(
+      validatePilotBotModel(prisma, actor, "bot-1", {
+        provider: "anthropic",
+        model: "claude",
+        credentialId: null,
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("leaves a personal provider alone when personal models stay on", async () => {
+    const prisma = {
+      $queryRaw: vi.fn(async () => [{ enabled: true }]),
+      userModelCredential: { findFirst: vi.fn() },
+    } as unknown as PrismaClient;
+    await expect(
+      validatePilotBotModel(prisma, actor, "bot-1", {
+        provider: "anthropic",
+        model: "claude",
+        credentialId: null,
+      }),
+    ).resolves.toBeUndefined();
+    expect(prisma.userModelCredential.findFirst).not.toHaveBeenCalled();
   });
 });

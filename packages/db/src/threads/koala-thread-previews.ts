@@ -1,11 +1,50 @@
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 
+/** A thread is Reserved when it is marked, or when a Reserved document is in it, quoted, or produced by one of its runs. */
+export function reservedThreadSql(threadId: Prisma.Sql): Prisma.Sql {
+  if (process.env.KOALA_PILOT !== "1") return Prisma.sql`FALSE`;
+  return Prisma.sql`EXISTS (
+    SELECT 1 FROM koala_restricted_memory_threads WHERE thread_id = ${threadId}
+    UNION ALL
+    SELECT 1 FROM messages reserved_message
+    JOIN artifacts reserved_artifact
+      ON reserved_message.blocks @> jsonb_build_array(jsonb_build_object('artifactId', reserved_artifact.id))
+    JOIN koala_document_levels reserved_level
+      ON reserved_level.artifact_id = reserved_artifact.id AND reserved_level.level = 'riservato'
+    WHERE reserved_message."threadId" = ${threadId}
+    UNION ALL
+    SELECT 1 FROM messages reserved_message
+    JOIN messages quoted ON (
+      quoted.id = reserved_message."replyToMessageId"
+      OR (
+        jsonb_typeof(reserved_message."replyQuotes") = 'array'
+        AND reserved_message."replyQuotes" @> jsonb_build_array(jsonb_build_object('messageId', quoted.id))
+      )
+    )
+    JOIN artifacts reserved_artifact
+      ON quoted.blocks @> jsonb_build_array(jsonb_build_object('artifactId', reserved_artifact.id))
+    JOIN koala_document_levels reserved_level
+      ON reserved_level.artifact_id = reserved_artifact.id AND reserved_level.level = 'riservato'
+    WHERE reserved_message."threadId" = ${threadId}
+    UNION ALL
+    SELECT 1 FROM runs reserved_run
+    JOIN artifacts reserved_artifact ON reserved_artifact."runId" = reserved_run.id
+    JOIN koala_document_levels reserved_level
+      ON reserved_level.artifact_id = reserved_artifact.id AND reserved_level.level = 'riservato'
+    WHERE reserved_run."threadId" = ${threadId}
+  )`;
+}
+
 export function unrestrictedMemoryThreadSql(threadId: Prisma.Sql): Prisma.Sql {
   if (process.env.KOALA_PILOT !== "1") return Prisma.sql`TRUE`;
-  return Prisma.sql`NOT EXISTS (
-    SELECT 1 FROM koala_restricted_memory_threads WHERE thread_id = ${threadId}
-  )`;
+  return Prisma.sql`NOT (${reservedThreadSql(threadId)})`;
+}
+
+/** Cross-chat history stays with insiders. A missing membership is not an insider. */
+export function insiderHistorySql(spaceId: Prisma.Sql, userId: Prisma.Sql): Prisma.Sql {
+  if (process.env.KOALA_PILOT !== "1") return Prisma.sql`TRUE`;
+  return Prisma.sql`public.koala_pilot_member_role(${spaceId}, ${userId}) IN ('owner', 'admin', 'member')`;
 }
 
 export async function restrictedMemoryThreadIds(

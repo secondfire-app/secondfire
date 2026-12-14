@@ -11,6 +11,7 @@ import type { PrismaClient } from "@rakazo/db";
 import {
   Prisma,
   recordAuditEvent,
+  reservedThreadSql,
   runAsSystem,
   runAsSystemInTransaction,
   runAsTenant,
@@ -180,9 +181,14 @@ export async function reservedChatFileError(
       WHERE l.artifact_id = ${artifactId} AND l.level = 'riservato'
       UNION ALL
       SELECT 1 FROM messages m
-      JOIN koala_restricted_memory_threads r ON r.thread_id = m."threadId"
       WHERE m."spaceId" = ${spaceId}
         AND m.blocks @> ${JSON.stringify([{ artifactId }])}::jsonb
+        AND ${reservedThreadSql(Prisma.sql`m."threadId"`)}
+      UNION ALL
+      SELECT 1 FROM artifacts a
+      JOIN runs r ON r.id = a."runId"
+      WHERE a.id = ${artifactId} AND a."spaceId" = ${spaceId}
+        AND ${reservedThreadSql(Prisma.sql`r."threadId"`)}
     ) AS hit
   `;
   return row?.hit ? "Un documento riservato resta nell’azienda." : undefined;

@@ -8,6 +8,7 @@ import { reservedChatFileError } from "@rakazo/koala-pilot/data-levels"; // KOAL
 import { bestEffort } from "@rakazo/logging";
 import { MAX_FETCH_URL_LENGTH } from "../../approvals/approval-ask.js";
 import { resolveBotWorkspacePath } from "../../computers/screens/computer-support.js";
+import { resolveComputerHomePath } from "../../computers/screens/koala-workspace-home.js"; // KOALA: agent-desktop
 import { detectImageMimeType } from "../../media/image-mime-type.js";
 import type { EncodedPageImage } from "../../pages/page-image.js";
 import {
@@ -55,6 +56,11 @@ async function addressGiven(ctx: RunContext, url: string, site: string): Promise
     select: { id: true },
   });
   return fetched !== null;
+}
+
+/** `attachments/<artifactId>.<ext>` names a chat file copied onto the computer. */
+function attachmentIdInPath(path: string): string | undefined {
+  return /(?:^|\/)attachments\/([^/]+)\.[^/]+$/.exec(path)?.[1];
 }
 
 function reachableFiles(ctx: RunContext, ids: string[]) {
@@ -119,9 +125,16 @@ export async function chatOrComputerFile(
   )
     return "no chat file with that artifactId";
   try {
+    const computer = await ctx.computer.get("tool", call.name);
+    const resolved = await resolveComputerHomePath(deps.sandbox, computer, source, context); // KOALA: agent-desktop
+    const attachmentId = attachmentIdInPath(resolved) ?? attachmentIdInPath(source); // KOALA: data-levels
+    if (attachmentId) {
+      const reserved = await reservedChatFileError(deps.prisma, ctx.run.spaceId, attachmentId); // KOALA: data-levels
+      if (reserved) return reserved;
+    }
     const bytes = await deps.sandbox.readFile(
-      await ctx.computer.get("tool", call.name),
-      resolveBotWorkspacePath(ctx.computer.mode, bot.id, source),
+      computer,
+      resolveBotWorkspacePath(ctx.computer.mode, bot.id, resolved),
       context,
       { maxBytes: PAGE_IMAGE_SOURCE_MAX_BYTES },
     );

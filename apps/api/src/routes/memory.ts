@@ -120,7 +120,13 @@ export function memoryRoutes(ctx: RouterContext) {
     actor: Actor,
     documentId: string,
   ): Promise<{ id: string; scope: "bot" | "user" | "member"; botId: string | null; path: string }> {
-    const remote = await organizationNote(deps.memory, actor, documentId, memoryContext(actor)); // KOALA: memory
+    const remote = await organizationNote(
+      deps.memory,
+      actor,
+      documentId,
+      memoryContext(actor),
+      deps.prisma,
+    ); // KOALA: memory
     if (remote) return remote; // KOALA: memory
     const doc = await deps.prisma.memoryDocument.findFirst({
       where: { id: documentId, spaceId: actor.spaceId },
@@ -174,7 +180,8 @@ export function memoryRoutes(ctx: RouterContext) {
           deps.memory,
           input,
           memoryContext(context.actor),
-        ); // KOALA: memory
+          deps.prisma, // KOALA: memory
+        );
         if (remote) return remote; // KOALA: memory
         const docs = await deps.prisma.memoryDocument.findMany({
           where: await visibleMemoryDocumentWhere(context.actor, input.botId, input.scope),
@@ -302,7 +309,8 @@ export function memoryRoutes(ctx: RouterContext) {
           deps.memory,
           input,
           memoryContext(context.actor),
-        ); // KOALA: memory
+          deps.prisma, // KOALA: memory
+        );
         if (remote) return remote.map((d) => `# ${d.path}\n\n${d.content}`).join("\n\n"); // KOALA: memory
         const docs = await deps.prisma.memoryDocument.findMany({
           where: await visibleMemoryDocumentWhere(context.actor, input.botId),

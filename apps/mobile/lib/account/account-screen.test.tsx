@@ -470,6 +470,7 @@ afterEach(() => {
   container = undefined;
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 it("keeps bot style visible when the account has no saved style", async () => {
@@ -573,6 +574,13 @@ it("puts the bot style back and releases it when the save fails", async () => {
   expect(
     screen.querySelector('[aria-label="Bot style"][data-disabled]')?.getAttribute("data-disabled"),
   ).toBe("false");
+});
+
+it("hides Send feedback on the pilot so the support alert never opens", async () => {
+  vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "1");
+  const view = await renderAccount();
+  const titles = Array.from(view.screen.querySelectorAll("[data-row]"), (row) => row.textContent);
+  expect(titles).not.toContain("Send feedback");
 });
 
 async function renderAccount(Screen: () => ReactNode = Account) {

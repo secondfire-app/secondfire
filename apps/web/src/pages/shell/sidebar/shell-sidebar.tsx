@@ -595,7 +595,7 @@ function ShellSidebarFooter({
             : undefined
         }
         onFeedback={
-          billingEnabled !== undefined
+          billingEnabled !== undefined && !import.meta.env.KOALA_PILOT // KOALA: brand
             ? () => {
                 setMenuOpen(false);
                 setFeedbackOpen(true);

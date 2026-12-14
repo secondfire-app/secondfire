@@ -53,25 +53,6 @@ async function call<T>(path: string, body?: object, signal?: AbortSignal): Promi
   );
 }
 
-const TAB_QUEUE_PREFIX = "koala.chatSendQueue.";
-
-/**
- * Removes the queues the first version kept in each tab's session storage. No queue there ever
- * held a message: no account on the server that ran it had a model to send one.
- * compat-shim(after v0.26.0): remove once no tab of that version is left open.
- */
-export function forgetTabQueues() {
-  try {
-    if (typeof sessionStorage === "undefined") return;
-    for (let index = sessionStorage.length - 1; index >= 0; index--) {
-      const key = sessionStorage.key(index);
-      if (key?.startsWith(TAB_QUEUE_PREFIX)) sessionStorage.removeItem(key);
-    }
-  } catch {
-    // A tab that refuses its storage keeps nothing there either.
-  }
-}
-
 /** The queue's routes (docs/koala/chat-send-queue.md), shared by every tab and the desktop app. */
 export const chatQueueApi = {
   read: (chat: ChatQueueChat, signal?: AbortSignal) =>

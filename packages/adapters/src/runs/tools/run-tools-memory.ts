@@ -54,8 +54,10 @@ export function historyMyChatsAllowed(
   run: { trigger: string; threadId: string },
   source: { role: string; threadId: string } | null,
   external: boolean,
+  spaceInsider = true, // KOALA: guests
 ): boolean {
   return (
+    spaceInsider !== false && // KOALA: guests
     !external &&
     (run.trigger === "user" || run.trigger === "follow_up") &&
     source?.role === "user" &&

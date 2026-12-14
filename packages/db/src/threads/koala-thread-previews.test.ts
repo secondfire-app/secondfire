@@ -1,10 +1,18 @@
 import { afterEach, expect, it, vi } from "vitest";
 import type { PrismaClient } from "../database/client.js";
+import { Prisma } from "../database/client.js";
 import { callAnswerText, ringingCallForThread } from "./koala-call-text.js";
 import {
+  insiderHistorySql,
   redactRestrictedThreadPreviews,
+  reservedThreadSql,
   restrictedMemoryThreadIds,
+  unrestrictedMemoryThreadSql,
 } from "./koala-thread-previews.js";
+
+function sqlText(sql: { strings: readonly string[] }) {
+  return sql.strings.join("?");
+}
 
 const db = {
   $queryRaw: vi.fn(async () => [{ id: "reserved" }]),
@@ -13,6 +21,29 @@ const db = {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+});
+
+it("treats a document-level Reserved chat as reserved history and keeps guests out", () => {
+  vi.stubEnv("KOALA_PILOT", "1");
+  const thread = Prisma.sql`t.id`;
+  const reserved = sqlText(reservedThreadSql(thread));
+  expect(reserved).toContain("koala_restricted_memory_threads");
+  expect(reserved).toContain("koala_document_levels");
+  expect(reserved).toContain("replyToMessageId");
+  expect(reserved).toContain("replyQuotes");
+  expect(reserved).toContain("runId");
+  expect(sqlText(unrestrictedMemoryThreadSql(thread))).toContain("NOT");
+  expect(sqlText(insiderHistorySql(Prisma.sql`s`, Prisma.sql`u`))).toContain(
+    "koala_pilot_member_role",
+  );
+});
+
+it("leaves history open when the pilot is off", () => {
+  vi.stubEnv("KOALA_PILOT", "0");
+  const thread = Prisma.sql`t.id`;
+  expect(sqlText(reservedThreadSql(thread))).toBe("FALSE");
+  expect(sqlText(unrestrictedMemoryThreadSql(thread))).toBe("TRUE");
+  expect(sqlText(insiderHistorySql(Prisma.sql`s`, Prisma.sql`u`))).toBe("TRUE");
 });
 
 it("clears preview blocks for marked threads and leaves other threads intact", async () => {

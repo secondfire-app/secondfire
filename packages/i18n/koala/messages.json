@@ -326,6 +326,10 @@
     "iQCVjE": {
       "message": "What do you most want Rakazo to help with?",
       "translation": "What do you most want Koala Team to help with?"
+    },
+    "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.": {
+      "message": "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.",
+      "translation": "Self-hosting setup: install the CLI on the computer running Koala Team, run this command to sign in, then select Verify."
     }
   },
   "es": {
@@ -364,6 +368,10 @@
     }
   },
   "it": {
+    "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.": {
+      "message": "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.",
+      "translation": "Configurazione self-host: installa la CLI sul computer che esegue Koala Team, esegui questo comando per accedere, poi seleziona Verifica."
+    },
     "gDMCF2": {
       "message": "A subscription is required to use Rakazo.",
       "translation": "È necessario un abbonamento per usare Koala Team."

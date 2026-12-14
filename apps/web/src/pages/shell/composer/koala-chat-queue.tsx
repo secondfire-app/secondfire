@@ -25,11 +25,7 @@ import {
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { readComposerDraft } from "../../../lib/composer/composer-draft";
 import type { ChatQueueChat } from "../../../lib/composer/koala-chat-queue";
-import {
-  CHAT_QUEUE_QUERY,
-  chatQueueApi,
-  forgetTabQueues,
-} from "../../../lib/composer/koala-chat-queue";
+import { CHAT_QUEUE_QUERY, chatQueueApi } from "../../../lib/composer/koala-chat-queue";
 import { usePageSession } from "../../../lib/pages/pages";
 import { selectedSpaceId } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
@@ -129,8 +125,6 @@ export function useKoalaChatQueue({
     },
     [queryClient],
   );
-  useEffect(forgetTabQueues, []);
-
   /** A change to the queue of the chat on screen when the person acted. */
   const change = useCallback(
     async (action: ChatQueueAction) => {

@@ -840,7 +840,7 @@ export function createRepos(
               userId: actor.userId,
             },
           });
-          // KOALA: bot-computer-defaults
+          // KOALA: memory
           if (!(await stageOrganizationBotMemory(tx, actor, created.id)))
             // KOALA: memory
             await runAsSystemInTransaction(tx, "seed initial bot memory document", () =>

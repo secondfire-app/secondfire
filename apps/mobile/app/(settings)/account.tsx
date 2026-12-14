@@ -645,7 +645,7 @@ export default function Account() {
               onPress={() => void openExternalUrl(CHANGELOG_URL)}
             />
           )}
-          {me ? (
+          {me && process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" ? ( // KOALA: brand
             <SettingsRow
               accessibilityRole="button"
               chevron={me.billingEnabled ? "right" : undefined}

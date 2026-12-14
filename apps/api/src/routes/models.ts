@@ -56,6 +56,7 @@ import {
   withTransactionRetry,
   writeModelRole,
 } from "@rakazo/db";
+import { assertPersonalConnectionAllowed } from "@rakazo/koala-pilot/model-grants"; // KOALA: model-grants
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import {
@@ -339,6 +340,7 @@ export function modelsRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       connect: authed.models.connect.handler(async ({ context, input }) => {
+        await assertPersonalConnectionAllowed(deps.prisma, context.actor); // KOALA: model-grants
         const { record } = await startModelConnect(deps, context.actor, "api_key", input.provider, {
           surface: input.surface,
           appVersion: input.appVersion,
@@ -446,6 +448,7 @@ export function modelsRoutes(ctx: RouterContext) {
         }
       }),
       probeCli: authed.models.probeCli.handler(async ({ context, input }) => {
+        await assertPersonalConnectionAllowed(deps.prisma, context.actor); // KOALA: model-grants
         try {
           return await probePersonalCliModels(
             input.provider,

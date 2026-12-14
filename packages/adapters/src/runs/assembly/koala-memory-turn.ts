@@ -37,7 +37,7 @@ function organizationMemoryProvider(provider?: SemanticMemoryProvider | null) {
   return provider?.describe().capabilities.privateMemberScope === true;
 }
 
-export async function memoryModelLocation(
+async function memoryModelLocation(
   deps: { prisma: PrismaClient; secretStore: Pick<SecretStore, "load"> },
   actor: { spaceId: string; userId: string },
   model: Pick<AgentRunModel, "id" | "provider" | "connectionId">,
