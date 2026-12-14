@@ -470,7 +470,7 @@ afterEach(() => {
   container = undefined;
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
+  vi.unstubAllEnvs(); // KOALA: brand
 });
 
 it("keeps bot style visible when the account has no saved style", async () => {
@@ -577,6 +577,7 @@ it("puts the bot style back and releases it when the save fails", async () => {
 });
 
 it("hides Send feedback on the pilot so the support alert never opens", async () => {
+  // KOALA: brand
   vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "1");
   const view = await renderAccount();
   const titles = Array.from(view.screen.querySelectorAll("[data-row]"), (row) => row.textContent);

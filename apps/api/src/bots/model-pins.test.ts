@@ -9,7 +9,7 @@ const savedAllowlist = process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
 afterEach(() => {
   if (savedAllowlist === undefined) delete process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
   else process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = savedAllowlist;
-  vi.unstubAllEnvs();
+  vi.unstubAllEnvs(); // KOALA: model-grants
 });
 
 describe("a routine's model pin", () => {
@@ -45,6 +45,7 @@ describe("a routine's model pin", () => {
   });
 
   it("accepts a granted company model without a personal connection", async () => {
+    // KOALA: model-grants
     vi.stubEnv("KOALA_PILOT", "1");
     vi.stubEnv("RAKAZO_LOCAL_MODELS", "cedro");
     const deps = {

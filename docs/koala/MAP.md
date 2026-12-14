@@ -374,6 +374,7 @@ The company grants models to people and to agents and can block personal connect
 
 - `apps/api/src/bots/bot-model-update.ts` — Honors the model and effort selection in the agent settings.
 - `apps/api/src/bots/model-pins.ts` — Checks a routine model with the same grant, level and effort rules as an agent.
+- `apps/api/src/bots/model-pins.test.ts` — Checks a granted company model and a refused personal model on a routine.
 - `apps/api/src/routes/models.ts` — Stops a personal connect or CLI probe when the company has turned personal models off.
 - `apps/api/src/routes/routines.ts` — Sends a routine's model and effort through that check, including a granted company model.
 - `apps/web/src/pages/model-settings/models-in-use.tsx` — Offers granted company models in the routine picker.
@@ -644,6 +645,8 @@ Whoever uses Koala sees their own brand and can save the theme and the agent app
 - `packages/adapters/src/cli-models/cli-process.ts` — Uses the Koala Team name when a CLI profile directory is refused.
 - `packages/adapters/src/models/model-provider-registry.ts` — Uses the Koala Team name on the Antigravity, ChatGPT, Copilot and xAI billing lines.
 - `apps/web/src/components/account/FeedbackDialog.tsx` — Hides the upstream feedback links when the pilot build is on.
+- `apps/web/src/components/account/FeedbackDialog.test.tsx` — Checks that the pilot build shows neither link.
+- `apps/mobile/lib/account/account-screen.test.tsx` — Checks that the pilot build hides Send feedback.
 - `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Hides Send feedback on the pilot build.
 - `apps/mobile/app/(settings)/account.tsx` — Hides Send feedback on the pilot build so the support alert never opens.
 - `apps/web/e2e/fixtures/marketing-shots.tsx` — Uses the Koala Team name on the catalog billing lines.
