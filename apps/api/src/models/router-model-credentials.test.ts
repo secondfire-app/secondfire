@@ -895,9 +895,9 @@ describe("model credential persistence", () => {
       const { deps, handler } = persistDeps();
       const begin = vi.fn();
       Object.assign(deps.oauthLogins, { begin });
-      (deps.prisma as { $queryRaw?: ReturnType<typeof vi.fn> }).$queryRaw = vi.fn(async () => [
-        { enabled: false },
-      ]);
+      Object.assign(deps.prisma, {
+        $queryRaw: vi.fn(async () => [{ enabled: false }]),
+      });
       const response = await call(handler, "models/beginOAuth", { provider: "openai-codex" });
       expect(response.status).toBe(403);
       await expect(response.json()).resolves.toMatchObject({
