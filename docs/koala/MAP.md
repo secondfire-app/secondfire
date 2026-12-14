@@ -633,6 +633,9 @@ Whoever uses Koala sees their own brand and can save the theme and the agent app
 - `packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.ts` — Uses a Koala profile directory and the Koala Team name in sign-in copy.
 - `packages/adapters/src/providers/agent-cli/kimi-code/kimi-code-agent.ts` — Uses a Koala profile directory and the Koala Team name in sign-in copy.
 - `packages/adapters/src/providers/agent-cli/opencode/opencode-agent.ts` — Uses the Koala Team name when OpenCode is missing.
+- `packages/adapters/src/cli-models/personal-cli-connections.test.ts` — Expects the Koala Antigravity sign-in command.
+- `packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.test.ts` — Expects the Koala Antigravity profile directory.
+- `packages/adapters/src/providers/agent-cli/kimi-code/kimi-code-agent.test.ts` — Expects the Koala Kimi profile directory and agent description.
 
 ## `memory` — Notes and memory
 
