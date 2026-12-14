@@ -627,7 +627,8 @@ Whoever uses Koala sees their own brand and can save the theme and the agent app
 
 ### Upstream hooks
 
-- `apps/desktop/src/setup-renderer/setup.js` — Uses the app name from the preset in the setup sentences and hides the hosted cloud choice.
+- `apps/desktop/src/setup-renderer/setup.js` — Uses the app name from the preset in the setup sentences and keeps a saved server when the cloud choice is absent.
+- `apps/desktop/src/setup-renderer/setup.test.ts` — Checks that a saved server stays filled when the cloud choice is absent.
 - `apps/mobile/app/(settings)/skills.tsx` — Keeps the plugin format link on upstream builds.
 - `apps/mobile/components/integrations/add-custom-integration.tsx` — Keeps the plugin format link on upstream builds.
 - `apps/mobile/app/(settings)/general.tsx` — Uses the pilot Appearance panel instead of the general control on the phone.
