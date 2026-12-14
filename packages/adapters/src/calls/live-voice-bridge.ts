@@ -408,6 +408,12 @@ export class LiveVoiceBridge {
             requestText,
             controller.signal,
           );
+          // KOALA: local-voice
+          const current = await bestEffort(
+            "live-voice.recheck-thread",
+            runAsTenant(actor, () => this.deps.resolveBotThread(actor, params.botId)),
+          );
+          if (current?.threadId !== setup.threadId) return cleanup();
           providerSession?.toolResult(toolCallId, reply, true);
         } catch (error) {
           const message = error instanceof Error ? error.message : "Could not reach the bot.";

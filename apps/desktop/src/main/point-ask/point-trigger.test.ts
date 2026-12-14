@@ -63,7 +63,7 @@ describe("startPointTrigger", () => {
     // KOALA: brand
     await vi.waitFor(() => expect(runs).toEqual(["/eval koala_point = 4242"]));
 
-    socket.write("activewindow>>firefox,Page\ncustom>>rakazo:other\ncustom>>rakazo:poi");
+    socket.write("activewindow>>firefox,Page\ncustom>>rakazo:other\ncustom>>koala:poi");
     socket.write("nt-ask\n");
     await vi.waitFor(() => expect(presses).toBe(1));
 

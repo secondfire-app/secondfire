@@ -505,9 +505,11 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
         ]),
       });
       const avatar = await rpc("botAvatars/generation", member.cookie, {});
-      expect(await avatar.json()).toMatchObject({ json: { available: false } });
+      expect(await avatar.json()).toMatchObject({
+        json: { available: false, canCreateDesigner: false },
+      });
       const designer = await rpc("botAvatars/createDesigner", member.cookie, {});
-      expect(designer.status).toBe(200);
+      expect(designer.status).toBe(400);
       const personalModels = (cookie: string, enabled: boolean) =>
         app.app.request("/api/koala-pilot/personal-models", {
           method: "PUT",

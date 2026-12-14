@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 import { assertNoVisibleRakazo, visibleRakazoProblems } from "./check-desktop-package.mjs";
 
 const repo = path.resolve(import.meta.dirname, "../..");
@@ -32,6 +32,9 @@ const setupScript = "template.replace(/\\bRakazo\\b/g, productName)";
 const scripts = {
   "dist/page-app.js": english,
   "dist/launch.js": "enableCompileCache()",
+  "dist/point-overlay.js": "",
+  "dist/point-overlay.html": "",
+  "dist/point-overlay-preload.cjs": "",
   "dist/setup.js": setupScript,
   "dist/page-app-shell.js": "",
   "dist/page-app-shell.html": "<!doctype html><title>Koala Team</title>",

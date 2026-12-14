@@ -159,7 +159,7 @@ Whoever installs Koala can limit sign-up, workspace apps and upstream services f
 - `infra/compose/docker-compose.prod.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.topology.yml` — Passes the install switches to the API.
 - `infra/compose/docker-compose.yml` — Passes the install switches to the API.
-- `infra/updater/src/compose-env.test.ts` — Accounts for the pilot overlay supplying `KOALA_PILOT` when checking the base stacks.
+- `infra/updater/src/compose-env.test.ts` — Accounts for the pilot and optional Arkbrain overlays when checking the base stacks.
 - `packages/adapters/src/server/server-foundation.ts` — Honors the messaging switch when the server is built.
 
 ## `data-levels` — Data levels and approvals
@@ -216,6 +216,7 @@ Decision-model approval checkers share the model authorization and audit policy 
 
 ### Upstream hooks
 
+- `packages/adapters/src/runs/tools/run-tool-search.test.ts` — Supplies a thread for the data-level check in tool search.
 - `apps/api/src/bots/bot-export.ts` — Refuses archives of bots with Reserved histories.
 - `apps/api/src/content/search.ts` — Excludes protected message and link hits before pagination.
 - `packages/db/src/history/history-retrieval.ts` — Excludes Reserved threads, including a chat that holds or quotes a Reserved document, from cross-chat history. This-chat search stays on the current thread.
@@ -784,6 +785,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `apps/api/src/routes/organization-model-connections.ts` — Seals the organization model location declaration.
 - `apps/api/src/routes/shared.ts` — Adds Memory to the current organization’s navigation when linked.
 - `apps/mobile/app/(settings)/koala-workspace.tsx` — Opens the connected Memory page.
+- `apps/mobile/lib/spaces/organization-settings.test.tsx` — Keeps native menu dependencies out of the organization form fixture.
 - `apps/mobile/app/(settings)/organization/index.tsx` — Mounts native organization memory settings.
 - `apps/web/src/pages/NavLinkPage.tsx` — Opens the connected Memory page.
 - `apps/web/src/pages/settings/OrganizationSettingsPanel.tsx` — Mounts organization memory settings.
@@ -860,6 +862,7 @@ The voice test covers the Reserved memory marker in a thread without document ca
 
 ### Upstream hooks
 
+- `packages/adapters/src/calls/live-voice-bridge.ts` — Rechecks the thread after delegation before sharing the reply with the voice provider.
 - `apps/api/src/calls/app-live-voice.ts` — Applies the thread export policy before opening a live voice session.
 - `apps/api/src/calls/speech-summary.ts` — Checks the thread before summarizing text for reading.
 - `apps/api/src/calls/voice.ts` — Binds synthesis and transcription to the thread, handles the preview and separates meeting streams.
@@ -1135,6 +1138,8 @@ Whoever writes while the bot is still answering sees the message wait as a card 
 **Tests.** `pnpm exec vitest run apps/web/src/pages/shell/composer/koala-chat-queue.integration.test.tsx apps/web/src/pages/shell/chat/koala-thread-sync-queue.test.tsx apps/web/src/pages/shell/chat/koala-thread-sync-first-frame.test.tsx`, then, on the trial database of [tests](#tests--product-tests), `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/threads/koala-chat-send-queue-service.postgres.test.ts apps/api/src/threads/koala-chat-send-queue-routes.postgres.test.ts apps/api/src/threads/koala-chat-send-queue.postgres.test.ts --no-file-parallelism` and `KOALA_PILOT_VERIFY=1 pnpm exec vitest run packages/testkit/src/product/koala-pilot.postgres.test.ts`.
 
 **Decision.** Owner request of 11 December 2026 (item 315), version 2 approved on 12 December 2026 ("Sì, come Orca"): the queue moved from the browser tab to the server so every tab and the desktop app show it and it survives reloads. The server sends each card through the app's own `threads.send` as the person, so every check of a composer send applies, with `queued: { questionsOnScreen: [] }` so a question that arrives meanwhile refuses the send instead of being answered by it. An advisory lock per thread and sender and a `sending` claim with its own token let only one send through, and the send removes its cards by that token in the transaction that stores the message, on Johnny's path for followed chats too, so a cleared chat never receives a card, a stored message never leaves its cards to go again, and a stale send never takes a card edited or claimed again. A new message clears a pause in that same transaction, only in the chat it lands in. Turn ends reach the queue from an in-process follower of the thread's events and from the chat on screen, which asks for a drain when it goes idle. Editing changes the words only; to change chips or files, delete the card and write it again.
+
+On mount, the composer removes obsolete per-tab queue entries as described in [chat-send-queue.md](chat-send-queue.md). Point and Ask sends its selection directly, outside the queue.
 
 ### Koala files
 

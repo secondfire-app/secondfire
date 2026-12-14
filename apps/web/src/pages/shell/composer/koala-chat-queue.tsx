@@ -25,7 +25,11 @@ import {
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { readComposerDraft } from "../../../lib/composer/composer-draft";
 import type { ChatQueueChat } from "../../../lib/composer/koala-chat-queue";
-import { CHAT_QUEUE_QUERY, chatQueueApi } from "../../../lib/composer/koala-chat-queue";
+import {
+  CHAT_QUEUE_QUERY,
+  chatQueueApi,
+  forgetTabQueues,
+} from "../../../lib/composer/koala-chat-queue";
 import { usePageSession } from "../../../lib/pages/pages";
 import { selectedSpaceId } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
@@ -85,6 +89,9 @@ export function useKoalaChatQueue({
   const { t } = useLingui();
   // The Shell's space is fixed while it is mounted, and so is this one.
   const [spaceId] = useState(selectedSpaceId);
+  useEffect(() => {
+    void bestEffort("clear legacy chat queues", forgetTabQueues());
+  }, []);
   const chatSend = useContext(KoalaPreferencesContext)?.data?.chatSend ?? "queue";
   const queryClient = useQueryClient();
   const chatId = chat ? ("botId" in chat ? `bot:${chat.botId}` : `group:${chat.groupId}`) : null;

@@ -53,6 +53,14 @@ async function call<T>(path: string, body?: object, signal?: AbortSignal): Promi
   );
 }
 
+/** Remove only the obsolete per-tab queues, leaving other session data intact. */
+export async function forgetTabQueues() {
+  if (typeof sessionStorage === "undefined") return;
+  for (const key of Object.keys(sessionStorage)) {
+    if (key.startsWith("koala.chatSendQueue.")) sessionStorage.removeItem(key);
+  }
+}
+
 /** The queue's routes (docs/koala/chat-send-queue.md), shared by every tab and the desktop app. */
 export const chatQueueApi = {
   read: (chat: ChatQueueChat, signal?: AbortSignal) =>

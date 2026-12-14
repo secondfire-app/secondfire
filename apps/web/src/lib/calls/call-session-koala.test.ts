@@ -98,3 +98,21 @@ it.each([
     expect(getSnapshot()?.muted).toBe(true);
   }
 });
+
+it("falls back before opening live audio when the bot moved to another thread", async () => {
+  vi.stubEnv("KOALA_PILOT", "1");
+  const socket = vi.fn();
+  vi.stubGlobal("WebSocket", socket);
+  vi.stubGlobal("navigator", { language: "en-US" });
+  vi.stubGlobal("window", { location: { href: "http://127.0.0.1:4173" } });
+  vi.mocked(rpc.threads.get).mockResolvedValue({
+    threadId: "other",
+    voiceLocalOnly: false,
+  } as Awaited<ReturnType<typeof rpc.threads.get>>);
+  startCall({ botId: "bot", botName: "Agent", threadId: "thread", realtime: true });
+  await vi.dynamicImportSettled();
+  await flush();
+  expect(rpc.threads.get).toHaveBeenCalled();
+  expect(socket).not.toHaveBeenCalled();
+  expect(getSnapshot()?.muted).toBe(true);
+});

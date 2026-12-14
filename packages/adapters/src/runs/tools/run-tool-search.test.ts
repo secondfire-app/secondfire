@@ -8,6 +8,7 @@ function makeCtx(
 ) {
   return {
     runId: "run-1",
+    thread: { id: "thread-1" }, // KOALA: data-levels
     context: {
       operationId: "op-1",
       traceId: "trace-1",

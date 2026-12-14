@@ -121,7 +121,10 @@ function assertSetupCatalog(messages, source) {
       failVisible(value ?? key, source);
     }
   }
-  if (source.endsWith("/it.json") && messages["Change Rakazo Server…"] !== "Cambia server di Koala Team…") {
+  if (
+    source.endsWith("/it.json") &&
+    messages["Change Rakazo Server…"] !== "Cambia server di Koala Team…"
+  ) {
     failVisible(messages["Change Rakazo Server…"], source);
   }
 }
@@ -306,7 +309,6 @@ function stringSpans(source) {
         const end = skipRegex(source, i);
         if (end > i && end < to) {
           i = end;
-          continue;
         }
       }
     }
@@ -478,6 +480,9 @@ const packagedScripts = {
   "dist/main.js": false,
   "dist/page-app.js": false,
   "dist/launch.js": false,
+  "dist/point-overlay.js": false,
+  "dist/point-overlay.html": false,
+  "dist/point-overlay-preload.cjs": false,
   "dist/setup.js": true,
   "dist/page-app-shell.js": false,
   "dist/page-app-shell.html": false,
@@ -519,7 +524,8 @@ export async function assertNoVisibleRakazo(entry) {
           if (base === "koala-setup.html") found.page = { text, source: packed.path };
           else if (script !== undefined) {
             found.scripts.set(script, { text, source: packed.path });
-            if (script === "dist/setup.js" && text.includes("\\bRakazo\\b")) found.setupRewrites = true;
+            if (script === "dist/setup.js" && text.includes("\\bRakazo\\b"))
+              found.setupRewrites = true;
           } else if (localeCatalog) {
             const messages = JSON.parse(text);
             if (!packed.path.endsWith("/it.json")) failVisible(packed.path, packed.path);

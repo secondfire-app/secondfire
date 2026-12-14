@@ -74,6 +74,8 @@ vi.mock("react-native", () => ({
     <span role={accessibilityRole === "alert" ? "alert" : undefined}>{children}</span>
   ),
 }));
+// KOALA: memory
+vi.mock("../../components/native/native-menu-picker", () => ({ NativeMenuPicker: () => null }));
 vi.mock("../../components/ui/load-failure", () => ({ LoadFailure: () => null }));
 vi.mock("../../components/settings/settings-group", () => ({
   SettingsGroup: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
