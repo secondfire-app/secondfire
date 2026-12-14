@@ -14,7 +14,6 @@ import {
 } from "@rakazo/core";
 import { LISTED_ARTIFACT } from "../artifacts/artifact-versions.js";
 import { safeIsSpaceOwner, visibleBotSql } from "../bots/bot-access.js";
-import { unrestrictedMemoryThreadSql } from "../threads/koala-thread-previews.js"; // KOALA: data-levels
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { searchTerms } from "../encryption/content-crypto.js";
@@ -23,6 +22,7 @@ import {
   INDEXED_MESSAGE,
   UNINDEXED_MESSAGE,
 } from "../encryption/content-encryption.js";
+import { unrestrictedMemoryThreadSql } from "../threads/koala-thread-previews.js"; // KOALA: data-levels
 import { routineReadableSql } from "../threads/messages.js";
 import {
   historyAttachmentBlocks,

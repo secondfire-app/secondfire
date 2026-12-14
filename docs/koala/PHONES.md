@@ -4,12 +4,12 @@ Build the app from the Koala branch with `EXPO_PUBLIC_KOALA_PILOT=1`. Use a tria
 
 ## Tools on the Mac
 
-| Tool | Version on the Mac | Notes |
-| --- | --- | --- |
-| iOS | Xcode 27.2 (`27B52`), iPhone SDK 27.2 and CocoaPods 1.17.0. | Homebrew installed CocoaPods, Ruby and libyaml. |
+| Tool    | Version on the Mac                                                                                                                   | Notes                                                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| iOS     | Xcode 27.2 (`27B52`), iPhone SDK 27.2 and CocoaPods 1.17.0.                                                                          | Homebrew installed CocoaPods, Ruby and libyaml.                                                                            |
 | Android | Android Studio, Platform Tools 37.0.1, Android 17 platform API `37.0`, Build Tools `37.0.0`, NDK `27.1.12297006` and CMake `3.22.1`. | The `9.4.1` wrapper downloads Gradle and the dependencies. Gradle installed missing SDK components during the first build. |
-| Java | Temurin 25.0.2 is the default. The Homebrew JDK 17 is available and uses about 305 MB. | Use the JDK 17 that is already present for Gradle. |
-| Node | Node 24.22.3 and pnpm 12.18.0 are already available. | If the shell opens Node 22, select the right version with `nvm use 24.22.3`. |
+| Java    | Temurin 25.0.2 is the default. The Homebrew JDK 17 is available and uses about 305 MB.                                               | Use the JDK 17 that is already present for Gradle.                                                                         |
+| Node    | Node 24.22.3 and pnpm 12.18.0 are already available.                                                                                 | If the shell opens Node 22, select the right version with `nvm use 24.22.3`.                                               |
 
 The estimates include temporary space and vary with the cache. In Android Studio, **Tools → SDK Manager → SDK Tools → Show Package Details** shows the real sizes before install. Select the versions above and the CMake version the Gradle sync asks for. React Native uses `3.30.5` when it compiles from source. A physical phone is enough. [Android SDK guide](https://developer.android.com/studio/projects/install-ndk)
 

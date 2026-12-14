@@ -10,14 +10,14 @@ The phrases in guillemets are the Italian text the person sees in the app. Leave
 
 The person who writes to Johnny sees one line in the chat, in the agent-indicator slot:
 
-| What they see | When |
-| --- | --- |
-| «Johnny ha ricevuto il messaggio» | the server created the case |
-| «Johnny sta lavorando…», and after a minute also «da 3 min» | the bridge delivered the case here and confirmed it to the server |
-| «Johnny: sto guardando la schermata» | you wrote a note with `johnny-stato.sh` |
+| What they see                                                                                     | When                                                               |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| «Johnny ha ricevuto il messaggio»                                                                 | the server created the case                                        |
+| «Johnny sta lavorando…», and after a minute also «da 3 min»                                       | the bridge delivered the case here and confirmed it to the server  |
+| «Johnny: sto guardando la schermata»                                                              | you wrote a note with `johnny-stato.sh`                            |
 | «Johnny non è collegato ora» (with a hint: «…Il messaggio resta in coda: risponde appena torna.») | the bridge is not connected, or does not confirm within 60 seconds |
-| «Johnny non ha ancora risposto» | case delivered, no reply and no note for 15 minutes |
-| nothing | you replied, or you closed the case |
+| «Johnny non ha ancora risposto»                                                                   | case delivered, no reply and no note for 15 minutes                |
+| nothing                                                                                           | you replied, or you closed the case                                |
 
 The line tells the truth: «sta lavorando» appears only after the bridge confirms. The fixed note «Johnny ha ricevuto il messaggio: risponde qui.» is no longer written: the line is enough. The chat's agent still knows a case is open: it reads that in its context until the case closes.
 
@@ -39,13 +39,13 @@ The line tells the truth: «sta lavorando» appears only after the bridge confir
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `johnny-rispondi.sh <case> "<text>"` | answers in the case chat and closes it |
-| `johnny-stato.sh <case> "<note>"` | status note, 80 characters at most |
-| `johnny-stato.sh <case> --chiudi` | closes the case with no message |
-| `johnny-scrivi.sh [--quiet] <chat> "<text>"` | writes as Johnny without a case |
-| `johnny-leggi.sh`, `johnny-revisione.sh` | read and review chats (experimental) |
+| Command                                      | What it does                           |
+| -------------------------------------------- | -------------------------------------- |
+| `johnny-rispondi.sh <case> "<text>"`         | answers in the case chat and closes it |
+| `johnny-stato.sh <case> "<note>"`            | status note, 80 characters at most     |
+| `johnny-stato.sh <case> --chiudi`            | closes the case with no message        |
+| `johnny-scrivi.sh [--quiet] <chat> "<text>"` | writes as Johnny without a case        |
+| `johnny-leggi.sh`, `johnny-revisione.sh`     | read and review chats (experimental)   |
 
 ## If the line says it is not connected
 

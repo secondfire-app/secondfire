@@ -12,12 +12,11 @@ import { mountPilotPermissions } from "@rakazo/koala-pilot/permissions-routes";
 import { isJohnnyAccount, pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import { enrichLogContext, warnExpectedFailure } from "@rakazo/logging";
 import type { Hono, MiddlewareHandler } from "hono";
+import { noStore } from "../http/no-store.js";
 // KOALA: guests
 import type { createRouter, RouterDeps } from "../router.js";
 import { mountOrganizationMemory } from "../routes/koala-organization-memory.js"; // KOALA: memory
 import { mountChatSendQueue } from "../threads/koala-chat-send-queue-routes.js"; // KOALA: chat-send-queue
-
-import { noStore } from "../http/no-store.js";
 
 export function preventSessionResponseCaching(app: Hono) {
   for (const path of ["/api/auth/*", "/rpc/*"]) {
