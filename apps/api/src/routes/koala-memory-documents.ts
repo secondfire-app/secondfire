@@ -4,8 +4,8 @@ import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { assertCanChangeBot, canViewBot, IsolationError } from "@rakazo/db";
 
-type NoteAccess = Pick<PrismaClient, "bot"> &
-  Partial<Pick<PrismaClient, "spaceMember" | "botMember">>;
+type NoteAccess = Pick<PrismaClient, "bot" | "spaceMember"> &
+  Partial<Pick<PrismaClient, "botMember">>;
 
 type OrganizationNoteRow = {
   scope: "user" | "bot" | "member";
