@@ -49,6 +49,7 @@ vi.mock("./koala-workspace-home.js", async (importOriginal) => ({
   installContainerHomeAliases: vi.fn(),
 }));
 vi.mock("./egress-probe.js", () => ({
+  EgressDnsUnreachable: class EgressDnsUnreachable extends Error {},
   EgressNotEnforced: class EgressNotEnforced extends Error {},
   verifyRestrictedEgress: mocks.verifyRestrictedEgress,
 }));

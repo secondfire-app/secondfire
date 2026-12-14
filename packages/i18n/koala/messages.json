@@ -330,6 +330,10 @@
     "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.": {
       "message": "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.",
       "translation": "Self-hosting setup: install the CLI on the computer running Koala Team, run this command to sign in, then select Verify."
+    },
+    "uabBNF": {
+      "message": "Open in Rakazo",
+      "translation": "Open in Koala Team"
     }
   },
   "es": {
@@ -368,18 +372,6 @@
     }
   },
   "it": {
-    "V0xRfU": {
-      "message": "Configured models",
-      "translation": "Modelli configurati"
-    },
-    "U5g_fZ": {
-      "message": "Follows main model",
-      "translation": "Segue il modello principale"
-    },
-    "nk53Dr": {
-      "message": "Follow main model",
-      "translation": "Segui il modello principale"
-    },
     "l7FFon": {
       "message": "Follows bot",
       "translation": "Segue l'agente"
@@ -395,26 +387,6 @@
     "Ny_vcD": {
       "message": "Could not load Spaces",
       "translation": "Impossibile caricare gli spazi"
-    },
-    "SLhJiB": {
-      "message": "Saved model",
-      "translation": "Modello salvato"
-    },
-    "5SiDSx": {
-      "message": "No model",
-      "translation": "Nessun modello"
-    },
-    "BaZ9xt": {
-      "message": "Could not change the model. Try again.",
-      "translation": "Impossibile cambiare il modello. Riprova."
-    },
-    "WBdn4I": {
-      "message": "Change model for {name}",
-      "translation": "Cambia modello per {name}"
-    },
-    "-4CEsf": {
-      "message": "Thinking: {0}",
-      "translation": "Ragionamento: {0}"
     },
     "2gsdlC": {
       "message": "Create a {0} OAuth client with this redirect URI, then enter its client ID.",
@@ -438,7 +410,7 @@
     },
     "IlRmuz": {
       "message": "Each member gets their own chat.",
-      "translation": "Ogni membro ha la propria chat."
+      "translation": "Ogni membro ha la sua chat."
     },
     "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.": {
       "message": "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.",
@@ -660,10 +632,6 @@
     "iQCVjE": {
       "message": "What do you most want Rakazo to help with?",
       "translation": "In cosa vuoi che Koala Team ti aiuti di più?"
-    },
-    "IlRmuz": {
-      "message": "Each member gets their own chat.",
-      "translation": "Ogni membro ha la sua chat."
     },
     "bTBsvI": {
       "message": "Approval settings…",
@@ -1865,6 +1833,362 @@
     "qefk2w": {
       "message": "AI included with Rakazo",
       "translation": "IA inclusa con Koala Team"
+    },
+    "Accessory": {
+      "message": "Accessory",
+      "translation": "Accessorio"
+    },
+    "Artist": {
+      "message": "Artist",
+      "translation": "Artista"
+    },
+    "Avatar": {
+      "message": "Avatar",
+      "translation": "Avatar"
+    },
+    "Beanie": {
+      "message": "Beanie",
+      "translation": "Berretto"
+    },
+    "4GWmqF": {
+      "message": "Bind it in your desktop",
+      "translation": "Configura la scorciatoia sul desktop"
+    },
+    "Birds": {
+      "message": "Birds",
+      "translation": "Uccelli"
+    },
+    "Book": {
+      "message": "Book",
+      "translation": "Libro"
+    },
+    "SzEfO-": {
+      "message": "Bot to ask",
+      "translation": "Agente a cui chiedere"
+    },
+    "Calendar": {
+      "message": "Calendar",
+      "translation": "Calendario"
+    },
+    "Camera": {
+      "message": "Camera",
+      "translation": "Fotocamera"
+    },
+    "o-XJ9D": {
+      "message": "Change",
+      "translation": "Modifica"
+    },
+    "Chart": {
+      "message": "Chart",
+      "translation": "Grafico"
+    },
+    "Coffee": {
+      "message": "Coffee",
+      "translation": "Caffè"
+    },
+    "g3uHXf": {
+      "message": "Couldn't use that shortcut. Another app may have it.",
+      "translation": "Scorciatoia non disponibile. Potrebbe usarla un’altra app."
+    },
+    "PApEJe": {
+      "message": "Custom…",
+      "translation": "Personalizzato…"
+    },
+    "DJ": {
+      "message": "DJ",
+      "translation": "DJ"
+    },
+    "Pi4ViD": {
+      "message": "Doing some reading",
+      "translation": "Sto leggendo"
+    },
+    "nZxY9J": {
+      "message": "Email submitter",
+      "translation": "Invia un’email a chi ha inviato la proposta"
+    },
+    "Envelope": {
+      "message": "Envelope",
+      "translation": "Busta"
+    },
+    "Flower": {
+      "message": "Flower",
+      "translation": "Fiore"
+    },
+    "Gardener": {
+      "message": "Gardener",
+      "translation": "Giardiniere"
+    },
+    "THVpUI": {
+      "message": "Generate a matching set",
+      "translation": "Genera una serie coordinata"
+    },
+    "Z7BFOr": {
+      "message": "Generate a portrait",
+      "translation": "Genera un ritratto"
+    },
+    "Gift": {
+      "message": "Gift",
+      "translation": "Regalo"
+    },
+    "Globe": {
+      "message": "Globe",
+      "translation": "Globo"
+    },
+    "Graphic": {
+      "message": "Graphic",
+      "translation": "Grafico"
+    },
+    "Headphones": {
+      "message": "Headphones",
+      "translation": "Cuffie"
+    },
+    "Headwear": {
+      "message": "Headwear",
+      "translation": "Copricapo"
+    },
+    "ETJVv7": {
+      "message": "If the shortcut doesn't work on Wayland, have your desktop run this command. On GNOME, add it under Settings, Keyboard, Custom shortcuts.",
+      "translation": "Se la scorciatoia non funziona su Wayland, configura il desktop per eseguire questo comando. Su GNOME, aggiungilo in Impostazioni, Tastiera, Scorciatoie personalizzate."
+    },
+    "0Z12yK": {
+      "message": "Keyboard shortcut",
+      "translation": "Scorciatoia da tastiera"
+    },
+    "Laptop": {
+      "message": "Laptop",
+      "translation": "Portatile"
+    },
+    "Magnifying glass": {
+      "message": "Magnifying glass",
+      "translation": "Lente d’ingrandimento"
+    },
+    "Matte": {
+      "message": "Matte",
+      "translation": "Opaco"
+    },
+    "Minimal": {
+      "message": "Minimal",
+      "translation": "Minimalista"
+    },
+    "No accessory": {
+      "message": "No accessory",
+      "translation": "Nessun accessorio"
+    },
+    "No headwear": {
+      "message": "No headwear",
+      "translation": "Nessun copricapo"
+    },
+    "None": {
+      "message": "None",
+      "translation": "Nessuno"
+    },
+    "uabBNF": {
+      "message": "Open in Rakazo",
+      "translation": "Apri in Koala Team"
+    },
+    "Original": {
+      "message": "Original",
+      "translation": "Originale"
+    },
+    "Outfit": {
+      "message": "Outfit",
+      "translation": "Abbigliamento"
+    },
+    "g3jOeo": {
+      "message": "Pairing is for Koala Team running on your computer. For a separate server, enter its address on the Server screen.",
+      "translation": "L’abbinamento serve per usare Koala Team sul tuo computer. Per un server separato, inserisci l’indirizzo nella schermata Server."
+    },
+    "Pilot": {
+      "message": "Pilot",
+      "translation": "Pilota"
+    },
+    "jznmIV": {
+      "message": "Point and Ask",
+      "translation": "Indica e chiedi"
+    },
+    "zt7HGc": {
+      "message": "Point and Ask needs a bot with private chats.",
+      "translation": "Per usare Indica e chiedi serve un agente con chat private."
+    },
+    "drY1M6": {
+      "message": "Press keys…",
+      "translation": "Premi i tasti…"
+    },
+    "ODDRa8": {
+      "message": "Press the new shortcut, or Esc to cancel",
+      "translation": "Premi la nuova combinazione di tasti o Esc per annullare"
+    },
+    "Px2Nkv": {
+      "message": "Putting it together",
+      "translation": "Sto mettendo tutto insieme"
+    },
+    "Rain hat": {
+      "message": "Rain hat",
+      "translation": "Cappello da pioggia"
+    },
+    "Ranger": {
+      "message": "Ranger",
+      "translation": "Guardaboschi"
+    },
+    "Record": {
+      "message": "Record",
+      "translation": "Disco"
+    },
+    "Rocket": {
+      "message": "Rocket",
+      "translation": "Razzo"
+    },
+    "Sailor": {
+      "message": "Sailor",
+      "translation": "Marinaio"
+    },
+    "qhVLv8": {
+      "message": "Shortcut keys",
+      "translation": "Combinazione di tasti"
+    },
+    "9e3fPN": {
+      "message": "Show in the menu bar",
+      "translation": "Mostra nella barra dei menu"
+    },
+    "mMFfHp": {
+      "message": "Show in the tray menu",
+      "translation": "Mostra nel menu dell’area di notifica"
+    },
+    "Sprout": {
+      "message": "Sprout",
+      "translation": "Germoglio"
+    },
+    "wbZ1jh": {
+      "message": "Talk hands-free",
+      "translation": "Parla a mani libere"
+    },
+    "MQa_0n": {
+      "message": "Things picked on screen can only be sent to one bot.",
+      "translation": "Puoi inviare ciò che selezioni sullo schermo a un solo agente."
+    },
+    "yjFMsG": {
+      "message": "Things picked on screen can only be sent to your own chat with a bot.",
+      "translation": "Puoi inviare ciò che selezioni sullo schermo solo nella tua chat privata con un agente."
+    },
+    "j-Qq-n": {
+      "message": "This desktop didn't take the shortcut. Add it in your system settings.",
+      "translation": "Il desktop non ha accettato la scorciatoia. Aggiungila nelle impostazioni di sistema."
+    },
+    "J4p7Hv": {
+      "message": "This draft will be lost if you reload the page.",
+      "translation": "Se ricarichi la pagina, perderai questa bozza."
+    },
+    "TQydiJ": {
+      "message": "This draft will be lost if you restart the app.",
+      "translation": "Se riavvii l’app, perderai questa bozza."
+    },
+    "jfb0Uc": {
+      "message": "Too many attachments. Remove one and try again.",
+      "translation": "Troppi allegati. Rimuovine uno e riprova."
+    },
+    "Wizard hat": {
+      "message": "Wizard hat",
+      "translation": "Cappello da mago"
+    },
+    "z6JJlh": {
+      "message": "Working in {0}",
+      "translation": "Sto lavorando in {0}"
+    },
+    "TabDN8": {
+      "message": "Working on your computer",
+      "translation": "Sto lavorando sul tuo computer"
+    },
+    "Manage Meta ad campaigns, audiences, and performance": {
+      "message": "Manage Meta ad campaigns, audiences, and performance",
+      "translation": "Gestisci campagne pubblicitarie, gruppi di pubblico e risultati su Meta"
+    },
+    "Manage WhatsApp Business accounts, templates, and messages": {
+      "message": "Manage WhatsApp Business accounts, templates, and messages",
+      "translation": "Gestisci account, modelli e messaggi di WhatsApp Business"
+    },
+    "Manage Meta apps, webhooks, and developer docs": {
+      "message": "Manage Meta apps, webhooks, and developer docs",
+      "translation": "Gestisci app e webhook di Meta e consulta la documentazione per sviluppatori"
+    },
+    "Query search performance and site data": {
+      "message": "Query search performance and site data",
+      "translation": "Consulta i dati del sito e il rendimento nelle ricerche"
+    },
+    "Query GA4 reports and realtime analytics": {
+      "message": "Query GA4 reports and realtime analytics",
+      "translation": "Consulta i report GA4 e le statistiche in tempo reale"
+    },
+    "Explore datasets and run SQL queries": {
+      "message": "Explore datasets and run SQL queries",
+      "translation": "Esplora i set di dati ed esegui query SQL"
+    },
+    "Search places, routes, and weather": {
+      "message": "Search places, routes, and weather",
+      "translation": "Cerca luoghi, percorsi e previsioni meteo"
+    },
+    "Inspect designs, components, and variables": {
+      "message": "Inspect designs, components, and variables",
+      "translation": "Esamina progetti, componenti e variabili"
+    },
+    "Manage projects, deployments, and logs": {
+      "message": "Manage projects, deployments, and logs",
+      "translation": "Gestisci progetti, distribuzioni e registri"
+    },
+    "Manage repositories, issues, and merge requests": {
+      "message": "Manage repositories, issues, and merge requests",
+      "translation": "Gestisci repository, segnalazioni e richieste di unione"
+    },
+    "Search conversations, contacts, and help articles": {
+      "message": "Search conversations, contacts, and help articles",
+      "translation": "Cerca conversazioni, contatti e articoli di assistenza"
+    },
+    "Search and manage files and folders": {
+      "message": "Search and manage files and folders",
+      "translation": "Cerca e gestisci file e cartelle"
+    },
+    "Manage audiences, campaigns, and reports": {
+      "message": "Manage audiences, campaigns, and reports",
+      "translation": "Gestisci pubblico, campagne e report"
+    },
+    "Manage payments, catalog, and orders": {
+      "message": "Manage payments, catalog, and orders",
+      "translation": "Gestisci pagamenti, catalogo e ordini"
+    },
+    "Query SEO, keyword, and domain analytics": {
+      "message": "Query SEO, keyword, and domain analytics",
+      "translation": "Consulta le analisi SEO, delle parole chiave e dei domini"
+    },
+    "Query backlinks, keywords, and site audits": {
+      "message": "Query backlinks, keywords, and site audits",
+      "translation": "Consulta link in entrata, parole chiave e verifiche del sito"
+    },
+    "Search sales calls and transcripts": {
+      "message": "Search sales calls and transcripts",
+      "translation": "Cerca chiamate commerciali e trascrizioni"
+    },
+    "Send emails and manage domains and audiences": {
+      "message": "Send emails and manage domains and audiences",
+      "translation": "Invia email e gestisci domini e destinatari"
+    },
+    "Manage feature flags and experiments": {
+      "message": "Manage feature flags and experiments",
+      "translation": "Gestisci funzionalità ed esperimenti"
+    },
+    "Query traces, events, and SLOs": {
+      "message": "Query traces, events, and SLOs",
+      "translation": "Consulta tracce, eventi e obiettivi di servizio"
+    },
+    "Manage droplets, apps, and databases": {
+      "message": "Manage droplets, apps, and databases",
+      "translation": "Gestisci Droplet, app e database"
+    },
+    "Manage task lists and to-dos": {
+      "message": "Manage task lists and to-dos",
+      "translation": "Gestisci elenchi di attività e cose da fare"
+    },
+    "Read and send Google Chat messages": {
+      "message": "Read and send Google Chat messages",
+      "translation": "Leggi e invia messaggi di Google Chat"
     }
   },
   "ja": {

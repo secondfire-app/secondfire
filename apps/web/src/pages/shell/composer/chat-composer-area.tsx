@@ -98,16 +98,29 @@ export function ChatComposerArea({
   const { t } = useLingui();
   const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;
   // A bot that moves this person between its shared and private chats leaves each its own draft.
+  const point = composer.pointAsk;
   // KOALA: local-voice
   const threadId = inGroup
     ? activeGroup?.threadId
     : shownBotThreadId(active?.id, activeSnapshot, active?.threadId);
   const draftKey = inGroup ? chatKey : chatThreadKey(chatKey, threadId);
-  useEffect(() => forwardComposerOffers(chatKey, draftKey), [chatKey, draftKey]);
+  const pointWindow = Boolean(point);
+  useEffect(
+    () => (pointWindow ? undefined : forwardComposerOffers(chatKey, draftKey)),
+    [chatKey, draftKey, pointWindow],
+  );
   // KOALA: chat-send-queue
   const queue = useKoalaChatQueue({
     composer,
-    chat: inGroup ? (groupId ? { groupId } : null) : active ? { botId: active.id } : null,
+    chat: point
+      ? null
+      : inGroup
+        ? groupId
+          ? { groupId }
+          : null
+        : active
+          ? { botId: active.id }
+          : null,
     draftKey,
     threadId,
     snapshot: activeSnapshot,
@@ -125,11 +138,12 @@ export function ChatComposerArea({
   const johnnySpaceId = space?.navLinks?.some(({ id }) => id === "koala-officina")
     ? space.spaceId
     : undefined;
+  const pointProps = point?.composerProps?.(point.state, point.active, active, inGroup);
   return (
     // Let messages continue behind the composer's rounded top corners.
-    <div className="pointer-events-none relative z-30 -mt-7">
+    <div className={point ? "relative" : "pointer-events-none relative z-30 -mt-7"}>
       {/* KOALA: johnny */}
-      {johnnySpaceId && activeSnapshot?.threadId && (
+      {!point && johnnySpaceId && activeSnapshot?.threadId && (
         <Suspense fallback={null}>
           <JohnnyStatus
             key={activeSnapshot.threadId}
@@ -148,7 +162,8 @@ export function ChatComposerArea({
       <KoalaChatQueue queue={queue} disabled={recordingSkill} />
       <Composer
         key={draftKey}
-        draftKey={draftKey}
+        draftKey={point ? "" : draftKey}
+        {...pointProps}
         // KOALA: local-voice
         localVoice={{
           threadId,
@@ -163,7 +178,7 @@ export function ChatComposerArea({
         enterToSend={enterToSend}
         sendColors={sendColors}
         modelPicker={
-          modelPicker && active && !inGroup ? (
+          modelPicker && active && !inGroup && !point ? (
             <ComposerModelPicker
               bot={active}
               disabled={recordingSkill}
@@ -176,7 +191,7 @@ export function ChatComposerArea({
         }
         activeName={inGroup ? (activeGroup?.name ?? activeSnapshot?.groupName) : active?.name}
         running={running}
-        disabled={recordingSkill}
+        disabled={recordingSkill || pointProps?.disabled}
         pendingAttachments={composer.activePendingAttachments}
         attachmentNotice={composer.attachmentNotice}
         sendError={composer.sendError}
@@ -208,7 +223,7 @@ export function ChatComposerArea({
         onSend={queue.send} // KOALA: chat-send-queue
         onStop={composer.stopRun}
         phoneCallsEnabled={phoneCallsEnabled}
-        voiceCall={voiceCall}
+        voiceCall={point ? undefined : voiceCall}
         dictationTranscribe={dictationTranscribe}
         artifactTarget={artifactTarget}
         replyTarget={replyTarget}

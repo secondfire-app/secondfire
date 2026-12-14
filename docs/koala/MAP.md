@@ -222,6 +222,7 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/adapters/src/runs/tools/run-tools-page-images.ts` — Refuses a Reserved chat file, including a computer path that resolves to `attachments/<id>` with or without an extension, before its bytes are read for a picture.
 - `packages/db/src/encryption/content-encryption.ts` — Keeps a quote's message id queryable when the quote text is sealed, so a Reserved chat found only through that quote stays out of cross-chat history.
 - `apps/api/src/routes/threads.ts` — Passes the actor to the Markdown export and marks protected message events for generic OS notices.
+- `apps/api/src/threads/chat-export.test.ts` — Supplies the member for the export policy.
 - `apps/api/src/threads/chat-export.ts` — Checks the level before reading and after loading the history.
 - `apps/api/src/threads/runs.ts` — Suppresses activity snippets of protected threads.
 - `apps/web/src/lib/platform/browser-notifications.ts` — Uses generic copy for marked events on web and Electron.
@@ -643,6 +644,8 @@ Whoever uses Koala sees their own brand and can save the theme and the agent app
 - `apps/web/src/pages/plugins/github-import.tsx` — Uses the optional plugin format link.
 - `packages/core/src/integrations/mcp-source-presets.ts` — Suggests GitHub MCP as the name for new personal access tokens.
 - `apps/web/src/pages/settings/AppearancePicker.tsx` — Connects the general theme picker to the Koala preferences.
+- `packages/contracts/src/clients/desktop-point-ask.ts` — Names the event and variable shown in Linux keyboard shortcut instructions.
+- `apps/desktop/src/main/point-ask/point-trigger.test.ts` and `apps/web/src/pages/settings/PointAskSettings.test.ts` — Check the shortcut command and event.
 - `packages/ui-web/src/bot-avatar.tsx` — Renders the Koala avatar in the shared renderer, with agent state and reduced motion.
 - `packages/ui-web/src/logo-avatar.tsx` — Renders the Koala logo on surfaces that use the shared logo.
 - `apps/api/src/messaging/messaging-channel-events.ts` — Uses the Koala Team name in group introductions and invite messages.
@@ -857,6 +860,7 @@ The voice test covers the Reserved memory marker in a thread without document ca
 
 ### Upstream hooks
 
+- `apps/api/src/calls/app-live-voice.ts` — Applies the thread export policy before opening a live voice session.
 - `apps/api/src/calls/speech-summary.ts` — Checks the thread before summarizing text for reading.
 - `apps/api/src/calls/voice.ts` — Binds synthesis and transcription to the thread, handles the preview and separates meeting streams.
 - `apps/api/src/meetings/media/meeting-media.ts` — Separates the signed meeting audio session from a thread's voice.
@@ -914,6 +918,7 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 
 ### Koala files
 
+- `apps/api/src/threads/koala-person-call.ts`
 - `apps/koala-pilot/johnny-client.ts`
 - `apps/koala-pilot/johnny-status.tsx`
 - `apps/koala-pilot/officina-link.tsx`
@@ -932,7 +937,8 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 
 - `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
 - `apps/api/src/threads/thread-send.ts` — Recognizes the mention and saves the request or the receipt without a model turn when that is expected.
-- `apps/api/src/threads/thread-target.ts` — Records and retrieves receipts of messages sent to a person.
+- `apps/api/src/threads/thread-target.ts` — Records messages sent to a person.
+- `apps/api/src/threads/send-receipt.ts` — Replays the receipt for a person-only message without starting a run.
 - `apps/api/src/threads/thread-target.test.ts` — Returns every waiting run when a replayed receipt includes its sequence.
 - `apps/mobile/components/thread/thread-screen.tsx` — Shows Johnny's outcome in the conversation; passes the thread to the voice controls.
 - `apps/web/src/pages/Shell.tsx` — Connects browser reading and the thread to the chat; also passes the menu and the space to the panels.
@@ -1038,9 +1044,9 @@ The Vite plugin loads the catalog compiler only when transforming a catalog. The
 
 On the Koala branch, `pnpm intl:extract` refreshes the ignored source template used by the web build. The upstream instructions in `CONTRIBUTING.md` and both `translate` skills describe upstream's workflow for updating tracked PO files. Keep Koala translations in the overlay catalogs.
 
-The Italian overlay calls the v0.26.0 Tasks feature “Compiti” and the agent's Activity view “Attività”. It also supplies the v0.28.1 model-page labels, the private-chat confirmation, and the connection-card sentences that the upstream catalog still has in English.
+The v0.30.0 integration adds Italian labels for avatar styles, hands-free voice, Point and Ask, and the new connection presets. The Italian overlay calls the v0.26.0 Tasks feature “Compiti” and the agent's Activity view “Attività”. It also supplies the v0.28.1 model-page labels, the private-chat confirmation, and the connection-card sentences that the upstream catalog still has in English.
 
-A Koala desktop package ships English and Italian only. Any other system language falls back to English. English and Italian visible catalog values use Koala Team. English calls the menu “Change Koala Team server…”. Italian calls it “Cambia server di Koala Team…”. Source catalogs for other languages stay unchanged. The setup page uses the configured server as its example address and does not offer a cloud product name.
+The Mac package includes both the speech and Point and Ask helpers. The bundle rewrites the window titles and the corresponding Linux placement rule together. A Koala desktop package ships English and Italian only. Any other system language falls back to English. English and Italian visible catalog values use Koala Team. English calls the menu “Change Koala Team server…”. Italian calls it “Cambia server di Koala Team…”. Source catalogs for other languages stay unchanged. The setup page uses the configured server as its example address and does not offer a cloud product name.
 
 ### Koala files
 

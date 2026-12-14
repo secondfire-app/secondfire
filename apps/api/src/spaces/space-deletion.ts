@@ -6,6 +6,7 @@ import type {
   SandboxProvider,
   SecretStore,
 } from "@rakazo/adapter-kit";
+import { devSandboxTemplateDeleteJob } from "@rakazo/adapter-kit";
 import type { MeetingCalendarService, MemoryProviderResolver } from "@rakazo/adapters";
 import {
   deleteArkbrainSpace, // KOALA: memory
@@ -227,6 +228,9 @@ export async function deleteSpaceWithContent(
     const cleanup = await Promise.allSettled([
       ...deleted.artifactKeys.map((storageKey) => deps.artifacts.remove(storageKey, context())),
       ...deleted.homeKeys.map((homeKey) => removeAgentHome(deps.home, homeKey, deps.dataDir)),
+      ...(deleted.devSandboxTemplates ?? []).map((template) =>
+        deps.jobs.enqueue(devSandboxTemplateDeleteJob(template)),
+      ),
     ]);
     for (const result of cleanup) {
       if (result.status === "rejected") getLogger().error("space file cleanup", result.reason);

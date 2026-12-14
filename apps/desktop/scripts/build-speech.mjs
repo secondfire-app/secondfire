@@ -8,9 +8,10 @@ import { fileURLToPath } from "node:url";
 // Other platforms have no helper; a Mac without Swift builds the app and dictation falls back.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const source = path.join(root, "native", "speech");
-const out = path.join(root, "build", "speech");
-const helper = path.join(out, "rakazo-speech");
+const name = process.argv[2] ?? "speech";
+const source = path.join(root, "native", name);
+const out = path.join(root, "build", name);
+const helper = path.join(out, `rakazo-${name}`);
 // Electron 45's own minimum.
 const MACOS_TARGET = "12";
 
@@ -21,7 +22,7 @@ await mkdir(out, { recursive: true });
 
 const slices = [];
 for (const arch of ["arm64", "x86_64"]) {
-  const slice = path.join(out, `rakazo-speech-${arch}`);
+  const slice = path.join(out, `rakazo-${name}-${arch}`);
   const result = spawnSync(
     "xcrun",
     [
@@ -32,15 +33,15 @@ for (const arch of ["arm64", "x86_64"]) {
       "-target",
       `${arch}-apple-macos${MACOS_TARGET}`,
       path.join(source, "main.swift"),
-      "-Xlinker",
-      "-sectcreate",
-      "-Xlinker",
-      "__TEXT",
-      "-Xlinker",
-      "__info_plist",
-      "-Xlinker",
-      // KOALA: distribution
-      path.join(source, process.env.KOALA_PILOT === "1" ? "koala-Info.plist" : "Info.plist"),
+      ...(name === "speech"
+        ? [
+            "-sectcreate",
+            "__TEXT",
+            "__info_plist",
+            // KOALA: distribution
+            path.join(source, process.env.KOALA_PILOT === "1" ? "koala-Info.plist" : "Info.plist"),
+          ].flatMap((arg) => ["-Xlinker", arg])
+        : []),
       "-o",
       slice,
     ],
@@ -48,8 +49,7 @@ for (const arch of ["arm64", "x86_64"]) {
   );
   if (result.status === 0) slices.push(slice);
   // Command Line Tools alone cannot link x86_64 for macOS 12; release builds verify both slices.
-  else
-    console.warn(`Skipped the ${arch} dictation helper: ${result.stderr?.trim() || result.error}`);
+  else console.warn(`Skipped the ${arch} ${name} helper: ${result.stderr?.trim() || result.error}`);
 }
 
 if (slices.length > 0) {

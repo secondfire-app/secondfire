@@ -5,6 +5,7 @@ import { AttachmentPlaybackPausedContext } from "../../../lib/pages/attachment-p
 import type { ChatTarget } from "../../../lib/query/query";
 import { KoalaMemoryConsentRequest } from "../../settings/koala-memory-privacy"; // KOALA: memory
 import { FileDropZoneContext } from "../composer/use-composer-file-drop";
+import type { PointAsk } from "../point-ask/use-point-ask";
 import { ChatFindBar } from "./chat-find-bar";
 import { MessagePinsProvider } from "./message-pins";
 import "./chat-top-fade.css";
@@ -22,6 +23,7 @@ export function ChatColumn({
   onOpenMemoryPrivacy, // KOALA: memory
   children,
   composer,
+  pointAsk,
 }: {
   /** The phone drawer is open over the chat. */
   drawerOpen: boolean;
@@ -36,9 +38,21 @@ export function ChatColumn({
   onOpenMemoryPrivacy?: () => void; // KOALA: memory
   children: ReactNode;
   composer: ReactNode;
+  pointAsk?: PointAsk | null;
 }) {
   const chatColumnRef = useRef<HTMLDivElement>(null);
   const [dropZone, setDropZone] = useState<HTMLElement | null>(null);
+  if (pointAsk)
+    return pointAsk.Column ? (
+      <pointAsk.Column
+        pointAsk={pointAsk}
+        pinTarget={pinTarget}
+        onJump={onJumpToMessage}
+        composer={composer}
+      >
+        {children}
+      </pointAsk.Column>
+    ) : null;
   return (
     // Keep the composer's z-index inside the chat so phone overlays like the side panel cover it.
     <main

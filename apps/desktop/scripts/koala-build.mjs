@@ -34,11 +34,12 @@ export async function desktopBundleBuilder(build, root) {
 
 /** Drops the hosted cloud choice and the original example address from the setup page we ship. */
 export function rewriteKoalaSetupPage(html, exampleUrl) {
-  const cloudChoice = /\n          <label class="choice" for="mode-cloud">[\s\S]*?\n          <\/label>/;
+  const cloudChoice = /\n {10}<label class="choice" for="mode-cloud">[\s\S]*?\n {10}<\/label>/;
   if (!cloudChoice.test(html)) throw new Error("Expected one cloud choice in setup.html");
   let page = html.replace(cloudChoice, "");
   const existing = '<input id="mode-existing" type="radio" name="mode" value="existing" />';
-  if (!page.includes(existing)) throw new Error("Expected the existing-server choice in setup.html");
+  if (!page.includes(existing))
+    throw new Error("Expected the existing-server choice in setup.html");
   page = page.replace(existing, existing.replace("/>", "checked />"));
   const placeholder = 'placeholder="https://rakazo.example.com"';
   if (!page.includes(placeholder)) {
@@ -74,6 +75,11 @@ function replaceLiteral(source, literal, replacement, file) {
 
 export function desktopSourceReplacements(scheme, desktopCloudUrl, desktopComputerImage) {
   return {
+    "src/main/point-ask/point-ask-window.ts": [
+      ["Rakazo Point and Ask", "Koala Team Point and Ask"],
+    ],
+    "src/main/point-ask/point-overlays.ts": [["Rakazo Point", "Koala Team Point"]],
+    "src/main/point-ask/linux-placer.ts": [["^Rakazo Point", "^Koala Team Point"]],
     "src/main/setup/setup-config.ts": [
       ['"https://app.rakazo.com"', JSON.stringify(desktopCloudUrl)],
     ],
@@ -116,7 +122,7 @@ function koalaSources(root, { default: config, desktopCloudUrl, desktopComputerI
       pluginBuild.onLoad(
         {
           filter:
-            /[\\/](page-app|setup-config|setup-window|native-stack|deep-link|linux-update-signature)\.ts$/,
+            /[\\/](point-ask-window|point-overlays|linux-placer|page-app|setup-config|setup-window|native-stack|deep-link|linux-update-signature)\.ts$/,
         },
         async ({ path: file }) => {
           const relative = path.relative(root, file).split(path.sep).join("/");

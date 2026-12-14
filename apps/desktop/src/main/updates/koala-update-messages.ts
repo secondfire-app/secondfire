@@ -51,5 +51,9 @@ export const englishKoalaUpdateMessages: DesktopMessages = {
     "Commands already work. To use apps, allow Accessibility and Screen Recording for Koala Team in System Settings, then restart Koala Team.",
   "Restart Rakazo": "Restart Koala Team",
   "Restart Rakazo to finish setup": "Restart Koala Team to finish setup",
+  "To pick a region, allow Rakazo in System Settings > Privacy & Security > Screen Recording.":
+    "To pick a region, allow Koala Team in System Settings > Privacy & Security > Screen Recording.",
+  "To pick, allow Rakazo in System Settings > Privacy & Security > Accessibility.":
+    "To pick, allow Koala Team in System Settings > Privacy & Security > Accessibility.",
   "Open in Rakazo": "Open in Koala Team",
 };

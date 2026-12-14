@@ -43,6 +43,7 @@ export * from "./bots/scratchpad.js";
 export * from "./clients/app-icons.js";
 export * from "./clients/client-build.js";
 export * from "./clients/desktop.js";
+export * from "./clients/desktop-point-ask.js";
 export * from "./clients/local-settings.js";
 export * from "./clients/nav-links.js";
 export * from "./clients/network-host.js";
@@ -116,6 +117,7 @@ export * from "./threads/history.js";
 export { QUESTION_WAITING_ERROR_CODE } from "./threads/koala-chat-send-queue.js"; // KOALA: chat-send-queue
 export * from "./threads/koala-chat-send-queue-api.js"; // KOALA: chat-send-queue
 export * from "./threads/message-blocks.js";
+export * from "./threads/point-sources.js";
 export * from "./threads/reactions.js";
 export * from "./threads/search.js";
 export * from "./threads/thread.js";

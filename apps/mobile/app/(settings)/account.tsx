@@ -90,7 +90,7 @@ const ACCOUNT_SETTINGS_ACTION = "account-settings";
 type Icon = Pick<ComponentProps<typeof NativeSymbol>, "ios" | "android">;
 type SettingsLink = { title: string; href: Href; icon: Icon };
 
-/** The settings hub: the account, then shortcuts, settings and admin, each one row deep. */
+/** The settings hub: the account, then settings in web nav order, shortcuts, usage/billing and support. */
 export default function Account() {
   useRestoreSpaces();
   const sideInsets = useSideInsets();
@@ -437,40 +437,7 @@ export default function Account() {
               title={account.label}
             />
           </RowMenu>
-          {focus !== "usage" ? usageBlock : null}
-          {focus !== "usage" ? creditsRow : null}
         </SettingsGroup>
-        {focus !== "usage" ? planGroups : null}
-
-        <SettingsGroup>
-          {/* KOALA: guests */}
-          {shortcuts
-            .filter(({ href }) => href !== "/skills" || canCreateSkills(me ?? undefined))
-            .map(settingsLink)}
-        </SettingsGroup>
-        {/* KOALA: guide-news */}
-        {pilotLinks.some(({ id }) => id === "koala-news") && (
-          <SettingsGroup>
-            <SettingsRow title="Guida" chevron="right" onPress={() => router.push("/koala-info")} />
-            <SettingsRow
-              title="Novità"
-              chevron="right"
-              onPress={() => router.push({ pathname: "/koala-info", params: { page: "news" } })}
-            />
-            {pilotLinks
-              .filter(({ id }) => id !== "koala-news" && id !== "koala-officina")
-              .map(({ id, label }) => (
-                <SettingsRow
-                  key={id}
-                  title={label}
-                  chevron="right"
-                  onPress={() =>
-                    router.push({ pathname: "/koala-workspace", params: { page: id, label } })
-                  }
-                />
-              ))}
-          </SettingsGroup>
-        )}
 
         <SettingsGroup>
           {[
@@ -615,6 +582,46 @@ export default function Account() {
               : []),
           ].map(settingsLink)}
         </SettingsGroup>
+
+        <SettingsGroup>
+          {/* KOALA: guests */}
+          {shortcuts
+            .filter(({ href }) => href !== "/skills" || canCreateSkills(me ?? undefined))
+            .map(settingsLink)}
+        </SettingsGroup>
+        {/* KOALA: guide-news */}
+        {pilotLinks.some(({ id }) => id === "koala-news") && (
+          <SettingsGroup>
+            <SettingsRow title="Guida" chevron="right" onPress={() => router.push("/koala-info")} />
+            <SettingsRow
+              title="Novità"
+              chevron="right"
+              onPress={() => router.push({ pathname: "/koala-info", params: { page: "news" } })}
+            />
+            {pilotLinks
+              .filter(({ id }) => id !== "koala-news" && id !== "koala-officina")
+              .map(({ id, label }) => (
+                <SettingsRow
+                  key={id}
+                  title={label}
+                  chevron="right"
+                  onPress={() =>
+                    router.push({ pathname: "/koala-workspace", params: { page: id, label } })
+                  }
+                />
+              ))}
+          </SettingsGroup>
+        )}
+
+        {focus !== "usage" ? (
+          <>
+            <SettingsGroup>
+              {usageBlock}
+              {creditsRow}
+            </SettingsGroup>
+            {planGroups}
+          </>
+        ) : null}
 
         {me?.billingEnabled || parseLabs(me?.labsAvailable).length ? (
           <SettingsGroup>

@@ -15,11 +15,11 @@ import {
   agentImportUncheckedByDefault,
   GROK_BOT_EXPORT_PROMPT,
   grokBotExportJson,
+  importBotBatch,
   importedInstructions,
   newClientId,
   parseGrokBotBundle,
   resolveGrokBotGroups,
-  restoreGrokBotGroups,
 } from "@rakazo/core";
 // KOALA: bot-computer-defaults
 import { computerChoiceErrorText } from "@rakazo/i18n/koala-computer-defaults";
@@ -121,8 +121,11 @@ export default function AgentImportScreen() {
         available.set(row.id, { id: row.id, name: row.name });
       }
     }
-    return resolveGrokBotGroups(grokGroups, botRows, available);
-  }, [grokGroups, botRows, createdBots, unpickedBots]);
+    return resolveGrokBotGroups(grokGroups, botRows, available, {
+      bots: createdBots,
+      groups: createdGroups,
+    });
+  }, [grokGroups, botRows, createdBots, createdGroups, unpickedBots]);
 
   function keyFor(id: string): string {
     const known = importKeys.current.get(id);
@@ -229,73 +232,25 @@ export default function AgentImportScreen() {
       },
       send,
     ) => {
-      const botResults = request.sendableBots.length
-        ? await send("bots/importMany", {
-            agents: request.sendableBots.map((row) => ({
-              importKey: keyFor(row.id),
-              files: [{ path: GROK_BOT_EXPORT_PATH, content: row.content }],
-            })),
-          })
-        : [];
-      const nextCreatedBots = new Map(createdBots);
-      botResults.forEach((result, index) => {
-        if ("bot" in result) nextCreatedBots.set(request.sendableBots[index]!.id, result.bot);
+      return importBotBatch({
+        sent: request.sendableBots,
+        path: GROK_BOT_EXPORT_PATH,
+        keyFor,
+        groups: grokGroups,
+        bots: botRows,
+        createdBots,
+        existingCreatedGroups: createdGroups,
+        selectedGroupKeys: request.pickedGroupKeys,
+        importBots: (input) => send("bots/importMany", input),
+        importGroups: (groups) => send("bots/importGroups", { groups }),
       });
-      if (grokGroups.length === 0 || request.pickedGroupKeys.size === 0) {
-        return {
-          botResults,
-          groupOutcome: {
-            resolvedGroups: [] as ResolvedGrokBotGroup[],
-            createdGroups: new Map<string, Group>(),
-            failedGroups: new Map<
-              string,
-              {
-                kind: "too_few" | "too_many" | "rpc";
-                result?: { error: string; data?: Record<string, unknown> };
-              }
-            >(),
-            hadPartialGroup: false,
-          },
-          groupError: undefined as unknown,
-        };
-      }
-      const createdSummary = new Map(
-        [...nextCreatedBots.entries()].map(([rowId, bot]) => [
-          rowId,
-          { id: bot.id, name: bot.name },
-        ]),
-      );
-      try {
-        const groupOutcome = await restoreGrokBotGroups({
-          groups: grokGroups,
-          bots: botRows,
-          createdBots: createdSummary,
-          existingCreatedGroups: createdGroups,
-          selectedGroupKeys: request.pickedGroupKeys,
-          importGroups: (chunk) => send("bots/importGroups", { groups: chunk }),
-        });
-        return { botResults, groupOutcome, groupError: undefined as unknown };
-      } catch (groupError) {
-        return {
-          botResults,
-          groupOutcome: {
-            resolvedGroups: [] as ResolvedGrokBotGroup[],
-            createdGroups: new Map<string, Group>(),
-            failedGroups: new Map<
-              string,
-              {
-                kind: "too_few" | "too_many" | "rpc";
-                result?: { error: string; data?: Record<string, unknown> };
-              }
-            >(),
-            hadPartialGroup: false,
-          },
-          groupError,
-        };
-      }
     },
-    onSaved: ({ botResults, groupOutcome, groupError }, request) => {
-      const nextCreatedBots = new Map(createdBots);
+    onSaved: (groupOutcome, request) => {
+      const {
+        createdBots: nextCreatedBots,
+        botResults,
+        createdGroups: nextCreatedGroups,
+      } = groupOutcome;
       const nextBotReasons = new Map(botReasons);
       for (const row of request.pickedBots) {
         if (!isWithinGrokExportLimit(row.content)) {
@@ -305,7 +260,6 @@ export default function AgentImportScreen() {
       botResults.forEach((result, index) => {
         const row = request.sendableBots[index]!;
         if ("bot" in result) {
-          nextCreatedBots.set(row.id, result.bot);
           nextBotReasons.delete(row.id);
         } else {
           // KOALA: bot-computer-defaults
@@ -321,10 +275,8 @@ export default function AgentImportScreen() {
         }
       });
 
-      const nextCreatedGroups = new Map(createdGroups);
       const nextGroupReasons = new Map(groupReasons);
-      for (const [key, group] of groupOutcome.createdGroups) {
-        nextCreatedGroups.set(key, group);
+      for (const key of nextCreatedGroups.keys()) {
         nextGroupReasons.delete(key);
       }
       for (const [key, failure] of groupOutcome.failedGroups) {
@@ -344,7 +296,8 @@ export default function AgentImportScreen() {
       setCreatedGroups(nextCreatedGroups);
       setGroupReasons(nextGroupReasons);
 
-      if (groupError) {
+      if (groupOutcome.kind === "interrupted") {
+        const groupError = groupOutcome.error;
         setError(
           grokImportArchiveErrorText(groupError) ?? errorText(groupError, t`Could not create bots`),
         );

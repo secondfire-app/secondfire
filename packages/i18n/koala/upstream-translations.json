@@ -40,7 +40,8 @@
     "FiDog_": "Update Rakazo to connect your calendar from the desktop app.",
     "rMaJiE": "Use Rakazo credits",
     "8UuVvl": "Welcome to Rakazo",
-    "iQCVjE": "What do you most want Rakazo to help with?"
+    "iQCVjE": "What do you most want Rakazo to help with?",
+    "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.": "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify."
   },
   "it": {
     "gDMCF2": "È necessario un abbonamento per usare Rakazo.",
@@ -145,6 +146,16 @@
     "bVh3TE": "Repository GitHub pubblico o sottocartella con un plugin.json (Agent Plugins, Claude o Cursor) o file SKILL.md.",
     "avNzkR": "Repository GitHub pubblico o sottocartella con un plugin.json (Agent Plugins, Claude o Cursor) o file SKILL.md. <0>Formato dei plugin</0>",
     "qefk2w": "IA inclusa con Rakazo",
-    "Sssi_j": "L'associazione è per Rakazo in esecuzione sul tuo computer. Per un server separato, inserisci il suo indirizzo nella schermata Server."
+    "Sssi_j": "L'associazione è per Rakazo in esecuzione sul tuo computer. Per un server separato, inserisci il suo indirizzo nella schermata Server.",
+    "l7FFon": "Segue il bot",
+    "1fZyTv": "Segui il bot",
+    "HEtZnF": "Impostato da questo Spazio",
+    "Ny_vcD": "Impossibile caricare gli Spazi",
+    "2gsdlC": "Crea un client OAuth {0} con questo URI di reindirizzamento, poi inserisci il suo ID client.",
+    "a6xMCM": "Crea un client web OAuth {0} con questo URI di reindirizzamento, poi inserisci il suo ID client e il segreto.",
+    "9GjupU": "Crea un client OAuth {name} con questo URI di reindirizzamento, poi inserisci il suo ID client.",
+    "xzxBlN": "Crea un client web OAuth {name} con questo URI di reindirizzamento, poi inserisci il suo ID client e il segreto.",
+    "9MK87p": "Registra un client OAuth con questo URI di reindirizzamento, poi inserisci il suo ID client.",
+    "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.": "Configurazione self-hosting: installa la CLI sul computer che esegue Rakazo, esegui questo comando per accedere, poi seleziona Verifica."
   }
 }

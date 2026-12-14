@@ -114,7 +114,9 @@ export default {
         "Koala Team turns what you say into text for dictation and voice calls with your bots.",
     },
     extraResources: [
-      ...build.mac.extraResources.filter(({ to }) => to === "speech/rakazo-speech"),
+      ...build.mac.extraResources.filter(
+        ({ to }) => to === "speech/rakazo-speech" || to === "point/rakazo-point",
+      ),
       { from: "../koala-pilot/assets/it.lproj", to: "it.lproj" },
     ],
   },
