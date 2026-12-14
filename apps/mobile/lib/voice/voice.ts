@@ -73,6 +73,8 @@ export type VoicePlaybackState = {
   botId?: string;
   /** The thread message this clip was spoken from, when playback started from one. */
   messageId?: string;
+  /** Set when playback belongs to an active voice call (already shown by CallCard). */
+  callId?: string;
   /** False when the active engine (Android on-device voice) can only stop, not pause. */
   canPause: boolean;
   speaker?: PlaybackSpeaker;
@@ -87,6 +89,20 @@ const playbackListeners = new Set<() => void>();
 // The speaker is remembered per bot rather than threaded through every state
 // change below: pause, resume and the device-voice path all rebuild the state.
 let announcedSpeaker: { botId: string; speaker: PlaybackSpeaker } | undefined;
+
+function playbackState(
+  status: Exclude<VoicePlaybackStatus, "idle">,
+  source: { botId?: string; messageId?: string; callId?: string },
+  canPause: boolean,
+): VoicePlaybackState {
+  return {
+    status,
+    botId: source.botId,
+    messageId: source.messageId,
+    ...(source.callId ? { callId: source.callId } : {}),
+    canPause,
+  };
+}
 
 function setPlayback(next: VoicePlaybackState, control: VoiceControl | null) {
   playback =
@@ -332,10 +348,7 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
       setPlayback(IDLE_PLAYBACK, null);
     },
   };
-  setPlayback(
-    { status: "playing", botId: opts.botId, messageId: opts.messageId, canPause: false },
-    prepareControl,
-  );
+  setPlayback(playbackState("playing", opts, false), prepareControl);
   try {
     // KOALA: local-voice
     let useDeviceVoice = opts.localOnly === true;
@@ -348,7 +361,7 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
     }
     if (!isCurrentSpeech(epoch)) return false;
     if (useDeviceVoice) {
-      const spoken = await speakOnDevice(text, opts.botId, opts.messageId, epoch);
+      const spoken = await speakOnDevice(text, opts.botId, opts.messageId, epoch, opts.callId);
       if (!isCurrentSpeech(epoch)) return false;
       if (!spoken && playback.status !== "idle") setPlayback(IDLE_PLAYBACK, null);
       return spoken;
@@ -382,27 +395,18 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
     const control: VoiceControl = {
       pause: () => {
         session.pause();
-        setPlayback(
-          { status: "paused", botId: opts.botId, messageId: opts.messageId, canPause: true },
-          control,
-        );
+        setPlayback(playbackState("paused", opts, true), control);
       },
       resume: () => {
         session.resume();
-        setPlayback(
-          { status: "playing", botId: opts.botId, messageId: opts.messageId, canPause: true },
-          control,
-        );
+        setPlayback(playbackState("playing", opts, true), control);
       },
       stop: () => {
         session.stop();
         setPlayback(IDLE_PLAYBACK, null);
       },
     };
-    setPlayback(
-      { status: "playing", botId: opts.botId, messageId: opts.messageId, canPause: true },
-      control,
-    );
+    setPlayback(playbackState("playing", opts, true), control);
     const utterances = prepared.utterances;
     // Render one clip ahead; failures ride as values so an abandoned prefetch never rejects unhandled.
     type Rendered = { audio: Uint8Array; error?: never } | { audio?: never; error: unknown };
@@ -483,10 +487,7 @@ export async function queueSpeech(text: string, opts: SpeechOptions = {}): Promi
   const { feed, epoch, control } = queued;
   queued.pending += 1;
   if (activeControl !== control) {
-    setPlayback(
-      { status: "playing", botId: opts.botId, messageId: opts.messageId, canPause: false },
-      control,
-    );
+    setPlayback(playbackState("playing", opts, false), control);
   }
   try {
     await feed.push(text);
@@ -597,6 +598,7 @@ async function speakOnDevice(
   botId?: string,
   messageId?: string,
   epoch?: number,
+  callId?: string,
 ): Promise<boolean> {
   const utterances = toUtterances(text);
   if (utterances.length === 0) return false;
@@ -626,16 +628,17 @@ async function speakOnDevice(
     typeof pausable.pause === "function" &&
     typeof pausable.resume === "function";
   if (!isCurrentDeviceSpeechSession(session) || !isCurrentSpeech(mine)) return true;
+  const source = { botId, messageId, callId };
   const control: VoiceControl = {
     pause: () => {
       if (!canPause) return;
       void pausable.pause?.();
-      setPlayback({ status: "paused", botId, messageId, canPause }, control);
+      setPlayback(playbackState("paused", source, canPause), control);
     },
     resume: () => {
       if (!canPause) return;
       void pausable.resume?.();
-      setPlayback({ status: "playing", botId, messageId, canPause }, control);
+      setPlayback(playbackState("playing", source, canPause), control);
     },
     stop: () => {
       deviceSpeechSession += 1;
@@ -643,7 +646,7 @@ async function speakOnDevice(
       setPlayback(IDLE_PLAYBACK, null);
     },
   };
-  setPlayback({ status: "playing", botId, messageId, canPause }, control);
+  setPlayback(playbackState("playing", source, canPause), control);
   let finished = false;
   try {
     const current = () => isCurrentDeviceSpeechSession(session) && isCurrentSpeech(mine);

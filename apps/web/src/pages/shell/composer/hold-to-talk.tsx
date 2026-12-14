@@ -6,6 +6,7 @@ import type { PointerEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IconTooltip } from "../../../components/IconTooltip";
 import { dictation } from "../../../lib/calls/dictation";
+import { beginDraftDictation } from "../../../lib/composer/composer-draft";
 
 /** How far the finger travels up before the recording locks hands-free. */
 export const LOCK_DISTANCE_PX = 64;
@@ -21,6 +22,7 @@ type Recording = { locked: boolean; startedAt: number; startedWithDraft: boolean
  * locked, since a key cannot be held and slid.
  */
 export function useHoldToTalk({
+  draftKey,
   transcribe,
   // KOALA: local-voice
   threadId,
@@ -29,6 +31,7 @@ export function useHoldToTalk({
   disabled,
   onText,
 }: {
+  draftKey: string;
   transcribe?: boolean;
   // KOALA: local-voice
   threadId?: string;
@@ -48,6 +51,7 @@ export function useHoldToTalk({
   useTimeout(() => setNotice(null), notice ? HINT_MS : null, notice);
   const recordingRef = useRef(recording);
   const reviewRequired = useRef(false);
+  const currentRecording = useRef<() => boolean>(undefined);
   const onTextRef = useRef(onText);
   useEffect(() => {
     onTextRef.current = onText;
@@ -72,7 +76,7 @@ export function useHoldToTalk({
         setTranscribing(false);
         setLift(0);
         if (snapshot.error) showNotice(snapshot.error);
-        if (snapshot.permissionDenied && snapshot.transcript)
+        if (snapshot.permissionDenied && snapshot.transcript && currentRecording.current?.())
           onTextRef.current(snapshot.transcript, true);
       }),
     [showNotice],
@@ -97,17 +101,21 @@ export function useHoldToTalk({
       reviewRequired.current = hasDraft;
       recordingRef.current = next;
       setRecording(next);
+      const current = beginDraftDictation(draftKey);
+      currentRecording.current = current;
       void dictation.listen({
         mode: "hold",
         transcribe,
         // KOALA: local-voice
         threadId,
         localOnly,
-        onFinal: (text) => onTextRef.current(text, reviewRequired.current),
+        onFinal: (text) => {
+          if (current()) onTextRef.current(text, reviewRequired.current);
+        },
       });
     },
     // KOALA: local-voice
-    [transcribe, hasDraft, threadId, localOnly],
+    [draftKey, transcribe, hasDraft, threadId, localOnly],
   );
 
   const submit = useCallback(() => {

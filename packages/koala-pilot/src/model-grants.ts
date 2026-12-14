@@ -127,15 +127,29 @@ export async function companyModelIds(prisma: PrismaClient, actor: Scope, botId?
   });
 }
 
-export async function pilotCatalog<T extends { provider: string; id: string; label: string }>(
-  prisma: PrismaClient,
-  actor: Scope,
-  catalog: T[],
-): Promise<T[]> {
+/** Missing row means personal connections stay available. A hidden space is not a company block. */
+export async function personalConnectionsEnabled(prisma: PrismaClient, actor: Scope) {
+  const [row] = await prisma.$queryRaw<{ enabled: boolean }[]>`
+    SELECT d.organization_id IS NULL AS enabled
+    FROM spaces s
+    LEFT JOIN koala_personal_models_disabled d ON d.organization_id = s."organizationId"
+    WHERE s.id = ${actor.spaceId} AND koala_pilot_space_visible(s.id)
+  `;
+  return row?.enabled !== false;
+}
+
+export async function pilotCatalog<
+  T extends { provider: string; id: string; label: string; auth?: string },
+>(prisma: PrismaClient, actor: Scope, catalog: T[]): Promise<T[]> {
   if (!pilotEnabled()) return catalog;
   const ids = await companyModelIds(prisma, actor);
+  const personal = await personalConnectionsEnabled(prisma, actor);
   return catalog
-    .filter(({ provider, id }) => provider !== "local" || !pilotModelConfigured(id) || ids.has(id))
+    .filter(
+      ({ provider, id, auth }) =>
+        (personal || auth !== "cli") &&
+        (provider !== "local" || !pilotModelConfigured(id) || ids.has(id)),
+    )
     .map((entry) =>
       ids.has(entry.id) && entry.provider === "local"
         ? { ...entry, label: companyModelLabel(entry.id) }

@@ -24,6 +24,7 @@ import {
 import { Search, SlidersHorizontal } from "lucide-react";
 import type { ReactNode, Ref, UIEvent } from "react";
 import { useEffect, useState } from "react";
+import { FeedbackDialog } from "../../../components/account/FeedbackDialog";
 import { OnboardingChecklist } from "../../../components/account/OnboardingChecklist";
 import { PasskeyOffer } from "../../../components/account/PasskeyOffer";
 import { useUsageHint } from "../../../components/billing/PlanUsage";
@@ -108,6 +109,7 @@ export function ShellSidebar({
   archived,
   footerLogos,
   user,
+  billingEnabled,
   navLinks,
   // KOALA: pages
   activeSpaceId,
@@ -149,6 +151,7 @@ export function ShellSidebar({
   archived: ReactNode;
   footerLogos: Array<{ name: string; logo?: string | null }>;
   user: User | undefined;
+  billingEnabled?: boolean;
   navLinks: NavLink[];
   // KOALA: pages
   activeSpaceId: string | undefined;
@@ -406,6 +409,7 @@ export function ShellSidebar({
             mini={mini}
             logos={footerLogos}
             user={user}
+            billingEnabled={billingEnabled}
             workspaceApps={workspaceApps}
             navLinks={navLinks}
             // KOALA: pages
@@ -428,6 +432,7 @@ function ShellSidebarFooter({
   mini,
   logos,
   user,
+  billingEnabled,
   workspaceApps,
   navLinks,
   // KOALA: pages
@@ -443,6 +448,7 @@ function ShellSidebarFooter({
   mini: boolean;
   logos: Array<{ name: string; logo?: string | null }>;
   user: User | undefined;
+  billingEnabled?: boolean;
   workspaceApps: readonly WorkspaceAppDescriptor[];
   navLinks: NavLink[];
   // KOALA: pages
@@ -492,6 +498,7 @@ function ShellSidebarFooter({
     };
   }, [menuOpen]);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [creatingOrganization, setCreatingOrganization] = useState(false);
   const referral = billing?.referral;
   const [logOutError, setLogOutError] = useState<string | null>(null);
@@ -587,6 +594,14 @@ function ShellSidebarFooter({
               }
             : undefined
         }
+        onFeedback={
+          billingEnabled !== undefined
+            ? () => {
+                setMenuOpen(false);
+                setFeedbackOpen(true);
+              }
+            : undefined
+        }
         onLogOut={() => {
           setLogOutError(null);
           void logOut();
@@ -624,6 +639,14 @@ function ShellSidebarFooter({
             : undefined
         }
         servers={servers}
+        onOpenServerWindow={
+          desktopBridge()?.server?.openWindow
+            ? (serverUrl) => {
+                setMenuOpen(false);
+                void desktopBridge()?.server?.openWindow?.(serverUrl);
+              }
+            : undefined
+        }
         onSwitchServer={(serverUrl) => {
           setMenuOpen(false);
           void desktopBridge()?.server?.switch?.(serverUrl);
@@ -654,6 +677,13 @@ function ShellSidebarFooter({
       />
       {referral ? (
         <InviteDialog referral={referral} open={inviteOpen} onOpenChange={setInviteOpen} />
+      ) : null}
+      {billingEnabled !== undefined ? (
+        <FeedbackDialog
+          billingEnabled={billingEnabled}
+          open={feedbackOpen}
+          onOpenChange={setFeedbackOpen}
+        />
       ) : null}
     </>
   );

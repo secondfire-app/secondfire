@@ -58,7 +58,7 @@ describe("antigravityAgent", () => {
       toolServer: "rakazo",
       env,
     });
-    const profile = join(operatorHome, ".rakazo-antigravity");
+    const profile = join(operatorHome, ".koala-antigravity");
     const cliBinDir = join(operatorHome, ".antigravity", "antigravity", "bin");
     expect(launch).toEqual({
       args: ["acp", "--gemini-dir", profile, "--process-per-session"],
@@ -71,7 +71,7 @@ describe("antigravityAgent", () => {
     "refuses a profile accessible to other users",
     async () => {
       const home = useTestHome();
-      const profile = join(home, ".rakazo-antigravity");
+      const profile = join(home, ".koala-antigravity");
       mkdirSync(profile);
       chmodSync(profile, 0o755);
 
@@ -85,7 +85,7 @@ describe("antigravityAgent", () => {
     const home = useTestHome();
     const target = join(home, "another-profile");
     mkdirSync(target, { mode: 0o700 });
-    symlinkSync(target, join(home, ".rakazo-antigravity"), "junction");
+    symlinkSync(target, join(home, ".koala-antigravity"), "junction");
 
     await expect(
       antigravityAgent.launch({ files: home, instructions: "", toolServer: "", env: {} }),

@@ -12,6 +12,7 @@ import type { PrismaClient } from "@rakazo/db";
 import {
   contentEncryptionOf,
   INDEXED_MESSAGE,
+  isSpaceOwner,
   LISTED_ARTIFACT,
   memberVisibleWhere,
   Prisma,
@@ -19,6 +20,8 @@ import {
   storedMessageBlocks,
   UNINDEXED_MESSAGE,
   unrestrictedMemoryThreadSql, // KOALA: data-levels
+  visibleBotSql,
+  visibleBotWhere,
 } from "@rakazo/db";
 
 const SEARCH_LIMIT = 25;
@@ -209,6 +212,11 @@ export async function querySpaceSearch(
   }
 
   signal?.throwIfAborted();
+  const spaceOwner =
+    typeof prisma.spaceMember?.findUnique === "function"
+      ? await isSpaceOwner(prisma, actor)
+      : false;
+  const botVisibility = visibleBotWhere(actor.userId, spaceOwner);
   const bots = await prisma.bot.findMany({
     where: {
       spaceId: actor.spaceId,
@@ -217,6 +225,7 @@ export async function querySpaceSearch(
         { name: { contains: likeQuery, mode: "insensitive" } },
         { description: { contains: likeQuery, mode: "insensitive" } },
       ],
+      AND: [botVisibility],
     },
     take: CONVERSATION_HIT_LIMIT,
   });
@@ -283,7 +292,7 @@ export async function querySpaceSearch(
       groupId: null,
       botId: { not: null },
       name: { contains: likeQuery, mode: "insensitive" },
-      bot: { archivedAt: null },
+      bot: { archivedAt: null, AND: [botVisibility] },
       AND: [memberVisibleWhere(actor.userId)],
       ...LISTED_ARTIFACT,
     },
@@ -369,7 +378,7 @@ export async function querySpaceSearch(
         { name: { contains: likeQuery, mode: "insensitive" } },
         { prompt: { contains: likeQuery, mode: "insensitive" } },
       ],
-      bot: { archivedAt: null },
+      bot: { archivedAt: null, AND: [botVisibility] },
       // As each bot's routine list shows them: never another member's private routines.
       AND: [routineActorVisibleWhere(actor.userId)],
     },
@@ -405,6 +414,7 @@ export async function querySpaceSearch(
         WHERE t."spaceId" = ${actor.spaceId} AND b."archivedAt" IS NULL AND ${NOT_DELIVERY}
           -- KOALA: data-levels
           AND ${unrestrictedMemoryThreadSql(Prisma.sql`t.id`)}
+          AND ${visibleBotSql(actor.userId, spaceOwner, "b")}
           -- The chat each member sees: a private bot's is their own, never the shared one.
           AND ((t."botId" IS NOT NULL AND b."conversationMode" = 'shared')
             OR (t."memberUserId" = ${actor.userId} AND b."conversationMode" = 'private'))`,

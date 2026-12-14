@@ -1,6 +1,6 @@
 import type { AgentRunModel } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
-import { canUsePilotModel, companyModelIds } from "../model-grants.js";
+import { canUsePilotModel, companyModelIds, personalConnectionsEnabled } from "../model-grants.js";
 import { pilotEnabled } from "../runtime.js";
 import {
   configuredLocalModels,
@@ -82,8 +82,11 @@ export async function validatePilotBotModel(
   | { ok: false; error: string }
   | undefined
 > {
+  if (!pilotEnabled()) return;
+  if (input.credentialId && !(await personalConnectionsEnabled(prisma, actor))) {
+    return { ok: false, error: "L’azienda ha disattivato i modelli personali." };
+  }
   if (
-    !pilotEnabled() ||
     (input.provider && input.provider !== "local") ||
     (input.model && !pilotModelConfigured(input.model))
   )

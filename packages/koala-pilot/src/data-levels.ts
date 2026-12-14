@@ -167,6 +167,27 @@ export async function pilotRunHasRestrictedData(prisma: PrismaClient, request: R
   return pilotEnabled() && (await pilotRunDataLevel(prisma, request)) === "riservato";
 }
 
+/** A chat file named from another turn. Reserved bytes stay in the company. */
+export async function reservedChatFileError(
+  prisma: PrismaClient,
+  spaceId: string,
+  artifactId: string,
+): Promise<string | undefined> {
+  if (!pilotEnabled()) return;
+  const [row] = await prisma.$queryRaw<{ hit: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM koala_document_levels l
+      WHERE l.artifact_id = ${artifactId} AND l.level = 'riservato'
+      UNION ALL
+      SELECT 1 FROM messages m
+      JOIN koala_restricted_memory_threads r ON r.thread_id = m."threadId"
+      WHERE m."spaceId" = ${spaceId}
+        AND m.blocks @> ${JSON.stringify([{ artifactId }])}::jsonb
+    ) AS hit
+  `;
+  return row?.hit ? "Un documento riservato resta nell’azienda." : undefined;
+}
+
 export async function pilotThreadArtifactMessages(prisma: PrismaClient, threadId: string) {
   // Match the pilot's partial index. Quote IDs still need to be read through Prisma.
   return prisma.$queryRaw<{ id: string }[]>`

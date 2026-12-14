@@ -105,6 +105,7 @@ import { useNotificationResponses } from "../lib/notifications/open-notification
 import { invalidateWatchChat } from "../lib/notifications/watch-chat";
 import { startWorkActivities } from "../lib/notifications/work-activity";
 import { subscribeAppState } from "../lib/platform/app-foreground";
+import { analyticsAppVersion } from "../lib/platform/app-version";
 import { setMobileMonitoringScreen } from "../lib/platform/monitoring";
 import {
   completeMobileStartup,
@@ -144,7 +145,7 @@ subscribeAiConsentGranted(() => void resetRpcQueries("aiConsent/status"));
 registerSessionDiskCache((sameAccount) => {
   if (!sameAccount) return clearLastBot();
 });
-installClientUpdates();
+installClientUpdates(analyticsAppVersion());
 registerSessionDiskCache(() => void clearAppBadge());
 // Keep the splash up until the saved appearance applies, so the first frame isn't in the OS scheme.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -205,7 +206,7 @@ function SplitFrame({ children }: { children: ReactNode }) {
   const paneStyle = useAnimatedStyle(() => ({ width: paneWidth.value }));
   const handleStyle = useAnimatedStyle(() => ({ left: paneWidth.value - DIVIDER_GRAB_WIDTH / 2 }));
   return (
-    <View style={{ flex: 1, flexDirection: "row" }}>
+    <View style={{ flex: 1, flexDirection: "row", backgroundColor: tokens.background }}>
       {showsInbox ? (
         <Animated.View style={paneStyle}>
           <InboxPane
@@ -473,7 +474,7 @@ function LayoutContent() {
   }, []);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: navigationTheme.colors.background }}>
       <KeyboardProvider>
         {ready ? (
           <ChatContentProviders
@@ -482,9 +483,9 @@ function LayoutContent() {
           >
             <ThemeProvider value={navigationTheme}>
               <StatusBar style={resolved === "light" ? "dark" : "light"} />
-              <CallKeyboardContext.Provider value={call}>
-                <CallKeyboardFrame call={call}>
-                  <SplitFrame>
+              <SplitFrame>
+                <CallKeyboardContext.Provider value={call}>
+                  <CallKeyboardFrame call={call}>
                     <Stack
                       screenLayout={({ navigation, options, children }) => (
                         <AvatarScreenFocus navigation={navigation}>
@@ -734,19 +735,24 @@ function LayoutContent() {
                         }}
                       />
                     </Stack>
-                  </SplitFrame>
-                  <ScrollView
-                    keyboardShouldPersistTaps="handled"
-                    onLayout={({ nativeEvent }) => {
-                      bottomControlsHeight.value = nativeEvent.layout.height;
-                    }}
-                    style={{ flexGrow: 0, flexShrink: 1, maxHeight: "50%" }}
-                  >
-                    <CallCard />
-                    <VoicePlayerBar style={{ marginTop: 8, marginBottom: insets.bottom + 8 }} />
-                  </ScrollView>
-                </CallKeyboardFrame>
-              </CallKeyboardContext.Provider>
+                    <ScrollView
+                      keyboardShouldPersistTaps="handled"
+                      onLayout={({ nativeEvent }) => {
+                        bottomControlsHeight.value = nativeEvent.layout.height;
+                      }}
+                      style={{
+                        flexGrow: 0,
+                        flexShrink: 1,
+                        maxHeight: "50%",
+                        backgroundColor: navigationTheme.colors.background,
+                      }}
+                    >
+                      <CallCard />
+                      <VoicePlayerBar style={{ marginTop: 8, marginBottom: insets.bottom + 8 }} />
+                    </ScrollView>
+                  </CallKeyboardFrame>
+                </CallKeyboardContext.Provider>
+              </SplitFrame>
               <BotDeletionProgress bottomControlsHeight={bottomControlsHeight} />
               <ComputerUpdateProgress />
               <MessageMenuHost />

@@ -48,7 +48,7 @@ describe("personalCliCatalogEntries", () => {
         placeholder: true,
         images: true,
         cliSetup: {
-          signInCommand: 'agy acp --gemini-dir "$HOME/.rakazo-antigravity" --login',
+          signInCommand: 'agy acp --gemini-dir "$HOME/.koala-antigravity" --login',
         },
       }),
     ]);

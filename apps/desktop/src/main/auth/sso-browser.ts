@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { RakazoDesktopSsoAttempt, RakazoDesktopSsoResult } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
+import { getLogger } from "@rakazo/logging";
 import type { WebContents } from "electron";
 import { t } from "../i18n.js";
 import type { IpcHandler } from "../ipc/ipc.js";
@@ -88,6 +89,9 @@ export function sessionExchange(fetcher: FetchLike): SessionExchange {
   return async (origin, code, verifier) => {
     const response = await fetcher(new URL(EXCHANGE_PATH, origin).href, {
       method: "POST",
+      // Electron sends default-session cookies even without an Origin, which fails CSRF
+      // checks on returning installs. Only the code and verifier authenticate this request.
+      credentials: "omit",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ code, verifier }),
     });
@@ -129,6 +133,7 @@ const invalidRequest = () => new ClientError("BAD_REQUEST", "Invalid sign-in req
 export function createSsoHandlers(
   openExternal: (url: string) => Promise<unknown>,
   exchange: SessionExchange,
+  reveal?: (sender: WebContents) => void,
 ) {
   const attempts = new Map<string, Attempt>();
 
@@ -179,7 +184,8 @@ export function createSsoHandlers(
     const attempt = attempts.get(nonce);
     if (attempt === undefined || attempt.webContents !== event.sender) throw invalidRequest();
     if (attempt.origin !== callerOrigin(event)) throw invalidRequest();
-    for (const [key, other] of attempts) if (key !== nonce) other.stop();
+    for (const [key, other] of attempts)
+      if (key !== nonce && other.webContents === event.sender) other.stop();
     try {
       // The server keeps its OAuth state in the browser it sends to the provider, so that
       // browser must start the sign-in through the server's own hand-off.
@@ -192,8 +198,9 @@ export function createSsoHandlers(
     }
   };
 
-  const cancel: IpcHandler<"desktop.sso.cancel"> = (_event, nonce) => {
-    if (typeof nonce === "string") attempts.get(nonce)?.stop();
+  const cancel: IpcHandler<"desktop.sso.cancel"> = (event, nonce) => {
+    const attempt = typeof nonce === "string" ? attempts.get(nonce) : undefined;
+    if (attempt?.webContents === event.sender) attempt.stop();
   };
 
   /** Applies every cookie the exchange hands back, in order, as the server set them on the browser. */
@@ -226,9 +233,15 @@ export function createSsoHandlers(
       return;
     }
     if (page.origin !== attempt.origin) return;
+    try {
+      attempt.webContents.send("desktop.sso.callback", link.nonce);
+    } catch {
+      getLogger().warn("Could not notify the sign-in page of the browser return");
+    }
+    reveal?.(attempt.webContents);
     // The server names the provider's refusal beside the page to return to, and sets no session then.
     if (link.error !== null) page.searchParams.set("error", link.error);
-    else if (link.code !== null && !(await settleSession(attempt, link.code))) {
+    else if (link.code === null || !(await settleSession(attempt, link.code))) {
       page.searchParams.set("error", "INVALID_SIGN_IN_CODE");
     }
     const result: RakazoDesktopSsoResult = { nonce: link.nonce, url: page.href };

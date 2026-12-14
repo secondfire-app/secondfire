@@ -4,7 +4,7 @@ import { privateProfile } from "../../../cli-models/cli-process.js";
 import type { AcpAgentDescriptor } from "../../../runtime/acp/acp-agent.js";
 import { ANTIGRAVITY_CLI_PROVIDER_ID } from "./provider-id.js";
 
-const PROFILE_DIRECTORY = ".rakazo-antigravity";
+const PROFILE_DIRECTORY = ".koala-antigravity"; // KOALA: brand
 
 export const ANTIGRAVITY_SIGN_IN_COMMAND = `agy acp --gemini-dir "$HOME/${PROFILE_DIRECTORY}" --login`;
 
@@ -18,9 +18,10 @@ export const antigravityAgent: AcpAgentDescriptor = {
   label: "Antigravity",
   command: "agy",
   acceptsImages: true,
+  // KOALA: brand
   notInstalled:
-    "The Antigravity CLI is not installed on this server. Install it for the user that runs the Rakazo worker.",
-  signIn: `Run \`${ANTIGRAVITY_SIGN_IN_COMMAND}\` as the user that runs the Rakazo worker.`,
+    "The Antigravity CLI is not installed on this server. Install it for the user that runs the Koala Team worker.",
+  signIn: `Run \`${ANTIGRAVITY_SIGN_IN_COMMAND}\` as the user that runs the Koala Team worker.`,
   async launch({ env }) {
     const profile = await privateProfile(PROFILE_DIRECTORY, "Antigravity");
     const cliBinDir = join(homedir(), ".antigravity", "antigravity", "bin");

@@ -215,6 +215,8 @@ Decision-model approval checkers share the model authorization and audit policy 
 
 - `apps/api/src/bots/bot-export.ts` — Refuses archives of bots with Reserved histories.
 - `apps/api/src/content/search.ts` — Excludes protected message and link hits before pagination.
+- `packages/db/src/history/history-retrieval.ts` — Excludes Reserved threads from cross-chat history. This-chat search stays on the current thread.
+- `packages/adapters/src/runs/tools/run-tools-page-images.ts` — Refuses a Reserved chat file before its bytes are read for a picture.
 - `apps/api/src/routes/threads.ts` — Passes the actor to the Markdown export and marks protected message events for generic OS notices.
 - `apps/api/src/threads/chat-export.ts` — Checks the level before reading and after loading the history.
 - `apps/api/src/threads/runs.ts` — Suppresses activity snippets of protected threads.
@@ -342,7 +344,7 @@ Invite doors are in Practices. The move to a computer is in Private or team comp
 
 The company grants models to people and to agents and can block personal connections.
 
-**Activation.** `KOALA_PILOT=1`, Company models page, grants per person or agent, and the personal-models setting. The optional Gateway uses `KOALA_GATEWAY_MODELS`, `RAKAZO_LOCAL_MODELS_URL`, `RAKAZO_LOCAL_MODELS_API_KEY` and the preset's local catalog. The choice also applies to effort, fallbacks and accounting.
+**Activation.** `KOALA_PILOT=1`, Company models page, grants per person or agent, and the personal-models setting. Unconnected local CLI providers follow that personal-models switch. The optional Gateway uses `KOALA_GATEWAY_MODELS`, `RAKAZO_LOCAL_MODELS_URL`, `RAKAZO_LOCAL_MODELS_API_KEY` and the preset's local catalog. The choice also applies to effort, fallbacks and accounting.
 
 **Migrations.** `20270130000000_koala_pilot_model_grants`, `20270130090000_koala_company_models`, `20270130130000_koala_personal_models`.
 
@@ -625,6 +627,12 @@ Whoever uses Koala sees their own brand and can save the theme and the agent app
 - `apps/web/src/pages/settings/AppearancePicker.tsx` — Connects the general theme picker to the Koala preferences.
 - `packages/ui-web/src/bot-avatar.tsx` — Renders the Koala avatar in the shared renderer, with agent state and reduced motion.
 - `packages/ui-web/src/logo-avatar.tsx` — Renders the Koala logo on surfaces that use the shared logo.
+- `apps/api/src/messaging/messaging-channel-events.ts` — Uses the Koala Team name in group introductions and invite messages.
+- `packages/adapters/src/cli-models/cli-process.ts` — Uses the Koala Team name when a CLI profile directory is refused.
+- `packages/adapters/src/models/model-provider-registry.ts` — Uses the Koala Team name on the Antigravity CLI billing line.
+- `packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.ts` — Uses a Koala profile directory and the Koala Team name in sign-in copy.
+- `packages/adapters/src/providers/agent-cli/kimi-code/kimi-code-agent.ts` — Uses a Koala profile directory and the Koala Team name in sign-in copy.
+- `packages/adapters/src/providers/agent-cli/opencode/opencode-agent.ts` — Uses the Koala Team name when OpenCode is missing.
 
 ## `memory` — Notes and memory
 

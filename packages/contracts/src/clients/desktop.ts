@@ -215,6 +215,8 @@ export interface RakazoDesktop {
     saved?: () => Promise<string[]>;
     /** Opens one of `saved`; any other address is refused. Absent on older releases. */
     switch?: (serverUrl: string) => Promise<void>;
+    /** Opens or focuses a saved server without replacing the current window. */
+    openWindow?: (serverUrl: string) => Promise<void>;
   };
   /** Absent on older desktop releases, which have no Settings… menu item. */
   settings?: {
@@ -288,7 +290,7 @@ export interface RakazoDesktop {
   /**
    * Single sign-on through the user's browser, where an identity provider's passkey prompt can
    * complete: the in-app popup cannot serve a passkey for a domain other than Rakazo's own.
-   * Absent on older desktop releases, which sign in through the popup.
+   * Absent when the app is not the default handler for rakazo:// links.
    */
   sso?: {
     /**
@@ -296,6 +298,8 @@ export interface RakazoDesktop {
      * cannot swap the one-time code the return carries for a session.
      */
     prepare: () => Promise<RakazoDesktopSsoAttempt>;
+    /** Older desktop builds only signal completion after the session exchange. */
+    onCallback?: (listener: (nonce: string) => void) => () => void;
     /** Opens the provider's sign-in in the default browser for a prepared attempt. The result arrives through `onComplete`. */
     open: (authorizationUrl: string, nonce: string) => Promise<void>;
     /** Ends the attempt, so a return that arrives afterwards is ignored. */

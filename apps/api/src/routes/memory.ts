@@ -16,14 +16,17 @@ import { ClientError } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import {
   accountPreferencesChangesScope,
+  assertCanChangeBot,
   assertCanChangeLockedBot,
   ChatMovedError,
-  canManageBotConversationMode,
+  canViewBot,
   conversationModeOf,
   IsolationError,
   isPrivateBot,
   listMemorySuggestions,
   lockBotForSettings,
+  safeIsSpaceOwner,
+  visibleBotWhere,
 } from "@rakazo/db";
 import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
 import {
@@ -121,28 +124,42 @@ export function memoryRoutes(ctx: RouterContext) {
     if (remote) return remote; // KOALA: memory
     const doc = await deps.prisma.memoryDocument.findFirst({
       where: { id: documentId, spaceId: actor.spaceId },
-      include: { bot: { select: { userId: true, conversationMode: true } } },
+      include: {
+        bot: {
+          select: { id: true, userId: true, conversationMode: true, access: true, spaceRole: true },
+        },
+      },
     });
     if (!doc) {
       const member = await deps.prisma.memberMemoryDocument.findFirst({
         where: { id: documentId, spaceId: actor.spaceId, memberUserId: actor.userId },
       });
       if (!member) throw new IsolationError();
+      if (!(await canViewBot(deps.prisma, actor, member.botId))) throw new IsolationError();
       return { ...member, scope: "member" };
     }
     if (doc.scope === "bot" && doc.botId) {
-      const bot = doc.bot;
-      if (
-        bot &&
-        isPrivateBot(bot) &&
-        !(await canManageBotConversationMode(deps.prisma, actor, bot))
-      )
-        throw new ClientError(
-          "FORBIDDEN",
-          "Only this bot's creator or a Space owner can edit its memory.",
-        );
+      if (!doc.bot) throw new IsolationError();
+      await assertCanChangeBot(deps.prisma, actor, doc.bot);
     }
     return { ...doc, scope: doc.scope === "bot" ? "bot" : "user" };
+  }
+
+  async function visibleMemoryDocumentWhere(
+    actor: Actor,
+    botId?: string,
+    scope?: string,
+  ): Promise<Prisma.MemoryDocumentWhereInput> {
+    const spaceOwner = await safeIsSpaceOwner(deps.prisma, actor);
+    const botVisibility: Prisma.MemoryDocumentWhereInput = spaceOwner
+      ? {}
+      : { OR: [{ botId: null }, { bot: visibleBotWhere(actor.userId, false) }] };
+    return {
+      spaceId: actor.spaceId,
+      ...(botId ? { botId } : {}),
+      ...(scope ? { scope } : {}),
+      AND: [botVisibility],
+    };
   }
 
   return withMemoryInsiders(deps.prisma, {
@@ -160,11 +177,7 @@ export function memoryRoutes(ctx: RouterContext) {
         ); // KOALA: memory
         if (remote) return remote; // KOALA: memory
         const docs = await deps.prisma.memoryDocument.findMany({
-          where: {
-            spaceId: context.actor.spaceId,
-            ...(input.botId ? { botId: input.botId } : {}),
-            ...(input.scope ? { scope: input.scope } : {}),
-          },
+          where: await visibleMemoryDocumentWhere(context.actor, input.botId, input.scope),
         });
         return docs.map((doc) => ({
           id: doc.id,
@@ -257,6 +270,7 @@ export function memoryRoutes(ctx: RouterContext) {
       suggestions: authed.memory.suggestions.handler(async ({ context, input }) => {
         if (await usesOrganizationNotes(deps.memory, context.actor))
           return { canReview: false, suggestions: [] }; // KOALA: memory
+        if (input.botId) await repos.getBot(context.actor, input.botId);
         const { canReview, suggestions } = await listMemorySuggestions(
           deps.prisma,
           context.actor,
@@ -291,10 +305,7 @@ export function memoryRoutes(ctx: RouterContext) {
         ); // KOALA: memory
         if (remote) return remote.map((d) => `# ${d.path}\n\n${d.content}`).join("\n\n"); // KOALA: memory
         const docs = await deps.prisma.memoryDocument.findMany({
-          where: {
-            spaceId: context.actor.spaceId,
-            ...(input.botId ? { botId: input.botId } : {}),
-          },
+          where: await visibleMemoryDocumentWhere(context.actor, input.botId),
         });
         return docs.map((d) => `# ${d.path}\n\n${d.content}`).join("\n\n");
       }),

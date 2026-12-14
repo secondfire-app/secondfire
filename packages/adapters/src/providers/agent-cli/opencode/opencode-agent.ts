@@ -51,8 +51,9 @@ export const openCodeAgent: AcpAgentDescriptor = {
   command: "opencode",
   // OpenCode passes images on to models that take them.
   acceptsImages: true,
+  // KOALA: brand
   notInstalled:
-    "OpenCode is not installed on this server. Install it for the user that runs the Rakazo worker.",
+    "OpenCode is not installed on this server. Install it for the user that runs the Koala Team worker.",
   async launch({ files, instructions, toolServer, env }) {
     const config = join(files, "opencode.json");
     await writeFile(config, JSON.stringify(openCodeConfig(instructions, toolServer)), {

@@ -65,6 +65,8 @@ export function SettingsOverlay({
   email,
   name,
   section: requestedSection,
+  initialModelProvider,
+  onClearInitialModelProvider,
   onSectionChange,
   onNameSaved,
   timezone,
@@ -100,6 +102,9 @@ export function SettingsOverlay({
   email?: string | null;
   name: string;
   section: SettingsSection;
+  /** Opens Models directly on this provider's connection setup form. */
+  initialModelProvider?: string | null;
+  onClearInitialModelProvider?: () => void;
   onSectionChange: (section: SettingsSection) => void;
   onNameSaved?: () => Promise<void>;
   timezone: string | null;
@@ -524,7 +529,13 @@ export function SettingsOverlay({
                     <DesktopUpdateSection hasKoalaNews={hasKoalaNews} />
                   ) : null}
                   {section === "models" ? (
-                    <ModelSettingsOverlay embedded scope="account" onClose={requestClose} />
+                    <ModelSettingsOverlay
+                      embedded
+                      scope="account"
+                      initialProvider={initialModelProvider}
+                      onClearInitialProvider={onClearInitialModelProvider}
+                      onClose={requestClose}
+                    />
                   ) : null}
                   {section === "memory" ? (
                     <MemorySettingsOverlay onBusyChange={setMemoryBusy} />
