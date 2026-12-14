@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { KOALA_DESKTOP_SCHEME } from "@rakazo/core/koala-desktop-scheme";
-import { assertNoAuthorAddresses, assertNoAuthorAddressIn } from "./check-desktop-package.mjs";
+import {
+  assertNoAuthorAddresses,
+  assertNoAuthorAddressIn,
+  assertNoRakazoInAbout,
+} from "./check-desktop-package.mjs";
 import { macSigningOptions, signDmg, signingIdentity } from "./mac-signing.mjs";
 
 const { build } = JSON.parse(
@@ -68,6 +72,7 @@ export default {
   ...build,
   appId: "com.koalamanager.team",
   productName,
+  copyright: "Copyright © 2026 Koala Manager",
   protocols: [{ name: productName, schemes: [scheme] }],
   extraMetadata: { ...build.extraMetadata, name: scheme, productName },
   files: [...build.files, "!dist/**/*.map"],
@@ -86,6 +91,7 @@ export default {
   },
   afterPack: async ({ appOutDir }) => {
     await assertNoAuthorAddresses(appOutDir);
+    await assertNoRakazoInAbout(appOutDir);
   },
   mac: {
     ...build.mac,
