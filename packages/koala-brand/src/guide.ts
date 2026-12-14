@@ -7,7 +7,14 @@ export const guide = [
 ## Dove trovare le funzioni
 Il menu dell’account apre Guida, Novità e le impostazioni. Sul web e nell’app desktop apre anche le altre pagine dello spazio. Sul telefono puoi leggere Guida e Novità dall’account.
 
-In **Impostazioni → Labs** trovi **Bacheca**, per i ticket, e **Messaggi brevi**, per le risposte degli agenti. **Connetti app** apre le integrazioni. I collegamenti esterni richiedono un fornitore e l’accesso abilitati sul server.`,
+In **Impostazioni → Labs** trovi **Bacheca**, per i ticket, e **Messaggi brevi**, per le risposte degli agenti. **Connetti app** apre le integrazioni. I collegamenti esterni richiedono un fornitore e l’accesso abilitati sul server.
+
+## Collegare un’app dalla chat
+Se l’agente ti chiede di collegare un’app, la scheda ha **Connetti**. Se l’app è dell’organizzazione, la scheda dice **Organizzazione** e il pulsante è **Riconnetti**.
+
+Se la scheda chiede un accesso tuo, mostra **URI di reindirizzamento**, **ID client** e **Segreto client** oppure **Segreto client (facoltativo)**. Copia l’indirizzo nell’app, compila i campi e premi **Salva e accedi**. **Annulla** chiude il modulo senza collegare.
+
+Per Acero, collega l’app solo se la pratica può usare quei dati. Un testo Riservato non entra da un servizio esterno.`,
   ],
   [
     "agenti",
@@ -20,6 +27,23 @@ In **Impostazioni → Labs** trovi **Bacheca**, per i ticket, e **Messaggi brevi
 3. Dalla scheda controlla il modello e le istruzioni. Chiedi a chi gestisce lo spazio una concessione se manca.
 
 Per cambiare il koala apri **Aspetto**, scegli l’agente e salva la combinazione. Il tema può seguire il sistema oppure essere sempre chiaro o scuro.
+
+## Chi può usare un agente
+Sul web e nell’app desktop apri la scheda dell’agente e premi **Impostazioni**. In **Condividi** scegli chi lo usa.
+
+**Chi può usarlo** può essere **Tutti nello spazio** o **Persone selezionate**. Con tutti, **Membri dello spazio** è **Può modificare** oppure **Può usare**. Con le persone scelte, chi ha creato l’agente resta **Proprietario**. Premi **Aggiungi persona**. Per ciascuna scegli **Può modificare** o **Può usare**.
+
+Chi può solo usare scrive all’agente. Non cambia nome, istruzioni, modello, strumenti, immagine né computer.
+
+Per limitare alle persone scelte, l’agente deve usare **Proprio computer** e non stare in una chat di gruppo. Altrimenti leggi «Passa a Proprio computer per limitare l'accesso.» oppure «Rimuovilo dalle chat di gruppo per limitare l'accesso.» Dopo **Persone selezionate**, **Proprio computer** resta acceso.
+
+Se **Conversazioni** è **Privato per membro**, solo chi ha creato l’agente, o chi gestisce lo spazio, può modificarlo. Gli altri possono usarlo.
+
+Solo chi ha creato l’agente, o chi gestisce lo spazio, vede **Condividi**. Un ospite non la vede e non cambia queste scelte. Una chat Riservata segue le impostazioni dell’azienda. Non usa un modello personale che l’azienda ha spento. Il materiale Riservato resta nell’azienda.
+
+Sul telefono non c’è **Condividi**.
+
+Per Acero, lascia l’agente a tutti con **Può usare**. Dai **Può modificare** solo a chi aggiorna le istruzioni.
 
 ## Computer dei bot nuovi
 Chi gestisce l’azienda sceglie il computer dei bot nuovi in **Impostazioni → Computer**, nel gruppo **Organizzazione**. Chi gestisce lo spazio può scegliere diversamente in **Impostazioni → Spazi**, nella pagina dello spazio. Vale la scelta dello spazio. Se nessuno ha scelto, di solito il bot nuovo usa il computer di squadra, condiviso nello spazio.
@@ -35,6 +59,8 @@ Sul web o nell’app desktop, apri la scheda dell’agente. Nella sezione **Comp
 
 Premi **Prendi il controllo** per usare mouse e tastiera. Puoi aprire file e cartelle dalla scrivania o avviare programmi dal menu delle applicazioni in basso. L’icona **Browser** apre lo stesso browser gestito che usa l’agente.
 
+Se il computer chiede una mano, solo la persona a cui ha chiesto vede **Salta** e **Ho finito**.
+
 ## Insegnare un’attività
 Se nel computer vedi **Insegna un'attività**, premilo, scrivi il risultato che vuoi mostrare e scegli **Avvia registrazione**. Clic, tasti e scorrimenti arrivano più in fretta e nell’ordine in cui li fai.
 
@@ -48,6 +74,8 @@ Premi **Interrompi insegnamento** quando hai finito. Koala attende i gesti già 
     `Apri la chat di un agente, scrivi e invia. Puoi rispondere a un messaggio preciso. Prima di allegare un documento, controlla chi può leggerlo e quale livello ha.
 
 Quando hai più modelli aziendali concessi, puoi scegliere quello adatto prima di inviare.
+
+Se in quel selettore, o nella scheda dell’agente, compare un programma già sul tuo computer, la riga mostra **Connetti**. Lo vedi sull’app installata sul computer, con un solo account, e solo se **Abbonamenti e chiavi personali** è acceso.
 
 Usa il microfono nel campo del messaggio per dettare. Su web e desktop, nella chat di un agente, la cornetta avvia una chiamata con lui. Se le chiamate non sono ancora pronte, la stessa cornetta apre le impostazioni **Voce**. Se la chiamata con quell’agente è già aperta, la cornetta la riporta in vista.
 
@@ -139,7 +167,20 @@ Apri **Livelli e approvazioni** per assegnare un livello a un documento visibile
 Se il server ammette il tuo fornitore, puoi collegare un abbonamento o una chiave in **Modelli**. Il titolare può disattivare **Abbonamenti e chiavi personali** per tutta l’azienda. Le concessioni aziendali continuano a valere.
 
 ## Dare e ritirare una concessione
-Apri **Nuova concessione**, scegli modello, persona e agente e premi **Concedi modello**. Per ritirare il diritto a una persona o a un agente, apri **Gestisci revoche**. La revoca ha effetto sui turni successivi. Se il modello è assegnato a una pratica, controlla l’assegnazione prima di cambiare il collegamento.`,
+Apri **Nuova concessione**, scegli modello, persona e agente e premi **Concedi modello**. Per ritirare il diritto a una persona o a un agente, apri **Gestisci revoche**. La revoca ha effetto sui turni successivi. Se il modello è assegnato a una pratica, controlla l’assegnazione prima di cambiare il collegamento.
+
+## Modelli degli agenti e delle routine
+In **Impostazioni → Modelli**, sul web e nell’app desktop, apri **Configured models**. Vedi gli agenti e, sotto ciascuno, le routine che puoi cambiare. Premi il nome del modello per cambiarlo.
+
+Se leggi **Follows main model**, l’agente usa il tuo modello principale. **Follow main model** lo riallinea. Se una routine legge **Follows bot**, usa il modello dell’agente. **Follow bot** la riallinea.
+
+Nell’elenco ci sono i modelli che l’azienda ha concesso. Un abbonamento o una chiave personale compare solo se il titolare ha lasciato acceso **Abbonamenti e chiavi personali**. Una routine può usare un modello aziendale concesso anche senza un tuo collegamento personale.
+
+Se lo spazio ha fissato un modello, la riga dice **Set by this Space** e da qui non lo cambi. **Aggiorna** ricarica l’elenco. Nel menu **Ragionamento** scegli quanto deve ragionare l’agente, oppure **Predefinito**.
+
+Un ospite non cambia questi modelli. In una chat Riservata resta il modello che l’azienda consente.
+
+Per le scadenze di Acero, assegna all’agente il modello concesso. Lascia la routine su **Follows bot**.`,
   ],
   [
     "johnny",

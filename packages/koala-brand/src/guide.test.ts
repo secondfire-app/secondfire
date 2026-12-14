@@ -31,6 +31,47 @@ it("explains calls, voice notes, tool search, page routines and memory archives"
   expect(text).not.toMatch(/rakazo|originale/i);
 });
 
+it("explains who can use an agent and who can change it", () => {
+  expect(text).toContain("## Chi può usare un agente");
+  expect(text).toContain("Chi può usarlo");
+  expect(text).toContain("Tutti nello spazio");
+  expect(text).toContain("Persone selezionate");
+  expect(text).toContain("Può modificare");
+  expect(text).toContain("Può usare");
+  expect(text).toContain("Condividi");
+  expect(text).toContain("Aggiungi persona");
+  expect(text).toContain("Proprietario");
+  expect(text).toContain("Privato per membro");
+  expect(text).toContain("Un ospite non la vede");
+  expect(text).toContain("Sul telefono non c’è **Condividi**.");
+});
+
+it("explains configured agent and routine models within company grants", () => {
+  expect(text).toContain("## Modelli degli agenti e delle routine");
+  expect(text).toContain("Configured models");
+  expect(text).toContain("Follows main model");
+  expect(text).toContain("Follow main model");
+  expect(text).toContain("Follows bot");
+  expect(text).toContain("Follow bot");
+  expect(text).toContain("Set by this Space");
+  expect(text).toContain("Abbonamenti e chiavi personali");
+  expect(text).toContain("Ragionamento");
+  expect(text).toContain("Un ospite non cambia questi modelli");
+});
+
+it("explains app connection cards and a local program in the model list", () => {
+  expect(text).toContain("## Collegare un’app dalla chat");
+  expect(text).toContain("ID client");
+  expect(text).toContain("URI di reindirizzamento");
+  expect(text).toContain("Segreto client (facoltativo)");
+  expect(text).toContain("Salva e accedi");
+  expect(text).toContain("Riconnetti");
+  expect(text).toContain("un solo account");
+  expect(text).toContain("**Salta** e **Ho finito**");
+  expect(text).not.toContain("Send feedback");
+  expect(text).not.toMatch(/\bCLI\b|OAuth/);
+});
+
 it("explains new bot computers, guest skills and reserved chats", () => {
   expect(text).toContain("Impostazioni → Computer");
   expect(text).toContain("computer di squadra");
