@@ -368,6 +368,78 @@
     }
   },
   "it": {
+    "V0xRfU": {
+      "message": "Configured models",
+      "translation": "Modelli configurati"
+    },
+    "U5g_fZ": {
+      "message": "Follows main model",
+      "translation": "Segue il modello principale"
+    },
+    "nk53Dr": {
+      "message": "Follow main model",
+      "translation": "Segui il modello principale"
+    },
+    "l7FFon": {
+      "message": "Follows bot",
+      "translation": "Segue l'agente"
+    },
+    "1fZyTv": {
+      "message": "Follow bot",
+      "translation": "Segui l'agente"
+    },
+    "HEtZnF": {
+      "message": "Set by this Space",
+      "translation": "Fissato da questo spazio"
+    },
+    "Ny_vcD": {
+      "message": "Could not load Spaces",
+      "translation": "Impossibile caricare gli spazi"
+    },
+    "SLhJiB": {
+      "message": "Saved model",
+      "translation": "Modello salvato"
+    },
+    "5SiDSx": {
+      "message": "No model",
+      "translation": "Nessun modello"
+    },
+    "BaZ9xt": {
+      "message": "Could not change the model. Try again.",
+      "translation": "Impossibile cambiare il modello. Riprova."
+    },
+    "WBdn4I": {
+      "message": "Change model for {name}",
+      "translation": "Cambia modello per {name}"
+    },
+    "-4CEsf": {
+      "message": "Thinking: {0}",
+      "translation": "Ragionamento: {0}"
+    },
+    "2gsdlC": {
+      "message": "Create a {0} OAuth client with this redirect URI, then enter its client ID.",
+      "translation": "Crea un client OAuth {0} con questo URI di reindirizzamento, poi inserisci l'ID client."
+    },
+    "a6xMCM": {
+      "message": "Create a {0} OAuth web client with this redirect URI, then enter its client ID and secret.",
+      "translation": "Crea un client OAuth web {0} con questo URI di reindirizzamento, poi inserisci l'ID client e il segreto client."
+    },
+    "9GjupU": {
+      "message": "Create a {name} OAuth client with this redirect URI, then enter its client ID.",
+      "translation": "Crea un client OAuth {name} con questo URI di reindirizzamento, poi inserisci l'ID client."
+    },
+    "xzxBlN": {
+      "message": "Create a {name} OAuth web client with this redirect URI, then enter its client ID and secret.",
+      "translation": "Crea un client OAuth web {name} con questo URI di reindirizzamento, poi inserisci l'ID client e il segreto client."
+    },
+    "9MK87p": {
+      "message": "Register an OAuth client with this redirect URI, then enter its client ID.",
+      "translation": "Registra un client OAuth con questo URI di reindirizzamento, poi inserisci l'ID client."
+    },
+    "IlRmuz": {
+      "message": "Each member gets their own chat.",
+      "translation": "Ogni membro ha la propria chat."
+    },
     "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.": {
       "message": "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.",
       "translation": "Configurazione self-host: installa la CLI sul computer che esegue Koala Team, esegui questo comando per accedere, poi seleziona Verifica."

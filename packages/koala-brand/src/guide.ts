@@ -37,7 +37,7 @@ Chi può solo usare scrive all’agente. Non cambia nome, istruzioni, modello, s
 
 Per limitare alle persone scelte, l’agente deve usare **Proprio computer** e non stare in una chat di gruppo. Altrimenti leggi «Passa a Proprio computer per limitare l'accesso.» oppure «Rimuovilo dalle chat di gruppo per limitare l'accesso.» Dopo **Persone selezionate**, **Proprio computer** resta acceso.
 
-Se **Conversazioni** è **Privato per membro**, solo chi ha creato l’agente, o chi gestisce lo spazio, può modificarlo. Gli altri possono usarlo.
+Se **Conversazioni** è **Privata per membro**, solo chi ha creato l’agente, o chi gestisce lo spazio, può modificarlo. Gli altri possono usarlo. La conferma dice «Ogni membro ha la propria chat.»
 
 Solo chi ha creato l’agente, o chi gestisce lo spazio, vede **Condividi**. Un ospite non la vede e non cambia queste scelte. Una chat Riservata segue le impostazioni dell’azienda. Non usa un modello personale che l’azienda ha spento. Il materiale Riservato resta nell’azienda.
 
@@ -170,17 +170,17 @@ Se il server ammette il tuo fornitore, puoi collegare un abbonamento o una chiav
 Apri **Nuova concessione**, scegli modello, persona e agente e premi **Concedi modello**. Per ritirare il diritto a una persona o a un agente, apri **Gestisci revoche**. La revoca ha effetto sui turni successivi. Se il modello è assegnato a una pratica, controlla l’assegnazione prima di cambiare il collegamento.
 
 ## Modelli degli agenti e delle routine
-In **Impostazioni → Modelli**, sul web e nell’app desktop, apri **Configured models**. Vedi gli agenti e, sotto ciascuno, le routine che puoi cambiare. Premi il nome del modello per cambiarlo.
+In **Impostazioni → Modelli**, sul web e nell’app desktop, apri **Modelli configurati**. Vedi gli agenti e, sotto ciascuno, le routine che puoi cambiare. Premi il nome del modello per cambiarlo.
 
-Se leggi **Follows main model**, l’agente usa il tuo modello principale. **Follow main model** lo riallinea. Se una routine legge **Follows bot**, usa il modello dell’agente. **Follow bot** la riallinea.
+Se leggi **Segue il modello principale**, l’agente usa il tuo modello principale. **Segui il modello principale** lo riallinea. Se una routine legge **Segue l’agente**, usa il modello dell’agente. **Segui l’agente** la riallinea.
 
 Nell’elenco ci sono i modelli che l’azienda ha concesso. Un abbonamento o una chiave personale compare solo se il titolare ha lasciato acceso **Abbonamenti e chiavi personali**. Una routine può usare un modello aziendale concesso anche senza un tuo collegamento personale.
 
-Se lo spazio ha fissato un modello, la riga dice **Set by this Space** e da qui non lo cambi. **Aggiorna** ricarica l’elenco. Nel menu **Ragionamento** scegli quanto deve ragionare l’agente, oppure **Predefinito**.
+Se lo spazio ha fissato un modello, la riga dice **Fissato da questo spazio** e da qui non lo cambi. **Aggiorna** ricarica l’elenco. Nel menu **Ragionamento** scegli quanto deve ragionare l’agente, oppure **Predefinito**. Accanto al modello leggi **Ragionamento** e il livello.
 
 Un ospite non cambia questi modelli. In una chat Riservata resta il modello che l’azienda consente.
 
-Per le scadenze di Acero, assegna all’agente il modello concesso. Lascia la routine su **Follows bot**.`,
+Per le scadenze di Acero, assegna all’agente il modello concesso. Lascia la routine su **Segue l’agente**.`,
   ],
   [
     "johnny",

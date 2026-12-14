@@ -1024,7 +1024,7 @@ The Vite plugin loads the catalog compiler only when transforming a catalog. The
 
 On the Koala branch, `pnpm intl:extract` refreshes the ignored source template used by the web build. The upstream instructions in `CONTRIBUTING.md` and both `translate` skills describe upstream's workflow for updating tracked PO files. Keep Koala translations in the overlay catalogs.
 
-The Italian overlay calls the v0.26.0 Tasks feature “Compiti” and the agent's Activity view “Attività”.
+The Italian overlay calls the v0.26.0 Tasks feature “Compiti” and the agent's Activity view “Attività”. It also supplies the v0.28.1 model-page labels, the private-chat confirmation, and the connection-card sentences that the upstream catalog still has in English.
 
 ### Koala files
 

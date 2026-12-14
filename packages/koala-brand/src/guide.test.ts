@@ -41,19 +41,20 @@ it("explains who can use an agent and who can change it", () => {
   expect(text).toContain("Condividi");
   expect(text).toContain("Aggiungi persona");
   expect(text).toContain("Proprietario");
-  expect(text).toContain("Privato per membro");
+  expect(text).toContain("Privata per membro");
+  expect(text).toContain("Ogni membro ha la propria chat.");
   expect(text).toContain("Un ospite non la vede");
   expect(text).toContain("Sul telefono non c’è **Condividi**.");
 });
 
 it("explains configured agent and routine models within company grants", () => {
   expect(text).toContain("## Modelli degli agenti e delle routine");
-  expect(text).toContain("Configured models");
-  expect(text).toContain("Follows main model");
-  expect(text).toContain("Follow main model");
-  expect(text).toContain("Follows bot");
-  expect(text).toContain("Follow bot");
-  expect(text).toContain("Set by this Space");
+  expect(text).toContain("Modelli configurati");
+  expect(text).toContain("Segue il modello principale");
+  expect(text).toContain("Segui il modello principale");
+  expect(text).toContain("Segue l’agente");
+  expect(text).toContain("Segui l’agente");
+  expect(text).toContain("Fissato da questo spazio");
   expect(text).toContain("Abbonamenti e chiavi personali");
   expect(text).toContain("Ragionamento");
   expect(text).toContain("Un ospite non cambia questi modelli");
