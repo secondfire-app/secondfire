@@ -434,6 +434,7 @@ Whoever manages the company or the space chooses the starting computer for new a
 - `packages/adapters/src/bots/child-bots.ts` — Resolves the child agent's computer with the Koala preferences.
 - `packages/adapters/src/computers/bot-computer-switch.ts` — Applies the checks when an agent changes computer type.
 - `packages/contracts/src/computers/computers-rpc.ts` — Declares the RPC methods for company and space preferences.
+- `packages/testkit/src/product/authorization.test.ts` — Requires a session for the computer-default reads and writes.
 - `packages/contracts/src/index.ts` — Exports the shared preferences contract.
 - `packages/contracts/src/spaces/space.ts` — Declares the content-free signals for panels, Johnny and computer preferences.
 - `packages/db/src/bots/bot-repository.ts` — Resolves and checks the default computer when the agent is created.

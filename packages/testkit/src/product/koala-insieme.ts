@@ -52,6 +52,7 @@ const configuredModel = (id: string, label: string) => ({
   label,
   provider: "local",
   method: "consumption" as const,
+  location: "external" as const,
   upstream: model.baseUrl,
   upstreamModel: id,
   token: "fixture-model-key",

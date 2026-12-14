@@ -650,6 +650,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["computerProvider/account/update", { provider: "default" }],
       ["computerProvider/account/signIn/begin", { provider: "boat" }],
       ["computerProvider/account/signIn/complete", { state: "fake-state", code: "fake-code" }],
+      ["computerDefaults/get", { scope: "space" }], // KOALA: bot-computer-defaults
+      ["computerDefaults/set", { scope: "space", mode: null }], // KOALA: bot-computer-defaults
       ["memory/list", {}],
       ["memory/budget", { botId: "missing-bot" }],
       ["memory/update", { documentId: "missing-memory", content: "Nope" }],
