@@ -39,11 +39,14 @@ export async function assertNoRakazoInAbout(entry) {
     return;
   }
   if (!aboutFile.test(path.basename(entry))) return;
-  // CFBundleName and CFBundleExecutable keep the installed bundle name.
-  const text = aboutText(entry).replace(
-    /<key>CFBundle(?:Name|Executable)<\/key>\s*<string>Koala Team(?: Helper(?: \([A-Za-z]+\))?)?<\/string>/g,
-    "",
-  );
+  // ShipIt needs the original executable, Finder needs the filename as the base display name.
+  const raw = aboutText(entry);
+  const text = entry.endsWith("/Koala Team.app/Contents/Info.plist")
+    ? raw.replace(
+        /<key>CFBundle(?:DisplayName|Executable)<\/key>\s*<string>Koala Team<\/string>/g,
+        "",
+      )
+    : raw;
   const match = visibleName.exec(text);
   if (match) throw new Error(`Visible name "${match[0]}" in ${entry}`);
 }
@@ -116,6 +119,18 @@ async function asarFiles(archive) {
     return { headerSize: jsonSize + 8, files };
   } finally {
     await handle.close();
+  }
+}
+
+// Electron applies the packaged productName before choosing userData and the Keychain service.
+export async function assertMacProfile(bundle) {
+  const file = path.join(bundle, "Contents", "Resources", "app.asar");
+  const { files, headerSize } = await asarFiles(file);
+  const manifest = files.find((entry) => entry.path === "package.json");
+  if (!manifest) throw new Error("Missing packaged package.json");
+  const metadata = JSON.parse((await readAsarFile(file, headerSize, manifest)).toString("utf8"));
+  if (metadata.productName !== "Koala Team") {
+    throw new Error("Changing the Mac profile and Safe Storage service requires a migration");
   }
 }
 

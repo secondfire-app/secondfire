@@ -6,11 +6,12 @@ import path from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import {
+  assertMacProfile,
   assertNoRakazoInAbout,
   assertNoVisibleRakazo,
   visibleRakazoProblems,
 } from "./check-desktop-package.mjs";
-import { labelMacHelpers } from "./mac-display-names.mjs";
+import { labelMacHelpers, localizeMacName } from "./mac-display-names.mjs";
 
 const repo = path.resolve(import.meta.dirname, "../..");
 
@@ -66,6 +67,23 @@ async function pack(dir, files) {
   const asar = await asarApi();
   await asar.createPackage(src, path.join(dir, "app.asar"));
 }
+
+test("checks the app's own profile name even when a dependency still has the old name", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "pixel-profile-"));
+  try {
+    for (const productName of ["Pixel", "Koala Team"]) {
+      const bundle = path.join(dir, productName, "Pixel.app");
+      await pack(path.join(bundle, "Contents", "Resources"), {
+        "node_modules/example/package.json": JSON.stringify({ productName: "Koala Team" }),
+        "package.json": JSON.stringify({ productName }),
+      });
+      if (productName === "Pixel") await assert.rejects(assertMacProfile(bundle), /migration/);
+      else await assertMacProfile(bundle);
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 test("reads a real asar and accepts the setup page, catalogs, and speech prompt", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
@@ -201,7 +219,7 @@ test("keeps a catalog key, a translate call, and an internal id", () => {
   assert.deepEqual(visibleRakazoProblems(sample), []);
 });
 
-test("labels the Mac helper before signing without renaming its executable", {
+test("keeps the installed app path and makes the renamed renderer helper discoverable", {
   skip: process.platform !== "darwin",
 }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "pixel-helper-"));
@@ -216,7 +234,8 @@ test("labels the Mac helper before signing without renaming its executable", {
       "Contents",
     );
     const file = path.join(contents, "Info.plist");
-    await mkdir(contents, { recursive: true });
+    await mkdir(path.join(contents, "MacOS"), { recursive: true });
+    await writeFile(path.join(contents, "MacOS", name), "renderer");
     await writeFile(
       file,
       `<?xml version="1.0" encoding="UTF-8"?>
@@ -227,11 +246,38 @@ test("labels the Mac helper before signing without renaming its executable", {
     );
     await assert.rejects(() => assertNoRakazoInAbout(file), /Koala Team/);
     await labelMacHelpers(dir, "Koala Team", "Pixel");
-    await assertNoRakazoInAbout(file);
-    const plist = await readFile(file, "utf8");
-    assert.ok(plist.includes("<string>Pixel Helper (Renderer)</string>"));
-    assert.ok(plist.includes(`<string>${name}</string>`));
+    const updated = contents.replace(name, "Pixel Helper (Renderer)");
+    await assertNoRakazoInAbout(updated);
+    assert.equal(
+      await readFile(path.join(updated, "MacOS", "Pixel Helper (Renderer)"), "utf8"),
+      "renderer",
+    );
+    const plist = await readFile(path.join(updated, "Info.plist"), "utf8");
+    assert.equal(plist.match(/<string>Pixel Helper \(Renderer\)<\/string>/g)?.length, 3);
   } finally {
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("localizes every shipped Mac locale without losing the Italian permissions", async () => {
+  const bundle = await mkdtemp(path.join(tmpdir(), "pixel-locales-"));
+  try {
+    const resources = path.join(bundle, "Contents", "Resources");
+    const italian = path.join(resources, "it.lproj", "InfoPlist.strings");
+    const permission = '"NSMicrophoneUsageDescription" = "Prova";';
+    for (const tag of ["it", "en", "en_GB"]) {
+      await mkdir(path.join(resources, `${tag}.lproj`), { recursive: true });
+    }
+    await writeFile(italian, permission);
+    await localizeMacName(bundle, "Pixel");
+    assert.ok((await readFile(italian, "utf8")).startsWith(permission));
+    for (const tag of ["it", "en", "en_GB"]) {
+      const file = path.join(resources, `${tag}.lproj`, "InfoPlist.strings");
+      const data = await readFile(file, "utf8");
+      assert.ok(data.includes('"CFBundleName" = "Pixel";'));
+      assert.ok(data.includes('"CFBundleDisplayName" = "Pixel";'));
+    }
+  } finally {
+    await rm(bundle, { recursive: true, force: true });
   }
 });

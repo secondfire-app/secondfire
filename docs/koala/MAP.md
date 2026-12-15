@@ -1007,7 +1007,9 @@ After building the desktop bundle, run `node apps/koala-pilot/package-mac.mjs` t
 
 The update feed contains the ZIP, its blockmap and the manifest. The DMG is for first installs and for switching from the self-signed certificate to Apple Development or Developer ID. Successive updates must meet the installed app's signing requirement. Apple Development is for local testing. The pilot skips notarization. The visible copyright in the About window is `Copyright © 2026 Koala Manager`.
 
-The DMG volume is Pixel. Keep the existing app filename, productName, CFBundleName, profile, bundle identifier, Safe Storage service and feed. Before changing the bundle name, test the signed old and new builds in a disposable macOS account or VM with its own login keychain. Point both at a loopback feed **before signing**. A temporary userData path alone does not isolate the login keychain. Verify that Restart updates the same copy, keeps the profile, decrypts a dummy value saved through Safe Storage and shows no new access prompt. Check the first menu, Dock, app switcher and permission dialogs.
+The DMG volume, CFBundleName and localized bundle names are Pixel. Keep the Koala Team.app path, executable, productName in app.asar, profile, bundle identifier, Safe Storage service and feed. ShipIt can rename a bundle to the new executable name, then try to relaunch from its former path. Finder only localizes a filename matching the base CFBundleDisplayName. Each shipped locale therefore supplies Pixel for both names. Electron finds its helpers by the raw CFBundleName. Rename those helpers before signing and drop the localized app names from page clones so they keep their own names. Run `node --test apps/koala-pilot/check-desktop-package.test.mjs`.
+
+Before distribution, test signed old and new builds in a disposable macOS account or VM with its own login keychain. Point both at a loopback feed **before signing**. A temporary userData path alone does not isolate the login keychain. Verify that Restart updates the same copy, keeps the profile, decrypts a dummy value saved through Safe Storage and shows no new access prompt. Check the first menu, Dock, app switcher, Finder, notifications and privacy prompts. Verify existing permissions and the names of installed page apps.
 
 For a change of signing identity, install the new DMG over the trial copy in that isolated account. At first launch macOS may request access to `Koala Team Safe Storage`. Confirm the expected signer and verify that the dummy value still decrypts after allowing access and restarting. Test denial separately on a disposable snapshot. Denial may make existing encrypted data unreadable. Never reset the item to work around a failed read. Record the result before handing off a differently signed build.
 
@@ -1023,6 +1025,7 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/desktop/src/main/koala-desktop.ts`
 - `apps/desktop/src/main/updates/koala-desktop-update.ts`
 - `apps/desktop/src/main/updates/koala-desktop-update.test.ts`
+- `apps/desktop/src/main/page-apps/koala-page-app-names.ts` clears the parent app’s localized names when cloning a page.
 - `apps/desktop/src/main/page-apps/koala-page-apps-folder.ts`
 - `apps/desktop/src/main/this-computer/koala-screen-permission.ts`
 - `packages/adapters/src/computers/screens/koala-host-screen-copy.ts`
@@ -1035,7 +1038,7 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/koala-pilot/desktop-downloads.caddy`
 - `apps/koala-pilot/docker-compose.desktop-downloads.yml`
 - `apps/koala-pilot/electron-builder.mjs`
-- `apps/koala-pilot/mac-display-names.mjs` labels Electron helpers before signing without renaming executable files.
+- `apps/koala-pilot/mac-display-names.mjs` localizes the Mac bundle and renames the Electron helpers before signing.
 - `apps/koala-pilot/mac-signing.mjs`
 - `apps/koala-pilot/mac-signing.test.mjs`
 - `apps/koala-pilot/mobile-brand-transformer.cjs`
@@ -1056,6 +1059,7 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/desktop/src/main/auth/sso-browser.ts` — Sends the registered scheme's SSO URL with the attempt.
 - `apps/desktop/src/main/auth/sso-browser.test.ts` — Checks the attempt's return URL.
 - `apps/desktop/src/main/main.ts` — Reads the update and local-stack switches; also connects the IPC for local voice.
+- `apps/desktop/src/main/page-apps/bundle-builder.ts` — Uses the bundle name for helper paths and the executable name for the main binary. Clears inherited names on the copy.
 - `apps/desktop/src/main/page-apps/page-app-files.ts` — Uses the Koala folder name for installed page apps.
 - `apps/desktop/src/main/page-apps/windows-shortcut.ts` — Uses the same folder name in the Windows Start Menu.
 - `apps/desktop/src/main/system/tray-quick-ask.ts` — Sets the tray tooltip from the packaged product name.

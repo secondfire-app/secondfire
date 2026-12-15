@@ -2,12 +2,13 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { KOALA_DESKTOP_SCHEME } from "@rakazo/core/koala-desktop-scheme";
 import {
+  assertMacProfile,
   assertNoAuthorAddresses,
   assertNoAuthorAddressIn,
   assertNoRakazoInAbout,
   assertNoVisibleRakazo,
 } from "./check-desktop-package.mjs";
-import { labelMacHelpers } from "./mac-display-names.mjs";
+import { labelMacHelpers, localizeMacName } from "./mac-display-names.mjs";
 import { macSigningOptions, signDmg, signingIdentity } from "./mac-signing.mjs";
 
 const { build } = JSON.parse(
@@ -99,7 +100,12 @@ export default {
     }
   },
   afterPack: async ({ appOutDir, electronPlatformName }) => {
-    if (electronPlatformName === "darwin") await labelMacHelpers(appOutDir, productName, "Pixel");
+    if (electronPlatformName === "darwin") {
+      const bundle = path.join(appOutDir, `${productName}.app`);
+      await assertMacProfile(bundle);
+      await labelMacHelpers(appOutDir, productName, "Pixel");
+      await localizeMacName(bundle, "Pixel");
+    }
     await assertNoAuthorAddresses(appOutDir);
     await assertNoRakazoInAbout(appOutDir);
     await assertNoVisibleRakazo(appOutDir);
@@ -111,7 +117,8 @@ export default {
     icon: "../../packages/koala-brand/assets/koala-icon.icns",
     notarize: false,
     extendInfo: {
-      CFBundleDisplayName: "Pixel",
+      CFBundleName: "Pixel",
+      CFBundleDisplayName: productName,
       NSMicrophoneUsageDescription:
         "Pixel uses the microphone for dictation and voice calls with your bots.",
       NSSpeechRecognitionUsageDescription:
