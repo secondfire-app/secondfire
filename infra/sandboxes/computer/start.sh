@@ -149,7 +149,7 @@ if ! browser_handlers_set; then
 fi
 
 # KOALA: agent-desktop
-read -r -a vnc_options < /opt/koala-desktop/preview-options
+read -r -a vnc_options < /opt/koala-desktop/vnc-options
 x11vnc -display :1 -forever -shared -viewonly -repeat -nopw -listen 127.0.0.1 -rfbport 5900 -xkb -ncache 0 "${vnc_options[@]}" >/tmp/koala-desktop/x11vnc.log 2>&1 &
 
 NOVNC_ROOT=/usr/share/novnc

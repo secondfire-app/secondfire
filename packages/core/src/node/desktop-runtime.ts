@@ -906,7 +906,7 @@ function renderEnsureScreenCommand(
     `if [ ! -S ${socket} ] || ! pgrep -f ${quoteLayout(`^([^ ]*/)?x11vnc .* -viewonly -repeat .* -unixsock ${socket}( |$)`)} >/dev/null; then`,
     stopVncCommand("view", layout),
     // KOALA: agent-desktop
-    "  vnc_options=(); [ ! -r /opt/koala-desktop/preview-options ] || read -r -a vnc_options < /opt/koala-desktop/preview-options",
+    "  vnc_options=(); [ ! -r /opt/koala-desktop/vnc-options ] || read -r -a vnc_options < /opt/koala-desktop/vnc-options",
     `  nohup x11vnc -display ${layout.display} -forever -shared -viewonly -repeat -nopw -rfbport 0 -unixsock ${socket} -xkb -ncache 0 "\${vnc_options[@]}" 8>&- 9>&- </dev/null >${log}-x11vnc.log 2>&1 &`,
     "fi",
     `for i in $(seq 1 50); do [ -S ${socket} ] && break; sleep 0.1; done`,

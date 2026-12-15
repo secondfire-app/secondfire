@@ -170,6 +170,7 @@ function ComputerPreview({
               key={frame.key}
               title={frame.held ? undefined : t`Bot screen preview`}
               aria-hidden={frame.held || undefined}
+              name="koala-computer-thumbnail" // KOALA: agent-desktop
               tabIndex={-1}
               ref={frame.held ? undefined : screenFrameRef}
               src={frame.url}
