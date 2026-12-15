@@ -169,7 +169,7 @@ export async function transcribeClip(
     threadId,
     autoLanguage = false,
     prompt = true,
-  }: { callId?: string; threadId?: string; autoLanguage?: boolean; prompt?: boolean } = {},
+  }: { callId?: string; threadId?: string; autoLanguage?: boolean; prompt?: boolean } = {}, // KOALA: local-voice
 ): Promise<string> {
   await ensureVoiceConsent(requestContext, undefined, signal, prompt);
   const { apiBase, headers } = requestContext;

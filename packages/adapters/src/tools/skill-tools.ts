@@ -14,6 +14,7 @@ import {
   AVAILABILITY_SELECT,
   assertNameFreeWhereAvailable,
   availableInSpace,
+  // KOALA: guests
   lockOwner,
   runAsSystemInTransaction,
   spaceAvailability,

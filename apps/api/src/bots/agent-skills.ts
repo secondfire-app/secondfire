@@ -22,6 +22,7 @@ import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   AVAILABILITY_SELECT,
   assertNameFreeWhereAvailable,
+  // KOALA: guests
   IsolationError,
   isUniqueViolation,
   JsonObject,

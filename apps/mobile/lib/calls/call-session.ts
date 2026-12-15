@@ -1024,8 +1024,9 @@ function onCallEnded(ended: CallEnded): void {
 }
 
 /** This call's production deps; a hang-up or a newer call leaves them inert. */
+// KOALA: local-voice
 function ownDeps(
-  call: Pick<CallDepsContext, "requestContext" | "threadId" | "deviceOnly" | "localOnly"> = {},
+  call: Pick<CallDepsContext, "requestContext" | "threadId" | "deviceOnly" | "localOnly"> = {}, // KOALA: local-voice
 ): CallDeps {
   const ownCallId = callId;
   return productionDeps({

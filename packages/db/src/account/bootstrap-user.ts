@@ -106,7 +106,7 @@ export async function createOrganizationWithDefaultSpace(
       {
         spaceId: orgId,
         userId,
-        content: newAccountMemoryContent,
+        content: newAccountMemoryContent, // KOALA: memory
       },
       space.count > 0,
     );

@@ -8,8 +8,8 @@ export type VoiceCallStatus = {
 };
 
 export type VoiceCallPlan =
-  | { kind: "device"; transcribe: boolean; threadRequired?: true }
-  | { kind: "provider"; transcribe: boolean; threadRequired?: true; realtime?: boolean }
+  | { kind: "device"; transcribe: boolean; threadRequired?: true } // KOALA: local-voice
+  | { kind: "provider"; transcribe: boolean; threadRequired?: true; realtime?: boolean } // KOALA: local-voice
   | { kind: "settings" }
   | { kind: "dictation" };
 
@@ -52,7 +52,7 @@ export async function resolveVoiceCallPlan(
   }
   if (deviceVoiceEnabled) {
     return status.transcribe
-      ? { kind: "device", transcribe: true, ...threadScope }
+      ? { kind: "device", transcribe: true, ...threadScope } // KOALA: local-voice
       : { kind: "dictation" };
   }
   if (autoLanguage && !status.transcribe) return { kind: "dictation" };
@@ -62,7 +62,7 @@ export async function resolveVoiceCallPlan(
   return {
     kind: "provider",
     transcribe: status.transcribe,
-    ...threadScope,
+    ...threadScope, // KOALA: local-voice
     ...(status.realtime ? { realtime: true } : {}),
   };
 }
