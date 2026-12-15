@@ -18,6 +18,13 @@ test("Apple Development selects the login keychain without unlocking or locking 
   });
 });
 
+test("a blank Apple Development fingerprint stops the build before ad hoc signing", () => {
+  assert.throws(
+    () => signingIdentity({ KOALA_MAC_APPLE_DEVELOPMENT_SHA1: "   " }),
+    /KOALA_MAC_APPLE_DEVELOPMENT_SHA1.*40-digit hex fingerprint/,
+  );
+});
+
 test("a development build rejects names, partial hashes and ambiguous keychains", () => {
   for (const value of ["Apple Development", "a".repeat(39), "x".repeat(40), "-"]) {
     assert.throws(() => signingIdentity({ KOALA_MAC_APPLE_DEVELOPMENT_SHA1: value }));

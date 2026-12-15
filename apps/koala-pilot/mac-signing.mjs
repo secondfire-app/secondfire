@@ -9,7 +9,7 @@ export function signingIdentity(env = process.env) {
   const keychain = env.KOALA_MAC_SIGNING_KEYCHAIN?.trim();
   const identity = env.KOALA_MAC_SIGNING_IDENTITY?.trim();
   const development = env.KOALA_MAC_APPLE_DEVELOPMENT_SHA1?.trim();
-  if (development) {
+  if (development !== undefined) {
     if (keychain || identity || !/^[a-f0-9]{40}$/i.test(development)) {
       throw new Error(
         "Set KOALA_MAC_APPLE_DEVELOPMENT_SHA1 to a 40-digit hex fingerprint without dedicated keychain settings.",
