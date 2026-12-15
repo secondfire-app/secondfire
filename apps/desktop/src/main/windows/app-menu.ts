@@ -72,6 +72,8 @@ async function runMenuUpdateCheck(manual: boolean) {
         message: t("Could not install the update."),
         detail: result.message,
       });
+    } else if (koalaUpdate.enabled()) {
+      koalaUpdate.watchInstallFailure(desktop.desktopUpdater, alert); // KOALA: distribution
     }
   } else if (state.message) {
     // Offline and other failed checks settle back to idle with a message.
@@ -90,6 +92,11 @@ async function runMenuUpdateCheck(manual: boolean) {
 }
 export async function installUpdate() {
   if (desktop.desktopUpdater.state().phase !== "ready") return desktop.desktopUpdater.state();
+  const recovery = koalaUpdate.recoverDownload(alertParent); // KOALA: distribution
+  if (recovery) {
+    const state = await recovery;
+    if (state.phase !== "ready") return state;
+  }
   desktop.quitting = true;
   await leftBehindStopSettled();
   // Another install already replaced the app on disk: open that one instead of this download.
@@ -121,7 +128,8 @@ export function followUpdateState(rebuildMenu: () => void) {
     if (state.phase !== phase) {
       phase = state.phase;
       rebuildMenu();
-      if (state.phase === "ready" && koalaUpdate.enabled()) void checkForUpdatesFromMenu(false); // KOALA: distribution
+      if (state.phase === "ready" && koalaUpdate.shouldOfferRestart())
+        void checkForUpdatesFromMenu(false); // KOALA: distribution
     }
   });
 }

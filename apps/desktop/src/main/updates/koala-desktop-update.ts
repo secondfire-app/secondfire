@@ -3,6 +3,7 @@ import type { BrowserWindow } from "electron";
 import { app, dialog, Notification } from "electron";
 import { desktop } from "../desktop-state.js";
 import { t } from "../i18n.js";
+import type { DesktopUpdateController } from "./auto-update.js";
 import { LAUNCH_CHECK_DELAY_MS } from "./auto-update.js";
 
 export function enabled() {
@@ -52,6 +53,50 @@ async function check(manual: boolean, alertParent: () => BrowserWindow | null) {
   }
 }
 
+// Squirrel first reads the ZIP at restart. Avoid a second prompt when replacing an evicted ZIP.
+let recovering = false;
+
+export function shouldOfferRestart() {
+  return enabled() && !recovering;
+}
+
+export function recoverDownload(alertParent: () => BrowserWindow | null) {
+  const updater = desktop.desktopUpdater;
+  if (!enabled() || updater.installedElsewhere() || !updater.discardMissingDownload()) {
+    return undefined;
+  }
+  recovering = true;
+  return check(true, alertParent).finally(() => {
+    recovering = false;
+  });
+}
+
+// quitAndInstall returns before Squirrel finishes reading and validating the ZIP.
+export function watchInstallFailure(
+  updater: DesktopUpdateController,
+  alert: (options: Electron.MessageBoxOptions) => unknown,
+) {
+  // The refreshed feed may no longer offer an update.
+  if (updater.state().phase === "idle") {
+    void alert({ message: upToDateMessage() });
+    return;
+  }
+  const unsubscribe = updater.subscribe(report);
+  report(updater.state());
+
+  function report(state: DesktopUpdateState) {
+    if (state.phase === "ready" && !state.message) return;
+    unsubscribe();
+    if (state.message) {
+      void alert({
+        type: "warning",
+        message: t("Could not install the update."),
+        detail: state.message,
+      });
+    }
+  }
+}
+
 export function readyMessage(state: DesktopUpdateState) {
   return enabled()
     ? t("{name} {version} is ready to install.", {
@@ -61,6 +106,10 @@ export function readyMessage(state: DesktopUpdateState) {
     : undefined;
 }
 
+function upToDateMessage() {
+  return t("{name} is up to date.", { name: app.name });
+}
+
 export function currentMessage() {
-  return enabled() ? t("{name} is up to date.", { name: app.name }) : undefined;
+  return enabled() ? upToDateMessage() : undefined;
 }

@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs"; // KOALA: distribution
 import type { DesktopUpdateState } from "@rakazo/contracts";
 import { t } from "../i18n.js";
 import { reportDesktopError } from "../system/monitoring.js";
@@ -332,6 +333,7 @@ export class DesktopUpdateController {
   private downloadPromise: Promise<DesktopUpdateState> | null = null;
   private checkWasRequested = false;
   private installStarted = false;
+  private macDownload: string | null = null; // KOALA: distribution
   private quitInstallSettled: (() => void) | null = null;
   private readonly listeners = new Set<(state: DesktopUpdateState) => void>();
 
@@ -426,6 +428,7 @@ export class DesktopUpdateController {
             });
             return;
           }
+          if (this.environment.installedVersion) this.macDownload = downloadedFileFrom(payload); // KOALA: distribution
           if (this.verifyDownload === undefined) {
             this.push({ type: "downloaded", version });
             return;
@@ -571,6 +574,15 @@ export class DesktopUpdateController {
     return read !== undefined && read() !== this.environment.version;
   }
 
+  // KOALA: distribution
+  discardMissingDownload() {
+    if (this.installStarted || this.current.phase !== "ready") return false;
+    if (!this.macDownload || existsSync(this.macDownload)) return false;
+    this.lastCheck = 0;
+    this.set(initialUpdateState(this.environment));
+    return true;
+  }
+
   async install() {
     if (this.installStarted || this.current.phase !== "ready") return this.current;
     const updater = await this.updater();
@@ -599,6 +611,7 @@ export class DesktopUpdateController {
     if (this.quitInstallSettled !== null) return null;
     if (this.installStarted || this.current.phase !== "ready") return null;
     if (this.installedElsewhere()) return null;
+    if (this.discardMissingDownload()) return null; // KOALA: distribution
     this.installStarted = true;
     return new Promise<void>((resolve) => {
       const timer = setTimeout(settle, INSTALL_BEFORE_QUIT_TIMEOUT_MS);
