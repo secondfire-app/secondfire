@@ -187,6 +187,11 @@
       rfb.addEventListener("connect", () => {
         root.classList.remove("noVNC_connecting");
         root.classList.add("noVNC_connected");
+        // KOALA: agent-desktop
+        // Teaching uses X pixels even when noVNC scales the canvas.
+        const canvas = document.querySelector("#screen canvas");
+        if (canvas && window.parent !== window)
+          window.parent.postMessage({ koalaScreenSize: [canvas.width, canvas.height] }, "*");
       });
       rfb.addEventListener("securityfailure", (event) => {
         root.setAttribute("data-rakazo-screen-error", event.detail?.reason ?? "");

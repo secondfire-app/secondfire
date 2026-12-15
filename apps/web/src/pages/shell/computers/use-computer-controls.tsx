@@ -573,7 +573,8 @@ export function useComputerControls({
     showComputerRecoveryHint;
   /** The screen as both the bot panel and the full-screen computer show it. */
   const screenProps = {
-    computer,
+    // KOALA: agent-desktop
+    computer: computer && state.screenSize ? { ...computer, ...state.screenSize } : computer,
     booting,
     embeddedScreenUrl,
     screenFrameKey: state.screenFrameKey,

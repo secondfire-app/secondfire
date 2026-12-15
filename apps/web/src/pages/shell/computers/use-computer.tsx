@@ -27,6 +27,7 @@ import type { createSpaceRpc } from "../../../lib/query/rpc";
 import { screenReadLoaded } from "../../../lib/query/thread-events";
 import { useEventListener } from "../../../lib/use-event-listener";
 import type { Panel } from "../right-panel-state";
+import { useScreenSize } from "./koala-screen-size"; // KOALA: agent-desktop
 
 // Caps the per-bot computer cache so a long session that opens many distinct bots
 // over time doesn't accumulate one entry per bot forever.
@@ -198,6 +199,7 @@ export function useComputerState({
   }, [screenFrame, screenUrl]);
   // A new frame or screen URL starts the wait again.
   const screenLoad = useMemo(() => ({}), [screenFrame, screenUrl]);
+  const screenSize = useScreenSize(screenLoad); // KOALA: agent-desktop
   useTimeout(
     () => {
       if (!screenFrameReported.current)
@@ -230,6 +232,7 @@ export function useComputerState({
     const stopped = new AbortController();
     const onMessage = (event: MessageEvent) => {
       if (event.source !== screenFrame.contentWindow) return;
+      screenSize.report(event.data); // KOALA: agent-desktop
       const message = screenFrameMessage(event.data);
       if (!message) return;
       if (message.rakazoScreen !== "loading" && message.rakazoScreen !== "connecting") {
@@ -599,6 +602,7 @@ export function useComputerState({
     computerErrorFromScreen,
     setComputerErrorFromScreen,
     setScreenFrame,
+    screenSize: screenSize.size, // KOALA: agent-desktop
     // A fresh single-use sign-in may change only the URL fragment, which would not reload the frame.
     screenFrameKey: screen.singleUseSignIn
       ? `${screenFrameKey}:${screenUrl}`

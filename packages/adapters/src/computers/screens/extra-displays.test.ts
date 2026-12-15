@@ -40,6 +40,18 @@ function fakeTools() {
 }
 
 describe("observing an extra display", () => {
+  // KOALA: agent-desktop
+  it("reports the actual screenshot dimensions and keeps physical cursor coordinates", async () => {
+    const { default: sharp } = await import("sharp");
+    const png = await sharp({
+      create: { width: 2560, height: 1600, channels: 3, background: "white" },
+    })
+      .png()
+      .toBuffer();
+    const seen = parseExtraDisplayObservation(`${png.toString("base64")}\nCURSOR X=2380 Y=1410`);
+    expect(seen).toMatchObject({ width: 2560, height: 1600, cursor: { x: 2380, y: 1410 } });
+  });
+
   it("keeps overlapping screenshots of one display apart and removes them", async () => {
     const bin = fakeTools();
     // A display number no other test uses, so only this test's files are counted.

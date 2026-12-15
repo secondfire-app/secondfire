@@ -2,7 +2,7 @@
 set -eu
 chmod -R a+rX /opt/koala-desktop
 rm /opt/koala-desktop/test_identity_state.py
-chmod 755 /opt/koala-desktop/start-desktop /opt/koala-desktop/start-portal \
+chmod 755 /opt/koala-desktop/start-display /opt/koala-desktop/start-desktop /opt/koala-desktop/start-portal \
   /opt/koala-desktop/launch-* /opt/koala-desktop/compat-command
 mkdir -p /opt/koala-desktop/compat-bin
 for command in /usr/local/bin/rakazo-*; do

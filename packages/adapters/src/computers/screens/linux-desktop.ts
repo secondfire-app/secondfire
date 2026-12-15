@@ -280,8 +280,9 @@ export class LinuxDesktop {
     const observed = parseExtraDisplayObservation(output);
     return computerObservation(observed.image, {
       mimeType: "image/png",
-      width: 1280,
-      height: 800,
+      // KOALA: agent-desktop
+      width: observed.width,
+      height: observed.height,
       cursor: observed.cursor,
     });
   }

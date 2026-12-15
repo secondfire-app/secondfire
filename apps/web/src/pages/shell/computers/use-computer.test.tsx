@@ -108,6 +108,31 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// KOALA: agent-desktop
+it("teaches in the current screen's pixels and drops its size on replacement", async () => {
+  await read();
+  const frame = container.querySelector("iframe")!;
+  const first = frame.contentWindow;
+  function send(source: Window | null, size: number[]) {
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", { data: { koalaScreenSize: size }, source }),
+      );
+    });
+  }
+  send(window, [2560, 1600]);
+  send(first, [0, 1600]);
+  expect(state.screenSize).toBeUndefined();
+  send(first, [2560, 1600]);
+  expect(state.screenSize).toEqual({ screenWidth: 2560, screenHeight: 1600 });
+  await report("connected");
+  screenAnswer = () => singleUseScreen("takeover", "control");
+  await read();
+  expect(state.screenSize).toBeUndefined();
+  send(first, [2560, 1600]);
+  expect(state.screenSize).toBeUndefined();
+});
+
 it("shows a single-use screen's failure and waits for Retry rather than spend another code", async () => {
   await read();
   expect(code()).toBe("code-1");

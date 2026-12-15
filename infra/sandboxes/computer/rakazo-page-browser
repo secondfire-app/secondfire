@@ -2219,22 +2219,28 @@ PURCHASE_HELPERS = r"""
     pagePoint(x, y, display) {
       const ratio = window.devicePixelRatio;
       if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(ratio) || ratio <= 0) return null;
-      if (ratio !== 1) {
+      // KOALA: agent-desktop
+      // X input is physical. Browser chrome uses logical pixels,
+      // and the page ratio also includes zoom. Confirm both dimensions against X.
+      const scale = display && display[0] === window.screen.width * 2 && display[1] === window.screen.height * 2 ? 2 : 1;
+      if (ratio !== 1 || scale !== 1) {
         const viewport = window.visualViewport;
-        // The native display confirms unscaled browser chrome. Require a focused, maximized browser
-        // with ordinary page zoom, no pinch offset, and the same toolbar geometry as an unzoomed one.
+        // KOALA: agent-desktop
+        // A maximized XFCE window leaves the panel visible.
         if (!document.hasFocus()
-            || display?.[0] !== window.screen.width || display?.[1] !== window.screen.height
-            || window.outerWidth !== window.screen.width || window.outerHeight !== window.screen.height
+            || display?.[0] !== window.screen.width * scale || display?.[1] !== window.screen.height * scale
+            || window.outerWidth !== window.screen.width
+            || (window.outerHeight !== window.screen.height && !(scale === 2 && window.outerHeight === window.screen.availHeight))
             || window.screenX !== 0 || window.screenY !== 0
             || viewport?.scale !== 1 || viewport.offsetLeft !== 0 || viewport.offsetTop !== 0) return null;
       }
       const width = Math.round(window.innerWidth * ratio);
       const height = Math.round(window.innerHeight * ratio);
-      const toolbar = window.outerHeight - height;
-      if (window.outerWidth !== width || Math.abs(toolbar - TOOLBAR_HEIGHT) > 2) return null;
-      const left = (x - window.screenX) / ratio;
-      const top = (y - window.screenY - toolbar) / ratio;
+      // KOALA: agent-desktop
+      const toolbar = window.outerHeight * scale - height;
+      if (window.outerWidth * scale !== width || Math.abs(toolbar - TOOLBAR_HEIGHT * scale) > 2) return null;
+      const left = (x - window.screenX * scale) / ratio;
+      const top = (y - window.screenY * scale - toolbar) / ratio;
       return { x: left, y: top, inside: left >= 0 && top >= 0 && left < window.innerWidth && top < window.innerHeight };
     },
     // What a click at a spot of this page (in viewport coordinates) would press: the purchase it completes, or

@@ -54,7 +54,7 @@ unset KOALA_DESKTOP_CONTROL_DIGEST RAKAZO_COMPUTER_CONTROL_TOKEN
 rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
 
 # KOALA: agent-desktop
-Xvfb :1 -screen 0 1280x800x24 -ac +extension RANDR +render -noreset >/tmp/koala-desktop/xvfb.log 2>&1 &
+/opt/koala-desktop/start-display :1 >/tmp/koala-desktop/xvfb.log 2>&1 &
 XVFB_PID=$!
 
 ready=0

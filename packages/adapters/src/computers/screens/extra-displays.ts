@@ -1,4 +1,5 @@
 import type { ComputerAction, ComputerInput } from "@rakazo/adapter-kit";
+import { imageHeaderDimensions } from "../../media/image-dimensions.js"; // KOALA: agent-desktop
 import { clampRounded, shellQuote } from "./computer-support.js";
 export interface ExtraDisplayLayout {
   display: string;
@@ -28,6 +29,8 @@ export function observeExtraDisplayCommand(layout: ExtraDisplayLayout): string {
 
 export function parseExtraDisplayObservation(output: string): {
   image: Uint8Array;
+  width: number; // KOALA: agent-desktop
+  height: number;
   cursor?: { x: number; y: number };
 } {
   const cursorLine = output.match(/X=(\d+).*Y=(\d+)/);
@@ -40,8 +43,14 @@ export function parseExtraDisplayObservation(output: string): {
       .find(Boolean) ?? "";
   const image = Uint8Array.from(Buffer.from(base64Line, "base64"));
   if (!image.byteLength) throw new Error("extra display observation did not capture an image");
+  // KOALA: agent-desktop
+  // Keep the cursor and capture in the same pixel grid on any host.
+  const [width, height] = imageHeaderDimensions(base64Line, "image/png") ?? [1280, 800];
   return {
     image,
+    // KOALA: agent-desktop
+    width,
+    height,
     ...(cursorLine ? { cursor: { x: Number(cursorLine[1]), y: Number(cursorLine[2]) } } : {}),
   };
 }
