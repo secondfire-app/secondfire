@@ -35,13 +35,23 @@ ln -s /opt/koala-desktop/launch-thunar /usr/local/bin/thunar
 ln -s /opt/koala-desktop/launch-xdg-open /usr/local/bin/xdg-open
 
 # Existing home volumes also use this path for their browser launcher.
+icons=/usr/share/icons/hicolor
 for icon in chromium google-chrome brave-browser org.xfce.webbrowser; do
-  file="/usr/share/icons/hicolor/48x48/apps/$icon.png"
-  if [ -f "$file" ]; then
-    install -m 644 "$file" /opt/koala-desktop/browser.png
-    break
-  fi
+  for file in "$icons/48x48/apps/$icon.png" "$icons"/*/apps/"$icon.png"; do
+    if [ -s "$file" ]; then
+      install -m 644 "$file" /opt/koala-desktop/browser.png
+      break 2
+    fi
+  done
 done
+if [ ! -s /opt/koala-desktop/browser.png ]; then
+  convert -size 48x48 xc:none -fill '#3584e4' -draw 'circle 24,24 24,2' \
+    -fill none -stroke white -strokewidth 2 \
+    -draw 'ellipse 24,24 10,20 0,360 line 4,24 44,24' -strip /opt/koala-desktop/browser.png
+fi
+
+install -d /usr/share/themes/Koala/gtk-3.0
+install -m 644 /opt/koala-desktop/gtk-3.0/*.css /usr/share/themes/Koala/gtk-3.0/
 
 # Render the folds once at image build time. XFCE only loads a static background.
 convert -size 1280x800 gradient:'#bdbdbd-#cbcbcb' \
