@@ -22,6 +22,7 @@ import {
 } from "../../../lib/platform/desktop";
 import { ComputerReleaseActions } from "./computer-release-actions";
 import { DesktopKindEmptyState } from "./computer-view";
+import { PreviewStatus, PreviewSurface } from "./koala-computer-preview"; // KOALA: agent-desktop
 
 type ComputerOverlayProps = {
   bot: Bot;
@@ -78,11 +79,19 @@ export function ComputerOverlay({
   // The picture is taken on the server from the running computer, so it does not wait for the frame
   // to connect; a user's own machine has no screen here to take.
   const canSaveScreenshot = !runsOnUserMachine(computer) && computer?.state === "running";
+  // KOALA: agent-desktop
+  const preview =
+    canSaveScreenshot &&
+    embeddedScreenUrl &&
+    !computerScreenError &&
+    !recordingSkill &&
+    !hasControl;
   return (
     <div className="fixed inset-0 z-30 bg-background">
       <div
+        // KOALA: agent-desktop
         data-testid="computer-viewport"
-        className="fixed inset-x-0 top-0 flex flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
+        className="group/computer fixed inset-x-0 top-0 flex flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
         style={{
           height: computerViewport ? `${computerViewport.height}px` : "100dvh",
           top: computerViewport ? `${computerViewport.offsetTop}px` : undefined,
@@ -118,6 +127,8 @@ export function ComputerOverlay({
                 {computerLabel(computer?.mode, bot.name)}
               </span>
             )}
+            {/* KOALA: agent-desktop */}
+            {preview ? <PreviewStatus /> : null}
             {!recordingSkill && hasControl && computer?.shared ? (
               <span
                 data-testid="computer-shared-browser"
@@ -151,7 +162,9 @@ export function ComputerOverlay({
             ) : computer?.state === "running" ? (
               <Button
                 type="button"
-                variant="outline"
+                // KOALA: agent-desktop
+                variant={preview ? "default" : "outline"}
+                className="outline-offset-2 outline-ring group-has-[[data-computer-preview]:focus]/computer:outline-2 group-has-[[data-computer-preview]:focus]/computer:outline-solid"
                 size="sm"
                 disabled={booting}
                 onClick={() => void onTakeControl()}
@@ -201,7 +214,7 @@ export function ComputerOverlay({
                   key={frame.key}
                   title={frame.held ? undefined : t`Bot screen`}
                   aria-hidden={frame.held || undefined}
-                  tabIndex={frame.held ? -1 : undefined}
+                  tabIndex={frame.held || preview ? -1 : undefined} // KOALA: agent-desktop
                   ref={frame.held ? undefined : screenFrameRef}
                   src={frame.url}
                   sandbox={screenIframeSandbox(frame.url)}
@@ -212,6 +225,8 @@ export function ComputerOverlay({
                   }}
                 />
               ))}
+              {/* KOALA: agent-desktop */}
+              {preview ? <PreviewSurface /> : null}
               {bot ? (
                 <TeachCaptureOverlay
                   botId={bot.id}

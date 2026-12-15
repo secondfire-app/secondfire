@@ -45,10 +45,11 @@ The Debian 13 agent computer starts XFCE on the first display and on additional 
 
 **Decision.** The GTK theme inherits Adwaita and reserves the clock’s width on the left to center launchers and tasks on screen. The browser launcher falls back to another icon size, the XFCE browser icon or a locally drawn globe. Render the wallpaper once when building the image. Share startup and appearance across displays. Keep X11, Xvfb, x11vnc and noVNC. Start XFCE without compositing, animations, a screen locker or a notification daemon. Set Italian messages and dates for graphical apps and keep machine-readable locale categories on `C.UTF-8`. Preserve the browser's independently configured locale. Use the stable mount for uv and npm install paths. Docker creates former home links with a narrowly scoped privileged command. Shells and graphical apps use the configured home. The control token lives in Docker metadata read by the supervisor. The guest verifies it against a digest.
 
-The viewer fits the fixed 1280 × 800 display to its frame. Keeping this size preserves teaching coordinates and idle memory. Use Tight quality 9 to limit artifacts before scaling. XFCE uses full font hinting and 24 px icons on the 32 px panel.
+The viewer fits the fixed 1280 × 800 display to its frame. Keeping this size preserves teaching coordinates and idle memory. Use Tight quality 9 to limit artifacts before scaling. XFCE uses full font hinting and 24 px icons on the 32 px panel. Web and Electron mark the full viewer as a preview until the user takes control. Clicking the picture highlights the action without requesting control or forwarding the click. Check this before and after taking control and while teaching.
 
 ### Koala files
 
+- `apps/web/src/pages/shell/computers/koala-computer-preview.tsx`
 - `infra/sandboxes/computer/koala-desktop/`
 - `infra/sandboxes/supervisor/src/koala-computer-control.ts`
 - `infra/sandboxes/supervisor/src/koala-workspace-home.ts`
@@ -58,6 +59,7 @@ The viewer fits the fixed 1280 × 800 display to its frame. Keeping this size pr
 
 ### Upstream hooks
 
+- `apps/web/src/pages/shell/computers/computer-overlay.tsx` — Marks the read-only viewer and emphasizes the control action outside teaching.
 - `infra/sandboxes/computer/Dockerfile` — Installs the XFCE components and desktop assets.
 - `docs/self-host-docker-computers.md` — Documents the build argument and how to reuse existing homes.
 - `infra/sandboxes/computer/embed.html` and `infra/sandboxes/computer/fluxbox.menu` — Set the noVNC image quality and give the viewer and fallback desktop neutral titles.
