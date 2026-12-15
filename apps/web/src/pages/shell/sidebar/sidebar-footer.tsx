@@ -9,7 +9,6 @@ import { ANDROID_APP_STORE_URL, CHANGELOG_URL, IOS_APP_STORE_URL } from "@rakazo
 import { workspaceAppLabel } from "@rakazo/i18n/workspace-apps";
 // KOALA: pages
 import type { MenuStatus } from "@rakazo/koala-brand/menu";
-import { hasPixelMenu, pixelMenu } from "@rakazo/koala-brand/menu";
 import {
   AppMarkStack,
   Button,
@@ -50,7 +49,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useSidebarUpdate } from "../../../components/DesktopUpdates";
 import { IconTooltip } from "../../../components/IconTooltip";
 import type { Organization } from "../../../lib/spaces/organizations";
-import { PixelLinks } from "./koala-menu"; // KOALA: pages
+import { footerMenu } from "./koala-menu"; // KOALA: pages
 import { SkillsMenuItem } from "./skills-menu-item-koala"; // KOALA: guests
 
 type Props = {
@@ -144,8 +143,7 @@ export function SidebarFooter({
   const { t } = useLingui();
   const update = useSidebarUpdate();
   // KOALA: pages
-  const pixel = hasPixelMenu(links);
-  const menu = pixel ? pixelMenu(links, menuStatus) : null;
+  const { work, help, other, ResourceLink } = footerMenu(links, menuStatus, onLink);
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const pillRef = useRef<HTMLButtonElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
@@ -312,8 +310,8 @@ export function SidebarFooter({
                 })
               : null}
             {/* KOALA: pages */}
-            {menu && <PixelLinks links={menu.work} onLink={onLink} />}
-            {(menu?.other ?? links).map((link) => (
+            {work}
+            {other.map((link) => (
               <Button
                 key={link.id}
                 variant="ghost"
@@ -327,21 +325,19 @@ export function SidebarFooter({
             ))}
             <div className="my-1 border-t border-border" />
             {/* KOALA: guide-news */}
-            {menu ? (
-              <PixelLinks links={menu.help} onLink={onLink} />
-            ) : (
-              <a
-                className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
-                href={
-                  /Android/i.test(navigator.userAgent) ? ANDROID_APP_STORE_URL : IOS_APP_STORE_URL
-                }
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Smartphone className="text-muted-foreground" strokeWidth={1.75} />
-                <Trans>Get the mobile app</Trans>
-              </a>
-            )}
+            {help}
+            <ResourceLink
+              className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
+              href={
+                /Android/i.test(navigator.userAgent) ? ANDROID_APP_STORE_URL : IOS_APP_STORE_URL
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Smartphone className="text-muted-foreground" strokeWidth={1.75} />
+              <Trans>Get the mobile app</Trans>
+            </ResourceLink>
+            {/* KOALA: guide-news */}
             {onInvite ? (
               <Button
                 variant="ghost"
@@ -354,28 +350,26 @@ export function SidebarFooter({
               </Button>
             ) : null}
             {/* KOALA: guide-news */}
-            {!menu && (
-              <>
-                <a
-                  className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
-                  href="https://github.com/elie222/rakazo/blob/main/docs/self-host.md"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <BookOpen className="text-muted-foreground" strokeWidth={1.75} />
-                  <Trans>Docs</Trans>
-                </a>
-                <a
-                  className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
-                  href={CHANGELOG_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <History className="text-muted-foreground" strokeWidth={1.75} />
-                  <Trans>Changelog</Trans>
-                </a>
-              </>
-            )}
+            <ResourceLink
+              className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
+              href="https://github.com/elie222/rakazo/blob/main/docs/self-host.md"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <BookOpen className="text-muted-foreground" strokeWidth={1.75} />
+              <Trans>Docs</Trans>
+            </ResourceLink>
+            {/* KOALA: guide-news */}
+            <ResourceLink
+              className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
+              href={CHANGELOG_URL}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <History className="text-muted-foreground" strokeWidth={1.75} />
+              <Trans>Changelog</Trans>
+            </ResourceLink>
+            {/* KOALA: guide-news */}
             {onFeedback ? (
               <Button
                 variant="ghost"

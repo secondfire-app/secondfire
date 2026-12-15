@@ -18,7 +18,7 @@ import {
 } from "@rakazo/contracts";
 import { accountDisplay, formatCompactCount } from "@rakazo/core";
 import { formatResetWait } from "@rakazo/i18n/billing";
-import { hasPixelMenu } from "@rakazo/koala-brand/menu"; // KOALA: pages
+import { hasPixelMenu, sharedNotesLabel } from "@rakazo/koala-brand/menu"; // KOALA: pages
 import type { Href } from "expo-router";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type { ComponentProps } from "react";
@@ -573,7 +573,7 @@ export default function Account() {
             // KOALA: memory
             {
               title: pilotLinks.some((link) => link.id === "koala-memoria")
-                ? "Note condivise"
+                ? sharedNotesLabel
                 : t`Memory`,
               href: "/memory",
               icon: { ios: "brain", android: { material: "brain" } },

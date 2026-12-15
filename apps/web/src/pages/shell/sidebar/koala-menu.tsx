@@ -1,10 +1,11 @@
 import type { NavLink } from "@rakazo/contracts";
 import type { MenuStatus } from "@rakazo/koala-brand/menu";
+import { hasPixelMenu, pixelMenu } from "@rakazo/koala-brand/menu";
 import { requestFor } from "@rakazo/koala-pilot-guide/page-data";
 import { Button } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import {
-  BookOpen,
+  BookMarked,
   Brain,
   FileClock,
   FolderKanban,
@@ -12,6 +13,7 @@ import {
   Newspaper,
   Users,
 } from "lucide-react";
+import type { ComponentProps } from "react";
 import { useEffect } from "react";
 import { useQueryUserId } from "../../../lib/query/query";
 import { watchWorkspace } from "../../koala-watch";
@@ -39,17 +41,30 @@ const icons = {
   "koala-teams": Users,
   "koala-memoria": Brain,
   "koala-permissions": FileClock,
-  guida: BookOpen,
+  guida: BookMarked,
   "koala-news": Newspaper,
 };
 
-export function PixelLinks({
-  links,
-  onLink,
-}: {
-  links: NavLink[];
-  onLink?: (link: NavLink) => void;
-}) {
+function OmitResource(_props: ComponentProps<"a">) {
+  return null;
+}
+
+export function footerMenu(
+  links: NavLink[],
+  status: MenuStatus | undefined,
+  onLink?: (link: NavLink) => void,
+) {
+  if (!hasPixelMenu(links)) return { other: links, ResourceLink: "a" as const };
+  const { work, help, other } = pixelMenu(links, status);
+  return {
+    work: renderLinks(work, onLink),
+    help: renderLinks(help, onLink),
+    other,
+    ResourceLink: OmitResource,
+  };
+}
+
+function renderLinks(links: NavLink[], onLink?: (link: NavLink) => void) {
   return links.map((link) => {
     const Icon = icons[link.id as keyof typeof icons];
     return (

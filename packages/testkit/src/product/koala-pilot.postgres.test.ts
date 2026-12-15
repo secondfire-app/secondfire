@@ -852,10 +852,20 @@ describe.skipIf(!enabled)("Koala pilot on a migrated database with the applicati
       expect(publicCard.status, await publicCard.clone().text()).toBe(202);
       const card = (await publicCard.json()) as { id: string; choices: string[] };
       expect(card.choices).toEqual(["once", "target", "kind"]);
+      const menu = async (cookie: string, spaceId = inside.id) => {
+        const response = await koala("menu", "GET", cookie, undefined, spaceId);
+        expect(response.status).toBe(200);
+        return response.json();
+      };
+      expect(await menu(member.cookie)).toMatchObject({ pendingDeliveries: true });
+      expect((await koala("menu", "GET", guest.cookie)).status).toBe(401);
+      expect(await menu(guest.cookie, outside.id)).toMatchObject({ pendingDeliveries: false });
+      expect(await menu(admin.cookie)).toMatchObject({ pendingDeliveries: false });
       const approve = (id: string, choice: string) =>
         koala(`deliveries/${id}/approve`, "POST", member.cookie, { choice });
       expect(received).toEqual([]);
       expect(await (await approve(card.id, "target")).json()).toMatchObject({ status: "sent" });
+      expect(await menu(member.cookie)).toMatchObject({ pendingDeliveries: false });
       expect((await approve(card.id, "once")).status).toBe(409);
       expect((await deliver(publicFile)).status).toBe(200);
       expect(await (await deliver(publicFile, destination, card.id)).json()).toMatchObject({

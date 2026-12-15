@@ -1,6 +1,7 @@
 export type MenuStatus = { hasNews: boolean; pendingDeliveries: boolean };
 type Link = { id: string; label: string };
 
+export const sharedNotesLabel = "Note condivise";
 export const accessLabel = "Accessi aziendali";
 export const deliveriesLabel = "Documenti e invii";
 

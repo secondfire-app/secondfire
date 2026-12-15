@@ -600,7 +600,7 @@ The Guide covers queued chat messages, voice calls from the composer, live calls
 - `apps/web/src/pages/settings/SettingsOverlay.tsx` — Shows company access in Models and document deliveries in Approvals, passes News to updates and mounts the company computer picker.
 - `apps/web/src/pages/shell/shell-overlays.tsx` — Passes the active space and its pages to settings and the updates panel.
 - `apps/web/src/pages/shell/sidebar/sidebar-footer.test.tsx` — Checks that News replaces the changelog in the menu and in settings.
-- `apps/web/src/pages/shell/sidebar/sidebar-footer.tsx` — Shows work and help with their own icons and removes the duplicate documentation and download links in Pixel.
+- `apps/web/src/pages/shell/sidebar/sidebar-footer.tsx` — Uses `footerMenu` from `koala-menu.tsx` for work and help icons and for choosing when to render the original resource links.
 
 ## `morbide` — Pixel avatars
 
