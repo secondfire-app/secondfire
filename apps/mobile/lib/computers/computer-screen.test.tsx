@@ -552,6 +552,7 @@ describe("computer screen", () => {
     const view = await render();
     expect(view.querySelector("section")).toBeNull();
 
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }); // KOALA: agent-desktop
     await act(async () => preview(view).click());
     await settle();
 
@@ -566,10 +567,23 @@ describe("computer screen", () => {
     expect(screens[0]?.getAttribute("data-important")).toBe("no-hide-descendants");
     const buttons = takeControlButtons(view);
     expect(buttons).toHaveLength(2);
-    for (const button of buttons) expect(button.dataset.prominence).toBe("secondary");
+    // KOALA: agent-desktop
+    expect(buttons[0]?.dataset.prominence).toBe("secondary");
 
     const headerTakeControl = buttons.find((button) => fullWindow?.contains(button));
-    expect(headerTakeControl).toBeDefined();
+    // KOALA: agent-desktop
+    expect(headerTakeControl?.dataset.prominence).toBe("primary");
+    await act(async () => vi.advanceTimersByTimeAsync(3000));
+    vi.useRealTimers();
+    expect(headerTakeControl?.dataset.prominence).toBe("secondary");
+    const surface = fullWindow?.querySelector<HTMLButtonElement>(
+      '[aria-label="Bot screen preview"]',
+    );
+    expect(surface).toBeTruthy();
+    await act(async () => surface?.click());
+    expect(calls("computer/takeover")).toEqual([]);
+    expect(headerTakeControl?.dataset.prominence).toBe("primary");
+    expect(view.querySelector("[data-keyboard-bar]")).toBeNull();
     respond({ ...botWorking, controlHolder: "user", controlBotId: "bot-1", busyBotName: null });
     await act(async () => headerTakeControl?.click());
     await settle();

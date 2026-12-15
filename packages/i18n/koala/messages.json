@@ -14,6 +14,10 @@
     }
   },
   "en": {
+    "6Qf1x4": {
+      "message": "Preview only",
+      "translation": "Preview only"
+    },
     "3-IAqm": {
       "message": "Archive",
       "context": "memory document",
@@ -396,6 +400,10 @@
     }
   },
   "it": {
+    "6Qf1x4": {
+      "message": "Preview only",
+      "translation": "Solo anteprima"
+    },
     "l7FFon": {
       "message": "Follows bot",
       "translation": "Segue l'agente"

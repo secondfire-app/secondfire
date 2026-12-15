@@ -1,11 +1,16 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { useComputerPreviewHint } from "@rakazo/chat-ui/computer-preview"; // KOALA: agent-desktop
 import type { Bot, ComputerReleaseReason, ComputerStatus, TaughtSkill } from "@rakazo/contracts";
 import { computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
 import { computerLabel } from "@rakazo/i18n/computer-usage";
 import { BotAvatar, Button } from "@rakazo/ui-web";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
+import {
+  PreviewStatus,
+  PreviewSurface,
+} from "../../../components/computers/koala-computer-preview"; // KOALA: agent-desktop
 import { SaveScreenshotButton } from "../../../components/computers/SaveScreenshotButton";
 import { TeachCaptureOverlay } from "../../../components/teach/TeachCaptureOverlay";
 import { TeachComputerOverlayControl } from "../../../components/teach/TeachComputerOverlay";
@@ -22,7 +27,6 @@ import {
 } from "../../../lib/platform/desktop";
 import { ComputerReleaseActions } from "./computer-release-actions";
 import { DesktopKindEmptyState } from "./computer-view";
-import { PreviewStatus, PreviewSurface } from "./koala-computer-preview"; // KOALA: agent-desktop
 
 type ComputerOverlayProps = {
   bot: Bot;
@@ -82,24 +86,25 @@ export function ComputerOverlay({
   // KOALA: agent-desktop
   const preview =
     canSaveScreenshot &&
-    embeddedScreenUrl &&
+    Boolean(embeddedScreenUrl) &&
     !computerScreenError &&
     !recordingSkill &&
     !hasControl;
+  const hint = useComputerPreviewHint(preview); // KOALA: agent-desktop
   return (
     <div className="fixed inset-0 z-30 bg-background">
       <div
-        // KOALA: agent-desktop
         data-testid="computer-viewport"
-        className="group/computer fixed inset-x-0 top-0 flex flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
+        className="fixed inset-x-0 top-0 flex flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
         style={{
           height: computerViewport ? `${computerViewport.height}px` : "100dvh",
           top: computerViewport ? `${computerViewport.offsetTop}px` : undefined,
         }}
       >
+        {/* KOALA: agent-desktop */}
         <div
           data-testid="computer-chrome"
-          className="app-no-drag flex items-center justify-between gap-4 border-b border-sidebar-border px-[18px] py-3.5"
+          className="app-no-drag flex items-center justify-between gap-4 border-b border-sidebar-border px-[18px] py-3.5 max-md:flex-col max-md:items-stretch max-md:gap-2 max-md:px-2 max-md:py-2"
           style={
             windowChromeKind(desktopBridge()) === "darwin"
               ? { paddingLeft: DARWIN_WINDOW_CONTROLS_WIDTH_PX + 18 }
@@ -138,7 +143,8 @@ export function ComputerOverlay({
               </span>
             ) : null}
           </div>
-          <div className="flex items-center gap-3">
+          {/* KOALA: agent-desktop */}
+          <div className="flex items-center gap-3 max-md:flex-wrap max-md:justify-end max-md:gap-1">
             {composerRunning ? (
               <Button
                 type="button"
@@ -164,7 +170,8 @@ export function ComputerOverlay({
                 type="button"
                 // KOALA: agent-desktop
                 variant={preview ? "default" : "outline"}
-                className="outline-offset-2 outline-ring group-has-[[data-computer-preview]:focus]/computer:outline-2 group-has-[[data-computer-preview]:focus]/computer:outline-solid"
+                data-preview-hint={hint.highlighted || undefined}
+                className="data-preview-hint:outline-2 data-preview-hint:outline-offset-2 data-preview-hint:outline-solid data-preview-hint:outline-ring"
                 size="sm"
                 disabled={booting}
                 onClick={() => void onTakeControl()}
@@ -226,7 +233,7 @@ export function ComputerOverlay({
                 />
               ))}
               {/* KOALA: agent-desktop */}
-              {preview ? <PreviewSurface /> : null}
+              {preview ? <PreviewSurface onHint={hint.show} /> : null}
               {bot ? (
                 <TeachCaptureOverlay
                   botId={bot.id}

@@ -1,5 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
+import { useComputerPreviewHint } from "@rakazo/chat-ui/computer-preview"; // KOALA: agent-desktop
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { ComputerMode, ComputerReleaseReason } from "@rakazo/contracts";
 import { isComputerAllowanceUsed } from "@rakazo/contracts";
@@ -38,6 +39,7 @@ import {
 import { WebView } from "react-native-webview";
 import { ComputerKeyboardBar } from "../components/computers/computer-keyboard-bar";
 import { ComputerModePicker } from "../components/computers/computer-mode-picker";
+import { PreviewBadge, PreviewSurface } from "../components/computers/koala-computer-preview"; // KOALA: agent-desktop
 import { GlassIconButton } from "../components/native/glass-icon-button";
 import { NativeActionButton } from "../components/native/native-action-button";
 import { currentApiBase, rpc } from "../lib/api/api";
@@ -143,6 +145,13 @@ export default function Computer() {
     screenVisible,
   );
   heldScreenUrl.current = loadedScreenUrl;
+  // KOALA: agent-desktop
+  const preview = foreground && Boolean(loadedScreenUrl) && !hasControl;
+  const hint = useComputerPreviewHint(preview);
+  const thumbnail =
+    !computerOpen && foreground && computer?.state === "running" && !screenError
+      ? embeddedScreenUrl
+      : null;
   // The gate follows the page the WebView actually loaded. A capability refresh that
   // does not reload that page must not open a session the bridge will never acknowledge.
   const keyboardSurfaceKey = `${computerOpen}:${hasControl}:${screenReload}:${loadedScreenUrl ?? ""}`;
@@ -525,10 +534,11 @@ export default function Computer() {
           <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
             <Text style={{ color: tokens.mutedForeground }}>{t`Open in full window`}</Text>
           </View>
-        ) : foreground && computer?.state === "running" && embeddedScreenUrl && !screenError ? (
+        ) : thumbnail ? (
+          // KOALA: agent-desktop
           <ScreenWebView
             key={screenReload}
-            url={embeddedScreenUrl}
+            url={thumbnail} // KOALA: agent-desktop
             interactive={false}
             onScreenState={onScreenState}
             onLoadStart={onScreenLoadStart}
@@ -557,6 +567,8 @@ export default function Computer() {
             </Text>
           </View>
         )}
+        {/* KOALA: agent-desktop */}
+        {thumbnail ? <PreviewBadge /> : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={bootPending ? placeholder : t`Open computer`}
@@ -592,7 +604,7 @@ export default function Computer() {
         ) : (
           <NativeActionButton
             label={t`Take control`}
-            prominence="secondary"
+            prominence={thumbnail ? "primary" : "secondary"} // KOALA: agent-desktop
             disabled={bootPending}
             style={{ alignSelf: "center" }}
             onPress={() => void openComputer({ takeControl: true })}
@@ -674,7 +686,8 @@ export default function Computer() {
                     fontWeight: "500",
                   }}
                 >
-                  {label}
+                  {/* KOALA: agent-desktop */}
+                  {preview ? t`Preview only` : label}
                 </Text>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -687,7 +700,7 @@ export default function Computer() {
                 ) : (
                   <NativeActionButton
                     label={t`Take control`}
-                    prominence="secondary"
+                    prominence={hint.highlighted ? "primary" : "secondary"} // KOALA: agent-desktop
                     fill={false}
                     style={{ alignSelf: "center" }}
                     onPress={() =>
@@ -750,6 +763,8 @@ export default function Computer() {
                   {retryScreenAction}
                 </View>
               )}
+              {/* KOALA: agent-desktop */}
+              {preview ? <PreviewSurface onHint={hint.show} /> : null}
             </View>
             {tabletop ? (
               // A fixed lower half, so the keyboard lifts the bar without pushing the desktop.

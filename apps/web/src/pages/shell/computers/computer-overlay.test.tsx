@@ -64,6 +64,7 @@ async function render(
   state: ComputerStatus["state"],
   onStart = vi.fn(),
   options: { hasControl?: boolean; shared?: boolean; error?: string; ownMachine?: boolean } = {},
+  onTakeControl?: () => void, // KOALA: agent-desktop
 ) {
   await act(async () => {
     root.render(
@@ -82,14 +83,14 @@ async function render(
         sending={false}
         booting={false}
         sendError={null}
-        embeddedScreenUrl={null}
+        embeddedScreenUrl={onTakeControl ? "about:blank" : null} // KOALA: agent-desktop
         screenFrameRef={() => undefined}
         computerScreenError={options.error ?? null}
         computerBooting={null}
         onStopTeaching={() => undefined}
         onStopRun={() => undefined}
         onRelease={async () => undefined}
-        onTakeControl={() => undefined}
+        onTakeControl={onTakeControl ?? (() => undefined)} // KOALA: agent-desktop
         onStart={onStart}
         onRefreshTeaching={async () => undefined}
         onClose={() => undefined}
@@ -161,4 +162,35 @@ it("offers to save a screenshot of a running computer, whatever its frame is doi
 it("offers no screenshot of the user's own machine, which has no screen in the app", async () => {
   await render("running", vi.fn(), { ownMachine: true });
   expect(container.querySelector('[data-testid="save-screenshot"]')).toBeNull();
+});
+
+// KOALA: agent-desktop
+it("points preview clicks to Take control without sending input or taking control", async () => {
+  vi.useFakeTimers();
+  try {
+    const take = vi.fn();
+    await render("running", vi.fn(), {}, take);
+    const frame = container.querySelector("iframe")!;
+    const surface = container.querySelector<HTMLElement>("[data-computer-preview]")!;
+    const hint = () => container.querySelector<HTMLButtonElement>("button[data-preview-hint]");
+    expect(frame.style.pointerEvents).toBe("none");
+    expect(frame.tabIndex).toBe(-1);
+    expect(hint()).not.toBeNull();
+    await act(async () => vi.advanceTimersByTime(3000));
+    expect(hint()).toBeNull();
+    await act(async () => {
+      surface.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      surface.click();
+      surface.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    expect(take).not.toHaveBeenCalled();
+    expect(hint()?.textContent).toBe("Take control");
+    await act(async () => hint()?.click());
+    expect(take).toHaveBeenCalledOnce();
+    await render("running", vi.fn(), { hasControl: true }, take);
+    expect(container.querySelector("[data-computer-preview]")).toBeNull();
+    expect(container.querySelector("iframe")?.style.pointerEvents).toBe("auto");
+  } finally {
+    vi.useRealTimers();
+  }
 });

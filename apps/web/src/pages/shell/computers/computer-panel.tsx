@@ -6,6 +6,7 @@ import { BotAvatar, Button } from "@rakazo/ui-web";
 import { HardDrive, Maximize2, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { ComputersUnavailableHint } from "../../../components/computers/ComputersUnavailableHint";
+import { PreviewStatus } from "../../../components/computers/koala-computer-preview"; // KOALA: agent-desktop
 import { runsOnUserMachine } from "../../../lib/computers/computer-sandbox";
 import { screenFrames, screenIframeSandbox } from "../../../lib/computers/computer-screen";
 import { DesktopKindEmptyState } from "./computer-view";
@@ -129,6 +130,14 @@ function ComputerPreview({
     );
   }
   const canOpen = !computerScreenError && !showingRecoveryHint;
+  // KOALA: agent-desktop
+  const thumbnail =
+    !computerOpen &&
+    !runsOnUserMachine(computer) &&
+    computer?.state === "running" &&
+    !computerScreenError
+      ? embeddedScreenUrl
+      : null;
   // The Open pill replaces the status text on hover; fade it so they never overlap.
   const hideOnHover = canOpen
     ? "transition-opacity group-hover:opacity-0 group-has-[:focus-visible]:opacity-0"
@@ -154,8 +163,9 @@ function ComputerPreview({
           <DesktopKindEmptyState
             className={`grid h-full place-items-center px-6 text-center text-body text-muted-foreground/80 ${hideOnHover}`}
           />
-        ) : computer?.state === "running" && embeddedScreenUrl && !computerScreenError ? (
-          screenFrames(screenFrameKey, embeddedScreenUrl, heldScreen).map((frame) => (
+        ) : thumbnail ? (
+          // KOALA: agent-desktop
+          screenFrames(screenFrameKey, thumbnail, heldScreen).map((frame) => (
             <iframe
               key={frame.key}
               title={frame.held ? undefined : t`Bot screen preview`}
@@ -186,6 +196,8 @@ function ComputerPreview({
               ))}
           </div>
         )}
+        {/* KOALA: agent-desktop */}
+        {thumbnail ? <PreviewStatus thumbnail /> : null}
         {canOpen ? (
           <button
             type="button"
