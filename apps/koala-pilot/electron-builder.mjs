@@ -8,7 +8,7 @@ import {
   assertNoRakazoInAbout,
   assertNoVisibleRakazo,
 } from "./check-desktop-package.mjs";
-import { labelMacHelpers, localizeMacName } from "./mac-display-names.mjs";
+import { assertMacExecutables, labelMacHelpers, localizeMacName } from "./mac-display-names.mjs";
 import { macSigningOptions, signDmg, signingIdentity } from "./mac-signing.mjs";
 
 const { build } = JSON.parse(
@@ -105,6 +105,7 @@ export default {
       await assertMacProfile(bundle);
       await labelMacHelpers(appOutDir, productName, "Pixel");
       await localizeMacName(bundle, "Pixel");
+      await assertMacExecutables(bundle);
     }
     await assertNoAuthorAddresses(appOutDir);
     await assertNoRakazoInAbout(appOutDir);
@@ -119,6 +120,8 @@ export default {
     extendInfo: {
       CFBundleName: "Pixel",
       CFBundleDisplayName: productName,
+      CFBundleDevelopmentRegion: "en",
+      LSHasLocalizedDisplayName: true,
       NSMicrophoneUsageDescription:
         "Pixel uses the microphone for dictation and voice calls with your bots.",
       NSSpeechRecognitionUsageDescription:

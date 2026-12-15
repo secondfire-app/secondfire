@@ -1,6 +1,37 @@
 import { execFileSync } from "node:child_process";
-import { appendFile, readdir, rename } from "node:fs/promises";
+import { appendFile, lstat, readdir, rename } from "node:fs/promises";
 import path from "node:path";
+
+function bundleInfo(contents) {
+  const file = path.join(contents, "Info.plist");
+  return JSON.parse(
+    execFileSync("/usr/bin/plutil", ["-convert", "json", "-o", "-", file], {
+      encoding: "utf8",
+    }),
+  );
+}
+
+async function checkExecutable(contents, info, expected) {
+  if (info.CFBundleExecutable !== expected) {
+    throw new Error(`Expected CFBundleExecutable to be ${expected} in ${contents}`);
+  }
+  const file = path.join(contents, "MacOS", expected);
+  const stat = await lstat(file);
+  if (!stat.isFile() || !(stat.mode & 0o111)) throw new Error(`Expected an executable at ${file}`);
+}
+
+export async function assertMacExecutables(bundle) {
+  const contents = path.join(bundle, "Contents");
+  const info = bundleInfo(contents);
+  // ShipIt uses the new executable name to decide whether to move the installed bundle.
+  await checkExecutable(contents, info, "Koala Team");
+  if (info.CFBundleName !== "Pixel") throw new Error("Expected Pixel as the Mac bundle name");
+  for (const suffix of ["", " (GPU)", " (Plugin)", " (Renderer)"]) {
+    const name = `${info.CFBundleName} Helper${suffix}`;
+    const helper = path.join(contents, "Frameworks", `${name}.app`, "Contents");
+    await checkExecutable(helper, bundleInfo(helper), name);
+  }
+}
 
 // Finder localizes the filename only when the unlocalized display name matches it.
 export async function localizeMacName(bundle, label) {

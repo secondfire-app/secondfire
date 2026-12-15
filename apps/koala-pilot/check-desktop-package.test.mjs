@@ -11,7 +11,7 @@ import {
   assertNoVisibleRakazo,
   visibleRakazoProblems,
 } from "./check-desktop-package.mjs";
-import { labelMacHelpers, localizeMacName } from "./mac-display-names.mjs";
+import { assertMacExecutables, labelMacHelpers, localizeMacName } from "./mac-display-names.mjs";
 
 const repo = path.resolve(import.meta.dirname, "../..");
 
@@ -256,6 +256,44 @@ test("keeps the installed app path and makes the renamed renderer helper discove
     assert.equal(plist.match(/<string>Pixel Helper \(Renderer\)<\/string>/g)?.length, 3);
   } finally {
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("rejects a ShipIt rename or a missing Electron helper after packaging", {
+  skip: process.platform !== "darwin",
+}, async () => {
+  const bundle = await mkdtemp(path.join(tmpdir(), "pixel-paths-"));
+  const contents = path.join(bundle, "Contents");
+  async function executable(directory, name) {
+    await mkdir(path.join(directory, "MacOS"), { recursive: true });
+    await writeFile(
+      path.join(directory, "Info.plist"),
+      JSON.stringify({
+        CFBundleName: "Pixel",
+        CFBundleExecutable: name,
+      }),
+    );
+    await writeFile(path.join(directory, "MacOS", name), "", { mode: 0o755 });
+  }
+  try {
+    await executable(contents, "Pixel");
+    await assert.rejects(assertMacExecutables(bundle), /CFBundleExecutable/);
+    await executable(contents, "Koala Team");
+    for (const name of [
+      "Pixel Helper",
+      "Pixel Helper (GPU)",
+      "Pixel Helper (Plugin)",
+      "Pixel Helper (Renderer)",
+    ]) {
+      await executable(path.join(contents, "Frameworks", `${name}.app`, "Contents"), name);
+    }
+    await assertMacExecutables(bundle);
+    await rm(
+      path.join(contents, "Frameworks", "Pixel Helper.app", "Contents", "MacOS", "Pixel Helper"),
+    );
+    await assert.rejects(assertMacExecutables(bundle), /Pixel Helper/);
+  } finally {
+    await rm(bundle, { recursive: true, force: true });
   }
 });
 
