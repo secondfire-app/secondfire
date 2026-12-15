@@ -29,7 +29,7 @@ Il Koala di oggi, commit `f28c3ee2b` del 5/12, non si tocca: è il riferimento. 
 | --- | --- | --- |
 | `koala-nuovo/pilota` | Prima copia e gruppi del 7/12 | `40fdaef597` (8/12) |
 | `koala-nuovo/unione-1` | Unioni e giri fino ai pacchetti telefono | `78c3365f72` (8/12) |
-| `koala-nuovo/unione-2` | Il ramo che va avanti: originale all'ultima versione, separazione, memoria con Arkbrain | testa `b2e2ad5859` (14/12: originale v0.28.1, solo sul Mac); sul server dal 13/12 c'è `e4dab7e742` (originale v0.27.0, memoria con Arkbrain collegabile) |
+| `koala-nuovo/unione-2` | Il ramo che va avanti: originale all'ultima versione, separazione, memoria con Arkbrain | testa `000bc70e1e` (15/12: originale v0.30.0), la stessa installata sul server dal 15/12 |
 
 I due checkout sul Mac sono `koala-nuovo-pilota` (unione-1) e `koala-nuovo-guida` (unione-2). I documenti stanno sul ramo, in inglese, nella cartella `docs/koala/`:
 
@@ -52,7 +52,8 @@ Dal 9/12 il ramo segue sempre l'ultima versione dell'originale ([decisioni](./de
 - v0.24.0 e v0.25.0 l'11/12 (80 commit, fino a `bf9e90ffae`; unione `1d0644e9ec`, 13 conflitti, riletta da Grok). Toccano le nostre regole due novità: la condivisione di un bot come modello, rifiutata agli ospiti; il pulsante «Aggiorna il server» per chi installa da sé, spento dalla configurazione perché scaricherebbe le immagini dell'originale;
 - v0.26.0 l'11/12 (52 commit, unione `10c85ac5fb`, 4 conflitti, ricontrollata da Gemini) e altri 18 commit il 12/12 notte (fino a `cb29b57e2a`), tutti sul server con `2b0486394f`. Le tre app nuove dell'originale (Mail, Calendar, Collections) restano spente dal preset;
 - v0.27.0 il 13/12 notte (unione `24b28516dc` fino a `a2b0a6cbb3`, riletta da Claude, quattro rilievi corretti in `e4dab7e742`), sul server dal 13/12. Novità: chiamata vocale dal campo di scrittura, trascrizione delle note vocali nelle chat di squadra, ricerca di strumenti in un elenco pubblico online, pulsante nelle Pagine che lancia una routine con conferma, iscrizioni chiuse che portano all'accesso, GPT-6.3 Astra nel catalogo. Le nostre regole sopra: nelle chat Riservate le note vocali e la ricerca di strumenti non escono; la ricerca di strumenti resta spenta sul server finché l'owner non decide; i pacchetti nuovi di Skill restano nascosti agli ospiti.
-- v0.28.1 il 14/12 notte, solo sul Mac (unione `864b0f2ae7` fino a `c0cb649229`, 85 commit, 16 conflitti; correzioni fino a `b2e2ad5859`). Fatta da Grok, riletta tre volte da Gemini: 5 bloccanti alla prima rilettura, tutti chiusi con prove. Novità: accesso per singolo agente e ruoli di modifica, modelli di agenti e routine visibili e modificabili nelle impostazioni, fornitori CLI locali nei selettori dei modelli, impostazione delle app OAuth dalle schede di collegamento. Le nostre regole sopra: ospiti, chat Riservate e modelli personali restano dietro le impostazioni dell'azienda; una nota di Arkbrain su un agente ristretto chiede di essere membri dello spazio; la ricerca nelle altre chat resta chiusa agli ospiti e alle chat Riservate; il controllo Riservato sulle immagini vale per ogni modo di scrivere il percorso; «Send feedback» non porta all'originale. Non ancora sul server: aspetta il sì dell'owner.
+- v0.28.1 il 14/12 notte (unione `864b0f2ae7` fino a `c0cb649229`, 85 commit, 16 conflitti; correzioni fino a `b2e2ad5859`). Fatta da Grok, riletta tre volte da Gemini: 5 bloccanti alla prima rilettura, tutti chiusi con prove. Novità: accesso per singolo agente e ruoli di modifica, modelli di agenti e routine visibili e modificabili nelle impostazioni, fornitori CLI locali nei selettori dei modelli, impostazione delle app OAuth dalle schede di collegamento. Le nostre regole sopra: ospiti, chat Riservate e modelli personali restano dietro le impostazioni dell'azienda; una nota di Arkbrain su un agente ristretto chiede di essere membri dello spazio; la ricerca nelle altre chat resta chiusa agli ospiti e alle chat Riservate; il controllo Riservato sulle immagini vale per ogni modo di scrivere il percorso; «Send feedback» non porta all'originale. Sul server dal 14/12;
+- v0.29.0 e v0.30.0 il 15/12 notte (unione `59aaf2753f` fino a `7bf8c292e5`, 42 commit, 17 conflitti; testa `000bc70e1e`), fatta da Codex, riletta da Grok senza bloccanti, sul server dal 15/12. Novità: voce dal vivo con interruzioni e ritorno alla voce a turni, ambienti Linux temporanei per gli agenti, Indica e chiedi nell'app per computer (si seleziona un pezzo dello schermo e lo si manda a un bot), avatar personalizzabili. Le nostre regole sopra: web e app per computer non usano la voce remota se la chat chiede la voce del dispositivo o non è ancora classificata; il server ricontrolla l'accesso prima di mandare una risposta delegata; gli ambienti Linux temporanei sono solo per i membri dello spazio, mai per gli ospiti (decisione dell'owner del 15/12), e nelle chat Riservate restano bloccati.
 
 ## Separazione dall'originale
 
@@ -78,7 +79,9 @@ Un messaggio scritto mentre il bot sta ancora rispondendo resta in coda nella ch
 
 ## App per Mac
 
-L'app per Mac di Koala Team segue l'originale (Electron). Dall'11/12 si aggiorna da sola da un canale configurato nell'installazione, con «Verifica aggiornamenti…» nel menu: scarica la versione nuova e propone il riavvio. È firmata con un certificato nostro gratuito, «Koala Team Self-Signed» (decisione dell'owner dell'11/12): niente Developer ID né notarizzazione per ora. La costruzione si ferma se c'è un indirizzo di aggiornamento senza firma. Il server di prova serve il file di installazione e gli aggiornamenti (versione 0.25.2).
+L'app per Mac di Koala Team segue l'originale (Electron). Dall'11/12 si aggiorna da sola da un canale configurato nell'installazione, con «Verifica aggiornamenti…» nel menu: scarica la versione nuova e propone il riavvio. È firmata con un certificato nostro gratuito, «Koala Team Self-Signed» (decisione dell'owner dell'11/12): niente Developer ID né notarizzazione per ora. La costruzione si ferma se c'è un indirizzo di aggiornamento senza firma. Il server di prova serve il file di installazione e gli aggiornamenti: dal 14/12 la versione 0.28.1, con la 0.25.2 salvata per tornare indietro.
+
+Dal 14/12 l'app contiene solo l'italiano e l'inglese: con un'altra lingua del sistema si apre in inglese. Nessun testo visibile dice «Rakazo» (finestra Informazioni con «Koala Manager», configurazione del server, menu, barra in alto, accesso, messaggi di Docker, etichette per l'accessibilità), e la costruzione si ferma se ricompare. «Cambia server» ricorda il server salvato. La 0.30.0, costruita il 15/12 dal commit installato e riletta, aspetta il sì dell'owner per entrare nel canale degli aggiornamenti.
 
 ## Memoria
 
@@ -116,7 +119,7 @@ Dal passo 4a (sul server dall'11/12) nessun testo di una chat Riservata esce dal
 
 I passi sul Mac, sul server di prova e sui telefoni stanno in [Come si prova](./come-si-prova.md). Sul server l'indirizzo è https://test.koalamanager.com. Solo dati inventati. L'azienda di prova si chiama Studio Acero.
 
-Dal 13/12 notte sul server c'è `e4dab7e742`, la testa del ramo: originale v0.27.0, separazione finita, memoria con Arkbrain collegato all'organizzazione di prova, computer privato dei bot, scrivania XFCE, insegnamento veloce, seconda versione della coda dei messaggi, modelli e computer come l'originale.
+Dal 15/12 sul server c'è `000bc70e1e`, la testa del ramo: originale v0.30.0, separazione finita, memoria con Arkbrain collegato all'organizzazione di prova, computer privato dei bot, scrivania XFCE, insegnamento veloce, seconda versione della coda dei messaggi, modelli e computer come l'originale.
 
 La voce, in tre punti da non mescolare:
 
