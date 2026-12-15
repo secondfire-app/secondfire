@@ -27,6 +27,7 @@ describe("guestRestrictedTools", () => {
       "ticket_create",
       "ticket_update",
       "ticket_comment",
+      "sandbox",
       "update_bot",
       "set_child_instructions",
     ]);

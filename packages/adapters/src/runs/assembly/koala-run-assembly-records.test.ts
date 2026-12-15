@@ -1,8 +1,28 @@
 import { teamChatRunClientNonce } from "@rakazo/db";
+import { guestRestrictedTools } from "@rakazo/koala-pilot/guest-tools";
 import { afterEach, expect, it, vi } from "vitest";
+import { selectBuiltinToolsForRun } from "../tools/run-tool-selection.js";
 import { loadRunRecords } from "./run-assembly-records.js";
 
 afterEach(() => vi.unstubAllEnvs());
+
+it("offers temporary Linux sandboxes in app chats to members but not guests", () => {
+  function offersSandbox(spaceInsider: boolean) {
+    return selectBuiltinToolsForRun({
+      trigger: "user",
+      messagingChannelRun: false,
+      groupId: null,
+      computerAvailable: true,
+      devSandboxesAvailable: true,
+      graphicalToolsAllowed: false,
+      semanticMemoryEnabled: false,
+      disabledBuiltinTools: guestRestrictedTools(undefined, spaceInsider),
+    }).some((tool) => tool.name === "sandbox");
+  }
+
+  expect(offersSandbox(true)).toBe(true);
+  expect(offersSandbox(false)).toBe(false);
+});
 
 it.each([
   ["team-guest", false],
