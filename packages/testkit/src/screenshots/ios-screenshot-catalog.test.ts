@@ -16,6 +16,7 @@ const UNCOVERED: Record<string, string> = {
   "collections/index": "behind the collections Labs toggle; the catalog fixtures do not enable it",
   "feedback/index": "opens only on billing deployments; the catalog fixtures run without billing",
   "integration-setup": "redirects to Integrations",
+  "koala-approvals": "Koala settings screen; the catalog fixtures do not open it", // KOALA: pages
   "koala-info": "Koala settings screen; the catalog fixtures do not open it", // KOALA: pages
   "koala-workspace": "Koala settings screen; the catalog fixtures do not open it", // KOALA: pages
   "mail/index": "behind the mail Labs toggle; the catalog fixtures do not enable it",

@@ -1,15 +1,30 @@
 import type { KoalaPreferences } from "@rakazo/koala-brand/appearance";
 import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences";
 import type { ReactNode } from "react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { useRosterSignals, useSpaceChanges } from "../../lib/api/roster-signals";
 import {
   currentSessionGeneration,
   loadSessionToken,
   subscribeSessionGeneration,
 } from "../../lib/api/session";
+import type { AppearancePreference } from "../../lib/appearance/appearance";
 import { setAppearancePreference } from "../../lib/appearance/appearance";
 import { pilotRequest, usePilotRead, usePilotSpace } from "./api";
+import { usePilotAction } from "./controls";
+
+export function useSaveTheme() {
+  const account = useContext(KoalaPreferencesContext);
+  const action = usePilotAction(() => "Impossibile salvare il tema.");
+  const pixel = process.env.EXPO_PUBLIC_KOALA_PILOT === "1";
+  return {
+    disabled: action.pending || (pixel && !account),
+    save: (theme: AppearancePreference) => {
+      if (!pixel) return setAppearancePreference(theme);
+      if (account) return action.run(() => account.save({ theme }));
+    },
+  };
+}
 
 export function MobileKoalaPreferences({ children }: { children: ReactNode }) {
   const session = useSyncExternalStore(subscribeSessionGeneration, currentSessionGeneration);

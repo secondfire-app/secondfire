@@ -1,0 +1,20 @@
+import { followStream } from "@rakazo/core";
+import { createSpaceRpc } from "../lib/query/rpc";
+
+function watchSpace(kind: "memory" | "koalaWorkspace", spaceId: string, refresh: () => void) {
+  // KOALA: memory
+  const space = createSpaceRpc(spaceId);
+  return followStream(
+    (signal) => space.notifications.subscribe(undefined, { signal }),
+    (frame) => {
+      if (frame.type === kind) refresh();
+    },
+    refresh,
+  );
+}
+
+export const watchWorkspace = (spaceId: string, refresh: () => void) =>
+  watchSpace("koalaWorkspace", spaceId, refresh); // KOALA: memory
+
+export const watchMemory = (spaceId: string, refresh: () => void) =>
+  watchSpace("memory", spaceId, refresh); // KOALA: memory

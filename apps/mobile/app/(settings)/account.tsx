@@ -18,6 +18,7 @@ import {
 } from "@rakazo/contracts";
 import { accountDisplay, formatCompactCount } from "@rakazo/core";
 import { formatResetWait } from "@rakazo/i18n/billing";
+import { hasPixelMenu } from "@rakazo/koala-brand/menu"; // KOALA: pages
 import type { Href } from "expo-router";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type { ComponentProps } from "react";
@@ -28,6 +29,7 @@ import { BOT_TEMPLATES_SYMBOL } from "../../components/bots/bot-template-icon";
 import { useAccountSwitching } from "../../components/inbox/account-switching";
 import { OrganizationRowMenu } from "../../components/inbox/organization-menu";
 import { ServerRowMenu } from "../../components/inbox/server-menu";
+import { PixelMenu } from "../../components/koala/menu"; // KOALA: pages
 import { NativeActionButton } from "../../components/native/native-action-button";
 import { NativeSymbol } from "../../components/native/native-symbol";
 import {
@@ -130,7 +132,11 @@ export default function Account() {
   const updateLabel = formatUpdateLabel(versionInfo.update);
   const versionAccessibility = [versionInfo.nativeLabel, updateLabel].filter(Boolean).join(". ");
   const storeUpdateAvailable = useStoreUpdateAvailable();
-  const approvals = useApprovalSettings(ACCOUNT_SETTINGS);
+  // KOALA: pages
+  const pilotLinks = me?.navLinks ?? [];
+  const pixel = hasPixelMenu(pilotLinks);
+  const pixelApprovals = pilotLinks.some(({ id }) => id === "koala-permissions");
+  const approvals = useApprovalSettings(ACCOUNT_SETTINGS, !pixelApprovals);
   const spending = useSpendingStatus();
   const organizations = useOrganizations().data;
 
@@ -253,8 +259,6 @@ export default function Account() {
       value={t`${ph({ amount: usd.format(creditsUsd) })} left`}
     />
   ) : null;
-  // KOALA: guide-news
-  const pilotLinks = me?.navLinks?.filter(({ id }) => id.startsWith("koala-")) ?? [];
   const mediaRow = media ? (
     <SettingsRow
       key="media"
@@ -452,13 +456,23 @@ export default function Account() {
               icon: { ios: "cpu", android: "hardware-chip-outline" },
             } as const,
           ].map(settingsLink)}
-          <ApprovalModeRow
-            key="approvals"
-            approvals={approvals}
-            disabled={signingOut}
-            leading={icon({ ios: "checkmark.shield", android: "shield-checkmark-outline" })}
-          />
-          {approvals.ruleCount ? (
+          {/* KOALA: pages */}
+          {pixelApprovals ? (
+            settingsLink({
+              title: t`Approvals`,
+              href: "/koala-approvals",
+              icon: { ios: "checkmark.shield", android: "shield-checkmark-outline" },
+            })
+          ) : (
+            <ApprovalModeRow
+              key="approvals"
+              approvals={approvals}
+              disabled={signingOut}
+              leading={icon({ ios: "checkmark.shield", android: "shield-checkmark-outline" })}
+            />
+          )}
+          {/* KOALA: pages */}
+          {!pixelApprovals && approvals.ruleCount ? (
             <ApprovalRulesRow
               key="approval-rules"
               count={approvals.ruleCount}
@@ -557,15 +571,13 @@ export default function Account() {
         <SettingsGroup>
           {[
             // KOALA: memory
-            ...(pilotLinks.some(({ id }) => id === "koala-memoria")
-              ? []
-              : [
-                  {
-                    title: t`Memory`,
-                    href: "/memory",
-                    icon: { ios: "brain", android: { material: "brain" } },
-                  } as const,
-                ]),
+            {
+              title: pilotLinks.some((link) => link.id === "koala-memoria")
+                ? "Note condivise"
+                : t`Memory`,
+              href: "/memory",
+              icon: { ios: "brain", android: { material: "brain" } },
+            } as const,
             {
               title: t`Voice`,
               href: "/voice",
@@ -589,30 +601,6 @@ export default function Account() {
             .filter(({ href }) => href !== "/skills" || canCreateSkills(me ?? undefined))
             .map(settingsLink)}
         </SettingsGroup>
-        {/* KOALA: guide-news */}
-        {pilotLinks.some(({ id }) => id === "koala-news") && (
-          <SettingsGroup>
-            <SettingsRow title="Guida" chevron="right" onPress={() => router.push("/koala-info")} />
-            <SettingsRow
-              title="Novità"
-              chevron="right"
-              onPress={() => router.push({ pathname: "/koala-info", params: { page: "news" } })}
-            />
-            {pilotLinks
-              .filter(({ id }) => id !== "koala-news" && id !== "koala-officina")
-              .map(({ id, label }) => (
-                <SettingsRow
-                  key={id}
-                  title={label}
-                  chevron="right"
-                  onPress={() =>
-                    router.push({ pathname: "/koala-workspace", params: { page: id, label } })
-                  }
-                />
-              ))}
-          </SettingsGroup>
-        )}
-
         {focus !== "usage" ? (
           <>
             <SettingsGroup>
@@ -642,9 +630,11 @@ export default function Account() {
           </SettingsGroup>
         ) : null}
 
+        {/* KOALA: guide-news */}
+        {pixel && <PixelMenu links={pilotLinks} />}
         <SettingsGroup>
           {/* KOALA: guide-news */}
-          {!pilotLinks.some(({ id }) => id === "koala-news") && (
+          {!pixel && (
             <SettingsRow
               accessibilityRole="button"
               leading={icon({ ios: "clock.arrow.circlepath", android: "time-outline" })}

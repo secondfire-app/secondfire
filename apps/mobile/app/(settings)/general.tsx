@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { Alert, AppState, Platform, Text, View } from "react-native";
 import { AvatarPackPicker } from "../../components/bots/avatar-pack-picker";
 import { supportsComposerHardwareEnter } from "../../components/composer/composer-keyboard";
+import { useSaveTheme } from "../../components/koala/preferences"; // KOALA: brand
 import { NativeSegmentedControl } from "../../components/native/native-segmented-control";
 import {
   SettingsGroup,
@@ -24,10 +25,7 @@ import { useLiveStream } from "../../lib/api/roster-signals";
 import { loadSessionToken } from "../../lib/api/session";
 import { errorText } from "../../lib/api/user-error";
 import { appIconRead } from "../../lib/appearance/app-icon";
-import {
-  getCachedAppearancePreference,
-  setAppearancePreference,
-} from "../../lib/appearance/appearance";
+import { getCachedAppearancePreference } from "../../lib/appearance/appearance"; // KOALA: brand
 import { readComposerDraft, writeComposerDraft } from "../../lib/composer/composer-draft";
 import {
   setComposerEnterToSendPreference,
@@ -137,6 +135,7 @@ export default function General() {
   });
   const { data: appIcon } = useScreenQuery(appIconRead);
   const appearance = getCachedAppearancePreference();
+  const saveTheme = useSaveTheme(); // KOALA: brand
   const enterToSend = useComposerHardwareEnterPreference();
   const chatSaveDisabled = loadingAccount || chatSave.pending;
   const deviceStreamReplies = useSyncExternalStore(
@@ -270,21 +269,20 @@ export default function General() {
   return (
     <SettingsScreen>
       {/* KOALA: brand */}
-      {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && (
-        <View accessibilityLabel={t`Appearance`} style={styles.section}>
-          <SettingsLabel>{t`Appearance`}</SettingsLabel>
-          <NativeSegmentedControl
-            accessibilityLabel={t`Appearance`}
-            onChange={(value) => void setAppearancePreference(value)}
-            options={[
-              { value: "system", label: t`System` },
-              { value: "light", label: t`Light` },
-              { value: "dark", label: t`Dark` },
-            ]}
-            value={appearance}
-          />
-        </View>
-      )}
+      <View accessibilityLabel={t`Appearance`} style={styles.section}>
+        <SettingsLabel>{t`Appearance`}</SettingsLabel>
+        <NativeSegmentedControl
+          accessibilityLabel={t`Appearance`}
+          disabled={saveTheme.disabled} // KOALA: brand
+          onChange={(value) => void saveTheme.save(value)}
+          options={[
+            { value: "system", label: t`System` },
+            { value: "light", label: t`Light` },
+            { value: "dark", label: t`Dark` },
+          ]}
+          value={appearance}
+        />
+      </View>
 
       {/* KOALA: morbide */}
       {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && me ? (

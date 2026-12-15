@@ -1,3 +1,4 @@
+import type { MenuStatus } from "@rakazo/koala-brand/menu";
 import type { Hono } from "hono";
 import * as z from "zod";
 import type { ChatDependencies } from "./chat/http.js";
@@ -12,9 +13,30 @@ import {
   pilotModelConfigured,
 } from "./models/config.js";
 
+import { readPilotNews } from "./news.js";
+
 export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
   const { prisma } = deps;
   const member = chatRequest(deps);
+  app.get(
+    `${chatPath}/menu`,
+    member(async (c, actor) => {
+      const [news, [row]] = await Promise.all([
+        // A missing or malformed bulletin must not hide pending deliveries.
+        readPilotNews().catch(() => []),
+        prisma.$queryRaw<{ pending: boolean }[]>`
+          SELECT EXISTS (
+            SELECT FROM koala_document_deliveries
+            WHERE space_id = ${actor.spaceId} AND status = 'pending'
+          ) AS pending
+        `,
+      ]);
+      return c.json({
+        hasNews: news.length > 0,
+        pendingDeliveries: row?.pending === true,
+      } satisfies MenuStatus);
+    }),
+  );
   app.get(
     `${chatPath}/workspace`,
     chatRequest(
@@ -127,7 +149,7 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
             AND d.level <> 'riservato') AS "canApprove"
         FROM koala_document_deliveries d JOIN artifacts a ON a.id = d.artifact_id
         LEFT JOIN koala_document_levels l ON l.artifact_id = a.id
-        WHERE d.space_id = ${actor.spaceId} ORDER BY d.created_at DESC LIMIT 100
+        WHERE d.space_id = ${actor.spaceId} ORDER BY (d.status = 'pending') DESC, d.created_at DESC LIMIT 100
       `,
         prisma.$queryRaw`
         SELECT level::text FROM koala_model_level_blocks WHERE space_id = ${actor.spaceId}

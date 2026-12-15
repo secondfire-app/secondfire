@@ -24,6 +24,7 @@ const settingsScreens = new Set([
   "integrations",
   "labs",
   // KOALA: pages
+  "koala-approvals",
   "koala-info",
   "koala-workspace",
   "messaging",

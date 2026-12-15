@@ -188,7 +188,7 @@ export function SettingsOverlays({
         <SettingsOverlay
           shellRpc={rpc}
           // KOALA: guide-news
-          hasKoalaNews={bootstrapMe?.navLinks?.some(({ id }) => id === "koala-news")}
+          pixelWorkspace={bootstrapMe} // KOALA: pages
           space={settingsSpace}
           spaces={spaces}
           onRenameSpace={renameSpace}

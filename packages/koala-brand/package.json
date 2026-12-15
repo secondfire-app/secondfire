@@ -10,6 +10,7 @@
     "./drawing": "./src/koala-forms.ts",
     "./web": "./src/web.tsx",
     "./mark.svg": "./assets/koala-logo.svg",
+    "./menu": "./src/menu.ts",
     "./guide": "./src/guide.ts",
     "./voice": "./src/voice.ts",
     "./mobile-mark.png": "./assets/mobile/app-mark.png"

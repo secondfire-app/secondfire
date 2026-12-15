@@ -5,7 +5,7 @@ export const guide = [
     `Pixel è lo spazio di lavoro della tua azienda. Scegli lo spazio e apri un agente dalla barra. Scrivigli come scriveresti a un collega. Per esempio: «Riassumi i prossimi passi per il progetto Acero».
 
 ## Dove trovare le funzioni
-Il menu dell’account apre Guida, Novità e le impostazioni. Sul web e nell’app desktop apre anche le altre pagine dello spazio. Sul telefono puoi leggere Guida e Novità dall’account.
+Dal menu dell’account apri **Progetti**, **Pratiche** e **Squadre**. In fondo trovi **Guida** e, quando ci sono avvisi, **Novità**.
 
 In **Impostazioni → Labs** trovi **Bacheca**, per i ticket, e **Messaggi brevi**, per le risposte degli agenti. **Connetti app** apre le integrazioni. I collegamenti esterni richiedono un fornitore e l’accesso abilitati sul server.
 
@@ -30,7 +30,7 @@ Sul telefono premi **Modifica avatar**, scegli forma e colore e premi **Fatto**.
 2. Scrivi il suo compito, per esempio «Raccogli le scadenze di Acero e segnalami quelle in ritardo».
 3. Dalla scheda controlla il modello e le istruzioni. Chiedi a chi gestisce lo spazio una concessione se manca.
 
-In **Aspetto** il tema può seguire il sistema oppure essere sempre chiaro o scuro.
+In **Impostazioni → Generale → Aspetto** il tema può seguire il sistema oppure essere sempre chiaro o scuro.
 
 ## Chi può usare un agente
 Sul web e nell’app desktop apri la scheda dell’agente e premi **Impostazioni**. In **Condividi** scegli chi lo usa.
@@ -177,12 +177,12 @@ Controlla il documento e il destinatario prima di approvare un invio. Un documen
 - **Privato**: materiale di lavoro ordinario, custodito nello spazio.
 - **Riservato**: materiale che resta dentro il perimetro stabilito dall’azienda.
 
-Apri **Livelli e approvazioni** per assegnare un livello a un documento visibile che puoi gestire. Nella stessa pagina puoi richiedere un invio a un indirizzo ammesso e approvare quella richiesta una volta. Chi gestisce lo spazio può decidere se bloccare anche i contenuti Privati nei modelli.`,
+Apri **Impostazioni → Approvazioni → Documenti e invii** per assegnare un livello a un documento visibile che puoi gestire. Nella stessa pagina puoi richiedere un invio a un indirizzo ammesso e approvare quella richiesta una volta. Chi gestisce lo spazio può decidere se bloccare anche i contenuti Privati nei modelli.`,
   ],
   [
     "modelli",
     "Modelli aziendali",
-    `L’operatore configura i collegamenti aziendali. Chi gestisce lo spazio concede un modello alla persona e all’agente dalla pagina **Modelli aziendali**. Per esempio, concedi Cedro ad Ada e al suo agente per la pratica Acero. I consumi restano a carico dell’azienda.
+    `L’operatore configura i collegamenti aziendali. Chi gestisce lo spazio concede un modello alla persona e all’agente da **Impostazioni → Modelli → Accessi aziendali**. Per esempio, concedi Cedro ad Ada e al suo agente per la pratica Acero. I consumi restano a carico dell’azienda.
 
 Se il server ammette il tuo fornitore, puoi collegare un abbonamento o una chiave in **Modelli**. Il titolare può disattivare **Abbonamenti e chiavi personali** per tutta l’azienda. Le concessioni aziendali continuano a valere.
 

@@ -42,6 +42,7 @@ import type { SettingsSpace } from "../shell/create-delete-dialogs";
 import type { SettingsSection } from "../shell/shell-overlay-url";
 import { ComputerSettingsPanel, GeneralSettingsPanels } from "./AccountSettingsOverlay";
 import { BillingSettingsPanel } from "./BillingSettingsPanel";
+import { PixelAccess } from "./koala-access"; // KOALA: pages
 import { KoalaMemoryPrivacySettings } from "./koala-memory-privacy"; // KOALA: memory
 import { LabsSettingsPanel } from "./LabsSettingsPanel";
 import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
@@ -85,7 +86,7 @@ export function SettingsOverlay({
   computerSettingsEnabled = false,
   messagingEnabled = false,
   // KOALA: guide-news
-  hasKoalaNews,
+  pixelWorkspace, // KOALA: pages
   paymentWalletProvider = null,
   onClose,
   onVoiceStatusMaybeChanged,
@@ -125,7 +126,7 @@ export function SettingsOverlay({
   computerSettingsEnabled?: boolean;
   messagingEnabled?: boolean;
   // KOALA: guide-news
-  hasKoalaNews?: boolean;
+  pixelWorkspace?: Pick<import("@rakazo/contracts").Me, "spaceId" | "navLinks"> | null; // KOALA: pages
   /** The wallet this deployment lets bots spend from; none hides Wallet. */
   paymentWalletProvider?: { id: string; name: string } | null;
   onClose: () => void;
@@ -426,6 +427,8 @@ export function SettingsOverlay({
                       : SETTINGS_CONTENT_WIDTH
                   }
                 >
+                  {/* KOALA: pages */}
+                  <PixelAccess section={section} workspace={pixelWorkspace} />
                   {/* KOALA: memory */}
                   {import.meta.env.KOALA_PILOT && section === "general" && (
                     <div className="mb-8 empty:hidden">
@@ -526,7 +529,9 @@ export function SettingsOverlay({
                   ) : null}
                   {/* KOALA: guide-news */}
                   {section === "updates" && showUpdates ? (
-                    <DesktopUpdateSection hasKoalaNews={hasKoalaNews} />
+                    <DesktopUpdateSection
+                      hasKoalaNews={pixelWorkspace?.navLinks?.some(({ id }) => id === "koala-news")}
+                    />
                   ) : null}
                   {section === "models" ? (
                     <ModelSettingsOverlay

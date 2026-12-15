@@ -443,7 +443,7 @@ Whoever manages the company or the space chooses the starting computer for new a
 - `apps/mobile/lib/spaces/space-settings.test.tsx` — Checks the space default-choice panel on the phone.
 - `apps/web/src/lib/query/space-changes.ts` — Skips the generic Johnny and space reread; rereads computer preferences on their signal.
 - `apps/web/src/lib/spaces/organizations.ts` — Rereads company preferences after the signal on the web.
-- `apps/web/src/pages/settings/SettingsOverlay.tsx` — Sends News to updates and mounts the company computer picker.
+- `apps/web/src/pages/settings/SettingsOverlay.tsx` — Shows company access in Models and document deliveries in Approvals, passes News to updates and mounts the company computer picker.
 - `apps/web/src/pages/settings/SpaceSettingsPanel.test.tsx` — Provides the preference read in the space-panel test.
 - `apps/web/src/pages/settings/SpaceSettingsPanel.tsx` — Mounts the default picker in the web space panel.
 - `apps/web/src/pages/shell/bots/agent-import.tsx` — Keeps the defaults while the import draft is edited.
@@ -594,13 +594,13 @@ The Guide covers queued chat messages, voice calls from the composer, live calls
 
 ### Upstream hooks
 
-- `apps/mobile/app/(settings)/account.tsx` — Shows Guide, News and the pilot links; hides the notes entry when Memory is present.
+- `apps/mobile/app/(settings)/account.tsx` — Shows workspace pages and help independently and keeps shared notes accessible alongside connected Memory.
 - `apps/web/src/components/DesktopUpdates.tsx` — Replaces the changelog link with News in the update settings.
 - `apps/web/src/components/computers/ComputersUnavailableHint.tsx` — Opens the Guide from the unavailable-computer hint.
-- `apps/web/src/pages/settings/SettingsOverlay.tsx` — Sends News to updates and mounts the company computer picker.
-- `apps/web/src/pages/shell/shell-overlays.tsx` — Passes News availability to the updates panel.
+- `apps/web/src/pages/settings/SettingsOverlay.tsx` — Shows company access in Models and document deliveries in Approvals, passes News to updates and mounts the company computer picker.
+- `apps/web/src/pages/shell/shell-overlays.tsx` — Passes the active space and its pages to settings and the updates panel.
 - `apps/web/src/pages/shell/sidebar/sidebar-footer.test.tsx` — Checks that News replaces the changelog in the menu and in settings.
-- `apps/web/src/pages/shell/sidebar/sidebar-footer.tsx` — Points at the Guide and presents News in the menu instead of the changelog.
+- `apps/web/src/pages/shell/sidebar/sidebar-footer.tsx` — Shows work and help with their own icons and removes the duplicate documentation and download links in Pixel.
 
 ## `morbide` — Pixel avatars
 
@@ -671,7 +671,7 @@ The Pixel preset keeps theme preferences and reads old appearance settings. The 
 - `apps/desktop/src/setup-renderer/setup.test.ts` — Checks that a saved server stays filled when the cloud choice is absent.
 - `apps/mobile/app/(settings)/skills.tsx` — Keeps the plugin format link on upstream builds.
 - `apps/mobile/components/integrations/add-custom-integration.tsx` — Keeps the plugin format link on upstream builds.
-- `apps/mobile/app/(settings)/general.tsx` — Uses the pilot Appearance panel instead of the general control on the phone.
+- `apps/mobile/app/(settings)/general.tsx` — Saves the theme to the account from General on the phone.
 - `apps/mobile/app/_layout.tsx` — Mounts appearance preferences in the mobile layout.
 - `apps/mobile/app/sign-in.tsx` — Selects the Koala heading from the brand package.
 - `apps/mobile/components/bots/bot-avatar.tsx` — Uses the Koala avatar for agents on the phone.
@@ -692,7 +692,7 @@ The Pixel preset keeps theme preferences and reads old appearance settings. The 
 - `packages/adapters/src/models/model-provider-registry.ts` — Uses the Koala Team name on the Antigravity, ChatGPT, Copilot and xAI billing lines.
 - `apps/web/src/components/account/FeedbackDialog.tsx` — Hides the upstream feedback links when the pilot build is on.
 - `apps/web/src/components/account/FeedbackDialog.test.tsx` — Checks that the pilot build shows neither link.
-- `apps/mobile/lib/account/account-screen.test.tsx` — Checks that the pilot build hides Send feedback.
+- `apps/mobile/lib/account/account-screen.test.tsx` — Checks the account theme save and that the pilot build hides Send feedback.
 - `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Hides Send feedback on the pilot build.
 - `apps/mobile/app/(settings)/account.tsx` — Hides Send feedback on the pilot build so the support alert never opens.
 - `apps/web/e2e/fixtures/marketing-shots.tsx` — Uses the Koala Team name on the catalog billing lines.
@@ -812,7 +812,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `packages/db/src/bots/bot-repository.ts` — Stages the initial document in an organization with connected memory.
 
 - `apps/api/src/cli/space-transfer/space-transfer.postgres.test.ts` — Updates the transfer test with the Italian starter title.
-- `apps/mobile/app/(settings)/account.tsx` — Shows Guide, News and the pilot links; hides the notes entry when Memory is present.
+- `apps/mobile/app/(settings)/account.tsx` — Shows workspace pages and help independently and keeps shared notes accessible alongside connected Memory.
 - `apps/web/src/pages/settings/SharedNotesSettings.tsx` — Distinguishes Archive from archived agents and translates the note titles.
 - `apps/web/src/pages/space/KnowledgeSection.tsx` — Translates Archive and archived agents as separate entries.
 - `packages/db/src/account/bootstrap-user.ts` — Skips base account notes when organization memory is connected.
@@ -1148,14 +1148,23 @@ Whoever opens a Koala link from the menu or from an invite reaches the internal 
 
 **Migrations.** None for opening. The pages use the data and the migrations of the features they belong to.
 
-**Tests.** `pnpm exec vitest run apps/web/src/App.test.tsx apps/web/src/pages/koala-workspace.test.tsx apps/mobile/components/koala/workspace.test.tsx`.
+**Tests.** `pnpm exec vitest run apps/web/src/App.test.tsx apps/web/src/pages/koala-workspace.test.tsx apps/mobile/components/koala/workspace.test.tsx apps/mobile/lib/account/account-screen.test.tsx packages/koala-brand/src/menu.test.ts apps/web/src/lib/auth/sign-in-next.test.ts`.
 
 **Decision.** Option A (owner decision of 2026-12-08, see the project wiki). Upstream hosts the opening, and the pages live in Koala files.
+
+The Pixel menu keeps the server's full page list for saved addresses and practice invitations. On 15 December 2026 the owner chose to show Projects, Practices, Teams and connected Memory as workspace actions. Guide and published News appear at the bottom. The menu reads `GET /api/koala-pilot/menu` for published notices and pending deliveries visible to the current user. Pending requests keep a shortcut. Models and Approvals in Settings open the original pages for the active space. General saves the account theme on all clients.
 
 The mobile Koala pages share the pathless `(koala)` route group inside Settings, so their public paths stay the same.
 
 ### Koala files
 
+- `apps/mobile/app/(settings)/(koala)/koala-approvals.tsx`
+- `apps/mobile/components/koala/menu.tsx`
+- `apps/web/src/pages/koala-watch.ts`
+- `apps/web/src/pages/settings/koala-access.tsx`
+- `apps/web/src/pages/shell/sidebar/koala-menu.tsx`
+- `packages/koala-brand/src/menu.ts`
+- `packages/koala-brand/src/menu.test.ts`
 - `apps/koala-pilot/nav-links.ts`
 - `apps/koala-pilot/package.json`
 - `apps/koala-pilot/page-controls.tsx`
@@ -1171,6 +1180,7 @@ The mobile Koala pages share the pathless `(koala)` route group inside Settings,
 ### Upstream hooks
 
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
+- `apps/mobile/app/(settings)/models.tsx` — Opens company access from account model settings.
 - `apps/mobile/lib/api/mobile-types.ts` — Exposes the pilot links in the configuration the mobile chat uses.
 - `apps/mobile/lib/settings/settings-sheet.test.ts` — Includes pathless groups when checking settings links.
 - `packages/testkit/src/screenshots/ios-screenshot-catalog.test.ts` — Leaves the Koala settings screens out of the iOS catalog until a capture exists.

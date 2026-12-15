@@ -5,6 +5,7 @@ import "../composer/composer-disk.test-support";
 import type { AccountSecurity } from "@rakazo/contracts";
 import { deferred, flush } from "@rakazo/core/test-async";
 import { avatarSetRequest } from "@rakazo/i18n/avatar-set-request";
+import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences"; // KOALA: brand
 import { tokensForAppearance } from "@rakazo/ui-tokens";
 import { notifyManager } from "@tanstack/react-query";
 import * as SecureStore from "expo-secure-store";
@@ -735,6 +736,24 @@ it("puts the bot style back and releases it when the save fails", async () => {
   expect(Alert.alert).toHaveBeenCalledWith("Couldn't update bot style");
   expect(botStyleButton(screen, "rakazo").dataset.state).toBe("on");
   expect(String(botStyleButton(screen).disabled)).toBe("false");
+});
+
+// KOALA: brand
+it("saves the Pixel theme to the account from General and prevents overlapping writes", async () => {
+  vi.stubEnv("EXPO_PUBLIC_KOALA_PILOT", "1");
+  const pending = deferred<void>();
+  const save = vi.fn(() => pending.promise);
+  const { press } = await renderAccount(() => (
+    <KoalaPreferencesContext.Provider
+      value={{ data: { theme: "system", agents: {} }, error: null, save }}
+    >
+      <General />
+    </KoalaPreferencesContext.Provider>
+  ));
+  await press("Dark");
+  await press("Light");
+  expect(save).toHaveBeenCalledExactlyOnceWith({ theme: "dark" });
+  await act(async () => pending.resolve());
 });
 
 it("hides Send feedback on the pilot so the support alert never opens", async () => {

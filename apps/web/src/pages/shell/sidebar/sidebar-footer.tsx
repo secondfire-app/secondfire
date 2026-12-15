@@ -7,6 +7,9 @@ import type {
 } from "@rakazo/contracts";
 import { ANDROID_APP_STORE_URL, CHANGELOG_URL, IOS_APP_STORE_URL } from "@rakazo/contracts";
 import { workspaceAppLabel } from "@rakazo/i18n/workspace-apps";
+// KOALA: pages
+import type { MenuStatus } from "@rakazo/koala-brand/menu";
+import { hasPixelMenu, pixelMenu } from "@rakazo/koala-brand/menu";
 import {
   AppMarkStack,
   Button,
@@ -47,6 +50,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useSidebarUpdate } from "../../../components/DesktopUpdates";
 import { IconTooltip } from "../../../components/IconTooltip";
 import type { Organization } from "../../../lib/spaces/organizations";
+import { PixelLinks } from "./koala-menu"; // KOALA: pages
 import { SkillsMenuItem } from "./skills-menu-item-koala"; // KOALA: guests
 
 type Props = {
@@ -63,6 +67,7 @@ type Props = {
   onTemplates?: () => void;
   workspaceApps?: readonly WorkspaceAppDescriptor[];
   onWorkspaceApp?: (app: WorkspaceAppDescriptor) => void;
+  menuStatus?: MenuStatus; // KOALA: pages
   links?: NavLink[];
   onLink?: (link: NavLink) => void;
   onArtifacts: () => void;
@@ -111,6 +116,7 @@ export function SidebarFooter({
   onTemplates,
   workspaceApps = [],
   onWorkspaceApp,
+  menuStatus, // KOALA: pages
   links = [],
   onLink,
   onArtifacts,
@@ -137,6 +143,9 @@ export function SidebarFooter({
 }: Props) {
   const { t } = useLingui();
   const update = useSidebarUpdate();
+  // KOALA: pages
+  const pixel = hasPixelMenu(links);
+  const menu = pixel ? pixelMenu(links, menuStatus) : null;
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const pillRef = useRef<HTMLButtonElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
@@ -302,7 +311,9 @@ export function SidebarFooter({
                   );
                 })
               : null}
-            {links.map((link) => (
+            {/* KOALA: pages */}
+            {menu && <PixelLinks links={menu.work} onLink={onLink} />}
+            {(menu?.other ?? links).map((link) => (
               <Button
                 key={link.id}
                 variant="ghost"
@@ -315,22 +326,22 @@ export function SidebarFooter({
               </Button>
             ))}
             <div className="my-1 border-t border-border" />
-            <a
-              className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
-              href={
-                // KOALA: guide-news
-                import.meta.env.KOALA_PILOT
-                  ? "/app/x/guida"
-                  : /Android/i.test(navigator.userAgent)
-                    ? ANDROID_APP_STORE_URL
-                    : IOS_APP_STORE_URL
-              }
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Smartphone className="text-muted-foreground" strokeWidth={1.75} />
-              <Trans>Get the mobile app</Trans>
-            </a>
+            {/* KOALA: guide-news */}
+            {menu ? (
+              <PixelLinks links={menu.help} onLink={onLink} />
+            ) : (
+              <a
+                className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
+                href={
+                  /Android/i.test(navigator.userAgent) ? ANDROID_APP_STORE_URL : IOS_APP_STORE_URL
+                }
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Smartphone className="text-muted-foreground" strokeWidth={1.75} />
+                <Trans>Get the mobile app</Trans>
+              </a>
+            )}
             {onInvite ? (
               <Button
                 variant="ghost"
@@ -342,31 +353,28 @@ export function SidebarFooter({
                 <Trans>Invite friends</Trans>
               </Button>
             ) : null}
-            <a
-              className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
-              // KOALA: guide-news
-              href={
-                import.meta.env.KOALA_PILOT
-                  ? "/app/x/guida"
-                  : "https://github.com/elie222/rakazo/blob/main/docs/self-host.md"
-              }
-              target="_blank"
-              rel="noreferrer"
-            >
-              <BookOpen className="text-muted-foreground" strokeWidth={1.75} />
-              <Trans>Docs</Trans>
-            </a>
             {/* KOALA: guide-news */}
-            {!links.some(({ id }) => id === "koala-news") && (
-              <a
-                className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
-                href={CHANGELOG_URL}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <History className="text-muted-foreground" strokeWidth={1.75} />
-                <Trans>Changelog</Trans>
-              </a>
+            {!menu && (
+              <>
+                <a
+                  className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
+                  href="https://github.com/elie222/rakazo/blob/main/docs/self-host.md"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <BookOpen className="text-muted-foreground" strokeWidth={1.75} />
+                  <Trans>Docs</Trans>
+                </a>
+                <a
+                  className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
+                  href={CHANGELOG_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <History className="text-muted-foreground" strokeWidth={1.75} />
+                  <Trans>Changelog</Trans>
+                </a>
+              </>
             )}
             {onFeedback ? (
               <Button

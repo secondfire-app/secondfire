@@ -32,6 +32,7 @@ async function render(
   // KOALA: guide-news
   links?: NavLink[],
   onSkills: (() => void) | null = vi.fn(), // KOALA: guests
+  hasNews = false, // KOALA: pages
 ) {
   const email = "account@rakazo.test";
   await act(async () =>
@@ -55,6 +56,7 @@ async function render(
           workspaceApps={workspaceApps}
           // KOALA: guide-news
           links={links}
+          menuStatus={{ hasNews, pendingDeliveries: false }} // KOALA: pages
           onWorkspaceApp={workspaceApps ? vi.fn() : undefined}
           onArtifacts={() => {}}
           onSettings={() => {}}
@@ -206,14 +208,52 @@ it("omits Board when unavailable", async () => {
   );
 });
 
+// KOALA: pages
+it("keeps the workspace and Guide when the bulletin is empty and omits old shortcuts", async () => {
+  const ids = [
+    "guida",
+    "koala-news",
+    "koala-aspetto",
+    "koala-models",
+    "koala-permissions",
+    "koala-projects",
+  ];
+  await render(
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    ids.map((id) => ({
+      id,
+      label: id,
+      path: `/ext/${id}/`,
+      trusted: false,
+    })),
+  );
+  const menu = document.querySelector('[data-slot="popover-content"]')!;
+  const visible = [...menu.querySelectorAll("button")]
+    .map((b) => b.textContent)
+    .filter((label) => label && ids.includes(label));
+  expect(visible).toEqual(["koala-projects", "guida"]);
+  expect(menu.querySelector("a")).toBeNull();
+});
+
 // KOALA: guide-news
 it.each([false, true])(
   "replaces the Changelog menu entry with Koala news (desktop %s)",
   async (desktop) => {
     if (desktop) bridge("idle");
-    await render(undefined, undefined, undefined, undefined, undefined, [
-      { id: "koala-news", label: "Novità", path: "/ext/koala-news/", trusted: false },
-    ]);
+    await render(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      [{ id: "koala-news", label: "Novità", path: "/ext/koala-news/", trusted: false }],
+      undefined,
+      true,
+    ); // KOALA: pages
     const menu = document.querySelector('[data-slot="popover-content"]')!;
     expect(menu.textContent).toContain("Novità");
     expect(menu.querySelector(`a[href="${CHANGELOG_URL}"]`)).toBeNull();

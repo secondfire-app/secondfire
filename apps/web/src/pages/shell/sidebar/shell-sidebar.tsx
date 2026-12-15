@@ -9,6 +9,7 @@ import type {
 import { MAX_SIGNED_IN_ACCOUNTS } from "@rakazo/contracts";
 import { accountDisplay } from "@rakazo/core";
 import { formatBillingDate } from "@rakazo/i18n/billing";
+import { hasPixelMenu } from "@rakazo/koala-brand/menu"; // KOALA: pages
 // KOALA: pages
 import { isLocalNavLink, navLinkPath } from "@rakazo/koala-pilot-guide/nav-links";
 import { OfficinaLink } from "@rakazo/koala-pilot-guide/officina-link";
@@ -51,6 +52,7 @@ import { isWideAppRail, SIDEBAR_TOOLTIP_DELAY_MS, useAppRail } from "../app-rail
 import type { ChatMenuState } from "../chat/chat-context-menu";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
+import { useMenuStatus } from "./koala-menu"; // KOALA: pages
 import { SidebarFooter } from "./sidebar-footer";
 import { SidebarHeader } from "./sidebar-header";
 import { SidebarPins } from "./sidebar-pins";
@@ -473,6 +475,8 @@ function ShellSidebarFooter({
       : null;
   const usage = useUsageHint();
   const [menuOpen, setMenuOpen] = useState(false);
+  // KOALA: pages
+  const menuStatus = useMenuStatus(menuOpen && hasPixelMenu(navLinks), activeSpaceId);
   const [accounts, setAccounts] = useState<SwitchableAccount[] | null>(null);
   const [droppedAccount, setDroppedAccount] = useState<SwitchableAccount | null>(null);
   const [servers, setServers] = useState<string[]>([]);
@@ -558,6 +562,7 @@ function ShellSidebarFooter({
           navigate(app.webPath);
         }}
         // KOALA: pages
+        menuStatus={menuStatus}
         links={navLinks.filter(
           (link) => link.id !== "koala-officina" && (!desktopBridge() || isLocalNavLink(link.id)),
         )}

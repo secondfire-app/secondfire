@@ -31,7 +31,7 @@ Have the operator create Ada, Ivo and Elena with the same command, one address e
 ## 04 · Bot and company model
 
 1. In **Interno Acero**, from the **+** choose **Nuovo bot**. Write the **Nome** and press **Crea** for each of the two bots, **Cedro** and **Olmo**. The bot is the agent that replies in chat. You can rename it from its panel.
-2. From the profile open **Modelli aziendali**. Open **Nuova concessione**. Choose **Modello** `cedro`, **Persona** `Ada` and **Agente** `Cedro`. Press **Concedi modello**. Two rows must appear, one for the person and one for the agent. To try it as the owner too, repeat for Nora.
+2. From the profile open **Impostazioni → Modelli → Accessi aziendali**. Open **Nuova concessione**. Choose **Modello** `cedro`, **Persona** `Ada` and **Agente** `Cedro`. Press **Concedi modello**. Two rows must appear, one for the person and one for the agent. To try it as the owner too, repeat for Nora.
 3. In Ada's session open Cedro and choose the model from the composer or the bot panel. Write `Rispondi con una frase di prova.` and send. The fake Cedro always returns **Risposta di prova di Cedro.** The content does not measure understanding, reasoning or tool use.
 4. Open Olmo and try the same model. Without a grant to the agent the turn must be refused, without calling the model. Chat shows **Il provider del modello ha restituito un errore.** In **Gestisci revoche** you can remove the grant and try Cedro again.
 
@@ -49,7 +49,7 @@ Have the operator create Ada, Ivo and Elena with the same command, one address e
 
 ## 07 · Levels and approvals
 
-1. Open **Livelli e approvazioni**. In **Livelli dei documenti**, choose **Riservato** for `campione-acero.txt`. Check that the Reserved-level block stays on.
+1. Open **Impostazioni → Approvazioni → Documenti e invii**. In **Livelli dei documenti**, choose **Riservato** for `campione-acero.txt`. Check that the Reserved-level block stays on.
 2. Return to the chat and try to send the reserved document. The send to the model must be refused. The file must stay readable to the people who are allowed to read it.
 3. If **Richiedi invio** appears, try an invented destination outside the install's allowed list. The server must refuse it. With egress closed, the trial cannot prove delivery to an external service.
 
@@ -76,10 +76,10 @@ Have the operator create Ada, Ivo and Elena with the same command, one address e
 
 ## 11 · Appearance, Guide and News
 
-1. Open **Aspetto**. In **Tema** choose **Scuro**, reload the page and check that the theme stays. Return to **Chiaro** or **Sistema**.
-2. Choose an **Agente**, change **Naso**, **Orecchie** or **Pelo**, press **Salva aspetto** and reload. You must find the choice again and see the updated drawing.
+1. Open **Impostazioni → Generale → Aspetto**. Choose **Scuro**, reload the page and check that the theme stays. Return to **Chiaro** or **Sistema**.
+2. Check that the theme also changes on the phone for the same account. Verify a change made from the phone on the web.
 3. Open **Guida**, use **Cerca nella Guida** and open a chapter. A word with no matches must show **Nessun capitolo trovato.**
-4. Open **Novità**, then **Leggi la novità** if the operator loaded a fake entry. With no entries, **Nessuna novità pubblicata.** appears.
+4. With a published test entry, open **Novità**, then **Leggi la novità**. With no published entries, check that **Novità** disappears and **Guida** remains. The saved URL `/app/x/koala-news` should still show **Nessuna novità pubblicata.**
 
 ## 12 · Workshop
 

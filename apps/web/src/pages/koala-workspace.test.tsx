@@ -2,10 +2,11 @@
 
 import { navLinkPath } from "@rakazo/koala-pilot-guide/nav-links";
 import { act } from "react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createQueryRoot } from "../lib/query/query-root.test-support";
 import { NavLinkPage } from "./NavLinkPage";
+import { PixelAccess } from "./settings/koala-access";
 
 const space = "spazio-interno";
 const practice = "123e4567-e89b-42d3-a456-426614174000";
@@ -177,3 +178,31 @@ it("shows Studio Acero erasure receipts to managers in Levels without raw IDs or
   );
   expect(container.textContent).not.toContain(receiptId);
 });
+
+it.each([
+  ["models", "koala-models"],
+  ["confirmations", "koala-permissions"],
+])("opens %s from settings in the active space", async (section, id) => {
+  const links = [{ id, label: "Panel", path: `/ext/${id}/`, trusted: false }];
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/app"]}>
+        <Routes>
+          <Route
+            path="/app"
+            element={
+              <PixelAccess section={section} workspace={{ navLinks: links, spaceId: space }} />
+            }
+          />
+          <Route path={`/app/x/${id}`} element={<Destination />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () => container.querySelector("button")!.click());
+  expect(container.textContent).toBe(`?spazio=${space}`);
+});
+
+function Destination() {
+  return <output>{useLocation().search}</output>;
+}

@@ -1,7 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { navLinkSandbox } from "@rakazo/contracts";
 // KOALA: pages
-import { followStream } from "@rakazo/core";
 import {
   isLocalNavLink,
   isPilotPage,
@@ -17,30 +16,14 @@ import { PageLoading } from "../components/PageLoading";
 import { WindowChrome } from "../components/WindowChrome";
 import { desktopBridge } from "../lib/platform/desktop";
 // KOALA: pages
-import { createSpaceRpc, rpc, selectedSpaceId } from "../lib/query/rpc";
+import { rpc, selectedSpaceId } from "../lib/query/rpc";
+// KOALA: pages
+import { watchMemory, watchWorkspace } from "./koala-watch";
 import { KoalaConnectedMemory } from "./settings/KoalaOrganizationMemorySettings"; // KOALA: memory
 import { watchJohnny } from "./shell/chat/watch-johnny";
 
 const PilotPage = lazy(() => import("@rakazo/koala-pilot-guide/pages"));
 const Officina = lazy(() => import("@rakazo/koala-pilot-guide/officina"));
-
-function watchSpace(kind: "memory" | "koalaWorkspace", spaceId: string, refresh: () => void) {
-  // KOALA: memory
-  const space = createSpaceRpc(spaceId);
-  return followStream(
-    (signal) => space.notifications.subscribe(undefined, { signal }),
-    (frame) => {
-      if (frame.type === kind) refresh();
-    },
-    refresh,
-  );
-}
-
-const watchWorkspace = (spaceId: string, refresh: () => void) =>
-  watchSpace("koalaWorkspace", spaceId, refresh); // KOALA: memory
-
-const watchMemory = (spaceId: string, refresh: () => void) =>
-  watchSpace("memory", spaceId, refresh); // KOALA: memory
 
 export function NavLinkPage() {
   const { t } = useLingui();
