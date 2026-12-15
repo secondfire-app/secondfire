@@ -100,7 +100,7 @@ export async function createDirectory(
     };
   };
   return betterAuth({
-    appName: "Rakazo",
+    appName: process.env.KOALA_PILOT === "1" ? "Pixel" : "Rakazo", // KOALA: brand
     logger: options.logger,
     secret: options.secret,
     baseURL: options.baseURL,

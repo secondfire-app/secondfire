@@ -86,8 +86,10 @@ export function CreateBotDialog({
     hadBots.current = targetBots.length > 0;
     setLook((current) => reseedBotLook(current, targetBots));
   }, [spaceId, targetBots]);
-  const identity = newBotPreviewIdentity(avatarSet, look);
-  const appearance = newBotLookInput(avatarSet, look);
+  // KOALA: morbide
+  const pixel = import.meta.env.KOALA_PILOT;
+  const identity = pixel ? look.id : newBotPreviewIdentity(avatarSet, look);
+  const appearance = pixel ? { id: look.id, color: look.color } : newBotLookInput(avatarSet, look);
   // Creating the bot closes this dialog, so a success keeps it held.
   const save = useSave({ save: onCreate, closesScreen: true });
   const submitting = save.pending;
@@ -131,7 +133,9 @@ export function CreateBotDialog({
             </DialogTitle>
           </DialogHeader>
           <div className="flex justify-center py-2">
+            {/* KOALA: morbide */}
             <BotAvatar
+              preview
               color={appearance.color}
               identity={identity}
               size={96}

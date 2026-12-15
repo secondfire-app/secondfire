@@ -16,6 +16,7 @@ import { createServiceLogger } from "../../packages/logging/src/env.ts";
 import { koalaLingui } from "./koala-lingui.js"; // KOALA: translations
 import { apiProxy } from "./server/api-proxy.js";
 import { withInstanceThemeLink } from "./server/instance-theme.js";
+import { pixelManifest, pixelPage } from "./server/koala-brand.js"; // KOALA: brand
 import {
   attachDesktopStackProbe,
   attachNovncProxy,
@@ -78,7 +79,9 @@ export default defineConfig(({ command, mode }) => {
       babel({ plugins: ["@lingui/babel-plugin-lingui-macro"] }),
       koalaLingui(), // KOALA: translations
       tailwindcss(),
-      rakazoPwa(buildId),
+      // KOALA: brand
+      pilot && pixelPage,
+      rakazoPwa(buildId, pilot ? pixelManifest() : undefined),
       {
         // Dev keeps React Refresh unrestricted in app pages; screen documents always use CSP.
         name: "rakazo-content-security-policy",

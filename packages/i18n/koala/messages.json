@@ -166,174 +166,198 @@
     },
     "gDMCF2": {
       "message": "A subscription is required to use Rakazo.",
-      "translation": "A subscription is required to use Koala Team."
+      "translation": "A subscription is required to use Pixel."
     },
     "qefk2w": {
       "message": "AI included with Rakazo",
-      "translation": "AI included with Koala Team"
+      "translation": "AI included with Pixel"
     },
     "eP3GOS": {
       "message": "Allow Rakazo to use Speech Recognition and the microphone in System Settings.",
-      "translation": "Allow Koala Team to use Speech Recognition and the microphone in System Settings."
+      "translation": "Allow Pixel to use Speech Recognition and the microphone in System Settings."
     },
     "h-va4I": {
       "message": "Choose how to use Rakazo",
-      "translation": "Choose how to use Koala Team"
+      "translation": "Choose how to use Pixel"
     },
     "7_Wq9N": {
       "message": "Choose where you installed Rakazo.",
-      "translation": "Choose where you installed Koala Team."
+      "translation": "Choose where you installed Pixel."
     },
     "Connect your own API key in Models or choose Rakazo credits in Billing.": {
-      "translation": "Connect your own API key in Models or choose Koala Team credits in Billing."
+      "translation": "Connect your own API key in Models or choose Pixel credits in Billing."
     },
     "u9ZDzC": {
       "message": "Enjoying Rakazo?",
-      "translation": "Enjoying Koala Team?"
+      "translation": "Enjoying Pixel?"
     },
     "OyQTk9": {
       "message": "How will you use Rakazo?",
-      "translation": "How will you use Koala Team?"
+      "translation": "How will you use Pixel?"
     },
     "Sssi_j": {
       "message": "Pairing is for Rakazo running on your computer. For a separate server, enter its address on the Server screen.",
-      "translation": "Pairing is for Koala Team running on your computer. For a separate server, enter its address on the Server screen."
+      "translation": "Pairing is for Pixel running on your computer. For a separate server, enter its address on the Server screen."
     },
     "GYrUh5": {
       "message": "In your browser, sign in and paste this code when asked. Then return to Rakazo.",
-      "translation": "In your browser, sign in and paste this code when asked. Then return to Koala Team."
+      "translation": "In your browser, sign in and paste this code when asked. Then return to Pixel."
     },
     "hBC9Vi": {
       "message": "Not in Rakazo's catalog",
-      "translation": "Not in Koala Team's catalog"
+      "translation": "Not in Pixel's catalog"
     },
     "fdufJL": {
       "message": "Not reviewed by Rakazo. Only add it if you trust this address.",
-      "translation": "Not reviewed by Koala Team. Only add it if you trust this address."
+      "translation": "Not reviewed by Pixel. Only add it if you trust this address."
     },
     "fCCSEB": {
       "message": "Not reviewed by Rakazo. Review the source before adding.",
-      "translation": "Not reviewed by Koala Team. Review the source before adding."
+      "translation": "Not reviewed by Pixel. Review the source before adding."
     },
     "kR-emp": {
       "message": "Not supported in Rakazo",
-      "translation": "Not supported in Koala Team"
+      "translation": "Not supported in Pixel"
     },
     "90AAFu": {
       "message": "Not used by Rakazo",
-      "translation": "Not used by Koala Team"
+      "translation": "Not used by Pixel"
     },
     "MXHnXk": {
       "message": "Open Rakazo",
-      "translation": "Open Koala Team"
+      "translation": "Open Pixel"
     },
     "0IkX_G": {
       "message": "Rakazo",
-      "translation": "Koala"
+      "translation": "Pixel"
     },
     "5D8n6r": {
       "message": "Rakazo credits",
-      "translation": "Koala Team credits"
+      "translation": "Pixel credits"
     },
     "daCipj": {
       "message": "Rakazo is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help.",
-      "translation": "Koala Team is free to self-host. Subscribers can reach out for help."
+      "translation": "Pixel is free to self-host. Subscribers can reach out for help."
     },
     "IxlvAS": {
       "message": "rakazo-shared and IDs starting with bot- are reserved for Rakazo.",
-      "translation": "The shared peer ID and IDs starting with bot- are reserved for Koala Team."
+      "translation": "The shared peer ID and IDs starting with bot- are reserved for Pixel."
     },
     "TkbS3b": {
       "message": "Rate Rakazo",
-      "translation": "Rate Koala Team"
+      "translation": "Rate Pixel"
     },
     "2LmACL": {
       "message": "Recall from this peer; save to Rakazo’s own peers.",
-      "translation": "Recall from this peer; save to Koala Team’s own peers."
+      "translation": "Recall from this peer; save to Pixel’s own peers."
     },
     "4LHaoN": {
       "message": "Return to Rakazo",
-      "translation": "Return to Koala Team"
+      "translation": "Return to Pixel"
     },
     "7_0fBV": {
       "message": "Set up Rakazo",
-      "translation": "Set up Koala Team"
+      "translation": "Set up Pixel"
     },
     "cvJXTB": {
       "message": "Sign in to Rakazo",
-      "translation": "Sign in to Koala Team"
+      "translation": "Sign in to Pixel"
     },
     "eT9Gv9": {
       "message": "Sign up for Rakazo",
-      "translation": "Sign up for Koala Team"
+      "translation": "Sign up for Pixel"
     },
     "DbdeKl": {
       "message": "Start using Rakazo",
-      "translation": "Start using Koala Team"
+      "translation": "Start using Pixel"
     },
     "h3_MpU": {
       "message": "Support Rakazo",
-      "translation": "Support Koala Team"
+      "translation": "Support Pixel"
     },
     "-7RP_X": {
       "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>.",
-      "translation": "Thanks for being an early user. Running Koala Team in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
+      "translation": "Thanks for being an early user. Running Pixel in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
     },
     "SVuyuf": {
       "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host.",
-      "translation": "Thanks for being an early user. Running Koala Team in the cloud has real costs, so it's now paid. It's still free if you self-host."
+      "translation": "Thanks for being an early user. Running Pixel in the cloud has real costs, so it's now paid. It's still free if you self-host."
     },
     "pEG3kE": {
       "message": "That doesn’t look like a Rakazo pairing link.",
-      "translation": "That doesn’t look like a Koala Team pairing link."
+      "translation": "That doesn’t look like a Pixel pairing link."
     },
     "rmgYuv": {
       "message": "That isn't a bot export from Rakazo.",
-      "translation": "That isn't a bot export from Koala Team."
+      "translation": "That isn't a bot export from Pixel."
     },
     "hPBLAI": {
       "message": "That URL did not look like a Rakazo server",
-      "translation": "That URL did not look like a Koala Team server"
+      "translation": "That URL did not look like a Pixel server"
     },
     "VypkZO": {
       "message": "The transcript will be removed from Rakazo.",
-      "translation": "The transcript will be removed from Koala Team."
+      "translation": "The transcript will be removed from Pixel."
     },
     "WlJUsY": {
       "message": "This export is newer than Rakazo can read. Update Rakazo and try again.",
-      "translation": "This export is newer than Koala Team can read. Update Koala Team and try again."
+      "translation": "This export is newer than Pixel can read. Update Pixel and try again."
     },
     "zln4QB": {
       "message": "This server has no events Rakazo can watch",
-      "translation": "This server has no events Koala Team can watch"
+      "translation": "This server has no events Pixel can watch"
     },
     "dOjo4q": {
       "message": "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider.",
-      "translation": "This subscription sign-in is not available in Koala Team yet. Use a deployment credential or choose another provider."
+      "translation": "This subscription sign-in is not available in Pixel yet. Use a deployment credential or choose another provider."
     },
     "FiDog_": {
       "message": "Update Rakazo to connect your calendar from the desktop app.",
-      "translation": "Update Koala Team to connect your calendar from the desktop app."
+      "translation": "Update Pixel to connect your calendar from the desktop app."
     },
     "rMaJiE": {
       "message": "Use Rakazo credits",
-      "translation": "Use Koala Team credits"
+      "translation": "Use Pixel credits"
     },
     "8UuVvl": {
       "message": "Welcome to Rakazo",
-      "translation": "Welcome to Koala Team"
+      "translation": "Welcome to Pixel"
     },
     "iQCVjE": {
       "message": "What do you most want Rakazo to help with?",
-      "translation": "What do you most want Koala Team to help with?"
+      "translation": "What do you most want Pixel to help with?"
     },
     "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.": {
       "message": "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.",
-      "translation": "Self-hosting setup: install the CLI on the computer running Koala Team, run this command to sign in, then select Verify."
+      "translation": "Self-hosting setup: install the CLI on the computer running Pixel, run this command to sign in, then select Verify."
     },
     "uabBNF": {
       "message": "Open in Rakazo",
-      "translation": "Open in Koala Team"
+      "translation": "Open in Pixel"
+    },
+    "727vp-": {
+      "message": "Koala memory is not empty. Nothing was copied back.",
+      "translation": "Pixel memory is not empty. Nothing was copied back."
+    },
+    "OdCG1L": {
+      "message": "Bringing notes back to Koala",
+      "translation": "Bringing notes back to Pixel"
+    },
+    "ws7MXQ": {
+      "message": "Review these documents in Koala, then try again. Memory stays in Koala.",
+      "translation": "Review these documents in Pixel, then try again. Memory stays in Pixel."
+    },
+    "hiv1EU": {
+      "message": "Bring notes back to Koala and disconnect?",
+      "translation": "Bring notes back to Pixel and disconnect?"
+    },
+    "4uRoGD": {
+      "message": "Memory changes wait until every note is back in Koala.",
+      "translation": "Memory changes wait until every note is back in Pixel."
+    },
+    "GLUpmK": {
+      "message": "Use this only if the Arkbrain server is gone. Koala starts with empty memory, and you can restore it from the encrypted archive.",
+      "translation": "Use this only if the Arkbrain server is gone. Pixel starts with empty memory, and you can restore it from the encrypted archive."
     }
   },
   "es": {
@@ -414,11 +438,11 @@
     },
     "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.": {
       "message": "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.",
-      "translation": "Configurazione self-host: installa la CLI sul computer che esegue Koala Team, esegui questo comando per accedere, poi seleziona Verifica."
+      "translation": "Configurazione self-host: installa la CLI sul computer che esegue Pixel, esegui questo comando per accedere, poi seleziona Verifica."
     },
     "gDMCF2": {
       "message": "A subscription is required to use Rakazo.",
-      "translation": "È necessario un abbonamento per usare Koala Team."
+      "translation": "È necessario un abbonamento per usare Pixel."
     },
     "qfZoXN": {
       "message": "Administrator key",
@@ -426,7 +450,7 @@
     },
     "eP3GOS": {
       "message": "Allow Rakazo to use Speech Recognition and the microphone in System Settings.",
-      "translation": "Consenti a Koala Team di utilizzare il riconoscimento vocale e il microfono in Impostazioni di Sistema."
+      "translation": "Consenti a Pixel di utilizzare il riconoscimento vocale e il microfono in Impostazioni di Sistema."
     },
     "3-IAqm": {
       "message": "Archive",
@@ -455,11 +479,11 @@
     },
     "h-va4I": {
       "message": "Choose how to use Rakazo",
-      "translation": "Scegli come usare Koala Team"
+      "translation": "Scegli come usare Pixel"
     },
     "7_Wq9N": {
       "message": "Choose where you installed Rakazo.",
-      "translation": "Scegli dove hai installato Koala Team."
+      "translation": "Scegli dove hai installato Pixel."
     },
     "foCJS9": {
       "message": "Connect Arkbrain",
@@ -467,11 +491,11 @@
     },
     "Connect your own API key in Models or choose Rakazo credits in Billing.": {
       "message": "Connect your own API key in Models or choose Rakazo credits in Billing.",
-      "translation": "Connetti la tua chiave API in Modelli o scegli i crediti Koala Team in Fatturazione."
+      "translation": "Connetti la tua chiave API in Modelli o scegli i crediti Pixel in Fatturazione."
     },
     "u9ZDzC": {
       "message": "Enjoying Rakazo?",
-      "translation": "Ti piace Koala Team?"
+      "translation": "Ti piace Pixel?"
     },
     "djRtpP": {
       "message": "Every bot in a space reads its memory and keeps it up to date.",
@@ -479,11 +503,11 @@
     },
     "OyQTk9": {
       "message": "How will you use Rakazo?",
-      "translation": "Come userai Koala Team?"
+      "translation": "Come userai Pixel?"
     },
     "GYrUh5": {
       "message": "In your browser, sign in and paste this code when asked. Then return to Rakazo.",
-      "translation": "Nel browser, accedi e incolla questo codice quando richiesto. Poi torna su Koala Team."
+      "translation": "Nel browser, accedi e incolla questo codice quando richiesto. Poi torna su Pixel."
     },
     "icpEdc": {
       "message": "Make private",
@@ -495,27 +519,27 @@
     },
     "hBC9Vi": {
       "message": "Not in Rakazo's catalog",
-      "translation": "Non presente nel catalogo di Koala Team"
+      "translation": "Non presente nel catalogo di Pixel"
     },
     "fdufJL": {
       "message": "Not reviewed by Rakazo. Only add it if you trust this address.",
-      "translation": "Non verificato da Koala Team. Aggiungilo solo se ti fidi di questo indirizzo."
+      "translation": "Non verificato da Pixel. Aggiungilo solo se ti fidi di questo indirizzo."
     },
     "fCCSEB": {
       "message": "Not reviewed by Rakazo. Review the source before adding.",
-      "translation": "Non verificato da Koala Team. Controlla la fonte prima di aggiungerla."
+      "translation": "Non verificato da Pixel. Controlla la fonte prima di aggiungerla."
     },
     "kR-emp": {
       "message": "Not supported in Rakazo",
-      "translation": "Non supportato in Koala Team"
+      "translation": "Non supportato in Pixel"
     },
     "90AAFu": {
       "message": "Not used by Rakazo",
-      "translation": "Non utilizzato da Koala Team"
+      "translation": "Non utilizzato da Pixel"
     },
     "MXHnXk": {
       "message": "Open Rakazo",
-      "translation": "Apri Koala Team"
+      "translation": "Apri Pixel"
     },
     "qdsCT-": {
       "message": "Open Voice settings",
@@ -531,31 +555,31 @@
     },
     "0IkX_G": {
       "message": "Rakazo",
-      "translation": "Koala"
+      "translation": "Pixel"
     },
     "5D8n6r": {
       "message": "Rakazo credits",
-      "translation": "Crediti Koala Team"
+      "translation": "Crediti Pixel"
     },
     "daCipj": {
       "message": "Rakazo is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help.",
-      "translation": "Koala Team è gratuito da ospitare in proprio. Gli abbonati possono chiedere assistenza."
+      "translation": "Pixel è gratuito da ospitare in proprio. Gli abbonati possono chiedere assistenza."
     },
     "IxlvAS": {
       "message": "rakazo-shared and IDs starting with bot- are reserved for Rakazo.",
-      "translation": "L'ID peer condiviso e gli ID che iniziano con bot- sono riservati a Koala Team."
+      "translation": "L'ID peer condiviso e gli ID che iniziano con bot- sono riservati a Pixel."
     },
     "TkbS3b": {
       "message": "Rate Rakazo",
-      "translation": "Valuta Koala Team"
+      "translation": "Valuta Pixel"
     },
     "2LmACL": {
       "message": "Recall from this peer; save to Rakazo’s own peers.",
-      "translation": "Richiama da questo peer; salva nei peer di Koala Team."
+      "translation": "Richiama da questo peer; salva nei peer di Pixel."
     },
     "4LHaoN": {
       "message": "Return to Rakazo",
-      "translation": "Torna a Koala Team"
+      "translation": "Torna a Pixel"
     },
     "yejZAe": {
       "message": "Rotate Arkbrain administrator key",
@@ -563,75 +587,75 @@
     },
     "7_0fBV": {
       "message": "Set up Rakazo",
-      "translation": "Configura Koala Team"
+      "translation": "Configura Pixel"
     },
     "cvJXTB": {
       "message": "Sign in to Rakazo",
-      "translation": "Accedi a Koala Team"
+      "translation": "Accedi a Pixel"
     },
     "eT9Gv9": {
       "message": "Sign up for Rakazo",
-      "translation": "Registrati su Koala Team"
+      "translation": "Registrati su Pixel"
     },
     "DbdeKl": {
       "message": "Start using Rakazo",
-      "translation": "Inizia a usare Koala Team"
+      "translation": "Inizia a usare Pixel"
     },
     "h3_MpU": {
       "message": "Support Rakazo",
-      "translation": "Sostieni Koala Team"
+      "translation": "Sostieni Pixel"
     },
     "-7RP_X": {
       "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>.",
-      "translation": "Grazie per essere tra i primi utenti. Eseguire Koala Team nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai <0>self-host</0>."
+      "translation": "Grazie per essere tra i primi utenti. Eseguire Pixel nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai <0>self-host</0>."
     },
     "SVuyuf": {
       "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host.",
-      "translation": "Grazie per essere tra i primi utenti. Eseguire Koala Team nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai self-host."
+      "translation": "Grazie per essere tra i primi utenti. Eseguire Pixel nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai self-host."
     },
     "pEG3kE": {
       "message": "That doesn’t look like a Rakazo pairing link.",
-      "translation": "Questo non sembra un link di associazione Koala Team."
+      "translation": "Questo non sembra un link di associazione Pixel."
     },
     "rmgYuv": {
       "message": "That isn't a bot export from Rakazo.",
-      "translation": "Non è un'esportazione di un bot da Koala Team."
+      "translation": "Non è un'esportazione di un bot da Pixel."
     },
     "hPBLAI": {
       "message": "That URL did not look like a Rakazo server",
-      "translation": "Questo URL non sembra appartenere a un server Koala Team"
+      "translation": "Questo URL non sembra appartenere a un server Pixel"
     },
     "VypkZO": {
       "message": "The transcript will be removed from Rakazo.",
-      "translation": "La trascrizione verrà rimossa da Koala Team."
+      "translation": "La trascrizione verrà rimossa da Pixel."
     },
     "WlJUsY": {
       "message": "This export is newer than Rakazo can read. Update Rakazo and try again.",
-      "translation": "Questa esportazione è più recente di quanto Koala Team possa leggere. Aggiorna Koala Team e riprova."
+      "translation": "Questa esportazione è più recente di quanto Pixel possa leggere. Aggiorna Pixel e riprova."
     },
     "zln4QB": {
       "message": "This server has no events Rakazo can watch",
-      "translation": "Questo server non ha eventi che Koala Team possa monitorare"
+      "translation": "Questo server non ha eventi che Pixel possa monitorare"
     },
     "dOjo4q": {
       "message": "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider.",
-      "translation": "Questo accesso tramite abbonamento non è ancora disponibile in Koala Team. Usa una credenziale di distribuzione o scegli un altro provider."
+      "translation": "Questo accesso tramite abbonamento non è ancora disponibile in Pixel. Usa una credenziale di distribuzione o scegli un altro provider."
     },
     "FiDog_": {
       "message": "Update Rakazo to connect your calendar from the desktop app.",
-      "translation": "Aggiorna Koala Team per collegare il tuo calendario dall'app desktop."
+      "translation": "Aggiorna Pixel per collegare il tuo calendario dall'app desktop."
     },
     "rMaJiE": {
       "message": "Use Rakazo credits",
-      "translation": "Usa i crediti Koala Team"
+      "translation": "Usa i crediti Pixel"
     },
     "8UuVvl": {
       "message": "Welcome to Rakazo",
-      "translation": "Benvenuto su Koala Team"
+      "translation": "Benvenuto su Pixel"
     },
     "iQCVjE": {
       "message": "What do you most want Rakazo to help with?",
-      "translation": "In cosa vuoi che Koala Team ti aiuti di più?"
+      "translation": "In cosa vuoi che Pixel ti aiuti di più?"
     },
     "bTBsvI": {
       "message": "Approval settings…",
@@ -917,9 +941,9 @@
       "message": "Johnny può leggere questa chat per la revisione sperimentale.",
       "translation": "Johnny può leggere questa chat per la revisione sperimentale."
     },
-    "OnEZsz": {
-      "message": "Koala Team",
-      "translation": "Koala Team"
+    "afs-wD": {
+      "message": "Pixel",
+      "translation": "Pixel"
     },
     "JuO7cn": {
       "message": "Link di invito",
@@ -1427,7 +1451,7 @@
     },
     "727vp-": {
       "message": "Koala memory is not empty. Nothing was copied back.",
-      "translation": "La memoria di Koala non è vuota. Non è stato riportato nulla."
+      "translation": "La memoria di Pixel non è vuota. Non è stato riportato nulla."
     },
     "Y80mZI": {
       "message": "The move stopped. Nothing was deleted.",
@@ -1439,7 +1463,7 @@
     },
     "OdCG1L": {
       "message": "Bringing notes back to Koala",
-      "translation": "Le note tornano in Koala"
+      "translation": "Le note tornano in Pixel"
     },
     "SgPyLT": {
       "message": "{0} of {1} documents. Memory changes wait until it ends.",
@@ -1451,7 +1475,7 @@
     },
     "ws7MXQ": {
       "message": "Review these documents in Koala, then try again. Memory stays in Koala.",
-      "translation": "Rivedi questi documenti in Koala, poi riprova. La memoria resta in Koala."
+      "translation": "Rivedi questi documenti in Pixel, poi riprova. La memoria resta in Pixel."
     },
     "cfFdr6": {
       "message": "Review these documents, then try again. Memory stays in Arkbrain.",
@@ -1479,15 +1503,15 @@
     },
     "hiv1EU": {
       "message": "Bring notes back to Koala and disconnect?",
-      "translation": "Riportare le note in Koala e scollegare?"
+      "translation": "Riportare le note in Pixel e scollegare?"
     },
     "4uRoGD": {
       "message": "Memory changes wait until every note is back in Koala.",
-      "translation": "Le modifiche alla memoria attendono che ogni nota sia tornata in Koala."
+      "translation": "Le modifiche alla memoria attendono che ogni nota sia tornata in Pixel."
     },
     "M8u1Md": {
       "message": "Bring notes back",
-      "translation": "Riporta le note in Koala e scollega"
+      "translation": "Riporta le note in Pixel e scollega"
     },
     "DXtXjy": {
       "message": "Disconnect without copying notes back?",
@@ -1495,7 +1519,7 @@
     },
     "GLUpmK": {
       "message": "Use this only if the Arkbrain server is gone. Koala starts with empty memory, and you can restore it from the encrypted archive.",
-      "translation": "Usalo solo se il server Arkbrain non esiste più. Koala riparte con la memoria vuota e puoi ripristinarla dall'archivio cifrato."
+      "translation": "Usalo solo se il server Arkbrain non esiste più. Pixel riparte con la memoria vuota e puoi ripristinarla dall'archivio cifrato."
     },
     "kB506u": {
       "message": "Disconnect Arkbrain now?",
@@ -1828,11 +1852,11 @@
     },
     "Sssi_j": {
       "message": "Pairing is for Rakazo running on your computer. For a separate server, enter its address on the Server screen.",
-      "translation": "L'associazione è per Koala Team in esecuzione sul tuo computer. Per un server separato, inserisci il suo indirizzo nella schermata Server."
+      "translation": "L'associazione è per Pixel in esecuzione sul tuo computer. Per un server separato, inserisci il suo indirizzo nella schermata Server."
     },
     "qefk2w": {
       "message": "AI included with Rakazo",
-      "translation": "IA inclusa con Koala Team"
+      "translation": "IA inclusa con Pixel"
     },
     "Accessory": {
       "message": "Accessory",
@@ -1988,7 +2012,7 @@
     },
     "uabBNF": {
       "message": "Open in Rakazo",
-      "translation": "Apri in Koala Team"
+      "translation": "Apri in Pixel"
     },
     "Original": {
       "message": "Original",
@@ -1998,9 +2022,9 @@
       "message": "Outfit",
       "translation": "Abbigliamento"
     },
-    "g3jOeo": {
-      "message": "Pairing is for Koala Team running on your computer. For a separate server, enter its address on the Server screen.",
-      "translation": "L’abbinamento serve per usare Koala Team sul tuo computer. Per un server separato, inserisci l’indirizzo nella schermata Server."
+    "0QAgfY": {
+      "message": "Pairing is for Pixel running on your computer. For a separate server, enter its address on the Server screen.",
+      "translation": "L’abbinamento serve per usare Pixel sul tuo computer. Per un server separato, inserisci l’indirizzo nella schermata Server."
     },
     "Pilot": {
       "message": "Pilot",
@@ -2193,6 +2217,54 @@
     "Read and send Google Chat messages": {
       "message": "Read and send Google Chat messages",
       "translation": "Leggi e invia messaggi di Google Chat"
+    },
+    "pixel.avatar.white": {
+      "message": "Staff White",
+      "translation": "Bianco"
+    },
+    "pixel.avatar.violet": {
+      "message": "Executive Violet",
+      "translation": "Viola"
+    },
+    "pixel.avatar.green": {
+      "message": "Emerald",
+      "translation": "Verde"
+    },
+    "pixel.avatar.orange": {
+      "message": "Forge Orange",
+      "translation": "Arancione"
+    },
+    "pixel.avatar.cyan": {
+      "message": "Cyber Cyan",
+      "translation": "Turchese"
+    },
+    "pixel.avatar.blue": {
+      "message": "Cobalt Blue",
+      "translation": "Blu"
+    },
+    "pixel.avatar.yellow": {
+      "message": "Amber Gold",
+      "translation": "Ambra"
+    },
+    "pixel.avatar.brown": {
+      "message": "Caramel Bronze",
+      "translation": "Marrone"
+    },
+    "pixel.avatar.red": {
+      "message": "Crimson Red",
+      "translation": "Rosso"
+    },
+    "pixel.avatar.magenta": {
+      "message": "Neon Pink",
+      "translation": "Rosa"
+    },
+    "pixel.avatar.gray": {
+      "message": "Slate Silver",
+      "translation": "Grigio"
+    },
+    "pixel.avatar.lemon": {
+      "message": "Lemon",
+      "translation": "Giallo"
     }
   },
   "ja": {

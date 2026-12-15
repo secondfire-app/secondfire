@@ -9,6 +9,7 @@ import { app, Menu, nativeImage, Tray } from "electron";
 import { desktop } from "../desktop-state.js";
 import { onDesktopLocaleChange, t } from "../i18n.js";
 import { handleIpc } from "../ipc/ipc.js";
+import { desktopDisplayName } from "../koala-desktop.js"; // KOALA: brand
 import { revealSecondInstanceWindow, secondInstanceWindow } from "../windows/second-instance.js";
 import { createBadgeHandler } from "./badge.js";
 
@@ -165,7 +166,8 @@ export function registerDesktopTrayQuickAsk(
           ]
         : []),
       { type: "separator" },
-      { role: "quit", label: t("Quit {name}", { name: app.name }) },
+      // KOALA: brand
+      { role: "quit", label: t("Quit {name}", { name: desktopDisplayName() }) },
     ];
     const menuOwner = currentContents();
     const recentBots = menuOwner && recentByWindow.get(menuOwner);
@@ -270,7 +272,7 @@ export function registerDesktopTrayQuickAsk(
           tray?.destroy();
           tray = undefined;
         });
-        tray.setToolTip(app.name); // KOALA: brand
+        tray.setToolTip(desktopDisplayName()); // KOALA: brand
         if (isMac) updateUnreadTitle();
         refreshMenu();
       })(),

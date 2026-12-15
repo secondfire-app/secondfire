@@ -36,7 +36,13 @@ function addNotificationExtension(project, root, config) {
   const directory = path.join(root, TARGET);
   fs.mkdirSync(directory, { recursive: true });
   fs.copyFileSync(SOURCE, path.join(directory, "NotificationService.swift"));
-  fs.writeFileSync(path.join(directory, "Info.plist"), INFO_PLIST);
+  // KOALA: brand
+  fs.writeFileSync(
+    path.join(directory, "Info.plist"),
+    process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
+      ? INFO_PLIST.replace(">Rakazo<", ">Pixel<")
+      : INFO_PLIST,
+  );
   fs.writeFileSync(path.join(directory, `${TARGET}.entitlements`), ENTITLEMENTS);
 
   // Quoted when the target was just added, bare when read back from an existing project.

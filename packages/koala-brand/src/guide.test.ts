@@ -24,9 +24,6 @@ it("explains calls, voice notes, tool search, page routines and memory archives"
   expect(text).toContain("la sua voce si ferma");
   expect(text).toContain("## Indica e chiedi");
   expect(text).toContain("Agente a cui chiedere");
-  expect(text).toContain("Studio avatar");
-  expect(text).toContain("Set di icone");
-  expect(text).toContain("Genera un ritratto");
   expect(text).toContain("Modifica avatar");
   expect(text).toContain("computer Linux temporaneo");
   expect(text).toContain("Un ospite non lo usa mai");

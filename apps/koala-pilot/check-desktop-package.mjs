@@ -5,7 +5,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const authorAddresses = /ghcr\.io\/elie222|rakazo\.com|elie222/i;
-const visibleName = /rakazo/i;
+const visibleName = /rakazo|Koala Team/i;
 const aboutFile = /^(Info\.plist|InfoPlist\.strings|Credits\.(rtf|html))$/;
 const overlap = "ghcr.io/elie222".length - 1;
 
@@ -39,7 +39,12 @@ export async function assertNoRakazoInAbout(entry) {
     return;
   }
   if (!aboutFile.test(path.basename(entry))) return;
-  const match = visibleName.exec(aboutText(entry));
+  // CFBundleName and CFBundleExecutable keep the installed bundle name.
+  const text = aboutText(entry).replace(
+    /<key>CFBundle(?:Name|Executable)<\/key>\s*<string>Koala Team(?: Helper(?: \([A-Za-z]+\))?)?<\/string>/g,
+    "",
+  );
+  const match = visibleName.exec(text);
   if (match) throw new Error(`Visible name "${match[0]}" in ${entry}`);
 }
 
@@ -51,11 +56,11 @@ const setupSentences = [
   "Change Rakazo Server…",
 ];
 const englishShown = [
-  "Set up Koala Team",
-  "Welcome to Koala Team",
-  "Choose where Koala Team runs.",
-  "Quit Koala Team",
-  "Change Koala Team server…",
+  "Set up Pixel",
+  "Welcome to Pixel",
+  "Choose where Pixel runs.",
+  "Quit Pixel",
+  "Change Pixel server…",
 ];
 const promptKeys = [
   "CFBundleName",
@@ -123,7 +128,7 @@ function assertSetupCatalog(messages, source) {
   }
   if (
     source.endsWith("/it.json") &&
-    messages["Change Rakazo Server…"] !== "Cambia server di Koala Team…"
+    messages["Change Rakazo Server…"] !== "Cambia server di Pixel…"
   ) {
     failVisible(messages["Change Rakazo Server…"], source);
   }
@@ -133,7 +138,7 @@ function assertSetupPage(page, source) {
   if (/rakazo\.example\.com|Rakazo Cloud|mode-cloud/i.test(page)) {
     failVisible("setup page", source);
   }
-  if (!page.includes('name="application-name" content="Koala Team"')) {
+  if (!page.includes('name="application-name" content="Pixel"')) {
     failVisible("application name", source);
   }
 }
@@ -145,7 +150,12 @@ function assertEnglishMessages(sourceText, source) {
 }
 
 // Lookup ids and internal names. A capital product sentence is not in this set.
-const invisibleExact = new Set(["open page in Rakazo"]);
+const invisibleExact = new Set([
+  "open page in Rakazo",
+  "Koala Team Apps",
+  "Koala Team Safe Storage",
+  "Koala Team.app",
+]);
 
 function previousCodeChar(source, index) {
   for (let i = index - 1; i >= 0; i--) {
@@ -372,7 +382,7 @@ const identChar = /[A-Za-z0-9_.:@[\]/-]/;
 // A long script or query can mention an internal id. Judge each mention, not the whole literal.
 function rakazoPieces(value) {
   const pieces = [];
-  const pattern = /rakazo/gi;
+  const pattern = /rakazo|Koala Team/gi;
   let match = pattern.exec(value);
   while (match) {
     let start = match.index;
@@ -400,7 +410,7 @@ function hiddenPiece(piece, source, span, rewriteSetup) {
   return (
     rewriteSetup &&
     source.includes("\\bRakazo\\b") &&
-    !/rakazo/i.test(piece.replace(/\bRakazo\b/g, "Koala Team"))
+    !/rakazo/i.test(piece.replace(/\bRakazo\b/g, "Pixel"))
   );
 }
 
@@ -412,7 +422,10 @@ export function visibleRakazoProblems(source, rewriteSetup = false) {
   const seen = new Set();
   for (let index = 0; index < spans.length; index++) {
     const span = spans[index];
-    if (!/rakazo/i.test(span.value) || skippedCatalogSpan(source, span, spans[index + 1], values)) {
+    if (
+      !visibleName.test(span.value) ||
+      skippedCatalogSpan(source, span, spans[index + 1], values)
+    ) {
       continue;
     }
     for (const piece of rakazoPieces(span.value)) {
@@ -454,7 +467,7 @@ function assertScript(text, source, rewriteSetup) {
 function assertItalianCatalog(messages, source) {
   assertSetupCatalog(messages, source);
   for (const value of Object.values(messages)) {
-    if (typeof value === "string" && /rakazo/i.test(value)) failVisible(value, source);
+    if (typeof value === "string" && visibleName.test(value)) failVisible(value, source);
   }
 }
 
@@ -468,7 +481,7 @@ function assertSpeechPrompt(binary, source) {
       const match = new RegExp(`<key>${key}</key>\\s*<string>([\\s\\S]*?)</string>`).exec(plist);
       if (!match) continue;
       seen.add(key);
-      if (/rakazo/i.test(match[1])) failVisible(match[1], source);
+      if (visibleName.test(match[1])) failVisible(match[1], source);
     }
   }
   for (const key of promptKeys) {

@@ -3,16 +3,16 @@ import { koalaAuthCopy, visibleKoalaAuthMode } from "./auth-copy.js";
 
 it("keeps English and Italian Koala sign-in copy together", () => {
   expect(koalaAuthCopy("en")).toEqual({
-    signIn: "Sign in to Koala Team",
-    signUp: "Sign up for Koala Team",
-    reset: "Reset your Koala Team password",
-    welcome: "Welcome to Koala Team",
+    signIn: "Sign in to Pixel",
+    signUp: "Sign up for Pixel",
+    reset: "Reset your Pixel password",
+    welcome: "Welcome to Pixel",
   });
   expect(koalaAuthCopy("it-IT")).toEqual({
-    signIn: "Accedi a Koala Team",
-    signUp: "Registrati su Koala Team",
-    reset: "Reimposta la password di Koala Team",
-    welcome: "Benvenuto su Koala Team",
+    signIn: "Accedi a Pixel",
+    signUp: "Registrati su Pixel",
+    reset: "Reimposta la password di Pixel",
+    welcome: "Benvenuto su Pixel",
   });
 });
 

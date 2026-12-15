@@ -26,7 +26,7 @@ export default function KoalaWorkspace() {
     <>
       <Stack.Screen
         options={{
-          ...glassHeaderOptions(label ?? t`Koala Team`),
+          ...glassHeaderOptions(label ?? t`Pixel`),
           contentStyle: { backgroundColor: native.groupedPage },
         }}
       />

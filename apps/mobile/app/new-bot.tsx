@@ -82,8 +82,10 @@ export default function NewBot() {
   // Create waits for the check made as the screen opened, so the model prompt shows once.
   const modelCheck = useRef<Promise<boolean>>(Promise.resolve(false));
   const trimmed = name.trim();
-  const identity = newBotPreviewIdentity(avatarSet, look);
-  const appearance = newBotLookInput(avatarSet, look);
+  // KOALA: morbide
+  const pixel = process.env.EXPO_PUBLIC_KOALA_PILOT === "1";
+  const identity = pixel ? look.id : newBotPreviewIdentity(avatarSet, look);
+  const appearance = pixel ? { id: look.id, color: look.color } : newBotLookInput(avatarSet, look);
   // The Space the bot is created in, kept from the Create tap so a later switch leaves it shown.
   const tappedIn = useRef<string | undefined>(undefined);
   const createdIn = tappedIn.current ?? spaceId ?? selectedSpaceId() ?? undefined;
@@ -185,7 +187,14 @@ export default function NewBot() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ alignItems: "center", marginTop: 8, marginBottom: 24 }}>
-          <BotAvatar color={appearance.color} identity={identity} avatarSet={avatarSet} size={96} />
+          {/* KOALA: morbide */}
+          <BotAvatar
+            preview
+            color={appearance.color}
+            identity={identity}
+            avatarSet={avatarSet}
+            size={96}
+          />
         </View>
         {spaces.length > 1 ? (
           <View style={{ marginBottom: 20 }}>

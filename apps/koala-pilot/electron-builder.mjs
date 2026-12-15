@@ -13,6 +13,7 @@ const { build } = JSON.parse(
   readFileSync(new URL("../desktop/package.json", import.meta.url), "utf8"),
 );
 const mark = "../../packages/koala-brand/assets/mobile/icon.png";
+// Electron uses this for the bundle filename, profile and Safe Storage service.
 const productName = "Koala Team";
 const scheme = KOALA_DESKTOP_SCHEME;
 const stack = process.env.KOALA_DESKTOP_STACK_DIR?.trim();
@@ -75,16 +76,16 @@ export default {
   appId: "com.koalamanager.team",
   productName,
   copyright: "Copyright © 2026 Koala Manager",
-  protocols: [{ name: productName, schemes: [scheme] }],
+  protocols: [{ name: "Pixel", schemes: [scheme] }],
   extraMetadata: {
     ...build.extraMetadata,
     name: scheme,
     productName,
-    author: { name: "Koala Team" },
+    author: { name: "Pixel" },
   },
   files: [...build.files, "!dist/**/*.map"],
   extraResources: [
-    ...build.extraResources.filter(({ to }) => to === "app-icons"),
+    { from: "../../packages/koala-brand/assets/desktop", to: "app-icons" },
     ...(stack
       ? stackFiles.map((file) => ({ from: path.resolve(stack, file), to: `stack/${file}` }))
       : []),
@@ -105,13 +106,14 @@ export default {
     ...build.mac,
     ...macSigningOptions(signing),
     publish,
-    icon: mark,
+    icon: "../../packages/koala-brand/assets/koala-icon.icns",
     notarize: false,
     extendInfo: {
+      CFBundleDisplayName: "Pixel",
       NSMicrophoneUsageDescription:
-        "Koala Team uses the microphone for dictation and voice calls with your bots.",
+        "Pixel uses the microphone for dictation and voice calls with your bots.",
       NSSpeechRecognitionUsageDescription:
-        "Koala Team turns what you say into text for dictation and voice calls with your bots.",
+        "Pixel turns what you say into text for dictation and voice calls with your bots.",
     },
     extraResources: [
       ...build.mac.extraResources.filter(

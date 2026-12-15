@@ -53,6 +53,7 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 import { readBoundedBody } from "../http/http-body.js";
 import { throttleKey, windowCounter } from "../http/window-counter.js";
+import { productName } from "../koala-brand.js"; // KOALA: brand
 import type { RouterDeps } from "../router.js";
 import { assertMcpRemoteEndpoint } from "./mcp-servers.js";
 import { rethrowUnlessPluginSourceFailed } from "./plugin-installs.js";
@@ -596,7 +597,8 @@ export function pluginSubmissionRoutes(
   app.get(pluginSharePath(":id"), async (c) => {
     const plugin = await sharedPlugin(c.req.param("id"));
     if (!plugin) return c.notFound();
-    const title = escapeHtml(`${plugin.name} is now on Rakazo`);
+    // KOALA: brand
+    const title = escapeHtml(`${plugin.name} is now on ${productName}`);
     const url = escapeHtml(new URL(pluginSharePath(plugin.id), deps.env.webOrigin).href);
     const image = escapeHtml(new URL(pluginShareImagePath(plugin.id), deps.env.webOrigin).href);
     const directory = escapeHtml(INTEGRATIONS_DIRECTORY_URL);

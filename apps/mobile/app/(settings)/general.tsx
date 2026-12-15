@@ -286,7 +286,8 @@ export default function General() {
         </View>
       )}
 
-      {me ? (
+      {/* KOALA: morbide */}
+      {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && me ? (
         <View style={styles.section}>
           <AvatarPackPicker
             label={t`Bot style`}
@@ -310,7 +311,8 @@ export default function General() {
           title={t`Language`}
           value={APP_LOCALE_LABELS[locale]}
         />
-        {appIcon?.supported ? (
+        {/* KOALA: morbide */}
+        {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && appIcon?.supported ? (
           <SettingsRow
             accessibilityRole="button"
             accessibilityLabel={t`App icon`}

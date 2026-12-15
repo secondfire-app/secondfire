@@ -30,7 +30,7 @@ The count skips lines that contain only a marker and includes code lines that ha
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop).
-- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
+- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [morbide](#morbide--pixel-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `agent-desktop` — Linux agent desktop
@@ -602,9 +602,42 @@ The Guide covers queued chat messages, voice calls from the composer, live calls
 - `apps/web/src/pages/shell/sidebar/sidebar-footer.test.tsx` — Checks that News replaces the changelog in the menu and in settings.
 - `apps/web/src/pages/shell/sidebar/sidebar-footer.tsx` — Points at the Guide and presents News in the menu instead of the changelog.
 
+## `morbide` — Pixel avatars
+
+Every bot in the preset uses a Morbide shape in the picker, roster, transcript and notification artwork. Pixel is the display name. The user profile, Safe Storage service, package and bundle identifiers, domains, update feed and Mac bundle filename keep their existing values.
+
+**Activation.** The web and desktop preset uses `KOALA_PILOT=1`. Expo uses `EXPO_PUBLIC_KOALA_PILOT=1`. Older avatar sets and personal koala controls remain available to the original code.
+
+**Migrations.** None. Saved indices 0 through 7 map to Sesto, Riparo, Quadro, Scatto, Curvo, Alba, Piuma and Cuscino. New picks store indices 8 through 19 in the existing shape format. Previous clients can still read the color and draw a fallback. Other looks derive their shape from the bot identity. Automatic colors use the original catalog. Lemon is a manual choice.
+
+**Tests.** Run `pnpm exec vitest run packages/core/src/avatars packages/koala-brand/src apps/web/src/lib/locale/trial-it-copy.test.ts`, `node --test scripts/checks/koala-visible-brand.test.mjs`, `pnpm check --concurrency=1`, `pnpm lint` and `pnpm koala:check-map`. Build the preset image and check the title, manifest, icon assets and initial page in a disposable web container. Review both themes.
+
+**Decision.** Use the approved Morbide paths at five optical sizes. Load the 24 fps pose data only for motion. Small idle copies have no animation clock. Active views share one frame request and stop on pause or reduced motion. The picker opens with sand and changes shape through the same bed. Pixel uses the blue Piuma mark on graphite.
+
+### Koala files
+
+- `packages/core/src/avatars/koala-morbide/`
+- `apps/mobile/components/bots/koala-morbide.tsx`
+- `apps/mobile/plugins/koala-native-brand.js`
+- `apps/web/src/pages/shell/bots/koala-morbide.tsx`
+- `apps/web/public/pixel/`
+- `apps/web/server/koala-brand.ts`
+- `apps/api/src/koala-brand.ts` names API pages and provides the meeting tile mark.
+- `packages/auth/src/koala-copy.ts`
+- `scripts/checks/koala-visible-brand.test.mjs`
+
+### Upstream hooks
+
+- `packages/core/src/index.ts` exports the shared lookup and pose loader. The brand package hosts the clock and web drawing.
+- `packages/ui-web/src/bot-avatar.tsx` and `packages/ui-web/src/logo-avatar.tsx` select the preset artwork.
+- Web avatar studio, creation and account settings, mobile creation, settings and avatar components select the single picker. Both use the reserved bot id while creating a bot.
+- `apps/web/src/lib/platform/notification-icon.ts` and `packages/adapters/src/notifications/notification-identity.ts` draw the same static portrait.
+- The web Vite and PWA plugins select Pixel metadata and icons. Expo plugins use the new display assets in the copied extensions. Electron menus and About use the display name independently of storage.
+- Auth email templates use the preset name before placeholder substitution. Editable names and links stay intact.
+
 ## `brand` — Brand and appearance
 
-Whoever uses Koala sees their own brand and can save the theme and the agent appearance in personal preferences.
+The Pixel preset keeps theme preferences and reads old appearance settings. The Morbide section describes the active picker.
 
 **Activation.** `KOALA_PILOT=1` in the web and Electron renderer, `EXPO_PUBLIC_KOALA_PILOT=1` on the phone, with the preset theme in `RAKAZO_THEME`.
 

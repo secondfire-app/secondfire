@@ -552,7 +552,11 @@ function LayoutContent() {
                     >
                       <Stack.Screen
                         name="index"
-                        options={{ headerShown: false, title: "Rakazo" }}
+                        // KOALA: brand
+                        options={{
+                          headerShown: false,
+                          title: process.env.EXPO_PUBLIC_KOALA_PILOT === "1" ? "Pixel" : "Rakazo",
+                        }}
                       />
                       <Stack.Screen
                         name="search"

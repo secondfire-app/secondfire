@@ -11,6 +11,7 @@ import { getLogger } from "@rakazo/logging";
 import type { Hono } from "hono";
 import * as z from "zod";
 import { parseJson, readBoundedBody, readBoundedBytes } from "../../http/http-body.js";
+import { meetingMark } from "../../koala-brand.js"; // KOALA: brand
 import { MAX_MEETING_AUDIO_BYTES, meetingAudioWav } from "./meeting-audio.js";
 import { meetingBrand } from "./meeting-brand.js";
 import {
@@ -98,7 +99,8 @@ export function createMeetingMediaBridge(deps: {
       app.get(
         `${MEETING_MEDIA_PATH}/mark.webp`,
         () =>
-          new Response(new Uint8Array(meetingBrand), {
+          // KOALA: brand
+          new Response(new Uint8Array(meetingMark ?? meetingBrand), {
             headers: { "content-type": "image/webp" },
           }),
       );

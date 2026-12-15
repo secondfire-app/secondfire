@@ -150,7 +150,7 @@ export default function PairScreen() {
               <View style={{ gap: 8 }}>
                 <Text style={{ color: tokens.mutedForeground, fontSize: 14, lineHeight: 20 }}>
                   {/* KOALA: translations */}
-                  {t`Pairing is for Koala Team running on your computer. For a separate server, enter its address on the Server screen.`}
+                  {t`Pairing is for Pixel running on your computer. For a separate server, enter its address on the Server screen.`}
                 </Text>
                 <Text style={{ color: tokens.mutedForeground, fontSize: 14, lineHeight: 20 }}>
                   {t`On your computer, open Settings → Computers & phones. Turn on Phone access and choose Pair phone. Scan the QR code with your camera or paste the link below.`}

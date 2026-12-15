@@ -5,7 +5,7 @@ import { zipStream } from "./account-export.js";
 
 const encoder = new TextEncoder();
 const readme =
-  "Archivio della memoria di Koala Team\n\n" +
+  "Archivio della memoria di Pixel\n\n" +
   "I file JSON sono le esportazioni restituite da Arkbrain. " +
   "Nell’archivio dell’organizzazione, spaces contiene i dati degli spazi e people quelli delle persone. " +
   "Nell’archivio personale, person.json contiene i dati della persona che ha richiesto il download. " +

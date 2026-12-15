@@ -13,6 +13,8 @@ export function currentAppIcon(): AppIcon {
 }
 
 export async function loadAppIcon(userDataDir: string): Promise<AppIcon> {
+  // KOALA: brand
+  if (process.env.KOALA_PILOT === "1") return DEFAULT_APP_ICON;
   const saved = (await readPrivateFile(path.join(userDataDir, APP_ICON_FILE_NAME), 64))?.trim();
   current = isAppIcon(saved) ? saved : DEFAULT_APP_ICON;
   return current;

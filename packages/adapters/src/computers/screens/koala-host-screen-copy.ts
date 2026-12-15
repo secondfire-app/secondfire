@@ -1,6 +1,6 @@
 /** Product name in a screen-control error. Tests keep the original name. */
 function screenProductName(): string {
-  return process.env.KOALA_PILOT === "1" ? "Koala Team" : "Rakazo";
+  return process.env.KOALA_PILOT === "1" ? "Pixel" : "Rakazo";
 }
 
 /** Shown when screen control would target the desktop app's own window. */

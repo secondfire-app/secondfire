@@ -1,8 +1,9 @@
 import type { DesktopUpdateState } from "@rakazo/contracts";
 import type { BrowserWindow } from "electron";
-import { app, dialog, Notification } from "electron";
+import { dialog, Notification } from "electron";
 import { desktop } from "../desktop-state.js";
 import { t } from "../i18n.js";
+import { desktopDisplayName } from "../koala-desktop.js"; // KOALA: brand
 import type { DesktopUpdateController } from "./auto-update.js";
 import { LAUNCH_CHECK_DELAY_MS } from "./auto-update.js";
 
@@ -100,14 +101,14 @@ export function watchInstallFailure(
 export function readyMessage(state: DesktopUpdateState) {
   return enabled()
     ? t("{name} {version} is ready to install.", {
-        name: app.name,
+        name: desktopDisplayName(),
         version: state.availableVersion ?? "",
       })
     : undefined;
 }
 
 function upToDateMessage() {
-  return t("{name} is up to date.", { name: app.name });
+  return t("{name} is up to date.", { name: desktopDisplayName() });
 }
 
 export function currentMessage() {

@@ -4,9 +4,10 @@ import { KOALA_EARS, KOALA_FURS, KOALA_NOSES } from "@rakazo/koala-brand/appeara
 import { KOALA_COLORLESS_FUR } from "@rakazo/koala-brand/drawing";
 import { guide } from "@rakazo/koala-brand/guide";
 import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences";
-import { KoalaCompanyFace, KoalaFace, useKoalaAppearance } from "@rakazo/koala-brand/web";
+import { isKoalaRenderer, KoalaFace, useKoalaAppearance } from "@rakazo/koala-brand/web";
 import { Button, Input, Switch } from "@rakazo/ui-web";
 import { useContext, useEffect, useId, useState } from "react";
+import mark from "./brand-mark.js";
 import { ActionForm, optionsOf, Picker, Result } from "./page-controls.js";
 import type { Agent, Named, NewsEntry, PilotPage } from "./page-data.js";
 import { usePilotPage, usePilotRead } from "./page-data.js";
@@ -150,8 +151,8 @@ function Appearance({ agents }: { agents: Agent[] }) {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
-        <KoalaCompanyFace size={48} />
-        <span className="font-semibold">Koala Team</span>
+        <img width={48} height={48} src={mark} alt="" />
+        <span className="font-semibold">Pixel</span>
       </div>
       <Picker
         label="Tema"
@@ -167,14 +168,15 @@ function Appearance({ agents }: { agents: Agent[] }) {
         }}
       />
       <Result pending={false} error={themeError} />
-      {agent ? (
-        <>
-          <Picker label="Agente" value={agent.id} options={optionsOf(agents)} onChange={select} />
-          <AgentAppearance key={agent.id} agent={agent} />
-        </>
-      ) : (
-        <p className="text-muted-foreground">Crea un agente per sceglierne l’aspetto.</p>
-      )}
+      {!isKoalaRenderer() &&
+        (agent ? (
+          <>
+            <Picker label="Agente" value={agent.id} options={optionsOf(agents)} onChange={select} />
+            <AgentAppearance key={agent.id} agent={agent} />
+          </>
+        ) : (
+          <p className="text-muted-foreground">Crea un agente per sceglierne l’aspetto.</p>
+        ))}
     </div>
   );
 }

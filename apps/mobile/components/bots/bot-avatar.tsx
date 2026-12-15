@@ -43,7 +43,7 @@ import { useMobileTokens } from "../../lib/native/native";
 import { NativeSymbol } from "../native/native-symbol";
 import { ActivityDots } from "./activity-dots";
 // KOALA: brand
-import { KoalaAvatar } from "./koala-avatar";
+import { MorbideAvatar } from "./koala-morbide";
 import { LogoAvatar } from "./logo-avatar";
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
@@ -122,6 +122,7 @@ function eyeState(life: AvatarLife) {
 }
 
 export interface BotAvatarProps {
+  preview?: boolean; // KOALA: morbide
   color: string;
   size?: number;
   status?: string;
@@ -140,7 +141,10 @@ export function AvatarArtwork({ xml, size }: { xml: string; size: number }) {
 
 /** Missing set metadata deliberately preserves every existing avatar. */
 export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
-  const portrait = illustratedAvatar(props.avatarSet, props.color, props.identity || props.color);
+  // KOALA: morbide
+  const portrait =
+    process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" &&
+    illustratedAvatar(props.avatarSet, props.color, props.identity || props.color);
   if (portrait) {
     const { size = 54, muted = false, status } = props;
     const writing = props.composing || props.activity === "writing";
@@ -155,10 +159,10 @@ export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
   }
   // KOALA: brand
   if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") {
-    const { size = 54, color, status, muted = false } = props;
+    const { size = 54, status, muted = false } = props;
     return (
       <View style={{ width: size, height: size }}>
-        <KoalaAvatar size={size} color={color} identity={props.identity} />
+        <MorbideAvatar {...props} size={size} />
         {isRunWorking(status) && <WorkingDot size={size} muted={muted} />}
         {muted && <MutedBadge size={size} />}
       </View>

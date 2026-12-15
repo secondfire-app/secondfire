@@ -842,6 +842,7 @@ app.whenReady().then(async () => {
     );
     markOnce("rk:main:caches-cleared");
   }
+  koalaDesktop.configureAbout(); // KOALA: brand
   await startAppIcon(userDataDir);
   installApplicationMenu();
   // Signing an MCP server in again with another account starts from an empty

@@ -4,6 +4,7 @@ import { APP_ICONS } from "@rakazo/contracts";
 import { appIconLabel } from "@rakazo/i18n/app-icon";
 import { Image, ScrollView, StyleSheet, Text } from "react-native";
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
+import { AppMark } from "../../components/ui/app-mark"; // KOALA: brand
 import { Checkmark } from "../../components/ui/row-accessories";
 import { APP_ICON_IMAGES, appIconRead, setAppIcon } from "../../lib/appearance/app-icon";
 import { mobileTokens } from "../../lib/appearance/appearance";
@@ -24,6 +25,8 @@ export default function AppIconSettings() {
     },
     stale: [appIconRead.queryKey],
   });
+  // KOALA: brand
+  if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") return <AppMark />;
   const shown = change.pending ? change.input : data?.icon;
 
   return (

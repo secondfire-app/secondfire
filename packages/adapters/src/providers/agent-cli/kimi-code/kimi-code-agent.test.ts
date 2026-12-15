@@ -74,7 +74,7 @@ describe("kimiCodeAgent", () => {
       [
         "---",
         "name: agent",
-        "description: Koala Team bot", // KOALA: brand
+        "description: Pixel bot", // KOALA: brand
         "override: true",
         'tools: ["mcp__rakazo__*"]',
         "---",

@@ -40,17 +40,17 @@ function english() {
 
 it("replaces visible Rakazo brand text in compiled English catalog", () => {
   english();
-  expect(t`Rakazo`).toBe("Koala");
+  expect(t`Rakazo`).toBe("Pixel");
   expect(t`Allow Rakazo to use Speech Recognition and the microphone in System Settings.`).toBe(
-    "Allow Koala Team to use Speech Recognition and the microphone in System Settings.",
+    "Allow Pixel to use Speech Recognition and the microphone in System Settings.",
   );
-  expect(t`Open Rakazo`).toBe("Open Koala Team");
-  expect(t`AI included with Rakazo`).toBe("AI included with Koala Team");
+  expect(t`Open Rakazo`).toBe("Open Pixel");
+  expect(t`AI included with Rakazo`).toBe("AI included with Pixel");
 });
 
-it("names the bot style Koala in Italian", () => {
+it("names the bot style Pixel in Italian", () => {
   italian();
-  expect(t`Rakazo`).toBe("Koala");
+  expect(t`Rakazo`).toBe("Pixel");
   expect(t`Original`).toBe("Originale");
 });
 
@@ -74,9 +74,9 @@ it("translates shared memory labels into Italian", () => {
   expect(t`Archive`).toBe("Archivia");
   expect(t({ message: "Archive", context: "memory document" })).toBe("Archivio");
   expect(t`Archived bots`).toBe("Bot archiviati");
-  expect(t`Open Rakazo`).toBe("Apri Koala Team");
+  expect(t`Open Rakazo`).toBe("Apri Pixel");
   expect(t`Not reviewed by Rakazo. Review the source before adding.`).toBe(
-    "Non verificato da Koala Team. Controlla la fonte prima di aggiungerla.",
+    "Non verificato da Pixel. Controlla la fonte prima di aggiungerla.",
   );
   const plural = Object.entries(messages).find(([, value]) => {
     const text = JSON.stringify(value);

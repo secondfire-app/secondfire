@@ -25,7 +25,11 @@ import {
 type NotificationIcons = typeof import("../../lib/platform/notification-icon");
 
 function iconFor(bot: Bot, icons: NotificationIcons | undefined) {
-  return icons?.notificationIcon(bot) ?? botAvatarPhoto(bot.color);
+  // KOALA: morbide
+  return (
+    icons?.notificationIcon(bot) ??
+    (import.meta.env.KOALA_PILOT ? "/pixel/favicon.png" : botAvatarPhoto(bot.color))
+  );
 }
 
 type PendingBrowserNotification = {

@@ -13,9 +13,9 @@ import { avatarLabel } from "@rakazo/i18n/avatar-label";
 import { typeScale } from "@rakazo/ui-tokens";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-
 import { useMobileTokens } from "../../lib/native/native";
 import { AvatarArtwork, BotAvatar } from "./bot-avatar";
+import { MorbidePicker } from "./koala-morbide"; // KOALA: morbide
 
 /**
  * The shape grid and color row for a bot's look, as on web. With `organicIdentities`, the grid
@@ -42,6 +42,9 @@ export function BotLookPicker({
   const tokens = useMobileTokens();
   const { photo, shapeIndex: shape, color, defaultLook } = botLookState(value);
   const labeled = !organicIdentities;
+  // KOALA: morbide
+  if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1")
+    return <MorbidePicker {...{ value, identity, disabled, onChange }} />;
 
   return (
     <View style={{ gap: 20 }}>

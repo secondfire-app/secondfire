@@ -26,7 +26,10 @@ export function KoalaAppearanceScreen({ agents }: { agents: Agent[] }) {
   const [selection, select] = useState("");
   const action = usePilotAction();
   if (!context?.data) return <PilotStatus pending={!context?.error} error={context?.error} />;
-  const agent = agents.find(({ id }) => id === selection) ?? agents[0];
+  const agent =
+    process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
+      ? undefined
+      : (agents.find(({ id }) => id === selection) ?? agents[0]);
   return (
     <>
       <SettingsGroup>

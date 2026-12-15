@@ -21,9 +21,9 @@ function applyKoalaMobileConfig(result, projectRoot) {
       const ios = koalaPermissionText(catalog.ios ?? {});
       if (locale === "it") {
         const calendar =
-          "Consenti a Koala Team di leggere e aggiungere eventi nei calendari che scegli per i tuoi bot.";
+          "Consenti a Pixel di leggere e aggiungere eventi nei calendari che scegli per i tuoi bot.";
         const reminders =
-          "Consenti a Koala Team di creare e completare promemoria negli elenchi che scegli per i tuoi bot.";
+          "Consenti a Pixel di creare e completare promemoria negli elenchi che scegli per i tuoi bot.";
         Object.assign(ios, {
           NSCalendarsUsageDescription: calendar,
           NSCalendarsFullAccessUsageDescription: calendar,
@@ -36,17 +36,20 @@ function applyKoalaMobileConfig(result, projectRoot) {
   );
   return {
     ...result,
-    name: "Koala Team",
+    name: "Pixel",
     scheme: undefined,
     icon: `${assets}/icon.png`,
+    web: { ...result.web, favicon: `${assets}/app-mark.png` },
     locales,
     ios: {
       ...result.ios,
+      icon: `${assets}/icon.png`,
       scheme: "koalateam",
       infoPlist: koalaPermissionText(result.ios?.infoPlist ?? {}),
     },
     android: {
       ...result.android,
+      icon: `${assets}/icon.png`,
       scheme: "koalateam",
       package: bundleId,
       blockedPermissions: [
@@ -56,20 +59,30 @@ function applyKoalaMobileConfig(result, projectRoot) {
         "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
       ],
       adaptiveIcon: {
-        ...result.android?.adaptiveIcon,
+        backgroundColor: "#19191e",
         foregroundImage: `${assets}/adaptive-icon.png`,
         monochromeImage: `${assets}/monochrome-icon.png`,
       },
     },
-    plugins: result.plugins?.map((plugin) => {
-      if (!Array.isArray(plugin) || plugin.length === 0) return plugin;
-      const [name, options] = plugin;
-      if (name === "expo-splash-screen")
-        return [name, { ...options, image: `${assets}/splash-icon.png` }];
-      if (name === "expo-notifications")
-        return [name, { ...options, icon: `${assets}/notification-icon.png` }];
-      return [name, koalaPermissionText(options ?? {})];
-    }),
+    plugins: result.plugins
+      ?.filter((plugin) => plugin !== "./plugins/with-alternate-app-icons")
+      .map((plugin) => {
+        if (!Array.isArray(plugin) || plugin.length === 0) return plugin;
+        const [name, options] = plugin;
+        if (name === "expo-splash-screen")
+          return [
+            name,
+            {
+              ...options,
+              backgroundColor: "#19191e",
+              dark: { backgroundColor: "#19191e" },
+              image: `${assets}/splash-icon.png`,
+            },
+          ];
+        if (name === "expo-notifications")
+          return [name, { ...options, icon: `${assets}/notification-icon.png` }];
+        return [name, koalaPermissionText(options ?? {})];
+      }),
   };
 }
 
@@ -78,7 +91,7 @@ function koalaPermissionText(values) {
     Object.entries(values).map(([key, value]) => [
       key,
       typeof value === "string" && /Permission$|UsageDescription$/.test(key)
-        ? value.replaceAll("Rakazo", "Koala Team")
+        ? value.replaceAll("Rakazo", "Pixel")
         : value,
     ]),
   );

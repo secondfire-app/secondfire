@@ -317,7 +317,8 @@ export function GeneralSettingsPanels({
         <SettingsRow label={<Trans>Appearance</Trans>} control={<AppearancePicker />} />
         {/* KOALA: chat-send-queue */}
         <KoalaChatSendSetting />
-        {onBotAvatarSetChange ? (
+        {/* KOALA: morbide */}
+        {!import.meta.env.KOALA_PILOT && onBotAvatarSetChange ? (
           <SettingsRow
             label={<Trans>Bot style</Trans>}
             control={
@@ -332,7 +333,8 @@ export function GeneralSettingsPanels({
             }
           />
         ) : null}
-        <AppIconPicker />
+        {/* KOALA: morbide */}
+        {!import.meta.env.KOALA_PILOT && <AppIconPicker />}
         <SettingsRow
           label={
             <span id={sidebarDensityLabelId}>

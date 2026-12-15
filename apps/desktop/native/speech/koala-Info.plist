@@ -6,10 +6,10 @@
     <key>CFBundleIdentifier</key>
     <string>dev.rakazo.desktop.speech</string>
     <key>CFBundleName</key>
-    <string>Koala Team</string>
+    <string>Pixel</string>
     <key>NSSpeechRecognitionUsageDescription</key>
-    <string>Koala Team turns what you say into text for dictation and voice calls with your bots.</string>
+    <string>Pixel turns what you say into text for dictation and voice calls with your bots.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Koala Team uses the microphone for dictation and voice calls with your bots.</string>
+    <string>Pixel uses the microphone for dictation and voice calls with your bots.</string>
   </dict>
 </plist>

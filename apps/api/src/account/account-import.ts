@@ -52,6 +52,7 @@ import { isPageIcon } from "@rakazo/page-kit/icon-names";
 import { checkPageSource, pageAbilities } from "@rakazo/page-kit/validate";
 import type { Hono } from "hono";
 import { cancelBody } from "../http/http-body.js";
+import { productName } from "../koala-brand.js"; // KOALA: brand
 import type { SpaceDeletionDeps } from "../spaces/space-deletion.js";
 import { deleteSpaceWithContent } from "../spaces/space-deletion.js";
 import { isAccountHomePath } from "./account-home-path.js";
@@ -89,7 +90,9 @@ export class AccountImportError extends Error {
   }
 }
 
-const unreadable = () => new AccountImportError("The file is not a readable Rakazo export.");
+// KOALA: brand
+const unreadable = () =>
+  new AccountImportError(`The file is not a readable ${productName} export.`);
 const invalidEntry = () => new AccountImportError("The export contains an unexpected file.");
 const outOfOrder = () => new AccountImportError("The export's files are out of order.");
 const missingRecord = () => new AccountImportError("The export refers to a missing record.");
@@ -1235,7 +1238,8 @@ function parseManifest(bytes: Uint8Array): AccountExportManifest {
   const manifest = AccountExportManifestSchema.safeParse(parsed);
   if (manifest.success) return manifest.data;
   if (version !== ACCOUNT_EXPORT_VERSION)
-    throw new AccountImportError("This export is from a newer version of Rakazo.");
+    // KOALA: brand
+    throw new AccountImportError(`This export is from a newer version of ${productName}.`);
   throw unreadable();
 }
 

@@ -26,7 +26,7 @@ import {
   shippedBotAvatarShapePath,
 } from "@rakazo/core";
 // KOALA: brand
-import { AgentKoala, isKoalaRenderer } from "@rakazo/koala-brand/web";
+import { isKoalaRenderer, Morbide, PixelLogo } from "@rakazo/koala-brand/web";
 import type { ComponentProps, CSSProperties } from "react";
 import { lazy, memo, Suspense, useLayoutEffect, useMemo, useState } from "react";
 import { useBotAvatarActivity } from "./bot-avatar-activity.js";
@@ -87,6 +87,7 @@ export function defaultBotAvatarValue(rawColor: string): string {
 
 export interface BotAvatarProps {
   color: string;
+  preview?: boolean; // KOALA: morbide
   avatarSet?: BotAvatarSet;
   activity?: LogoAvatarActivity;
   size?: number;
@@ -97,6 +98,7 @@ export interface BotAvatarProps {
 
 export const BotAvatar = memo(function BotAvatar({
   color = "#F97316",
+  preview, // KOALA: morbide
   avatarSet,
   activity,
   size = 36,
@@ -118,14 +120,15 @@ export const BotAvatar = memo(function BotAvatar({
   );
 
   const portrait = isIllustratedSet(avatarSet) && parseBotAvatarValue(color).kind === "color";
-  const moving = portrait && size >= 32;
+  const moving = !isKoalaRenderer() && portrait && size >= 32; // KOALA: morbide
   const { ref, visible, reducedMotion } = useAvatarMotionVisibility<HTMLDivElement>(moving);
   // KOALA: brand
-  if (isKoalaRenderer() && !portrait) {
+  if (isKoalaRenderer()) {
     return (
       <LiveAgentKoala
         identity={identity}
-        color={colorDef.hex}
+        color={color}
+        preview={preview}
         size={size}
         className={className}
         activity={activity}
@@ -232,6 +235,7 @@ export const BotAvatar = memo(function BotAvatar({
 
 // KOALA: brand
 function LiveAgentKoala({
+  preview,
   identity,
   color,
   size,
@@ -239,6 +243,7 @@ function LiveAgentKoala({
   activity,
   status,
 }: {
+  preview?: boolean;
   identity: string;
   color: string;
   size: number;
@@ -249,12 +254,13 @@ function LiveAgentKoala({
   const liveActivity = useBotAvatarActivity(identity, status);
   const { ref, visible, reducedMotion } = useAvatarMotionVisibility(size >= 24);
   return (
-    <AgentKoala
+    <Morbide
+      preview={preview}
       identity={identity}
       color={color}
       size={size}
       className={className}
-      activity={activity ?? liveActivity}
+      activity={preview ? "idle" : (activity ?? liveActivity)}
       moving={!reducedMotion}
       paused={!visible}
       svgRef={ref}
@@ -432,6 +438,8 @@ export function eyeFill(bodyHex: string): string {
 }
 
 export function Wordmark({ className }: { className?: string }) {
+  // KOALA: brand
+  if (isKoalaRenderer()) return <PixelLogo className={className} size={44} wordmark />;
   return (
     <div className={cn("flex items-center gap-3", className)}>
       <div className="flex h-11 w-11 items-center justify-center gap-1.5 rounded-full bg-card">

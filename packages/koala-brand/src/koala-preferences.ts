@@ -6,3 +6,4 @@ export const KoalaPreferencesContext = createContext<{
   error: Error | null;
   save: (change: KoalaPreferenceChange) => Promise<void>;
 } | null>(null);
+export { useMorbide } from "./use-morbide.js";

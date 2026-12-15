@@ -1,3 +1,4 @@
+import { app } from "electron";
 import { t } from "./i18n.js";
 
 /** Package switches that turn off desktop services the Koala demo build does not ship. */
@@ -16,4 +17,17 @@ export function unavailableMessage(): string | undefined {
   return localStackOff()
     ? t("This computer is unavailable because no local images are configured.")
     : undefined;
+}
+
+// Keep Electron's internal name for userData and encrypted storage.
+export function desktopDisplayName() {
+  return process.env.KOALA_PILOT === "1" ? "Pixel" : app.name;
+}
+export function configureAbout() {
+  if (process.env.KOALA_PILOT === "1")
+    app.setAboutPanelOptions({
+      applicationName: desktopDisplayName(),
+      applicationVersion: app.getVersion(),
+      version: "",
+    });
 }

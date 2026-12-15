@@ -53,3 +53,44 @@ export function AgentKoala({
 export function isKoalaRenderer() {
   return typeof document !== "undefined" && document.documentElement.dataset.koalaPilot === "true";
 }
+export { Morbide } from "./morbide.js";
+
+const mark = new URL("../assets/koala-logo.svg", import.meta.url).href;
+export function PixelLogo({
+  size,
+  label,
+  className,
+  wordmark,
+}: {
+  size: number;
+  label?: string;
+  className?: string;
+  wordmark?: boolean;
+}) {
+  const image = (
+    <img
+      src={mark}
+      width={size}
+      height={size}
+      className={wordmark ? undefined : className}
+      alt={label ?? ""}
+    />
+  );
+  return wordmark ? (
+    <div
+      className={className}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
+        fontSize: size * 0.73,
+        fontWeight: 700,
+        letterSpacing: "-.06em",
+      }}
+    >
+      {image}Pixel
+    </div>
+  ) : (
+    image
+  );
+}

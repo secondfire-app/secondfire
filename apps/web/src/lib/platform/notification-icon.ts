@@ -1,5 +1,9 @@
-import { notificationAvatarSource } from "@rakazo/core";
+// KOALA: morbide
+import { morbideNotification, notificationAvatarSource as originalSource } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
+
+// KOALA: morbide
+const notificationAvatarSource = import.meta.env.KOALA_PILOT ? morbideNotification : originalSource;
 
 const ICON_SIZE = 96;
 

@@ -41,7 +41,7 @@ const setupSentences = [
 ] as const;
 
 function koalaShown(value: string): string {
-  return value.replace(/rakazo/gi, "Koala Team");
+  return value.replace(/rakazo/gi, "Pixel");
 }
 
 export function withKoalaDesktopMessages(catalogs: Catalogs): Catalogs {
@@ -74,10 +74,10 @@ export function withKoalaDesktopMessages(catalogs: Catalogs): Catalogs {
     "{name} {version} is ready to install.": "{name} {version} è pronto per l’installazione.",
     "{name} is up to date.": "{name} è aggiornato",
     "Move Rakazo to Applications to install updates.":
-      "Sposta Koala Team in Applicazioni per installare gli aggiornamenti.",
+      "Sposta Pixel in Applicazioni per installare gli aggiornamenti.",
     "This update could not be verified. Reinstall Rakazo from a trusted download.":
-      "Impossibile verificare questo aggiornamento. Reinstalla Koala Team da una fonte attendibile.",
-    "Change Rakazo Server…": "Cambia server di Koala Team…",
+      "Impossibile verificare questo aggiornamento. Reinstalla Pixel da una fonte attendibile.",
+    "Change Rakazo Server…": "Cambia server di Pixel…",
   };
   return merged;
 }

@@ -3,6 +3,7 @@ import type { BrowserWindow } from "electron";
 import { app, dialog, Menu } from "electron";
 import { desktop } from "../desktop-state.js";
 import { desktopLocale, t } from "../i18n.js";
+import { desktopDisplayName } from "../koala-desktop.js"; // KOALA: brand
 import {
   isSetupSaveInProgress,
   leftBehindStopSettled,
@@ -354,9 +355,11 @@ export function applicationMenuInstaller({
       process.platform === "darwin"
         ? [
             {
-              label: app.name,
+              // KOALA: brand
+              label: desktopDisplayName(),
               submenu: [
-                { role: "about", label: t("About {name}", { name: app.name }) },
+                // KOALA: brand
+                { role: "about", label: t("About {name}", { name: desktopDisplayName() }) },
                 openSettings,
                 checkForUpdates,
                 { type: "separator" },
@@ -364,11 +367,13 @@ export function applicationMenuInstaller({
                 revokeComputerAccess,
                 changeServer,
                 { type: "separator" },
-                { role: "hide", label: t("Hide {name}", { name: app.name }) },
+                // KOALA: brand
+                { role: "hide", label: t("Hide {name}", { name: desktopDisplayName() }) },
                 { role: "hideOthers", label: t("Hide Others") },
                 { role: "unhide", label: t("Show All") },
                 { type: "separator" },
-                { role: "quit", label: t("Quit {name}", { name: app.name }) },
+                // KOALA: brand
+                { role: "quit", label: t("Quit {name}", { name: desktopDisplayName() }) },
                 quitAndStopBots,
               ],
             },

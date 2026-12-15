@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { AppEnv } from "../env.js";
+import { productName } from "../koala-brand.js"; // KOALA: brand
 
 /*
  * A support report a self-hoster can paste into a public issue. Everything printed is
@@ -91,7 +92,8 @@ export type DiagnosticsInput = {
 export function renderDiagnostics(input: DiagnosticsInput): string {
   const { env } = input;
   const lines = [
-    "## Rakazo diagnostics",
+    // KOALA: brand
+    `## ${productName} diagnostics`,
     "",
     `- Revision: ${token(env.gitSha, /^[0-9a-f]{7,40}$/) ?? "unknown"}`,
     `- Node: ${token(input.nodeVersion, /^v\d+\.\d+\.\d+$/) ?? "unknown"}`,

@@ -19,14 +19,14 @@ async function asarApi() {
 }
 
 const messages = {
-  "Set up Rakazo": "Set up Koala Team",
-  "Welcome to Rakazo": "Welcome to Koala Team",
-  "Choose where Rakazo runs.": "Choose where Koala Team runs.",
-  "Quit Rakazo": "Quit Koala Team",
-  "Change Rakazo Server…": "Change Koala Team server…",
+  "Set up Rakazo": "Set up Pixel",
+  "Welcome to Rakazo": "Welcome to Pixel",
+  "Choose where Rakazo runs.": "Choose where Pixel runs.",
+  "Quit Rakazo": "Quit Pixel",
+  "Change Rakazo Server…": "Change Pixel server…",
 };
 
-const page = `<meta name="application-name" content="Koala Team" />`;
+const page = `<meta name="application-name" content="Pixel" />`;
 const english = Object.values(messages).join("\n");
 const setupScript = "template.replace(/\\bRakazo\\b/g, productName)";
 const scripts = {
@@ -37,7 +37,7 @@ const scripts = {
   "dist/point-overlay-preload.cjs": "",
   "dist/setup.js": setupScript,
   "dist/page-app-shell.js": "",
-  "dist/page-app-shell.html": "<!doctype html><title>Koala Team</title>",
+  "dist/page-app-shell.html": "<!doctype html><title>Pixel</title>",
   "dist/preload.cjs": "contextBridge.exposeInMainWorld('rakazoDesktop', {})",
   "dist/setup-preload.cjs": "contextBridge.exposeInMainWorld('rakazoSetup', {})",
   "dist/page-app-preload.cjs": "contextBridge.exposeInMainWorld('rakazoPageApp', {})",
@@ -45,9 +45,9 @@ const scripts = {
 const speech = `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
   <key>CFBundleIdentifier</key><string>dev.rakazo.desktop.speech</string>
-  <key>CFBundleName</key><string>Koala Team</string>
-  <key>NSMicrophoneUsageDescription</key><string>Koala Team uses the microphone.</string>
-  <key>NSSpeechRecognitionUsageDescription</key><string>Koala Team turns speech into text.</string>
+  <key>CFBundleName</key><string>Pixel</string>
+  <key>NSMicrophoneUsageDescription</key><string>Pixel uses the microphone.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Pixel turns speech into text.</string>
 </dict></plist>`;
 
 async function pack(dir, files) {
@@ -65,7 +65,7 @@ async function pack(dir, files) {
 test("reads a real asar and accepts the setup page, catalogs, and speech prompt", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
   try {
-    const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Koala Team…" };
+    const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Pixel…" };
     await pack(dir, {
       "koala-setup.html": page,
       "dist/main.js": english,
@@ -90,7 +90,7 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
       ...scripts,
       "locales/it.json": JSON.stringify({
         ...messages,
-        "Change Rakazo Server…": "Cambia server di Koala Team…",
+        "Change Rakazo Server…": "Cambia server di Pixel…",
       }),
     });
     await writeFile(path.join(dir, "rakazo-speech"), speech);
@@ -102,12 +102,12 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
       ...scripts,
       "locales/it.json": JSON.stringify({
         ...messages,
-        "Change Rakazo Server…": "Cambia server di Koala Team…",
+        "Change Rakazo Server…": "Cambia server di Pixel…",
       }),
     });
     await writeFile(
       path.join(dir, "rakazo-speech"),
-      speech.replace("Koala Team uses the microphone.", "Rakazo uses the microphone."),
+      speech.replace("Pixel uses the microphone.", "Rakazo uses the microphone."),
     );
     await assert.rejects(() => assertNoVisibleRakazo(dir), /Rakazo uses the microphone/);
   } finally {
@@ -115,13 +115,13 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
   }
 });
 
-test("accepts a catalog key whose value is Koala Team and an internal struct name", async () => {
+test("accepts a catalog key whose value is Pixel and an internal struct name", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
   try {
-    const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Koala Team…" };
+    const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Pixel…" };
     await pack(dir, {
       "koala-setup.html": `${page}<h1>Welcome to Rakazo</h1><span>Rakazo</span>`,
-      "dist/main.js": `${english}\nconst re = /["']/ const name = rakazoDesktop; "ok"\n{"Open Rakazo":"Open Koala Team"}\n"RakazoJobLimits"\n"open page in Rakazo"`,
+      "dist/main.js": `${english}\nconst re = /["']/ const name = rakazoDesktop; "ok"\n{"Open Rakazo":"Open Pixel"}\n"RakazoJobLimits"\n"open page in Rakazo"`,
       ...scripts,
       "locales/it.json": JSON.stringify(italian),
     });
@@ -134,7 +134,7 @@ test("accepts a catalog key whose value is Koala Team and an internal struct nam
 
 test("rejects a visible catalog value in English or Italian", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
-  const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Koala Team…" };
+  const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Pixel…" };
   try {
     await pack(dir, {
       "koala-setup.html": page,
@@ -176,13 +176,14 @@ test("rejects a visible catalog value in English or Italian", async () => {
 
 test("rejects product words a long token or a colon pair used to hide", () => {
   const samples = [
+    '"Koala Team is ready"',
     '"Rakazo: connection failed"',
     '"Rakazo-Desktop is ready"',
     '"Koala/Rakazo mode"',
     '"Visit https://rakazo.example.com for help"',
     'setTitle("rakazo")',
-    '{"Rakazo":"Koala Team"} cond ? "Rakazo" : "Koala Team"',
-    '{"Open Rakazo":"Open Koala Team"} tray.setToolTip("Open Rakazo")',
+    '{"Rakazo":"Pixel"} cond ? "Rakazo" : "Pixel"',
+    '{"Open Rakazo":"Open Pixel"} tray.setToolTip("Open Rakazo")',
   ];
   for (const sample of samples) {
     assert.ok(visibleRakazoProblems(sample).length > 0, sample);
@@ -191,6 +192,6 @@ test("rejects product words a long token or a colon pair used to hide", () => {
 
 test("keeps a catalog key, a translate call, and an internal id", () => {
   const sample =
-    '{"Open Rakazo":"Open Koala Team"} t("Open Rakazo") "RakazoJobLimits" "RakazoPage.mount" "open page in Rakazo" "rakazoDesktop" service: "rakazo" NATIVE_OWNER = "rakazo" _enum2(["organic", "rakazo"])';
+    '{"Open Rakazo":"Open Pixel"} t("Open Rakazo") "RakazoJobLimits" "RakazoPage.mount" "open page in Rakazo" "rakazoDesktop" service: "rakazo" NATIVE_OWNER = "rakazo" _enum2(["organic", "rakazo"])';
   assert.deepEqual(visibleRakazoProblems(sample), []);
 });

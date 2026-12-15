@@ -946,10 +946,18 @@ function BotSettings() {
             <NativeActionButton label={t`Done`} onPress={() => setAvatarOpen(false)} />
             {bot ? (
               <View style={{ alignItems: "center" }}>
-                <BotAvatar color={color} avatarSet={avatarSet} identity={bot.id} size={92} />
+                {/* KOALA: morbide */}
+                <BotAvatar
+                  preview
+                  color={color}
+                  avatarSet={avatarSet}
+                  identity={bot.id}
+                  size={92}
+                />
               </View>
             ) : null}
-            {bot && botLookState(color).photo ? (
+            {/* KOALA: morbide */}
+            {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && bot && botLookState(color).photo ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setColor(botLookState(bot.color).color)}
@@ -960,16 +968,20 @@ function BotSettings() {
                 </Text>
               </Pressable>
             ) : null}
-            <AvatarPackPicker
-              label={t`Icon set`}
-              value={avatarSet}
-              onChange={(next) => {
-                setAvatarSet(next);
-                setColor((current) =>
-                  parseWardrobe(current) ? current : botLookState(current).color,
-                );
-              }}
-            />
+            {/* KOALA: morbide */}
+            {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && (
+              <AvatarPackPicker
+                label={t`Icon set`}
+                value={avatarSet}
+                onChange={(next) => {
+                  setAvatarSet(next);
+                  setColor((current) =>
+                    parseWardrobe(current) ? current : botLookState(current).color,
+                  );
+                }}
+              />
+            )}
+            {/* KOALA: morbide */}
             {bot ? (
               <BotLookPicker
                 value={color}

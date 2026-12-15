@@ -14,6 +14,7 @@ import { ClientError } from "@rakazo/core";
 import type { Hono } from "hono";
 import { clientErrorStatus } from "../../client-error-status.js";
 import { readBoundedBody } from "../../http/http-body.js";
+import { productName } from "../../koala-brand.js"; // KOALA: brand
 import type { RouterContext } from "../../routes/context.js";
 
 function calendarOAuthError(error: string | undefined): MeetingCalendarOAuthError {
@@ -108,9 +109,10 @@ export function mountMeetingCalendarHttp(
     const [state, ...extra] = c.req.queries("state") ?? [];
     if (!state || extra.length) return c.text("Invalid calendar authorization.", 400);
     const target = await service.authorization.launchDesktop(state);
+    // KOALA: brand
     return target
       ? c.redirect(target, 303)
-      : c.text("Return to Rakazo and start calendar sign-in again.", 400);
+      : c.text(`Return to ${productName} and start calendar sign-in again.`, 400);
   });
 
   app.get(MEETING_CALENDAR_CALLBACK_PATH, async (c) => {
@@ -151,7 +153,11 @@ export function mountMeetingCalendarHttp(
     if (!code || failure) return c.text("Calendar authorization did not complete.", 400);
     const actor = await sessionActor(c.req.raw);
     if (!actor)
-      return c.text("Open Rakazo in this browser and sign in, then connect your calendar.", 401);
+      // KOALA: brand
+      return c.text(
+        `Open ${productName} in this browser and sign in, then connect your calendar.`,
+        401,
+      );
     try {
       const botId = await service.authorization.completeFromBrowser(actor.userId, state, code);
       return c.redirect(

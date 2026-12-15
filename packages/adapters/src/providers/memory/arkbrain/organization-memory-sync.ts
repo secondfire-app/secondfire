@@ -214,7 +214,7 @@ async function reconcile(deps: MemoryDependencies, connection: MemoryConnection,
   if (!get("", "", "chat-channel")) {
     const channel = await client("POST", `${admin}/channels`, z.object({ id: z.uuid() }), {
       kind: "app_chat",
-      label: "Koala Team",
+      label: "Pixel",
     });
     await save({ space_id: "", user_id: "", kind: "chat-channel", remote_id: channel.id });
   }

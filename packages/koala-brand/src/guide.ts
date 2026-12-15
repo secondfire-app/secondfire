@@ -2,7 +2,7 @@ export const guide = [
   [
     "primi-passi",
     "Primi passi",
-    `Koala Team è lo spazio di lavoro della tua azienda. Scegli lo spazio e apri un agente dalla barra. Scrivigli come scriveresti a un collega. Per esempio: «Riassumi i prossimi passi per il progetto Acero».
+    `Pixel è lo spazio di lavoro della tua azienda. Scegli lo spazio e apri un agente dalla barra. Scrivigli come scriveresti a un collega. Per esempio: «Riassumi i prossimi passi per il progetto Acero».
 
 ## Dove trovare le funzioni
 Il menu dell’account apre Guida, Novità e le impostazioni. Sul web e nell’app desktop apre anche le altre pagine dello spazio. Sul telefono puoi leggere Guida e Novità dall’account.
@@ -19,18 +19,18 @@ Per Acero, collega l’app solo se la pratica può usare quei dati. Un testo Ris
   [
     "agenti",
     "Agenti",
-    `Ogni agente ha un nome e un compito. Dalla scheda puoi cambiare nome, istruzioni e modello. Nella pagina **Aspetto** puoi scegliere orecchie, naso e pelo del koala. La scelta resta nel browser o nel renderer in cui la salvi.
+    `Ogni agente ha un nome e un compito. Dalla scheda puoi cambiare nome, istruzioni e modello.
 
-Sul web e nell’app per computer, sull’immagine dell’agente, **Personalizza avatar del bot** apre **Studio avatar**. In **Set di icone** scegli un insieme, per esempio **Minimalista**, **Grafico**, **Opaco** o **Uccelli**, poi **Colore**, **Copricapo** e **Accessorio**. **Carica** aggiunge una tua immagine. **Genera un ritratto** compare solo se l’installazione può creare immagini. **Reimposta** torna all’immagine di partenza. **Fatto** chiude la finestra.
+Sul web e nell’app per computer, premi **Personalizza avatar del bot** sulla scheda dell’agente. Scegli una delle dodici forme Morbide e un colore. La scelta vale anche per le chat e le notifiche.
 
-Sul telefono premi **Modifica avatar**, scegli il **Set di icone** e premi **Fatto**. Chi può solo usare l’agente non cambia l’immagine.
+Sul telefono premi **Modifica avatar**, scegli forma e colore e premi **Fatto**. Chi può solo usare l’agente non cambia l’immagine.
 
 ## Preparare un agente
 1. Dal menu **+** crea un agente e dagli un nome.
 2. Scrivi il suo compito, per esempio «Raccogli le scadenze di Acero e segnalami quelle in ritardo».
 3. Dalla scheda controlla il modello e le istruzioni. Chiedi a chi gestisce lo spazio una concessione se manca.
 
-Per cambiare il koala apri **Aspetto**, scegli l’agente e salva la combinazione. Il tema può seguire il sistema oppure essere sempre chiaro o scuro.
+In **Aspetto** il tema può seguire il sistema oppure essere sempre chiaro o scuro.
 
 ## Chi può usare un agente
 Sul web e nell’app desktop apri la scheda dell’agente e premi **Impostazioni**. In **Condividi** scegli chi lo usa.
@@ -75,7 +75,7 @@ Se nel computer vedi **Insegna un'attività**, premilo, scrivi il risultato che 
 
 Se fai troppi gesti di seguito, compare «La coda dei comandi della registrazione è piena. Attendi un momento, poi ripeti l'ultima azione.»
 
-Premi **Interrompi insegnamento** quando hai finito. Koala attende i gesti già in coda, chiude la registrazione e torna alla chat.`,
+Premi **Interrompi insegnamento** quando hai finito. Pixel attende i gesti già in coda, chiude la registrazione e torna alla chat.`,
   ],
   [
     "chat",
@@ -97,9 +97,9 @@ Selezioni un testo o un’area dello schermo e la mandi a un agente. **Agente a 
 
 Una finestra privata non si seleziona: «Questa finestra è privata, quindi non può essere selezionata.» Un campo password non si seleziona. Se il testo sembra una password o una chiave, leggi «Sembra una password o una chiave, quindi non può essere selezionata.»
 
-Su Mac, per selezionare, consenti Accessibilità a Koala Team. Per un’area, consenti anche Registrazione schermo. Sul telefono non c’è.
+Su Mac, per selezionare, consenti Accessibilità a Pixel. Per un’area, consenti anche Registrazione schermo. Sul telefono non c’è.
 
-Koala controlla il livello del filo ogni volta che apri il microfono del compositore o di una chiamata al bot. Nei fili con allegati **Riservati**, o se Koala non riesce a verificare il livello, la voce viene riconosciuta solo sul dispositivo. Se il filo diventa Riservato mentre il microfono è già aperto, l’audio può continuare a essere inviato al servizio di riconoscimento fino a quando il microfono si chiude. Per passare subito al riconoscimento sul dispositivo, chiudi e riapri il microfono. Se il riconoscimento locale per la tua lingua non è disponibile, puoi scrivere.
+Pixel controlla il livello del filo ogni volta che apri il microfono del compositore o di una chiamata al bot. Nei fili con allegati **Riservati**, o se Pixel non riesce a verificare il livello, la voce viene riconosciuta solo sul dispositivo. Se il filo diventa Riservato mentre il microfono è già aperto, l’audio può continuare a essere inviato al servizio di riconoscimento fino a quando il microfono si chiude. Per passare subito al riconoscimento sul dispositivo, chiudi e riapri il microfono. Se il riconoscimento locale per la tua lingua non è disponibile, puoi scrivere.
 
 ## Chat Riservata
 Le notifiche di una chat Riservata dicono solo «Aggiornamento della chat» e «Apri la chat per vedere l’aggiornamento.» Sul telefono l’avviso di lavoro dice solo «Al lavoro». Negli elenchi non compare il testo del messaggio. La chiamata squilla, ma il motivo e la prima frase restano nella chat.
@@ -114,7 +114,7 @@ Una nota vocale mandata all’agente da un’app collegata in **Impostazioni →
 
 Se manca uno strumento, l’agente lo cerca prima fra quelli dell’installazione. Se non lo trova, può guardare un elenco pubblico online. Quella ricerca online è spenta finché l’installazione non la accende. In una chat con materiale **Riservato** l’agente non cerca fuori dagli strumenti già a disposizione.
 
-Dal menu di una risposta scegli **Leggi ad alta voce**. Se Koala non ha una voce collegata, il browser può leggere nella lingua dell’app. Nei fili Riservati o di livello ignoto serve una voce locale. Negli altri fili una voce online può inviare il testo al servizio che la fornisce, come Apple, Google o Microsoft. Premi il quadrato accanto alla risposta per fermare la lettura. La lettura automatica dei bot sul web richiede una voce collegata in **Voce**.
+Dal menu di una risposta scegli **Leggi ad alta voce**. Se Pixel non ha una voce collegata, il browser può leggere nella lingua dell’app. Nei fili Riservati o di livello ignoto serve una voce locale. Negli altri fili una voce online può inviare il testo al servizio che la fornisce, come Apple, Google o Microsoft. Premi il quadrato accanto alla risposta per fermare la lettura. La lettura automatica dei bot sul web richiede una voce collegata in **Voce**.
 
 ## Messaggi in coda
 Sul web e nell’app desktop, se invii un normale messaggio mentre l’agente sta ancora rispondendo, lo vedi in coda sopra il campo di scrittura. La coda è salvata per ogni chat: la vedi uguale in ogni scheda del browser e nell’app desktop, anche dopo aver ricaricato la pagina. L’app per il telefono non mostra ancora la coda, ma i messaggi in coda partono lo stesso. Quando l’agente finisce, i messaggi partono uno alla volta, in ordine.
@@ -135,7 +135,7 @@ Scrivi il risultato che ti serve e le fonti che l’agente può usare. Per esemp
     "Pagine",
     `In una pagina privata del tuo agente può esserci un pulsante che avvia una routine già salvata, nella stessa chat.
 
-Il pulsante non parte da solo. Koala mostra sempre una conferma con il nome della routine. La routine parte solo se confermi.
+Il pulsante non parte da solo. Pixel mostra sempre una conferma con il nome della routine. La routine parte solo se confermi.
 
 Una routine che usa il tuo computer non parte da quel pulsante. Avviala da **Routine**.`,
   ],
@@ -214,13 +214,13 @@ Descrivi il passaggio che non riesce e il messaggio che vedi. Per esempio: «@Jo
     "Novità",
     `La pagina **Novità** contiene le voci pubblicate dall’operatore dell’installazione. Ogni voce spiega che cosa cambia e come usarlo. Anche gli agenti possono consultare la stessa bacheca.
 
-## Aggiornare Koala Team su Mac
-Se l’installazione ha configurato una fonte per gli aggiornamenti, l’app controlla da sola se ci sono nuove versioni. Per controllare quando vuoi, apri il menu **Koala Team** del Mac e scegli **Verifica aggiornamenti…**.
+## Aggiornare Pixel su Mac
+Se l’installazione ha configurato una fonte per gli aggiornamenti, l’app controlla da sola se ci sono nuove versioni. Per controllare quando vuoi, apri il menu **Pixel** del Mac e scegli **Verifica aggiornamenti…**.
 
 Durante il controllo manuale compare «Verifica e download degli aggiornamenti…». Se c’è una nuova versione, l’app la scarica da sola. Quando è pronta, premi **Riavvia** per installarla o **Più tardi** per continuare a lavorare. Puoi riprendere dal menu con **Riavvia per aggiornare…**.
 
 ## Server salvati
-Nell’app per computer, se hai già usato più di un server, il menu **Cambia server** elenca quelli salvati. **Questo computer** compare quando il server in uso è quello locale. **Apri server in una nuova finestra** ne apre uno accanto a quello attuale. **Aggiungi server…** ne aggiunge un altro. Se non ne hai salvati, la voce è **Cambia server di Koala Team…**.`,
+Nell’app per computer, se hai già usato più di un server, il menu **Cambia server** elenca quelli salvati. **Questo computer** compare quando il server in uso è quello locale. **Apri server in una nuova finestra** ne apre uno accanto a quello attuale. **Aggiungi server…** ne aggiunge un altro. Se non ne hai salvati, la voce è **Cambia server di Pixel…**.`,
   ],
   [
     "memoria",
@@ -230,7 +230,7 @@ Nell’app per computer, se hai già usato più di un server, il menu **Cambia s
 Con Arkbrain collegato la pagina **Memoria** compare solo per i membri interni di un’azienda collegata. Ha fogli, ricerca e regole, e le proposte in **Da rivedere**. Le altre etichette sono **Fogli**, **Regole condivise** e **Chiedi alla memoria**. Solo chi ha accesso vede le fonti. Le versioni precedenti dei fogli restano in **Cronologia**.
 
 ## Consenso e archivio
-Se un agente usa un modello esterno e cerca nella tua memoria, Koala ti chiede il consenso nella chat sul web. Nel frattempo l’agente risponde senza quella memoria. Apri **Impostazioni → Generale → Privacy della memoria** per dare o ritirare il consenso nello spazio in cui ti trovi. Koala non chiede il consenso se il modello principale e tutte le riserve sono locali oppure se sono tutti modelli in casa abilitati.
+Se un agente usa un modello esterno e cerca nella tua memoria, Pixel ti chiede il consenso nella chat sul web. Nel frattempo l’agente risponde senza quella memoria. Apri **Impostazioni → Generale → Privacy della memoria** per dare o ritirare il consenso nello spazio in cui ti trovi. Pixel non chiede il consenso se il modello principale e tutte le riserve sono locali oppure se sono tutti modelli in casa abilitati.
 
 Sul web e nell’app desktop puoi scaricare il tuo archivio da **Privacy della memoria**. Chi è titolare dell’organizzazione può scaricare quello dell’intera organizzazione da **Impostazioni → Organizzazione**. Un membro scarica solo il proprio archivio. Il download dell’archivio dell’organizzazione gli viene rifiutato. Il file ZIP contiene i dati di Arkbrain e un breve file di istruzioni.
 
