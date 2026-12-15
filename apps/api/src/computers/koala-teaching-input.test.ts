@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { teachingDesktopActions } from "./koala-teaching-input.js";
+import { recordingEvents, teachingDesktopActions } from "./koala-teaching-input.js";
 
 it("keeps coordinates, gesture order and modifiers when mapping a batch to desktop actions", () => {
   expect(
@@ -24,5 +24,24 @@ it("keeps coordinates, gesture order and modifiers when mapping a batch to deskt
     { kind: "key", key: "Left", modifiers: ["Shift"] },
     { kind: "clipboard", text: "@" },
     { kind: "clipboard", text: "example" },
+  ]);
+});
+
+it("records the logical point but sends physical X coordinates to the live lesson", () => {
+  const gestures = [
+    { kind: "pointer", type: "click", x: 2323, y: 1407, button: "left", screenScale: 2 },
+    { kind: "scroll", x: 800, y: 100, direction: "up", amount: 2, screenScale: 2 },
+    { kind: "pointer", type: "click", x: 801, y: 101, button: "left" },
+  ] as const;
+  expect(recordingEvents([...gestures], "now")).toMatchObject([
+    { x: 1161, y: 703 },
+    { x: 400, y: 50 },
+    { x: 801, y: 101 },
+  ]);
+  expect(teachingDesktopActions([...gestures])).toMatchObject([
+    { x: 2323, y: 1407 },
+    { x: 800, y: 100 },
+    { kind: "scroll" },
+    { x: 801, y: 101 },
   ]);
 });

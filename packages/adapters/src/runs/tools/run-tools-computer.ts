@@ -5,7 +5,7 @@ import type { BrowserProvider, ComputerObservation, SandboxProvider } from "@rak
 import { SandboxCwdMissingError } from "@rakazo/adapter-kit";
 import type { ComputerCommand } from "@rakazo/contracts";
 import { COMPUTER_COMMAND_OUTPUT_MAX_CHARS } from "@rakazo/contracts";
-import { redactSecrets } from "@rakazo/core";
+import { modelScreenScale, redactSecrets } from "@rakazo/core"; // KOALA: agent-desktop
 import { sandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { RunHistoryWriteError, releasePayment } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
@@ -45,6 +45,7 @@ import {
   unchangedVisualLoopToolResult,
   unchangedVisualStreakAfterPageBrowser,
 } from "../../computers/screens/computer-tools.js";
+import { desktopPoints } from "../../computers/screens/koala-model-screen.js"; // KOALA: agent-desktop
 import { resolveComputerHomePath } from "../../computers/screens/koala-workspace-home.js"; // KOALA: agent-desktop
 import { providerCodeFor, providerFillFor } from "../../credential-providers/external-login-use.js";
 import { credentialProxyEnvironment } from "../../credential-proxy/credential-proxy-shell.js";
@@ -125,7 +126,8 @@ export function recordComputerAction(
   });
 }
 
-function formatObservation(
+// KOALA: agent-desktop
+async function formatObservation(
   ctx: RunContext,
   observation: Awaited<ReturnType<SandboxProvider["observe"]>>,
   note?: string,
@@ -140,7 +142,8 @@ function formatObservation(
   screen.unchangedVisualStreak = guard.streak;
   // A browser window's title is the page title, which can echo a signed-in username.
   const activeWindow = observation.activeWindow;
-  const result = observationToolResult(
+  const result = await observationToolResult(
+    // KOALA: agent-desktop
     activeWindow?.title
       ? {
           ...observation,
@@ -154,6 +157,7 @@ function formatObservation(
     screen.lastFrameId,
     visualActionKey ? { unchangedVisualCount: guard.streak.count } : undefined,
   );
+  screen.modelScale = modelScreenScale(observation); // KOALA: agent-desktop
   screen.lastFrameId = observation.frameId;
   screen.turn.mustLook = false;
   return result;
@@ -536,13 +540,14 @@ export const computerTools: ToolHandlers = {
     ctx.computer.checkpoint.markDirty();
     return computerScreenToolResult(async () => {
       const computer = await ctx.computer.get("tool", name);
+      const physical = await desktopPoints(ctx, computer, actions); // KOALA: agent-desktop
       // Counted just before the press; a desktop press is never known not to have happened.
       const refused = await countPayment(ctx, call);
       if (refused) return { error: refused };
       const result = await deps.sandbox.act(
         computer,
         {
-          actions,
+          actions: physical, // KOALA: agent-desktop
           observe: args.observe !== false,
           settleMs: settleMsArg(args.settle_ms),
         },

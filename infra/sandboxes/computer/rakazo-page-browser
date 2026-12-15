@@ -24,6 +24,8 @@ import threading
 import time
 import unicodedata
 import urllib.request
+# KOALA: agent-desktop
+from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import unquote, urljoin, urlsplit
 
@@ -1880,9 +1882,15 @@ PURCHASE_REFUSED = ("This click would complete a purchase, so the user must appr
 
 # The click that pays, books or orders is the one the user must approve. Read in page_secrets' isolated
 # world, so the page cannot hide a button or fake an approval; it can only word its own text.
+# KOALA: agent-desktop
+_point = Path(__file__).resolve().parent / "koala-desktop/page-point.js"
+if not _point.is_file():
+    _point = Path("/opt/koala-desktop/page-point.js")
 PURCHASE_HELPERS = r"""
 (() => {
   if (window.__rakazoPurchase) return true;
+  // KOALA: agent-desktop
+""" + (_point.read_text(encoding="utf-8") if _point.is_file() else "") + r"""
   function visible(el) {
     if (!(el instanceof Element)) return false;
     const style = window.getComputedStyle(el);
@@ -2220,27 +2228,24 @@ PURCHASE_HELPERS = r"""
       const ratio = window.devicePixelRatio;
       if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(ratio) || ratio <= 0) return null;
       // KOALA: agent-desktop
-      // X input is physical. Browser chrome uses logical pixels,
-      // and the page ratio also includes zoom. Confirm both dimensions against X.
-      const scale = display && display[0] === window.screen.width * 2 && display[1] === window.screen.height * 2 ? 2 : 1;
-      if (ratio !== 1 || scale !== 1) {
+      if (display && (display[0] !== window.screen.width || display[1] !== window.screen.height))
+        return window.__koalaPagePoint?.(x, y, display, TOOLBAR_HEIGHT) ?? null;
+      if (ratio !== 1) {
         const viewport = window.visualViewport;
-        // KOALA: agent-desktop
-        // A maximized XFCE window leaves the panel visible.
+        // The native display confirms unscaled browser chrome. Require a focused, maximized browser
+        // with ordinary page zoom, no pinch offset, and the same toolbar geometry as an unzoomed one.
         if (!document.hasFocus()
-            || display?.[0] !== window.screen.width * scale || display?.[1] !== window.screen.height * scale
-            || window.outerWidth !== window.screen.width
-            || (window.outerHeight !== window.screen.height && !(scale === 2 && window.outerHeight === window.screen.availHeight))
+            || display?.[0] !== window.screen.width || display?.[1] !== window.screen.height
+            || window.outerWidth !== window.screen.width || window.outerHeight !== window.screen.height
             || window.screenX !== 0 || window.screenY !== 0
             || viewport?.scale !== 1 || viewport.offsetLeft !== 0 || viewport.offsetTop !== 0) return null;
       }
       const width = Math.round(window.innerWidth * ratio);
       const height = Math.round(window.innerHeight * ratio);
-      // KOALA: agent-desktop
-      const toolbar = window.outerHeight * scale - height;
-      if (window.outerWidth * scale !== width || Math.abs(toolbar - TOOLBAR_HEIGHT * scale) > 2) return null;
-      const left = (x - window.screenX * scale) / ratio;
-      const top = (y - window.screenY * scale - toolbar) / ratio;
+      const toolbar = window.outerHeight - height;
+      if (window.outerWidth !== width || Math.abs(toolbar - TOOLBAR_HEIGHT) > 2) return null;
+      const left = (x - window.screenX) / ratio;
+      const top = (y - window.screenY - toolbar) / ratio;
       return { x: left, y: top, inside: left >= 0 && top >= 0 && left < window.innerWidth && top < window.innerHeight };
     },
     // What a click at a spot of this page (in viewport coordinates) would press: the purchase it completes, or

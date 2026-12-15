@@ -6,6 +6,7 @@ import type {
 import { scrollDirection } from "@rakazo/core";
 import { internalAgentToolResult } from "../../approvals/approval-effect.js";
 import { computerActionCount, MAX_ACTIONS_PER_CALL } from "../../runs/turn/tool-loop.js";
+import { modelObservation } from "./koala-model-screen.js"; // KOALA: agent-desktop
 
 /** Identical visual actions that leave the frame unchanged before computer_act stops repeating them. */
 export const MAX_CONSECUTIVE_UNCHANGED_VISUAL_ACTIONS = 3;
@@ -103,13 +104,15 @@ export function parseComputerActions(value: unknown): ComputerAction[] {
   return actions;
 }
 
-export function observationToolResult(
+// KOALA: agent-desktop
+export async function observationToolResult(
   observation: ComputerObservation,
   note = "computer observed",
   previousFrameId?: string,
   options?: ObservationToolOptions,
-): AgentToolExecutionResult {
+): Promise<AgentToolExecutionResult> {
   const unchanged = previousFrameId === observation.frameId;
+  observation = await modelObservation(observation, unchanged); // KOALA: agent-desktop
   const unchangedVisualCount = options?.unchangedVisualCount ?? 0;
   const visualLoop = unchanged && unchangedVisualCount >= MAX_CONSECUTIVE_UNCHANGED_VISUAL_ACTIONS;
   const details = {

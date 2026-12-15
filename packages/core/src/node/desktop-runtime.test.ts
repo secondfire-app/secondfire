@@ -352,8 +352,9 @@ describe("shared Linux desktop lifecycle", () => {
     const view = ensureScreenCommand(0, "bot", "view");
     expect(control).toContain("vnc_options=(-wait 5 -defer 5)");
     expect(view).toContain("vnc_options=()");
+    expect(view).toContain("read -r -a vnc_options < /opt/koala-desktop/preview-options");
+    expect(control).toContain("read -r -a vnc_options < /opt/koala-desktop/vnc-options");
     for (const command of [view, control]) {
-      expect(command).toContain("read -r -a vnc_options < /opt/koala-desktop/vnc-options");
       expect(command).toMatch(/nohup x11vnc [^\n]* "\$\{vnc_options\[@\]\}"/);
     }
   });

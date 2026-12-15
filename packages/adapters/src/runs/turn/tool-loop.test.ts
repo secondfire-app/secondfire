@@ -500,7 +500,8 @@ describe("advanceToolCallLoopGuard", () => {
     expect(answer("boom")).not.toMatch(/^failed:/);
   });
 
-  it("fingerprints screen results by frame, not capture time", () => {
+  // KOALA: agent-desktop
+  it("fingerprints screen results by frame, not capture time", async () => {
     const screen = (frameId: string, capturedAt: string, unchangedVisualCount: number) =>
       observationToolResult(
         {
@@ -515,12 +516,12 @@ describe("advanceToolCallLoopGuard", () => {
         frameId,
         { unchangedVisualCount },
       );
-    const first = screen("frame-a", "2026-01-01T00:00:00.000Z", 1);
+    const first = await screen("frame-a", "2026-01-01T00:00:00.000Z", 1);
     expect(toolResultFingerprint(first)).toBe(
-      toolResultFingerprint(screen("frame-a", "2026-01-01T00:00:05.000Z", 2)),
+      toolResultFingerprint(await screen("frame-a", "2026-01-01T00:00:05.000Z", 2)), // KOALA: agent-desktop
     );
     expect(toolResultFingerprint(first)).not.toBe(
-      toolResultFingerprint(screen("frame-b", "2026-01-01T00:00:05.000Z", 2)),
+      toolResultFingerprint(await screen("frame-b", "2026-01-01T00:00:05.000Z", 2)),
     );
   });
 });

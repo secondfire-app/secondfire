@@ -180,7 +180,10 @@
       const prefix = window.location.pathname.replace(/[^/]+$/, "");
       const protocol = window.location.protocol === "https:" ? "wss" : "ws";
       const url = `${protocol}://${window.location.host}${prefix}${path}`;
-      const rfb = new RFB(document.getElementById("screen"), url);
+      // KOALA: agent-desktop
+      import { tuneViewer } from "./viewer-quality.js";
+      const socket = new WebSocket(url);
+      const rfb = new RFB(document.getElementById("screen"), socket);
       // The web proxy's page shim reports these to the app, as it does for stock noVNC.
       const root = document.documentElement;
       root.classList.add("noVNC_connecting");
@@ -203,7 +206,8 @@
         }
       });
       rfb.viewOnly = flag("view_only");
-      rfb.qualityLevel = 8; // KOALA: agent-desktop
+      // KOALA: agent-desktop
+      tuneViewer(rfb, socket, isTouchBrowser() || window.__rakazoNativeKeys, navigator.connection);
       rfb.scaleViewport = true;
       rfb.clipViewport = false;
       attachRemoteClipboardCopy(rfb);

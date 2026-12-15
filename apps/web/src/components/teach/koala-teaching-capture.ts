@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
 import type { TeachGesture, TeachInputBatch } from "@rakazo/contracts";
-import { mapTeachPointer, teachCaptureKey } from "@rakazo/core";
+import { mapTeachPointer, modelScreenScale, teachCaptureKey } from "@rakazo/core";
 import { toast } from "@rakazo/ui-web";
 import { enqueueTeachGesture, TeachInputQueueFullError } from "./koala-teaching-input-queue";
 
@@ -15,7 +15,9 @@ export function captureTeachGestures(
   height: number,
   dispatch: (batch: TeachInputBatch, signal: AbortSignal) => Promise<unknown>,
 ) {
+  const scale = modelScreenScale({ width, height });
   function send(gesture: TeachGesture) {
+    if (scale === 2 && "x" in gesture) gesture.screenScale = scale;
     void enqueueTeachGesture(botId, skillId, gesture, dispatch).catch((error: unknown) =>
       showTeachInputFailure(skillId, error),
     );

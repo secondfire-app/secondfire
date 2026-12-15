@@ -161,26 +161,30 @@ describe("computer tool bridge", () => {
     ).toHaveLength(24);
   });
 
-  it("returns observations as model-visible image content", () => {
+  // KOALA: agent-desktop
+  it("returns observations as model-visible image content", async () => {
     const observation = computerObservation(Uint8Array.from([1, 2, 3]), {
       mimeType: "image/png",
       width: 1280,
       height: 800,
     });
-    const result = observationToolResult(observation);
+    // KOALA: agent-desktop
+    const result = await observationToolResult(observation);
     expect(result.content).toEqual([
       expect.objectContaining({ type: "text" }),
       { type: "image", data: "AQID", mimeType: "image/png" },
     ]);
   });
 
-  it("does not resend an unchanged screenshot", () => {
+  // KOALA: agent-desktop
+  it("does not resend an unchanged screenshot", async () => {
     const observation = computerObservation(Uint8Array.from([1, 2, 3]), {
       mimeType: "image/png",
       width: 1280,
       height: 800,
     });
-    const result = observationToolResult(observation, "observed", observation.frameId);
+    // KOALA: agent-desktop
+    const result = await observationToolResult(observation, "observed", observation.frameId);
 
     expect(result.content).toEqual([
       expect.objectContaining({
@@ -199,7 +203,8 @@ describe("computer tool bridge", () => {
     });
   });
 
-  it("stops repeating an identical visual action after unchanged frames", () => {
+  // KOALA: agent-desktop
+  it("stops repeating an identical visual action after unchanged frames", async () => {
     const observation = computerObservation(Uint8Array.from([1, 2, 3]), {
       mimeType: "image/png",
       width: 1280,
@@ -226,7 +231,8 @@ describe("computer tool bridge", () => {
       expect(guard.engaged).toBe(false);
     }
     expect(unchangedVisualActionBlocked(streak, scrollActions)).toBe(false);
-    const early = observationToolResult(observation, "observed", observation.frameId, {
+    // KOALA: agent-desktop
+    const early = await observationToolResult(observation, "observed", observation.frameId, {
       unchangedVisualCount: streak.count,
     });
     expect(early.details).toMatchObject({
@@ -245,7 +251,8 @@ describe("computer tool bridge", () => {
     expect(preserved.streak.count).toBe(MAX_CONSECUTIVE_UNCHANGED_VISUAL_ACTIONS);
     expect(unchangedVisualActionBlocked(preserved.streak, scrollActions)).toBe(true);
 
-    const marked = observationToolResult(observation, "observed", observation.frameId, {
+    // KOALA: agent-desktop
+    const marked = await observationToolResult(observation, "observed", observation.frameId, {
       unchangedVisualCount: streak.count,
     });
     expect(marked.content.some((part) => part.type === "image")).toBe(false);
@@ -284,7 +291,8 @@ describe("computer tool bridge", () => {
     expect(reset.engaged).toBe(false);
     expect(reset.streak.count).toBe(0);
     expect(unchangedVisualActionBlocked(reset.streak, scrollActions)).toBe(false);
-    const refreshed = observationToolResult(changed, "observed", observation.frameId);
+    // KOALA: agent-desktop
+    const refreshed = await observationToolResult(changed, "observed", observation.frameId);
     expect(refreshed.content).toEqual([
       expect.objectContaining({ type: "text" }),
       expect.objectContaining({ type: "image" }),

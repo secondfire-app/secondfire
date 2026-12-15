@@ -972,6 +972,14 @@ class DesktopPurchaseTest(unittest.TestCase):
             assert.equal(pagePoint(2352, 1408, [2560, 800]), null, "inconsistent dimensions");
             Object.assign(window, { devicePixelRatio: 2.5, innerWidth: 1024, innerHeight: 545 });
             assert.equal(target()?.x, 940.8);
+            // KOALA: agent-desktop
+            Object.assign(window, { screenX: 100, screenY: 40, outerWidth: 960, outerHeight: 640,
+                devicePixelRatio: 2, innerWidth: 952, innerHeight: 549 });
+            const moved = pagePoint(1808, 1054, [2560, 1600]);
+            assert.equal(moved.x, 800);
+            assert.equal(moved.y, 400);
+            assert.equal(moved.inside, true);
+            assert.equal(target().inside, false);
             window.innerHeight -= 35;
             assert.equal(target(), null, "unexpected toolbar height");
         """

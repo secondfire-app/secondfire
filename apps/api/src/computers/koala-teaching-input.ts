@@ -3,7 +3,12 @@ import { createAdapterContext } from "@rakazo/adapter-kit";
 import { scheduleComputerSleep, toComputerRef } from "@rakazo/adapters";
 import type { Actor, TeachGesture } from "@rakazo/contracts";
 import { teachInputBatchSchema } from "@rakazo/contracts";
-import { ClientError, computerInputForDomKey, sanitizeTeachRecordingEvent } from "@rakazo/core";
+import {
+  ClientError,
+  computerInputForDomKey,
+  modelPoint,
+  sanitizeTeachRecordingEvent,
+} from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { holdsComputerControl } from "./computer-control.js";
 
@@ -49,10 +54,12 @@ export function teachingDesktopActions(gestures: TeachGesture[]): ComputerAction
         }
         return [/^[a-z0-9]$/.test(gesture.key) ? gesture : desktop];
       }
-      case "pointer":
-        return gesture.type === "up" ? [{ ...gesture, type: "move" }, gesture] : [gesture];
+      case "pointer": {
+        const { screenScale: _, ...pointer } = gesture;
+        return pointer.type === "up" ? [{ ...pointer, type: "move" }, pointer] : [pointer];
+      }
       case "scroll": {
-        const { x, y, ...scroll } = gesture;
+        const { x, y, screenScale: _, ...scroll } = gesture;
         return [{ kind: "pointer", type: "move", x, y }, scroll];
       }
       case "clipboard":
@@ -63,21 +70,23 @@ export function teachingDesktopActions(gestures: TeachGesture[]): ComputerAction
   });
 }
 
-function recordingEvents(gestures: TeachGesture[], at: string) {
-  return gestures.map((gesture) =>
-    sanitizeTeachRecordingEvent(
-      gesture.kind === "scroll"
+// Live input stays in X pixels. A playbook must describe the screenshot the bot sees.
+export function recordingEvents(gestures: TeachGesture[], at: string) {
+  return gestures.map((gesture) => {
+    if (gesture.kind === "pointer" || gesture.kind === "scroll") {
+      const point = modelPoint(gesture, gesture.screenScale ?? 1);
+      return gesture.kind === "scroll"
         ? {
             at,
-            kind: "scroll",
-            x: gesture.x,
-            y: gesture.y,
+            kind: gesture.kind,
+            ...point,
             type: gesture.direction,
             text: String(gesture.amount),
           }
-        : { at, ...gesture },
-    ),
-  );
+        : { at, kind: gesture.kind, ...point, type: gesture.type, button: gesture.button };
+    }
+    return sanitizeTeachRecordingEvent({ at, ...gesture });
+  });
 }
 
 export async function recordTeachingInputBatch(

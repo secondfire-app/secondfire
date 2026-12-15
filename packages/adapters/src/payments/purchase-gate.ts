@@ -1,5 +1,6 @@
 import { getLogger } from "@rakazo/logging";
 import type { FleetCardSummary } from "../approvals/approval-ask.js";
+import { desktopPoints } from "../computers/screens/koala-model-screen.js"; // KOALA: agent-desktop
 import { redactConnectorPayload } from "../integrations/connector-safety.js";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import { cardName } from "../tools/fleet-tools.js";
@@ -255,6 +256,9 @@ export async function detectPurchase(
     return undefined;
   }
   try {
+    // KOALA: agent-desktop
+    if ("points" in request && request.points)
+      request.points = await desktopPoints(ctx, computer, request.points);
     ({ purchase: found, dialog } = await browser.purchaseCheck(
       computer,
       { ...request, signal: ctx.context.signal },

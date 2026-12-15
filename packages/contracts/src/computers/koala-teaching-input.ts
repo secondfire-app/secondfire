@@ -3,7 +3,7 @@ import { z } from "zod";
 export const TEACH_INPUT_BATCH_SIZE = 12;
 const button = z.enum(["left", "right"]);
 const coordinate = z.number().int().min(0).max(16_384);
-const point = { x: coordinate, y: coordinate };
+const point = { x: coordinate, y: coordinate, screenScale: z.literal(2).optional() };
 
 export const teachInputBatchSchema = z.object({
   skillId: z.string().min(1).max(128),

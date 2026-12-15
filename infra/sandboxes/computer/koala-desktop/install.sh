@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 chmod -R a+rX /opt/koala-desktop
+install -m 644 /opt/koala-desktop/viewer-quality.js /usr/share/novnc/viewer-quality.js
 rm /opt/koala-desktop/test_identity_state.py
 chmod 755 /opt/koala-desktop/start-display /opt/koala-desktop/start-desktop /opt/koala-desktop/start-portal \
   /opt/koala-desktop/launch-* /opt/koala-desktop/compat-command
