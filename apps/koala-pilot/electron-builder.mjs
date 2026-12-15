@@ -36,7 +36,7 @@ const updateUrl = desktopUpdateUrl(process.env.KOALA_DESKTOP_UPDATE_URL);
 const signing = signingIdentity();
 if (updateUrl && !signing) {
   throw new Error(
-    "KOALA_DESKTOP_UPDATE_URL requires KOALA_MAC_SIGNING_KEYCHAIN and KOALA_MAC_SIGNING_IDENTITY.",
+    "KOALA_DESKTOP_UPDATE_URL requires KOALA_MAC_APPLE_DEVELOPMENT_SHA1 or both KOALA_MAC_SIGNING_KEYCHAIN and KOALA_MAC_SIGNING_IDENTITY.",
   );
 }
 const nativeStack = process.env.RAKAZO_SERVER_BUNDLE && desktopComputerImage;

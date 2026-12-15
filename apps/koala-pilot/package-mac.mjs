@@ -64,7 +64,7 @@ async function pack() {
   }
 }
 
-if (signing) {
+if (signing?.mode === "dedicated") {
   const { keychain } = signing;
   const password = await readFile(path.join(path.dirname(keychain), "keychain-password"), "utf8");
   try {

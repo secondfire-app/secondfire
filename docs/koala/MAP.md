@@ -968,7 +968,9 @@ When both the feed and signing are configured, macOS packages use the generic El
 
 On Mac, Restart checks whether the downloaded ZIP still exists. If it disappeared, the app checks the feed again and downloads the current release before restarting. A normal quit skips the missing ZIP. The menu reports late staging failures. Run `pnpm exec vitest run apps/desktop/src/main/updates/koala-desktop-update.test.ts apps/desktop/src/main/updates/auto-update.test.ts apps/desktop/src/main/windows/app-menu.test.ts`.
 
-After building the desktop bundle, run `node apps/koala-pilot/package-mac.mjs` to package the arm64 DMG and ZIP. Set `KOALA_MAC_SIGNING_KEYCHAIN` to the absolute path of the dedicated keychain and `KOALA_MAC_SIGNING_IDENTITY` to the signing identity. The wrapper reads `keychain-password` beside the keychain, sends it to the unlock command on stdin and locks the keychain when packaging ends. Without these settings and without a feed, the preset signs ad hoc. The update feed contains the ZIP, its blockmap and the manifest. The DMG is for first installs. The pilot uses the same self-signed identity for successive releases and skips notarization. The visible copyright in the About window is `Copyright © 2026 Koala Manager`. Switching to Developer ID requires one manual reinstall.
+After building the desktop bundle, run `node apps/koala-pilot/package-mac.mjs` to package the arm64 DMG and ZIP. For local Apple Development builds set only `KOALA_MAC_APPLE_DEVELOPMENT_SHA1` to the certificate's 40-digit hexadecimal fingerprint. The app and DMG use the login keychain. The wrapper leaves it unlocked or locked as the user configured it. For self-signed builds set `KOALA_MAC_SIGNING_KEYCHAIN` to the absolute path of the dedicated keychain and `KOALA_MAC_SIGNING_IDENTITY` to the signing identity. Only this mode reads `keychain-password` beside the keychain, sends it to the unlock command on stdin and locks the keychain when packaging ends. Mixed settings fail. Without these settings and without a feed, the preset signs ad hoc. Run `node --test apps/koala-pilot/mac-signing.test.mjs`.
+
+The update feed contains the ZIP, its blockmap and the manifest. The DMG is for first installs and for switching from the self-signed certificate to Apple Development or Developer ID. Successive updates must meet the installed app's signing requirement. Apple Development is for local testing. The pilot skips notarization. The visible copyright in the About window is `Copyright © 2026 Koala Manager`.
 
 The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site block. The pinned Caddy image validates the base config with a warning when the glob has no match. The desktop downloads Compose overlay mounts the matching route fragment and a read-only release directory. The route strips `/downloads/desktop/` and serves the files on that origin before the web catch-all. It sets `Cache-Control: no-cache` on `latest-mac.yml` and `Koala-Team.dmg`. Set `KOALA_DESKTOP_DOWNLOADS_DIR` to an absolute path on the server and `KOALA_DESKTOP_UPDATE_URL` to the corresponding HTTPS directory at package build time.
 
@@ -994,6 +996,7 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/koala-pilot/docker-compose.desktop-downloads.yml`
 - `apps/koala-pilot/electron-builder.mjs`
 - `apps/koala-pilot/mac-signing.mjs`
+- `apps/koala-pilot/mac-signing.test.mjs`
 - `apps/koala-pilot/mobile-brand-transformer.cjs`
 - `apps/koala-pilot/package-mac.mjs`
 - `apps/mobile/koala-app-config.cjs`

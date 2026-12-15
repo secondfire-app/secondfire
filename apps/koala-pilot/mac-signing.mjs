@@ -1,19 +1,33 @@
 import { execFile } from "node:child_process";
+import { homedir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 
 const exec = promisify(execFile);
 
-export function signingIdentity() {
-  const keychain = process.env.KOALA_MAC_SIGNING_KEYCHAIN?.trim();
-  const identity = process.env.KOALA_MAC_SIGNING_IDENTITY?.trim();
+export function signingIdentity(env = process.env) {
+  const keychain = env.KOALA_MAC_SIGNING_KEYCHAIN?.trim();
+  const identity = env.KOALA_MAC_SIGNING_IDENTITY?.trim();
+  const development = env.KOALA_MAC_APPLE_DEVELOPMENT_SHA1?.trim();
+  if (development) {
+    if (keychain || identity || !/^[a-f0-9]{40}$/i.test(development)) {
+      throw new Error(
+        "Set KOALA_MAC_APPLE_DEVELOPMENT_SHA1 to a 40-digit hex fingerprint without dedicated keychain settings.",
+      );
+    }
+    return {
+      identity: development.toUpperCase(),
+      keychain: path.join(homedir(), "Library/Keychains/login.keychain-db"),
+      mode: "apple-development",
+    };
+  }
   if (!keychain && !identity) return null;
   if (!keychain || !path.isAbsolute(keychain) || !identity || identity === "-") {
     throw new Error(
       "Set a non-ad-hoc KOALA_MAC_SIGNING_IDENTITY and an absolute KOALA_MAC_SIGNING_KEYCHAIN.",
     );
   }
-  return { keychain, identity };
+  return { keychain, identity, mode: "dedicated" };
 }
 
 export function macSigningOptions(signing) {
@@ -25,7 +39,13 @@ export function macSigningOptions(signing) {
     // The builder's identity discovery excludes untrusted self-signed certificates.
     sign: async (options) => {
       const { signAsync } = await import("@electron/osx-sign");
-      await signAsync({ ...options, ...signing, identityValidation: false });
+      await signAsync({
+        ...options,
+        identity: signing.identity,
+        keychain: signing.keychain,
+        identityValidation: false,
+        ...(signing.mode === "apple-development" ? { preEmbedProvisioningProfile: false } : {}),
+      });
     },
   };
 }
