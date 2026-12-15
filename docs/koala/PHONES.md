@@ -1,4 +1,4 @@
-# Koala Team on phones
+# Pixel on phones
 
 Build the app from the Koala branch with `EXPO_PUBLIC_KOALA_PILOT=1`. Use a trial account already created on the server. Read the actual server origin from the operator's local deployment configuration and substitute it for `https://koala.example.test` in the build commands and on the phone. The repository requires Node `^24.15.0 || >=26.0.0` and pnpm `12.18.0`. Before every build, check `df -h .` and leave at least 15 GB free. Run one build at a time.
 
@@ -16,6 +16,8 @@ The estimates include temporary space and vary with the cache. In Android Studio
 ## iPhone with the owner's free Apple ID
 
 ### Regenerate the project from source
+
+A clean Expo prebuild creates the `ios/Pixel` project, `Pixel.xcworkspace` after CocoaPods, and `Pixel.app` in the build output. Start from a fresh disposable working copy. A previous native project may still use the old paths. Preserve any manual signing changes before regenerating it. The display name does not change the bundle identifier, app group or keychain access group.
 
 1. Prepare a disposable working copy of the branch, install the repository dependencies with `pnpm install --frozen-lockfile`, and make CocoaPods available (`brew install cocoapods` on this Mac). Open Xcode and finish the first launch. In **Xcode → Settings → Apple Accounts** add your Apple ID. Xcode shows the **Personal Team**. The profile lasts **7 days**. To renew it, repeat **Run** with the same account, app identifier and connected iPhone. [Personal profile limits](https://developer.apple.com/help/account/basics/about-your-developer-account/)
 2. In the working copy, start from the root. Set `RAKAZO_IOS_BUNDLE_ID` to a unique personal identifier. The commands remove capabilities that need a different profile from the trial build, including push notifications, app groups, associated domains and Sign in with Apple. For this trial use email and password. The Share, Watch and widget extensions stay out of the build.
@@ -51,7 +53,7 @@ The estimates include temporary space and vary with the cache. In Android Studio
    JS
    pnpm --filter @rakazo/mobile exec expo prebuild --platform ios --no-install
    /usr/libexec/PlistBuddy -c 'Delete :com.apple.developer.applesignin' \
-     apps/mobile/ios/KoalaTeam/KoalaTeam.entitlements
+     apps/mobile/ios/Pixel/Pixel.entitlements
    printf 'export NODE_BINARY="%s"\n' "$(command -v node)" > apps/mobile/ios/.xcode.env.local
    printf '%s\n' 'export EXPO_PUBLIC_KOALA_PILOT=1' \
      "export EXPO_PUBLIC_API_URL=$KOALA_TRIAL_ORIGIN" \
@@ -65,7 +67,7 @@ The estimates include temporary space and vary with the cache. In Android Studio
    The address enters the JavaScript bundle from `.xcode.env.local` during the build. Leaving it out of `prebuild` avoids generating the passkey capability. The `PlistBuddy` command removes the entitlement Expo adds automatically for Sign in with Apple.
 3. Connect the unlocked iPhone with a data cable. Confirm **Trust** and enter the phone passcode. In **Settings → Privacy & Security → Developer Mode** turn it on, restart and confirm. Xcode must have started pairing before that row appears. [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
 4. In the Xcode workspace, select the app target. In **Signing & Capabilities** check **Automatically manage signing** and choose your **Personal Team**. Check that **Bundle Identifier** matches the one chosen in step 2. In the Xcode bar, select the physical iPhone. In **Product → Scheme → Edit Scheme → Run → Info** choose **Release** so JavaScript is included and the app runs without Metro. Press **Run** (`⌘R`) to sign, install and open the app. If iOS asks you to trust the developer, follow the prompt in **Settings → General → VPN & Device Management**. [Run on a physical device](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices)
-5. Open Koala Team. If a previous trial with the same identifier and a different selected server is already installed, use **Usa un server personalizzato** and enter the trial origin from the local deployment configuration. Sign in with the invented account and check the list at the bottom.
+5. Open Pixel. If a previous trial with the same identifier and a different selected server is already installed, use **Usa un server personalizzato** and enter the trial origin from the local deployment configuration. Sign in with the invented account and check the list at the bottom.
 
 ## Android with a local APK
 
@@ -100,18 +102,26 @@ The estimates include temporary space and vary with the cache. In Android Studio
 
    The command selects an ARM64 phone. For a phone with a different architecture, change `reactNativeArchitectures` to match. [Local Expo build](https://docs.expo.dev/guides/local-app-production/) · [APK on a physical device](https://docs.expo.dev/build-reference/apk/)
 2. Copy the APK into the phone's Download folder. Open it from Files, allow **Install unknown apps** for that source if asked, then install. Over a cable with USB debugging on, you can use `adb install -r "$APK"`. An older app with the same identifier and a different signature must be removed before you install the trial one. Removal deletes its local data.
-3. Open Koala Team and sign in as on iPhone. Keep the signed APK, then delete the generated outputs in the working copy.
+3. Open Pixel and sign in as on iPhone. Keep the signed APK, then delete the generated outputs in the working copy.
 
 ## Optional prebuilt artifacts
 
 Use optional prebuilt artifacts provided by the operator if they match the candidate commit and the trial server in the local deployment configuration.
 
-- If the operator provides a prepared iOS working copy, open `apps/mobile/ios/KoalaTeam.xcworkspace` inside it. Keep the sources and dependencies in that copy, then follow the signing and device steps above.
+- If the operator provides a prepared iOS working copy, open `apps/mobile/ios/Pixel.xcworkspace` inside it. Keep the sources and dependencies in that copy, then follow the signing and device steps above.
 - If the operator provides `koala-team-arm64.apk` and its checksum, run `shasum -a 256 -c koala-team-arm64.apk.sha256` in the directory containing both files before installing the APK.
 
 ## Check the packages
 
-Metro uses Python 3 to check the pilot Release bundles. Before you hand over the APK or try the iOS app, run the same check on the full package. Pass the APK path or the compiled `KoalaTeam.app` folder to `python3 apps/koala-pilot/check-mobile-package.py` from the repository root. The check also looks at resources and binaries, including UTF-16 strings.
+Metro uses Python 3 to check the pilot Release bundles. Before you hand over the APK or try the iOS app, run the same check on the full package. Pass the APK path or the compiled `Pixel.app` folder to `python3 apps/koala-pilot/check-mobile-package.py` from the repository root. The check rejects upstream destinations and looks for “Koala Team” or “rakazo” in visible mobile text. It checks Metro JavaScript before Hermes compiles it, iOS display names and permission descriptions, localized strings, and Android resources including UTF-16. Keep the Metro check enabled. Packed bytecode alone cannot reliably separate labels from internal ids.
+
+After a clean build, use the Release product path Xcode shows. This command assumes you assigned the build’s derived data directory to `DERIVED_DATA`.
+
+```sh
+python3 apps/koala-pilot/check-mobile-package.py "$DERIVED_DATA/Build/Products/Release-iphoneos/Pixel.app"
+```
+
+Open the avatar picker and change Reduce Motion while it stays open. Motion should stop and resume without a relaunch.
 
 ## Owner trial
 

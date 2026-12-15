@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Check a Koala release bundle, APK, or built iOS app for upstream destinations."""
+"""Check a Koala release bundle, APK, or built iOS app for old display names and upstream destinations."""
 
 import argparse
+import plistlib
 import re
 import sys
 from pathlib import Path
@@ -19,17 +20,94 @@ AUTHOR_ADDRESSES = re.compile(
 )
 
 
-def scan_bytes(data, name):
-    # APK resources and Hermes string tables can store strings as UTF-16 at either byte alignment.
-    addresses = set()
+# Technical names such as com.rakazo.app, rakazo.session, @rakazo/core,
+# x-rakazo-space-id and rakazo:// are part of the installed app's contracts.
+PREVIOUS_NAME = re.compile(
+    r"(?<![\w./@:-])(?:Koala Team|rakazo)(?![\w/-]|\.[\w$]|:(?:[\w/{]|[\"']))",
+    re.IGNORECASE | re.ASCII,
+)
+PLIST_LABEL = re.compile(r"CFBundle(?:DisplayName|Name)|.*UsageDescription|NSHumanReadableCopyright")
+JS_LABEL = re.compile(
+    r"""(?:title|children|label|accessibilityLabel|placeholder|message|text|alert|setTitle)["']?\s*[:=(]\s*$""",
+    re.IGNORECASE,
+)
+
+
+# These two complete sentences are Lingui lookup ids. The credits error is also
+# a wire value used by a switch. Check the translated values, not the ids.
+LOOKUPS = (
+    "Connect your own API key in Models or choose Rakazo credits in Billing.",
+    "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.",
+)
+
+
+def visible_in_script(text):
+    for key in LOOKUPS:
+        for encoded in (
+            f'"{key}":', f'\\"{key}\\":', f'id:"{key}"',
+            f'HOSTED_MODEL_CREDITS_REQUIRED_ERROR="{key}"',
+        ):
+            text = text.replace(encoded, "")
+    for match in PREVIOUS_NAME.finditer(text):
+        start, end = match.span()
+        # A bare token is also a stored enum, a slug, a registry name or an MCP id.
+        quote = text[start - 1:start]
+        if (match.group().lower() == "rakazo" and quote in ('"', "'", "`")
+                and text[end:end + 1] == quote):
+            before = text[max(0, start - 60):start - 1]
+            if before.strip() and not JS_LABEL.search(before):
+                continue
+        yield match.group().lower()
+
+
+def visible_labels(data, name):
+    file = name.split("!")[-1]
+    if file.endswith((".plist", ".strings")):
+        try:
+            values = plistlib.loads(data)
+        except plistlib.InvalidFileException:
+            # Localized .strings files can be plain text instead of binary property lists.
+            pass
+        else:
+            if isinstance(values, dict):
+                for key, value in values.items():
+                    if file.endswith("Info.plist") and not PLIST_LABEL.fullmatch(key):
+                        continue
+                    if isinstance(value, str):
+                        yield from (m.lower() for m in PREVIOUS_NAME.findall(value))
+            return
+    if name == "Metro bundle" or file.endswith((".jsbundle", ".bundle", ".js")):
+        # Metro checks the complete JS before Hermes packs its string table.
+        if not data.startswith(bytes.fromhex("c61fbc03c103191f")):
+            yield from visible_in_script(data.decode("utf-8", errors="replace"))
+            return
+    elif not file.endswith((".plist", ".strings", ".xml", ".arsc")):
+        return
+    for sample in text_samples(data):
+        if file.endswith((".jsbundle", ".bundle")):
+            for key in LOOKUPS:
+                sample = sample.replace(key, "")
+        for match in PREVIOUS_NAME.finditer(sample):
+            yield match.group().lower()
+
+
+def text_samples(data):
     for codec, offset in (
         ("latin1", 0), ("utf-16-le", 0), ("utf-16-le", 1),
         ("utf-16-be", 0), ("utf-16-be", 1),
     ):
-        sample = data[offset:].decode(codec, errors="replace")
+        yield data[offset:].decode(codec, errors="replace")
+
+
+def scan_bytes(data, name):
+    # APK resources and Hermes string tables can store strings as UTF-16 at either byte alignment.
+    addresses = set()
+    for sample in text_samples(data):
         addresses.update(match.lower() for match in AUTHOR_ADDRESSES.findall(sample))
     for address in sorted(addresses):
         yield f"{name}: {address}"
+    for label in sorted(set(visible_labels(data, name))):
+        yield f"{name}: previous product name '{label}' in mobile copy"
 
 
 def scan(path):
@@ -62,7 +140,7 @@ def main():
             failed = True
             print("\n".join(findings))
         else:
-            print(f"No original author addresses in {path}")
+            print(f"No previous product names or original author addresses in {path}")
     return int(failed)
 
 
