@@ -34,14 +34,22 @@ printf '\n. /opt/koala-desktop/shell-locale.sh\n' >> /etc/bash.bashrc
 ln -s /opt/koala-desktop/launch-thunar /usr/local/bin/thunar
 ln -s /opt/koala-desktop/launch-xdg-open /usr/local/bin/xdg-open
 
-convert -size 64x64 xc:none -fill '#333338' \
-  -draw 'roundrectangle 4,9 59,54 8,8' \
-  -fill '#f5f4f1' -draw 'roundrectangle 8,24 55,50 4,4 circle 14,17 16,17 circle 22,17 24,17' \
-  -strip /opt/koala-desktop/browser.png
+# Existing home volumes also use this path for their browser launcher.
+for icon in chromium google-chrome brave-browser org.xfce.webbrowser; do
+  file="/usr/share/icons/hicolor/48x48/apps/$icon.png"
+  if [ -f "$file" ]; then
+    install -m 644 "$file" /opt/koala-desktop/browser.png
+    break
+  fi
+done
 
-convert -size 1280x800 gradient:'#0b0b0b-#26262a' \
-  -fill '#303035' -draw 'path "M 0,625 C 320,710 680,675 1280,240 L 1280,800 L 0,800 Z"' \
-  -fill '#232326' -draw 'path "M 0,720 C 420,755 850,580 1280,385 L 1280,800 L 0,800 Z"' \
-  -fill none -stroke '#4a4a50' -strokewidth 1 \
-  -draw 'path "M 0,625 C 320,710 680,675 1280,240"' \
-  -strip /opt/koala-desktop/wallpaper.png
+# Render the folds once at image build time. XFCE only loads a static background.
+convert -size 1280x800 gradient:'#bdbdbd-#cbcbcb' \
+  -fill '#dfdfdf' -draw 'path "M 720,840 Q 1280,650 1320,310 L 1320,840 Z"' \
+  -blur 0x80 \
+  -fill '#d9d9d9' -draw 'path "M -20,-50 C 330,350 660,420 710,830 L -20,830 Z"' \
+  -stroke '#e7e7e7' -strokewidth 32 -fill none \
+  -draw 'path "M 100,-50 C 400,320 720,430 830,830"' -blur 0x24 \
+  -stroke '#eeeeee' -strokewidth 12 \
+  -draw 'path "M 20,-50 C 330,350 660,420 720,830"' -blur 0x9 \
+  -depth 8 -strip /opt/koala-desktop/wallpaper.png
