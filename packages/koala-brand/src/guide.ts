@@ -21,6 +21,10 @@ Per Acero, collega l’app solo se la pratica può usare quei dati. Un testo Ris
     "Agenti",
     `Ogni agente ha un nome e un compito. Dalla scheda puoi cambiare nome, istruzioni e modello. Nella pagina **Aspetto** puoi scegliere orecchie, naso e pelo del koala. La scelta resta nel browser o nel renderer in cui la salvi.
 
+Sul web e nell’app per computer, sull’immagine dell’agente, **Personalizza avatar del bot** apre **Studio avatar**. In **Set di icone** scegli un insieme, per esempio **Minimalista**, **Grafico**, **Opaco** o **Uccelli**, poi **Colore**, **Copricapo** e **Accessorio**. **Carica** aggiunge una tua immagine. **Genera un ritratto** compare solo se l’installazione può creare immagini. **Reimposta** torna all’immagine di partenza. **Fatto** chiude la finestra.
+
+Sul telefono premi **Modifica avatar**, scegli il **Set di icone** e premi **Fatto**. Chi può solo usare l’agente non cambia l’immagine.
+
 ## Preparare un agente
 1. Dal menu **+** crea un agente e dagli un nome.
 2. Scrivi il suo compito, per esempio «Raccogli le scadenze di Acero e segnalami quelle in ritardo».
@@ -61,6 +65,11 @@ Premi **Prendi il controllo** per usare mouse e tastiera. Puoi aprire file e car
 
 Se il computer chiede una mano, solo la persona a cui ha chiesto vede **Salta** e **Ho finito**.
 
+## Computer Linux temporanei
+Nella chat dell’app, se l’installazione lo offre, l’agente di un membro dello spazio può usare un computer Linux temporaneo, distinto dal computer dell’agente. Non tiene le credenziali salvate dell’agente e si mette in pausa quando non lavora. L’agente può salvare una base riutilizzabile, senza segreti, per i computer successivi.
+
+Un ospite non lo usa mai. In una chat Riservata questi computer restano bloccati. Da un’app di messaggistica collegata l’agente non li usa.
+
 ## Insegnare un’attività
 Se nel computer vedi **Insegna un'attività**, premilo, scrivi il risultato che vuoi mostrare e scegli **Avvia registrazione**. Clic, tasti e scorrimenti arrivano più in fretta e nell’ordine in cui li fai.
 
@@ -77,7 +86,18 @@ Quando hai più modelli aziendali concessi, puoi scegliere quello adatto prima d
 
 Se in quel selettore, o nella scheda dell’agente, compare un programma già sul tuo computer, la riga mostra **Connetti**. Lo vedi sull’app installata sul computer, con un solo account, e solo se **Abbonamenti e chiavi personali** è acceso.
 
-Usa il microfono nel campo del messaggio per dettare. Su web e desktop, nella chat di un agente, la cornetta avvia una chiamata con lui. Se le chiamate non sono ancora pronte, la stessa cornetta apre le impostazioni **Voce**. Se la chiamata con quell’agente è già aperta, la cornetta la riporta in vista.
+Usa il microfono nel campo del messaggio per dettare. Su web e nell’app per computer, nella chat di un agente, **Avvia chat vocale** avvia una chiamata con lui. Se le chiamate non sono ancora pronte, lo stesso pulsante apre le impostazioni **Voce**. Se la chiamata con quell’agente è già aperta, **Apri chiamata** la riporta in vista.
+
+Se il servizio vocale lo consente e la chat non deve restare sul dispositivo, la chiamata è dal vivo: parli e l’agente risponde senza attendere il turno. Se parli mentre l’agente parla, la sua voce si ferma. Se la chat è Riservata, o se la voce dal vivo non c’è, la chiamata resta a turni.
+
+## Indica e chiedi
+Solo nell’app per computer. Dal menu dell’account, nel gruppo **Indica e chiedi**, accendi **Scorciatoia da tastiera** e, con **Modifica**, cambi la **Combinazione di tasti**. Su Mac, **Mostra nella barra dei menu** mostra la voce nella barra. Sugli altri computer, **Mostra nel menu dell’area di notifica** la mostra nell’area di notifica. La voce si chiama **Indica e chiedi**.
+
+Selezioni un testo o un’area dello schermo e la mandi a un agente. **Agente a cui chiedere** sceglie chi la riceve, nella tua chat privata con lui. Se manca un agente con chat private, leggi «Per usare Indica e chiedi serve un agente con chat private.» Puoi inviare la selezione a un solo agente, e solo in quella chat privata.
+
+Una finestra privata non si seleziona: «Questa finestra è privata, quindi non può essere selezionata.» Un campo password non si seleziona. Se il testo sembra una password o una chiave, leggi «Sembra una password o una chiave, quindi non può essere selezionata.»
+
+Su Mac, per selezionare, consenti Accessibilità a Koala Team. Per un’area, consenti anche Registrazione schermo. Sul telefono non c’è.
 
 Koala controlla il livello del filo ogni volta che apri il microfono del compositore o di una chiamata al bot. Nei fili con allegati **Riservati**, o se Koala non riesce a verificare il livello, la voce viene riconosciuta solo sul dispositivo. Se il filo diventa Riservato mentre il microfono è già aperto, l’audio può continuare a essere inviato al servizio di riconoscimento fino a quando il microfono si chiude. Per passare subito al riconoscimento sul dispositivo, chiudi e riapri il microfono. Se il riconoscimento locale per la tua lingua non è disponibile, puoi scrivere.
 
@@ -197,7 +217,10 @@ Descrivi il passaggio che non riesce e il messaggio che vedi. Per esempio: «@Jo
 ## Aggiornare Koala Team su Mac
 Se l’installazione ha configurato una fonte per gli aggiornamenti, l’app controlla da sola se ci sono nuove versioni. Per controllare quando vuoi, apri il menu **Koala Team** del Mac e scegli **Verifica aggiornamenti…**.
 
-Durante il controllo manuale compare «Verifica e download degli aggiornamenti…». Se c’è una nuova versione, l’app la scarica da sola. Quando è pronta, premi **Riavvia** per installarla o **Più tardi** per continuare a lavorare. Puoi riprendere dal menu con **Riavvia per aggiornare…**.`,
+Durante il controllo manuale compare «Verifica e download degli aggiornamenti…». Se c’è una nuova versione, l’app la scarica da sola. Quando è pronta, premi **Riavvia** per installarla o **Più tardi** per continuare a lavorare. Puoi riprendere dal menu con **Riavvia per aggiornare…**.
+
+## Server salvati
+Nell’app per computer, se hai già usato più di un server, il menu **Cambia server** elenca quelli salvati. **Questo computer** compare quando il server in uso è quello locale. **Apri server in una nuova finestra** ne apre uno accanto a quello attuale. **Aggiungi server…** ne aggiunge un altro. Se non ne hai salvati, la voce è **Cambia server di Koala Team…**.`,
   ],
   [
     "memoria",

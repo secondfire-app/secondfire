@@ -20,7 +20,19 @@ it("does not use the internal word pilota", () => {
 });
 
 it("explains calls, voice notes, tool search, page routines and memory archives", () => {
-  expect(text).toContain("la cornetta avvia una chiamata");
+  expect(text).toContain("**Avvia chat vocale** avvia una chiamata");
+  expect(text).toContain("la sua voce si ferma");
+  expect(text).toContain("## Indica e chiedi");
+  expect(text).toContain("Agente a cui chiedere");
+  expect(text).toContain("Studio avatar");
+  expect(text).toContain("Set di icone");
+  expect(text).toContain("Genera un ritratto");
+  expect(text).toContain("Modifica avatar");
+  expect(text).toContain("computer Linux temporaneo");
+  expect(text).toContain("Un ospite non lo usa mai");
+  expect(text).toContain("restano bloccati");
+  expect(text).toContain("Cambia server");
+  expect(text).toContain("Apri server in una nuova finestra");
   expect(text).toContain("Impostazioni → Messaggistica");
   expect(text).toContain("non va a un servizio esterno");
   expect(text).toContain("elenco pubblico online");
