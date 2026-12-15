@@ -3,13 +3,19 @@ title: Lezioni
 description: "Una riga per lezione: che cosa è successo, la regola da seguire, la data."
 tags:
   - lezioni
-updated_at: 2026-12-12T04:30:00Z
+updated_at: 2026-12-15T03:30:00Z
 ---
 # Lezioni
 
 Una riga per lezione: che cosa è successo, la regola da seguire, la data. Il Koala nuovo è in [Koala nuovo](./koala-nuovo.md).
 
 ## Koala nuovo
+
+- 15/12/2026 — L'installazione di v0.30.0 è riuscita solo al terzo tentativo. Il primo si è fermato a sito aperto: lo script di installazione non prevedeva che cambiasse un'impostazione della voce nella configurazione di Compose. Il secondo è tornato indietro da solo dopo circa 2 minuti di fermo: a sito chiuso un controllo nuovo sui permessi del database falliva sempre, perché la copia di salvataggio non riceveva il permesso di collegarsi che ha il database in servizio. La rilettura delle istruzioni non lo aveva visto. Regola: ogni controllo che si fa a sito chiuso si prova prima a sito aperto, confrontando tutti i permessi del database in servizio con quelli che avrà la copia; quando le istruzioni aggiungono un controllo nuovo, la rilettura deve provarlo su un PostgreSQL vero, non solo leggerlo.
+
+- 14/12/2026 — L'app per Mac diceva ancora «Rakazo» in molti testi visibili (finestra Informazioni, configurazione del server, menu, barra in alto, accesso, etichette per l'accessibilità) e in 19 lingue: ogni scansione ne trovava altri. Regola: la pulizia del nome si fa su tutti i testi del pacchetto finito in un giro solo, con un controllo che ferma la costruzione; e si tengono solo le lingue che curiamo (italiano e inglese).
+
+- 14/12/2026 — Con lo schermo del Mac bloccato un worker non vede le finestre delle app: la prova dell'aggiornamento dell'app per Mac si è fermata prima del clic su «Riavvia», due volte. Regola: le prove a schermo si fanno quando l'owner è al Mac, o si dice subito che resteranno fuori.
 
 - 14/12/2026 — Nell'unione di v0.28.1 i conflitti erano in ordine, ma la prima rilettura ha trovato 5 bloccanti nelle nostre regole: funzioni nuove dell'originale (ricerca nelle altre chat, «Send feedback», modifica delle immagini da un percorso) che passavano accanto ai controlli su ospiti, chat Riservate e agenti ristretti. Alla seconda rilettura due correzioni non bastavano ancora (una funzione del database senza permesso su Postgres, un percorso scritto in un altro modo). Regola: dopo ogni unione, chi rilegge prova ogni funzione nuova dell'originale contro le nostre regole, non solo i file in conflitto; le query nuove si provano su un Postgres usa e getta.
 

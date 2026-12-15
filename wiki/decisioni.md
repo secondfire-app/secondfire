@@ -4,11 +4,31 @@ description: "Ogni decisione dell'owner che riguarda Koala Manager: data, parole
 tags:
   - koala-manager
   - decisioni
-updated_at: 2026-12-14T04:30:00Z
+updated_at: 2026-12-15T03:30:00Z
 ---
 # Decisioni
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
+
+## 15/12/2026 — v0.30.0 sul server di prova; ambienti Linux temporanei solo per i membri
+
+- Parole dell'owner, voce 222 del bot, 15/12/2026, alla domanda «Installo la nuova versione (0.30.0) sul server di prova?»: «Sì, installa». Alla domanda «Gli ospiti possono creare ambienti Linux temporanei nello spazio?»: «No, solo i membri».
+- Fonte: voce 222 del bot.
+- Cambia: il server di prova passa all'originale v0.30.0 (`000bc70e1e`, installato al terzo tentativo). Gli ospiti non hanno lo strumento per creare ambienti Linux temporanei; nelle chat Riservate resta bloccato per tutti.
+- Dove è applicata: commit `000bc70e1e` con una prova; [Koala nuovo](./koala-nuovo.md).
+
+## 14/12/2026 — App per Mac 0.28.1: aggiornamento dal pulsante, senza prova a schermo
+
+- Parole dell'owner, chat con il bot, 14/12/2026: «Sì, costruiscila Però voglio che si aggiorni cliccando il pulsante dell app attuale inoltre ricordami i cambiamenti e le modifiche». Poi, voce 222 del bot, con lo schermo del Mac bloccato: «Non ora, finisci senza la prova a schermo».
+- Fonte: chat Home e voce 222 del bot.
+- Cambia: la 0.28.1 è costruita con la stessa firma della 0.25.2, così l'app installata la riceve da «Verifica aggiornamenti…»; le sue parole valgono come sì a metterla nel canale del server (fatto il 14/12). Il clic su «Riavvia» non è provato. Ogni versione nuova va nel canale solo con un suo sì: la 0.30.0 lo aspetta.
+- Dove è applicata: [Koala nuovo](./koala-nuovo.md), sezione App per Mac.
+
+## 14/12/2026 — v0.28.1 sul server di prova
+
+- Parole dell'owner, voce 222 del bot, 14/12/2026: «Sì, installa».
+- Fonte: voce 222 del bot.
+- Cambia: il server di prova passa da `e4dab7e742` a `b2e2ad5859` (originale v0.28.1), con copia di sicurezza e ritorno indietro pronti; fermo di 4 minuti.
 
 ## 14/12/2026 — Unione dell'originale v0.28.1 avviata con 12 GB liberi
 
