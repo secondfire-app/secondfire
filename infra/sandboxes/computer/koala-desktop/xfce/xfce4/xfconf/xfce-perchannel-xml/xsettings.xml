@@ -4,4 +4,8 @@
     <property name="ThemeName" type="string" value="Koala"/>
     <property name="IconThemeName" type="string" value="Adwaita"/>
   </property>
+  <property name="Xft" type="empty">
+    <property name="Hinting" type="int" value="1"/>
+    <property name="HintStyle" type="string" value="hintfull"/>
+  </property>
 </channel>

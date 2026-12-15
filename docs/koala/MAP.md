@@ -45,6 +45,8 @@ The Debian 13 agent computer starts XFCE on the first display and on additional 
 
 **Decision.** The GTK theme inherits Adwaita and reserves the clock’s width on the left to center launchers and tasks on screen. The browser launcher falls back to another icon size, the XFCE browser icon or a locally drawn globe. Render the wallpaper once when building the image. Share startup and appearance across displays. Keep X11, Xvfb, x11vnc and noVNC. Start XFCE without compositing, animations, a screen locker or a notification daemon. Set Italian messages and dates for graphical apps and keep machine-readable locale categories on `C.UTF-8`. Preserve the browser's independently configured locale. Use the stable mount for uv and npm install paths. Docker creates former home links with a narrowly scoped privileged command. Shells and graphical apps use the configured home. The control token lives in Docker metadata read by the supervisor. The guest verifies it against a digest.
 
+The viewer fits the fixed 1280 × 800 display to its frame. Keeping this size preserves teaching coordinates and idle memory. Use Tight quality 9 to limit artifacts before scaling. XFCE uses full font hinting and 24 px icons on the 32 px panel.
+
 ### Koala files
 
 - `infra/sandboxes/computer/koala-desktop/`
@@ -58,7 +60,7 @@ The Debian 13 agent computer starts XFCE on the first display and on additional 
 
 - `infra/sandboxes/computer/Dockerfile` — Installs the XFCE components and desktop assets.
 - `docs/self-host-docker-computers.md` — Documents the build argument and how to reuse existing homes.
-- `infra/sandboxes/computer/embed.html` and `infra/sandboxes/computer/fluxbox.menu` — Give the viewer and fallback desktop neutral titles.
+- `infra/sandboxes/computer/embed.html` and `infra/sandboxes/computer/fluxbox.menu` — Set the noVNC image quality and give the viewer and fallback desktop neutral titles.
 - `infra/sandboxes/computer/rakazo-browser`, `infra/sandboxes/computer/rakazo-focus-or-launch` and `infra/sandboxes/computer/user-env.sh` — Use the desktop identity for browser profiles and numeric user lookup while accepting the existing workspace path.
 - `infra/sandboxes/computer/test_focus_or_launch.py` — Checks the configured identity in the NSS fallback and matches browser profiles through aliases.
 - `infra/sandboxes/computer/rakazo-browser.desktop` — Opens the assigned browser from the Applications menu and desktop launchers.
