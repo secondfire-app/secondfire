@@ -346,11 +346,16 @@ describe("shared Linux desktop lifecycle", () => {
     expect(terminalCommand("control", "terminal", "/work")).toContain("127.0.0.1:6080 8>&-");
   });
 
-  it("sends screen changes sooner only while a person has control", () => {
-    expect(interactiveScreenCommand(true, "control")).toMatch(
-      /x11vnc -display [^\n]* -wait 5 -defer 5 /,
-    );
-    expect(ensureScreenCommand(0, "bot", "view")).not.toMatch(/-wait 5|-defer 5/);
+  // KOALA: agent-desktop
+  it("uses the image's VNC options for both viewers and keeps older images' defaults", () => {
+    const control = interactiveScreenCommand(true, "control");
+    const view = ensureScreenCommand(0, "bot", "view");
+    expect(control).toContain("vnc_options=(-wait 5 -defer 5)");
+    expect(view).toContain("vnc_options=()");
+    for (const command of [view, control]) {
+      expect(command).toContain("read -r -a vnc_options < /opt/koala-desktop/vnc-options");
+      expect(command).toMatch(/nohup x11vnc [^\n]* "\$\{vnc_options\[@\]\}"/);
+    }
   });
 
   it("leaves key autorepeat to the process a person types into", () => {

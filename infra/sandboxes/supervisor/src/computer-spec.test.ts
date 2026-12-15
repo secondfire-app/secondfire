@@ -1283,6 +1283,8 @@ describe("graphical computer spec", () => {
       };
       // Software WebGL on Mesa; SwiftShader only as its fallback.
       const software = [
+        // KOALA: agent-desktop
+        "--disable-gpu-compositing",
         "--use-gl=angle",
         "--use-angle=gl",
         "--ignore-gpu-blocklist",
@@ -1312,6 +1314,8 @@ describe("graphical computer spec", () => {
         const gpu = run(launcher);
         expect(gpu).toEqual(expect.arrayContaining([...vulkan, "--enable-unsafe-swiftshader"]));
         expect(gpu).not.toContain("--disable-gpu");
+        // KOALA: agent-desktop
+        expect(gpu).not.toContain("--disable-gpu-compositing");
         expect(gpu.filter((flag) => flag === "--enable-unsafe-swiftshader")).toHaveLength(1);
         expect(gpu.slice(-2)).toEqual(["--no-first-run", "https://example.test/a b"]);
 

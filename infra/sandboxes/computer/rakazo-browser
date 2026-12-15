@@ -479,7 +479,10 @@ gpu_usable() {
   done
   return 1
 }
-GPU_FLAGS="--use-gl=angle --use-angle=gl --ignore-gpu-blocklist --enable-unsafe-swiftshader"
+# KOALA: agent-desktop
+# Composite pages directly on the CPU instead of emulating a GPU for every scroll.
+# Keep ANGLE available to WebGL.
+GPU_FLAGS="--disable-gpu-compositing --use-gl=angle --use-angle=gl --ignore-gpu-blocklist --enable-unsafe-swiftshader"
 if gpu_usable; then
   # SwiftShader stays allowed so WebGL falls back to software if the GPU fails later.
   GPU_FLAGS="--use-angle=vulkan --enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan --enable-unsafe-swiftshader"

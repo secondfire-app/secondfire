@@ -905,7 +905,9 @@ function renderEnsureScreenCommand(
     // key-up delayed on the network repeats the key. Replace a viewer started without it.
     `if [ ! -S ${socket} ] || ! pgrep -f ${quoteLayout(`^([^ ]*/)?x11vnc .* -viewonly -repeat .* -unixsock ${socket}( |$)`)} >/dev/null; then`,
     stopVncCommand("view", layout),
-    `  nohup x11vnc -display ${layout.display} -forever -shared -viewonly -repeat -nopw -rfbport 0 -unixsock ${socket} -xkb -ncache 0 8>&- 9>&- </dev/null >${log}-x11vnc.log 2>&1 &`,
+    // KOALA: agent-desktop
+    "  vnc_options=(); [ ! -r /opt/koala-desktop/vnc-options ] || read -r -a vnc_options < /opt/koala-desktop/vnc-options",
+    `  nohup x11vnc -display ${layout.display} -forever -shared -viewonly -repeat -nopw -rfbport 0 -unixsock ${socket} -xkb -ncache 0 "\${vnc_options[@]}" 8>&- 9>&- </dev/null >${log}-x11vnc.log 2>&1 &`,
     "fi",
     `for i in $(seq 1 50); do [ -S ${socket} ] && break; sleep 0.1; done`,
     `if [ ! -S ${socket} ]; then echo 'screen viewer did not start' >&2; tail -c 2000 ${log}-x11vnc.log >&2 || true; exit ${SCREEN_NOT_READY_EXIT}; fi`,
@@ -988,7 +990,8 @@ export function interactiveScreenCommand(
     `mkdir -p ${TARGETS} /tmp/koala-desktop/sockets`,
     // A person is typing here: shorter polling and batching show input sooner.
     // KOALA: agent-desktop
-    `nohup x11vnc -display ${layout.display} -forever -shared -nopw -rfbport 0 -unixsock ${socket} -xkb -ncache 0 -wait 5 -defer 5 8>&- 9>&- </dev/null >/tmp/koala-desktop/x11vnc-control-${layout.displayNumber}.log 2>&1 &`,
+    "vnc_options=(-wait 5 -defer 5); [ ! -r /opt/koala-desktop/vnc-options ] || read -r -a vnc_options < /opt/koala-desktop/vnc-options",
+    `nohup x11vnc -display ${layout.display} -forever -shared -nopw -rfbport 0 -unixsock ${socket} -xkb -ncache 0 "\${vnc_options[@]}" 8>&- 9>&- </dev/null >/tmp/koala-desktop/x11vnc-control-${layout.displayNumber}.log 2>&1 &`,
     `for i in $(seq 1 50); do [ -S ${socket} ] && pgrep -f ${process} >/dev/null && break; sleep 0.1; done`,
     `[ -S ${socket} ] && pgrep -f ${process} >/dev/null || exit 1`,
     `printf %s ${shellQuote(controlToken)} >${tokenFile}`,
