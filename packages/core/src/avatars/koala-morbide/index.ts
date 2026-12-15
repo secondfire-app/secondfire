@@ -23,10 +23,8 @@ export function morbideValue(shape: number, color: string) {
 export function morbideLook(value: string, identity = "") {
   const parsed = parseBotAvatarValue(value);
   const def = resolvePersonaColorDef(identity, "color" in parsed ? parsed.color : undefined);
-  const hex = def.hex.toUpperCase();
-  const color = morbideColors.some((c) => c.hex === hex)
-    ? hex
-    : resolvePersonaColorDef(identity).hex;
+  const color = def.hex;
+  const light = /^#(?:fff|ffffff|ffdb38)$/i.test(color) || def.id === "yellow";
   const index = parsed.kind === "shape" ? Number(value.split("::shape_")[1]) : -1;
   const shape =
     Number.isSafeInteger(index) && index >= 0
@@ -35,7 +33,7 @@ export function morbideLook(value: string, identity = "") {
   return {
     shape,
     color,
-    edge: color === "#FFFFFF" || color === "#FFDB38" || def.id === "yellow" ? "#78787F" : undefined,
+    edge: light ? "#78787F" : undefined,
   };
 }
 

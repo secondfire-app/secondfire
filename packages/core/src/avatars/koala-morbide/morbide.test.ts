@@ -36,6 +36,20 @@ it("keeps automatic assignments on the original palette and lemon manual", () =>
   expect(assigned.has(morbideColors[11]!.hex)).toBe(false);
 });
 
+it.each(["#123456", "#aB3", "#FFF", "#fff"])(
+  "keeps a custom color %s across a shape change",
+  (hex) => {
+    const look = morbideLook(hex, "bot");
+    expect(look.color).toBe(hex);
+    const value = morbideValue(11, look.color);
+    expect(morbideLook(value, "bot")).toMatchObject({ shape: 11, color: hex });
+    expect(decodeURIComponent(morbideNotification({ id: "bot", color: value }))).toContain(
+      `fill="${hex}"`,
+    );
+    if (hex.toUpperCase() === "#FFF") expect(look.edge).toBe(morbideLook("#FFFFFF", "bot").edge);
+  },
+);
+
 it("maps shipped profiles and previous colors, with the same silhouette on a notification", () => {
   expect(Array.from({ length: 8 }, (_, i) => morbideLook(`#8B5CF6::shape_${i}`).shape)).toEqual([
     10, 4, 1, 2, 11, 3, 0, 6,

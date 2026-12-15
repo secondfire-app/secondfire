@@ -608,7 +608,7 @@ Every bot in the preset uses a Morbide shape in the picker, roster, transcript a
 
 **Activation.** The web and desktop preset uses `KOALA_PILOT=1`. Expo uses `EXPO_PUBLIC_KOALA_PILOT=1`. Older avatar sets and personal koala controls remain available to the original code.
 
-**Migrations.** None. Saved indices 0 through 7 map to Sesto, Riparo, Quadro, Scatto, Curvo, Alba, Piuma and Cuscino. New picks store indices 8 through 19 in the existing shape format. Previous clients can still read the color and draw a fallback. Other looks derive their shape from the bot identity. Automatic colors use the original catalog. Lemon is a manual choice.
+**Migrations.** None. Saved indices 0 through 7 map to Sesto, Riparo, Quadro, Scatto, Curvo, Alba, Piuma and Cuscino. New picks store indices 8 through 19 in the existing shape format. Previous clients can still read the color and draw a fallback. Other looks derive their shape from the bot identity. Automatic colors use the original catalog. Lemon is a manual choice. A saved three- or six-digit custom hex color remains intact when the shape changes.
 
 **Tests.** Run `pnpm exec vitest run packages/core/src/avatars packages/koala-brand/src apps/web/src/lib/locale/trial-it-copy.test.ts`, `node --test scripts/checks/koala-visible-brand.test.mjs`, `pnpm check --concurrency=1`, `pnpm lint` and `pnpm koala:check-map`. Build the preset image and check the title, manifest, icon assets and initial page in a disposable web container. Review both themes.
 
@@ -618,6 +618,8 @@ Every bot in the preset uses a Morbide shape in the picker, roster, transcript a
 
 - `packages/core/src/avatars/koala-morbide/`
 - `apps/mobile/components/bots/koala-morbide.tsx`
+- `apps/mobile/lib/bots/koala-reduced-motion.ts` shares one live OS preference subscription across portraits.
+- `apps/mobile/lib/bots/koala-reduced-motion.test.ts` checks toggles, late reads and cleanup.
 - `apps/mobile/plugins/koala-native-brand.js`
 - `apps/web/src/pages/shell/bots/koala-morbide.tsx`
 - `apps/web/public/pixel/`

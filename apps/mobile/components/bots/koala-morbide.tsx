@@ -3,12 +3,14 @@ import type { AvatarMotionMode, LogoAvatarActivity } from "@rakazo/core";
 import { botEyeColor, morbideColors, morbideLook, morbideNames, morbideValue } from "@rakazo/core";
 import { useMorbide } from "@rakazo/koala-brand/preferences";
 import { useSyncExternalStore } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
+import { AccessibilityInfo, Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { useAvatarOnScreen } from "../../lib/bots/avatar-life";
+import { createMotionPreference } from "../../lib/bots/koala-reduced-motion";
 import { mobileLogoAvatarActivity as store } from "../../lib/bots/logo-avatar-activity";
 import { useMobileTokens } from "../../lib/native/native";
+
+const motionPreference = createMotionPreference(() => AccessibilityInfo);
 
 type Props = {
   size: number;
@@ -22,7 +24,7 @@ type Props = {
 };
 export function MorbideAvatar(props: Props) {
   const active = useAvatarOnScreen();
-  const reduced = useReducedMotion();
+  const reduced = useSyncExternalStore(motionPreference.subscribe, motionPreference.snapshot);
   const live = useSyncExternalStore(store.subscribe, () =>
     store.getActivity(props.identity ?? "", props.status),
   );
@@ -31,7 +33,7 @@ export function MorbideAvatar(props: Props) {
   const art = useMorbide({
     ...props,
     moving,
-    paused: !active,
+    paused: !active || reduced === undefined,
     activity: props.activity ?? (props.composing ? "writing" : live),
   });
   return <Drawing art={art} size={props.size} />;
@@ -112,7 +114,7 @@ function Still({ value }: { value: string }) {
   const art = useMorbide({ color: value, size: 32, moving: false, paused: true });
   return <Drawing art={art} size={32} />;
 }
-const styles = StyleSheet.create({
+const styles = {
   picker: { gap: 18 },
   row: { flexDirection: "row", flexWrap: "wrap" },
   button: {
@@ -131,4 +133,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   swatch: { width: 28, height: 28, borderRadius: 14, borderWidth: 1 },
-});
+} as const;
