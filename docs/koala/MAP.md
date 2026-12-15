@@ -610,9 +610,9 @@ Every bot in the preset uses a Morbide shape in the picker, roster, transcript a
 
 **Migrations.** None. Saved indices 0 through 7 map to Sesto, Riparo, Quadro, Scatto, Curvo, Alba, Piuma and Cuscino. New picks store indices 8 through 19 in the existing shape format. Previous clients can still read the color and draw a fallback. Other looks derive their shape from the bot identity. Automatic colors use the original catalog. Lemon is a manual choice. A saved three- or six-digit custom hex color remains intact when the shape changes.
 
-**Tests.** Run `pnpm exec vitest run packages/core/src/avatars packages/koala-brand/src apps/web/src/lib/locale/trial-it-copy.test.ts`, `node --test scripts/checks/koala-visible-brand.test.mjs`, `pnpm check --concurrency=1`, `pnpm lint` and `pnpm koala:check-map`. Build the preset image and check the title, manifest, icon assets and initial page in a disposable web container. Review both themes.
+**Tests.** Run `pnpm exec vitest run packages/core/src/avatars packages/koala-brand/src apps/web/src/pages/shell/bots/koala-morbide.test.tsx apps/web/src/lib/locale/trial-it-copy.test.ts`, `node --test scripts/checks/koala-visible-brand.test.mjs`, `pnpm check --concurrency=1`, `pnpm lint` and `pnpm koala:check-map`. Build the preset image and check the title, manifest, icon assets and initial page in a disposable web container. Review both themes.
 
-**Decision.** Use the approved Morbide paths at five optical sizes. Load the 24 fps pose data only for motion. Small idle copies have no animation clock. Active views share one frame request and stop on pause or reduced motion. The picker shows the selected shape immediately on open and on change. At the owner's request, we removed the sand effect. Commit `c538da6ab4` contains the original frames and playback in `packages/core/src/avatars/koala-morbide/{motion,player}.ts` and the transitions in `packages/koala-brand/src/use-morbide.ts`. Pixel uses the blue Piuma mark on graphite.
+**Decision.** Use the approved Morbide paths at five optical sizes. Load the 24 fps pose data only for motion. Small idle copies have no animation clock. Active views share one frame request and stop on pause or reduced motion. The picker shows the selected shape immediately on open and on change. At the owner's request, we removed the sand effect. The last commit with sand was `031cdc4ec1`. It contains the frames and playback in `packages/core/src/avatars/koala-morbide/{motion,player}.ts` and the transitions in `packages/koala-brand/src/use-morbide.ts`. Pixel uses the blue Piuma mark on graphite.
 
 ### Koala files
 
@@ -622,6 +622,7 @@ Every bot in the preset uses a Morbide shape in the picker, roster, transcript a
 - `apps/mobile/lib/bots/koala-reduced-motion.test.ts` checks toggles, late reads and cleanup.
 - `apps/mobile/plugins/koala-native-brand.js`
 - `apps/web/src/pages/shell/bots/koala-morbide.tsx`
+- `apps/web/src/pages/shell/bots/koala-morbide.test.tsx` checks shape changes while playback is paused.
 - `apps/web/public/pixel/`
 - `apps/web/server/koala-brand.ts`
 - `apps/api/src/koala-brand.ts` names API pages and provides the meeting tile mark.

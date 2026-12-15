@@ -68,13 +68,6 @@ it("maps shipped profiles and previous colors, with the same silhouette on a not
   }
 });
 
-it("shows the selected shape immediately in its first idle pose", () => {
-  for (const [shape] of morbideNames.entries()) {
-    const idle = pose(shape, morbideState("idle", "idle"), 0);
-    expect(pose(shape, 0, 0)).toEqual({ ...idle, duration: 1 });
-  }
-});
-
 it("only celebrates completed work and keeps all six activities animated", () => {
   expect(morbideState("idle", "writing")).toBe(5);
   expect(morbideState("idle", "error")).toBe(1);
