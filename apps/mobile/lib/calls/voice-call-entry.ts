@@ -1,10 +1,15 @@
 import { displayName } from "@rakazo/core";
 // KOALA: local-voice
-export type VoiceCallStatus = { ready: boolean; transcribe: boolean; threadRequired?: true };
+export type VoiceCallStatus = {
+  ready: boolean;
+  transcribe: boolean;
+  threadRequired?: true;
+  realtime?: boolean;
+};
 
 export type VoiceCallPlan =
-  // KOALA: local-voice
-  | { kind: "device" | "provider"; transcribe: boolean; threadRequired?: true }
+  | { kind: "device"; transcribe: boolean; threadRequired?: true }
+  | { kind: "provider"; transcribe: boolean; threadRequired?: true; realtime?: boolean }
   | { kind: "settings" }
   | { kind: "dictation" };
 
@@ -32,41 +37,34 @@ export async function resolveVoiceCallPlan(
   }
 
   const autoLanguage = purpose === "call" && deps.autoLanguage;
-  const deviceDictationAvailable =
-    deviceVoiceEnabled && !autoLanguage && (await deps.dictationAvailable());
-  if (deviceVoiceEnabled && deviceDictationAvailable) {
+  if (deviceVoiceEnabled && !autoLanguage && (await deps.dictationAvailable())) {
     return { kind: "device", transcribe: false };
   }
 
   const status = await deps.loadVoiceStatus();
   // KOALA: local-voice
   const threadScope = status.threadRequired ? { threadRequired: status.threadRequired } : {};
-  if (autoLanguage && !status.transcribe) return { kind: "dictation" };
-  if (deviceVoiceEnabled && autoLanguage) {
-    // KOALA: local-voice
-    return { kind: "device", transcribe: status.transcribe, ...threadScope };
-  }
   if (purpose === "dictation") {
-    // KOALA: local-voice
     if (status.transcribe) return { kind: "provider", transcribe: true, ...threadScope };
-    const canDictate = deviceVoiceEnabled
-      ? deviceDictationAvailable
-      : await deps.dictationAvailable();
-    return canDictate ? { kind: "device", transcribe: false } : { kind: "dictation" };
+    return !deviceVoiceEnabled && (await deps.dictationAvailable())
+      ? { kind: "device", transcribe: false }
+      : { kind: "dictation" };
   }
-  if (!status.ready) {
-    return deviceVoiceEnabled ? { kind: "dictation" } : { kind: "settings" };
+  if (deviceVoiceEnabled) {
+    return status.transcribe
+      ? { kind: "device", transcribe: true, ...threadScope }
+      : { kind: "dictation" };
   }
+  if (autoLanguage && !status.transcribe) return { kind: "dictation" };
+  if (!status.ready) return { kind: "settings" };
+  if (!status.transcribe && !(await deps.dictationAvailable())) return { kind: "dictation" };
 
-  if (!status.transcribe) {
-    const canDictate = deviceVoiceEnabled
-      ? deviceDictationAvailable
-      : await deps.dictationAvailable();
-    if (!canDictate) return { kind: "dictation" };
-  }
-
-  // KOALA: local-voice
-  return { kind: "provider", transcribe: status.transcribe, ...threadScope };
+  return {
+    kind: "provider",
+    transcribe: status.transcribe,
+    ...threadScope,
+    ...(status.realtime ? { realtime: true } : {}),
+  };
 }
 
 /** True only when the provider is ready to transcribe. Any other outcome is false. */
@@ -74,8 +72,7 @@ export async function probeProviderTranscribe(
   loadVoiceStatus: () => Promise<VoiceCallStatus>,
 ): Promise<boolean> {
   try {
-    const status = await loadVoiceStatus();
-    return status.ready && status.transcribe;
+    return (await loadVoiceStatus()).transcribe;
   } catch {
     return false;
   }

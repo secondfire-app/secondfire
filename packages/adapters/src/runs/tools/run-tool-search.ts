@@ -1,4 +1,5 @@
 import type { ToolSearchRequest, ToolSearchResult } from "@rakazo/adapter-kit";
+import { organizationPolicyForSpace } from "@rakazo/db";
 import { pilotRunHasRestrictedData } from "@rakazo/koala-pilot/data-levels"; // KOALA: data-levels
 import { pilotPublicMcpDirectoryAllowed } from "@rakazo/koala-pilot/runtime"; // KOALA: data-levels
 import { mcpPresetCatalogItems } from "../../integrations/connect-app.js";
@@ -48,7 +49,8 @@ export async function searchRunTools(
     "query" in request &&
     ctx.deps.searchPublicMcpCatalog &&
     pilotPublicMcpDirectoryAllowed() && // KOALA: data-levels
-    ctx.tools.offered.some((tool) => tool.name === "add_mcp_server")
+    ctx.tools.offered.some((tool) => tool.name === "add_mcp_server") &&
+    (await organizationPolicyForSpace(ctx.deps.prisma, ctx.context.spaceId)).allowPersonalMcp
   ) {
     const publicSearch = await searchPublicMcpDirectoryHits(
       ctx.deps.searchPublicMcpCatalog,

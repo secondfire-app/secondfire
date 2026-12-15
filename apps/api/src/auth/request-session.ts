@@ -79,6 +79,9 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     // KOALA: johnny
     if (isJohnnyAccount(session.user.id))
       throw new PilotPermissionError("NOT_FOUND", "Elemento non trovato.");
+    // A background request may outlive the browser account that started it.
+    const expectedUserId = request.headers.get("x-rakazo-expected-user-id");
+    if (expectedUserId !== null && expectedUserId !== session.user.id) return null;
     const membership = await actorFromMembership(
       requireMembershipStatus(prisma, session.user, spaceId, session.session),
     );

@@ -17,14 +17,10 @@ import { botsRunOwnModels, modelSetup } from "../routes/shared.js";
 import { assertShownThread } from "./chat-moved.js";
 // KOALA: chat-send-queue
 import { settleQueuedSend } from "./koala-chat-send-queue.js";
+import { sendThreadMessage } from "./thread-dispatch.js";
 import { isStopMessage } from "./thread-stop.js";
 import { takeoverReleaser } from "./thread-takeover.js";
-import {
-  replyParentBotId,
-  resolveThreadTarget,
-  sendTargetBotIds,
-  sendThreadMessage,
-} from "./thread-target.js";
+import { replyParentBotId, resolveThreadTarget, sendTargetBotIds } from "./thread-target.js";
 
 export type UserSendInput = Parameters<typeof sendThreadMessage>[3] & {
   botId?: string;

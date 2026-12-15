@@ -58,7 +58,7 @@ import {
   subscribeSessionRejected,
   subscribeSpaceSelection,
 } from "../lib/api/api";
-import { loadApiBase } from "../lib/api/api-server";
+import { loadApiBase, subscribeConfirmedSpaceSwitch } from "../lib/api/api-server";
 import { installClientUpdates, watchForegroundUpdates } from "../lib/api/client-update";
 import {
   currentReadySessionGeneration,
@@ -81,6 +81,7 @@ import { loadComposerModelPickerPreference } from "../lib/composer/composer-mode
 import { useDeviceRuntime } from "../lib/devices/device-runtime";
 import { bootstrapI18n, i18n, refreshDeviceDateFormat } from "../lib/i18n/i18n";
 import { clearLastBot } from "../lib/inbox/last-bot";
+import { invalidateHomeBotsForSpace, publishHomeBots } from "../lib/inbox/publish-home-bots";
 import { clearSavedChats } from "../lib/inbox/saved-chats";
 import { ThreadDockHeightContext } from "../lib/layout/content-bottom-inset";
 import { InboxBesideContext } from "../lib/layout/side-insets";
@@ -137,6 +138,7 @@ import { InboxPane } from "./index";
 capTextScaling();
 configureForegroundNotifications();
 registerSessionDiskCache(clearSavedChats);
+registerSessionDiskCache(() => publishHomeBots(null));
 registerSessionDiskCache(clearQueries);
 keepSavedReads(queryClient);
 retryUnreachableQueries();
@@ -371,9 +373,17 @@ function LayoutContent() {
   useEffect(() => {
     if (Platform.OS !== "ios") return;
     let active = true;
-    const unsubscribeSpace = subscribeSpaceSelection(() =>
-      invalidateWatchChat("space", selectedSpaceId() ?? ""),
+    const unsubscribeSwitch = subscribeConfirmedSpaceSwitch(() =>
+      invalidateHomeBotsForSpace(selectedSpaceId()),
     );
+    let previousSpace = selectedSpaceId();
+    const unsubscribeSpace = subscribeSpaceSelection(() => {
+      const space = selectedSpaceId();
+      // Recovery can drop an inaccessible space without committing a replacement.
+      if (previousSpace && !space) publishHomeBots(null);
+      previousSpace = space;
+      invalidateWatchChat("space", space ?? "");
+    });
     const unsubscribe = subscribeSessionGeneration(() => {
       invalidateWatchChat("sessionUnavailable");
       const generation = currentSessionGeneration();
@@ -389,6 +399,7 @@ function LayoutContent() {
       active = false;
       unsubscribe();
       unsubscribeSpace();
+      unsubscribeSwitch();
     };
   }, []);
   const callSession = useSyncExternalStore(
@@ -502,10 +513,14 @@ function LayoutContent() {
         // The native poller stores the locale its notification copy uses, so the
         // restart waits for the language to load rather than saving the default.
         // Notification restoration must not keep the native splash visible.
+        const generation = currentSessionGeneration();
         void loadSessionToken()
-          .then((token) =>
-            resumeLiveNotifications(currentApiBase(), token, selectedSpaceId() ?? ""),
-          )
+          .then((token) => {
+            if (generation !== currentSessionGeneration()) return;
+            if (!token || sessionOnlyInMemory()) publishHomeBots(null);
+            if (token)
+              return resumeLiveNotifications(currentApiBase(), token, selectedSpaceId() ?? "");
+          })
           .catch(() => undefined);
       })
       .finally(() => setReady(true));

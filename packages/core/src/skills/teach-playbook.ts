@@ -1,3 +1,4 @@
+import { containsMeetingTranscript } from "@rakazo/contracts";
 import {
   DEFAULT_APPROVAL,
   DEFAULT_FAILURE,
@@ -221,6 +222,7 @@ function escapeRegExp(value: string): string {
  * mention a common word used as a skill name.
  */
 export function promptInvokesSkill(prompt: string, name: string): boolean {
+  if (containsMeetingTranscript(prompt)) return false;
   const skill = name.trim().toLowerCase();
   const text = prompt.toLowerCase();
   if (skill.length < 3) return false;

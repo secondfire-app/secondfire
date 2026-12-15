@@ -694,6 +694,7 @@ The Pixel preset keeps theme preferences and reads old appearance settings. The 
 
 ### Upstream hooks
 
+- `apps/api/src/account/account-import-archive.ts` — Uses the product name in unreadable and newer-version export errors.
 - `apps/desktop/src/setup-renderer/setup.js` — Uses the app name from the preset in the setup sentences and keeps a saved server when the cloud choice is absent.
 - `apps/desktop/src/setup-renderer/setup.test.ts` — Checks that a saved server stays filled when the cloud choice is absent.
 - `apps/mobile/app/(settings)/skills.tsx` — Keeps the plugin format link on upstream builds.
@@ -1005,7 +1006,7 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 
 - `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
 - `apps/api/src/threads/thread-send.ts` — Recognizes the mention and saves the request or the receipt without a model turn when that is expected.
-- `apps/api/src/threads/thread-target.ts` — Records messages sent to a person.
+- `apps/api/src/threads/thread-dispatch.ts` — Records messages sent to a person.
 - `apps/api/src/threads/send-receipt.ts` — Replays the receipt for a person-only message without starting a run.
 - `apps/api/src/threads/thread-target.test.ts` — Returns every waiting run when a replayed receipt includes its sequence.
 - `apps/mobile/components/thread/thread-screen.tsx` — Shows Johnny's outcome in the conversation; passes the thread to the voice controls.
@@ -1260,7 +1261,7 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 - `apps/api/src/auth/request-session.ts` — Mounts the queue's routes with the pilot's routes.
 - `apps/api/src/routes/account.ts` — Lets the queue's signal through to the person's preference stream.
 - `apps/api/src/threads/thread-send.ts` — Hands Johnny's path for followed chats the queue's step, so a message it stores removes its queued cards and clears the pause in the same transaction.
-- `apps/api/src/threads/thread-target.ts` — Refuses a queued message that would answer a question that was not on its sender's screen, or hand back a computer waiting for its sender, removes the server queue's cards in the transaction that stores their message, and there clears the sender's pause when a new message of theirs lands.
+- `apps/api/src/threads/thread-dispatch.ts` — Refuses a queued message that would answer a question that was not on its sender's screen, or hand back a computer waiting for its sender, removes the server queue's cards in the transaction that stores their message, and there clears the sender's pause when a new message of theirs lands.
 - `apps/web/src/lib/query/space-changes.ts` — Re-reads the queue on the queue's signal from the Shell's notification stream.
 - `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Shows the "While the bot is working" setting under Preferences.
 - `apps/web/src/pages/shell/chat/use-thread-sync.ts` — Re-reads the queue when the chat on screen, a bot's or a group's, is cleared. A head check that answers after the chat was left returns at once: it touches neither the computer state nor the side data of the chat open now.

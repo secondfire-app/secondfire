@@ -148,6 +148,12 @@ export async function deleteAccountContent(
       await handBack(claim);
       lease.signal.throwIfAborted();
     }
+    // The auth hook deletes the user after this lease ends. Keep workspace setup
+    // closed across that gap and any retry after partial teardown.
+    await deps.prisma.$transaction(async (tx) => {
+      await assertLeaseHeld(tx, lease);
+      await tx.user.updateMany({ where: { id: userId }, data: { accountTeardownStarted: true } });
+    });
     await eraseArkbrainAccount(deps, userId, lease.signal); // KOALA: memory
     stage = "teardown";
     // Then leave other people's Spaces, so what this account made there passes to their owners

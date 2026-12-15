@@ -68,6 +68,13 @@ which bots can use each one.
   connect more than one account (such as Personal and Work).
 - **Per-tool permissions**: open a custom MCP server's **Tool permissions** to set each tool to
   **Default**, **Allow**, **Ask**, or **Block**.
+- **Organization access** — On a server your organization owns, owners and admins can open
+  **Tool permissions** and choose **Edit organization access**. Turn off **Allow all current and
+  future tools**, select the tools members can use, and save. Selecting none blocks every tool.
+  You can block all tools even when the server is offline or has no tools yet. Saved selections
+  stay visible if the server returns only part of its list. New tools stay blocked until selected.
+  This limit applies to the server’s named tools, including
+  batch tools as a whole. Bot access and personal approval rules still apply.
 - **Pre-registered OAuth**: if an MCP server or plugin doesn't support dynamic client registration,
   Rakazo prompts inline for your client credentials and shows the copyable Redirect URI upfront.
 
@@ -115,3 +122,17 @@ pick. App connections stay in the space you connected them in.
 
 For a service with only an API key or a website login, ask the bot to save it. See
 [Reusable credentials](./bot-secrets.md).
+
+## Organization policies
+
+Owners and admins can restrict connections in **Settings → Organization → Policies**.
+The restrictions apply to all of the organization's spaces, including private ones.
+Space owners can further limit available tools but cannot override the organization.
+
+- Turn off **Allow personal MCP servers** to use only servers shared by the organization.
+  This also blocks personal MCP presets and connectors bundled with personal plugins.
+- Turn off **Allow personal plugins** to block personal plugin skills and connectors.
+- Turn off **Allow custom API connections** to block custom OpenAPI and GraphQL tools.
+
+Previously connected tools remain saved for other organizations. These controls apply to
+Rakazo integrations. Use separate network controls for web access and commands on computers.

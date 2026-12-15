@@ -1,26 +1,23 @@
 import { t } from "@lingui/core/macro";
 import { secureHttpOrigin } from "@rakazo/contracts/network-host";
 import {
-  cancelResponseBody,
   combineTranscript,
   isAbortError,
-  MAX_TRANSCRIPTION_RESPONSE_BYTES,
   normalizedTranscript,
-  readJsonObjectWithin,
   recognitionLocaleTag,
   speechLocaleTag,
   VOICE_RESPONSE_TIMEOUT_MS,
-  withAbort,
 } from "@rakazo/core";
 import { getActiveUiLocale } from "../locale/i18n.js";
 import { desktopBridge } from "../platform/desktop.js";
-import { selectedSpaceId, withSpaceHeaders } from "../query/rpc.js";
-import { errorText, voiceAccountErrorText } from "../query/user-error.js";
+import { selectedSpaceId } from "../query/rpc.js";
+import { errorText } from "../query/user-error.js";
 import { DesktopSpeechRecognition } from "./desktop-speech.js";
 // KOALA: local-voice
 import type { DictationOptions, LocalRecognitionConstructor } from "./dictation-koala.js";
 import { localDictation, localRecognitionError } from "./dictation-koala.js";
-import { ensureVoiceConsent, invalidateVoiceConsent } from "./voice-consent.js";
+import { claimVoiceMicrophone } from "./meeting-microphone.js";
+import { ensureVoiceConsent } from "./voice-consent.js";
 
 export type DictationMode = "hold" | "endpoint";
 
@@ -184,6 +181,7 @@ export class Dictation {
   private requestCallId: string | undefined;
   // KOALA: local-voice
   private requestThreadId: string | undefined;
+  private microphone?: AbortController;
   private transcribeAbort: AbortController | null = null;
   private audioContext: AudioContext | null = null;
   private vadTimer: ReturnType<typeof setInterval> | undefined;
@@ -220,6 +218,10 @@ export class Dictation {
   }
 
   private set(next: DictationSnapshot) {
+    if (next.status === "idle") {
+      this.microphone?.abort();
+      this.microphone = undefined;
+    }
     this.snapshot = next;
     for (const watcher of [...this.watchers]) watcher(next);
   }
@@ -292,6 +294,19 @@ export class Dictation {
     if (local === null || (local !== undefined && this.token !== mine)) return;
     if (typeof local === "string") return this.set({ ...IDLE, error: local });
     if (local) return this.listenWebSpeech(opts.mode, endpointMs, mine, false, spaceId, local);
+    // Calls already hold a lock for their entire session, including gaps between turns.
+    if (this === dictation) {
+      const microphone = new AbortController();
+      this.microphone = microphone;
+      try {
+        const ready = claimVoiceMicrophone(microphone.signal);
+        if (ready) await ready;
+      } catch {
+        this.failListening(mine, t`Microphone failed`);
+        return;
+      }
+      if (mine !== this.token) return;
+    }
     const transcribe = Boolean(opts.transcribe);
     if (opts.localOnly && opts.autoLanguage && opts.transcribe === false) {
       // KOALA: local-voice
@@ -545,6 +560,8 @@ export class Dictation {
         if (this.token === mine) this.sampleInput?.();
         for (const track of stream.getTracks()) track.stop();
         if (this.token !== mine) return;
+        this.microphone?.abort();
+        this.microphone = undefined;
         this.stopVad();
         void this.transcribeChunks(mine, spaceId, autoLanguage);
       };
@@ -678,41 +695,24 @@ export class Dictation {
       await ensureVoiceConsent(spaceId, undefined, abort.signal);
       if (this.token !== mine) return;
       timer = setTimeout(() => abort.abort(new Error(timedOutMessage)), VOICE_RESPONSE_TIMEOUT_MS);
-      const audioBase64 = await blobToBase64(blob);
+      const [buffer, { transcribeAudio }] = await Promise.all([
+        blob.arrayBuffer(),
+        import("./transcribe-audio.js"),
+      ]);
       if (this.token !== mine) return;
-      const res = await withAbort(
-        fetch("/api/voice/transcribe", {
-          method: "POST",
-          headers: withSpaceHeaders({ "content-type": "application/json" }, spaceId),
-          credentials: "include",
-          body: JSON.stringify({
-            audioBase64,
-            mimeType: blob.type,
-            language: autoLanguage
-              ? undefined
-              : (this.deviceLanguage?.split("-")[0]?.toLowerCase() ?? transcriptionLanguage()),
-            callId: requestCallId,
-            // KOALA: local-voice
-            threadId: requestThreadId,
-          }),
-          signal: abort.signal,
-        }),
-        abort.signal,
-      );
-      if (this.token !== mine) {
-        cancelResponseBody(res);
-        return;
-      }
-      const body = await readTranscriptionBody(res, abort.signal);
+      const text = await transcribeAudio(new Uint8Array(buffer), {
+        spaceId,
+        mimeType: blob.type,
+        language: autoLanguage
+          ? undefined
+          : (this.deviceLanguage?.split("-")[0]?.toLowerCase() ?? transcriptionLanguage()),
+        callId: requestCallId,
+        threadId: requestThreadId, // KOALA: local-voice
+        signal: abort.signal,
+      });
       if (this.token !== mine) return;
-      if (!res.ok) {
-        if (body.code === "AI_CONSENT_REQUIRED") invalidateVoiceConsent();
-        this.failListening(mine, voiceAccountErrorText(body) ?? body.error ?? couldNotTranscribe);
-        return;
-      }
       // The recorder captures fresh audio, so matching words are intentional repetitions.
       const prefix = normalizedTranscript(this.snapshot.transcript);
-      const text = body.text ?? "";
       this.finish(
         prefix ? [prefix, normalizedTranscript(text)].filter(Boolean).join(" ") : text,
         mine,
@@ -765,22 +765,6 @@ export class Dictation {
     // watches for idle itself.
     else if (mode === "endpoint") onFinal?.("");
   }
-}
-
-async function blobToBase64(blob: Blob): Promise<string> {
-  const buffer = await blob.arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-}
-
-function readTranscriptionBody(response: Response, signal: AbortSignal) {
-  return readJsonObjectWithin<{ text?: string; error?: string; code?: string }>(response, {
-    maxBytes: MAX_TRANSCRIPTION_RESPONSE_BYTES,
-    tooLargeMessage: t`Transcription response is too large.`,
-    signal,
-  });
 }
 
 export const dictation = new Dictation();

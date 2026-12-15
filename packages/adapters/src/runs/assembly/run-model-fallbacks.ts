@@ -2,7 +2,7 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit"; // KOALA: memory
 import type { ModelRoleChoice } from "@rakazo/contracts";
 import { modelRoleConnectionId } from "@rakazo/contracts";
-import { personalOrOrganizationItemIn } from "@rakazo/db";
+import { usableMcpServerIn } from "@rakazo/db";
 // KOALA: model-grants
 import { pilotBackupModel, pilotEnabled } from "@rakazo/koala-pilot/runtime";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
@@ -19,9 +19,10 @@ async function verbatimMcpServersForRun(
   const servers = await prisma.mcpServer.findMany({
     where: {
       verbatimResults: true,
-      enabled: true,
-      ...personalOrOrganizationItemIn(scope),
-      AND: [{ OR: [{ allBots: true }, { assignments: { some: { botId: scope.botId } } }] }],
+      AND: [
+        await usableMcpServerIn(prisma, scope),
+        { OR: [{ allBots: true }, { assignments: { some: { botId: scope.botId } } }] },
+      ],
     },
     select: { id: true, slug: true },
   });

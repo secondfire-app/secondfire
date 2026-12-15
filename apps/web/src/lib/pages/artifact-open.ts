@@ -71,11 +71,15 @@ export function downloadArtifactBytes(name: string, mimeType: string, bytes: Uin
   downloadArtifactBlob(name, new Blob([new Uint8Array(bytes)], { type: mimeType })); // KOALA: memory
 }
 
-export function downloadArtifactBlob(name: string, blob: Blob): void {
-  // KOALA: memory
+export function downloadBlob(name: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   downloadArtifactUrl(name, url);
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+// KOALA: memory
+export function downloadArtifactBlob(name: string, blob: Blob): void {
+  downloadBlob(name, blob);
 }
 
 export function downloadArtifactUrl(name: string, url: string): void {

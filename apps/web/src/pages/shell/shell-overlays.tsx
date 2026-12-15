@@ -11,6 +11,7 @@ import { appendComposerDraftText } from "../../lib/composer/composer-draft";
 import type { SpaceQueries } from "../../lib/query/query";
 import { queryClient } from "../../lib/query/query";
 import type { createSpaceRpc, RpcClient } from "../../lib/query/rpc";
+import { spaceSettingsScope, useOrganizations } from "../../lib/spaces/organizations";
 import { FALLBACK_BOT_COLOR } from "./chat/chat-shared";
 import type { ShellOverlay } from "./shell-overlay-url";
 
@@ -178,9 +179,17 @@ export function SettingsOverlays({
   setPeerConversation: (peer: null) => void;
   active: Bot | undefined;
   peerBot: (botId: string) => { color: string; avatarSet?: BotAvatarSet } | undefined;
-  openNewSpace: () => void;
+  openNewSpace: (spaceId: string) => void;
   onOpenBot: (bot: Bot) => void;
 }) {
+  const { activeOrganizationId, organizations } = useOrganizations();
+  const { spaces: settingsSpaces, creationSpaceId } = spaceSettingsScope(
+    spaces,
+    settingsSpace,
+    activeOrganizationId,
+    bootstrapMe?.spaceId,
+    organizations,
+  );
   const voiceStatusKey = queries.voice.status.queryKey();
   return (
     <>
@@ -190,7 +199,7 @@ export function SettingsOverlays({
           // KOALA: guide-news
           pixelWorkspace={bootstrapMe} // KOALA: pages
           space={settingsSpace}
-          spaces={spaces}
+          spaces={settingsSpaces}
           onRenameSpace={renameSpace}
           onDeleteSpace={async (spaceId) => {
             await removeSpace(spaceId);
@@ -201,10 +210,14 @@ export function SettingsOverlays({
             void leftSpace(spaceId, activeSpaceId);
           }}
           onOpenSpace={(spaceId) => setOverlay({ ...overlay, section: "space", spaceId })}
-          onNewSpace={() => {
-            setOverlay(null);
-            openNewSpace();
-          }}
+          onNewSpace={
+            creationSpaceId
+              ? () => {
+                  setOverlay(null);
+                  openNewSpace(creationSpaceId);
+                }
+              : undefined
+          }
           name={user?.name ?? ""}
           onNameSaved={async () => {
             await refetchSession();

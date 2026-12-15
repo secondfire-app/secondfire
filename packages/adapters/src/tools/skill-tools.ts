@@ -15,8 +15,6 @@ import {
   assertNameFreeWhereAvailable,
   availableInSpace,
   lockOwner,
-  personalOrOrganizationItemIn,
-  // KOALA: guests
   runAsSystemInTransaction,
   spaceAvailability,
 } from "@rakazo/db";
@@ -63,6 +61,7 @@ function toRecord(row: AgentSkillRow): SkillRecord & { id: string } {
     description: row.description,
     content: row.content,
     source,
+    ...(row.organizationId ? { organization: true } : {}),
     readOnly: isSkillReadOnly(source) || Boolean(row.organizationId),
   };
 }
@@ -114,7 +113,7 @@ function rejectInvalidSkillFields(name: string, description: string): string | u
 
 /** Repairs references in the same transaction as the skill rename. */
 export async function renameSkillInRoutines(
-  db: Pick<Prisma.TransactionClient, "agentSkill" | "routine"> &
+  db: Pick<Prisma.TransactionClient, "agentSkill" | "routine" | "space"> &
     Partial<Pick<Prisma.TransactionClient, "user">>,
   scope: { organizationId: string } | { userId: string; spaceIds: string[] | null },
   skillId: string,
@@ -141,7 +140,7 @@ export async function renameSkillInRoutines(
     let rows = catalogs.get(key);
     if (!rows) {
       rows = await db.agentSkill.findMany({
-        ...visibleSkillQuery(routine),
+        ...(await visibleSkillListQuery(db, routine)),
         select: { id: true, name: true },
       });
       catalogs.set(key, rows);
@@ -198,13 +197,6 @@ export const VISIBLE_SKILL_ORDER = [
   { name: "asc" },
   { id: "asc" },
 ] satisfies Prisma.AgentSkillOrderByWithRelationInput[];
-
-function visibleSkillQuery(owner: SkillOwner) {
-  return {
-    where: personalOrOrganizationItemIn(owner),
-    orderBy: VISIBLE_SKILL_ORDER,
-  } satisfies Prisma.AgentSkillFindManyArgs;
-}
 
 async function visibleSkillListQuery(prisma: PrismaClient, owner: SkillOwner) {
   return {

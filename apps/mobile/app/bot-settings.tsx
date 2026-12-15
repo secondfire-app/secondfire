@@ -34,6 +34,7 @@ import { AvatarPackPicker } from "../components/bots/avatar-pack-picker";
 import { BotAvatar } from "../components/bots/bot-avatar";
 import { BotContextCards } from "../components/bots/bot-context-cards";
 import { BotLookPicker } from "../components/bots/bot-look-picker";
+import { BotSharing } from "../components/bots/bot-sharing";
 import { MemorySuggestions } from "../components/bots/memory-suggestions";
 import { ProfileEditDialog } from "../components/bots/profile-edit-dialog";
 import { useComputerHomeVersionRows } from "../components/computers/computer-home-versions";
@@ -742,6 +743,14 @@ function BotSettings() {
                   value={conversationMode.value}
                 />
               </SettingsGroup>
+            ) : null}
+            {bot?.canManageAccess ? (
+              <BotSharing
+                key={bot.conversationMode}
+                botId={botId}
+                privateChats={conversationMode.value === "private"}
+                onFailed={saveFailed}
+              />
             ) : null}
             {changed?.readAloud || deviceVoiceEnabled ? (
               <SettingsGroup label={t`Voice`}>

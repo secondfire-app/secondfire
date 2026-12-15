@@ -10,6 +10,8 @@ export interface AdapterContext {
   threadId?: string; // KOALA: memory
   privateMemberUserId?: string; // KOALA: memory
   modelLocation?: "external" | "enclave" | "local"; // KOALA: memory
+  /** A stored route selects by identity, so discovery may include colliding display names. */
+  pinnedWatch?: boolean;
   /** Opaque fence for releasing a graphical screen without tearing down its replacement. */
   screenLeaseId?: string;
   /** Retain a completed run's screen for reuse by this bot. */

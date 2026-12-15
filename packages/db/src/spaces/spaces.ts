@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { ClientError, displayName } from "@rakazo/core";
+import {
+  lockWorkspaceSetup,
+  seedSpaceMemory,
+  spaceCreationOptions,
+  waitForWorkspaceSetup,
+} from "../account/bootstrap-user.js";
 import type { PageShareSecret } from "../artifacts/page-shares.js";
 import { deletePageShareSecrets } from "../artifacts/page-shares.js";
 import { GUEST_ROLE, isOwnerRole, ownedOrganizationId } from "../billing/billing.js";
@@ -26,6 +32,13 @@ export class SpacePausedError extends ClientError {
 }
 
 export const MAX_SPACES_PER_MEMBER = 32;
+
+class SpaceCreationForbiddenError extends ClientError {
+  constructor() {
+    super("FORBIDDEN", "Only full organization members can create a space");
+    this.name = "SpaceCreationForbiddenError";
+  }
+}
 
 export class SpaceLimitError extends ClientError {
   constructor() {
@@ -89,6 +102,7 @@ type SpaceClient = Pick<
   PrismaClient,
   | "space"
   | "spaceMember"
+  | "spaceKey"
   | "memoryDocument"
   | "notificationPreference"
   | "bot"
@@ -133,15 +147,11 @@ async function createSpaceDefaults(
 ): Promise<void> {
   if (!(await organizationOwnsSpaceMemory(prisma, input.spaceId)))
     // KOALA: memory
-    await prisma.memoryDocument.create({
-      data: {
-        spaceId: input.spaceId,
-        userId: input.userId,
-        scope: "user",
-        path: "MEMORY.md",
-        content: input.memoryContent,
-      },
-    });
+    await seedSpaceMemory(
+      prisma,
+      { spaceId: input.spaceId, userId: input.userId, content: input.memoryContent },
+      true,
+    );
   await prisma.notificationPreference.create({
     data: {
       spaceId: input.spaceId,
@@ -200,6 +210,14 @@ export async function createSpaceForMember(
           spaceId: input.currentSpaceId,
         });
         await lockOrganizationSpaces(tx, organizationId);
+        // Manual additions and automatic enrollment lock the same member. Count in
+        // a fresh statement after the lock so a waiting creator sees the last slot taken.
+        const [member] = await tx.$queryRaw<Array<{ role: string }>>`
+          SELECT role FROM "member" WHERE "organizationId" = ${organizationId}
+            AND "userId" = ${input.userId} FOR UPDATE
+        `;
+        if (!member || member.role === GUEST_ROLE) throw new SpaceCreationForbiddenError();
+        await lockWorkspaceSetup(tx, input.userId);
         const deleting = await tx.space.count({
           where: {
             organizationId,
@@ -227,7 +245,10 @@ export async function createSpaceForMember(
           memoryContent: newSpaceMemoryContent,
         });
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      {
+        ...spaceCreationOptions(prisma),
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      },
     ),
   );
 
@@ -783,6 +804,7 @@ export async function claimSpacesLeavingWithAccount(
   spaceIds: string[];
   takenOver: SpaceDeletionTakeover[];
 }> {
+  await waitForWorkspaceSetup(prisma, userId);
   const organizationIds = await personalOrganizationIds(prisma, userId);
   const claimId = `account-deletion:${userId}`;
   // Marks every Space this attempt claims, so its rollback and handover touch only those.
@@ -798,17 +820,21 @@ export async function claimSpacesLeavingWithAccount(
         { deletionClaimId: claimId },
       ],
     },
-    select: { id: true },
+    select: { id: true, organizationId: true },
     orderBy: { createdAt: "asc" },
   });
   const spaceIds: string[] = [];
   const takenOver: SpaceDeletionTakeover[] = [];
   try {
-    for (const { id } of candidates) {
+    for (const { id, organizationId } of candidates) {
       const outcome = await withTransactionRetry(() =>
         prisma.$transaction(
-          (tx) => claimSpaceForDeletion(tx, id, claimId, userId, { resume: true, attemptId }),
-          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+          async (tx) => {
+            // Read membership after any in-flight automatic enrollment commits.
+            await lockOrganizationSpaces(tx, organizationId);
+            return claimSpaceForDeletion(tx, id, claimId, userId, { resume: true, attemptId });
+          },
+          { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
         ),
       );
       if (!outcome.claimed) continue;

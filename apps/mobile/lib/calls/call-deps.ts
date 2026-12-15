@@ -20,7 +20,6 @@ import type { MobileMessage, MobileSnapshot } from "../api/mobile-types";
 import { currentSessionGeneration } from "../api/session";
 import { deviceLanguage, getActiveUiLocale } from "../i18n/i18n";
 import * as dictation from "../voice/dictation";
-import type { SpeechOwner } from "../voice/voice";
 import {
   createSpeechOwner,
   ensureVoiceConsent,
@@ -29,7 +28,7 @@ import {
   speakText,
   stopSpeaking,
 } from "../voice/voice";
-import { recordClip, transcribeClip } from "../voice/voice-clip";
+import { microphonePermission, recordClip, transcribeClip } from "../voice/voice-clip";
 import type { CallDeps, CallEnded, DictationHandlers } from "./call-session";
 import {
   playCallCue,
@@ -39,6 +38,14 @@ import {
   stopWaitSound,
 } from "./call-sounds";
 import { callVoicePolicy, listenForLocalCall } from "./local-call-koala"; // KOALA: local-voice
+import type { NativeLiveAudioModule } from "./live-voice-client";
+import { startMobileLiveVoiceSession } from "./live-voice-client";
+
+async function loadNativeLiveAudio(): Promise<NativeLiveAudioModule | null> {
+  if (typeof WebSocket === "undefined") return null;
+  const { requireOptionalNativeModule } = await import("expo-modules-core");
+  return requireOptionalNativeModule<NativeLiveAudioModule>("RakazoLiveAudio");
+}
 
 /** A call that cannot reach the microphone or the server this many turns in a row hangs up. */
 export const MAX_TURN_FAILURES = 3;
@@ -55,6 +62,7 @@ export type CallDepsContext = {
   /** The session the call started in: a late request fails instead of going out with a newer one. */
   generation: number;
   requestContext?: ApiRequestContext;
+  deviceOnly?: boolean;
   /** The server rejected the call's session; `own` tells whether these deps still serve the call. */
   onUnauthorized: (own: CallDeps) => void;
   /** The live feed cannot go on: the call hangs up from the caller's side. */
@@ -70,6 +78,7 @@ export function productionDeps({
   callId: sessionCallId,
   autoLanguage,
   generation,
+  deviceOnly,
   requestContext,
   onUnauthorized,
   onFeedLost,
@@ -154,16 +163,19 @@ export function productionDeps({
       ),
     endCall: async (botId, id) => closeCall(botId, id, await callContext()),
     speak: (botId, text, queue) =>
-      // KOALA: local-voice
       speakReply(
-        botId,
         text,
-        speechOwner,
-        sessionCallId,
-        threadGuard.threadId,
-        requestContext,
+        {
+          botId,
+          owner: speechOwner,
+          callId: sessionCallId,
+          requestContext,
+          deviceOnly,
+          // KOALA: local-voice
+          threadId: threadGuard.threadId,
+          localOnly: voice.required,
+        },
         queue,
-        voice.required,
       ),
     stopSpeaking: () => stopSpeaking(speechOwner),
     audio: setCallAudio,
@@ -191,6 +203,12 @@ export function productionDeps({
         },
         requestContext,
       ),
+    startLive: (host) =>
+      startMobileLiveVoiceSession(host, {
+        loadNative: loadNativeLiveAudio,
+        ensureConsent: ensureVoiceConsent,
+        requestMicPermission: microphonePermission,
+      }),
   };
   return own;
 }
@@ -220,22 +238,15 @@ async function closeCall(
 }
 
 async function speakReply(
-  botId: string,
   text: string,
-  owner: SpeechOwner,
-  callId: string,
-  // KOALA: local-voice
-  threadId?: string,
-  requestContext?: ApiRequestContext,
+  options: Parameters<typeof speakText>[1],
   queue = false,
-  // KOALA: local-voice
-  localOnly = false,
 ): Promise<void> {
   const say = queue ? queueSpeech : speakText;
-  // KOALA: local-voice
-  if (!(await say(text, { botId, owner, callId, threadId, requestContext, localOnly }))) {
+  if (!(await say(text, options))) {
     throw new Error(
-      localOnly ? localReadAloudUnavailable : t`Add a voice provider in Voice settings.`,
+      // KOALA: local-voice
+      options?.localOnly ? localReadAloudUnavailable : t`Add a voice provider in Voice settings.`,
     );
   }
 }

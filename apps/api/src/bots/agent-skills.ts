@@ -30,7 +30,6 @@ import {
   Prisma,
   personalOrManagedOrganizationItemIn,
   personalOrOrganizationItemIn,
-  // KOALA: guests
   readJsonColumn,
   requireManagedOrganizationId,
   runAsSystemInTransaction,

@@ -67,6 +67,7 @@ import {
   isUniqueViolation,
   mayCreateBots,
   mcpServerToolKeys,
+  organizationPolicyForSpace,
 } from "@rakazo/db";
 import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
 // KOALA: data-levels
@@ -268,18 +269,26 @@ async function buildPlan(
   }
 
   const slugs = new Set(taken.mcpSlugs);
-  const mcpServers = settings.mcpServers.map((server) => {
+  const allowServers =
+    !settings.mcpServers.length ||
+    (await organizationPolicyForSpace(services.prisma, actor.spaceId)).allowPersonalMcp;
+  const mcpServers: AgentImportPlan["mcpServers"] = [];
+  for (const server of settings.mcpServers) {
+    if (!allowServers) {
+      skipped.push({ path: server.title, reason: "unsupported", blockedByOrganization: true });
+      continue;
+    }
     const slug = freeSlug(server.config.slug, slugs);
     mcpConfigs.set(server.id, { ...server, slug });
-    return {
+    mcpServers.push({
       id: server.id,
       title: server.title,
       name: slug,
       content: server.content,
       warnings: server.warnings,
       status: server.status,
-    };
-  });
+    });
+  }
 
   const originalSkillNames = new Map(base.skills.map((skill) => [skill.id, skill.name]));
   const previewSkillNames = new Map<string, string>([

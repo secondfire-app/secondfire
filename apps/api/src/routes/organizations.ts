@@ -21,11 +21,13 @@ import {
   revokeOrganizationMember,
   runAsSystem,
   setOrganizationMemberRole,
+  setOrganizationPolicy,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { deleteOrganization } from "../account/account-deletion.js";
 import { invitationRecipientKey, sendInvitationEmail } from "../email/invitation-email.js";
 import type { RouterDeps } from "../router.js";
+import { signalOrganizationCapabilities } from "../spaces/organization-capabilities.js";
 import { afterSpaceDeparture } from "../spaces/space-departure.js";
 import type { RouterContext } from "./context.js";
 import { organizationVaultRoutes } from "./organization-vault.js";
@@ -59,6 +61,24 @@ export function organizationsRoutes(ctx: RouterContext) {
   return {
     organizations: {
       vault: organizationVaultRoutes(ctx),
+      setPolicy: authed.organizations.setPolicy.handler(({ context, input }) =>
+        runAsSystem("change an organization's policy", async () => {
+          const changed = await setOrganizationPolicy(deps.prisma, {
+            ...input,
+            userId: context.actor.userId,
+          });
+          if (changed) {
+            void deps.events?.publishOrganizationChange?.(input.organizationId);
+            if (
+              input.key === "allowPersonalMcp" ||
+              input.key === "allowPersonalPlugins" ||
+              input.key === "allowCustomApis"
+            )
+              void signalOrganizationCapabilities(deps.prisma, deps.events, input.organizationId);
+          }
+          return { ok: true as const };
+        }),
+      ),
       list: authed.organizations.list.handler(({ context }) =>
         runAsSystem("list the organizations a user belongs to", () =>
           listMemberOrganizations(deps.prisma, context.actor),
@@ -104,6 +124,7 @@ export function organizationsRoutes(ctx: RouterContext) {
             organizationId: renamed.id,
             target: { type: "organization", id: renamed.id, label: renamed.name },
           });
+          void deps.events?.publishOrganizationChange?.(renamed.id);
           return renamed;
         }),
       ),
@@ -160,8 +181,8 @@ export function organizationsRoutes(ctx: RouterContext) {
             // The members changed once the revocation committed, so they hear it even if a later
             // step fails; the removed person's own list loses the organization too.
             try {
-              // Their seat ends with their membership, before their Spaces change hands.
-              await bestEffort(
+              // A busy billing provider must never delay revoking access to Spaces.
+              void bestEffort(
                 "seat count after a removal",
                 deps.billing?.syncSeats(input.organizationId),
               );
@@ -279,10 +300,14 @@ export function organizationsRoutes(ctx: RouterContext) {
               organizationId: joined.organizationId,
               target: { type: "invitation", id: input.invitationId },
             });
-            await bestEffort(
+            void bestEffort(
               "seat count after a join",
               deps.billing?.syncSeats(joined.organizationId),
             );
+            void deps.events?.publishRosterChange?.({
+              spaceIds: joined.enrolledSpaceIds,
+              userIds: [context.actor.userId],
+            });
             void deps.events?.publishOrganizationChange?.(joined.organizationId);
             return { spaceId: joined.spaceId };
           }),

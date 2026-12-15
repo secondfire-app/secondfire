@@ -1866,73 +1866,25 @@
       "message": "AI included with Rakazo",
       "translation": "IA inclusa con Pixel"
     },
-    "Accessory": {
-      "message": "Accessory",
-      "translation": "Accessorio"
-    },
-    "Artist": {
-      "message": "Artist",
-      "translation": "Artista"
-    },
-    "Avatar": {
-      "message": "Avatar",
-      "translation": "Avatar"
-    },
     "E8fH_i": {
       "message": "Avatar Studio",
       "translation": "Studio avatar"
-    },
-    "Beanie": {
-      "message": "Beanie",
-      "translation": "Berretto"
     },
     "4GWmqF": {
       "message": "Bind it in your desktop",
       "translation": "Configura la scorciatoia sul desktop"
     },
-    "Birds": {
-      "message": "Birds",
-      "translation": "Uccelli"
-    },
-    "Book": {
-      "message": "Book",
-      "translation": "Libro"
-    },
     "SzEfO-": {
       "message": "Bot to ask",
       "translation": "Agente a cui chiedere"
-    },
-    "Calendar": {
-      "message": "Calendar",
-      "translation": "Calendario"
-    },
-    "Camera": {
-      "message": "Camera",
-      "translation": "Fotocamera"
     },
     "o-XJ9D": {
       "message": "Change",
       "translation": "Modifica"
     },
-    "Chart": {
-      "message": "Chart",
-      "translation": "Grafico"
-    },
-    "Coffee": {
-      "message": "Coffee",
-      "translation": "Caffè"
-    },
     "g3uHXf": {
       "message": "Couldn't use that shortcut. Another app may have it.",
       "translation": "Scorciatoia non disponibile. Potrebbe usarla un’altra app."
-    },
-    "PApEJe": {
-      "message": "Custom…",
-      "translation": "Personalizzato…"
-    },
-    "DJ": {
-      "message": "DJ",
-      "translation": "DJ"
     },
     "Pi4ViD": {
       "message": "Doing some reading",
@@ -1942,89 +1894,25 @@
       "message": "Email submitter",
       "translation": "Invia un’email a chi ha inviato la proposta"
     },
-    "Envelope": {
-      "message": "Envelope",
-      "translation": "Busta"
-    },
-    "Flower": {
-      "message": "Flower",
-      "translation": "Fiore"
-    },
-    "Gardener": {
-      "message": "Gardener",
-      "translation": "Giardiniere"
-    },
     "THVpUI": {
       "message": "Generate a matching set",
       "translation": "Genera una serie coordinata"
-    },
-    "Z7BFOr": {
-      "message": "Generate a portrait",
-      "translation": "Genera un ritratto"
-    },
-    "Gift": {
-      "message": "Gift",
-      "translation": "Regalo"
     },
     "Globe": {
       "message": "Globe",
       "translation": "Globo"
     },
-    "Graphic": {
-      "message": "Graphic",
-      "translation": "Grafico"
-    },
-    "Headphones": {
-      "message": "Headphones",
-      "translation": "Cuffie"
-    },
-    "Headwear": {
-      "message": "Headwear",
-      "translation": "Copricapo"
-    },
     "ETJVv7": {
       "message": "If the shortcut doesn't work on Wayland, have your desktop run this command. On GNOME, add it under Settings, Keyboard, Custom shortcuts.",
       "translation": "Se la scorciatoia non funziona su Wayland, configura il desktop per eseguire questo comando. Su GNOME, aggiungilo in Impostazioni, Tastiera, Scorciatoie personalizzate."
-    },
-    "0Z12yK": {
-      "message": "Keyboard shortcut",
-      "translation": "Scorciatoia da tastiera"
-    },
-    "Laptop": {
-      "message": "Laptop",
-      "translation": "Portatile"
-    },
-    "Magnifying glass": {
-      "message": "Magnifying glass",
-      "translation": "Lente d’ingrandimento"
-    },
-    "Matte": {
-      "message": "Matte",
-      "translation": "Opaco"
     },
     "Minimal": {
       "message": "Minimal",
       "translation": "Minimalista"
     },
-    "No accessory": {
-      "message": "No accessory",
-      "translation": "Nessun accessorio"
-    },
-    "No headwear": {
-      "message": "No headwear",
-      "translation": "Nessun copricapo"
-    },
-    "None": {
-      "message": "None",
-      "translation": "Nessuno"
-    },
     "uabBNF": {
       "message": "Open in Rakazo",
       "translation": "Apri in Pixel"
-    },
-    "Original": {
-      "message": "Original",
-      "translation": "Originale"
     },
     "Outfit": {
       "message": "Outfit",
@@ -2034,21 +1922,9 @@
       "message": "Pairing is for Pixel running on your computer. For a separate server, enter its address on the Server screen.",
       "translation": "L’abbinamento serve per usare Pixel sul tuo computer. Per un server separato, inserisci l’indirizzo nella schermata Server."
     },
-    "Pilot": {
-      "message": "Pilot",
-      "translation": "Pilota"
-    },
-    "jznmIV": {
-      "message": "Point and Ask",
-      "translation": "Indica e chiedi"
-    },
     "zt7HGc": {
       "message": "Point and Ask needs a bot with private chats.",
       "translation": "Per usare Indica e chiedi serve un agente con chat private."
-    },
-    "drY1M6": {
-      "message": "Press keys…",
-      "translation": "Premi i tasti…"
     },
     "ODDRa8": {
       "message": "Press the new shortcut, or Esc to cancel",
@@ -2058,10 +1934,6 @@
       "message": "Putting it together",
       "translation": "Sto mettendo tutto insieme"
     },
-    "Rain hat": {
-      "message": "Rain hat",
-      "translation": "Cappello da pioggia"
-    },
     "Ranger": {
       "message": "Ranger",
       "translation": "Guardaboschi"
@@ -2070,33 +1942,13 @@
       "message": "Record",
       "translation": "Disco"
     },
-    "Rocket": {
-      "message": "Rocket",
-      "translation": "Razzo"
-    },
-    "Sailor": {
-      "message": "Sailor",
-      "translation": "Marinaio"
-    },
     "qhVLv8": {
       "message": "Shortcut keys",
       "translation": "Combinazione di tasti"
     },
-    "9e3fPN": {
-      "message": "Show in the menu bar",
-      "translation": "Mostra nella barra dei menu"
-    },
     "mMFfHp": {
       "message": "Show in the tray menu",
       "translation": "Mostra nel menu dell’area di notifica"
-    },
-    "Sprout": {
-      "message": "Sprout",
-      "translation": "Germoglio"
-    },
-    "wbZ1jh": {
-      "message": "Talk hands-free",
-      "translation": "Parla a mani libere"
     },
     "MQa_0n": {
       "message": "Things picked on screen can only be sent to one bot.",
@@ -2117,14 +1969,6 @@
     "TQydiJ": {
       "message": "This draft will be lost if you restart the app.",
       "translation": "Se riavvii l’app, perderai questa bozza."
-    },
-    "jfb0Uc": {
-      "message": "Too many attachments. Remove one and try again.",
-      "translation": "Troppi allegati. Rimuovine uno e riprova."
-    },
-    "Wizard hat": {
-      "message": "Wizard hat",
-      "translation": "Cappello da mago"
     },
     "z6JJlh": {
       "message": "Working in {0}",
