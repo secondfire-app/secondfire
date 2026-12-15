@@ -7,6 +7,7 @@ import {
   assertNoRakazoInAbout,
   assertNoVisibleRakazo,
 } from "./check-desktop-package.mjs";
+import { labelMacHelpers } from "./mac-display-names.mjs";
 import { macSigningOptions, signDmg, signingIdentity } from "./mac-signing.mjs";
 
 const { build } = JSON.parse(
@@ -97,7 +98,8 @@ export default {
       await assertNoAuthorAddresses(path.join(dist, file));
     }
   },
-  afterPack: async ({ appOutDir }) => {
+  afterPack: async ({ appOutDir, electronPlatformName }) => {
+    if (electronPlatformName === "darwin") await labelMacHelpers(appOutDir, productName, "Pixel");
     await assertNoAuthorAddresses(appOutDir);
     await assertNoRakazoInAbout(appOutDir);
     await assertNoVisibleRakazo(appOutDir);
@@ -123,7 +125,7 @@ export default {
     ],
   },
   // Only the ZIP and its blockmap belong in the update manifest.
-  dmg: { ...build.dmg, writeUpdateInfo: false },
+  dmg: { ...build.dmg, title: "Pixel", writeUpdateInfo: false },
   artifactBuildCompleted: async ({ file, target }) => {
     if (signing && file && target?.name === "dmg") await signDmg(file, signing);
   },

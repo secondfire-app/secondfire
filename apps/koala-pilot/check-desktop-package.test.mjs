@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
-import { assertNoVisibleRakazo, visibleRakazoProblems } from "./check-desktop-package.mjs";
+import {
+  assertNoRakazoInAbout,
+  assertNoVisibleRakazo,
+  visibleRakazoProblems,
+} from "./check-desktop-package.mjs";
+import { labelMacHelpers } from "./mac-display-names.mjs";
 
 const repo = path.resolve(import.meta.dirname, "../..");
 
@@ -194,4 +199,39 @@ test("keeps a catalog key, a translate call, and an internal id", () => {
   const sample =
     '{"Open Rakazo":"Open Pixel"} t("Open Rakazo") "RakazoJobLimits" "RakazoPage.mount" "open page in Rakazo" "rakazoDesktop" service: "rakazo" NATIVE_OWNER = "rakazo" _enum2(["organic", "rakazo"])';
   assert.deepEqual(visibleRakazoProblems(sample), []);
+});
+
+test("labels the Mac helper before signing without renaming its executable", {
+  skip: process.platform !== "darwin",
+}, async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "pixel-helper-"));
+  try {
+    const name = "Koala Team Helper (Renderer)";
+    const contents = path.join(
+      dir,
+      "Koala Team.app",
+      "Contents",
+      "Frameworks",
+      `${name}.app`,
+      "Contents",
+    );
+    const file = path.join(contents, "Info.plist");
+    await mkdir(contents, { recursive: true });
+    await writeFile(
+      file,
+      `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleExecutable</key><string>${name}</string>
+  <key>CFBundleDisplayName</key><string>${name}</string>
+</dict></plist>`,
+    );
+    await assert.rejects(() => assertNoRakazoInAbout(file), /Koala Team/);
+    await labelMacHelpers(dir, "Koala Team", "Pixel");
+    await assertNoRakazoInAbout(file);
+    const plist = await readFile(file, "utf8");
+    assert.ok(plist.includes("<string>Pixel Helper (Renderer)</string>"));
+    assert.ok(plist.includes(`<string>${name}</string>`));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
