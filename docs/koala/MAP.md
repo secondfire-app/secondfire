@@ -612,7 +612,7 @@ Every bot in the preset uses a Morbide shape in the picker, roster, transcript a
 
 **Tests.** Run `pnpm exec vitest run packages/core/src/avatars packages/koala-brand/src apps/web/src/lib/locale/trial-it-copy.test.ts`, `node --test scripts/checks/koala-visible-brand.test.mjs`, `pnpm check --concurrency=1`, `pnpm lint` and `pnpm koala:check-map`. Build the preset image and check the title, manifest, icon assets and initial page in a disposable web container. Review both themes.
 
-**Decision.** Use the approved Morbide paths at five optical sizes. Load the 24 fps pose data only for motion. Small idle copies have no animation clock. Active views share one frame request and stop on pause or reduced motion. The picker opens with sand and changes shape through the same bed. Pixel uses the blue Piuma mark on graphite.
+**Decision.** Use the approved Morbide paths at five optical sizes. Load the 24 fps pose data only for motion. Small idle copies have no animation clock. Active views share one frame request and stop on pause or reduced motion. The picker shows the selected shape immediately on open and on change. At the owner's request, we removed the sand effect. Commit `c538da6ab4` contains the original frames and playback in `packages/core/src/avatars/koala-morbide/{motion,player}.ts` and the transitions in `packages/koala-brand/src/use-morbide.ts`. Pixel uses the blue Piuma mark on graphite.
 
 ### Koala files
 

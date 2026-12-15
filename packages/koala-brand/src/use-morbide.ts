@@ -37,26 +37,22 @@ export function useMorbide({
 }) {
   const look = morbideLook(color, identity);
   const { shape } = look;
-  const [frame, setFrame] = useState<ReturnType<typeof morbideStill>>();
+  const [frame, setFrame] = useState<ReturnType<typeof morbideStill> & { shape: number }>();
   const playback = useRef<{
     shape: number;
     activity: LogoAvatarActivity;
     state: number;
-    source?: number;
     elapsed: number;
   }>(undefined);
   useEffect(() => {
     const last = playback.current;
-    const changed = last?.shape !== shape;
-    const arrival = preview && changed;
     const play =
-      !changed && last.activity === activity
+      last?.shape === shape && last.activity === activity
         ? last
         : {
             shape,
             activity,
-            state: arrival ? 0 : morbideState(activity, last?.activity ?? "idle"),
-            source: last?.shape,
+            state: morbideState(activity, last?.activity ?? "idle"),
             elapsed: 0,
           };
     playback.current = play;
@@ -83,8 +79,8 @@ export function useMorbide({
           const tick = Math.floor((play.elapsed * 24) / 1000);
           if (tick === previousTick) return;
           previousTick = tick;
-          const next = pose(shape, play.state, tick, play.source);
-          if ((play.state === 5 || play.state === 0) && tick >= next.duration) {
+          const next = pose(shape, play.state, tick);
+          if (play.state === 5 && tick >= next.duration) {
             play.elapsed = 0;
             play.state = 1;
             if (!preview && size < 64) {
@@ -93,7 +89,9 @@ export function useMorbide({
               return;
             }
           }
-          setFrame((old) => (old?.body === next.body && old.eyes === next.eyes ? old : next));
+          setFrame((old) =>
+            old?.shape === shape && old.body === next.body && old.eyes === next.eyes ? old : next,
+          );
         };
         listeners.add(listener);
         request ??= requestAnimationFrame(advance);
@@ -106,5 +104,5 @@ export function useMorbide({
       if (listener) remove(listener);
     };
   }, [shape, activity, moving, paused, preview, size]);
-  return { ...look, ...(moving && frame ? frame : morbideStill(shape, size)) };
+  return { ...look, ...(moving && frame?.shape === shape ? frame : morbideStill(shape, size)) };
 }

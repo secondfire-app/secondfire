@@ -68,20 +68,27 @@ it("maps shipped profiles and previous colors, with the same silhouette on a not
   }
 });
 
-it("only celebrates completed work and plays sand in the selected direction", () => {
+it("shows the selected shape immediately in its first idle pose", () => {
+  for (const [shape] of morbideNames.entries()) {
+    const idle = pose(shape, morbideState("idle", "idle"), 0);
+    expect(pose(shape, 0, 0)).toEqual({ ...idle, duration: 1 });
+  }
+});
+
+it("only celebrates completed work and keeps all six activities animated", () => {
   expect(morbideState("idle", "writing")).toBe(5);
   expect(morbideState("idle", "error")).toBe(1);
   for (const [i] of morbideNames.entries()) {
-    expect(pose(i, 0, 0).eyes).toBe("");
-    expect(pose(i, 0, 0, 1).body).toBe(pose(1, 0, 43, 1).body);
-    expect(pose(i, 0, 43, 1).eyes).not.toBe("");
     for (let state = 1; state <= 6; state++) {
       const { duration } = pose(i, state, 0);
+      const poses = new Set<string>();
       for (let tick = 0; tick < duration; tick++) {
         const frame = pose(i, state, tick);
         expect(frame.body).toMatch(/^M/);
         expect(frame.eyes).toMatch(/^M/);
+        poses.add(frame.body + frame.eyes);
       }
+      expect(poses.size).toBeGreaterThan(1);
     }
   }
 });
