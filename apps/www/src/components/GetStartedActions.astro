@@ -2,6 +2,7 @@
 import { ANDROID_APP_STORE_URL } from "@rakazo/contracts/client-build";
 import type { HomeCopy } from "../i18n/home";
 import { DESKTOP_PLATFORMS, desktopDownloadHref } from "../github";
+import { mobileDownloadUrl, showUpstreamProject } from "../secondfire-publisher"; // KOALA: brand
 import {
   APP_URL,
   GITHUB_URL,
@@ -36,8 +37,9 @@ const githubPlatforms = ["ios", "android", "web", "mac", "windows", "linux"]
   <a class="button button--primary" href={APP_URL} data-show="mac windows linux web">
     {copy.getStarted}
   </a>
-  <a class="button button--primary" href={IOS_APP_URL} data-show="ios">{copy.download.ios}</a>
-  <a class="button button--primary" href={ANDROID_APP_STORE_URL} data-show="android">
+  {/* KOALA: brand */}
+  <a class="button button--primary" href={showUpstreamProject ? IOS_APP_URL : mobileDownloadUrl} data-show="ios">{copy.download.ios}</a>
+  <a class="button button--primary" href={showUpstreamProject ? ANDROID_APP_STORE_URL : mobileDownloadUrl} data-show="android">
     {copy.download.android}
   </a>
   {
@@ -47,7 +49,8 @@ const githubPlatforms = ["ios", "android", "web", "mac", "windows", "linux"]
       </a>
     ))
   }
-  <a
+  {/* KOALA: brand */}
+  {showUpstreamProject && <a
     class="button button--secondary"
     href={GITHUB_URL}
     target="_blank"
@@ -56,5 +59,6 @@ const githubPlatforms = ["ios", "android", "web", "mac", "windows", "linux"]
     data-attr={`${placement}-github`}
   >
     {githubLabel}
-  </a>
+  </a>}
+  {/* KOALA: brand */}
 </div>

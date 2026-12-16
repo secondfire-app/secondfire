@@ -4,6 +4,7 @@ import type { TransactionalEmail } from "@rakazo/adapter-kit";
 import { Link, Text } from "react-email";
 import { emailText, greeting, linkStyle, message, withNodes } from "./email.js";
 import { emailCopy } from "./email-copy/deployment-copy.js";
+import { WelcomeRepositoryStep } from "./welcome-repository-step.js"; // KOALA: brand
 
 const APPS: Readonly<Record<string, string>> = {
   // KOALA: brand
@@ -61,18 +62,8 @@ export function welcomeEmail(
           ),
         })}
       </Text>
-      <Text style={stepStyle}>
-        <strong>3. {copy("starTitle")}</strong>
-      </Text>
-      <Text style={{ marginTop: 0 }}>
-        {withNodes(copy("star"), {
-          star: (
-            <Link href="https://github.com/elie222/rakazo" style={linkStyle}>
-              {copy("starLink")}
-            </Link>
-          ),
-        })}
-      </Text>
+      {/* KOALA: brand */}
+      <WelcomeRepositoryStep copy={copy} stepStyle={stepStyle} />
       <Text style={{ marginTop: "28px" }}>{copy("closing")}</Text>
       <Text>{copy("signature")}</Text>
     </>,

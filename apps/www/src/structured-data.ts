@@ -1,5 +1,6 @@
 import { PRICE_OFFERS } from "./pricing";
-import { DISCORD_URL, GITHUB_URL, SITE_NAME, SITE_URL, X_URL } from "./site";
+import { publisherDetails, softwareAttribution } from "./secondfire-publisher"; // KOALA: brand
+import { SITE_NAME, SITE_URL } from "./site";
 
 export type FaqItem = {
   question: string;
@@ -9,8 +10,7 @@ export type FaqItem = {
 /** What a post's head says about it: og:type article, its dates and its author's profile URL. */
 export type ArticleMeta = { published: Date; modified: Date; authorUrl: string };
 
-const LEGAL_NAME = "Inbox Zero Inc.";
-
+// KOALA: brand
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 /** Points at the home page's Organization, and names it for readers that see one page alone. */
 const ORGANIZATION = {
@@ -149,8 +149,7 @@ function softwareApplicationNode(extra: object) {
     applicationCategory: "BusinessApplication",
     applicationSubCategory: "AI agent platform",
     isAccessibleForFree: true,
-    codeRepository: GITHUB_URL,
-    license: `${GITHUB_URL}/blob/main/LICENSE`,
+    ...softwareAttribution, // KOALA: brand
     provider: ORGANIZATION,
     offers: priceOffers(),
     ...extra,
@@ -202,20 +201,7 @@ export function homeStructuredData(input: HomeStructuredDataInput) {
         url: `${SITE_URL}/support/`,
         availableLanguage: input.availableLanguages,
       },
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: "131 Continental Dr, Suite 305",
-        addressLocality: "Newark",
-        addressRegion: "DE",
-        postalCode: "19713",
-        addressCountry: "US",
-      },
-      sameAs: [GITHUB_URL, X_URL, DISCORD_URL],
-      parentOrganization: {
-        "@type": "Organization",
-        name: LEGAL_NAME,
-        url: "https://www.getinboxzero.com/",
-      },
+      ...publisherDetails, // KOALA: brand
     },
     {
       "@type": "WebSite",

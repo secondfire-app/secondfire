@@ -8,6 +8,7 @@ import { DOCS_PAGES, DOCS_PATH, DOCS_SLUGS, docsPath } from "../../docs";
 import { githubStarsLabel } from "../../github";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { GITHUB_URL } from "../../site";
+import { showUpstreamProject } from "../../secondfire-publisher"; // KOALA: brand
 
 interface Props {
   entry: CollectionEntry<"docs">;
@@ -112,9 +113,10 @@ const markdownPath = currentPath === DOCS_PATH ? "/docs.md" : `${currentPath.sli
       }
       <div class="docs-toc__links">
         <a href={markdownPath}>View as Markdown</a>
-        <a href={`${GITHUB_URL}/edit/main/docs/${entry.id}.md`} target="_blank" rel="noopener">
+        {/* KOALA: brand */}
+        {showUpstreamProject && <a href={`${GITHUB_URL}/edit/main/docs/${entry.id}.md`} target="_blank" rel="noopener">
           Edit on GitHub
-        </a>
+        </a>}
       </div>
     </aside>
   </div>

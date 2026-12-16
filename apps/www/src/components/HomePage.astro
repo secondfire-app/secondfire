@@ -6,6 +6,7 @@ import ProductHuntBadge from "./ProductHuntBadge.astro";
 import GetStartedActions from "./GetStartedActions.astro";
 import Header from "./Header.astro";
 import { demoFlame } from "../secondfire-art"; // KOALA: brand
+import { mobileDownloadUrl, showUpstreamProject } from "../secondfire-publisher";
 import { LandingBotAvatar } from "./LandingBotAvatar";
 import PhoneMockup from "./PhoneMockup.astro";
 import { ProductDemo } from "./ProductDemo";
@@ -199,7 +200,8 @@ const structuredData = homeStructuredData({
             [0, 1, 2].map((copyIndex) => (
               <ul class="logo-marquee__track" aria-hidden={copyIndex > 0 ? "true" : undefined}>
                 <li class="logo-marquee__logo logo-marquee__logo--wordmark"><Fragment set:html={wixLogo} /><span class="sr-only">Wix</span></li>
-                <li class="logo-marquee__logo logo-marquee__logo--wordmark logo-marquee__logo--compact"><Fragment set:html={inboxZeroLogo} /><span class="sr-only">Inbox Zero</span></li>
+                {/* KOALA: brand */}
+                {showUpstreamProject && <li class="logo-marquee__logo logo-marquee__logo--wordmark logo-marquee__logo--compact"><Fragment set:html={inboxZeroLogo} /><span class="sr-only">Inbox Zero</span></li>}
                 <li class="logo-marquee__logo">
                   <span
                     class="logo-marquee__mask"
@@ -361,14 +363,16 @@ const structuredData = homeStructuredData({
                   <svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="M10.5 5.5h3" /></svg>
                 </span>
                 <h3>{copy.platforms.mobile}</h3>
-                <div class="platform-row__links platform-row__badges" lang="en">
+                {/* KOALA: brand */}
+                {showUpstreamProject ? <div class="platform-row__links platform-row__badges" lang="en">
                   <a href={IOS_APP_URL}>
                     <img src="/graphics/badges/app-store.svg" width="120" height="40" alt="Download on the App Store" loading="lazy" />
                   </a>
                   <a href={ANDROID_APP_STORE_URL}>
                     <img src="/graphics/badges/google-play.png" width="134" height="40" alt="Get it on Google Play" loading="lazy" />
                   </a>
-                </div>
+                </div> : <div class="platform-row__links"><a href={mobileDownloadUrl}>{copy.footer.links.download}</a></div>}
+                {/* KOALA: brand */}
               </li>
             </ul>
           </div>
@@ -445,11 +449,13 @@ const structuredData = homeStructuredData({
             <p>{copy.openSource.copy}</p>
           </div>
           <a class="button button--secondary button--small" href="/docs/self-host/">{copy.openSource.readTheDocs}</a>
-          <a class="button button--secondary button--small oss-row__star" href={GITHUB_URL} target="_blank" rel="noopener" data-attr="open-source-github">
+          {/* KOALA: brand */}
+          {showUpstreamProject && <a class="button button--secondary button--small oss-row__star" href={GITHUB_URL} target="_blank" rel="noopener" data-attr="open-source-github">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .9l2.2 4.5 4.9.7-3.6 3.5.9 4.9L8 12.2l-4.4 2.3.9-4.9L.9 6.1l4.9-.7z" /></svg>
             {copy.openSource.starOnGithub}
             <span class="oss-row__count">{starsLabel}</span>
-          </a>
+          </a>}
+          {/* KOALA: brand */}
         </div>
       </section>
 

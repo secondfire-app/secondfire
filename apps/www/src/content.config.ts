@@ -1,12 +1,12 @@
 import { defineCollection } from "astro:content";
 import { readFile } from "node:fs/promises";
-import { koalaPublishedCopy } from "@rakazo/core/published-copy"; // KOALA: brand
 import { z } from "astro/zod";
 import type { collections as marketingCollections } from "marketing-content";
 import { filterPublishedChangelog, parseChangelog, prefixHeadingIds } from "./changelog";
 import { DOCS_SLUGS } from "./docs";
 import { rewriteDocsLinks, rewriteRepoLinks } from "./docs-links";
 import { latestPublishedReleaseVersion } from "./github";
+import { publishedGuide } from "./secondfire-docs"; // KOALA: brand
 
 const marketing = import.meta.glob<{ collections: typeof marketingCollections }>(
   "./marketing/content.ts",
@@ -33,7 +33,7 @@ const docs = defineCollection({
       store.clear();
       for (const slug of DOCS_SLUGS) {
         const url = new URL(`../../../docs/${slug}.md`, import.meta.url);
-        const body = koalaPublishedCopy(rewriteDocsLinks(await readFile(url, "utf8"), slug)); // KOALA: brand
+        const body = publishedGuide(rewriteDocsLinks(await readFile(url, "utf8"), slug), slug); // KOALA: brand
         store.set({
           id: slug,
           data: { description: leadParagraph(body) },
@@ -63,7 +63,11 @@ const changelog = defineCollection({
     async load({ store, renderMarkdown, watcher }) {
       store.clear();
       const url = new URL("../../../CHANGELOG.md", import.meta.url);
-      const raw = rewriteRepoLinks(await readFile(url, "utf8"), "CHANGELOG.md");
+      // KOALA: brand
+      const raw = publishedGuide(
+        rewriteRepoLinks(await readFile(url, "utf8"), "CHANGELOG.md"),
+        "changelog",
+      );
       const body = filterPublishedChangelog(raw, await latestPublishedReleaseVersion());
       const releases = await Promise.all(
         parseChangelog(body).map(async (section) => ({

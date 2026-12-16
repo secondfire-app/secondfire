@@ -1,6 +1,6 @@
 // Relative source path: Vercel functions cannot resolve the TypeScript exports of @rakazo/core.
 import { readBoundedJsonResponse } from "../../../packages/core/src/primitives/http-response.js";
-import { GITHUB_API_REPO } from "./site";
+import { GITHUB_API_REPO, SITE_NAME } from "./site"; // KOALA: brand
 
 export const GITHUB_STARS_TIMEOUT_MS = 5_000;
 export const MAX_GITHUB_STARS_RESPONSE_BYTES = 64 * 1024;
@@ -26,6 +26,7 @@ let latestReleaseVersion: Promise<string | null> | undefined;
 
 /** One lookup per build: anonymous requests share a 60/hour limit, and every page shows the count. */
 export async function githubStarsLabel(): Promise<string> {
+  if (SITE_NAME === "Secondfire") return ""; // KOALA: brand
   githubStars ??= fetchGithubStars().then((count) => count ?? GITHUB_STARS_FALLBACK);
   return formatStarCount(await githubStars);
 }

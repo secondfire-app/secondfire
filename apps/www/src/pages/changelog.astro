@@ -6,6 +6,7 @@ import Header from "../components/Header.astro";
 import { githubStarsLabel } from "../github";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { CHANGELOG_PATH, GITHUB_RELEASES_URL } from "../site";
+import { showUpstreamProject } from "../secondfire-publisher"; // KOALA: brand
 
 const [entry] = await getCollection("changelog");
 const releases = entry?.data.releases ?? [];
@@ -84,9 +85,10 @@ const COPY_ICONS =
       </ul>
       <div class="docs-toc__links">
         <a href="/changelog.md">View as Markdown</a>
-        <a href={GITHUB_RELEASES_URL} target="_blank" rel="noopener">
+        {/* KOALA: brand */}
+        {showUpstreamProject && <a href={GITHUB_RELEASES_URL} target="_blank" rel="noopener">
           GitHub Releases
-        </a>
+        </a>}
       </div>
     </aside>
   </div>

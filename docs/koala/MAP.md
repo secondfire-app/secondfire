@@ -701,17 +701,23 @@ The Secondfire preset keeps theme preferences and reads old appearance settings.
 
 **Decision.** On 16 December 2026 the owner chose Secondfire and `secondfire.app`. Keep package scopes, command names, identifiers, URL schemes, export formats, data paths and the installed Mac executable compatible. Keep upstream Lingui keys and apply the name to compiled values. Only the display copy changes in Exact.
 
-The bot identity is shared by the main run instructions, fallback and pilot chat. Check every prompt and tool definition source, including Exact, and the assembled inputs with `pnpm exec vitest run packages/adapters/src/runs/assembly/koala-identity.test.ts`. Check compiled translations and native packaging with `node --test scripts/checks/koala-visible-brand.test.mjs apps/koala-pilot/check-desktop-package.test.mjs`. The website publishes branded HTML, Markdown and agent indexes. Only the site and offline evaluation fixtures import `@rakazo/core/published-copy`. Its source-name patterns stay out of mobile bundles. The setup page uses the preset instructions in this repository.
+The bot identity is shared by the main run instructions, fallback and pilot chat. Check every prompt and tool definition source, including Exact, and the assembled inputs with `pnpm exec vitest run packages/adapters/src/runs/assembly/koala-identity.test.ts`. Check compiled translations and native packaging with `node --test scripts/checks/koala-visible-brand.test.mjs apps/koala-pilot/check-desktop-package.test.mjs`. The website publishes branded HTML, Markdown and agent indexes. The site, auth emails and offline evaluation fixtures import `@rakazo/core/published-copy`. Its source-name patterns stay out of mobile bundles. The setup page uses the preset instructions in this repository.
+
+**Publisher.** Koala Manager publishes Secondfire. Auth templates change the legal name before inserting recipient data. The site uses the same name in the footer and structured data, without the upstream postal address or social profiles. Published guides use the Secondfire support and download pages. File references show checkout paths. Keep the actual registry, updater and installer identifiers in executable examples. Run `pnpm exec vitest run packages/auth/src/secondfire-email.test.tsx packages/core/src/primitives/koala-published-copy.test.ts`.
 
 ### Koala files
 
 - `apps/www/src/middleware.ts`
+- `apps/www/src/secondfire-docs.ts`
+- `apps/www/src/secondfire-publisher.ts`
+- `packages/auth/src/welcome-repository-step.tsx`
 - `apps/www/src/pages/setup.md.ts`
 - `docs/koala/secondfire-setup.md`
 - `packages/adapters/src/runs/assembly/koala-identity.test.ts`
 - `packages/adapters/src/tools/koala-help.prompt.ts`
 - `packages/core/src/primitives/koala-identity.prompt.ts`
 - `packages/core/src/primitives/koala-published-copy.ts`
+- `packages/core/src/primitives/koala-published-copy.test.ts`
 - `apps/koala-pilot/assets/`
 - `apps/koala-pilot/theme.json`
 - `apps/web/src/components/integrations/koala-plugin-format-link.tsx`
@@ -726,6 +732,10 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 
 ### Upstream hooks
 
+- `packages/auth/src/welcome-email.tsx` — Renders the repository step only outside the preset, keeping the message and plain-text alternative in sync.
+- `apps/www/src/components/Footer.astro` and `apps/www/src/structured-data.ts` — Share the publisher and omit third-party listings, affiliations and repository metadata in Secondfire.
+- `apps/www/src/components/Header.astro`, `apps/www/src/components/HomePage.astro`, `apps/www/src/components/GetStartedActions.astro` and `apps/www/src/github.ts` — Skip upstream promotions and the stars lookup. Mobile buttons use the Secondfire download page.
+- `apps/www/src/content.config.ts`, `apps/www/src/pages/docs/[...slug].astro`, `apps/www/src/pages/changelog.astro` and `apps/www/src/components/ChangelogRelease.astro` — Apply the same rules to guides and release notes in HTML and Markdown.
 - `apps/api/src/account/account-import-archive.ts` — Uses the product name in unreadable and newer-version export errors.
 - `apps/desktop/src/offline-renderer/offline.html` — Names the offline window Secondfire.
 - `apps/desktop/src/setup-renderer/setup.js` — Uses the app name from the preset in the setup sentences and keeps a saved server when the cloud choice is absent.
@@ -1144,7 +1154,7 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `packages/auth/src/exact-sign-in.ts` — Issues one-time codes for the configured desktop return.
 - `packages/auth/src/oidc.test.ts` — Checks return parameters, verifier exchange and replay refusal.
 - `packages/contracts/src/clients/desktop.ts` — Makes the return URL available to the renderer.
-- `packages/core/package.json` — Exposes the desktop scheme to the auth server and Electron preset, and `./published-copy` to the site and offline evaluation fixtures.
+- `packages/core/package.json` — Exposes the desktop scheme to the auth server and Electron preset, and `./published-copy` to the site, auth emails and offline evaluation fixtures.
 
 ## `translations` — Italian
 
@@ -1357,7 +1367,7 @@ The list includes only upstream files that change. Brand images are new Koala fi
 | `packages/ui-web/package.json`                                                       | `brand`                 | JSON has no comments. It connects the shared web components to the brand.                                                                             |
 | `pnpm-lock.yaml`                                                                     | `install`               | Lockfile regenerated by pnpm for the shared dependencies.                                                                                             |
 | `packages/chat-ui/package.json`                                                      | `agent-desktop`         | JSON has no comments. Exports the shared computer preview hint.                                                                                       |
-| `packages/core/package.json`                                                         | `distribution`          | Exports the desktop scheme and `./published-copy` for the site and offline evaluation fixtures.                                                       |
+| `packages/core/package.json`                                                         | `distribution`          | Exports the desktop scheme and `./published-copy` for the site, auth emails and offline evaluation fixtures.                                          |
 | `scripts/checks/no-unreferenced-exports.baseline.json`                               | `guests`                | The generated JSON baseline drops the tool-name type used by the guest restrictions.                                                                  |
 | `scripts/checks/ratchets/ui/no-raw-timers-and-listeners-in-components.baseline.json` | `teach-fast-input`      | Removes the listener exception for the overlay after capture moved to a plain module.                                                                 |
 | `vitest.processes.json`                                                              | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |
