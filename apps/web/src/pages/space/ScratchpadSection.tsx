@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ConversationMode, ScratchpadItem } from "@rakazo/contracts";
 import { shownOpenWork } from "@rakazo/core";
-import { visibleWorkNotes } from "@rakazo/koala-brand/work-continuity"; // KOALA: work-continuity
 import { writeSaved } from "@rakazo/core/query";
+import { visibleWorkNotes } from "@rakazo/koala-brand/work-continuity"; // KOALA: work-continuity
 import {
   Button,
   Checkbox,

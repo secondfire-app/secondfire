@@ -314,9 +314,7 @@ function messageText(request: { messages: Array<Record<string, unknown>> }): str
 describe("open work continues through a real turn", () => {
   it("follows a promise once, then stops when the next reply is done", async () => {
     const { requests } = await runLoop((n) =>
-      n === 1
-        ? { text: "Ora procedo da solo, ci vorranno alcuni minuti." }
-        : { text: "Done." },
+      n === 1 ? { text: "Ora procedo da solo, ci vorranno alcuni minuti." } : { text: "Done." },
     );
     expect(requests).toHaveLength(2);
     expect(messageText(requests[1]!)).toContain("The work is still open");

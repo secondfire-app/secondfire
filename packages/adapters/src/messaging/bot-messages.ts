@@ -301,6 +301,7 @@ export async function messageBot(
         runId: string | undefined;
         targetEventSeq: number;
         senderEventSeq: number;
+        scratchpad?: boolean; // KOALA: work-continuity
       }
     | {
         ok: false;

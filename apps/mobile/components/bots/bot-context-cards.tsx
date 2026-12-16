@@ -2,8 +2,8 @@ import { useLingui } from "@lingui/react/macro";
 import type { ConversationMode } from "@rakazo/contracts";
 import { isEmptyBotMemory } from "@rakazo/contracts";
 import { isServerUnreachable, shownOpenWork } from "@rakazo/core";
-import { visibleWorkNotes } from "@rakazo/koala-brand/work-continuity"; // KOALA: work-continuity
 import { writeSaved } from "@rakazo/core/query";
+import { visibleWorkNotes } from "@rakazo/koala-brand/work-continuity"; // KOALA: work-continuity
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
