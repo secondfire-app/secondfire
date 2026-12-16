@@ -4,8 +4,9 @@ import path from "node:path";
 
 export { optionalBrowserCache } from "./browser-launch.js";
 
-import { assignedBrowserProfiles, browserExecLines } from "./browser-launch.js";
+import { browserExecLines } from "./browser-launch.js";
 import { browserReadyCommand } from "./browser-ready.js";
+import { koalaAssignedBrowserProfiles } from "./koala-assigned-browser-profiles.js"; // KOALA: agent-desktop
 import { MANAGED_WORKSPACE_HOME } from "./koala-workspace-home.js"; // KOALA: agent-desktop
 import { TERMINAL_SERVER_PROGRAM } from "./terminal-server.js";
 // Each live Chrome needs a private debugger port. This is the TCP address-space
@@ -605,9 +606,7 @@ function stopProfileDirectoriesCommand(profileList?: string) {
     "running=0",
     // KOALA: agent-desktop
     "mkdir -p /tmp/koala-desktop",
-    ...(profileList
-      ? [`for profile in ${profileList}; do`]
-      : assignedBrowserProfiles.map((line) => line.replaceAll("/tmp/rakazo", "/tmp/koala-desktop"))),
+    ...(profileList ? [`for profile in ${profileList}; do`] : koalaAssignedBrowserProfiles()), // KOALA: agent-desktop
     '  [ -d "$profile" ] || continue',
     '  case "$profile" in',
     // biome-ignore lint/suspicious/noTemplateCurlyInString: shell parameter expansion

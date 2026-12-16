@@ -37,9 +37,9 @@ import {
   startWaitSound,
   stopWaitSound,
 } from "./call-sounds";
-import { callVoicePolicy, listenForLocalCall } from "./local-call-koala"; // KOALA: local-voice
 import type { NativeLiveAudioModule } from "./live-voice-client";
 import { startMobileLiveVoiceSession } from "./live-voice-client";
+import { callVoicePolicy, listenForLocalCall } from "./local-call-koala"; // KOALA: local-voice
 
 async function loadNativeLiveAudio(): Promise<NativeLiveAudioModule | null> {
   if (typeof WebSocket === "undefined") return null;

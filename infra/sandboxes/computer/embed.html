@@ -180,8 +180,10 @@
       const prefix = window.location.pathname.replace(/[^/]+$/, "");
       const protocol = window.location.protocol === "https:" ? "wss" : "ws";
       const url = `${protocol}://${window.location.host}${prefix}${path}`;
+
       // KOALA: agent-desktop
       import { tuneViewer } from "./viewer-quality.js";
+
       const socket = new WebSocket(url);
       const rfb = new RFB(document.getElementById("screen"), socket);
       // The web proxy's page shim reports these to the app, as it does for stock noVNC.

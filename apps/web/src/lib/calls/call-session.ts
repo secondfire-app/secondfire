@@ -302,7 +302,8 @@ export function startCall(call: {
       void import("./live-voice-client.js")
         .then(async ({ startLiveVoiceSession }) => {
           // KOALA: local-voice
-          if (await callDictationOptions(call.threadId, call.botId).localOnly?.()) return fallback();
+          if (await callDictationOptions(call.threadId, call.botId).localOnly?.())
+            return fallback();
           if (!active()) return;
           liveClient = startLiveVoiceSession({
             botId: call.botId,

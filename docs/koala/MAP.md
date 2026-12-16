@@ -67,6 +67,8 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `packages/adapters/src/computers/screens/koala-workspace-home.ts`
 - `packages/core/src/node/koala-workspace-home.ts`
 - `packages/core/src/node/koala-workspace-home.test.ts`
+- `packages/core/src/node/koala-assigned-browser-profiles.ts`
+- `packages/core/src/node/koala-assigned-browser-profiles.test.ts`
 
 ### Upstream hooks
 
@@ -99,7 +101,7 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `infra/sandboxes/supervisor/src/exec.ts`, `supervisor-logic.ts` and `screens.ts` in the same directory — Use the private mount, the image's configured command environment and neutral display runtime paths.
 - `infra/sandboxes/computer/control.py` — Allows the stable profile path and resolves the image's compatibility commands in its restricted search path.
 - `packages/core/src/node/desktop-runtime.test.ts` — Checks both VNC servers use the same capture options with compatible defaults.
-- `packages/core/src/node/desktop-runtime.ts` and `packages/core/src/node/terminal-server.ts` — Start additional displays, share fast capture settings between view and control, and pass the desktop identity to interactive shells.
+- `packages/core/src/node/desktop-runtime.ts` and `packages/core/src/node/terminal-server.ts` — Start additional displays, share fast capture settings between view and control, and pass the desktop identity to interactive shells. Assigned browser profiles are scanned under the Koala runtime root.
 - `packages/adapters/src/computers/sandbox/exec-computer.ts`, `packages/adapters/src/computers/screens/computer-support.ts` and `packages/adapters/src/computers/screens/linux-desktop.ts` — Resolve alias paths for image-backed file and shell operations and desktop actions.
 - `packages/adapters/src/providers/computer/docker/docker-sandbox.ts` and `packages/adapters/src/providers/computer/railway/railway-sandbox.ts` — Preserve or translate alias paths at the provider boundary.
 - `packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.ts` — Uses a neutral guest hostname in the shell.
@@ -373,7 +375,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `packages/adapters/src/runs/tools/koala-history-grant.test.ts` — Checks that a guest cannot use my_chats.
 - `packages/db/src/history/history-retrieval.ts` — Requires an insider before my_chats search reads other chats.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; filters apps that are off and loads secrets to redact.
-- `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns, routines and tool reads. Checks the caller's role again at the skill tools' write entry points.
+- `packages/adapters/src/tools/skill-tools.ts` — Filters personal skills from guest turns and tool reads. Routine repair keeps the upstream cross-space catalog. Checks the caller's role again at the skill tools' write entry points.
 - `packages/contracts/src/account/me.ts` — Declares the optional capability in the account contract.
 
 Invite doors are in Practices. The move to a computer is in Private or team computer.
@@ -695,6 +697,7 @@ The Pixel preset keeps theme preferences and reads old appearance settings. The 
 ### Upstream hooks
 
 - `apps/api/src/account/account-import-archive.ts` — Uses the product name in unreadable and newer-version export errors.
+- `apps/desktop/src/offline-renderer/offline.html` — Names the offline window Pixel.
 - `apps/desktop/src/setup-renderer/setup.js` — Uses the app name from the preset in the setup sentences and keeps a saved server when the cloud choice is absent.
 - `apps/desktop/src/setup-renderer/setup.test.ts` — Checks that a saved server stays filled when the cloud choice is absent.
 - `apps/mobile/app/(settings)/skills.tsx` — Keeps the plugin format link on upstream builds.

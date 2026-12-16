@@ -257,8 +257,7 @@ export function createCuaHostScreen(options: CuaHostScreenOptions): HostScreen {
   ): Promise<Target> {
     const selectedPid = scope.pid;
     const app = await resolveApp(query, scope, signal);
-    if (app.running && app.pid === options.selfPid)
-      throw new HostScreenError(ownWindowRefusal()); // KOALA: distribution
+    if (app.running && app.pid === options.selfPid) throw new HostScreenError(ownWindowRefusal()); // KOALA: distribution
     const pid = app.running ? app.pid : await launch(app, signal);
     if (!pid) throw new HostScreenError(`${app.name} did not open.`);
     // An app started in the background may open no window; launching it again asks it to

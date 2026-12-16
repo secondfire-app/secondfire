@@ -56,6 +56,8 @@ import {
   resolveGroupSendAttachments,
   resolveSendAttachments,
 } from "../content/artifacts.js";
+import { assertQueuedSendSawQuestions } from "./koala-chat-send-queue.js"; // KOALA: chat-send-queue
+import { personCallResult } from "./koala-person-call.js"; // KOALA: johnny
 import { assertPointChat, PointSourcesNeedPrivateChatError } from "./point-chat.js";
 import { pickReplyQuotes, verifiedQuote } from "./reply-quotes.js";
 import {
@@ -67,8 +69,6 @@ import {
 import type { ImageAdmissionRun } from "./thread-image-admission.js";
 import { assertThreadImageInput } from "./thread-image-admission.js";
 import { cancelThreadRuns, finishThreadStop, isStopMessage } from "./thread-stop.js";
-import { assertQueuedSendSawQuestions } from "./koala-chat-send-queue.js"; // KOALA: chat-send-queue
-import { personCallResult } from "./koala-person-call.js"; // KOALA: johnny
 
 import type { MentionTargetInput, ThreadTarget } from "./thread-target.js";
 import {

@@ -11,8 +11,8 @@ import {
   runAsTenant,
 } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ThreadTarget } from "./thread-target.js";
 import { sendThreadMessage } from "./thread-dispatch.js";
+import type { ThreadTarget } from "./thread-target.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(databaseUrl);

@@ -285,7 +285,8 @@ export async function effectiveVoiceStatus(deps: VoiceDeps, actor: Actor, scope?
     );
   }
   const allowance = scope === "account" ? includedVoice(deps, actor, scope) : undefined;
-  return koalaVoice.withVoiceThreadRequirement( // KOALA: local-voice
+  return koalaVoice.withVoiceThreadRequirement(
+    // KOALA: local-voice
     toVoiceStatus(cred, await bestEffort("check included voice allowance", allowance)),
   );
 }

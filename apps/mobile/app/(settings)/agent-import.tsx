@@ -21,9 +21,9 @@ import {
   parseGrokBotBundle,
   resolveGrokBotGroups,
 } from "@rakazo/core";
+import { importSkipMessage } from "@rakazo/i18n/import-need";
 // KOALA: bot-computer-defaults
 import { computerChoiceErrorText } from "@rakazo/i18n/koala-computer-defaults";
-import { importSkipMessage } from "@rakazo/i18n/import-need";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";

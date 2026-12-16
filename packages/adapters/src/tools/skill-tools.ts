@@ -14,7 +14,7 @@ import {
   AVAILABILITY_SELECT,
   assertNameFreeWhereAvailable,
   availableInSpace,
-  // KOALA: guests
+  availableSkillsIn, // KOALA: guests
   lockOwner,
   runAsSystemInTransaction,
   spaceAvailability,
@@ -114,7 +114,7 @@ function rejectInvalidSkillFields(name: string, description: string): string | u
 
 /** Repairs references in the same transaction as the skill rename. */
 export async function renameSkillInRoutines(
-  db: Pick<Prisma.TransactionClient, "$queryRaw" | "agentSkill" | "routine" | "space"> & // KOALA: guests
+  db: Pick<Prisma.TransactionClient, "agentSkill" | "routine" | "space"> &
     Partial<Pick<Prisma.TransactionClient, "user">>,
   scope: { organizationId: string } | { userId: string; spaceIds: string[] | null },
   skillId: string,
@@ -141,7 +141,8 @@ export async function renameSkillInRoutines(
     let rows = catalogs.get(key);
     if (!rows) {
       rows = await db.agentSkill.findMany({
-        ...(await visibleSkillListQuery(db, routine)),
+        // The open rename transaction keeps the caller's space, so the guest filter would skip other spaces.
+        ...(await repairSkillListQuery(db, routine)), // KOALA: guests
         select: { id: true, name: true },
       });
       catalogs.set(key, rows);
@@ -198,6 +199,14 @@ export const VISIBLE_SKILL_ORDER = [
   { name: "asc" },
   { id: "asc" },
 ] satisfies Prisma.AgentSkillOrderByWithRelationInput[];
+
+/** Upstream catalog for a rename. The guest filter stays on the visible list. */
+async function repairSkillListQuery(prisma: Pick<PrismaClient, "space">, owner: SkillOwner) {
+  return {
+    where: await availableSkillsIn(prisma, owner), // KOALA: guests
+    orderBy: VISIBLE_SKILL_ORDER,
+  } satisfies Prisma.AgentSkillFindManyArgs;
+}
 
 async function visibleSkillListQuery(
   prisma: Pick<PrismaClient, "$queryRaw" | "space">,

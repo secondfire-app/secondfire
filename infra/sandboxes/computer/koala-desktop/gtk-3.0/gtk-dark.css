@@ -1,6 +1,12 @@
 @import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-dark.css");
 
 /* Mirror the clock label and its 6px of button chrome on the left. */
-#applicationmenu-button { margin-left: 118px; }
-#applicationmenu-button image { min-width: 28px; }
-#clock-button label { min-width: 112px; }
+#applicationmenu-button {
+  margin-left: 118px;
+}
+#applicationmenu-button image {
+  min-width: 28px;
+}
+#clock-button label {
+  min-width: 112px;
+}

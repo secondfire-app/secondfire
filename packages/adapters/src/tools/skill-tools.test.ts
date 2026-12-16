@@ -4,6 +4,7 @@ import { builtinAgentTools } from "./builtin.tool-definition.js";
 import { BUILTIN_AGENT_SKILLS } from "./builtin-skills.prompt.js";
 import {
   listAgentSkillRecords,
+  renameSkillInRoutines,
   skillCreateFromTool,
   skillDeleteFromTool,
   skillReadFromTool,
@@ -225,6 +226,48 @@ describe("skill tools", () => {
     prisma = makePrisma();
   });
 
+  it("repairs a personal skill mention in another space when the pilot guest check sees only the current space", async () => {
+    vi.stubEnv("KOALA_PILOT", "1");
+    try {
+      const routines = [
+        {
+          id: "routine-other",
+          userId: "user-1",
+          spaceId: "space-b",
+          prompt: "Water @plot-cross-space before noon.",
+        },
+      ];
+      const db = makePrisma(
+        [
+          {
+            id: "skill-personal",
+            name: "plot-orchard",
+            userId: "user-1",
+            spaceId: "space-a",
+            allSpaces: true,
+            organizationId: null,
+            source: "user",
+            description: "A plot",
+            content: "steps",
+          },
+        ],
+        routines,
+      );
+      db.$queryRaw.mockResolvedValue([{ allowed: false }] as never);
+      const changed = await renameSkillInRoutines(
+        db as never,
+        { userId: "user-1", spaceIds: ["space-a", "space-b"] },
+        "skill-personal",
+        "plot-cross-space",
+        "plot-orchard",
+      );
+      expect(changed).toEqual(["space-b"]);
+      expect(routines[0]?.prompt).toBe("Water @plot-orchard before noon.");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("creates a personal skill with the same name as an organization skill", async () => {
     const prisma = makePrisma([{ id: "shared", name: "Daily standup", organizationId: "org-1" }]);
     const created = await skillCreateFromTool(prisma as never, owner, {
@@ -294,10 +337,7 @@ describe("skill tools", () => {
         where: {
           id: "plugin-1",
           name: "billing",
-          OR: [
-            expect.objectContaining({ userId: owner.userId }),
-            expect.objectContaining({ organization: expect.any(Object) }),
-          ],
+          OR: [expect.objectContaining({ userId: owner.userId }), { organizationId: "org-1" }],
         },
       }),
     );
