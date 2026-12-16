@@ -490,6 +490,7 @@ export async function messageBot(
             inReplyTo,
           );
           if (intent === "result" && inReplyTo === "request") {
+            // KOALA: work-continuity
             const waiting = await tx.scratchpadItem.findMany({
               where: {
                 spaceId: run.spaceId,
