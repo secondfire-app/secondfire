@@ -1,35 +1,8 @@
 import { secondfireCompany } from "@rakazo/core/published-copy";
-import {
-  AFFILIATE_PROGRAM_URL,
-  DISCORD_URL,
-  GITHUB_URL,
-  SITE_NAME,
-  SITE_URL,
-  STATUS_URL,
-  X_URL,
-} from "./site";
+import { showUpstreamProject } from "./secondfire-links";
+import { DISCORD_URL, GITHUB_URL, X_URL } from "./site";
 
-export const showUpstreamProject = SITE_NAME !== "Secondfire";
-export const mobileDownloadUrl = `${SITE_URL}/download/`;
-
-type FooterSection<Link> = { heading: string; links: Link[] };
-
-export function footerColumns<Link extends { href: string }>(
-  product: FooterSection<Link>,
-  resources: FooterSection<Link>,
-  alternatives: FooterSection<Link>,
-  company: FooterSection<Link>,
-  marketplaces: FooterSection<Link>,
-) {
-  if (showUpstreamProject) return [[product, resources], [alternatives], [company, marketplaces]];
-  const excluded = [GITHUB_URL, AFFILIATE_PROGRAM_URL, STATUS_URL];
-  return [[product], [resources, alternatives], [company]].map((column) =>
-    column.map((section) => ({
-      ...section,
-      links: section.links.filter(({ href }) => !excluded.includes(href)),
-    })),
-  );
-}
+export { showUpstreamProject };
 
 export const softwareAttribution = showUpstreamProject
   ? { codeRepository: GITHUB_URL, license: `${GITHUB_URL}/blob/main/LICENSE` }

@@ -1,5 +1,6 @@
 import { getHomeCopy, HOME_CHANNELS, HOME_FEATURE_KINDS, HOME_MODEL_PROVIDERS } from "./i18n/home";
 import { DEFAULT_LOCALE, isLocale } from "./i18n/locales";
+import { secondfireSiteIndex, showUpstreamProject } from "./secondfire-links"; // KOALA: brand
 import { APP_URL } from "./site";
 
 export const AGENT_DISCOVERY_LINKS =
@@ -34,9 +35,13 @@ ${HOME_FEATURE_KINDS.map((kind) => `- **${home.features.items[kind].title}:** ${
 
 ${home.security.items.map((item) => `- **${item.title}:** ${item.body}`).join("\n")}
 
-## ${home.testimonials.heading}
+${
+  showUpstreamProject // KOALA: brand
+    ? `## ${home.testimonials.heading}
 
-${home.testimonials.items.map((item) => `> ${item.quote}\n>\n> — ${item.attribution}`).join("\n\n")}
+${home.testimonials.items.map((item) => `> ${item.quote}\n>\n> — ${item.attribution}`).join("\n\n")}`
+    : ""
+}
 
 ## ${home.selfHost.heading}
 
@@ -89,9 +94,10 @@ const siteIndex = `
 - [Privacy](https://secondfire.app/privacy/)
 - [Terms](https://secondfire.app/terms/)
 - [Sitemap](https://secondfire.app/sitemap-index.xml)
-`;
+`; // KOALA: brand
 
-export const HOME_MARKDOWN = overview + siteIndex; // KOALA: brand
+export const HOME_MARKDOWN =
+  overview + (showUpstreamProject ? siteIndex : secondfireSiteIndex(home)); // KOALA: brand
 
 export const NOT_FOUND_MARKDOWN = `# Secondfire · Page not found
 

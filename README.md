@@ -4,11 +4,6 @@
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
 <!-- KOALA: brand -->
-[![GitHub stars](https://img.shields.io/github/stars/elie222/rakazo?labelColor=black&style=for-the-badge&color=2563EB)](https://github.com/elie222/rakazo/stargazers)
-[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?labelColor=black&style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/RWwKa2Sn7h)
-[![Download on the App Store](https://img.shields.io/badge/App%20Store-Download%20for%20iPhone-black?labelColor=black&style=for-the-badge&logo=apple&logoColor=white)](https://secondfire.app/download/)
-[![Get Android on Google Play](https://img.shields.io/badge/Google%20Play-Get%20the%20app-black?labelColor=black&style=for-the-badge&logo=googleplay&logoColor=white)](https://secondfire.app/download/)
-
 ![Secondfire — AI teammates you actually own](./docs/readme-hero.png)
 
 <!-- KOALA: brand -->
@@ -18,8 +13,7 @@ Give each AI bot a job. Each one has its own memory, routines, apps, and compute
 own machine, with the model you choose.
 
 <!-- KOALA: brand -->
-Use it on the [web](https://secondfire.app), [desktop](https://secondfire.app/download/), [iPhone](https://secondfire.app/download/), and
-[Android](https://secondfire.app/download/).
+Open [Secondfire on the web](https://secondfire.app) or read the [desktop](https://secondfire.app/docs/desktop-app/) and [mobile](https://secondfire.app/docs/mobile-app/) guides.
 
 It is also an alternative to Meta Muse, OpenAI Dots, Instinct, OpenClaw, Hermes Agent, and Claude
 Duet.
@@ -302,10 +296,8 @@ instance. The Docker stack keeps running after the app quits; the Docker-free se
 another server also stops it.
 
 <!-- KOALA: brand -->
-On Linux x64, [download the AppImage](https://secondfire.app/download/). It can connect to Secondfire Cloud,
-connect to an existing Secondfire server, or run a server on this computer. If you already use Snap,
-Secondfire is also available in the [Snap Store](https://snapcraft.io/rakazo) for connecting to Secondfire
-Cloud or an existing server.
+On Linux x64, the AppImage can connect to Secondfire Cloud, connect to an existing
+Secondfire server, or run a server on this computer.
 
 The AppImage needs FUSE 2 (`libfuse.so.2`). Distributions
 that only include FUSE 3, such as Fedora Silverblue or Ubuntu 24.04, show
@@ -440,4 +432,4 @@ issue.
 <!-- KOALA: brand -->
 Secondfire is licensed under the [Apache License 2.0](./LICENSE).
 
-Questions and ideas are welcome in the [Secondfire Discord community](https://discord.gg/RWwKa2Sn7h).
+For help, see the [troubleshooting guide](https://secondfire.app/docs/troubleshooting/).

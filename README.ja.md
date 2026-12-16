@@ -4,11 +4,6 @@
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
 <!-- KOALA: brand -->
-[![GitHub stars](https://img.shields.io/github/stars/elie222/rakazo?labelColor=black&style=for-the-badge&color=2563EB)](https://github.com/elie222/rakazo/stargazers)
-[![Discord コミュニティに参加](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?labelColor=black&style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/RWwKa2Sn7h)
-[![App Store で iPhone 版をダウンロード](https://img.shields.io/badge/App%20Store-Download%20for%20iPhone-black?labelColor=black&style=for-the-badge&logo=apple&logoColor=white)](https://secondfire.app/download/)
-[![Google Play で Android 版をダウンロード](https://img.shields.io/badge/Google%20Play-Get%20the%20app-black?labelColor=black&style=for-the-badge&logo=googleplay&logoColor=white)](https://secondfire.app/download/)
-
 ![Secondfire：本当に自分のものにできる AI チームメイト](./docs/readme-hero.png)
 
 <!-- KOALA: brand -->
@@ -17,8 +12,7 @@ Secondfire は、Grok Bot のオープンソースかつセルフホスト可能
 AI ボットごとに仕事を任せましょう。それぞれがメモリ、ルーティン、アプリ、コンピューターを持ちます。自分のマシンで、好きなモデルを使って動かせます。
 
 <!-- KOALA: brand -->
-[Web](https://secondfire.app)、[デスクトップ](https://secondfire.app/download/)、[iPhone](https://secondfire.app/download/)、
-[Android](https://secondfire.app/download/) で利用できます。
+[Web 版の Secondfire](https://secondfire.app) を開くか、[デスクトップ版](https://secondfire.app/docs/desktop-app/)と[モバイル版](https://secondfire.app/docs/mobile-app/)のガイドをご覧ください。
 
 Meta Muse、OpenAI Dots、Instinct、OpenClaw、Hermes Agent、Claude Duet の代替ツールでもあります。
 
@@ -374,4 +368,4 @@ pnpm test:e2e
 <!-- KOALA: brand -->
 Secondfire は [Apache License 2.0](./LICENSE) のもとでライセンスされています。
 
-質問やアイデアは [Secondfire Discord コミュニティ](https://discord.gg/RWwKa2Sn7h)でお気軽にどうぞ。
+お困りのときは[トラブルシューティングガイド](https://secondfire.app/docs/troubleshooting/)をご覧ください。

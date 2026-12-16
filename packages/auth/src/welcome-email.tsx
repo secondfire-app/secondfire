@@ -1,18 +1,17 @@
 /** @jsxRuntime automatic */
 import type { TransactionalEmail } from "@rakazo/adapter-kit";
-// KOALA: brand
+import { ANDROID_APP_STORE_URL, IOS_APP_STORE_URL } from "@rakazo/contracts";
 import { Link, Text } from "react-email";
 import { emailText, greeting, linkStyle, message, withNodes } from "./email.js";
 import { emailCopy } from "./email-copy/deployment-copy.js";
-import { WelcomeRepositoryStep } from "./welcome-repository-step.js"; // KOALA: brand
+import { secondfireWelcome } from "./secondfire-welcome.js"; // KOALA: brand
 
 const APPS: Readonly<Record<string, string>> = {
-  // KOALA: brand
-  iPhone: "https://secondfire.app/download/",
-  Android: "https://secondfire.app/download/",
-  Mac: "https://secondfire.app/api/download?platform=mac",
-  Windows: "https://secondfire.app/api/download?platform=windows",
-  Linux: "https://secondfire.app/api/download?platform=linux",
+  iPhone: IOS_APP_STORE_URL,
+  Android: ANDROID_APP_STORE_URL,
+  Mac: "https://rakazo.com/api/download?platform=mac",
+  Windows: "https://rakazo.com/api/download?platform=windows",
+  Linux: "https://rakazo.com/api/download?platform=linux",
 };
 
 const stepStyle = { margin: "20px 0 4px" };
@@ -22,6 +21,8 @@ export function welcomeEmail(
   unsubscribeUrl: string,
   locale = "en",
 ): Promise<TransactionalEmail> {
+  // KOALA: brand
+  if (process.env.KOALA_PILOT === "1") return secondfireWelcome(user, unsubscribeUrl, locale);
   const say = emailText(locale);
   const copy = emailCopy("welcome", locale);
   return message(
@@ -62,12 +63,22 @@ export function welcomeEmail(
           ),
         })}
       </Text>
-      {/* KOALA: brand */}
-      <WelcomeRepositoryStep copy={copy} stepStyle={stepStyle} />
+      <Text style={stepStyle}>
+        <strong>3. {copy("starTitle")}</strong>
+      </Text>
+      <Text style={{ marginTop: 0 }}>
+        {withNodes(copy("star"), {
+          star: (
+            <Link href="https://github.com/elie222/rakazo" style={linkStyle}>
+              {copy("starLink")}
+            </Link>
+          ),
+        })}
+      </Text>
       <Text style={{ marginTop: "28px" }}>{copy("closing")}</Text>
       <Text>{copy("signature")}</Text>
     </>,
     unsubscribeUrl,
-    { src: "https://secondfire.app/secondfire/welcome.jpg", alt: "Secondfire" }, // KOALA: brand
+    { src: "https://rakazo.com/email/welcome.jpg", alt: "Rakazo" },
   );
 }

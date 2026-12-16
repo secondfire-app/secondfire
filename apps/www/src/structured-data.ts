@@ -1,4 +1,5 @@
 import { PRICE_OFFERS } from "./pricing";
+import { showUpstreamProject, supportPath } from "./secondfire-links"; // KOALA: brand
 import { publisherDetails, softwareAttribution } from "./secondfire-publisher"; // KOALA: brand
 import { SITE_NAME, SITE_URL } from "./site";
 
@@ -198,7 +199,7 @@ export function homeStructuredData(input: HomeStructuredDataInput) {
         contactType: "customer support",
         // KOALA: brand
         email: "hello@secondfire.app",
-        url: `${SITE_URL}/support/`,
+        url: `${SITE_URL}${showUpstreamProject ? "/support/" : supportPath}`, // KOALA: brand
         availableLanguage: input.availableLanguages,
       },
       ...publisherDetails, // KOALA: brand

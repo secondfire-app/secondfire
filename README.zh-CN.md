@@ -4,11 +4,6 @@
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
 <!-- KOALA: brand -->
-[![GitHub stars](https://img.shields.io/github/stars/elie222/rakazo?labelColor=black&style=for-the-badge&color=2563EB)](https://github.com/elie222/rakazo/stargazers)
-[![加入 Discord 社区](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?labelColor=black&style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/RWwKa2Sn7h)
-[![在 App Store 下载 iPhone 版](https://img.shields.io/badge/App%20Store-Download%20for%20iPhone-black?labelColor=black&style=for-the-badge&logo=apple&logoColor=white)](https://secondfire.app/download/)
-[![在 Google Play 下载 Android 版](https://img.shields.io/badge/Google%20Play-Get%20the%20app-black?labelColor=black&style=for-the-badge&logo=googleplay&logoColor=white)](https://secondfire.app/download/)
-
 ![Secondfire：由你掌控的 AI 队友](./docs/readme-hero.png)
 
 <!-- KOALA: brand -->
@@ -17,8 +12,7 @@ Secondfire 是 Grok Bot 的开源、自托管替代方案。
 给每个 AI Bot 分配一份工作。每个 Bot 都有自己的记忆、例行任务、应用和计算机。在自己的机器上运行，模型随你选。
 
 <!-- KOALA: brand -->
-可在[网页](https://secondfire.app)、[桌面端](https://secondfire.app/download/)、[iPhone](https://secondfire.app/download/) 和
-[Android](https://secondfire.app/download/) 上使用。
+[打开 Secondfire 网页版](https://secondfire.app)，或查阅[桌面端指南](https://secondfire.app/docs/desktop-app/)和[移动端指南](https://secondfire.app/docs/mobile-app/)。
 
 它也是 Meta Muse、OpenAI Dots、Instinct、OpenClaw、Hermes Agent 和 Claude Duet 的替代方案。
 
@@ -399,4 +393,4 @@ pnpm test:e2e
 <!-- KOALA: brand -->
 Secondfire 采用 [Apache License 2.0](./LICENSE) 许可证。
 
-欢迎在 [Secondfire Discord 社区](https://discord.gg/RWwKa2Sn7h)交流问题与想法。
+如需帮助，请参阅[故障排除指南](https://secondfire.app/docs/troubleshooting/)。

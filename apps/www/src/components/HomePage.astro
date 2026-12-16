@@ -6,7 +6,7 @@ import ProductHuntBadge from "./ProductHuntBadge.astro";
 import GetStartedActions from "./GetStartedActions.astro";
 import Header from "./Header.astro";
 import { demoFlame } from "../secondfire-art"; // KOALA: brand
-import { mobileDownloadUrl, showUpstreamProject } from "../secondfire-publisher";
+import { desktopGuide, mobileGuide, showUpstreamProject } from "../secondfire-links"; // KOALA: brand
 import { LandingBotAvatar } from "./LandingBotAvatar";
 import PhoneMockup from "./PhoneMockup.astro";
 import { ProductDemo } from "./ProductDemo";
@@ -68,7 +68,7 @@ const locale: Locale = isLocale(Astro.currentLocale)
 const copy = getHomeCopy(locale);
 // KOALA: brand
 // Never reattribute a quote about the upstream product.
-const testimonials = copy.testimonials.items.filter(({ quote }) => !/\brakazo\b/i.test(quote));
+const testimonials = showUpstreamProject ? copy.testimonials.items : [];
 const enCopy = getHomeCopy(DEFAULT_LOCALE);
 const availableLanguages = LOCALES.map((supportedLocale) =>
   getHomeCopy(supportedLocale).availableLanguage
@@ -193,15 +193,15 @@ const structuredData = homeStructuredData({
         <ProductDemo bots={getDemoBots(locale)} strings={demoMessages(locale)} client:load />
       </section>
 
-      <section class="social-proof">
+      {/* KOALA: brand */}
+      {showUpstreamProject && <section class="social-proof">
         <p class="social-proof__count">{copy.hero.usedBy}</p>
         <div class="logo-marquee">
           {
             [0, 1, 2].map((copyIndex) => (
               <ul class="logo-marquee__track" aria-hidden={copyIndex > 0 ? "true" : undefined}>
                 <li class="logo-marquee__logo logo-marquee__logo--wordmark"><Fragment set:html={wixLogo} /><span class="sr-only">Wix</span></li>
-                {/* KOALA: brand */}
-                {showUpstreamProject && <li class="logo-marquee__logo logo-marquee__logo--wordmark logo-marquee__logo--compact"><Fragment set:html={inboxZeroLogo} /><span class="sr-only">Inbox Zero</span></li>}
+                <li class="logo-marquee__logo logo-marquee__logo--wordmark logo-marquee__logo--compact"><Fragment set:html={inboxZeroLogo} /><span class="sr-only">Inbox Zero</span></li>
                 <li class="logo-marquee__logo">
                   <span
                     class="logo-marquee__mask"
@@ -216,7 +216,8 @@ const structuredData = homeStructuredData({
             ))
           }
         </div>
-      </section>
+      </section>}
+      {/* KOALA: brand */}
 
       <section id="roster" class="section">
         <div class="section-intro">
@@ -350,12 +351,14 @@ const structuredData = homeStructuredData({
                 </span>
                 <h3>{copy.platforms.desktop}</h3>
                 <div class="platform-row__links">
-                  {desktopPlatforms.map((platform) => (
+                  {/* KOALA: brand */}
+                  {showUpstreamProject ? desktopPlatforms.map((platform) => (
                     <a href={desktopDownloadHref(platform)}>
                       <svg class="platform-row__download" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" /></svg>
                       {PLATFORM_NAMES[platform]}
                     </a>
-                  ))}
+                  )) : <a href={desktopGuide} aria-label={`${copy.platforms.desktop} · ${copy.nav.docs}`}>{copy.nav.docs}</a>}
+                  {/* KOALA: brand */}
                 </div>
               </li>
               <li class="platform-row platform-row--mobile">
@@ -371,7 +374,7 @@ const structuredData = homeStructuredData({
                   <a href={ANDROID_APP_STORE_URL}>
                     <img src="/graphics/badges/google-play.png" width="134" height="40" alt="Get it on Google Play" loading="lazy" />
                   </a>
-                </div> : <div class="platform-row__links"><a href={mobileDownloadUrl}>{copy.footer.links.download}</a></div>}
+                </div> : <div class="platform-row__links"><a href={mobileGuide} aria-label={`${copy.platforms.mobile} · ${copy.nav.docs}`}>{copy.nav.docs}</a></div>}
                 {/* KOALA: brand */}
               </li>
             </ul>
@@ -382,7 +385,8 @@ const structuredData = homeStructuredData({
         </div>
       </section>
 
-      <section id="testimonials" class="section testimonials" aria-labelledby="testimonials-heading">
+      {/* KOALA: brand */}
+      {testimonials.length > 0 && <section id="testimonials" class="section testimonials" aria-labelledby="testimonials-heading">
         <div class="section-intro testimonials__heading">
           <h2 id="testimonials-heading" class="section-heading">{copy.testimonials.heading}</h2>
           <button
@@ -439,7 +443,8 @@ const structuredData = homeStructuredData({
             }
           </div>
         </div>
-      </section>
+      </section>}
+      {/* KOALA: brand */}
 
       <section id="open-source" class="section">
         <div class="oss-row">

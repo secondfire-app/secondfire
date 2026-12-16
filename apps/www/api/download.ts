@@ -1,5 +1,6 @@
 import type { DesktopDownloads } from "../src/github.js";
 import { DESKTOP_PLATFORMS, fetchDesktopDownloads } from "../src/github.js";
+import { showUpstreamProject } from "../src/secondfire-links.js"; // KOALA: brand
 import { LATEST_RELEASE_URL } from "../src/site.js";
 
 // Edge functions are bundled, which resolves the extensionless source imports.
@@ -13,6 +14,7 @@ export async function fetchDownload(
   request: Request,
   fetchImpl: typeof fetch = fetch,
 ): Promise<Response> {
+  if (!showUpstreamProject) return NOT_FOUND(); // KOALA: brand
   const platform = new URL(request.url).searchParams.get("platform");
   // No parameter means "the newest installer". Every other value has to name a platform this
   // site publishes for: a typo, an empty value or a name that only exists on Object.prototype is

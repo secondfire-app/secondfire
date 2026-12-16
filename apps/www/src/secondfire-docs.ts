@@ -1,11 +1,11 @@
 import { koalaPublishedCopy } from "@rakazo/core/published-copy";
-import { mobileDownloadUrl, showUpstreamProject } from "./secondfire-publisher";
+import { showUpstreamProject, supportPath } from "./secondfire-links";
 import { GITHUB_URL, SETUP_PROMPT_URL, SITE_URL } from "./site";
 
 const sourceFiles = `${GITHUB_URL}/blob/main/`;
 
 function publishedLink(link: string, label: string, href: string) {
-  if (href.startsWith(`${GITHUB_URL}/issues`)) return `[${label}](${SITE_URL}/support/)`;
+  if (href.startsWith(`${GITHUB_URL}/issues`)) return "contact your server administrator";
   if (!href.startsWith(sourceFiles)) return link;
   const path = href.slice(sourceFiles.length);
   if (path === "SETUP_PROMPT.md") return `[${label}](${SETUP_PROMPT_URL})`;
@@ -17,15 +17,18 @@ function publishedLink(link: string, label: string, href: string) {
 export function publishedGuide(markdown: string, slug: string) {
   if (showUpstreamProject) return markdown;
   let text = koalaPublishedCopy(markdown);
-  if (slug === "mobile-app") {
-    text = text.replace(
-      /^## Install\n[\s\S]*?(?=^## )/m,
-      `## Install\n\n[Download Secondfire for iOS or Android](${mobileDownloadUrl}).\n\n`,
-    );
+  if (slug === "mobile-app" || slug === "desktop-app") {
+    // Both installation sections advertise packages distributed by the upstream project.
+    text = text.replace(/^## Install\n[\s\S]*?(?=^## )/m, "");
   }
   if (slug === "self-host") {
     // The marketplace templates install the upstream product.
-    text = text.replace(/^## Hosting platforms\n[\s\S]*?(?=^## )/m, "");
+    text = text
+      .replace(/^## Hosting platforms\n[\s\S]*?(?=^## )/m, "")
+      .replace(
+        /^Attach a diagnostics report to a \[self-host issue\]\([^)]+\):$/m,
+        `Check the [troubleshooting guide](${SITE_URL}${supportPath}) and generate a diagnostics report:`,
+      );
   }
   return text
     .replaceAll("#from-rakazo", "#from-secondfire")

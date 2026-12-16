@@ -2,7 +2,7 @@
 import { ANDROID_APP_STORE_URL } from "@rakazo/contracts/client-build";
 import type { HomeCopy } from "../i18n/home";
 import { DESKTOP_PLATFORMS, desktopDownloadHref } from "../github";
-import { mobileDownloadUrl, showUpstreamProject } from "../secondfire-publisher"; // KOALA: brand
+import { showUpstreamProject } from "../secondfire-links"; // KOALA: brand
 import {
   APP_URL,
   GITHUB_URL,
@@ -23,7 +23,8 @@ const { class: className, copy, desktop, placement, githubLabel = copy.viewOnGit
   Astro.props;
 
 // `data-show` lists the platforms (set on <html> by the HomePage script) that see each action.
-const desktopDownloads = (desktop ? DESKTOP_PLATFORMS : []).map((platform) => ({
+// KOALA: brand
+const desktopDownloads = (showUpstreamProject && desktop ? DESKTOP_PLATFORMS : []).map((platform) => ({
   platform,
   label: copy.download[platform],
   href: desktopDownloadHref(platform),
@@ -34,14 +35,13 @@ const githubPlatforms = ["ios", "android", "web", "mac", "windows", "linux"]
 ---
 
 <div class={className}>
-  <a class="button button--primary" href={APP_URL} data-show="mac windows linux web">
+  {/* KOALA: brand */}
+  <a class="button button--primary" href={APP_URL} data-show={showUpstreamProject ? "mac windows linux web" : undefined}>
     {copy.getStarted}
   </a>
   {/* KOALA: brand */}
-  <a class="button button--primary" href={showUpstreamProject ? IOS_APP_URL : mobileDownloadUrl} data-show="ios">{copy.download.ios}</a>
-  <a class="button button--primary" href={showUpstreamProject ? ANDROID_APP_STORE_URL : mobileDownloadUrl} data-show="android">
-    {copy.download.android}
-  </a>
+  {showUpstreamProject && <a class="button button--primary" href={IOS_APP_URL} data-show="ios">{copy.download.ios}</a>}
+  {showUpstreamProject && <a class="button button--primary" href={ANDROID_APP_STORE_URL} data-show="android">{copy.download.android}</a>}
   {
     desktopDownloads.map((download) => (
       <a class="button button--secondary" href={download.href} data-show={download.platform}>

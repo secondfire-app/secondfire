@@ -1,6 +1,7 @@
 ---
 import { ANDROID_APP_STORE_URL } from "@rakazo/contracts/client-build";
-import { footerColumns, publisherDetails, showUpstreamProject } from "../secondfire-publisher"; // KOALA: brand
+import { secondfireFooter, showUpstreamProject } from "../secondfire-links"; // KOALA: brand
+import { publisherDetails } from "../secondfire-publisher";
 import {
   DEFAULT_LOCALE,
   LOCALE_HREFLANG,
@@ -140,7 +141,7 @@ const [product, resources, alternatives, company, marketplaces]: Array<{ heading
   },
 ];
 // KOALA: brand
-const columns = footerColumns(product, resources, alternatives, company, marketplaces);
+const columns = showUpstreamProject ? [[product, resources], [alternatives], [company, marketplaces]] : secondfireFooter(localeCopy);
 ---
 
 <footer class="site-footer">

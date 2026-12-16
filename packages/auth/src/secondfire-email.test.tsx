@@ -6,7 +6,7 @@ import { welcomeEmail } from "./welcome-email.js";
 
 afterEach(() => vi.unstubAllEnvs());
 
-it("keeps repository promotion out of both welcome formats and changes only the publisher", async () => {
+it("keeps upstream downloads and invitations out of both Secondfire welcome formats", async () => {
   const dir = writeEmailCopyDir({
     welcome: { en: { ...fakeEmailStrings("welcome"), signature: "Inbox Zero Inc." } },
   });
@@ -18,16 +18,25 @@ it("keeps repository promotion out of both welcome formats and changes only the 
     const branded = await welcomeEmail(recipient, unsubscribe, "it");
     for (const body of [branded.html, branded.text]) {
       expect(body).toContain("Koala Manager");
-      expect(body).not.toMatch(/Inbox Zero|github\.com|Test star/i);
+      expect(body).not.toMatch(
+        /Inbox Zero|github\.com|discord|download|Test (apps|community|star)/i,
+      );
       expect(body).toContain(recipient.name);
       expect(body).toContain(unsubscribe);
-      expect(body).toContain("Test communityTitle");
+      expect(body).toContain("Test intro");
+      expect(body).toContain("Test closing");
     }
+    const links = (branded.html ?? "").matchAll(/<a\b[^>]*href="([^"]+)"/g);
+    expect(Array.from(links, (match) => match[1])).toEqual([unsubscribe]);
 
     vi.stubEnv("KOALA_PILOT", "0");
     const original = await welcomeEmail(recipient, unsubscribe);
     for (const body of [original.html, original.text]) {
       expect(body).toContain("Inbox Zero Inc.");
+      expect(body).toContain("Test appsTitle");
+      expect(body).toContain("/api/download?platform=mac");
+      expect(body).toContain("Test communityTitle");
+      expect(body).toContain("discord.gg/RWwKa2Sn7h");
       expect(body).toContain("github.com/elie222/rakazo");
       expect(body).toContain("Test starTitle");
     }

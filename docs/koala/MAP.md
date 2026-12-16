@@ -703,14 +703,18 @@ The Secondfire preset keeps theme preferences and reads old appearance settings.
 
 The bot identity is shared by the main run instructions, fallback and pilot chat. Check every prompt and tool definition source, including Exact, and the assembled inputs with `pnpm exec vitest run packages/adapters/src/runs/assembly/koala-identity.test.ts`. Check compiled translations and native packaging with `node --test scripts/checks/koala-visible-brand.test.mjs apps/koala-pilot/check-desktop-package.test.mjs`. The website publishes branded HTML, Markdown and agent indexes. The site, auth emails and offline evaluation fixtures import `@rakazo/core/published-copy`. Its source-name patterns stay out of mobile bundles. The setup page uses the preset instructions in this repository.
 
-**Publisher.** Koala Manager publishes Secondfire. Auth templates change the legal name before inserting recipient data. The site uses the same name in the footer and structured data, without the upstream postal address or social profiles. Published guides use the Secondfire support and download pages. File references show checkout paths. Keep the actual registry, updater and installer identifiers in executable examples. Run `pnpm exec vitest run packages/auth/src/secondfire-email.test.tsx packages/core/src/primitives/koala-published-copy.test.ts`.
+**Publisher.** Koala Manager publishes Secondfire. Auth templates change the legal name before inserting recipient data. The site uses the same name in the footer and structured data, without the upstream postal address or social profiles. The public site sends support requests to the troubleshooting guide. Its navigation and Markdown index share a list of published pages. Customer claims, testimonials, community invitations and installation steps from the upstream project stay out of Secondfire. File references show checkout paths. Keep the actual registry, updater and installer identifiers in executable examples. Run `pnpm exec vitest run packages/auth/src/secondfire-email.test.tsx packages/core/src/primitives/koala-published-copy.test.ts`.
+
+**Downloads.** No Secondfire installer is published. The edge handler stops before any release lookup or redirect and returns a non-cacheable 404. When installers exist, add the approved platform URLs to `apps/www/src/secondfire-links.ts` and handle them in the Secondfire branch of `apps/www/api/download.ts`. Keep missing platforms closed. Enable only the corresponding controls and check `node --import tsx --test apps/www/src/secondfire-download.test.ts`.
 
 ### Koala files
 
 - `apps/www/src/middleware.ts`
 - `apps/www/src/secondfire-docs.ts`
 - `apps/www/src/secondfire-publisher.ts`
-- `packages/auth/src/welcome-repository-step.tsx`
+- `apps/www/src/secondfire-links.ts`
+- `apps/www/src/secondfire-download.test.ts`
+- `packages/auth/src/secondfire-welcome.tsx`
 - `apps/www/src/pages/setup.md.ts`
 - `docs/koala/secondfire-setup.md`
 - `packages/adapters/src/runs/assembly/koala-identity.test.ts`
@@ -732,9 +736,12 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 
 ### Upstream hooks
 
-- `packages/auth/src/welcome-email.tsx` — Renders the repository step only outside the preset, keeping the message and plain-text alternative in sync.
+- `packages/auth/src/welcome-email.tsx` — Selects the Secondfire greeting, introduction, closing and publisher signature. Only the original email contains app, community and repository steps.
 - `apps/www/src/components/Footer.astro` and `apps/www/src/structured-data.ts` — Share the publisher and omit third-party listings, affiliations and repository metadata in Secondfire.
-- `apps/www/src/components/Header.astro`, `apps/www/src/components/HomePage.astro`, `apps/www/src/components/GetStartedActions.astro` and `apps/www/src/github.ts` — Skip upstream promotions and the stars lookup. Mobile buttons use the Secondfire download page.
+- `apps/www/src/components/Header.astro`, `apps/www/src/components/HomePage.astro`, `apps/www/src/components/GetStartedActions.astro` and `apps/www/src/github.ts` — Skip upstream promotions, testimonials, client logos, installer buttons and the stars lookup. The platforms section links to the desktop and mobile guides.
+- `apps/www/api/download.ts` — Declines every installer request in the preset, including requests without a platform.
+- `apps/www/src/agent-content.ts` — Uses the same published destinations as the footer and omits the original customer quotes.
+- `README.md`, `README.ja.md` and `README.zh-CN.md` — Link to the public guides and omit upstream badges, installation links and Discord invitations.
 - `apps/www/src/content.config.ts`, `apps/www/src/pages/docs/[...slug].astro`, `apps/www/src/pages/changelog.astro` and `apps/www/src/components/ChangelogRelease.astro` — Apply the same rules to guides and release notes in HTML and Markdown.
 - `apps/api/src/account/account-import-archive.ts` — Uses the product name in unreadable and newer-version export errors.
 - `apps/desktop/src/offline-renderer/offline.html` — Names the offline window Secondfire.
