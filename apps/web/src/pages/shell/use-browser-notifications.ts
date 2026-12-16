@@ -39,10 +39,10 @@ function takeOpened(push: DesktopPush) {
 type NotificationIcons = typeof import("../../lib/platform/notification-icon");
 
 function iconFor(bot: Bot, icons: NotificationIcons | undefined) {
-  // KOALA: morbide
+  // KOALA: flames
   return (
     icons?.notificationIcon(bot) ??
-    (import.meta.env.KOALA_PILOT ? "/pixel/favicon.png" : botAvatarPhoto(bot.color))
+    (import.meta.env.KOALA_PILOT ? "/secondfire/favicon.png" : botAvatarPhoto(bot.color))
   );
 }
 

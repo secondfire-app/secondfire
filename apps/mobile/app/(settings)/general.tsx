@@ -286,7 +286,7 @@ export default function General() {
         />
       </View>
 
-      {/* KOALA: morbide */}
+      {/* KOALA: flames */}
       {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && me ? (
         <View style={styles.section}>
           <AvatarPackPicker
@@ -311,7 +311,7 @@ export default function General() {
           title={t`Language`}
           value={APP_LOCALE_LABELS[locale]}
         />
-        {/* KOALA: morbide */}
+        {/* KOALA: flames */}
         {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && appIcon?.supported ? (
           <SettingsRow
             accessibilityRole="button"

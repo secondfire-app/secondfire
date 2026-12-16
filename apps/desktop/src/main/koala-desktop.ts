@@ -1,3 +1,4 @@
+import path from "node:path";
 import { app } from "electron";
 import { t } from "./i18n.js";
 
@@ -30,4 +31,10 @@ export function configureAbout() {
       applicationVersion: app.getVersion(),
       version: "",
     });
+}
+
+export function developmentIcons() {
+  return process.env.KOALA_PILOT === "1"
+    ? path.resolve(app.getAppPath(), "../../packages/koala-brand/assets/desktop")
+    : path.join(app.getAppPath(), "assets", "app-icons");
 }

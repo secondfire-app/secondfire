@@ -955,7 +955,7 @@ function BotSettings() {
             <NativeActionButton label={t`Done`} onPress={() => setAvatarOpen(false)} />
             {bot ? (
               <View style={{ alignItems: "center" }}>
-                {/* KOALA: morbide */}
+                {/* KOALA: flames */}
                 <BotAvatar
                   preview
                   color={color}
@@ -965,7 +965,7 @@ function BotSettings() {
                 />
               </View>
             ) : null}
-            {/* KOALA: morbide */}
+            {/* KOALA: flames */}
             {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && bot && botLookState(color).photo ? (
               <Pressable
                 accessibilityRole="button"
@@ -977,7 +977,7 @@ function BotSettings() {
                 </Text>
               </Pressable>
             ) : null}
-            {/* KOALA: morbide */}
+            {/* KOALA: flames */}
             {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && (
               <AvatarPackPicker
                 label={t`Icon set`}
@@ -990,7 +990,7 @@ function BotSettings() {
                 }}
               />
             )}
-            {/* KOALA: morbide */}
+            {/* KOALA: flames */}
             {bot ? (
               <BotLookPicker
                 value={color}

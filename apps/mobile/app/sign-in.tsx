@@ -15,6 +15,8 @@ import { fetchFresh } from "@rakazo/core/query";
 import { koalaAuthTitle, visibleKoalaAuthMode } from "@rakazo/koala-brand/auth-copy";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
+  lazy, // KOALA: brand
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -40,6 +42,7 @@ import Svg, { Path } from "react-native-svg";
 import { AuthModeSwitchRow } from "../components/koala/auth-mode-switch-row"; // KOALA: install
 import { NativeActionButton } from "../components/native/native-action-button";
 import { SocialSignInButtons } from "../components/settings/social-sign-in-buttons";
+import { AppMark } from "../components/ui/app-mark"; // KOALA: brand
 import { currentApiBase } from "../lib/api/api";
 import { switchAccount } from "../lib/api/api-server";
 import { displayApiHost, usesCustomApiBase } from "../lib/api/endpoint";
@@ -67,6 +70,8 @@ import { queryClient, rpcQuery } from "../lib/query/query";
 import { confirmUnsentSendLoss } from "../lib/thread/send/unsent-send-warning";
 
 const CODE_LENGTH = 6;
+// KOALA: brand
+const SecondfireLoading = lazy(() => import("../components/ui/secondfire-loading"));
 
 export default function SignIn() {
   const call = useContext(CallKeyboardContext);
@@ -172,7 +177,14 @@ export default function SignIn() {
           padding: 24,
         }}
       >
-        <ActivityIndicator color={tokens.mutedForeground} accessibilityLabel={t`Loading…`} />
+        {/* KOALA: brand */}
+        {process.env.EXPO_PUBLIC_KOALA_PILOT === "1" ? (
+          <Suspense fallback={<AppMark />}>
+            <SecondfireLoading label={t`Loading…`} />
+          </Suspense>
+        ) : (
+          <ActivityIndicator color={tokens.mutedForeground} accessibilityLabel={t`Loading…`} />
+        )}
       </View>
     );
   }
@@ -388,6 +400,12 @@ export default function SignIn() {
                     </Text>
                   </Pressable>
                 ) : null}
+                {/* KOALA: brand */}
+                {process.env.EXPO_PUBLIC_KOALA_PILOT === "1" && (
+                  <View style={{ marginBottom: 24 }}>
+                    <AppMark />
+                  </View>
+                )}
                 <Text
                   accessibilityRole="header"
                   style={{

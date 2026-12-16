@@ -21,7 +21,7 @@ Per Acero, collega l’app solo se la pratica può usare quei dati. Un testo Ris
     "Agenti",
     `Ogni agente ha un nome e un compito. Dalla scheda puoi cambiare nome, istruzioni e modello.
 
-Sul web e nell’app per computer, premi **Personalizza avatar del bot** sulla scheda dell’agente. Scegli una delle dodici forme Morbide e un colore. La scelta vale anche per le chat e le notifiche.
+Sul web e nell’app per computer, premi **Personalizza avatar del bot** sulla scheda dell’agente. Scegli una delle dodici fiamme e un colore. La scelta vale anche per le chat e le notifiche.
 
 Sul telefono premi **Modifica avatar**, scegli forma e colore e premi **Fatto**. Chi può solo usare l’agente non cambia l’immagine.
 

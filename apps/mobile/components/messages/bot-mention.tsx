@@ -1,10 +1,11 @@
 import type { BotAvatarSet } from "@rakazo/contracts";
 import type { ChildBotBlock } from "@rakazo/core";
-import { resolvePersonaColorDef } from "@rakazo/core";
+import { resolvePersonaColorDef, senderTint } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
 import type { ColorTokens } from "@rakazo/ui-tokens";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { MessageMentionsContext } from "../../lib/messages/message-mentions";
+import { useMobileTokens } from "../../lib/native/native"; // KOALA: flames
 import { BotAvatar } from "../bots/bot-avatar";
 import { NativeSymbol } from "../native/native-symbol";
 
@@ -30,7 +31,10 @@ export function BotMention({
       accessibilityRole={live ? "link" : undefined}
       onPress={live ? () => onOpenBot(block.botId, block.name) : undefined}
       style={{
-        color: live ? resolvePersonaColorDef(block.botId, color).hex : tokens.foreground,
+        // KOALA: flames
+        color: live
+          ? senderTint(resolvePersonaColorDef(block.botId, color).hex, tokens)
+          : tokens.foreground,
         fontWeight: "500",
       }}
     >
@@ -64,12 +68,13 @@ export function MessageMentions({
   onOpenBot: (botId: string, name: string) => void;
   children: ReactNode;
 }) {
+  const tokens = useMobileTokens(); // KOALA: flames
   const mentionLink = (id: string) => {
     const block = mentions.find((mention) => mention.botId === id);
     const color = colorOf(id);
     if (block?.status !== "created" || !color) return undefined;
     return {
-      color: resolvePersonaColorDef(id, color).hex,
+      color: senderTint(resolvePersonaColorDef(id, color).hex, tokens), // KOALA: flames
       open: () => onOpenBot(block.botId, block.name),
     };
   };

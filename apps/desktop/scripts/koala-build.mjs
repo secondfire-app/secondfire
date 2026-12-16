@@ -1,4 +1,4 @@
-import { readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 export async function desktopBundleBuilder(build, root) {
@@ -73,7 +73,7 @@ function replaceLiteral(source, literal, replacement, file) {
   return before + replacement + after;
 }
 
-export function desktopSourceReplacements(scheme, desktopCloudUrl, desktopComputerImage) {
+function desktopSourceReplacements(scheme, desktopCloudUrl, desktopComputerImage) {
   return {
     "src/main/point-ask/point-ask-window.ts": [
       ["Rakazo Point and Ask", "Secondfire Point and Ask"],
@@ -148,4 +148,28 @@ function koalaSources(root, { default: config, desktopCloudUrl, desktopComputerI
       );
     },
   };
+}
+
+/** These windows run before the web renderer and always use the dark token sheet. */
+export async function brandDesktopWindows(dist) {
+  const logo = await readFile(
+    new URL("../../../packages/koala-brand/assets/wordmark-dark.svg", import.meta.url),
+  );
+  const image = `<img width="164" height="28" src="data:image/svg+xml;base64,${logo.toString("base64")}" alt="Secondfire" />`;
+  for (const [file, name] of [
+    ["koala-setup.html", "Rakazo"],
+    ["offline.html", "Secondfire"],
+  ]) {
+    const target = path.join(dist, file);
+    const stylesheet = file === "offline.html" ? "offline.css" : "setup.css";
+    await appendFile(
+      path.join(dist, stylesheet),
+      "\n:root { --background: #18191c; }\n.titlebar { padding-block: 14px; }\n",
+    );
+    const html = await readFile(target, "utf8");
+    await writeFile(
+      target,
+      replaceLiteral(html, `<span class="titlebar-name">${name}</span>`, image, file),
+    );
+  }
 }

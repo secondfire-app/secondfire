@@ -68,6 +68,7 @@ struct HomeBot: Decodable, Identifiable {
   var spaceName: String?
   let name: String
   let color: String?
+  var flame: SecondfireFlame? // KOALA: flames
   let unread: Bool
   let working: Bool
   let waiting: Bool
@@ -256,7 +257,10 @@ struct HomeBotsView: View {
       Color(red: Double($0 >> 16) / 255, green: Double(($0 >> 8) & 255) / 255, blue: Double($0 & 255) / 255)
     } ?? .secondary
     return ZStack {
-      if rgb != nil {
+      // KOALA: flames
+      if let flame = bot.flame {
+        flame.portrait(color: color, size: size)
+      } else if rgb != nil {
         Circle().fill(color.opacity(0.18))
         Capsule().fill(color).frame(width: size * 0.86, height: size * 1.20)
           .offset(y: size * 0.23)
@@ -271,7 +275,7 @@ struct HomeBotsView: View {
       }
     }
       .frame(width: size, height: size)
-      .clipShape(Circle())
+      .clipShape(RoundedRectangle(cornerRadius: bot.flame == nil ? size / 2 : 0)) // KOALA: flames
       .accessibilityHidden(true)
       .overlay(alignment: .bottomTrailing) {
         if !bot.snoozed(at: date) && (bot.waiting || bot.unread || bot.working) {

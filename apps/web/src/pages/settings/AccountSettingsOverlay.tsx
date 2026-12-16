@@ -319,7 +319,7 @@ export function GeneralSettingsPanels({
         <SettingsRow label={<Trans>Appearance</Trans>} control={<AppearancePicker />} />
         {/* KOALA: chat-send-queue */}
         <KoalaChatSendSetting />
-        {/* KOALA: morbide */}
+        {/* KOALA: flames */}
         {!import.meta.env.KOALA_PILOT && onBotAvatarSetChange ? (
           <SettingsRow
             label={<Trans>Bot style</Trans>}
@@ -335,7 +335,7 @@ export function GeneralSettingsPanels({
             }
           />
         ) : null}
-        {/* KOALA: morbide */}
+        {/* KOALA: flames */}
         {!import.meta.env.KOALA_PILOT && <AppIconPicker />}
         <SettingsRow
           label={

@@ -4,10 +4,14 @@ import { KOALA_EARS, KOALA_FURS, KOALA_NOSES } from "@rakazo/koala-brand/appeara
 import { KOALA_COLORLESS_FUR } from "@rakazo/koala-brand/drawing";
 import { guide } from "@rakazo/koala-brand/guide";
 import { KoalaPreferencesContext } from "@rakazo/koala-brand/preferences";
-import { isKoalaRenderer, KoalaFace, useKoalaAppearance } from "@rakazo/koala-brand/web";
+import {
+  isKoalaRenderer,
+  KoalaFace,
+  SecondfireLogo,
+  useKoalaAppearance,
+} from "@rakazo/koala-brand/web";
 import { Button, Input, Switch } from "@rakazo/ui-web";
 import { useContext, useEffect, useId, useState } from "react";
-import mark from "./brand-mark.js";
 import { ActionForm, optionsOf, Picker, Result } from "./page-controls.js";
 import type { Agent, Named, NewsEntry, PilotPage } from "./page-data.js";
 import { usePilotPage, usePilotRead } from "./page-data.js";
@@ -151,8 +155,7 @@ function Appearance({ agents }: { agents: Agent[] }) {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
-        <img width={48} height={48} src={mark} alt="" />
-        <span className="font-semibold">Secondfire</span>
+        <SecondfireLogo size={32} wordmark />
       </div>
       <Picker
         label="Tema"

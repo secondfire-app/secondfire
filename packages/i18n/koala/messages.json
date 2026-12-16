@@ -2062,53 +2062,101 @@
       "message": "Read and send Google Chat messages",
       "translation": "Leggi e invia messaggi di Google Chat"
     },
-    "pixel.avatar.white": {
-      "message": "Staff White",
-      "translation": "Bianco"
+    "secondfire.flame.calendar": {
+      "message": "Calendar",
+      "translation": "Agenda"
     },
-    "pixel.avatar.violet": {
-      "message": "Executive Violet",
-      "translation": "Viola"
+    "secondfire.color.antique-rose": {
+      "message": "Antique rose",
+      "translation": "Rosa antico"
     },
-    "pixel.avatar.green": {
-      "message": "Emerald",
-      "translation": "Verde"
+    "secondfire.flame.accounting": {
+      "message": "Accounting",
+      "translation": "Contabilità"
     },
-    "pixel.avatar.orange": {
-      "message": "Forge Orange",
-      "translation": "Arancione"
+    "secondfire.color.sage": {
+      "message": "Sage",
+      "translation": "Salvia"
     },
-    "pixel.avatar.cyan": {
-      "message": "Cyber Cyan",
-      "translation": "Turchese"
+    "secondfire.flame.clients": {
+      "message": "Clients",
+      "translation": "Clienti"
     },
-    "pixel.avatar.blue": {
-      "message": "Cobalt Blue",
-      "translation": "Blu"
+    "secondfire.color.mauve": {
+      "message": "Mauve",
+      "translation": "Malva"
     },
-    "pixel.avatar.yellow": {
-      "message": "Amber Gold",
-      "translation": "Ambra"
+    "secondfire.flame.deadlines": {
+      "message": "Deadlines",
+      "translation": "Scadenze"
     },
-    "pixel.avatar.brown": {
-      "message": "Caramel Bronze",
-      "translation": "Marrone"
+    "secondfire.color.terracotta": {
+      "message": "Terracotta",
+      "translation": "Terracotta"
     },
-    "pixel.avatar.red": {
-      "message": "Crimson Red",
-      "translation": "Rosso"
+    "secondfire.flame.contracts": {
+      "message": "Contracts",
+      "translation": "Contratti"
     },
-    "pixel.avatar.magenta": {
-      "message": "Neon Pink",
-      "translation": "Rosa"
+    "secondfire.color.lavender": {
+      "message": "Lavender",
+      "translation": "Lavanda"
     },
-    "pixel.avatar.gray": {
-      "message": "Slate Silver",
-      "translation": "Grigio"
+    "secondfire.flame.archive": {
+      "message": "Archive",
+      "translation": "Archivio"
     },
-    "pixel.avatar.lemon": {
-      "message": "Lemon",
-      "translation": "Giallo"
+    "secondfire.color.denim": {
+      "message": "Denim",
+      "translation": "Denim"
+    },
+    "secondfire.flame.mail": {
+      "message": "Mail",
+      "translation": "Posta"
+    },
+    "secondfire.color.ochre": {
+      "message": "Ochre",
+      "translation": "Ocra"
+    },
+    "secondfire.flame.purchasing": {
+      "message": "Purchasing",
+      "translation": "Acquisti"
+    },
+    "secondfire.color.olive": {
+      "message": "Olive",
+      "translation": "Oliva"
+    },
+    "secondfire.flame.quotes": {
+      "message": "Quotes",
+      "translation": "Preventivi"
+    },
+    "secondfire.color.petrol": {
+      "message": "Petrol",
+      "translation": "Petrolio"
+    },
+    "secondfire.flame.staff": {
+      "message": "Staff",
+      "translation": "Personale"
+    },
+    "secondfire.color.heather": {
+      "message": "Heather",
+      "translation": "Erica"
+    },
+    "secondfire.flame.projects": {
+      "message": "Projects",
+      "translation": "Progetti"
+    },
+    "secondfire.color.slate": {
+      "message": "Slate",
+      "translation": "Ardesia"
+    },
+    "secondfire.flame.support": {
+      "message": "Support",
+      "translation": "Assistenza"
+    },
+    "secondfire.color.jade": {
+      "message": "Jade",
+      "translation": "Giada"
     },
     "CF3BnG": {
       "message": "Organization members",

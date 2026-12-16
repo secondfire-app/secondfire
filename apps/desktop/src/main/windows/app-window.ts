@@ -15,6 +15,7 @@ import {
 import { appWindowTargets, desktop } from "../desktop-state.js";
 import { t, withDetail } from "../i18n.js";
 import { handleIpc } from "../ipc/ipc.js";
+import { developmentIcons } from "../koala-desktop.js"; // KOALA: brand
 import { PAGE_APPS_ARGUMENT, pageAppsSupported } from "../page-apps/page-apps-support.js";
 import { installServerHeaders } from "../setup/server-request-headers.js";
 import {
@@ -100,13 +101,14 @@ export function markOnce(name: string) {
 /** Dock/taskbar icon for unpackaged launches; packaged builds get theirs from electron-builder. */
 function developmentIcon() {
   if (app.isPackaged) return undefined;
+  // KOALA: brand
+  if (process.env.KOALA_PILOT === "1")
+    return appIconFile(developmentIcons(), DEFAULT_APP_ICON, process.platform);
   const icon = path.join(app.getAppPath(), "assets", developmentIconFile(process.platform));
   return existsSync(icon) ? icon : undefined;
 }
 function appIconsDir() {
-  return app.isPackaged
-    ? path.join(process.resourcesPath, "app-icons")
-    : path.join(app.getAppPath(), "assets", "app-icons");
+  return app.isPackaged ? path.join(process.resourcesPath, "app-icons") : developmentIcons(); // KOALA: brand
 }
 function applyAppIcon(icon: AppIcon) {
   const file = appIconFile(appIconsDir(), icon, process.platform);

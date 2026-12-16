@@ -43,7 +43,7 @@ function applyKoalaMobileConfig(result, projectRoot) {
     locales,
     ios: {
       ...result.ios,
-      icon: `${assets}/icon.png`,
+      icon: { light: `${assets}/icon.png`, dark: `${assets}/icon-dark.png` },
       scheme: "koalateam",
       infoPlist: koalaPermissionText(result.ios?.infoPlist ?? {}),
     },
@@ -59,7 +59,7 @@ function applyKoalaMobileConfig(result, projectRoot) {
         "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
       ],
       adaptiveIcon: {
-        backgroundColor: "#19191e",
+        backgroundColor: "#4F5BD5",
         foregroundImage: `${assets}/adaptive-icon.png`,
         monochromeImage: `${assets}/monochrome-icon.png`,
       },
@@ -74,9 +74,10 @@ function applyKoalaMobileConfig(result, projectRoot) {
             name,
             {
               ...options,
-              backgroundColor: "#19191e",
-              dark: { backgroundColor: "#19191e" },
-              image: `${assets}/splash-icon.png`,
+              backgroundColor: "#FFFFFF",
+              dark: { backgroundColor: "#18191C", image: `${assets}/app-mark-dark.png` },
+              image: `${assets}/app-mark.png`,
+              imageWidth: 64,
             },
           ];
         if (name === "expo-notifications")

@@ -10,8 +10,7 @@
     "./officina": "./officina.tsx",
     "./page-data": "./page-data.ts",
     "./pages": "./pages.tsx",
-    "./nav-links": "./nav-links.ts",
-    "./brand-mark": "./brand-mark.ts"
+    "./nav-links": "./nav-links.ts"
   },
   "dependencies": {
     "@rakazo/core": "workspace:*",

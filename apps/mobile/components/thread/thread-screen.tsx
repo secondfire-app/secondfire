@@ -3,7 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { AgentSkillCatalogEntry } from "@rakazo/contracts";
 import {
   buildComposerMentionOptions,
-  chatUserBubbleColors,
+  // KOALA: flames
   isRunWaitingOnUser,
   isRunWorking,
   liveActivityLine,
@@ -11,7 +11,7 @@ import {
   messageAuthorName,
   newClientId,
   newestPageCards,
-  resolvePersonaColorDef,
+  // KOALA: flames
   displayName as safeDisplayName,
   shownBotThreadId,
   workingRoutineName,
@@ -19,6 +19,7 @@ import {
 import { cronLabels } from "@rakazo/i18n/cron";
 import { imageSkipFailedLabel } from "@rakazo/i18n/image-skip";
 import { modelRetryLabel } from "@rakazo/i18n/run-error";
+import { chatUserBubbleColors, resolvePersonaColorDef } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";

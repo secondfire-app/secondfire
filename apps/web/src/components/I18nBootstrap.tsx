@@ -1,6 +1,7 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { useLingui } from "@lingui/react/macro";
+import { SecondfireLogo } from "@rakazo/koala-brand/web"; // KOALA: brand
 import { InputRevealLabelsProvider, KitLabelsProvider } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -31,7 +32,16 @@ export function I18nBootstrap({ children }: { children: ReactNode }) {
       <div
         className="grid h-full place-items-center text-muted-foreground/80"
         data-rakazo-app-state="i18n-pending"
-      />
+      >
+        {/* KOALA: brand */}
+        {import.meta.env.KOALA_PILOT && (
+          <SecondfireLogo
+            size={48}
+            loading
+            className="animate-in fade-in-0 fill-mode-both delay-500 duration-300 motion-reduce:animate-none"
+          />
+        )}
+      </div>
     );
   }
 

@@ -9,7 +9,7 @@ import { app, Menu, nativeImage, Tray } from "electron";
 import { desktop } from "../desktop-state.js";
 import { onDesktopLocaleChange, t } from "../i18n.js";
 import { handleIpc } from "../ipc/ipc.js";
-import { desktopDisplayName } from "../koala-desktop.js"; // KOALA: brand
+import { desktopDisplayName, developmentIcons } from "../koala-desktop.js"; // KOALA: brand
 import { revealSecondInstanceWindow, secondInstanceWindow } from "../windows/second-instance.js";
 import { createBadgeHandler } from "./badge.js";
 
@@ -280,7 +280,7 @@ export function registerDesktopTrayQuickAsk(
       (async () => {
         const icons = app.isPackaged
           ? path.join(process.resourcesPath, "app-icons")
-          : path.join(app.getAppPath(), "assets", "app-icons");
+          : developmentIcons(); // KOALA: brand
         const image = nativeImage.createFromPath(
           path.join(icons, isMac ? "QuickAskTemplate.png" : "default.png"),
         );

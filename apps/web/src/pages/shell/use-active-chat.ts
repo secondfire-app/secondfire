@@ -1,5 +1,6 @@
 import type { Bot, Group } from "@rakazo/contracts";
-import { chatSnoozed, chatUserBubbleColors } from "@rakazo/core";
+import { chatSnoozed } from "@rakazo/core";
+import { chatUserBubbleColors } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
 import { useMemo, useRef } from "react";
 import type { ChatTarget } from "../../lib/query/query";
 

@@ -42,9 +42,9 @@ import { mobileLogoAvatarActivity } from "../../lib/bots/logo-avatar-activity";
 import { useMobileTokens } from "../../lib/native/native";
 import { NativeSymbol } from "../native/native-symbol";
 import { ActivityDots } from "./activity-dots";
-// KOALA: brand
-import { MorbideAvatar } from "./koala-morbide";
 import { LogoAvatar } from "./logo-avatar";
+// KOALA: brand
+import { FlameAvatar } from "./secondfire-flames";
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
@@ -122,7 +122,7 @@ function eyeState(life: AvatarLife) {
 }
 
 export interface BotAvatarProps {
-  preview?: boolean; // KOALA: morbide
+  preview?: boolean; // KOALA: flames
   color: string;
   size?: number;
   status?: string;
@@ -141,7 +141,7 @@ export function AvatarArtwork({ xml, size }: { xml: string; size: number }) {
 
 /** Missing set metadata deliberately preserves every existing avatar. */
 export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
-  // KOALA: morbide
+  // KOALA: flames
   const portrait =
     process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" &&
     illustratedAvatar(props.avatarSet, props.color, props.identity || props.color);
@@ -162,7 +162,7 @@ export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
     const { size = 54, status, muted = false } = props;
     return (
       <View style={{ width: size, height: size }}>
-        <MorbideAvatar {...props} size={size} />
+        <FlameAvatar {...props} size={size} />
         {isRunWorking(status) && <WorkingDot size={size} muted={muted} />}
         {muted && <MutedBadge size={size} />}
       </View>

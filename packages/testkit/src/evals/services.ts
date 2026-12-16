@@ -11,7 +11,7 @@ import {
   FakeWebProvider,
   RAKAZO_DOCS_URLS,
 } from "@rakazo/adapters";
-import { koalaPublishedCopy } from "@rakazo/core"; // KOALA: brand
+import { koalaPublishedCopy } from "@rakazo/core/published-copy"; // KOALA: brand
 import { CUSTOMER_SUPPORT_PROVIDERS, CUSTOMER_SUPPORT_TOOLS } from "./service-contract.js";
 
 export const INBOX = [

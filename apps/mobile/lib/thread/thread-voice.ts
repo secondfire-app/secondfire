@@ -4,10 +4,11 @@ import type { VoiceStatus } from "@rakazo/contracts";
 import {
   memberName,
   nextAutoSpeakAction,
-  resolvePersonaColorDef,
+  // KOALA: flames
   speechFromBlocks,
 } from "@rakazo/core";
 import { cloudDefaultLabel } from "@rakazo/i18n/voice";
+import { resolvePersonaColorDef } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { useFocusEffect, useNavigation, useRouter } from "expo-router";
 import type { RefObject } from "react";

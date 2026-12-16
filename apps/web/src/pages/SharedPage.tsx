@@ -1,6 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import type { PageImageSource, SharedPage } from "@rakazo/contracts";
 import { pageShareTokenFromSlug, SHARED_PAGE_PATH_PREFIX } from "@rakazo/contracts";
+import { SecondfireLogo } from "@rakazo/koala-brand/web"; // KOALA: brand
 import { Button, buttonVariants, Spinner } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -65,11 +66,11 @@ function SharedPageBody() {
       <main className="grid min-h-dvh place-items-center bg-background px-6 text-center">
         <div className="flex max-w-[360px] flex-col items-center gap-3">
           {/* KOALA: brand */}
-          <img
-            src={import.meta.env.KOALA_PILOT ? "/pixel/favicon-32x32.png" : "/favicon-32x32.png"}
-            alt=""
-            className="size-8 rounded-full"
-          />
+          {import.meta.env.KOALA_PILOT ? (
+            <SecondfireLogo size={32} />
+          ) : (
+            <img src="/favicon-32x32.png" alt="" className="size-8 rounded-full" />
+          )}
           <h1 className="text-heading3 font-medium text-foreground">
             <Trans>This page isn't available</Trans>
           </h1>

@@ -5,6 +5,7 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./published-copy": "./src/primitives/koala-published-copy.ts",
     "./koala-desktop-scheme": "./src/deployment/koala-desktop-scheme.ts",
     ".": {
       "types": "./src/index.ts",

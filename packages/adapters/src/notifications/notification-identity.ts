@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
-// KOALA: morbide
-import { morbideNotification, notificationAvatarSource as originalSource } from "@rakazo/core";
+// KOALA: flames
+import { flameNotification, notificationAvatarSource as originalSource } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 
-// KOALA: morbide
+// KOALA: flames
 const notificationAvatarSource =
-  process.env.KOALA_PILOT === "1" ? morbideNotification : originalSource;
+  process.env.KOALA_PILOT === "1" ? flameNotification : originalSource;
 
 /** Installed apps drop an avatar over 1400 base64 characters, and Android one over 96px. */
 const MAX_AVATAR_BYTES = 1050;

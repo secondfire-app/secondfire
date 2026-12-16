@@ -5,6 +5,7 @@ import Footer from "./Footer.astro";
 import ProductHuntBadge from "./ProductHuntBadge.astro";
 import GetStartedActions from "./GetStartedActions.astro";
 import Header from "./Header.astro";
+import { demoFlame } from "../secondfire-art"; // KOALA: brand
 import { LandingBotAvatar } from "./LandingBotAvatar";
 import PhoneMockup from "./PhoneMockup.astro";
 import { ProductDemo } from "./ProductDemo";
@@ -64,6 +65,9 @@ const locale: Locale = isLocale(Astro.currentLocale)
   : DEFAULT_LOCALE;
 
 const copy = getHomeCopy(locale);
+// KOALA: brand
+// Never reattribute a quote about the upstream product.
+const testimonials = copy.testimonials.items.filter(({ quote }) => !/\brakazo\b/i.test(quote));
 const enCopy = getHomeCopy(DEFAULT_LOCALE);
 const availableLanguages = LOCALES.map((supportedLocale) =>
   getHomeCopy(supportedLocale).availableLanguage
@@ -289,7 +293,8 @@ const structuredData = homeStructuredData({
             </div>
           </div>
           <div class="slack-mock__message">
-            <img src="/brand/job-bots/sales-outbound.webp" alt="" width="36" height="36" loading="lazy" />
+            <!-- KOALA: brand -->
+            <img src={demoFlame("sales-outbound")} alt="" width="36" height="36" loading="lazy" />
             <div>
               <div class="slack-mock__name">Sales Outbound <span class="slack-mock__app">APP</span> <time>9:41</time></div>
               <p>{copy.channels.mock.reply}</p>
@@ -405,7 +410,8 @@ const structuredData = homeStructuredData({
                   inert={clone ? true : undefined}
                   data-testimonial-clone={clone ? "" : undefined}
                 >
-                  {copy.testimonials.items.map((item, index) => (
+                  {/* KOALA: brand */}
+                  {testimonials.map((item, index) => (
                     <figure
                       class:list={["testimonial-card", item.quote.length < 90 && "testimonial-card--short"]}
                       lang="en"
@@ -463,8 +469,9 @@ const structuredData = homeStructuredData({
 
       <section class="cta">
         <div class="cta__bots" aria-hidden="true">
+          <!-- KOALA: brand -->
           {CTA_BOTS.map((bot) => (
-            <img src={`/brand/job-bots/${bot}.webp`} alt="" width="72" height="72" loading="lazy" />
+            <img src={demoFlame(bot)} alt="" width="72" height="72" loading="lazy" />
           ))}
         </div>
         <h2>{copy.cta.heading}</h2>

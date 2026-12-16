@@ -1,6 +1,7 @@
 import { copyFile, mkdir, rm } from "node:fs/promises"; // KOALA: distribution
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { brandDesktopWindows } from "./koala-build.mjs"; // KOALA: brand
 
 // tsc only emits the TypeScript sources; the preload bridges and the setup
 // window's static assets have to be copied into dist alongside them.
@@ -44,4 +45,7 @@ await Promise.all([
   copyFile(TOKENS_FILE, path.join(dist, "tokens.css")),
 ]);
 // KOALA: distribution
-if (process.env.KOALA_PILOT === "1") await rm(path.join(dist, "setup.html"), { force: true });
+if (process.env.KOALA_PILOT === "1") {
+  await rm(path.join(dist, "setup.html"), { force: true });
+  await brandDesktopWindows(dist); // KOALA: brand
+}

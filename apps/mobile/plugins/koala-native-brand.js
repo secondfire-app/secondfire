@@ -3,6 +3,16 @@ const path = require("node:path");
 
 const assets = path.resolve(__dirname, "../../../packages/koala-brand/assets/mobile");
 
+// Metro collects static image imports even when the preset replaces the whole control.
+exports.artwork = (request) => {
+  if (request === "../../assets/app-mark.png" || request.startsWith("../../assets/app-icons/"))
+    return path.join(assets, "app-mark.png");
+  const example = request.match(/^\.\.\/\.\.\/assets\/onboarding\/([a-z-]+)\.png$/);
+  if (!example) return request;
+  const file = path.join(assets, "../site/examples", `${example[1]}.webp`);
+  return fs.existsSync(file) ? file : request;
+};
+
 // Limit changes to copied display strings. Keep Swift symbols, plist keys and URL schemes.
 function label(file) {
   const source = fs.readFileSync(file, "utf8");
@@ -13,9 +23,15 @@ function label(file) {
 }
 
 exports.widget = (widget, app, files) => {
-  fs.copyFileSync(
-    path.join(assets, "app-mark.png"),
-    path.join(widget, "Assets.xcassets/AppMark.imageset/app-mark.png"),
+  const set = path.join(widget, "Assets.xcassets/AppMark.imageset");
+  const images = ["app-mark.png", "app-mark-dark.png"].map((filename, index) => {
+    fs.copyFileSync(path.join(assets, filename), path.join(set, filename));
+    const appearances = index ? [{ appearance: "luminosity", value: "dark" }] : undefined;
+    return { filename, idiom: "universal", appearances };
+  });
+  fs.writeFileSync(
+    path.join(set, "Contents.json"),
+    JSON.stringify({ images, info: { author: "xcode", version: 1 } }),
   );
   label(path.join(widget, "Info.plist"));
   label(path.join(widget, "HomeBots.swift"));

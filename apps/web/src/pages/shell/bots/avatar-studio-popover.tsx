@@ -32,7 +32,7 @@ import { Check, Pencil, Sparkles, Upload, X } from "lucide-react";
 import type { ClipboardEvent, DragEvent } from "react";
 import { useRef, useState } from "react";
 import { AvatarPackPicker, CustomAvatarAction } from "./avatar-pack-picker";
-import { MorbideEditor, MorbidePicker } from "./koala-morbide"; // KOALA: morbide
+import { FlameEditor, FlamePicker } from "./secondfire-flames"; // KOALA: flames
 
 /**
  * The shape grid and color row for a bot's look. With `organicIdentities`, the grid also offers
@@ -56,9 +56,9 @@ export function BotLookPicker({
   onAvatarSetChange?: (set: BotAvatarSet, value: string) => void;
   onChange: (value: string, identity?: string) => void;
 }) {
-  // KOALA: morbide
+  // KOALA: flames
   if (import.meta.env.KOALA_PILOT)
-    return <MorbidePicker value={value} identity={identity} onChange={(v) => onChange(v)} />;
+    return <FlamePicker value={value} identity={identity} onChange={(v) => onChange(v)} />;
   const {
     photo,
     shapeIndex,
@@ -230,9 +230,9 @@ export function AvatarStudioPopover({
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // KOALA: morbide
+  // KOALA: flames
   if (import.meta.env.KOALA_PILOT)
-    return <MorbideEditor {...{ value, identity, status, size, onChange, disabled }} />;
+    return <FlameEditor {...{ value, identity, status, size, onChange, disabled }} />;
 
   function generatePortrait() {
     setOpen(false);

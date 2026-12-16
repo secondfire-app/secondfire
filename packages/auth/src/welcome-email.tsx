@@ -77,6 +77,6 @@ export function welcomeEmail(
       <Text>{copy("signature")}</Text>
     </>,
     unsubscribeUrl,
-    { src: "https://secondfire.app/email/welcome.jpg", alt: "Secondfire" }, // KOALA: brand
+    { src: "https://secondfire.app/secondfire/welcome.jpg", alt: "Secondfire" }, // KOALA: brand
   );
 }

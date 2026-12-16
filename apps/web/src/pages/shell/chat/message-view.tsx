@@ -21,7 +21,7 @@ import {
 } from "@rakazo/core";
 import { skippedImageLabel } from "@rakazo/i18n/image-skip";
 import { restockNotifyText } from "@rakazo/i18n/restock-notify";
-import { BotAvatar, cn, resolvePersonaColorDef } from "@rakazo/ui-web";
+import { BotAvatar, cn } from "@rakazo/ui-web"; // KOALA: flames
 import { UserRound } from "lucide-react";
 import { memo, Suspense, use, useCallback, useMemo } from "react";
 import { CollaborationMarker } from "../../../components/ai/CollaborationMarker";
@@ -45,6 +45,7 @@ import {
 import { ToolQuestionCard } from "../../../components/messages/ToolQuestionCard";
 import { PageBlockCard } from "../../../components/pages/PageBlockCard";
 import { SkillDraftCard } from "../../../components/teach/SkillDraftCard";
+import { botLabel } from "../../../lib/bots/secondfire-label"; // KOALA: flames
 import {
   isToolOnlyNarration,
   renderableMessageBlocks,
@@ -240,8 +241,9 @@ export const MessageView = memo(function MessageView({
   const firstTextIndex = blocks.findIndex((block) => block.kind === "text");
   const pointMark = pointPanel ? <pointPanel.Mark blocks={blocks} /> : null;
   const quotesOnly = Boolean(quoteWells) && firstTextIndex === -1;
-  const speakerColorDef = useMemo(
-    () => resolvePersonaColorDef(message.botId ?? "bot", speakerBot?.color),
+  // KOALA: flames
+  const speakerColor = useMemo(
+    () => botLabel(message.botId ?? "bot", speakerBot?.color),
     [message.botId, speakerBot?.color],
   );
   // Anchored below the speaker and reply line so the rail centers on the bubble itself.
@@ -277,7 +279,7 @@ export const MessageView = memo(function MessageView({
         <div
           className="mb-1.5 flex items-center gap-2 text-body-sm font-semibold tracking-tight"
           dir="auto"
-          style={{ color: speakerColorDef.hex }}
+          style={{ color: speakerColor }} // KOALA: flames
         >
           <BotAvatar
             color={speakerBot?.color ?? FALLBACK_BOT_COLOR}
@@ -883,7 +885,7 @@ function BotMention({
     <span
       dir="auto"
       className="font-medium"
-      style={live ? { color: resolvePersonaColorDef(block.botId, color).hex } : undefined}
+      style={live ? { color: botLabel(block.botId, color) } : undefined} // KOALA: flames
     >
       {block.name}
     </span>

@@ -15,6 +15,7 @@ const NOTIFICATIONS = path.join(__dirname, "..", "modules", "rakazo-notification
 const WIDGET_FILES = [
   "RakazoWidgets.swift",
   "HomeBots.swift",
+  "SecondfireFlame.swift", // KOALA: flames
   "WorkLiveActivity.swift",
   "VoiceMessageActivity.swift",
   "WorkActivityAttributes.swift",

@@ -114,6 +114,7 @@ describe("withAppIntents prebuild", () => {
       "Rakazo/VoiceMessageActivity.swift",
       "RakazoWidgets.swift",
       "HomeBots.swift",
+      "SecondfireFlame.swift", // KOALA: flames
       "WorkLiveActivity.swift",
       "VoiceMessageActivity.swift",
       "WorkActivityAttributes.swift",

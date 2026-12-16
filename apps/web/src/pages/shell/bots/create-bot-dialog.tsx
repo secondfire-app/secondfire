@@ -8,6 +8,7 @@ import {
   newBotLook,
   newBotLookInput,
   newBotPreviewIdentity,
+  newFlameInput, // KOALA: flames
   ORGANIC_PREVIEW_IDENTITIES,
   reseedBotLook,
 } from "@rakazo/core";
@@ -24,7 +25,7 @@ import {
   Input,
   OptionSelect,
 } from "@rakazo/ui-web";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react"; // KOALA: flames
 import { useSave } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
@@ -86,10 +87,13 @@ export function CreateBotDialog({
     hadBots.current = targetBots.length > 0;
     setLook((current) => reseedBotLook(current, targetBots));
   }, [spaceId, targetBots]);
-  // KOALA: morbide
-  const pixel = import.meta.env.KOALA_PILOT;
-  const identity = pixel ? look.id : newBotPreviewIdentity(avatarSet, look);
-  const appearance = pixel ? { id: look.id, color: look.color } : newBotLookInput(avatarSet, look);
+  // KOALA: flames
+  const pilot = import.meta.env.KOALA_PILOT;
+  const identity = pilot ? look.id : newBotPreviewIdentity(avatarSet, look);
+  const appearance = useMemo(
+    () => (pilot ? newFlameInput(look, targetBots) : newBotLookInput(avatarSet, look)),
+    [pilot, look, targetBots, avatarSet],
+  );
   // Creating the bot closes this dialog, so a success keeps it held.
   const save = useSave({ save: onCreate, closesScreen: true });
   const submitting = save.pending;
@@ -133,7 +137,7 @@ export function CreateBotDialog({
             </DialogTitle>
           </DialogHeader>
           <div className="flex justify-center py-2">
-            {/* KOALA: morbide */}
+            {/* KOALA: flames */}
             <BotAvatar
               preview
               color={appearance.color}

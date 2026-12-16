@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { SecondfireLogo } from "@rakazo/koala-brand/web"; // KOALA: brand
 import { Button } from "@rakazo/ui-web";
 import { Check, Link } from "lucide-react";
 import { useState } from "react";
@@ -28,11 +29,11 @@ export function PublicPageShell({ title, document }: { title: string; document: 
           className="inline-flex min-w-0 items-center gap-1.5 rounded-full py-1 pr-2 text-body-sm text-foreground/70 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           {/* KOALA: brand */}
-          <img
-            src={import.meta.env.KOALA_PILOT ? "/pixel/favicon-32x32.png" : "/favicon-32x32.png"}
-            alt=""
-            className="size-4 rounded-full"
-          />
+          {import.meta.env.KOALA_PILOT ? (
+            <SecondfireLogo size={24} />
+          ) : (
+            <img src="/favicon-32x32.png" alt="" className="size-4 rounded-full" />
+          )}
           <Trans>Open Rakazo</Trans>
         </a>
         <h1 className="sr-only">{title}</h1>

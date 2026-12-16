@@ -1,5 +1,5 @@
 import { defineMiddleware } from "astro:middleware";
-import { koalaPublishedCopy } from "../../../packages/core/src/primitives/koala-published-copy.js";
+import { koalaPublishedCopy } from "@rakazo/core/published-copy";
 
 // Apply the same naming to all rendered locales, the Markdown twins and the agent indexes.
 export const onRequest = defineMiddleware(async (_, next) => {

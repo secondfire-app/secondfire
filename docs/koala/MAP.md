@@ -30,7 +30,7 @@ The count skips lines that contain only a marker and includes code lines that ha
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop).
-- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [morbide](#morbide--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
+- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `agent-desktop` — Linux agent desktop
@@ -631,45 +631,62 @@ The Guide covers queued chat messages, voice calls from the composer, live calls
 - `apps/web/src/pages/shell/sidebar/sidebar-footer.test.tsx` — Checks that News replaces the changelog in the menu and in settings.
 - `apps/web/src/pages/shell/sidebar/sidebar-footer.tsx` — Uses `footerMenu` from `koala-menu.tsx` for work and help icons and for choosing when to render the original resource links.
 
-## `morbide` — Secondfire avatars
+## `flames` — Secondfire avatars
 
-Every bot in the preset uses a Morbide shape in the picker, roster, transcript and notification artwork. Secondfire is the display name. The user profile, Safe Storage service, package and bundle identifiers, update feed and Mac bundle filename keep their existing values.
+Every bot in the preset uses a flame in the picker, roster, transcript, home widget and notification artwork. The product mark is the two-cut white flame on blue (#4F5BD5 on white, #6571E1 on #18191C). Use the outlined wordmark at 160 px or wider, the symbol from 24 px and the dedicated compact favicon in browser tabs.
 
-**Activation.** The web and desktop preset uses `KOALA_PILOT=1`. Expo uses `EXPO_PUBLIC_KOALA_PILOT=1`. Older avatar sets and personal koala controls remain available to the original code.
+**Activation.** The web and desktop preset uses `KOALA_PILOT=1`. Expo uses `EXPO_PUBLIC_KOALA_PILOT=1`. The website publishes the same artwork. App identifiers, profile, Safe Storage, update feed and the installed Mac bundle filename stay unchanged.
 
-**Migrations.** None. Saved indices 0 through 7 map to Sesto, Riparo, Quadro, Scatto, Curvo, Alba, Piuma and Cuscino. New picks store indices 8 through 19 in the existing shape format. Previous clients can still read the color and draw a fallback. Other looks derive their shape from the bot identity. Automatic colors use the original catalog. Lemon is a manual choice. A saved three- or six-digit custom hex color remains intact when the shape changes.
+**Migrations.** None. Read the stored suffix before the original eight-shape parser folds it. Indices 0 through 7 select profiles 11, 5, 2, 3, 12, 4, 1 and 7 in the one-based catalog. Indices 8 through 19 select profiles 1 through 12 directly. Remaining looks use the stable bot id. Both historical palettes map to muted tints for display. Other three- or six-digit custom colors survive a change of shape. Reading a bot writes nothing. New bots use the least common shape in the chosen space. Prefer its own tint, balance repeats with the reserved id and keep manual picks.
 
-**Tests.** Run `pnpm exec vitest run packages/core/src/avatars packages/koala-brand/src apps/web/src/pages/shell/bots/koala-morbide.test.tsx apps/web/src/lib/locale/trial-it-copy.test.ts`, `node --test scripts/checks/koala-visible-brand.test.mjs`, `pnpm check --concurrency=1`, `pnpm lint` and `pnpm koala:check-map`. Build the preset image and check the title, manifest, icon assets and initial page in a disposable web container. Review both themes.
+**Artwork.** Keep two masters per face. Vary only the straight tips, notches and sides. On the 32-unit grid put the base at 31 and the white 3 × 6 eyes eight units apart between centers. Clip opposite corners and leave three units of color around them. Below 32 px use the 24-unit master, baseline 23, eyes 2 × 5 six units apart and two units of color around them. Check silhouettes in one color before assigning a tint. The widget and notifications derive their paths from the same masters.
 
-**Decision.** Use the approved Morbide paths at five optical sizes. Load the 24 fps pose data only for motion. Small idle copies have no animation clock. Active views share one frame request and stop on pause or reduced motion. The picker shows the selected shape immediately on open and on change. At the owner's request, we removed the sand effect. The last commit with sand was `031cdc4ec1`. It contains the frames and playback in `packages/core/src/avatars/koala-morbide/{motion,player}.ts` and the transitions in `packages/koala-brand/src/use-morbide.ts`. Secondfire uses the blue Piuma mark on graphite.
+**Motion.** The preview lights up in three diagonal cuts over 380 ms. A settled shape folds down in the first third of a change. Rapid picks skip unfinished faces. A color change keeps the pose. Reading, thinking, work, completion and attention each have a separate gesture. Visible active avatars share one frame request, with updates capped at 24 fps. Resting and sub-24 px portraits use no clock. Reduced motion stops the gestures, hover and the two-part loading mark. The phone shares one live system subscription and runs the loading mark on the UI thread.
+
+**Tests.** Run `pnpm exec vitest run packages/core/src/avatars packages/koala-brand/src apps/web/src/pages/shell/bots/secondfire-flames.test.tsx apps/web/server/secondfire-brand.test.ts packages/auth/src/secondfire-email.test.tsx apps/mobile/lib/bots/koala-reduced-motion.test.ts`, `node --test scripts/checks/koala-visible-brand.test.mjs`, `pnpm check --concurrency=1`, `pnpm lint` and `pnpm koala:check-map`. Review login, loading, roster, chat and the picker in both themes. Check the preset manifest, native packages and reduced motion.
 
 ### Koala files
 
-- `packages/core/src/avatars/koala-morbide/`
-- `apps/mobile/components/bots/koala-morbide.tsx`
-- `apps/mobile/lib/bots/koala-reduced-motion.ts` shares one live OS preference subscription across portraits.
-- `apps/mobile/lib/bots/koala-reduced-motion.test.ts` checks toggles, late reads and cleanup.
+- `packages/core/src/avatars/secondfire/`
+- `packages/ui-web/src/secondfire-avatar.tsx`
+- `packages/ui-web/src/secondfire-assets.ts`
+- `apps/mobile/components/bots/secondfire-flames.tsx`
+- `apps/mobile/components/ui/secondfire-loading.tsx`
+- `apps/mobile/lib/appearance/secondfire-tokens.ts`
+- `apps/mobile/lib/bots/secondfire-motion.ts`
+- `apps/mobile/lib/bots/koala-reduced-motion.ts`
+- `apps/mobile/lib/bots/koala-reduced-motion.test.ts`
+- `apps/mobile/ios-widgets/SecondfireFlame.swift`
 - `apps/mobile/plugins/koala-native-brand.js`
-- `apps/web/src/pages/shell/bots/koala-morbide.tsx`
-- `apps/web/src/pages/shell/bots/koala-morbide.test.tsx` checks shape changes while playback is paused.
-- `apps/web/public/pixel/`
+- `apps/web/src/lib/bots/secondfire-label.ts`
+- `apps/web/src/pages/shell/bots/secondfire-flames.tsx`
+- `apps/web/src/pages/shell/bots/secondfire-flames.test.tsx`
 - `apps/web/server/koala-brand.ts`
-- `apps/api/src/koala-brand.ts` names API pages and provides the meeting tile mark.
+- `apps/web/server/secondfire-brand.test.ts`
+- `apps/www/src/secondfire-downloads.astro`
+- `apps/www/src/secondfire-downloads.md.ts`
+- `apps/www/src/secondfire-art.ts`
+- `apps/www/src/secondfire-assets.ts`
+- `apps/www/src/secondfire-kit.ts`
+- `apps/api/src/koala-brand.ts`
 - `packages/auth/src/koala-copy.ts`
+- `packages/auth/src/secondfire-email.tsx`
+- `packages/auth/src/secondfire-email.test.tsx`
 - `scripts/checks/koala-visible-brand.test.mjs`
 
 ### Upstream hooks
 
-- `packages/core/src/index.ts` exports the shared lookup and pose loader. The brand package hosts the clock and web drawing.
-- `packages/ui-web/src/bot-avatar.tsx` and `packages/ui-web/src/logo-avatar.tsx` select the preset artwork.
-- Web avatar studio, creation and account settings, mobile creation, settings and avatar components select the single picker. Both use the reserved bot id while creating a bot.
+- `packages/core/src/index.ts` exports the catalog, look, creation and notification helpers. The brand package owns the clock, shared symbol and web drawing.
+- `packages/ui-web/src/bot-avatar.tsx` and `packages/ui-web/src/logo-avatar.tsx` select the preset artwork. Sender names, mentions and bubble tints resolve the displayed color. Small labels keep the hue and raise contrast to 4.5:1 on the message surface.
+- Web avatar studio, creation and account settings, mobile creation, settings and avatar components select the same picker. Both platforms use the reserved bot id while creating a bot.
 - `apps/web/src/lib/platform/notification-icon.ts` and `packages/adapters/src/notifications/notification-identity.ts` draw the same static portrait.
-- The web Vite and PWA plugins select Secondfire metadata and icons. Expo plugins use the new display assets in the copied extensions. Electron menus and About use the display name independently of storage.
-- Auth email templates use the preset name before placeholder substitution. Editable names and links stay intact.
+- The Vite and Astro integrations publish the brand assets and keep older launcher, app icon, onboarding, welcome email and brand-kit URLs working. The built-in brand kit serves the existing link when the optional marketing checkout is absent. The mobile walkthrough draws the same examples from the catalog. Metro replaces unused static imports of the old artwork in the preset. Public pages, authentication and loading states use the shared mark. The desktop build embeds it in setup and offline pages.
+- Expo uses the supplied launcher icons, adaptive layers and splash marks. The widget plugin includes the Swift drawing and both app mark variants. `homeBots` adds optional contours to the local widget snapshot in the preset.
+- Auth email templates use the preset symbol beside the live product name. Editable names and links stay intact.
 
 ## `brand` — Brand and appearance
 
-The Secondfire preset keeps theme preferences and reads old appearance settings. The Morbide section describes the active picker.
+The Secondfire preset keeps theme preferences and reads old appearance settings. The flames section describes the active picker.
 
 **Activation.** `KOALA_PILOT=1` in the web and Electron renderer, `EXPO_PUBLIC_KOALA_PILOT=1` on the phone, with the preset theme in `RAKAZO_THEME`.
 
@@ -679,7 +696,7 @@ The Secondfire preset keeps theme preferences and reads old appearance settings.
 
 **Decision.** On 16 December 2026 the owner chose Secondfire and `secondfire.app`. Keep package scopes, command names, identifiers, URL schemes, export formats, data paths and the installed Mac executable compatible. Keep upstream Lingui keys and apply the name to compiled values. Only the display copy changes in Exact.
 
-The bot identity is shared by the main run instructions, fallback and pilot chat. Check every prompt and tool definition source, including Exact, and the assembled inputs with `pnpm exec vitest run packages/adapters/src/runs/assembly/koala-identity.test.ts`. Check compiled translations and native packaging with `node --test scripts/checks/koala-visible-brand.test.mjs apps/koala-pilot/check-desktop-package.test.mjs`. The website publishes branded HTML, Markdown and agent indexes. The setup page uses the preset instructions in this repository.
+The bot identity is shared by the main run instructions, fallback and pilot chat. Check every prompt and tool definition source, including Exact, and the assembled inputs with `pnpm exec vitest run packages/adapters/src/runs/assembly/koala-identity.test.ts`. Check compiled translations and native packaging with `node --test scripts/checks/koala-visible-brand.test.mjs apps/koala-pilot/check-desktop-package.test.mjs`. The website publishes branded HTML, Markdown and agent indexes. Only the site and offline evaluation fixtures import `@rakazo/core/published-copy`. Its source-name patterns stay out of mobile bundles. The setup page uses the preset instructions in this repository.
 
 ### Koala files
 
@@ -691,7 +708,6 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `packages/core/src/primitives/koala-identity.prompt.ts`
 - `packages/core/src/primitives/koala-published-copy.ts`
 - `apps/koala-pilot/assets/`
-- `apps/koala-pilot/brand-mark.ts`
 - `apps/koala-pilot/theme.json`
 - `apps/web/src/components/integrations/koala-plugin-format-link.tsx`
 - `apps/mobile/components/bots/koala-avatar.tsx`
@@ -1316,12 +1332,12 @@ The list includes only upstream files that change. Brand images are new Koala fi
 
 | File                                                                                 | Feature for the count   | Reason                                                                                                                                                |
 | ------------------------------------------------------------------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SETUP_PROMPT.md` | `brand` | The text blocks are copied verbatim into agent prompts. |
-| `apps/cli/package.json` | `brand` | JSON has no comments. Keep the published package and binary names. |
-| `apps/exact/app.json` | `brand` | JSON has no comments. Only the alpha display names change. |
-| `apps/www/public/site.webmanifest` | `brand` | JSON has no comments. Name the installed site. |
-| `apps/www/vercel.json` | `brand` | JSON has no comments. Use the product domain for published links. |
-| `server.json` | `brand` | JSON has no comments. Keep the MCP registry identifier. |
+| `SETUP_PROMPT.md`                                                                    | `brand`                 | The text blocks are copied verbatim into agent prompts.                                                                                               |
+| `apps/cli/package.json`                                                              | `brand`                 | JSON has no comments. Keep the published package and binary names.                                                                                    |
+| `apps/exact/app.json`                                                                | `brand`                 | JSON has no comments. Only the alpha display names change.                                                                                            |
+| `apps/www/public/site.webmanifest`                                                   | `brand`                 | JSON has no comments. Name the installed site and declare the full-bleed icons.                                                                       |
+| `apps/www/vercel.json`                                                               | `brand`                 | JSON has no comments. Use the product domain for published links.                                                                                     |
+| `server.json`                                                                        | `brand`                 | JSON has no comments. Keep the MCP registry identifier.                                                                                               |
 | `apps/api/package.json`                                                              | `install`               | JSON has no comments. The server depends on the pilot package.                                                                                        |
 | `apps/desktop/package.json`                                                          | `distribution`          | JSON has no comments. Koala sets the desktop patch version independently of the upstream release.                                                     |
 | `apps/mobile/package.json`                                                           | `distribution`          | JSON has no comments. Expo depends on the Koala brand and assets.                                                                                     |

@@ -1,4 +1,5 @@
 import { useNow } from "@rakazo/chat-ui/hooks";
+import { SecondfireLogo } from "@rakazo/koala-brand/web"; // KOALA: brand
 import { cn } from "@rakazo/ui-web";
 import { useState } from "react";
 import "./beautiful-ui.css";
@@ -45,15 +46,20 @@ function DefaultLoadingState({ label, startedAt }: { label: string; startedAt?: 
   const elapsed = useElapsed(startedAt);
   return (
     <>
-      <span aria-hidden className="grid grid-cols-[repeat(3,4px)] gap-[1.5px]">
-        {CHEVRON_DELAYS.map((delay, i) => (
-          <span
-            key={i}
-            className="h-[4px] w-[4px] rounded-[1px] bg-foreground opacity-15 motion-safe:animate-[bui-pixel-on_650ms_ease-in-out_infinite]"
-            style={{ animationDelay: `${delay}ms` }}
-          />
-        ))}
-      </span>
+      {/* KOALA: brand */}
+      {import.meta.env.KOALA_PILOT ? (
+        <SecondfireLogo size={24} loading />
+      ) : (
+        <span aria-hidden className="grid grid-cols-[repeat(3,4px)] gap-[1.5px]">
+          {CHEVRON_DELAYS.map((delay, i) => (
+            <span
+              key={i}
+              className="h-[4px] w-[4px] rounded-[1px] bg-foreground opacity-15 motion-safe:animate-[bui-pixel-on_650ms_ease-in-out_infinite]"
+              style={{ animationDelay: `${delay}ms` }}
+            />
+          ))}
+        </span>
+      )}
       <span className="text-body font-medium">
         <Shimmer>{label}</Shimmer>
       </span>

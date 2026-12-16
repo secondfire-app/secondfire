@@ -5,6 +5,7 @@ import type { LoginFieldInput, MessageBlock } from "@rakazo/contracts";
 import { isAttachmentAudioMimeType } from "@rakazo/contracts";
 import type { ChildBotBlock, PeerExchange } from "@rakazo/core";
 import { isApprovalAskBlock, isQuestionAskBlock, messagingProviderLabel } from "@rakazo/core";
+import { senderTint } from "@rakazo/koala-brand/bot-colors"; // KOALA: flames
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import type { ComponentProps } from "react";
 import { memo, useContext, useMemo, useState } from "react";
@@ -640,7 +641,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
           <View style={hasInlineImages ? bubbleStyle : undefined}>
             {showSpeaker && speaker ? (
               <Text
-                style={{ color: speakerColor ?? tokens.mutedForeground, ...typeScale.footnote }}
+                style={{ color: senderTint(speakerColor, tokens), ...typeScale.footnote }} // KOALA: flames
               >
                 {speaker}
               </Text>
@@ -911,7 +912,7 @@ function MessageTextCard({
       {speaker ? (
         <Text
           style={{
-            color: speakerColor ?? tokens.mutedForeground,
+            color: senderTint(speakerColor, tokens), // KOALA: flames
             ...typeScale.footnote,
             marginBottom: 4,
           }}

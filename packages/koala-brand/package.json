@@ -8,12 +8,15 @@
     "./preferences": "./src/koala-preferences.ts",
     "./appearance": "./src/koala-appearance.ts",
     "./drawing": "./src/koala-forms.ts",
+    "./bot-colors": "./src/bot-colors.ts",
     "./web": "./src/web.tsx",
-    "./mark.svg": "./assets/koala-logo.svg",
     "./menu": "./src/menu.ts",
     "./guide": "./src/guide.ts",
     "./voice": "./src/voice.ts",
-    "./mobile-mark.png": "./assets/mobile/app-mark.png"
+    "./mobile-mark.png": "./assets/mobile/app-mark.png",
+    "./symbol": "./src/secondfire-symbol.ts",
+    "./web-assets": "./src/web-assets.ts",
+    "./mobile-mark-dark.png": "./assets/mobile/app-mark-dark.png"
   },
   "dependencies": {
     "@rakazo/core": "workspace:*",

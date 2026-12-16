@@ -1,8 +1,8 @@
 import { defineCollection } from "astro:content";
 import { readFile } from "node:fs/promises";
+import { koalaPublishedCopy } from "@rakazo/core/published-copy"; // KOALA: brand
 import { z } from "astro/zod";
 import type { collections as marketingCollections } from "marketing-content";
-import { koalaPublishedCopy } from "../../../packages/core/src/primitives/koala-published-copy.js"; // KOALA: brand
 import { filterPublishedChangelog, parseChangelog, prefixHeadingIds } from "./changelog";
 import { DOCS_SLUGS } from "./docs";
 import { rewriteDocsLinks, rewriteRepoLinks } from "./docs-links";

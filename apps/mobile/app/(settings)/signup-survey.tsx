@@ -26,6 +26,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { IntroFlames } from "../../components/bots/secondfire-flames"; // KOALA: flames
 import { NativeActionButton } from "../../components/native/native-action-button";
 import { NativeSymbol } from "../../components/native/native-symbol";
 import {
@@ -327,6 +328,7 @@ function WalkthroughSignupSurvey() {
         <View style={styles.body}>
           {currentStep === "team" ? (
             <IntroSlide
+              step={currentStep} // KOALA: flames
               graphic={
                 <View style={styles.crewRow}>
                   <Image
@@ -357,6 +359,7 @@ function WalkthroughSignupSurvey() {
 
           {currentStep === "routines" ? (
             <IntroSlide
+              step={currentStep} // KOALA: flames
               graphic={
                 <Image
                   source={BOT_INBOX_MANAGER}
@@ -373,6 +376,7 @@ function WalkthroughSignupSurvey() {
 
           {currentStep === "models" ? (
             <IntroSlide
+              step={currentStep} // KOALA: flames
               graphic={
                 <Image
                   source={BOT_ORANGE_FLAGSHIP}
@@ -510,11 +514,13 @@ function WalkthroughSignupSurvey() {
 }
 
 function IntroSlide({
+  step, // KOALA: flames
   graphic,
   title,
   subtitle,
   styles,
 }: {
+  step: "team" | "routines" | "models"; // KOALA: flames
   graphic: React.ReactNode;
   title: string;
   subtitle: string;
@@ -522,7 +528,10 @@ function IntroSlide({
 }) {
   return (
     <View style={styles.introBlock}>
-      <View style={styles.graphicWrap}>{graphic}</View>
+      <View style={styles.graphicWrap}>
+        {/* KOALA: flames */}
+        {process.env.EXPO_PUBLIC_KOALA_PILOT === "1" ? <IntroFlames step={step} /> : graphic}
+      </View>
       <Text style={styles.introTitle}>{title}</Text>
       <Text style={styles.introSubtitle}>{subtitle}</Text>
     </View>

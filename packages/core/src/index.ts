@@ -30,14 +30,14 @@ export * from "./avatars/avatar-shape.js";
 export * from "./avatars/bot-avatar-colors.js";
 export * from "./avatars/bot-avatar-shapes.js";
 export * from "./avatars/group-avatar-layout.js";
-// KOALA: morbide
-export * from "./avatars/koala-morbide/index.js";
 export * from "./avatars/logo-avatar-activity.js";
 export * from "./avatars/logo-avatar-activity-store.js";
 export * from "./avatars/logo-avatar-art.js";
 export * from "./avatars/logo-avatar-motion.js";
 export * from "./avatars/logo-avatar-traits.js";
 export * from "./avatars/notification-avatar.js";
+// KOALA: flames
+export * from "./avatars/secondfire/index.js";
 export * from "./billing/spending.js";
 export * from "./billing/subscription.js";
 export * from "./bots/bot-chat-route.js";
@@ -160,7 +160,6 @@ export * from "./primitives/format-time-until.js";
 export * from "./primitives/http-response.js";
 export * from "./primitives/keyed-listeners.js";
 export * from "./primitives/koala-identity.prompt.js"; // KOALA: brand
-export * from "./primitives/koala-published-copy.js"; // KOALA: brand
 export * from "./primitives/list-search.js";
 export * from "./primitives/query-refresh.js";
 export * from "./primitives/records.js";

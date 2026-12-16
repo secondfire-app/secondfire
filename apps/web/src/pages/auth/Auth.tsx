@@ -20,6 +20,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import { EMAIL_CODE_LENGTH, EmailCodeInput } from "../../components/account/EmailCodeInput";
 import { PasskeySignIn, usePasskeySignIn } from "../../components/account/PasskeySignIn";
 import { SocialSignInButtons } from "../../components/account/SocialSignInButtons";
+import { PageLoading } from "../../components/PageLoading"; // KOALA: brand
 import { WindowChrome } from "../../components/WindowChrome";
 import { cancelAddingAccount } from "../../lib/auth/account-switching";
 import { authClient } from "../../lib/auth/auth";
@@ -445,6 +446,7 @@ export function AuthPage({
     ) : null;
 
   if (!sent && !reset && !capabilityError) {
+    if (import.meta.env.KOALA_PILOT) return <PageLoading />; // KOALA: brand
     return <div className="h-full bg-background" />;
   }
   if (firstAccountSetup) {

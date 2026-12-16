@@ -1,5 +1,10 @@
 {
-  "light": { "background": "#faf9f7", "foreground": "#222222" },
-  "dark": { "background": "#181818", "foreground": "#f1f0ee" },
+  "light": { "background": "#FFFFFF", "foreground": "#18191C" },
+  "dark": {
+    "background": "#18191C",
+    "sidebar": "#18191C",
+    "dialog": "#202125",
+    "foreground": "#FFFFFF"
+  },
   "radius": "0.5rem"
 }

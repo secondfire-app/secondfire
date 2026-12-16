@@ -1,0 +1,13 @@
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .secondfire-flame {
+    transform-origin: 50% 95%;
+    transition: transform 160ms ease-out;
+  }
+  .secondfire-choice svg {
+    transition: transform 160ms ease-out;
+  }
+  svg:hover > .secondfire-flame,
+  .secondfire-choice:hover svg {
+    transform: translateY(-3%) rotate(-3deg) scale(1.035);
+  }
+}

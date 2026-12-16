@@ -9,14 +9,9 @@ const { href = "/", label = "Secondfire home" } = Astro.props as Props;
 ---
 
 <a class="brand-lockup" href={href} aria-label={label}>
-  <img
-    class="brand-lockup__mark"
-    src="/brand/rakazo-mark-72.webp"
-    width="36"
-    height="36"
-    alt=""
-    aria-hidden="true"
-  />
   <!-- KOALA: brand -->
-  <span class="brand-lockup__word">Secondfire</span>
+  <picture>
+    <source media="(max-width: 720px)" srcset="/secondfire/symbol.svg" width="32" height="32" />
+    <img src="/secondfire/wordmark.svg" width="175" height="30" alt="" />
+  </picture>
 </a>

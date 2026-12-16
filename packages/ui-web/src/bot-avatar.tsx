@@ -26,7 +26,7 @@ import {
   shippedBotAvatarShapePath,
 } from "@rakazo/core";
 // KOALA: brand
-import { isKoalaRenderer, Morbide, PixelLogo } from "@rakazo/koala-brand/web";
+import { isKoalaRenderer, SecondfireLogo } from "@rakazo/koala-brand/web";
 import type { ComponentProps, CSSProperties } from "react";
 import { lazy, memo, Suspense, useLayoutEffect, useMemo, useState } from "react";
 import { useBotAvatarActivity } from "./bot-avatar-activity.js";
@@ -35,6 +35,7 @@ import { useAvatarMotionVisibility } from "./hooks/use-avatar-motion-visibility.
 import { syncAvatarAnimations } from "./lib/sync-avatar-animations.js";
 import { cn } from "./lib/utils.js";
 import { LogoAvatar } from "./logo-avatar.js";
+import { LiveFlame } from "./secondfire-avatar.js"; // KOALA: flames
 import "./styles.css";
 
 const IllustratedAvatar = lazy(() =>
@@ -87,7 +88,7 @@ export function defaultBotAvatarValue(rawColor: string): string {
 
 export interface BotAvatarProps {
   color: string;
-  preview?: boolean; // KOALA: morbide
+  preview?: boolean; // KOALA: flames
   avatarSet?: BotAvatarSet;
   activity?: LogoAvatarActivity;
   size?: number;
@@ -98,7 +99,7 @@ export interface BotAvatarProps {
 
 export const BotAvatar = memo(function BotAvatar({
   color = "#F97316",
-  preview, // KOALA: morbide
+  preview, // KOALA: flames
   avatarSet,
   activity,
   size = 36,
@@ -120,22 +121,11 @@ export const BotAvatar = memo(function BotAvatar({
   );
 
   const portrait = isIllustratedSet(avatarSet) && parseBotAvatarValue(color).kind === "color";
-  const moving = !isKoalaRenderer() && portrait && size >= 32; // KOALA: morbide
+  const moving = !isKoalaRenderer() && portrait && size >= 32; // KOALA: flames
   const { ref, visible, reducedMotion } = useAvatarMotionVisibility<HTMLDivElement>(moving);
-  // KOALA: brand
-  if (isKoalaRenderer()) {
-    return (
-      <LiveAgentKoala
-        identity={identity}
-        color={color}
-        preview={preview}
-        size={size}
-        className={className}
-        activity={activity}
-        status={status}
-      />
-    );
-  }
+  // KOALA: flames
+  if (isKoalaRenderer())
+    return <LiveFlame {...{ identity, color, preview, size, className, activity, status }} />;
 
   if (portrait || (imageUrl && imageUrl !== failedImage)) {
     return (
@@ -232,41 +222,6 @@ export const BotAvatar = memo(function BotAvatar({
     />
   );
 });
-
-// KOALA: brand
-function LiveAgentKoala({
-  preview,
-  identity,
-  color,
-  size,
-  className,
-  activity,
-  status,
-}: {
-  preview?: boolean;
-  identity: string;
-  color: string;
-  size: number;
-  className?: string;
-  activity?: LogoAvatarActivity;
-  status?: string;
-}) {
-  const liveActivity = useBotAvatarActivity(identity, status);
-  const { ref, visible, reducedMotion } = useAvatarMotionVisibility(size >= 24);
-  return (
-    <Morbide
-      preview={preview}
-      identity={identity}
-      color={color}
-      size={size}
-      className={className}
-      activity={preview ? "idle" : (activity ?? liveActivity)}
-      moving={!reducedMotion}
-      paused={!visible}
-      svgRef={ref}
-    />
-  );
-}
 
 /** Only live Rakazo consumers subscribe to public activity updates. */
 function LiveLogoAvatar({
@@ -439,7 +394,7 @@ export function eyeFill(bodyHex: string): string {
 
 export function Wordmark({ className }: { className?: string }) {
   // KOALA: brand
-  if (isKoalaRenderer()) return <PixelLogo className={className} size={44} wordmark />;
+  if (isKoalaRenderer()) return <SecondfireLogo className={className} size={44} wordmark />;
   return (
     <div className={cn("flex items-center gap-3", className)}>
       <div className="flex h-11 w-11 items-center justify-center gap-1.5 rounded-full bg-card">

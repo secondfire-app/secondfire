@@ -42,7 +42,10 @@ export function publishHomeBots(navigation: MobileSpaceNavigation | null, order 
   for (const space of navigation.spaces) {
     if (space.inHomeOrganization) inboxSpaces.add(space.id);
   }
-  widgets.setHomeBots(JSON.stringify(homeBots(navigation)));
+  // KOALA: flames
+  widgets.setHomeBots(
+    JSON.stringify(homeBots(navigation, process.env.EXPO_PUBLIC_KOALA_PILOT === "1")),
+  );
 }
 
 export function invalidateHomeBotsForSpace(spaceId: string | null) {

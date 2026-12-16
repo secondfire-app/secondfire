@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 16 16" role="img" aria-label="Secondfire">
+  <style>
+    @media (prefers-color-scheme: dark) { rect { fill: #6571E1 } }
+  </style>
+  <rect width="16" height="16" rx="3.5" fill="#4F5BD5"/>
+  <path fill="#FFFFFF" d="M5 13.5L2.5 11V7.5L5 4V6L5.75 6.75L7.5 5L8.25 2L10.25 4V6.5L9 7.75L5.75 8.5L4.75 9.5V13.25ZM8.25 14L6 11.75V10.75L7.25 9.5L10.25 9L11.75 7.5V5L13.5 7.5V11L10.5 14Z"/>
+</svg>

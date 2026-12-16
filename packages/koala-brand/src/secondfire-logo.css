@@ -1,0 +1,42 @@
+.secondfire-plate {
+  fill: #4f5bd5;
+}
+[data-theme="dark"] .secondfire-plate {
+  fill: #6571e1;
+}
+.secondfire-light,
+.secondfire-dark {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+[data-theme="dark"] .secondfire-light,
+:root:not([data-theme="dark"]) .secondfire-dark {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .secondfire-loading path {
+    animation: secondfire-light-up 1.65s ease-in-out infinite;
+    transform-origin: 50% 95%;
+  }
+  .secondfire-loading path + path {
+    animation-delay: 160ms;
+  }
+}
+@keyframes secondfire-light-up {
+  0%,
+  62%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+  24% {
+    opacity: 0.48;
+    transform: translateY(3px) scale(0.93);
+  }
+  46% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.02);
+  }
+}

@@ -1,4 +1,4 @@
-import { BotAvatar } from "@rakazo/ui-web";
+import { demoFlame } from "../secondfire-art"; // KOALA: brand
 
 export function LandingBotAvatar({
   color,
@@ -9,5 +9,6 @@ export function LandingBotAvatar({
   size?: number;
   className?: string;
 }) {
-  return <BotAvatar color={color} size={size} className={className} />;
+  // KOALA: brand
+  return <img alt="" src={demoFlame(color)} width={size} height={size} className={className} />;
 }

@@ -53,6 +53,9 @@ function resolveFromApp(moduleName) {
 }
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  // KOALA: brand
+  if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1" && moduleName.startsWith("../../assets/"))
+    moduleName = require("./plugins/koala-native-brand").artwork(moduleName);
   if (pinned.has(moduleName) || moduleName.startsWith("react-native/")) {
     try {
       return { type: "sourceFile", filePath: resolveFromApp(moduleName) };

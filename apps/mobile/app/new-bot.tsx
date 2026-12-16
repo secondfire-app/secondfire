@@ -6,11 +6,12 @@ import {
   newBotLook,
   newBotLookInput,
   newBotPreviewIdentity,
+  newFlameInput, // KOALA: flames
   ORGANIC_PREVIEW_IDENTITIES,
   reseedBotLook,
 } from "@rakazo/core";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react"; // KOALA: flames
 import { AccessibilityInfo, BackHandler, ScrollView, Text, TextInput, View } from "react-native";
 import { BotAvatar } from "../components/bots/bot-avatar";
 import { BotLookPicker } from "../components/bots/bot-look-picker";
@@ -74,10 +75,13 @@ export default function NewBot() {
   // Create waits for the check made as the screen opened, so the model prompt shows once.
   const modelCheck = useRef<Promise<boolean>>(Promise.resolve(false));
   const trimmed = name.trim();
-  // KOALA: morbide
-  const pixel = process.env.EXPO_PUBLIC_KOALA_PILOT === "1";
-  const identity = pixel ? look.id : newBotPreviewIdentity(avatarSet, look);
-  const appearance = pixel ? { id: look.id, color: look.color } : newBotLookInput(avatarSet, look);
+  // KOALA: flames
+  const pilot = process.env.EXPO_PUBLIC_KOALA_PILOT === "1";
+  const identity = pilot ? look.id : newBotPreviewIdentity(avatarSet, look);
+  const appearance = useMemo(
+    () => (pilot ? newFlameInput(look, targetBots) : newBotLookInput(avatarSet, look)),
+    [pilot, look, targetBots, avatarSet],
+  );
   // The Space the bot is created in, kept from the Create tap so a later switch leaves it shown.
   const tappedIn = useRef<string | undefined>(undefined);
   const createdIn = tappedIn.current ?? spaceId ?? selectedSpaceId() ?? undefined;
@@ -184,7 +188,7 @@ export default function NewBot() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ alignItems: "center", marginTop: 8, marginBottom: 24 }}>
-          {/* KOALA: morbide */}
+          {/* KOALA: flames */}
           <BotAvatar
             preview
             color={appearance.color}
