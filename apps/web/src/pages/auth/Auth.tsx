@@ -11,8 +11,6 @@ import {
   signupRequiresEmailVerification,
   suggestEmailCorrection,
 } from "@rakazo/core";
-// KOALA: brand
-import { koalaAuthCopy } from "@rakazo/koala-brand/auth-copy";
 import { Button, Field, FieldGroup, FieldLabel, Input, Label, LogoAvatar } from "@rakazo/ui-web";
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useReducer, useRef, useState } from "react";
@@ -54,8 +52,7 @@ export function AuthPage({
   /** Someone signed in is adding another account, so the page offers a way back. */
   addingAccount?: boolean;
 }) {
-  // KOALA: brand
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -152,7 +149,9 @@ export function AuthPage({
       <Trans>Welcome back</Trans>
       // KOALA: brand
     ) : mode === "in" && import.meta.env.KOALA_PILOT ? (
-      koalaAuthCopy(i18n.locale).signIn
+      <span className={reset?.passwordAuth && !useCode ? "sr-only" : undefined}>
+        <Trans>Sign in</Trans>
+      </span>
     ) : mode === "in" ? (
       <Trans>Sign in to Rakazo</Trans>
     ) : mode === "up" ? (
@@ -944,7 +943,7 @@ export function AuthFrame({
               className={
                 surface
                   ? "mt-5 mb-6 text-balance text-center text-display font-medium tracking-tight"
-                  : "mt-7 mb-9 text-balance text-center text-display font-medium tracking-tight"
+                  : "mt-7 mb-9 text-balance text-center text-display font-medium tracking-tight has-[.sr-only]:mt-0" // KOALA: brand
               }
             >
               {title}

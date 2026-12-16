@@ -651,6 +651,8 @@ Every bot in the preset uses a flame in the picker, roster, transcript, home wid
 - `packages/ui-web/src/secondfire-avatar.tsx`
 - `packages/ui-web/src/secondfire-assets.ts`
 - `apps/mobile/components/bots/secondfire-flames.tsx`
+- `apps/mobile/components/koala/sign-in-mark.tsx`
+- `apps/mobile/components/koala/signup-artwork.tsx`
 - `apps/mobile/components/ui/secondfire-loading.tsx`
 - `apps/mobile/lib/appearance/secondfire-tokens.ts`
 - `apps/mobile/lib/bots/secondfire-motion.ts`
@@ -658,6 +660,7 @@ Every bot in the preset uses a flame in the picker, roster, transcript, home wid
 - `apps/mobile/lib/bots/koala-reduced-motion.test.ts`
 - `apps/mobile/ios-widgets/SecondfireFlame.swift`
 - `apps/mobile/plugins/koala-native-brand.js`
+- `apps/web/src/components/ai/secondfire-loading.tsx`
 - `apps/web/src/lib/bots/secondfire-label.ts`
 - `apps/web/src/pages/shell/bots/secondfire-flames.tsx`
 - `apps/web/src/pages/shell/bots/secondfire-flames.test.tsx`
@@ -682,7 +685,9 @@ Every bot in the preset uses a flame in the picker, roster, transcript, home wid
 - `apps/web/src/lib/platform/notification-icon.ts` and `packages/adapters/src/notifications/notification-identity.ts` draw the same static portrait.
 - The Vite and Astro integrations publish the brand assets and keep older launcher, app icon, onboarding, welcome email and brand-kit URLs working. The built-in brand kit serves the existing link when the optional marketing checkout is absent. The mobile walkthrough draws the same examples from the catalog. Metro replaces unused static imports of the old artwork in the preset. Public pages, authentication and loading states use the shared mark. The desktop build embeds it in setup and offline pages.
 - Expo uses the supplied launcher icons, adaptive layers and splash marks. The widget plugin includes the Swift drawing and both app mark variants. `homeBots` adds optional contours to the local widget snapshot in the preset.
-- Auth email templates use the preset symbol beside the live product name. Editable names and links stay intact.
+- `apps/web/src/components/ai/primitives.tsx` selects the loading mark for reconnecting. `apps/web/src/components/computers/ComputerUpdateProgress.tsx` keeps the supplied spinner and fits the progress banner below the chat controls.
+- `apps/www/src/components/ProductHuntBadge.astro` omits the upstream award everywhere on the Secondfire site. Each demo color and its matching job share a single flame index.
+- Auth email templates use remote light and dark PNGs with the blue plate included. The product name remains live text when images are blocked. Editable names and links stay intact.
 
 ## `brand` — Brand and appearance
 
@@ -729,12 +734,13 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/mobile/components/integrations/add-custom-integration.tsx` — Keeps the plugin format link on upstream builds.
 - `apps/mobile/app/(settings)/general.tsx` — Saves the theme to the account from General on the phone.
 - `apps/mobile/app/_layout.tsx` — Mounts appearance preferences in the mobile layout.
-- `apps/mobile/app/sign-in.tsx` — Selects the Koala heading from the brand package.
+- `apps/mobile/app/sign-in.tsx` — Uses one mark for the loading and sign-in views. The mobile heading names Secondfire below the symbol.
+- `apps/mobile/app/(settings)/signup-survey.tsx` — Selects the walkthrough artwork once, with the original slide graphic as a fallback.
 - `apps/mobile/components/bots/bot-avatar.tsx` — Uses the Koala avatar for agents on the phone.
 - `apps/mobile/components/ui/app-mark.tsx` — Uses the Koala mark on mobile screens.
 - `apps/web/src/App.tsx` — Keeps the invite path through sign-in; also mounts appearance preferences.
 - `apps/web/src/main.tsx` — Applies the Koala name, favicon and renderer variant at web bootstrap.
-- `apps/web/src/pages/auth/Auth.tsx` — Shows Secondfire on the web and Electron sign-in form.
+- `apps/web/src/pages/auth/Auth.tsx` — Shows the wordmark once. The sign-in heading remains available to screen readers and stays visible when the button alone does not identify the action.
 - `apps/web/src/components/integrations/skills-dialog.tsx` — Uses the optional plugin format link.
 - `apps/web/src/pages/plugins/github-import.tsx` — Uses the optional plugin format link.
 - `packages/core/src/integrations/mcp-source-presets.ts` — Suggests GitHub MCP as the name for new personal access tokens.
@@ -1138,7 +1144,7 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `packages/auth/src/exact-sign-in.ts` — Issues one-time codes for the configured desktop return.
 - `packages/auth/src/oidc.test.ts` — Checks return parameters, verifier exchange and replay refusal.
 - `packages/contracts/src/clients/desktop.ts` — Makes the return URL available to the renderer.
-- `packages/core/package.json` — Exposes the package scheme to the auth server and Electron preset.
+- `packages/core/package.json` — Exposes the desktop scheme to the auth server and Electron preset, and `./published-copy` to the site and offline evaluation fixtures.
 
 ## `translations` — Italian
 
@@ -1351,7 +1357,7 @@ The list includes only upstream files that change. Brand images are new Koala fi
 | `packages/ui-web/package.json`                                                       | `brand`                 | JSON has no comments. It connects the shared web components to the brand.                                                                             |
 | `pnpm-lock.yaml`                                                                     | `install`               | Lockfile regenerated by pnpm for the shared dependencies.                                                                                             |
 | `packages/chat-ui/package.json`                                                      | `agent-desktop`         | JSON has no comments. Exports the shared computer preview hint.                                                                                       |
-| `packages/core/package.json`                                                         | `distribution`          | Exports the desktop scheme through the package boundary.                                                                                              |
+| `packages/core/package.json`                                                         | `distribution`          | Exports the desktop scheme and `./published-copy` for the site and offline evaluation fixtures.                                                       |
 | `scripts/checks/no-unreferenced-exports.baseline.json`                               | `guests`                | The generated JSON baseline drops the tool-name type used by the guest restrictions.                                                                  |
 | `scripts/checks/ratchets/ui/no-raw-timers-and-listeners-in-components.baseline.json` | `teach-fast-input`      | Removes the listener exception for the overlay after capture moved to a plain module.                                                                 |
 | `vitest.processes.json`                                                              | `tests`                 | JSON has no comments. It registers the product tests that start processes.                                                                            |

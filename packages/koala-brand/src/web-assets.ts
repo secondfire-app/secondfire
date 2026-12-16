@@ -21,6 +21,7 @@ function artwork(target: "app" | "site", appIcons: readonly string[]) {
   common.set("symbol.svg", "koala-logo.svg");
   common.set("symbol-dark.svg", "symbol-dark.svg");
   common.set("app-1024.png", "mobile/icon.png");
+  files.set("secondfire/icon-dark-192.png", "mobile/app-mark-dark.png");
   for (const prefix of target === "app" ? ["", "secondfire/", "pixel/"] : ["", "secondfire/"]) {
     for (const [name, file] of common) files.set(prefix + name, file);
   }

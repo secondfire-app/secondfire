@@ -16,6 +16,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { computerUpdates } from "../../lib/computers/computer-updates";
 import { errorText } from "../../lib/query/user-error";
 import { LoadingState } from "../ai/primitives";
+import { updateLayout } from "../ai/secondfire-loading"; // KOALA: brand
 import { Notice } from "../Notice";
 
 export function ComputerUpdateProgress({ onCompleted }: { onCompleted: () => void }) {
@@ -65,7 +66,8 @@ export function ComputerUpdateProgress({ onCompleted }: { onCompleted: () => voi
   const selected = updates.find((update) => update.id === openId);
   return (
     <>
-      <div className="fixed top-3 left-1/2 z-50 flex -translate-x-1/2 flex-col gap-2">
+      {/* KOALA: brand */}
+      <div className={`fixed left-1/2 z-50 flex -translate-x-1/2 flex-col gap-2 ${updateLayout}`}>
         {updates.map((update) => (
           <Button
             key={update.id}

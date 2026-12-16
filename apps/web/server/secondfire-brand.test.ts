@@ -1,7 +1,27 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { secondfireManifest } from "./koala-brand.js";
+import { secondfireManifest, secondfirePage } from "./koala-brand.js";
 import { webManifest } from "./pwa-plugin.js";
+
+const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+
+it("adds the adaptive icon after the two fallback icons in the current HTML shell", () => {
+  const html = secondfirePage.transformIndexHtml(index);
+  expect(html.match(/href="\/secondfire\/favicon\.\w+"/g)).toEqual([
+    'href="/secondfire/favicon.ico"',
+    'href="/secondfire/favicon.png"',
+    'href="/secondfire/favicon.svg"',
+  ]);
+  expect(html).toContain('sizes="16x16 32x32 48x48"');
+});
+
+it.each(["ico", "png"])("rejects a missing or ambiguous %s favicon", (extension) => {
+  const icon = index.split("\n").find((line) => line.includes(`/favicon.${extension}`))!;
+  expect(() => secondfirePage.transformIndexHtml(index.replace(icon, ""))).toThrow(/index\.html/);
+  expect(() => secondfirePage.transformIndexHtml(index.replace(icon, icon + icon))).toThrow(
+    /index\.html/,
+  );
+});
 
 it("keeps the installed web app identity while serving separate full-bleed maskable icons", () => {
   const { id, scope, start_url } = webManifest();

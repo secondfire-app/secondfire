@@ -1,9 +1,12 @@
 ---
+import { SITE_NAME } from "../site"; // KOALA: brand
+
 interface Props {
   class?: string;
 }
 
 const { class: className } = Astro.props;
+if (SITE_NAME === "Secondfire") return null; // KOALA: brand
 ---
 
 <a
