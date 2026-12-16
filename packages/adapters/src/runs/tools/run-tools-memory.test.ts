@@ -1,5 +1,6 @@
 import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
 import { HistoryReadInputSchema, HistorySearchInputSchema } from "@rakazo/contracts";
+import { locationSecrets } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
 import { MAX_RECALLED_MEMORY_CHARS } from "../../memory/recalled-memory.js";
 import { RememberInputSchema } from "../../tools/builtin-conversation.tool-definition.js";
@@ -206,6 +207,24 @@ describe("remembering in another private memory document", () => {
     );
     return { memory, result };
   };
+
+  it("refuses a location in durable memory or an expiry condition", async () => {
+    const secrets = locationSecrets("45.500", "-73.000");
+    for (const operation of [
+      { action: "add", content: "Near 45.5" },
+      { action: "add", content: "Going out", until: "Near -73" },
+    ]) {
+      const { memory, result } = remember({ operations: [operation] }, [], secrets);
+      await expect(result).resolves.toEqual({ error: expect.any(String) });
+      expect(memory.commit).not.toHaveBeenCalled();
+    }
+    const save = vi.fn();
+    await memoryTools.save_memory!(
+      { secrets, memory: { semantic: { save } } } as never,
+      { args: { content: "Near 73" }, finish: (v: unknown) => v } as never,
+    );
+    expect(save).not.toHaveBeenCalled();
+  });
 
   it("edits one entry and leaves the rest of the document", async () => {
     const { memory, result } = remember(
@@ -800,27 +819,5 @@ describe("semantic memory answers", () => {
       { args: { query: "billing" } } as never,
     );
     expect(result).toEqual({ ok: true, value: "The token is[redacted]" });
-  });
-
-  // KOALA: data-levels
-  it("redacts protected values before saving durable memory to an external provider", async () => {
-    const save = vi.fn(async () => ({ ok: true, value: undefined }));
-    const result = await memoryTools.save_memory!(
-      context({ save }) as never,
-      {
-        args: { content: `Studio Acero billing token ${secret} for Ada.` },
-        finish: (value: unknown) => value,
-      } as never,
-    );
-    expect(result).toEqual({ ok: true, value: undefined });
-    expect(save).toHaveBeenCalledWith(
-      {
-        content: "Studio Acero billing token [redacted] for Ada.",
-        scope: "isolated",
-        botId: "bot-1",
-        source: { kind: "durable" },
-      },
-      {},
-    );
   });
 });

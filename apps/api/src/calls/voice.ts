@@ -38,7 +38,6 @@ import {
   remainingSpeechAllowance,
   runAsSystemInTransaction,
   runAsTenant,
-  saveVoicePreference,
   selectVoicePreference,
   voicePreferenceTarget,
   withTransactionRetry,
@@ -58,7 +57,7 @@ import {
   optionalString,
   parseVoiceRequestBody,
 } from "../voice/http-audio-input.js";
-import { voiceHttpError } from "../voice/http-errors.js";
+import { throwIfVoiceRateLimited, voiceHttpError } from "../voice/http-errors.js";
 import { TRANSCRIBE, withSpeechCost } from "../voice/operator-cost.js";
 import { includedBotVoice, loadBotVoiceId } from "./bot-voice.js";
 import type { SpeechSummarizer } from "./speech-summary.js";
@@ -131,6 +130,7 @@ export function toVoiceCredential(row: {
   isDefault: boolean;
   voiceId: string;
   speechModel?: string | null;
+  realtimeModel?: string | null;
   server?: ReturnType<typeof openAiCompatibleVoiceServer>;
   /** False when the connection uses the account's model connection instead of a key. */
   hasKey?: boolean;
@@ -146,6 +146,7 @@ export function toVoiceCredential(row: {
     isDefault: row.isDefault,
     voiceId: row.voiceId,
     speechModel: row.speechModel ?? "",
+    ...(row.realtimeModel ? { realtimeModel: row.realtimeModel } : {}),
     transcribe: Boolean(entry?.transcribe),
     endpoint: row.server?.endpoint ?? "",
     sttEndpoint: row.server?.sttEndpoint ?? "",
@@ -310,6 +311,7 @@ export async function withVoiceConnection<T>(
   try {
     return await run();
   } catch (error) {
+    throwIfVoiceRateLimited(provider, error);
     const outage = voiceOutage(error);
     if (outage) {
       getLogger().warn("voice provider unavailable", {
@@ -378,6 +380,7 @@ export async function loadVoiceCredential(
         provider: deployment.provider,
         voiceId: deployment.voiceId,
         speechModel: deployment.pricing.synthesize.model,
+        realtimeModel: "",
       },
       apiKey,
       linked: false,
@@ -599,6 +602,7 @@ export async function persistVoiceCredential(
           isDefault: true,
           voiceId: selectedVoiceId,
           speechModel: speechModel ?? "",
+          realtimeModel: previousPreference?.realtimeModel,
           server,
         };
       },
@@ -643,78 +647,6 @@ export async function disconnectVoiceCredential(
     ),
   );
   return { ok: true as const };
-}
-
-export async function updateVoiceSpeechModel(
-  deps: VoiceDeps,
-  actor: Actor,
-  input: { provider: string; speechModel: string; scope?: SettingsScope; signal?: AbortSignal },
-): Promise<VoiceCredential> {
-  const entry = voiceCatalogEntry(input.provider);
-  if (!entry?.speechModel) {
-    throw new ORPCError("BAD_REQUEST", { message: "This voice provider has no speech model." });
-  }
-  const speechModel = speechModelValue(input.speechModel);
-  // A model has its own voices, so one the new model lacks is replaced in the same save.
-  // The voices only pick a replacement, so a listing that fails does not block saving the model.
-  const modelVoices = entry.speechModels
-    ? await bestEffort(
-        "list the voices of a speech model",
-        voicesOfSpeechModel(deps, actor, input, speechModel),
-      )
-    : undefined;
-  return withTransactionRetry(() =>
-    deps.prisma.$transaction(
-      async (tx) => {
-        const found = await tx.userVoiceCredential.findFirst({
-          where: { userId: actor.userId, provider: input.provider },
-          orderBy: newestVoiceCredentialOrder,
-        });
-        if (!found) {
-          throw new ORPCError("BAD_REQUEST", { message: "Connect a voice provider first." });
-        }
-        await lockSpaceSettings(tx, actor);
-        const target = await voicePreferenceTarget(tx, actor, input.scope);
-        const preference = await findVoicePreference(tx, target, found.id);
-        // Remember the model without taking the default. Another provider may already be
-        // selected, and a new row still has no voice.
-        if (!preference && speechModel === null) {
-          return toVoiceCredential({ ...found, isDefault: false, voiceId: "", speechModel: "" });
-        }
-        const replacement =
-          modelVoices?.length && !modelVoices.some((voice) => voice.id === preference?.voiceId)
-            ? modelVoices[0]?.id
-            : undefined;
-        const saved = await saveVoicePreference(tx, target, found.id, {
-          speechModel,
-          ...(replacement ? { voiceId: replacement } : {}),
-        });
-        return toVoiceCredential({
-          ...found,
-          isDefault: saved.isDefault,
-          voiceId: saved.voiceId,
-          speechModel: saved.speechModel,
-        });
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    ),
-  );
-}
-
-async function voicesOfSpeechModel(
-  deps: VoiceDeps,
-  actor: Actor,
-  input: { provider: string; scope?: SettingsScope; signal?: AbortSignal },
-  speechModel: string | null,
-) {
-  const loaded = await loadVoiceCredential(deps, actor, input.provider, input.scope, input.signal);
-  if (!loaded) return undefined;
-  const provider = await voiceProviderFor(deps, input.provider);
-  return withVoiceConnection(input.provider, loaded.linked, () =>
-    provider.listVoices(loaded.apiKey, voiceContext(actor, input.signal), {
-      model: speechModel ?? undefined,
-    }),
-  );
 }
 
 export async function prepareVoice(
@@ -859,7 +791,7 @@ export async function transcribeVoice(
   const provider = await voiceProviderFor(deps, loaded.cred.provider);
   if (!provider.transcribe) {
     throw new ORPCError("BAD_REQUEST", {
-      message: "This voice provider does not transcribe audio. Use on-device dictation instead.",
+      message: "This provider cannot transcribe audio. Choose another provider in Voice settings.",
     });
   }
   if (input.audio.byteLength === 0 || input.audio.byteLength > MAX_TRANSCRIBE_BYTES) {

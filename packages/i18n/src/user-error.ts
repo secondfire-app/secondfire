@@ -16,9 +16,9 @@ import {
   userErrorMessage,
 } from "@rakazo/core";
 // KOALA: chat-send-queue
-import { chatQueueErrorText } from "./koala-chat-send-queue.js";
+import { chatQueueErrorText } from "./koala/chat-send-queue.js";
 // KOALA: bot-computer-defaults
-import { computerChoiceErrorText } from "./koala-computer-defaults.js";
+import { computerChoiceErrorText } from "./koala/computer-defaults.js";
 
 /** Text for a failure: human messages pass through; network and implementation detail become copy. */
 export function errorText(error: unknown, fallback = t`Something went wrong. Try again.`): string {

@@ -115,7 +115,6 @@ describe("spawned bot creation", () => {
           userId: "user-1",
         },
         runId: "run-retry",
-        spawnKey: "tool-call-1",
         name: " Scout ",
         description: "Ignored on a retry",
         prompt: "Do not enqueue this twice",
@@ -126,7 +125,7 @@ describe("spawned bot creation", () => {
       where: {
         spaceId_spawnKey: {
           spaceId: "workspace-1",
-          spawnKey: "tool-call-1",
+          spawnKey: expect.stringMatching(/^run-retry:spawn_bot:/),
         },
       },
       include: { thread: true },
@@ -146,10 +145,13 @@ describe("spawned bot creation", () => {
     { role: "member", mode: "dedicated" },
     { role: "guest", mode: undefined },
   ])("passes computerMode to createBot for a $role only when allowed", async ({ role, mode }) => {
-    const createBot = vi.fn().mockResolvedValue({
-      id: "child-2",
-      name: "Painter",
-      threadId: "thread-2",
+    const createBot = vi.fn(async (_actor, input) => {
+      await input.seed({}, "child-2");
+      return {
+        id: "child-2",
+        name: "Painter",
+        threadId: "thread-2",
+      };
     });
     const createReposSpy = vi.spyOn(await import("@rakazo/db"), "createRepos").mockReturnValue({
       createBot,
@@ -171,7 +173,6 @@ describe("spawned bot creation", () => {
           userId: "user-1",
         },
         runId: "run-1",
-        spawnKey: "tool-call-2",
         name: "Painter",
         description: " Paints murals. ",
         instructions: " Ask before using the shared screen. ",

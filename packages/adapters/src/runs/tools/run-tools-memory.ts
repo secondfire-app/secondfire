@@ -241,6 +241,16 @@ export const memoryTools: ToolHandlers = {
       !(await canManageBotConversationMode(deps.prisma, run, bot))
     )
       return call.finish({ error: PRIVATE_BOT_MEMORY_REFUSAL });
+    if (
+      parsed.data.operations.some(
+        (operation) =>
+          operation.action !== "remove" &&
+          [operation.content, operation.until].some(
+            (value) => value && redactSecrets(value, ctx.secrets) !== value,
+          ),
+      )
+    )
+      return call.finish({ error: "Memory cannot store hidden values." });
     const owner = parsed.data.shared
       ? { scope: "user" as const }
       : member
@@ -461,12 +471,14 @@ export const memoryTools: ToolHandlers = {
   async save_memory(ctx, call) {
     const { bot, context } = ctx;
     const { args } = call;
+    const content = String(args.content ?? "");
+    if (redactSecrets(content, ctx.secrets) !== content)
+      return call.finish({ error: "Memory cannot store hidden values." });
     const semantic = ctx.memory.semantic!;
     const saved = await semantic.save(
       // KOALA: memory
       {
-        // KOALA: data-levels
-        content: redactSecrets(String(args.content ?? ""), ctx.secrets),
+        content,
         scope: ctx.memory.scope!,
         botId: bot.id,
         source: { kind: "durable" },

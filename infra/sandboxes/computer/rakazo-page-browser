@@ -1890,7 +1890,6 @@ PURCHASE_HELPERS = r"""
 (() => {
   if (window.__rakazoPurchase) return true;
   // KOALA: agent-desktop
-""" + (_point.read_text(encoding="utf-8") if _point.is_file() else "") + r"""
   function visible(el) {
     if (!(el instanceof Element)) return false;
     const style = window.getComputedStyle(el);
@@ -2287,6 +2286,9 @@ PURCHASE_HELPERS = r"""
   return true;
 })()
 """
+# KOALA: agent-desktop
+if _point.is_file():
+    PURCHASE_HELPERS = PURCHASE_HELPERS.replace("// KOALA: agent-desktop", _point.read_text(encoding="utf-8"), 1)
 
 # Zero-width, bidirectional and tag characters, which the card does not show.
 INVISIBLE = re.compile("[\U000E0000-\U000E007F​-‏⁠-⁤‪-‮⁦-⁩﻿]")

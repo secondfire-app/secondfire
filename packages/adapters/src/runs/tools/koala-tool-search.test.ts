@@ -35,6 +35,7 @@ function makeContext(options: {
     deps: {
       prisma: {
         message: { findMany: async () => [] },
+        space: { findUniqueOrThrow: async () => ({ organization: { allowPersonalMcp: true } }) },
         spacePolicy: { findUnique: async () => null },
         $queryRaw: async () => (options.restricted ? [{ level: "riservato" }] : []),
         threadRun: { update: async () => ({}) },

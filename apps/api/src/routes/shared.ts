@@ -24,10 +24,12 @@ import {
   resolveBotAvatarSet,
   resolveLabs,
 } from "@rakazo/contracts";
+import { abortableDelay, HIDDEN_PRODUCT_CHANGELOG_IDS } from "@rakazo/core";
+import type { ThreadEvents } from "@rakazo/db";
 import { chatPreferencesSelect } from "@rakazo/db";
 // KOALA: install
 import { pilotNavLinks, pilotWorkspaceAppEnabled } from "@rakazo/koala-pilot/runtime";
-import { isAdmin } from "../auth/admins.js";
+import { adminSelect, hasServerAdmin, isVerifiedAdmin, serverAdminSetup } from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
 import type { RouterDeps } from "../router.js";
 import { koalaSkillAccess } from "./koala-skill-access.js"; // KOALA: guests
@@ -41,12 +43,13 @@ function hostCredentials(active: boolean, provider: string) {
 }
 
 export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
-  const [user, setup, admin, meetingsEnabled, skillAccess] = await Promise.all([
+  const admins = deps.env.adminEmails ?? [];
+  const [user, setup, configured, meetingsEnabled, skillAccess] = await Promise.all([
     // KOALA: guests
     deps.prisma.user.findUniqueOrThrow({
       where: { id: actor.userId },
       select: {
-        email: true,
+        ...adminSelect,
         name: true,
         timezone: true,
         locale: true,
@@ -63,10 +66,11 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
       },
     }),
     modelSetup(deps, actor),
-    isAdmin(deps, actor.userId),
+    hasServerAdmin(deps.prisma, admins),
     deps.meetings?.visible(actor),
     koalaSkillAccess(deps.prisma, actor), // KOALA: guests
   ]);
+  const admin = isVerifiedAdmin(admins, user);
   // Where the deployment runs computers once an admin's choice in Settings applies.
   const sandboxProvider = effectiveSandboxProvider(setup.settings, deps.env.sandboxProvider);
   const deploymentLabs = deps.env.deploymentLabs ?? [];
@@ -94,6 +98,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     spaceId: actor.spaceId,
     isDeploymentOwner: false,
     isAdmin: admin,
+    serverAdminSetup: deps.billing ? undefined : serverAdminSetup(user, admins, configured),
     needsModel: setup.needsModel,
     defaultProvider: canonicalPiProviderId(setup.model?.provider ?? deps.env.defaultProvider),
     defaultModel: setup.model?.modelId ?? deps.env.defaultModel,
@@ -114,7 +119,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     sandboxProvider,
     computerSettingsEnabled: Boolean(deps.env.computerSettingsEnabled),
     // A shared bot waits for an admin, so a server without admins takes none.
-    templateSharingEnabled: (deps.env.adminEmails ?? []).length > 0,
+    templateSharingEnabled: configured,
     mcpStdioEnabled:
       admin &&
       mcpStdioAvailable({
@@ -142,7 +147,9 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
       ? { id: deps.paymentWallet.describe().id, name: deps.paymentWallet.displayName }
       : null,
     accountCreatedAt: user.createdAt ? user.createdAt.toISOString() : undefined,
-    dismissedChangelogIds: user.dismissedChangelogIds ?? [],
+    dismissedChangelogIds: [
+      ...new Set([...(user.dismissedChangelogIds ?? []), ...HIDDEN_PRODUCT_CHANGELOG_IDS]),
+    ],
   };
 }
 
@@ -381,5 +388,21 @@ export async function* mergeStreams<T extends unknown[]>(
     remaining = 0;
     ready.length = 0;
     for (const stream of streams) void stream.return(undefined).catch(() => {});
+  }
+}
+
+export const SIGNAL_FAILURE_HOLD_MS = 30_000;
+export async function* userChanges(
+  userId: string,
+  follow: ThreadEvents["followRosterChanges"],
+  change: "roster" | "organizations",
+  signal: AbortSignal,
+) {
+  if (!follow) return;
+  try {
+    for await (const source of follow(userId, signal)) yield source ?? change;
+  } catch (error) {
+    await abortableDelay(SIGNAL_FAILURE_HOLD_MS, signal);
+    throw error;
   }
 }

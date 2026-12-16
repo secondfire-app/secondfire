@@ -300,7 +300,8 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     [snap, threadKey],
   );
   const feedback = useThreadFeedback(threadKey, newClientId, echoed);
-  const { error, setError } = feedback;
+  const { error, errorFromFetch, setError } = feedback;
+  const setFetchError = (value: string | null) => setError(value, { fetch: true });
   const [selectableText, setSelectableText] = useState<string | null>(null);
   const transcript = useThreadTranscript(snap?.messages, inGroup);
   const { reactionView, peerTranscript, setExpandedPeerMarkers } = transcript;
@@ -446,7 +447,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     activeGroupId,
     readVisibleTarget,
     setExpandedPeerMarkers,
-    setError,
+    setError: setFetchError,
     onRefreshed: feedback.refreshed,
     refreshMentionBots,
     markReadIfVisible,
@@ -577,6 +578,10 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     onCleared: history.clear,
   });
 
+  const retryRefresh = useSave({
+    save: () => refresh(),
+    onFailed: (err) => setFetchError(errorText(err)),
+  });
   const skipImage = useSave<{ messageId: string; artifactId: string }>({
     save: (input, send) =>
       send("threads/skipImage", { ...(groupId ? { groupId } : { botId }), ...input }),
@@ -781,7 +786,17 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
           hidden={readOnly}
           keyboardProgress={keyboard.progress}
           columnPadding={columnPadding}
-          notice={<ThreadFetchErrorNotice error={error} showingSaved={showingSaved} />}
+          notice={
+            <ThreadFetchErrorNotice
+              error={error}
+              showingSaved={showingSaved && errorFromFetch}
+              retry={
+                errorFromFetch && (showingSaved || !snap)
+                  ? { onPress: () => retryRefresh.run(), busy: retryRefresh.pending }
+                  : undefined
+              }
+            />
+          }
           onHeight={setDockHeight}
           replyTarget={replyTarget}
           authorOf={(message) =>

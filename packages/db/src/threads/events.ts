@@ -209,6 +209,7 @@ export type FinalizeRunInput = FinalizeRunBase &
         /** Steps may carry their tool and kept calls; they are stored apart from the blocks. */
         blocks: MessageBlock[];
         markUnread?: boolean;
+        routineScript?: string;
         routineItemNotes?: readonly RoutineItemNote[];
         /** The runtime's record of the turn as sent, kept with the reply's tool history. */
         transcript?: string;
@@ -898,12 +899,12 @@ async function finalizeRunOnce(
       throw error;
     }
     const now = new Date();
+    const { spaceId, threadId, botId } = input;
+    const scope = { spaceId, threadId, botId };
     const terminal = await tx.run.updateMany({
       where: {
         id: input.runId,
-        spaceId: input.spaceId,
-        threadId: input.threadId,
-        botId: input.botId,
+        ...scope,
         taskId: input.taskId,
         status: "running",
         leaseOwner: input.leaseOwner,
@@ -942,13 +943,11 @@ async function finalizeRunOnce(
     if (attempt.count !== 1) throw new Error("Active run attempt was not available to finalize");
 
     const task = await tx.task.updateMany({
-      where: {
-        id: input.taskId,
-        spaceId: input.spaceId,
-        threadId: input.threadId,
-        botId: input.botId,
+      where: { id: input.taskId, ...scope },
+      data: {
+        status: input.outcome,
+        routineScript: input.outcome === "completed" ? input.routineScript : undefined,
       },
-      data: { status: input.outcome },
     });
     if (task.count !== 1) throw new Error("Run task was not available to finalize");
 

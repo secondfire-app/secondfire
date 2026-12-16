@@ -1879,6 +1879,15 @@ describe("watchFolder", () => {
 });
 
 describe("toolResultText", () => {
+  it("keeps array structured data beside supplemental text", () => {
+    expect(
+      toolResultText({
+        content: [{ type: "text", text: "1 item" }],
+        structuredContent: [{ id: "item-1" }],
+      }),
+    ).toBe('1 item\n[{"id":"item-1"}]');
+  });
+
   // The shape the VEC brain's brain_changed returned live through an installed MCP server.
   const envelope = {
     content: [{ type: "text", text: '{\n  "changes": [{"what": "add test note"}]\n}' }],
@@ -1997,6 +2006,15 @@ describe("readItems", () => {
       ["id", "version"],
     );
     expect(reading).toEqual(readItems([{ id: "item-1", version: 2 }], ["id", "version"]));
+  });
+
+  it("reads array structured results beside display text", () => {
+    const items = [{ id: "item-1" }, { id: "item-2" }];
+    const reading = readItems(
+      { structuredContent: items, content: [{ type: "text", text: "2 items" }] },
+      ["id"],
+    );
+    expect(reading).toEqual(readItems(items, ["id"]));
   });
 
   it("reads every JSON text block of an unstructured MCP result", () => {
@@ -2143,6 +2161,26 @@ describe("watch tool guard", () => {
     };
     return { deps, routine, execute };
   }
+
+  it("does not rebind a missing watched source to another install with the same operation", async () => {
+    const { deps, routine, execute } = setupTool({ name: "read_note" }, {});
+    const replacement = {
+      name: "installed__other__read_note",
+      readOnly: true,
+      description: "Read",
+      inputSchema: {},
+      route: { connectorId: "installed", resourceId: "other", toolName: "query_readNote" },
+    };
+    vi.mocked(deps.connector!.discoverTools).mockResolvedValue([replacement]);
+    await expect(checkRoutineWatch(deps, routine)).rejects.toThrow(/No connected integration/);
+    expect(execute).not.toHaveBeenCalled();
+    routine.watch.tool = replacement.name;
+    await checkRoutineWatch(deps, routine);
+    expect(execute).toHaveBeenCalledWith(
+      expect.objectContaining({ tool: replacement.name, route: replacement.route }),
+      expect.anything(),
+    );
+  });
 
   it("does not resolve a transferred watch against the new owner's same-named tool", async () => {
     const { deps, routine, execute } = setupTool(

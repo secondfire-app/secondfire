@@ -424,11 +424,11 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
       for (let i = 0; i < utterances.length; i += 1) {
         if (session.isStopped || !isCurrentSpeech(epoch)) break;
         const current = next;
-        next = i + 1 < utterances.length ? render(utterances[i + 1] ?? "") : null;
         if (!current) break;
         const rendered = await current;
         if ("error" in rendered) throw rendered.error;
         if (session.isStopped || !isCurrentSpeech(epoch)) break;
+        next = i + 1 < utterances.length ? render(utterances[i + 1] ?? "") : null;
         await playSpeechClip(rendered.audio, session);
       }
       finished = !session.isStopped && isCurrentSpeech(epoch);
@@ -686,7 +686,7 @@ export async function ensureVoiceConsent(
   requestContext: ApiRequestContext,
   scope?: SettingsScope,
   signal?: AbortSignal,
-  prompt = true,
+  prompt: boolean | "live" = true,
 ): Promise<void> {
   signal?.throwIfAborted();
   await ensureAiDataConsent({
@@ -694,7 +694,11 @@ export async function ensureVoiceConsent(
     status: () =>
       rpc(
         "aiConsent/status",
-        { uses: ["voice"], ...(scope ? { settingsScope: scope } : {}) },
+        {
+          uses: ["voice"],
+          ...(prompt === "live" ? { liveVoice: true } : {}),
+          ...(scope ? { settingsScope: scope } : {}),
+        },
         { requestContext, signal },
       ),
     prompt: (recipient) => {
@@ -710,6 +714,10 @@ export async function ensureVoiceConsent(
         requestContext,
         signal,
       );
+    },
+    decline: (input) => {
+      signal?.throwIfAborted();
+      return rpc("aiConsent/decline", input, { requestContext, signal });
     },
     coalesceKey: signal
       ? JSON.stringify([aiConsentCoalesceKey(requestContext), ++consentRequest])

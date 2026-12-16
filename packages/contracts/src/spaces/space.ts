@@ -31,6 +31,8 @@ const SpaceBotSchema = ListedBotSchema.pick({
   updatedAt: true,
   conversationMode: true,
   access: true,
+  canEdit: true,
+  canManageAccess: true,
 });
 export type SpaceBot = z.infer<typeof SpaceBotSchema>;
 
@@ -176,6 +178,7 @@ export const SpaceChangeKind = z.enum([
   "koalaWorkspace",
   "messagePins",
   "integrations",
+  "integrationInventory",
   "vault",
   /** Work is waiting for one of the user's paired phones. */
   "deviceWork",

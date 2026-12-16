@@ -42,7 +42,12 @@
     "8UuVvl": "Welcome to Rakazo",
     "iQCVjE": "What do you most want Rakazo to help with?",
     "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.": "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.",
-    "uabBNF": "Open in Rakazo"
+    "uabBNF": "Open in Rakazo",
+    "BBgsvW": "Choose Point and Ask from the Rakazo tray icon.",
+    "7suIv0": "Click the Rakazo icon near the clock and choose Point and Ask.",
+    "OJ0rSM": "Connect {calendarLabel} with an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins.",
+    "1I-5pu": "Screen selections need a private chat. Click a bot’s name in Rakazo, then choose Settings → Conversations → Private per member.",
+    "4VtFo_": "Use an app password made for Rakazo. Rakazo reads your upcoming meetings, and you choose which ones your bot joins."
   },
   "it": {
     "E8fH_i": "Avatar Studio",
@@ -171,7 +176,6 @@
     "Minimal": "Minimal",
     "uabBNF": "Apri in Rakazo",
     "Outfit": "Abito",
-    "zt7HGc": "Indica e chiedi richiede un bot con chat private.",
     "ODDRa8": "Premi la nuova scorciatoia o Esc per annullare",
     "Px2Nkv": "Sta mettendo tutto insieme",
     "Ranger": "Ranger",
@@ -184,7 +188,17 @@
     "J4p7Hv": "Questa bozza andrà persa se ricarichi la pagina.",
     "TQydiJ": "Questa bozza andrà persa se riavvii l’app.",
     "z6JJlh": "Al lavoro in {0}",
-    "TabDN8": "Al lavoro sul tuo computer"
+    "TabDN8": "Al lavoro sul tuo computer",
+    "CF3BnG": "Membri dell'organizzazione",
+    "ABPge-": "Aggiungi allo Spazio",
+    "PrVuUo": "Consenti connessioni personali ai modelli",
+    "p5VvqS": "Aggiungi automaticamente i membri dell'organizzazione",
+    "N1ySyt": "Nuovo tentativo della richiesta al modello…",
+    "BBgsvW": "Scegli Indica e chiedi dall'icona di Rakazo nell'area di notifica.",
+    "7suIv0": "Fai clic sull'icona di Rakazo vicino all'orologio e scegli Indica e chiedi.",
+    "OJ0rSM": "Collega {calendarLabel} con una password per l'app creata per Rakazo. Rakazo legge le tue prossime riunioni e tu scegli a quali partecipa il tuo bot.",
+    "1I-5pu": "Le selezioni dello schermo richiedono una chat privata. Fai clic sul nome di un bot in Rakazo, poi scegli Impostazioni → Conversazioni → Privato per membro.",
+    "4VtFo_": "Usa una password per l'app creata per Rakazo. Rakazo legge le tue prossime riunioni e tu scegli a quali partecipa il tuo bot."
   },
   "ar": {},
   "de": {},

@@ -2,7 +2,6 @@ import { ORPCError } from "@orpc/server";
 import type { SecretStore } from "@rakazo/adapter-kit";
 import type { AgentImportSettings, ImportedMcpServer } from "@rakazo/adapters";
 import {
-  assertBaseMemoryImport, // KOALA: memory
   BUILTIN_AGENT_SKILLS,
   isCatalogModelChoice,
   readAgentImportSettings,
@@ -21,6 +20,7 @@ import type {
   AgentImportWarning,
   Bot,
   BotAvatarSet,
+  ConnectionCatalogItem,
   CreateRoutineInput as CreateRoutineInputType,
   Group,
   McpServerConfigInput,
@@ -39,6 +39,7 @@ import {
   agentImportLeftoverMessages,
   agentImportSelection,
   agentImportUncheckedByDefault,
+  appConnectCard,
   ClientError,
   importedInstructions,
   isAbortError,
@@ -61,21 +62,23 @@ import {
   assertToolAllowed,
   availableInSpace,
   BotCreationLockedError,
-  // KOALA: bot-computer-defaults
-  computerModeUnlessGuest,
   createThreadMessageInTransaction,
   isUniqueViolation,
   mayCreateBots,
   mcpServerToolKeys,
   organizationPolicyForSpace,
 } from "@rakazo/db";
-import { requireSkillEditor } from "@rakazo/koala-pilot/data-levels"; // KOALA: guests
-// KOALA: data-levels
-import { assertPilotImportAllowed } from "@rakazo/koala-pilot/runtime";
+import { assertPilotImportAllowed } from "@rakazo/koala-pilot/runtime"; // KOALA: data-levels
 import { getLogger } from "@rakazo/logging";
+import {
+  importedServerNeedsOAuth,
+  isManagedPresetCandidate,
+  partitionManagedImportApps,
+} from "./agent-import-apps.js";
 import { requestDigest } from "./agent-import-digest.js";
 import type { ImportRecord } from "./agent-import-setup.js";
 import { importedSkillNames, RENAMED_INSTRUCTIONS_TOO_LONG } from "./agent-import-skill-names.js";
+import * as pilot from "./koala-agent-import.js"; // KOALA: bot-computer-defaults
 
 export { agentImportSetupState } from "./agent-import-setup.js";
 
@@ -160,6 +163,8 @@ export type AgentImportServices<PreparedKey = unknown> = {
   createGroup?: (actor: Actor, input: { name: string; botIds: string[] }) => Promise<Group>;
   /** Lists active groups in the actor's space so retried restores avoid duplicating groups. */
   listGroups?: (actor: Actor) => Promise<Group[]>;
+  /** Managed connector catalog, so known MCP endpoints route through it instead. */
+  managedAppCatalog?: (actor: Actor) => Promise<ConnectionCatalogItem[]>;
 };
 
 const BLOCKING: ReadonlySet<AgentImportWarning> = new Set(["unsupported_command"]);
@@ -206,6 +211,8 @@ export type Built = {
   connectedKeyIds: Set<string>;
   /** Skills left out of the plan because the user has the same one, by the name theirs has. */
   reusedSkills?: ReadonlyMap<string, string>;
+  /** Whether the organization policy permits personal MCP servers in this space. */
+  allowPersonalMcp?: boolean;
 };
 
 /** Key values stay in `settings.keyValues` and never enter the plan. */
@@ -274,7 +281,7 @@ async function buildPlan(
     (await organizationPolicyForSpace(services.prisma, actor.spaceId)).allowPersonalMcp;
   const mcpServers: AgentImportPlan["mcpServers"] = [];
   for (const server of settings.mcpServers) {
-    if (!allowServers) {
+    if (!allowServers && !(services.managedAppCatalog && isManagedPresetCandidate(server.config))) {
       skipped.push({ path: server.title, reason: "unsupported", blockedByOrganization: true });
       continue;
     }
@@ -365,6 +372,7 @@ async function buildPlan(
     routineInputs,
     mcpConfigs,
     connectedKeyIds,
+    allowPersonalMcp: allowServers,
   };
 }
 
@@ -394,8 +402,7 @@ function selected<
     throw refused("BAD_REQUEST", "selection_mismatch", "The selection does not match the files.");
   }
   const picked = items.filter((item) => chosen.has(item.id));
-  // KOALA: data-levels
-  assertPilotImportAllowed(picked);
+  assertPilotImportAllowed(picked); // KOALA: data-levels
   if (picked.some((item) => item.warnings?.some((warning) => BLOCKING.has(warning)))) {
     throw refused("BAD_REQUEST", "cannot_run_here", "That MCP server cannot run here.");
   }
@@ -415,20 +422,13 @@ export async function createImportedBot<PreparedKey>(
   input: AgentImportCreateInput,
   signal?: AbortSignal,
 ): Promise<Bot> {
+  input = await pilot.withComputerDefault(services.prisma, actor, input); // KOALA: bot-computer-defaults
   const { importKey, ...request } = input;
-  // KOALA: bot-computer-defaults
-  request.computerMode = await computerModeUnlessGuest(
-    services.prisma,
-    actor,
-    request.computerMode,
-  );
   const written = await writeImportedBot(
     services,
     actor,
     {
-      // KOALA: bot-computer-defaults
-      importKey,
-      ...request,
+      ...input,
       digest: requestDigest(request),
       build: () => buildPlan(services as AgentImportServices, actor, input),
     },
@@ -493,14 +493,8 @@ export async function createImportedBots<PreparedKey>(
       const refusal =
         error instanceof ClientError || (error instanceof ORPCError && error.status < 500);
       if (!refusal) throw error;
-      // KOALA: bot-computer-defaults
-      const data =
-        error instanceof ClientError
-          ? { code: error.code }
-          : error instanceof ORPCError && isRecord(error.data)
-            ? error.data
-            : undefined;
-      results.push({ error: error.message, ...(data ? { data } : {}) });
+      const data = error instanceof ORPCError && isRecord(error.data) ? error.data : undefined;
+      results.push(pilot.importFailure(error, data)); // KOALA: bot-computer-defaults
     }
   }
   return results;
@@ -568,11 +562,27 @@ export async function writeImportedBot<PreparedKey>(
     input.selection.memory.map((choice) => choice.id),
   ).map((item) => item.id);
   const skillIds = selected(plan.skills, input.selection.skills).map((item) => item.id);
-  if (skillIds.length) await requireSkillEditor(services.prisma, actor); // KOALA: guests
-  if (memoryIds.length) await assertBaseMemoryImport(services.prisma, actor.spaceId); // KOALA: memory
-  const servers = selected(plan.mcpServers, input.selection.mcpServers).map(
+  // KOALA: guests
+  await pilot.requireAccess(services.prisma, actor, skillIds, memoryIds); // KOALA: memory
+  const selectedServers = selected(plan.mcpServers, input.selection.mcpServers).map(
     (item) => mcpConfigs.get(item.id)!,
   );
+  const { managedApps, remainingServers } = await partitionManagedImportApps(
+    selectedServers,
+    services.managedAppCatalog ? () => services.managedAppCatalog!(actor) : undefined,
+  );
+  // Enforce the personal-MCP policy only on the raw-server route; managed connectors stay allowed.
+  // Any selected preset that couldn't match a managed connector (e.g. during an outage) is handed
+  // to the bot's chat as a reconnect note instead of being silently dropped.
+  const blockedPresetLeftovers =
+    built.allowPersonalMcp === false
+      ? remainingServers.map((server, index) => ({
+          id: `leftover:managed-app:${index}`,
+          title: server.title.replace(/\s+/g, " ").slice(0, 80),
+          content: "A connected app. Connect it again.",
+        }))
+      : [];
+  const servers = built.allowPersonalMcp === false ? [] : remainingServers;
   const routines = selected(plan.routines, input.selection.routines).map(
     (item) => routineInputs.get(item.id)!,
   );
@@ -784,7 +794,7 @@ export async function writeImportedBot<PreparedKey>(
           serverId: row.id,
           transport: config.transport,
           endpoint: row.endpoint,
-          needsOAuth: false,
+          needsOAuth: importedServerNeedsOAuth(config, row.endpoint),
           status: "pending",
         },
       ];
@@ -838,13 +848,15 @@ export async function writeImportedBot<PreparedKey>(
         providerName: plan.model.providerName,
       });
     }
-    if (input.cards?.length) {
+    const managedCards = managedApps.filter((entry) => !entry.connected).map(appConnectCard);
+    const cards = [...(input.cards ?? []), ...managedCards];
+    if (cards.length) {
       const message = await createThreadMessageInTransaction(tx, {
         threadId: thread.id,
         role: "bot",
-        blocks: input.cards,
+        blocks: cards,
       });
-      await announceAdded(tx, botId, message, thread.id, input.cards);
+      await announceAdded(tx, botId, message, thread.id, cards);
     }
     if (setup.length) {
       const checklist: MessageBlock[] = [{ kind: "import_setup", items: setup }];
@@ -856,10 +868,13 @@ export async function writeImportedBot<PreparedKey>(
       await announceAdded(tx, botId, message, thread.id, checklist);
     }
     // A leftover names a renamed skill as its created routines do.
-    const handedOver = leftovers.map((item) => ({
-      ...item,
-      content: renameRoutineSkillMentions(item.content, renamed),
-    }));
+    const handedOver = [
+      ...leftovers.map((item) => ({
+        ...item,
+        content: renameRoutineSkillMentions(item.content, renamed),
+      })),
+      ...blockedPresetLeftovers,
+    ];
     for (const text of handedOver.length ? agentImportLeftoverMessages(handedOver) : []) {
       const blocks: MessageBlock[] = [{ kind: "text", text }];
       const message = await createThreadMessageInTransaction(tx, {

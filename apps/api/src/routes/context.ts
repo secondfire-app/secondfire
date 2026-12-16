@@ -64,13 +64,13 @@ import {
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import {
-  assertSpaceNotPaused,
   createGroupRepos,
   createRepos,
   personalModelIn,
   recordSecurityEvent,
   runAsTenant,
   SpacePausedError,
+  spacePaused,
 } from "@rakazo/db";
 // KOALA: guests
 import { pilotWorkspaceInsider } from "@rakazo/koala-pilot/data-levels";
@@ -131,6 +131,7 @@ export function createRouterContext(deps: RouterDeps) {
     /** The signed-in session, so a push token ends with the session that registered it. */
     sessionId?: string;
     browserSessionCookie?: string;
+    desktopDevice?: boolean;
     nativeSessionId?: string;
     signal?: AbortSignal;
     /** Re-runs the request's auth so a long-lived stream notices sign-out and revocation. */
@@ -715,12 +716,18 @@ export function createRouterContext(deps: RouterDeps) {
   const signedIn = os.middleware(async ({ context, next, path }) => {
     const actor = context.actor;
     if (!actor) throw new ORPCError("UNAUTHORIZED");
-    // Listing their Spaces stays open, so a member can switch out of a paused one.
-    if (path.join(".") !== "spaces.list") {
-      if (context.spacePaused === true) throw new SpacePausedError();
-      if (context.spacePaused === undefined) await assertSpaceNotPaused(deps.prisma, actor.spaceId);
-    }
-    return asTenant(actor, () => next({ context: { ...context, actor } }));
+    const route = path.join(".");
+    if (route === "spaces.list" || route === "organizations.list")
+      return asTenant(actor, () => next({ context: { ...context, actor } }));
+    const paused = context.spacePaused ?? (await spacePaused(deps.prisma, actor.spaceId));
+    if (
+      paused &&
+      route !== "notifications.subscribe" &&
+      route !== "notifications.subscribeCalls" &&
+      route !== "notifications.declineIncomingCall"
+    )
+      throw new SpacePausedError();
+    return asTenant(actor, () => next({ context: { ...context, actor, spacePaused: paused } }));
   });
 
   const authed = os.use(signedIn).use(async ({ context, next, path }, input) => {

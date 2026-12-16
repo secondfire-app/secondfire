@@ -16,12 +16,13 @@ const MAX_MESSAGE_BYTES = 4 * 1024 * 1024;
 /** Drop audio writes if the provider socket already has > 1 MiB queued to bound memory/CPU. */
 const MAX_BUFFERED_BYTES = 1024 * 1024;
 
-interface RealtimeSocketHandle {
+export interface RealtimeSocketHandle {
   /** Sends a JSON frame; drops `dropIfBackedUp` audio frames when outbound backpressure is high. */
   send(payload: Record<string, unknown>, options?: { dropIfBackedUp?: boolean }): boolean;
   finishInput(payload: Record<string, unknown>): Promise<void>;
   markOpened(): void;
-  failBeforeOpen(reason: string): void;
+  /** An `Error` reaches the caller as it is; a string stays in the cause, and `status` picks the error. */
+  failBeforeOpen(reason: string | Error, status?: number): void;
   close(): Promise<void>;
 }
 
@@ -83,6 +84,7 @@ export function openRealtimeSocket<T>(
       ws.terminate();
     }, OPEN_TIMEOUT_MS);
 
+    let setupError: Error | undefined;
     let session: T;
     const handle: RealtimeSocketHandle = {
       send: (payload, options) => {
@@ -98,15 +100,20 @@ export function openRealtimeSocket<T>(
         await settleWithTimeout(once(ws, "close"), 1_500);
       },
       markOpened: () => {
-        if (!opened) {
+        if (!opened && !setupError) {
           opened = true;
           clearTimeout(openTimer);
           resolve(session);
         }
       },
-      failBeforeOpen: (reason) => {
+      failBeforeOpen: (reason, status) => {
         if (!opened) {
-          lastError = reason;
+          setupError ??=
+            reason instanceof Error
+              ? reason
+              : status && status >= 400 && status < 500
+                ? voiceRequestError(status, config.providerName, "starting a call", null)
+                : new VoiceProviderUnavailableError(undefined, { cause: new Error(reason) });
           ws.close(1000);
         }
       },
@@ -133,7 +140,7 @@ export function openRealtimeSocket<T>(
     ws.on("open", () => config.onOpen(handle));
 
     ws.on("message", (data, isBinary) => {
-      if (isBinary && !config.acceptBinaryJson) return;
+      if (setupError || (isBinary && !config.acceptBinaryJson)) return;
       config.onMessage(rawDataToUtf8(data), handle);
     });
 
@@ -147,9 +154,10 @@ export function openRealtimeSocket<T>(
       for (const signal of signals) signal.removeEventListener("abort", onAbort);
       if (!opened) {
         reject(
-          new VoiceProviderUnavailableError(undefined, {
-            cause: new Error(lastError ?? `closed ${code}`),
-          }),
+          setupError ??
+            new VoiceProviderUnavailableError(undefined, {
+              cause: new Error(lastError ?? `closed ${code}`),
+            }),
         );
         return;
       }
@@ -173,6 +181,14 @@ interface ServerEvent {
     status?: string;
     output?: { type?: string; call_id?: string; name?: string; arguments?: string }[];
   };
+}
+
+/** The HTTP status OpenAI would answer a refused start with, as its sessions only send a code. */
+export function openAiErrorStatus(error: ServerEvent["error"]): number | undefined {
+  if (error?.code === "rate_limit_exceeded") return 429;
+  if (error?.code === "invalid_api_key") return 401;
+  if (error?.code === "insufficient_quota") return 402;
+  return error?.type === "invalid_request_error" ? 400 : undefined;
 }
 
 interface OpenAiStyleRealtimeConfig {
@@ -353,7 +369,10 @@ export function openOpenAiStyleRealtimeSession(
               });
               return;
             }
-            handle.failBeforeOpen(message || code || "The voice service refused the call.");
+            handle.failBeforeOpen(
+              message || code || "The voice service refused the call.",
+              openAiErrorStatus(event.error),
+            );
             return;
           }
         }

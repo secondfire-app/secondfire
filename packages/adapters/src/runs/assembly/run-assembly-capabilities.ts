@@ -57,6 +57,7 @@ import {
 } from "../../models/model-selection.js";
 import { modelAcceptsImageInput } from "../../models/model-vision.js";
 import { paymentWalletConnected } from "../../payments/payment-wallets.js";
+import { macAppsAvailable } from "../../personal-calendar/native-calendar.js";
 import { phoneCallToolAccess } from "../../phone-calls/phone-call-tool-access.js";
 import { backOffRoutineAfterAccountError } from "../../routines/routine-backoff.js";
 import { pauseRoutineAfterRepeatedFailures } from "../../routines/routine-failure-pause.js";
@@ -87,6 +88,7 @@ import { APPROVED_EFFECT_REPLAY_ORDER } from "../lifecycle/run-effects.js";
 import { createRunWorkspaceCheckpoint, failRunBeforeTurn } from "../lifecycle/run-lifecycle.js";
 import {
   BUILTIN_AGENT_TOOL_NAMES,
+  devSandboxAvailability,
   dispatchToolName,
   offersAgentConnectionTools,
   selectBuiltinToolsForRun,
@@ -107,6 +109,7 @@ import { historyReplaysOutsideContent, historyToolResults } from "../turn/tool-s
 import { mainTurnModel, organizationMemoryDisabledTools } from "./koala-memory-turn.js"; // KOALA: memory
 import type { ThreadHistory, TurnContext } from "./run-assembly-history.js";
 import type { ConnectedRun, RunRecords, SavedTurn } from "./run-assembly-records.js";
+import { loadRunSourceMessage } from "./run-assembly-records.js";
 import { runBrowserRouting } from "./run-browser-routing.js";
 import { lazyRunComputer } from "./run-computer.js";
 import { BOT_DIRECTORY_LIMIT } from "./run-instructions.prompt.js";
@@ -576,19 +579,7 @@ export async function resolveRunCapabilities(
           { userId: run.userId, spaceId: run.spaceId },
           mainRunModel,
         ));
-  const sourceMessage =
-    (run.trigger === "user" || run.trigger === "follow_up") && run.sourceMessageId
-      ? await deps.prisma.message.findUnique({
-          where: { id: run.sourceMessageId },
-          select: {
-            id: true,
-            clientNonce: true,
-            role: true,
-            blocks: true,
-            threadId: true,
-          },
-        })
-      : null;
+  const sourceMessage = await loadRunSourceMessage(hold);
   // Calls carry no schema flag: the sending client encodes them in the clientNonce.
   const sourceClientNonce = isAppConnectionFollowUp(run)
     ? null
@@ -712,6 +703,7 @@ export async function resolveRunCapabilities(
     callClientNonceForRun,
     voiceCall,
     acceptsImages,
+    computerKind: parts.computer.computerKind,
     computerAvailable,
     graphicalToolsAllowed,
     computerScreenshotAllowed: graphical && !heldForTakeover,
@@ -799,8 +791,7 @@ export async function selectRunTools(
       ),
     parts.records.spaceInsider, // KOALA: guests
   );
-  // In a group the members are the room's; a bot elsewhere messages the Space's other bots. A
-  // routine with its owner's computer messages none, nor reads their names and descriptions.
+  // Groups use their own roster. Owner-computer routines cannot read or message other bots.
   const teammates =
     conversationThread.groupId || ownerComputerRoutine
       ? []
@@ -827,9 +818,13 @@ export async function selectRunTools(
     select: { id: true },
     take: 1,
   });
+  const sandbox = computerAvailable
+    ? await devSandboxAvailability(deps.sandbox, run.userId, parts.capabilities.computerKind)
+    : undefined;
   const builtins = [
     ...selectBuiltinToolsForRun({
       ticketBoardEnabled,
+      macApps: await macAppsAvailable(deps.prisma, run, sourceMessage?.nativeCalendarDeviceDigest),
       calendarEnabled,
       collectionsEnabled,
       ...(await phoneCallToolAccess(deps, run, parts)),
@@ -841,16 +836,7 @@ export async function selectRunTools(
       teamChatCapabilities: await teamChatRunCapabilities(deps, run, conversationThread),
       memoryArchiveAvailable: parts.turnContext.memoryArchiveAvailable,
       computerAvailable,
-      devSandboxesAvailable:
-        computerAvailable &&
-        Boolean(
-          deps.sandbox.resolveDevSandboxConnection
-            ? await bestEffort(
-                "dev-sandbox.resolve_connection",
-                deps.sandbox.resolveDevSandboxConnection(run.userId),
-              )
-            : null,
-        ),
+      devSandboxesAvailable: sandbox?.available,
       graphicalToolsAllowed,
       computerScreenshotAllowed:
         computerScreenshotAllowed &&
@@ -881,6 +867,9 @@ export async function selectRunTools(
       fleetManagement: bot.fleetManagement,
       createBotsAllowed: await mayCreateBots(deps.prisma, run),
       hasTeammates: teammates.length > 0,
+      onlyRequester:
+        teammates.length === 1 && teammates[0]?.id === parts.records.peerMessage?.fromBotId,
+      peerIntent: parts.records.peerMessage?.intent,
       hasGroups: otherGroups.length > 0,
       privateChat: Boolean(privateMemberUserId),
       followUpFromUser: sourceMessage?.role === "user",
@@ -981,6 +970,8 @@ export async function selectRunTools(
       trigger: run.trigger,
       disabledBuiltinTools: botDisabledTools, // KOALA: guests
       computerAvailable,
+      sandboxProviderWithoutConnection:
+        ownerStartedRun && !nonOwnerChatRun ? sandbox?.missingProvider : undefined,
     },
     tools,
   );

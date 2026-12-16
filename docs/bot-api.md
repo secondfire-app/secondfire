@@ -123,18 +123,22 @@ HTTPS and on HTTP loopback addresses for local development.
 
 Disconnect a signed-in client under **Settings → General → MCP clients**.
 
-You can also use an API key. With a client that takes a JSON config:
-
 <!-- KOALA: brand -->
-```json
-{ "mcpServers": {
-  "secondfire": {
-    "type": "http",
-    "url": "https://secondfire.app/api/mcp",
-    "headers": { "Authorization": "Bearer <your key>" }
-  }
-} }
-```
+1. To use an API key instead, add this server to your client's JSON configuration.
+
+   ```json
+   {
+     "mcpServers": {
+       "secondfire": {
+         "type": "http",
+         "url": "https://secondfire.app/api/mcp",
+         "headers": { "Authorization": "Bearer <your key>" }
+       }
+     }
+   }
+   ```
+
+2. Replace `<your key>` with your Bot Access key and save the configuration.
 
 <!-- KOALA: brand -->
 Its tools are `list_bots`, `create_task`, `get_task` and `send_task_message`. The task tools wait up

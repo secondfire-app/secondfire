@@ -30,6 +30,7 @@ import { useSave } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
 import { useMemberLimits } from "../../../lib/spaces/space-policy";
+import { AvatarDownloadMenu } from "./avatar-download-menu";
 import { BotLookPicker } from "./avatar-studio-popover";
 
 export interface CreateBotDialogInput {
@@ -137,14 +138,15 @@ export function CreateBotDialog({
             </DialogTitle>
           </DialogHeader>
           <div className="flex justify-center py-2">
-            {/* KOALA: flames */}
-            <BotAvatar
-              preview
-              color={appearance.color}
-              identity={identity}
-              size={96}
-              avatarSet={avatarSet}
-            />
+            <AvatarDownloadMenu name={name}>
+              <BotAvatar
+                preview // KOALA: flames
+                color={appearance.color}
+                identity={identity}
+                size={96}
+                avatarSet={avatarSet}
+              />
+            </AvatarDownloadMenu>
           </div>
           {spaces.length > 1 ? (
             <Field>

@@ -39,6 +39,7 @@ import {
 } from "../../components/computers/ComputersUnavailableHint";
 import { AccountDataSettings } from "../../components/settings/AccountDataSettings";
 import { ApiKeysSettings } from "../../components/settings/ApiKeysSettings";
+import { KoalaChatSendSetting } from "../../components/settings/koala-chat-send-setting"; // KOALA: chat-send-queue
 import { McpClientsSettings } from "../../components/settings/McpClientsSettings";
 import {
   SettingsGroup,
@@ -73,10 +74,11 @@ import { AvatarPackPicker } from "../shell/bots/avatar-pack-picker";
 import { CustomAvatarsOption } from "../shell/bots/custom-avatars-option";
 import { AppearancePicker } from "./AppearancePicker";
 import { AppIconPicker } from "./AppIconPicker";
-import { KoalaChatSendSetting } from "./koala-chat-send-setting"; // KOALA: chat-send-queue
 import { PointAskSettings } from "./PointAskSettings";
+import { ServerAdminRow } from "./ServerAdminRow";
 
 export type SettingsGeneralProps = {
+  onSectionChange?: (section: "voice" | "computer") => void;
   email?: string | null;
   name: string;
   onNameSaved?: () => Promise<void>;
@@ -93,6 +95,7 @@ export type SettingsGeneralProps = {
 };
 
 export function GeneralSettingsPanels({
+  onSectionChange,
   email,
   name,
   onNameSaved,
@@ -313,7 +316,12 @@ export function GeneralSettingsPanels({
             }
           />
         )}
+        {me?.serverAdminSetup ? (
+          <ServerAdminRow setup={me.serverAdminSetup} email={me.email} />
+        ) : null}
       </SettingsGroup>
+
+      <PointAskSettings onSectionChange={onSectionChange} callsEnabled={me?.phoneCallsEnabled} />
 
       <SettingsGroup title={<Trans>Preferences</Trans>}>
         <SettingsRow label={<Trans>Appearance</Trans>} control={<AppearancePicker />} />
@@ -466,8 +474,6 @@ export function GeneralSettingsPanels({
           />
         </SettingsGroup>
       ) : null}
-
-      <PointAskSettings />
 
       <TrustedLinkSitesSettings />
 

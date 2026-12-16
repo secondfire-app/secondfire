@@ -99,7 +99,12 @@ export default {
       await assertNoAuthorAddresses(path.join(dist, file));
     }
   },
-  afterPack: async ({ appOutDir, electronPlatformName }) => {
+  afterPack: async (context) => {
+    const { default: verifyMacHelpers } = await import(
+      new URL(build.afterPack, new URL("../desktop/", import.meta.url)).href
+    );
+    await verifyMacHelpers(context);
+    const { appOutDir, electronPlatformName } = context;
     if (electronPlatformName === "darwin") {
       const bundle = path.join(appOutDir, `${productName}.app`);
       await assertMacProfile(bundle);
@@ -118,18 +123,20 @@ export default {
     icon: "../../packages/koala-brand/assets/koala-icon.icns",
     notarize: false,
     extendInfo: {
+      ...Object.fromEntries(
+        Object.entries(build.mac.extendInfo).map(([key, text]) => [
+          key,
+          text.replaceAll("Rakazo", "Secondfire"),
+        ]),
+      ),
       CFBundleName: "Secondfire",
       CFBundleDisplayName: productName,
       CFBundleDevelopmentRegion: "en",
       LSHasLocalizedDisplayName: true,
-      NSMicrophoneUsageDescription:
-        "Secondfire uses the microphone for dictation and voice calls with your bots.",
-      NSSpeechRecognitionUsageDescription:
-        "Secondfire turns what you say into text for dictation and voice calls with your bots.",
     },
     extraResources: [
-      ...build.mac.extraResources.filter(
-        ({ to }) => to === "speech/rakazo-speech" || to === "point/rakazo-point",
+      ...build.mac.extraResources.filter(({ to }) =>
+        ["speech/rakazo-speech", "point/rakazo-point", "mac-apps/rakazo-mac-apps"].includes(to),
       ),
       { from: "../koala-pilot/assets/it.lproj", to: "it.lproj" },
     ],

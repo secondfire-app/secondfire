@@ -12,6 +12,7 @@ it("reports skill creation access for the active Space only when the pilot is on
   const guestSpace = "guest-space";
   const prisma = {
     user: {
+      findFirst: async () => null,
       findUniqueOrThrow: async () => ({ email: "sample@example.test", name: "Sample user" }),
     },
     deploymentSettings: { findUnique: async () => null },

@@ -1,4 +1,5 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
+import { meetingSummaryInstruction, recordedSpeech } from "@rakazo/contracts";
 import {
   expandSkillReferencesInPrompt,
   formatSkillRunPrompt,
@@ -53,6 +54,7 @@ import {
 } from "./run-context.js";
 import {
   connectedPluginsInstruction,
+  conversationReplyPrompt,
   taughtSkillsInstruction,
   userComputerTurnInstruction,
   voiceCallInstruction,
@@ -359,7 +361,14 @@ export async function buildTurnPrompt(
   const agentSkillsLine = formatSkillsCatalogInstruction(runAgentSkills);
   const missingImagesInstruction = missingTurnImagesInstruction(turnBlocks, currentTurnImages);
   const { routinePrompt } = parts.turnContext;
-  const input = [routinePrompt ?? task.prompt, attachedFilesPrompt, missingImagesInstruction]
+  const input = [
+    routinePrompt === undefined && recordedSpeech(task.prompt) !== undefined
+      ? meetingSummaryInstruction
+      : undefined,
+    routinePrompt ?? task.prompt,
+    attachedFilesPrompt,
+    missingImagesInstruction,
+  ]
     .filter(Boolean)
     .join("\n\n");
   const taskPrompt =
@@ -472,11 +481,19 @@ export async function buildTurnPrompt(
     if (routine && lateSince)
       lateRoutineNote = lateRoutineRunInstruction(lateSince, executionStartedAt, routine.timezone);
   }
+  const previous =
+    (run.trigger === "user" || run.trigger === "messaging") && !speakers
+      ? history.findLast((m) => m.role === "user" && m.id !== currentTurnMessage?.id)
+      : undefined;
   const prompt = [
     replyContext,
     parts.meetingContext,
     routineNote,
-    run.trigger === "reaction" && replyContext ? undefined : basePrompt,
+    run.trigger === "reaction" && replyContext
+      ? undefined
+      : previous
+        ? conversationReplyPrompt(previous.content, basePrompt)
+        : basePrompt,
     takeoverResume?.promptNote,
     approvalContinuation,
     // A hang-up turn is read, not heard: no spoken-reply constraint.
@@ -578,6 +595,7 @@ export async function buildTurnPrompt(
     taughtSkillsLine,
     agentSkillsLine,
     taskPrompt,
+    basePrompt,
     prompt,
     hasHistoricalContext: historicalContext.length + recalledContext.length > 0,
     runtimeHistory,

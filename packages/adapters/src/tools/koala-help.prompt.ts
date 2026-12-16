@@ -35,6 +35,10 @@ export const secondfireDocs: ReadonlyArray<readonly [topics: string, url: string
   ["Mobile app", "https://secondfire.app/docs/mobile-app.md"],
   ["Bots that create and manage bots", "https://secondfire.app/docs/fleet-management.md"],
   ["Building a plugin", "https://secondfire.app/docs/build-a-plugin.md"],
+  [
+    "Self-hosted computer providers and dev sandboxes",
+    "https://secondfire.app/docs/self-host-sandbox-providers.md",
+  ],
   ["Self-hosting", "https://secondfire.app/docs/self-host.md"],
   ["Self-hosted server configuration", "https://secondfire.app/docs/self-host-configuration.md"],
   ["Release notes, what changed in each version", "https://secondfire.app/changelog.md"],
@@ -48,6 +52,8 @@ export const secondfireHelp = {
 For details beyond this guide, fetch the matching page with web_fetch if available, then answer briefly in your own words and link the page. If fetching fails or is unavailable, answer only what this index says and link the page. Never invent menus, buttons, or steps the page doesn't show. Account-specific facts (credit balance, plan, usage) aren't in the docs: point to the screen that shows them.
 
 ${secondfireDocs.map(([topics, url]) => `- ${topics}: ${url}`).join("\n")}
+
+Check currentRun and find_tool before suggesting a sandbox. A working computer may lack dev sandboxes.
 
 In the release notes, entries under Unreleased are not in a release yet, and a self-hosted server may run an older release than the newest one listed.
 

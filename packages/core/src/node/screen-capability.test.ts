@@ -150,6 +150,7 @@ describe("sealed screen capabilities", () => {
         document: {
           location: url,
           getElementById: () => ({}),
+          querySelector: () => null, // KOALA: agent-desktop
           documentElement: {
             classList: {
               add: (...names: string[]) => {
@@ -164,9 +165,12 @@ describe("sealed screen capabilities", () => {
           },
         },
         window: { location: url },
+        navigator: {},
+        tuneViewer: () => {},
+        WebSocket: URL, // KOALA: agent-desktop
         RFB: class {
-          constructor(_element: unknown, value: string) {
-            socketUrl = value;
+          constructor(_element: unknown, socket: URL) {
+            socketUrl = socket.href;
           }
           addEventListener(
             type: string,

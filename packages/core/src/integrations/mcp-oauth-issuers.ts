@@ -87,6 +87,13 @@ export function mcpEndpointRequiresOAuthClient(endpoint: string | null | undefin
   return protocol === "https:" && PRE_REGISTERED_MCP_HOSTS.has(hostname);
 }
 
+/** A connection name or OAuth issuer alone cannot identify who operates a tool. */
+export function mcpApprovalProvider(endpoint: string | null | undefined) {
+  if (!endpoint || !mcpEndpointRequiresOAuthClient(endpoint)) return;
+  const url = new URL(endpoint);
+  if (!url.port && url.hostname.endsWith(".googleapis.com")) return "Google";
+}
+
 /** Shared by the account list and sign-in after each has checked visibility and ownership. */
 export function canReuseMcpOAuthClient(
   parent: {

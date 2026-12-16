@@ -15,7 +15,6 @@ const local = vi.hoisted(() => ({
   deviceVoice: false,
 }));
 
-vi.mock("expo-router", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("react-native", () => ({ Alert: { alert: vi.fn() } }));
 vi.mock("../api/api", () => ({
   rpc: vi.fn(),
@@ -28,7 +27,10 @@ vi.mock("../i18n/i18n", () => ({
   deviceLanguage: async () => "it",
   getActiveUiLocale: () => "it",
 }));
-vi.mock("../calls/call-session", () => ({ startCall: vi.fn(() => "call-1") }));
+vi.mock("../calls/call-session", () => ({
+  getSnapshot: () => null,
+  startCall: vi.fn(() => "call-1"),
+}));
 vi.mock("../calls/call-language-preference", () => ({
   setupWithCallAutoLanguage: async (load: (autoLanguage: boolean) => Promise<unknown>) => ({
     autoLanguage: false,
@@ -41,6 +43,7 @@ vi.mock("../calls/voice-chat-intent", () => ({
   takeShortcutVoiceChat: () => false,
 }));
 vi.mock("../voice/device-voice", () => ({
+  needsDeviceVoiceConfirmation: async () => false,
   loadDeviceVoiceEnabled: async () => local.deviceVoice,
 }));
 vi.mock("../voice/dictation", () => ({

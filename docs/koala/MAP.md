@@ -2,7 +2,7 @@
 
 Secondfire uses Rakazo as its base. The APIs mount Koala features from `packages/koala-pilot`. `packages/koala-brand` holds shared assets, drawings and copy. `apps/koala-pilot` holds web pages, the preset and package checks. Electron hosts the same web renderer. Expo reuses the contracts and the shared logic and keeps the native Koala components in the files listed below. Exact follows its own instructions and stays out of the functional changes in this map.
 
-The commit in [UPSTREAM](UPSTREAM) is the last Rakazo base already merged. Paths in this map start at the Git root. The references `wiki/decisioni.md` and `wiki/aggiornamenti-rakazo.md` live in the separate Koala Manager wiki.
+The commit in [UPSTREAM](UPSTREAM) is the last Rakazo base already merged. [ORIGINALE](ORIGINALE) links to the same file. Paths in this map start at the Git root. The references `wiki/decisioni.md` and `wiki/aggiornamenti-rakazo.md` live in the separate Koala Manager wiki.
 
 How to install, what the preset leaves on, how to prepare a disposable database, how to walk the product, and how to build the phone packages are in [CUTOVER.md](CUTOVER.md), [PRESET.md](PRESET.md), [LOCAL-DATABASE.md](LOCAL-DATABASE.md), [PRODUCT-CHECK.md](PRODUCT-CHECK.md) and [PHONES.md](PHONES.md).
 
@@ -75,7 +75,7 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `packages/core/src/index.ts` — Exposes the shared desktop coordinate helpers.
 - `packages/adapters/src/computers/screens/computer-tools.ts` and `computer-tools.test.ts` in the same directory — Fit model images before serializing tool results.
 - `packages/adapters/src/payments/purchase-gate.ts` and `purchase-gate.test.ts` in the same directory — Check the physical point the desktop will receive.
-- `packages/adapters/src/runs/assembly/run-context.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` — Remember the run’s screen scale and apply it to desktop input.
+- `packages/adapters/src/runs/assembly/run-context.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` — Remember the run’s screen scale and apply it to desktop input. `packages/adapters/src/runs/executor/executor-loop-guard.test.ts` provides the screen size before the first click.
 - `packages/adapters/src/runs/turn/tool-loop.test.ts` and `packages/testkit/src/computers/computer-recording.ts` — Await image conversion before fingerprinting or recording tool results.
 - `apps/mobile/app/computer.tsx` and `apps/mobile/components/cards/ComputerCard.tsx` — Identify previews and highlight Take control when the viewer opens or the preview is tapped.
 - `apps/mobile/lib/computers/computer-screen.test.tsx` and `apps/web/src/pages/shell/computers/computer-overlay.test.tsx` — Check the hint and explicit takeover.
@@ -89,6 +89,7 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `infra/sandboxes/computer/test_focus_or_launch.py` — Checks the configured identity in the NSS fallback and matches browser profiles through aliases.
 - `infra/sandboxes/computer/rakazo-browser.desktop` — Opens the assigned browser from the Applications menu and desktop launchers.
 - `infra/sandboxes/computer/start.sh` — Uses the shared display launcher and reads the shared x11vnc capture options for the initial viewer.
+- `packages/core/src/node/screen-capability.test.ts` — Runs the shipped viewer with a local socket stand-in and the display tuning hook.
 - `infra/sandboxes/computer/rakazo-page-browser` and `infra/sandboxes/computer/test_page_browser.py` — Check browser geometry and scale before locating the page control under a physical click.
 - `apps/web/src/pages/shell/computers/use-computer.tsx`, `apps/web/src/pages/shell/computers/use-computer-controls.tsx` and `apps/web/src/pages/shell/computers/use-computer.test.tsx` — Apply only the current frame’s size to teaching input.
 - `infra/sandboxes/supervisor/src/computer-spec.ts` — Includes the desktop assets in local image builds, sets a neutral guest hostname and passes a control token digest into the guest.
@@ -278,8 +279,6 @@ Decision-model approval checkers share the model authorization and audit policy 
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Decides the internal role for tools and memory; filters apps that are off and loads secrets to redact.
 - `packages/adapters/src/runs/assembly/run-runtime.ts` — Uses the protected runtime and scopes page and turn artifacts.
 - `packages/adapters/src/runs/tools/run-tools-integrations.test.ts` — Checks that an MCP call is refused before Reserved data leaves.
-- `packages/adapters/src/runs/tools/run-tools-memory.test.ts` — Checks that secrets are redacted when writing to memory.
-- `packages/adapters/src/runs/tools/run-tools-memory.ts` — Redacts secrets before the turn tool writes a note.
 - `packages/adapters/src/runs/tools/run-tools.ts` — Checks the level before preparing or calling an external tool.
 - `packages/adapters/src/runs/tools/run-tool-search.ts` — Skips external tool and public MCP directory search when the run has Reserved data, and gates public MCP directory search behind `INTEGRATIONS_CATALOG_URL`.
 - `packages/adapters/src/runs/tools/run-tool-review.ts` — Carries the source message into the decision review's authorization and audit.
@@ -443,6 +442,7 @@ Whoever manages the company or the space chooses the starting computer for new a
 ### Koala files
 
 - `apps/api/src/account/koala-account-import-computer.ts`
+- `apps/api/src/bots/koala-agent-import.ts`
 - `apps/api/src/computers/koala-computer-default-routes.ts`
 - `apps/mobile/components/computers/koala-computer-defaults.tsx`
 - `apps/web/src/components/computers/KoalaComputerDefaults.tsx`
@@ -450,7 +450,7 @@ Whoever manages the company or the space chooses the starting computer for new a
 - `packages/contracts/src/computers/koala-computer-defaults.ts`
 - `packages/db/src/computers/koala-computer-defaults.postgres.test.ts`
 - `packages/db/src/computers/koala-computer-defaults.ts`
-- `packages/i18n/src/koala-computer-defaults.ts`
+- `packages/i18n/src/koala/computer-defaults.ts`
 - `packages/koala-pilot/migrations/20270130180000_koala_bot_computer_defaults/migration.sql`
 
 ### Upstream hooks
@@ -681,10 +681,11 @@ Every bot in the preset uses a flame in the picker, roster, transcript, home wid
 
 - `packages/core/src/index.ts` exports the catalog, look, creation and notification helpers. The brand package owns the clock, shared symbol and web drawing.
 - `packages/ui-web/src/bot-avatar.tsx` and `packages/ui-web/src/logo-avatar.tsx` select the preset artwork. Sender names, mentions and bubble tints resolve the displayed color. Small labels keep the hue and raise contrast to 4.5:1 on the message surface.
+- `apps/mobile/lib/models/chat-model-picker.test.tsx` and `apps/mobile/lib/voice/bot-settings-voice.test.tsx` stub the native flame picker alongside the bot avatar.
 - Web avatar studio, creation and account settings, mobile creation, settings and avatar components select the same picker. Both platforms use the reserved bot id while creating a bot.
 - `apps/web/src/lib/platform/notification-icon.ts` and `packages/adapters/src/notifications/notification-identity.ts` draw the same static portrait.
 - The Vite and Astro integrations publish the brand assets and keep older launcher, app icon, onboarding, welcome email and brand-kit URLs working. The built-in brand kit serves the existing link when the optional marketing checkout is absent. The mobile walkthrough draws the same examples from the catalog. Metro replaces unused static imports of the old artwork in the preset. Public pages, authentication and loading states use the shared mark. The desktop build embeds it in setup and offline pages.
-- Expo uses the supplied launcher icons, adaptive layers and splash marks. The widget plugin includes the Swift drawing and both app mark variants. `homeBots` adds optional contours to the local widget snapshot in the preset.
+- Expo uses the supplied launcher icons, adaptive layers and splash marks. The widget plugin includes the Swift drawing and both app mark variants. `packages/core/src/bots/home-bots.ts` supplies the preset contours to `apps/mobile/ios-widgets/HomeBots.swift`. The widget uses them in place of the photo while keeping status badges.
 - `apps/web/src/components/ai/primitives.tsx` selects the loading mark for reconnecting. `apps/web/src/components/computers/ComputerUpdateProgress.tsx` keeps the supplied spinner and fits the progress banner below the chat controls.
 - `apps/www/src/components/ProductHuntBadge.astro` omits the upstream award everywhere on the Secondfire site. Each demo color and its matching job share a single flame index.
 - Auth email templates use remote light and dark PNGs with the blue plate included. The product name remains live text when images are blocked. Editable names and links stay intact.
@@ -780,7 +781,10 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Hides Send feedback on the pilot build.
 - `apps/mobile/app/(settings)/account.tsx` — Hides Send feedback on the pilot build so the support alert never opens.
 - `apps/web/e2e/fixtures/marketing-shots.tsx` — Uses the Secondfire name on the catalog billing lines.
-- `packages/i18n/koala/messages.json` — Replaces the local CLI setup sentence with Secondfire.
+- `packages/i18n/koala/messages.json` — Keeps Secondfire in CLI setup, calendar access and Point and Ask.
+- `packages/i18n/src/meeting.ts` — Links to the Secondfire meeting setup guide.
+- `packages/adapters/src/personal-calendar/mac-app.prompt.ts` — Names Secondfire when macOS denies access.
+- `packages/adapters/src/runs/tools/run-tools-tasks.ts` — Includes current computer capabilities with the built-in Secondfire guide. `packages/adapters/src/runs/executor/executor-readonly-approval.test.ts` checks the guide name and capabilities.
 - `packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.ts` — Uses a Koala profile directory and the Secondfire name in sign-in copy.
 - `packages/adapters/src/providers/agent-cli/kimi-code/kimi-code-agent.ts` — Uses a Koala profile directory and the Secondfire name in sign-in copy.
 - `packages/adapters/src/providers/agent-cli/opencode/opencode-agent.ts` — Uses the Secondfire name when OpenCode is missing.
@@ -826,7 +830,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `apps/koala-pilot/docker-compose.arkbrain-socket.yml`
 - `docs/koala/arkbrain-socket.md`
 - `packages/koala-pilot/migrations/20270131010000_koala_arkbrain_external_consent/migration.sql`
-- `packages/i18n/src/koala-memory-errors.ts`
+- `packages/i18n/src/koala/memory-errors.ts`
 - `apps/koala-pilot/memory-host.tsx`
 - `apps/koala-pilot/memory-page.tsx`
 - `apps/web/src/pages/settings/memory-document-label.test.ts`
@@ -878,7 +882,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `apps/api/src/spaces/space-deletion.ts` — Checks the Arkbrain group deletion outcome before removing local content.
 - `packages/adapters/src/memory/conversation-memory.ts` — Retains private-room turns with the member's room credential.
 - `packages/adapters/src/runs/lifecycle/run-complete.ts` — Schedules retention for private member threads when supported.
-- `packages/adapters/src/runs/tools/run-tools-memory.ts` — Supplies stable call identity and displays semantic event write outcomes.
+- `packages/adapters/src/runs/tools/run-tools-memory.ts` — Supplies stable call identity and displays semantic event write outcomes. Upstream now refuses hidden values before a provider write.
 - `packages/db/src/threads/events.ts` — Stages the cleared chat generation in the write transaction.
 
 - `apps/mobile/app/(settings)/memory.tsx` — Displays a localized recovery action if a personal key needs reissuing.
@@ -1105,6 +1109,7 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 ### Koala files
 
 - `apps/desktop/native/speech/koala-Info.plist`
+- `apps/desktop/native/mac-apps/koala-Info.plist`
 - `apps/desktop/scripts/koala-build.mjs`
 - `apps/desktop/scripts/koala-build.test.mjs`
 - `apps/desktop/src/main/koala-desktop.ts`
@@ -1138,7 +1143,7 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 ### Upstream hooks
 
 - `apps/desktop/scripts/build.mjs` — Wraps the two Electron bundles with the desktop preset and keeps only the Italian catalog in a Koala package.
-- `apps/desktop/scripts/build-speech.mjs` — Links the Koala permission text into the dictation helper when the pilot build is on.
+- `apps/desktop/scripts/build-helpers.mjs` — Links Secondfire permission prompts into the dictation and Mac apps helpers in the preset. The Electron builder includes all three helpers and verifies their architectures.
 - `apps/desktop/scripts/copy-static.mjs` — Leaves the original setup page out of the pilot package.
 - `apps/desktop/src/main/i18n.ts` — Uses the Koala English messages when the Koala build flag is on.
 - `apps/desktop/src/main/auth/sso-browser.ts` — Sends the registered scheme's SSO URL with the attempt.
@@ -1200,8 +1205,8 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 - `apps/web/src/lib/locale/trial-it-copy.test.ts`
 - `packages/db/src/spaces/space-memory-copy.ts`
 - `packages/i18n/koala/`
-- `packages/i18n/src/koala-integration-copy.ts`
-- `packages/i18n/src/koala-computer-defaults.ts`
+- `packages/i18n/src/koala/integration-copy.ts`
+- `packages/i18n/src/koala/computer-defaults.ts`
 - `packages/koala-brand/src/auth-copy.ts`
 - `scripts/checks/koala-translation-overrides.test.mjs`
 
@@ -1299,7 +1304,7 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 - `apps/api/src/threads/koala-chat-send-queue.postgres.test.ts`
 - `apps/api/src/threads/koala-chat-send-queue.ts`
 - `apps/web/src/lib/composer/koala-chat-queue.ts`
-- `apps/web/src/pages/settings/koala-chat-send-setting.tsx`
+- `apps/web/src/components/settings/koala-chat-send-setting.tsx`
 - `apps/web/src/pages/shell/chat/koala-thread-sync-first-frame.test.tsx`
 - `apps/web/src/pages/shell/chat/koala-thread-sync-queue.test.tsx`
 - `apps/web/src/pages/shell/composer/koala-chat-queue.tsx`
@@ -1308,7 +1313,7 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 - `packages/contracts/src/threads/koala-chat-send-queue-api.ts`
 - `packages/contracts/src/threads/koala-chat-send-queue.ts`
 - `packages/db/src/threads/koala-chat-send-queue-cleanup.ts`
-- `packages/i18n/src/koala-chat-send-queue.ts`
+- `packages/i18n/src/koala/chat-send-queue.ts`
 - `packages/koala-pilot/migrations/20270130250000_koala_chat_send_queue/migration.sql`
 
 ### Upstream hooks
@@ -1416,7 +1421,6 @@ The list includes only upstream files that change. Brand images are new Koala fi
 | `apps/www/vercel.json`                                                               | `brand`                 | JSON has no comments. Use the product domain for published links.                                                                                     |
 | `server.json`                                                                        | `brand`                 | JSON has no comments. Keep the MCP registry identifier.                                                                                               |
 | `apps/api/package.json`                                                              | `install`               | JSON has no comments. The server depends on the pilot package.                                                                                        |
-| `apps/desktop/package.json`                                                          | `distribution`          | JSON has no comments. Koala sets the desktop patch version independently of the upstream release.                                                     |
 | `apps/mobile/package.json`                                                           | `distribution`          | JSON has no comments. Expo depends on the Koala brand and assets.                                                                                     |
 | `apps/web/package.json`                                                              | `install`               | JSON has no comments. Web depends on the Koala brand and pages.                                                                                       |
 | `infra/compose/docker-compose.standalone.yml`                                        | `install`               | Generated from `docker-compose.images.yml` and the standalone overlay. The generator drops comments, so the markers stay in the source Compose files. |

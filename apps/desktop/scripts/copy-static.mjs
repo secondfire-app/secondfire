@@ -7,6 +7,9 @@ import { brandDesktopWindows } from "./koala-build.mjs"; // KOALA: brand
 // window's static assets have to be copied into dist alongside them.
 const STATIC_FILES = [
   "preload/preload.cjs",
+  "preload/point-permission.cjs",
+  "point-overlay-renderer/point-permission.html",
+  "point-overlay-renderer/point-permission.css",
   "preload/setup-preload.cjs",
   "preload/page-app-preload.cjs",
   "preload/point-overlay-preload.cjs",

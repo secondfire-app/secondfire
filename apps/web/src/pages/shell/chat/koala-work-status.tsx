@@ -46,7 +46,7 @@ export function KoalaWorkStatus({
       role="status"
       aria-live="polite"
       data-testid="work-status"
-      className="koala-work-status pointer-events-none absolute inset-x-0 top-16 z-10 truncate px-14 pe-40 text-center text-xs font-medium"
+      className="koala-work-status pointer-events-none absolute inset-x-0 top-16 z-10 truncate px-14 pe-40 text-center text-label font-medium"
     >
       {label}
     </p>

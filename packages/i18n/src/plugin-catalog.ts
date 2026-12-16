@@ -30,4 +30,4 @@ export function mcpServerStatusLabel(state: McpServerConnection): string {
   }
 }
 
-export { localizeKoalaIntegrationCopy } from "./koala-integration-copy.js"; // KOALA: translations
+export { localizeKoalaIntegrationCopy } from "./koala/integration-copy.js"; // KOALA: translations

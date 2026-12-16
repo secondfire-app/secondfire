@@ -13,6 +13,7 @@ const technical = new Set([
   "Koala Team Safe Storage",
   "Koala Team Apps",
   "<string>dev.rakazo.desktop.speech</string>",
+  "<string>dev.rakazo.desktop.mac-apps</string>",
 ]);
 function check(label, value) {
   if (typeof value !== "string" || technical.has(value.trim())) return;
@@ -39,6 +40,7 @@ test("Secondfire copy stays clear of old names outside Lingui", async () => {
     "packages/koala-brand/src/auth-copy.ts",
     "apps/koala-pilot/assets/it.lproj/InfoPlist.strings",
     "apps/desktop/native/speech/koala-Info.plist",
+    "apps/desktop/native/mac-apps/koala-Info.plist",
     "apps/desktop/src/main/updates/koala-update-messages.ts",
     "apps/mobile/koala-app-config.cjs",
     "apps/api/src/account/koala-memory-archive.ts",

@@ -56,5 +56,8 @@ export const englishKoalaUpdateMessages: DesktopMessages = {
     "To pick a region, allow Secondfire in System Settings > Privacy & Security > Screen Recording.",
   "To pick, allow Rakazo in System Settings > Privacy & Security > Accessibility.":
     "To pick, allow Secondfire in System Settings > Privacy & Security > Accessibility.",
+  "Return to Rakazo": "Return to Secondfire",
+  "Point and Ask works in other apps. Move Rakazo out of the way.":
+    "Point and Ask works in other apps. Move Secondfire out of the way.",
   "Open in Rakazo": "Open in Secondfire",
 };

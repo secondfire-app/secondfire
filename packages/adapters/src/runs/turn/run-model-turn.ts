@@ -10,6 +10,7 @@ import { isDatabaseUnavailable, recordUsage } from "@rakazo/db";
 import { bumpWorkSpent } from "@rakazo/koala-pilot/work-continuity"; // KOALA: work-continuity
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
+import { prepareRoutineScript } from "../../routines/routine-script.js";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { personSpeaker } from "../../runtime/context/history-speakers.js";
 import { createWorkContinuation } from "../../runtime/pi/koala-work-continuation.js"; // KOALA: work-continuity
@@ -84,7 +85,9 @@ export async function runModelTurn(
       )
       .catch((error: unknown) => getLogger().warn("run.prompt_version_failed", { error }));
     const workReserved = await workThreadIsReserved(deps.prisma, turn.records.thread.id); // KOALA: work-continuity
-    const runtimeEvents = deps.runtime.run(modelTurnRequest(services, hold, turn, workReserved), {
+    const request = modelTurnRequest(services, hold, turn, workReserved);
+    request.routineScript = await prepareRoutineScript(ctx, request, turn.prompt.basePrompt);
+    const runtimeEvents = deps.runtime.run(request, {
       ...context,
       signal: AbortSignal.any([context.signal, ctx.runtimeAbortController.signal]),
     });
