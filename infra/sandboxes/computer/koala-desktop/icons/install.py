@@ -5,10 +5,14 @@ import sys
 import xml.etree.ElementTree as ET
 
 
-def install(target: Path) -> None:
+def install(target: Path, *, thunar: bool = False) -> None:
     source = Path(__file__).parent
     ET.register_namespace("", "http://www.w3.org/2000/svg")
     sheet = ET.parse(source / "lucide.svg").getroot()
+    # Thunar caches the same regular file icon for selected and unselected
+    # items. GTK's foreground color only reaches the text.
+    if thunar:
+        sheet.set("stroke", "#ffffff")
     drawings = {group.attrib["id"]: group for group in sheet[0]}
     # XFCE uses intrinsic dimensions for a saved absolute launcher path.
     sizes = {"scalable": ("24", sheet.attrib["stroke-width"]), "large": ("48", "1.25")}
@@ -18,7 +22,17 @@ def install(target: Path) -> None:
     for line in (source / "names").read_text(encoding="utf-8").splitlines():
         if not line or line.startswith("#"):
             continue
-        drawing, name, *aliases = line.split()
+        drawing, *names = line.split()
+        # Some places share a drawing with a toolbar action or application.
+        if thunar and drawing != "file" and not drawing.startswith("file-"):
+            names = [
+                name for name in names
+                if name.startswith(("folder", "drive-", "user-", "network-", "inode-", "x-office-", "application-x-"))
+                or name in {"computer", "document-open-recent", "go-home", "text-calendar"}
+            ]
+            if not names:
+                continue
+        name, *aliases = names
         svg = ET.Element(sheet.tag, sheet.attrib)
         svg.extend(drawings[drawing])
         # GTK recolors symbolic icons by forcing a fill on every SVG shape.
@@ -36,8 +50,10 @@ def install(target: Path) -> None:
             for alias in (name, *aliases):
                 if alias != name:
                     (dest / f"{alias}.svg").symlink_to(icon.name)
-                (dest / f"{alias}-symbolic.svg").symlink_to(icon.name)
+                if not thunar:
+                    (dest / f"{alias}-symbolic.svg").symlink_to(icon.name)
 
 
 if __name__ == "__main__":
     install(Path(sys.argv[1]))
+    install(Path(sys.argv[2]), thunar=True)

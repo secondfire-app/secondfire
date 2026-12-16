@@ -78,10 +78,15 @@ menuitem:disabled image {
 
 /* Application windows can supply their own full-color X11 pixmaps.
    Keep the title in labelled tasks and the icons in icon-only panels.
-   The panel overrides opacity for minimized windows. */
+   The panel overrides opacity for minimized windows. At 100 it leaves
+   the image opacity to the theme in both states. */
+.xfce4-panel .tasklist {
+  -XfceTasklist-minimized-icon-lucency: 100;
+}
+
 .tabwin-app-list image,
 .xfce4-panel .tasklist button image:not(:only-child) {
-  -gtk-icon-transform: scale(0);
+  opacity: 0;
   margin-left: -24px;
 }
 
@@ -332,8 +337,6 @@ treeview.view:hover {
 }
 
 placessidebar.sidebar row:selected,
-.thunar .sidebar .view:selected,
-.thunar .standard-view treeview.view:selected,
 filechooser treeview.view:selected,
 treeview.view:selected:focus,
 treeview.view:selected {
@@ -341,13 +344,25 @@ treeview.view:selected {
   color: @theme_selected_fg_color;
 }
 
-/* Thunar multiplies grid icons by the label selection fill. Dark fills
-   would make a selected file disappear against the canvas. */
-.thunar .standard-view .view:not(treeview):active,
-.thunar .standard-view .view:not(treeview):selected,
 iconview.view:selected {
   background-color: #e6e6e6;
   color: @theme_base_color;
+}
+
+.thunar .sidebar .view:selected,
+.thunar .standard-view treeview.view:selected {
+  background-color: @brand;
+  color: white;
+}
+
+/* Thunar multiplies grid icons by the label selection fill. Dark fills
+   would make a selected file disappear against the canvas. Paint the
+   blue label separately so the icon keeps its white stroke. */
+.thunar .standard-view .view:not(treeview):active,
+.thunar .standard-view .view:not(treeview):selected {
+  background-color: transparent;
+  background-image: linear-gradient(@brand, @brand);
+  color: white;
 }
 
 dialog notebook,

@@ -372,6 +372,23 @@ class DesktopThemeTest(unittest.TestCase):
                     if not path.is_symlink():
                         self.assertGreater(len(ET.parse(path).getroot()), 0, path)
 
+    def test_thunar_file_icons_keep_the_panel_and_symbolic_icons_unchanged(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            theme = Path(temporary) / "desktop"
+            files = Path(temporary) / "thunar"
+            desktop_icons.install(theme)
+            desktop_icons.install(files, thunar=True)
+            for size in ("scalable", "large"):
+                for name in ("go-home", "folder", "folder-documents", "text-csv", "application-pdf"):
+                    regular = ET.parse(theme / size / f"{name}.svg").getroot()
+                    white = ET.parse(files / size / f"{name}.svg").getroot()
+                    self.assertNotEqual(regular.get("stroke"), white.get("stroke"))
+                    self.assertEqual(white.get("stroke"), "#ffffff")
+                    white.set("stroke", regular.get("stroke"))
+                    self.assertEqual(ET.tostring(white), ET.tostring(regular))
+                for name in ("folder-symbolic", "go-home-symbolic", "view-app-grid", "go-next", "edit-copy", "org.xfce.thunar"):
+                    self.assertFalse((files / size / f"{name}.svg").exists())
+
     def test_graphite_themes_upgrade_in_session_without_breaking_rollback(self):
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary) / "agente"

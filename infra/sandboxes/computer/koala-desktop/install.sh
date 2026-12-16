@@ -48,8 +48,8 @@ install -D -m 644 /opt/koala-desktop/applications.menu /etc/xdg/menus/applicatio
 
 icons=/usr/share/icons/Secondfire
 install -D -m 644 /opt/koala-desktop/icons/index.theme "$icons/index.theme"
-python3 -I /opt/koala-desktop/icons/install.py "$icons"
-chmod -R a+rX "$icons"
+python3 -I /opt/koala-desktop/icons/install.py "$icons" /opt/koala-desktop/thunar/icons/Secondfire
+chmod -R a+rX "$icons" /opt/koala-desktop/thunar
 # The previous panel refers to the menu icon by its absolute path.
 ln -s "$icons/large/view-app-grid.svg" /opt/koala-desktop/piuma.svg
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then

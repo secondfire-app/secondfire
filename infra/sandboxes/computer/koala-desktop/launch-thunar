@@ -1,2 +1,4 @@
 #!/bin/sh
+# Keep the white file icons local to Thunar. The menu and panel share the folder glyph.
+export XDG_DATA_DIRS="/opt/koala-desktop/thunar:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 exec /opt/koala-desktop/launch-app /usr/bin/thunar "$@"

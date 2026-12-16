@@ -1,5 +1,2 @@
-/* biome-ignore-all lint/suspicious/noUnknownAtRules: GTK 3 CSS uses @define-color */
-/* biome-ignore-all lint/correctness/noUnknownTypeSelector: GTK 3 widget type selectors */
-/* biome-ignore-all lint/correctness/noUnknownPseudoClass: GTK 3 :selected state pseudo-class */
 @import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-dark.css");
 @import url("graphite.gtkcss");
