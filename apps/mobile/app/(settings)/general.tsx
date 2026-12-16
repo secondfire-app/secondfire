@@ -135,7 +135,8 @@ export default function General() {
     stale: [meRead.queryKey],
     onFailed: () => Alert.alert(t`Could not save`),
   });
-  const { data: appIcon } = useScreenQuery(appIconRead);
+  const showAppIconPicker = process.env.EXPO_PUBLIC_KOALA_PILOT !== "1"; // KOALA: brand
+  const { data: appIcon } = useScreenQuery(appIconRead, { enabled: showAppIconPicker });
   const appearance = getCachedAppearancePreference();
   const saveTheme = useSaveTheme(); // KOALA: brand
   const enterToSend = useComposerHardwareEnterPreference();
@@ -311,8 +312,8 @@ export default function General() {
           title={t`Language`}
           value={APP_LOCALE_LABELS[locale]}
         />
-        {/* KOALA: flames */}
-        {process.env.EXPO_PUBLIC_KOALA_PILOT !== "1" && appIcon?.supported ? (
+        {/* KOALA: brand */}
+        {showAppIconPicker && appIcon?.supported ? (
           <SettingsRow
             accessibilityRole="button"
             accessibilityLabel={t`App icon`}

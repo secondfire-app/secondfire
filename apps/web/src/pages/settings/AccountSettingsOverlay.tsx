@@ -335,8 +335,7 @@ export function GeneralSettingsPanels({
             }
           />
         ) : null}
-        {/* KOALA: flames */}
-        {!import.meta.env.KOALA_PILOT && <AppIconPicker />}
+        <AppIconPicker />
         <SettingsRow
           label={
             <span id={sidebarDensityLabelId}>

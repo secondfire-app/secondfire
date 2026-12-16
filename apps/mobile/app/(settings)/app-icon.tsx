@@ -2,9 +2,9 @@ import { useLingui } from "@lingui/react/macro";
 import type { AppIcon } from "@rakazo/contracts";
 import { APP_ICONS } from "@rakazo/contracts";
 import { appIconLabel } from "@rakazo/i18n/app-icon";
+import { Redirect } from "expo-router"; // KOALA: brand
 import { Image, ScrollView, StyleSheet, Text } from "react-native";
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
-import { AppMark } from "../../components/ui/app-mark"; // KOALA: brand
 import { Checkmark } from "../../components/ui/row-accessories";
 import { APP_ICON_IMAGES, appIconRead, setAppIcon } from "../../lib/appearance/app-icon";
 import { mobileTokens } from "../../lib/appearance/appearance";
@@ -13,7 +13,13 @@ import { native, useThemedStyles } from "../../lib/native/native";
 import { queryClient, useSave } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
 
-export default function AppIconSettings() {
+// KOALA: brand
+export default function AppIconRoute() {
+  if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") return <Redirect href="/general" />;
+  return <AppIconSettings />;
+}
+
+function AppIconSettings() {
   const sideInsets = useSideInsets();
   const { t } = useLingui();
   const styles = useThemedStyles(createStyles);
@@ -25,8 +31,6 @@ export default function AppIconSettings() {
     },
     stale: [appIconRead.queryKey],
   });
-  // KOALA: brand
-  if (process.env.EXPO_PUBLIC_KOALA_PILOT === "1") return <AppMark />;
   const shown = change.pending ? change.input : data?.icon;
 
   return (

@@ -691,13 +691,15 @@ Every bot in the preset uses a flame in the picker, roster, transcript, home wid
 
 ## `brand` — Brand and appearance
 
-The Secondfire preset keeps theme preferences and reads old appearance settings. The flames section describes the active picker.
+The Secondfire preset keeps theme preferences and reads old appearance settings. The flames section describes the bot avatar picker.
+
+**App icon.** Secondfire ships one app icon. The old icon URLs remain valid for existing clients, but settings offer no alternate icons. The saved device choice stays intact without a migration.
 
 **Activation.** `KOALA_PILOT=1` in the web and Electron renderer, `EXPO_PUBLIC_KOALA_PILOT=1` on the phone, with the preset theme in `RAKAZO_THEME`.
 
 **Migration.** `20270130120000_koala_appearance`.
 
-**Tests.** `pnpm exec vitest run packages/koala-brand/src/auth-copy.test.ts apps/web/src/pages/auth/koala-auth-preset.test.ts apps/mobile/components/koala/workspace.test.tsx`.
+**Tests.** `pnpm exec vitest run packages/koala-brand/src/auth-copy.test.ts apps/web/src/pages/auth/koala-auth-preset.test.ts apps/mobile/components/koala/workspace.test.tsx`. For the app icon, run `pnpm exec vitest run apps/web/src/pages/settings/secondfire-app-icon.test.tsx apps/web/src/pages/settings/AppIconPicker.test.tsx apps/desktop/src/main/system/app-icon.test.ts apps/mobile/lib/account/account-screen.test.tsx`.
 
 **Decision.** On 16 December 2026 the owner chose Secondfire and `secondfire.app`. Keep package scopes, command names, identifiers, URL schemes, export formats, data paths and the installed Mac executable compatible. Keep upstream Lingui keys and apply the name to compiled values. Only the display copy changes in Exact.
 
@@ -730,6 +732,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/mobile/components/koala/preferences.tsx`
 - `apps/web/src/lib/preferences/koala-preferences.tsx`
 - `apps/web/src/pages/auth/koala-auth-preset.test.ts`
+- `apps/web/src/pages/settings/secondfire-app-icon.test.tsx`
 - `packages/koala-brand/`
 - `packages/koala-pilot/migrations/20270130120000_koala_appearance/migration.sql`
 - `packages/koala-pilot/src/appearance-routes.ts`
@@ -749,7 +752,9 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/desktop/src/setup-renderer/setup.test.ts` — Checks that a saved server stays filled when the cloud choice is absent.
 - `apps/mobile/app/(settings)/skills.tsx` — Keeps the plugin format link on upstream builds.
 - `apps/mobile/components/integrations/add-custom-integration.tsx` — Keeps the plugin format link on upstream builds.
-- `apps/mobile/app/(settings)/general.tsx` — Saves the theme to the account from General on the phone.
+- `apps/mobile/app/(settings)/general.tsx` — Saves the theme to the account and skips the device icon query and row in Secondfire.
+- `apps/mobile/app/(settings)/app-icon.tsx` — Redirects older icon links to General before mounting the native picker.
+- `apps/web/src/pages/settings/AppIconPicker.tsx` — Keeps the row out of web and Electron settings before accessing the desktop bridge, including when mounted outside `AccountSettingsOverlay.tsx`.
 - `apps/mobile/app/_layout.tsx` — Mounts appearance preferences in the mobile layout.
 - `apps/mobile/app/sign-in.tsx` — Uses one mark for the loading and sign-in views. The mobile heading names Secondfire below the symbol.
 - `apps/mobile/app/(settings)/signup-survey.tsx` — Selects the walkthrough artwork once, with the original slide graphic as a fallback.
