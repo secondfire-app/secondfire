@@ -31,6 +31,7 @@ import { useTeaching } from "./shell/bots/use-teaching";
 import { ChatColumn } from "./shell/chat/chat-column";
 import { useChatMenu } from "./shell/chat/chat-context-menu";
 import { ChatHeader } from "./shell/chat/chat-header";
+import { KoalaWorkStatus } from "./shell/chat/koala-work-status"; // KOALA: work-continuity
 import { Transcript } from "./shell/chat/transcript";
 import { useChatRead } from "./shell/chat/use-chat-read";
 import { useMessageActions } from "./shell/chat/use-message-actions";
@@ -760,16 +761,25 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         onCloseFind={closeFind}
         pointAsk={composer.pointAsk}
         header={
-          <ChatHeader
-            inGroup={inGroup}
-            active={active}
-            activeGroup={activeGroup}
-            activeSnapshot={activeSnapshot}
-            meetingsEnabled={Boolean(bootstrapMe?.meetingsEnabled)}
-            panelOpen={chatPanelOpen}
-            onOpenNavigation={() => setMobileSidebarOpen(true)}
-            onTogglePanel={toggleChatPanel}
-          />
+          <>
+            <ChatHeader
+              inGroup={inGroup}
+              active={active}
+              activeGroup={activeGroup}
+              activeSnapshot={activeSnapshot}
+              meetingsEnabled={Boolean(bootstrapMe?.meetingsEnabled)}
+              panelOpen={chatPanelOpen}
+              onOpenNavigation={() => setMobileSidebarOpen(true)}
+              onTogglePanel={toggleChatPanel}
+            />
+            {/* KOALA: work-continuity */}
+            {!inGroup && active ? (
+              <KoalaWorkStatus
+                botId={active.id}
+                revision={`${activeSnapshot?.messages.at(-1)?.id ?? ""}:${activeSnapshot?.run?.status ?? ""}`}
+              />
+            ) : null}
+          </>
         }
         composer={
           <ChatComposerArea

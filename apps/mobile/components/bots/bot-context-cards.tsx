@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { ConversationMode } from "@rakazo/contracts";
 import { isEmptyBotMemory } from "@rakazo/contracts";
 import { isServerUnreachable, shownOpenWork } from "@rakazo/core";
+import { visibleWorkNotes } from "@rakazo/koala-brand/work-continuity"; // KOALA: work-continuity
 import { writeSaved } from "@rakazo/core/query";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
@@ -175,9 +176,10 @@ export function BotContextCards({
                   >
                     {item.title}
                   </Text>
-                  {item.notes ? (
+                  {/* KOALA: work-continuity */}
+                  {visibleWorkNotes(item.notes) ? (
                     <Text style={{ color: tokens.mutedForeground, fontSize: 12, marginTop: 4 }}>
-                      {item.notes}
+                      {visibleWorkNotes(item.notes)}
                     </Text>
                   ) : null}
                 </View>

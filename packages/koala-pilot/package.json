@@ -17,7 +17,8 @@
     "./program-keys": "./src/program-keys.ts",
     "./runtime": "./src/runtime.ts",
     "./gateway": "./src/models/gateway.ts",
-    "./turn-choice": "./src/models/turn-choice.ts"
+    "./turn-choice": "./src/models/turn-choice.ts",
+    "./work-continuity": "./src/work-continuity.ts"
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",

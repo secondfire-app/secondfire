@@ -15,6 +15,7 @@
     "./voice": "./src/voice.ts",
     "./mobile-mark.png": "./assets/mobile/app-mark.png",
     "./symbol": "./src/secondfire-symbol.ts",
+    "./work-continuity": "./src/work-continuity.ts",
     "./web-assets": "./src/web-assets.ts",
     "./mobile-mark-dark.png": "./assets/mobile/app-mark-dark.png"
   },

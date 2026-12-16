@@ -112,7 +112,8 @@ import { ThreadMessageList } from "./thread-message-list";
 import { useThreadPins } from "./thread-pins";
 import { useLatestRowActions, useThreadRows } from "./thread-rows";
 import { useThreadRunError } from "./thread-run-error";
-import { KoalaThreadNotice } from "./thread-screen-koala"; // KOALA: johnny
+// KOALA: work-continuity
+import { KoalaThreadNotice, KoalaWorkStatusLine } from "./thread-screen-koala"; // KOALA: johnny
 import { useKoalaThreadScreen } from "./use-koala-thread-screen"; // KOALA: johnny
 
 function isActiveStatus(status: string | undefined): boolean {
@@ -753,6 +754,14 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             showLatest={showLatest}
           />
         </NewestPageCards.Provider>
+        {/* KOALA: work-continuity */}
+        {typeof botId === "string" && botId && !groupId ? (
+          <KoalaWorkStatusLine
+            botId={botId}
+            top={headerHeight}
+            messageCount={snap?.messages.length ?? 0}
+          />
+        ) : null}
         {headerHeight > 0 ? (
           // Ends halfway down the floating header's 44pt pills.
           <ThreadEdgeFade

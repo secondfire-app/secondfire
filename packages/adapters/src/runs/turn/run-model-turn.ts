@@ -11,8 +11,10 @@ import { bestEffort, getLogger } from "@rakazo/logging";
 import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { personSpeaker } from "../../runtime/context/history-speakers.js";
+import { clearWorkContinuation, createWorkContinuation } from "../../runtime/pi/koala-work-continuation.js"; // KOALA: work-continuity
 import { backgroundHelpersAllowed, HELPER_RUN_LIMITS } from "../../tasks/background-helpers.js";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
+import { workContinuityInstruction } from "../assembly/koala-turn-continuity.prompt.js"; // KOALA: work-continuity
 import { promptVersion } from "../assembly/prompt-version.js";
 import { snapshotReply } from "../assembly/reply-snapshot.js";
 import type { AssembledTurn } from "../assembly/run-assembly.js";
@@ -105,6 +107,9 @@ export async function runModelTurn(
       ownCredential: resolved.ownCredential,
       active: activeModel,
     });
+  } finally {
+    // KOALA: work-continuity
+    clearWorkContinuation(runId);
   }
 }
 
@@ -232,7 +237,13 @@ function modelTurnRequest(
     contextStrategy: deps.contextStrategy,
     ...(run.trigger === BACKGROUND_HELPER_TRIGGER ? HELPER_RUN_LIMITS : {}),
     recentRoutineHistory: turn.records.historyReach === "recent",
-    instructions: userTurnInstructions({
+    instructions: [
+      // KOALA: work-continuity
+      workContinuityInstruction({
+        trigger: run.trigger,
+        guest: turn.records.spaceInsider === false,
+      }),
+      ...userTurnInstructions({
       botInstructions: [
         runIdentityInstruction(bot, run.trigger),
         botEmail
@@ -287,9 +298,10 @@ function modelTurnRequest(
       }),
       memoryArchiveOffered: tools.some((tool) => tool.name === "read_memory_archive"),
       userComputer,
-    })
+    }),
+    ]
       .filter((instruction): instruction is string => Boolean(instruction))
-      .join("\n\n"),
+      .join("\n\n"), // KOALA: work-continuity
     history: runtimeHistory,
     currentTurnImages,
     currentRunRequiresImageInput,
@@ -415,6 +427,22 @@ function modelTurnRequest(
       );
       return audited;
     },
+    // KOALA: work-continuity
+    continueOpenWork: createWorkContinuation({
+      runId,
+      trigger: run.trigger,
+      guest: turn.records.spaceInsider === false,
+      loadItems: () =>
+        deps.prisma.scratchpadItem.findMany({
+          where: {
+            spaceId: run.spaceId,
+            botId: bot.id,
+            memberUserId: turn.records.privateMemberUserId ?? null,
+            status: { in: ["open", "parked"] },
+          },
+          select: { status: true, notes: true },
+        }),
+    }),
     claimSteering: async (seenIds) => {
       const messages = await claimRunSteering(
         deps,

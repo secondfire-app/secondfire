@@ -235,6 +235,14 @@ export interface AgentRunRequest {
   // KOALA: model-grants
   /** Check export permissions for the actual model selected for the next invocation. */
   beforeModelCall?: (model: AgentRunModel) => Promise<void>;
+  // KOALA: work-continuity
+  /** When a text-only stop leaves work open, return the next instruction. Null ends the turn. */
+  continueOpenWork?: (input: {
+    text: string;
+    toolNames: readonly string[];
+    aborted: boolean;
+    pausePending: boolean;
+  }) => Promise<string | null>;
   model: AgentRunModel;
   /** Optional explicitly authenticated vision target for same-run computer mode. */
   computerModel?: AgentRunModel;

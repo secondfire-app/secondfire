@@ -18,6 +18,22 @@
       "message": "Preview only",
       "translation": "Preview only"
     },
+    "3c4iBv": {
+      "message": "At work: {title}",
+      "translation": "At work: {title}"
+    },
+    "n8dSEI": {
+      "message": "Waiting for {name}",
+      "translation": "Waiting for {name}"
+    },
+    "N6oHir": {
+      "message": "Waiting for you",
+      "translation": "Waiting for you"
+    },
+    "CbNYoF": {
+      "message": "Waiting for another agent",
+      "translation": "Waiting for another agent"
+    },
     "3-IAqm": {
       "message": "Archive",
       "context": "memory document",
@@ -403,6 +419,22 @@
     "6Qf1x4": {
       "message": "Preview only",
       "translation": "Solo anteprima"
+    },
+    "3c4iBv": {
+      "message": "At work: {title}",
+      "translation": "Al lavoro: {title}"
+    },
+    "n8dSEI": {
+      "message": "Waiting for {name}",
+      "translation": "Aspetta {name}"
+    },
+    "N6oHir": {
+      "message": "Waiting for you",
+      "translation": "Aspetta te"
+    },
+    "CbNYoF": {
+      "message": "Waiting for another agent",
+      "translation": "Aspetta un altro agente"
     },
     "l7FFon": {
       "message": "Follows bot",

@@ -36,6 +36,7 @@ import {
 import { modelTargetKey, sameModelTarget } from "./pi-runtime-models.js";
 import type { PiSessionHandle } from "./pi-session.js";
 import type { agentToolDefinitions, ToolHost } from "./tools/pi-runtime-tools.js";
+import { notedWorkTool } from "./koala-work-continuation.js"; // KOALA: work-continuity
 import {
   describeToolActivity,
   redactAskUserDetailInMessage,
@@ -58,6 +59,7 @@ export function createTurnOutput(host: ToolHost) {
   const finishedCalls = new Map<string, Message>();
   let currentMessageStreamed = "";
   let toolCalls = 0;
+  const workToolNames = new Set<string>(); // KOALA: work-continuity
   let toolActivityShowing = false;
   const runningToolSteps = new Map<string, string>();
   let silentToolContinuations = 0;
@@ -153,6 +155,7 @@ export function createTurnOutput(host: ToolHost) {
         // A call past the limit is refused, not run.
         if (budget.limit > 0 && budget.count >= budget.limit) return;
         toolCalls += 1;
+        workToolNames.add(notedWorkTool(event.toolName, event.args)); // KOALA: work-continuity
         const step = describeToolActivity(event.toolName, event.args, (name) =>
           toolsByAgentName.get(name),
         );
@@ -206,6 +209,7 @@ export function createTurnOutput(host: ToolHost) {
         const messageText = event.message.role === "assistant" ? assistantText(event.message) : "";
         const hasToolCalls = messageHasToolCall(event.message);
         const hasToolResults = event.toolResults.length > 0;
+        let silentFollowUpThisTurn = false; // KOALA: work-continuity
 
         // Text in a turn that also contains a tool call is narration, not a final
         // response. Keep the run alive until a later text-only turn answers the user.
@@ -232,6 +236,7 @@ export function createTurnOutput(host: ToolHost) {
             silentToolContinuations < MAX_SILENT_TOOL_CONTINUATIONS
           ) {
             silentToolContinuations += 1;
+            silentFollowUpThisTurn = true; // KOALA: work-continuity
             agent.followUp({
               role: "user",
               content: request.allowSilentEmpty
@@ -239,6 +244,34 @@ export function createTurnOutput(host: ToolHost) {
                 : SILENT_TOOL_CONTINUATION_PROMPT,
               timestamp: Date.now(),
             });
+          }
+        }
+        // KOALA: work-continuity
+        const assistant = event.message.role === "assistant" ? event.message : undefined;
+        const textOnlyStop =
+          !hasToolCalls &&
+          !hasToolResults &&
+          !silentFollowUpThisTurn &&
+          !host.pausePending &&
+          !signal.aborted &&
+          !turnSignal?.aborted &&
+          assistant !== undefined &&
+          (assistant.stopReason === "stop" || assistant.stopReason == null) &&
+          !providerFailureText(assistant);
+        if (textOnlyStop && request.continueOpenWork) {
+          let continuation: string | null = null;
+          try {
+            continuation = await request.continueOpenWork({
+              text: messageText,
+              toolNames: [...workToolNames],
+              aborted: signal.aborted || Boolean(turnSignal?.aborted),
+              pausePending: host.pausePending,
+            });
+          } catch {
+            continuation = null;
+          }
+          if (continuation && !host.pausePending && !signal.aborted && !turnSignal?.aborted) {
+            agent.followUp({ role: "user", content: continuation, timestamp: Date.now() });
           }
         }
       }

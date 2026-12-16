@@ -32,7 +32,9 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
 } from "@rakazo/db";
+import { reopenWaitingBotNotes } from "@rakazo/koala-pilot/work-continuity"; // KOALA: work-continuity
 import { bestEffort, getLogger } from "@rakazo/logging";
+import { continueOwnRequestWake } from "../runs/assembly/koala-turn-continuity.prompt.js"; // KOALA: work-continuity
 import { runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
@@ -474,14 +476,38 @@ export async function messageBot(
         if (!stopUpdateLoop) {
           const inReplyTo =
             repliesToRequest || inferredRequestId ? "request" : replyToPeer ? "message" : undefined;
-          const prompt = buildBotMessageWakePrompt({
-            from: sender,
-            text: message,
+          // KOALA: work-continuity
+          const prompt = continueOwnRequestWake(
+            buildBotMessageWakePrompt({
+              from: sender,
+              text: message,
+              intent,
+              inReplyTo,
+              alwaysShown: openRequest === "unknown",
+              allowSilentRequestReply: stillAddressable.replyMode === "messages",
+            }),
             intent,
             inReplyTo,
-            alwaysShown: openRequest === "unknown",
-            allowSilentRequestReply: stillAddressable.replyMode === "messages",
-          });
+          );
+          if (intent === "result" && inReplyTo === "request") {
+            const waiting = await tx.scratchpadItem.findMany({
+              where: {
+                spaceId: run.spaceId,
+                botId: target.id,
+                status: "parked",
+                OR: [{ memberUserId: null }, { memberUserId: run.userId }],
+              },
+              select: { id: true, notes: true },
+            });
+            for (const item of waiting) {
+              const notes = reopenWaitingBotNotes(item.notes);
+              if (!notes) continue;
+              await tx.scratchpadItem.update({
+                where: { id: item.id },
+                data: { notes, status: "open" },
+              });
+            }
+          }
           const recipient = {
             spaceId: run.spaceId,
             botId: target.id,

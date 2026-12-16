@@ -105,6 +105,11 @@ function deps(
       update: vi.fn().mockResolvedValue({}),
     },
     steeringMessage,
+    // KOALA: work-continuity
+    scratchpadItem: {
+      findMany: vi.fn().mockResolvedValue([]),
+      update: vi.fn().mockResolvedValue({}),
+    },
     event: { create: vi.fn().mockResolvedValue({ seq: 7 }) },
     thread: { update: vi.fn().mockResolvedValue({}) },
   };
@@ -613,7 +618,8 @@ describe("messaging another bot", () => {
       message: "finished",
       intent: "result",
     });
-    expect(prompt(answered)).toContain("Relay it to the user now");
+    // KOALA: work-continuity
+    expect(prompt(answered)).toContain("Use this result to continue the open work");
     expect(prompt(answered)).not.toContain("NO_RESPONSE");
     const quietOptIn = deps({ hopBlocks: [source], targetReplyMode: "messages" });
     await messageBot(quietOptIn.deps, { ...run, sourceMessageId: "message-source" }, sender, {
@@ -621,7 +627,8 @@ describe("messaging another bot", () => {
       message: "finished",
       intent: "result",
     });
-    expect(prompt(quietOptIn)).toContain("Relay it to the user now");
+    // KOALA: work-continuity
+    expect(prompt(quietOptIn)).toContain("Use this result to continue the open work");
     expect(prompt(quietOptIn)).toContain("reply exactly NO_RESPONSE with no tool calls");
     const unasked = deps();
     await messageBot(unasked.deps, run, sender, {
@@ -673,7 +680,8 @@ describe("messaging another bot", () => {
       message: "built",
       intent: "result",
     });
-    expect(prompt(later)).toContain("Relay it to the user now");
+    // KOALA: work-continuity
+    expect(prompt(later)).toContain("Use this result to continue the open work");
     // Once a result answered the request, the next unasked one ends quiet again.
     const answered = deps();
     vi.mocked(answered.deps.prisma.message.findMany).mockResolvedValue([
@@ -686,6 +694,46 @@ describe("messaging another bot", () => {
       intent: "result",
     });
     expect(prompt(answered)).toContain("you did not ask for, so it ends quietly");
+  });
+
+  it("continues Mexal when Contabilità answers, and reopens the waiting note", async () => {
+    // KOALA: work-continuity
+    const source = {
+      kind: "bot_message_received",
+      fromBotId: "bot-target",
+      fromBotName: "Contabilità",
+      text: "post the invoice",
+      hop: 1,
+      intent: "request",
+      returnToMessageId: "message-request",
+    };
+    const harness = deps({ hopBlocks: [source] });
+    harness.tx.scratchpadItem.findMany.mockResolvedValue([
+      {
+        id: "item-mexal",
+        notes: 'work-continuity: phase=waiting_bot peer="Contabilità"\nFattura Mexal',
+      },
+      { id: "item-note", notes: "A plain note" },
+      { id: "item-user", notes: "work-continuity: phase=waiting_user\nneed a file" },
+    ]);
+    await messageBot(harness.deps, { ...run, sourceMessageId: "message-source" }, sender, {
+      bot_id: "bot-target",
+      message: "the invoice is posted",
+      intent: "result",
+    });
+    const created = harness.tx.task.create.mock.calls.at(-1)?.[0] as {
+      data: { prompt: string };
+    };
+    expect(created.data.prompt).toContain("Use this result to continue the open work");
+    expect(created.data.prompt).not.toContain("Relay it to the user now");
+    expect(harness.tx.scratchpadItem.update).toHaveBeenCalledOnce();
+    expect(harness.tx.scratchpadItem.update).toHaveBeenCalledWith({
+      where: { id: "item-mexal" },
+      data: {
+        notes: "work-continuity: phase=in_progress\nFattura Mexal",
+        status: "open",
+      },
+    });
   });
 
   const updateExchange = {
@@ -881,7 +929,12 @@ describe("messaging another bot", () => {
     expect(harness.tx.task.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          prompt: expect.stringContaining("Relay it to the user now"),
+          // KOALA: work-continuity
+          prompt: expect.stringContaining(
+            intent === "result"
+              ? "Use this result to continue the open work"
+              : "Relay it to the user now",
+          ),
         }),
       }),
     );

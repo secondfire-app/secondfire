@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ConversationMode, ScratchpadItem } from "@rakazo/contracts";
 import { shownOpenWork } from "@rakazo/core";
+import { visibleWorkNotes } from "@rakazo/koala-brand/work-continuity"; // KOALA: work-continuity
 import { writeSaved } from "@rakazo/core/query";
 import {
   Button,
@@ -158,9 +159,10 @@ export function ScratchpadSection({
                 >
                   {item.title}
                 </div>
-                {item.notes ? (
+                {/* KOALA: work-continuity */}
+                {visibleWorkNotes(item.notes) ? (
                   <div className="mt-0.5 text-body-sm text-muted-foreground/80" dir="auto">
-                    {item.notes}
+                    {visibleWorkNotes(item.notes)}
                   </div>
                 ) : null}
               </div>

@@ -29,7 +29,7 @@ The count skips lines that contain only a marker and includes code lines that ha
 ## Features
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs).
-- Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop).
+- Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
 - Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
@@ -1328,6 +1328,44 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 - `packages/contracts/src/threads/thread-send.ts` — Lets a send carry the question cards its sender saw, which the queue sets to none.
 - `packages/db/src/threads/events.ts` — Drops a chat's queued cards when the chat is cleared, and signals each sender after the clear commits.
 - `packages/i18n/src/user-error.ts` — Words the queue's refusals.
+
+## `work-continuity` — Open work keeps going
+
+A bot that still has work does not end the turn on a promise, an apology, or a short note after it saves a correction. The scratchpad keeps that state on the first line of an item's notes, and the item keeps one of the statuses that already exist: open while the work is in progress, parked while it waits, and done when it is finished. A direct chat shows one quiet line above the transcript. Writing with no tool call still ends the turn, except when that line says the work is open, the reply promised more work, or the only tools in the turn saved a correction and the reply was not a bare "done". The run then starts again, at most three times. A routine, a reaction, a webhook, a guest, a question to the person, a takeover, or Stop does not start it again. A result for this bot's own request tells it to continue the open work, and a note that was waiting on another bot becomes in progress again before that run starts.
+
+**Activation.** No switch.
+
+**Migrations.** None. The state lives in the notes of the existing scratchpad items.
+
+**Tests.** `pnpm exec vitest run packages/koala-brand/src/work-continuity.test.ts packages/koala-pilot/src/work-continuity.test.ts packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.test.ts packages/adapters/src/runtime/pi/koala-work-continuation.test.ts packages/adapters/src/messaging/bot-messages.test.ts packages/adapters/src/runs/executor/koala-work-continuity.executor.test.ts`.
+
+**Decision.** Owner request, Secondfire item 402, 16 December 2026: the complete behaviour, which is the continuity instruction, a wake that continues the work, and an end-of-turn restart capped at three.
+
+### Koala files
+
+- `apps/mobile/components/thread/thread-screen-koala.tsx`
+- `apps/web/src/pages/shell/chat/koala-work-status.tsx`
+- `packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.test.ts`
+- `packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.ts`
+- `packages/adapters/src/runs/executor/koala-work-continuity.executor.test.ts`
+- `packages/adapters/src/runtime/pi/koala-work-continuation.test.ts`
+- `packages/adapters/src/runtime/pi/koala-work-continuation.ts`
+- `packages/koala-brand/src/work-continuity.test.ts`
+- `packages/koala-brand/src/work-continuity.ts`
+- `packages/koala-pilot/src/work-continuity.test.ts`
+- `packages/koala-pilot/src/work-continuity.ts`
+
+### Upstream hooks
+
+- `apps/mobile/components/bots/bot-context-cards.tsx` — Hides the machine line when a note is shown.
+- `apps/mobile/components/thread/thread-screen.tsx` — Shows the status line on a direct chat.
+- `apps/web/src/pages/Shell.tsx` — Shows the status line above a direct chat.
+- `apps/web/src/pages/space/ScratchpadSection.tsx` — Hides the machine line when a note is shown.
+- `packages/adapter-kit/src/agent-runtime.ts` — Lets a turn ask whether open work should continue.
+- `packages/adapters/src/messaging/bot-messages.ts` — A result for this bot's own request continues the work and reopens a note that was waiting on another bot.
+- `packages/adapters/src/messaging/bot-messages.test.ts` — Covers that wake and the reopened note.
+- `packages/adapters/src/runtime/pi/pi-runtime-output.ts` — Starts another step after a text-only stop when open work remains.
+- `packages/adapters/src/runs/turn/run-model-turn.ts` — Adds the continuity instruction, reads the scratchpad, and clears the restart count when the turn ends.
 
 ## `tests` — Product tests
 
