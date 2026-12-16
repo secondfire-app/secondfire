@@ -1,0 +1,17 @@
+[Icon Theme]
+Name=Secondfire
+Comment=Monochrome icons for Graphite dark
+Inherits=Adwaita,hicolor
+Directories=scalable,large
+
+[scalable]
+Size=24
+MinSize=8
+MaxSize=32
+Type=Scalable
+
+[large]
+Size=48
+MinSize=33
+MaxSize=512
+Type=Scalable

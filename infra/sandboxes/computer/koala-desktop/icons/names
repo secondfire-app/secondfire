@@ -1,0 +1,130 @@
+# Lucide drawing, primary freedesktop name, then aliases.
+# Applications and menus
+layout-grid view-app-grid applications-other application-default-icon org.xfce.panel.applicationsmenu start-here
+globe web-browser internet-web-browser org.xfce.webbrowser chromium chromium-browser google-chrome google-chrome-stable brave-browser brave-browser-stable
+square-terminal utilities-terminal org.xfce.terminal org.xfce.terminalemulator org.xfce.terminal-settings xfce4-terminal mini.xterm filled-xterm xterm xterm-color
+search org.xfce.appfinder system-search edit-find edit-find-replace search
+mail org.xfce.mailreader internet-mail mail-unread mail-read
+sliders-horizontal preferences-desktop preferences-system org.xfce.settings.manager org.xfce.xfwm4-tweaks preferences-other
+wrench applications-accessories applications-utilities preferences-desktop-peripherals
+palette applications-graphics org.xfce.settings.color preferences-color
+network applications-internet network-workgroup network-wired
+settings applications-system system-run org.xfce.settings.editor preferences-system-windows
+code-xml applications-development
+gamepad-2 applications-games input-gaming
+flask-conical applications-science
+briefcase-business applications-office
+clapperboard applications-multimedia
+image display-im7.q16 org.xfce.xfdesktop preferences-desktop-wallpaper
+accessibility org.xfce.settings.accessibility preferences-desktop-accessibility
+paintbrush org.xfce.settings.appearance preferences-desktop-theme
+app-window org.xfce.xfwm4 xfwm4-default org.xfce.settings.default-applications application-x-executable application-x-appliance
+panels-top-left org.xfce.workspaces org.xfce.panel.pager org.xfce.panel.tasklist
+panel-bottom org.xfce.panel org.xfce.panel.systray
+power org.xfce.panel.actions system-shutdown
+clock org.xfce.panel.clock document-open-recent folder-recent user-recent preferences-system-time
+rocket org.xfce.panel.launcher
+grip-vertical org.xfce.panel.separator
+menu org.xfce.panel.windowmenu xfce-wm-menu open-menu view-more
+layers org.xfce.garcon
+# Places and storage
+house user-home go-home
+folder-closed folder inode-directory system-file-manager org.xfce.filemanager org.xfce.thunar thunar org.xfce.panel.directorymenu
+folder-open folder-open folder-drag-accept document-open
+folder-down folder-download folder-downloads
+folder-plus folder-new stock_folder-copy
+folder-symlink stock_folder-move
+folder-users folder-publicshare
+folder-bookmark folder-bookmarks
+folder-search folder-saved-search
+folder-heart folder-favorites
+files folder-documents edit-copy
+images folder-pictures
+film folder-videos
+eighth-notes folder-music
+folders folder-templates
+server folder-remote network-server
+bookmark user-bookmarks bookmark-new bookmarks-organize
+trash user-trash edit-delete user-trash-full
+star starred non-starred
+monitor user-desktop computer video-display org.xfce.panel.showdesktop org.xfce.settings.display preferences-desktop-screensaver preferences-desktop-display xfce-display-profile
+hard-drive drive-harddisk drive-harddisk-system drive-multidisk drive-removable-media media-removable
+usb drive-removable-media-usb media-flash
+disc-3 drive-optical media-optical
+keyboard input-keyboard org.xfce.settings.keyboard
+mouse input-mouse org.xfce.settings.mouse
+printer printer printer-network document-print
+headphones audio-headphones audio-headset
+mic microphone audio-input-microphone
+camera camera-web camera-photo
+tablet input-tablet ebook-reader
+smartphone phone
+scan scanner
+user-round avatar-default preferences-desktop-personal
+monitor-cog xfce-display-extend-down xfce-display-extend-left xfce-display-extend-right xfce-display-extend-up xfce-display-left xfce-display-right xfce-display-mirror
+# Files and emblems
+file file-empty application-x-generic unknown text-x-generic-template
+file-text text-x-generic text-x-preview text-plain text-markdown application-rtf x-office-document x-office-document-template application-msword
+file-type font-x-generic application-x-font-ttf font-ttf font-otf
+file-image image-x-generic x-office-drawing image-svg+xml
+file-music audio-x-generic
+file-video-camera video-x-generic
+file-spreadsheet x-office-spreadsheet x-office-spreadsheet-template text-csv application-vnd.ms-excel
+file-chart-column x-office-presentation x-office-presentation-template
+file-code text-x-script text-html application-json application-xml text-css application-javascript text-x-python text-x-shellscript application-x-shellscript
+file-archive package-x-generic application-zip application-x-tar application-gzip application-x-compressed-tar application-x-7z-compressed application-x-rar application-vnd.rar
+file-badge application-certificate application-pdf
+file-box application-x-addon application-x-firmware application-x-sharedlib x-package-repository model
+file-user x-office-addressbook x-office-address-book text-vcard
+file-symlink inode-symlink
+calendar-days x-office-calendar text-calendar x-office-calendar-default
+link-2 emblem-symbolic-link emblem-link insert-link
+lock-keyhole emblem-readonly emblem-locked changes-prevent dialog-password system-lock-screen
+users emblem-shared
+ban emblem-unreadable process-stop
+refresh-cw emblem-synchronizing view-refresh
+image-off image-missing image-loading
+# Navigation and actions
+chevron-left go-previous go-next-rtl pan-start
+chevron-right go-next go-previous-rtl pan-end
+chevron-up go-up pan-up xfce-wm-shade
+chevron-down go-down pan-down xfce-wm-unshade
+arrow-right go-jump
+arrow-left edit-undo
+arrow-up-from-line media-eject
+redo-2 edit-redo
+list view-list view-list-details
+columns-3 view-list-compact
+grid-2x2 view-grid view-list-icons
+maximize view-fullscreen
+minimize view-restore
+zoom-in zoom-in
+zoom-out zoom-out
+scan-search zoom-original
+folder-tree view-sidetree
+panel-left view-sidebar
+pencil document-edit edit-rename
+clipboard edit-paste
+scissors edit-cut
+save document-save document-save-as
+file-plus document-new
+list-checks edit-select-all
+eye view-reveal view-visible
+eye-off view-conceal view-hidden
+plus list-add add
+minus list-remove remove window-minimize xfce-wm-minimize
+square window-maximize xfce-wm-maximize
+copy window-restore xfce-wm-unmaximize
+pin xfce-wm-stick view-pin
+pin-off xfce-wm-unstick
+x window-close dialog-close dialog-cancel xfce-wm-close edit-clear edit-clear-locationbar
+check dialog-ok dialog-apply object-select
+log-out system-log-out application-exit
+# Dialogs and notifications
+info dialog-information help-about document-properties
+circle-question-mark dialog-question help-browser help-contents system-help
+triangle-exclamation-point dialog-warning software-update-urgent printer-warning
+circle-exclamation-point dialog-error process-error printer-error
+bell notification-new notifications notification-message-im notification-message-email preferences-desktop-notification preferences-system-notifications xfce4-notifyd notification-message
+bell-off notifications-disabled notification-disabled
+circle-check dialog-success emblem-default emblem-ok

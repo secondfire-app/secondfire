@@ -216,19 +216,13 @@ def merge_xsettings_channel(user_file: Path, default_file: Path, session_file: P
             item_name = item.get("name", "")
             value = item.get("value")
             prop_type = item.get("type", "string")
-            if group_name == "Net" and item_name == "ThemeName":
-                if value in LEGACY_GTK_THEMES:
-                    if value != "Koala":
-                        item.set("value", "Koala")
-                        migrated = True
-                    continue
-            elif group_name == "Net" and item_name == "IconThemeName":
-                if value in LEGACY_ICON_THEMES:
-                    if value != "Koala":
-                        item.set("value", "Koala")
-                        migrated = True
-                    continue
-            elif group_name == "Gtk" and item_name == "FontName":
+            # Apply image defaults in the session only. A reused home can still
+            # boot its previous image, which does not ship the new theme.
+            if group_name == "Net" and item_name == "ThemeName" and value in LEGACY_GTK_THEMES:
+                continue
+            if group_name == "Net" and item_name == "IconThemeName" and value in LEGACY_ICON_THEMES:
+                continue
+            if group_name == "Gtk" and item_name == "FontName":
                 if value in LEGACY_FONTS:
                     if value != "Inter 10":
                         item.set("value", "Inter 10")
@@ -267,12 +261,8 @@ def merge_xfwm4_channel(user_file: Path, default_file: Path, session_file: Path)
             prop_type = item.get("type", "string")
             if name == "use_compositing":
                 continue
-            if name == "theme":
-                if value in LEGACY_XFWM_THEMES:
-                    if value != "Koala":
-                        item.set("value", "Koala")
-                        migrated = True
-                    continue
+            if name == "theme" and value in LEGACY_XFWM_THEMES:
+                continue
             if name == "title_font":
                 if value in LEGACY_TITLE_FONTS:
                     if value != "Inter SemiBold 10":
@@ -316,6 +306,15 @@ def merge_panel_channel(user_file: Path, default_file: Path, session_file: Path)
         shutil.copyfile(user_file, session_file)
 
 
+def merge_thunar_channel(user_file: Path, default_file: Path, session_file: Path) -> None:
+    user_tree = parse_xml(user_file)
+    default_tree = parse_xml(default_file)
+    if user_tree is None or default_tree is None:
+        return
+    copy_children(user_tree.getroot(), default_tree.getroot())
+    replace_text(session_file, serialize_xml(default_tree))
+
+
 def prepare_session_xfconf(
     home: Path,
     defaults_dir: Path,
@@ -333,6 +332,7 @@ def prepare_session_xfconf(
         return
 
     mergers = {
+        "thunar.xml": merge_thunar_channel,
         "xfce4-desktop.xml": merge_desktop_channel,
         "xsettings.xml": merge_xsettings_channel,
         "xfwm4.xml": merge_xfwm4_channel,

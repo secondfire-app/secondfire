@@ -43,7 +43,7 @@
     </property>
     <property name="plugin-4" type="string" value="applicationsmenu">
       <property name="show-button-title" type="bool" value="false"/>
-      <property name="button-icon" type="string" value="/opt/koala-desktop/piuma.svg"/>
+      <property name="button-icon" type="string" value="view-app-grid"/>
     </property>
     <property name="plugin-5" type="string" value="separator">
       <property name="expand" type="bool" value="true"/>

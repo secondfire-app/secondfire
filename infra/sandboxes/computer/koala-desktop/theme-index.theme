@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=X-GNOME-Metatheme
-Name=Koala
-Comment=Graphite dark desktop theme for Pixel agent computers
+Name=Secondfire
+Comment=Graphite dark desktop theme for agent computers
 Encoding=UTF-8
 
 [X-GNOME-Metatheme]
-GtkTheme=Koala
-MetacityTheme=Koala
-IconTheme=Koala
+GtkTheme=Secondfire
+MetacityTheme=Secondfire
+IconTheme=Secondfire

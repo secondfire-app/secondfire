@@ -1,5 +1,5 @@
 [Desktop Entry]
 Type=Application
 Name=Browser
-Icon=/opt/koala-desktop/browser.png
+Icon=org.xfce.webbrowser
 Exec=/opt/koala-desktop/launch-browser

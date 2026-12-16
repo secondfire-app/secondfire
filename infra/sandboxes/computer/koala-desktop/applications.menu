@@ -1,0 +1,34 @@
+<Menu>
+  <Name>Xfce</Name>
+  <AppDir>/opt/koala-desktop/xfce/xfce4/panel/launcher-1</AppDir>
+  <AppDir>/opt/koala-desktop/xfce/xfce4/panel/launcher-6</AppDir>
+  <AppDir>/opt/koala-desktop/xfce/xfce4/panel/launcher-2</AppDir>
+  <Include>
+    <Filename>koala-browser.desktop</Filename>
+    <Filename>koala-files.desktop</Filename>
+    <Filename>koala-terminal.desktop</Filename>
+  </Include>
+  <!-- Use the panel launchers once and keep any extra top-level entries.
+       The image has no mail client for the default mail reader shortcut. -->
+  <Exclude>
+    <Filename>xfce4-web-browser.desktop</Filename>
+    <Filename>xfce4-file-manager.desktop</Filename>
+    <Filename>xfce4-terminal-emulator.desktop</Filename>
+    <Filename>xfce4-mail-reader.desktop</Filename>
+  </Exclude>
+  <Menu>
+    <Name>Network</Name>
+    <Exclude><Filename>rakazo-browser.desktop</Filename></Exclude>
+  </Menu>
+  <Layout>
+    <Filename>koala-browser.desktop</Filename>
+    <Filename>koala-files.desktop</Filename>
+    <Filename>koala-terminal.desktop</Filename>
+    <Filename>xfce4-run.desktop</Filename>
+    <Merge type="files"/>
+    <Separator/>
+    <Merge type="menus"/>
+    <Separator/>
+    <Menuname>Settings</Menuname>
+  </Layout>
+</Menu>

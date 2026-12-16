@@ -37,22 +37,32 @@ ln -s /opt/koala-desktop/launch-xdg-open /usr/local/bin/xdg-open
 
 # Existing home volumes keep pointing their browser launcher at /opt/koala-desktop/browser.png.
 test -s /opt/koala-desktop/browser.png
-test -s /opt/koala-desktop/piuma.svg
 test -s /opt/koala-desktop/wallpaper.png
 
 install -d /usr/local/share/fonts/koala /usr/share/doc/koala-desktop/licenses
 install -m 644 /opt/koala-desktop/fonts/Inter.ttf /usr/local/share/fonts/koala/Inter.ttf
-install -m 644 /opt/koala-desktop/licenses/inter.txt /usr/share/doc/koala-desktop/licenses/inter.txt
+install -m 644 /opt/koala-desktop/licenses/*.txt /usr/share/doc/koala-desktop/licenses/
 fc-cache -f /usr/local/share/fonts/koala
 
-install -d /usr/share/icons/Koala
-cp -R /opt/koala-desktop/icons/Koala/. /usr/share/icons/Koala/
-chmod -R a+rX /usr/share/icons/Koala
+install -D -m 644 /opt/koala-desktop/applications.menu /etc/xdg/menus/applications-merged/secondfire.menu
+
+icons=/usr/share/icons/Secondfire
+install -D -m 644 /opt/koala-desktop/icons/index.theme "$icons/index.theme"
+python3 -I /opt/koala-desktop/icons/install.py "$icons"
+chmod -R a+rX "$icons"
+# The previous panel refers to the menu icon by its absolute path.
+ln -s "$icons/large/view-app-grid.svg" /opt/koala-desktop/piuma.svg
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-  gtk-update-icon-cache -f -t /usr/share/icons/Koala
+  gtk-update-icon-cache -f -t "$icons"
 fi
 
-install -d /usr/share/themes/Koala/gtk-3.0 /usr/share/themes/Koala/xfwm4
-install -m 644 /opt/koala-desktop/theme-index.theme /usr/share/themes/Koala/index.theme
-install -m 644 /opt/koala-desktop/gtk-3.0/*.css /usr/share/themes/Koala/gtk-3.0/
-install -m 644 /opt/koala-desktop/xfwm4/themerc /opt/koala-desktop/xfwm4/*.png /usr/share/themes/Koala/xfwm4/
+theme=/usr/share/themes/Secondfire
+install -d "$theme/gtk-3.0" "$theme/xfwm4"
+install -m 644 /opt/koala-desktop/theme-index.theme "$theme/index.theme"
+install -m 644 /opt/koala-desktop/gtk-3.0/*.css /opt/koala-desktop/gtk-3.0/*.gtkcss "$theme/gtk-3.0/"
+install -m 644 /opt/koala-desktop/xfwm4/themerc /opt/koala-desktop/xfwm4/*.png "$theme/xfwm4/"
+
+# GTK ignores the initial size without a position. Its fallback extends
+# below the panel at 2x. Saved chooser geometry overrides these defaults.
+install -m 644 /opt/koala-desktop/gtk-3.0/*.gschema.override /usr/share/glib-2.0/schemas/
+/usr/lib/*/glib-2.0/glib-compile-schemas /usr/share/glib-2.0/schemas

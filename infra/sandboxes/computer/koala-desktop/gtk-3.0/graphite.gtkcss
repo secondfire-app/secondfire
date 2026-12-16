@@ -1,0 +1,369 @@
+/* Graphite dark palette derived from the approved Pixel desktop design. */
+@define-color theme_bg_color #21242d;
+@define-color theme_fg_color #f2f5fc;
+@define-color theme_base_color #181b22;
+@define-color theme_text_color #f2f5fc;
+@define-color brand #4f5bd5;
+@define-color focus_ring mix(@brand, white, 0.4);
+@define-color hover_bg #303440;
+@define-color sidebar_bg #1e212a;
+@define-color popup_bg #242730;
+@define-color theme_selected_bg_color mix(@theme_bg_color, @brand, 0.34);
+@define-color theme_selected_fg_color #f2f5fc;
+@define-color insensitive_bg_color #1c1f27;
+@define-color insensitive_fg_color #7f8694;
+@define-color borders #383d48;
+@define-color unfocused_borders #2c303a;
+
+* {
+  -gtk-icon-palette: success #dedede, warning #dedede, error #dedede;
+  outline-color: @focus_ring;
+}
+
+button:disabled image,
+menuitem:disabled image {
+  opacity: 0.45;
+}
+
+/* Bottom panel: 40pt dark bar with subtle top hairline and centered icons. */
+.xfce4-panel,
+.xfce4-panel.panel {
+  background-color: #15151c;
+  color: @theme_fg_color;
+  border-top: 1px solid @borders;
+  box-shadow: inset 0 1px 0 @borders;
+}
+
+.xfce4-panel button {
+  background-image: none;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  box-shadow: none;
+  color: @theme_fg_color;
+}
+
+.xfce4-panel button:hover {
+  background-color: @hover_bg;
+}
+
+.xfce4-panel button:checked,
+.xfce4-panel button:active {
+  background-color: @theme_selected_bg_color;
+  color: @theme_fg_color;
+}
+
+/* Mirror the clock label and padding on the left so launchers stay centered. */
+#applicationmenu-button {
+  margin: 4px 3px 4px 123px;
+  padding: 0 7px;
+}
+
+#applicationmenu-button image {
+  min-width: 24px;
+}
+
+.xfce4-panel .launcher button {
+  margin: 4px 3px;
+  padding: 0 7px;
+}
+
+.xfce4-panel .tasklist button {
+  background-color: #252933;
+  color: #d6dce7;
+  border-radius: 7px;
+  margin: 4px 3px;
+  padding: 0 10px;
+}
+
+/* Application windows can supply their own full-color X11 pixmaps.
+   Keep the title in labelled tasks and the icons in icon-only panels.
+   The panel overrides opacity for minimized windows. */
+.tabwin-app-list image,
+.xfce4-panel .tasklist button image:not(:only-child) {
+  -gtk-icon-transform: scale(0);
+  margin-left: -24px;
+}
+
+#xfwm-tabwin button:checked,
+#xfwm-tabwin button:focus {
+  background-image: none;
+  background-color: @theme_selected_bg_color;
+  box-shadow: none;
+}
+
+.xfce4-panel .tasklist button:first-child {
+  margin-left: 10px;
+}
+
+.xfce4-panel .tasklist button:hover {
+  background-color: @hover_bg;
+  color: @theme_fg_color;
+}
+
+.xfce4-panel .tasklist button:checked {
+  background-color: #383e4a;
+  color: @theme_fg_color;
+}
+
+#clock-button {
+  padding: 0 14px 0 8px;
+  color: @theme_fg_color;
+  font-weight: 600;
+}
+
+#clock-button label {
+  min-width: 112px;
+}
+
+#separator-9 {
+  color: @borders;
+  padding: 10px 5px;
+}
+
+#separator-9 separator {
+  background-color: @borders;
+  min-width: 1px;
+}
+
+/* Menus: Applications menu and context menus. */
+tooltip {
+  background-color: @popup_bg;
+  color: @theme_fg_color;
+  border: 1px solid @borders;
+  border-radius: 0;
+}
+
+menu,
+.menu,
+.context-menu {
+  background-color: @popup_bg;
+  color: @theme_fg_color;
+  border: 1px solid #494e5b;
+  padding: 5px;
+}
+
+menu menuitem {
+  min-height: 22px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  color: @theme_fg_color;
+}
+
+menu menuitem image {
+  margin-right: 5px;
+}
+
+menu menuitem arrow {
+  color: #b6bcc8;
+  margin-left: 12px;
+}
+
+menu menuitem:disabled {
+  color: @insensitive_fg_color;
+}
+
+menu separator {
+  background-color: @borders;
+  margin: 5px 10px;
+  min-height: 1px;
+}
+
+menu menuitem:hover,
+menubar > menuitem:hover,
+toolbar button:hover,
+dialog button:hover,
+messagedialog button:hover {
+  background-image: none;
+  background-color: @hover_bg;
+  color: white;
+}
+
+/* Windows, toolbars, location entries, and Thunar surfaces. */
+window.background,
+dialog.background,
+messagedialog.background,
+filechooser #pathbarbox.view,
+filechooser .path-bar,
+menubar:backdrop,
+toolbar:backdrop,
+statusbar:backdrop,
+menubar,
+toolbar,
+statusbar {
+  background-color: @theme_bg_color;
+  color: @theme_fg_color;
+  border-color: @borders;
+}
+
+menubar {
+  padding: 2px 6px;
+}
+
+menubar > menuitem {
+  padding: 4px 8px;
+  border-radius: 5px;
+  color: #d7dce6;
+}
+
+toolbar {
+  padding: 4px 6px;
+  border-bottom: 1px solid @borders;
+}
+
+toolbar button {
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+statusbar {
+  border-top: 1px solid @borders;
+  color: #abb2c0;
+  font-size: 12px;
+  padding: 3px 6px;
+}
+
+entry,
+entry:backdrop {
+  background-color: @theme_base_color;
+  color: @theme_text_color;
+  border: 1px solid @borders;
+  border-radius: 6px;
+  box-shadow: none;
+  caret-color: @focus_ring;
+}
+
+entry:focus {
+  border-color: @focus_ring;
+  box-shadow: none;
+}
+
+selection,
+entry selection {
+  background-color: @brand;
+  color: white;
+}
+
+dialog .dialog-action-area,
+messagedialog .dialog-action-area {
+  padding: 6px;
+}
+
+dialog button,
+messagedialog button {
+  background-image: none;
+  background-color: #2b2f3a;
+  border: 1px solid #414755;
+  color: @theme_fg_color;
+  border-radius: 6px;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+messagedialog button.default,
+dialog button.default,
+dialog button.suggested-action {
+  background-color: @brand;
+  border-color: @brand;
+  color: white;
+}
+
+messagedialog button.default:hover,
+dialog button.default:hover,
+dialog button.suggested-action:hover {
+  background-color: shade(@brand, 1.08);
+}
+
+dialog button:disabled,
+messagedialog button:disabled {
+  background-color: @insensitive_bg_color;
+  color: @insensitive_fg_color;
+  border-color: @borders;
+}
+
+.thunar .standard-view,
+.thunar .standard-view .view,
+iconview.view,
+treeview.view {
+  background-color: @theme_base_color;
+  color: @theme_text_color;
+}
+
+placessidebar.sidebar,
+placessidebar.sidebar list,
+.thunar .sidebar,
+.thunar .sidebar .view {
+  background-color: @sidebar_bg;
+  color: #d7dce6;
+}
+
+treeview.view header button {
+  background-image: none;
+  background-color: @sidebar_bg;
+  border-color: @borders;
+  color: #b6bcc8;
+  font-weight: 500;
+  box-shadow: none;
+  text-shadow: none;
+  padding: 6px;
+}
+
+treeview.view header button:hover {
+  background-color: @hover_bg;
+  color: white;
+}
+
+treeview.view {
+  -GtkTreeView-vertical-separator: 8;
+  -GtkTreeView-horizontal-separator: 6;
+}
+
+.thunar paned > separator {
+  background-color: @borders;
+  min-width: 1px;
+}
+
+placessidebar row:hover,
+.thunar .sidebar .view:hover,
+iconview.view:hover,
+treeview.view:hover {
+  background-color: @hover_bg;
+  color: white;
+}
+
+placessidebar.sidebar row:selected,
+.thunar .sidebar .view:selected,
+.thunar .standard-view treeview.view:selected,
+filechooser treeview.view:selected,
+treeview.view:selected:focus,
+treeview.view:selected {
+  background-color: @theme_selected_bg_color;
+  color: @theme_selected_fg_color;
+}
+
+/* Thunar multiplies grid icons by the label selection fill. Dark fills
+   would make a selected file disappear against the canvas. */
+.thunar .standard-view .view:not(treeview):active,
+.thunar .standard-view .view:not(treeview):selected,
+iconview.view:selected {
+  background-color: #e6e6e6;
+  color: @theme_base_color;
+}
+
+dialog notebook,
+dialog notebook > stack,
+dialog notebook > header {
+  background-color: @popup_bg;
+  border-color: @borders;
+}
+
+dialog notebook > header tab:checked {
+  box-shadow: inset 0 -2px @focus_ring;
+}
+
+progressbar progress,
+levelbar block.filled {
+  background-image: none;
+  background-color: @focus_ring;
+  border-color: @focus_ring;
+}

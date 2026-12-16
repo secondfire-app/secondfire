@@ -19,6 +19,10 @@ THEME_SCRIPT = Path(__file__).with_name("desktop-theme.py")
 THEME_SPEC = importlib.util.spec_from_file_location("desktop_theme", THEME_SCRIPT)
 desktop_theme = importlib.util.module_from_spec(THEME_SPEC)
 THEME_SPEC.loader.exec_module(desktop_theme)
+ICON_SCRIPT = Path(__file__).parent / "icons/install.py"
+ICON_SPEC = importlib.util.spec_from_file_location("desktop_icons", ICON_SCRIPT)
+desktop_icons = importlib.util.module_from_spec(ICON_SPEC)
+ICON_SPEC.loader.exec_module(desktop_icons)
 XFCONF_DEFAULTS = Path(__file__).parent / "xfce/xfce4/xfconf/xfce-perchannel-xml"
 
 
@@ -267,16 +271,16 @@ class DesktopThemeTest(unittest.TestCase):
                 self.read_prop(session / "xfce4-desktop.xml", "backdrop", "screen0", "monitorscreen", "workspace0", "last-image"),
                 "/opt/koala-desktop/wallpaper.png",
             )
-            self.assertEqual(self.read_prop(session / "xsettings.xml", "Net", "ThemeName"), "Koala")
-            self.assertEqual(self.read_prop(session / "xsettings.xml", "Net", "IconThemeName"), "Koala")
+            self.assertEqual(self.read_prop(session / "xsettings.xml", "Net", "ThemeName"), "Secondfire")
+            self.assertEqual(self.read_prop(session / "xsettings.xml", "Net", "IconThemeName"), "Secondfire")
             self.assertEqual(self.read_prop(session / "xsettings.xml", "Gtk", "FontName"), "Inter 10")
             self.assertEqual(self.read_prop(session / "xsettings.xml", "Gdk", "WindowScalingFactor"), "2")
-            self.assertEqual(self.read_prop(session / "xfwm4.xml", "general", "theme"), "Koala")
+            self.assertEqual(self.read_prop(session / "xfwm4.xml", "general", "theme"), "Secondfire")
             self.assertEqual(self.read_prop(session / "xfwm4.xml", "general", "use_compositing"), "false")
             self.assertEqual(self.read_prop(session / "xfce4-panel.xml", "panels", "panel-1", "size"), "40")
             self.assertEqual(
                 self.read_prop(session / "xfce4-panel.xml", "plugins", "plugin-4", "button-icon"),
-                "/opt/koala-desktop/piuma.svg",
+                "view-app-grid",
             )
 
     def test_existing_profile_with_previous_defaults_upgrades_to_graphite_dark(self):
@@ -350,10 +354,50 @@ class DesktopThemeTest(unittest.TestCase):
                 self.read_prop(user_xfconf / "xfce4-desktop.xml", "backdrop", "screen0", "monitorscreen", "workspace0", "last-image"),
                 "/opt/koala-desktop/wallpaper.png",
             )
-            self.assertEqual(self.read_prop(session / "xsettings.xml", "Net", "IconThemeName"), "Koala")
-            self.assertEqual(self.read_prop(session / "xfwm4.xml", "general", "theme"), "Koala")
+            self.assertEqual(self.read_prop(session / "xsettings.xml", "Net", "IconThemeName"), "Secondfire")
+            self.assertEqual(self.read_prop(session / "xfwm4.xml", "general", "theme"), "Secondfire")
             self.assertEqual(self.read_prop(session / "xfwm4.xml", "general", "use_compositing"), "false")
             self.assertEqual(self.read_prop(session / "xfce4-panel.xml", "panels", "panel-1", "size"), "40")
+
+    def test_icon_aliases_resolve_to_the_same_drawing_in_both_sizes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            theme = Path(temporary)
+            desktop_icons.install(theme)
+            for size in ("scalable", "large"):
+                icons = theme / size
+                self.assertTrue((icons / "go-home-symbolic.svg").samefile(icons / "user-home.svg"))
+                self.assertTrue((icons / "org.xfce.thunar.svg").samefile(icons / "folder.svg"))
+                for path in icons.glob("*.svg"):
+                    self.assertTrue(path.is_file(), path)
+                    if not path.is_symlink():
+                        self.assertGreater(len(ET.parse(path).getroot()), 0, path)
+
+    def test_graphite_themes_upgrade_in_session_without_breaking_rollback(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "agente"
+            config = home / ".config/xfce4/xfconf/xfce-perchannel-xml"
+            config.mkdir(parents=True)
+            (config / "xsettings.xml").write_text(
+                '<channel name="xsettings"><property name="Net" type="empty">'
+                '<property name="ThemeName" type="string" value="Koala"/>'
+                '<property name="IconThemeName" type="string" value="Koala"/>'
+                '</property></channel>'
+            )
+            (config / "xfwm4.xml").write_text(
+                '<channel name="xfwm4"><property name="general" type="empty">'
+                '<property name="theme" type="string" value="Koala"/>'
+                '</property></channel>'
+            )
+            session = Path(temporary) / "session"
+            desktop_theme.prepare_session_xfconf(home, XFCONF_DEFAULTS, session)
+
+            for file, group, name in [
+                ("xsettings.xml", "Net", "ThemeName"),
+                ("xsettings.xml", "Net", "IconThemeName"),
+                ("xfwm4.xml", "general", "theme"),
+            ]:
+                self.assertEqual(self.read_prop(session / file, group, name), "Secondfire")
+                self.assertEqual(self.read_prop(config / file, group, name), "Koala")
 
     def test_user_customizations_are_preserved_and_malformed_xml_falls_back(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -382,6 +426,7 @@ class DesktopThemeTest(unittest.TestCase):
                 '<channel name="xsettings" version="1.0">\n'
                 '  <property name="Net" type="empty">\n'
                 '    <property name="ThemeName" type="string" value="CustomTheme"/>\n'
+                '    <property name="IconThemeName" type="string" value="CustomIcons"/>\n'
                 '  </property>\n'
                 '  <property name="Gtk" type="empty">\n'
                 '    <property name="FontName" type="string" value="Cantarell 11"/>\n'
@@ -393,6 +438,7 @@ class DesktopThemeTest(unittest.TestCase):
                 '<?xml version="1.0" encoding="UTF-8"?>\n'
                 '<channel name="thunar" version="1.0">\n'
                 '  <property name="last-view" type="string" value="ThunarDetailsView"/>\n'
+                '  <property name="last-window-width" type="int" value="910"/>\n'
                 '</channel>\n'
             )
             session = Path(temporary) / "session"
@@ -404,10 +450,16 @@ class DesktopThemeTest(unittest.TestCase):
             )
             self.assertEqual((user_xfconf / "xfce4-desktop.xml").read_text(), desktop_xml)
             self.assertEqual(self.read_prop(session / "xsettings.xml", "Net", "ThemeName"), "CustomTheme")
+            self.assertEqual(self.read_prop(session / "xsettings.xml", "Net", "IconThemeName"), "CustomIcons")
             self.assertEqual(self.read_prop(session / "xsettings.xml", "Gtk", "FontName"), "Cantarell 11")
             self.assertEqual(self.read_prop(session / "xsettings.xml", "Gdk", "WindowScalingFactor"), "2")
             self.assertEqual(self.read_prop(session / "xfce4-panel.xml", "panels", "panel-1", "size"), "40")
             self.assertEqual(self.read_prop(session / "thunar.xml", "last-view"), "ThunarDetailsView")
+            self.assertEqual(self.read_prop(session / "thunar.xml", "last-window-width"), "910")
+            self.assertEqual(
+                self.read_prop(session / "thunar.xml", "last-window-height"),
+                self.read_prop(XFCONF_DEFAULTS / "thunar.xml", "last-window-height"),
+            )
 
     def test_read_only_user_xfconf_still_applies_graphite_theme_to_session(self):
         with tempfile.TemporaryDirectory() as temporary:
