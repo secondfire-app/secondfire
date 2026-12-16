@@ -57,7 +57,8 @@ Return 3-5 suitable available names with the exact domain, why it fits, registra
 
 const BUNDLED_SKILL_PREFIX = "rakazo://skills/";
 
-/** Optional skill packs bundled with Rakazo and installed on demand from Skills -> Browse. */
+// KOALA: brand
+/** Optional skill packs bundled with Secondfire and installed on demand from Skills -> Browse. */
 const BUNDLED_CURATED_SKILLS: readonly BundledCuratedSkill[] = CURATED_SKILL_PACKS.flatMap(
   (entry) => {
     if (!entry.installedSource.startsWith(BUNDLED_SKILL_PREFIX)) return [];

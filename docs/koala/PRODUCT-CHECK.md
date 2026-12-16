@@ -1,4 +1,4 @@
-# Try Koala Team
+# Try Secondfire
 
 When the operator has installed the candidate, open the trial URL from the operator's local deployment configuration, for example `https://koala.example.test`. Use only invented data. In this walkthrough the company is **Studio Acero**, the owner is **Nora**, the member is **Ada**, the guest is **Ivo** and the accountant is **Elena**. To change person, use a private window or a separate browser profile.
 
@@ -8,7 +8,7 @@ Quoted labels are the Italian text on screen when the preset locale is Italian. 
 
 On an empty database the operator creates the first account with the upstream command `node dist/cli/bootstrap-owner.js` in the API container, passing `OWNER_EMAIL` and `OWNER_PASSWORD` in private. The password must be at least 16 characters. Use the container's application login. Do not put passwords in the repository and do not open sign-up. [Install and the full command](CUTOVER.md)
 
-1. On **Accedi a Koala Team**, fill **Email** and **Password** and press **Accedi**.
+1. On **Accedi a Secondfire**, fill **Email** and **Password** and press **Accedi**.
 2. Enter the personal space. The first sign-in prepares the bot **Chief** in the space **Personal**. Before a model is granted, a provider error can appear.
 3. Check that an anonymous visit shows the sign-in form. With mail off and sign-up closed, the server does not create public accounts and does not send recovery links.
 
@@ -72,7 +72,7 @@ Have the operator create Ada, Ivo and Elena with the same command, one address e
 
 1. In **Area ospiti**, have the operator prepare a test bot with a base memory note containing invented text. As Nora, open the bot's **Impostazioni** and check that the note is readable.
 2. With the application database login, call `memory/list` for the same bot in **Area ospiti** using its `botId`. Nora must receive the base note. Ivo must receive an empty list because PostgreSQL hides base notes from guests. To check private memory, call `memory/list` as Ivo with `scope: "member"` and the ID of a private bot in that space. The API must return an empty list.
-3. Check that the Koala **Memoria** entry is absent from the workspace menu for both users. As Nora, open `/ext/koala-memoria/` on the trial server and check that the panel is unavailable. Test sheets, search, protected writing and Arkbrain when those features are enabled.
+3. Check that the Secondfire **Memoria** entry is absent from the workspace menu for both users. As Nora, open `/ext/koala-memoria/` on the trial server and check that the panel is unavailable. Test sheets, search, protected writing and Arkbrain when those features are enabled.
 
 ## 11 · Appearance, Guide and News
 
@@ -90,7 +90,7 @@ Have the operator create Ada, Ivo and Elena with the same command, one address e
 
 1. In the account menu open **Impostazioni**, then **Generale**. In **Preferenze** check **Lingua** and **Fuso orario**. The time zone must match the one shown in **Quando eseguire** on the routine.
 2. In **Utilizzo** check the turns after the Cedro trial. With the fake model you can check the usage rows when they are available, without measuring real spend.
-3. In **Approvazioni** check the rules of your account. **Cassaforte** stores access data the bots might use. Leave external access empty in this trial. The Koala path for handing a document on is **Livelli e approvazioni**.
+3. In **Approvazioni** check the rules of your account. **Cassaforte** stores access data the bots might use. Leave external access empty in this trial. The Secondfire path for handing a document on is **Livelli e approvazioni**.
 4. From the profile menu open **Artefatti** and **Pagine condivise con te**. Artifacts belong to the selected space. The shares page lists what was shared with you and can be empty. In **Impostazioni → Generale → Dati**, **Esporta** starts the export of your account. Use only the invented profile.
 5. The upstream rows **Modelli** and **Voce** are still in the menu. In the preset the live catalog, voice vendors and external models are off by configuration. The bot computer shows **I computer sono disattivati su questo server.** To see which services can be turned back on, read the [preset](PRESET.md).
 
@@ -114,7 +114,7 @@ Have the operator create Ada, Ivo and Elena with the same command, one address e
      - **iPhone.** A new native build with the `expo-speech-recognition` patch is required. Deny the speech or microphone permission and check that the warning points at the device settings.
      - **Android.** Android 13 or later is required, and the language must be downloaded.
      - **Unknown level.** Open the thread in Chrome and block the `threads/get` request from the Network panel before you press the microphone. Check that no audio or transcription request reaches the voice service.
-     - **Level change.** Koala checks the level when you open the microphone. If the thread becomes Reserved while you are dictating or talking to a bot, the recognition service can keep receiving audio until the microphone closes. Close and reopen the microphone to use only the device.
+     - **Level change.** Secondfire checks the level when you open the microphone. If the thread becomes Reserved while you are dictating or talking to a bot, the recognition service can keep receiving audio until the microphone closes. Close and reopen the microphone to use only the device.
    - **Operator setup.** On an isolated install set `MCP_ALLOW_PRIVATE_ENDPOINT=true` so the local fake voice vendor is allowed, and `VOICE_SUMMARY_MIN_CHARS=100` so the summary starts above 100 speakable characters. Use `AGENT_RUNTIME=pi` and configure a personal trial connection or a fake install model for the agent, as the [auxiliary-job limits](CUTOVER.md#known-limits) describe. With `AGENT_RUNTIME=scripted` the summary is off. From **Voce**, configure the fake OpenAI-compatible service, with synthesis and transcription on, choose a voice and grant the use you need. Inside the containers the fake service must be reachable from the API, even with the preset networks isolated. Leave telephony off.
    - **Thread with no Reserved attachments.** Have it read a short reply and one above the threshold. Check that the voice service receives the reply and the summary, respectively. On the web, with an empty composer and no attachments or skills selected, dictate a sentence and check that it appears in chat as a message already sent. On the phone, dictate a sentence and check that it appears in the composer. On desktop Chrome, dictation tries the browser recognizer first. To try server transcription, use a browser without Web Speech that can use the microphone, or have the operator run this command in the trial Chrome tab's console before pressing the microphone. Reloading the page restores the browser recognizer. In the phone app, to try the vendor, turn off the device voice in **Voce**.
 
@@ -126,9 +126,9 @@ Have the operator create Ada, Ivo and Elena with the same command, one address e
 
    - **Thread with a Reserved attachment and a connected vendor.** Use a trial reply that is already in the thread. Reading through the server must be refused. Dictation must look only for a local recognizer, even when the vendor can transcribe. Check the voice-service logs and the fake-model logs. In **Voce**, the preview still works with a server sample sentence.
    - **Handset in the Reserved thread.** Try a bot call on the phone with the device voice. In Chrome and the desktop app, connect the fake voice from the setup first. Also try answering a ring with that voice. With the local recognizer available, say a trial sentence and check that it appears in the call text. Server synthesis can be refused, including the greeting. Repeat without the local recognizer. The microphone must stay muted and show the same warning as the composer, even if the greeting fails. With the call open and the microphone muted, change the attachment level to Reserved and turn the microphone back on. The constraint must apply when it reopens. Check that no transcription request goes to the vendor.
-   - **Pilot off.** Run the same check with a build that has no pilot. Without a ready voice on the server, the browser does not offer **Leggi ad alta voce**. The upstream switch `PHONE_CALLS_ENABLED` still decides whether the microphone and the handset are present. Dictation follows the upstream settings and recognizers. If you point a Koala build at a server with the pilot off, the build treats every thread level as unknown and asks for local recognition.
+   - **Pilot off.** Run the same check with a build that has no pilot. Without a ready voice on the server, the browser does not offer **Leggi ad alta voce**. The upstream switch `PHONE_CALLS_ENABLED` still decides whether the microphone and the handset are present. Dictation follows the upstream settings and recognizers. If you point a Secondfire build at a server with the pilot off, the build treats every thread level as unknown and asks for local recognition.
    - With the pilot on, Exact and the Apple Watch extension send voice requests without naming the thread. The server refuses them even in threads with no Reserved attachments.
-   - On the phone, with the pilot on, if the thread is not loaded yet, a connection to Koala is required to start a bot call with a voice vendor. If it cannot check the thread, dictation uses only the device.
-6. From the menu, check **Scarica l'app mobile**, **Documentazione** and the computer **Guida alla configurazione**. They must open the Koala Guide.
+   - On the phone, with the pilot on, if the thread is not loaded yet, a connection to Secondfire is required to start a bot call with a voice vendor. If it cannot check the thread, dictation uses only the device.
+6. From the menu, check **Scarica l'app mobile**, **Documentazione** and the computer **Guida alla configurazione**. They must open the Secondfire Guide.
 
 An earlier manual pass, with numbered screenshots, is not part of this procedure. Phone packages are in [PHONES.md](PHONES.md). Services that stay off, and the conditions for turning them on, are in [PRESET.md](PRESET.md) and [CUTOVER.md](CUTOVER.md#turning-upstream-features-on).

@@ -15,7 +15,8 @@ const waitSeconds = z
     "Seconds to wait for the task to finish or ask something before returning. Default 60; 0 returns at once.",
   );
 
-/** The tools Rakazo's MCP server offers agents that hold one of the person's keys. */
+// KOALA: brand
+/** Tools the Secondfire MCP server offers agents with a personal API key. */
 export const BOT_ACCESS_TOOLS = {
   list_bots: {
     title: "List bots",

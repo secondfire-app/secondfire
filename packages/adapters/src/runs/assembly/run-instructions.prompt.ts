@@ -426,7 +426,7 @@ function formatPrivateChatNote(quotedRequester: string | undefined, ownComputer:
   return `This is a private chat with ${who}. Other members cannot read it or your private memory of them, where remember saves unless shared is set. Your instructions, skills, own memory and shared memory reach every member: keep this person's private details out of them. When they teach you general know-how the whole team could use, suggest it with suggest_team_learning. ${ownComputer ? "The computer here is this person's own: its files, browser and sign-ins reach no other member." : "The shared computer is off here."}`;
 }
 
-/** Bots otherwise learn only their own name, and ask the user what Rakazo is. */
+/** Identify Secondfire separately from the bot’s own name and the model provider. */
 export const RAKAZO_PLATFORM_INSTRUCTION = secondfireIdentity; // KOALA: brand
 
 const CURRENT_TURN_DATA_LABEL = "Current turn data from Secondfire";

@@ -30,7 +30,7 @@ The count skips lines that contain only a marker and includes code lines that ha
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop).
-- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [morbide](#morbide--pixel-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
+- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [morbide](#morbide--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `agent-desktop` — Linux agent desktop
@@ -679,7 +679,7 @@ The Secondfire preset keeps theme preferences and reads old appearance settings.
 
 **Decision.** On 16 December 2026 the owner chose Secondfire and `secondfire.app`. Keep package scopes, command names, identifiers, URL schemes, export formats, data paths and the installed Mac executable compatible. Keep upstream Lingui keys and apply the name to compiled values. Only the display copy changes in Exact.
 
-The bot identity is shared by the main run instructions, fallback and pilot chat. Test the assembled inputs with `pnpm exec vitest run packages/adapters/src/runs/assembly/koala-identity.test.ts`. Check compiled translations and native packaging with `node --test scripts/checks/koala-visible-brand.test.mjs apps/koala-pilot/check-desktop-package.test.mjs`. The website publishes branded HTML, Markdown and agent indexes. The setup page uses the preset instructions in this repository.
+The bot identity is shared by the main run instructions, fallback and pilot chat. Check every prompt and tool definition source, including Exact, and the assembled inputs with `pnpm exec vitest run packages/adapters/src/runs/assembly/koala-identity.test.ts`. Check compiled translations and native packaging with `node --test scripts/checks/koala-visible-brand.test.mjs apps/koala-pilot/check-desktop-package.test.mjs`. The website publishes branded HTML, Markdown and agent indexes. The setup page uses the preset instructions in this repository.
 
 ### Koala files
 
