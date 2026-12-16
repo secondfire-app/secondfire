@@ -172,7 +172,7 @@ In **Impostazioni → Spazi**, nella sezione **Membri** dello spazio (su web, de
 
 In **Impostazioni → Organizzazione → Criteri**, chi gestisce l’organizzazione può spegnere **Consenti nuovi ospiti**. Il blocco vale anche per i link d’invito già creati. Gli ospiti già presenti mantengono l’accesso finché non li rimuovi. In **Impostazioni → Organizzazione → Membri** ogni ospite ha il contrassegno **Ospite** e può essere tolto da tutti gli spazi dell’organizzazione insieme.
 
-Un ospite usa solo la chat assegnata. Non accede a **Bacheca**, **Memoria**, **Competenze**, **Condividi** né ai computer Linux temporanei, non legge né scrive appunti condivisi e non modifica agenti o modelli altrui. Una chat Riservata resta comunque dentro l’azienda.`,
+Un ospite usa solo la chat assegnata. Non accede a **Compiti**, **Memoria**, **Competenze**, **Condividi** né ai computer Linux temporanei, non legge né scrive appunti condivisi e non modifica agenti o modelli altrui. Una chat Riservata resta comunque dentro l’azienda.`,
   ],
   [
     "approvazioni",
