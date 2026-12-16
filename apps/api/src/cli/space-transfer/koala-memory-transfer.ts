@@ -26,6 +26,6 @@ export async function requireLocalSpaceMemory(client: PoolClient, spaceIds: stri
   }
   if (connected.rowCount)
     throw new TransferError(
-      "Return organization memory to Koala and disconnect it before transferring these Spaces.",
+      "Return organization memory to Secondfire and disconnect it before transferring these Spaces.",
     );
 }

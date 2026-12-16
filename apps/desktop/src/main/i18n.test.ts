@@ -85,7 +85,7 @@ describe("desktop language", () => {
     expect(startDesktopLocale("es-MX", "en-US")).toBe("es");
     expect(t("Check for Updates…")).toBe("Buscar actualizaciones…");
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
-      "Rakazo 1.2.0 está listo para instalarse.",
+      "Secondfire 1.2.0 está listo para instalarse.",
     );
     expect(desktopMessages()).toBe(CATALOGS.es); // KOALA: translations
 
@@ -99,7 +99,7 @@ describe("desktop language", () => {
     expect(desktopMessages()).toBe(CATALOGS.pl); // KOALA: translations
     expect(t("Check for Updates…")).toBe("Sprawdź aktualizacje…");
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
-      "Rakazo 1.2.0 jest gotowe do zainstalowania.",
+      "Secondfire 1.2.0 jest gotowe do zainstalowania.",
     );
   });
 
@@ -108,7 +108,7 @@ describe("desktop language", () => {
     expect(desktopMessages()).toBe(CATALOGS.th); // KOALA: translations
     expect(t("Check for Updates…")).toBe("ตรวจสอบการอัปเดต…");
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
-      "Rakazo 1.2.0 พร้อมติดตั้งแล้ว",
+      "Secondfire 1.2.0 พร้อมติดตั้งแล้ว",
     );
   });
 
@@ -117,7 +117,7 @@ describe("desktop language", () => {
     expect(desktopMessages()).toBe(CATALOGS.vi); // KOALA: translations
     expect(t("Check for Updates…")).toBe("Kiểm tra cập nhật…");
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
-      "Rakazo 1.2.0 đã sẵn sàng để cài.",
+      "Secondfire 1.2.0 đã sẵn sàng để cài.",
     );
   });
 

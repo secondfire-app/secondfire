@@ -529,7 +529,8 @@ export class MeetingCalendarService {
                 sessionId,
                 meetingUrl: link.url,
                 platform: link.platform,
-                botName: `${bot.name.slice(0, 88)} · Rakazo`,
+                // KOALA: brand
+                botName: `${bot.name.slice(0, 88)} · Secondfire`,
                 expiresAt,
               });
               const requested = await selectedCalendarRule(prisma, connection, event);

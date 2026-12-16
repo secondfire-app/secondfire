@@ -82,7 +82,8 @@ describe("model server check", () => {
       new AbortController().signal,
     );
     expect(checked).toBe(
-      `${error}\nChecked again from inside Rakazo: the server answered with response code 401.`,
+      // KOALA: brand
+      `${error}\nChecked again from inside Secondfire: the server answered with response code 401.`,
     );
     expect(paths).toEqual(["/v1/models"]);
     expect(normalizeRunError(checked).summary).toBe(
@@ -104,7 +105,8 @@ describe("model server check", () => {
     deadline.abort(new DOMException("The operation timed out.", "TimeoutError"));
     const checked = await checking;
     expect(checked).toBe(
-      `${connectTimeout(host)}\nChecked again from inside Rakazo: no answer within 8 seconds.`,
+      // KOALA: brand
+      `${connectTimeout(host)}\nChecked again from inside Secondfire: no answer within 8 seconds.`,
     );
     expect(timeout).toHaveBeenCalledWith(8_000);
     expectSameMeaning(connectTimeout(host), checked);
@@ -120,7 +122,8 @@ describe("model server check", () => {
       new AbortController().signal,
     );
     expect(checked).toBe(
-      `${connectTimeout(host)}\nChecked again from inside Rakazo: the request failed (ECONNREFUSED).`,
+      // KOALA: brand
+      `${connectTimeout(host)}\nChecked again from inside Secondfire: the request failed (ECONNREFUSED).`,
     );
     expectSameMeaning(connectTimeout(host), checked);
   });
@@ -138,7 +141,8 @@ describe("model server check", () => {
         new AbortController().signal,
       ),
     ).toBe(
-      `${connectTimeout(host)}\nChecked again from inside Rakazo: the server answered with response code 302.`,
+      // KOALA: brand
+      `${connectTimeout(host)}\nChecked again from inside Secondfire: the server answered with response code 302.`,
     );
     expect(paths).toEqual(["/v1/models"]);
     expect(elsewhere.paths).toEqual([]);
@@ -156,7 +160,8 @@ describe("model server check", () => {
         new AbortController().signal,
       ),
     ).toBe(
-      `${connectTimeout(host)}\nChecked again from inside Rakazo: the server answered with a redirect.`,
+      // KOALA: brand
+      `${connectTimeout(host)}\nChecked again from inside Secondfire: the server answered with a redirect.`,
     );
     expect(paths).toEqual(["/v1/models"]);
     expect(elsewhere.paths).toEqual([]);

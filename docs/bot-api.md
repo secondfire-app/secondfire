@@ -1,15 +1,20 @@
 # API, MCP and CLI
 
-Hand work to your bots from scripts and other agents. An API key acts as you: it can use the bots
+<!-- KOALA: brand -->
+With Bot Access enabled, hand work to your Secondfire bots from scripts and other agents. An API key acts as you: it can use the bots
 you can use, in every Space you belong to, and nothing else in your account.
 
-The examples use `https://rakazo.example.com` for the address you open Rakazo at. Replace it with
+The examples use `https://secondfire.app` for the address you open Secondfire at. Replace it with
 yours.
+
+<!-- KOALA: brand -->
+Use your installation’s address and a Bot Access key. A program key scoped to one agent is a separate credential and cannot authenticate these endpoints.
 
 ## API keys
 
-In **Settings**, under **API keys**, choose **Create key** and give it a name. Rakazo asks you to
-confirm it's you, then shows the key once. Copy it then: Rakazo keeps only a hash.
+<!-- KOALA: brand -->
+In **Settings**, under **API keys**, choose **Create key** and give it a name. Secondfire asks you to
+confirm it's you, then shows the key once. Copy it then: Secondfire keeps only a hash.
 
 Send the key as `Authorization: Bearer <key>`. Delete a key in the same place to stop everything
 using it at once. By default each key may make 60 requests a minute (self-host operators can tune
@@ -28,17 +33,19 @@ question with a follow-up message; approve or decline an action in the app.
 
 ## OpenAI-compatible endpoint
 
-`https://rakazo.example.com/api/v1/openapi.json` describes these endpoints and the task API for
+<!-- KOALA: brand -->
+`https://secondfire.app/api/v1/openapi.json` describes these endpoints and the task API for
 tools that read OpenAPI.
 
-Point any OpenAI SDK at `https://rakazo.example.com/api/v1` with your key. Models are your bots:
+<!-- KOALA: brand -->
+Point any OpenAI SDK at `https://secondfire.app/api/v1` with your key. Models are your bots:
 `GET /models` lists them, and `model` takes a bot's id or its exact name.
 
 ```ts
 import OpenAI from "openai";
 
 const client = new OpenAI({
-  baseURL: "https://rakazo.example.com/api/v1",
+  baseURL: "https://secondfire.app/api/v1", // KOALA: brand
   apiKey: process.env.RAKAZO_API_KEY,
 });
 
@@ -94,7 +101,8 @@ bot asked while it needs input.
 
 ### Callbacks
 
-With an HTTPS `callback_url`, Rakazo posts `{ "type": "task.settled", "id": "…", "task": { … } }`
+<!-- KOALA: brand -->
+With an HTTPS `callback_url`, Secondfire posts `{ "type": "task.settled", "id": "…", "task": { … } }`
 there each time the task completes, fails, is cancelled or needs input. `id`, also sent as the
 `x-rakazo-delivery` header, names that state and stays the same if a delivery is retried, so drop
 one you have already handled. A callback carries at most the newest 65,536 characters of output, with
@@ -108,40 +116,43 @@ and local addresses are refused.
 
 ## MCP server
 
-`https://rakazo.example.com/api/mcp` is a Streamable HTTP MCP server. Add that URL to an MCP client
-that supports OAuth, then sign in to Rakazo and approve access to your bots. OAuth is available on
+<!-- KOALA: brand -->
+`https://secondfire.app/api/mcp` is a Streamable HTTP MCP server. Add that URL to an MCP client
+that supports OAuth, then sign in to Secondfire and approve access to your bots. OAuth is available on
 HTTPS and on HTTP loopback addresses for local development.
 
 Disconnect a signed-in client under **Settings → General → MCP clients**.
 
 You can also use an API key. With a client that takes a JSON config:
 
+<!-- KOALA: brand -->
 ```json
-{
-  "mcpServers": {
-    "rakazo": {
-      "type": "http",
-      "url": "https://rakazo.example.com/api/mcp",
-      "headers": { "Authorization": "Bearer <your key>" }
-    }
+{ "mcpServers": {
+  "secondfire": {
+    "type": "http",
+    "url": "https://secondfire.app/api/mcp",
+    "headers": { "Authorization": "Bearer <your key>" }
   }
-}
+} }
 ```
 
+<!-- KOALA: brand -->
 Its tools are `list_bots`, `create_task`, `get_task` and `send_task_message`. The task tools wait up
-to `wait_seconds` (60 by default) for the task to settle before they return.
+to `wait_seconds` (60 by default, 600 maximum) for the task to settle. Set it to 0 to return immediately. When a task needs input, use `send_task_message` to answer a question. Ask the person to approve actions in Secondfire.
 
 ## CLI
 
-The Rakazo CLI lets you chat with bots and delegate tasks from your terminal. Install
+<!-- KOALA: brand -->
+The Secondfire CLI lets you chat with bots and delegate tasks from your terminal. Install
 [`@rakazo/cli` from npm](https://www.npmjs.com/package/@rakazo/cli) with Node.js 24 or later.
 
 ```sh
 npm install --global @rakazo/cli
 ```
 
+<!-- KOALA: brand -->
 ```sh
-rakazo login --url https://rakazo.example.com   # asks for the key, saves both
+rakazo login --url https://secondfire.app   # asks for the key, saves both
 rakazo bots
 rakazo chat Research "What changed on our pricing page this week?"
 rakazo task create Research "Watch for new model releases and report daily" --wait

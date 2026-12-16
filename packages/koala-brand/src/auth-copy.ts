@@ -1,17 +1,17 @@
 import type { AuthMode } from "@rakazo/core";
 
 const english = {
-  signIn: "Sign in to Pixel",
-  signUp: "Sign up for Pixel",
-  reset: "Reset your Pixel password",
-  welcome: "Welcome to Pixel",
+  signIn: "Sign in to Secondfire",
+  signUp: "Sign up for Secondfire",
+  reset: "Reset your Secondfire password",
+  welcome: "Welcome to Secondfire",
 };
 
 const italian = {
-  signIn: "Accedi a Pixel",
-  signUp: "Registrati su Pixel",
-  reset: "Reimposta la password di Pixel",
-  welcome: "Benvenuto su Pixel",
+  signIn: "Accedi a Secondfire",
+  signUp: "Registrati su Secondfire",
+  reset: "Reimposta la password di Secondfire",
+  welcome: "Benvenuto su Secondfire",
 };
 
 export function koalaAuthCopy(locale: string) {

@@ -19,8 +19,9 @@ describe("OpenRouter attribution and usage recovery", () => {
     );
     const init = fetcher.mock.calls[0]![1]!;
     const headers = new Headers(init.headers);
-    expect(headers.get("HTTP-Referer")).toBe("https://rakazo.com");
-    expect(headers.get("X-OpenRouter-Title")).toBe("Rakazo");
+    // KOALA: brand
+    expect(headers.get("HTTP-Referer")).toBe("https://secondfire.app");
+    expect(headers.get("X-OpenRouter-Title")).toBe("Secondfire");
     expect(headers.get("Authorization")).toBe("Bearer fixture");
     expect(init.signal).toBe(controller.signal);
     expect(JSON.parse(String(init.body))).toMatchObject({ user: "user_fixture", model: "fixture" });

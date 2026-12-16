@@ -18,7 +18,7 @@ function omitAddresses(value) {
 function displayCopy(value) {
   return value.replace(
     /(?<![\w./@])(?:Koala Team|Rakazo)(?=s\b|[^a-zA-Z0-9_:/]|$)(?!\.[a-zA-Z0-9])/g,
-    "Pixel",
+    "Secondfire",
   );
 }
 

@@ -152,7 +152,7 @@ function Appearance({ agents }: { agents: Agent[] }) {
     <div className="space-y-5">
       <div className="flex items-center gap-3">
         <img width={48} height={48} src={mark} alt="" />
-        <span className="font-semibold">Pixel</span>
+        <span className="font-semibold">Secondfire</span>
       </div>
       <Picker
         label="Tema"

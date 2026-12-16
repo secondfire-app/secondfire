@@ -16,7 +16,8 @@ test "Billing shows the current plan and credit balance"
   tap "settings-billing"
   clock data
   clock settle
-  expect text "billing-plan" == "Rakazo credits"
+  // KOALA: brand
+  expect text "billing-plan" == "Secondfire credits"
   expect text "billing-balance" == "$12.35"
   expect text "billing-price" == "$30.00 / month"
 

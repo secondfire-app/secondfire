@@ -2,6 +2,7 @@ import { defineCollection } from "astro:content";
 import { readFile } from "node:fs/promises";
 import { z } from "astro/zod";
 import type { collections as marketingCollections } from "marketing-content";
+import { koalaPublishedCopy } from "../../../packages/core/src/primitives/koala-published-copy.js"; // KOALA: brand
 import { filterPublishedChangelog, parseChangelog, prefixHeadingIds } from "./changelog";
 import { DOCS_SLUGS } from "./docs";
 import { rewriteDocsLinks, rewriteRepoLinks } from "./docs-links";
@@ -32,7 +33,7 @@ const docs = defineCollection({
       store.clear();
       for (const slug of DOCS_SLUGS) {
         const url = new URL(`../../../docs/${slug}.md`, import.meta.url);
-        const body = rewriteDocsLinks(await readFile(url, "utf8"), slug);
+        const body = koalaPublishedCopy(rewriteDocsLinks(await readFile(url, "utf8"), slug)); // KOALA: brand
         store.set({
           id: slug,
           data: { description: leadParagraph(body) },

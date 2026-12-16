@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="rakazo_call_channel">مكالمات جارية</string>
-  <string name="rakazo_call_title">مكالمة Rakazo</string>
+  <!-- KOALA: brand -->
+  <string name="rakazo_call_title">مكالمة Secondfire</string>
   <string name="rakazo_call_text">الميكروفون قيد التشغيل</string>
   <string name="rakazo_call_answer">رد</string>
   <string name="rakazo_call_decline">رفض</string>

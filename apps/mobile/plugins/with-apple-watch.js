@@ -112,6 +112,7 @@ function addComplicationTarget(project, root, watchUuid, watchBundleIdentifier, 
   const directory = path.join(root, COMPLICATIONS);
   fs.cpSync(COMPLICATION_SOURCES, directory, { recursive: true });
   fs.copyFileSync(path.join(WATCH, SHELF), path.join(directory, SHELF));
+  require("./koala-native-brand").complications(directory); // KOALA: brand
   writeEntitlements(directory, COMPLICATIONS, appGroup);
 
   let uuid = findTarget(project, COMPLICATIONS);

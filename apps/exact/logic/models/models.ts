@@ -48,7 +48,8 @@ import {
 type RoleList = Result<"models">["roles"][number];
 type MediaPick = Result<"models">["media"][number];
 
-const CREDITS = "Rakazo credits";
+// KOALA: brand
+const CREDITS = "Secondfire credits";
 const DEFAULT_KEY = "default";
 
 const ROLES: { role: ModelRole; title: string }[] = [

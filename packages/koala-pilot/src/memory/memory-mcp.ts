@@ -24,7 +24,7 @@ export async function askMemory(
   query: string,
   remote?: { context: AdapterContext; resolve?: OrganizationMemoryResolver },
 ) {
-  const server = new McpServer({ name: "koala-memory", version: "1" });
+  const server = new McpServer({ name: "koala-memory", title: "Secondfire Memory", version: "1" });
   server.registerTool(
     "search_memory",
     {
@@ -52,7 +52,7 @@ export async function askMemory(
     await server.connect(service);
     await client.connect(caller);
     const result = await client.callTool({ name: "search_memory", arguments: { query } });
-    if (result.isError) throw new Error("Koala memory search failed");
+    if (result.isError) throw new Error("Secondfire memory search failed");
     return output.parse(result.structuredContent).sources;
   } finally {
     await Promise.all([client.close(), server.close()]);

@@ -40,6 +40,14 @@ export async function compileKoalaCatalog(
     fallbackLocales: config.fallbackLocales,
     sourceLocale: config.sourceLocale,
   });
+  // Keep the original lookup ids, including those that are full English sentences.
+  for (const [id, text] of Object.entries(messages)) {
+    if (typeof text === "string") {
+      messages[id] = text
+        .replaceAll("rakazo.com", "secondfire.app")
+        .replace(/Rakazo|Koala Team|\bPixel\b/g, "Secondfire");
+    }
+  }
   const pseudoLocale = config.pseudoLocale.find((item) => item.locale === locale);
   const { source, errors } = createCompiledCatalog(locale, messages, {
     namespace: "es",

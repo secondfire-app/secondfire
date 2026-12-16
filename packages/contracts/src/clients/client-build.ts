@@ -27,9 +27,10 @@ export const IOS_APP_STORE_URL = "https://apps.apple.com/app/rakazo/id6801531099
 export const ANDROID_APK_URL =
   "https://github.com/elie222/rakazo/releases/download/android/rakazo.apk";
 export const ANDROID_APP_STORE_URL = "https://play.google.com/store/apps/details?id=com.rakazo.app";
-export const CHANGELOG_URL = "https://rakazo.com/changelog/";
+// KOALA: brand
+export const CHANGELOG_URL = "https://secondfire.app/changelog/";
 export const FEEDBACK_ISSUE_URL = "https://github.com/elie222/rakazo/issues/new";
-export const SUPPORT_EMAIL = "support@rakazo.com";
+export const SUPPORT_EMAIL = "support@secondfire.app";
 
 const BUILD_ID = /^\d{14}$/;
 

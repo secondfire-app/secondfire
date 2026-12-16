@@ -1,6 +1,6 @@
-# Map of Koala Team
+# Map of Secondfire
 
-Koala Team uses Rakazo as its base. The APIs mount Koala features from `packages/koala-pilot`. `packages/koala-brand` holds shared assets, drawings and copy. `apps/koala-pilot` holds web pages, the preset and package checks. Electron hosts the same web renderer. Expo reuses the contracts and the shared logic and keeps the native Koala components in the files listed below. Exact follows its own instructions and stays out of the functional changes in this map.
+Secondfire uses Rakazo as its base. The APIs mount Koala features from `packages/koala-pilot`. `packages/koala-brand` holds shared assets, drawings and copy. `apps/koala-pilot` holds web pages, the preset and package checks. Electron hosts the same web renderer. Expo reuses the contracts and the shared logic and keeps the native Koala components in the files listed below. Exact follows its own instructions and stays out of the functional changes in this map.
 
 The commit in [UPSTREAM](UPSTREAM) is the last Rakazo base already merged. Paths in this map start at the Git root. The references `wiki/decisioni.md` and `wiki/aggiornamenti-rakazo.md` live in the separate Koala Manager wiki.
 
@@ -114,7 +114,7 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 
 ## `map` — Map and check
 
-People working on Koala Team find features, hooks and tests from the repository instructions.
+People working on Secondfire find features, hooks and tests from the repository instructions.
 
 **Activation.** No switch. Git must contain the commit in `UPSTREAM`.
 
@@ -631,9 +631,9 @@ The Guide covers queued chat messages, voice calls from the composer, live calls
 - `apps/web/src/pages/shell/sidebar/sidebar-footer.test.tsx` — Checks that News replaces the changelog in the menu and in settings.
 - `apps/web/src/pages/shell/sidebar/sidebar-footer.tsx` — Uses `footerMenu` from `koala-menu.tsx` for work and help icons and for choosing when to render the original resource links.
 
-## `morbide` — Pixel avatars
+## `morbide` — Secondfire avatars
 
-Every bot in the preset uses a Morbide shape in the picker, roster, transcript and notification artwork. Pixel is the display name. The user profile, Safe Storage service, package and bundle identifiers, domains, update feed and Mac bundle filename keep their existing values.
+Every bot in the preset uses a Morbide shape in the picker, roster, transcript and notification artwork. Secondfire is the display name. The user profile, Safe Storage service, package and bundle identifiers, update feed and Mac bundle filename keep their existing values.
 
 **Activation.** The web and desktop preset uses `KOALA_PILOT=1`. Expo uses `EXPO_PUBLIC_KOALA_PILOT=1`. Older avatar sets and personal koala controls remain available to the original code.
 
@@ -641,7 +641,7 @@ Every bot in the preset uses a Morbide shape in the picker, roster, transcript a
 
 **Tests.** Run `pnpm exec vitest run packages/core/src/avatars packages/koala-brand/src apps/web/src/pages/shell/bots/koala-morbide.test.tsx apps/web/src/lib/locale/trial-it-copy.test.ts`, `node --test scripts/checks/koala-visible-brand.test.mjs`, `pnpm check --concurrency=1`, `pnpm lint` and `pnpm koala:check-map`. Build the preset image and check the title, manifest, icon assets and initial page in a disposable web container. Review both themes.
 
-**Decision.** Use the approved Morbide paths at five optical sizes. Load the 24 fps pose data only for motion. Small idle copies have no animation clock. Active views share one frame request and stop on pause or reduced motion. The picker shows the selected shape immediately on open and on change. At the owner's request, we removed the sand effect. The last commit with sand was `031cdc4ec1`. It contains the frames and playback in `packages/core/src/avatars/koala-morbide/{motion,player}.ts` and the transitions in `packages/koala-brand/src/use-morbide.ts`. Pixel uses the blue Piuma mark on graphite.
+**Decision.** Use the approved Morbide paths at five optical sizes. Load the 24 fps pose data only for motion. Small idle copies have no animation clock. Active views share one frame request and stop on pause or reduced motion. The picker shows the selected shape immediately on open and on change. At the owner's request, we removed the sand effect. The last commit with sand was `031cdc4ec1`. It contains the frames and playback in `packages/core/src/avatars/koala-morbide/{motion,player}.ts` and the transitions in `packages/koala-brand/src/use-morbide.ts`. Secondfire uses the blue Piuma mark on graphite.
 
 ### Koala files
 
@@ -664,12 +664,12 @@ Every bot in the preset uses a Morbide shape in the picker, roster, transcript a
 - `packages/ui-web/src/bot-avatar.tsx` and `packages/ui-web/src/logo-avatar.tsx` select the preset artwork.
 - Web avatar studio, creation and account settings, mobile creation, settings and avatar components select the single picker. Both use the reserved bot id while creating a bot.
 - `apps/web/src/lib/platform/notification-icon.ts` and `packages/adapters/src/notifications/notification-identity.ts` draw the same static portrait.
-- The web Vite and PWA plugins select Pixel metadata and icons. Expo plugins use the new display assets in the copied extensions. Electron menus and About use the display name independently of storage.
+- The web Vite and PWA plugins select Secondfire metadata and icons. Expo plugins use the new display assets in the copied extensions. Electron menus and About use the display name independently of storage.
 - Auth email templates use the preset name before placeholder substitution. Editable names and links stay intact.
 
 ## `brand` — Brand and appearance
 
-The Pixel preset keeps theme preferences and reads old appearance settings. The Morbide section describes the active picker.
+The Secondfire preset keeps theme preferences and reads old appearance settings. The Morbide section describes the active picker.
 
 **Activation.** `KOALA_PILOT=1` in the web and Electron renderer, `EXPO_PUBLIC_KOALA_PILOT=1` on the phone, with the preset theme in `RAKAZO_THEME`.
 
@@ -677,10 +677,19 @@ The Pixel preset keeps theme preferences and reads old appearance settings. The 
 
 **Tests.** `pnpm exec vitest run packages/koala-brand/src/auth-copy.test.ts apps/web/src/pages/auth/koala-auth-preset.test.ts apps/mobile/components/koala/workspace.test.tsx`.
 
-**Decision.** Wiki `decisioni.md`, 2 December 2026 on the name Koala Team, and 9–10 December 2026 on deferring the final name and appearance.
+**Decision.** On 16 December 2026 the owner chose Secondfire and `secondfire.app`. Keep package scopes, command names, identifiers, URL schemes, export formats, data paths and the installed Mac executable compatible. Keep upstream Lingui keys and apply the name to compiled values. Only the display copy changes in Exact.
+
+The bot identity is shared by the main run instructions, fallback and pilot chat. Test the assembled inputs with `pnpm exec vitest run packages/adapters/src/runs/assembly/koala-identity.test.ts`. Check compiled translations and native packaging with `node --test scripts/checks/koala-visible-brand.test.mjs apps/koala-pilot/check-desktop-package.test.mjs`. The website publishes branded HTML, Markdown and agent indexes. The setup page uses the preset instructions in this repository.
 
 ### Koala files
 
+- `apps/www/src/middleware.ts`
+- `apps/www/src/pages/setup.md.ts`
+- `docs/koala/secondfire-setup.md`
+- `packages/adapters/src/runs/assembly/koala-identity.test.ts`
+- `packages/adapters/src/tools/koala-help.prompt.ts`
+- `packages/core/src/primitives/koala-identity.prompt.ts`
+- `packages/core/src/primitives/koala-published-copy.ts`
 - `apps/koala-pilot/assets/`
 - `apps/koala-pilot/brand-mark.ts`
 - `apps/koala-pilot/theme.json`
@@ -697,7 +706,7 @@ The Pixel preset keeps theme preferences and reads old appearance settings. The 
 ### Upstream hooks
 
 - `apps/api/src/account/account-import-archive.ts` — Uses the product name in unreadable and newer-version export errors.
-- `apps/desktop/src/offline-renderer/offline.html` — Names the offline window Pixel.
+- `apps/desktop/src/offline-renderer/offline.html` — Names the offline window Secondfire.
 - `apps/desktop/src/setup-renderer/setup.js` — Uses the app name from the preset in the setup sentences and keeps a saved server when the cloud choice is absent.
 - `apps/desktop/src/setup-renderer/setup.test.ts` — Checks that a saved server stays filled when the cloud choice is absent.
 - `apps/mobile/app/(settings)/skills.tsx` — Keeps the plugin format link on upstream builds.
@@ -709,7 +718,7 @@ The Pixel preset keeps theme preferences and reads old appearance settings. The 
 - `apps/mobile/components/ui/app-mark.tsx` — Uses the Koala mark on mobile screens.
 - `apps/web/src/App.tsx` — Keeps the invite path through sign-in; also mounts appearance preferences.
 - `apps/web/src/main.tsx` — Applies the Koala name, favicon and renderer variant at web bootstrap.
-- `apps/web/src/pages/auth/Auth.tsx` — Shows Koala Team on the web and Electron sign-in form.
+- `apps/web/src/pages/auth/Auth.tsx` — Shows Secondfire on the web and Electron sign-in form.
 - `apps/web/src/components/integrations/skills-dialog.tsx` — Uses the optional plugin format link.
 - `apps/web/src/pages/plugins/github-import.tsx` — Uses the optional plugin format link.
 - `packages/core/src/integrations/mcp-source-presets.ts` — Suggests GitHub MCP as the name for new personal access tokens.
@@ -718,19 +727,19 @@ The Pixel preset keeps theme preferences and reads old appearance settings. The 
 - `apps/desktop/src/main/point-ask/point-trigger.test.ts` and `apps/web/src/pages/settings/PointAskSettings.test.ts` — Check the shortcut command and event.
 - `packages/ui-web/src/bot-avatar.tsx` — Renders the Koala avatar in the shared renderer, with agent state and reduced motion.
 - `packages/ui-web/src/logo-avatar.tsx` — Renders the Koala logo on surfaces that use the shared logo.
-- `apps/api/src/messaging/messaging-channel-events.ts` — Uses the Koala Team name in group introductions and invite messages.
-- `packages/adapters/src/cli-models/cli-process.ts` — Uses the Koala Team name when a CLI profile directory is refused.
-- `packages/adapters/src/models/model-provider-registry.ts` — Uses the Koala Team name on the Antigravity, ChatGPT, Copilot and xAI billing lines.
+- `apps/api/src/messaging/messaging-channel-events.ts` — Uses the Secondfire name in group introductions and invite messages.
+- `packages/adapters/src/cli-models/cli-process.ts` — Uses the Secondfire name when a CLI profile directory is refused.
+- `packages/adapters/src/models/model-provider-registry.ts` — Uses the Secondfire name on the Antigravity, ChatGPT, Copilot and xAI billing lines.
 - `apps/web/src/components/account/FeedbackDialog.tsx` — Hides the upstream feedback links when the pilot build is on.
 - `apps/web/src/components/account/FeedbackDialog.test.tsx` — Checks that the pilot build shows neither link.
 - `apps/mobile/lib/account/account-screen.test.tsx` — Checks the account theme save and that the pilot build hides Send feedback.
 - `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Hides Send feedback on the pilot build.
 - `apps/mobile/app/(settings)/account.tsx` — Hides Send feedback on the pilot build so the support alert never opens.
-- `apps/web/e2e/fixtures/marketing-shots.tsx` — Uses the Koala Team name on the catalog billing lines.
-- `packages/i18n/koala/messages.json` — Replaces the local CLI setup sentence with Koala Team.
-- `packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.ts` — Uses a Koala profile directory and the Koala Team name in sign-in copy.
-- `packages/adapters/src/providers/agent-cli/kimi-code/kimi-code-agent.ts` — Uses a Koala profile directory and the Koala Team name in sign-in copy.
-- `packages/adapters/src/providers/agent-cli/opencode/opencode-agent.ts` — Uses the Koala Team name when OpenCode is missing.
+- `apps/web/e2e/fixtures/marketing-shots.tsx` — Uses the Secondfire name on the catalog billing lines.
+- `packages/i18n/koala/messages.json` — Replaces the local CLI setup sentence with Secondfire.
+- `packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.ts` — Uses a Koala profile directory and the Secondfire name in sign-in copy.
+- `packages/adapters/src/providers/agent-cli/kimi-code/kimi-code-agent.ts` — Uses a Koala profile directory and the Secondfire name in sign-in copy.
+- `packages/adapters/src/providers/agent-cli/opencode/opencode-agent.ts` — Uses the Secondfire name when OpenCode is missing.
 - `packages/adapters/src/cli-models/personal-cli-connections.test.ts` — Expects the Koala Antigravity sign-in command.
 - `packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.test.ts` — Expects the Koala Antigravity profile directory.
 - `packages/adapters/src/providers/agent-cli/kimi-code/kimi-code-agent.test.ts` — Expects the Koala Kimi profile directory and agent description.
@@ -1027,19 +1036,19 @@ Whoever installs Koala receives packages with the icons, permissions, updates an
 
 **Migrations.** None.
 
-**Tests.** `KOALA_PILOT=1 pnpm --filter @rakazo/desktop build` and `KOALA_PILOT=1 pnpm --filter @rakazo/web build`. The Electron preset scans the compiled entry points and the packaged application for upstream author addresses. The packaged-application scan also rejects `rakazo`, in any letter case, in `Info.plist` and in the About strings (`InfoPlist.strings` and Credits). It rejects the original cloud choice and example address on the setup page, and it rejects `rakazo` in the packaged setup headings and Change server menu. It also rejects `rakazo` in every shipped catalog value, including menus, the tray, dialogs, Docker, sign-in, accessibility text and screen-control errors. The package ships Italian and English only, so any other system language falls back to English, and another locale file fails the scan. A catalog key is invisible only when it is an object key or a `t()` call whose value is clean. A long token is invisible only when it is an internal id, not a product word, a URL, or a sentence. The scan also reads `launch.js` and `page-app-shell.html`. The tray tooltip, the page-app folder, and the screen-control sentences use the Koala build flag. The dictation helper keeps its file name. Its permission text names Pixel. The original `LICENSE` and `NOTICE` files stay unchanged. For mobile builds and package scans, see [PHONES.md](PHONES.md). Run `python3 apps/koala-pilot/check-mobile-package.test.py`. The mobile transformer applies the display name to localized values and fallback messages while preserving Lingui ids, wire values and registry names. A clean iOS prebuild now produces `Pixel.app`.
+**Tests.** `KOALA_PILOT=1 pnpm --filter @rakazo/desktop build` and `KOALA_PILOT=1 pnpm --filter @rakazo/web build`. The Electron preset scans the compiled entry points and the packaged application for upstream author addresses. The packaged-application scan also rejects `rakazo`, in any letter case, in `Info.plist` and in the About strings (`InfoPlist.strings` and Credits). It rejects the original cloud choice and example address on the setup page, and it rejects `rakazo` in the packaged setup headings and Change server menu. It also rejects `rakazo` in every shipped catalog value, including menus, the tray, dialogs, Docker, sign-in, accessibility text and screen-control errors. The package ships Italian and English only, so any other system language falls back to English, and another locale file fails the scan. A catalog key is invisible only when it is an object key or a `t()` call whose value is clean. A long token is invisible only when it is an internal id, not a product word, a URL, or a sentence. The scan also reads `launch.js` and `page-app-shell.html`. The tray tooltip, the page-app folder, and the screen-control sentences use the Koala build flag. The dictation helper keeps its file name. Its permission text names Secondfire. The original `LICENSE` and `NOTICE` files stay unchanged. For mobile builds and package scans, see [PHONES.md](PHONES.md). Run `python3 apps/koala-pilot/check-mobile-package.test.py`. The mobile transformer applies the display name to localized values and fallback messages while preserving Lingui ids, wire values and registry names. A clean iOS prebuild now produces `Secondfire.app`.
 
 Desktop browser SSO returns to `koala-team://sso` when the installed package owns the scheme and the server has `KOALA_PILOT=1`. The Electron bridge supplies the return URL with the nonce and challenge. The server exchanges a one-time code for the session. Offline coverage lives in the desktop, web and auth SSO tests.
 
-When both the feed and signing are configured, macOS packages use the generic Electron update provider. A feed URL without signing configuration fails the build. The app checks at launch, hourly and from the application menu. The menu shows a native notice during a manual check and reports when the app is current or the check fails. The restart dialog uses the visible name Pixel. Koala packages replace the Linux update verifier with a module that rejects verification. Linux and Windows updates remain off, and macOS updates are off without a feed. This keeps the upstream signature download address out of the bundle.
+When both the feed and signing are configured, macOS packages use the generic Electron update provider. A feed URL without signing configuration fails the build. The app checks at launch, hourly and from the application menu. The menu shows a native notice during a manual check and reports when the app is current or the check fails. The restart dialog uses the visible name Secondfire. Koala packages replace the Linux update verifier with a module that rejects verification. Linux and Windows updates remain off, and macOS updates are off without a feed. This keeps the upstream signature download address out of the bundle.
 
 On Mac, Restart checks whether the downloaded ZIP still exists. If it disappeared, the app checks the feed again and downloads the current release before restarting. A normal quit skips the missing ZIP. The menu reports late staging failures. Run `pnpm exec vitest run apps/desktop/src/main/updates/koala-desktop-update.test.ts apps/desktop/src/main/updates/auto-update.test.ts apps/desktop/src/main/windows/app-menu.test.ts`.
 
 After building the desktop bundle, run `node apps/koala-pilot/package-mac.mjs` to package the arm64 DMG and ZIP. For local Apple Development builds set only `KOALA_MAC_APPLE_DEVELOPMENT_SHA1` to the certificate's 40-digit hexadecimal fingerprint. The app and DMG use the login keychain. The wrapper leaves it unlocked or locked as the user configured it. For self-signed builds set `KOALA_MAC_SIGNING_KEYCHAIN` to the absolute path of the dedicated keychain and `KOALA_MAC_SIGNING_IDENTITY` to the signing identity. Only this mode reads `keychain-password` beside the keychain, sends it to the unlock command on stdin and locks the keychain when packaging ends. Mixed settings or a blank Apple Development fingerprint fail the build. Without these settings and without a feed, the preset signs ad hoc. Run `node --test apps/koala-pilot/mac-signing.test.mjs`.
 
-The update feed contains the ZIP, its blockmap and the manifest. The DMG is for first installs and for switching from the self-signed certificate to Apple Development or Developer ID. Successive updates must meet the installed app's signing requirement. Apple Development is for local testing. The pilot skips notarization. The visible copyright in the About window is `Copyright © 2026 Koala Manager`.
+The update feed contains the ZIP, its blockmap and the manifest. The DMG is for first installs and for switching from the self-signed certificate to Apple Development or Developer ID. Successive updates must meet the installed app's signing requirement. Apple Development is for local testing. The pilot skips notarization. The visible copyright in the About window is `Copyright © 2026 Secondfire`.
 
-The DMG volume, CFBundleName and localized bundle names are Pixel. Keep the Koala Team.app path, executable, productName in app.asar, profile, bundle identifier, Safe Storage service and feed. ShipIt can rename a bundle to the new executable name, then try to relaunch from its former path. Finder only localizes a filename matching the base CFBundleDisplayName. Each shipped locale therefore supplies Pixel for both names. Declare the localized display name to Launch Services and use English as the fallback language. After renaming the helpers, verify that the main executable is still Koala Team and all four helper bundles have the executable paths Electron expects. Electron finds its helpers by the raw CFBundleName. Rename those helpers before signing and drop the localized app names from page clones so they keep their own names. Run `node --test apps/koala-pilot/check-desktop-package.test.mjs`.
+The DMG volume, CFBundleName and localized bundle names are Secondfire. Keep the Koala Team.app path, executable, productName in app.asar, profile, bundle identifier, Safe Storage service and feed. ShipIt can rename a bundle to the new executable name, then try to relaunch from its former path. Finder only localizes a filename matching the base CFBundleDisplayName. Each shipped locale therefore supplies Secondfire for both names. Declare the localized display name to Launch Services and use English as the fallback language. After renaming the helpers, verify that the main executable is still Koala Team and all four helper bundles have the executable paths Electron expects. Electron finds its helpers by the raw CFBundleName. Rename those helpers before signing and drop the localized app names from page clones so they keep their own names. Run `node --test apps/koala-pilot/check-desktop-package.test.mjs`.
 
 Before distribution, test signed old and new builds in a disposable macOS account or VM with its own login keychain. Point both at a loopback feed **before signing**. A temporary userData path alone does not isolate the login keychain. Verify that Restart updates the same copy, keeps the profile, decrypts a dummy value saved through Safe Storage and shows no new access prompt. Check the first menu, Dock, app switcher, Finder, notifications and privacy prompts. Verify existing permissions and the names of installed page apps.
 
@@ -1135,7 +1144,7 @@ On the Koala branch, `pnpm intl:extract` refreshes the ignored source template u
 
 The v0.30.0 integration adds Italian labels for avatar styles, hands-free voice, Point and Ask, and the new connection presets. The avatar window title is **Studio avatar**. The Italian overlay calls the v0.26.0 Tasks feature “Compiti” and the agent's Activity view “Attività”. It also supplies the v0.28.1 model-page labels, the private-chat confirmation, the connection-card sentences, and the organization policy, space enrollment, private-bot sharing and model retry labels that the upstream catalog still has in English.
 
-The Mac package includes both the speech and Point and Ask helpers. The bundle rewrites the window titles and the corresponding Linux placement rule together. A Koala desktop package ships English and Italian only. Any other system language falls back to English. English and Italian visible catalog values use Koala Team. English calls the menu “Change Koala Team server…”. Italian calls it “Cambia server di Koala Team…”. Source catalogs for other languages stay unchanged. The setup page uses the configured server as its example address and does not offer a cloud product name.
+The Mac package includes both the speech and Point and Ask helpers. The bundle rewrites the window titles and the corresponding Linux placement rule together. A Koala desktop package ships English and Italian only. Any other system language falls back to English. English and Italian visible catalog values use Secondfire. English calls the menu “Change Secondfire server…”. Italian calls it “Cambia server di Secondfire…”. Source catalogs also carry the new display name in the other locales. The setup page uses the configured server as its example address and does not offer a cloud product name.
 
 ### Koala files
 
@@ -1157,7 +1166,7 @@ The Mac package includes both the speech and Point and Ask helpers. The bundle r
 - `apps/desktop/scripts/build.mjs` — Emits the native JSON catalogs with their overlays.
 - `apps/desktop/src/main/i18n.test.ts` — Checks the active native catalog with its overlay.
 - `apps/desktop/src/main/locale-catalogs.ts` — Applies the Koala overlays to the native catalogs.
-- `apps/mobile/app/pair.tsx` — Names Koala Team in the phone-pairing instructions.
+- `apps/mobile/app/pair.tsx` — Names Secondfire in the phone-pairing instructions.
 - `apps/mobile/metro.config.js` — Includes the Koala catalog in the translation cache version.
 - `apps/mobile/metro-transformer.js` — Compiles the merged catalog for Metro.
 - `apps/mobile/app/(settings)/integrations.tsx` — Localizes preset descriptions.
@@ -1183,7 +1192,7 @@ Whoever opens a Koala link from the menu or from an invite reaches the internal 
 
 **Decision.** Option A (owner decision of 2026-12-08, see the project wiki). Upstream hosts the opening, and the pages live in Koala files.
 
-The Pixel menu keeps the server's full page list for saved addresses and practice invitations. On 15 December 2026 the owner chose to show Projects, Practices, Teams and connected Memory as workspace actions. Guide and published News appear at the bottom. The menu reads `GET /api/koala-pilot/menu` for published notices and pending deliveries visible to the current user. Pending requests keep a shortcut. Models and Approvals in Settings open the original pages for the active space. General saves the account theme on all clients.
+The Secondfire menu keeps the server's full page list for saved addresses and practice invitations. On 15 December 2026 the owner chose to show Projects, Practices, Teams and connected Memory as workspace actions. Guide and published News appear at the bottom. The menu reads `GET /api/koala-pilot/menu` for published notices and pending deliveries visible to the current user. Pending requests keep a shortcut. Models and Approvals in Settings open the original pages for the active space. General saves the account theme on all clients.
 
 The mobile Koala pages share the pathless `(koala)` route group inside Settings, so their public paths stay the same.
 
@@ -1307,6 +1316,12 @@ The list includes only upstream files that change. Brand images are new Koala fi
 
 | File                                                                                 | Feature for the count   | Reason                                                                                                                                                |
 | ------------------------------------------------------------------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SETUP_PROMPT.md` | `brand` | The text blocks are copied verbatim into agent prompts. |
+| `apps/cli/package.json` | `brand` | JSON has no comments. Keep the published package and binary names. |
+| `apps/exact/app.json` | `brand` | JSON has no comments. Only the alpha display names change. |
+| `apps/www/public/site.webmanifest` | `brand` | JSON has no comments. Name the installed site. |
+| `apps/www/vercel.json` | `brand` | JSON has no comments. Use the product domain for published links. |
+| `server.json` | `brand` | JSON has no comments. Keep the MCP registry identifier. |
 | `apps/api/package.json`                                                              | `install`               | JSON has no comments. The server depends on the pilot package.                                                                                        |
 | `apps/desktop/package.json`                                                          | `distribution`          | JSON has no comments. Koala sets the desktop patch version independently of the upstream release.                                                     |
 | `apps/mobile/package.json`                                                           | `distribution`          | JSON has no comments. Expo depends on the Koala brand and assets.                                                                                     |

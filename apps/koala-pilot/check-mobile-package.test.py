@@ -22,7 +22,7 @@ class MobilePackageTest(unittest.TestCase):
             self.assertIn(b"previous product name", result.stdout)
 
     def test_metro_identifiers_and_labels(self):
-        self.check(data=b'const app = {slug:"rakazo",title:"Pixel"};let k="rakazo.session_token";')
+        self.check(data=b'const app = {slug:"rakazo",title:"Secondfire"};let k="rakazo.session_token";')
         self.check(data=b'let id="com.rakazo.app",h="x-rakazo-space-id",s="rakazo://sign-in";')
         self.check(data=b'const choices=["graphic","matte","birds","rakazo"];')
         for label in ['title:"rakazo"', 'children:"Sign in to Rakazo"', 'alert("Koala Team")']:
@@ -30,15 +30,15 @@ class MobilePackageTest(unittest.TestCase):
 
     def test_lingui_id_is_allowed_but_its_visible_value_is_checked(self):
         lookup = b"Connect your own API key in Models or choose Rakazo credits in Billing."
-        self.check(data=b'{id:"' + lookup + b'",message:"Pixel"}')
+        self.check(data=b'{id:"' + lookup + b'",message:"Secondfire"}')
         self.check(data=b'{id:"' + lookup + b'",message:"' + lookup + b'"}', reject=True)
 
     def test_ios_display_fields_and_localized_permissions(self):
         with tempfile.TemporaryDirectory() as root:
-            app = Path(root) / "Pixel.app"
+            app = Path(root) / "Secondfire.app"
             app.mkdir()
-            (app / "main.jsbundle").write_bytes(b'const label="Pixel";')
-            info = {"CFBundleDisplayName": "Pixel", "CFBundleURLSchemes": ["rakazo"]}
+            (app / "main.jsbundle").write_bytes(b'const label="Secondfire";')
+            info = {"CFBundleDisplayName": "Secondfire", "CFBundleURLSchemes": ["rakazo"]}
             plist = app / "Info.plist"
             plist.write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
             self.check(app)
@@ -54,11 +54,11 @@ class MobilePackageTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             apk = Path(root) / "test.apk"
             for prefix in (b"", b"!"):
-                for label in ("Pixel", "Koala Team", "Open rakazo"):
+                for label in ("Secondfire", "Pixel", "Koala Team", "Open rakazo"):
                     with ZipFile(apk, "w") as archive:
                         archive.writestr("assets/index.android.bundle", b'const key="rakazo.locale";')
                         archive.writestr("resources.arsc", prefix + label.encode("utf-16le") + b"\0\0")
-                    self.check(apk, reject=label != "Pixel")
+                    self.check(apk, reject=label != "Secondfire")
 
 
 if __name__ == "__main__":

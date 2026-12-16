@@ -352,7 +352,7 @@ export function SidebarFooter({
             {/* KOALA: guide-news */}
             <ResourceLink
               className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
-              href="https://github.com/elie222/rakazo/blob/main/docs/self-host.md"
+              href="https://secondfire.app/docs/self-host/"
               target="_blank"
               rel="noreferrer"
             >

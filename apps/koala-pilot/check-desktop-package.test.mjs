@@ -25,14 +25,14 @@ async function asarApi() {
 }
 
 const messages = {
-  "Set up Rakazo": "Set up Pixel",
-  "Welcome to Rakazo": "Welcome to Pixel",
-  "Choose where Rakazo runs.": "Choose where Pixel runs.",
-  "Quit Rakazo": "Quit Pixel",
-  "Change Rakazo Server…": "Change Pixel server…",
+  "Set up Rakazo": "Set up Secondfire",
+  "Welcome to Rakazo": "Welcome to Secondfire",
+  "Choose where Rakazo runs.": "Choose where Secondfire runs.",
+  "Quit Rakazo": "Quit Secondfire",
+  "Change Rakazo Server…": "Change Secondfire server…",
 };
 
-const page = `<meta name="application-name" content="Pixel" />`;
+const page = `<meta name="application-name" content="Secondfire" />`;
 const english = Object.values(messages).join("\n");
 const setupScript = "template.replace(/\\bRakazo\\b/g, productName)";
 const scripts = {
@@ -43,7 +43,7 @@ const scripts = {
   "dist/point-overlay-preload.cjs": "",
   "dist/setup.js": setupScript,
   "dist/page-app-shell.js": "",
-  "dist/page-app-shell.html": "<!doctype html><title>Pixel</title>",
+  "dist/page-app-shell.html": "<!doctype html><title>Secondfire</title>",
   "dist/preload.cjs": "contextBridge.exposeInMainWorld('rakazoDesktop', {})",
   "dist/setup-preload.cjs": "contextBridge.exposeInMainWorld('rakazoSetup', {})",
   "dist/page-app-preload.cjs": "contextBridge.exposeInMainWorld('rakazoPageApp', {})",
@@ -51,9 +51,9 @@ const scripts = {
 const speech = `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
   <key>CFBundleIdentifier</key><string>dev.rakazo.desktop.speech</string>
-  <key>CFBundleName</key><string>Pixel</string>
-  <key>NSMicrophoneUsageDescription</key><string>Pixel uses the microphone.</string>
-  <key>NSSpeechRecognitionUsageDescription</key><string>Pixel turns speech into text.</string>
+  <key>CFBundleName</key><string>Secondfire</string>
+  <key>NSMicrophoneUsageDescription</key><string>Secondfire uses the microphone.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Secondfire turns speech into text.</string>
 </dict></plist>`;
 
 async function pack(dir, files) {
@@ -71,13 +71,13 @@ async function pack(dir, files) {
 test("checks the app's own profile name even when a dependency still has the old name", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "pixel-profile-"));
   try {
-    for (const productName of ["Pixel", "Koala Team"]) {
-      const bundle = path.join(dir, productName, "Pixel.app");
+    for (const productName of ["Secondfire", "Koala Team"]) {
+      const bundle = path.join(dir, productName, "Secondfire.app");
       await pack(path.join(bundle, "Contents", "Resources"), {
         "node_modules/example/package.json": JSON.stringify({ productName: "Koala Team" }),
         "package.json": JSON.stringify({ productName }),
       });
-      if (productName === "Pixel") await assert.rejects(assertMacProfile(bundle), /migration/);
+      if (productName === "Secondfire") await assert.rejects(assertMacProfile(bundle), /migration/);
       else await assertMacProfile(bundle);
     }
   } finally {
@@ -88,7 +88,7 @@ test("checks the app's own profile name even when a dependency still has the old
 test("reads a real asar and accepts the setup page, catalogs, and speech prompt", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
   try {
-    const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Pixel…" };
+    const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Secondfire…" };
     await pack(dir, {
       "koala-setup.html": page,
       "dist/main.js": english,
@@ -113,7 +113,7 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
       ...scripts,
       "locales/it.json": JSON.stringify({
         ...messages,
-        "Change Rakazo Server…": "Cambia server di Pixel…",
+        "Change Rakazo Server…": "Cambia server di Secondfire…",
       }),
     });
     await writeFile(path.join(dir, "rakazo-speech"), speech);
@@ -125,12 +125,12 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
       ...scripts,
       "locales/it.json": JSON.stringify({
         ...messages,
-        "Change Rakazo Server…": "Cambia server di Pixel…",
+        "Change Rakazo Server…": "Cambia server di Secondfire…",
       }),
     });
     await writeFile(
       path.join(dir, "rakazo-speech"),
-      speech.replace("Pixel uses the microphone.", "Rakazo uses the microphone."),
+      speech.replace("Secondfire uses the microphone.", "Rakazo uses the microphone."),
     );
     await assert.rejects(() => assertNoVisibleRakazo(dir), /Rakazo uses the microphone/);
   } finally {
@@ -138,13 +138,13 @@ test("rejects the original setup page and a Rakazo permission prompt", async () 
   }
 });
 
-test("accepts a catalog key whose value is Pixel and an internal struct name", async () => {
+test("accepts a catalog key whose value is Secondfire and an internal struct name", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
   try {
-    const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Pixel…" };
+    const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Secondfire…" };
     await pack(dir, {
       "koala-setup.html": `${page}<h1>Welcome to Rakazo</h1><span>Rakazo</span>`,
-      "dist/main.js": `${english}\nconst re = /["']/ const name = rakazoDesktop; "ok"\n{"Open Rakazo":"Open Pixel"}\n"RakazoJobLimits"\n"open page in Rakazo"`,
+      "dist/main.js": `${english}\nconst re = /["']/ const name = rakazoDesktop; "ok"\n{"Open Rakazo":"Open Secondfire"}\n"RakazoJobLimits"\n"open page in Rakazo"`,
       ...scripts,
       "locales/it.json": JSON.stringify(italian),
     });
@@ -157,7 +157,7 @@ test("accepts a catalog key whose value is Pixel and an internal struct name", a
 
 test("rejects a visible catalog value in English or Italian", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "koala-visible-"));
-  const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Pixel…" };
+  const italian = { ...messages, "Change Rakazo Server…": "Cambia server di Secondfire…" };
   try {
     await pack(dir, {
       "koala-setup.html": page,
@@ -200,13 +200,14 @@ test("rejects a visible catalog value in English or Italian", async () => {
 test("rejects product words a long token or a colon pair used to hide", () => {
   const samples = [
     '"Koala Team is ready"',
+    '"Open Pixel"',
     '"Rakazo: connection failed"',
     '"Rakazo-Desktop is ready"',
     '"Koala/Rakazo mode"',
     '"Visit https://rakazo.example.com for help"',
     'setTitle("rakazo")',
-    '{"Rakazo":"Pixel"} cond ? "Rakazo" : "Pixel"',
-    '{"Open Rakazo":"Open Pixel"} tray.setToolTip("Open Rakazo")',
+    '{"Rakazo":"Secondfire"} cond ? "Rakazo" : "Secondfire"',
+    '{"Open Rakazo":"Open Secondfire"} tray.setToolTip("Open Rakazo")',
   ];
   for (const sample of samples) {
     assert.ok(visibleRakazoProblems(sample).length > 0, sample);
@@ -215,7 +216,7 @@ test("rejects product words a long token or a colon pair used to hide", () => {
 
 test("keeps a catalog key, a translate call, and an internal id", () => {
   const sample =
-    '{"Open Rakazo":"Open Pixel"} t("Open Rakazo") "RakazoJobLimits" "RakazoPage.mount" "open page in Rakazo" "rakazoDesktop" service: "rakazo" NATIVE_OWNER = "rakazo" _enum2(["organic", "rakazo"])';
+    '{"Open Rakazo":"Open Secondfire"} t("Open Rakazo") "RakazoJobLimits" "RakazoPage.mount" "open page in Rakazo" "rakazoDesktop" service: "rakazo" NATIVE_OWNER = "rakazo" _enum2(["organic", "rakazo"])';
   assert.deepEqual(visibleRakazoProblems(sample), []);
 });
 
@@ -245,15 +246,15 @@ test("keeps the installed app path and makes the renamed renderer helper discove
 </dict></plist>`,
     );
     await assert.rejects(() => assertNoRakazoInAbout(file), /Koala Team/);
-    await labelMacHelpers(dir, "Koala Team", "Pixel");
-    const updated = contents.replace(name, "Pixel Helper (Renderer)");
+    await labelMacHelpers(dir, "Koala Team", "Secondfire");
+    const updated = contents.replace(name, "Secondfire Helper (Renderer)");
     await assertNoRakazoInAbout(updated);
     assert.equal(
-      await readFile(path.join(updated, "MacOS", "Pixel Helper (Renderer)"), "utf8"),
+      await readFile(path.join(updated, "MacOS", "Secondfire Helper (Renderer)"), "utf8"),
       "renderer",
     );
     const plist = await readFile(path.join(updated, "Info.plist"), "utf8");
-    assert.equal(plist.match(/<string>Pixel Helper \(Renderer\)<\/string>/g)?.length, 3);
+    assert.equal(plist.match(/<string>Secondfire Helper \(Renderer\)<\/string>/g)?.length, 3);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -269,29 +270,36 @@ test("rejects a ShipIt rename or a missing Electron helper after packaging", {
     await writeFile(
       path.join(directory, "Info.plist"),
       JSON.stringify({
-        CFBundleName: "Pixel",
+        CFBundleName: "Secondfire",
         CFBundleExecutable: name,
       }),
     );
     await writeFile(path.join(directory, "MacOS", name), "", { mode: 0o755 });
   }
   try {
-    await executable(contents, "Pixel");
+    await executable(contents, "Secondfire");
     await assert.rejects(assertMacExecutables(bundle), /CFBundleExecutable/);
     await executable(contents, "Koala Team");
     for (const name of [
-      "Pixel Helper",
-      "Pixel Helper (GPU)",
-      "Pixel Helper (Plugin)",
-      "Pixel Helper (Renderer)",
+      "Secondfire Helper",
+      "Secondfire Helper (GPU)",
+      "Secondfire Helper (Plugin)",
+      "Secondfire Helper (Renderer)",
     ]) {
       await executable(path.join(contents, "Frameworks", `${name}.app`, "Contents"), name);
     }
     await assertMacExecutables(bundle);
     await rm(
-      path.join(contents, "Frameworks", "Pixel Helper.app", "Contents", "MacOS", "Pixel Helper"),
+      path.join(
+        contents,
+        "Frameworks",
+        "Secondfire Helper.app",
+        "Contents",
+        "MacOS",
+        "Secondfire Helper",
+      ),
     );
-    await assert.rejects(assertMacExecutables(bundle), /Pixel Helper/);
+    await assert.rejects(assertMacExecutables(bundle), /Secondfire Helper/);
   } finally {
     await rm(bundle, { recursive: true, force: true });
   }
@@ -307,13 +315,13 @@ test("localizes every shipped Mac locale without losing the Italian permissions"
       await mkdir(path.join(resources, `${tag}.lproj`), { recursive: true });
     }
     await writeFile(italian, permission);
-    await localizeMacName(bundle, "Pixel");
+    await localizeMacName(bundle, "Secondfire");
     assert.ok((await readFile(italian, "utf8")).startsWith(permission));
     for (const tag of ["it", "en", "en_GB"]) {
       const file = path.join(resources, `${tag}.lproj`, "InfoPlist.strings");
       const data = await readFile(file, "utf8");
-      assert.ok(data.includes('"CFBundleName" = "Pixel";'));
-      assert.ok(data.includes('"CFBundleDisplayName" = "Pixel";'));
+      assert.ok(data.includes('"CFBundleName" = "Secondfire";'));
+      assert.ok(data.includes('"CFBundleDisplayName" = "Secondfire";'));
     }
   } finally {
     await rm(bundle, { recursive: true, force: true });

@@ -1,4 +1,4 @@
-export const productName = process.env.KOALA_PILOT === "1" ? "Pixel" : "Rakazo";
+export const productName = "Secondfire";
 
 // Lossless Piuma mark for the self-contained camera tile.
 export const meetingMark =

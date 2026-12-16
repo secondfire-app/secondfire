@@ -15,7 +15,8 @@ export function importStatusText(status: AgentImportStatus): string {
       return "Contains code to run";
     case "unsupported":
       return status.reason === "not_in_catalog"
-        ? "Not in Rakazo's catalog"
-        : "Not supported in Rakazo";
+        ? // KOALA: brand
+          "Not in Secondfire's catalog"
+        : "Not supported in Secondfire";
   }
 }

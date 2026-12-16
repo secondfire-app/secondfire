@@ -19,7 +19,8 @@ const attachFileTool = {
 
 export const attachFileWithScreenshot: ConnectorTool = {
   ...attachFileTool,
-  description: `${attachFileTool.description} To attach a fresh screenshot of this bot's full display to the current Rakazo chat, set screenshot to true and omit path. Only do this if the user requests it or needs to see the screen to complete their task. Everyone with access to the attachment can see everything captured, so check that the screen is safe to share.`,
+  // KOALA: brand
+  description: `${attachFileTool.description} To attach a fresh screenshot of this bot's full display to the current Secondfire chat, set screenshot to true and omit path. Only do this if the user requests it or needs to see the screen to complete their task. Everyone with access to the attachment can see everything captured, so check that the screen is safe to share.`,
   inputSchema: {
     ...attachFileTool.inputSchema,
     properties: {

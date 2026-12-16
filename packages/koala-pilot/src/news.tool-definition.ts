@@ -3,7 +3,7 @@ import type { ConnectorTool } from "@rakazo/adapter-kit";
 export const readNewsTool: ConnectorTool = {
   name: "read_news",
   description:
-    "Leggi le Novità di Koala pubblicate dall’operatore. Restituisce le ultime voci della bacheca.",
+    "Read the latest Secondfire announcements published by this installation’s operator.",
   inputSchema: { type: "object", properties: {}, additionalProperties: false },
   readOnly: true,
 };

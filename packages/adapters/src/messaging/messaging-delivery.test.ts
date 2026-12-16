@@ -2404,7 +2404,8 @@ describe("deliverRun for team chat", () => {
     expect(t.world.externalMessages[0]!.status).toBe("running");
   });
 
-  const failure = "Assistant could not complete that request. Open Rakazo for details.";
+  // KOALA: brand
+  const failure = "Assistant could not complete that request. Open Secondfire for details.";
   it.each([
     ["a run that failed", "direct", "failed", [["external-message:em-1:failure", failure]]],
     [
@@ -2720,7 +2721,8 @@ describe("delegated team-chat replies", () => {
       [
         "team-chat-run:run-c",
         "slack:C1:1700.1",
-        "Assistant could not complete the delegated request. Open Rakazo for details.",
+        // KOALA: brand
+        "Assistant could not complete the delegated request. Open Secondfire for details.",
         "sent",
       ],
     ]);

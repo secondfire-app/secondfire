@@ -33,17 +33,6 @@ const updateMessages = {
   "{name} is up to date.": "{name} is up to date.",
 };
 
-const setupSentences = [
-  "Set up Rakazo",
-  "Welcome to Rakazo",
-  "Choose where Rakazo runs.",
-  "Quit Rakazo",
-] as const;
-
-function koalaShown(value: string): string {
-  return value.replace(/rakazo/gi, "Pixel");
-}
-
 export function withKoalaDesktopMessages(catalogs: Catalogs): Catalogs {
   const merged = { ...catalogs };
   for (const locale of Object.keys(translations) as (keyof Catalogs)[]) {
@@ -52,19 +41,10 @@ export function withKoalaDesktopMessages(catalogs: Catalogs): Catalogs {
       ...catalogs[locale],
       [unavailable]: translations[locale],
     };
-    if (locale === "it") {
-      for (const key of Object.keys(messages)) {
-        const value = messages[key];
-        if (value !== undefined && /rakazo/i.test(value)) messages[key] = koalaShown(value);
-      }
-    }
-    for (const key of setupSentences) {
-      const value = messages[key];
-      if (value !== undefined) messages[key] = koalaShown(value);
-    }
-    const changeServer = messages["Change Rakazo Server…"];
-    if (locale !== "it" && changeServer !== undefined) {
-      messages["Change Rakazo Server…"] = koalaShown(changeServer);
+    for (const [key, value] of Object.entries(messages)) {
+      messages[key] = value
+        .replaceAll("rakazo.example.com", "secondfire.app")
+        .replace(/rakazo/gi, "Secondfire");
     }
     merged[locale] = messages;
   }
@@ -74,10 +54,10 @@ export function withKoalaDesktopMessages(catalogs: Catalogs): Catalogs {
     "{name} {version} is ready to install.": "{name} {version} è pronto per l’installazione.",
     "{name} is up to date.": "{name} è aggiornato",
     "Move Rakazo to Applications to install updates.":
-      "Sposta Pixel in Applicazioni per installare gli aggiornamenti.",
+      "Sposta Secondfire in Applicazioni per installare gli aggiornamenti.",
     "This update could not be verified. Reinstall Rakazo from a trusted download.":
-      "Impossibile verificare questo aggiornamento. Reinstalla Pixel da una fonte attendibile.",
-    "Change Rakazo Server…": "Cambia server di Pixel…",
+      "Impossibile verificare questo aggiornamento. Reinstalla Secondfire da una fonte attendibile.",
+    "Change Rakazo Server…": "Cambia server di Secondfire…",
   };
   return merged;
 }

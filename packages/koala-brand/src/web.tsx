@@ -88,7 +88,7 @@ export function PixelLogo({
         letterSpacing: "-.06em",
       }}
     >
-      {image}Pixel
+      {image}Secondfire
     </div>
   ) : (
     image

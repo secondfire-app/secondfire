@@ -183,7 +183,7 @@ export function connectedBackupOptions(
         ...option(entry),
         label: entry.offeringLabel ?? entry.label,
         creditOfferingId: entry.creditOfferingId,
-        connectionName: "Rakazo credits",
+        connectionName: "Secondfire credits", // KOALA: brand
       });
     }
     if (owners.length === 0) {

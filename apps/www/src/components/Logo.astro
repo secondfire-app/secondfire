@@ -4,7 +4,8 @@ type Props = {
   label?: string;
 };
 
-const { href = "/", label = "Rakazo home" } = Astro.props as Props;
+// KOALA: brand
+const { href = "/", label = "Secondfire home" } = Astro.props as Props;
 ---
 
 <a class="brand-lockup" href={href} aria-label={label}>
@@ -16,5 +17,6 @@ const { href = "/", label = "Rakazo home" } = Astro.props as Props;
     alt=""
     aria-hidden="true"
   />
-  <span class="brand-lockup__word">rakazo</span>
+  <!-- KOALA: brand -->
+  <span class="brand-lockup__word">Secondfire</span>
 </a>

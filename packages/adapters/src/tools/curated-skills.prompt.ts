@@ -10,7 +10,8 @@ type BundledCuratedSkill = {
 };
 
 const SKILL_BODIES: Readonly<Record<string, string>> = {
-  "find-skills": `Help the user find an existing agent skill on skills.sh or create a custom one in Rakazo.
+  // KOALA: brand
+  "find-skills": `Help the user find an existing agent skill on skills.sh or create a custom one in Secondfire.
 
 ## Search skills.sh
 

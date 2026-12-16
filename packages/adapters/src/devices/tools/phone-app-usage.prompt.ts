@@ -1,5 +1,6 @@
 export const NO_GRANTED_PHONE =
-  "No paired phone lets bots read app usage. Ask the user to turn it on in Rakazo's settings on their phone.";
+  // KOALA: brand
+  "No paired phone lets bots read app usage. Ask the user to turn it on in Secondfire's settings on their phone.";
 
 export function choosePhoneError(
   phones: readonly { id: string; name: string }[],

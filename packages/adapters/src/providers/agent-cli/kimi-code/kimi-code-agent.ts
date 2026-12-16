@@ -21,7 +21,7 @@ function kimiCodeAgentFile(instructions: string, toolServer: string): string {
   return [
     "---",
     "name: agent",
-    "description: Pixel bot", // KOALA: brand
+    "description: Secondfire bot", // KOALA: brand
     "override: true",
     `tools: ["${kimiToolName(toolServer, "*")}"]`,
     "---",
@@ -77,8 +77,8 @@ export const kimiCodeAgent: AcpAgentDescriptor = {
   acceptsImages: true,
   // KOALA: brand
   notInstalled:
-    "Kimi Code is not installed on this server. Install it for the user that runs the Pixel worker.",
-  signIn: `Run \`KIMI_CODE_HOME="$HOME/${PROFILE_DIRECTORY}" kimi login\` as the user that runs the Pixel worker.`,
+    "Kimi Code is not installed on this server. Install it for the user that runs the Secondfire worker.",
+  signIn: `Run \`KIMI_CODE_HOME="$HOME/${PROFILE_DIRECTORY}" kimi login\` as the user that runs the Secondfire worker.`,
   async launch({ files, instructions, toolServer, env }) {
     const profile = await privateProfile(PROFILE_DIRECTORY, "Kimi Code");
     const home = join(files, "kimi-home");

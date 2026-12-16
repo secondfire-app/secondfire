@@ -8,8 +8,9 @@ import { openExternalUrl } from "../platform/open-url";
 
 const ASKED_KEY = "rakazo.self-hosted-support-asked";
 // Redirects on the website, so the payment pages can change without an app release.
-const SUPPORTER_URL = "https://rakazo.com/supporter";
-const PRIORITY_SUPPORT_URL = "https://rakazo.com/priority-support";
+// KOALA: brand
+const SUPPORTER_URL = "https://secondfire.app/supporter";
+const PRIORITY_SUPPORT_URL = "https://secondfire.app/priority-support";
 
 let asked = false;
 

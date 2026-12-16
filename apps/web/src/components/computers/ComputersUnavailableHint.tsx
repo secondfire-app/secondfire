@@ -134,7 +134,8 @@ export function ComputersUnavailableHint({
             href={
               import.meta.env.KOALA_PILOT
                 ? "/app/x/guida"
-                : "https://github.com/elie222/rakazo/blob/main/docs/self-host-sandbox-providers.md"
+                : // KOALA: brand
+                  "https://secondfire.app/docs/self-host-sandbox-providers/"
             }
             target="_blank"
             rel="noreferrer"

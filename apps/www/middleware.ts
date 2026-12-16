@@ -6,8 +6,9 @@ import {
 } from "./src/agent-content.js";
 
 const VARY_HEADER = "Accept, Accept-Encoding";
-const APEX_ORIGIN = "https://rakazo.com";
-const WWW_HOST = "www.rakazo.com";
+// KOALA: brand
+const APEX_ORIGIN = "https://secondfire.app";
+const WWW_HOST = "www.secondfire.app";
 
 export const config = {
   matcher: ["/((?!api|_astro|.*\\..*).*)", "/sitemap.xml"],

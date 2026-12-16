@@ -266,7 +266,8 @@ export class TeamChat {
   ): Promise<void> {
     if (message.threadMessageId) return;
     const conversation = message.externalConversation;
-    if (!conversation.thread) throw new Error("Team chat conversation has no Rakazo thread");
+    // KOALA: brand
+    if (!conversation.thread) throw new Error("Team chat conversation has no Secondfire thread");
     const stored = files ?? (await this.storedFiles(message));
     const text =
       [message.content.trim(), ...stored.unavailable].filter(Boolean).join("\n") ||
@@ -357,7 +358,8 @@ export class TeamChat {
     if (!message || !from.includes(message.status)) return;
     const conversation = message.externalConversation;
     const thread = conversation.thread;
-    if (!thread) throw new Error("Team chat conversation has no Rakazo thread");
+    // KOALA: brand
+    if (!thread) throw new Error("Team chat conversation has no Secondfire thread");
     // A routine the previous release woke without claiming the message already answers it. Rows
     // it left stay in the database, so this goes only with a migration that settles them.
     if (await this.routineWoken(message)) {

@@ -104,13 +104,15 @@ function exportError(code: GrokBotExportErrorCode, origin: string): string {
     case "not_export":
       return origin
         ? `That isn't a ${origin} export. Paste its whole reply.`
-        : "That isn't a bot export from Rakazo.";
+        : // KOALA: brand
+          "That isn't a bot export from Secondfire.";
     case "cut_off":
       return "The reply looks cut off. Ask for the rest, then paste both.";
     case "too_large":
       return "This export is too large to import.";
     case "newer_version":
-      return "This export is newer than Rakazo can read. Update Rakazo and try again.";
+      // KOALA: brand
+      return "This export is newer than Secondfire can read. Update Secondfire and try again.";
   }
 }
 
@@ -621,7 +623,8 @@ function reviewOf(prepared: Prepared, readId: string, spaceId: string): Review {
               needs: plan.model.status === "needs_key" ? plan.model.provider : "",
               offNote:
                 plan.model.status === "unknown"
-                  ? "Not in Rakazo's catalog"
+                  ? // KOALA: brand
+                    "Not in Secondfire's catalog"
                   : need({
                       kind: "api_key",
                       provider: plan.model.providerName ?? plan.model.provider,
@@ -705,7 +708,8 @@ function reviewOf(prepared: Prepared, readId: string, spaceId: string): Review {
           : entry.path === "files"
             ? "Workspace files"
             : "Chat history",
-      reason: importSkipMessage(entry, plan.source).message,
+      // KOALA: brand
+      reason: importSkipMessage(entry, plan.source).message.replace("Rakazo", "Secondfire"),
     })),
   };
 }
@@ -751,7 +755,8 @@ export const agentImportSources: Pick<
       home: assistant.home ?? "",
       prompt: assistant.home ? "" : GROK_BOT_EXPORT_PROMPT,
     })),
-    { id: RAKAZO, name: "Rakazo", kind: "export", home: "", prompt: "" },
+    // KOALA: brand
+    { id: RAKAZO, name: "Secondfire", kind: "export", home: "", prompt: "" },
     {
       id: ANOTHER,
       name: "Another assistant",

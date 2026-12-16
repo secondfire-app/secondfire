@@ -199,8 +199,8 @@ export async function handleChannelEvent(
           threadId: channel.threadId,
           // KOALA: brand
           body: allowsDirectSignup(deps, event)
-            ? "Hi. This line hosts Pixel personal agents. Some people in this group haven't messaged it yet; send any message to this line first if you want your own agent here."
-            : "To bring your agent into this group, open Settings → Messaging in Pixel and follow the steps to link your account.",
+            ? "Hi. This line hosts Secondfire personal agents. Some people in this group haven't messaged it yet; send any message to this line first if you want your own agent here."
+            : "To bring your agent into this group, open Settings → Messaging in Secondfire and follow the steps to link your account.",
         },
       ]);
       await tx.messagingChannel.update({
@@ -307,7 +307,7 @@ async function queueInvite(
     kind: "dm",
     identityId: identity.id,
     // KOALA: brand
-    body: `"${name}" was linked to your Pixel agent. Reply YES to let your agent join the conversation there, or NO to stay out.`,
+    body: `"${name}" was linked to your Secondfire agent. Reply YES to let your agent join the conversation there, or NO to stay out.`,
   });
   return true;
 }

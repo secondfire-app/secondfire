@@ -1,7 +1,7 @@
 {
-  "name": "Rakazo",
-  "short_name": "Rakazo",
-  "description": "The open source Grok Bot alternative. Give each AI bot a job.",
+  "name": "Secondfire",
+  "short_name": "Secondfire",
+  "description": "Work with your team and AI agents in Secondfire.",
   "start_url": "/",
   "display": "browser",
   "background_color": "#FDFDFD",

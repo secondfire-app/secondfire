@@ -754,7 +754,8 @@ code-b
         toolCalls: [
           {
             name: "destination.write",
-            args: { collection: "notes", title: "Rakazo result", body: prompt },
+            // KOALA: brand
+            args: { collection: "notes", title: "Secondfire result", body: prompt },
           },
         ],
         complete: true,

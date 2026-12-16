@@ -32,7 +32,7 @@ if (stack) {
 }
 
 export const desktopCloudUrl =
-  process.env.KOALA_DESKTOP_CLOUD_URL?.trim() || "https://app.koalamanager.com";
+  process.env.KOALA_DESKTOP_CLOUD_URL?.trim() || "https://secondfire.app";
 
 export const desktopComputerImage = process.env.RAKAZO_COMPUTER_IMAGE?.trim() ?? "";
 const updateUrl = desktopUpdateUrl(process.env.KOALA_DESKTOP_UPDATE_URL);
@@ -77,13 +77,13 @@ export default {
   ...build,
   appId: "com.koalamanager.team",
   productName,
-  copyright: "Copyright © 2026 Koala Manager",
-  protocols: [{ name: "Pixel", schemes: [scheme] }],
+  copyright: "Copyright © 2026 Secondfire",
+  protocols: [{ name: "Secondfire", schemes: [scheme] }],
   extraMetadata: {
     ...build.extraMetadata,
     name: scheme,
     productName,
-    author: { name: "Pixel" },
+    author: { name: "Secondfire" },
   },
   files: [...build.files, "!dist/**/*.map"],
   extraResources: [
@@ -103,8 +103,8 @@ export default {
     if (electronPlatformName === "darwin") {
       const bundle = path.join(appOutDir, `${productName}.app`);
       await assertMacProfile(bundle);
-      await labelMacHelpers(appOutDir, productName, "Pixel");
-      await localizeMacName(bundle, "Pixel");
+      await labelMacHelpers(appOutDir, productName, "Secondfire");
+      await localizeMacName(bundle, "Secondfire");
       await assertMacExecutables(bundle);
     }
     await assertNoAuthorAddresses(appOutDir);
@@ -118,14 +118,14 @@ export default {
     icon: "../../packages/koala-brand/assets/koala-icon.icns",
     notarize: false,
     extendInfo: {
-      CFBundleName: "Pixel",
+      CFBundleName: "Secondfire",
       CFBundleDisplayName: productName,
       CFBundleDevelopmentRegion: "en",
       LSHasLocalizedDisplayName: true,
       NSMicrophoneUsageDescription:
-        "Pixel uses the microphone for dictation and voice calls with your bots.",
+        "Secondfire uses the microphone for dictation and voice calls with your bots.",
       NSSpeechRecognitionUsageDescription:
-        "Pixel turns what you say into text for dictation and voice calls with your bots.",
+        "Secondfire turns what you say into text for dictation and voice calls with your bots.",
     },
     extraResources: [
       ...build.mac.extraResources.filter(
@@ -135,7 +135,7 @@ export default {
     ],
   },
   // Only the ZIP and its blockmap belong in the update manifest.
-  dmg: { ...build.dmg, title: "Pixel", writeUpdateInfo: false },
+  dmg: { ...build.dmg, title: "Secondfire", writeUpdateInfo: false },
   artifactBuildCompleted: async ({ file, target }) => {
     if (signing && file && target?.name === "dmg") await signDmg(file, signing);
   },

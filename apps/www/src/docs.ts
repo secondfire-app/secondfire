@@ -17,7 +17,8 @@ export const DOCS_NAV = [
     ],
   },
   {
-    title: "Using Rakazo",
+    // KOALA: brand
+    title: "Using Secondfire",
     pages: [
       { slug: "integrations", label: "Connect apps" },
       { slug: "routines", label: "Routines" },

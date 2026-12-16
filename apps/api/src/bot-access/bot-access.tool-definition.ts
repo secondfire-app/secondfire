@@ -21,14 +21,16 @@ export const BOT_ACCESS_TOOLS = {
     title: "List bots",
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     description:
-      "List the Rakazo bots you can hand work to, with their ids, names and the Space each is in.",
+      // KOALA: brand
+      "List the Secondfire bots you can hand work to, with their ids, names and the Space each is in.",
     inputSchema: {},
   },
   create_task: {
     title: "Give a bot a task",
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description:
-      "Send a bot a message that starts a task in its chat. Bots keep their own conversation and memory, so send only what is new. Long work keeps running after this returns; check it with get_task. A task with status needs_input is waiting: answer its question with send_task_message; an approval is answered by the person in the Rakazo app.",
+      // KOALA: brand
+      "Send a bot a message that starts a task in its chat. Bots keep their own conversation and memory, so send only what is new. Long work keeps running after this returns; check it with get_task. A task with status needs_input is waiting: answer its question with send_task_message; an approval is answered by the person in the Secondfire app.",
     inputSchema: {
       bot: z.string().trim().min(1).max(200).describe("The bot's id, or its exact name."),
       message: message.describe("What you want the bot to do."),

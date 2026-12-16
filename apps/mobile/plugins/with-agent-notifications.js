@@ -40,7 +40,7 @@ function addNotificationExtension(project, root, config) {
   fs.writeFileSync(
     path.join(directory, "Info.plist"),
     process.env.EXPO_PUBLIC_KOALA_PILOT === "1"
-      ? INFO_PLIST.replace(">Rakazo<", ">Pixel<")
+      ? INFO_PLIST.replace(">Rakazo<", ">Secondfire<")
       : INFO_PLIST,
   );
   fs.writeFileSync(path.join(directory, `${TARGET}.entitlements`), ENTITLEMENTS);

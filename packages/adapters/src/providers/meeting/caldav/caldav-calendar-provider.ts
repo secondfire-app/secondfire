@@ -139,7 +139,8 @@ export class CalDavCalendarProvider implements MeetingCalendarProvider {
       }
       if (error instanceof CalDavProtocolError || error instanceof ConnectorRedirectError) {
         throw new MeetingCalendarConnectRejected(
-          "Rakazo could not find calendars at that address. Enter the server's CalDAV address.",
+          // KOALA: brand
+          "Secondfire could not find calendars at that address. Enter the server's CalDAV address.",
         );
       }
       throw new MeetingCalendarConnectUnavailable("Could not reach the calendar server.", {

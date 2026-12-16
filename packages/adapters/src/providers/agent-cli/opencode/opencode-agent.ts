@@ -53,7 +53,7 @@ export const openCodeAgent: AcpAgentDescriptor = {
   acceptsImages: true,
   // KOALA: brand
   notInstalled:
-    "OpenCode is not installed on this server. Install it for the user that runs the Pixel worker.",
+    "OpenCode is not installed on this server. Install it for the user that runs the Secondfire worker.",
   async launch({ files, instructions, toolServer, env }) {
     const config = join(files, "opencode.json");
     await writeFile(config, JSON.stringify(openCodeConfig(instructions, toolServer)), {

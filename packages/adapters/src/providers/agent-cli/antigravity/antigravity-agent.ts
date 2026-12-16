@@ -20,8 +20,8 @@ export const antigravityAgent: AcpAgentDescriptor = {
   acceptsImages: true,
   // KOALA: brand
   notInstalled:
-    "The Antigravity CLI is not installed on this server. Install it for the user that runs the Pixel worker.",
-  signIn: `Run \`${ANTIGRAVITY_SIGN_IN_COMMAND}\` as the user that runs the Pixel worker.`,
+    "The Antigravity CLI is not installed on this server. Install it for the user that runs the Secondfire worker.",
+  signIn: `Run \`${ANTIGRAVITY_SIGN_IN_COMMAND}\` as the user that runs the Secondfire worker.`,
   async launch({ env }) {
     const profile = await privateProfile(PROFILE_DIRECTORY, "Antigravity");
     const cliBinDir = join(homedir(), ".antigravity", "antigravity", "bin");

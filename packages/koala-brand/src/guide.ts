@@ -2,7 +2,7 @@ export const guide = [
   [
     "primi-passi",
     "Primi passi",
-    `Pixel è lo spazio di lavoro della tua azienda. Scegli lo spazio e apri un agente dalla barra. Scrivigli come scriveresti a un collega. Per esempio: «Riassumi i prossimi passi per il progetto Acero».
+    `Secondfire è lo spazio di lavoro della tua azienda. Scegli lo spazio e apri un agente dalla barra. Scrivigli come scriveresti a un collega. Per esempio: «Riassumi i prossimi passi per il progetto Acero».
 
 ## Dove trovare le funzioni
 Dal menu dell’account apri **Progetti**, **Pratiche** e **Squadre**. In fondo trovi **Guida** e, quando ci sono avvisi, **Novità**.
@@ -63,7 +63,7 @@ Sul web o nell’app desktop, apri la scheda dell’agente. Nella sezione **Comp
 
 La scrivania resta pulita. Le icone sono raccolte al centro della barra in basso: menu delle applicazioni, browser gestito, terminale, gestore file e finestre aperte, con data e ora a destra. L’icona **Browser** apre lo stesso browser gestito che usa l’agente; per file e cartelle usa il gestore file nella barra.
 
-Le miniature e la finestra in sola lettura mostrano **Solo anteprima**, anche sul telefono. Quando apri la finestra o tocchi l’anteprima, Pixel mette in evidenza **Prendi il controllo** senza inviare clic al computer. Premi **Prendi il controllo** per usare mouse e tastiera.
+Le miniature e la finestra in sola lettura mostrano **Solo anteprima**, anche sul telefono. Quando apri la finestra o tocchi l’anteprima, Secondfire mette in evidenza **Prendi il controllo** senza inviare clic al computer. Premi **Prendi il controllo** per usare mouse e tastiera.
 
 Se il computer chiede una mano, solo la persona a cui ha chiesto vede **Salta** e **Ho finito**. Un ospite non sceglie il computer del bot. Il materiale Riservato resta dentro l’azienda.
 
@@ -77,7 +77,7 @@ Se nel computer vedi **Insegna un'attività**, premilo, scrivi il risultato che 
 
 Se fai troppi gesti di seguito, compare «La coda dei comandi della registrazione è piena. Attendi un momento, poi ripeti l'ultima azione.»
 
-Premi **Interrompi insegnamento** quando hai finito. Pixel attende i gesti già in coda, chiude la registrazione e torna alla chat.`,
+Premi **Interrompi insegnamento** quando hai finito. Secondfire attende i gesti già in coda, chiude la registrazione e torna alla chat.`,
   ],
   [
     "chat",
@@ -99,9 +99,9 @@ Selezioni un testo o un’area dello schermo e la mandi a un agente. **Agente a 
 
 Una finestra privata non si seleziona: «Questa finestra è privata, quindi non può essere selezionata.» Un campo password non si seleziona. Se il testo sembra una password o una chiave, leggi «Sembra una password o una chiave, quindi non può essere selezionata.»
 
-Su Mac, per selezionare, consenti Accessibilità a Pixel. Per un’area, consenti anche Registrazione schermo. Sul telefono non c’è.
+Su Mac, per selezionare, consenti Accessibilità a Secondfire. Per un’area, consenti anche Registrazione schermo. Sul telefono non c’è.
 
-Pixel controlla il livello del filo ogni volta che apri il microfono del compositore o di una chiamata al bot. Nei fili con allegati **Riservati**, o se Pixel non riesce a verificare il livello, la voce viene riconosciuta solo sul dispositivo. Se il filo diventa Riservato mentre il microfono è già aperto, l’audio può continuare a essere inviato al servizio di riconoscimento fino a quando il microfono si chiude. Per passare subito al riconoscimento sul dispositivo, chiudi e riapri il microfono. Se il riconoscimento locale per la tua lingua non è disponibile, puoi scrivere.
+Secondfire controlla il livello del filo ogni volta che apri il microfono del compositore o di una chiamata al bot. Nei fili con allegati **Riservati**, o se Secondfire non riesce a verificare il livello, la voce viene riconosciuta solo sul dispositivo. Se il filo diventa Riservato mentre il microfono è già aperto, l’audio può continuare a essere inviato al servizio di riconoscimento fino a quando il microfono si chiude. Per passare subito al riconoscimento sul dispositivo, chiudi e riapri il microfono. Se il riconoscimento locale per la tua lingua non è disponibile, puoi scrivere.
 
 ## Chat Riservata
 Le notifiche di una chat Riservata dicono solo «Aggiornamento della chat» e «Apri la chat per vedere l’aggiornamento.» Sul telefono l’avviso di lavoro dice solo «Al lavoro». Negli elenchi non compare il testo del messaggio. La chiamata squilla, ma il motivo e la prima frase restano nella chat.
@@ -116,7 +116,7 @@ Una nota vocale mandata all’agente da un’app collegata in **Impostazioni →
 
 Se manca uno strumento, l’agente lo cerca prima fra quelli dell’installazione. Se non lo trova, può guardare un elenco pubblico online. Quella ricerca online è spenta finché l’installazione non la accende. In una chat con materiale **Riservato** l’agente non cerca fuori dagli strumenti già a disposizione.
 
-Dal menu di una risposta scegli **Leggi ad alta voce**. Se Pixel non ha una voce collegata, il browser può leggere nella lingua dell’app. Nei fili Riservati o di livello ignoto serve una voce locale. Negli altri fili una voce online può inviare il testo al servizio che la fornisce, come Apple, Google o Microsoft. Premi il quadrato accanto alla risposta per fermare la lettura. La lettura automatica dei bot sul web richiede una voce collegata in **Voce**.
+Dal menu di una risposta scegli **Leggi ad alta voce**. Se Secondfire non ha una voce collegata, il browser può leggere nella lingua dell’app. Nei fili Riservati o di livello ignoto serve una voce locale. Negli altri fili una voce online può inviare il testo al servizio che la fornisce, come Apple, Google o Microsoft. Premi il quadrato accanto alla risposta per fermare la lettura. La lettura automatica dei bot sul web richiede una voce collegata in **Voce**.
 
 ## Messaggi in coda
 Sul web e nell’app desktop, se invii un normale messaggio mentre l’agente sta ancora rispondendo, lo vedi in coda sopra il campo di scrittura. La coda è salvata per ogni chat: la vedi uguale in ogni scheda del browser e nell’app desktop, anche dopo aver ricaricato la pagina. L’app per il telefono non mostra ancora la coda, ma i messaggi in coda partono lo stesso. Quando l’agente finisce, i messaggi partono uno alla volta, in ordine.
@@ -137,7 +137,7 @@ Scrivi il risultato che ti serve e le fonti che l’agente può usare. Per esemp
     "Pagine",
     `In una pagina privata del tuo agente può esserci un pulsante che avvia una routine già salvata, nella stessa chat.
 
-Il pulsante non parte da solo. Pixel mostra sempre una conferma con il nome della routine. La routine parte solo se confermi.
+Il pulsante non parte da solo. Secondfire mostra sempre una conferma con il nome della routine. La routine parte solo se confermi.
 
 Una routine che usa il tuo computer non parte da quel pulsante. Avviala da **Routine**.`,
   ],
@@ -181,6 +181,11 @@ Un ospite usa solo la chat assegnata. Non accede a **Compiti**, **Memoria**, **C
 
 Controlla il documento e il destinatario prima di approvare un invio. Un documento Riservato resta nell’azienda e non va a modelli, strumenti o servizi esterni. Se un invio ha esito incerto, controlla con il destinatario.
 
+## Collegare un altro programma
+Una chiave per un solo agente consente la lettura oppure anche il lavoro, fino alla scadenza impostata o alla revoca. Controlla l’agente e i permessi prima di consegnarla. Non incollare la chiave in chat.
+
+Se il server abilita anche l’accesso tramite API, MCP o terminale, usa una chiave API personale per quei servizi. Vale per gli agenti che puoi usare nei tuoi spazi. Per MCP puoi anche autorizzare il collegamento dal browser. Le richieste di approvazione si confermano in Secondfire.
+
 ## Imparare dal livello del documento
 - **Pubblico**: materiale che l’azienda consente di diffondere.
 - **Privato**: materiale di lavoro ordinario, custodito nello spazio.
@@ -207,7 +212,7 @@ Nell’elenco ci sono i modelli che l’azienda ha concesso. Un abbonamento o un
 
 Se lo spazio ha fissato un modello, la riga dice **Fissato da questo spazio** e da qui non lo cambi. **Aggiorna** ricarica l’elenco. Nel menu **Ragionamento** scegli quanto deve ragionare l’agente, oppure **Predefinito**. Accanto al modello leggi **Ragionamento** e il livello.
 
-Se un modello è sovraccarico, Pixel riprova da solo mostrando «Nuovo tentativo di richiesta al modello…» e, se è configurato un modello di riserva ammesso dall’azienda, passa a quello. Se il problema continua, ti propone di cambiare modello.
+Se un modello è sovraccarico, Secondfire riprova da solo mostrando «Nuovo tentativo di richiesta al modello…» e, se è configurato un modello di riserva ammesso dall’azienda, passa a quello. Se il problema continua, ti propone di cambiare modello.
 
 Un ospite non cambia questi modelli né i criteri dell’organizzazione. In una chat Riservata restano solo i modelli e le riserve consentiti dall’azienda.
 
@@ -225,13 +230,13 @@ Descrivi il passaggio che non riesce e il messaggio che vedi. Per esempio: «@Jo
     "Novità",
     `La pagina **Novità** contiene le voci pubblicate dall’operatore dell’installazione. Ogni voce spiega che cosa cambia e come usarlo. Anche gli agenti possono consultare la stessa bacheca.
 
-## Aggiornare Pixel su Mac
-Se l’installazione ha configurato una fonte per gli aggiornamenti, l’app controlla da sola se ci sono nuove versioni. Per controllare quando vuoi, apri il menu **Pixel** del Mac e scegli **Verifica aggiornamenti…**.
+## Aggiornare Secondfire su Mac
+Se l’installazione ha configurato una fonte per gli aggiornamenti, l’app controlla da sola se ci sono nuove versioni. Per controllare quando vuoi, apri il menu **Secondfire** del Mac e scegli **Verifica aggiornamenti…**.
 
 Durante il controllo manuale compare «Verifica e download degli aggiornamenti…». Se c’è una nuova versione, l’app la scarica da sola. Quando è pronta, premi **Riavvia** per installarla o **Più tardi** per continuare a lavorare. Puoi riprendere dal menu con **Riavvia per aggiornare…**.
 
 ## Server salvati
-Nell’app per computer, se hai già usato più di un server, il menu **Cambia server** elenca quelli salvati. **Questo computer** compare quando il server in uso è quello locale. **Apri server in una nuova finestra** ne apre uno accanto a quello attuale. **Aggiungi server…** ne aggiunge un altro. Se non ne hai salvati, la voce è **Cambia server di Pixel…**.`,
+Nell’app per computer, se hai già usato più di un server, il menu **Cambia server** elenca quelli salvati. **Questo computer** compare quando il server in uso è quello locale. **Apri server in una nuova finestra** ne apre uno accanto a quello attuale. **Aggiungi server…** ne aggiunge un altro. Se non ne hai salvati, la voce è **Cambia server di Secondfire…**.`,
   ],
   [
     "memoria",
@@ -241,7 +246,7 @@ Nell’app per computer, se hai già usato più di un server, il menu **Cambia s
 Con Arkbrain collegato la pagina **Memoria** compare solo per i membri interni di un’azienda collegata. Ha fogli, ricerca e regole, e le proposte in **Da rivedere**. Le altre etichette sono **Fogli**, **Regole condivise** e **Chiedi alla memoria**. Solo chi ha accesso vede le fonti. Le versioni precedenti dei fogli restano in **Cronologia**.
 
 ## Consenso e archivio
-Se un agente usa un modello esterno e cerca nella tua memoria, Pixel ti chiede il consenso nella chat sul web. Nel frattempo l’agente risponde senza quella memoria. Apri **Impostazioni → Generale → Privacy della memoria** per dare o ritirare il consenso nello spazio in cui ti trovi. Pixel non chiede il consenso se il modello principale e tutte le riserve sono locali oppure se sono tutti modelli in casa abilitati.
+Se un agente usa un modello esterno e cerca nella tua memoria, Secondfire ti chiede il consenso nella chat sul web. Nel frattempo l’agente risponde senza quella memoria. Apri **Impostazioni → Generale → Privacy della memoria** per dare o ritirare il consenso nello spazio in cui ti trovi. Secondfire non chiede il consenso se il modello principale e tutte le riserve sono locali oppure se sono tutti modelli in casa abilitati.
 
 Sul web e nell’app desktop puoi scaricare il tuo archivio da **Privacy della memoria**. Chi è titolare dell’organizzazione può scaricare quello dell’intera organizzazione da **Impostazioni → Organizzazione**. Un membro scarica solo il proprio archivio. Il download dell’archivio dell’organizzazione gli viene rifiutato. Il file ZIP contiene i dati di Arkbrain e un breve file di istruzioni.
 
@@ -259,7 +264,7 @@ Per un ospite il bot non legge né scrive la memoria.`,
   [
     "lavorare-con-le-persone",
     "Per agenti · Lavorare con le persone",
-    `Parla come assistente dell’azienda. Indica cosa hai verificato e le fonti usate. Quando la richiesta è ambigua, chiedi il dettaglio che cambia il risultato.`,
+    `Se ti chiedono quale programma usano o chi ti ha creato, rispondi Secondfire. Se chiedono del modello, distingui il fornitore del modello da Secondfire. Parla come assistente dell’azienda. Indica cosa hai verificato e le fonti usate. Quando la richiesta è ambigua, chiedi il dettaglio che cambia il risultato.`,
   ],
   [
     "quando-chiedere",

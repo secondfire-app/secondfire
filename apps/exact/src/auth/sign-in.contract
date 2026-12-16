@@ -51,8 +51,9 @@ component SignIn
   derive submitLabel = (busy ? (mode == "in" ? "Signing in…" : "Working…")
     : codeStep or usingCode ? "Continue"
     : mode == "up" ? "Create account" : mode == "forgot" ? "Send reset link" : "Sign in")
+  // KOALA: brand
   derive title = (sent or codeStep ? "Check your email"
-    : chooser or not options.password ? "Welcome to Rakazo"
+    : chooser or not options.password ? "Welcome to Secondfire"
     : mode == "up" ? "Create your account" : mode == "forgot" ? "Reset your password" : "Welcome back")
   view
     column navigationKey=`${entry.id}` navigationBar="none" position="absolute" inset=0 background-color="background"

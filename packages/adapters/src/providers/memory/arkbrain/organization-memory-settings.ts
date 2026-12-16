@@ -155,7 +155,7 @@ async function changeDuringMove(
   const restored = await restoreMemoryArchive(deps, org);
   if (!restored) throw new ClientError("CONFLICT", "There is no memory archive to restore.");
   if (!restored.restored)
-    throw new ClientError("CONFLICT", "Koala memory is not empty. Nothing was restored.");
+    throw new ClientError("CONFLICT", "Secondfire memory is not empty. Nothing was restored.");
   return { skipped: restored.skipped };
 }
 
@@ -184,7 +184,7 @@ export async function changeOrganizationMemory(
         throw new ClientError("CONFLICT", "The organization is moving its memory.");
       if (action.action === "return") {
         if (current?.status !== "active")
-          throw new ClientError("CONFLICT", "Koala memory is not in Arkbrain.");
+          throw new ClientError("CONFLICT", "Secondfire memory is not in Arkbrain.");
         await prisma.$transaction(async (tx) => {
           await assertLeaseHeld(tx, lease);
           await lockOrganizationMembers(tx, org);
@@ -197,7 +197,7 @@ export async function changeOrganizationMemory(
         (action.action === "connect" || action.action === "enable") &&
         current?.status === "active"
       )
-        throw new ClientError("CONFLICT", "Koala memory is already in Arkbrain.");
+        throw new ClientError("CONFLICT", "Secondfire memory is already in Arkbrain.");
 
       if (action.action === "rotate" && current) {
         const key = await loadMemoryCredential(

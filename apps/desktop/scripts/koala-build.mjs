@@ -15,7 +15,7 @@ export async function desktopBundleBuilder(build, root) {
     replaceLiteral(
       await readFile(asset, "utf8"),
       charset,
-      `${charset}\n    <meta name="application-name" content="Pixel" />`,
+      `${charset}\n    <meta name="application-name" content="Secondfire" />`,
       asset,
     ),
     preset.desktopCloudUrl,
@@ -75,9 +75,11 @@ function replaceLiteral(source, literal, replacement, file) {
 
 export function desktopSourceReplacements(scheme, desktopCloudUrl, desktopComputerImage) {
   return {
-    "src/main/point-ask/point-ask-window.ts": [["Rakazo Point and Ask", "Pixel Point and Ask"]],
-    "src/main/point-ask/point-overlays.ts": [["Rakazo Point", "Pixel Point"]],
-    "src/main/point-ask/linux-placer.ts": [["^Rakazo Point", "^Pixel Point"]],
+    "src/main/point-ask/point-ask-window.ts": [
+      ["Rakazo Point and Ask", "Secondfire Point and Ask"],
+    ],
+    "src/main/point-ask/point-overlays.ts": [["Rakazo Point", "Secondfire Point"]],
+    "src/main/point-ask/linux-placer.ts": [["^Rakazo Point", "^Secondfire Point"]],
     "src/main/setup/setup-config.ts": [
       ['"https://app.rakazo.com"', JSON.stringify(desktopCloudUrl)],
     ],

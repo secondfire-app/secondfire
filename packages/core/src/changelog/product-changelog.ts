@@ -69,7 +69,8 @@ export const PRODUCT_CHANGELOG: readonly ProductChangelogEntry[] = [
     summary: "Switch between avatar packs for all your bots in General settings.",
     details:
       "Choose a default look for your bots from Original, Graphic, Matte, Birds, and Minimal, customize accessories and outfits in Avatar Studio, or start a Custom style generation request.",
-    readMoreUrl: "https://rakazo.com/changelog",
+    // KOALA: brand
+    readMoreUrl: "https://secondfire.app/changelog",
     actionLabel: "Customize avatars",
     action: { kind: "settings", section: "general" },
     preview: "bot-avatar-styles",
@@ -81,7 +82,8 @@ export const PRODUCT_CHANGELOG: readonly ProductChangelogEntry[] = [
     summary: "Talk to bots in real time with OpenAI, Gemini Live, or xAI voice.",
     details:
       "Start low-latency speech-to-speech conversations with instant barge-in and automatic fallback to turn-based voice. Voice settings also reuse your connected OpenAI and Google model keys.",
-    readMoreUrl: "https://rakazo.com/changelog",
+    // KOALA: brand
+    readMoreUrl: "https://secondfire.app/changelog",
     actionLabel: "Open voice settings",
     action: { kind: "settings", section: "voice" },
     preview: "live-voice-chat",
@@ -93,7 +95,8 @@ export const PRODUCT_CHANGELOG: readonly ProductChangelogEntry[] = [
     summary: "Bots can see and control apps on your Mac or Windows desktop with approval.",
     details:
       "Turn on Let bots use this computer in Settings → Computers to let bots work directly in your desktop apps. Access asks for approval on the first use of each app in a Space.",
-    readMoreUrl: "https://rakazo.com/changelog",
+    // KOALA: brand
+    readMoreUrl: "https://secondfire.app/changelog",
     actionLabel: "Computer settings",
     action: { kind: "settings", section: "computer" },
     platforms: ["desktop"],
@@ -106,7 +109,8 @@ export const PRODUCT_CHANGELOG: readonly ProductChangelogEntry[] = [
     summary: "Ask any bot in chat to spin up a Linux sandbox or save a Space template.",
     details:
       "No setup toggle needed — on a supported computer provider, just ask a bot in chat to launch a fresh Linux sandbox for builds or tests, or save its configured environment as a reusable Space template.",
-    readMoreUrl: "https://rakazo.com/changelog",
+    // KOALA: brand
+    readMoreUrl: "https://secondfire.app/changelog",
     preview: "dev-sandboxes",
   },
 ];

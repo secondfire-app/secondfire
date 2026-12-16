@@ -170,198 +170,198 @@
     },
     "gDMCF2": {
       "message": "A subscription is required to use Rakazo.",
-      "translation": "A subscription is required to use Pixel."
+      "translation": "A subscription is required to use Secondfire."
     },
     "qefk2w": {
       "message": "AI included with Rakazo",
-      "translation": "AI included with Pixel"
+      "translation": "AI included with Secondfire"
     },
     "eP3GOS": {
       "message": "Allow Rakazo to use Speech Recognition and the microphone in System Settings.",
-      "translation": "Allow Pixel to use Speech Recognition and the microphone in System Settings."
+      "translation": "Allow Secondfire to use Speech Recognition and the microphone in System Settings."
     },
     "h-va4I": {
       "message": "Choose how to use Rakazo",
-      "translation": "Choose how to use Pixel"
+      "translation": "Choose how to use Secondfire"
     },
     "7_Wq9N": {
       "message": "Choose where you installed Rakazo.",
-      "translation": "Choose where you installed Pixel."
+      "translation": "Choose where you installed Secondfire."
     },
     "Connect your own API key in Models or choose Rakazo credits in Billing.": {
-      "translation": "Connect your own API key in Models or choose Pixel credits in Billing."
+      "translation": "Connect your own API key in Models or choose Secondfire credits in Billing."
     },
     "u9ZDzC": {
       "message": "Enjoying Rakazo?",
-      "translation": "Enjoying Pixel?"
+      "translation": "Enjoying Secondfire?"
     },
     "OyQTk9": {
       "message": "How will you use Rakazo?",
-      "translation": "How will you use Pixel?"
+      "translation": "How will you use Secondfire?"
     },
     "Sssi_j": {
       "message": "Pairing is for Rakazo running on your computer. For a separate server, enter its address on the Server screen.",
-      "translation": "Pairing is for Pixel running on your computer. For a separate server, enter its address on the Server screen."
+      "translation": "Pairing is for Secondfire running on your computer. For a separate server, enter its address on the Server screen."
     },
     "GYrUh5": {
       "message": "In your browser, sign in and paste this code when asked. Then return to Rakazo.",
-      "translation": "In your browser, sign in and paste this code when asked. Then return to Pixel."
+      "translation": "In your browser, sign in and paste this code when asked. Then return to Secondfire."
     },
     "hBC9Vi": {
       "message": "Not in Rakazo's catalog",
-      "translation": "Not in Pixel's catalog"
+      "translation": "Not in Secondfire's catalog"
     },
     "fdufJL": {
       "message": "Not reviewed by Rakazo. Only add it if you trust this address.",
-      "translation": "Not reviewed by Pixel. Only add it if you trust this address."
+      "translation": "Not reviewed by Secondfire. Only add it if you trust this address."
     },
     "fCCSEB": {
       "message": "Not reviewed by Rakazo. Review the source before adding.",
-      "translation": "Not reviewed by Pixel. Review the source before adding."
+      "translation": "Not reviewed by Secondfire. Review the source before adding."
     },
     "kR-emp": {
       "message": "Not supported in Rakazo",
-      "translation": "Not supported in Pixel"
+      "translation": "Not supported in Secondfire"
     },
     "90AAFu": {
       "message": "Not used by Rakazo",
-      "translation": "Not used by Pixel"
+      "translation": "Not used by Secondfire"
     },
     "MXHnXk": {
       "message": "Open Rakazo",
-      "translation": "Open Pixel"
+      "translation": "Open Secondfire"
     },
     "0IkX_G": {
       "message": "Rakazo",
-      "translation": "Pixel"
+      "translation": "Secondfire"
     },
     "5D8n6r": {
       "message": "Rakazo credits",
-      "translation": "Pixel credits"
+      "translation": "Secondfire credits"
     },
     "daCipj": {
       "message": "Rakazo is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help.",
-      "translation": "Pixel is free to self-host. Subscribers can reach out for help."
+      "translation": "Secondfire is free to self-host. Subscribers can reach out for help."
     },
     "IxlvAS": {
       "message": "rakazo-shared and IDs starting with bot- are reserved for Rakazo.",
-      "translation": "The shared peer ID and IDs starting with bot- are reserved for Pixel."
+      "translation": "The shared peer ID and IDs starting with bot- are reserved for Secondfire."
     },
     "TkbS3b": {
       "message": "Rate Rakazo",
-      "translation": "Rate Pixel"
+      "translation": "Rate Secondfire"
     },
     "2LmACL": {
       "message": "Recall from this peer; save to Rakazo’s own peers.",
-      "translation": "Recall from this peer; save to Pixel’s own peers."
+      "translation": "Recall from this peer; save to Secondfire’s own peers."
     },
     "4LHaoN": {
       "message": "Return to Rakazo",
-      "translation": "Return to Pixel"
+      "translation": "Return to Secondfire"
     },
     "7_0fBV": {
       "message": "Set up Rakazo",
-      "translation": "Set up Pixel"
+      "translation": "Set up Secondfire"
     },
     "cvJXTB": {
       "message": "Sign in to Rakazo",
-      "translation": "Sign in to Pixel"
+      "translation": "Sign in to Secondfire"
     },
     "eT9Gv9": {
       "message": "Sign up for Rakazo",
-      "translation": "Sign up for Pixel"
+      "translation": "Sign up for Secondfire"
     },
     "DbdeKl": {
       "message": "Start using Rakazo",
-      "translation": "Start using Pixel"
+      "translation": "Start using Secondfire"
     },
     "h3_MpU": {
       "message": "Support Rakazo",
-      "translation": "Support Pixel"
+      "translation": "Support Secondfire"
     },
     "-7RP_X": {
       "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>.",
-      "translation": "Thanks for being an early user. Running Pixel in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
+      "translation": "Thanks for being an early user. Running Secondfire in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
     },
     "SVuyuf": {
       "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host.",
-      "translation": "Thanks for being an early user. Running Pixel in the cloud has real costs, so it's now paid. It's still free if you self-host."
+      "translation": "Thanks for being an early user. Running Secondfire in the cloud has real costs, so it's now paid. It's still free if you self-host."
     },
     "pEG3kE": {
       "message": "That doesn’t look like a Rakazo pairing link.",
-      "translation": "That doesn’t look like a Pixel pairing link."
+      "translation": "That doesn’t look like a Secondfire pairing link."
     },
     "rmgYuv": {
       "message": "That isn't a bot export from Rakazo.",
-      "translation": "That isn't a bot export from Pixel."
+      "translation": "That isn't a bot export from Secondfire."
     },
     "hPBLAI": {
       "message": "That URL did not look like a Rakazo server",
-      "translation": "That URL did not look like a Pixel server"
+      "translation": "That URL did not look like a Secondfire server"
     },
     "VypkZO": {
       "message": "The transcript will be removed from Rakazo.",
-      "translation": "The transcript will be removed from Pixel."
+      "translation": "The transcript will be removed from Secondfire."
     },
     "WlJUsY": {
       "message": "This export is newer than Rakazo can read. Update Rakazo and try again.",
-      "translation": "This export is newer than Pixel can read. Update Pixel and try again."
+      "translation": "This export is newer than Secondfire can read. Update Secondfire and try again."
     },
     "zln4QB": {
       "message": "This server has no events Rakazo can watch",
-      "translation": "This server has no events Pixel can watch"
+      "translation": "This server has no events Secondfire can watch"
     },
     "dOjo4q": {
       "message": "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider.",
-      "translation": "This subscription sign-in is not available in Pixel yet. Use a deployment credential or choose another provider."
+      "translation": "This subscription sign-in is not available in Secondfire yet. Use a deployment credential or choose another provider."
     },
     "FiDog_": {
       "message": "Update Rakazo to connect your calendar from the desktop app.",
-      "translation": "Update Pixel to connect your calendar from the desktop app."
+      "translation": "Update Secondfire to connect your calendar from the desktop app."
     },
     "rMaJiE": {
       "message": "Use Rakazo credits",
-      "translation": "Use Pixel credits"
+      "translation": "Use Secondfire credits"
     },
     "8UuVvl": {
       "message": "Welcome to Rakazo",
-      "translation": "Welcome to Pixel"
+      "translation": "Welcome to Secondfire"
     },
     "iQCVjE": {
       "message": "What do you most want Rakazo to help with?",
-      "translation": "What do you most want Pixel to help with?"
+      "translation": "What do you most want Secondfire to help with?"
     },
     "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.": {
       "message": "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.",
-      "translation": "Self-hosting setup: install the CLI on the computer running Pixel, run this command to sign in, then select Verify."
+      "translation": "Self-hosting setup: install the CLI on the computer running Secondfire, run this command to sign in, then select Verify."
     },
     "uabBNF": {
       "message": "Open in Rakazo",
-      "translation": "Open in Pixel"
+      "translation": "Open in Secondfire"
     },
     "727vp-": {
       "message": "Koala memory is not empty. Nothing was copied back.",
-      "translation": "Pixel memory is not empty. Nothing was copied back."
+      "translation": "Secondfire memory is not empty. Nothing was copied back."
     },
     "OdCG1L": {
       "message": "Bringing notes back to Koala",
-      "translation": "Bringing notes back to Pixel"
+      "translation": "Bringing notes back to Secondfire"
     },
     "ws7MXQ": {
       "message": "Review these documents in Koala, then try again. Memory stays in Koala.",
-      "translation": "Review these documents in Pixel, then try again. Memory stays in Pixel."
+      "translation": "Review these documents in Secondfire, then try again. Memory stays in Secondfire."
     },
     "hiv1EU": {
       "message": "Bring notes back to Koala and disconnect?",
-      "translation": "Bring notes back to Pixel and disconnect?"
+      "translation": "Bring notes back to Secondfire and disconnect?"
     },
     "4uRoGD": {
       "message": "Memory changes wait until every note is back in Koala.",
-      "translation": "Memory changes wait until every note is back in Pixel."
+      "translation": "Memory changes wait until every note is back in Secondfire."
     },
     "GLUpmK": {
       "message": "Use this only if the Arkbrain server is gone. Koala starts with empty memory, and you can restore it from the encrypted archive.",
-      "translation": "Use this only if the Arkbrain server is gone. Pixel starts with empty memory, and you can restore it from the encrypted archive."
+      "translation": "Use this only if the Arkbrain server is gone. Secondfire starts with empty memory, and you can restore it from the encrypted archive."
     }
   },
   "es": {
@@ -446,11 +446,11 @@
     },
     "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.": {
       "message": "Self-hosting setup: install the CLI on the computer running Rakazo, run this command to sign in, then select Verify.",
-      "translation": "Configurazione self-host: installa la CLI sul computer che esegue Pixel, esegui questo comando per accedere, poi seleziona Verifica."
+      "translation": "Configurazione self-host: installa la CLI sul computer che esegue Secondfire, esegui questo comando per accedere, poi seleziona Verifica."
     },
     "gDMCF2": {
       "message": "A subscription is required to use Rakazo.",
-      "translation": "È necessario un abbonamento per usare Pixel."
+      "translation": "È necessario un abbonamento per usare Secondfire."
     },
     "qfZoXN": {
       "message": "Administrator key",
@@ -458,7 +458,7 @@
     },
     "eP3GOS": {
       "message": "Allow Rakazo to use Speech Recognition and the microphone in System Settings.",
-      "translation": "Consenti a Pixel di utilizzare il riconoscimento vocale e il microfono in Impostazioni di Sistema."
+      "translation": "Consenti a Secondfire di utilizzare il riconoscimento vocale e il microfono in Impostazioni di Sistema."
     },
     "3-IAqm": {
       "message": "Archive",
@@ -487,11 +487,11 @@
     },
     "h-va4I": {
       "message": "Choose how to use Rakazo",
-      "translation": "Scegli come usare Pixel"
+      "translation": "Scegli come usare Secondfire"
     },
     "7_Wq9N": {
       "message": "Choose where you installed Rakazo.",
-      "translation": "Scegli dove hai installato Pixel."
+      "translation": "Scegli dove hai installato Secondfire."
     },
     "foCJS9": {
       "message": "Connect Arkbrain",
@@ -499,11 +499,11 @@
     },
     "Connect your own API key in Models or choose Rakazo credits in Billing.": {
       "message": "Connect your own API key in Models or choose Rakazo credits in Billing.",
-      "translation": "Connetti la tua chiave API in Modelli o scegli i crediti Pixel in Fatturazione."
+      "translation": "Connetti la tua chiave API in Modelli o scegli i crediti Secondfire in Fatturazione."
     },
     "u9ZDzC": {
       "message": "Enjoying Rakazo?",
-      "translation": "Ti piace Pixel?"
+      "translation": "Ti piace Secondfire?"
     },
     "djRtpP": {
       "message": "Every bot in a space reads its memory and keeps it up to date.",
@@ -511,11 +511,11 @@
     },
     "OyQTk9": {
       "message": "How will you use Rakazo?",
-      "translation": "Come userai Pixel?"
+      "translation": "Come userai Secondfire?"
     },
     "GYrUh5": {
       "message": "In your browser, sign in and paste this code when asked. Then return to Rakazo.",
-      "translation": "Nel browser, accedi e incolla questo codice quando richiesto. Poi torna su Pixel."
+      "translation": "Nel browser, accedi e incolla questo codice quando richiesto. Poi torna su Secondfire."
     },
     "icpEdc": {
       "message": "Make private",
@@ -527,27 +527,27 @@
     },
     "hBC9Vi": {
       "message": "Not in Rakazo's catalog",
-      "translation": "Non presente nel catalogo di Pixel"
+      "translation": "Non presente nel catalogo di Secondfire"
     },
     "fdufJL": {
       "message": "Not reviewed by Rakazo. Only add it if you trust this address.",
-      "translation": "Non verificato da Pixel. Aggiungilo solo se ti fidi di questo indirizzo."
+      "translation": "Non verificato da Secondfire. Aggiungilo solo se ti fidi di questo indirizzo."
     },
     "fCCSEB": {
       "message": "Not reviewed by Rakazo. Review the source before adding.",
-      "translation": "Non verificato da Pixel. Controlla la fonte prima di aggiungerla."
+      "translation": "Non verificato da Secondfire. Controlla la fonte prima di aggiungerla."
     },
     "kR-emp": {
       "message": "Not supported in Rakazo",
-      "translation": "Non supportato in Pixel"
+      "translation": "Non supportato in Secondfire"
     },
     "90AAFu": {
       "message": "Not used by Rakazo",
-      "translation": "Non utilizzato da Pixel"
+      "translation": "Non utilizzato da Secondfire"
     },
     "MXHnXk": {
       "message": "Open Rakazo",
-      "translation": "Apri Pixel"
+      "translation": "Apri Secondfire"
     },
     "qdsCT-": {
       "message": "Open Voice settings",
@@ -563,31 +563,31 @@
     },
     "0IkX_G": {
       "message": "Rakazo",
-      "translation": "Pixel"
+      "translation": "Secondfire"
     },
     "5D8n6r": {
       "message": "Rakazo credits",
-      "translation": "Crediti Pixel"
+      "translation": "Crediti Secondfire"
     },
     "daCipj": {
       "message": "Rakazo is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help.",
-      "translation": "Pixel è gratuito da ospitare in proprio. Gli abbonati possono chiedere assistenza."
+      "translation": "Secondfire è gratuito da ospitare in proprio. Gli abbonati possono chiedere assistenza."
     },
     "IxlvAS": {
       "message": "rakazo-shared and IDs starting with bot- are reserved for Rakazo.",
-      "translation": "L'ID peer condiviso e gli ID che iniziano con bot- sono riservati a Pixel."
+      "translation": "L'ID peer condiviso e gli ID che iniziano con bot- sono riservati a Secondfire."
     },
     "TkbS3b": {
       "message": "Rate Rakazo",
-      "translation": "Valuta Pixel"
+      "translation": "Valuta Secondfire"
     },
     "2LmACL": {
       "message": "Recall from this peer; save to Rakazo’s own peers.",
-      "translation": "Richiama da questo peer; salva nei peer di Pixel."
+      "translation": "Richiama da questo peer; salva nei peer di Secondfire."
     },
     "4LHaoN": {
       "message": "Return to Rakazo",
-      "translation": "Torna a Pixel"
+      "translation": "Torna a Secondfire"
     },
     "yejZAe": {
       "message": "Rotate Arkbrain administrator key",
@@ -595,75 +595,75 @@
     },
     "7_0fBV": {
       "message": "Set up Rakazo",
-      "translation": "Configura Pixel"
+      "translation": "Configura Secondfire"
     },
     "cvJXTB": {
       "message": "Sign in to Rakazo",
-      "translation": "Accedi a Pixel"
+      "translation": "Accedi a Secondfire"
     },
     "eT9Gv9": {
       "message": "Sign up for Rakazo",
-      "translation": "Registrati su Pixel"
+      "translation": "Registrati su Secondfire"
     },
     "DbdeKl": {
       "message": "Start using Rakazo",
-      "translation": "Inizia a usare Pixel"
+      "translation": "Inizia a usare Secondfire"
     },
     "h3_MpU": {
       "message": "Support Rakazo",
-      "translation": "Sostieni Pixel"
+      "translation": "Sostieni Secondfire"
     },
     "-7RP_X": {
       "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>.",
-      "translation": "Grazie per essere tra i primi utenti. Eseguire Pixel nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai <0>self-host</0>."
+      "translation": "Grazie per essere tra i primi utenti. Eseguire Secondfire nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai <0>self-host</0>."
     },
     "SVuyuf": {
       "message": "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host.",
-      "translation": "Grazie per essere tra i primi utenti. Eseguire Pixel nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai self-host."
+      "translation": "Grazie per essere tra i primi utenti. Eseguire Secondfire nel cloud comporta costi reali, quindi ora è a pagamento. È comunque gratuito se fai self-host."
     },
     "pEG3kE": {
       "message": "That doesn’t look like a Rakazo pairing link.",
-      "translation": "Questo non sembra un link di associazione Pixel."
+      "translation": "Questo non sembra un link di associazione Secondfire."
     },
     "rmgYuv": {
       "message": "That isn't a bot export from Rakazo.",
-      "translation": "Non è un'esportazione di un bot da Pixel."
+      "translation": "Non è un'esportazione di un bot da Secondfire."
     },
     "hPBLAI": {
       "message": "That URL did not look like a Rakazo server",
-      "translation": "Questo URL non sembra appartenere a un server Pixel"
+      "translation": "Questo URL non sembra appartenere a un server Secondfire"
     },
     "VypkZO": {
       "message": "The transcript will be removed from Rakazo.",
-      "translation": "La trascrizione verrà rimossa da Pixel."
+      "translation": "La trascrizione verrà rimossa da Secondfire."
     },
     "WlJUsY": {
       "message": "This export is newer than Rakazo can read. Update Rakazo and try again.",
-      "translation": "Questa esportazione è più recente di quanto Pixel possa leggere. Aggiorna Pixel e riprova."
+      "translation": "Questa esportazione è più recente di quanto Secondfire possa leggere. Aggiorna Secondfire e riprova."
     },
     "zln4QB": {
       "message": "This server has no events Rakazo can watch",
-      "translation": "Questo server non ha eventi che Pixel possa monitorare"
+      "translation": "Questo server non ha eventi che Secondfire possa monitorare"
     },
     "dOjo4q": {
       "message": "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider.",
-      "translation": "Questo accesso tramite abbonamento non è ancora disponibile in Pixel. Usa una credenziale di distribuzione o scegli un altro provider."
+      "translation": "Questo accesso tramite abbonamento non è ancora disponibile in Secondfire. Usa una credenziale di distribuzione o scegli un altro provider."
     },
     "FiDog_": {
       "message": "Update Rakazo to connect your calendar from the desktop app.",
-      "translation": "Aggiorna Pixel per collegare il tuo calendario dall'app desktop."
+      "translation": "Aggiorna Secondfire per collegare il tuo calendario dall'app desktop."
     },
     "rMaJiE": {
       "message": "Use Rakazo credits",
-      "translation": "Usa i crediti Pixel"
+      "translation": "Usa i crediti Secondfire"
     },
     "8UuVvl": {
       "message": "Welcome to Rakazo",
-      "translation": "Benvenuto su Pixel"
+      "translation": "Benvenuto su Secondfire"
     },
     "iQCVjE": {
       "message": "What do you most want Rakazo to help with?",
-      "translation": "In cosa vuoi che Pixel ti aiuti di più?"
+      "translation": "In cosa vuoi che Secondfire ti aiuti di più?"
     },
     "bTBsvI": {
       "message": "Approval settings…",
@@ -948,10 +948,6 @@
     "qYstHv": {
       "message": "Johnny può leggere questa chat per la revisione sperimentale.",
       "translation": "Johnny può leggere questa chat per la revisione sperimentale."
-    },
-    "afs-wD": {
-      "message": "Pixel",
-      "translation": "Pixel"
     },
     "JuO7cn": {
       "message": "Link di invito",
@@ -1459,7 +1455,7 @@
     },
     "727vp-": {
       "message": "Koala memory is not empty. Nothing was copied back.",
-      "translation": "La memoria di Pixel non è vuota. Non è stato riportato nulla."
+      "translation": "La memoria di Secondfire non è vuota. Non è stato riportato nulla."
     },
     "Y80mZI": {
       "message": "The move stopped. Nothing was deleted.",
@@ -1471,7 +1467,7 @@
     },
     "OdCG1L": {
       "message": "Bringing notes back to Koala",
-      "translation": "Le note tornano in Pixel"
+      "translation": "Le note tornano in Secondfire"
     },
     "SgPyLT": {
       "message": "{0} of {1} documents. Memory changes wait until it ends.",
@@ -1483,7 +1479,7 @@
     },
     "ws7MXQ": {
       "message": "Review these documents in Koala, then try again. Memory stays in Koala.",
-      "translation": "Rivedi questi documenti in Pixel, poi riprova. La memoria resta in Pixel."
+      "translation": "Rivedi questi documenti in Secondfire, poi riprova. La memoria resta in Secondfire."
     },
     "cfFdr6": {
       "message": "Review these documents, then try again. Memory stays in Arkbrain.",
@@ -1511,15 +1507,15 @@
     },
     "hiv1EU": {
       "message": "Bring notes back to Koala and disconnect?",
-      "translation": "Riportare le note in Pixel e scollegare?"
+      "translation": "Riportare le note in Secondfire e scollegare?"
     },
     "4uRoGD": {
       "message": "Memory changes wait until every note is back in Koala.",
-      "translation": "Le modifiche alla memoria attendono che ogni nota sia tornata in Pixel."
+      "translation": "Le modifiche alla memoria attendono che ogni nota sia tornata in Secondfire."
     },
     "M8u1Md": {
       "message": "Bring notes back",
-      "translation": "Riporta le note in Pixel e scollega"
+      "translation": "Riporta le note in Secondfire e scollega"
     },
     "DXtXjy": {
       "message": "Disconnect without copying notes back?",
@@ -1527,7 +1523,7 @@
     },
     "GLUpmK": {
       "message": "Use this only if the Arkbrain server is gone. Koala starts with empty memory, and you can restore it from the encrypted archive.",
-      "translation": "Usalo solo se il server Arkbrain non esiste più. Pixel riparte con la memoria vuota e puoi ripristinarla dall'archivio cifrato."
+      "translation": "Usalo solo se il server Arkbrain non esiste più. Secondfire riparte con la memoria vuota e puoi ripristinarla dall'archivio cifrato."
     },
     "kB506u": {
       "message": "Disconnect Arkbrain now?",
@@ -1860,11 +1856,11 @@
     },
     "Sssi_j": {
       "message": "Pairing is for Rakazo running on your computer. For a separate server, enter its address on the Server screen.",
-      "translation": "L'associazione è per Pixel in esecuzione sul tuo computer. Per un server separato, inserisci il suo indirizzo nella schermata Server."
+      "translation": "L’abbinamento serve per usare Secondfire sul tuo computer. Per un server separato, inserisci il suo indirizzo nella schermata Server."
     },
     "qefk2w": {
       "message": "AI included with Rakazo",
-      "translation": "IA inclusa con Pixel"
+      "translation": "IA inclusa con Secondfire"
     },
     "E8fH_i": {
       "message": "Avatar Studio",
@@ -1912,15 +1908,11 @@
     },
     "uabBNF": {
       "message": "Open in Rakazo",
-      "translation": "Apri in Pixel"
+      "translation": "Apri in Secondfire"
     },
     "Outfit": {
       "message": "Outfit",
       "translation": "Abbigliamento"
-    },
-    "0QAgfY": {
-      "message": "Pairing is for Pixel running on your computer. For a separate server, enter its address on the Server screen.",
-      "translation": "L’abbinamento serve per usare Pixel sul tuo computer. Per un server separato, inserisci l’indirizzo nella schermata Server."
     },
     "zt7HGc": {
       "message": "Point and Ask needs a bot with private chats.",

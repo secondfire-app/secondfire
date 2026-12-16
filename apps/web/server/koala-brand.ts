@@ -7,8 +7,9 @@ export function pixelManifest() {
   const manifest = webManifest();
   return {
     ...manifest,
-    name: "Pixel",
-    short_name: "Pixel",
+    name: "Secondfire",
+    short_name: "Secondfire",
+    description: "Work with your team and AI agents in Secondfire.",
     icons: manifest.icons.map((icon) => ({ ...icon, src: `/pixel${icon.src}` })),
   };
 }
@@ -25,7 +26,11 @@ export const pixelPage: Plugin = {
   },
   transformIndexHtml(html) {
     return html
-      .replaceAll("Rakazo", "Pixel")
+      .replaceAll("Rakazo", "Secondfire")
+      .replaceAll(
+        "AI agents that get real work done. Your keys, your model, your machine.",
+        "Work with your team and AI agents in Secondfire. Organize projects, share documents and delegate tasks.",
+      )
       .replace(/\/(favicon\.|apple-touch-icon\.)/g, "/pixel/$1");
   },
 };

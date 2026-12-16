@@ -6,10 +6,10 @@
     <key>CFBundleIdentifier</key>
     <string>dev.rakazo.desktop.speech</string>
     <key>CFBundleName</key>
-    <string>Pixel</string>
+    <string>Secondfire</string>
     <key>NSSpeechRecognitionUsageDescription</key>
-    <string>Pixel turns what you say into text for dictation and voice calls with your bots.</string>
+    <string>Secondfire turns what you say into text for dictation and voice calls with your bots.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Pixel uses the microphone for dictation and voice calls with your bots.</string>
+    <string>Secondfire uses the microphone for dictation and voice calls with your bots.</string>
   </dict>
 </plist>

@@ -6,18 +6,19 @@ import type { AgentResourceGroup } from "./marketing-site";
 import { marketing } from "./marketing-site";
 import { SITE_URL } from "./site";
 
-const AGENT_INSTRUCTIONS_INTRO = `# Rakazo
+// KOALA: brand
+const AGENT_INSTRUCTIONS_INTRO = `# Secondfire
 
-> Open source AI bots, each with its own job and a sandboxed browser and shell. Use your own model and computer.
+> Secondfire is a workspace for people and AI agents. Organize projects, share documents and delegate tasks. The installation and your role determine available tools and models.
 
 ## Canonical resources
 
-- [AI Catalog](https://rakazo.com/.well-known/ai-catalog.json): machine-readable index of the public agent resources.
-- [Website](https://rakazo.com/): product overview, supported models, and common questions.
-- [Website Markdown](https://rakazo.com/index.md): the English product overview as Markdown.
-- [Docs](https://rakazo.com/docs/): getting started, using Rakazo, and self-hosting. Each page has a Markdown version.
-- [Source](https://github.com/elie222/rakazo)
-`;
+- [AI Catalog](${SITE_URL}/.well-known/ai-catalog.json): machine-readable index of the public agent resources.
+- [Website](${SITE_URL}/): product overview, supported models, and common questions.
+- [Website Markdown](${SITE_URL}/index.md): the English product overview as Markdown.
+- [Docs](${SITE_URL}/docs/): getting started, using Secondfire, and self-hosting. Each page has a Markdown version.
+- [Connect another agent](${SITE_URL}/docs/bot-api.md)
+`; // KOALA: brand
 
 function markdownPath(path: string): string {
   const markdown = getMarkdownAlternate(path);
@@ -65,20 +66,23 @@ export function aiCatalog(groups: readonly AgentResourceGroup[]) {
   return {
     specVersion: "1.0",
     host: {
-      displayName: "Rakazo",
+      // KOALA: brand
+      displayName: "Secondfire",
       documentationUrl: `${SITE_URL}${marketing.agentDocumentationPath ?? "/docs/"}`,
     },
     entries: [
       {
         identifier: "urn:air:rakazo.com:docs:llms",
-        displayName: "Rakazo agent guide",
+        // KOALA: brand
+        displayName: "Secondfire agent guide",
         type: "text/plain",
         url: `${SITE_URL}/llms.txt`,
         description: "Product overview, agent-assisted setup guidance, and canonical resources.",
       },
       {
         identifier: "urn:air:rakazo.com:docs:overview",
-        displayName: "Rakazo overview",
+        // KOALA: brand
+        displayName: "Secondfire overview",
         type: "text/markdown",
         url: `${SITE_URL}/index.md`,
         description: "Features, model choices, self-hosting, and common questions.",

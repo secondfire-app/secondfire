@@ -304,7 +304,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
     returned: false,
   } as const;
   const auth = betterAuth({
-    appName: process.env.KOALA_PILOT === "1" ? "Pixel" : "Rakazo", // KOALA: brand
+    appName: process.env.KOALA_PILOT === "1" ? "Secondfire" : "Rakazo", // KOALA: brand
     logger: env.logger,
     secret: env.secret,
     baseURL: env.baseURL,
@@ -571,7 +571,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         ? [
             passkey({
               rpID: relyingParty.rpID,
-              rpName: process.env.KOALA_PILOT === "1" ? "Pixel" : "Rakazo", // KOALA: brand
+              rpName: process.env.KOALA_PILOT === "1" ? "Secondfire" : "Rakazo", // KOALA: brand
               origin: relyingParty.origins,
             }) as BetterAuthPlugin,
             mobilePasskeySignIn(env.webOrigin),

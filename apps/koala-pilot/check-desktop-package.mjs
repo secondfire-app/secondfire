@@ -5,7 +5,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const authorAddresses = /ghcr\.io\/elie222|rakazo\.com|elie222/i;
-const visibleName = /rakazo|Koala Team/i;
+const visibleName = /rakazo|Koala Team|\bPixel\b/i;
 const aboutFile = /^(Info\.plist|InfoPlist\.strings|Credits\.(rtf|html))$/;
 const overlap = "ghcr.io/elie222".length - 1;
 
@@ -59,11 +59,11 @@ const setupSentences = [
   "Change Rakazo Server…",
 ];
 const englishShown = [
-  "Set up Pixel",
-  "Welcome to Pixel",
-  "Choose where Pixel runs.",
-  "Quit Pixel",
-  "Change Pixel server…",
+  "Set up Secondfire",
+  "Welcome to Secondfire",
+  "Choose where Secondfire runs.",
+  "Quit Secondfire",
+  "Change Secondfire server…",
 ];
 const promptKeys = [
   "CFBundleName",
@@ -137,13 +137,13 @@ export async function assertMacProfile(bundle) {
 function assertSetupCatalog(messages, source) {
   for (const key of setupSentences) {
     const value = messages[key];
-    if (typeof value !== "string" || /rakazo/i.test(value)) {
+    if (typeof value !== "string" || visibleName.test(value)) {
       failVisible(value ?? key, source);
     }
   }
   if (
     source.endsWith("/it.json") &&
-    messages["Change Rakazo Server…"] !== "Cambia server di Pixel…"
+    messages["Change Rakazo Server…"] !== "Cambia server di Secondfire…"
   ) {
     failVisible(messages["Change Rakazo Server…"], source);
   }
@@ -153,7 +153,7 @@ function assertSetupPage(page, source) {
   if (/rakazo\.example\.com|Rakazo Cloud|mode-cloud/i.test(page)) {
     failVisible("setup page", source);
   }
-  if (!page.includes('name="application-name" content="Pixel"')) {
+  if (!page.includes('name="application-name" content="Secondfire"')) {
     failVisible("application name", source);
   }
 }
@@ -397,7 +397,7 @@ const identChar = /[A-Za-z0-9_.:@[\]/-]/;
 // A long script or query can mention an internal id. Judge each mention, not the whole literal.
 function rakazoPieces(value) {
   const pieces = [];
-  const pattern = /rakazo|Koala Team/gi;
+  const pattern = new RegExp(visibleName, "gi");
   let match = pattern.exec(value);
   while (match) {
     let start = match.index;
@@ -425,7 +425,7 @@ function hiddenPiece(piece, source, span, rewriteSetup) {
   return (
     rewriteSetup &&
     source.includes("\\bRakazo\\b") &&
-    !/rakazo/i.test(piece.replace(/\bRakazo\b/g, "Pixel"))
+    !/rakazo/i.test(piece.replace(/\bRakazo\b/g, "Secondfire"))
   );
 }
 

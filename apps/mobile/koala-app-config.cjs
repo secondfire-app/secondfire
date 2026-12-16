@@ -21,9 +21,9 @@ function applyKoalaMobileConfig(result, projectRoot) {
       const ios = koalaPermissionText(catalog.ios ?? {});
       if (locale === "it") {
         const calendar =
-          "Consenti a Pixel di leggere e aggiungere eventi nei calendari che scegli per i tuoi bot.";
+          "Consenti a Secondfire di leggere e aggiungere eventi nei calendari che scegli per i tuoi bot.";
         const reminders =
-          "Consenti a Pixel di creare e completare promemoria negli elenchi che scegli per i tuoi bot.";
+          "Consenti a Secondfire di creare e completare promemoria negli elenchi che scegli per i tuoi bot.";
         Object.assign(ios, {
           NSCalendarsUsageDescription: calendar,
           NSCalendarsFullAccessUsageDescription: calendar,
@@ -36,7 +36,7 @@ function applyKoalaMobileConfig(result, projectRoot) {
   );
   return {
     ...result,
-    name: "Pixel",
+    name: "Secondfire",
     scheme: undefined,
     icon: `${assets}/icon.png`,
     web: { ...result.web, favicon: `${assets}/app-mark.png` },
@@ -91,7 +91,7 @@ function koalaPermissionText(values) {
     Object.entries(values).map(([key, value]) => [
       key,
       typeof value === "string" && /Permission$|UsageDescription$/.test(key)
-        ? value.replaceAll("Rakazo", "Pixel")
+        ? value.replaceAll("Rakazo", "Secondfire")
         : value,
     ]),
   );

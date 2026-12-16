@@ -7,7 +7,8 @@ export const AGENT_DISCOVERY_LINKS =
 
 const home = getHomeCopy("en");
 
-export const HOME_MARKDOWN = `# Rakazo
+// KOALA: brand
+const overview = `# Secondfire
 
 ${home.hero.eyebrow}
 
@@ -59,46 +60,48 @@ ${getHomeCopy("en")
 
 ${home.cta.copy}
 
-- [Agent setup prompt](https://github.com/elie222/rakazo/blob/main/SETUP_PROMPT.md)
-- [Self-hosting guide](https://rakazo.com/self-hosted-ai-agent/)
-- [Full self-hosting reference](https://github.com/elie222/rakazo/blob/main/docs/self-host.md)
-- [OpenClaw comparison](https://rakazo.com/openclaw-alternative/)
-- [Source code](https://github.com/elie222/rakazo)
+- [Agent setup prompt](https://secondfire.app/setup.md)
+- [Self-hosting guide](https://secondfire.app/docs/self-host/)
+- [Connect another agent](https://secondfire.app/docs/bot-api.md)`; // KOALA: brand
+
+const siteIndex = `
 
 ## Site index
 
-- [Agent instructions](https://rakazo.com/llms.txt)
-- [Self-hosted AI agent](https://rakazo.com/self-hosted-ai-agent/)
-- [OpenClaw comparison](https://rakazo.com/openclaw-alternative/)
-- [Alternatives](https://rakazo.com/alternatives/)
-- [Docs](https://rakazo.com/docs/)
-- [Changelog](https://rakazo.com/changelog/)
-- [Integrations](https://rakazo.com/integrations/)
-- [Sandboxes for AI agents](https://rakazo.com/sandboxes/)
-- [Integration platforms for AI agents](https://rakazo.com/integration-platforms/)
-- [Voice providers for AI agents](https://rakazo.com/voice-providers/)
-- [Blog](https://rakazo.com/blog/)
-- [Grok Bot alternatives](https://rakazo.com/grok-bot-alternative/)
-- [Pricing](https://rakazo.com/pricing/): free to self-host, or hosted with your own model or Rakazo credits.
-- [Enterprise](https://rakazo.com/enterprise/): SSO, SCIM, audit log, encryption at rest, and approval rules on your own infrastructure.
-- [Download](https://rakazo.com/download/): desktop, mobile, and web apps.
-- [About](https://rakazo.com/about/)
-- [Brand](https://rakazo.com/brand/)
-- [Support](https://rakazo.com/support/)
-- [Privacy](https://rakazo.com/privacy/)
-- [Terms](https://rakazo.com/terms/)
-- [Sitemap](https://rakazo.com/sitemap-index.xml)
+- [Agent instructions](https://secondfire.app/llms.txt)
+- [Self-hosted AI agent](https://secondfire.app/self-hosted-ai-agent/)
+- [OpenClaw comparison](https://secondfire.app/openclaw-alternative/)
+- [Alternatives](https://secondfire.app/alternatives/)
+- [Docs](https://secondfire.app/docs/)
+- [Changelog](https://secondfire.app/changelog/)
+- [Integrations](https://secondfire.app/integrations/)
+- [Sandboxes for AI agents](https://secondfire.app/sandboxes/)
+- [Integration platforms for AI agents](https://secondfire.app/integration-platforms/)
+- [Voice providers for AI agents](https://secondfire.app/voice-providers/)
+- [Blog](https://secondfire.app/blog/)
+- [Grok Bot alternatives](https://secondfire.app/grok-bot-alternative/)
+- [Pricing](https://secondfire.app/pricing/): free to self-host, or hosted with your own model or Secondfire credits.
+- [Enterprise](https://secondfire.app/enterprise/): SSO, SCIM, audit log, encryption at rest, and approval rules on your own infrastructure.
+- [Download](https://secondfire.app/download/): desktop, mobile, and web apps.
+- [About](https://secondfire.app/about/)
+- [Brand](https://secondfire.app/brand/)
+- [Support](https://secondfire.app/support/)
+- [Privacy](https://secondfire.app/privacy/)
+- [Terms](https://secondfire.app/terms/)
+- [Sitemap](https://secondfire.app/sitemap-index.xml)
 `;
 
-export const NOT_FOUND_MARKDOWN = `# Page not found
+export const HOME_MARKDOWN = overview + siteIndex; // KOALA: brand
 
-The requested Rakazo page does not exist.
+export const NOT_FOUND_MARKDOWN = `# Secondfire · Page not found
 
-- [Agent instructions](https://rakazo.com/llms.txt)
-- [Site map](https://rakazo.com/sitemap-index.xml)
-- [Home](https://rakazo.com/)
-- [Self-hosting guide](https://rakazo.com/self-hosted-ai-agent/)
-`;
+The requested Secondfire page does not exist.
+
+- [Agent instructions](https://secondfire.app/llms.txt)
+- [Site map](https://secondfire.app/sitemap-index.xml)
+- [Home](https://secondfire.app/)
+- [Self-hosting guide](https://secondfire.app/docs/self-host/)
+`; // KOALA: brand
 
 type MediaPreference = {
   quality: number;

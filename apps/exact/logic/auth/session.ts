@@ -397,7 +397,8 @@ function sameSession(store: Store, base: string, token: string): boolean {
 }
 
 export const IDENTITY_SIGN_IN_UNAVAILABLE =
-  "Open Rakazo Exact on iPhone or Mac to confirm your identity.";
+  // KOALA: brand
+  "Open Secondfire Exact on iPhone or Mac to confirm your identity.";
 
 export function supportsIdentitySignIn(platform: string): boolean {
   return platform === "ios" || platform === "macos";

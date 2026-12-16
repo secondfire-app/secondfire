@@ -7,7 +7,8 @@ import { loadConfig, saveConfig } from "./config.js";
 import { printChat, terminalText } from "./output.js";
 import { waitFor } from "./wait.js";
 
-const USAGE = `Usage: rakazo <command>
+// KOALA: brand
+const USAGE = `Secondfire CLI\nUsage: rakazo <command>
 
   login [--url <server>] [--key <api key>]   Save the server and API key
   bots                                       List the bots you can use
@@ -70,7 +71,7 @@ export async function main(argv: string[]): Promise<number> {
   }
 
   if (command === "login") {
-    const url = values.url ?? (await ask("Rakazo URL: "));
+    const url = values.url ?? (await ask("Secondfire URL: ")); // KOALA: brand
     const key = values.key ?? (await ask("API key: ", true));
     if (!url || !key) throw new Error("Both a URL and an API key are needed");
     const config = { url: url.replace(/\/+$/, ""), key };
@@ -147,7 +148,8 @@ main(process.argv.slice(2)).then(
       error instanceof ApiError
         ? `${terminalText(error.message)} (${terminalText(String(error.status))})`
         : terminalText(error instanceof Error ? error.message : String(error));
-    process.stderr.write(`rakazo: ${message}\n`);
+    // KOALA: brand
+    process.stderr.write(`Secondfire: ${message}\n`);
     process.exitCode = 1;
   },
 );

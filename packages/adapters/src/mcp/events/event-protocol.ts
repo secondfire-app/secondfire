@@ -83,7 +83,8 @@ export class EventProtocol {
       {
         method,
         name: typeof params.name === "string" ? params.name : undefined,
-        clientInfo: { name: "Rakazo", version: "1.0.0" },
+        // KOALA: brand
+        clientInfo: { name: "Secondfire", version: "1.0.0" },
       },
     );
     const response = await this.request(

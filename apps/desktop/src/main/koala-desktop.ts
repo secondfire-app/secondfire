@@ -21,7 +21,7 @@ export function unavailableMessage(): string | undefined {
 
 // Keep Electron's internal name for userData and encrypted storage.
 export function desktopDisplayName() {
-  return process.env.KOALA_PILOT === "1" ? "Pixel" : app.name;
+  return process.env.KOALA_PILOT === "1" ? "Secondfire" : app.name;
 }
 export function configureAbout() {
   if (process.env.KOALA_PILOT === "1")

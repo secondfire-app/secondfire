@@ -25,7 +25,8 @@ export async function assertMacExecutables(bundle) {
   const info = bundleInfo(contents);
   // ShipIt uses the new executable name to decide whether to move the installed bundle.
   await checkExecutable(contents, info, "Koala Team");
-  if (info.CFBundleName !== "Pixel") throw new Error("Expected Pixel as the Mac bundle name");
+  if (info.CFBundleName !== "Secondfire")
+    throw new Error("Expected Secondfire as the Mac bundle name");
   for (const suffix of ["", " (GPU)", " (Plugin)", " (Renderer)"]) {
     const name = `${info.CFBundleName} Helper${suffix}`;
     const helper = path.join(contents, "Frameworks", `${name}.app`, "Contents");

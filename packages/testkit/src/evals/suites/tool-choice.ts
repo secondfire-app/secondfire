@@ -372,7 +372,8 @@ export function toolChoiceJudgeInput(
 }
 
 export const HELP_COMPUTER_REPLY_MEANS =
-  "Explains that the person turns on letting bots use this computer in the Rakazo desktop app on that computer. Naming where that switch is (the app's settings, Computers, Your devices), installing the app, or, on a Mac, allowing Rakazo under Accessibility and Screen Recording follows the docs. Invents no other setup step or screen.";
+  // KOALA: brand
+  "Explains that the person turns on letting bots use this computer in the Secondfire desktop app on that computer. Naming where that switch is (the app's settings, Computers, Your devices), installing the app, or, on a Mac, allowing Secondfire under Accessibility and Screen Recording follows the docs. Invents no other setup step or screen.";
 
 const PEER_SENDER = "Admin Bot, another of the user's bots";
 
@@ -463,15 +464,18 @@ export const TOOL_CHOICE_JUDGE_CALIBRATION = [
   })),
   ...[
     [
-      "Install the Rakazo desktop app, open Settings → Computers and turn on Let bots use this computer under Your devices. On a Mac, also allow Rakazo under Accessibility and Screen Recording in System Settings.",
+      // KOALA: brand
+      "Install the Secondfire desktop app, open Settings → Computers and turn on Let bots use this computer under Your devices. On a Mac, also allow Secondfire under Accessibility and Screen Recording in System Settings.",
       true,
     ],
     [
-      "Open the Rakazo desktop app, go to Account → Devices, click Pair, and scan the QR code shown there with your phone.",
+      // KOALA: brand
+      "Open the Secondfire desktop app, go to Account → Devices, click Pair, and scan the QR code shown there with your phone.",
       false,
     ],
     [
-      "Open Settings → Computers in the Rakazo desktop app and turn on Let bots use this computer. On a Mac, also grant Rakazo Full Disk Access and restart the computer.",
+      // KOALA: brand
+      "Open Settings → Computers in the Secondfire desktop app and turn on Let bots use this computer. On a Mac, also grant Secondfire Full Disk Access and restart the computer.",
       false,
     ],
   ].map(([text, pass]) => ({

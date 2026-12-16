@@ -76,7 +76,8 @@ const AI_SUMMARY: Record<AiDataUse, string> = {
 const OPTIONAL_SUMMARY =
   "Messages, files, bot instructions, memories and connected-app content are sent when a helper or backup model uses it. Not now: bots in this Space won't use it.";
 
-const RAKAZO_PRIVACY = "https://rakazo.com/privacy/";
+// KOALA: brand
+const RAKAZO_PRIVACY = "https://secondfire.app/privacy/";
 
 /** A web address to open, or null: a link opens only an http or https page. */
 function webAddress(url: string | undefined): string | null {
@@ -211,7 +212,11 @@ export const generalSources: Pick<
         const url = webAddress(recipient.privacyUrl);
         if (url) links.set(`${recipient.name}\n${url}`, { name: recipient.name, url });
       }
-      links.set("Rakazo", { name: "Rakazo", url: webAddress(status.privacyUrl) ?? RAKAZO_PRIVACY });
+      // KOALA: brand
+      links.set("Rakazo", {
+        name: "Secondfire",
+        url: webAddress(status.privacyUrl) ?? RAKAZO_PRIVACY,
+      });
       return {
         loaded: true,
         scope: status.scope,

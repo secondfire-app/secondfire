@@ -23,7 +23,7 @@ AUTHOR_ADDRESSES = re.compile(
 # Technical names such as com.rakazo.app, rakazo.session, @rakazo/core,
 # x-rakazo-space-id and rakazo:// are part of the installed app's contracts.
 PREVIOUS_NAME = re.compile(
-    r"(?<![\w./@:-])(?:Koala Team|rakazo)(?![\w/-]|\.[\w$]|:(?:[\w/{]|[\"']))",
+    r"(?<![\w./@:-])(?:Koala Team|rakazo|(?-i:Pixel))(?![\w/-]|\.[\w$]|:(?:[\w/{]|[\"']))",
     re.IGNORECASE | re.ASCII,
 )
 PLIST_LABEL = re.compile(r"CFBundle(?:DisplayName|Name)|.*UsageDescription|NSHumanReadableCopyright")

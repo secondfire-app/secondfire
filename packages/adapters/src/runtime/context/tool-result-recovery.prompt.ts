@@ -3,10 +3,13 @@ export const TOOL_RESULT_BAD_OFFSET =
   "Invalid offset. Use nextOffset from the previous page or omit offset to start again.";
 export const RECOVERABLE_TEXT_OMITTED = "[…]";
 
-const RECOVERY_NOTICE_LEAD = '[Rakazo shortened this result. Read it with read_tool_result, id "';
+// KOALA: brand
+const RECOVERY_NOTICE_LEAD =
+  '[Secondfire shortened this result. Read it with read_tool_result, id "';
 const RECOVERY_NOTICE_END = '".]';
 const RECOVERY_EXPIRED =
-  "[Rakazo shortened this result. The omitted text was kept for the earlier attempt and is now unavailable.]";
+  // KOALA: brand
+  "[Secondfire shortened this result. The omitted text was kept for the earlier attempt and is now unavailable.]";
 
 export function toolResultRecoveryNotice(id: string): string {
   return RECOVERY_NOTICE_LEAD + id + RECOVERY_NOTICE_END;

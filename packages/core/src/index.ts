@@ -159,6 +159,8 @@ export * from "./primitives/format-file-size.js";
 export * from "./primitives/format-time-until.js";
 export * from "./primitives/http-response.js";
 export * from "./primitives/keyed-listeners.js";
+export * from "./primitives/koala-identity.prompt.js"; // KOALA: brand
+export * from "./primitives/koala-published-copy.js"; // KOALA: brand
 export * from "./primitives/list-search.js";
 export * from "./primitives/query-refresh.js";
 export * from "./primitives/records.js";

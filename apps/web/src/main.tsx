@@ -36,7 +36,7 @@ applyUiAppearance();
 // KOALA: brand
 if (import.meta.env.KOALA_PILOT) {
   document.documentElement.dataset.koalaPilot = "true";
-  document.title = "Pixel";
+  document.title = "Secondfire";
   const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (icon) icon.href = koalaMark;
 }

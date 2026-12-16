@@ -18,10 +18,10 @@ export function chatContent(prisma: PrismaClient, actor: PilotActor) {
     async open(table: string, id: string, owner: string, body: string) {
       const keyId = ciphertextKeyId(body);
       if (!keyId) return body;
-      if (!ring) throw new Error("Koala chat content requires the space encryption key");
+      if (!ring) throw new Error("Secondfire chat content requires the space encryption key");
       const key = await ring.byId(keyId);
       if (key.spaceId !== actor.spaceId)
-        throw new Error("Koala chat content has the wrong space key");
+        throw new Error("Secondfire chat content has the wrong space key");
       return decryptText(key, site(table, id, owner), body);
     },
   };

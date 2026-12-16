@@ -118,7 +118,7 @@ async function caseFrame(prisma: PrismaClient, actor: PilotActor, row: JohnnyCas
       status: "open",
       requestedByName: row.requesterName,
       summary,
-      checked: title ?? "chat Koala",
+      checked: title ?? "chat Secondfire",
       callerName: bot ? bot.name : null,
       turnRunRef: null,
       turnAt: null,
