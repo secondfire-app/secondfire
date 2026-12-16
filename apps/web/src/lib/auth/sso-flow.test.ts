@@ -590,12 +590,12 @@ it("reports document exit immediately and only once while browser sign-in is pen
 
 it("releases a native attempt prepared after the user left sign-in", async () => {
   const desktop = browserDesktop();
-  const pending = deferred<{ nonce: string; challenge: string }>();
+  const pending = deferred<{ nonce: string; challenge: string; returnUrl: string | undefined }>(); // KOALA: distribution
   desktop.sso.prepare.mockReturnValueOnce(pending.promise);
   const flow = runSsoFlow(desktop.begin, ["/app"]);
   cancelSsoFlow();
   await expect(flow).resolves.toEqual({ data: null, error: null });
-  pending.resolve({ nonce: "late", challenge: "challenge" });
+  pending.resolve({ nonce: "late", challenge: "challenge", returnUrl: undefined }); // KOALA: distribution
   await flush();
   expect(desktop.sso.cancel).toHaveBeenCalledExactlyOnceWith("late");
   expect(desktop.begin).not.toHaveBeenCalled();

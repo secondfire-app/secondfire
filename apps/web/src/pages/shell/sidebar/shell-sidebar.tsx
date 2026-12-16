@@ -455,7 +455,7 @@ export function ShellSidebar({
                   }}
                   onOpenSkills={() => {
                     setMobileOpen(false);
-                    openSkills();
+                    openSkills?.(); // KOALA: guests
                   }}
                   onOpenTemplates={() => {
                     setMobileOpen(false);
