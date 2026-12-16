@@ -33,7 +33,7 @@ Sul telefono premi **Modifica avatar**, scegli forma e colore e premi **Fatto**.
 In **Impostazioni → Generale → Aspetto** il tema può seguire il sistema oppure essere sempre chiaro o scuro.
 
 ## Chi può usare un agente
-Sul web e nell’app desktop apri la scheda dell’agente e premi **Impostazioni**. In **Condividi** scegli chi lo usa.
+Sul web, nell’app desktop e sul telefono apri la scheda dell’agente e premi **Impostazioni**. In **Condividi** scegli chi lo usa.
 
 **Chi può usarlo** può essere **Tutti nello spazio** o **Persone selezionate**. Con tutti, **Membri dello spazio** è **Può modificare** oppure **Può usare**. Con le persone scelte, chi ha creato l’agente resta **Proprietario**. Premi **Aggiungi persona**. Per ciascuna scegli **Può modificare** o **Può usare**.
 
@@ -43,9 +43,9 @@ Per limitare alle persone scelte, l’agente deve usare **Proprio computer** e n
 
 Se **Conversazioni** è **Privata per membro**, solo chi ha creato l’agente, o chi gestisce lo spazio, può modificarlo. Gli altri possono usarlo. La conferma dice «Ogni membro ha la propria chat.»
 
-Solo chi ha creato l’agente, o chi gestisce lo spazio, vede **Condividi**. Un ospite non la vede e non cambia queste scelte. Una chat Riservata segue le impostazioni dell’azienda. Non usa un modello personale che l’azienda ha spento. Il materiale Riservato resta nell’azienda.
+Se gestisci l’organizzazione e lo spazio, in un agente con **Privata per membro** puoi aggiungere colleghi che non sono ancora nello spazio. Apri **Membri dell’organizzazione**, scegli **Aggiungi allo spazio** e conferma email e spazio. Ogni collega avrà la propria chat privata con l’agente e vedrà anche gli altri contenuti condivisi dello spazio: usa uno spazio dedicato se deve vedere solo quell’agente.
 
-Sul telefono non c’è **Condividi**.
+Solo chi ha creato l’agente, o chi gestisce lo spazio, vede **Condividi**. Un ospite non la vede e non cambia queste scelte. Una chat Riservata segue le impostazioni dell’azienda. Non usa un modello personale che l’azienda ha spento. Il materiale Riservato resta nell’azienda.
 
 Per Acero, lascia l’agente a tutti con **Può usare**. Dai **Può modificare** solo a chi aggiorna le istruzioni.
 
@@ -59,11 +59,13 @@ Nella scheda di un bot che esiste, **Proprio computer** chiede conferma. Premi *
 Sul telefono le stesse scelte sono in **Computer** e in **Impostazioni per questo Spazio**.
 
 ## Usare il computer dell’agente
-Sul web o nell’app desktop, apri la scheda dell’agente. Nella sezione **Computer**, premi **Apri** sull’anteprima. Se il computer è in pausa, premi **Riattiva**. Se l’installazione usa il computer Linux gestito, qui vedi la scrivania XFCE in italiano.
+Sul web o nell’app desktop, apri la scheda dell’agente. Nella sezione **Computer**, premi **Apri** sull’anteprima. Se il computer è in pausa, premi **Riattiva**. Se l’installazione usa il computer Linux gestito, qui vedi la scrivania in italiano con un’immagine nitida a densità doppia.
 
-Premi **Prendi il controllo** per usare mouse e tastiera. Puoi aprire file e cartelle dalla scrivania o avviare programmi dal menu delle applicazioni in basso. L’icona **Browser** apre lo stesso browser gestito che usa l’agente.
+La scrivania resta pulita. Le icone sono raccolte al centro della barra in basso: menu delle applicazioni, browser gestito, terminale, gestore file e finestre aperte, con data e ora a destra. L’icona **Browser** apre lo stesso browser gestito che usa l’agente; per file e cartelle usa il gestore file nella barra.
 
-Se il computer chiede una mano, solo la persona a cui ha chiesto vede **Salta** e **Ho finito**.
+Le miniature e la finestra in sola lettura mostrano **Solo anteprima**, anche sul telefono. Quando apri la finestra o tocchi l’anteprima, Pixel mette in evidenza **Prendi il controllo** senza inviare clic al computer. Premi **Prendi il controllo** per usare mouse e tastiera.
+
+Se il computer chiede una mano, solo la persona a cui ha chiesto vede **Salta** e **Ho finito**. Un ospite non sceglie il computer del bot. Il materiale Riservato resta dentro l’azienda.
 
 ## Computer Linux temporanei
 Nella chat dell’app, se l’installazione lo offre, l’agente di un membro dello spazio può usare un computer Linux temporaneo, distinto dal computer dell’agente. Non tiene le credenziali salvate dell’agente e si mette in pausa quando non lavora. L’agente può salvare una base riutilizzabile, senza segreti, per i computer successivi.
@@ -163,7 +165,14 @@ I documenti del progetto restano distinti dalle fonti della chat. Le fonti conse
 ## Competenze
 Un ospite non vede **Competenze** né **Nuova skill**. Non può creare, cambiare o togliere competenze. Può leggere quelle condivise con il suo bot.
 
-Un ospite non può proporre un bot in **Modelli di bot** perché altri lo copino.`,
+Un ospite non può proporre un bot in **Modelli di bot** perché altri lo copino.
+
+## Iscrizione della squadra e limiti per gli ospiti
+In **Impostazioni → Spazi**, nella sezione **Membri** dello spazio (su web, desktop e telefono), chi gestisce lo spazio e l’organizzazione può accendere **Aggiungi automaticamente i membri dell’organizzazione**. I membri attuali e futuri dell’organizzazione entrano da soli nello spazio e vedono i contenuti condivisi; le chat private restano private. Gli ospiti restano esclusi. Spegnere la voce ferma solo i nuovi ingressi: chi è già nello spazio resta finché non viene rimosso.
+
+In **Impostazioni → Organizzazione → Criteri**, chi gestisce l’organizzazione può spegnere **Consenti nuovi ospiti**. Il blocco vale anche per i link d’invito già creati. Gli ospiti già presenti mantengono l’accesso finché non li rimuovi. In **Impostazioni → Organizzazione → Membri** ogni ospite ha il contrassegno **Ospite** e può essere tolto da tutti gli spazi dell’organizzazione insieme.
+
+Un ospite usa solo la chat assegnata. Non accede a **Bacheca**, **Memoria**, **Competenze**, **Condividi** né ai computer Linux temporanei, non legge né scrive appunti condivisi e non modifica agenti o modelli altrui. Una chat Riservata resta comunque dentro l’azienda.`,
   ],
   [
     "approvazioni",
@@ -184,21 +193,23 @@ Apri **Impostazioni → Approvazioni → Documenti e invii** per assegnare un li
     "Modelli aziendali",
     `L’operatore configura i collegamenti aziendali. Chi gestisce lo spazio concede un modello alla persona e all’agente da **Impostazioni → Modelli → Accessi aziendali**. Per esempio, concedi Cedro ad Ada e al suo agente per la pratica Acero. I consumi restano a carico dell’azienda.
 
-Se il server ammette il tuo fornitore, puoi collegare un abbonamento o una chiave in **Modelli**. Il titolare può disattivare **Abbonamenti e chiavi personali** per tutta l’azienda. Le concessioni aziendali continuano a valere.
+Se il server ammette il tuo fornitore, puoi collegare un abbonamento o una chiave in **Modelli**. Chi gestisce l’organizzazione può bloccare i collegamenti personali spegnendo **Consenti collegamenti a modelli personali** in **Impostazioni → Organizzazione → Criteri**, oppure disattivando **Abbonamenti e chiavi personali** per tutta l’azienda. I collegamenti personali restano salvati per altre organizzazioni, mentre nello spazio valgono solo i modelli aziendali concessi e le loro riserve.
 
 ## Dare e ritirare una concessione
 Apri **Nuova concessione**, scegli modello, persona e agente e premi **Concedi modello**. Per ritirare il diritto a una persona o a un agente, apri **Gestisci revoche**. La revoca ha effetto sui turni successivi. Se il modello è assegnato a una pratica, controlla l’assegnazione prima di cambiare il collegamento.
 
 ## Modelli degli agenti e delle routine
-In **Impostazioni → Modelli**, sul web e nell’app desktop, apri **Modelli configurati**. Vedi gli agenti e, sotto ciascuno, le routine che puoi cambiare. Premi il nome del modello per cambiarlo.
+In **Impostazioni → Modelli**, sul web e nell’app desktop, apri **Modelli dei bot**. Vedi gli agenti e, sotto ciascuno, le routine che puoi cambiare. Premi il nome del modello per cambiarlo. I modelli specializzati sono raccolti sotto **Altri modelli**.
 
 Se leggi **Segue il modello principale**, l’agente usa il tuo modello principale. **Segui il modello principale** lo riallinea. Se una routine legge **Segue l’agente**, usa il modello dell’agente. **Segui l’agente** la riallinea.
 
-Nell’elenco ci sono i modelli che l’azienda ha concesso. Un abbonamento o una chiave personale compare solo se il titolare ha lasciato acceso **Abbonamenti e chiavi personali**. Una routine può usare un modello aziendale concesso anche senza un tuo collegamento personale.
+Nell’elenco ci sono i modelli che l’azienda ha concesso. Un abbonamento o una chiave personale compare solo se l’organizzazione e il titolare li hanno lasciati accesi. Una routine può usare un modello aziendale concesso anche senza un tuo collegamento personale.
 
 Se lo spazio ha fissato un modello, la riga dice **Fissato da questo spazio** e da qui non lo cambi. **Aggiorna** ricarica l’elenco. Nel menu **Ragionamento** scegli quanto deve ragionare l’agente, oppure **Predefinito**. Accanto al modello leggi **Ragionamento** e il livello.
 
-Un ospite non cambia questi modelli. In una chat Riservata resta il modello che l’azienda consente.
+Se un modello è sovraccarico, Pixel riprova da solo mostrando «Nuovo tentativo di richiesta al modello…» e, se è configurato un modello di riserva ammesso dall’azienda, passa a quello. Se il problema continua, ti propone di cambiare modello.
+
+Un ospite non cambia questi modelli né i criteri dell’organizzazione. In una chat Riservata restano solo i modelli e le riserve consentiti dall’azienda.
 
 Per le scadenze di Acero, assegna all’agente il modello concesso. Lascia la routine su **Segue l’agente**.`,
   ],

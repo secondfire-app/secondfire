@@ -52,13 +52,20 @@ it("explains who can use an agent and who can change it", () => {
   expect(text).toContain("Proprietario");
   expect(text).toContain("Privata per membro");
   expect(text).toContain("Ogni membro ha la propria chat.");
+  expect(text).toContain("Membri dell’organizzazione");
+  expect(text).toContain("Aggiungi allo spazio");
   expect(text).toContain("Un ospite non la vede");
-  expect(text).toContain("Sul telefono non c’è **Condividi**.");
+  expect(text).not.toContain("Sul telefono non c’è **Condividi**.");
 });
 
 it("explains configured agent and routine models within company grants", () => {
   expect(text).toContain("## Modelli degli agenti e delle routine");
-  expect(text).toContain("Modelli configurati");
+  expect(text).toContain("Modelli dei bot");
+  expect(text).toContain("Altri modelli");
+  expect(text).toContain("Consenti collegamenti a modelli personali");
+  expect(text).toContain("Impostazioni → Organizzazione → Criteri");
+  expect(text).toContain("Nuovo tentativo di richiesta al modello…");
+  expect(text).toContain("modello di riserva");
   expect(text).toContain("Segue il modello principale");
   expect(text).toContain("Segui il modello principale");
   expect(text).toContain("Segue l’agente");
@@ -93,4 +100,11 @@ it("explains new bot computers, guest skills and reserved chats", () => {
   expect(text).toContain("Al lavoro");
   expect(text).toContain("Esci dallo spazio");
   expect(text).toContain("gli appunti non si salvano");
+  expect(text).toContain("densità doppia");
+  expect(text).toContain("Solo anteprima");
+  expect(text).toContain("Prendi il controllo");
+  expect(text).toContain("icone sono raccolte al centro");
+  expect(text).toContain("Aggiungi automaticamente i membri dell’organizzazione");
+  expect(text).toContain("Consenti nuovi ospiti");
+  expect(text).toContain("contrassegno **Ospite**");
 });

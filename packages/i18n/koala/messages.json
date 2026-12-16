@@ -2117,6 +2117,38 @@
     "pixel.avatar.lemon": {
       "message": "Lemon",
       "translation": "Giallo"
+    },
+    "CF3BnG": {
+      "message": "Organization members",
+      "translation": "Membri dell’organizzazione"
+    },
+    "ABPge-": {
+      "message": "Add to Space",
+      "translation": "Aggiungi allo spazio"
+    },
+    "0WxGSR": {
+      "message": "Allow new guests",
+      "translation": "Consenti nuovi ospiti"
+    },
+    "PrVuUo": {
+      "message": "Allow personal model connections",
+      "translation": "Consenti collegamenti a modelli personali"
+    },
+    "p5VvqS": {
+      "message": "Automatically add organization members",
+      "translation": "Aggiungi automaticamente i membri dell’organizzazione"
+    },
+    "O1wAlQ": {
+      "message": "Guest",
+      "translation": "Ospite"
+    },
+    "N1ySyt": {
+      "message": "Retrying the model request…",
+      "translation": "Nuovo tentativo di richiesta al modello…"
+    },
+    "EtJaR8": {
+      "message": "More models",
+      "translation": "Altri modelli"
     }
   },
   "ja": {
