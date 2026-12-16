@@ -1,24 +1,34 @@
 export {
+  bumpWorkSpent,
   markerLine,
   parseWorkMarker,
   pickWorkStatus,
   reopenWaitingBotNotes,
   scratchpadStatusForPhase,
   visibleWorkNotes,
-  workPhase,
+  type WorkMarker,
   type WorkPhase,
   type WorkStatus,
+  workPhase,
 } from "@rakazo/koala-brand/work-continuity";
 
-import { workPhase, type WorkPhase } from "@rakazo/koala-brand/work-continuity";
+import { parseWorkMarker } from "@rakazo/koala-brand/work-continuity";
 
-/** Hard cap for one model loop. A later attempt of the same run starts again at zero. */
+/** Hard cap for one model loop. A later wake of the same run starts again at zero. */
 export const MAX_WORK_CONTINUATIONS_PER_RUN = 3;
 
-const SKIP_TRIGGERS = new Set(["routine", "reaction", "webhook"]);
+/** Hard cap for one scratchpad item, across wakes. Three wakes of three steps. */
+export const MAX_WORK_CONTINUATIONS_PER_ITEM = 9;
+
+const CONTINUITY_TRIGGERS = new Set([
+  "user",
+  "follow_up",
+  "resume",
+  "bot_message",
+  "helper_result",
+]);
 const BLOCKING_TOOLS = new Set(["ask_user", "request_takeover"]);
-const HANDOFF_TOOLS = new Set(["message_bot", "run_subagent"]);
-const CORRECTION_TOOLS = new Set(["remember", "update_bot"]);
+const HANDOFF_TOOLS = new Set(["message_bot", "run_subagent", "handoff_to_bot"]);
 
 const PROMISE_PHRASES = [
   "proseguo",
@@ -38,14 +48,15 @@ const PROMISE_PHRASES = [
   "i'm not waiting",
 ];
 
-const BARE_COMPLETION = /^(done|fatto|ok|okay|finished|completato)\.?$/i;
-
-export type WorkContinuation = "continue" | "mark-waiting";
-
 export type WorkContinuationItem = {
+  id?: string;
   status: string;
   notes: string | null;
 };
+
+export function conversationalWorkTrigger(trigger: string): boolean {
+  return CONTINUITY_TRIGGERS.has(trigger);
+}
 
 export function workToolName(toolName: string, args: unknown): string {
   if (toolName === "use_tool" && args && typeof args === "object" && "name" in args) {
@@ -55,15 +66,35 @@ export function workToolName(toolName: string, args: unknown): string {
   return toolName;
 }
 
-function promisesMoreWork(text: string): boolean {
-  const lower = text.toLowerCase();
-  return PROMISE_PHRASES.some((phrase) => lower.includes(phrase));
+function isLetter(char: string | undefined): boolean {
+  return char !== undefined && char.toLowerCase() !== char.toUpperCase();
 }
 
-function correctionShouldResume(text: string, tools: readonly string[]): boolean {
-  if (tools.length === 0 || !tools.every((name) => CORRECTION_TOOLS.has(name))) return false;
-  if (BARE_COMPLETION.test(text.trim())) return false;
-  return text.trim().length <= 280;
+/** A promise phrase, not a refusal and not a longer word that merely starts with the phrase. */
+function phraseHit(text: string, phrase: string): boolean {
+  let from = 0;
+  while (from < text.length) {
+    const index = text.indexOf(phrase, from);
+    if (index < 0) return false;
+    const before = text.slice(Math.max(0, index - 4), index);
+    const negated = before.endsWith("non ") || before.endsWith("not ");
+    if (!negated && !isLetter(text[index + phrase.length])) return true;
+    from = index + phrase.length;
+  }
+  return false;
+}
+
+function promisesMoreWork(text: string): boolean {
+  const lower = text.toLowerCase();
+  return PROMISE_PHRASES.some((phrase) => phraseHit(lower, phrase));
+}
+
+function readItem(item: WorkContinuationItem, threadId: string) {
+  const parsed = parseWorkMarker((item.notes ?? "").split("\n")[0] ?? "");
+  if (!parsed) return null;
+  if (parsed.threadId && parsed.threadId !== threadId) return null;
+  if (item.status === "done") return { ...parsed, phase: "done" as const };
+  return parsed;
 }
 
 /**
@@ -79,27 +110,43 @@ export function decideWorkContinuation(input: {
   text: string;
   toolNames: readonly string[];
   items: readonly WorkContinuationItem[];
-}): WorkContinuation | null {
+  threadId: string;
+  group: boolean;
+  reserved: boolean;
+  quiet: boolean;
+  scratchpadOffered: boolean;
+}): "continue" | "mark-waiting" | null {
   const tools = input.toolNames.filter((name) => name !== "use_tool");
   if (
     input.aborted ||
     input.pausePending ||
     input.guest ||
-    SKIP_TRIGGERS.has(input.trigger) ||
+    input.group ||
+    input.reserved ||
+    input.quiet ||
+    !input.scratchpadOffered ||
+    !conversationalWorkTrigger(input.trigger) ||
     input.continuations >= MAX_WORK_CONTINUATIONS_PER_RUN ||
     tools.some((name) => BLOCKING_TOOLS.has(name))
   ) {
     return null;
   }
-  const phases = input.items.map((item) => workPhase(item)).filter((phase): phase is WorkPhase =>
-    Boolean(phase),
-  );
-  const inProgress = phases.includes("in_progress");
+  const markers = input.items
+    .map((item) => readItem(item, input.threadId))
+    .filter((marker) => marker !== null);
+  const progress = markers.filter((marker) => marker.phase === "in_progress");
+  if (
+    progress.length > 0 &&
+    progress.every((marker) => marker.spent >= MAX_WORK_CONTINUATIONS_PER_ITEM)
+  ) {
+    return null;
+  }
   const handedOff = tools.some((name) => HANDOFF_TOOLS.has(name));
-  if (inProgress) return handedOff ? "mark-waiting" : "continue";
+  if (progress.length > 0) return handedOff ? "mark-waiting" : "continue";
   if (handedOff) return null;
-  if (phases.includes("waiting_user") || phases.includes("waiting_bot")) return null;
+  if (markers.some((marker) => marker.phase === "waiting_user" || marker.phase === "waiting_bot")) {
+    return null;
+  }
   if (promisesMoreWork(input.text)) return "continue";
-  if (correctionShouldResume(input.text, tools)) return "continue";
   return null;
 }

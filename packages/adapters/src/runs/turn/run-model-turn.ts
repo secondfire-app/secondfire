@@ -7,14 +7,16 @@ import {
   redactSecrets,
 } from "@rakazo/core";
 import { isDatabaseUnavailable, recordUsage } from "@rakazo/db";
+import { bumpWorkSpent } from "@rakazo/koala-pilot/work-continuity"; // KOALA: work-continuity
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { personSpeaker } from "../../runtime/context/history-speakers.js";
-import { clearWorkContinuation, createWorkContinuation } from "../../runtime/pi/koala-work-continuation.js"; // KOALA: work-continuity
+import { createWorkContinuation } from "../../runtime/pi/koala-work-continuation.js"; // KOALA: work-continuity
 import { backgroundHelpersAllowed, HELPER_RUN_LIMITS } from "../../tasks/background-helpers.js";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
 import { workContinuityInstruction } from "../assembly/koala-turn-continuity.prompt.js"; // KOALA: work-continuity
+import { workThreadIsReserved } from "../assembly/koala-work-signal.js"; // KOALA: work-continuity
 import { promptVersion } from "../assembly/prompt-version.js";
 import { snapshotReply } from "../assembly/reply-snapshot.js";
 import type { AssembledTurn } from "../assembly/run-assembly.js";
@@ -81,7 +83,8 @@ export async function runModelTurn(
         }),
       )
       .catch((error: unknown) => getLogger().warn("run.prompt_version_failed", { error }));
-    const runtimeEvents = deps.runtime.run(modelTurnRequest(services, hold, turn), {
+    const workReserved = await workThreadIsReserved(deps.prisma, turn.records.thread.id); // KOALA: work-continuity
+    const runtimeEvents = deps.runtime.run(modelTurnRequest(services, hold, turn, workReserved), {
       ...context,
       signal: AbortSignal.any([context.signal, ctx.runtimeAbortController.signal]),
     });
@@ -107,16 +110,15 @@ export async function runModelTurn(
       ownCredential: resolved.ownCredential,
       active: activeModel,
     });
-  } finally {
-    // KOALA: work-continuity
-    clearWorkContinuation(runId);
   }
+  // KOALA: work-continuity
 }
 
 function modelTurnRequest(
   services: RunExecutorServices,
   hold: RunHold,
   turn: AssembledTurn,
+  workReserved: boolean,
 ): AgentRunRequest {
   const { contextStrategy, resolveConnectedModel } = services;
   const { deps, run, runId, workerId, fence, secrets: runSecrets } = hold;
@@ -242,63 +244,68 @@ function modelTurnRequest(
       workContinuityInstruction({
         trigger: run.trigger,
         guest: turn.records.spaceInsider === false,
+        threadId: thread.id,
+        group: Boolean(thread.groupId),
+        reserved: workReserved,
+        quiet: allowSilentEmptyRun || groupReplyOptional,
+        scratchpadOffered: tools.some((tool) => tool.name.startsWith("scratchpad_")),
       }),
       ...userTurnInstructions({
-      botInstructions: [
-        runIdentityInstruction(bot, run.trigger),
-        botEmail
-          ? botEmailInstruction(botEmail, {
-              // Only the tools this bot has: its owner may turn any of them off.
-              read: emailInbox && !disabledBuiltinTools.has("read_email"),
-              send: emailInbox && Boolean(deps.email) && !disabledBuiltinTools.has("send_email"),
-              delete: emailInbox && !disabledBuiltinTools.has("delete_email"),
-            })
-          : "",
-      ]
-        .filter(Boolean)
-        .join("\n"),
-      groupContext: groupReplyOptional
-        ? [groupContext, GROUP_UNADDRESSED_REPLY_GUIDANCE].filter(Boolean).join("\n")
-        : groupContext,
-      messagingContext,
-      redactedMemoryContext,
-      redactedScratchpadContext,
-      currentTurnDataInPrompt,
-      redactedTicketContext: ticketContext ? redactSecrets(ticketContext, runSecrets) : undefined,
-      hasHistoricalContext,
-      // A background helper is not offered the history tools, so it gets no guidance on them.
-      historyRetrievalEnabled:
-        contextStrategy !== "current" && tools.some((tool) => tool.name === "search_history"),
-      historyMyChats: ctx.source.myChatsAllowed,
-      computerInstruction,
-      pageBrowserAllowed,
-      taskCatalogInstruction,
-      workspaceInstruction,
-      agentEnvironmentInstruction,
-      botDirectory,
-      pluginLine,
-      agentSkillsLine,
-      taughtSkillsLine,
-      replyGuidance: runReplyGuidance(run.trigger, replyMode),
-      // These runs get a narrow tool set, so guidance names only the tools they have.
-      disabledBuiltinTools:
-        isStrategicInitiativeRun(run) || run.trigger === BACKGROUND_HELPER_TRIGGER
-          ? new Set(
-              builtinAgentTools
-                .map((tool) => tool.name)
-                .filter((name) => !strategicBuiltins.some((tool) => tool.name === name)),
-            )
-          : turn.computer.computerAvailable
-            ? disabledBuiltinTools
-            : new Set([...disabledBuiltinTools, ...COMPUTER_TOOL_NAMES]),
-      offeredFleetTools: offeredFleetTools(strategicBuiltins),
-      followUpsOffered: followUpsOffered(strategicBuiltins, ownerStartedRun, run.trigger),
-      backgroundHelpersAllowed: backgroundHelpersAllowed({
-        trigger: run.trigger,
+        botInstructions: [
+          runIdentityInstruction(bot, run.trigger),
+          botEmail
+            ? botEmailInstruction(botEmail, {
+                // Only the tools this bot has: its owner may turn any of them off.
+                read: emailInbox && !disabledBuiltinTools.has("read_email"),
+                send: emailInbox && Boolean(deps.email) && !disabledBuiltinTools.has("send_email"),
+                delete: emailInbox && !disabledBuiltinTools.has("delete_email"),
+              })
+            : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        groupContext: groupReplyOptional
+          ? [groupContext, GROUP_UNADDRESSED_REPLY_GUIDANCE].filter(Boolean).join("\n")
+          : groupContext,
+        messagingContext,
+        redactedMemoryContext,
+        redactedScratchpadContext,
+        currentTurnDataInPrompt,
+        redactedTicketContext: ticketContext ? redactSecrets(ticketContext, runSecrets) : undefined,
+        hasHistoricalContext,
+        // A background helper is not offered the history tools, so it gets no guidance on them.
+        historyRetrievalEnabled:
+          contextStrategy !== "current" && tools.some((tool) => tool.name === "search_history"),
+        historyMyChats: ctx.source.myChatsAllowed,
+        computerInstruction,
+        pageBrowserAllowed,
+        taskCatalogInstruction,
+        workspaceInstruction,
+        agentEnvironmentInstruction,
+        botDirectory,
+        pluginLine,
+        agentSkillsLine,
+        taughtSkillsLine,
+        replyGuidance: runReplyGuidance(run.trigger, replyMode),
+        // These runs get a narrow tool set, so guidance names only the tools they have.
+        disabledBuiltinTools:
+          isStrategicInitiativeRun(run) || run.trigger === BACKGROUND_HELPER_TRIGGER
+            ? new Set(
+                builtinAgentTools
+                  .map((tool) => tool.name)
+                  .filter((name) => !strategicBuiltins.some((tool) => tool.name === name)),
+              )
+            : turn.computer.computerAvailable
+              ? disabledBuiltinTools
+              : new Set([...disabledBuiltinTools, ...COMPUTER_TOOL_NAMES]),
+        offeredFleetTools: offeredFleetTools(strategicBuiltins),
+        followUpsOffered: followUpsOffered(strategicBuiltins, ownerStartedRun, run.trigger),
+        backgroundHelpersAllowed: backgroundHelpersAllowed({
+          trigger: run.trigger,
+        }),
+        memoryArchiveOffered: tools.some((tool) => tool.name === "read_memory_archive"),
+        userComputer,
       }),
-      memoryArchiveOffered: tools.some((tool) => tool.name === "read_memory_archive"),
-      userComputer,
-    }),
     ]
       .filter((instruction): instruction is string => Boolean(instruction))
       .join("\n\n"), // KOALA: work-continuity
@@ -429,9 +436,13 @@ function modelTurnRequest(
     },
     // KOALA: work-continuity
     continueOpenWork: createWorkContinuation({
-      runId,
       trigger: run.trigger,
       guest: turn.records.spaceInsider === false,
+      threadId: thread.id,
+      group: Boolean(thread.groupId),
+      reserved: workReserved,
+      quiet: allowSilentEmptyRun || groupReplyOptional,
+      scratchpadOffered: tools.some((tool) => tool.name.startsWith("scratchpad_")),
       loadItems: () =>
         deps.prisma.scratchpadItem.findMany({
           where: {
@@ -440,8 +451,16 @@ function modelTurnRequest(
             memberUserId: turn.records.privateMemberUserId ?? null,
             status: { in: ["open", "parked"] },
           },
-          select: { status: true, notes: true },
+          select: { id: true, status: true, notes: true },
         }),
+      noteSpent: async (rows) => {
+        for (const item of rows) {
+          if (!item.id) continue;
+          const notes = bumpWorkSpent(item.notes ?? "", thread.id);
+          if (!notes) continue;
+          await deps.prisma.scratchpadItem.update({ where: { id: item.id }, data: { notes } });
+        }
+      },
     }),
     claimSteering: async (seenIds) => {
       const messages = await claimRunSteering(

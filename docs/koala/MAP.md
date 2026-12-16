@@ -1331,22 +1331,26 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 
 ## `work-continuity` — Open work keeps going
 
-A bot that still has work does not end the turn on a promise, an apology, or a short note after it saves a correction. The scratchpad keeps that state on the first line of an item's notes, and the item keeps one of the statuses that already exist: open while the work is in progress, parked while it waits, and done when it is finished. A direct chat shows one quiet line above the transcript. Writing with no tool call still ends the turn, except when that line says the work is open, the reply promised more work, or the only tools in the turn saved a correction and the reply was not a bare "done". The run then starts again, at most three times. A routine, a reaction, a webhook, a guest, a question to the person, a takeover, or Stop does not start it again. A result for this bot's own request tells it to continue the open work, and a note that was waiting on another bot becomes in progress again before that run starts.
+A bot with open work in this chat does not stop on a plain text reply. The scratchpad keeps that state on the first line of an item's notes: the phase, an optional peer, an optional thread, and how many times that item has already continued. The item uses a status that already exists: open while the work is in progress, parked while it waits, and done when it is finished. A direct chat shows one quiet line above the transcript, and that line updates when the scratchpad changes. Writing with no tool call still ends the turn, except when this chat has an item in progress or the reply promised more work. Saving a correction does not start the turn again on its own. One run starts again at most three times, and one item continues at most nine times. Only a person's message, a follow-up, a resume, another bot's message, or a helper's result can start it. A group, a reserved chat, a quiet reply, a guest, a question to the person, a takeover, or Stop does not. A result for this bot's own request tells it to continue the open work, and a note that was waiting on that sender becomes in progress again. A helper's return does the same for a note waiting on that helper.
 
 **Activation.** No switch.
 
 **Migrations.** None. The state lives in the notes of the existing scratchpad items.
 
-**Tests.** `pnpm exec vitest run packages/koala-brand/src/work-continuity.test.ts packages/koala-pilot/src/work-continuity.test.ts packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.test.ts packages/adapters/src/runtime/pi/koala-work-continuation.test.ts packages/adapters/src/messaging/bot-messages.test.ts packages/adapters/src/runs/executor/koala-work-continuity.executor.test.ts`.
+**Tests.** `pnpm exec vitest run packages/koala-brand/src/work-continuity.test.ts packages/koala-pilot/src/work-continuity.test.ts packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.test.ts packages/adapters/src/runtime/pi/koala-work-continuation.test.ts apps/web/src/pages/shell/chat/koala-work-status.test.tsx packages/adapters/src/messaging/bot-messages.test.ts packages/adapters/src/tasks/background-helpers.test.ts packages/adapters/src/runs/executor/koala-work-continuity.executor.test.ts`.
 
-**Decision.** Owner request, Secondfire item 402, 16 December 2026: the complete behaviour, which is the continuity instruction, a wake that continues the work, and an end-of-turn restart capped at three.
+**Decision.** Owner request, Secondfire item 402, 16 December 2026: the complete behaviour, which is the continuity instruction, a wake that continues the work, and an end-of-turn restart. The same day's re-read keeps that restart inside one chat and one item.
 
 ### Koala files
 
 - `apps/mobile/components/thread/thread-screen-koala.tsx`
+- `apps/web/src/pages/shell/chat/koala-work-status.css`
+- `apps/web/src/pages/shell/chat/koala-work-status.test.tsx`
 - `apps/web/src/pages/shell/chat/koala-work-status.tsx`
+- `packages/adapters/src/messaging/koala-reopen-waiting-work.ts`
 - `packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.test.ts`
 - `packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.ts`
+- `packages/adapters/src/runs/assembly/koala-work-signal.ts`
 - `packages/adapters/src/runs/executor/koala-work-continuity.executor.test.ts`
 - `packages/adapters/src/runtime/pi/koala-work-continuation.test.ts`
 - `packages/adapters/src/runtime/pi/koala-work-continuation.ts`
@@ -1357,15 +1361,22 @@ A bot that still has work does not end the turn on a promise, an apology, or a s
 
 ### Upstream hooks
 
+- `apps/api/src/routes/memory.ts` — Signals a scratchpad change after a note is created, updated, or removed.
 - `apps/mobile/components/bots/bot-context-cards.tsx` — Hides the machine line when a note is shown.
-- `apps/mobile/components/thread/thread-screen.tsx` — Shows the status line on a direct chat.
-- `apps/web/src/pages/Shell.tsx` — Shows the status line above a direct chat.
+- `apps/mobile/components/thread/thread-screen.tsx` — Shows the status line on a direct chat, under the header, and clears the header when the line is present.
+- `apps/mobile/lib/api/roster-signals.ts` — Re-reads the scratchpad when its signal arrives.
+- `apps/web/src/lib/query/space-changes.ts` — Re-reads the scratchpad when its signal arrives.
+- `apps/web/src/pages/Shell.tsx` — Shows the status line above a direct chat, for the thread on screen, and skips it for a guest.
 - `apps/web/src/pages/space/ScratchpadSection.tsx` — Hides the machine line when a note is shown.
 - `packages/adapter-kit/src/agent-runtime.ts` — Lets a turn ask whether open work should continue.
-- `packages/adapters/src/messaging/bot-messages.ts` — A result for this bot's own request continues the work and reopens a note that was waiting on another bot.
 - `packages/adapters/src/messaging/bot-messages.test.ts` — Covers that wake and the reopened note.
+- `packages/adapters/src/messaging/bot-messages.ts` — A result for this bot's own request continues the work and reopens a note waiting on the sender.
 - `packages/adapters/src/runtime/pi/pi-runtime-output.ts` — Starts another step after a text-only stop when open work remains.
-- `packages/adapters/src/runs/turn/run-model-turn.ts` — Adds the continuity instruction, reads the scratchpad, and clears the restart count when the turn ends.
+- `packages/adapters/src/runs/tools/run-tools-tasks.ts` — Signals a scratchpad change after a tool writes a note.
+- `packages/adapters/src/runs/turn/run-model-turn.ts` — Adds the continuity instruction, reads the scratchpad for this thread, and records how many times an open item has continued.
+- `packages/adapters/src/tasks/background-helpers.test.ts` — Covers a note reopened when a helper returns.
+- `packages/adapters/src/tasks/background-helpers.ts` — Reopens a note waiting on a helper when that helper returns.
+- `packages/contracts/src/spaces/space.ts` — Names the scratchpad change signal.
 
 ## `tests` — Product tests
 

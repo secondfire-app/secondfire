@@ -179,6 +179,7 @@ export const SpaceChangeKind = z.enum([
   "vault",
   /** Work is waiting for one of the user's paired phones. */
   "deviceWork",
+  "scratchpad", // KOALA: work-continuity
 ]);
 export type SpaceChangeKind = z.infer<typeof SpaceChangeKind>;
 

@@ -1,24 +1,45 @@
-import { expect, it } from "vitest";
 import { buildBotMessageWakePrompt } from "@rakazo/core";
+import { expect, it } from "vitest";
 import {
   continueOwnRequestWake,
-  WORK_CONTINUE_FOLLOW_UP,
+  workContinueFollowUp,
   workContinuityInstruction,
+  workMarkWaitingFollowUp,
 } from "./koala-turn-continuity.prompt.js";
 
-it("gives a person a continuity instruction and skips guests and routines", () => {
-  const text = workContinuityInstruction({ trigger: "user", guest: false });
+const direct = {
+  trigger: "user",
+  guest: false,
+  threadId: "thread-1",
+  group: false,
+  reserved: false,
+  quiet: false,
+  scratchpadOffered: true,
+};
+
+it("gives a direct chat a continuity instruction and skips the other turns", () => {
+  const text = workContinuityInstruction(direct);
   expect(text).toContain("Writing a reply with no tool call ends the turn");
-  expect(text).toContain("work-continuity: phase=in_progress");
-  expect(workContinuityInstruction({ trigger: "routine", guest: false })).toBeUndefined();
-  expect(workContinuityInstruction({ trigger: "reaction", guest: false })).toBeUndefined();
-  expect(workContinuityInstruction({ trigger: "webhook", guest: false })).toBeUndefined();
-  expect(workContinuityInstruction({ trigger: "user", guest: true })).toBeUndefined();
-  expect(workContinuityInstruction({ trigger: "bot_message", guest: false })).toBeTruthy();
+  expect(text).toContain('work-continuity: phase=in_progress thread="thread-1"');
+  expect(text).toContain("Do not reset it");
+  expect(workContinuityInstruction({ ...direct, trigger: "routine" })).toBeUndefined();
+  expect(workContinuityInstruction({ ...direct, trigger: "reaction" })).toBeUndefined();
+  expect(workContinuityInstruction({ ...direct, trigger: "webhook" })).toBeUndefined();
+  expect(workContinuityInstruction({ ...direct, trigger: "helper" })).toBeUndefined();
+  expect(workContinuityInstruction({ ...direct, trigger: "tickets" })).toBeUndefined();
+  expect(workContinuityInstruction({ ...direct, trigger: "created" })).toBeUndefined();
+  expect(workContinuityInstruction({ ...direct, trigger: "messaging" })).toBeUndefined();
+  expect(workContinuityInstruction({ ...direct, guest: true })).toBeUndefined();
+  expect(workContinuityInstruction({ ...direct, group: true })).toBeUndefined();
+  expect(workContinuityInstruction({ ...direct, reserved: true })).toBeUndefined();
+  expect(workContinuityInstruction({ ...direct, quiet: true })).toBeUndefined();
+  expect(workContinuityInstruction({ ...direct, scratchpadOffered: false })).toBeUndefined();
+  expect(workContinuityInstruction({ ...direct, trigger: "bot_message" })).toBeTruthy();
+  expect(workContinuityInstruction({ ...direct, trigger: "helper_result" })).toBeTruthy();
 });
 
 it("tells a bot to continue its own request and leaves other wakes alone", () => {
-  const from = { id: "bot-1", name: "Contabilità" };
+  const from = { id: "bot-1", name: "Accounting" };
   const own = buildBotMessageWakePrompt({
     from,
     text: "Il totale è 120.",
@@ -60,5 +81,7 @@ it("tells a bot to continue its own request and leaves other wakes alone", () =>
     inReplyTo: "request",
   });
   expect(continueOwnRequestWake(fyi, "fyi", "request")).toContain("Relay it to the user now");
-  expect(WORK_CONTINUE_FOLLOW_UP).toContain("The work is still open");
+  expect(workContinueFollowUp("thread-1")).toContain("The work is still open");
+  expect(workContinueFollowUp("thread-1")).toContain('thread="thread-1"');
+  expect(workMarkWaitingFollowUp("thread-1")).toContain("Do not send another message");
 });

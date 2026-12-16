@@ -18,12 +18,14 @@ import {
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
+import { reopenWaitingWork } from "../messaging/koala-reopen-waiting-work.js"; // KOALA: work-continuity
 import { withoutDeclinedModels } from "../models/model-ai-recipient.js";
 import { resolveModelChoice } from "../models/model-choice.js";
 import {
   PINNED_PROVIDER_NOT_CONNECTED,
   validateBotModelChange,
 } from "../models/model-selection.js";
+import { signalScratchpadChange } from "../runs/assembly/koala-work-signal.js"; // KOALA: work-continuity
 import type { RunContext } from "../runs/assembly/run-context.js";
 import { chatResourceScope } from "../runs/assembly/run-context.js";
 import { runLeaseFor } from "../runs/assembly/run-messages.js";
@@ -53,7 +55,9 @@ export const HELPER_RUN_LIMITS = { contextBudgetTokens: 128_000, wrapUpAfterTool
 
 // Stop only settles a card, so it brings no job queue.
 type HelperDeps = Pick<ExecutorDeps, "prisma"> & {
-  events: Pick<ExecutorDeps["events"], "notify">;
+  events: Pick<ExecutorDeps["events"], "notify"> & {
+    publishSpaceChange?: ExecutorDeps["events"]["publishSpaceChange"]; // KOALA: work-continuity
+  };
   jobs?: ExecutorDeps["jobs"];
 };
 type HelperBlock = Extract<MessageBlock, { kind: "subagent" }>;
@@ -386,6 +390,12 @@ export async function returnHelperOutcome(
       }),
     ]);
     if (!member || !bot) return { threadId: card.threadId, eventSeq: event.seq };
+    await reopenWaitingWork(tx, {
+      spaceId: run.spaceId,
+      botId: run.botId,
+      memberUserId: card.thread?.memberUserId ?? null,
+      peer: helper.name,
+    }); // KOALA: work-continuity
     const task = await tx.task.create({
       data: {
         spaceId: run.spaceId,
@@ -450,6 +460,7 @@ export async function returnHelperOutcome(
   if (!committed) return;
   await deps.events.notify(committed.threadId, committed.eventSeq);
   if (committed.wakeRunId && deps.jobs) await wakeRun(deps.jobs, committed.wakeRunId);
+  if (committed.wakeRunId) signalScratchpadChange(deps.events, run.spaceId); // KOALA: work-continuity
 }
 
 type ShownBlock = Extract<

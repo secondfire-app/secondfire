@@ -45,6 +45,7 @@ import {
   skillReadFromTool,
   skillUpdateFromTool,
 } from "../../tools/skill-tools.js";
+import { signalScratchpadChange } from "../assembly/koala-work-signal.js"; // KOALA: work-continuity
 import type { RunContext } from "../assembly/run-context.js";
 import type { ToolHandlers } from "./run-tool-gate.js";
 
@@ -124,6 +125,7 @@ export const taskTools: ToolHandlers = {
       status: args.status ? String(args.status) : undefined,
       notes: args.notes !== undefined ? String(args.notes) : undefined,
     });
+    signalScratchpadChange(deps.events, run.spaceId); // KOALA: work-continuity
     return call.finish(created);
   },
   async scratchpad_update(ctx, call) {
@@ -139,6 +141,7 @@ export const taskTools: ToolHandlers = {
       status: args.status !== undefined ? String(args.status) : undefined,
       notes: args.notes !== undefined ? String(args.notes) : undefined,
     });
+    signalScratchpadChange(deps.events, run.spaceId); // KOALA: work-continuity
     return call.finish(updated);
   },
   async scratchpad_complete(ctx, call) {
@@ -151,6 +154,7 @@ export const taskTools: ToolHandlers = {
       userId: run.userId,
       itemId: String(args.itemId ?? ""),
     });
+    signalScratchpadChange(deps.events, run.spaceId); // KOALA: work-continuity
     return call.finish(completed);
   },
   async scratchpad_remove(ctx, call) {
@@ -163,6 +167,7 @@ export const taskTools: ToolHandlers = {
       userId: run.userId,
       itemId: String(args.itemId ?? ""),
     });
+    signalScratchpadChange(deps.events, run.spaceId); // KOALA: work-continuity
     return call.finish(removed);
   },
   async board_tickets(ctx, call) {

@@ -696,12 +696,12 @@ describe("messaging another bot", () => {
     expect(prompt(answered)).toContain("you did not ask for, so it ends quietly");
   });
 
-  it("continues Mexal when Contabilità answers, and reopens the waiting note", async () => {
+  it("continues the work when the answering bot returns, and reopens the waiting note", async () => {
     // KOALA: work-continuity
     const source = {
       kind: "bot_message_received",
       fromBotId: "bot-target",
-      fromBotName: "Contabilità",
+      fromBotName: "Billing",
       text: "post the invoice",
       hop: 1,
       intent: "request",
@@ -710,27 +710,45 @@ describe("messaging another bot", () => {
     const harness = deps({ hopBlocks: [source] });
     harness.tx.scratchpadItem.findMany.mockResolvedValue([
       {
-        id: "item-mexal",
-        notes: 'work-continuity: phase=waiting_bot peer="Contabilità"\nFattura Mexal',
+        id: "item-invoice",
+        notes: 'work-continuity: phase=waiting_bot peer="Accounting"\nInvoice',
+      },
+      {
+        id: "item-other",
+        notes: 'work-continuity: phase=waiting_bot peer="Research"\nElsewhere',
       },
       { id: "item-note", notes: "A plain note" },
       { id: "item-user", notes: "work-continuity: phase=waiting_user\nneed a file" },
     ]);
-    await messageBot(harness.deps, { ...run, sourceMessageId: "message-source" }, sender, {
-      bot_id: "bot-target",
-      message: "the invoice is posted",
-      intent: "result",
-    });
+    await messageBot(
+      harness.deps,
+      { ...run, sourceMessageId: "message-source" },
+      { ...sender, name: "Accounting" },
+      {
+        bot_id: "bot-target",
+        message: "the invoice is posted",
+        intent: "result",
+      },
+    );
     const created = harness.tx.task.create.mock.calls.at(-1)?.[0] as {
       data: { prompt: string };
     };
     expect(created.data.prompt).toContain("Use this result to continue the open work");
     expect(created.data.prompt).not.toContain("Relay it to the user now");
+    expect(harness.tx.scratchpadItem.findMany).toHaveBeenCalledWith({
+      where: {
+        spaceId: "workspace-1",
+        botId: "bot-target",
+        memberUserId: null,
+        status: "parked",
+      },
+      select: { id: true, notes: true },
+    });
     expect(harness.tx.scratchpadItem.update).toHaveBeenCalledOnce();
     expect(harness.tx.scratchpadItem.update).toHaveBeenCalledWith({
-      where: { id: "item-mexal" },
+      where: { id: "item-invoice" },
       data: {
-        notes: "work-continuity: phase=in_progress\nFattura Mexal",
+        notes: "work-continuity: phase=in_progress\nInvoice",
         status: "open",
       },
     });

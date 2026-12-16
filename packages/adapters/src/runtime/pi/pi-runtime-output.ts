@@ -7,6 +7,7 @@ import {
   MODEL_RETRY_ACTIVITY,
   modelFallbackFailure,
 } from "@rakazo/core";
+import { getLogger } from "@rakazo/logging"; // KOALA: work-continuity
 import { isTerminatingReplyResult, terminatingReplyText } from "../../approvals/approval-effect.js";
 import {
   CUT_REPLY_CONTINUATION_PROMPT,
@@ -17,6 +18,7 @@ import {
 import { withoutSavedToolEvidence } from "../../runs/turn/turn-checkpoint.js";
 import type { RejectedProviderRequest } from "../provider-request-shape.js";
 import { attachRejectedRequests } from "../provider-request-shape.js";
+import { notedWorkTool } from "./koala-work-continuation.js"; // KOALA: work-continuity
 import { withModelServerCheck } from "./models/pi-model-server-check.js";
 import { shouldRecordFinishedToolCall } from "./pi-runtime-checkpoint.js";
 import {
@@ -36,7 +38,6 @@ import {
 import { modelTargetKey, sameModelTarget } from "./pi-runtime-models.js";
 import type { PiSessionHandle } from "./pi-session.js";
 import type { agentToolDefinitions, ToolHost } from "./tools/pi-runtime-tools.js";
-import { notedWorkTool } from "./koala-work-continuation.js"; // KOALA: work-continuity
 import {
   describeToolActivity,
   redactAskUserDetailInMessage,
@@ -267,7 +268,8 @@ export function createTurnOutput(host: ToolHost) {
               aborted: signal.aborted || Boolean(turnSignal?.aborted),
               pausePending: host.pausePending,
             });
-          } catch {
+          } catch (error) {
+            getLogger().warn("work_continuity.follow_up_failed", { error }); // KOALA: work-continuity
             continuation = null;
           }
           if (continuation && !host.pausePending && !signal.aborted && !turnSignal?.aborted) {

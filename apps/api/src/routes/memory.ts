@@ -379,6 +379,7 @@ export function memoryRoutes(ctx: RouterContext) {
             },
           });
         });
+        await deps.events.publishSpaceChange?.(context.actor.spaceId, "scratchpad"); // KOALA: work-continuity
         return mapScratchpadItem(row);
       }),
       update: authed.scratchpad.update.handler(async ({ context, input }) => {
@@ -396,6 +397,7 @@ export function memoryRoutes(ctx: RouterContext) {
             },
           });
         });
+        await deps.events.publishSpaceChange?.(context.actor.spaceId, "scratchpad"); // KOALA: work-continuity
         return mapScratchpadItem(row);
       }),
       remove: authed.scratchpad.remove.handler(async ({ context, input }) => {
@@ -403,6 +405,7 @@ export function memoryRoutes(ctx: RouterContext) {
           const existing = await editableScratchpadItem(tx, context.actor, input.itemId);
           await tx.scratchpadItem.delete({ where: { id: existing.id } });
         });
+        await deps.events.publishSpaceChange?.(context.actor.spaceId, "scratchpad"); // KOALA: work-continuity
         return { ok: true as const };
       }),
     },

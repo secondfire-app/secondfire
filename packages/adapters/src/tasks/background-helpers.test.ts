@@ -412,7 +412,12 @@ describe("returning a helper's outcome", () => {
 describe("passing a helper's result back in a shared space", () => {
   // The bot was made by "creator"; "member" shares the space and started the helper.
   function shared(
-    overrides: { member?: boolean; archived?: boolean; attachments?: unknown[] } = {},
+    overrides: {
+      member?: boolean;
+      archived?: boolean;
+      attachments?: unknown[];
+      waiting?: { id: string; notes: string | null }[]; // KOALA: work-continuity
+    } = {},
   ) {
     const createRun = vi.fn(async (_args: unknown) => ({ id: "wake" }));
     const tx = {
@@ -444,6 +449,10 @@ describe("passing a helper's result back in a shared space", () => {
         ),
       },
       task: { create: vi.fn(async () => ({ id: "wake-task" })) },
+      scratchpadItem: {
+        findMany: vi.fn(async () => overrides.waiting ?? []),
+        update: vi.fn(async () => ({})),
+      }, // KOALA: work-continuity
     };
     const prisma = {
       message: { findUnique: vi.fn(async () => ({ threadId: "chat" })) },
@@ -462,8 +471,24 @@ describe("passing a helper's result back in a shared space", () => {
       run,
       { status: "completed", text: "found three venues" },
     );
-    return { returned, createRun, enqueue };
+    return { returned, createRun, enqueue, tx }; // KOALA: work-continuity
   }
+
+  it("reopens a note that was waiting on the helper", async () => {
+    // KOALA: work-continuity
+    const h = shared({
+      waiting: [
+        { id: "item-1", notes: 'work-continuity: phase=waiting_bot peer="scout"\nInvoice' },
+        { id: "item-2", notes: 'work-continuity: phase=waiting_bot peer="other"\nElsewhere' },
+      ],
+    });
+    await h.returned;
+    expect(h.tx.scratchpadItem.update).toHaveBeenCalledOnce();
+    expect(h.tx.scratchpadItem.update).toHaveBeenCalledWith({
+      where: { id: "item-1" },
+      data: { notes: "work-continuity: phase=in_progress\nInvoice", status: "open" },
+    });
+  });
 
   it("returns attached files to the conversation under the result run", async () => {
     const file = {

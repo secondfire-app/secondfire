@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   decideWorkContinuation,
+  MAX_WORK_CONTINUATIONS_PER_ITEM,
   MAX_WORK_CONTINUATIONS_PER_RUN,
   workToolName,
 } from "./work-continuity.js";
@@ -11,7 +12,7 @@ const open = {
 };
 const waitingBot = {
   status: "parked",
-  notes: 'work-continuity: phase=waiting_bot peer="Contabilità"',
+  notes: 'work-continuity: phase=waiting_bot peer="Accounting"',
 };
 const waitingUser = { status: "parked", notes: "work-continuity: phase=waiting_user" };
 const base = {
@@ -23,6 +24,11 @@ const base = {
   text: "Done.",
   toolNames: [] as string[],
   items: [] as { status: string; notes: string | null }[],
+  threadId: "thread-1",
+  group: false,
+  reserved: false,
+  quiet: false,
+  scratchpadOffered: true,
 };
 
 it("restarts open work and stops at the cap", () => {
@@ -37,11 +43,21 @@ it("restarts open work and stops at the cap", () => {
   expect(decideWorkContinuation({ ...base, items: [open], continuations: 2 })).toBe("continue");
 });
 
-it("does not restart a routine, a guest, a stop, or a question to the user", () => {
+it("does not restart a background trigger, a guest, a stop, or a question to the user", () => {
   const promise = "Ora procedo da solo, ci vorranno alcuni minuti.";
-  expect(decideWorkContinuation({ ...base, trigger: "routine", text: promise })).toBeNull();
-  expect(decideWorkContinuation({ ...base, trigger: "reaction", text: promise })).toBeNull();
-  expect(decideWorkContinuation({ ...base, trigger: "webhook", text: promise })).toBeNull();
+  for (const trigger of [
+    "routine",
+    "reaction",
+    "webhook",
+    "helper",
+    "tickets",
+    "created",
+    "messaging",
+    "call_end",
+    "phone_call",
+  ]) {
+    expect(decideWorkContinuation({ ...base, trigger, text: promise, items: [open] })).toBeNull();
+  }
   expect(decideWorkContinuation({ ...base, guest: true, items: [open] })).toBeNull();
   expect(decideWorkContinuation({ ...base, aborted: true, items: [open] })).toBeNull();
   expect(decideWorkContinuation({ ...base, pausePending: true, text: promise })).toBeNull();
@@ -49,9 +65,17 @@ it("does not restart a routine, a guest, a stop, or a question to the user", () 
   expect(
     decideWorkContinuation({ ...base, toolNames: ["request_takeover"], items: [open] }),
   ).toBeNull();
+  expect(decideWorkContinuation({ ...base, group: true, items: [open], text: promise })).toBeNull();
+  expect(
+    decideWorkContinuation({ ...base, reserved: true, items: [open], text: promise }),
+  ).toBeNull();
+  expect(decideWorkContinuation({ ...base, quiet: true, items: [open], text: promise })).toBeNull();
+  expect(
+    decideWorkContinuation({ ...base, scratchpadOffered: false, items: [open], text: promise }),
+  ).toBeNull();
 });
 
-it("follows a promise or a saved correction, and leaves a finished line alone", () => {
+it("follows a promise only, and leaves a saved correction and a finished line alone", () => {
   expect(decideWorkContinuation({ ...base, text: "I'll continue on the invoice." })).toBe(
     "continue",
   );
@@ -59,6 +83,8 @@ it("follows a promise or a saved correction, and leaves a finished line alone", 
     "continue",
   );
   expect(decideWorkContinuation({ ...base, text: "Done." })).toBeNull();
+  expect(decideWorkContinuation({ ...base, text: "non proseguo" })).toBeNull();
+  expect(decideWorkContinuation({ ...base, text: "I lavori proseguono domani." })).toBeNull();
   expect(
     decideWorkContinuation({ ...base, text: "I got stuck calling List files with the same input" }),
   ).toBeNull();
@@ -75,7 +101,7 @@ it("follows a promise or a saved correction, and leaves a finished line alone", 
       toolNames: ["update_bot"],
       text: "Ok, ho salvato la correzione.",
     }),
-  ).toBe("continue");
+  ).toBeNull();
   expect(decideWorkContinuation({ ...base, toolNames: ["remember"], text: "Done." })).toBeNull();
   expect(workToolName("use_tool", { name: "remember" })).toBe("remember");
 });
@@ -84,12 +110,41 @@ it("waits for a bot instead of sending the same request again", () => {
   expect(
     decideWorkContinuation({ ...base, toolNames: ["message_bot"], text: "Ora procedo." }),
   ).toBeNull();
-  expect(
-    decideWorkContinuation({ ...base, items: [open], toolNames: ["run_subagent"] }),
-  ).toBe("mark-waiting");
+  expect(decideWorkContinuation({ ...base, items: [open], toolNames: ["run_subagent"] })).toBe(
+    "mark-waiting",
+  );
+  expect(decideWorkContinuation({ ...base, items: [open], toolNames: ["handoff_to_bot"] })).toBe(
+    "mark-waiting",
+  );
   expect(decideWorkContinuation({ ...base, items: [waitingBot], text: "Proseguo." })).toBeNull();
-  expect(decideWorkContinuation({ ...base, items: [waitingUser], text: "I'll proceed." })).toBeNull();
+  expect(
+    decideWorkContinuation({ ...base, items: [waitingUser], text: "I'll proceed." }),
+  ).toBeNull();
   expect(decideWorkContinuation({ ...base, trigger: "bot_message", items: [open] })).toBe(
     "continue",
   );
+  expect(decideWorkContinuation({ ...base, trigger: "helper_result", items: [open] })).toBe(
+    "continue",
+  );
+});
+
+it("stops an item that has already spent its steps, including when the reply promises more", () => {
+  const spent = (count: number, thread = "thread-1") => ({
+    status: "open",
+    notes: `work-continuity: phase=in_progress thread="${thread}" spent=${count}\nInvoice`,
+  });
+  expect(
+    decideWorkContinuation({
+      ...base,
+      items: [spent(MAX_WORK_CONTINUATIONS_PER_ITEM)],
+      text: "I'll continue.",
+    }),
+  ).toBeNull();
+  expect(decideWorkContinuation({ ...base, items: [spent(8)] })).toBe("continue");
+  expect(
+    decideWorkContinuation({ ...base, items: [spent(0, "other-thread")], text: "Done." }),
+  ).toBeNull();
+  expect(
+    decideWorkContinuation({ ...base, items: [spent(9, "other-thread")], text: "I'll continue." }),
+  ).toBe("continue");
 });

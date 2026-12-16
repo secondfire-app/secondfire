@@ -113,7 +113,12 @@ import { useThreadPins } from "./thread-pins";
 import { useLatestRowActions, useThreadRows } from "./thread-rows";
 import { useThreadRunError } from "./thread-run-error";
 // KOALA: work-continuity
-import { KoalaThreadNotice, KoalaWorkStatusLine } from "./thread-screen-koala"; // KOALA: johnny
+import {
+  KoalaThreadNotice,
+  KoalaWorkStatusLine,
+  koalaHeaderClearance,
+  koalaWorkStatusTop,
+} from "./thread-screen-koala"; // KOALA: johnny
 import { useKoalaThreadScreen } from "./use-koala-thread-screen"; // KOALA: johnny
 
 function isActiveStatus(status: string | undefined): boolean {
@@ -139,7 +144,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const { inboxShown, contentWidth: windowWidth } = useSplitView();
   const nativeHeaderHeight = useHeaderHeight();
   const headerHeight = threadHeaderFloats() ? nativeHeaderHeight : 0;
-  const headerClearance = threadHeaderClearance(headerHeight);
+  let headerClearance = threadHeaderClearance(headerHeight); // KOALA: work-continuity
   const insets = useSafeAreaInsets();
   // An unfolded or tablet window keeps messages and the composer in a centred reading column.
   const columnInsets = readableGutters(windowWidth, {
@@ -169,6 +174,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const readOnly = readOnlyParam === "1";
   const requestedThreadId = typeof threadId === "string" && threadId ? threadId : undefined;
   const inGroup = Boolean(groupId);
+  headerClearance = koalaHeaderClearance(headerHeight, !inGroup); // KOALA: work-continuity
   useLiveStream(focused);
   const call = useCallSession();
   const rootAvoidsKeyboard = useContext(CallKeyboardContext);
@@ -758,8 +764,9 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
         {typeof botId === "string" && botId && !groupId ? (
           <KoalaWorkStatusLine
             botId={botId}
-            top={headerHeight}
-            messageCount={snap?.messages.length ?? 0}
+            threadId={shownThreadId ?? ""}
+            revision={`${snap?.messages.length ?? 0}:${snap?.run?.status ?? ""}`}
+            top={koalaWorkStatusTop(headerHeight)} // KOALA: work-continuity
           />
         ) : null}
         {headerHeight > 0 ? (

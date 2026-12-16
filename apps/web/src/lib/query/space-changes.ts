@@ -67,6 +67,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
   ],
   nativeCalendar: [],
   deviceWork: [],
+  scratchpad: [["scratchpad", "list"]], // KOALA: work-continuity
   meetingCalendar: [
     ["meetingCalendar", "upcoming"],
     ["calendar", "range"],

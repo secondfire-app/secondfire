@@ -32,12 +32,13 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
 } from "@rakazo/db";
-import { reopenWaitingBotNotes } from "@rakazo/koala-pilot/work-continuity"; // KOALA: work-continuity
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { continueOwnRequestWake } from "../runs/assembly/koala-turn-continuity.prompt.js"; // KOALA: work-continuity
+import { signalScratchpadChange } from "../runs/assembly/koala-work-signal.js"; // KOALA: work-continuity
 import { runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
+import { reopenWaitingWork } from "./koala-reopen-waiting-work.js"; // KOALA: work-continuity
 import { findOpenRequestTo, requestBehindInitialFyi } from "./peer-request-history.js";
 
 /**
@@ -473,6 +474,7 @@ export async function messageBot(
           markUnread,
         });
         let nextRunId: string | undefined;
+        let scratchpad = false; // KOALA: work-continuity
         if (!stopUpdateLoop) {
           const inReplyTo =
             repliesToRequest || inferredRequestId ? "request" : replyToPeer ? "message" : undefined;
@@ -491,23 +493,12 @@ export async function messageBot(
           );
           if (intent === "result" && inReplyTo === "request") {
             // KOALA: work-continuity
-            const waiting = await tx.scratchpadItem.findMany({
-              where: {
-                spaceId: run.spaceId,
-                botId: target.id,
-                status: "parked",
-                OR: [{ memberUserId: null }, { memberUserId: run.userId }],
-              },
-              select: { id: true, notes: true },
+            scratchpad = await reopenWaitingWork(tx, {
+              spaceId: run.spaceId,
+              botId: target.id,
+              memberUserId: null,
+              peer: sender.name,
             });
-            for (const item of waiting) {
-              const notes = reopenWaitingBotNotes(item.notes);
-              if (!notes) continue;
-              await tx.scratchpadItem.update({
-                where: { id: item.id },
-                data: { notes, status: "open" },
-              });
-            }
           }
           const recipient = {
             spaceId: run.spaceId,
@@ -564,6 +555,7 @@ export async function messageBot(
           runId: nextRunId,
           targetEventSeq: inboundEvent.seq,
           senderEventSeq: outboundEvent.seq,
+          scratchpad, // KOALA: work-continuity
         };
       }, THREAD_LOCK_TRANSACTION_OPTIONS),
     );
@@ -581,6 +573,7 @@ export async function messageBot(
   }
   if ("replayed" in committed) return replayed();
   if (!committed.ok) return committed;
+  if (committed.scratchpad) signalScratchpadChange(deps.events, run.spaceId); // KOALA: work-continuity
 
   await deps.events.notify(targetThreadId, committed.targetEventSeq);
   await deps.events.notify(run.threadId, committed.senderEventSeq);

@@ -60,6 +60,7 @@ async function follow(signal: AbortSignal) {
           // KOALA: bot-computer-defaults
           if (kind === "computerDefaults")
             void refreshRpcQueriesAfterInFlight("computerDefaults/get");
+          if (kind === "scratchpad") void refreshRpcQueriesAfterInFlight("scratchpad/list"); // KOALA: work-continuity
           if (kind === "browserRouting") void refreshRpcQueries("spaceSettings/browser");
           if (kind === "runs") {
             invalidateWatchChat();

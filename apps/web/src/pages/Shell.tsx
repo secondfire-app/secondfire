@@ -777,6 +777,8 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
               <KoalaWorkStatus
                 botId={active.id}
                 revision={`${activeSnapshot?.messages.at(-1)?.id ?? ""}:${activeSnapshot?.run?.status ?? ""}`}
+                threadId={activeSnapshot?.threadId ?? ""}
+                enabled={canCreateSkills} // KOALA: work-continuity
               />
             ) : null}
           </>

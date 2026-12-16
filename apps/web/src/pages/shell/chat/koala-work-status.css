@@ -1,0 +1,7 @@
+.koala-work-status {
+  color: #4f5bd5;
+}
+
+[data-theme="dark"] .koala-work-status {
+  color: #6571e1;
+}

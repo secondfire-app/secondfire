@@ -1,61 +1,65 @@
+import type { WorkContinuationItem } from "@rakazo/koala-pilot/work-continuity";
+import { decideWorkContinuation, workToolName } from "@rakazo/koala-pilot/work-continuity";
+import { getLogger } from "@rakazo/logging";
 import {
-  decideWorkContinuation,
-  workToolName,
-  type WorkContinuationItem,
-} from "@rakazo/koala-pilot/work-continuity";
-import {
-  WORK_CONTINUE_FOLLOW_UP,
-  WORK_MARK_WAITING_FOLLOW_UP,
+  workContinueFollowUp,
+  workMarkWaitingFollowUp,
 } from "../../runs/assembly/koala-turn-continuity.prompt.js";
-
-const counts = new Map<string, number>();
-
-export function workContinuationCount(runId: string): number {
-  return counts.get(runId) ?? 0;
-}
-
-export function noteWorkContinuation(runId: string): void {
-  counts.set(runId, workContinuationCount(runId) + 1);
-}
-
-export function clearWorkContinuation(runId: string): void {
-  counts.delete(runId);
-}
+import { isExactNoResponse } from "../../runs/assembly/silent-reply.js";
 
 export function notedWorkTool(toolName: string, args: unknown): string {
   return workToolName(toolName, args);
 }
 
 export function createWorkContinuation(input: {
-  runId: string;
   trigger: string;
   guest: boolean;
+  threadId: string;
+  group: boolean;
+  reserved: boolean;
+  quiet: boolean;
+  scratchpadOffered: boolean;
   loadItems: () => Promise<readonly WorkContinuationItem[]>;
+  noteSpent?: (items: readonly WorkContinuationItem[]) => Promise<void>;
 }): (turn: {
   text: string;
   toolNames: readonly string[];
   aborted: boolean;
   pausePending: boolean;
 }) => Promise<string | null> {
+  let continuations = 0;
   return async (turn) => {
     let items: readonly WorkContinuationItem[] = [];
     try {
       items = await input.loadItems();
-    } catch {
+    } catch (error) {
+      getLogger().warn("work_continuity.load_failed", { error });
       items = [];
     }
     const decision = decideWorkContinuation({
       trigger: input.trigger,
       guest: input.guest,
-      continuations: workContinuationCount(input.runId),
+      continuations,
       aborted: turn.aborted,
       pausePending: turn.pausePending,
       text: turn.text,
       toolNames: turn.toolNames,
       items,
+      threadId: input.threadId,
+      group: input.group,
+      reserved: input.reserved,
+      quiet: input.quiet || isExactNoResponse(turn.text),
+      scratchpadOffered: input.scratchpadOffered,
     });
     if (!decision) return null;
-    noteWorkContinuation(input.runId);
-    return decision === "mark-waiting" ? WORK_MARK_WAITING_FOLLOW_UP : WORK_CONTINUE_FOLLOW_UP;
+    continuations += 1;
+    try {
+      await input.noteSpent?.(items);
+    } catch (error) {
+      getLogger().warn("work_continuity.spent_failed", { error });
+    }
+    return decision === "mark-waiting"
+      ? workMarkWaitingFollowUp(input.threadId)
+      : workContinueFollowUp(input.threadId);
   };
 }

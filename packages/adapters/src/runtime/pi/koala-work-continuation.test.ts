@@ -1,19 +1,24 @@
-import { afterEach, expect, it } from "vitest";
-import {
-  clearWorkContinuation,
-  createWorkContinuation,
-  notedWorkTool,
-} from "./koala-work-continuation.js";
+import { expect, it } from "vitest";
+import { createWorkContinuation, notedWorkTool } from "./koala-work-continuation.js";
 
-afterEach(() => clearWorkContinuation("run-1"));
-
-it("restarts a promise three times and then stops", async () => {
-  const continueOpenWork = createWorkContinuation({
-    runId: "run-1",
+function openWork(
+  extra: Partial<Parameters<typeof createWorkContinuation>[0]> = {},
+): ReturnType<typeof createWorkContinuation> {
+  return createWorkContinuation({
     trigger: "user",
     guest: false,
+    threadId: "thread-1",
+    group: false,
+    reserved: false,
+    quiet: false,
+    scratchpadOffered: true,
     loadItems: async () => [],
+    ...extra,
   });
+}
+
+it("restarts a promise three times and then stops", async () => {
+  const continueOpenWork = openWork();
   const turn = {
     text: "Ora procedo da solo.",
     toolNames: [],
@@ -27,10 +32,7 @@ it("restarts a promise three times and then stops", async () => {
 });
 
 it("still catches a promise when the scratchpad cannot be read", async () => {
-  const continueOpenWork = createWorkContinuation({
-    runId: "run-1",
-    trigger: "user",
-    guest: false,
+  const continueOpenWork = openWork({
     loadItems: async () => {
       throw new Error("no table");
     },
@@ -54,20 +56,47 @@ it("still catches a promise when the scratchpad cannot be read", async () => {
 });
 
 it("asks the bot to mark that it is waiting after it already wrote to another bot", async () => {
-  const continueOpenWork = createWorkContinuation({
-    runId: "run-1",
-    trigger: "user",
-    guest: false,
+  const continueOpenWork = openWork({
     loadItems: async () => [
       { status: "open", notes: "work-continuity: phase=in_progress\nInvoice" },
     ],
   });
   expect(
     await continueOpenWork({
-      text: "Ho scritto a Contabilità.",
+      text: "Ho scritto a Accounting.",
       toolNames: [notedWorkTool("use_tool", { name: "message_bot" })],
       aborted: false,
       pausePending: false,
     }),
   ).toContain("Do not send another message");
+});
+
+it("records one spent step when it schedules another, and stays quiet on NO_RESPONSE", async () => {
+  const seen: string[] = [];
+  const continueOpenWork = openWork({
+    loadItems: async () => [
+      { id: "item-1", status: "open", notes: "work-continuity: phase=in_progress\nInvoice" },
+    ],
+    noteSpent: async (items) => {
+      seen.push(items.map((item) => item.id ?? "").join(","));
+    },
+  });
+  expect(
+    await continueOpenWork({
+      text: "NO_RESPONSE",
+      toolNames: [],
+      aborted: false,
+      pausePending: false,
+    }),
+  ).toBeNull();
+  expect(seen).toEqual([]);
+  expect(
+    await continueOpenWork({
+      text: "Done.",
+      toolNames: [],
+      aborted: false,
+      pausePending: false,
+    }),
+  ).toContain("The work is still open");
+  expect(seen).toEqual(["item-1"]);
 });
