@@ -33,7 +33,7 @@ import {
 } from "./koala-chat-send-queue-service.js";
 import { sendAsUser } from "./thread-send.js";
 import type { ThreadTarget } from "./thread-target.js";
-import { sendThreadMessage } from "./thread-target.js";
+import { sendThreadMessage } from "./thread-dispatch.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(databaseUrl);

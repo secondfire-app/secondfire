@@ -750,8 +750,9 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     dataDir: env.dataDir,
     billing,
     messagingInstallations,
-    deploymentMessagingSettings: messagingSetup.deploymentSettings,
-    personalLinq: messagingSetup.personalLinq,
+    deploymentMessagingSettings:
+      "deploymentSettings" in messagingSetup ? messagingSetup.deploymentSettings : undefined, // KOALA: install
+    personalLinq: "personalLinq" in messagingSetup ? messagingSetup.personalLinq : undefined, // KOALA: install
     messagingWebhookOrigin: env.inboundOrigin ?? env.apiUrl ?? env.webOrigin,
     messagingDelivery,
     messaging: messagingRouterStatus(messaging, env.messagingOpenSignup, env.teamChatBotId),

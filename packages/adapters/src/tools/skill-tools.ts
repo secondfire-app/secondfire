@@ -114,7 +114,7 @@ function rejectInvalidSkillFields(name: string, description: string): string | u
 
 /** Repairs references in the same transaction as the skill rename. */
 export async function renameSkillInRoutines(
-  db: Pick<Prisma.TransactionClient, "agentSkill" | "routine" | "space"> &
+  db: Pick<Prisma.TransactionClient, "$queryRaw" | "agentSkill" | "routine" | "space"> & // KOALA: guests
     Partial<Pick<Prisma.TransactionClient, "user">>,
   scope: { organizationId: string } | { userId: string; spaceIds: string[] | null },
   skillId: string,
@@ -199,7 +199,10 @@ export const VISIBLE_SKILL_ORDER = [
   { id: "asc" },
 ] satisfies Prisma.AgentSkillOrderByWithRelationInput[];
 
-async function visibleSkillListQuery(prisma: PrismaClient, owner: SkillOwner) {
+async function visibleSkillListQuery(
+  prisma: Pick<PrismaClient, "$queryRaw" | "space">,
+  owner: SkillOwner,
+) {
   return {
     where: await agentSkillListIn(prisma, owner), // KOALA: guests
     orderBy: VISIBLE_SKILL_ORDER,
