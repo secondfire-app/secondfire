@@ -10,6 +10,34 @@ updated_at: 2026-12-15T03:30:00Z
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
 
+## 16/12/2026 — Unione dell'originale dopo v0.30.0 sul server di prova
+
+- Parole dell'owner, voce 222 del bot, 16/12/2026, alla domanda «Posso far installare questa versione sul server di prova?»: «Sì, installa».
+- Fonte: voce 222 del bot.
+- Cambia: il server di prova passa a `a0da124d28` (284 commit dell'originale fino a `304fcc1544`), con il ritorno indietro a `d97d24eb46` pronto.
+- Dove è applicata: [Koala nuovo](./koala-nuovo.md).
+
+## 15/12/2026 — Computer del bot: scrivania semplice e immagine nitida
+
+- Parole dell'owner, voce 385 del bot, 15/12/2026, dopo la prova a densità doppia: «nitido e fluido». Prima, sulla versione con la qualità alzata: «MI SEMBRA ancora sgranato».
+- Fonte: voce 385 del bot.
+- Cambia: lo schermo del computer del bot passa a 2560×1600 a densità doppia, con la scrivania semplificata; installato sul server con `d97d24eb46`.
+- Dove è applicata: [Koala nuovo](./koala-nuovo.md), sezione Computer dei bot.
+
+## 15/12/2026 — App per Mac: firma Apple Development gratuita
+
+- Parole dell'owner, voce 222 del bot, 15/12/2026, alla domanda su come togliere la richiesta del portachiavi dopo ogni aggiornamento: «Prova gratuita con Apple Development». Poi, alla domanda se firmare e pubblicare sapendo che la firma contiene un suo dato personale: «Sì, firma e pubblica». Prima, in chat: «Ok, quando è riletta pubblica la 0.30.1».
+- Fonte: voce 222 del bot e chat Home.
+- Cambia: dalla 0.30.2 l'app per Mac è firmata con il certificato Apple Development gratuito dell'owner al posto del certificato nostro senza Team ID; niente Developer ID a pagamento per ora. La 0.30.1 corregge «Riavvia».
+- Dove è applicata: [Koala nuovo](./koala-nuovo.md), sezione App per Mac.
+
+## 15/12/2026 — Nome provvisorio Pixel e forme Morbide
+
+- Decisione dell'owner del 15/12/2026, riferita dal bot: nome provvisorio del prodotto «Pixel» al posto di Koala Team, solo in ciò che vede l'utente; le forme pixel «Morbide» sostituiscono tutti gli avatar, il logo e l'icona. Poi, voce 384: le Morbide senza l'effetto sabbia, installate «Insieme al menu».
+- Fonte: voci 381, 383 e 384 del bot.
+- Cambia: identificativi, tabelle, cartella dei dati e chiave del portachiavi dell'app per Mac restano invariati. Il nome definitivo lo cerca l'owner.
+- Dove è applicata: [Koala nuovo](./koala-nuovo.md).
+
 ## 15/12/2026 — v0.30.0 sul server di prova; ambienti Linux temporanei solo per i membri
 
 - Parole dell'owner, voce 222 del bot, 15/12/2026, alla domanda «Installo la nuova versione (0.30.0) sul server di prova?»: «Sì, installa». Alla domanda «Gli ospiti possono creare ambienti Linux temporanei nello spazio?»: «No, solo i membri».
