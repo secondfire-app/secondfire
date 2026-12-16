@@ -4,7 +4,7 @@ import { builtinAgentTools } from "./builtin.tool-definition.js";
 import { BUILTIN_AGENT_SKILLS } from "./builtin-skills.prompt.js";
 import {
   listAgentSkillRecords,
-  renameSkillInRoutines,
+  renameSkillInRoutines, // KOALA: guests
   skillCreateFromTool,
   skillDeleteFromTool,
   skillReadFromTool,
@@ -226,6 +226,7 @@ describe("skill tools", () => {
     prisma = makePrisma();
   });
 
+  // KOALA: guests
   it("repairs a personal skill mention in another space when the pilot guest check sees only the current space", async () => {
     vi.stubEnv("KOALA_PILOT", "1");
     try {
@@ -337,7 +338,7 @@ describe("skill tools", () => {
         where: {
           id: "plugin-1",
           name: "billing",
-          OR: [expect.objectContaining({ userId: owner.userId }), { organizationId: "org-1" }],
+          OR: [expect.objectContaining({ userId: owner.userId }), { organizationId: "org-1" }], // KOALA: guests
         },
       }),
     );
