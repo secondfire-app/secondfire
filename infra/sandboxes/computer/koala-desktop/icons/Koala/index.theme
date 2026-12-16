@@ -1,0 +1,19 @@
+[Icon Theme]
+Name=Koala
+Comment=Graphite dark icon set for Pixel agent computers
+Inherits=Adwaita,hicolor
+Directories=scalable/apps,scalable/places
+
+[scalable/apps]
+Size=48
+MinSize=16
+MaxSize=256
+Context=Applications
+Type=Scalable
+
+[scalable/places]
+Size=48
+MinSize=16
+MaxSize=256
+Context=Places
+Type=Scalable

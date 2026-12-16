@@ -1,2 +1,9 @@
 [Configuration]
 MiscCopyOnSelect=TRUE
+ColorBackground=#181b22
+ColorForeground=#f2f5fc
+ColorCursor=#1084ff
+ColorSelectionBackground=#173e6b
+ColorSelection=#f2f5fc
+ColorSelectionUseDefault=FALSE
+ColorCursorUseDefault=FALSE

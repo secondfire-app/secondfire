@@ -7,12 +7,19 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+import xml.etree.ElementTree as ET
 
 
 SCRIPT = Path(__file__).with_name("identity-state.py")
 SPEC = importlib.util.spec_from_file_location("identity_state", SCRIPT)
 identity = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(identity)
+
+THEME_SCRIPT = Path(__file__).with_name("desktop-theme.py")
+THEME_SPEC = importlib.util.spec_from_file_location("desktop_theme", THEME_SCRIPT)
+desktop_theme = importlib.util.module_from_spec(THEME_SPEC)
+THEME_SPEC.loader.exec_module(desktop_theme)
+XFCONF_DEFAULTS = Path(__file__).parent / "xfce/xfce4/xfconf/xfce-perchannel-xml"
 
 
 def git(*args):
@@ -242,6 +249,195 @@ class IdentityStateTest(unittest.TestCase):
                         env={**os.environ, "HOME": str(home)}, text=True,
                     )
                     self.assertEqual(output, expected)
+
+
+class DesktopThemeTest(unittest.TestCase):
+    def read_prop(self, xml_path, *names):
+        root = ET.parse(xml_path).getroot()
+        node = desktop_theme.find_property(root, *names)
+        return None if node is None else node.get("value")
+
+    def test_fresh_profile_receives_graphite_dark_defaults(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "agente"
+            home.mkdir()
+            session = Path(temporary) / "session"
+            desktop_theme.prepare_session_xfconf(home, XFCONF_DEFAULTS, session)
+            self.assertEqual(
+                self.read_prop(session / "xfce4-desktop.xml", "backdrop", "screen0", "monitorscreen", "workspace0", "last-image"),
+                "/opt/koala-desktop/wallpaper.png",
+            )
+            self.assertEqual(self.read_prop(session / "xsettings.xml", "Net", "ThemeName"), "Koala")
+            self.assertEqual(self.read_prop(session / "xsettings.xml", "Net", "IconThemeName"), "Koala")
+            self.assertEqual(self.read_prop(session / "xsettings.xml", "Gtk", "FontName"), "Inter 10")
+            self.assertEqual(self.read_prop(session / "xsettings.xml", "Gdk", "WindowScalingFactor"), "2")
+            self.assertEqual(self.read_prop(session / "xfwm4.xml", "general", "theme"), "Koala")
+            self.assertEqual(self.read_prop(session / "xfwm4.xml", "general", "use_compositing"), "false")
+            self.assertEqual(self.read_prop(session / "xfce4-panel.xml", "panels", "panel-1", "size"), "40")
+            self.assertEqual(
+                self.read_prop(session / "xfce4-panel.xml", "plugins", "plugin-4", "button-icon"),
+                "/opt/koala-desktop/piuma.svg",
+            )
+
+    def test_existing_profile_with_previous_defaults_upgrades_to_graphite_dark(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "agente"
+            user_xfconf = home / ".config/xfce4/xfconf/xfce-perchannel-xml"
+            user_xfconf.mkdir(parents=True)
+            (user_xfconf / "xfce4-desktop.xml").write_text(
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<channel name="xfce4-desktop" version="1.0">\n'
+                '  <property name="backdrop" type="empty">\n'
+                '    <property name="screen0" type="empty">\n'
+                '      <property name="monitorscreen" type="empty">\n'
+                '        <property name="workspace0" type="empty">\n'
+                '          <property name="last-image" type="string" value="/usr/share/backgrounds/xfce/xfce-x.svg"/>\n'
+                '        </property>\n'
+                '      </property>\n'
+                '    </property>\n'
+                '  </property>\n'
+                '</channel>\n'
+            )
+            (user_xfconf / "xsettings.xml").write_text(
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<channel name="xsettings" version="1.0">\n'
+                '  <property name="Net" type="empty">\n'
+                '    <property name="ThemeName" type="string" value="Koala"/>\n'
+                '    <property name="IconThemeName" type="string" value="Adwaita"/>\n'
+                '  </property>\n'
+                '</channel>\n'
+            )
+            (user_xfconf / "xfwm4.xml").write_text(
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<channel name="xfwm4" version="1.0">\n'
+                '  <property name="general" type="empty">\n'
+                '    <property name="theme" type="string" value="Default-xhdpi"/>\n'
+                '    <property name="title_font" type="string" value="DejaVu Sans Bold 10"/>\n'
+                '    <property name="use_compositing" type="bool" value="true"/>\n'
+                '  </property>\n'
+                '</channel>\n'
+            )
+            (user_xfconf / "xfce4-panel.xml").write_text(
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<channel name="xfce4-panel" version="1.0">\n'
+                '  <property name="panels" type="array">\n'
+                '    <value type="int" value="1"/>\n'
+                '    <property name="panel-1" type="empty">\n'
+                '      <property name="size" type="uint" value="32"/>\n'
+                '      <property name="plugin-ids" type="array">\n'
+                '        <value type="int" value="5"/><value type="int" value="4"/>\n'
+                '        <value type="int" value="1"/><value type="int" value="2"/>\n'
+                '        <value type="int" value="6"/><value type="int" value="3"/>\n'
+                '        <value type="int" value="7"/><value type="int" value="8"/>\n'
+                '      </property>\n'
+                '    </property>\n'
+                '  </property>\n'
+                '  <property name="plugins" type="empty">\n'
+                '    <property name="plugin-4" type="string" value="applicationsmenu">\n'
+                '      <property name="button-icon" type="string" value="org.xfce.panel.applicationsmenu"/>\n'
+                '    </property>\n'
+                '  </property>\n'
+                '</channel>\n'
+            )
+            session = Path(temporary) / "session"
+            desktop_theme.prepare_session_xfconf(home, XFCONF_DEFAULTS, session)
+
+            self.assertEqual(
+                self.read_prop(session / "xfce4-desktop.xml", "backdrop", "screen0", "monitorscreen", "workspace0", "last-image"),
+                "/opt/koala-desktop/wallpaper.png",
+            )
+            self.assertEqual(
+                self.read_prop(user_xfconf / "xfce4-desktop.xml", "backdrop", "screen0", "monitorscreen", "workspace0", "last-image"),
+                "/opt/koala-desktop/wallpaper.png",
+            )
+            self.assertEqual(self.read_prop(session / "xsettings.xml", "Net", "IconThemeName"), "Koala")
+            self.assertEqual(self.read_prop(session / "xfwm4.xml", "general", "theme"), "Koala")
+            self.assertEqual(self.read_prop(session / "xfwm4.xml", "general", "use_compositing"), "false")
+            self.assertEqual(self.read_prop(session / "xfce4-panel.xml", "panels", "panel-1", "size"), "40")
+
+    def test_user_customizations_are_preserved_and_malformed_xml_falls_back(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "agente"
+            user_xfconf = home / ".config/xfce4/xfconf/xfce-perchannel-xml"
+            user_xfconf.mkdir(parents=True)
+            custom_wallpaper = str(home / "Immagini/mio-sfondo.png")
+            desktop_xml = (
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<channel name="xfce4-desktop" version="1.0">\n'
+                '  <property name="backdrop" type="empty">\n'
+                '    <property name="screen0" type="empty">\n'
+                '      <property name="monitorscreen" type="empty">\n'
+                '        <property name="workspace0" type="empty">\n'
+                f'          <property name="last-image" type="string" value="{custom_wallpaper}"/>\n'
+                '          <property name="image-style" type="int" value="4"/>\n'
+                '        </property>\n'
+                '      </property>\n'
+                '    </property>\n'
+                '  </property>\n'
+                '</channel>\n'
+            )
+            (user_xfconf / "xfce4-desktop.xml").write_text(desktop_xml)
+            (user_xfconf / "xsettings.xml").write_text(
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<channel name="xsettings" version="1.0">\n'
+                '  <property name="Net" type="empty">\n'
+                '    <property name="ThemeName" type="string" value="CustomTheme"/>\n'
+                '  </property>\n'
+                '  <property name="Gtk" type="empty">\n'
+                '    <property name="FontName" type="string" value="Cantarell 11"/>\n'
+                '  </property>\n'
+                '</channel>\n'
+            )
+            (user_xfconf / "xfce4-panel.xml").write_text("<not valid xml")
+            (user_xfconf / "thunar.xml").write_text(
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<channel name="thunar" version="1.0">\n'
+                '  <property name="last-view" type="string" value="ThunarDetailsView"/>\n'
+                '</channel>\n'
+            )
+            session = Path(temporary) / "session"
+            desktop_theme.prepare_session_xfconf(home, XFCONF_DEFAULTS, session)
+
+            self.assertEqual(
+                self.read_prop(session / "xfce4-desktop.xml", "backdrop", "screen0", "monitorscreen", "workspace0", "last-image"),
+                custom_wallpaper,
+            )
+            self.assertEqual((user_xfconf / "xfce4-desktop.xml").read_text(), desktop_xml)
+            self.assertEqual(self.read_prop(session / "xsettings.xml", "Net", "ThemeName"), "CustomTheme")
+            self.assertEqual(self.read_prop(session / "xsettings.xml", "Gtk", "FontName"), "Cantarell 11")
+            self.assertEqual(self.read_prop(session / "xsettings.xml", "Gdk", "WindowScalingFactor"), "2")
+            self.assertEqual(self.read_prop(session / "xfce4-panel.xml", "panels", "panel-1", "size"), "40")
+            self.assertEqual(self.read_prop(session / "thunar.xml", "last-view"), "ThunarDetailsView")
+
+    def test_read_only_user_xfconf_still_applies_graphite_theme_to_session(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "agente"
+            user_xfconf = home / ".config/xfce4/xfconf/xfce-perchannel-xml"
+            user_xfconf.mkdir(parents=True)
+            (user_xfconf / "xfce4-desktop.xml").write_text(
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<channel name="xfce4-desktop" version="1.0">\n'
+                '  <property name="backdrop" type="empty">\n'
+                '    <property name="screen0" type="empty">\n'
+                '      <property name="monitorscreen" type="empty">\n'
+                '        <property name="workspace0" type="empty">\n'
+                '          <property name="last-image" type="string" value="/usr/share/backgrounds/xfce/xfce-x.svg"/>\n'
+                '        </property>\n'
+                '      </property>\n'
+                '    </property>\n'
+                '  </property>\n'
+                '</channel>\n'
+            )
+            session = Path(temporary) / "session"
+            user_xfconf.chmod(0o555)
+            try:
+                desktop_theme.prepare_session_xfconf(home, XFCONF_DEFAULTS, session)
+            finally:
+                user_xfconf.chmod(0o755)
+            self.assertEqual(
+                self.read_prop(session / "xfce4-desktop.xml", "backdrop", "screen0", "monitorscreen", "workspace0", "last-image"),
+                "/opt/koala-desktop/wallpaper.png",
+            )
 
 
 if __name__ == "__main__":

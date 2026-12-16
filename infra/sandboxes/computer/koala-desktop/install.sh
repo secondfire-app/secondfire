@@ -35,32 +35,24 @@ printf '\n. /opt/koala-desktop/shell-locale.sh\n' >> /etc/bash.bashrc
 ln -s /opt/koala-desktop/launch-thunar /usr/local/bin/thunar
 ln -s /opt/koala-desktop/launch-xdg-open /usr/local/bin/xdg-open
 
-# Existing home volumes also use this path for their browser launcher.
-icons=/usr/share/icons/hicolor
-for icon in chromium google-chrome brave-browser org.xfce.webbrowser; do
-  for file in "$icons/48x48/apps/$icon.png" "$icons"/*/apps/"$icon.png"; do
-    if [ -s "$file" ]; then
-      install -m 644 "$file" /opt/koala-desktop/browser.png
-      break 2
-    fi
-  done
-done
-if [ ! -s /opt/koala-desktop/browser.png ]; then
-  convert -size 48x48 xc:none -fill '#3584e4' -draw 'circle 24,24 24,2' \
-    -fill none -stroke white -strokewidth 2 \
-    -draw 'ellipse 24,24 10,20 0,360 line 4,24 44,24' -strip /opt/koala-desktop/browser.png
+# Existing home volumes keep pointing their browser launcher at /opt/koala-desktop/browser.png.
+test -s /opt/koala-desktop/browser.png
+test -s /opt/koala-desktop/piuma.svg
+test -s /opt/koala-desktop/wallpaper.png
+
+install -d /usr/local/share/fonts/koala /usr/share/doc/koala-desktop/licenses
+install -m 644 /opt/koala-desktop/fonts/Inter.ttf /usr/local/share/fonts/koala/Inter.ttf
+install -m 644 /opt/koala-desktop/licenses/inter.txt /usr/share/doc/koala-desktop/licenses/inter.txt
+fc-cache -f /usr/local/share/fonts/koala
+
+install -d /usr/share/icons/Koala
+cp -R /opt/koala-desktop/icons/Koala/. /usr/share/icons/Koala/
+chmod -R a+rX /usr/share/icons/Koala
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -f -t /usr/share/icons/Koala
 fi
 
-install -d /usr/share/themes/Koala/gtk-3.0
+install -d /usr/share/themes/Koala/gtk-3.0 /usr/share/themes/Koala/xfwm4
+install -m 644 /opt/koala-desktop/theme-index.theme /usr/share/themes/Koala/index.theme
 install -m 644 /opt/koala-desktop/gtk-3.0/*.css /usr/share/themes/Koala/gtk-3.0/
-
-# Render the folds once at image build time. XFCE only loads a static background.
-convert -size 1280x800 gradient:'#bdbdbd-#cbcbcb' \
-  -fill '#dfdfdf' -draw 'path "M 720,840 Q 1280,650 1320,310 L 1320,840 Z"' \
-  -blur 0x80 \
-  -fill '#d9d9d9' -draw 'path "M -20,-50 C 330,350 660,420 710,830 L -20,830 Z"' \
-  -stroke '#e7e7e7' -strokewidth 32 -fill none \
-  -draw 'path "M 100,-50 C 400,320 720,430 830,830"' -blur 0x24 \
-  -stroke '#eeeeee' -strokewidth 12 \
-  -draw 'path "M 20,-50 C 330,350 660,420 720,830"' -blur 0x9 \
-  -depth 8 -strip /opt/koala-desktop/wallpaper.png
+install -m 644 /opt/koala-desktop/xfwm4/themerc /opt/koala-desktop/xfwm4/*.png /usr/share/themes/Koala/xfwm4/
