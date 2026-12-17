@@ -742,21 +742,16 @@ export function createRouterContext(deps: RouterDeps) {
   });
 
   // KOALA: web-alias-access
-  const inviteAuthed = os.use(async ({ context, next }, input) => {
+  const inviteActor = os.middleware(async ({ context, next }, input) => {
     const webAlias = currentWebAliasAccess();
     if (webAlias) assertWebAliasRpcInputAllowed(input, webAlias);
-    if (context.actor) {
-      return asTenant(context.actor, () =>
-        next({ context: { ...context, inviteUserId: context.actor!.userId } }),
-      );
-    }
-    if (webAlias && context.pendingAliasUser) {
-      return next({
-        context: { ...context, actor: null, inviteUserId: context.pendingAliasUser.userId },
-      });
-    }
-    throw new ORPCError("UNAUTHORIZED");
+    const actor = context.actor;
+    const inviteUserId = actor?.userId ?? (webAlias ? context.pendingAliasUser?.userId : undefined);
+    if (!inviteUserId) throw new ORPCError("UNAUTHORIZED");
+    const run = () => next({ context: { ...context, actor, inviteUserId } });
+    return actor ? asTenant(actor, run) : run();
   });
+  const inviteAuthed = os.use(inviteActor);
 
   const authed = os.use(signedIn).use(async ({ context, next, path }, input) => {
     const result = await next();

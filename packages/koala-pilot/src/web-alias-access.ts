@@ -170,9 +170,11 @@ export function isWebAliasRequest(
 }
 
 /**
- * Fail-closed origin/CSRF guard for requests on the restricted web alias:
- * - State-changing methods (`POST`, `PUT`, `PATCH`, `DELETE`) must carry `Origin === config.origin`.
- * - Cookie-bearing `GET` requests must not originate from `cross-site` or `same-site` fetches without `Origin === config.origin`.
+ * Fail-closed origin/CSRF and proxy-ambiguity guard for requests on the restricted web alias:
+ * - Conflicting multi-host `X-Forwarded-Host` headers are rejected.
+ * - State-changing methods (`POST`, `PUT`, `PATCH`, `DELETE`) must carry `Origin === config.origin`
+ *   (and `Sec-Fetch-Site: same-origin` when present).
+ * - Cookie-bearing `GET`/`HEAD` requests must not carry a foreign `Origin` or an ambiguous/cross-site `Sec-Fetch-Site`.
  */
 export function isWebAliasOriginAllowed(
   method: string,
@@ -181,15 +183,27 @@ export function isWebAliasOriginAllowed(
 ): boolean {
   const upper = method.toUpperCase();
   if (upper === "OPTIONS") return true;
+  const forwardedHost = readHeader(headers, "x-forwarded-host");
+  if (forwardedHost) {
+    const distinctHosts = new Set(
+      forwardedHost
+        .split(",")
+        .map((entry) => normalizeHostHeader(entry))
+        .filter(Boolean),
+    );
+    if (distinctHosts.size > 1) return false;
+  }
   const origin = readHeader(headers, "origin");
+  const site = readHeader(headers, "sec-fetch-site")?.trim().toLowerCase();
   if (upper !== "GET" && upper !== "HEAD") {
-    return origin !== null && URL.parse(origin)?.origin === config.origin;
+    if (origin === null || URL.parse(origin)?.origin !== config.origin) return false;
+    if (site && site !== "same-origin") return false;
+    return true;
   }
   if (origin !== null) {
     return URL.parse(origin)?.origin === config.origin;
   }
-  const site = readHeader(headers, "sec-fetch-site")?.trim().toLowerCase();
-  if (readHeader(headers, "cookie") && (site === "cross-site" || site === "same-site")) {
+  if (readHeader(headers, "cookie") && site && site !== "same-origin" && site !== "none") {
     return false;
   }
   return true;
@@ -342,7 +356,10 @@ export const ALLOWED_ALIAS_MEMBER_RPC_PROCEDURES = new Set([
   "aiConsent/allow",
   "aiConsent/decline",
   "spacePolicy/get",
+  "spaceSettings/browser",
+  "spaceSettings/setBrowser",
   "spaceSettings/overrides",
+  "spaceSettings/setOverride",
   "usage/summary",
   "usage/breakdown",
 ]);
@@ -501,7 +518,7 @@ export async function hasWebAliasAdmission(
 
 export type WebAliasInvitationPrisma = Pick<
   PrismaClient,
-  "invitation" | "user" | "member" | "spaceMember" | "$transaction" | "$queryRaw"
+  "invitation" | "user" | "member" | "space" | "spaceMember" | "$transaction" | "$queryRaw"
 >;
 
 async function findAliasInvitation(
@@ -569,8 +586,10 @@ export async function previewWebAliasOrganizationInvitation(
 /**
  * Accepts a nominated invitation on the restricted web alias.
  * Enforces account allowlist, verified email, recipient match, designated organization,
- * expiry, and single-use claim. Never creates a personal Space or enrolls in other Spaces.
- * Routes to the designated Space if already a member, otherwise signals awaiting access.
+ * active designated Space, expiry, and single-use claim. In the same transaction,
+ * adds the organization membership (without creating a personal Space or inheriting
+ * the default Space) and assigns the `member` role on the designated Space alone
+ * if not already a member.
  */
 export async function acceptWebAliasOrganizationInvitation(
   prisma: WebAliasInvitationPrisma,
@@ -586,6 +605,7 @@ export async function acceptWebAliasOrganizationInvitation(
   spaceId: string | null;
   awaitingSpaceAccess: boolean;
   enrolledSpaceIds: string[];
+  spaceMemberCreated: boolean;
 }> {
   const now = input.now ?? (() => new Date());
   const canEnter =
@@ -595,8 +615,19 @@ export async function acceptWebAliasOrganizationInvitation(
         ? pilotCanEnterSpace(prisma as PrismaClient, actor)
         : Promise.resolve(true));
 
-  const organizationId = await prisma.$transaction(async (tx) => {
+  const { organizationId, spaceMemberCreated } = await prisma.$transaction(async (tx) => {
     const invitation = await findAliasInvitation(tx, { ...input, now });
+    const activeSpace = await tx.space.findFirst({
+      where: {
+        id: input.config.spaceId,
+        organizationId: input.config.organizationId,
+        deletingAt: null,
+        pausedAt: null,
+      },
+      select: { id: true },
+    });
+    if (!activeSpace) throw new OrganizationInvitationNotFoundError();
+
     const claimed = await tx.invitation.updateMany({
       where: {
         id: invitation.id,
@@ -639,28 +670,40 @@ export async function acceptWebAliasOrganizationInvitation(
         where: { id: `default-space-member:${memberId}`, userId: input.userId },
       });
     }
-    return invitation.organizationId;
+
+    const existingSpaceMember = await tx.spaceMember.findFirst({
+      where: {
+        userId: input.userId,
+        spaceId: input.config.spaceId,
+        organizationId: input.config.organizationId,
+      },
+      select: { id: true },
+    });
+    let created = false;
+    if (!existingSpaceMember) {
+      await tx.spaceMember.create({
+        data: {
+          id: randomUUID(),
+          organizationId: input.config.organizationId,
+          spaceId: input.config.spaceId,
+          userId: input.userId,
+          role: "member",
+          createdAt: now(),
+        },
+      });
+      created = true;
+    }
+
+    return { organizationId: invitation.organizationId, spaceMemberCreated: created };
   });
 
-  const designatedMembership = await prisma.spaceMember.findFirst({
-    where: {
-      userId: input.userId,
-      spaceId: input.config.spaceId,
-      organizationId: input.config.organizationId,
-      space: { deletingAt: null },
-    },
-    select: { spaceId: true },
-  });
-
-  if (
-    designatedMembership &&
-    (await canEnter({ userId: input.userId, spaceId: input.config.spaceId }))
-  ) {
+  if (await canEnter({ userId: input.userId, spaceId: input.config.spaceId })) {
     return {
       organizationId,
       spaceId: input.config.spaceId,
       awaitingSpaceAccess: false,
       enrolledSpaceIds: [input.config.spaceId],
+      spaceMemberCreated,
     };
   }
 
@@ -669,5 +712,6 @@ export async function acceptWebAliasOrganizationInvitation(
     spaceId: null,
     awaitingSpaceAccess: true,
     enrolledSpaceIds: [],
+    spaceMemberCreated,
   };
 }

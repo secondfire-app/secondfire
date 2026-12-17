@@ -102,6 +102,7 @@ export async function resolveWebAliasSession(
     where: {
       identifier: webAliasSessionMarkerId(session.session.id),
       value: webAliasSessionMarkerValue(alias, session.user.id),
+      expiresAt: { gt: new Date() },
     },
     select: { id: true },
   });

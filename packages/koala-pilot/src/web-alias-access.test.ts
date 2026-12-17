@@ -141,6 +141,30 @@ describe("isWebAliasRequest and fail-closed origin checks", () => {
         ALIAS_CONFIG,
       ),
     ).toBe(true);
+    expect(
+      isWebAliasOriginAllowed(
+        "GET",
+        new Headers({ cookie: "s=1", "sec-fetch-site": "ambiguous" }),
+        ALIAS_CONFIG,
+      ),
+    ).toBe(false);
+    expect(
+      isWebAliasOriginAllowed(
+        "GET",
+        new Headers({ "x-forwarded-host": "canonical.example.test, alias.example.test" }),
+        ALIAS_CONFIG,
+      ),
+    ).toBe(false);
+    expect(
+      isWebAliasOriginAllowed(
+        "POST",
+        new Headers({
+          origin: "https://alias.example.test",
+          "sec-fetch-site": "cross-site",
+        }),
+        ALIAS_CONFIG,
+      ),
+    ).toBe(false);
   });
 });
 
@@ -196,6 +220,9 @@ describe("default-deny HTTP and explicit RPC allowlist on the alias", () => {
     expect(isWebAliasRpcProcedureAllowed("spaces/list", "member")).toBe(true);
     expect(isWebAliasRpcProcedureAllowed("threads/send", "member")).toBe(true);
     expect(isWebAliasRpcProcedureAllowed("notifications/subscribe", "member")).toBe(true);
+    expect(isWebAliasRpcProcedureAllowed("spaceSettings/browser", "member")).toBe(true);
+    expect(isWebAliasRpcProcedureAllowed("spaceSettings/setBrowser", "member")).toBe(true);
+    expect(isWebAliasRpcProcedureAllowed("spaceSettings/setOverride", "member")).toBe(true);
 
     // Denied by default
     expect(isWebAliasRpcProcedureAllowed("export/bot", "member")).toBe(false);
@@ -297,14 +324,24 @@ describe("alias admission and invitation lifecycle fixtures", () => {
     userEmail?: string;
     userVerified?: boolean;
     alreadyInDesignatedSpace?: boolean;
+    spaceActive?: boolean;
   }) {
     let status = options.status ?? "pending";
+    let inDesignatedSpace = options.alreadyInDesignatedSpace ?? false;
+    const spaceActive = options.spaceActive ?? true;
     const expiresAt = options.expiresAt ?? new Date(options.now.getTime() + 7 * 24 * 60 * 60_000);
     const organizationId = options.organizationId ?? ALIAS_CONFIG.organizationId;
     const recipientEmail = options.recipientEmail ?? "invitee@example.test";
     const createdMembers: Array<{
       id: string;
       organizationId: string;
+      userId: string;
+      role: string;
+    }> = [];
+    const createdSpaceMembers: Array<{
+      id: string;
+      organizationId: string;
+      spaceId: string;
       userId: string;
       role: string;
     }> = [];
@@ -356,6 +393,18 @@ describe("alias admission and invitation lifecycle fixtures", () => {
           emailVerified: options.userVerified ?? true,
         })),
       },
+      space: {
+        findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+          if (
+            spaceActive &&
+            where.id === ALIAS_CONFIG.spaceId &&
+            where.organizationId === ALIAS_CONFIG.organizationId
+          ) {
+            return { id: ALIAS_CONFIG.spaceId };
+          }
+          return null;
+        }),
+      },
       member: {
         findUnique: vi.fn(async () => null),
         create: vi.fn(
@@ -372,7 +421,24 @@ describe("alias admission and invitation lifecycle fixtures", () => {
       },
       spaceMember: {
         findFirst: vi.fn(async () =>
-          options.alreadyInDesignatedSpace ? { id: "sm_1", spaceId: ALIAS_CONFIG.spaceId } : null,
+          inDesignatedSpace ? { id: "sm_1", spaceId: ALIAS_CONFIG.spaceId } : null,
+        ),
+        create: vi.fn(
+          async ({
+            data,
+          }: {
+            data: {
+              id: string;
+              organizationId: string;
+              spaceId: string;
+              userId: string;
+              role: string;
+            };
+          }) => {
+            inDesignatedSpace = true;
+            createdSpaceMembers.push(data);
+            return data;
+          },
         ),
         deleteMany: vi.fn(async ({ where }: { where: { id: string } }) => {
           deletedDefaultSpaces.push(where.id);
@@ -382,10 +448,19 @@ describe("alias admission and invitation lifecycle fixtures", () => {
       $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(db)),
       $queryRaw: vi.fn(async () => [{ visible: true }]),
     };
-    return { db, createdMembers, deletedDefaultSpaces, getStatus: () => status };
+    return {
+      db,
+      createdMembers,
+      createdSpaceMembers,
+      deletedDefaultSpaces,
+      revokeSpace: () => {
+        inDesignatedSpace = false;
+      },
+      getStatus: () => status,
+    };
   }
 
-  it("admits invitee with pending invitation, rejects revoked Space member even if still org member, and enforces single-use + awaiting state", async () => {
+  it("assigns member role in designated Space in the same transaction, rejects revoked Space member, and enforces single-use", async () => {
     const now = new Date("2026-12-17T12:00:00Z");
     const fixture = createInvitationFixture({ now });
 
@@ -419,7 +494,7 @@ describe("alias admission and invitation lifecycle fixtures", () => {
       }),
     ).resolves.toEqual({ organizationName: "Alias Org", inviterName: "Owner Example" });
 
-    // Accept consumes invitation, adds org member without personal Space, and returns awaiting state
+    // Accept consumes invitation, adds org member + member role on designated Space alone
     const accepted = await acceptWebAliasOrganizationInvitation(fixture.db as never, {
       invitationId: "inv_1",
       userId: "user_invitee_test",
@@ -429,16 +504,26 @@ describe("alias admission and invitation lifecycle fixtures", () => {
     });
     expect(accepted).toEqual({
       organizationId: "org_alias_test",
-      spaceId: null,
-      awaitingSpaceAccess: true,
-      enrolledSpaceIds: [],
+      spaceId: "space_alias_test",
+      awaitingSpaceAccess: false,
+      enrolledSpaceIds: ["space_alias_test"],
+      spaceMemberCreated: true,
     });
     expect(fixture.createdMembers).toHaveLength(1);
+    expect(fixture.createdSpaceMembers).toEqual([
+      expect.objectContaining({
+        organizationId: "org_alias_test",
+        spaceId: "space_alias_test",
+        userId: "user_invitee_test",
+        role: "member",
+      }),
+    ]);
     expect(fixture.deletedDefaultSpaces).toEqual([
       `default-space-member:${fixture.createdMembers[0]!.id}`,
     ]);
 
-    // After acceptance (or after Space revocation), org membership alone does NOT admit session/get-session
+    // After Space revocation, org membership alone does NOT admit session/get-session
+    fixture.revokeSpace();
     await expect(
       hasWebAliasAdmission(
         fixture.db as never,
@@ -460,11 +545,11 @@ describe("alias admission and invitation lifecycle fixtures", () => {
     ).rejects.toThrow();
   });
 
-  it("routes directly to designated Space when invitee already holds Space membership", async () => {
+  it("preserves existing Space role and refuses inactive/paused designated Space", async () => {
     const now = new Date("2026-12-17T12:00:00Z");
-    const fixture = createInvitationFixture({ now, alreadyInDesignatedSpace: true });
+    const existing = createInvitationFixture({ now, alreadyInDesignatedSpace: true });
 
-    const accepted = await acceptWebAliasOrganizationInvitation(fixture.db as never, {
+    const accepted = await acceptWebAliasOrganizationInvitation(existing.db as never, {
       invitationId: "inv_1",
       userId: "user_invitee_test",
       config: ALIAS_CONFIG,
@@ -476,7 +561,19 @@ describe("alias admission and invitation lifecycle fixtures", () => {
       spaceId: "space_alias_test",
       awaitingSpaceAccess: false,
       enrolledSpaceIds: ["space_alias_test"],
+      spaceMemberCreated: false,
     });
+    expect(existing.createdSpaceMembers).toHaveLength(0);
+
+    const inactive = createInvitationFixture({ now, spaceActive: false });
+    await expect(
+      acceptWebAliasOrganizationInvitation(inactive.db as never, {
+        invitationId: "inv_1",
+        userId: "user_invitee_test",
+        config: ALIAS_CONFIG,
+        now: () => now,
+      }),
+    ).rejects.toThrow();
   });
 
   it("rejects wrong recipient, unverified email, wrong org, cancelled, and expired invitations", async () => {

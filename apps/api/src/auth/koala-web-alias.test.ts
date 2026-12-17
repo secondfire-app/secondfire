@@ -24,6 +24,7 @@ import {
   webAliasAccessMiddleware,
   wrapUpgradeWithWebAliasDeny,
 } from "./koala-web-alias.js";
+import { requestSessions } from "./request-session.js";
 
 const ALIAS_CONFIG: WebAliasAccessConfig = {
   origin: "https://alias.example.test",
@@ -60,14 +61,20 @@ function createMultiSpaceFixture() {
     ["space_alias_test", "org_alias_test"],
     ["space_other_test", "org_other_test"],
   ]);
-  const aliasSessionMarkers = new Map<string, string>([
+  const aliasSessionMarkers = new Map<string, { value: string; expiresAt: Date }>([
     [
       webAliasSessionMarkerId("sess_user_owner_test"),
-      webAliasSessionMarkerValue(ALIAS_CONFIG, "user_owner_test"),
+      {
+        value: webAliasSessionMarkerValue(ALIAS_CONFIG, "user_owner_test"),
+        expiresAt: new Date(Date.now() + 3_600_000),
+      },
     ],
     [
       webAliasSessionMarkerId("sess_user_invitee_test"),
-      webAliasSessionMarkerValue(ALIAS_CONFIG, "user_invitee_test"),
+      {
+        value: webAliasSessionMarkerValue(ALIAS_CONFIG, "user_invitee_test"),
+        expiresAt: new Date(Date.now() + 3_600_000),
+      },
     ],
   ]);
   let pilotVisible = true;
@@ -75,10 +82,18 @@ function createMultiSpaceFixture() {
 
   const prisma = {
     verification: {
-      findFirst: vi.fn(async ({ where }: { where: { identifier: string; value: string } }) => {
-        const stored = aliasSessionMarkers.get(where.identifier);
-        return stored === where.value ? { id: `ver_${where.identifier}` } : null;
-      }),
+      findFirst: vi.fn(
+        async ({
+          where,
+        }: {
+          where: { identifier: string; value: string; expiresAt?: { gt: Date } };
+        }) => {
+          const stored = aliasSessionMarkers.get(where.identifier);
+          if (!stored || stored.value !== where.value) return null;
+          if (where.expiresAt?.gt && !(stored.expiresAt > where.expiresAt.gt)) return null;
+          return { id: `ver_${where.identifier}` };
+        },
+      ),
     },
     spaceMember: {
       findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
@@ -214,6 +229,26 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
       headers: { "x-forwarded-host": "alias.example.test", host: "api:3001" },
     });
     expect(noOriginPost.status).toBe(403);
+
+    // Ambiguous multi-host X-Forwarded-Host -> 403 fail-closed
+    const ambiguousForwarded = await app.request("/api/auth/capabilities", {
+      headers: {
+        "x-forwarded-host": "canonical.example.test, alias.example.test",
+        host: "api:3001",
+      },
+    });
+    expect(ambiguousForwarded.status).toBe(403);
+
+    // Ambiguous Sec-Fetch-Site on cookie-bearing GET -> 403 fail-closed
+    const ambiguousSite = await app.request("/api/auth/get-session", {
+      headers: {
+        "x-forwarded-host": "alias.example.test",
+        host: "api:3001",
+        cookie: "uid=user_owner_test",
+        "sec-fetch-site": "cross-site",
+      },
+    });
+    expect(ambiguousSite.status).toBe(403);
 
     // Bearer tokens rejected on alias
     const bearerRes = await app.request("/api/auth/capabilities", {
@@ -438,33 +473,57 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
     expect(capturedPendingActor).toBeNull();
   });
 
-  it("checks direct resource Space binding (bot avatars, page manifest, page-app) and denies WebSocket upgrades on alias", async () => {
+  it("checks direct resource Space binding (bot avatars via real readSession, page manifest, page-app) and denies WebSocket upgrades on alias", async () => {
     vi.stubEnv("KOALA_PILOT", "1");
     const fixture = createMultiSpaceFixture();
     const app = new Hono();
     app.use("*", webAliasAccessMiddleware(ALIAS_CONFIG, async () => true));
+
+    // Real requestSessions({ auth, prisma }) path: auth.api.getSession applies the alias marker
+    // bidirectionally (rejecting canonical sessions on alias and alias sessions on canonical).
+    const auth = {
+      api: {
+        getSession: vi.fn(async ({ headers }: { headers: Headers }) => {
+          const raw = headers.get("cookie") ?? "";
+          const [uidPart = "", sidPart = ""] = raw.split(";").map((part) => part.trim());
+          const userId = uidPart.replace("uid=", "");
+          const sessionId = sidPart ? sidPart.replace("sid=", "") : `sess_${userId}`;
+          if (!userId) return { headers: new Headers(), response: null };
+          const alias = currentWebAliasAccess();
+          const marker = fixture.aliasSessionMarkers.get(webAliasSessionMarkerId(sessionId));
+          if (alias) {
+            if (
+              !alias.allowedUserIds.has(userId) ||
+              !marker ||
+              marker.expiresAt <= new Date() ||
+              marker.value !== webAliasSessionMarkerValue(alias, userId)
+            ) {
+              return { headers: new Headers(), response: null };
+            }
+          } else if (marker) {
+            // Alias session cannot be used on the canonical origin
+            return { headers: new Headers(), response: null };
+          }
+          return {
+            headers: new Headers(),
+            response: {
+              user: { id: userId, email: `${userId}@example.test` },
+              session: { id: sessionId },
+            },
+          };
+        }),
+      },
+    };
+    const { readSession, sessionActor } = requestSessions({
+      auth: auth as never,
+      prisma: fixture.prisma as never,
+    });
+
     mountBotAvatarFiles(
       app,
       fixture.prisma as never,
-      async (req) => req.headers.get("cookie")?.replace("uid=", "").trim() || undefined,
+      async (req) => (await readSession(req, true))?.user.id,
     );
-    const sessionActor = async (request: Request, spaceId?: string | null) => {
-      const userId = request.headers.get("cookie")?.replace("uid=", "").trim();
-      if (!userId) return null;
-      const alias = currentWebAliasAccess();
-      if (!alias) return null;
-      const resolved = await resolveWebAliasSession(
-        fixture.prisma as never,
-        request,
-        {
-          user: { id: userId, email: `${userId}@example.test` },
-          session: { id: `sess_${userId}` },
-        },
-        spaceId,
-        alias,
-      );
-      return resolved?.actor ?? null;
-    };
     mountPageWebApp(app, { prisma: fixture.prisma as never, sessionActor });
     mountPageAppRoutes(
       app,
@@ -484,6 +543,37 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
       { headers: aliasHeaders },
     );
     expect(foreignAvatar.status).toBe(404);
+
+    // Pre-existing / canonical session on alias avatar -> 401 via real readSession
+    const preExistingAvatar = await app.request(
+      `${BOT_AVATAR_FILE_PATH}/space_alias_test/bot_1/ver1`,
+      { headers: { ...aliasHeaders, cookie: "uid=user_owner_test; sid=sess_preexisting" } },
+    );
+    expect(preExistingAvatar.status).toBe(401);
+
+    // Alias session replayed on canonical origin avatar -> 401 via real readSession
+    const aliasOnCanonicalAvatar = await app.request(
+      `${BOT_AVATAR_FILE_PATH}/space_alias_test/bot_1/ver1`,
+      {
+        headers: {
+          "x-forwarded-host": "canonical.example.test",
+          host: "api:3001",
+          cookie: "uid=user_owner_test",
+        },
+      },
+    );
+    expect(aliasOnCanonicalAvatar.status).toBe(401);
+
+    // Expired alias session marker -> 401 via real readSession
+    fixture.aliasSessionMarkers.set(webAliasSessionMarkerId("sess_expired_marker"), {
+      value: webAliasSessionMarkerValue(ALIAS_CONFIG, "user_owner_test"),
+      expiresAt: new Date(Date.now() - 1_000),
+    });
+    const expiredMarkerAvatar = await app.request(
+      `${BOT_AVATAR_FILE_PATH}/space_alias_test/bot_1/ver1`,
+      { headers: { ...aliasHeaders, cookie: "uid=user_owner_test; sid=sess_expired_marker" } },
+    );
+    expect(expiredMarkerAvatar.status).toBe(401);
 
     // Page manifest with foreign ?space= -> 401
     const foreignManifest = await app.request(

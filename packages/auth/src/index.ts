@@ -805,6 +805,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                     );
                     if (
                       !marker ||
+                      marker.expiresAt <= new Date() ||
                       marker.value !==
                         env.webAliasAccess!.sessionMarkerValue(activeAlias, session.user.id)
                     ) {
@@ -813,6 +814,11 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                     if (!(await env.webAliasAccess!.isUserAdmitted(session.user, activeAlias))) {
                       return null;
                     }
+                  } else if (env.webAliasAccess) {
+                    const aliasMarker = await ctx.context.internalAdapter.findVerificationValue(
+                      env.webAliasAccess.sessionMarkerId(session.session.id),
+                    );
+                    if (aliasMarker) return null;
                   }
                   if (session.user.emailVerified) return session;
                   if (env.oidc?.allowSignupBypass) {
@@ -940,9 +946,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
               await ctx.context.internalAdapter.createVerificationValue({
                 identifier: env.webAliasAccess!.sessionMarkerId(session.id),
                 value: env.webAliasAccess!.sessionMarkerValue(activeAlias, session.userId),
-                expiresAt: new Date(
-                  Math.max(session.expiresAt.getTime(), Date.now() + 90 * 24 * 60 * 60 * 1_000),
-                ),
+                expiresAt: session.expiresAt,
               });
             }
             await env.afterSignIn?.(session.userId, ctx?.headers);
@@ -989,19 +993,44 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             const previous = replacedSession(ctx);
             if (previous) {
               await allThenThrow([
-                runAsSystem("move page apps to the replacing sign-in", () =>
-                  prisma.pageApp.updateMany({
-                    where: { sessionId: previous.id },
-                    data: { sessionId: session.id },
-                  }),
-                ),
+                // KOALA: web-alias-access
+                activeAlias
+                  ? undefined
+                  : runAsSystem("move page apps to the replacing sign-in", () =>
+                      prisma.pageApp.updateMany({
+                        where: { sessionId: previous.id },
+                        data: { sessionId: session.id },
+                      }),
+                    ),
                 env.afterReplaceSession?.(previous, session),
               ]);
             }
           },
         },
+        // KOALA: web-alias-access
+        update: {
+          after: async (session) => {
+            const activeAlias = env.webAliasAccess?.current();
+            if (activeAlias && env.webAliasAccess) {
+              await runAsSystem("sync alias session marker expiry", () =>
+                prisma.verification.updateMany({
+                  where: { identifier: env.webAliasAccess!.sessionMarkerId(session.id) },
+                  data: { expiresAt: session.expiresAt },
+                }),
+              );
+            }
+          },
+        },
         delete: {
           after: async (session, ctx) => {
+            // KOALA: web-alias-access
+            const removeAliasMarker = env.webAliasAccess
+              ? runAsSystem("remove alias session marker", () =>
+                  prisma.verification.deleteMany({
+                    where: { identifier: env.webAliasAccess!.sessionMarkerId(session.id) },
+                  }),
+                )
+              : undefined;
             if (ctx?.path === "/sign-out") {
               await recordSecurityEvent({ type: "auth.sign_out", userId: session.userId });
             } else if (ctx?.path && REVOCATION_PATHS.has(ctx.path)) {
@@ -1012,14 +1041,6 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
               });
             }
             if (replacedSession(ctx)?.id !== session.id) {
-              // KOALA: web-alias-access
-              const removeAliasMarker = env.webAliasAccess
-                ? runAsSystem("remove alias session marker", () =>
-                    prisma.verification.deleteMany({
-                      where: { identifier: env.webAliasAccess!.sessionMarkerId(session.id) },
-                    }),
-                  )
-                : undefined;
               // A page app ends with the sign-in it was installed through, as a paired computer does.
               await allThenThrow([
                 removeAliasMarker, // KOALA: web-alias-access
@@ -1028,6 +1049,8 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                 ),
                 env.afterDeleteSession?.(session),
               ]);
+            } else if (removeAliasMarker) {
+              await removeAliasMarker; // KOALA: web-alias-access
             }
           },
         },

@@ -351,6 +351,16 @@ export function organizationsRoutes(ctx: RouterContext) {
               organizationId: joined.organizationId,
               target: { type: "invitation", id: input.invitationId },
             });
+            // KOALA: web-alias-access
+            if ("spaceMemberCreated" in joined && joined.spaceMemberCreated && joined.spaceId) {
+              await recordAuditEvent({
+                action: "space.member.added",
+                actor: { type: "user", id: context.inviteUserId },
+                spaceId: joined.spaceId,
+                organizationId: joined.organizationId,
+                target: { type: "user", id: context.inviteUserId },
+              });
+            }
             void bestEffort(
               "seat count after a join",
               deps.billing?.syncSeats(joined.organizationId),
