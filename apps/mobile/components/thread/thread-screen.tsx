@@ -116,8 +116,7 @@ import { useThreadRunError } from "./thread-run-error";
 import {
   KoalaThreadNotice,
   KoalaWorkStatusLine,
-  koalaHeaderClearance,
-  koalaWorkStatusTop,
+  useKoalaWorkStatus,
 } from "./thread-screen-koala"; // KOALA: johnny
 import { useKoalaThreadScreen } from "./use-koala-thread-screen"; // KOALA: johnny
 
@@ -143,8 +142,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   // Beside the chat list on a wide window, the chat has only the width the list leaves.
   const { inboxShown, contentWidth: windowWidth } = useSplitView();
   const nativeHeaderHeight = useHeaderHeight();
-  const headerHeight = threadHeaderFloats() ? nativeHeaderHeight : 0;
-  let headerClearance = threadHeaderClearance(headerHeight); // KOALA: work-continuity
+  const headerHeight = threadHeaderFloats() ? nativeHeaderHeight : 0; // KOALA: work-continuity
   const insets = useSafeAreaInsets();
   // An unfolded or tablet window keeps messages and the composer in a centred reading column.
   const columnInsets = readableGutters(windowWidth, {
@@ -174,7 +172,6 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const readOnly = readOnlyParam === "1";
   const requestedThreadId = typeof threadId === "string" && threadId ? threadId : undefined;
   const inGroup = Boolean(groupId);
-  headerClearance = koalaHeaderClearance(headerHeight, !inGroup); // KOALA: work-continuity
   useLiveStream(focused);
   const call = useCallSession();
   const rootAvoidsKeyboard = useContext(CallKeyboardContext);
@@ -281,6 +278,13 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
       currentBot?.threadId);
   // The bot's thread on screen; switching between its shared and private chats changes it.
   const shownThreadId = groupId ? undefined : shownBotThreadId(botId, snap, chatThreadId);
+  // KOALA: work-continuity
+  const workStatus = useKoalaWorkStatus(
+    inGroup ? undefined : botId,
+    shownThreadId ?? "",
+    `${snap?.messages.length ?? 0}:${snap?.run?.status ?? ""}`,
+  );
+  const headerClearance = threadHeaderClearance(workStatus ? 0 : headerHeight);
   const shownThreadIdRef = useRef(shownThreadId);
   shownThreadIdRef.current = shownThreadId;
   const draftScope = useMemo(
@@ -737,6 +741,8 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   return (
     <Animated.View style={[{ flex: 1, backgroundColor: tokens.background }, keyboardPadding]}>
       <Stack.Screen options={headerOptions} />
+      {/* KOALA: work-continuity */}
+      {workStatus ? <KoalaWorkStatusLine label={workStatus} headerHeight={headerHeight} /> : null}
       {/* The keyboard's padding shrinks this, so the floating composer rides above it. */}
       <View style={{ flex: 1 }}>
         <NewestPageCards.Provider value={newestPages}>
@@ -765,16 +771,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             showLatest={showLatest}
           />
         </NewestPageCards.Provider>
-        {/* KOALA: work-continuity */}
-        {typeof botId === "string" && botId && !groupId ? (
-          <KoalaWorkStatusLine
-            botId={botId}
-            threadId={shownThreadId ?? ""}
-            revision={`${snap?.messages.length ?? 0}:${snap?.run?.status ?? ""}`}
-            top={koalaWorkStatusTop(headerHeight)} // KOALA: work-continuity
-          />
-        ) : null}
-        {headerHeight > 0 ? (
+        {headerHeight > 0 && !workStatus ? ( // KOALA: work-continuity
           // Ends halfway down the floating header's 44pt pills.
           <ThreadEdgeFade
             edge="top"

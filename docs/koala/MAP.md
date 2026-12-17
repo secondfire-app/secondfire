@@ -1336,7 +1336,7 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 
 ## `work-continuity` — Open work keeps going
 
-A bot with open work in this chat does not stop on a plain text reply. The scratchpad keeps that state on the first line of an item's notes: the phase, an optional peer, an optional thread, and how many times that item has already continued. The item uses a status that already exists: open while the work is in progress, parked while it waits, and done when it is finished. A direct chat shows one quiet line above the transcript, and that line updates when the scratchpad changes. Writing with no tool call still ends the turn, except when this chat has an item in progress or the reply promised more work. Saving a correction does not start the turn again on its own. One run starts again at most three times, and one item continues at most nine times. Only a person's message, a follow-up, a resume, another bot's message, or a helper's result can start it. A group, a reserved chat, a quiet reply, a guest, a question to the person, a takeover, or Stop does not. A result for this bot's own request tells it to continue the open work, and a note that was waiting on that sender becomes in progress again. A helper's return does the same for a note waiting on that helper.
+A bot with open work in this chat does not stop on a plain text reply. The scratchpad keeps that state on the first line of an item's notes: the phase, an optional peer, an optional thread, and how many times that item has already continued. The item uses a status that already exists: open while the work is in progress, parked while it waits, and done when it is finished. A direct chat shows one quiet line in its own row below the header and outside the scrolling transcript. The line updates when the scratchpad changes. Writing with no tool call still ends the turn, except when this chat has an item in progress or the reply promised more work. Saving a correction does not start the turn again on its own. One run starts again at most three times, and one item continues at most nine times. Only a person's message, a follow-up, a resume, another bot's message, or a helper's result can start it. A group, a reserved chat, a quiet reply, a guest, a question to the person, a takeover, or Stop does not. A result for this bot's own request tells it to continue the open work, and a note that was waiting on that sender becomes in progress again. A helper's return does the same for a note waiting on that helper.
 
 **Activation.** No switch.
 
@@ -1368,7 +1368,7 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 
 - `apps/api/src/routes/memory.ts` — Signals a scratchpad change after a note is created, updated, or removed.
 - `apps/mobile/components/bots/bot-context-cards.tsx` — Hides the machine line when a note is shown.
-- `apps/mobile/components/thread/thread-screen.tsx` — Shows the status line on a direct chat, under the header, and clears the header when the line is present.
+- `apps/mobile/components/thread/thread-screen.tsx` — Places the status row above the message list and uses normal list clearance when the row is absent.
 - `apps/mobile/lib/api/roster-signals.ts` — Re-reads the scratchpad when its signal arrives.
 - `apps/web/src/lib/query/space-changes.ts` — Re-reads the scratchpad when its signal arrives.
 - `apps/web/src/pages/Shell.tsx` — Shows the status line above a direct chat, for the thread on screen, and skips it for a guest.
