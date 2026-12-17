@@ -1,0 +1,100 @@
+import { FakeSandboxProvider } from "@rakazo/adapters";
+import { ComputerStatusSchema } from "@rakazo/contracts";
+import {
+  addScreenProxyCapability,
+  openScreenCapability,
+} from "@rakazo/core/node/screen-capability";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { withViewOnly } from "./computer-control.js";
+import { toComputerStatus } from "./computer-status.js";
+
+beforeEach(() => {
+  vi.stubEnv("NODE_ENV", "test");
+  vi.stubEnv("KOALA_PILOT", "1");
+  vi.stubEnv("KOALA_COMPUTER_LAB", "1");
+  vi.stubEnv("AGENT_RUNTIME", "scripted");
+  vi.stubEnv("SANDBOX_PROVIDER", "fake");
+});
+afterEach(() => vi.unstubAllEnvs());
+
+it("advertises the lab only for a running simulated computer on an opted-in test server", () => {
+  const status = (kind = "fake", state = "running") =>
+    ComputerStatusSchema.parse(
+      toComputerStatus("bot", {
+        id: "computer",
+        kind,
+        state,
+        scope: "team",
+        controlHolder: "none",
+        homeRevision: "empty",
+      }),
+    );
+  expect(status().commandPreviewLab).toBe(true);
+  expect(status("desktop").commandPreviewLab).toBeUndefined();
+  expect(status("docker").commandPreviewLab).toBeUndefined();
+  expect(status("fake", "stopped").commandPreviewLab).toBeUndefined();
+  for (const [key, disabled] of [
+    ["KOALA_COMPUTER_LAB", undefined],
+    ["KOALA_PILOT", "0"],
+    ["AGENT_RUNTIME", "pi"],
+    ["SANDBOX_PROVIDER", "docker"],
+    ["NODE_ENV", "production"],
+  ] as const) {
+    const previous = process.env[key];
+    vi.stubEnv(key, disabled);
+    expect(status().commandPreviewLab).toBeUndefined();
+    vi.stubEnv(key, previous);
+  }
+});
+
+it("only serves the local code field to a control screen issued with a lease", async () => {
+  const provider = new FakeSandboxProvider();
+  const context = {
+    botId: "bot",
+    operationId: "screen",
+    traceId: "test",
+    spaceId: "lab",
+    userId: "viewer",
+    signal: new AbortController().signal,
+  };
+  const ref = await provider.provision({ botId: context.botId, homePath: "/lab" }, context);
+  async function page(interactive: boolean, controlToken?: string) {
+    const screen = await provider.connectScreen(
+      ref,
+      { view: "stream", interactive, controlToken },
+      context,
+    );
+    const url = addScreenProxyCapability(
+      withViewOnly(screen.url!, !interactive),
+      "test",
+      "https://app.example",
+      {
+        botId: context.botId,
+        computerId: ref.id,
+        botGeneration: 0,
+        computerGeneration: 0,
+        controlLeaseId: controlToken ?? null,
+      },
+    );
+    const path = new URL(url).pathname;
+    const opened = openScreenCapability(`${path}?manual=1&view_only=false`, "test")!;
+    const response = await fetch(new URL(opened.target.path, screen.url!));
+    expect(response.status).toBe(200);
+    return response.text();
+  }
+  try {
+    const preview = await page(false);
+    expect(preview).not.toMatch(/<input|LUNA7|<script/);
+    expect(await page(true)).toBe(preview);
+    const manual = await page(true, "lease");
+    expect(manual).toMatch(/<input [^>]*pattern="LUNA7"/);
+    expect(manual).not.toMatch(/<form|<script|https?:\/\//);
+    expect(await page(false)).toBe(preview);
+    vi.stubEnv("KOALA_COMPUTER_LAB", "0");
+    const original = await page(true, "lease");
+    expect(original).not.toBe(preview);
+    expect(original).not.toMatch(/<input|LUNA7/);
+  } finally {
+    provider.close();
+  }
+});

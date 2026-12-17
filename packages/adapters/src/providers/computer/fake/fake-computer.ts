@@ -1,5 +1,6 @@
 import { DEFAULT_COMPUTER_SCREEN } from "@rakazo/core";
 import type { ComputerProviderDefinition } from "../../../computers/computer-provider-descriptor.js";
+import { commandLabEnabled } from "./koala-command-lab.js"; // KOALA: command-lab
 
 export const fakeComputer: ComputerProviderDefinition = {
   capabilities: {
@@ -12,6 +13,10 @@ export const fakeComputer: ComputerProviderDefinition = {
     serverOwnsStoredTeamHome: false,
     storedHomeIsBackup: false,
     devSandboxes: true,
+    // KOALA: command-lab
+    get commandPreviewLab() {
+      return commandLabEnabled() || undefined;
+    },
   },
   async create() {
     const { FakeSandboxProvider } = await import("./fake-sandbox.js");

@@ -254,6 +254,7 @@ export interface SandboxKindCapabilities {
   unavailable?: boolean;
   /** The provider supports ephemeral dev sandboxes and reusable snapshot templates. */
   devSandboxes?: boolean;
+  commandPreviewLab?: boolean; // KOALA: command-lab
 }
 
 /** Explicit provider account binding for a dev sandbox or template. */

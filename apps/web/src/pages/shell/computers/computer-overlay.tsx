@@ -27,6 +27,7 @@ import {
 } from "../../../lib/platform/desktop";
 import { ComputerReleaseActions } from "./computer-release-actions";
 import { DesktopKindEmptyState } from "./computer-view";
+import { CommandLab } from "./koala-command-lab"; // KOALA: command-lab
 
 type ComputerOverlayProps = {
   bot: Bot;
@@ -203,6 +204,15 @@ export function ComputerOverlay({
             </Button>
           </div>
         </div>
+        {/* KOALA: command-lab */}
+        {preview && computer && !heldScreen && !composerRunning && !booting && !teachBusy ? (
+          <CommandLab
+            key={screenFrameKey}
+            computer={computer}
+            botId={bot.id}
+            url={embeddedScreenUrl}
+          />
+        ) : null}
         {sendError ? (
           <div
             role="alert"

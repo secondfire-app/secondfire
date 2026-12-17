@@ -30,8 +30,36 @@ The count skips lines that contain only a marker and includes code lines that ha
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
-- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
+- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
+
+## `command-lab` — Computer command preview
+
+Signed-in viewers can preview one fixed scroll command and cancel it on the simulated computer. Stop discards the proposal for that preview. The ordinary Take control flow opens a second page with the local LUNA7 exercise. The [lab guide](COMMAND-LAB.md) covers setup, Safari on iPhone, a comparison with manual control and offline checks.
+
+**Activation.** Off by default. On the API set `KOALA_PILOT=1`, `KOALA_COMPUTER_LAB=1`, `SANDBOX_PROVIDER=fake`, `AGENT_RUNTIME=scripted` and `NODE_ENV=development` or `test`. Only the fake provider advertises the capability. The full web viewer hosts the controls. The native app is unchanged.
+
+**Migrations.** None.
+
+**Tests.** `KOALA_COMPUTER_LAB=0 pnpm exec vitest run apps/api/src/computers/koala-command-lab.test.ts apps/api/src/computers/screen-proxy.test.ts packages/adapters/src/providers/computer/fake/fake-screen.test.ts apps/web/src/pages/shell/computers/computer-overlay.test.tsx`.
+
+**Decision.** Reuse the Space-scoped status and sealed screen URL. The preview has no execution step, input transport, model or delayed work. The provider includes the local field only for a control request with a lease token and an interactive proxy policy. The fixture has no submission or persistence. This measures cancellation and manual handoff only.
+
+### Koala files
+
+- `docs/koala/COMMAND-LAB.md`
+- `packages/adapters/src/providers/computer/fake/koala-command-lab.ts`
+- `apps/api/src/computers/koala-command-lab.test.ts`
+- `apps/web/src/pages/shell/computers/koala-command-lab.tsx`
+- `apps/web/src/pages/shell/computers/koala-command-preview.ts`
+- `apps/web/src/pages/shell/computers/koala-command-lab.test-cases.ts`
+
+### Upstream hooks
+
+- `packages/adapter-kit/src/computers.ts` and `packages/adapters/src/providers/computer/fake/fake-computer.ts` — Declare the optional lab capability on the simulated provider.
+- `packages/adapters/src/providers/computer/fake/fake-sandbox.ts` and `fake-screen.ts` in the same folder — Mark a manual session inside its sealed target and serve the opted-in fixture.
+- `apps/api/src/computers/computer-status.ts` and `packages/contracts/src/computers/computer.ts` — Expose the capability on the running computer’s status.
+- `apps/web/src/pages/shell/computers/computer-overlay.tsx` and `computer-overlay.test.tsx` in the same folder — Mount the preview and test it alongside the existing manual control. English and Italian messages use the Koala catalog under [translations](#translations--italian).
 
 ## `agent-desktop` — Linux agent desktop
 

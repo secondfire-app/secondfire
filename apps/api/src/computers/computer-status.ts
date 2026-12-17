@@ -137,6 +137,10 @@ export function toComputerStatus(
       : {}),
     terminalAvailable: capabilities.terminal,
     ...(capabilities.runsOnUserMachine ? { runsOnUserMachine: true } : {}),
+    // KOALA: command-lab
+    ...(computer?.id && state === "running" && capabilities.commandPreviewLab
+      ? { commandPreviewLab: true }
+      : {}),
     ...(diskFull ? { diskFullPercent: diskPercent } : {}),
   };
 }
