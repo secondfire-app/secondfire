@@ -76,6 +76,7 @@ export function useKoalaChatQueue({
   threadId,
   snapshot,
   enterToSend,
+  disabled = false,
 }: {
   composer: KoalaQueueComposer;
   chat: ChatQueueChat | null;
@@ -85,6 +86,8 @@ export function useKoalaChatQueue({
   threadId: string | undefined;
   snapshot: ThreadSnapshot | null;
   enterToSend: boolean;
+  /** Disables queue reads, actions, drain, shortcut, and submit (e.g. on restricted web alias). */
+  disabled?: boolean;
 }) {
   const { t } = useLingui();
   // The Shell's space is fixed while it is mounted, and so is this one.
@@ -100,7 +103,7 @@ export function useKoalaChatQueue({
   const { data: view, refetch } = useQuery({
     queryKey,
     queryFn: ({ signal }) => chatQueueApi.read(chat!, signal),
-    enabled: chat !== null,
+    enabled: !disabled && chat !== null,
     retry: false,
     refetchOnWindowFocus: "always",
   });
@@ -135,6 +138,7 @@ export function useKoalaChatQueue({
   /** A change to the queue of the chat on screen when the person acted. */
   const change = useCallback(
     async (action: ChatQueueAction) => {
+      if (disabled) return undefined;
       const at = onScreen(latest.current);
       if (!at) return undefined;
       try {
@@ -152,7 +156,7 @@ export function useKoalaChatQueue({
         return undefined;
       }
     },
-    [queryClient, shows, t],
+    [disabled, queryClient, shows, t],
   );
 
   // The server sends the next card when a turn ends; the chat on screen asks too, so a queue
@@ -161,15 +165,15 @@ export function useKoalaChatQueue({
   useEffect(() => {
     const ended = wasWorking.current && !working;
     wasWorking.current = working;
-    if (!ended) return;
+    if (disabled || !ended) return;
     const { view } = latest.current;
     if (view?.cards.length && !view.paused && !view.asking) void change({ action: "drain" });
     else void refetch();
-  }, [working, change, refetch]);
+  }, [disabled, working, change, refetch]);
 
   const alternateAt = useRef(Number.NEGATIVE_INFINITY);
   useEventListener(
-    typeof document === "undefined" ? null : document,
+    typeof document === "undefined" || disabled ? null : document,
     "keydown",
     (event) => {
       if (!(event.target instanceof HTMLTextAreaElement) || event.target.name !== "chat-message")
@@ -202,12 +206,12 @@ export function useKoalaChatQueue({
         !composer.replyTarget &&
         !mentions.some((mention) => mention.kind === "group" || mention.kind === "routine") &&
         serializeComposerPrompt(readComposerDraft(draftKey), null) === text;
-      if (!chat || !plain || (chatSend === "queue") === alternate) {
+      if (disabled || !chat || !plain || (chatSend === "queue") === alternate) {
         const sent = await (imageHandling
           ? composer.sendMessage(text, mentions, clientNonce, imageHandling)
           : composer.sendMessage(text, mentions, clientNonce));
         // The server clears the pause where the message landed; the paused queue reads it again.
-        if (sent && at && view?.paused)
+        if (!disabled && sent && at && view?.paused)
           void queryClient.invalidateQueries({ queryKey: at.queryKey });
         return sent;
       }
@@ -230,7 +234,7 @@ export function useKoalaChatQueue({
         },
       });
     },
-    [draftKey, queryClient, shows],
+    [disabled, draftKey, queryClient, shows],
   );
 
   const shownThread = threadId ?? view?.threadId;

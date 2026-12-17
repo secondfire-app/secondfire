@@ -110,6 +110,7 @@ export function ChatComposerArea({
     [chatKey, draftKey, pointWindow],
   );
   // KOALA: chat-send-queue
+  const queueDisabled = space?.webAliasRestricted === true; // KOALA: web-alias-access
   const queue = useKoalaChatQueue({
     composer,
     chat: point
@@ -125,6 +126,7 @@ export function ChatComposerArea({
     threadId,
     snapshot: activeSnapshot,
     enterToSend,
+    disabled: queueDisabled, // KOALA: web-alias-access
   });
   if (!active && !activeGroup) return null;
   const { replyTarget } = composer;
@@ -159,7 +161,7 @@ export function ChatComposerArea({
         </div>
       ) : null}
       {/* KOALA: chat-send-queue */}
-      <KoalaChatQueue queue={queue} disabled={recordingSkill} />
+      {!queueDisabled && <KoalaChatQueue queue={queue} disabled={recordingSkill} />} {/* KOALA: web-alias-access */}
       <Composer
         key={draftKey}
         draftKey={point ? "" : draftKey}

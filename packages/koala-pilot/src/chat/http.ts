@@ -1,10 +1,11 @@
 import type { PrismaClient } from "@rakazo/db";
-import { runAsTenant } from "@rakazo/db";
+import { runAsSystem, runAsTenant } from "@rakazo/db";
 import type { Context } from "hono";
 import * as z from "zod";
 import type { PilotActor } from "../data-levels.js";
 import { PilotPermissionError } from "../data-levels.js";
 import { isJohnnyAccount } from "../runtime.js";
+import { currentWebAliasAccess } from "../web-alias-access.js";
 import type { WorkspaceChanges } from "../workspace-changes.js";
 import { pilotWorkspaceChanged } from "../workspace-changes.js";
 
@@ -41,11 +42,42 @@ export function pilotOriginAllowed(c: Context, expected: string) {
 
 export function chatRequest(deps: ChatDependencies, access: boolean | "bridge" = false) {
   return (handler: (c: Context, actor: ChatActor) => Promise<Response>) => async (c: Context) => {
-    if (!pilotOriginAllowed(c, deps.origin)) return c.json({ error: "Origine non ammessa." }, 403);
+    const webAlias = currentWebAliasAccess();
+    const expectedOrigin = webAlias ? webAlias.origin : deps.origin;
+    if (!pilotOriginAllowed(c, expectedOrigin)) return c.json({ error: "Origine non ammessa." }, 403);
+    if (webAlias && access === "bridge") return c.json({ error: "Origine non ammessa." }, 403);
     const user = await deps.sessionUser(c.req.raw);
     if (!user) return c.json({ error: "Accedi per continuare." }, 401);
     if (isJohnnyAccount(user.id) !== (access === "bridge")) found(undefined);
     const requestedSpace = resourceId.safeParse(c.req.header("x-rakazo-space-id"));
+    if (webAlias) {
+      if (requestedSpace.success && requestedSpace.data !== webAlias.spaceId) {
+        return c.json({ error: "Spazio non ammesso su questo indirizzo." }, 403);
+      }
+      const actor = await deps.sessionActor(c.req.raw);
+      if (
+        !actor ||
+        actor.spaceId !== webAlias.spaceId ||
+        !webAlias.allowedUserIds.has(actor.userId)
+      ) {
+        return c.json({ error: "Accedi per continuare." }, 401);
+      }
+      const chatParam = c.req.param("chat");
+      if (chatParam !== undefined) {
+        const parsedChat = uuid.safeParse(chatParam);
+        if (!parsedChat.success) return c.json({ error: "Elemento non trovato." }, 404);
+        const [room] = await runAsSystem("verify alias chat room in designated space", () =>
+          deps.prisma.$queryRaw<{ id: string }[]>`
+            SELECT id FROM koala_pilot_chats
+            WHERE id = ${parsedChat.data}::uuid AND space_id = ${webAlias.spaceId}
+          `,
+        );
+        if (!room) return c.json({ error: "Elemento non trovato." }, 404);
+      }
+      const response = await runAsTenant(actor, () => handler(c, { ...actor, name: user.name }));
+      if (response.ok && c.req.method !== "GET") await pilotWorkspaceChanged(deps, actor.spaceId);
+      return response;
+    }
     const actor =
       access && requestedSpace.success
         ? { userId: user.id, spaceId: requestedSpace.data, name: user.name }

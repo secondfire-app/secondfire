@@ -14,6 +14,7 @@ import {
 } from "./models/config.js";
 
 import { readPilotNews } from "./news.js";
+import { currentWebAliasAccess } from "./web-alias-access.js";
 
 export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
   const { prisma } = deps;
@@ -58,6 +59,7 @@ export function mountPilotWorkspace(app: Hono, deps: ChatDependencies) {
         access,
         agents,
         personalModels: personal?.canEdit ? { enabled: personal.enabled } : undefined,
+        ...(currentWebAliasAccess() ? { restrictedWebAlias: true } : {}),
       });
     }),
   );

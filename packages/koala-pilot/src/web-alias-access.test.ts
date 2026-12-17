@@ -1,5 +1,7 @@
 import { BOT_AVATAR_FILE_PATH, CHAT_QUEUE_PATH } from "@rakazo/contracts";
+import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { chatRequest } from "./chat/http.js";
 import {
   acceptWebAliasOrganizationInvitation,
   assertWebAliasRpcInputAllowed,
@@ -11,6 +13,7 @@ import {
   isWebAliasRpcProcedureAllowed,
   loadWebAliasAccessConfig,
   previewWebAliasOrganizationInvitation,
+  runWithWebAliasAccess,
   type WebAliasAccessConfig,
   webAliasAuthCapabilities,
   webAliasInvitationUrl,
@@ -180,6 +183,28 @@ describe("default-deny HTTP and explicit RPC allowlist on the alias", () => {
       isWebAliasHttpPathAllowed("GET", `${BOT_AVATAR_FILE_PATH}/space_alias_test/bot_1/ver1`),
     ).toBe(true);
     expect(isWebAliasHttpPathAllowed("GET", "/api/v1/pages/page_1/app.webmanifest")).toBe(true);
+
+    // Confined Pratiche & shell bootstrap endpoints allowed; writes/answers/invites/queue denied
+    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/workspace")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/chats")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/chats/chat_1")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/chats/chat_1/messages")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/koala-pilot/chats/chat_1/messages")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/projects")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/teams")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/sources")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/source-versions/ver_1")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/menu")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/appearance")).toBe(true);
+
+    expect(isWebAliasHttpPathAllowed("POST", "/api/koala-pilot/chats")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/koala-pilot/chats/chat_1/answers")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("PUT", "/api/koala-pilot/chats/chat_1/model")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/koala-pilot/chats/chat_1/invites")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/koala-pilot/chats/chat_1/invites")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/koala-pilot/projects")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/koala-pilot/sources")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("PUT", "/api/koala-pilot/appearance")).toBe(false);
 
     // Async background send queue excluded so revoked actors cannot run later
     expect(isWebAliasHttpPathAllowed("GET", CHAT_QUEUE_PATH)).toBe(false);
@@ -574,6 +599,26 @@ describe("alias admission and invitation lifecycle fixtures", () => {
         now: () => now,
       }),
     ).rejects.toThrow();
+
+    // Concurrent invitation acceptance: exactly one succeeds, the other fails atomically
+    const concurrent = createInvitationFixture({ now });
+    const [first, second] = await Promise.allSettled([
+      acceptWebAliasOrganizationInvitation(concurrent.db as never, {
+        invitationId: "inv_1",
+        userId: "user_invitee_test",
+        config: ALIAS_CONFIG,
+        now: () => now,
+        canEnterSpace: async () => true,
+      }),
+      acceptWebAliasOrganizationInvitation(concurrent.db as never, {
+        invitationId: "inv_1",
+        userId: "user_invitee_test",
+        config: ALIAS_CONFIG,
+        now: () => now,
+        canEnterSpace: async () => true,
+      }),
+    ]);
+    expect([first.status, second.status].sort()).toEqual(["fulfilled", "rejected"]);
   });
 
   it("rejects wrong recipient, unverified email, wrong org, cancelled, and expired invitations", async () => {
@@ -633,5 +678,106 @@ describe("alias admission and invitation lifecycle fixtures", () => {
         now: () => afterExpiry,
       }),
     ).rejects.toThrow();
+  });
+});
+
+describe("chatRequest confinement on the restricted web alias", () => {
+  const ROOM_IN_ALIAS = "11111111-1111-4111-8111-111111111111";
+  const ROOM_IN_OTHER = "22222222-2222-4222-8222-222222222222";
+
+  it("always resolves from sessionActor, verifies alias origin, Space, and room before runAsTenant", async () => {
+    const handlerReached = vi.fn();
+    const sessionActor = vi.fn(async () => ({
+      userId: "user_owner_test",
+      spaceId: "space_alias_test",
+    }));
+    const prisma = {
+      $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
+        const sql = strings.join("?");
+        if (sql.includes("koala_pilot_chats")) {
+          const [chatId, spaceId] = values;
+          return chatId === ROOM_IN_ALIAS && spaceId === "space_alias_test"
+            ? [{ id: ROOM_IN_ALIAS }]
+            : [];
+        }
+        return [];
+      }),
+    };
+    const app = new Hono();
+    const participant = chatRequest(
+      {
+        prisma: prisma as never,
+        origin: "https://canonical.example.test",
+        sessionUser: async () => ({ id: "user_owner_test", name: "Owner" }),
+        sessionActor,
+      },
+      true,
+    );
+    app.post(
+      "/api/koala-pilot/chats/:chat/messages",
+      participant(async (c, actor) => {
+        handlerReached(actor);
+        return c.json({ ok: true, spaceId: actor.spaceId });
+      }),
+    );
+
+    // Foreign x-rakazo-space-id header -> 403 before sessionActor or handler
+    const foreignSpaceRes = await runWithWebAliasAccess(ALIAS_CONFIG, () =>
+      app.request(`/api/koala-pilot/chats/${ROOM_IN_ALIAS}/messages`, {
+        method: "POST",
+        headers: {
+          origin: "https://alias.example.test",
+          cookie: "s=1",
+          "x-rakazo-space-id": "space_other_test",
+        },
+      }),
+    );
+    expect(foreignSpaceRes.status).toBe(403);
+    expect(handlerReached).not.toHaveBeenCalled();
+
+    // Foreign origin (canonical) on alias -> 403
+    const foreignOriginRes = await runWithWebAliasAccess(ALIAS_CONFIG, () =>
+      app.request(`/api/koala-pilot/chats/${ROOM_IN_ALIAS}/messages`, {
+        method: "POST",
+        headers: {
+          origin: "https://canonical.example.test",
+          cookie: "s=1",
+          "x-rakazo-space-id": "space_alias_test",
+        },
+      }),
+    );
+    expect(foreignOriginRes.status).toBe(403);
+    expect(handlerReached).not.toHaveBeenCalled();
+
+    // Room belonging to another Space -> 404 before runAsTenant / handler
+    const foreignRoomRes = await runWithWebAliasAccess(ALIAS_CONFIG, () =>
+      app.request(`/api/koala-pilot/chats/${ROOM_IN_OTHER}/messages`, {
+        method: "POST",
+        headers: {
+          origin: "https://alias.example.test",
+          cookie: "s=1",
+          "x-rakazo-space-id": "space_alias_test",
+        },
+      }),
+    );
+    expect(foreignRoomRes.status).toBe(404);
+    expect(sessionActor).toHaveBeenCalledTimes(1);
+    expect(handlerReached).not.toHaveBeenCalled();
+
+    // Valid alias room + alias origin + bound sessionActor -> 200
+    const okRes = await runWithWebAliasAccess(ALIAS_CONFIG, () =>
+      app.request(`/api/koala-pilot/chats/${ROOM_IN_ALIAS}/messages`, {
+        method: "POST",
+        headers: {
+          origin: "https://alias.example.test",
+          cookie: "s=1",
+          "x-rakazo-space-id": "space_alias_test",
+        },
+      }),
+    );
+    expect(okRes.status).toBe(200);
+    await expect(okRes.json()).resolves.toEqual({ ok: true, spaceId: "space_alias_test" });
+    expect(sessionActor).toHaveBeenCalledTimes(2);
+    expect(handlerReached).toHaveBeenCalledOnce();
   });
 });

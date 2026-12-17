@@ -16,6 +16,7 @@ export type Workspace = {
   access: { manage: boolean; member: boolean };
   agents: Agent[];
   personalModels?: { enabled: boolean };
+  restrictedWebAlias?: boolean;
 };
 export type Level = "pubblico" | "privato" | "riservato";
 export type NewsEntry = {

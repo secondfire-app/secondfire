@@ -26,6 +26,7 @@ export const MeSchema = z.object({
   ticketBoardEnabled: z.boolean(),
   phoneCallsEnabled: z.boolean().default(false),
   canCreateSkills: z.boolean().optional(), // KOALA: guests
+  webAliasRestricted: z.boolean().optional(), // KOALA: web-alias-access
   /** Operator-configured menu links. Absent from older servers. */
   navLinks: z.array(NavLinkSchema).default([]),
   userId: Id,

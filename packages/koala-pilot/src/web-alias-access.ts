@@ -247,6 +247,25 @@ export function isWebAliasHttpPathAllowed(method: string, pathname: string): boo
   ) {
     return true;
   }
+  // Confined Pratiche & shell bootstrap read/send endpoints (excluding async chat-queue and out-of-scope writes)
+  if (
+    upper === "GET" &&
+    (pathname === "/api/koala-pilot/appearance" ||
+      pathname === "/api/koala-pilot/menu" ||
+      pathname === "/api/koala-pilot/workspace" ||
+      pathname === "/api/koala-pilot/chats" ||
+      pathname === "/api/koala-pilot/projects" ||
+      pathname === "/api/koala-pilot/teams" ||
+      pathname === "/api/koala-pilot/sources" ||
+      /^\/api\/koala-pilot\/chats\/[^/]+$/.test(pathname) ||
+      /^\/api\/koala-pilot\/chats\/[^/]+\/messages$/.test(pathname) ||
+      /^\/api\/koala-pilot\/source-versions\/[^/]+$/.test(pathname))
+  ) {
+    return true;
+  }
+  if (upper === "POST" && /^\/api\/koala-pilot\/chats\/[^/]+\/messages$/.test(pathname)) {
+    return true;
+  }
   return false;
 }
 

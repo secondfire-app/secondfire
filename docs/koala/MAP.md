@@ -1518,11 +1518,14 @@ An optional configured web alias domain admits password web login only for expli
 - `apps/api/src/routes/content.ts` — Pins `usage.breakdown` to the designated alias Space.
 - `apps/api/src/routes/context.ts` — Rejects foreign `spaceId`, `spaceIds`, and `organizationId` RPC parameters on the alias and allows pending-invite principals only on invitation preview/accept.
 - `apps/api/src/routes/organizations.ts` — Filters `organizations.list` to the alias organization, routes reserved invitation links to the alias origin, and runs alias invitation preview/accept without creating a personal Space.
+- `apps/api/src/routes/shared.ts` — Sets `webAliasRestricted: true` on `Me` when serving the restricted web alias.
 - `apps/api/src/routes/spaces.ts` — Filters `spaces.list` and `bootstrap` navigation to the designated alias Space and omits cross-Space hints.
 - `apps/koala-pilot/docker-compose.pilot.yml` — Forwards the optional `KOALA_WEB_ALIAS_*` environment variables.
 - `apps/web/server/api-proxy.ts` — Forwards `x-forwarded-host` from the trusted web proxy's `Host` header.
 - `apps/web/server/standalone-server.ts` — Forwards `x-forwarded-host` from the trusted standalone web server's `Host` header.
 - `apps/web/src/pages/auth/JoinOrganization.tsx` — Displays the waiting screen when an accepted invitation awaits Space enablement.
+- `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Disables the async chat send queue and sends directly via `composer.sendMessage` on the restricted web alias.
 - `packages/auth/src/index.ts` — Enforces alias auth path allowlist, session lookup allowlist, and admission without personal Space provisioning on session creation.
+- `packages/contracts/src/account/me.ts` — Declares optional `webAliasRestricted` on `MeSchema`.
 - `packages/contracts/src/spaces/spaces-rpc.ts` — Allows nullable `spaceId` and optional `awaitingSpaceAccess` in `organizations.invitations.accept` output.
 - `packages/koala-pilot/package.json` — Exports `./web-alias-access`.
