@@ -11,10 +11,13 @@ import {
   hasWebAliasAdmission,
   isWebAliasAuthPathAllowed,
   isWebAliasHttpPathAllowed,
+  isWebAliasOriginAllowed,
   isWebAliasRequest,
   loadWebAliasAccessConfig,
   runWithWebAliasAccess,
   type WebAliasAccessConfig,
+  webAliasSessionMarkerId,
+  webAliasSessionMarkerValue,
 } from "@rakazo/koala-pilot/web-alias-access";
 import type { MiddlewareHandler } from "hono";
 import { socketPeer } from "../http/socket-peer.js";
@@ -55,6 +58,9 @@ export function webAliasAccessMiddleware(
       if (c.req.header("authorization")?.trim()) {
         return c.json({ error: "Bearer authentication is not available on this address." }, 403);
       }
+      if (!isWebAliasOriginAllowed(c.req.method, c.req.raw.headers, config)) {
+        return c.json({ error: "Request origin is not allowed." }, 403);
+      }
       if (!isWebAliasHttpPathAllowed(c.req.method, c.req.path)) {
         return c.json({ error: "This surface is not available on this address." }, 403);
       }
@@ -68,6 +74,8 @@ export function createWebAliasAuthPolicy(prisma: PrismaClient): WebAliasAuthPoli
   return {
     current: () => currentWebAliasAccess(),
     isAuthPathAllowed: (path: string) => isWebAliasAuthPathAllowed(path),
+    sessionMarkerId: webAliasSessionMarkerId,
+    sessionMarkerValue: (config, userId) => webAliasSessionMarkerValue(config, userId),
     isUserAdmitted: (user, config) => hasWebAliasAdmission(prisma, user, config),
   };
 }
@@ -89,6 +97,15 @@ export async function resolveWebAliasSession(
   if (request.headers.get("authorization")?.trim()) return null;
   if (!alias.allowedUserIds.has(session.user.id)) return null;
   if (requestedSpaceId && requestedSpaceId !== alias.spaceId) return null;
+
+  const marker = await prisma.verification.findFirst({
+    where: {
+      identifier: webAliasSessionMarkerId(session.session.id),
+      value: webAliasSessionMarkerValue(alias, session.user.id),
+    },
+    select: { id: true },
+  });
+  if (!marker) return null;
 
   const membership = await actorFromMembership(
     requireMembershipStatus(prisma, session.user, alias.spaceId, session.session),

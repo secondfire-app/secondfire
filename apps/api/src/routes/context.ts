@@ -722,32 +722,12 @@ export function createRouterContext(deps: RouterDeps) {
   const agentSkills = createAgentSkillsService(deps.prisma, deps.events);
 
   const signedIn = os.middleware(async ({ context, next, path }, input) => {
-    const route = path.join(".");
+    const actor = context.actor;
+    if (!actor) throw new ORPCError("UNAUTHORIZED");
     // KOALA: web-alias-access
     const webAlias = currentWebAliasAccess();
     if (webAlias) assertWebAliasRpcInputAllowed(input, webAlias);
-    const actor = context.actor;
-    if (!actor) {
-      if (
-        webAlias &&
-        context.pendingAliasUser &&
-        (route === "organizations.invitations.preview" ||
-          route === "organizations.invitations.accept")
-      ) {
-        return next({
-          context: {
-            ...context,
-            actor: {
-              userId: context.pendingAliasUser.userId,
-              spaceId: webAlias.spaceId,
-              email: context.pendingAliasUser.email,
-              isDeploymentOwner: false,
-            },
-          },
-        });
-      }
-      throw new ORPCError("UNAUTHORIZED");
-    }
+    const route = path.join(".");
     if (route === "spaces.list" || route === "organizations.list")
       return asTenant(actor, () => next({ context: { ...context, actor } }));
     const paused = context.spacePaused ?? (await spacePaused(deps.prisma, actor.spaceId));
@@ -759,6 +739,23 @@ export function createRouterContext(deps: RouterDeps) {
     )
       throw new SpacePausedError();
     return asTenant(actor, () => next({ context: { ...context, actor, spacePaused: paused } }));
+  });
+
+  // KOALA: web-alias-access
+  const inviteAuthed = os.use(async ({ context, next }, input) => {
+    const webAlias = currentWebAliasAccess();
+    if (webAlias) assertWebAliasRpcInputAllowed(input, webAlias);
+    if (context.actor) {
+      return asTenant(context.actor, () =>
+        next({ context: { ...context, inviteUserId: context.actor!.userId } }),
+      );
+    }
+    if (webAlias && context.pendingAliasUser) {
+      return next({
+        context: { ...context, actor: null, inviteUserId: context.pendingAliasUser.userId },
+      });
+    }
+    throw new ORPCError("UNAUTHORIZED");
   });
 
   const authed = os.use(signedIn).use(async ({ context, next, path }, input) => {
@@ -860,6 +857,7 @@ export function createRouterContext(deps: RouterDeps) {
     taughtSkills,
     agentSkills,
     authed,
+    inviteAuthed, // KOALA: web-alias-access
     callsEnabled,
     boardEnabled,
     calendarEnabled,

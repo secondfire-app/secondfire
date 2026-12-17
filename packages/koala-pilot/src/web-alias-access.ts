@@ -1,11 +1,12 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import type { AuthCapabilities } from "@rakazo/contracts";
-import { BOT_AVATAR_FILE_PATH, CHAT_QUEUE_PATH } from "@rakazo/contracts";
+import { BOT_AVATAR_FILE_PATH } from "@rakazo/contracts";
 import { ClientError, isRecord } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   GUEST_ROLE,
+  LIVE_ORGANIZATION,
   OrganizationInvitationEmailError,
   OrganizationInvitationNotFoundError,
 } from "@rakazo/db";
@@ -36,6 +37,19 @@ export function runWithWebAliasAccess<T>(
 
 export function currentWebAliasAccess(): WebAliasAccessConfig | null {
   return aliasScope.getStore() ?? null;
+}
+
+/** Verification identifier binding a session created on the restricted alias. */
+export function webAliasSessionMarkerId(sessionId: string): string {
+  return `web-alias-session:${sessionId}`;
+}
+
+/** Expected value of the alias session marker for a given config and user. */
+export function webAliasSessionMarkerValue(
+  config: Pick<WebAliasAccessConfig, "host" | "organizationId" | "spaceId">,
+  userId: string,
+): string {
+  return `${config.host}:${config.organizationId}:${config.spaceId}:${userId}`;
 }
 
 /**
@@ -110,7 +124,9 @@ export function normalizeHostHeader(value: string | null | undefined): string {
   return trimmed;
 }
 
-type HeaderReader = { get(name: string): string | null } | Record<string, string | string[] | undefined>;
+type HeaderReader =
+  | { get(name: string): string | null }
+  | Record<string, string | string[] | undefined>;
 
 function readHeader(headers: HeaderReader, name: string): string | null {
   if (typeof (headers as { get?: unknown }).get === "function") {
@@ -123,9 +139,9 @@ function readHeader(headers: HeaderReader, name: string): string | null {
 
 /**
  * Determines whether a request targets the configured restricted web alias.
- * Checks `Host` and `Origin` unconditionally, and `X-Forwarded-Host` when the
- * connection came from a trusted reverse proxy. Fail-closed: if any trusted
- * host indicator matches the alias, the request is treated as alias-scoped.
+ * Fail-closed: matches `Host`, `Origin`, or `X-Forwarded-Host` (when from a trusted
+ * proxy, or when an untrusted peer claims the alias host without a canonical `Origin`).
+ * Untrusted peers sending a canonical `Host` and `Origin` stay canonical.
  */
 export function isWebAliasRequest(
   headers: HeaderReader,
@@ -141,15 +157,42 @@ export function isWebAliasRequest(
       return true;
     }
   }
-  if (options.trustedProxy) {
-    const forwardedHost = readHeader(headers, "x-forwarded-host");
-    if (forwardedHost) {
-      for (const entry of forwardedHost.split(",")) {
-        if (normalizeHostHeader(entry) === config.host) return true;
-      }
+  const forwardedHost = readHeader(headers, "x-forwarded-host");
+  if (forwardedHost) {
+    const matchesAlias = forwardedHost
+      .split(",")
+      .some((entry) => normalizeHostHeader(entry) === config.host);
+    if (matchesAlias && (options.trustedProxy || !origin)) {
+      return true;
     }
   }
   return false;
+}
+
+/**
+ * Fail-closed origin/CSRF guard for requests on the restricted web alias:
+ * - State-changing methods (`POST`, `PUT`, `PATCH`, `DELETE`) must carry `Origin === config.origin`.
+ * - Cookie-bearing `GET` requests must not originate from `cross-site` or `same-site` fetches without `Origin === config.origin`.
+ */
+export function isWebAliasOriginAllowed(
+  method: string,
+  headers: HeaderReader,
+  config: WebAliasAccessConfig,
+): boolean {
+  const upper = method.toUpperCase();
+  if (upper === "OPTIONS") return true;
+  const origin = readHeader(headers, "origin");
+  if (upper !== "GET" && upper !== "HEAD") {
+    return origin !== null && URL.parse(origin)?.origin === config.origin;
+  }
+  if (origin !== null) {
+    return URL.parse(origin)?.origin === config.origin;
+  }
+  const site = readHeader(headers, "sec-fetch-site")?.trim().toLowerCase();
+  if (readHeader(headers, "cookie") && (site === "cross-site" || site === "same-site")) {
+    return false;
+  }
+  return true;
 }
 
 const ALLOWED_ALIAS_AUTH_PATHS = new Set(["/sign-in/email", "/get-session", "/sign-out"]);
@@ -161,6 +204,7 @@ export function isWebAliasAuthPathAllowed(path: string): boolean {
 /**
  * Default-deny HTTP surface check for the restricted web alias.
  * Only web email/password auth, RPC, and verified Space-bound direct resources pass.
+ * Async background send queues (`CHAT_QUEUE_PATH`) are excluded so a revoked actor cannot run later.
  */
 export function isWebAliasHttpPathAllowed(method: string, pathname: string): boolean {
   const upper = method.toUpperCase();
@@ -189,9 +233,6 @@ export function isWebAliasHttpPathAllowed(method: string, pathname: string): boo
   ) {
     return true;
   }
-  if (pathname === CHAT_QUEUE_PATH || pathname.startsWith(`${CHAT_QUEUE_PATH}/`)) {
-    return upper === "GET" || upper === "POST";
-  }
   return false;
 }
 
@@ -200,50 +241,110 @@ const PENDING_INVITE_PROCEDURES = new Set([
   "organizations/invitations/accept",
 ]);
 
-/** Procedures refused on the alias because they cross Spaces/Orgs or expose excluded surfaces. */
-const DENIED_ALIAS_RPC_PREFIXES = [
-  "apiKeys/",
-  "billing/",
-  "cloudComputers/",
-  "devices/",
-  "export/",
-  "mail/",
-  "messaging/",
-  "organizations/vault/",
-  "phoneCalls/",
-  "spaces/invites/",
-] as const;
-
-const DENIED_ALIAS_RPC_EXACT = new Set([
-  "account/auditLog",
-  "account/securityEvents",
-  "bots/accountVaultTargets",
-  "notifications/registerCallPush",
-  "notifications/registerDesktopPush",
-  "notifications/registerPush",
-  "notifications/followWorkActivity",
-  "notifications/registerWorkActivityStarts",
-  "notifications/subscribeCalls",
-  "notifications/declineIncomingCall",
-  "organizations/create",
-  "organizations/integrations",
-  "organizations/members/addAllowedDomain",
-  "organizations/members/list",
-  "organizations/members/remove",
-  "organizations/members/removeAllowedDomain",
-  "organizations/members/setRole",
-  "organizations/invitations/cancel",
-  "organizations/invitations/create",
-  "organizations/remove",
-  "organizations/rename",
-  "organizations/setPolicy",
-  "pages/setVisibility",
-  "releaseFreshness",
-  "spaces/create",
-  "spaces/members/leave",
-  "spaces/remove",
-  "spaces/rename",
-  "usage/limits",
+/**
+ * Explicit allowlist of RPC procedures available to active Space members on the
+ * restricted web alias. Everything not listed here (including exports, share-link
+ * visibility changes, org/space administration, API keys, devices, messaging,
+ * billing, phone calls, and audit logs) is denied by default.
+ */
+export const ALLOWED_ALIAS_MEMBER_RPC_PROCEDURES = new Set([
+  // Shell, navigation, and account preferences
+  "health",
+  "bootstrap",
+  "me",
+  "spaces/list",
+  "organizations/list",
+  "organizations/invitations/preview",
+  "organizations/invitations/accept",
+  "preferences/update",
+  "preferences/adoptTimezone",
+  "notifications/subscribe",
+  // Bots, sections, and groups in the designated Space
+  "bots/list",
+  "bots/listArchived",
+  "bots/get",
+  "bots/update",
+  "bots/reorder",
+  "bots/archive",
+  "bots/restore",
+  "bots/remove",
+  "bots/removePreview",
+  "bots/duplicate",
+  "bots/restoreInstructions",
+  "bots/setAccess",
+  "bots/setComputer",
+  "botSections/create",
+  "botSections/update",
+  "botSections/remove",
+  "groups/list",
+  "groups/listArchived",
+  "groups/get",
+  "groups/create",
+  "groups/update",
+  "groups/duplicate",
+  "groups/archive",
+  "groups/restore",
+  "groups/remove",
+  // Threads, runs, and Space-bound attachments
+  "threads/get",
+  "threads/head",
+  "threads/messages",
+  "threads/send",
+  "threads/sendWithRoutines",
+  "threads/followUp",
+  "threads/retry",
+  "threads/stop",
+  "threads/stopHelper",
+  "threads/clear",
+  "threads/markRead",
+  "threads/markUnread",
+  "threads/snooze",
+  "threads/react",
+  "threads/answer",
+  "threads/answerToolQuestion",
+  "threads/setPin",
+  "threads/skipImage",
+  "threads/subscribe",
+  "runs/list",
+  "artifacts/list",
+  "artifacts/listSpace",
+  "artifacts/listVersions",
+  "artifacts/create",
+  "artifacts/get",
+  "artifacts/markUp",
+  "artifacts/remove",
+  // Private Space pages (excluding pages/setVisibility)
+  "pages/list",
+  "pages/get",
+  "pages/rename",
+  "pages/pin",
+  "pages/remove",
+  "pages/readSource",
+  "pages/followSource",
+  "pages/ask",
+  "pages/routineAction",
+  // Search, pins, models, routines, consent, and Space-scoped usage
+  "search/query",
+  "links/favicon",
+  "pins/pin",
+  "pins/unpin",
+  "models/list",
+  "models/forRole",
+  "models/role",
+  "routines/list",
+  "routines/listForMentions",
+  "routines/create",
+  "routines/update",
+  "routines/remove",
+  "routines/testRun",
+  "routines/runFromPage",
+  "aiConsent/status",
+  "aiConsent/allow",
+  "aiConsent/decline",
+  "spacePolicy/get",
+  "spaceSettings/overrides",
+  "usage/summary",
+  "usage/breakdown",
 ]);
 
 export function isWebAliasPendingInviteProcedure(procedure: string): boolean {
@@ -255,11 +356,7 @@ export function isWebAliasRpcProcedureAllowed(
   mode: "member" | "pending-invite",
 ): boolean {
   if (mode === "pending-invite") return PENDING_INVITE_PROCEDURES.has(procedure);
-  if (DENIED_ALIAS_RPC_EXACT.has(procedure)) return false;
-  for (const prefix of DENIED_ALIAS_RPC_PREFIXES) {
-    if (procedure.startsWith(prefix)) return false;
-  }
-  return true;
+  return ALLOWED_ALIAS_MEMBER_RPC_PROCEDURES.has(procedure);
 }
 
 /**
@@ -277,10 +374,20 @@ export function assertWebAliasRpcInputAllowed(
       return;
     }
     for (const [key, entry] of Object.entries(value)) {
-      if (key === "spaceId" && typeof entry === "string" && entry.length > 0 && entry !== config.spaceId) {
+      if (
+        key === "spaceId" &&
+        typeof entry === "string" &&
+        entry.length > 0 &&
+        entry !== config.spaceId
+      ) {
         throw new ClientError("FORBIDDEN", "This Space is not available on this address.");
       }
-      if (key === "organizationId" && typeof entry === "string" && entry.length > 0 && entry !== config.organizationId) {
+      if (
+        key === "organizationId" &&
+        typeof entry === "string" &&
+        entry.length > 0 &&
+        entry !== config.organizationId
+      ) {
         throw new ClientError("FORBIDDEN", "This organization is not available on this address.");
       }
       if (key === "spaceIds" && Array.isArray(entry)) {
@@ -308,7 +415,7 @@ export function webAliasAuthCapabilities(capabilities: AuthCapabilities): AuthCa
     registrationOpen: false,
     firstAccountSetup: undefined,
     passkeyRpId: null,
-    nativePasskeys: false,
+    nativePasskeys: { ios: false, android: false },
     passkeySignInUrl: null,
     demoAccount: null,
   };
@@ -335,20 +442,26 @@ function normalizeEmail(email: string): string {
 
 export type WebAliasAdmissionPrisma = Pick<
   PrismaClient,
-  "spaceMember" | "member" | "invitation"
+  "spaceMember" | "invitation" | "$queryRaw"
 >;
 
 /**
- * Checks whether an account may create a session on the restricted web alias.
- * Admits only explicitly listed user IDs who either already belong to the designated
- * Space/Organization or hold a pending, unexpired invitation for the designated
- * Organization matching their verified email.
+ * Checks whether an account may create or continue a session on the restricted web alias.
+ * Admits only explicitly listed user IDs who either:
+ * 1. Hold active membership in the designated Space (passing `pilotCanEnterSpace` when enabled), OR
+ * 2. Hold a pending, unexpired invitation to the designated Organization matching their verified email.
+ *
+ * Organization membership alone never grants admission, so revoking Space membership
+ * immediately blocks re-entry, `get-session`, and session renewal.
  */
 export async function hasWebAliasAdmission(
   prisma: WebAliasAdmissionPrisma,
   user: { id: string; email: string; emailVerified?: boolean | null },
   config: WebAliasAccessConfig,
-  now: () => Date = () => new Date(),
+  options: {
+    now?: () => Date;
+    canEnterSpace?: (actor: { userId: string; spaceId: string }) => Promise<boolean>;
+  } = {},
 ): Promise<boolean> {
   if (!config.allowedUserIds.has(user.id)) return false;
 
@@ -361,24 +474,25 @@ export async function hasWebAliasAdmission(
     },
     select: { id: true },
   });
-  if (spaceMembership) return true;
-
-  const orgMembership = await prisma.member.findUnique({
-    where: {
-      organizationId_userId: { organizationId: config.organizationId, userId: user.id },
-    },
-    select: { role: true },
-  });
-  if (orgMembership && orgMembership.role !== GUEST_ROLE) return true;
+  if (spaceMembership) {
+    const canEnter =
+      options.canEnterSpace ??
+      ((actor: { userId: string; spaceId: string }) =>
+        pilotEnabled()
+          ? pilotCanEnterSpace(prisma as PrismaClient, actor)
+          : Promise.resolve(true));
+    return canEnter({ userId: user.id, spaceId: config.spaceId });
+  }
 
   if (!user.emailVerified) return false;
+  const now = options.now ?? (() => new Date());
   const pendingInvite = await prisma.invitation.findFirst({
     where: {
       organizationId: config.organizationId,
       email: normalizeEmail(user.email),
       status: "pending",
       expiresAt: { gt: now() },
-      organization: { deletingAt: null },
+      organization: LIVE_ORGANIZATION,
     },
     select: { id: true },
   });
@@ -408,7 +522,7 @@ async function findAliasInvitation(
       organizationId: input.config.organizationId,
       status: "pending",
       expiresAt: { gt: input.now() },
-      organization: { deletingAt: null },
+      organization: LIVE_ORGANIZATION,
     },
     select: {
       id: true,

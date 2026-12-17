@@ -122,11 +122,17 @@ export { welcomeEmail } from "./welcome-email.js";
 export interface WebAliasAuthPolicy {
   current(): {
     origin: string;
+    host: string;
     organizationId: string;
     spaceId: string;
     allowedUserIds: ReadonlySet<string>;
   } | null;
   isAuthPathAllowed(path: string): boolean;
+  sessionMarkerId(sessionId: string): string;
+  sessionMarkerValue(
+    config: NonNullable<ReturnType<WebAliasAuthPolicy["current"]>>,
+    userId: string,
+  ): string;
   isUserAdmitted(
     user: { id: string; email: string; emailVerified?: boolean | null },
     config: NonNullable<ReturnType<WebAliasAuthPolicy["current"]>>,
@@ -792,7 +798,22 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                   if (deactivated(session.user)) return null;
                   // KOALA: web-alias-access
                   const activeAlias = env.webAliasAccess?.current();
-                  if (activeAlias && !activeAlias.allowedUserIds.has(session.user.id)) return null;
+                  if (activeAlias) {
+                    if (!activeAlias.allowedUserIds.has(session.user.id)) return null;
+                    const marker = await ctx.context.internalAdapter.findVerificationValue(
+                      env.webAliasAccess!.sessionMarkerId(session.session.id),
+                    );
+                    if (
+                      !marker ||
+                      marker.value !==
+                        env.webAliasAccess!.sessionMarkerValue(activeAlias, session.user.id)
+                    ) {
+                      return null;
+                    }
+                    if (!(await env.webAliasAccess!.isUserAdmitted(session.user, activeAlias))) {
+                      return null;
+                    }
+                  }
                   if (session.user.emailVerified) return session;
                   if (env.oidc?.allowSignupBypass) {
                     const accounts = await ctx.context.internalAdapter.findAccounts(
@@ -913,6 +934,17 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             }
           },
           after: async (session, ctx) => {
+            // KOALA: web-alias-access
+            const activeAlias = env.webAliasAccess?.current();
+            if (activeAlias && ctx) {
+              await ctx.context.internalAdapter.createVerificationValue({
+                identifier: env.webAliasAccess!.sessionMarkerId(session.id),
+                value: env.webAliasAccess!.sessionMarkerValue(activeAlias, session.userId),
+                expiresAt: new Date(
+                  Math.max(session.expiresAt.getTime(), Date.now() + 90 * 24 * 60 * 60 * 1_000),
+                ),
+              });
+            }
             await env.afterSignIn?.(session.userId, ctx?.headers);
             env.analytics?.capture(
               session.userId,
@@ -980,8 +1012,17 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
               });
             }
             if (replacedSession(ctx)?.id !== session.id) {
+              // KOALA: web-alias-access
+              const removeAliasMarker = env.webAliasAccess
+                ? runAsSystem("remove alias session marker", () =>
+                    prisma.verification.deleteMany({
+                      where: { identifier: env.webAliasAccess!.sessionMarkerId(session.id) },
+                    }),
+                  )
+                : undefined;
               // A page app ends with the sign-in it was installed through, as a paired computer does.
               await allThenThrow([
+                removeAliasMarker, // KOALA: web-alias-access
                 runAsSystem("end page apps with their sign-in", () =>
                   prisma.pageApp.deleteMany({ where: { sessionId: session.id } }),
                 ),

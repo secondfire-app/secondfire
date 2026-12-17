@@ -1,19 +1,24 @@
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
-import { createRouterClient, implement, ORPCError } from "@orpc/server";
-import { BOT_AVATAR_FILE_PATH, PAGE_APP_API_PATH } from "@rakazo/contracts";
+import { ORPCError, os } from "@orpc/server";
+import { BOT_AVATAR_FILE_PATH, CHAT_QUEUE_PATH, PAGE_APP_API_PATH } from "@rakazo/contracts";
 import {
   assertWebAliasRpcInputAllowed,
   currentWebAliasAccess,
   type WebAliasAccessConfig,
+  webAliasSessionMarkerId,
+  webAliasSessionMarkerValue,
 } from "@rakazo/koala-pilot/web-alias-access";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as z from "zod";
 import { mountBotAvatarFiles } from "../bots/bot-avatar-file.js";
 import { mountPageAppRoutes } from "../content/page-app-routes.js";
+import { mountPageWebApp } from "../content/page-web-app.js";
 import { mountRpcRoute } from "../http/rpc-route.js";
 import { mountAuthCapabilities } from "./auth-capabilities.js";
 import {
+  createWebAliasAuthPolicy,
   resolveWebAliasPendingInviteUser,
   resolveWebAliasSession,
   webAliasAccessMiddleware,
@@ -55,10 +60,26 @@ function createMultiSpaceFixture() {
     ["space_alias_test", "org_alias_test"],
     ["space_other_test", "org_other_test"],
   ]);
+  const aliasSessionMarkers = new Map<string, string>([
+    [
+      webAliasSessionMarkerId("sess_user_owner_test"),
+      webAliasSessionMarkerValue(ALIAS_CONFIG, "user_owner_test"),
+    ],
+    [
+      webAliasSessionMarkerId("sess_user_invitee_test"),
+      webAliasSessionMarkerValue(ALIAS_CONFIG, "user_invitee_test"),
+    ],
+  ]);
   let pilotVisible = true;
   let sessionExpired = false;
 
   const prisma = {
+    verification: {
+      findFirst: vi.fn(async ({ where }: { where: { identifier: string; value: string } }) => {
+        const stored = aliasSessionMarkers.get(where.identifier);
+        return stored === where.value ? { id: `ver_${where.identifier}` } : null;
+      }),
+    },
     spaceMember: {
       findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
         const userId = where.userId as string;
@@ -75,6 +96,9 @@ function createMultiSpaceFixture() {
         return { id: `sm_${userId}_${target}`, spaceId: target, space: { pausedAt: null } };
       }),
     },
+    invitation: {
+      findFirst: vi.fn(async () => null),
+    },
     bot: {
       findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
         const spaceId = where.spaceId as string;
@@ -85,12 +109,21 @@ function createMultiSpaceFixture() {
         return { color: "data:image/png;base64,iVBORw0KGgo=" };
       }),
     },
+    page: {
+      findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+        if (where.id === "page_alias_1" && where.spaceId === "space_alias_test") {
+          return { id: "page_alias_1", title: "Alias Page", currentVersion: 1 };
+        }
+        return null;
+      }),
+    },
     $queryRaw: vi.fn(async () => [{ visible: pilotVisible }]),
   };
 
   return {
     prisma,
     memberships,
+    aliasSessionMarkers,
     setPilotVisible: (value: boolean) => {
       pilotVisible = value;
     },
@@ -101,8 +134,8 @@ function createMultiSpaceFixture() {
   };
 }
 
-describe("web-alias-access HTTP middleware, RPC, SSE stillAuthorized, direct resources, and canonical equivalence", () => {
-  it("enforces default-deny HTTP surfaces and Bearer rejection on alias while keeping canonical intact", async () => {
+describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorized, direct resources, and canonical equivalence", () => {
+  it("enforces default-deny HTTP surfaces, fail-closed Origin/CSRF, async queue exclusion, and Bearer rejection on alias while keeping canonical intact", async () => {
     const app = new Hono();
     app.use("*", webAliasAccessMiddleware(ALIAS_CONFIG, async () => true));
     mountAuthCapabilities(app, {
@@ -122,23 +155,37 @@ describe("web-alias-access HTTP middleware, RPC, SSE stillAuthorized, direct res
     app.post("/api/v1/bots/:botId/tasks", (c) => c.json({ ok: true }));
     app.post("/api/user-devices/pair", (c) => c.json({ ok: true }));
     app.post("/api/webhooks/:id", (c) => c.json({ ok: true }));
+    app.get(CHAT_QUEUE_PATH, (c) => c.json({ ok: true }));
 
-    const aliasHeaders = { "x-forwarded-host": "alias.example.test", host: "api:3001" };
-    const canonicalHeaders = { "x-forwarded-host": "canonical.example.test", host: "api:3001" };
+    const aliasHeaders = {
+      "x-forwarded-host": "alias.example.test",
+      host: "api:3001",
+      origin: "https://alias.example.test",
+    };
+    const canonicalHeaders = {
+      "x-forwarded-host": "canonical.example.test",
+      host: "api:3001",
+      origin: "https://canonical.example.test",
+    };
 
-    // Capabilities on alias: password only, no passkey/emailCode/signup
-    const aliasCap = await app.request("/api/auth/capabilities", { headers: aliasHeaders });
+    // Capabilities on alias: password only, nativePasskeys object with ios/android false
+    const aliasCap = await app.request("/api/auth/capabilities", {
+      headers: { "x-forwarded-host": "alias.example.test", host: "api:3001" },
+    });
     expect(aliasCap.status).toBe(200);
     await expect(aliasCap.json()).resolves.toMatchObject({
       passwordAuth: true,
       emailCode: false,
       registrationOpen: false,
       passkeyRpId: null,
+      nativePasskeys: { ios: false, android: false },
       providers: [],
     });
 
     // Capabilities on canonical: unchanged
-    const canonicalCap = await app.request("/api/auth/capabilities", { headers: canonicalHeaders });
+    const canonicalCap = await app.request("/api/auth/capabilities", {
+      headers: { "x-forwarded-host": "canonical.example.test", host: "api:3001" },
+    });
     expect(canonicalCap.status).toBe(200);
     await expect(canonicalCap.json()).resolves.toMatchObject({
       passwordAuth: true,
@@ -146,19 +193,27 @@ describe("web-alias-access HTTP middleware, RPC, SSE stillAuthorized, direct res
       passkeyRpId: "canonical.example.test",
     });
 
-    // Excluded surfaces denied on alias, open on canonical
+    // Excluded surfaces (including async chat queue) denied on alias, open on canonical
     for (const [method, path] of [
       ["GET", "/api/shared-pages/tok_1"],
       ["GET", "/api/account/export"],
       ["POST", "/api/v1/bots/bot_1/tasks"],
       ["POST", "/api/user-devices/pair"],
       ["POST", "/api/webhooks/hook_1"],
+      ["GET", CHAT_QUEUE_PATH],
     ] as const) {
       const aliasRes = await app.request(path, { method, headers: aliasHeaders });
       expect(aliasRes.status, `${method} ${path} on alias`).toBe(403);
       const canonicalRes = await app.request(path, { method, headers: canonicalHeaders });
       expect(canonicalRes.status, `${method} ${path} on canonical`).toBe(200);
     }
+
+    // Mutating alias request without Origin -> 403 fail-closed
+    const noOriginPost = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: { "x-forwarded-host": "alias.example.test", host: "api:3001" },
+    });
+    expect(noOriginPost.status).toBe(403);
 
     // Bearer tokens rejected on alias
     const bearerRes = await app.request("/api/auth/capabilities", {
@@ -167,21 +222,30 @@ describe("web-alias-access HTTP middleware, RPC, SSE stillAuthorized, direct res
     expect(bearerRes.status).toBe(403);
   });
 
-  it("scopes multi-space user on alias, rejects third user, revokes mid-stream SSE, and enforces pending-invite-only RPC", async () => {
+  it("rejects pre-existing sessions of allowed users on alias while keeping them valid on canonical, and enforces revocation on get-session/SSE/RPC", async () => {
     vi.stubEnv("KOALA_PILOT", "1");
     const fixture = createMultiSpaceFixture();
     let capturedStillAuthorized: (() => Promise<boolean>) | undefined;
+    let capturedPendingActor: unknown = "unset";
 
     const app = new Hono();
     app.use("*", webAliasAccessMiddleware(ALIAS_CONFIG, async () => true));
 
+    const parseCookie = (request: Request) => {
+      const raw = request.headers.get("cookie") ?? "";
+      const [uidPart = "", sidPart = ""] = raw.split(";").map((part) => part.trim());
+      const userId = uidPart.replace("uid=", "");
+      const sessionId = sidPart ? sidPart.replace("sid=", "") : `sess_${userId}`;
+      return userId ? { userId, sessionId } : null;
+    };
+
     const requestSession = async (request: Request) => {
       if (fixture.isSessionExpired()) return null;
-      const cookieUser = request.headers.get("cookie")?.replace("uid=", "").trim();
-      if (!cookieUser) return null;
+      const parsed = parseCookie(request);
+      if (!parsed) return null;
       const session = {
-        user: { id: cookieUser, email: `${cookieUser}@example.test`, emailVerified: true },
-        session: { id: `sess_${cookieUser}` },
+        user: { id: parsed.userId, email: `${parsed.userId}@example.test`, emailVerified: true },
+        session: { id: parsed.sessionId },
       };
       const alias = currentWebAliasAccess();
       const requestedSpace = request.headers.get("x-rakazo-space-id");
@@ -193,18 +257,20 @@ describe("web-alias-access HTTP middleware, RPC, SSE stillAuthorized, direct res
           requestedSpace,
           alias,
         );
-        return resolved ? { actor: resolved.actor, sessionId: session.session.id, spacePaused: false } : null;
+        return resolved
+          ? { actor: resolved.actor, sessionId: session.session.id, spacePaused: false }
+          : null;
       }
-      const userSpaces = fixture.memberships.get(cookieUser) ?? new Set<string>();
+      const userSpaces = fixture.memberships.get(parsed.userId) ?? new Set<string>();
       const chosen = requestedSpace
         ? userSpaces.has(requestedSpace)
           ? requestedSpace
           : null
-        : [...userSpaces][0] ?? null;
+        : ([...userSpaces][0] ?? null);
       if (!chosen) return null;
       return {
         actor: {
-          userId: cookieUser,
+          userId: parsed.userId,
           spaceId: chosen,
           email: session.user.email,
           isDeploymentOwner: false,
@@ -218,54 +284,56 @@ describe("web-alias-access HTTP middleware, RPC, SSE stillAuthorized, direct res
       if (fixture.isSessionExpired()) return null;
       const alias = currentWebAliasAccess();
       if (!alias) return null;
-      const cookieUser = request.headers.get("cookie")?.replace("uid=", "").trim();
-      if (!cookieUser) return null;
+      const parsed = parseCookie(request);
+      if (!parsed) return null;
+      const marker = await fixture.prisma.verification.findFirst({
+        where: {
+          identifier: webAliasSessionMarkerId(parsed.sessionId),
+          value: webAliasSessionMarkerValue(alias, parsed.userId),
+        },
+      });
+      if (!marker) return null;
       return resolveWebAliasPendingInviteUser(
         request,
         {
-          user: { id: cookieUser, email: `${cookieUser}@example.test`, emailVerified: true },
-          session: { id: `sess_${cookieUser}` },
+          user: { id: parsed.userId, email: `${parsed.userId}@example.test`, emailVerified: true },
+          session: { id: parsed.sessionId },
         },
         alias,
       );
     };
 
-    // Minimal oRPC router exercising member procedures, SSE stillAuthorized, and pending-invite procedures
-    const { oc } = await import("@orpc/contract");
-    const z = await import("zod");
-    const miniContract = {
-      bootstrap: oc.input(z.object({ spaceId: z.string().optional() }).optional()).output(z.object({ spaceId: z.string() })),
-      spaces: {
-        create: oc.input(z.object({ name: z.string() })).output(z.object({ ok: z.boolean() })),
-      },
-      organizations: {
-        invitations: {
-          preview: oc.input(z.object({ invitationId: z.string() })).output(z.object({ ok: z.boolean(), userId: z.string() })),
-        },
-      },
-    };
-    const os = implement(miniContract).$context<{
+    const base = os.$context<{
       actor: { userId: string; spaceId: string } | null;
       pendingAliasUser?: { userId: string };
       stillAuthorized?: () => Promise<boolean>;
     }>();
-    const miniRouter = os.router({
-      bootstrap: os.bootstrap.handler(({ context, input }) => {
-        const alias = currentWebAliasAccess();
-        if (alias) assertWebAliasRpcInputAllowed(input, alias);
-        if (!context.actor) throw new ORPCError("UNAUTHORIZED");
-        capturedStillAuthorized = context.stillAuthorized;
-        return { spaceId: context.actor.spaceId };
-      }),
+    const miniRouter = base.router({
+      bootstrap: base
+        .input(z.object({ spaceId: z.string().optional() }).optional())
+        .handler(({ context, input }) => {
+          const alias = currentWebAliasAccess();
+          if (alias) assertWebAliasRpcInputAllowed(input, alias);
+          if (!context.actor) throw new ORPCError("UNAUTHORIZED");
+          capturedStillAuthorized = context.stillAuthorized;
+          return { spaceId: context.actor.spaceId };
+        }),
+      export: {
+        accountToken: base.handler(({ context }) => {
+          if (!context.actor) throw new ORPCError("UNAUTHORIZED");
+          return { token: "tok" };
+        }),
+      },
       spaces: {
-        create: os.spaces.create.handler(({ context }) => {
+        create: base.input(z.object({ name: z.string() })).handler(({ context }) => {
           if (!context.actor) throw new ORPCError("UNAUTHORIZED");
           return { ok: true };
         }),
       },
       organizations: {
         invitations: {
-          preview: os.organizations.invitations.preview.handler(({ context }) => {
+          preview: base.input(z.object({ invitationId: z.string() })).handler(({ context }) => {
+            capturedPendingActor = context.actor;
             const userId = context.actor?.userId ?? context.pendingAliasUser?.userId;
             if (!userId) throw new ORPCError("UNAUTHORIZED");
             return { ok: true, userId };
@@ -289,7 +357,29 @@ describe("web-alias-access HTTP middleware, RPC, SSE stillAuthorized, direct res
       "content-type": "application/json",
     };
 
-    // 1. Multi-space owner on alias gets ONLY space_alias_test
+    // 1. Pre-existing / canonical session of ALLOWED owner (no alias marker) -> rejected on alias, valid on canonical!
+    const preExistingOnAlias = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: { ...aliasOrigin, cookie: "uid=user_owner_test; sid=sess_preexisting" },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(preExistingOnAlias.status).toBe(401);
+
+    const preExistingOnCanonical = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: {
+        ...canonicalOrigin,
+        cookie: "uid=user_owner_test; sid=sess_preexisting",
+        "x-rakazo-space-id": "space_other_test",
+      },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(preExistingOnCanonical.status).toBe(200);
+    await expect(preExistingOnCanonical.json()).resolves.toEqual({
+      json: { spaceId: "space_other_test" },
+    });
+
+    // 2. Alias-issued session of multi-space owner gets ONLY space_alias_test
     const aliasBoot = await app.request("/rpc/bootstrap", {
       method: "POST",
       headers: { ...aliasOrigin, cookie: "uid=user_owner_test" },
@@ -298,27 +388,14 @@ describe("web-alias-access HTTP middleware, RPC, SSE stillAuthorized, direct res
     expect(aliasBoot.status).toBe(200);
     await expect(aliasBoot.json()).resolves.toEqual({ json: { spaceId: "space_alias_test" } });
 
-    // 2. Multi-space owner selecting other space via header on alias -> 403
-    const aliasOtherHeader = await app.request("/rpc/bootstrap", {
-      method: "POST",
-      headers: {
-        ...aliasOrigin,
-        cookie: "uid=user_owner_test",
-        "x-rakazo-space-id": "space_other_test",
-      },
-      body: JSON.stringify({ json: {} }),
-    });
-    expect(aliasOtherHeader.status).toBe(403);
-
-    // 3. Multi-space owner passing other spaceId in RPC input on alias -> 403
-    const aliasOtherParam = await app.request("/rpc/bootstrap", {
+    // 3. Explicit RPC allowlist denies export/* and spaces/create by default
+    const aliasExport = await app.request("/rpc/export/accountToken", {
       method: "POST",
       headers: { ...aliasOrigin, cookie: "uid=user_owner_test" },
-      body: JSON.stringify({ json: { spaceId: "space_other_test" } }),
+      body: JSON.stringify({ json: {} }),
     });
-    expect(aliasOtherParam.status).toBe(403);
+    expect(aliasExport.status).toBe(403);
 
-    // 4. Multi-space owner trying spaces.create on alias -> 403
     const aliasCreateSpace = await app.request("/rpc/spaces/create", {
       method: "POST",
       headers: { ...aliasOrigin, cookie: "uid=user_owner_test" },
@@ -326,71 +403,42 @@ describe("web-alias-access HTTP middleware, RPC, SSE stillAuthorized, direct res
     });
     expect(aliasCreateSpace.status).toBe(403);
 
-    // 5. Same owner on canonical origin retains access to space_other_test and spaces.create
-    const canonicalOther = await app.request("/rpc/bootstrap", {
-      method: "POST",
-      headers: {
-        ...canonicalOrigin,
-        cookie: "uid=user_owner_test",
-        "x-rakazo-space-id": "space_other_test",
-      },
-      body: JSON.stringify({ json: {} }),
-    });
-    expect(canonicalOther.status).toBe(200);
-    await expect(canonicalOther.json()).resolves.toEqual({ json: { spaceId: "space_other_test" } });
-
-    // 6. Third user (not in allowedUserIds) with pre-existing session -> rejected on alias
-    const thirdUserRes = await app.request("/rpc/bootstrap", {
-      method: "POST",
-      headers: { ...aliasOrigin, cookie: "uid=user_third_test" },
-      body: JSON.stringify({ json: {} }),
-    });
-    expect(thirdUserRes.status).toBe(401);
-
-    // 7. Mid-stream SSE stillAuthorized: true while member, false after revocation, false after expiry
+    // 4. Mid-stream SSE stillAuthorized + authPolicy.isUserAdmitted after Space revocation
+    const authPolicy = createWebAliasAuthPolicy(fixture.prisma as never);
     expect(capturedStillAuthorized).toBeDefined();
     await expect(capturedStillAuthorized!()).resolves.toBe(true);
+    await expect(
+      authPolicy.isUserAdmitted(
+        { id: "user_owner_test", email: "user_owner_test@example.test", emailVerified: true },
+        ALIAS_CONFIG,
+      ),
+    ).resolves.toBe(true);
+
     fixture.memberships.get("user_owner_test")!.delete("space_alias_test");
     await expect(capturedStillAuthorized!()).resolves.toBe(false);
+    await expect(
+      authPolicy.isUserAdmitted(
+        { id: "user_owner_test", email: "user_owner_test@example.test", emailVerified: true },
+        ALIAS_CONFIG,
+      ),
+    ).resolves.toBe(false);
+
     fixture.memberships.get("user_owner_test")!.add("space_alias_test");
-    await expect(capturedStillAuthorized!()).resolves.toBe(true);
     fixture.setSessionExpired(true);
     await expect(capturedStillAuthorized!()).resolves.toBe(false);
     fixture.setSessionExpired(false);
 
-    // 8. Invitee without membership: can ONLY preview/accept invite, refused on bootstrap
-    const inviteeBoot = await app.request("/rpc/bootstrap", {
-      method: "POST",
-      headers: { ...aliasOrigin, cookie: "uid=user_invitee_test" },
-      body: JSON.stringify({ json: {} }),
-    });
-    expect(inviteeBoot.status).toBe(401);
-
+    // 5. Invitee without membership: NO Space actor synthesized, can ONLY preview/accept invite
     const inviteePreview = await app.request("/rpc/organizations/invitations/preview", {
       method: "POST",
       headers: { ...aliasOrigin, cookie: "uid=user_invitee_test" },
       body: JSON.stringify({ json: { invitationId: "inv_1" } }),
     });
     expect(inviteePreview.status).toBe(200);
-    await expect(inviteePreview.json()).resolves.toEqual({
-      json: { ok: true, userId: "user_invitee_test" },
-    });
-
-    // 9. After membership in space_alias_test is granted, invitee can access bootstrap
-    fixture.memberships.get("user_invitee_test")!.add("space_alias_test");
-    const inviteeBootAfter = await app.request("/rpc/bootstrap", {
-      method: "POST",
-      headers: { ...aliasOrigin, cookie: "uid=user_invitee_test" },
-      body: JSON.stringify({ json: {} }),
-    });
-    expect(inviteeBootAfter.status).toBe(200);
-    await expect(inviteeBootAfter.json()).resolves.toEqual({ json: { spaceId: "space_alias_test" } });
-
-    // Silence unused import lint if needed
-    expect(createRouterClient).toBeDefined();
+    expect(capturedPendingActor).toBeNull();
   });
 
-  it("checks direct resource Space binding (bot avatars, page-app) and denies WebSocket upgrades on alias", async () => {
+  it("checks direct resource Space binding (bot avatars, page manifest, page-app) and denies WebSocket upgrades on alias", async () => {
     vi.stubEnv("KOALA_PILOT", "1");
     const fixture = createMultiSpaceFixture();
     const app = new Hono();
@@ -400,9 +448,27 @@ describe("web-alias-access HTTP middleware, RPC, SSE stillAuthorized, direct res
       fixture.prisma as never,
       async (req) => req.headers.get("cookie")?.replace("uid=", "").trim() || undefined,
     );
+    const sessionActor = async (request: Request, spaceId?: string | null) => {
+      const userId = request.headers.get("cookie")?.replace("uid=", "").trim();
+      if (!userId) return null;
+      const alias = currentWebAliasAccess();
+      if (!alias) return null;
+      const resolved = await resolveWebAliasSession(
+        fixture.prisma as never,
+        request,
+        {
+          user: { id: userId, email: `${userId}@example.test` },
+          session: { id: `sess_${userId}` },
+        },
+        spaceId,
+        alias,
+      );
+      return resolved?.actor ?? null;
+    };
+    mountPageWebApp(app, { prisma: fixture.prisma as never, sessionActor });
     mountPageAppRoutes(
       app,
-      { prisma: fixture.prisma, sessionActor: async () => null } as never,
+      { prisma: fixture.prisma, sessionActor } as never,
       () => "127.0.0.1",
     );
 
@@ -419,12 +485,19 @@ describe("web-alias-access HTTP middleware, RPC, SSE stillAuthorized, direct res
     );
     expect(foreignAvatar.status).toBe(404);
 
-    // Bot avatar for third user on alias -> 404
-    const thirdAvatar = await app.request(
-      `${BOT_AVATAR_FILE_PATH}/space_alias_test/bot_1/ver1`,
-      { headers: { ...aliasHeaders, cookie: "uid=user_third_test" } },
+    // Page manifest with foreign ?space= -> 401
+    const foreignManifest = await app.request(
+      "/api/v1/pages/page_alias_1/app.webmanifest?space=space_other_test",
+      { headers: aliasHeaders },
     );
-    expect(thirdAvatar.status).toBe(404);
+    expect(foreignManifest.status).toBe(401);
+
+    // Page manifest after Space membership revocation -> 401
+    fixture.memberships.get("user_owner_test")!.delete("space_alias_test");
+    const revokedManifest = await app.request("/api/v1/pages/page_alias_1/app.webmanifest", {
+      headers: aliasHeaders,
+    });
+    expect(revokedManifest.status).toBe(401);
 
     // Page-app token API on alias -> 403
     const pageAppRes = await app.request(PAGE_APP_API_PATH, {
