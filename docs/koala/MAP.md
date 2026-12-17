@@ -51,6 +51,8 @@ The viewer, attachments and live teaching use physical X pixels. Model screensho
 
 Teaching uses the connected frame’s reported dimensions, with the provider default for older images. Web, Electron and mobile mark computer thumbnails and the read-only viewer as previews. Opening the viewer or pressing its preview highlights Take control without requesting control or forwarding input. Check this before and after taking control and while teaching.
 
+On phones, Take control uses its intrinsic width beside the status. The primary button normally asks Yoga for a width and reports only its height, leaving its SwiftUI host zero points wide in this row. The button wraps below the status if the status would get less than 88 pt. At large text sizes the button fills the column. Check the preview, status and mode picker at 320, 375 and 430 pt in both themes and with enlarged text.
+
 ### Koala files
 
 - `packages/core/src/skills/koala-screen-coordinates.ts`
@@ -78,7 +80,7 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `packages/adapters/src/runs/assembly/run-context.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` — Remember the run’s screen scale and apply it to desktop input. `packages/adapters/src/runs/executor/executor-loop-guard.test.ts` provides the screen size before the first click.
 - `packages/adapters/src/runs/turn/tool-loop.test.ts` and `packages/testkit/src/computers/computer-recording.ts` — Await image conversion before fingerprinting or recording tool results.
 - `apps/mobile/app/computer.tsx` and `apps/mobile/components/cards/ComputerCard.tsx` — Identify previews and highlight Take control when the viewer opens or the preview is tapped.
-- `apps/mobile/lib/computers/computer-screen.test.tsx` and `apps/web/src/pages/shell/computers/computer-overlay.test.tsx` — Check the hint and explicit takeover.
+- `apps/mobile/lib/computers/computer-screen.test.tsx` and `apps/web/src/pages/shell/computers/computer-overlay.test.tsx` — Check the hint and explicit takeover. Mobile also checks the action’s sizing mode and that preview taps send no desktop input.
 - `apps/web/src/pages/shell/computers/computer-panel.tsx` and `apps/web/src/components/computers/ComputerCard.tsx` — Identify the side panel as a thumbnail even when widened and mark chat thumbnails as previews.
 - `packages/chat-ui/package.json` — Exposes the shared preview hint to web and mobile.
 - `apps/web/src/pages/shell/computers/computer-overlay.tsx` — Marks the read-only viewer and emphasizes the control action outside teaching.
