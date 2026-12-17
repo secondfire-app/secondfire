@@ -14,12 +14,19 @@ Se l’agente ti chiede di collegare un’app, la scheda ha **Connetti**. Se l�
 
 Se la scheda chiede un accesso tuo, mostra **URI di reindirizzamento**, **ID client** e **Segreto client** oppure **Segreto client (facoltativo)**. Copia l’indirizzo nell’app, compila i campi e premi **Salva e accedi**. **Annulla** chiude il modulo senza collegare.
 
-Per Acero, collega l’app solo se la pratica può usare quei dati. Un testo Riservato non entra da un servizio esterno.`,
+Anche sul telefono puoi autorizzare il collegamento dalla chat. Apri la scheda, accedi nel browser e torna alla chat. Se annulli l’accesso, puoi riprovare.
+
+Per Acero, collega l’app solo se la pratica può usare quei dati. Un testo Riservato non entra da un servizio esterno.
+
+## Integrazioni dell’organizzazione
+Se gestisci l’organizzazione e hai uno spazio attivo, apri **Impostazioni → Organizzazione → Integrazioni**. Per ogni voce vedi quanti membri hanno un collegamento personale e quanti collegamenti sono condivisi. Il conteggio dei membri esclude gli ospiti.`,
   ],
   [
     "agenti",
     "Agenti",
     `Ogni agente ha un nome e un compito. Dalla scheda puoi cambiare nome, istruzioni e modello.
+
+Sul web e nell’app per computer, trascina gli agenti nella barra laterale per metterli in ordine. Puoi farlo anche in uno spazio diverso da quello aperto. Ogni agente resta nel suo spazio.
 
 Sul web e nell’app per computer, premi **Personalizza avatar del bot** sulla scheda dell’agente. Scegli una delle dodici fiamme e un colore. La scelta vale anche per le chat e le notifiche.
 
@@ -84,6 +91,8 @@ Premi **Interrompi insegnamento** quando hai finito. Secondfire attende i gesti 
     "Chat",
     `Apri la chat di un agente, scrivi e invia. Puoi rispondere a un messaggio preciso. Prima di allegare un documento, controlla chi può leggerlo e quale livello ha.
 
+Sul telefono, se un messaggio contiene più foto, aprine una e scorri di lato per vedere le altre. Se la chat non si aggiorna, puoi leggere gli ultimi messaggi caricati e premere **Riprova**.
+
 Quando hai più modelli aziendali concessi, puoi scegliere quello adatto prima di inviare.
 
 Se in quel selettore, o nella scheda dell’agente, compare un programma già sul tuo computer, la riga mostra **Connetti**. Lo vedi sull’app installata sul computer, con un solo account, e solo se **Abbonamenti e chiavi personali** è acceso.
@@ -92,14 +101,33 @@ Usa il microfono nel campo del messaggio per dettare. Su web e nell’app per co
 
 Se il servizio vocale lo consente e la chat non deve restare sul dispositivo, la chiamata è dal vivo: parli e l’agente risponde senza attendere il turno. Se parli mentre l’agente parla, la sua voce si ferma. Se la chat è Riservata, o se la voce dal vivo non c’è, la chiamata resta a turni.
 
+## Seguire un lavoro
+Nella chat diretta, una riga sopra i messaggi indica a cosa lavora l’agente o da chi aspetta una risposta.
+
+Quando l’agente ti aggiorna sul lavoro in corso, continua fino a completare l’incarico. Non serve scrivere «Continua». Se aspetta il risultato di un altro bot, riprende da solo nella stessa chat quando lo riceve. Se gli serve una tua decisione, si ferma e ti fa una domanda. Rispondi nella chat per farlo proseguire.
+
+La ripresa automatica ha un limite di tentativi. Non si applica ai gruppi, alle chat Riservate o agli ospiti.
+
+L’agente può dividere il lavoro fra più collaboratori. Le loro domande arrivano nella chat principale. Mentre un collaboratore aspetta una risposta, l’agente può avviarne un altro. Di norma possono lavorare in quattro alla volta per agente. Chi gestisce il server può cambiare il limite.
+
+## Controllare una bozza
+Sul web e nell’app per computer, se l’agente ti mostra una bozza modificabile, controlla il destinatario e il testo. Puoi correggerli prima di inviare o scartare la bozza.
+
+## Usare le app del Mac
+Dall’app Secondfire sul Mac, scrivi all’agente in una chat privata e tienila aperta. Per esempio, chiedigli di aggiungere una scadenza al Calendario. Controlla i dettagli sul Mac e conferma o rifiuta. La conferma vale solo per quell’azione. Vale lo stesso per Promemoria, Note, Messaggi, Contatti e Mail.
+
+In Mail l’agente può cercare e leggere email o preparare una bozza. L’invio spetta a te. Puoi anche condividere la tua posizione una sola volta dalla chat.
+
 ## Indica e chiedi
-Solo nell’app per computer. Dal menu dell’account, nel gruppo **Indica e chiedi**, accendi **Scorciatoia da tastiera** e, con **Modifica**, cambi la **Combinazione di tasti**. Su Mac, **Mostra nella barra dei menu** mostra la voce nella barra. Sugli altri computer, **Mostra nel menu dell’area di notifica** la mostra nell’area di notifica. La voce si chiama **Indica e chiedi**.
+Solo nell’app per computer. Se nella barra laterale compare **Indica e chiedi**, premi **Provalo**. La guida ti aiuta a scegliere la scorciatoia e, su Mac, ad aprire le impostazioni di sistema per concedere i permessi.
+
+Dal menu dell’account, nel gruppo **Indica e chiedi**, accendi **Scorciatoia da tastiera** e, con **Modifica**, cambi la **Combinazione di tasti**. Su Mac, **Mostra nella barra dei menu** mostra la voce nella barra. Sugli altri computer, **Mostra nel menu dell’area di notifica** la mostra nell’area di notifica. La voce si chiama **Indica e chiedi**.
 
 Selezioni un testo o un’area dello schermo e la mandi a un agente. **Agente a cui chiedere** sceglie chi la riceve, nella tua chat privata con lui. Se manca un agente con chat private, leggi «Per usare Indica e chiedi serve un agente con chat private.» Puoi inviare la selezione a un solo agente, e solo in quella chat privata.
 
 Una finestra privata non si seleziona: «Questa finestra è privata, quindi non può essere selezionata.» Un campo password non si seleziona. Se il testo sembra una password o una chiave, leggi «Sembra una password o una chiave, quindi non può essere selezionata.»
 
-Su Mac, per selezionare, consenti Accessibilità a Secondfire. Per un’area, consenti anche Registrazione schermo. Sul telefono non c’è.
+Su Mac, consenti **Accessibilità** a Secondfire. Per selezionare solo il testo puoi saltare **Registrazione schermo**. Per inviare un’area dello schermo serve anche questo permesso.
 
 Secondfire controlla il livello del filo ogni volta che apri il microfono del compositore o di una chiamata al bot. Nei fili con allegati **Riservati**, o se Secondfire non riesce a verificare il livello, la voce viene riconosciuta solo sul dispositivo. Se il filo diventa Riservato mentre il microfono è già aperto, l’audio può continuare a essere inviato al servizio di riconoscimento fino a quando il microfono si chiude. Per passare subito al riconoscimento sul dispositivo, chiudi e riapri il microfono. Se il riconoscimento locale per la tua lingua non è disponibile, puoi scrivere.
 
@@ -179,6 +207,8 @@ Un ospite usa solo la chat assegnata. Non accede a **Compiti**, **Memoria**, **C
     "Livelli e approvazioni",
     `**Pubblico**, **Privato** e **Riservato** determinano le destinazioni ammesse. Il livello non concede l’accesso a una persona. In caso di dubbio un dato si tratta come Privato.
 
+Se un passaggio comprende più azioni da approvare, l’agente ti chiede di confermarle una alla volta.
+
 Controlla il documento e il destinatario prima di approvare un invio. Un documento Riservato resta nell’azienda e non va a modelli, strumenti o servizi esterni. Se un invio ha esito incerto, controlla con il destinatario.
 
 ## Collegare un altro programma
@@ -199,6 +229,9 @@ Apri **Impostazioni → Approvazioni → Documenti e invii** per assegnare un li
     `L’operatore configura i collegamenti aziendali. Chi gestisce lo spazio concede un modello alla persona e all’agente da **Impostazioni → Modelli → Accessi aziendali**. Per esempio, concedi Cedro ad Ada e al suo agente per la pratica Acero. I consumi restano a carico dell’azienda.
 
 Se il server ammette il tuo fornitore, puoi collegare un abbonamento o una chiave in **Modelli**. Chi gestisce l’organizzazione può bloccare i collegamenti personali spegnendo **Consenti collegamenti a modelli personali** in **Impostazioni → Organizzazione → Criteri**, oppure disattivando **Abbonamenti e chiavi personali** per tutta l’azienda. I collegamenti personali restano salvati per altre organizzazioni, mentre nello spazio valgono solo i modelli aziendali concessi e le loro riserve.
+
+## Leggere i consumi
+In **Impostazioni → Utilizzo**, un **+** dopo il costo indica che il totale è parziale. Comprende solo le richieste per cui il fornitore ha comunicato il costo.
 
 ## Dare e ritirare una concessione
 Apri **Nuova concessione**, scegli modello, persona e agente e premi **Concedi modello**. Per ritirare il diritto a una persona o a un agente, apri **Gestisci revoche**. La revoca ha effetto sui turni successivi. Se il modello è assegnato a una pratica, controlla l’assegnazione prima di cambiare il collegamento.
@@ -242,6 +275,8 @@ Nell’app per computer, se hai già usato più di un server, il menu **Cambia s
     "memoria",
     "Memoria",
     `Senza Arkbrain i bot tengono i loro appunti in **Impostazioni → Memoria**. La pagina **Memoria** resta nascosta.
+
+Se una nota contiene un valore protetto, come una chiave segreta riconosciuta da Secondfire, l’agente rifiuta di salvarla. Anche le coordinate che condividi una sola volta restano fuori dalla memoria.
 
 Con Arkbrain collegato la pagina **Memoria** compare solo per i membri interni di un’azienda collegata. Ha fogli, ricerca e regole, e le proposte in **Da rivedere**. Le altre etichette sono **Fogli**, **Regole condivise** e **Chiedi alla memoria**. Solo chi ha accesso vede le fonti. Le versioni precedenti dei fogli restano in **Cronologia**.
 
