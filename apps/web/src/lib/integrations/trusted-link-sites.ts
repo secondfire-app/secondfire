@@ -1,6 +1,7 @@
 import { writeSaved } from "@rakazo/core/query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
+import { useWebAliasRestricted } from "../auth/koala-web-alias-ui"; // KOALA: web-alias-access
 import { spaceQueries, useQueryUserId } from "../query/query";
 import type { RpcClient } from "../query/rpc";
 import { rpc } from "../query/rpc";
@@ -13,10 +14,11 @@ const none: readonly string[] = [];
  */
 export function useTrustedLinkSites() {
   const userId = useQueryUserId();
+  const webAliasRestricted = useWebAliasRestricted(); // KOALA: web-alias-access
   const queryClient = useQueryClient();
   const sites = useQuery({
     ...spaceQueries(userId, null).trustedLinkSites.list.queryOptions(),
-    enabled: userId !== null,
+    enabled: userId !== null && !webAliasRestricted, // KOALA: web-alias-access
   }).data;
 
   const save = useCallback(
@@ -46,5 +48,10 @@ export function useTrustedLinkSites() {
     },
     [save],
   );
-  return { sites: sites ?? none, trust: userId === null ? undefined : trust, remove };
+  // KOALA: web-alias-access
+  return {
+    sites: sites ?? none,
+    trust: userId === null || webAliasRestricted ? undefined : trust,
+    remove,
+  };
 }

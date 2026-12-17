@@ -250,7 +250,8 @@ export function ChatComposerArea({
             openSettings("general");
             return;
           }
-          if (action === "settings-usage") {
+          if (action === "settings-usage" && !queueDisabled) {
+            // KOALA: web-alias-access
             openSettings("usage");
           }
         }}

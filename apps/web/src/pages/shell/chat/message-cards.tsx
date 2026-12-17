@@ -33,6 +33,7 @@ import { useArtifactImage } from "../../../lib/pages/use-artifact-image";
 import { importChunk } from "../../../lib/platform/preload-recovery";
 import { queryClient, useSave, useSpaceQueries } from "../../../lib/query/query";
 import { useBoundSpaceId, useSpaceRpc } from "../../../lib/query/space-rpc";
+import { useWebAliasRestricted } from "../../../lib/auth/koala-web-alias-ui"; // KOALA: web-alias-access
 import type { ErrorDetails } from "../../../lib/query/user-error";
 import { errorDetails, errorText } from "../../../lib/query/user-error";
 import { useEventListener } from "../../../lib/use-event-listener";
@@ -222,8 +223,11 @@ export function AppConnectCard({
   const readOnReturn = useRef<(() => void) | null>(null);
   const rpc = useSpaceRpc();
   const spaceId = useBoundSpaceId();
+  const webAliasRestricted = useWebAliasRestricted(); // KOALA: web-alias-access
   const connections = useQuery(
-    queries.connections.list.queryOptions({ enabled: Boolean(block.organizationConnectionId) }),
+    queries.connections.list.queryOptions({
+      enabled: !webAliasRestricted && Boolean(block.organizationConnectionId), // KOALA: web-alias-access
+    }),
     queryClient,
   ).data;
   const { canAuthorize, status } = appConnectState(block, connections, localStatus);

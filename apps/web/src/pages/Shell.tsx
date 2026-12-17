@@ -154,7 +154,12 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   });
   const { collapsedSidebarSections, toggleSidebarSection } = useSidebarExpansion(userId);
   const search = useSidebarSearch({ rpc, navigate });
-  const { me, chatPreferences, canCreateSkills } = useShellAccount(queries, userId, bootstrapMe); // KOALA: guests
+  // KOALA: web-alias-access
+  const { me, chatPreferences, canCreateSkills, webAliasRestricted } = useShellAccount(
+    queries,
+    userId,
+    bootstrapMe,
+  ); // KOALA: guests
   const enterToSend = composerEnterToSendPreference.use();
   const showToolActivity = toolActivityPreference.use();
   const thread = useThreadState(chatPreferences.streamReplies);
@@ -173,7 +178,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     messagingProviders,
     chatConnections,
     voiceStatus,
-  } = useShellStatus(queries, Boolean(session.data?.user));
+  } = useShellStatus(queries, Boolean(session.data?.user), webAliasRestricted); // KOALA: web-alias-access
   const { mobileSidebarOpen, setMobileSidebarOpen, swipeHandlers } = useMobileSidebar();
   const isMobileSidebar = useIsMobile();
   const [panelCoversChat, setPanelCoversChat] = useState(false);
@@ -413,6 +418,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     groupId,
     integrationsOpen: overlay?.kind === "integrations",
     initialBotsLoaded,
+    connectionsEnabled: !webAliasRestricted, // KOALA: web-alias-access
   });
   // Hide the prompt while navigating to onboarding or reopening a group chat.
   const showNewBotPrompt =
@@ -754,8 +760,12 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         navLinks={bootstrapMe?.navLinks ?? []}
         activeSpaceId={bootstrapMe?.spaceId}
         openSettings={openSettings}
-        openIntegrations={() => setOverlay({ kind: "integrations" })}
-        openSkills={canCreateSkills ? () => setOverlay({ kind: "skills" }) : undefined} // KOALA: guests
+        openIntegrations={webAliasRestricted ? undefined : () => setOverlay({ kind: "integrations" })} // KOALA: web-alias-access
+        webAliasRestricted={webAliasRestricted} // KOALA: web-alias-access
+        // KOALA: guests
+        openSkills={
+          canCreateSkills && !webAliasRestricted ? () => setOverlay({ kind: "skills" }) : undefined
+        } // KOALA: web-alias-access
         openTemplates={() => setOverlay({ kind: "templates" })}
         openAgentImport={() => setOverlay({ kind: "import" })}
         openSpaceChat={openSpaceChat}
@@ -787,7 +797,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
                 botId={active.id}
                 revision={`${activeSnapshot?.messages.at(-1)?.id ?? ""}:${activeSnapshot?.run?.status ?? ""}`}
                 threadId={activeSnapshot?.threadId ?? ""}
-                enabled={canCreateSkills} // KOALA: work-continuity
+                enabled={canCreateSkills && !webAliasRestricted} // KOALA: web-alias-access
               />
             ) : null}
           </>

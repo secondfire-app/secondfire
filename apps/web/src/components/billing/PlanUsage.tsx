@@ -13,11 +13,13 @@ import { useBilling } from "./SubscriptionGate";
 const PLAN_LIMITS_INPUT = { includeUnavailable: true } as const;
 
 /** Shared by the account menu and Settings > Usage; the server caches provider reads. */
-export function usePlanUsage() {
+export function usePlanUsage(enabled = true) {
+  // KOALA: web-alias-access
   const queries = useSpaceQueries();
   const { status } = useBilling();
   const { data } = useQuery({
     ...queries.usage.limits.queryOptions({ input: PLAN_LIMITS_INPUT }),
+    enabled, // KOALA: web-alias-access
     staleTime: 60_000,
   });
   const plans = data ?? [];
@@ -39,10 +41,12 @@ function useFormatUsd() {
 }
 
 /** What the account menu shows beside Usage, or null when there is nothing to watch. */
-export function useUsageHint(): string | null {
+export function useUsageHint(enabled = true): string | null {
+  // KOALA: web-alias-access
   const { t } = useLingui();
-  const { plans, planUsage, creditsUsd } = usePlanUsage();
+  const { plans, planUsage, creditsUsd } = usePlanUsage(enabled);
   const usd = useFormatUsd();
+  if (!enabled) return null; // KOALA: web-alias-access
   if (planUsage) return t`${Math.round(planUsage.usedPercent)}% used`;
   const used = planUsagePercent(plans);
   if (used !== null) return t`${Math.round(Math.max(0, 100 - used))}% left`;
