@@ -9,6 +9,7 @@ export { optionalBrowserCache } from "./browser-launch.js";
 
 import { browserExecLines } from "./browser-launch.js";
 import { browserReadyCommand } from "./browser-ready.js";
+import { controlX11vncLines } from "./control-x11vnc.js";
 import { koalaAssignedBrowserProfiles } from "./koala-assigned-browser-profiles.js"; // KOALA: agent-desktop
 import { MANAGED_WORKSPACE_HOME } from "./koala-workspace-home.js"; // KOALA: agent-desktop
 import { TERMINAL_SERVER_PROGRAM } from "./terminal-server.js";
@@ -984,10 +985,7 @@ export function interactiveScreenCommand(
     stopProcesses,
     // KOALA: agent-desktop
     `mkdir -p ${TARGETS} /tmp/koala-desktop/sockets`,
-    // A person is typing here: shorter polling and batching show input sooner.
-    // KOALA: agent-desktop
-    "vnc_options=(-wait 5 -defer 5); [ ! -r /opt/koala-desktop/vnc-options ] || read -r -a vnc_options < /opt/koala-desktop/vnc-options",
-    `nohup x11vnc -display ${layout.display} -forever -shared -nopw -rfbport 0 -unixsock ${socket} -xkb -ncache 0 "\${vnc_options[@]}" 8>&- 9>&- </dev/null >/tmp/koala-desktop/x11vnc-control-${layout.displayNumber}.log 2>&1 &`,
+    ...controlX11vncLines(layout, socket),
     `for i in $(seq 1 50); do [ -S ${socket} ] && pgrep -f ${process} >/dev/null && break; sleep 0.1; done`,
     `[ -S ${socket} ] && pgrep -f ${process} >/dev/null || exit 1`,
     `printf %s ${shellQuote(controlToken)} >${tokenFile}`,

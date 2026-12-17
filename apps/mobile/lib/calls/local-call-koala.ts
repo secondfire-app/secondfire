@@ -87,3 +87,22 @@ export async function localCallUnavailableReason(): Promise<string | null> {
   }
   return null;
 }
+
+export async function localIncomingVoice() {
+  const reason = await localCallUnavailableReason();
+  if (reason) throw new Error(reason);
+  return {
+    autoLanguage: false,
+    autoLanguageChoices: undefined,
+    result: [
+      {
+        ready: true,
+        transcribe: false,
+        realtime: false,
+        realtimeOnly: false,
+        threadRequired: undefined,
+      },
+      true,
+    ] as const,
+  };
+}

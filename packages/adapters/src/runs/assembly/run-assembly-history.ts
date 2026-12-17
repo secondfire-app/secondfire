@@ -304,12 +304,13 @@ export async function loadTurnContext(
           context,
         )
       : Promise.resolve(null);
+  const notesHidden = savedContextHidden || parts.connected.memoryTurn?.hideNotes; // KOALA: memory
   const [discovered, currentTurnImages, memoryResult, scratchpadContext, ticketContext, recalled] =
     await Promise.all([
       discoveredPromise,
       loadCurrentTurnImages(deps, turnBlocks, context),
-      savedContextHidden || parts.connected.memoryTurn?.hideNotes // KOALA: memory
-        ? Promise.resolve({ documents: [], hasArchive: false })
+      notesHidden // KOALA: memory
+        ? Promise.resolve({ documents: [] })
         : loadAgentMemory(deps.memory, bot.id, context, {
             today: latestEndedDate(deps.now?.() ?? new Date()),
             memberUserId: parts.records.privateMemberUserId,
@@ -334,6 +335,9 @@ export async function loadTurnContext(
   const memoryConsentDenied =
     ("consentRequired" in memoryResult && memoryResult.consentRequired === true) ||
     (recalled?.ok === false && recalled.error === memoryConsentRequired);
+  const memoryUnavailable = // KOALA: memory
+    ("unavailable" in memoryResult && memoryResult.unavailable === true) ||
+    (capabilities?.privateMemberScope === true && recalled?.ok === false);
   let recalledMemories: SemanticMemoryResult[] = [];
   let recallSucceeded = false;
   if (recalled) {
@@ -370,11 +374,9 @@ export async function loadTurnContext(
     currentTurnImages,
     // KOALA: memory
     memoryDocuments: memoryConsentDenied ? [] : memoryResult.documents,
-    memoryArchiveAvailable: !memoryConsentDenied && memoryResult.hasArchive,
+    nativeMemoryEnabled: !notesHidden && !memoryConsentDenied && !memoryUnavailable,
     memoryConsentRequired: memoryConsentDenied,
-    memoryUnavailable:
-      ("unavailable" in memoryResult && memoryResult.unavailable === true) ||
-      (capabilities?.privateMemberScope === true && recalled?.ok === false), // KOALA: memory
+    memoryUnavailable,
     scratchpadContext,
     ticketContext,
     routinePrompt,

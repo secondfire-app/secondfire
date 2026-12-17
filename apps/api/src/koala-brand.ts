@@ -1,5 +1,8 @@
 export const productName = "Secondfire";
 
+// The registry is part of installed plugin IDs and must survive display name changes.
+export const PLUGIN_REGISTRY = "Rakazo";
+
 // Lossless Secondfire mark for the self-contained camera tile.
 export const meetingMark =
   process.env.KOALA_PILOT === "1"

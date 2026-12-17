@@ -201,7 +201,7 @@ export function useKoalaChatQueue({
         !pageOpen &&
         !composer.replyTarget &&
         !mentions.some((mention) => mention.kind === "group" || mention.kind === "routine") &&
-        serializeComposerPrompt(readComposerDraft(draftKey), null) === text;
+        serializeComposerPrompt(readComposerDraft(draftKey), []) === text;
       if (!chat || !plain || (chatSend === "queue") === alternate) {
         const sent = await (imageHandling
           ? composer.sendMessage(text, mentions, clientNonce, imageHandling)

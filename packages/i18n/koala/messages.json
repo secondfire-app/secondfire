@@ -188,10 +188,6 @@
       "message": "A subscription is required to use Rakazo.",
       "translation": "A subscription is required to use Secondfire."
     },
-    "qefk2w": {
-      "message": "AI included with Rakazo",
-      "translation": "AI included with Secondfire"
-    },
     "eP3GOS": {
       "message": "Allow Rakazo to use Speech Recognition and the microphone in System Settings.",
       "translation": "Allow Secondfire to use Speech Recognition and the microphone in System Settings."
@@ -406,6 +402,26 @@
     "6QZnLy": {
       "message": "Allow Rakazo to identify the text and controls you point to in other apps.",
       "translation": "Allow Secondfire to identify the text and controls you point to in other apps."
+    },
+    "ajUFrl": {
+      "message": "On your Home Screen, touch and hold, then choose Edit → Add Widget → Rakazo → Page. Edit the widget to select this page.",
+      "translation": "On your Home Screen, touch and hold, then choose Edit → Add Widget → Secondfire → Page. Edit the widget to select this page."
+    },
+    "mG4zBA": {
+      "message": "Try with Rakazo credits",
+      "translation": "Try with Secondfire credits"
+    },
+    "-VnHuW": {
+      "message": "Use your own AI account or API key. You can also try Rakazo with free starter credits, then connect your AI or buy more credits.",
+      "translation": "Use your own AI account or API key. You can also try Secondfire with free starter credits, then connect your AI or buy more credits."
+    },
+    "bkWiOe": {
+      "message": "You can try Rakazo with your credits. When they run out, connect your own AI or buy more credits.",
+      "translation": "You can try Secondfire with your credits. When they run out, connect your own AI or buy more credits."
+    },
+    "1F-DNi": {
+      "message": "Your plan requires your own AI. Rakazo credits are billed immediately and your current plan won’t renew.",
+      "translation": "Your plan requires your own AI. Secondfire credits are billed immediately and your current plan won’t renew."
     }
   },
   "es": {
@@ -1918,10 +1934,6 @@
       "message": "Pairing is for Rakazo running on your computer. For a separate server, enter its address on the Server screen.",
       "translation": "L’abbinamento serve per usare Secondfire sul tuo computer. Per un server separato, inserisci il suo indirizzo nella schermata Server."
     },
-    "qefk2w": {
-      "message": "AI included with Rakazo",
-      "translation": "IA inclusa con Secondfire"
-    },
     "E8fH_i": {
       "message": "Avatar Studio",
       "translation": "Studio avatar"
@@ -1949,10 +1961,6 @@
     "nZxY9J": {
       "message": "Email submitter",
       "translation": "Invia un’email a chi ha inviato la proposta"
-    },
-    "THVpUI": {
-      "message": "Generate a matching set",
-      "translation": "Genera una serie coordinata"
     },
     "Globe": {
       "message": "Globe",
@@ -2261,6 +2269,26 @@
     "6QZnLy": {
       "message": "Allow Rakazo to identify the text and controls you point to in other apps.",
       "translation": "Consenti a Secondfire di riconoscere il testo e i controlli che indichi nelle altre app."
+    },
+    "ajUFrl": {
+      "message": "On your Home Screen, touch and hold, then choose Edit → Add Widget → Rakazo → Page. Edit the widget to select this page.",
+      "translation": "Nella schermata Home, tieni premuto, poi scegli Modifica → Aggiungi widget → Secondfire → Pagina. Modifica il widget per selezionare questa pagina."
+    },
+    "mG4zBA": {
+      "message": "Try with Rakazo credits",
+      "translation": "Prova con i crediti Secondfire"
+    },
+    "-VnHuW": {
+      "message": "Use your own AI account or API key. You can also try Rakazo with free starter credits, then connect your AI or buy more credits.",
+      "translation": "Usa il tuo account AI o la tua chiave API. Puoi anche provare Secondfire con i crediti iniziali gratuiti, poi collegare la tua AI o acquistare altri crediti."
+    },
+    "bkWiOe": {
+      "message": "You can try Rakazo with your credits. When they run out, connect your own AI or buy more credits.",
+      "translation": "Puoi provare Secondfire con i tuoi crediti. Quando finiscono, collega la tua AI o acquista altri crediti."
+    },
+    "1F-DNi": {
+      "message": "Your plan requires your own AI. Rakazo credits are billed immediately and your current plan won’t renew.",
+      "translation": "Il tuo piano richiede la tua AI. I crediti Secondfire vengono fatturati subito e il tuo piano attuale non verrà rinnovato."
     }
   },
   "ja": {

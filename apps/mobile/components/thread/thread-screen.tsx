@@ -63,7 +63,7 @@ import { displayedFrontierSeq } from "../../lib/thread/displayed-frontier";
 import {
   THREAD_HEADER_PILL_BOTTOM_INSET,
   threadColumnPadding,
-  threadHeaderClearance,
+  // KOALA: work-continuity
   threadHeaderFloats,
 } from "../../lib/thread/scroll/thread-edges";
 import { useThreadKeyboard } from "../../lib/thread/scroll/thread-keyboard";
@@ -144,7 +144,8 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const { inboxShown, contentWidth: windowWidth } = useSplitView();
   const nativeHeaderHeight = useHeaderHeight();
   const headerHeight = threadHeaderFloats() ? nativeHeaderHeight : 0;
-  let headerClearance = threadHeaderClearance(headerHeight); // KOALA: work-continuity
+  const call = useCallSession();
+  const chatHeaderHeight = headerHeight + (call && Platform.OS === "ios" ? 88 : 0); // KOALA: work-continuity
   const insets = useSafeAreaInsets();
   // An unfolded or tablet window keeps messages and the composer in a centred reading column.
   const columnInsets = readableGutters(windowWidth, {
@@ -174,9 +175,8 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const readOnly = readOnlyParam === "1";
   const requestedThreadId = typeof threadId === "string" && threadId ? threadId : undefined;
   const inGroup = Boolean(groupId);
-  headerClearance = koalaHeaderClearance(headerHeight, !inGroup); // KOALA: work-continuity
+  const headerClearance = koalaHeaderClearance(chatHeaderHeight, !inGroup); // KOALA: work-continuity
   useLiveStream(focused);
-  const call = useCallSession();
   const rootAvoidsKeyboard = useContext(CallKeyboardContext);
   const contentBottomInset = useContentBottomInset();
   const onCall = Boolean(botId) && call?.botId === botId;
@@ -238,6 +238,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     readOnly,
     displayedSeq,
     snapshotReady: snap !== null,
+    hasNewerMessages: pinnedNewerCursor !== null,
   });
   const markCaughtUp = () => setReadBoundary({ visit: readVisit.current.visit, seq: null });
   const artifactTarget: MobileArtifactTarget | undefined = groupId
@@ -714,7 +715,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
       key={attempt.clientNonce}
       attempt={attempt}
       needsModel={needsModel}
-      onRetry={() => composer.retry(attempt)}
+      onRetry={readOnly ? undefined : () => composer.retry(attempt)}
       onDelete={() => feedback.discard(attempt)}
       userBubble={userBubble}
     />
@@ -771,7 +772,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             botId={botId}
             threadId={shownThreadId ?? ""}
             revision={`${snap?.messages.length ?? 0}:${snap?.run?.status ?? ""}`}
-            top={koalaWorkStatusTop(headerHeight)} // KOALA: work-continuity
+            top={koalaWorkStatusTop(chatHeaderHeight)} // KOALA: work-continuity
           />
         ) : null}
         {headerHeight > 0 ? (
@@ -873,8 +874,9 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
         <QuoteSheet
           message={quoteTarget}
           onCancel={() => setQuoteTarget(null)}
-          onQuote={(excerpt) => {
-            composer.addQuote(quoteTarget, excerpt);
+          quotes={replyQuotes}
+          onQuote={(excerpt, comment) => {
+            composer.addQuote(quoteTarget, excerpt, comment);
             setQuoteTarget(null);
           }}
         />

@@ -32,6 +32,11 @@ import { promptAiConsent } from "../settings/ai-consent";
 import { botVoiceChoices, voiceForBot } from "./bot-voices";
 import { loadExpoSpeech, speakOneUtterance } from "./device-speech";
 import { loadDeviceVoiceEnabled, subscribeDeviceVoiceChoice } from "./device-voice";
+import {
+  HostedSession,
+  isCurrentHostedSpeechSession,
+  startHostedSpeechSession,
+} from "./hosted-session";
 // KOALA: local-voice
 import type { ThreadSpeech } from "./voice-koala";
 import {
@@ -53,6 +58,7 @@ export function createSpeechOwner(): SpeechOwner {
 
 type SpeechOptions = ThreadSpeech & {
   // KOALA: local-voice
+  onPlaybackStart?: () => void;
   deviceOnly?: boolean;
   callId?: string;
   requestContext?: ApiRequestContext;
@@ -363,7 +369,14 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
     }
     if (!isCurrentSpeech(epoch)) return false;
     if (useDeviceVoice) {
-      const spoken = await speakOnDevice(text, opts.botId, opts.messageId, epoch, opts.callId);
+      const spoken = await speakOnDevice(
+        text,
+        opts.botId,
+        opts.messageId,
+        epoch,
+        opts.callId,
+        opts.onPlaybackStart,
+      );
       if (!isCurrentSpeech(epoch)) return false;
       if (!spoken && playback.status !== "idle") setPlayback(IDLE_PLAYBACK, null);
       return spoken;
@@ -393,7 +406,7 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
     // The prepare control only owns the dock; stopping it would hide Stop.
     if (activeControl !== prepareControl) activeControl?.stop();
     if (!isCurrentSpeech(epoch)) return false;
-    const session = new HostedSession(generation);
+    const session = new HostedSession(generation, opts.onPlaybackStart);
     const control: VoiceControl = {
       pause: () => {
         session.pause();
@@ -450,6 +463,7 @@ class NoVoice extends Error {}
 
 type QueuedSpeech = ThreadSpeech & {
   // KOALA: local-voice
+  onPlaybackStart?: () => void;
   feed: SpeechFeed;
   epoch: number;
   owner?: SpeechOwner;
@@ -481,6 +495,7 @@ export async function queueSpeech(text: string, opts: SpeechOptions = {}): Promi
     queued.feed.stopped ||
     queued.owner !== opts.owner ||
     !sameVoiceThread(queued, opts) || // KOALA: local-voice
+    (queued.pending === 0 && queued.onPlaybackStart !== opts.onPlaybackStart) ||
     !isCurrentSpeech(queued.epoch)
   ) {
     queued = openQueuedSpeech(opts);
@@ -515,7 +530,7 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
   const context = opts.requestContext
     ? Promise.resolve(opts.requestContext)
     : captureApiRequestContext();
-  const session = new HostedSession(startHostedSpeechSession());
+  const session = new HostedSession(startHostedSpeechSession(), opts.onPlaybackStart);
   let engine: Promise<{ Speech: typeof ExpoSpeech; voice?: string }> | undefined;
   let engineChoices = botVoiceChoices();
   // A voice picked for the bot mid-call speaks from the next utterance on.
@@ -561,7 +576,14 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
       try {
         if (typeof clip !== "string") await playSpeechClip(clip, session);
         else if (device)
-          await speakOneUtterance(device.Speech, clip, device.voice, () => !signal.aborted);
+          await speakOneUtterance(
+            device.Speech,
+            clip,
+            device.voice,
+            () => !signal.aborted,
+            undefined,
+            opts.onPlaybackStart,
+          );
       } finally {
         signal.removeEventListener("abort", stop);
       }
@@ -575,7 +597,15 @@ function openQueuedSpeech(opts: SpeechOptions): QueuedSpeech {
       setPlayback(IDLE_PLAYBACK, null);
     },
   };
-  return { feed, epoch, owner: opts.owner, control, pending: 0, ...voiceThreadContext(opts) }; // KOALA: local-voice
+  return {
+    feed,
+    epoch,
+    owner: opts.owner,
+    control,
+    pending: 0,
+    ...voiceThreadContext(opts), // KOALA: local-voice
+    onPlaybackStart: opts.onPlaybackStart,
+  };
 }
 
 let deviceSpeechSession = 0;
@@ -602,6 +632,7 @@ async function speakOnDevice(
   messageId?: string,
   epoch?: number,
   callId?: string,
+  onPlaybackStart?: () => void,
 ): Promise<boolean> {
   const utterances = toUtterances(text);
   if (utterances.length === 0) return false;
@@ -661,6 +692,7 @@ async function speakOnDevice(
         voice,
         current,
         () => playback.status === "paused",
+        onPlaybackStart,
       );
     }
     finished = isCurrentDeviceSpeechSession(session) && isCurrentSpeech(mine);
@@ -770,57 +802,6 @@ async function renderUtterance(
     return await readVoiceAudio(res, deadline.signal);
   } finally {
     deadline.dispose();
-  }
-}
-
-// Hosted playback shares one HostedSession across a speakText call's utterances, so
-// Pause/Resume/Stop keep working across the gap between them.
-
-let hostedSpeechSession = 0;
-
-function startHostedSpeechSession(): number {
-  return ++hostedSpeechSession;
-}
-
-function isCurrentHostedSpeechSession(session: number): boolean {
-  return session === hostedSpeechSession;
-}
-
-type HostedPlayerHandle = { pause(): void; resume(): void; stopNow(): void };
-
-class HostedSession {
-  private paused = false;
-  private stopped = false;
-  private player: HostedPlayerHandle | null = null;
-
-  constructor(private readonly generation: number) {}
-
-  get isStopped(): boolean {
-    return this.stopped || !isCurrentHostedSpeechSession(this.generation);
-  }
-
-  get isPaused(): boolean {
-    return this.paused;
-  }
-
-  setPlayer(player: HostedPlayerHandle | null): void {
-    this.player = player;
-    if (player && this.paused) player.pause();
-  }
-
-  pause(): void {
-    this.paused = true;
-    this.player?.pause();
-  }
-
-  resume(): void {
-    this.paused = false;
-    this.player?.resume();
-  }
-
-  stop(): void {
-    this.stopped = true;
-    this.player?.stopNow();
   }
 }
 
@@ -976,6 +957,7 @@ async function playWithNativeAudio(bytes: Uint8Array, session?: HostedSession): 
         // Android reports playing while it is still buffering, so only a moving position shows
         // the clip has started.
         if (status.playing && status.currentTime > 0 && status.duration > 0 && !session?.isPaused) {
+          session?.onStarted();
           playedSeconds = status.duration;
           armPlaybackWatchdog();
         }

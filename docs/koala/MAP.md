@@ -26,6 +26,8 @@ The check compares the commit with upstream using a diff without context. Each t
 
 The count skips lines that contain only a marker and includes code lines that have a marker at the end. For each line it uses the previous marker in the block, or the first marker of the block. If the marker is outside the block, it applies the same rule to markers within three lines. Exceptions use the feature named in the table. Git does not give a line count for binaries, and the split across features is an estimate by position.
 
+The December 2026 integration moves the base from `786438628641ba954340ba7cb51dde51c71861a2` to `8276a2bec3639fce5529d7765c9a44223507d3dc`, ten commits after v0.33.0. Installation and service activation remain separate.
+
 ## Features
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs).
@@ -102,6 +104,7 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `infra/sandboxes/supervisor/src/exec.ts`, `supervisor-logic.ts` and `screens.ts` in the same directory — Use the private mount, the image's configured command environment and neutral display runtime paths.
 - `infra/sandboxes/computer/control.py` — Allows the stable profile path and resolves the image's compatibility commands in its restricted search path.
 - `packages/core/src/node/desktop-runtime.test.ts` — Checks both VNC servers use the same capture options with compatible defaults.
+- `packages/core/src/node/control-x11vnc.ts` — Keeps the desktop capture options and log directory alongside keypad handling.
 - `packages/core/src/node/desktop-runtime.ts` and `packages/core/src/node/terminal-server.ts` — Start additional displays, share fast capture settings between view and control, and pass the desktop identity to interactive shells. Assigned browser profiles are scanned under the Koala runtime root.
 - `packages/adapters/src/computers/sandbox/exec-computer.ts`, `packages/adapters/src/computers/screens/computer-support.ts` and `packages/adapters/src/computers/screens/linux-desktop.ts` — Resolve alias paths for image-backed file and shell operations and desktop actions.
 - `packages/adapters/src/providers/computer/docker/docker-sandbox.ts` and `packages/adapters/src/providers/computer/railway/railway-sandbox.ts` — Preserve or translate alias paths at the provider boundary.
@@ -311,6 +314,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 
 ### Koala files
 
+- `apps/api/src/auth/koala-watch-call-access.test.ts`
 - `apps/api/src/integrations/koala-memory-provider-config.ts`
 - `apps/api/src/integrations/koala-skill-installs.ts`
 - `apps/api/src/routes/koala-memory-insiders.postgres.test.ts`
@@ -338,6 +342,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 
 ### Upstream hooks
 
+- `apps/api/src/auth/watch-call-access.ts` — Rechecks Space visibility when the watch uses an existing call credential.
 - `apps/api/src/account/account-import.ts` — Leaves skills out of a guest's account restore.
 - `apps/api/src/app.ts` — Mounts routes, menus, runtime checks and service state; honors the mail and Bot Access switches.
 - `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
@@ -346,7 +351,7 @@ Run `pnpm exec vitest run apps/api/src/routes/koala-skill-access.test.ts` for th
 - `apps/api/src/integrations/memory-provider-config.ts` — Hides Space provider settings and labels from guests.
 - `apps/api/src/integrations/plugin-installs.ts` — Guards adding and removing plugin skills.
 - `apps/api/src/routes/bot-templates.ts` — Lets only internal members send a bot for listing as a server-wide template.
-- `apps/api/src/routes/bots.ts` — Requires an internal member to edit someone else's agent or restore its instructions. Protects taught skills when a guest deletes an agent.
+- `apps/api/src/routes/bots.ts` — Uses the shared bot editor check to require an internal member to edit someone else's agent or restore its instructions. Protects taught skills when a guest deletes an agent.
 - `apps/api/src/routes/capabilities.ts` — Guards installation and removal of skill capabilities.
 - `apps/api/src/routes/context.ts` — Excludes guests from Tasks, Calendar and Collections; filters granted models and applies the app switches.
 - `apps/api/src/routes/memory.ts` — Mounts the Koala check on scratchpad creation and on taught and reusable skill writes. The private-memory list returns an empty list to guests.
@@ -406,6 +411,8 @@ The company grants models to people and to agents and can block personal connect
 
 ### Upstream hooks
 
+- `apps/api/src/calls/voice-model-connection.ts` and `apps/api/src/calls/voice-models.ts` — Apply the company switch to the voice catalog and to saving a call model.
+- `packages/adapters/src/voice/voice-model-connection.ts` — Rechecks the switch before using a personal model connection for voice, including an existing subscription.
 - `apps/api/src/bots/bot-model-update.ts` — Honors the model and effort selection in the agent settings.
 - `apps/api/src/bots/model-pins.ts` — Checks a routine model with the same grant, level and effort rules as an agent.
 - `apps/api/src/bots/model-pins.test.ts` — Checks a granted company model and a refused personal model on a routine.
@@ -681,6 +688,8 @@ Every bot in the preset uses a flame in the picker, roster, transcript, home wid
 
 - `packages/core/src/index.ts` exports the catalog, look, creation and notification helpers. The brand package owns the clock, shared symbol and web drawing.
 - `packages/ui-web/src/bot-avatar.tsx` and `packages/ui-web/src/logo-avatar.tsx` select the preset artwork. Sender names, mentions and bubble tints resolve the displayed color. Small labels keep the hue and raise contrast to 4.5:1 on the message surface.
+- `apps/mobile/components/messages/message-text-card.tsx` — Applies the shared sender tint after the upstream message card split.
+- `apps/mobile/plugins/with-app-intents.js` and `apps/mobile/plugins/with-apple-watch.js` — Include the flame drawing alongside Page widgets and use the preset icons for watch complications. The native brand helper updates copied Page and watch call labels.
 - `apps/mobile/lib/models/chat-model-picker.test.tsx` and `apps/mobile/lib/voice/bot-settings-voice.test.tsx` stub the native flame picker alongside the bot avatar.
 - Web avatar studio, creation and account settings, mobile creation, settings and avatar components select the same picker. Both platforms use the reserved bot id while creating a bot.
 - `apps/web/src/lib/platform/notification-icon.ts` and `packages/adapters/src/notifications/notification-identity.ts` draw the same static portrait.
@@ -732,6 +741,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/mobile/components/koala/appearance.tsx`
 - `apps/mobile/components/koala/preferences.tsx`
 - `apps/web/src/lib/preferences/koala-preferences.tsx`
+- `apps/web/src/pages/auth/koala-auth.tsx`
 - `apps/web/src/pages/auth/koala-auth-preset.test.ts`
 - `apps/web/src/pages/settings/secondfire-app-icon.test.tsx`
 - `packages/koala-brand/`
@@ -763,6 +773,7 @@ The bot identity is shared by the main run instructions, fallback and pilot chat
 - `apps/mobile/components/ui/app-mark.tsx` — Uses the Koala mark on mobile screens.
 - `apps/web/src/App.tsx` — Keeps the invite path through sign-in; also mounts appearance preferences.
 - `apps/web/src/main.tsx` — Applies the Koala name, favicon and renderer variant at web bootstrap.
+- `apps/api/src/integrations/plugin-submissions.ts` — Shows the product name on link previews and preserves the original technical registry in plugin IDs.
 - `apps/web/src/pages/auth/Auth.tsx` — Shows the wordmark once. The sign-in heading remains available to screen readers and stays visible when the button alone does not identify the action.
 - `apps/web/src/components/integrations/skills-dialog.tsx` — Uses the optional plugin format link.
 - `apps/web/src/pages/plugins/github-import.tsx` — Uses the optional plugin format link.
@@ -858,6 +869,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `packages/adapters/src/memory/koala-conversation-retention.ts`
 - `packages/adapters/src/memory/koala-memory-errors.ts`
 - `packages/adapters/src/memory/koala-memory-http.ts`
+- `packages/adapters/src/memory/koala-memory-query.test.ts`
 - `packages/adapters/src/memory/koala-memory-tools.ts`
 - `packages/adapters/src/memory/koala-memory-tools.prompt.ts`
 - `packages/adapters/src/memory/routing-memory-store.ts`
@@ -891,6 +903,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `apps/api/src/routes/memory.ts` — Routes note settings and the Markdown export through the organization store, and hides notes of restricted bots the member cannot see.
 - `apps/api/src/routes/koala-memory-documents.test.ts` — Checks that a selected bot's notes stay hidden.
 - `apps/mobile/app/(settings)/memory-note.tsx` — Displays document write outcomes.
+- `packages/adapters/src/memory/memory-query.ts` — Keeps local and enclave organization notes and queries on keyword search. A separately configured embedding endpoint has no such location guarantee.
 - `packages/adapters/src/memory/memory-context.ts` — Reports temporary note unavailability and missing consent to the turn.
 - `packages/adapters/src/memory/memory-suggestions.ts` — Directs organization proposals to Memory.
 - `packages/adapters/src/runs/assembly/run-instructions.prompt.ts` — Provides the live-turn notices for memory outages and missing consent.
@@ -926,7 +939,7 @@ The consent request belongs to a member’s external agent credential for a spac
 - `packages/adapters/src/models/model-connect.ts` — Exports location serialization for managed model setup.
 - `packages/adapters/src/models/model-secret.ts` — Reads and seals an explicit model location.
 - `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts` — Hides note tools when level blocks apply or the note store is unavailable.
-- `packages/adapters/src/runs/assembly/run-assembly-history.ts` — Skips loading notes when their level is blocked.
+- `packages/adapters/src/runs/assembly/run-assembly-history.ts` — Skips hidden notes and keeps native recall and archive lookup off for hidden, unavailable or unconsented notes.
 - `packages/adapters/src/runs/assembly/run-assembly-records.ts` — Carries room and model information into recall.
 - `packages/adapters/src/runs/assembly/run-assembly.ts` — Verifies model selection and fallbacks before linked memory loads.
 - `packages/adapters/src/runs/assembly/run-model-fallbacks.ts` — Allows fallback loading before capabilities are finalized.
@@ -988,7 +1001,8 @@ The voice test covers the Reserved memory marker in a thread without document ca
 
 ### Upstream hooks
 
-- `packages/adapters/src/calls/live-voice-bridge.ts` — Rechecks the thread after delegation before sharing the reply with the voice provider.
+The upstream live voice bridge now calls the same thread resolver before delivering delayed replies. The separate post-delegation hook is retired.
+
 - `apps/api/src/calls/app-live-voice.ts` — Applies the thread export policy before opening a live voice session.
 - `apps/api/src/calls/speech-summary.ts` — Checks the thread before summarizing text for reading.
 - `apps/api/src/calls/voice.ts` — Binds synthesis and transcription to the thread, handles the preview and separates meeting streams.
@@ -1008,8 +1022,9 @@ The voice test covers the Reserved memory marker in a thread without document ca
 - `apps/mobile/components/composer/thread-composer.tsx` — Passes the thread to the mobile composer microphone.
 - `apps/mobile/components/thread/thread-screen.tsx` — Shows Johnny's outcome in the conversation; passes the thread to the voice controls.
 - `apps/mobile/lib/calls/call-deps.ts` — Prepares call transcription and reading with the thread constraint.
+- `apps/mobile/lib/calls/call-state.ts` — Carries the local microphone and playback requirement on the shared call start type.
 - `apps/mobile/lib/calls/call-session.ts` — Applies the local requirement and reports when the call microphone is unavailable.
-- `apps/mobile/lib/calls/incoming-calls.ts` — Loads the thread for a call received from the system screen.
+- `apps/mobile/lib/calls/incoming-calls.ts` — Classifies the thread before answering from the system screen. Reserved and unclassified calls skip provider setup and live audio.
 - `apps/mobile/lib/calls/voice-call-entry.ts` — Passes the thread requirement the server declared into the call plan.
 - `apps/mobile/lib/composer/composer-dictation.ts` — Checks the thread level before starting mobile dictation.
 - `apps/mobile/lib/thread/thread-voice.ts` — Delegates on-device call startup and call thread selection to the Koala hook.
@@ -1066,7 +1081,7 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 
 - `apps/api/src/auth/request-session.ts` — Limits space access and mounts the authenticated pilot routes; protects the Johnny account.
 - `apps/api/src/threads/thread-send.ts` — Recognizes the mention and saves the request or the receipt without a model turn when that is expected.
-- `apps/api/src/threads/thread-dispatch.ts` — Records messages sent to a person.
+- `apps/api/src/threads/thread-dispatch.ts` — Delegates recording messages sent to a person to the person-call helper inside the same transaction.
 - `apps/api/src/threads/send-receipt.ts` — Replays the receipt for a person-only message without starting a run.
 - `apps/api/src/threads/thread-target.test.ts` — Returns every waiting run when a replayed receipt includes its sequence.
 - `apps/mobile/components/thread/thread-screen.tsx` — Shows Johnny's outcome in the conversation; passes the thread to the voice controls.

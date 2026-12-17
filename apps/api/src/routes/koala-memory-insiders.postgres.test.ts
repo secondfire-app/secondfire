@@ -124,6 +124,10 @@ describe.skipIf(!enabled)("Koala guest memory and skill access on PostgreSQL", (
         createdAt: new Date(),
       },
     });
+    // A live organization needs a default Space, which guests cannot enter.
+    await system.space.create({
+      data: { id: `home-${suffix}`, organizationId, name: "Home", isDefault: true },
+    });
     await system.space.create({ data: { id: spaceId, organizationId, name: "Sample space" } });
     await system.space.create({
       data: { id: secondSpaceId, organizationId, name: "Another sample space" },

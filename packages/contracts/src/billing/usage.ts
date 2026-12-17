@@ -121,8 +121,6 @@ export const UsageBreakdownSchema = z.object({
   ),
   totals: UsageRowSchema.extend({
     runs: z.number(),
-    /** compat-shim(after v0.31.0): `partial` with `totalTokens` says the same. */
-    tokensPartial: z.boolean().optional(),
     /** Calls with no recorded price, whose spend no cost here includes. */
     unpricedCalls: z.number().optional(),
   }),

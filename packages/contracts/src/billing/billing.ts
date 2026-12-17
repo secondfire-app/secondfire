@@ -78,7 +78,7 @@ export const BYOK_TIERS: Record<ByokTier, ByokTierTerms> = {
     name: "Standard",
     monthlyPriceCents: 1500,
     annualPriceCents: 14400,
-    computerAllowanceCents: 500,
+    computerAllowanceCents: 750,
     computerSize: "standard",
   },
   pro: {
@@ -197,6 +197,9 @@ export const BillingStatusSchema = z.object({
   canEndTrial: z.literal(true).optional(),
   /** The server checks the chosen renewal terms before keeping a trial. */
   canRenewByokTrial: z.literal(true).optional(),
+  /** The app store whose purchases of the own-key plan this server takes. */
+  storeBilling: z.enum(["google-play"]).optional(),
+  storeManaged: z.literal(true).optional(),
   /** The tiers on offer, in order; absent when the own-key plan is free. */
   byokTiers: z
     .array(
@@ -301,17 +304,25 @@ export function isCancelledTrial(status: BillingStatus): boolean {
   return status.state === "trialing" && status.cancelAtPeriodEnd;
 }
 
+/** Store subscriptions are changed in the store, even when the owner can open its portal. */
+function canChangeOwnKeyPlan(status: BillingStatus): boolean {
+  return (
+    status.canManage &&
+    !status.storeManaged &&
+    status.funding === "byok" &&
+    !status.byokFreeUntil &&
+    !status.monthlyAmountCents
+  );
+}
+
 /**
  * Whether an owner can keep a cancelled own-key trial by picking the plan it continues on. Other
  * cancelled trials are renewed in the billing portal.
  */
 export function byokTrialRenewalOffered(status: BillingStatus): boolean {
   return Boolean(
-    status.canManage &&
+    canChangeOwnKeyPlan(status) &&
       isCancelledTrial(status) &&
-      status.funding === "byok" &&
-      !status.byokFreeUntil &&
-      !status.monthlyAmountCents &&
       status.byokPriceCents &&
       status.byokTiers?.length,
   );
@@ -334,11 +345,8 @@ export function byokYearlySavingsPercent(monthlyCents: number, annualCents: numb
  */
 export function byokYearlySwitchSavings(status: BillingStatus): number | null {
   if (
-    !status.canManage ||
-    status.funding !== "byok" ||
+    !canChangeOwnKeyPlan(status) ||
     status.byokInterval === "year" ||
-    status.byokFreeUntil ||
-    status.monthlyAmountCents ||
     status.cancelAtPeriodEnd ||
     (status.state !== "active" && status.state !== "trialing") ||
     !status.byokPriceCents ||
@@ -355,10 +363,7 @@ export function byokYearlySwitchSavings(status: BillingStatus): number | null {
  */
 export function byokTierChangeOffered(status: BillingStatus): boolean {
   return Boolean(
-    status.canManage &&
-      status.funding === "byok" &&
-      !status.byokFreeUntil &&
-      !status.monthlyAmountCents &&
+    canChangeOwnKeyPlan(status) &&
       !status.cancelAtPeriodEnd &&
       (status.state === "active" || status.state === "trialing") &&
       status.byokPriceCents &&

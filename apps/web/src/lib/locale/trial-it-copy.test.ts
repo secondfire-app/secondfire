@@ -45,7 +45,7 @@ it("replaces visible Rakazo brand text in compiled English catalog", () => {
     "Allow Secondfire to use Speech Recognition and the microphone in System Settings.",
   );
   expect(t`Open Rakazo`).toBe("Open Secondfire");
-  expect(t`AI included with Rakazo`).toBe("AI included with Secondfire");
+  expect(t`Try with Rakazo credits`).toBe("Try with Secondfire credits");
 });
 
 it("names the bot style Secondfire in Italian", () => {

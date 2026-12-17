@@ -173,7 +173,7 @@ export function ThreadComposer({
     bindingsRef.current = next;
     setMentionBindings(next);
   }
-  const [selectedSkill, setSelectedSkill] = useState<AgentSkillCatalogEntry | null>(null);
+  const [selectedSkills, setSelectedSkills] = useState<AgentSkillCatalogEntry[]>([]);
   // Dictated words follow the text that was there when the mic opened. Once someone edits the
   // box meanwhile, later words are dropped instead of overwriting the edit.
   const dictatedBase = useRef<string | null>(null);
@@ -255,9 +255,9 @@ export function ThreadComposer({
   }, []);
   useImperativeHandle(ref, () => ({
     snapshot: () => ({
-      promptText: serializeComposerPrompt(draft, selectedSkill),
-      mentions: composerMentionsForPrompt(draft, selectedSkill, mentionBindings),
-      skill: selectedSkill,
+      promptText: serializeComposerPrompt(draft, selectedSkills),
+      mentions: composerMentionsForPrompt(draft, selectedSkills, mentionBindings),
+      skills: selectedSkills,
       replyTargetId,
       replyQuotes,
       attachmentIds,
@@ -275,7 +275,7 @@ export function ThreadComposer({
       setSelection({ start: 0, end: 0 });
       setMentionQuery(null);
       setSlashQuery(null);
-      setSelectedSkill(null);
+      setSelectedSkills([]);
       updateBindings([]);
       selectMention(null);
       selectionHistory.current = [];
@@ -321,7 +321,12 @@ export function ThreadComposer({
   }
   const { skills: slashSkillOptions, actions: slashActionOptions } =
     slashQuery !== null && mentionQuery === null
-      ? composerSlashOptions(slashQuery, agentSkills, (action) => slashActionLabel(action.id))
+      ? composerSlashOptions(
+          slashQuery,
+          agentSkills,
+          (action) => slashActionLabel(action.id),
+          selectedSkills,
+        )
       : { skills: [], actions: [] };
   const pickerScroll = useRef<ScrollViewInstance>(null);
   const pickerRowOffsets = useRef<number[]>([]);
@@ -331,10 +336,7 @@ export function ThreadComposer({
     pickerIndex === null ? null : clampMentionHighlightIndex(pickerIndex, optionCount);
 
   function updatePickerQueries(value: string, start: number, end = start) {
-    // One skill per message: a chosen skill keeps the slash menu closed.
-    const nextSlash = selectedSkill
-      ? null
-      : composerSlashQuery(value, start, end, bindingsRef.current);
+    const nextSlash = composerSlashQuery(value, start, end, bindingsRef.current);
     // A mention selected by a backspace is waiting to be deleted, not re-picked.
     const nextMention =
       selectedMentionRef.current !== null
@@ -450,7 +452,11 @@ export function ThreadComposer({
   }
 
   function insertSkill(skill: AgentSkillCatalogEntry) {
-    if (removeSlashQuery()) setSelectedSkill(skill);
+    if (removeSlashQuery()) setSelectedSkills((skills) => [...skills, skill]);
+  }
+
+  function removeSkill(skill: AgentSkillCatalogEntry) {
+    setSelectedSkills((skills) => skills.filter((selected) => selected.id !== skill.id));
   }
 
   function runSlashAction(action: SlashActionId) {
@@ -480,7 +486,7 @@ export function ThreadComposer({
 
   const canSend =
     Boolean(draft.trim()) ||
-    selectedSkill !== null ||
+    selectedSkills.length > 0 ||
     attachmentIds.length > 0 ||
     replyQuotes.length > 0;
   useEffect(() => {
@@ -715,8 +721,9 @@ export function ThreadComposer({
               gap: 6,
             }}
           >
-            {selectedSkill ? (
+            {selectedSkills.map((selectedSkill) => (
               <View
+                key={selectedSkill.id}
                 testID="skill-chip"
                 style={{
                   flexDirection: "row",
@@ -745,17 +752,7 @@ export function ThreadComposer({
                   accessibilityRole="button"
                   accessibilityLabel={t`Remove skill ${ph({ name: selectedSkill.name })}`}
                   hitSlop={8}
-                  onPress={() => {
-                    setSelectedSkill(null);
-                    setSlashQuery(
-                      composerSlashQuery(
-                        draftRef.current,
-                        nativeSelection.current.start,
-                        nativeSelection.current.end,
-                        bindingsRef.current,
-                      ),
-                    );
-                  }}
+                  onPress={() => removeSkill(selectedSkill)}
                 >
                   <NativeSymbol
                     ios="xmark"
@@ -765,7 +762,7 @@ export function ThreadComposer({
                   />
                 </Pressable>
               </View>
-            ) : null}
+            ))}
             <Pressable
               accessible={false}
               onLayout={(event) => {
@@ -786,7 +783,7 @@ export function ThreadComposer({
                 paddingVertical: 11,
               }}
             >
-              {!draft && !selectedSkill ? (
+              {!draft && selectedSkills.length === 0 ? (
                 <Text
                   numberOfLines={1}
                   importantForAccessibility="no"
@@ -865,12 +862,9 @@ export function ThreadComposer({
                 }}
                 accessibilityLabel={composerPrompt}
                 onKeyPress={(event) => {
-                  if (
-                    event.nativeEvent.key === "Backspace" &&
-                    draft.length === 0 &&
-                    selectedSkill !== null
-                  ) {
-                    setSelectedSkill(null);
+                  const lastSkill = selectedSkills.at(-1);
+                  if (event.nativeEvent.key === "Backspace" && draft.length === 0 && lastSkill) {
+                    removeSkill(lastSkill);
                   }
                 }}
                 keyboardAppearance={colorScheme}

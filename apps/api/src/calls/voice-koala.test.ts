@@ -32,6 +32,15 @@ describe("Koala voice classification", () => {
     vi.unstubAllEnvs();
   });
 
+  it("checks the company switch again before a live call borrows a personal model", async () => {
+    vi.stubEnv("KOALA_PILOT", "1");
+    const prisma = { $queryRaw: async () => [{ enabled: false }] } as unknown as PrismaClient;
+    const secretStore = new adapters.EncryptedSecretStore("test-only-encryption-key");
+    await expect(
+      adapters.resolveModelConnectionKey({ prisma, secretStore }, actor, "example"),
+    ).rejects.toMatchObject({ message: "L’azienda ha disattivato i modelli personali." });
+  });
+
   async function fixture(locale = "en") {
     vi.stubEnv("KOALA_PILOT", "1");
     vi.stubEnv("AGENT_RUNTIME", "scripted");

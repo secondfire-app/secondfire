@@ -18,7 +18,6 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import { EMAIL_CODE_LENGTH, EmailCodeInput } from "../../components/account/EmailCodeInput";
 import { PasskeySignIn, usePasskeySignIn } from "../../components/account/PasskeySignIn";
 import { SocialSignInButtons } from "../../components/account/SocialSignInButtons";
-import { PageLoading } from "../../components/PageLoading"; // KOALA: brand
 import { WindowChrome } from "../../components/WindowChrome";
 import { cancelAddingAccount } from "../../lib/auth/account-switching";
 import { authClient } from "../../lib/auth/auth";
@@ -36,6 +35,7 @@ import { clearComposerDrafts } from "../../lib/composer/composer-draft";
 import { desktopBridge, windowChromeKind } from "../../lib/platform/desktop";
 import { clearSpaceSelection } from "../../lib/query/rpc";
 import { authErrorText, credentialIssueText } from "../../lib/query/user-error";
+import { AuthLoading, SignInTitle } from "./koala-auth"; // KOALA: brand
 import { PasswordResetUnavailable } from "./PasswordResetUnavailable";
 
 const fieldClass = "mt-2";
@@ -147,13 +147,8 @@ export function AuthPage({
       <Trans>Check your email</Trans>
     ) : presented && mode === "in" ? (
       <Trans>Welcome back</Trans>
-      // KOALA: brand
-    ) : mode === "in" && import.meta.env.KOALA_PILOT ? (
-      <span className={reset?.passwordAuth && !useCode ? "sr-only" : undefined}>
-        <Trans>Sign in</Trans>
-      </span>
     ) : mode === "in" ? (
-      <Trans>Sign in to Rakazo</Trans>
+      <SignInTitle passwordOnly={Boolean(reset?.passwordAuth && !useCode)} /> // KOALA: brand
     ) : mode === "up" ? (
       <Trans>Create your account</Trans>
     ) : (
@@ -421,7 +416,13 @@ export function AuthPage({
           }),
         ["/app", "/onboarding", "/integrations/setup", "/sign-in", ...(next ? [next] : [])],
       );
-      if (result.error) setError(authErrorText(result.error, t`Could not continue`));
+      if (result.error?.status === 429) {
+        setError(t`Too many sign-in attempts. Wait a moment before trying again.`);
+      } else if (result.error?.code === "account_not_linked" && useCode) {
+        setError(
+          t`This sign-in method isn’t linked. Continue with email and leave the password blank to get a code.`,
+        );
+      } else if (result.error) setError(authErrorText(result.error, t`Could not continue`));
     } catch {
       setError(t`Could not continue`);
     }
@@ -445,8 +446,7 @@ export function AuthPage({
     ) : null;
 
   if (!sent && !reset && !capabilityError) {
-    if (import.meta.env.KOALA_PILOT) return <PageLoading />; // KOALA: brand
-    return <div className="h-full bg-background" />;
+    return <AuthLoading />; // KOALA: brand
   }
   if (firstAccountSetup) {
     const setupError = error ? (
@@ -581,7 +581,7 @@ export function AuthPage({
             <SocialSignInButtons
               providers={providers}
               disabled={pending}
-              onPress={(providerId) => void signInWithProvider(providerId)}
+              onPress={signInWithProvider}
             />
           ) : null}
           {error && !reset?.passwordAuth ? (
@@ -597,7 +597,7 @@ export function AuthPage({
               <SocialSignInButtons
                 providers={providers}
                 disabled={pending || passkey.pending}
-                onPress={(providerId) => void signInWithProvider(providerId)}
+                onPress={signInWithProvider}
                 onEmail={() => {
                   setError(null);
                   navigate(`${chooserPath}/email${nextQuery}`, { state: { authChooser: true } });
