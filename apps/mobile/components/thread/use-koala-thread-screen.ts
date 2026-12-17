@@ -3,9 +3,11 @@ import type { NavLink } from "@rakazo/contracts";
 import { pickWorkStatus } from "@rakazo/koala-brand/work-continuity";
 import { useEffect } from "react";
 import { captureApiRequestContext, fetchMobileJson } from "../../lib/api/api";
+import type { MobileMe } from "../../lib/api/mobile-types";
 import { useSpaceChanges } from "../../lib/api/roster-signals";
 import { rpcQuery } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
+import { canCreateSkills } from "../../lib/settings/skill-access-koala";
 
 export function useKoalaThreadScreen({
   focused,
@@ -52,11 +54,13 @@ export function useKoalaThreadScreen({
 }
 
 export function useKoalaWorkStatus(
-  botId: string | undefined,
+  directBotId: string | undefined,
   threadId: string,
   revision: string,
+  me: Pick<MobileMe, "canCreateSkills"> | undefined,
 ): string | null {
   const { t } = useLingui();
+  const botId = canCreateSkills(me) ? directBotId : undefined;
   const enabled = Boolean(botId);
   const read = rpcQuery("scratchpad/list", { botId: botId ?? "" });
   const query = useScreenQuery(read, { enabled });

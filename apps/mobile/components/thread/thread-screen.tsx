@@ -284,6 +284,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     !inGroup && typeof botId === "string" ? botId : undefined,
     shownThreadId ?? "",
     `${snap?.messages.length ?? 0}:${snap?.run?.status ?? ""}`,
+    uploadConfig,
   );
   const shownThreadIdRef = useRef(shownThreadId);
   shownThreadIdRef.current = shownThreadId;

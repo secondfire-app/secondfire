@@ -1370,7 +1370,7 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 - `apps/api/src/routes/memory.ts` — Signals a scratchpad change after a note is created, updated, or removed.
 - `apps/mobile/components/bots/bot-context-cards.tsx` — Hides the machine line when a note is shown.
 - `apps/mobile/components/thread/thread-composer-dock.tsx` — Leaves the bottom safe area to the footer while it is visible.
-- `apps/mobile/components/thread/thread-screen.tsx` — Places the status below the dock, includes its height for overlays and preserves the native list origin.
+- `apps/mobile/components/thread/thread-screen.tsx` — Passes the account capability so guests skip the work read and see no cached status. Places the status below the dock, includes its height for overlays and preserves the native list origin.
 - `apps/mobile/lib/api/roster-signals.ts` — Re-reads the scratchpad when its signal arrives.
 - `apps/web/src/lib/query/space-changes.ts` — Re-reads the scratchpad when its signal arrives.
 - `apps/web/src/pages/Shell.tsx` — Supplies work status for the current direct chat and skips the read for guests.
