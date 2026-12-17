@@ -4,11 +4,39 @@ description: "Ogni decisione dell'owner che riguarda Koala Manager: data, parole
 tags:
   - koala-manager
   - decisioni
-updated_at: 2026-12-15T03:30:00Z
+updated_at: 2026-12-17T03:30:00Z
 ---
 # Decisioni
 
 La scrive solo il curatore. Ogni citazione dell'owner sta qui una volta sola, copiata alla lettera, con la sua fonte datata; le altre pagine mettono un collegamento. Le parole dell'owner e le regole annotate il 29/11/2026 stanno qui sotto, in «Parole dell'owner» e «Regole annotate il 29/11/2026». Le cronache intere dal 20/11 al 29/11/2026 non sono consultabili: stavano fuori da git e dal 05/12/2026 le copie non esistono più. Restano consultabili le parole e le regole estratte qui sotto, il [diario](./log.md) e i rimandi che dicono che il testo non c'è più ([fino al 29/11](compiti/2026-11-29-stato-fino-al-29-11.md), [fino al 20/11](compiti/2026-11-20-stato-fino-al-20-11.md)). La pagina del 4/12 non è stata copiata: il [rimando](compiti/2026-12-04-stato-fino-al-04-12.md) dice solo che cosa copriva. Lo stato aggiornato è nella wiki locale (Open Knowledge).
+
+## 16/12/2026 — Invito del commercialista alla pratica anche con gli ospiti spenti
+
+- Parole dell'owner, voce 222 del bot, 16/12/2026, dopo la prova di Server con dati finti: «Sì, è un invito a parte». Prima, alla domanda se creare dati finti per la prova: «Sì, con dati finti».
+- Fonte: voce 222 del bot.
+- Cambia: con «Consenti nuovi ospiti» spento chi gestisce la chat della pratica può ancora preparare l'invito al commercialista, perché non è un ospite dell'organizzazione. Il codice fa già così: nessuna modifica. Resta da tradurre la pagina Criteri.
+- Dove è applicata: [Koala nuovo](./koala-nuovo.md), [Come si prova](./come-si-prova.md).
+
+## 16/12/2026 — Bot che non si fermano a metà lavoro sul server di prova
+
+- Parole dell'owner, voce 402 del bot, 16/12/2026, alla domanda «Installo sul server di prova la modifica per i bot che non si fermano?»: «Sì, installa». Poi, sulla prova dal vivo: «La vedo io con Mexal».
+- Fonte: voce 402 del bot.
+- Cambia: il server passa a `1b623ad249`. Il bot continua finché il lavoro è finito, riparte da solo (al massimo tre volte) e quando risponde un altro bot, e mostra la riga di stato sopra la chat. La prova dal vivo la fa l'owner.
+- Dove è applicata: [Koala nuovo](./koala-nuovo.md).
+
+## 16/12/2026 — Nome definitivo Secondfire e nuova identità
+
+- Decisione dell'owner del 16/12/2026, riferita dal bot: il nome definitivo del prodotto è Secondfire (l'AI in azienda è come scoprire il fuoco una seconda volta). Identità scelta sulla voce 399: logo B «Tagli netti» (fiamma a lati diritti con la S), avatar a fiamma in colori tenui, blu #4F5BD5 con simbolo bianco. Voce 400: Secondfire entra prima solo in ciò che vede l'utente; voce 401, alla scrivania minimal: «Prima selezione in blu, poi installa»; voce 400, alla correzione della scelta dell'icona: «Sì, installa».
+- Fonte: voci 388, 399, 400 e 401 del bot.
+- Cambia: Pixel è superato. Logo, avatar, editore Koala Manager e scrivania minimal sono sul server dal 16/12. La sostituzione di «koala» nel codice resta un giro a parte, dopo.
+- Dove è applicata: [Koala nuovo](./koala-nuovo.md).
+
+## 16/12/2026 — Pulizia del disco del server di prova
+
+- Parole dell'owner, voce 222 del bot, 16/12/2026, con il disco all'83%: «Sì, solo la cache inutilizzata».
+- Fonte: voce 222 del bot.
+- Cambia: Server toglie solo la cache di compilazione Docker inutilizzata: il disco scende dall'83% al 66%.
+- Dove è applicata: server di prova.
 
 ## 16/12/2026 — Unione dell'originale dopo v0.30.0 sul server di prova
 
