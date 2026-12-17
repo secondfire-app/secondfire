@@ -64,6 +64,12 @@ import { emailLocale, passwordResetEmail, signInCodeEmail, verificationEmail } f
 import { EXACT_SIGN_IN_CODE_PREFIX, exactSignIn } from "./exact-sign-in.js";
 import { hasRecentIdentityConfirmation, identityConfirmation } from "./identity-confirmation.js";
 import { koalaDesktopSsoReturn } from "./koala-desktop-sso.js"; // KOALA: distribution
+// KOALA: change-email
+import {
+  isEmailChangeEnabled,
+  koalaEmailChange,
+  sendKoalaEmailChangeVerification,
+} from "./koala-email-change.js";
 import type { mcpOAuthPlugins } from "./mcp-oauth.js";
 import { MOBILE_PASSKEY_CODE_PREFIX, mobilePasskeySignIn } from "./mobile-passkey.js";
 import type { OidcConfig } from "./oidc.js";
@@ -142,6 +148,7 @@ export interface WebAliasAuthPolicy {
 export interface AuthEnv {
   // KOALA: web-alias-access
   webAliasAccess?: WebAliasAuthPolicy;
+  emailChangeEnabled?: boolean; // KOALA: change-email
   mcpOAuthPlugins?: ReturnType<typeof mcpOAuthPlugins>;
   analytics?: ProductAnalytics;
   partnerProgram?: PartnerProgram;
@@ -282,6 +289,7 @@ export function authRateLimitOptions(
 
 export function createAuth(prisma: PrismaClient, env: AuthEnv) {
   const koalaReturn = koalaDesktopSsoReturn(); // KOALA: distribution
+  const emailChangeEnabled = isEmailChangeEnabled(env); // KOALA: change-email
   if (env.passwordAuth === false && !env.oidc)
     throw new Error("Password auth requires OIDC when disabled");
   // A failed lookup still sends the email, in the asking browser's language.
@@ -427,7 +435,23 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       sendOnSignIn: true,
       autoSignInAfterVerification: false,
       sendVerificationEmail: env.email
-        ? async ({ user, url }, request) => {
+        ? async ({ user, url, token }, request) => {
+            // KOALA: change-email
+            if (
+              await sendKoalaEmailChangeVerification({
+                secret: env.secret,
+                webOrigin: env.webOrigin,
+                email: env.email!,
+                token,
+                url,
+                user,
+                request,
+                emailLocaleOf,
+                getAdapter: async () => (await auth.$context).internalAdapter,
+              })
+            ) {
+              return;
+            }
             const verificationUrl = new URL(url);
             verificationUrl.searchParams.set(
               "callbackURL",
@@ -441,6 +465,8 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         : undefined,
     },
     user: {
+      // KOALA: change-email
+      changeEmail: { enabled: emailChangeEnabled, updateEmailWithoutVerification: false },
       // Set by the directory; read with every session so a deactivated account is refused.
       additionalFields: {
         ...DEACTIVATED_AT_FIELD,
@@ -565,8 +591,16 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         env.oidc?.name,
         env.oidc?.issuer,
         env.passwordAuth !== false,
+        emailChangeEnabled, // KOALA: change-email
       ),
       identityConfirmation(env.email, emailLocaleOf),
+      // KOALA: change-email
+      koalaEmailChange({
+        enabled: emailChangeEnabled,
+        secret: env.secret,
+        webOrigin: env.webOrigin,
+        webAliasAccess: env.webAliasAccess,
+      }),
       ...(discovery ? [discovery.plugin] : []),
       ...(emailCodeSignIn
         ? [

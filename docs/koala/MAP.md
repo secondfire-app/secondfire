@@ -28,7 +28,7 @@ The count skips lines that contain only a marker and includes code lines that ha
 
 ## Features
 
-- Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access).
+- Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
 - Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
@@ -1549,3 +1549,35 @@ Pratiche room queries run under the bound member’s tenant context and include 
 - `packages/contracts/src/account/me.ts` — Declares optional `webAliasRestricted` on `MeSchema`.
 - `packages/contracts/src/spaces/spaces-rpc.ts` — Allows nullable `spaceId` and optional `awaitingSpaceAccess` in `organizations.invitations.accept` output.
 - `packages/koala-pilot/package.json` — Exports `./web-alias-access`.
+
+## `change-email` — Account email change
+
+Signed-in users on the canonical web origin can change their account email address through Better Auth 1.7.30's official verified `change-email` flow without changing their user ID, roles, or verified status. The server requires a recent session-bound identity confirmation (`hasRecentIdentityConfirmation`) before issuing the verification link to the new address, keeps `updateEmailWithoutVerification` disabled so the existing address and access remain active until the new address is confirmed, validates destination addresses, enforces canonical-only redirects, guards against request-time and verification-time collisions, rejects different-user sessions without consuming the token, and tracks single-use verification markers to block replay even after reverting an address. The restricted web alias never exposes or admits the operation.
+
+**Activation.** Opt-in via `KOALA_EMAIL_CHANGE_ENABLED=true` together with a configured transactional email transport (or `EMAIL_EMULATOR=true` in non-production loopback mode). Unset or without email transport, the feature stays off.
+
+**Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/auth/src/koala-email-change.test.ts apps/api/src/auth/koala-email-change.test.ts apps/web/src/components/settings/koala-change-email-row.test.tsx`. With a disposable PostgreSQL database ([LOCAL-DATABASE.md](LOCAL-DATABASE.md)), run `VERIFY_DATABASE=1 pnpm exec vitest run apps/api/src/auth/koala-email-change.postgres.test.ts`.
+
+**Decision.** Items 433 and 437. Keep the minimal official Better Auth 1.7.30 verified change-email path on the canonical origin, reusing server-side recent identity confirmation and keeping `updateEmailWithoutVerification` off.
+
+### Koala files
+
+- `apps/api/src/auth/koala-email-change.postgres.test.ts`
+- `apps/api/src/auth/koala-email-change.test.ts`
+- `apps/web/src/components/settings/koala-change-email-row.test.tsx`
+- `apps/web/src/components/settings/koala-change-email-row.tsx`
+- `packages/auth/src/koala-email-change-email.tsx`
+- `packages/auth/src/koala-email-change.test.ts`
+- `packages/auth/src/koala-email-change.ts`
+
+### Upstream hooks
+
+- `apps/api/src/app.ts` — Passes `emailChangeEnabled` to `createAuth`.
+- `apps/api/src/env.ts` — Parses opt-in `KOALA_EMAIL_CHANGE_ENABLED`.
+- `apps/koala-pilot/docker-compose.pilot.yml` — Forwards the optional `KOALA_EMAIL_CHANGE_ENABLED` variable.
+- `apps/web/src/pages/settings/AccountSettingsOverlay.tsx` — Mounts `KoalaChangeEmailRow` inside Account settings when enabled on the canonical origin.
+- `packages/auth/src/account-security.ts` — Exposes `emailChangeEnabled` on `GET /account-security`.
+- `packages/auth/src/index.ts` — Enables Better Auth `user.changeEmail` (with `updateEmailWithoutVerification: false`), mounts the `koalaEmailChange` plugin, and intercepts change-email verification delivery.
+- `packages/contracts/src/account/auth.ts` — Declares optional `emailChangeEnabled` on `accountSecuritySchema`.

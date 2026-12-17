@@ -1,0 +1,455 @@
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
+import { IDENTITY_CONFIRMATION_REQUIRED } from "@rakazo/contracts";
+import { isMessagingEmail } from "@rakazo/core";
+import type { BetterAuthPlugin } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { sessionForAuthHook } from "./account-security.js";
+import type { EmailLocaleOf } from "./email.js";
+import { hasRecentIdentityConfirmation } from "./identity-confirmation.js";
+import { emailChangeVerificationEmail } from "./koala-email-change-email.js";
+
+const DEFAULT_CALLBACK_PATH = "/?settings=general";
+const TOKEN_MARKER_PREFIX = "koala-email-change:";
+const MAX_EMAIL_LENGTH = 254;
+const MAX_LOCAL_LENGTH = 64;
+const EMAIL_LOCAL_RE = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/i;
+const DOMAIN_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
+
+function hasControlOrWhitespace(value: string): boolean {
+  if (/\s/.test(value)) return true;
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
+/** Opt-in activation: requires both the explicit flag and a configured email transport. */
+export function isEmailChangeEnabled(env: {
+  email?: TransactionalEmailProvider;
+  emailChangeEnabled?: boolean;
+}): boolean {
+  return Boolean(env.email && env.emailChangeEnabled === true);
+}
+
+/** Stable hashed identifier for single-use tracking of change-email verification JWTs. */
+function emailChangeTokenMarkerId(token: string): string {
+  const digest = createHash("sha256").update(token).digest("hex");
+  return `${TOKEN_MARKER_PREFIX}${digest}`;
+}
+
+/**
+ * Validates and normalizes an email-change callback URL to the canonical web origin only.
+ * Rejects external origins, restricted web alias origins, protocol-relative URLs, backslashes,
+ * credentials, control characters, and non-HTTP(S) schemes.
+ */
+function resolveCanonicalEmailChangeCallbackUrl(raw: unknown, webOrigin: string): string | null {
+  const canonical = URL.parse(webOrigin);
+  if (!canonical || (canonical.protocol !== "http:" && canonical.protocol !== "https:")) {
+    return null;
+  }
+  if (raw === undefined || raw === "") {
+    return new URL(DEFAULT_CALLBACK_PATH, canonical.origin).href;
+  }
+  if (typeof raw !== "string") return null;
+  if (hasControlOrWhitespace(raw) || raw.includes("\\")) return null;
+
+  if (raw.startsWith("/")) {
+    if (raw.startsWith("//")) return null;
+    const resolved = URL.parse(raw, canonical.origin);
+    if (!resolved || resolved.origin !== canonical.origin) return null;
+    if (resolved.username || resolved.password) return null;
+    return resolved.href;
+  }
+
+  const parsed = URL.parse(raw);
+  if (!parsed) return null;
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+  if (parsed.username || parsed.password) return null;
+  if (parsed.origin !== canonical.origin) return null;
+  return parsed.href;
+}
+
+type EmailDestinationValidation =
+  | { ok: true; email: string }
+  | { ok: false; code: "INVALID_EMAIL" | "EMAIL_NOT_AVAILABLE" | "SAME_EMAIL"; message: string };
+
+/** Validates a destination address for an account email change. */
+function validateEmailChangeDestination(
+  raw: unknown,
+  currentEmail?: string,
+): EmailDestinationValidation {
+  if (typeof raw !== "string") {
+    return { ok: false, code: "INVALID_EMAIL", message: "Enter a valid email address" };
+  }
+  if (raw.length === 0 || raw.length > MAX_EMAIL_LENGTH || hasControlOrWhitespace(raw)) {
+    return { ok: false, code: "INVALID_EMAIL", message: "Enter a valid email address" };
+  }
+  const at = raw.indexOf("@");
+  if (at <= 0 || at !== raw.lastIndexOf("@")) {
+    return { ok: false, code: "INVALID_EMAIL", message: "Enter a valid email address" };
+  }
+  const local = raw.slice(0, at);
+  const domain = raw.slice(at + 1);
+  if (
+    local.length > MAX_LOCAL_LENGTH ||
+    local.startsWith(".") ||
+    local.endsWith(".") ||
+    local.includes("..") ||
+    !EMAIL_LOCAL_RE.test(local)
+  ) {
+    return { ok: false, code: "INVALID_EMAIL", message: "Enter a valid email address" };
+  }
+  const labels = domain.split(".");
+  if (labels.length < 2 || labels.some((label) => !DOMAIN_LABEL_RE.test(label))) {
+    return { ok: false, code: "INVALID_EMAIL", message: "Enter a valid email address" };
+  }
+  const normalized = raw.toLowerCase();
+  if (isMessagingEmail(normalized)) {
+    return { ok: false, code: "EMAIL_NOT_AVAILABLE", message: "Email is not available" };
+  }
+  if (currentEmail && normalized === currentEmail.toLowerCase()) {
+    return {
+      ok: false,
+      code: "SAME_EMAIL",
+      message: "New email must be different from your current email",
+    };
+  }
+  return { ok: true, email: normalized };
+}
+
+type ChangeEmailJwtPayload = {
+  email: string;
+  updateTo: string;
+  requestType: "change-email-verification";
+  userId: string;
+  exp?: number;
+};
+
+function verifyHs256Jwt(
+  token: string,
+  secret: string,
+):
+  | { status: "valid"; payload: Record<string, unknown> }
+  | { status: "expired"; payload: Record<string, unknown> }
+  | { status: "invalid" } {
+  const parts = token.split(".");
+  if (parts.length !== 3) return { status: "invalid" };
+  const [headerB64, payloadB64, sigB64] = parts as [string, string, string];
+  let header: unknown;
+  let payload: unknown;
+  try {
+    header = JSON.parse(Buffer.from(headerB64, "base64url").toString("utf8"));
+    payload = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
+  } catch {
+    return { status: "invalid" };
+  }
+  if (
+    !header ||
+    typeof header !== "object" ||
+    (header as { alg?: unknown }).alg !== "HS256" ||
+    !payload ||
+    typeof payload !== "object"
+  ) {
+    return { status: "invalid" };
+  }
+  const expectedSig = createHmac("sha256", secret).update(`${headerB64}.${payloadB64}`).digest();
+  const actualSig = Buffer.from(sigB64, "base64url");
+  if (expectedSig.length !== actualSig.length || !timingSafeEqual(expectedSig, actualSig)) {
+    return { status: "invalid" };
+  }
+  const record = payload as Record<string, unknown>;
+  if (typeof record.exp === "number" && record.exp * 1000 <= Date.now()) {
+    return { status: "expired", payload: record };
+  }
+  return { status: "valid", payload: record };
+}
+
+function parseChangeEmailPayload(payload: unknown): ChangeEmailJwtPayload | null {
+  if (!payload || typeof payload !== "object") return null;
+  const record = payload as Record<string, unknown>;
+  if (record.requestType !== "change-email-verification") return null;
+  if (
+    typeof record.email !== "string" ||
+    typeof record.updateTo !== "string" ||
+    typeof record.userId !== "string" ||
+    !record.userId
+  ) {
+    return null;
+  }
+  return {
+    email: record.email.toLowerCase(),
+    updateTo: record.updateTo.toLowerCase(),
+    requestType: "change-email-verification",
+    userId: record.userId,
+    exp: typeof record.exp === "number" ? record.exp : undefined,
+  };
+}
+
+function markerValue(userId: string, currentEmail: string, newEmail: string): string {
+  return `${userId}:${currentEmail.toLowerCase()}:${newEmail.toLowerCase()}`;
+}
+
+function appendErrorQuery(callbackUrl: string, code: string): string {
+  const url = new URL(callbackUrl);
+  url.searchParams.set("error", code);
+  return url.href;
+}
+
+function isDeactivatedUser(user: object): boolean {
+  return "deactivatedAt" in user && Boolean((user as { deactivatedAt?: unknown }).deactivatedAt);
+}
+
+/**
+ * Intercepts `sendVerificationEmail` for `change-email-verification` tokens:
+ * records a single-use verification marker, ensures the callback URL targets the canonical
+ * web origin, and sends the dedicated email-change verification template to the new address.
+ * Returns `false` for non-change-email verification messages so upstream signup verification runs untouched.
+ */
+export async function sendKoalaEmailChangeVerification({
+  secret,
+  webOrigin,
+  email,
+  token,
+  url,
+  user,
+  request,
+  emailLocaleOf,
+  getAdapter,
+}: {
+  secret: string;
+  webOrigin: string;
+  email: TransactionalEmailProvider;
+  token: string;
+  url: string;
+  user: { id: string; email: string };
+  request?: Request;
+  emailLocaleOf: EmailLocaleOf;
+  getAdapter: () => Promise<{
+    createVerificationValue(data: {
+      identifier: string;
+      value: string;
+      expiresAt: Date;
+    }): Promise<unknown>;
+  }>;
+}): Promise<boolean> {
+  const verified = verifyHs256Jwt(token, secret);
+  if (verified.status !== "valid") return false;
+  const payload = parseChangeEmailPayload(verified.payload);
+  if (!payload) return false;
+
+  const verificationUrl = new URL(url);
+  const safeCallback =
+    resolveCanonicalEmailChangeCallbackUrl(
+      verificationUrl.searchParams.get("callbackURL") ?? undefined,
+      webOrigin,
+    ) ?? new URL(DEFAULT_CALLBACK_PATH, new URL(webOrigin).origin).href;
+  verificationUrl.searchParams.set("callbackURL", safeCallback);
+
+  const expiresAt = payload.exp ? new Date(payload.exp * 1000) : new Date(Date.now() + 3600 * 1000);
+  const adapter = await getAdapter();
+  await adapter.createVerificationValue({
+    identifier: emailChangeTokenMarkerId(token),
+    value: markerValue(payload.userId, payload.email, payload.updateTo),
+    expiresAt,
+  });
+
+  const locale = await emailLocaleOf({ id: user.id }, request?.headers);
+  await email.send(await emailChangeVerificationEmail(user.email, verificationUrl.href, locale));
+  return true;
+}
+
+/**
+ * Better Auth plugin enforcing server-side policy for account email change:
+ * - Opt-in activation (disabled unless flag + email transport are configured)
+ * - Canonical origin only (refused on restricted web alias and foreign callback URLs)
+ * - Server-side recent identity confirmation (`hasRecentIdentityConfirmation`)
+ * - Destination validation, TOCTOU collision check, wrong-session protection, and single-use anti-replay
+ */
+export function koalaEmailChange({
+  enabled,
+  secret,
+  webOrigin,
+  webAliasAccess,
+}: {
+  enabled: boolean;
+  secret: string;
+  webOrigin: string;
+  webAliasAccess?: { current(): unknown };
+}): BetterAuthPlugin {
+  return {
+    id: "koala-email-change",
+    hooks: {
+      before: [
+        {
+          matcher: (ctx) => ctx.path === "/change-email",
+          handler: createAuthMiddleware(async (ctx) => {
+            if (!enabled) {
+              throw new APIError("BAD_REQUEST", {
+                code: "CHANGE_EMAIL_DISABLED",
+                message: "Change email is disabled",
+              });
+            }
+            if (webAliasAccess?.current()) {
+              throw new APIError("FORBIDDEN", {
+                code: "WEB_ALIAS_ROUTE_FORBIDDEN",
+                message: "This operation is not available on this address.",
+              });
+            }
+            const session = await sessionForAuthHook(ctx);
+            if (!session) {
+              throw new APIError("UNAUTHORIZED", { message: "Unauthorized" });
+            }
+            if (isDeactivatedUser(session.user)) {
+              throw new APIError("FORBIDDEN", {
+                code: "ACCOUNT_DEACTIVATED",
+                message: "This account is deactivated",
+              });
+            }
+
+            const body = (ctx.body ?? {}) as { newEmail?: unknown; callbackURL?: unknown };
+            const safeCallback = resolveCanonicalEmailChangeCallbackUrl(
+              body.callbackURL,
+              webOrigin,
+            );
+            if (!safeCallback) {
+              throw new APIError("FORBIDDEN", {
+                code: "INVALID_CALLBACK_URL",
+                message: "Invalid callbackURL",
+              });
+            }
+
+            const destination = validateEmailChangeDestination(body.newEmail, session.user.email);
+            if (!destination.ok) {
+              throw new APIError("BAD_REQUEST", {
+                code: destination.code,
+                message: destination.message,
+              });
+            }
+
+            const confirmed = await hasRecentIdentityConfirmation(ctx.context.internalAdapter, {
+              sessionId: session.session.id,
+              userId: session.user.id,
+            });
+            if (!confirmed) {
+              throw new APIError("FORBIDDEN", {
+                code: IDENTITY_CONFIRMATION_REQUIRED,
+                message: "Confirm your identity before changing your email address.",
+              });
+            }
+
+            return {
+              context: {
+                body: {
+                  ...body,
+                  newEmail: destination.email,
+                  callbackURL: safeCallback,
+                },
+              },
+            };
+          }),
+        },
+        {
+          matcher: (ctx) => ctx.path === "/verify-email",
+          handler: createAuthMiddleware(async (ctx) => {
+            const token = typeof ctx.query?.token === "string" ? ctx.query.token : "";
+            if (!token) return;
+
+            const verified = verifyHs256Jwt(token, secret);
+            if (verified.status === "expired") {
+              const decoded = parseChangeEmailPayload(verified.payload);
+              if (decoded && ctx.query?.callbackURL !== undefined) {
+                const safe = resolveCanonicalEmailChangeCallbackUrl(
+                  ctx.query.callbackURL,
+                  webOrigin,
+                );
+                if (!safe) {
+                  throw new APIError("FORBIDDEN", {
+                    code: "INVALID_CALLBACK_URL",
+                    message: "Invalid callbackURL",
+                  });
+                }
+              }
+              return;
+            }
+            if (verified.status !== "valid") return;
+            const payload = parseChangeEmailPayload(verified.payload);
+            if (!payload) return;
+
+            if (!enabled) {
+              throw new APIError("BAD_REQUEST", {
+                code: "CHANGE_EMAIL_DISABLED",
+                message: "Change email is disabled",
+              });
+            }
+            if (webAliasAccess?.current()) {
+              throw new APIError("FORBIDDEN", {
+                code: "WEB_ALIAS_ROUTE_FORBIDDEN",
+                message: "This operation is not available on this address.",
+              });
+            }
+
+            const rawCallback = ctx.query?.callbackURL;
+            const safeCallback =
+              rawCallback !== undefined
+                ? resolveCanonicalEmailChangeCallbackUrl(rawCallback, webOrigin)
+                : null;
+            if (rawCallback !== undefined && !safeCallback) {
+              throw new APIError("FORBIDDEN", {
+                code: "INVALID_CALLBACK_URL",
+                message: "Invalid callbackURL",
+              });
+            }
+
+            const fail: (
+              code: string,
+              status?: "UNAUTHORIZED" | "FORBIDDEN" | "BAD_REQUEST" | "CONFLICT",
+            ) => never = (code, status = "UNAUTHORIZED") => {
+              if (safeCallback) {
+                throw ctx.redirect(appendErrorQuery(safeCallback, code));
+              }
+              throw new APIError(status, { code, message: code });
+            };
+
+            const destination = validateEmailChangeDestination(payload.updateTo, payload.email);
+            if (!destination.ok) fail("INVALID_TOKEN", "BAD_REQUEST");
+
+            const adapter = ctx.context.internalAdapter;
+            const boundUser = await adapter.findUserById(payload.userId);
+            if (!boundUser) fail("USER_NOT_FOUND", "UNAUTHORIZED");
+            if (isDeactivatedUser(boundUser)) fail("ACCOUNT_DEACTIVATED", "FORBIDDEN");
+            if (boundUser.email.toLowerCase() !== payload.email) {
+              fail("INVALID_TOKEN", "UNAUTHORIZED");
+            }
+
+            // Refuse a different signed-in session without consuming the rightful user's token.
+            const session = await sessionForAuthHook(ctx);
+            if (session && session.user.id !== boundUser.id) {
+              fail("INVALID_USER", "UNAUTHORIZED");
+            }
+
+            // Guard against TOCTOU collisions if another account claimed the address after request time.
+            const existing = await adapter.findUserByEmail(payload.updateTo);
+            if (existing && existing.user.id !== boundUser.id) {
+              fail("EMAIL_ALREADY_EXISTS", "CONFLICT");
+            }
+
+            // Single-use anti-replay check: consume atomically so replay fails even if email reverts.
+            const consumed = await adapter.consumeVerificationValue(
+              emailChangeTokenMarkerId(token),
+            );
+            const expected = markerValue(boundUser.id, payload.email, payload.updateTo);
+            if (
+              !consumed ||
+              consumed.expiresAt.getTime() <= Date.now() ||
+              consumed.value !== expected
+            ) {
+              fail("INVALID_TOKEN", "UNAUTHORIZED");
+            }
+          }),
+        },
+      ],
+    },
+  };
+}

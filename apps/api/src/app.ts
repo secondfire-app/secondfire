@@ -483,6 +483,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       : await prepareMcpAuthorization(env, prisma);
   const auth = createAuth(prisma, {
     webAliasAccess: createWebAliasAuthPolicy(prisma), // KOALA: web-alias-access
+    emailChangeEnabled: env.emailChangeEnabled, // KOALA: change-email
     enrollMember: organizationEnrollment(env.enrollmentOrganizationId, { prisma, events, billing }),
     mcpOAuthPlugins: mcpAuth?.plugins,
     directoryProvisioning: Boolean(directory),
