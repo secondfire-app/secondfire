@@ -1336,20 +1336,21 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 
 ## `work-continuity` — Open work keeps going
 
-A bot with open work in this chat does not stop on a plain text reply. The scratchpad keeps that state on the first line of an item's notes: the phase, an optional peer, an optional thread, and how many times that item has already continued. The item uses a status that already exists: open while the work is in progress, parked while it waits, and done when it is finished. A direct chat shows one quiet line in its own row below the header and outside the scrolling transcript. The line updates when the scratchpad changes. Writing with no tool call still ends the turn, except when this chat has an item in progress or the reply promised more work. Saving a correction does not start the turn again on its own. One run starts again at most three times, and one item continues at most nine times. Only a person's message, a follow-up, a resume, another bot's message, or a helper's result can start it. A group, a reserved chat, a quiet reply, a guest, a question to the person, a takeover, or Stop does not. A result for this bot's own request tells it to continue the open work, and a note that was waiting on that sender becomes in progress again. A helper's return does the same for a note waiting on that helper.
+A bot with open work in this chat does not stop on a plain text reply. The scratchpad keeps that state on the first line of an item's notes: the phase, an optional peer, an optional thread, and how many times that item has already continued. The item uses a status that already exists: open while the work is in progress, parked while it waits, and done when it is finished. A direct chat shows the work status in a quiet footer below the composer, outside the scrolling transcript. It updates when the scratchpad changes and takes no space when idle. Writing with no tool call still ends the turn, except when this chat has an item in progress or the reply promised more work. Saving a correction does not start the turn again on its own. One run starts again at most three times, and one item continues at most nine times. Only a person's message, a follow-up, a resume, another bot's message, or a helper's result can start it. A group, a reserved chat, a quiet reply, a guest, a question to the person, a takeover, or Stop does not. A result for this bot's own request tells it to continue the open work, and a note that was waiting on that sender becomes in progress again. A helper's return does the same for a note waiting on that helper.
 
 **Activation.** No switch.
 
 **Migrations.** None. The state lives in the notes of the existing scratchpad items.
 
-**Tests.** `pnpm exec vitest run packages/koala-brand/src/work-continuity.test.ts packages/koala-pilot/src/work-continuity.test.ts packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.test.ts packages/adapters/src/runtime/pi/koala-work-continuation.test.ts apps/web/src/pages/shell/chat/koala-work-status.test.tsx packages/adapters/src/messaging/bot-messages.test.ts packages/adapters/src/tasks/background-helpers.test.ts packages/adapters/src/runs/executor/koala-work-continuity.executor.test.ts`.
+**Tests.** `pnpm exec vitest run packages/koala-brand/src/work-continuity.test.ts packages/koala-pilot/src/work-continuity.test.ts packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.test.ts packages/adapters/src/runtime/pi/koala-work-continuation.test.ts apps/web/src/pages/shell/chat/koala-work-status.test.tsx apps/mobile/components/thread/thread-screen-koala.test.tsx packages/adapters/src/messaging/bot-messages.test.ts packages/adapters/src/tasks/background-helpers.test.ts packages/adapters/src/runs/executor/koala-work-continuity.executor.test.ts`.
 
-**Decision.** Owner request, Secondfire item 402, 16 December 2026: the complete behaviour, which is the continuity instruction, a wake that continues the work, and an end-of-turn restart. The same day's re-read keeps that restart inside one chat and one item.
+**Decision.** Owner request, Secondfire item 402, 16 December 2026: the complete behaviour, which is the continuity instruction, a wake that continues the work, and an end-of-turn restart. The same day's re-read keeps that restart inside one chat and one item. Item 443 places the status below the composer so the header, search and message anchors stay clear. Use up to two lines with the full label available to screen readers. On phones the footer follows the keyboard and clears the home indicator.
 
 ### Koala files
 
 - `apps/mobile/components/thread/thread-screen-koala.tsx`
-- `apps/web/src/pages/shell/chat/koala-work-status.css`
+- `apps/mobile/components/thread/thread-screen-koala.test.tsx`
+- `apps/mobile/components/thread/use-koala-thread-screen.ts`
 - `apps/web/src/pages/shell/chat/koala-work-status.test.tsx`
 - `apps/web/src/pages/shell/chat/koala-work-status.tsx`
 - `packages/adapters/src/messaging/koala-reopen-waiting-work.ts`
@@ -1368,10 +1369,14 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 
 - `apps/api/src/routes/memory.ts` — Signals a scratchpad change after a note is created, updated, or removed.
 - `apps/mobile/components/bots/bot-context-cards.tsx` — Hides the machine line when a note is shown.
-- `apps/mobile/components/thread/thread-screen.tsx` — Places the status row above the message list and uses normal list clearance when the row is absent.
+- `apps/mobile/components/thread/thread-composer-dock.tsx` — Leaves the bottom safe area to the footer while it is visible.
+- `apps/mobile/components/thread/thread-screen.tsx` — Places the status below the dock, includes its height for overlays and preserves the native list origin.
 - `apps/mobile/lib/api/roster-signals.ts` — Re-reads the scratchpad when its signal arrives.
 - `apps/web/src/lib/query/space-changes.ts` — Re-reads the scratchpad when its signal arrives.
-- `apps/web/src/pages/Shell.tsx` — Shows the status line above a direct chat, for the thread on screen, and skips it for a guest.
+- `apps/web/src/pages/Shell.tsx` — Supplies work status for the current direct chat and skips the read for guests.
+- `apps/web/src/pages/shell/chat/chat-column.tsx` — Renders the status after the composer and confines search to the chat width.
+- `apps/web/src/pages/shell/chat/chat-find-bar.tsx` — Allows a long match count to wrap beside the search input.
+- `apps/web/src/pages/shell/chat/transcript.tsx` — Reuses the existing scroll and reply anchors when the footer changes the available height.
 - `apps/web/src/pages/space/ScratchpadSection.tsx` — Hides the machine line when a note is shown.
 - `packages/adapter-kit/src/agent-runtime.ts` — Lets a turn ask whether open work should continue.
 - `packages/adapters/src/messaging/bot-messages.test.ts` — Covers that wake and the reopened note.

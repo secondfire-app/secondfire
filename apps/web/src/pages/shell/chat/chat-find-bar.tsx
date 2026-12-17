@@ -167,7 +167,7 @@ export function ChatFindBar({
       />
       {query.trim() ? (
         <span
-          className="shrink-0 px-1 text-label tabular-nums text-muted-foreground"
+          className="px-1 text-center text-label tabular-nums text-muted-foreground" // KOALA: work-continuity
           aria-live="polite"
         >
           {ranges.length === 0 ? t`No matches` : `${current + 1}/${ranges.length}`}

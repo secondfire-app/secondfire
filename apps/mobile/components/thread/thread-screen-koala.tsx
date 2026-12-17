@@ -1,25 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
-import { symbolColors } from "@rakazo/koala-brand/symbol";
-import { pickWorkStatus } from "@rakazo/koala-brand/work-continuity";
+import { MAX_FONT_SCALE, typeScale } from "@rakazo/ui-tokens";
 import type { ReactNode } from "react";
-import { useEffect, useSyncExternalStore } from "react";
-import { Appearance, Text, View } from "react-native";
-import { useSpaceChanges } from "../../lib/api/roster-signals";
-import {
-  mobileTokens,
-  resolveMobileAppearance,
-  subscribeAppearance,
-} from "../../lib/appearance/appearance";
-import { rpcQuery } from "../../lib/query/query";
-import { useScreenQuery } from "../../lib/query/screen-query";
-function subscribeMobileAppearance(listener: () => void): () => void {
-  const unsubscribe = subscribeAppearance(listener);
-  const native = Appearance.addChangeListener(listener);
-  return () => {
-    unsubscribe();
-    native.remove();
-  };
-}
+import { useEffect } from "react";
+import { AccessibilityInfo, Platform, Text, View } from "react-native";
+import type { SharedValue } from "react-native-reanimated";
+import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
+import { translucentColor } from "../../lib/appearance/color";
+import { useMobileTokens } from "../../lib/native/native";
+import type { ThreadColumnPadding } from "../../lib/thread/scroll/thread-edges";
 
 export function KoalaThreadNotice({
   children,
@@ -43,70 +31,55 @@ export function KoalaThreadNotice({
   );
 }
 
-export function useKoalaWorkStatus(
-  botId: string | undefined,
-  threadId: string,
-  revision: string,
-): string | null {
-  const { t } = useLingui();
-  const enabled = Boolean(botId);
-  const read = rpcQuery("scratchpad/list", { botId: botId ?? "" });
-  const query = useScreenQuery(read, { enabled });
-  const { refetch } = query;
-  useEffect(() => {
-    if (enabled) void refetch();
-  }, [enabled, revision, refetch]);
-  useSpaceChanges("scratchpad", refetch, enabled);
-  const status = enabled ? pickWorkStatus(query.data ?? [], threadId) : null;
-  if (!status) return null;
-  // Keep these templates in this function. A helper that receives `t` compiles to an empty string.
-  const title = status.title;
-  const name = status.phase === "waiting_bot" ? status.peer : "";
-  return status.phase === "in_progress"
-    ? t`At work: ${title}`
-    : status.phase === "waiting_user"
-      ? t`Waiting for you`
-      : name
-        ? t`Waiting for ${name}`
-        : t`Waiting for another agent`;
-}
-
-/** The status row sits outside the scrolling message list. */
+/** The footer takes over the bottom safe area from the composer while it has a label. */
 export function KoalaWorkStatusLine({
   label,
-  headerHeight,
+  focused,
+  columnPadding,
+  keyboardProgress,
+  restingInset,
+  onHeight,
 }: {
-  label: string;
-  headerHeight: number;
+  label: string | null;
+  focused: boolean;
+  columnPadding: ThreadColumnPadding;
+  keyboardProgress: SharedValue<number>;
+  restingInset: number;
+  onHeight: (height: number) => void;
 }) {
-  const appearance = useSyncExternalStore(
-    subscribeMobileAppearance,
-    resolveMobileAppearance,
-    resolveMobileAppearance,
-  );
-  const color = appearance === "dark" ? symbolColors.dark : symbolColors.light;
+  const tokens = useMobileTokens();
+  const inset = useAnimatedStyle(() => ({
+    paddingBottom: label ? interpolate(keyboardProgress.value, [0, 1], [restingInset, 8]) : 0,
+  }));
+  useEffect(() => {
+    if (focused && label && Platform.OS === "ios") {
+      AccessibilityInfo.announceForAccessibilityWithOptions(label, { queue: true });
+    }
+  }, [focused, label]);
   return (
-    <View
-      pointerEvents="none"
-      accessibilityLiveRegion="polite"
-      style={{
-        paddingTop: headerHeight,
-        paddingBottom: 6,
-        backgroundColor: mobileTokens().background,
-      }}
-    >
-      <Text
-        numberOfLines={1}
-        style={{
-          color,
-          fontSize: 12,
-          fontWeight: "500",
-          paddingHorizontal: 56,
-          textAlign: "center",
-        }}
+    <Animated.View style={[columnPadding, inset]}>
+      <View
+        accessibilityLiveRegion={focused ? "polite" : "none"}
+        onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
       >
-        {label}
-      </Text>
-    </View>
+        {label ? (
+          <Text
+            accessibilityLabel={label}
+            numberOfLines={2}
+            textBreakStrategy="balanced"
+            lineBreakStrategyIOS="standard"
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={{
+              ...typeScale.footnote,
+              color: translucentColor(tokens.foreground, 0.68),
+              fontWeight: "500",
+              textAlign: "center",
+            }}
+          >
+            {label}
+          </Text>
+        ) : null}
+      </View>
+    </Animated.View>
   );
 }

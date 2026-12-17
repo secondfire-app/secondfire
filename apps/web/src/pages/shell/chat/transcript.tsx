@@ -65,6 +65,7 @@ import { isEditableTarget } from "../shell-shortcuts";
 import { TimeSeparator, UnreadDivider } from "./chat-context";
 import type { GalleryImage } from "./image-gallery";
 import { galleryImageKey, ImageGalleryProvider } from "./image-gallery";
+import { useKoalaWorkViewport } from "./koala-work-status"; // KOALA: work-continuity
 import { MessageReactionChips } from "./message-reaction-chips";
 import { MessageView } from "./message-view";
 import { QuoteSelectionButton } from "./quote-selection-button";
@@ -592,7 +593,8 @@ export const Transcript = memo(function Transcript({
     width: number;
     value: number;
   } | null>(null);
-  useLayoutEffect(() => {
+  // KOALA: work-continuity
+  const alignTranscript = useCallback(() => {
     const element = scrollRef.current;
     const replyRow =
       element && following.current
@@ -631,6 +633,9 @@ export const Transcript = memo(function Transcript({
       setAtEnd(transcriptIsNearEnd(element) && !isHeld(element, heldAt.current));
     }
   }, [messages, running, showTail, scrollRef, snapToEnd]);
+  // KOALA: work-continuity
+  useLayoutEffect(alignTranscript, [alignTranscript]);
+  useKoalaWorkViewport(scrollRef, alignTranscript);
 
   useLayoutEffect(() => {
     const button = jumpButtonRef.current;
