@@ -118,7 +118,24 @@ export type { SocialAuthConfig } from "./social.js";
 export { publicSignInProviders, socialAuthFromFields } from "./social.js";
 export { welcomeEmail } from "./welcome-email.js";
 
+// KOALA: web-alias-access
+export interface WebAliasAuthPolicy {
+  current(): {
+    origin: string;
+    organizationId: string;
+    spaceId: string;
+    allowedUserIds: ReadonlySet<string>;
+  } | null;
+  isAuthPathAllowed(path: string): boolean;
+  isUserAdmitted(
+    user: { id: string; email: string; emailVerified?: boolean | null },
+    config: NonNullable<ReturnType<WebAliasAuthPolicy["current"]>>,
+  ): Promise<boolean>;
+}
+
 export interface AuthEnv {
+  // KOALA: web-alias-access
+  webAliasAccess?: WebAliasAuthPolicy;
   mcpOAuthPlugins?: ReturnType<typeof mcpOAuthPlugins>;
   analytics?: ProductAnalytics;
   partnerProgram?: PartnerProgram;
@@ -588,6 +605,14 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
     ],
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // KOALA: web-alias-access
+        const webAlias = env.webAliasAccess?.current();
+        if (webAlias && !env.webAliasAccess!.isAuthPathAllowed(ctx.path)) {
+          throw new APIError("FORBIDDEN", {
+            code: "WEB_ALIAS_ROUTE_FORBIDDEN",
+            message: "This sign-in method is not available on this address.",
+          });
+        }
         const providerId = requestProviderId(ctx);
         if (
           (ctx.path === "/sign-in/social" || ctx.path === "/link-social") &&
@@ -765,6 +790,9 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                   const session = await findSession(token);
                   if (!session || isMessagingEmail(session.user.email)) return null;
                   if (deactivated(session.user)) return null;
+                  // KOALA: web-alias-access
+                  const activeAlias = env.webAliasAccess?.current();
+                  if (activeAlias && !activeAlias.allowedUserIds.has(session.user.id)) return null;
                   if (session.user.emailVerified) return session;
                   if (env.oidc?.allowSignupBypass) {
                     const accounts = await ctx.context.internalAdapter.findAccounts(
@@ -856,6 +884,17 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                 code: "EMAIL_VERIFICATION_REQUIRED",
                 message: "Email verification required",
               });
+            }
+            // KOALA: web-alias-access
+            const activeAlias = env.webAliasAccess?.current();
+            if (activeAlias) {
+              if (!(await env.webAliasAccess!.isUserAdmitted(user, activeAlias))) {
+                throw new APIError("FORBIDDEN", {
+                  code: "WEB_ALIAS_ACCOUNT_FORBIDDEN",
+                  message: "This account cannot sign in on this address.",
+                });
+              }
+              return { data: { ...session, activeOrganizationId: activeAlias.organizationId } };
             }
             // Only admitted sessions provision a workspace; never assign administration.
             const membership = await prisma.spaceMember.findFirst({ where: { userId: user.id } });

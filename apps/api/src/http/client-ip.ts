@@ -107,7 +107,11 @@ export function createClientIpResolver(
     ranges.check(ip, isIP(ip) === 6 ? "ipv6" : "ipv4") ||
     [...hostAddresses.values()].some((addresses) => addresses.has(ip));
 
-  return async (request: { peer?: string; forwarded?: string }): Promise<string | undefined> => {
+  // KOALA: web-alias-access
+  const resolveClientIp = async (request: {
+    peer?: string;
+    forwarded?: string;
+  }): Promise<string | undefined> => {
     const peer = request.peer ? parseIp(request.peer) : undefined;
     if (!peer) return undefined;
     await refreshHosts();
@@ -121,6 +125,14 @@ export function createClientIpResolver(
     }
     return hops[0] ?? peer;
   };
+  // KOALA: web-alias-access
+  resolveClientIp.isTrustedProxy = async (rawPeer: string | undefined): Promise<boolean> => {
+    const peer = rawPeer ? parseIp(rawPeer) : undefined;
+    if (!peer) return false;
+    await refreshHosts();
+    return trusted(peer);
+  };
+  return resolveClientIp;
 }
 
 export type ClientIpResolver = ReturnType<typeof createClientIpResolver>;

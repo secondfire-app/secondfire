@@ -2,8 +2,16 @@ import { getRouter, isProcedure, ORPCError, onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { NATIVE_DEVICE_HEADER } from "@rakazo/contracts";
 import { databaseOutage } from "@rakazo/db";
+// KOALA: web-alias-access
+import {
+  currentWebAliasAccess,
+  isWebAliasPendingInviteProcedure,
+  isWebAliasRpcProcedureAllowed,
+  runWithWebAliasAccess,
+} from "@rakazo/koala-pilot/web-alias-access";
 import { enrichLogContext } from "@rakazo/logging";
 import type { Hono } from "hono";
+import type { PendingAliasUser } from "../auth/koala-web-alias.js"; // KOALA: web-alias-access
 import type { requestSessions } from "../auth/request-session.js";
 import { isTrustedOrigin } from "../auth/trusted-origins.js";
 import type { AppEnv } from "../env.js";
@@ -43,6 +51,7 @@ export function mountRpcRoute(
   requestSession: ReturnType<typeof requestSessions>["requestSession"],
   env: Pick<AppEnv, "minimumClientBuilds" | "maxUploadSizeBytes"> &
     Parameters<typeof isTrustedOrigin>[1],
+  readPendingAliasUser?: ReturnType<typeof requestSessions>["readPendingAliasUser"], // KOALA: web-alias-access
 ) {
   const rpc = new RPCHandler(router, {
     clientInterceptors: [onError((error, { path, signal }) => handleRpcError(error, path, signal))],
@@ -69,25 +78,46 @@ export function mountRpcRoute(
     if (crossSiteCookieRequest(c.req.raw, env)) {
       return c.json({ error: "Request origin is not allowed." }, 403);
     }
+    // KOALA: web-alias-access
+    const webAlias = currentWebAliasAccess();
+    const procedure = c.req.path.slice("/rpc/".length);
+    const requestedSpaceHeader = c.req.header("x-rakazo-space-id") ?? "";
+    if (webAlias && requestedSpaceHeader && requestedSpaceHeader !== webAlias.spaceId) {
+      return c.json({ error: "This Space is not available on this address." }, 403);
+    }
     const session = await requestSession(c.req.raw);
     const actor = session?.actor ?? null;
-    const tooLarge = await limitRpcBody(c, actor !== null);
+    // KOALA: web-alias-access
+    let pendingAliasUser: PendingAliasUser | undefined;
+    if (webAlias) {
+      if (actor) {
+        if (!isWebAliasRpcProcedureAllowed(procedure, "member")) {
+          return c.json({ error: "This action is not available on this address." }, 403);
+        }
+      } else if (isWebAliasPendingInviteProcedure(procedure)) {
+        pendingAliasUser = (await readPendingAliasUser?.(c.req.raw)) ?? undefined;
+      } else if (!isWebAliasRpcProcedureAllowed(procedure, "member")) {
+        return c.json({ error: "This action is not available on this address." }, 403);
+      }
+    }
+    const tooLarge = await limitRpcBody(c, actor !== null || pendingAliasUser !== undefined);
     if (tooLarge) return tooLarge;
     if (actor) {
       enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
     }
-    const requestedSpaceHeader = c.req.header("x-rakazo-space-id") ?? "";
+    const effectiveRequestedSpace = webAlias ? webAlias.spaceId : requestedSpaceHeader; // KOALA: web-alias-access
     const recheckKey =
       actor && session?.sessionId
-        ? `${session.sessionId}:${requestedSpaceHeader}:${actor.spaceId}:${session.spacePaused}`
+        ? `${session.sessionId}:${effectiveRequestedSpace}:${actor.spaceId}:${session.spacePaused}`
         : undefined;
     const { matched, response } = await rpc.handle(c.req.raw, {
       prefix: "/rpc",
       context: {
         actor,
+        pendingAliasUser, // KOALA: web-alias-access
         spacePaused: session?.spacePaused,
         userLabs: session?.userLabs,
-        sessionId: session?.sessionId,
+        sessionId: session?.sessionId ?? pendingAliasUser?.sessionId,
         browserSessionCookie: c.req.header("authorization") ? undefined : c.req.header("cookie"),
         desktopDevice: desktopDeviceRequest(c.req.raw),
         nativeSessionId: nativeDeviceRequest(c.req.raw) ? session?.sessionId : undefined,
@@ -101,11 +131,14 @@ export function mountRpcRoute(
             if (inFlight) return inFlight;
           }
           const check = (async () => {
-            const current = await requestSession(c.req.raw, true);
+            // KOALA: web-alias-access
+            const current = await runWithWebAliasAccess(webAlias, () =>
+              requestSession(c.req.raw, true),
+            );
             return streamStillAuthorized(
               { actor, spacePaused: session?.spacePaused },
               current,
-              requestedSpaceHeader,
+              effectiveRequestedSpace, // KOALA: web-alias-access
             );
           })();
           if (recheckKey) {

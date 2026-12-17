@@ -28,7 +28,7 @@ The count skips lines that contain only a marker and includes code lines that ha
 
 ## Features
 
-- Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs).
+- Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
 - Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
@@ -1486,3 +1486,43 @@ The API binds each batch to the recording and its current driver lease. A commit
 - `packages/contracts/src/skills/taught-skills.ts` — Preserves modifiers in recorded steps.
 - `packages/core/src/skills/teach-playbook.ts` — Includes recorded modifiers in the playbook.
 - `packages/db/prisma/schema.prisma` — Declares sequence receipts beside the recording.
+
+## `web-alias-access` — Restricted web alias access
+
+An optional configured web alias domain admits password web login only for explicitly listed account IDs and binds all sessions, RPC procedures, SSE streams, and direct resources to one designated organization and Space, with default-deny on excluded surfaces (public share links, token exports, Bot Access API, page-app tokens, webhooks/callbacks, device channels, Bearer auth, and WebSocket upgrades). Canonical origins, passkeys, and existing clients stay unchanged. An invited account without Space membership can sign in without provisioning a personal Space, preview and accept only their own nominated invitation for the designated organization, and wait until enabled on the designated Space.
+
+**Activation.** Set `KOALA_WEB_ALIAS_ORIGIN`, `KOALA_WEB_ALIAS_ORGANIZATION_ID`, `KOALA_WEB_ALIAS_SPACE_ID`, and `KOALA_WEB_ALIAS_ALLOWED_USER_IDS` together (all four are required when any is set; unset leaves the feature off). Pair with `RAKAZO_ALLOWED_HOSTS` and `RAKAZO_EXTRA_AUTH_ORIGINS` for proxy/CORS admission while keeping `WEB_ORIGIN` and `BETTER_AUTH_URL` canonical.
+
+**Migrations.** None.
+
+**Tests.** `pnpm exec vitest run packages/koala-pilot/src/web-alias-access.test.ts apps/api/src/auth/koala-web-alias.test.ts`.
+
+**Decision.** Items 433 and 440. Enforce one shared server-side policy across auth session creation/lookup, request session resolution, RPC, SSE `stillAuthorized`, invitations, and direct resource routes while reusing `pilotCanEnterSpace`.
+
+### Koala files
+
+- `apps/api/src/auth/koala-web-alias.test.ts`
+- `apps/api/src/auth/koala-web-alias.ts`
+- `packages/koala-pilot/src/web-alias-access.test.ts`
+- `packages/koala-pilot/src/web-alias-access.ts`
+
+### Upstream hooks
+
+- `apps/api/src/app.ts` — Loads the alias config, passes the auth policy to `createAuth`, mounts `webAliasAccessMiddleware`, passes `readPendingAliasUser` to `mountRpcRoute`, and wraps WebSocket upgrade handlers with alias refusal.
+- `apps/api/src/auth/auth-capabilities.ts` — Restricts `/api/auth/capabilities` to email/password web login on the alias.
+- `apps/api/src/auth/request-session.ts` — Binds alias sessions to the designated Space and exposes `readPendingAliasUser`.
+- `apps/api/src/bots/bot-avatar-file.ts` — Enforces alias Space, account allowlist, organization, and `pilotCanEnterSpace` on avatar file reads.
+- `apps/api/src/content/page-app-routes.ts` — Refuses installed page-app token requests on the alias.
+- `apps/api/src/http/client-ip.ts` — Exposes `isTrustedProxy` on the client IP resolver for trusted `X-Forwarded-Host` verification.
+- `apps/api/src/http/rpc-route.ts` — Enforces alias header Space check, procedure allowlist/denylist, pending-invite-only principal, and alias-bound `stillAuthorized` for SSE streams.
+- `apps/api/src/routes/content.ts` — Pins `usage.breakdown` to the designated alias Space.
+- `apps/api/src/routes/context.ts` — Rejects foreign `spaceId`, `spaceIds`, and `organizationId` RPC parameters on the alias and allows pending-invite principals only on invitation preview/accept.
+- `apps/api/src/routes/organizations.ts` — Filters `organizations.list` to the alias organization, routes reserved invitation links to the alias origin, and runs alias invitation preview/accept without creating a personal Space.
+- `apps/api/src/routes/spaces.ts` — Filters `spaces.list` and `bootstrap` navigation to the designated alias Space and omits cross-Space hints.
+- `apps/koala-pilot/docker-compose.pilot.yml` — Forwards the optional `KOALA_WEB_ALIAS_*` environment variables.
+- `apps/web/server/api-proxy.ts` — Forwards `x-forwarded-host` from the trusted web proxy's `Host` header.
+- `apps/web/server/standalone-server.ts` — Forwards `x-forwarded-host` from the trusted standalone web server's `Host` header.
+- `apps/web/src/pages/auth/JoinOrganization.tsx` — Displays the waiting screen when an accepted invitation awaits Space enablement.
+- `packages/auth/src/index.ts` — Enforces alias auth path allowlist, session lookup allowlist, and admission without personal Space provisioning on session creation.
+- `packages/contracts/src/spaces/spaces-rpc.ts` — Allows nullable `spaceId` and optional `awaitingSpaceAccess` in `organizations.invitations.accept` output.
+- `packages/koala-pilot/package.json` — Exports `./web-alias-access`.

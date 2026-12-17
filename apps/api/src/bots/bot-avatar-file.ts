@@ -2,6 +2,10 @@ import { createHash } from "node:crypto";
 import { BOT_AVATAR_FILE_PATH, botAvatarFileUrl, isBotAvatarValue } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { isSpaceOwner, runAsTenant, visibleBotWhere } from "@rakazo/db";
+// KOALA: web-alias-access
+import { pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
+import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { currentWebAliasAccess } from "@rakazo/koala-pilot/web-alias-access";
 import type { Hono } from "hono";
 import { matchesIfNoneMatch } from "../http/conditional-request.js";
 
@@ -32,13 +36,28 @@ export function mountBotAvatarFiles(
         "cache-control": "no-store",
         "www-authenticate": 'Bearer realm="rakazo"',
       });
+    // KOALA: web-alias-access
+    const webAlias = currentWebAliasAccess();
+    if (
+      webAlias &&
+      (spaceId !== webAlias.spaceId ||
+        !webAlias.allowedUserIds.has(userId) ||
+        (pilotEnabled() && !(await pilotCanEnterSpace(prisma, { spaceId, userId }))))
+    ) {
+      return c.body(null, 404, { "cache-control": "no-store" });
+    }
     const bot = await runAsTenant({ spaceId, userId }, async () => {
       const spaceOwner = await isSpaceOwner(prisma, { spaceId, userId });
       return prisma.bot.findFirst({
         where: {
           id: botId,
           spaceId,
-          space: { pausedAt: null, memberships: { some: { userId } } },
+          space: {
+            pausedAt: null,
+            // KOALA: web-alias-access
+            ...(webAlias ? { organizationId: webAlias.organizationId } : {}),
+            memberships: { some: { userId } },
+          },
           AND: [visibleBotWhere(userId, spaceOwner)],
         },
         select: { color: true },

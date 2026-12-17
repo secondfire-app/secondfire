@@ -10,6 +10,7 @@ import { IsolationError, requireMembershipStatus, SpacePausedError, spacePaused 
 import { PilotPermissionError, pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
 import { mountPilotPermissions } from "@rakazo/koala-pilot/permissions-routes";
 import { isJohnnyAccount, pilotEnabled } from "@rakazo/koala-pilot/runtime";
+import { currentWebAliasAccess } from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
 import { enrichLogContext, warnExpectedFailure } from "@rakazo/logging";
 import type { Hono, MiddlewareHandler } from "hono";
 import { noStore } from "../http/no-store.js";
@@ -17,6 +18,10 @@ import { noStore } from "../http/no-store.js";
 import type { createRouter, RouterDeps } from "../router.js";
 import { mountOrganizationMemory } from "../routes/koala-organization-memory.js"; // KOALA: memory
 import { mountChatSendQueue } from "../threads/koala-chat-send-queue-routes.js"; // KOALA: chat-send-queue
+import {
+  resolveWebAliasPendingInviteUser,
+  resolveWebAliasSession,
+} from "./koala-web-alias.js"; // KOALA: web-alias-access
 
 export function preventSessionResponseCaching(app: Hono) {
   for (const path of ["/api/auth/*", "/rpc/*"]) {
@@ -82,11 +87,15 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     // A background request may outlive the browser account that started it.
     const expectedUserId = request.headers.get("x-rakazo-expected-user-id");
     if (expectedUserId !== null && expectedUserId !== session.user.id) return null;
-    const membership = await actorFromMembership(
-      requireMembershipStatus(prisma, session.user, spaceId, session.session),
-    );
+    // KOALA: web-alias-access
+    const webAlias = currentWebAliasAccess();
+    const membership = webAlias
+      ? await resolveWebAliasSession(prisma, request, session, spaceId, webAlias)
+      : await actorFromMembership(
+          requireMembershipStatus(prisma, session.user, spaceId, session.session),
+        );
     // KOALA: guests
-    if (membership && pilotEnabled() && !(await pilotCanEnterSpace(prisma, membership.actor)))
+    if (membership && !webAlias && pilotEnabled() && !(await pilotCanEnterSpace(prisma, membership.actor)))
       return null;
     const rawLabs = (session.user as { labs?: unknown }).labs;
     const userLabs = Array.isArray(rawLabs) ? (rawLabs as string[]) : undefined;
@@ -119,7 +128,14 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
     }
     return actor;
   };
-  return { readSession, sendRenewedCookies, requestSession, sessionActor };
+  // KOALA: web-alias-access
+  const readPendingAliasUser = async (request: Request) => {
+    const webAlias = currentWebAliasAccess();
+    if (!webAlias) return null;
+    const session = await readSession(request, true);
+    return resolveWebAliasPendingInviteUser(request, session, webAlias);
+  };
+  return { readSession, sendRenewedCookies, requestSession, sessionActor, readPendingAliasUser };
 }
 
 // KOALA: install

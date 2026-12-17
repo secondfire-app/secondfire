@@ -17,6 +17,7 @@ import {
 } from "@rakazo/db";
 // KOALA: model-grants
 import { companyUsageModelLabel } from "@rakazo/koala-pilot/model-grants";
+import { currentWebAliasAccess } from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import { exportBotManifest } from "../bots/bot-export.js";
 import { markUpArtifact } from "../content/artifact-markup.js";
@@ -273,7 +274,10 @@ export function contentRoutes(ctx: RouterContext) {
       }),
       // KOALA: model-grants
       breakdown: authed.usage.breakdown.handler(async ({ context, input }) => {
-        const usage = await readUsageBreakdown(deps.prisma, context.actor, input);
+        // KOALA: web-alias-access
+        const webAlias = currentWebAliasAccess();
+        const scopedInput = webAlias ? { ...input, spaceId: webAlias.spaceId } : input;
+        const usage = await readUsageBreakdown(deps.prisma, context.actor, scopedInput);
         return {
           ...usage,
           modelOptions: usage.modelOptions.map((option) => {

@@ -25,6 +25,13 @@ import {
   setOrganizationPolicy,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+// KOALA: web-alias-access
+import {
+  acceptWebAliasOrganizationInvitation,
+  currentWebAliasAccess,
+  previewWebAliasOrganizationInvitation,
+  webAliasInvitationUrl,
+} from "@rakazo/koala-pilot/web-alias-access";
 import { deleteOrganization } from "../account/account-deletion.js";
 import { invitationRecipientKey, sendInvitationEmail } from "../email/invitation-email.js";
 import type { RouterDeps } from "../router.js";
@@ -33,8 +40,9 @@ import { afterSpaceDeparture } from "../spaces/space-departure.js";
 import type { RouterContext } from "./context.js";
 import { organizationVaultRoutes } from "./organization-vault.js";
 
-function invitationUrl(deps: RouterDeps, invitationId: string): string {
-  return new URL(`/join/${invitationId}`, deps.env.webOrigin).toString();
+// KOALA: web-alias-access
+function invitationUrl(deps: RouterDeps, organizationId: string, invitationId: string): string {
+  return webAliasInvitationUrl(organizationId, invitationId, deps.env.webOrigin);
 }
 
 export function organizationsRoutes(ctx: RouterContext) {
@@ -86,9 +94,14 @@ export function organizationsRoutes(ctx: RouterContext) {
         }),
       ),
       list: authed.organizations.list.handler(({ context }) =>
-        runAsSystem("list the organizations a user belongs to", () =>
-          listMemberOrganizations(deps.prisma, context.actor),
-        ),
+        runAsSystem("list the organizations a user belongs to", async () => {
+          const organizations = await listMemberOrganizations(deps.prisma, context.actor);
+          // KOALA: web-alias-access
+          const webAlias = currentWebAliasAccess();
+          return webAlias
+            ? organizations.filter((organization) => organization.id === webAlias.organizationId)
+            : organizations;
+        }),
       ),
       create: authed.organizations.create.handler(({ context, input }) =>
         runAsSystem("create an organization for its owner", async () => {
@@ -146,7 +159,7 @@ export function organizationsRoutes(ctx: RouterContext) {
               invitations: listed.invitations.map((invitation) => ({
                 id: invitation.id,
                 email: invitation.email,
-                url: invitationUrl(deps, invitation.id),
+                url: invitationUrl(deps, input.organizationId, invitation.id), // KOALA: web-alias-access
                 expiresAt: invitation.expiresAt.toISOString(),
               })),
             };
@@ -254,7 +267,7 @@ export function organizationsRoutes(ctx: RouterContext) {
               });
               void deps.events?.publishOrganizationChange?.(input.organizationId);
             }
-            const url = invitationUrl(deps, invitation.id);
+            const url = invitationUrl(deps, input.organizationId, invitation.id); // KOALA: web-alias-access
             const emailed =
               invitation.send &&
               (await sendInvitationEmail(deps, context.actor.userId, invitation.email, (locale) =>
@@ -285,21 +298,38 @@ export function organizationsRoutes(ctx: RouterContext) {
         ),
         // The invitee is not a member yet, so these look the organization up by the invitation.
         preview: authed.organizations.invitations.preview.handler(({ context, input }) =>
-          runAsSystem("preview an invitation for its invitee", () =>
-            previewOrganizationInvitation(deps.prisma, {
+          runAsSystem("preview an invitation for its invitee", () => {
+            // KOALA: web-alias-access
+            const webAlias = currentWebAliasAccess();
+            if (webAlias) {
+              return previewWebAliasOrganizationInvitation(deps.prisma, {
+                invitationId: input.invitationId,
+                userId: context.actor.userId,
+                config: webAlias,
+              });
+            }
+            return previewOrganizationInvitation(deps.prisma, {
               invitationId: input.invitationId,
               userId: context.actor.userId,
               requireVerifiedEmail: Boolean(deps.email),
-            }),
-          ),
+            }); // KOALA: web-alias-access
+          }),
         ),
         accept: authed.organizations.invitations.accept.handler(({ context, input }) =>
           runAsSystem("join an organization by invitation", async () => {
-            const joined = await acceptOrganizationInvitation(deps.prisma, {
-              invitationId: input.invitationId,
-              userId: context.actor.userId,
-              requireVerifiedEmail: Boolean(deps.email),
-            });
+            // KOALA: web-alias-access
+            const webAlias = currentWebAliasAccess();
+            const joined = webAlias
+              ? await acceptWebAliasOrganizationInvitation(deps.prisma, {
+                  invitationId: input.invitationId,
+                  userId: context.actor.userId,
+                  config: webAlias,
+                })
+              : await acceptOrganizationInvitation(deps.prisma, {
+                  invitationId: input.invitationId,
+                  userId: context.actor.userId,
+                  requireVerifiedEmail: Boolean(deps.email),
+                });
             await recordAuditEvent({
               action: "organization.member.joined",
               actor: { type: "user", id: context.actor.userId },
@@ -315,7 +345,10 @@ export function organizationsRoutes(ctx: RouterContext) {
               userIds: [context.actor.userId],
             });
             void deps.events?.publishOrganizationChange?.(joined.organizationId);
-            return { spaceId: joined.spaceId };
+            // KOALA: web-alias-access
+            return "awaitingSpaceAccess" in joined && joined.awaitingSpaceAccess
+              ? { spaceId: joined.spaceId, awaitingSpaceAccess: true }
+              : { spaceId: joined.spaceId };
           }),
         ),
       },

@@ -1,0 +1,442 @@
+import { BOT_AVATAR_FILE_PATH, CHAT_QUEUE_PATH } from "@rakazo/contracts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  acceptWebAliasOrganizationInvitation,
+  assertWebAliasRpcInputAllowed,
+  hasWebAliasAdmission,
+  isWebAliasAuthPathAllowed,
+  isWebAliasHttpPathAllowed,
+  isWebAliasRequest,
+  isWebAliasRpcProcedureAllowed,
+  loadWebAliasAccessConfig,
+  previewWebAliasOrganizationInvitation,
+  type WebAliasAccessConfig,
+  webAliasAuthCapabilities,
+  webAliasInvitationUrl,
+} from "./web-alias-access.js";
+
+const ALIAS_CONFIG: WebAliasAccessConfig = {
+  origin: "https://alias.example.test",
+  host: "alias.example.test",
+  organizationId: "org_alias_test",
+  spaceId: "space_alias_test",
+  allowedUserIds: new Set(["user_owner_test", "user_invitee_test"]),
+};
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("loadWebAliasAccessConfig", () => {
+  it("stays disabled when no KOALA_WEB_ALIAS_* variables are set", () => {
+    expect(loadWebAliasAccessConfig({})).toBeNull();
+  });
+
+  it("fails closed when partially configured or invalid", () => {
+    expect(() =>
+      loadWebAliasAccessConfig({ KOALA_WEB_ALIAS_ORIGIN: "https://alias.example.test" }),
+    ).toThrow(/must all be set together/);
+
+    expect(() =>
+      loadWebAliasAccessConfig({
+        KOALA_WEB_ALIAS_ORIGIN: "https://alias.example.test/app",
+        KOALA_WEB_ALIAS_ORGANIZATION_ID: "org_alias_test",
+        KOALA_WEB_ALIAS_SPACE_ID: "space_alias_test",
+        KOALA_WEB_ALIAS_ALLOWED_USER_IDS: "user_owner_test",
+      }),
+    ).toThrow(/HTTP\(S\) origin/);
+  });
+
+  it("parses valid alias binding with fake fixture values", () => {
+    const config = loadWebAliasAccessConfig({
+      KOALA_WEB_ALIAS_ORIGIN: "https://ALIAS.EXAMPLE.TEST:443",
+      KOALA_WEB_ALIAS_ORGANIZATION_ID: "org_alias_test",
+      KOALA_WEB_ALIAS_SPACE_ID: "space_alias_test",
+      KOALA_WEB_ALIAS_ALLOWED_USER_IDS: "user_owner_test, user_invitee_test",
+    });
+    expect(config).toEqual(ALIAS_CONFIG);
+  });
+});
+
+describe("isWebAliasRequest", () => {
+  it("matches trusted proxy X-Forwarded-Host, Host, and Origin", () => {
+    expect(
+      isWebAliasRequest(
+        new Headers({ host: "api:3001", "x-forwarded-host": "alias.example.test" }),
+        ALIAS_CONFIG,
+        { trustedProxy: true },
+      ),
+    ).toBe(true);
+
+    expect(
+      isWebAliasRequest(
+        new Headers({ host: "api:3001", "x-forwarded-host": "spoof.example.test, alias.example.test:443" }),
+        ALIAS_CONFIG,
+        { trustedProxy: true },
+      ),
+    ).toBe(true);
+
+    expect(
+      isWebAliasRequest(new Headers({ origin: "https://alias.example.test" }), ALIAS_CONFIG, {
+        trustedProxy: false,
+      }),
+    ).toBe(true);
+  });
+
+  it("ignores X-Forwarded-Host from untrusted peers when Host and Origin are canonical", () => {
+    expect(
+      isWebAliasRequest(
+        new Headers({
+          host: "canonical.example.test",
+          origin: "https://canonical.example.test",
+          "x-forwarded-host": "alias.example.test",
+        }),
+        ALIAS_CONFIG,
+        { trustedProxy: false },
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("default-deny HTTP and RPC surfaces on the alias", () => {
+  it("allows only password web login, RPC, and verified direct resource paths", () => {
+    expect(isWebAliasHttpPathAllowed("GET", "/api/auth/capabilities")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/auth/sign-in/email")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/auth/get-session")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/auth/sign-out")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("POST", "/rpc/bootstrap")).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/artifacts/art_1")).toBe(true);
+    expect(
+      isWebAliasHttpPathAllowed("GET", `${BOT_AVATAR_FILE_PATH}/space_alias_test/bot_1/ver1`),
+    ).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", CHAT_QUEUE_PATH)).toBe(true);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/v1/pages/page_1/app.webmanifest")).toBe(true);
+
+    // Default-deny for excluded surfaces
+    expect(isWebAliasHttpPathAllowed("POST", "/api/auth/sign-up/email")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/auth/sign-in/social")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/auth/passkey/verify-authentication")).toBe(
+      false,
+    );
+    expect(isWebAliasHttpPathAllowed("GET", "/api/shared-pages/share_token")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/account/export")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/bots/export")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/v1/bots/bot_1/tasks")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/v1/page-app")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/webhooks/hook_1")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/user-devices/pair")).toBe(false);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/slack/callback")).toBe(false);
+    expect(isWebAliasAuthPathAllowed("/sign-in/email")).toBe(true);
+    expect(isWebAliasAuthPathAllowed("/sign-up/email")).toBe(false);
+  });
+
+  it("restricts pending-invite sessions to invitation preview and accept only", () => {
+    expect(isWebAliasRpcProcedureAllowed("organizations/invitations/preview", "pending-invite")).toBe(
+      true,
+    );
+    expect(isWebAliasRpcProcedureAllowed("organizations/invitations/accept", "pending-invite")).toBe(
+      true,
+    );
+    expect(isWebAliasRpcProcedureAllowed("bootstrap", "pending-invite")).toBe(false);
+    expect(isWebAliasRpcProcedureAllowed("spaces/list", "pending-invite")).toBe(false);
+    expect(isWebAliasRpcProcedureAllowed("me", "pending-invite")).toBe(false);
+  });
+
+  it("denies org/space mutation and cross-surface RPCs for members and rejects foreign IDs", () => {
+    expect(isWebAliasRpcProcedureAllowed("bootstrap", "member")).toBe(true);
+    expect(isWebAliasRpcProcedureAllowed("spaces/list", "member")).toBe(true);
+    expect(isWebAliasRpcProcedureAllowed("spaces/create", "member")).toBe(false);
+    expect(isWebAliasRpcProcedureAllowed("spaces/remove", "member")).toBe(false);
+    expect(isWebAliasRpcProcedureAllowed("organizations/create", "member")).toBe(false);
+    expect(isWebAliasRpcProcedureAllowed("organizations/remove", "member")).toBe(false);
+    expect(isWebAliasRpcProcedureAllowed("export/accountToken", "member")).toBe(false);
+    expect(isWebAliasRpcProcedureAllowed("apiKeys/create", "member")).toBe(false);
+    expect(isWebAliasRpcProcedureAllowed("messaging/list", "member")).toBe(false);
+    expect(isWebAliasRpcProcedureAllowed("devices/list", "member")).toBe(false);
+
+    expect(() =>
+      assertWebAliasRpcInputAllowed({ spaceId: "space_alias_test" }, ALIAS_CONFIG),
+    ).not.toThrow();
+    expect(() =>
+      assertWebAliasRpcInputAllowed({ spaceId: "space_other_test" }, ALIAS_CONFIG),
+    ).toThrow(/not available/);
+    expect(() =>
+      assertWebAliasRpcInputAllowed({ organizationId: "org_other_test" }, ALIAS_CONFIG),
+    ).toThrow(/not available/);
+    expect(() =>
+      assertWebAliasRpcInputAllowed(
+        { nested: { spaceIds: ["space_alias_test", "space_other_test"] } },
+        ALIAS_CONFIG,
+      ),
+    ).toThrow(/not available/);
+  });
+
+  it("strips non-password auth capabilities on the alias and routes reserved invitation URLs", () => {
+    const restricted = webAliasAuthCapabilities({
+      sso: { name: "Corp", availability: "available" },
+      providers: ["google", "apple"],
+      passwordAuth: true,
+      passwordReset: true,
+      resetUrl: "https://canonical.example.test/reset-password",
+      emailCode: true,
+      registrationOpen: true,
+      firstAccountSetup: true,
+      billing: false,
+      passkeyRpId: "canonical.example.test",
+      nativePasskeys: true,
+      passkeySignInUrl: "https://canonical.example.test/passkey",
+      crispWebsiteId: null,
+      demoAccount: { email: "demo@example.test", password: "demo" },
+    });
+    expect(restricted).toMatchObject({
+      sso: null,
+      providers: [],
+      passwordAuth: true,
+      passwordReset: false,
+      resetUrl: null,
+      emailCode: false,
+      registrationOpen: false,
+      passkeyRpId: null,
+      nativePasskeys: false,
+      passkeySignInUrl: null,
+      demoAccount: null,
+    });
+
+    expect(
+      webAliasInvitationUrl("org_alias_test", "inv_1", "https://canonical.example.test", ALIAS_CONFIG),
+    ).toBe("https://alias.example.test/join/inv_1");
+    expect(
+      webAliasInvitationUrl("org_other_test", "inv_2", "https://canonical.example.test", ALIAS_CONFIG),
+    ).toBe("https://canonical.example.test/join/inv_2");
+    expect(
+      webAliasInvitationUrl("org_alias_test", "inv_3", "https://canonical.example.test", null),
+    ).toBe("https://canonical.example.test/join/inv_3");
+  });
+});
+
+describe("alias admission and invitation lifecycle fixtures", () => {
+  function createInvitationFixture(options: {
+    now: Date;
+    status?: string;
+    expiresAt?: Date;
+    organizationId?: string;
+    recipientEmail?: string;
+    userEmail?: string;
+    userVerified?: boolean;
+    alreadyInDesignatedSpace?: boolean;
+  }) {
+    let status = options.status ?? "pending";
+    const expiresAt = options.expiresAt ?? new Date(options.now.getTime() + 7 * 24 * 60 * 60_000);
+    const organizationId = options.organizationId ?? ALIAS_CONFIG.organizationId;
+    const recipientEmail = options.recipientEmail ?? "invitee@example.test";
+    const createdMembers: Array<{ id: string; organizationId: string; userId: string; role: string }> =
+      [];
+    const deletedDefaultSpaces: string[] = [];
+
+    const db = {
+      invitation: {
+        findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+          const gt = (where.expiresAt as { gt?: Date } | undefined)?.gt;
+          if (where.id && where.id !== "inv_1") return null;
+          if (where.organizationId && where.organizationId !== organizationId) return null;
+          if (where.email && where.email !== recipientEmail) return null;
+          if (where.status && where.status !== status) return null;
+          if (gt && !(expiresAt > gt)) return null;
+          return {
+            id: "inv_1",
+            organizationId,
+            email: recipientEmail,
+            role: "member",
+            organization: { name: "Alias Org" },
+            user: { name: "Owner Example" },
+          };
+        }),
+        updateMany: vi.fn(async ({ where, data }: { where: Record<string, unknown>; data: { status: string } }) => {
+          const gt = (where.expiresAt as { gt?: Date } | undefined)?.gt;
+          if (
+            where.id === "inv_1" &&
+            where.organizationId === organizationId &&
+            where.status === status &&
+            (!gt || expiresAt > gt)
+          ) {
+            status = data.status;
+            return { count: 1 };
+          }
+          return { count: 0 };
+        }),
+      },
+      user: {
+        findUnique: vi.fn(async () => ({
+          email: options.userEmail ?? "invitee@example.test",
+          emailVerified: options.userVerified ?? true,
+        })),
+      },
+      member: {
+        findUnique: vi.fn(async () => null),
+        create: vi.fn(async ({ data }: { data: { id: string; organizationId: string; userId: string; role: string } }) => {
+          createdMembers.push(data);
+          return data;
+        }),
+        update: vi.fn(async () => null),
+      },
+      spaceMember: {
+        findFirst: vi.fn(async () =>
+          options.alreadyInDesignatedSpace ? { id: "sm_1", spaceId: ALIAS_CONFIG.spaceId } : null,
+        ),
+        deleteMany: vi.fn(async ({ where }: { where: { id: string } }) => {
+          deletedDefaultSpaces.push(where.id);
+          return { count: 1 };
+        }),
+      },
+      $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(db)),
+      $queryRaw: vi.fn(async () => [{ visible: true }]),
+    };
+    return { db, createdMembers, deletedDefaultSpaces, getStatus: () => status };
+  }
+
+  it("admits invitee with pending invitation, rejects third user, and enforces single-use + awaiting state", async () => {
+    const now = new Date("2026-12-17T12:00:00Z");
+    const fixture = createInvitationFixture({ now });
+
+    // Third user is never admitted
+    await expect(
+      hasWebAliasAdmission(
+        fixture.db as never,
+        { id: "user_third_test", email: "third@example.test", emailVerified: true },
+        ALIAS_CONFIG,
+        () => now,
+      ),
+    ).resolves.toBe(false);
+
+    // Allowed invitee with pending invite is admitted without creating a personal Space
+    await expect(
+      hasWebAliasAdmission(
+        fixture.db as never,
+        { id: "user_invitee_test", email: "invitee@example.test", emailVerified: true },
+        ALIAS_CONFIG,
+        () => now,
+      ),
+    ).resolves.toBe(true);
+
+    // Preview succeeds
+    await expect(
+      previewWebAliasOrganizationInvitation(fixture.db as never, {
+        invitationId: "inv_1",
+        userId: "user_invitee_test",
+        config: ALIAS_CONFIG,
+        now: () => now,
+      }),
+    ).resolves.toEqual({ organizationName: "Alias Org", inviterName: "Owner Example" });
+
+    // Accept consumes invitation, adds org member without personal Space, and returns awaiting state
+    const accepted = await acceptWebAliasOrganizationInvitation(fixture.db as never, {
+      invitationId: "inv_1",
+      userId: "user_invitee_test",
+      config: ALIAS_CONFIG,
+      now: () => now,
+      canEnterSpace: async () => true,
+    });
+    expect(accepted).toEqual({
+      organizationId: "org_alias_test",
+      spaceId: null,
+      awaitingSpaceAccess: true,
+      enrolledSpaceIds: [],
+    });
+    expect(fixture.createdMembers).toHaveLength(1);
+    expect(fixture.deletedDefaultSpaces).toEqual([`default-space-member:${fixture.createdMembers[0]!.id}`]);
+
+    // Consumed invitation cannot be reused
+    await expect(
+      acceptWebAliasOrganizationInvitation(fixture.db as never, {
+        invitationId: "inv_1",
+        userId: "user_invitee_test",
+        config: ALIAS_CONFIG,
+        now: () => now,
+        canEnterSpace: async () => true,
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("routes directly to designated Space when invitee already holds Space membership", async () => {
+    const now = new Date("2026-12-17T12:00:00Z");
+    const fixture = createInvitationFixture({ now, alreadyInDesignatedSpace: true });
+
+    const accepted = await acceptWebAliasOrganizationInvitation(fixture.db as never, {
+      invitationId: "inv_1",
+      userId: "user_invitee_test",
+      config: ALIAS_CONFIG,
+      now: () => now,
+      canEnterSpace: async () => true,
+    });
+    expect(accepted).toEqual({
+      organizationId: "org_alias_test",
+      spaceId: "space_alias_test",
+      awaitingSpaceAccess: false,
+      enrolledSpaceIds: ["space_alias_test"],
+    });
+  });
+
+  it("rejects wrong recipient, unverified email, wrong org, cancelled, and expired invitations", async () => {
+    const now = new Date("2026-12-17T12:00:00Z");
+
+    // Wrong recipient
+    const wrongRecipient = createInvitationFixture({
+      now,
+      recipientEmail: "other@example.test",
+      userEmail: "invitee@example.test",
+    });
+    await expect(
+      acceptWebAliasOrganizationInvitation(wrongRecipient.db as never, {
+        invitationId: "inv_1",
+        userId: "user_invitee_test",
+        config: ALIAS_CONFIG,
+        now: () => now,
+      }),
+    ).rejects.toThrow();
+
+    // Unverified email
+    const unverified = createInvitationFixture({ now, userVerified: false });
+    await expect(
+      acceptWebAliasOrganizationInvitation(unverified.db as never, {
+        invitationId: "inv_1",
+        userId: "user_invitee_test",
+        config: ALIAS_CONFIG,
+        now: () => now,
+      }),
+    ).rejects.toThrow();
+
+    // Wrong organization
+    const wrongOrg = createInvitationFixture({ now, organizationId: "org_other_test" });
+    await expect(
+      acceptWebAliasOrganizationInvitation(wrongOrg.db as never, {
+        invitationId: "inv_1",
+        userId: "user_invitee_test",
+        config: ALIAS_CONFIG,
+        now: () => now,
+      }),
+    ).rejects.toThrow();
+
+    // Cancelled invitation
+    const cancelled = createInvitationFixture({ now, status: "canceled" });
+    await expect(
+      acceptWebAliasOrganizationInvitation(cancelled.db as never, {
+        invitationId: "inv_1",
+        userId: "user_invitee_test",
+        config: ALIAS_CONFIG,
+        now: () => now,
+      }),
+    ).rejects.toThrow();
+
+    // Expired invitation (clock past 7 days)
+    const afterExpiry = new Date(now.getTime() + 7 * 24 * 60 * 60_000 + 1000);
+    const expired = createInvitationFixture({ now });
+    await expect(
+      acceptWebAliasOrganizationInvitation(expired.db as never, {
+        invitationId: "inv_1",
+        userId: "user_invitee_test",
+        config: ALIAS_CONFIG,
+        now: () => afterExpiry,
+      }),
+    ).rejects.toThrow();
+  });
+});

@@ -39,6 +39,7 @@ import {
   teamComputerUserId,
 } from "@rakazo/db";
 import { hasChatHistory } from "../account/first-bot.js";
+import { currentWebAliasAccess } from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
 import { rosterAvatarFile } from "../bots/bot-avatar-file.js";
 import { otherSpaceOfBot, otherSpaceOfGroup } from "../bots/bot-space.js";
 import { invitationRecipientKey, sendInvitationEmail } from "../email/invitation-email.js";
@@ -444,14 +445,16 @@ export function spacesRoutes(ctx: RouterContext) {
       ]);
       const { bots, groups, botSections } = navigation.current;
       const requested = bots.find((bot) => bot.id === input.botId);
+      // KOALA: web-alias-access
+      const webAlias = currentWebAliasAccess();
       const botSpaceId =
-        input.botId && !requested
+        !webAlias && input.botId && !requested
           ? await otherSpaceOfBot(deps.prisma, actor, input.botId)
           : undefined;
       const groupSpaceId =
-        input.groupId && !groups.some((group) => group.id === input.groupId)
+        !webAlias && input.groupId && !groups.some((group) => group.id === input.groupId)
           ? await otherSpaceOfGroup(deps.prisma, actor, input.groupId)
-          : undefined;
+          : undefined; // KOALA: web-alias-access
       const active = requested ?? bots[0];
       let eagerResult:
         | readonly [
@@ -565,18 +568,26 @@ async function memberSpaceNavigation(
   avatarFiles: boolean,
   inbox: boolean,
 ): Promise<SpaceNavigation> {
-  const organizationId = await homeOrganizationId(deps.prisma, actor);
-  const organizations = inbox
-    ? await inboxOrganizations(deps.prisma, actor.userId, organizationId)
-    : undefined;
+  // KOALA: web-alias-access
+  const webAlias = currentWebAliasAccess();
+  const organizationId = webAlias
+    ? webAlias.organizationId
+    : await homeOrganizationId(deps.prisma, actor);
+  const organizations =
+    !webAlias && inbox
+      ? await inboxOrganizations(deps.prisma, actor.userId, organizationId)
+      : undefined;
   const memberships = await deps.prisma.spaceMember.findMany({
-    where: {
-      userId: actor.userId,
-      OR: [
-        { organizationId: organizations ? { in: [...organizations.keys()] } : organizationId },
-        { member: { role: GUEST_ROLE } },
-      ],
-    },
+    // KOALA: web-alias-access
+    where: webAlias
+      ? { userId: actor.userId, spaceId: webAlias.spaceId, organizationId: webAlias.organizationId }
+      : {
+          userId: actor.userId,
+          OR: [
+            { organizationId: organizations ? { in: [...organizations.keys()] } : organizationId },
+            { member: { role: GUEST_ROLE } },
+          ],
+        },
     select: {
       spaceId: true,
       organizationId: true,

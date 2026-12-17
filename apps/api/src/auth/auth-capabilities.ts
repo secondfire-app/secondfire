@@ -3,6 +3,10 @@ import type { Auth } from "@rakazo/auth";
 import { MOBILE_PASSKEY_SIGN_IN_PATH, publicSignInProviders } from "@rakazo/auth";
 import type { AuthCapabilities } from "@rakazo/contracts";
 import type { Db } from "@rakazo/db";
+import {
+  currentWebAliasAccess,
+  webAliasAuthCapabilities,
+} from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
 import type { Hono } from "hono";
 import type { BillingService } from "../billing/billing.js";
 import type { AppEnv } from "../env.js";
@@ -30,7 +34,8 @@ export function mountAuthCapabilities(
   const setupAvailability = cacheFirstAccountAvailability(() => firstAccountAvailable(prisma));
   app.get("/api/auth/capabilities", async (c) => {
     const registrationOpen = !env.firstAccountSetup && auth.registrationOpen(c.req.raw.headers);
-    return c.json({
+    // KOALA: web-alias-access
+    const capabilities: AuthCapabilities = {
       sso: env.oidc
         ? { name: env.oidc.name, availability: auth.ssoAvailability() ?? "checking" }
         : null,
@@ -51,7 +56,9 @@ export function mountAuthCapabilities(
         : null,
       crispWebsiteId: billing ? (env.crispWebsiteId ?? null) : null,
       demoAccount: env.demoAccount ?? null,
-    } satisfies AuthCapabilities);
+    };
+    // KOALA: web-alias-access
+    return c.json(currentWebAliasAccess() ? webAliasAuthCapabilities(capabilities) : capabilities);
   });
   mountFirstAccount(app, { env, auth, prisma, onSetupClosed: setupAvailability.close });
 }
