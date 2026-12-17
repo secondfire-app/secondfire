@@ -3,6 +3,7 @@ import type {
   AgentSkillCatalogEntry,
   Bot,
   Group,
+  Me, // KOALA: web-alias-access
   // KOALA: johnny
   NavLink,
   ThreadMessage,
@@ -78,7 +79,7 @@ export function ChatComposerArea({
   > | null;
   onBotSaved: (bot: Bot) => void;
   // KOALA: johnny
-  space?: { spaceId: string; navLinks?: NavLink[] } | null;
+  space?: (Pick<Me, "spaceId" | "webAliasRestricted"> & { navLinks?: NavLink[] }) | null; // KOALA: web-alias-access
   phoneCallsEnabled: boolean;
   voiceCall: ComposerProps["voiceCall"];
   dictationTranscribe: boolean | undefined;

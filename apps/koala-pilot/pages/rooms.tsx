@@ -105,6 +105,7 @@ function Sources({
 }
 
 export function Projects({ page, workspace }: PageProps) {
+  const aliasRestricted = workspace.restrictedWebAlias === true;
   const read = usePilotRead<{ projects: Project[] }>(page, "projects");
   const [selected, select] = useState<string>();
   const project = read.data?.projects.find(({ id }) => id === selected);
@@ -128,7 +129,7 @@ export function Projects({ page, workspace }: PageProps) {
           <Sources
             page={page}
             scope={{ projectId: project.id }}
-            editable={workspace.access.member}
+            editable={!aliasRestricted && workspace.access.member}
           />
         </div>
       )}

@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem, runAsTenant } from "@rakazo/db";
+import { runAsTenant } from "@rakazo/db";
 import type { Context } from "hono";
 import * as z from "zod";
 import type { PilotActor } from "../data-levels.js";
@@ -62,19 +62,19 @@ export function chatRequest(deps: ChatDependencies, access: boolean | "bridge" =
       ) {
         return c.json({ error: "Accedi per continuare." }, 401);
       }
-      const chatParam = c.req.param("chat");
-      if (chatParam !== undefined) {
-        const parsedChat = uuid.safeParse(chatParam);
-        if (!parsedChat.success) return c.json({ error: "Elemento non trovato." }, 404);
-        const [room] = await runAsSystem("verify alias chat room in designated space", () =>
-          deps.prisma.$queryRaw<{ id: string }[]>`
+      const response = await runAsTenant(actor, async () => {
+        const chatParam = c.req.param("chat");
+        if (chatParam !== undefined) {
+          const parsedChat = uuid.safeParse(chatParam);
+          if (!parsedChat.success) return c.json({ error: "Elemento non trovato." }, 404);
+          const [room] = await deps.prisma.$queryRaw<{ id: string }[]>`
             SELECT id FROM koala_pilot_chats
-            WHERE id = ${parsedChat.data}::uuid AND space_id = ${webAlias.spaceId}
-          `,
-        );
-        if (!room) return c.json({ error: "Elemento non trovato." }, 404);
-      }
-      const response = await runAsTenant(actor, () => handler(c, { ...actor, name: user.name }));
+            WHERE id = ${parsedChat.data}::uuid AND space_id = ${actor.spaceId}
+          `;
+          if (!room) return c.json({ error: "Elemento non trovato." }, 404);
+        }
+        return handler(c, { ...actor, name: user.name });
+      });
       if (response.ok && c.req.method !== "GET") await pilotWorkspaceChanged(deps, actor.spaceId);
       return response;
     }

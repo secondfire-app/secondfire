@@ -1,4 +1,5 @@
 import { BOT_AVATAR_FILE_PATH, CHAT_QUEUE_PATH } from "@rakazo/contracts";
+import { currentDbContext } from "@rakazo/db";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatRequest } from "./chat/http.js";
@@ -685,7 +686,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
   const ROOM_IN_ALIAS = "11111111-1111-4111-8111-111111111111";
   const ROOM_IN_OTHER = "22222222-2222-4222-8222-222222222222";
 
-  it("always resolves from sessionActor, verifies alias origin, Space, and room before runAsTenant", async () => {
+  it("always resolves from sessionActor, verifies the alias origin and Space, then checks the room as the bound tenant", async () => {
     const handlerReached = vi.fn();
     const sessionActor = vi.fn(async () => ({
       userId: "user_owner_test",
@@ -695,6 +696,11 @@ describe("chatRequest confinement on the restricted web alias", () => {
       $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
         const sql = strings.join("?");
         if (sql.includes("koala_pilot_chats")) {
+          expect(currentDbContext()).toEqual({
+            kind: "tenant",
+            userId: "user_owner_test",
+            spaceId: "space_alias_test",
+          });
           const [chatId, spaceId] = values;
           return chatId === ROOM_IN_ALIAS && spaceId === "space_alias_test"
             ? [{ id: ROOM_IN_ALIAS }]
@@ -749,7 +755,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
     expect(foreignOriginRes.status).toBe(403);
     expect(handlerReached).not.toHaveBeenCalled();
 
-    // Room belonging to another Space -> 404 before runAsTenant / handler
+    // Room belonging to another Space -> 404 before the handler
     const foreignRoomRes = await runWithWebAliasAccess(ALIAS_CONFIG, () =>
       app.request(`/api/koala-pilot/chats/${ROOM_IN_OTHER}/messages`, {
         method: "POST",
