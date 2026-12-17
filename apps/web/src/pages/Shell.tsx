@@ -767,7 +767,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           canCreateSkills && !webAliasRestricted ? () => setOverlay({ kind: "skills" }) : undefined
         } // KOALA: web-alias-access
         openTemplates={() => setOverlay({ kind: "templates" })}
-        openAgentImport={() => setOverlay({ kind: "import" })}
+        openAgentImport={webAliasRestricted ? undefined : () => setOverlay({ kind: "import" })} // KOALA: web-alias-access
         openSpaceChat={openSpaceChat}
       />
       <ChatColumn
@@ -873,7 +873,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
             onOpenComputer={computerControls.onOpenComputer}
             onReleaseComputer={computerControls.onReleaseComputer}
             onOpenImportSetup={openImportSetup}
-            onOpenAgentImport={openAgentImport}
+            onOpenAgentImport={webAliasRestricted ? undefined : openAgentImport} // KOALA: web-alias-access
             onOpenApprovalSettings={openApprovalSettings}
             rpc={rpc}
           />

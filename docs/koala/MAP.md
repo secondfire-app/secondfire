@@ -1528,16 +1528,21 @@ Pratiche room queries run under the bound member’s tenant context and include 
 - `apps/web/server/api-proxy.ts` — Forwards `x-forwarded-host` from the trusted web proxy's `Host` header.
 - `apps/web/server/standalone-server.ts` — Forwards `x-forwarded-host` from the trusted standalone web server's `Host` header.
 - `apps/web/src/components/billing/PlanUsage.tsx` — Allows disabling the `usage.limits` query and usage hint on the restricted web alias.
+- `apps/web/src/components/settings/AccountDataSettings.tsx` — Hides account export/import and agent import controls on the restricted web alias (and marks standalone `/account/export` and `/account/import` pages unavailable).
 - `apps/web/src/lib/integrations/trusted-link-sites.ts` — Disables `trustedLinkSites.list` and omits `trust` on the restricted web alias so "Always open" is hidden while single confirmed opening remains available.
 - `apps/web/src/pages/Shell.tsx` — Propagates `webAliasRestricted` to shell status, composer mentions, sidebar, and work status.
 - `apps/web/src/pages/auth/JoinOrganization.tsx` — Displays the waiting screen when an accepted invitation awaits Space enablement.
 - `apps/web/src/pages/settings/SettingsOverlay.tsx` — Hides the Usage section on the restricted web alias.
 - `apps/web/src/pages/settings/settings-nav.ts` — Supports hiding the Usage settings tab when unavailable.
+- `apps/web/src/pages/shell/bots/bot-picker.tsx` — Omits Import an agent and New private space rows when their callbacks are not provided.
 - `apps/web/src/pages/shell/chat/message-cards.tsx` — Disables background `connections.list` reads on the restricted web alias.
 - `apps/web/src/pages/shell/composer/chat-composer-area.tsx` — Disables the async chat send queue, sends directly via `composer.sendMessage`, and guards the Usage slash action on the restricted web alias.
 - `apps/web/src/pages/shell/composer/use-composer-mentions.ts` — Disables background `connections.catalog` and `connections.list` reads on the restricted web alias.
-- `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Hides Integrations, Usage, and SidebarPins on the restricted web alias.
+- `apps/web/src/pages/shell/shell-overlays.tsx` — Blocks mounting Integrations, Agent Import, and MCP overlays on the restricted web alias.
+- `apps/web/src/pages/shell/sidebar/shell-sidebar.tsx` — Hides Integrations, Usage, SidebarPins, New private space, and Import an agent on the restricted web alias.
 - `apps/web/src/pages/shell/sidebar/sidebar-footer.tsx` — Hides the Integrations button and Usage row when omitted.
+- `apps/web/src/pages/shell/sidebar/sidebar-header.test.tsx` — Regression test verifying omitted Import an agent and New private space items in the create menu.
+- `apps/web/src/pages/shell/sidebar/sidebar-header.tsx` — Allows omitting `openAgentImport` and `setNewSpaceOpen` from the create menu.
 - `apps/web/src/pages/shell/use-palette-actions.ts` — Hides Integrations, Usage, new space, and agent import commands on the restricted web alias.
 - `apps/web/src/pages/shell/use-shell-status.ts` — Disables background `agentSkills.list`, messaging, and voice status queries on the restricted web alias.
 - `packages/auth/src/index.ts` — Enforces alias auth path allowlist, session lookup allowlist, and admission without personal Space provisioning on session creation.

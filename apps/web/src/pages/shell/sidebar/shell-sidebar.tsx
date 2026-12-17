@@ -157,7 +157,7 @@ export function ShellSidebar({
   navigate: (path: string) => void;
   openNewSection: () => void;
   setNewSpaceOpen: (open: boolean) => void;
-  openAgentImport: () => void;
+  openAgentImport?: () => void; // KOALA: web-alias-access
   setCreateBotOpen: (open: boolean) => void;
   chatMenu: ChatMenuState;
   pins?: {
@@ -266,8 +266,8 @@ export function ShellSidebar({
             setPanel={setPanel}
             navigate={navigate}
             openNewSection={openNewSection}
-            setNewSpaceOpen={setNewSpaceOpen}
-            openAgentImport={openAgentImport}
+            setNewSpaceOpen={webAliasRestricted ? undefined : setNewSpaceOpen} // KOALA: web-alias-access
+            openAgentImport={webAliasRestricted ? undefined : openAgentImport} // KOALA: web-alias-access
             setCreateBotOpen={setCreateBotOpen}
           />
           {mini ||

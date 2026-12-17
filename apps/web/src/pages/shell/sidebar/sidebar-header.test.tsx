@@ -10,6 +10,10 @@ import { SidebarHeader } from "./sidebar-header";
 vi.mock("../../../components/IconTooltip", () => ({
   IconTooltip: ({ children }: { children: ReactNode }) => children,
 }));
+// KOALA: web-alias-access
+vi.mock("../../../lib/spaces/space-policy", () => ({
+  useMemberLimits: () => ({ botsLocked: false }),
+}));
 
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
@@ -90,4 +94,54 @@ it("shows frameless Linux controls with the rail disabled", () => {
   ]);
 
   expect(renderHeader(true).classList).toContain("pt-5");
+});
+
+// KOALA: web-alias-access
+it("omits Import an agent and New private space from the create menu when unavailable", () => {
+  act(() =>
+    root.render(
+      <SidebarHeader
+        mini={false}
+        createMenuOpen
+        setCreateMenuOpen={noop}
+        activityMode={false}
+        toggleActivityMode={noop}
+        setBotsSidebarCollapsedPref={noop}
+        bots={[]}
+        setMobileSidebarOpen={noop}
+        setPanel={noop}
+        navigate={noop}
+        openNewSection={noop}
+        setCreateBotOpen={noop}
+      />,
+    ),
+  );
+  expect(document.querySelector('[data-testid="create-new-bot"]')).not.toBeNull();
+  expect(document.querySelector('[data-testid="create-new-group"]')).not.toBeNull();
+  expect(document.querySelector('[data-testid="create-new-section"]')).not.toBeNull();
+  expect(document.querySelector('[data-testid="create-import-agent"]')).toBeNull();
+  expect(document.querySelector('[data-testid="create-new-space"]')).toBeNull();
+
+  act(() =>
+    root.render(
+      <SidebarHeader
+        mini={false}
+        createMenuOpen
+        setCreateMenuOpen={noop}
+        activityMode={false}
+        toggleActivityMode={noop}
+        setBotsSidebarCollapsedPref={noop}
+        bots={[]}
+        setMobileSidebarOpen={noop}
+        setPanel={noop}
+        navigate={noop}
+        openNewSection={noop}
+        setNewSpaceOpen={noop}
+        openAgentImport={noop}
+        setCreateBotOpen={noop}
+      />,
+    ),
+  );
+  expect(document.querySelector('[data-testid="create-import-agent"]')).not.toBeNull();
+  expect(document.querySelector('[data-testid="create-new-space"]')).not.toBeNull();
 });

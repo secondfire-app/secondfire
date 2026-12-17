@@ -529,7 +529,9 @@ export function SettingsOverlay({
                     <SpacesSettingsPanel
                       spaces={spaces}
                       onOpenSpace={(spaceId) => onOpenSpace?.(spaceId)}
-                      onNewSpace={onNewSpace && (() => leaveSettings(onNewSpace))}
+                      onNewSpace={
+                        webAliasRestricted ? undefined : onNewSpace && (() => leaveSettings(onNewSpace))
+                      } // KOALA: web-alias-access
                     />
                   ) : null}
                   {section === "space" && space ? (
