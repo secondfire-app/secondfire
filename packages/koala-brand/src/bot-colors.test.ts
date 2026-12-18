@@ -1,4 +1,5 @@
 import {
+  cloudWhite,
   contrastRatio,
   flameLook,
   flames,
@@ -18,7 +19,7 @@ it("keeps historical sender and bubble tints aligned with the portrait only in t
   expect(chatUserBubbleColors(value, "bot")).toEqual(chatUserBubbleColors(color, "bot"));
   for (const { hex } of flames) {
     const bubble = chatUserBubbleColors(hex, "bot");
-    if (hex === "#FFFFFF") {
+    if (hex === cloudWhite) {
       expect(bubble).toBeUndefined();
     } else {
       expect(contrastRatio(bubble!.foreground, bubble!.background)).toBeGreaterThanOrEqual(4.5);

@@ -2,6 +2,7 @@ import { BOT_COLOR_LIST, BotAvatarValueSchema } from "@rakazo/contracts";
 import { expect, it } from "vitest";
 import { contrastRatio } from "../bot-avatar-colors.js";
 import {
+  cloudWhite,
   flameArt,
   flameLook,
   flameNotification,
@@ -46,6 +47,8 @@ it("uses the same profile for old and current indices and maps both legacy palet
     10, 4, 1, 2, 11, 3, 0, 6,
   ]);
   const palette = new Set<string>(flames.map(({ hex }) => hex));
+  // The original white and the later slate belong to the same saved color slot.
+  expect(flameLook("#FFFFFF", "agent")).toEqual(flameLook("#6C7782", "agent"));
   for (const { id, hex, previousHex } of BOT_COLOR_LIST) {
     const mapped = flameLook(hex, "agent");
     expect(palette.has(mapped.color)).toBe(true);
@@ -113,7 +116,7 @@ it("keeps all twelve silhouettes distinct with legible dark eyes at both sizes",
       expect(art.eyes.split("M")).toHaveLength(3);
       expect(art.eyeColor).toBe("#18191C");
       expect(contrastRatio(art.eyeColor, hex)).toBeGreaterThanOrEqual(4.5);
-      if (hex === "#FFFFFF") {
+      if (hex === cloudWhite) {
         expect(contrastRatio(art.edge!, hex)).toBeGreaterThanOrEqual(3);
       } else {
         expect(art.edge).toBeUndefined();

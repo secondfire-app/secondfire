@@ -2,9 +2,9 @@ import { BOT_COLOR_LIST, parseBotAvatarValue } from "@rakazo/contracts";
 import type { ExistingBotLook, NewBotLook } from "../../bots/bot-look.js";
 import { pickLeastUsed } from "../../bots/bot-look.js";
 import { contrastRatio, shippedHash, shippedRandom } from "../bot-avatar-colors.js";
-import { flames } from "./art.js";
+import { cloudWhite, flames } from "./art.js";
 
-export { flames };
+export { cloudWhite, flames };
 
 // Keep the previous eight mappings and the twelve explicit indices stable across upgrades.
 const legacyShapes = [10, 4, 1, 2, 11, 3, 0, 6];
@@ -85,7 +85,7 @@ export function flameArt(value: string, identity: string | undefined, size: numb
   const lightContrast = contrastRatio(color, "#FFFFFF");
   const darkContrast = contrastRatio(color, "#18191C");
   const outline =
-    color === "#FFFFFF" || (!colors.has(color) && Math.min(darkContrast, lightContrast) < 3);
+    color === cloudWhite || (!colors.has(color) && Math.min(darkContrast, lightContrast) < 3);
   return {
     ...art,
     shape,

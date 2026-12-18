@@ -2127,96 +2127,96 @@
       "translation": "Leggi e invia messaggi di Google Chat"
     },
     "secondfire.flame.calendar": {
-      "message": "Calendar",
-      "translation": "Agenda"
+      "message": "Rounded square",
+      "translation": "Quadrato arrotondato"
     },
     "secondfire.color.antique-rose": {
-      "message": "Hot pink",
-      "translation": "Rosa acceso"
-    },
-    "secondfire.flame.accounting": {
-      "message": "Accounting",
-      "translation": "Contabilità"
-    },
-    "secondfire.color.sage": {
-      "message": "Emerald green",
-      "translation": "Verde smeraldo"
-    },
-    "secondfire.flame.clients": {
-      "message": "Clients",
-      "translation": "Clienti"
-    },
-    "secondfire.color.mauve": {
       "message": "Violet",
       "translation": "Viola"
     },
+    "secondfire.flame.accounting": {
+      "message": "Circle",
+      "translation": "Cerchio"
+    },
+    "secondfire.color.sage": {
+      "message": "Sky blue",
+      "translation": "Azzurro"
+    },
+    "secondfire.flame.clients": {
+      "message": "Five-point star",
+      "translation": "Stella a cinque punte"
+    },
+    "secondfire.color.mauve": {
+      "message": "Emerald green",
+      "translation": "Verde smeraldo"
+    },
     "secondfire.flame.deadlines": {
-      "message": "Deadlines",
-      "translation": "Scadenze"
+      "message": "Rounded triangle",
+      "translation": "Triangolo arrotondato"
     },
     "secondfire.color.terracotta": {
       "message": "Tangerine",
       "translation": "Mandarino"
     },
     "secondfire.flame.contracts": {
-      "message": "Contracts",
-      "translation": "Contratti"
+      "message": "Arch",
+      "translation": "Arco"
     },
     "secondfire.color.lavender": {
       "message": "Graphite gray",
       "translation": "Grigio grafite"
     },
     "secondfire.flame.archive": {
-      "message": "Archive",
-      "translation": "Archivio"
+      "message": "Cloud",
+      "translation": "Nuvola"
     },
     "secondfire.color.denim": {
-      "message": "Sky blue",
-      "translation": "Azzurro"
+      "message": "White",
+      "translation": "Bianco"
     },
     "secondfire.flame.mail": {
-      "message": "Mail",
-      "translation": "Posta"
+      "message": "Four-point star",
+      "translation": "Stella a quattro punte"
     },
     "secondfire.color.ochre": {
       "message": "Sun yellow",
       "translation": "Giallo sole"
     },
     "secondfire.flame.purchasing": {
-      "message": "Purchasing",
-      "translation": "Acquisti"
+      "message": "Bean",
+      "translation": "Fagiolo"
     },
     "secondfire.color.olive": {
       "message": "Lime",
       "translation": "Verde lime"
     },
     "secondfire.flame.quotes": {
-      "message": "Quotes",
-      "translation": "Preventivi"
+      "message": "Drop",
+      "translation": "Goccia"
     },
     "secondfire.color.petrol": {
       "message": "Orchid",
       "translation": "Orchidea"
     },
     "secondfire.flame.staff": {
-      "message": "Staff",
-      "translation": "Personale"
+      "message": "Flower",
+      "translation": "Fiore"
     },
     "secondfire.color.heather": {
       "message": "Coral red",
       "translation": "Rosso corallo"
     },
     "secondfire.flame.projects": {
-      "message": "Projects",
-      "translation": "Progetti"
+      "message": "Vertical capsule",
+      "translation": "Capsula verticale"
     },
     "secondfire.color.slate": {
-      "message": "White",
-      "translation": "Bianco"
+      "message": "Hot pink",
+      "translation": "Rosa acceso"
     },
     "secondfire.flame.support": {
-      "message": "Support",
-      "translation": "Assistenza"
+      "message": "Rounded plus sign",
+      "translation": "Segno più arrotondato"
     },
     "secondfire.color.jade": {
       "message": "Turquoise",

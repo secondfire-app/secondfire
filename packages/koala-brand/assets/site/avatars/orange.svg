@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Posta">
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Stella a quattro punte">
+  <!-- Keep the original orange.svg URL for the sun yellow four-point star. -->
   <path fill="#FFCE21" d="M9.1 9C11.2 5 10.3 1.7 13.7 1.1C17.1 0.5 18.3 5 22.1 7.5C25.9 10 30.6 9.4 31 13.3C31.4 17.2 26.6 18.3 24.2 22.1C21.8 25.9 22 30.2 18.5 30.9C15 31.6 13.6 27.2 9.8 24.8C6 22.4 1.4 22.3 1 18.8C0.6 15.3 7 13 9.1 9Z"/>
-  <path fill="#18191C" d="M11.3 14.7C10.6 12.7 13.6 11.7 14.3 13.7L15.5 17.3C16.2 19.3 13.2 20.3 12.5 18.3ZM18.3 12.4C17.6 10.4 20.6 9.4 21.3 11.4L22.5 15C23.2 17 20.2 18 19.5 16Z"/>
+  <path fill="#18191C" d="M9.8 16.3C9.8 14.03 13.2 14.03 13.2 16.3L13.2 18.1C13.2 20.37 9.8 20.37 9.8 18.1ZM18.8 16.3C18.8 14.03 22.2 14.03 22.2 16.3L22.2 18.1C22.2 20.37 18.8 20.37 18.8 18.1Z"/>
 </svg>
