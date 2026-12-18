@@ -1080,7 +1080,7 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 
 Whoever installs Koala receives packages with the icons, permissions, updates and addresses of their own distribution.
 
-**Activation.** `EXPO_PUBLIC_KOALA_PILOT=1` for Expo, `KOALA_PILOT=1` for Electron and web. `EXPO_PUBLIC_KOALA_UPDATE_URL` and `EXPO_PUBLIC_KOALA_SUPPORT_URL` set updates and support. Electron packages default to `https://app.koalamanager.com`. Set `KOALA_DESKTOP_CLOUD_URL` in the operator's local build configuration to use a different server origin. Electron also uses `KOALA_DESKTOP_UPDATE_URL`, `KOALA_DESKTOP_STACK_DIR`, `RAKAZO_COMPUTER_IMAGE` and, for the native stack, `RAKAZO_SERVER_BUNDLE`. The preset turns updates or the local stack off when the matching configuration is missing.
+**Activation.** `EXPO_PUBLIC_KOALA_PILOT=1` for Expo, `KOALA_PILOT=1` for Electron and web. `EXPO_PUBLIC_KOALA_UPDATE_URL` and `EXPO_PUBLIC_KOALA_SUPPORT_URL` set updates and support. Electron pre-fills `https://secondfire.app` on first setup. Saved profiles take precedence. Set `KOALA_DESKTOP_CLOUD_URL` in the operator's local build configuration to use a different server origin. Electron also uses `KOALA_DESKTOP_UPDATE_URL`, `KOALA_DESKTOP_STACK_DIR`, `RAKAZO_COMPUTER_IMAGE` and, for the native stack, `RAKAZO_SERVER_BUNDLE`. The preset turns updates or the local stack off when the matching configuration is missing.
 
 **Migrations.** None.
 
@@ -1102,7 +1102,7 @@ Before distribution, test signed old and new builds in a disposable macOS accoun
 
 For a change of signing identity, install the new DMG over the trial copy in that isolated account. At first launch macOS may request access to `Koala Team Safe Storage`. Confirm the expected signer and verify that the dummy value still decrypts after allowing access and restarting. Test denial separately on a disposable snapshot. Denial may make existing encrypted data unreadable. Never reset the item to work around a failed read. Record the result before handing off a differently signed build.
 
-The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site block. The pinned Caddy image validates the base config with a warning when the glob has no match. The desktop downloads Compose overlay mounts the matching route fragment and a read-only release directory. The route strips `/downloads/desktop/` and serves the files on that origin before the web catch-all. It sets `Cache-Control: no-cache` on `latest-mac.yml` and `Koala-Team.dmg`. Set `KOALA_DESKTOP_DOWNLOADS_DIR` to an absolute path on the server and `KOALA_DESKTOP_UPDATE_URL` to the corresponding HTTPS directory at package build time.
+The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site block. The pinned Caddy image validates the base config with a warning when the glob has no match. The desktop downloads Compose overlay mounts the matching route fragment and a read-only release directory. The route strips `/downloads/desktop/` and serves the files on that origin before the web catch-all. It sets `Cache-Control: no-cache` on `latest-mac.yml` and `Koala-Team.dmg`. Set `KOALA_DESKTOP_DOWNLOADS_DIR` to an absolute path on the server and `KOALA_DESKTOP_UPDATE_URL` to the corresponding HTTPS directory at package build time. Use `https://secondfire.app/downloads/desktop/` only if that overlay serves the signed release there.
 
 **Decision.** Wiki `decisioni.md`, 8 December 2026, the pilot and the Apple account, and 9 December 2026 on a separate yes for the install.
 
@@ -1113,6 +1113,8 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/desktop/scripts/koala-build.mjs`
 - `apps/desktop/scripts/koala-build.test.mjs`
 - `apps/desktop/src/main/koala-desktop.ts`
+- `apps/desktop/src/main/koala-document-url.ts`
+- `apps/desktop/src/main/koala-document-url.test.ts`
 - `apps/desktop/src/main/updates/koala-desktop-update.ts`
 - `apps/desktop/src/main/updates/koala-desktop-update.test.ts`
 - `apps/desktop/src/main/page-apps/koala-page-app-names.ts` clears the parent app’s localized names when cloning a page.
@@ -1142,6 +1144,7 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 
 ### Upstream hooks
 
+- `apps/desktop/src/main/setup/probe-server.ts` and `apps/desktop/src/main/windows/app-window.ts` — Probe and load `/app` on Secondfire, including reconnects. Profiles and health checks keep the origin.
 - `apps/desktop/scripts/build.mjs` — Wraps the two Electron bundles with the desktop preset and keeps only the Italian catalog in a Koala package.
 - `apps/desktop/scripts/build-helpers.mjs` — Links Secondfire permission prompts into the dictation and Mac apps helpers in the preset. The Electron builder includes all three helpers and verifies their architectures.
 - `apps/desktop/scripts/copy-static.mjs` — Leaves the original setup page out of the pilot package.
@@ -1336,20 +1339,20 @@ On mount, the composer removes obsolete per-tab queue entries as described in [c
 
 ## `work-continuity` — Open work keeps going
 
-A bot with open work in this chat does not stop on a plain text reply. The scratchpad keeps that state on the first line of an item's notes: the phase, an optional peer, an optional thread, how many times that item has already continued, and an optional stop reason when a continuation cap pauses it. The item uses a status that already exists: open while the work is in progress (including when paused at a continuation cap, so it stays recoverable and never looks finished), parked while it waits, and done when it is finished. A direct chat shows one quiet line above the transcript, and that line updates when the scratchpad changes. Writing with no tool call still ends the turn, except when this chat has an item in progress or the reply promised more work. Saving a correction does not start the turn again on its own. One run starts again at most three times, and one item continues at most nine times. When either cap stops open work, the runtime logs a structured `work_continuity.cap_reached` warning without private content, records `stop=run_cap` or `stop=item_cap` on the open item's marker line, signals a scratchpad refresh so the quiet line shows it paused at the limit, and clears the stop marker if a later step resumes. Both spent and stop marker updates run as a single Prisma transaction of scoped conditional writes matched on the read status, notes, and timestamp so concurrent edits or newer phases are never overwritten, exhausted items stay out of spent batches, and any batch failure rolls back cleanly without notifying or scheduling a continuation. The scratchpad change signal and the runtime's follow-up queue sit outside that Prisma transaction and run only after the transaction commits with at least one updated row. Only a person's message, a follow-up, a resume, another bot's message, or a helper's result can start it. A group, a reserved chat, a quiet reply, a guest, a question to the person, a takeover, or Stop does not. A result for this bot's own request tells it to continue the open work, and a note that was waiting on that sender becomes in progress again. A helper's return does the same for a note waiting on that helper.
+A bot with open work in this chat does not stop on a plain text reply. The scratchpad keeps that state on the first line of an item's notes: the phase, an optional peer, an optional thread, how many times that item has already continued, and an optional stop reason when a continuation cap pauses it. The item uses a status that already exists: open while the work is in progress (including when paused at a continuation cap, so it stays recoverable and never looks finished), parked while it waits, and done when it is finished. A direct chat shows a status below the composer, and that line updates when the scratchpad changes. Writing with no tool call still ends the turn, except when this chat has an item in progress or the reply promised more work. Saving a correction does not start the turn again on its own. One run starts again at most three times, and one item continues at most nine times. When either cap stops open work, the runtime logs a structured `work_continuity.cap_reached` warning without private content, records `stop=run_cap` or `stop=item_cap` on the open item's marker line, signals a scratchpad refresh so the quiet line shows it paused at the limit, and clears the stop marker if a later step resumes. Both spent and stop marker updates run as a single Prisma transaction of scoped conditional writes matched on the read status, notes, and timestamp so concurrent edits or newer phases are never overwritten, exhausted items stay out of spent batches, and any batch failure rolls back cleanly without notifying or scheduling a continuation. The scratchpad change signal and the runtime's follow-up queue sit outside that Prisma transaction and run only after the transaction commits with at least one updated row. Only a person's message, a follow-up, a resume, another bot's message, or a helper's result can start it. A group, a reserved chat, a quiet reply, a guest, a question to the person, a takeover, or Stop does not. A result for this bot's own request tells it to continue the open work, and a note that was waiting on that sender becomes in progress again. A helper's return does the same for a note waiting on that helper.
 
 **Activation.** No switch.
 
 **Migrations.** None. The state lives in the notes of the existing scratchpad items.
 
-**Tests.** `pnpm exec vitest run packages/koala-brand/src/work-continuity.test.ts packages/koala-pilot/src/work-continuity.test.ts packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.test.ts packages/adapters/src/runtime/pi/koala-work-continuation.test.ts apps/web/src/pages/shell/chat/koala-work-status.test.tsx packages/adapters/src/messaging/bot-messages.test.ts packages/adapters/src/tasks/background-helpers.test.ts packages/adapters/src/runs/executor/koala-work-continuity.executor.test.ts`.
+**Tests.** `pnpm exec vitest run packages/koala-brand/src/work-continuity.test.ts packages/koala-pilot/src/work-continuity.test.ts packages/adapters/src/runs/assembly/koala-turn-continuity.prompt.test.ts packages/adapters/src/runtime/pi/koala-work-continuation.test.ts apps/web/src/pages/shell/chat/koala-work-status.test.tsx apps/mobile/components/thread/thread-screen-koala.test.tsx packages/adapters/src/messaging/bot-messages.test.ts packages/adapters/src/tasks/background-helpers.test.ts packages/adapters/src/runs/executor/koala-work-continuity.executor.test.ts`.
 
 **Decision.** Owner request, Secondfire item 402, 16 December 2026: the complete behaviour, which is the continuity instruction, a wake that continues the work, and an end-of-turn restart. The same day's re-read keeps that restart inside one chat and one item.
 
 ### Koala files
 
 - `apps/mobile/components/thread/thread-screen-koala.tsx`
-- `apps/web/src/pages/shell/chat/koala-work-status.css`
+- `apps/mobile/components/thread/use-koala-thread-screen.ts`
 - `apps/web/src/pages/shell/chat/koala-work-status.test.tsx`
 - `apps/web/src/pages/shell/chat/koala-work-status.tsx`
 - `packages/adapters/src/messaging/koala-reopen-waiting-work.ts`
@@ -1368,10 +1371,14 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 
 - `apps/api/src/routes/memory.ts` — Signals a scratchpad change after a note is created, updated, or removed.
 - `apps/mobile/components/bots/bot-context-cards.tsx` — Hides the machine line when a note is shown.
-- `apps/mobile/components/thread/thread-screen.tsx` — Shows the status line on a direct chat, under the header, and clears the header when the line is present.
+- `apps/mobile/components/thread/thread-composer-dock.tsx` — Leaves the bottom safe area to the footer while it is visible.
+- `apps/mobile/components/thread/thread-screen.tsx` — Places the status below the dock, includes its height for overlays and preserves the native list origin.
 - `apps/mobile/lib/api/roster-signals.ts` — Re-reads the scratchpad when its signal arrives.
 - `apps/web/src/lib/query/space-changes.ts` — Re-reads the scratchpad when its signal arrives.
-- `apps/web/src/pages/Shell.tsx` — Shows the status line above a direct chat, for the thread on screen, and skips it for a guest.
+- `apps/web/src/pages/Shell.tsx` — Supplies work status for the current direct chat and skips the read for guests and restricted aliases.
+- `apps/web/src/pages/shell/chat/chat-column.tsx` — Renders the status after the composer and confines search to the chat width.
+- `apps/web/src/pages/shell/chat/chat-find-bar.tsx` — Allows a long match count to wrap beside the search input.
+- `apps/web/src/pages/shell/chat/transcript.tsx` — Reuses the existing scroll and reply anchors when the footer changes the available height.
 - `apps/web/src/pages/space/ScratchpadSection.tsx` — Hides the machine line when a note is shown.
 - `packages/adapter-kit/src/agent-runtime.ts` — Lets a turn ask whether open work should continue.
 - `packages/adapters/src/messaging/bot-messages.test.ts` — Covers that wake and the reopened note.

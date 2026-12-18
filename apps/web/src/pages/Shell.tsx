@@ -781,26 +781,25 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         onCloseFind={closeFind}
         pointAsk={composer.pointAsk}
         header={
-          <>
-            <ChatHeader
-              inGroup={inGroup}
-              active={active}
-              activeGroup={activeGroup}
-              activeSnapshot={activeSnapshot}
-              panelOpen={chatPanelOpen}
-              onOpenNavigation={() => setMobileSidebarOpen(true)}
-              onTogglePanel={toggleChatPanel}
+          <ChatHeader
+            inGroup={inGroup}
+            active={active}
+            activeGroup={activeGroup}
+            activeSnapshot={activeSnapshot}
+            panelOpen={chatPanelOpen}
+            onOpenNavigation={() => setMobileSidebarOpen(true)}
+            onTogglePanel={toggleChatPanel}
+          />
+        }
+        // KOALA: work-continuity
+        workStatus={
+          !inGroup && active && canCreateSkills && !webAliasRestricted ? (
+            <KoalaWorkStatus
+              botId={active.id}
+              revision={`${activeSnapshot?.messages.at(-1)?.id ?? ""}:${activeSnapshot?.run?.status ?? ""}`}
+              threadId={activeSnapshot?.threadId ?? ""}
             />
-            {/* KOALA: work-continuity */}
-            {!inGroup && active ? (
-              <KoalaWorkStatus
-                botId={active.id}
-                revision={`${activeSnapshot?.messages.at(-1)?.id ?? ""}:${activeSnapshot?.run?.status ?? ""}`}
-                threadId={activeSnapshot?.threadId ?? ""}
-                enabled={canCreateSkills && !webAliasRestricted} // KOALA: web-alias-access
-              />
-            ) : null}
-          </>
+          ) : null
         }
         composer={
           <ChatComposerArea

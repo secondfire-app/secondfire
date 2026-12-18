@@ -40,7 +40,7 @@ test("drops the hosted cloud choice and the original example address", () => {
   const page = rewriteKoalaSetupPage(html, "https://secondfire.app");
   assert.equal(/mode-cloud|Rakazo Cloud|rakazo\.example\.com/i.test(page), false);
   assert.match(page, /id="mode-existing"[^>]*checked/);
-  assert.match(page, /placeholder="https:\/\/secondfire\.app"/);
+  assert.match(page, /placeholder="https:\/\/secondfire\.app" value="https:\/\/secondfire\.app"/);
 });
 
 test("ships only the Italian catalog when the Koala build is on", async () => {

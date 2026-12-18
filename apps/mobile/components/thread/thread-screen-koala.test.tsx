@@ -3,7 +3,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { useKoalaThreadScreen } from "./use-koala-thread-screen";
+import { useKoalaThreadScreen, useKoalaWorkStatus } from "./use-koala-thread-screen";
 
 const mocks = vi.hoisted(() => ({
   read: vi.fn(),
@@ -23,6 +23,39 @@ vi.mock("../../lib/query/screen-query", () => ({ useScreenQuery: mocks.read }));
 afterEach(() => {
   vi.resetAllMocks();
   vi.unstubAllGlobals();
+});
+
+it("refreshes work when a different bot has the same revision and hides cached work in groups", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  mocks.read.mockReturnValue({
+    data: [
+      {
+        title: "Invoice",
+        status: "parked",
+        notes: 'work-continuity: phase=waiting_bot peer="Accounting" thread="shared"',
+      },
+    ],
+    refetch: mocks.refetch,
+  });
+  function Screen({ botId, thread = "shared" }: { botId?: string; thread?: string }) {
+    return useKoalaWorkStatus(botId, thread, "1:done");
+  }
+  try {
+    act(() => root.render(<Screen botId="bot-a" />));
+    expect(host.textContent).toContain("Accounting");
+    act(() => root.render(<Screen botId="bot-a" thread="private" />));
+    expect(host.textContent).toBe("");
+    expect(mocks.refetch).toHaveBeenCalledTimes(1);
+    act(() => root.render(<Screen botId="bot-b" />));
+    expect(mocks.refetch).toHaveBeenCalledTimes(2);
+    act(() => root.render(<Screen />));
+    expect(host.textContent).toBe("");
+    expect(mocks.refetch).toHaveBeenCalledTimes(2);
+  } finally {
+    act(() => root.unmount());
+  }
 });
 
 it("keeps the review notice and voice controls scoped to the chat on screen", async () => {

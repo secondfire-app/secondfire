@@ -113,13 +113,8 @@ import { useThreadPins } from "./thread-pins";
 import { useLatestRowActions, useThreadRows } from "./thread-rows";
 import { useThreadRunError } from "./thread-run-error";
 // KOALA: work-continuity
-import {
-  KoalaThreadNotice,
-  KoalaWorkStatusLine,
-  koalaHeaderClearance,
-  koalaWorkStatusTop,
-} from "./thread-screen-koala"; // KOALA: johnny
-import { useKoalaThreadScreen } from "./use-koala-thread-screen"; // KOALA: johnny
+import { KoalaThreadNotice, KoalaWorkStatusLine } from "./thread-screen-koala"; // KOALA: johnny
+import { useKoalaThreadScreen, useKoalaWorkStatus } from "./use-koala-thread-screen"; // KOALA: johnny
 
 function isActiveStatus(status: string | undefined): boolean {
   return isRunWorking(status) || isRunWaitingOnUser(status);
@@ -144,7 +139,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const { inboxShown, contentWidth: windowWidth } = useSplitView();
   const nativeHeaderHeight = useHeaderHeight();
   const headerHeight = threadHeaderFloats() ? nativeHeaderHeight : 0;
-  let headerClearance = threadHeaderClearance(headerHeight); // KOALA: work-continuity
+  const headerClearance = threadHeaderClearance(headerHeight);
   const insets = useSafeAreaInsets();
   // An unfolded or tablet window keeps messages and the composer in a centred reading column.
   const columnInsets = readableGutters(windowWidth, {
@@ -174,7 +169,6 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const readOnly = readOnlyParam === "1";
   const requestedThreadId = typeof threadId === "string" && threadId ? threadId : undefined;
   const inGroup = Boolean(groupId);
-  headerClearance = koalaHeaderClearance(headerHeight, !inGroup); // KOALA: work-continuity
   useLiveStream(focused);
   const call = useCallSession();
   const rootAvoidsKeyboard = useContext(CallKeyboardContext);
@@ -184,19 +178,23 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   // The composer floats over the list, which scrolls underneath; this keeps the newest message
   // clear of it. A read-only chat has no composer.
   const [dockHeight, setDockHeight] = useState(0);
+  // KOALA: work-continuity
+  const [statusHeight, setStatusHeight] = useState(0);
+  const statusInset = Math.max(contentBottomInset, 8);
+  const controlsHeight = dockHeight + (statusHeight ? statusHeight + statusInset : 0);
   const activeDockHeight = useContext(ThreadDockHeightContext);
   useLayoutEffect(() => {
     if (!focused || !activeDockHeight) return;
-    activeDockHeight.value = dockHeight;
+    activeDockHeight.value = controlsHeight; // KOALA: work-continuity
     return () => {
       activeDockHeight.value = 0;
     };
-  }, [activeDockHeight, dockHeight, focused]);
+  }, [activeDockHeight, controlsHeight, focused]); // KOALA: work-continuity
   const keyboard = useThreadKeyboard({ restoreOnFocus: Platform.OS === "android" });
   const keyboardPadding = useAnimatedStyle(() => ({
     paddingBottom: rootAvoidsKeyboard ? 0 : keyboard.height.value,
   }));
-  const bottomInset = Math.max(dockHeight, readOnly ? contentBottomInset : 0);
+  const bottomInset = Math.max(dockHeight, readOnly && !statusHeight ? contentBottomInset : 0); // KOALA: work-continuity
   const activeBotId = useRef(botId);
   activeBotId.current = botId;
   const activeGroupId = useRef(groupId);
@@ -281,6 +279,12 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
       currentBot?.threadId);
   // The bot's thread on screen; switching between its shared and private chats changes it.
   const shownThreadId = groupId ? undefined : shownBotThreadId(botId, snap, chatThreadId);
+  // KOALA: work-continuity
+  const workStatus = useKoalaWorkStatus(
+    !inGroup && typeof botId === "string" ? botId : undefined,
+    shownThreadId ?? "",
+    `${snap?.messages.length ?? 0}:${snap?.run?.status ?? ""}`,
+  );
   const shownThreadIdRef = useRef(shownThreadId);
   shownThreadIdRef.current = shownThreadId;
   const draftScope = useMemo(
@@ -765,15 +769,6 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             showLatest={showLatest}
           />
         </NewestPageCards.Provider>
-        {/* KOALA: work-continuity */}
-        {typeof botId === "string" && botId && !groupId ? (
-          <KoalaWorkStatusLine
-            botId={botId}
-            threadId={shownThreadId ?? ""}
-            revision={`${snap?.messages.length ?? 0}:${snap?.run?.status ?? ""}`}
-            top={koalaWorkStatusTop(headerHeight)} // KOALA: work-continuity
-          />
-        ) : null}
         {headerHeight > 0 ? (
           // Ends halfway down the floating header's 44pt pills.
           <ThreadEdgeFade
@@ -784,6 +779,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
         {/* Shrinks (the suggestion lists scroll) so the input and Send stay above the keyboard. */}
         <ThreadComposerDock
           hidden={readOnly}
+          hasFooter={Boolean(workStatus)} // KOALA: work-continuity
           keyboardProgress={keyboard.progress}
           columnPadding={columnPadding}
           notice={
@@ -859,6 +855,15 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
           />
         </ThreadComposerDock>
       </View>
+      {/* KOALA: work-continuity */}
+      <KoalaWorkStatusLine
+        label={workStatus}
+        focused={focused && foreground}
+        columnPadding={columnPadding}
+        keyboardProgress={keyboard.progress}
+        restingInset={statusInset}
+        onHeight={setStatusHeight}
+      />
       {selectableText !== null ? (
         <SelectTextSheet text={selectableText} onClose={() => setSelectableText(null)} />
       ) : null}
