@@ -83,6 +83,9 @@ async function runLoop(
   if (!address || typeof address === "string") throw new Error("Fixture endpoint unavailable");
   vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", `http://127.0.0.1:${address.port}/v1`);
   vi.resetModules();
+  const { createLogger, createTestSink, installLogger } = await import("@rakazo/logging");
+  const logSink = createTestSink();
+  installLogger(createLogger({ service: "test", sinks: [logSink] }));
   const { PiAgentRuntime } = await import("../../runtime/pi/pi-runtime.js");
   const { createRunExecutor } = await import("./executor.js");
 
@@ -138,6 +141,19 @@ async function runLoop(
   };
   let answeredMessageIds = ["steer-1"];
   const now = new Date("2026-12-16T12:00:00Z");
+  const storedItems = items.map((item, index) => ({
+    id: `pad-${index + 1}`,
+    spaceId: run.spaceId,
+    botId: run.botId,
+    userId: run.userId,
+    title: item.title ?? "Open work",
+    status: item.status,
+    notes: item.notes,
+    memberUserId: null as string | null,
+    createdAt: now,
+    updatedAt: now,
+  }));
+  const spaceChanges: Array<{ spaceId: string; kind: string }> = [];
   const prisma = {
     userActionAutoReviewPreference: { findUnique: vi.fn(async () => ({ enabled: false })) },
     externalEffect,
@@ -238,19 +254,31 @@ async function runLoop(
       })),
     },
     scratchpadItem: {
-      findMany: async () =>
-        items.map((item, index) => ({
-          id: `pad-${index + 1}`,
-          spaceId: run.spaceId,
-          botId: run.botId,
-          userId: run.userId,
-          title: item.title ?? "Open work",
-          status: item.status,
-          notes: item.notes,
-          memberUserId: null,
-          createdAt: now,
-          updatedAt: now,
-        })),
+      findMany: async ({ where }: { where?: { status?: { in?: string[] } } } = {}) =>
+        storedItems
+          .filter((item) => !where?.status?.in || where.status.in.includes(item.status))
+          .map((item) => ({ ...item })),
+      findFirst: async ({ where }: { where?: { id?: string } } = {}) => {
+        const found = storedItems.find((item) => !where?.id || item.id === where.id);
+        return found ? { ...found } : null;
+      },
+      update: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
+        const found = storedItems.find((item) => item.id === where.id);
+        if (found) Object.assign(found, data);
+        return found ? { ...found } : null;
+      },
+      updateManyAndReturn: async ({
+        where,
+        data,
+      }: {
+        where: { id: string };
+        data: Record<string, unknown>;
+      }) => {
+        const found = storedItems.find((item) => item.id === where.id);
+        if (!found) return [];
+        Object.assign(found, data);
+        return [{ ...found }];
+      },
       count: async () => 0,
     },
     deploymentSettings: {
@@ -288,6 +316,9 @@ async function runLoop(
       append: vi.fn(async () => undefined),
       claimSteering: vi.fn(async () => []),
       notify: vi.fn(async () => undefined),
+      publishSpaceChange: vi.fn(async (spaceId: string, kind: string) => {
+        spaceChanges.push({ spaceId, kind });
+      }),
       finalizeRun,
       pauseRunForTakeover: vi.fn(async () => false),
     },
@@ -304,7 +335,7 @@ async function runLoop(
     server.closeAllConnections();
     await once(server, "close");
   }
-  return { requests };
+  return { requests, items: storedItems, spaceChanges, logEvents: logSink.events };
 }
 
 function messageText(request: { messages: Array<Record<string, unknown>> }): string {
@@ -349,4 +380,83 @@ describe("open work continues through a real turn", () => {
     expect(requests).toHaveLength(3);
     expect(messageText(requests[2]!)).toContain("The work is still open");
   }, 30_000);
+
+  it("records a structured stop reason and work-state marker across the 3/3/3/0 cap sequence while keeping work recoverable", async () => {
+    const privateNote = "Private fixture customer detail 99123";
+    let pad: SeedItem = {
+      title: "Private fixture title",
+      status: "open",
+      notes: `work-continuity: phase=in_progress thread="thread-1"\n${privateNote}`,
+    };
+
+    const wake1 = await runLoop(() => ({ text: "Private reply body 1." }), { items: [pad] });
+    expect(wake1.requests).toHaveLength(4);
+    expect(wake1.items[0]!.status).toBe("open");
+    expect(wake1.items[0]!.notes).toContain(
+      'phase=in_progress thread="thread-1" spent=3 stop=run_cap',
+    );
+    expect(wake1.spaceChanges).toContainEqual({ spaceId: "space-1", kind: "scratchpad" });
+    pad = { title: pad.title, status: wake1.items[0]!.status, notes: wake1.items[0]!.notes };
+
+    const wake2 = await runLoop(() => ({ text: "Private reply body 2." }), { items: [pad] });
+    expect(wake2.requests).toHaveLength(4);
+    expect(wake2.items[0]!.status).toBe("open");
+    expect(wake2.items[0]!.notes).toContain(
+      'phase=in_progress thread="thread-1" spent=6 stop=run_cap',
+    );
+    pad = { title: pad.title, status: wake2.items[0]!.status, notes: wake2.items[0]!.notes };
+
+    const wake3 = await runLoop(() => ({ text: "Private reply body 3." }), { items: [pad] });
+    expect(wake3.requests).toHaveLength(4);
+    expect(wake3.items[0]!.status).toBe("open");
+    expect(wake3.items[0]!.notes).toContain(
+      'phase=in_progress thread="thread-1" spent=9 stop=item_cap',
+    );
+    pad = { title: pad.title, status: wake3.items[0]!.status, notes: wake3.items[0]!.notes };
+
+    const wake4 = await runLoop(() => ({ text: "Private reply body 4." }), { items: [pad] });
+    expect(wake4.requests).toHaveLength(1);
+    expect(wake4.items[0]!.status).toBe("open");
+    expect(wake4.items[0]!.notes).toContain(
+      'phase=in_progress thread="thread-1" spent=9 stop=item_cap',
+    );
+    pad = { title: pad.title, status: wake4.items[0]!.status, notes: wake4.items[0]!.notes };
+
+    const capEvents = [wake1, wake2, wake3, wake4].flatMap((wake) =>
+      wake.logEvents.filter((event) => event.message === "work_continuity.cap_reached"),
+    );
+    expect(capEvents.map((event) => event["work_continuity.stop_reason"])).toEqual([
+      "run_cap",
+      "run_cap",
+      "item_cap",
+      "item_cap",
+    ]);
+    expect(capEvents.map((event) => event["work_continuity.spent_max"])).toEqual([3, 6, 9, 9]);
+    for (const event of capEvents) {
+      const serialized = JSON.stringify(event);
+      expect(serialized).not.toContain(privateNote);
+      expect(serialized).not.toContain("Private fixture title");
+      expect(serialized).not.toContain("Private reply body");
+    }
+
+    const recovery = await runLoop(
+      (n) =>
+        n === 1
+          ? {
+              calls: [
+                {
+                  name: "use_tool",
+                  args: { name: "scratchpad_complete", arguments: { itemId: "pad-1" } },
+                },
+              ],
+            }
+          : { text: "Completed." },
+      { items: [pad] },
+    );
+    expect(recovery.requests).toHaveLength(2);
+    expect(recovery.items[0]!.status).toBe("done");
+    expect(
+      recovery.logEvents.filter((event) => event.message === "work_continuity.cap_reached"),
+    ).toHaveLength(0);
+  }, 60_000);
 });

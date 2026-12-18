@@ -22,6 +22,10 @@
       "message": "At work: {title}",
       "translation": "At work: {title}"
     },
+    "/PPnWL": {
+      "message": "Paused at limit: {title}",
+      "translation": "Paused at limit: {title}"
+    },
     "n8dSEI": {
       "message": "Waiting for {name}",
       "translation": "Waiting for {name}"
@@ -451,6 +455,10 @@
     "3c4iBv": {
       "message": "At work: {title}",
       "translation": "Al lavoro: {title}"
+    },
+    "/PPnWL": {
+      "message": "Paused at limit: {title}",
+      "translation": "In pausa al limite: {title}"
     },
     "n8dSEI": {
       "message": "Waiting for {name}",
