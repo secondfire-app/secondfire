@@ -11,6 +11,7 @@ import {
   isAttachmentArchiveMimeType,
   isAttachmentAudioMimeType,
   isStepScreenshotMimeType,
+  isWorkFileType, // KOALA: work-files
   STEP_SCREENSHOT_MIME_TYPES,
 } from "@rakazo/contracts";
 import {
@@ -47,9 +48,15 @@ import { lockPointUpload } from "../threads/point-chat.js";
 
 function resolveOwnedAttachmentMimeType(name: string, mimeType: string): string {
   const inferredType = inferAttachmentMimeType(name, mimeType);
+  if (!inferredType && isWorkFileType(mimeType)) {
+    // KOALA: work-files
+    throw new AttachmentValidationError("Attachment type does not match the file name");
+  }
   const resolved =
     inferredType &&
-    (isAttachmentArchiveMimeType(inferredType) || isAttachmentAudioMimeType(inferredType))
+    (isAttachmentArchiveMimeType(inferredType) ||
+      isAttachmentAudioMimeType(inferredType) ||
+      isWorkFileType(inferredType)) // KOALA: work-files
       ? inferredType
       : mimeType;
   validateAttachmentMimeType(resolved);

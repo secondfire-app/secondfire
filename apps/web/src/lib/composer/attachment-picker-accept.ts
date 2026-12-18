@@ -1,4 +1,4 @@
-import { ATTACHMENT_ALLOWED_MIME_TYPES } from "@rakazo/contracts";
+import { ATTACHMENT_ALLOWED_MIME_TYPES, WORK_FILE_SUFFIXES } from "@rakazo/contracts"; // KOALA: work-files
 
 /**
  * Android's document picker can filter out CSV files when the accept attribute
@@ -9,6 +9,7 @@ export function attachmentPickerAccept(userAgent: string): string {
   if (/\bAndroid\b/i.test(userAgent)) return "*/*";
   return [
     ...ATTACHMENT_ALLOWED_MIME_TYPES,
+    ...WORK_FILE_SUFFIXES, // KOALA: work-files
     ".zip",
     ".rar",
     ".7z",
