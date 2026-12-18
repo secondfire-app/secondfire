@@ -15,7 +15,7 @@ function setup() {
     onStatus: vi.fn(),
     onScreen: vi.fn(),
     onReady: vi.fn(),
-    onInitialError: vi.fn(),
+    onReadError: vi.fn(), // KOALA: agent-desktop
   };
   return { ...options, controller: createComputerRefresh(options) };
 }
@@ -121,12 +121,12 @@ describe("computer refresh lifecycle", () => {
     fixture.readStatus.mockRejectedValueOnce(error);
     fixture.controller.start();
     await vi.advanceTimersByTimeAsync(0);
-    expect(fixture.onInitialError).toHaveBeenCalledWith(error);
-    expect(fixture.onReady).toHaveBeenCalledTimes(1);
+    expect(fixture.onReadError).toHaveBeenCalledWith(error); // KOALA: agent-desktop
+    expect(fixture.onReady).not.toHaveBeenCalled(); // KOALA: agent-desktop
     fixture.readScreen.mockRejectedValueOnce(new Error("screen failed"));
     await vi.advanceTimersByTimeAsync(2000);
     expect(fixture.onScreen).not.toHaveBeenCalled();
-    expect(fixture.onReady).toHaveBeenCalledTimes(2);
+    expect(fixture.onReady).toHaveBeenCalledTimes(1); // KOALA: agent-desktop
     fixture.readScreen.mockResolvedValue(null);
     await vi.advanceTimersByTimeAsync(2000);
     expect(fixture.onScreen).toHaveBeenCalledWith(null);
@@ -226,7 +226,7 @@ describe("computer action lifecycle", () => {
     expect(fixture.readScreen).toHaveBeenCalledExactlyOnceWith(5);
     hung.reject(new Error("obsolete poll failed"));
     await vi.advanceTimersByTimeAsync(1999);
-    expect(fixture.onInitialError).not.toHaveBeenCalled();
+    expect(fixture.onReadError).not.toHaveBeenCalled(); // KOALA: agent-desktop
     expect(fixture.readStatus).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(1);
     expect(fixture.readStatus).toHaveBeenCalledTimes(3);

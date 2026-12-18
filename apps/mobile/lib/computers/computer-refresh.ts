@@ -34,7 +34,7 @@ export function createComputerRefresh(options: {
   onStatus: (status: ComputerStatus) => void;
   onScreen: (url: string | null) => void;
   onReady: () => void;
-  onInitialError: (error: unknown) => void;
+  onReadError: (error: unknown) => void; // KOALA: agent-desktop
 }) {
   let active = false;
   let paused = false;
@@ -69,7 +69,8 @@ export function createComputerRefresh(options: {
     timer = setTimeout(() => void refresh({ poll: true }).catch(() => undefined), 2000);
   }
 
-  async function refresh({ screenAttempts = 1, poll = false } = {}) {
+  async function refresh({ screenAttempts = 1, poll = false, initial = false } = {}) {
+    // KOALA: agent-desktop
     if (!active) return;
     invalidate();
     const requestRevision = revision;
@@ -88,8 +89,9 @@ export function createComputerRefresh(options: {
           screenStatus = screenKey(status);
           screenReadAt = screenRenewReadAt(url, Date.now());
           options.onScreen(url);
-        } catch {
-          // Keep the last URL after a failed read; a successful null clears it.
+        } catch (error) {
+          // KOALA: agent-desktop
+          if (!isRetryableError(error)) throw error;
         }
       }
       if (!current()) return;
@@ -97,7 +99,16 @@ export function createComputerRefresh(options: {
       return status;
     } catch (error) {
       failure = error;
-      if (current()) throw error;
+      if (!current()) return;
+      // KOALA: agent-desktop
+      // An API refusal is not a WebView navigation failure.
+      const refused = !isRetryableError(error);
+      if (refused) {
+        screenLoaded = false;
+        options.onScreen(null);
+      }
+      if (initial || refused) options.onReadError(error);
+      throw error;
     } finally {
       if (pendingRevision === requestRevision) pendingRevision = undefined;
       // A refused read (403, 404, 426...) is the server's answer: wait for an explicit refresh.
@@ -147,14 +158,7 @@ export function createComputerRefresh(options: {
     start() {
       active = true;
       paused = false;
-      const initial = refresh();
-      const initialRevision = revision;
-      void initial.catch((error) => {
-        if (active && revision === initialRevision) {
-          options.onInitialError(error);
-          options.onReady();
-        }
-      });
+      void refresh({ initial: true }).catch(() => undefined); // KOALA: agent-desktop
     },
     dispose() {
       active = false;

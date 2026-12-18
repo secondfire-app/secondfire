@@ -78,7 +78,8 @@ Teaching uses the connected frame’s reported dimensions, with the provider def
 - `packages/adapters/src/runs/assembly/run-context.ts` and `packages/adapters/src/runs/tools/run-tools-computer.ts` — Remember the run’s screen scale and apply it to desktop input. `packages/adapters/src/runs/executor/executor-loop-guard.test.ts` provides the screen size before the first click.
 - `packages/adapters/src/runs/turn/tool-loop.test.ts` and `packages/testkit/src/computers/computer-recording.ts` — Await image conversion before fingerprinting or recording tool results.
 - `apps/mobile/app/computer.tsx` and `apps/mobile/components/cards/ComputerCard.tsx` — Identify previews and highlight Take control when the viewer opens or the preview is tapped.
-- `apps/mobile/lib/computers/computer-screen.test.tsx` and `apps/web/src/pages/shell/computers/computer-overlay.test.tsx` — Check the hint and explicit takeover.
+- `apps/mobile/lib/computers/computer-screen.test.tsx` and `apps/web/src/pages/shell/computers/computer-overlay.test.tsx` — Check the hint and explicit takeover. Mobile also checks that an RPC refusal stays separate from a WebView error and that a connected preview renews before expiry.
+- `apps/mobile/lib/computers/computer-refresh.ts`, `computer-refresh.test.ts` and `use-computer-boot.ts` in the same directory — Report a refused status or screen read separately from navigation failures. Do not automatically start or keep a viewer open on a refused read; transient renewal errors can keep the last link.
 - `apps/web/src/pages/shell/computers/computer-panel.tsx` and `apps/web/src/components/computers/ComputerCard.tsx` — Identify the side panel as a thumbnail even when widened and mark chat thumbnails as previews.
 - `packages/chat-ui/package.json` — Exposes the shared preview hint to web and mobile.
 - `apps/web/src/pages/shell/computers/computer-overlay.tsx` — Marks the read-only viewer and emphasizes the control action outside teaching.
@@ -1495,6 +1496,8 @@ Pratiche room queries run under the bound member’s tenant context and include 
 
 When the restricted origin is canonical, the noVNC web proxy can call the screen target endpoint directly from the deployment’s private network. The endpoint stays closed to both public ingresses and still verifies the proxy secret and the screen capability on each check. This does not change access to computer RPCs.
 
+For a test server, check the **web process’s `API_PROXY_TARGET`**. Its URL sets the outbound `Host` on `/api/internal/screen-target`. In canonical restricted mode, use a direct private listener with a single-label service hostname (for example `http://api:3100`) or loopback (`127.0.0.1`, `[::1]`, or `localhost`). A dotted internal name such as `api.internal.example.test` or a non-loopback IPv4 literal fails closed with 403 even when the socket peer is private. `RAKAZO_ALLOWED_HOSTS` admits public Host values at the web listener; it does not change this internal check. Do not route this target back through either public ingress.
+
 **Activation.** Set `KOALA_WEB_ALIAS_ORIGIN`, `KOALA_WEB_ALIAS_ORGANIZATION_ID`, `KOALA_WEB_ALIAS_SPACE_ID`, and `KOALA_WEB_ALIAS_ALLOWED_USER_IDS` together (all four are required when any is set; unset leaves the feature off). Works both when `KOALA_WEB_ALIAS_ORIGIN` is a secondary alias (paired with `RAKAZO_ALLOWED_HOSTS` and `RAKAZO_EXTRA_AUTH_ORIGINS` while keeping `WEB_ORIGIN` and `BETTER_AUTH_URL` on another host) and when `KOALA_WEB_ALIAS_ORIGIN` equals the canonical `WEB_ORIGIN` (with any transition origins declared explicitly in optional `KOALA_WEB_ALIAS_TRANSITION_ORIGINS` and routed only through a trusted proxy).
 
 **Migrations.** None.
@@ -1521,7 +1524,7 @@ When the restricted origin is canonical, the noVNC web proxy can call the screen
 - `apps/api/src/bots/bot-avatar-file.ts` — Enforces alias Space, account allowlist, organization, and `pilotCanEnterSpace` on avatar file reads.
 - `apps/api/src/content/page-app-routes.ts` — Refuses installed page-app token requests on the alias.
 - `apps/api/src/http/client-ip.ts` — Exposes `isTrustedProxy` on the client IP resolver for trusted `X-Forwarded-Host` verification.
-- `apps/api/src/http/rpc-route.ts` — Enforces alias header Space check, procedure allowlist/denylist, pending-invite-only principal, and alias-bound `stillAuthorized` for SSE streams.
+- `apps/api/src/http/rpc-route.ts` — Enforces alias header Space check, procedure allowlist/denylist, pending-invite-only principal, and alias-bound `stillAuthorized` for SSE streams. Denied procedures return the RPC error envelope to native and web clients.
 - `apps/api/src/routes/content.ts` — Pins `usage.breakdown` to the designated alias Space.
 - `apps/api/src/routes/context.ts` — Rejects foreign `spaceId`, `spaceIds`, and `organizationId` RPC parameters on the alias and allows pending-invite principals only on invitation preview/accept.
 - `apps/api/src/routes/organizations.ts` — Filters `organizations.list` to the alias organization, routes reserved invitation links to the alias origin, and runs alias invitation preview/accept without creating a personal Space.
