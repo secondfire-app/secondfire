@@ -138,6 +138,8 @@ it("routes computer.confirmCommand using process.env when deps.env is structured
     thread: { id: "thread-1" },
   };
   const act = vi.fn(async () => ({ completed: 1 }));
+  const append = vi.fn(async () => undefined);
+  const updateMany = vi.fn(async () => ({ count: 1 }));
   const deps = {
     env: {
       defaultProvider: "fake",
@@ -154,7 +156,7 @@ it("routes computer.confirmCommand using process.env when deps.env is structured
       },
       computer: {
         findUnique: vi.fn(async () => null),
-        updateMany: vi.fn(async () => ({ count: 1 })),
+        updateMany,
       },
       computerExecutionLease: {
         findUnique: vi.fn(async () => null),
@@ -172,7 +174,7 @@ it("routes computer.confirmCommand using process.env when deps.env is structured
       act,
     },
     events: {
-      append: vi.fn(async () => undefined),
+      append,
     },
     jobs: {
       enqueue: vi.fn(async () => undefined),
@@ -191,5 +193,20 @@ it("routes computer.confirmCommand using process.env when deps.env is structured
     { prefix: "/rpc", context: { actor } },
   );
   expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ json: { status: "completed" } });
   expect(act).toHaveBeenCalledOnce();
+  expect(append).toHaveBeenCalledWith(
+    expect.objectContaining({
+      type: "computer.command.confirmed",
+      botId: "bot-1",
+      threadId: "thread-1",
+      payload: expect.objectContaining({
+        computerId: "computer-1",
+        command: "scroll_down",
+        userId: "user-1",
+        status: "completed",
+      }),
+    }),
+  );
+  expect(updateMany).toHaveBeenCalledTimes(3);
 });

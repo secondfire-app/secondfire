@@ -53,6 +53,7 @@ import {
   computerUsingRuns,
   controlAfterPause,
   deadlineSignal,
+  RELEASED_CONTROL, // KOALA: command-lab
   scrollDirection,
   stoppedComputer,
   withAbort,
@@ -622,12 +623,55 @@ export function computerRoutes(ctx: RouterContext) {
             assertNotAnotherPersonsControl,
             resolveWork: (work) => resolveComputerWork(deps.prisma, work),
             capabilitiesOf: sandboxKindCapabilities,
+            claimControl: async ({ computerId, botId, userId, leaseId, expiresAt }) => {
+              const claimed = await deps.prisma.computer.updateMany({
+                where: {
+                  id: computerId,
+                  state: "running",
+                  maintenanceId: null,
+                  controlHolder: "none",
+                  controlLeaseId: null,
+                },
+                data: {
+                  controlHolder: "user",
+                  controlLeaseId: leaseId,
+                  controlLeaseExpiresAt: expiresAt,
+                  controlBotId: botId,
+                  controlUserId: userId,
+                  controlFence: { increment: 1 },
+                },
+              });
+              return claimed.count === 1;
+            },
+            releaseClaim: async (computerId, leaseId) => {
+              await deps.prisma.computer.updateMany({
+                where: { id: computerId, controlLeaseId: leaseId },
+                data: RELEASED_CONTROL,
+              });
+            },
             wakeableRef: (computer) => wakeableComputerRef(deps.prisma, computer),
             sandbox: deps.sandbox,
             actionContext: (actor, botId, abortSignal) => ({
               ...computerContext(actor, botId, "input"),
               ...(abortSignal ? { signal: abortSignal } : {}),
             }),
+            recordAudit: async ({
+              spaceId,
+              threadId,
+              botId,
+              computerId,
+              command,
+              userId,
+              status,
+            }) => {
+              await deps.events.append({
+                spaceId,
+                threadId,
+                botId,
+                type: "computer.command.confirmed",
+                payload: { computerId, command, userId, status },
+              });
+            },
             touchComputer: async (computerId) => {
               await deps.prisma.computer.updateMany({
                 where: { id: computerId, state: "running" },

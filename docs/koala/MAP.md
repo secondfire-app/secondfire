@@ -43,7 +43,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 
 **Tests.** `KOALA_COMPUTER_LAB=0 pnpm exec vitest run apps/api/src/computers/koala-command-preview.test.ts apps/api/src/computers/koala-command-lab.test.ts apps/api/src/computers/screen-proxy.test.ts packages/adapters/src/providers/computer/fake/fake-screen.test.ts apps/web/src/pages/shell/computers/computer-overlay.test.tsx apps/mobile/lib/computers/computer-screen.test.tsx`.
 
-**Decision.** Reuse the Space-scoped status, private-member computer isolation, control checks, sealed screen URL and provider-neutral `sandbox.act` path. Confirmation runs one bounded scroll (`scroll_down`) on the server without leaking a control lease; Stop is immediate both before confirmation and while in flight. Web and mobile share the pure state machine in `@rakazo/chat-ui/command-preview`.
+**Decision.** Reuse the Space-scoped status, private-member computer isolation, control checks, atomic control claim (checking `maintenanceId: null` and `controlHolder: "none"`), sealed screen URL and provider-neutral `sandbox.act` path. Confirmation runs one bounded scroll (`scroll_down`) on the server, appends a `computer.command.confirmed` audit event, and releases its short claim in `finally`. Stop cancels immediately in the UI and aborts the in-flight request best-effort, returning `cancelled` when aborted (an action already received by the guest may still scroll). Web and mobile share the pure state machine in `@rakazo/chat-ui/command-preview`.
 
 ### Koala files
 
@@ -61,7 +61,7 @@ Signed-in viewers on desktop (web/Electron) and mobile can preview one bounded s
 
 - `packages/chat-ui/package.json` — Exposes the shared command preview state machine to web and mobile.
 - `packages/adapters/src/providers/computer/fake/fake-sandbox.ts` and `fake-screen.ts` in the same folder — Mark a manual session inside its sealed target and serve the opted-in fixture.
-- `apps/api/src/computers/computer-status.ts`, `packages/contracts/src/computers/computer.ts`, `packages/contracts/src/computers/computers-rpc.ts` and `apps/api/src/routes/computer.ts` — Expose the provider-neutral capability on running remote computers and wire the confirmed `confirmCommand` RPC.
+- `apps/api/src/computers/computer-status.ts`, `packages/contracts/src/computers/computer.ts`, `packages/contracts/src/computers/computers-rpc.ts`, `packages/contracts/src/threads/events.ts` and `apps/api/src/routes/computer.ts` — Expose the provider-neutral capability on running remote computers, declare the `computer.command.confirmed` audit event, and wire the confirmed `confirmCommand` RPC.
 - `apps/web/src/pages/shell/computers/computer-overlay.tsx`, `computer-overlay.test.tsx` and `apps/web/src/pages/Shell.tsx` — Mount the desktop command bar, wire confirmed execution, and test it alongside manual control.
 - `apps/mobile/app/computer.tsx` and `apps/mobile/lib/computers/computer-screen.test.tsx` — Mount the native mobile command preview bar inside the computer modal and test confirmation, immediate Stop, reload persistence, and close reset. English and Italian messages use the Koala catalog under [translations](#translations--italian).
 

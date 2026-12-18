@@ -41,11 +41,21 @@ function makeDeps(
   overrides: Partial<ConfirmedCommandDeps> = {},
 ) {
   const act = vi.fn(async () => ({ completed: 1 }));
+  const claimControl = vi.fn<ConfirmedCommandDeps["claimControl"]>(async () => true);
+  const releaseClaim = vi.fn<ConfirmedCommandDeps["releaseClaim"]>(async () => undefined);
+  const recordAudit = vi.fn<NonNullable<ConfirmedCommandDeps["recordAudit"]>>(
+    async () => undefined,
+  );
   const touchComputer = vi.fn(async () => undefined);
   const scheduleSleep = vi.fn();
   const deps: ConfirmedCommandDeps = {
     env: { KOALA_PILOT: "1", KOALA_COMPUTER_LAB: "1" },
-    getBot: vi.fn(async () => ({ id: "bot-1", name: "Chief", computer })),
+    getBot: vi.fn(async () => ({
+      id: "bot-1",
+      name: "Chief",
+      thread: { id: "thread-1" },
+      computer,
+    })),
     expireStaleControl: vi.fn(async () => false),
     assertNotAnotherPersonsControl: vi.fn((c, currentActor) => {
       if (c.controlHolder === "user" && c.controlUserId !== currentActor.userId) {
@@ -57,6 +67,8 @@ function makeDeps(
       runsOnUserMachine: kind === "desktop",
       unavailable: kind === "unavailable",
     })),
+    claimControl,
+    releaseClaim,
     wakeableRef: vi.fn(async (c) => ({
       id: c.id,
       botId: "bot-1",
@@ -72,11 +84,12 @@ function makeDeps(
       userId: currentActor.userId,
       signal: signal ?? new AbortController().signal,
     })),
+    recordAudit,
     touchComputer,
     scheduleSleep,
     ...overrides,
   };
-  return { deps, act, touchComputer, scheduleSleep };
+  return { deps, act, claimControl, releaseClaim, recordAudit, touchComputer, scheduleSleep };
 }
 
 describe("commandPreviewAvailable", () => {
@@ -139,27 +152,42 @@ describe("commandPreviewAvailable", () => {
 
 describe("executeConfirmedComputerCommand", () => {
   it.each(["team", "member"] as const)(
-    "executes one confirmed scroll on a running %s computer via the provider-neutral sandbox",
+    "claims, executes one confirmed scroll, audits, and releases on a running %s computer",
     async (scope) => {
       const computer = makeComputer({ scope, kind: "docker" });
-      const { deps, act, touchComputer, scheduleSleep } = makeDeps(computer);
+      const { deps, act, claimControl, releaseClaim, recordAudit, touchComputer, scheduleSleep } =
+        makeDeps(computer);
       const result = await executeConfirmedComputerCommand(deps, actor, {
         botId: "bot-1",
         command: "scroll_down",
       });
-      expect(result).toEqual({ ok: true });
+      expect(result).toEqual({ status: "completed" });
+      expect(claimControl).toHaveBeenCalledOnce();
       expect(act).toHaveBeenCalledOnce();
       expect(act).toHaveBeenCalledWith(
         expect.objectContaining({ id: "computer-1", kind: "docker" }),
         { actions: [{ kind: "scroll", direction: "down", amount: 3 }], observe: false },
         expect.objectContaining({ botId: "bot-1", userId: "user-1", spaceId: "space-1" }),
       );
+      expect(releaseClaim).toHaveBeenCalledWith(
+        "computer-1",
+        claimControl.mock.calls[0]?.[0]?.leaseId,
+      );
+      expect(recordAudit).toHaveBeenCalledWith({
+        spaceId: "space-1",
+        threadId: "thread-1",
+        botId: "bot-1",
+        computerId: "computer-1",
+        command: "scroll_down",
+        userId: "user-1",
+        status: "completed",
+      });
       expect(touchComputer).toHaveBeenCalledWith("computer-1");
       expect(scheduleSleep).toHaveBeenCalledWith("computer-1");
     },
   );
 
-  it("refuses execution when disabled, unauthorized, busy, controlled, stopped or on user machine", async () => {
+  it("refuses execution when disabled, unauthorized, busy, controlled, updating, stopped or on user machine", async () => {
     const off = makeDeps(makeComputer(), { env: { KOALA_PILOT: "1", KOALA_COMPUTER_LAB: "0" } });
     await expect(
       executeConfirmedComputerCommand(off.deps, actor, { botId: "bot-1", command: "scroll_down" }),
@@ -192,6 +220,9 @@ describe("executeConfirmedComputerCommand", () => {
       makeDeps(makeComputer(), {
         resolveWork: vi.fn(async () => ({ busyBotName: null, takeoverRequested: true })),
       }),
+      makeDeps(makeComputer(), {
+        claimControl: vi.fn(async () => false),
+      }),
     ]) {
       await expect(
         executeConfirmedComputerCommand(bad.deps, actor, {
@@ -211,19 +242,41 @@ describe("executeConfirmedComputerCommand", () => {
     ).rejects.toBeInstanceOf(ClientError);
   });
 
-  it("skips sandbox execution when aborted by immediate Stop", async () => {
-    const { deps, act, touchComputer, scheduleSleep } = makeDeps(makeComputer());
-    const controller = new AbortController();
-    controller.abort();
-    const result = await executeConfirmedComputerCommand(
-      deps,
+  it("returns cancelled when aborted before or during sandbox.act and always releases its claim", async () => {
+    const preAborted = makeDeps(makeComputer());
+    const preController = new AbortController();
+    preController.abort();
+    const preResult = await executeConfirmedComputerCommand(
+      preAborted.deps,
       actor,
       { botId: "bot-1", command: "scroll_down" },
-      controller.signal,
+      preController.signal,
     );
-    expect(result).toEqual({ ok: true });
-    expect(act).not.toHaveBeenCalled();
-    expect(touchComputer).not.toHaveBeenCalled();
-    expect(scheduleSleep).not.toHaveBeenCalled();
+    expect(preResult).toEqual({ status: "cancelled" });
+    expect(preAborted.claimControl).not.toHaveBeenCalled();
+    expect(preAborted.act).not.toHaveBeenCalled();
+
+    const inFlightController = new AbortController();
+    const inFlight = makeDeps(makeComputer(), {
+      sandbox: {
+        act: vi.fn(async () => {
+          inFlightController.abort();
+          throw new DOMException("Aborted", "AbortError");
+        }),
+      },
+    });
+    const inFlightResult = await executeConfirmedComputerCommand(
+      inFlight.deps,
+      actor,
+      { botId: "bot-1", command: "scroll_down" },
+      inFlightController.signal,
+    );
+    expect(inFlightResult).toEqual({ status: "cancelled" });
+    expect(inFlight.releaseClaim).toHaveBeenCalledOnce();
+    expect(inFlight.recordAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "cancelled", command: "scroll_down" }),
+    );
+    expect(inFlight.touchComputer).not.toHaveBeenCalled();
+    expect(inFlight.scheduleSleep).not.toHaveBeenCalled();
   });
 });
