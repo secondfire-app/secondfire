@@ -138,17 +138,8 @@ export function createWorkContinuation(input: {
   };
 }
 
-type ScratchpadStore = {
+type ScratchpadTx = {
   scratchpadItem: {
-    findMany: (args: {
-      where: {
-        spaceId: string;
-        botId: string;
-        memberUserId: string | null;
-        status: { in: ["open", "parked"] };
-      };
-      select: { id: true; status: true; notes: true; updatedAt: true };
-    }) => Promise<readonly WorkContinuationItem[]>;
     updateMany: (args: {
       where: {
         id: string;
@@ -162,6 +153,21 @@ type ScratchpadStore = {
       data: { notes: string };
     }) => Promise<{ count: number }>;
   };
+};
+
+type ScratchpadStore = ScratchpadTx & {
+  scratchpadItem: ScratchpadTx["scratchpadItem"] & {
+    findMany: (args: {
+      where: {
+        spaceId: string;
+        botId: string;
+        memberUserId: string | null;
+        status: { in: ["open", "parked"] };
+      };
+      select: { id: true; status: true; notes: true; updatedAt: true };
+    }) => Promise<readonly WorkContinuationItem[]>;
+  };
+  $transaction: <T>(work: (tx: ScratchpadTx) => Promise<T>) => Promise<T>;
 };
 
 type SpaceEventPublisher = {
@@ -179,15 +185,18 @@ async function updateScopedWorkNotes(
   rows: readonly WorkContinuationItem[],
   nextNotes: (item: WorkContinuationItem) => string | null,
 ): Promise<WorkWriteResult> {
-  let attempted = 0;
-  let updated = 0;
-  try {
-    for (const item of rows) {
-      if (!item.id) continue;
-      const notes = nextNotes(item);
-      if (!notes) continue;
-      attempted += 1;
-      const { count } = await input.prisma.scratchpadItem.updateMany({
+  const pending: Array<{ item: WorkContinuationItem & { id: string }; notes: string }> = [];
+  for (const item of rows) {
+    if (!item.id) continue;
+    const notes = nextNotes(item);
+    if (!notes) continue;
+    pending.push({ item: { ...item, id: item.id }, notes });
+  }
+  if (pending.length === 0) return { attempted: 0, updated: 0 };
+  const updated = await input.prisma.$transaction(async (tx) => {
+    let committed = 0;
+    for (const { item, notes } of pending) {
+      const { count } = await tx.scratchpadItem.updateMany({
         where: {
           id: item.id,
           spaceId: input.spaceId,
@@ -199,12 +208,12 @@ async function updateScopedWorkNotes(
         },
         data: { notes },
       });
-      if (count > 0) updated += count;
+      if (count > 0) committed += count;
     }
-  } finally {
-    if (updated > 0) signalScratchpadChange(input.events, input.spaceId);
-  }
-  return { attempted, updated };
+    return committed;
+  });
+  if (updated > 0) signalScratchpadChange(input.events, input.spaceId);
+  return { attempted: pending.length, updated };
 }
 
 /** Wire open-work continuation and cap-stop state updates for a model turn. */

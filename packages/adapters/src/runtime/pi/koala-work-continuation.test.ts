@@ -166,6 +166,39 @@ function createScopedStore(initial: {
   const whereHistory: Array<Record<string, unknown>> = [];
   const published: Array<{ spaceId: string; kind: string }> = [];
   let onBeforeWrite: (() => void) | undefined;
+  const updateMany = vi.fn(
+    async ({
+      where,
+      data,
+    }: {
+      where: {
+        id: string;
+        spaceId: string;
+        botId: string;
+        memberUserId: string | null;
+        status: string;
+        notes: string;
+        updatedAt?: Date;
+      };
+      data: { notes: string };
+    }) => {
+      whereHistory.push({ ...where });
+      onBeforeWrite?.();
+      onBeforeWrite = undefined;
+      const matched =
+        row.id === where.id &&
+        row.spaceId === where.spaceId &&
+        row.botId === where.botId &&
+        row.memberUserId === where.memberUserId &&
+        row.status === where.status &&
+        row.notes === where.notes &&
+        (where.updatedAt === undefined || row.updatedAt.getTime() === where.updatedAt.getTime());
+      if (!matched) return { count: 0 };
+      row.notes = data.notes;
+      row.updatedAt = new Date(row.updatedAt.getTime() + 1);
+      return { count: 1 };
+    },
+  );
   const prisma = {
     scratchpadItem: {
       findMany: vi.fn(async () =>
@@ -173,40 +206,18 @@ function createScopedStore(initial: {
           ? [{ id: row.id, status: row.status, notes: row.notes, updatedAt: row.updatedAt }]
           : [],
       ),
-      updateMany: vi.fn(
-        async ({
-          where,
-          data,
-        }: {
-          where: {
-            id: string;
-            spaceId: string;
-            botId: string;
-            memberUserId: string | null;
-            status: string;
-            notes: string;
-            updatedAt?: Date;
-          };
-          data: { notes: string };
-        }) => {
-          whereHistory.push({ ...where });
-          onBeforeWrite?.();
-          onBeforeWrite = undefined;
-          const matched =
-            row.id === where.id &&
-            row.spaceId === where.spaceId &&
-            row.botId === where.botId &&
-            row.memberUserId === where.memberUserId &&
-            row.status === where.status &&
-            row.notes === where.notes &&
-            (where.updatedAt === undefined ||
-              row.updatedAt.getTime() === where.updatedAt.getTime());
-          if (!matched) return { count: 0 };
-          row.notes = data.notes;
-          row.updatedAt = new Date(row.updatedAt.getTime() + 1);
-          return { count: 1 };
-        },
-      ),
+      updateMany,
+    },
+    async $transaction<T>(
+      work: (tx: { scratchpadItem: { updateMany: typeof updateMany } }) => Promise<T>,
+    ): Promise<T> {
+      const snapshot = { ...row };
+      try {
+        return await work({ scratchpadItem: { updateMany } });
+      } catch (error) {
+        Object.assign(row, snapshot);
+        throw error;
+      }
     },
   };
   const events = {
@@ -443,7 +454,7 @@ it("aborts without cap_reached or restart when noteStopped or noteSpent throws, 
       botId: "bot-1",
       memberUserId: null,
       status: "open",
-      notes: 'work-continuity: phase=in_progress thread="thread-1" spent=1\nA',
+      notes: 'work-continuity: phase=in_progress thread="thread-1" spent=8 stop=run_cap\nA',
       updatedAt: t0,
     },
     {
@@ -455,12 +466,51 @@ it("aborts without cap_reached or restart when noteStopped or noteSpent throws, 
       notes: 'work-continuity: phase=in_progress thread="thread-1" spent=1\nB',
       updatedAt: t0,
     },
+    {
+      id: "pad-exhausted",
+      spaceId: "space-1",
+      botId: "bot-1",
+      memberUserId: null,
+      status: "open",
+      notes:
+        'work-continuity: phase=in_progress thread="thread-1" spent=9 stop=item_cap\nExhausted',
+      updatedAt: t0,
+    },
   ];
   const published: Array<{ spaceId: string; kind: string }> = [];
+  let failSecondWrite = true;
   const updateMany = vi.fn(
-    async ({ where, data }: { where: { id: string }; data: { notes: string } }) => {
-      if (where.id === "pad-b") throw new Error("write failed on second row");
-      const target = spentRows.find((row) => row.id === where.id)!;
+    async ({
+      where,
+      data,
+    }: {
+      where: {
+        id: string;
+        spaceId: string;
+        botId: string;
+        memberUserId: string | null;
+        status: string;
+        notes: string;
+        updatedAt?: Date;
+      };
+      data: { notes: string };
+    }) => {
+      if (where.id === "pad-b" && failSecondWrite) {
+        failSecondWrite = false;
+        throw new Error("write failed on second row");
+      }
+      const target = spentRows.find((row) => row.id === where.id);
+      if (
+        !target ||
+        target.spaceId !== where.spaceId ||
+        target.botId !== where.botId ||
+        target.memberUserId !== where.memberUserId ||
+        target.status !== where.status ||
+        target.notes !== where.notes ||
+        (where.updatedAt && target.updatedAt.getTime() !== where.updatedAt.getTime())
+      ) {
+        return { count: 0 };
+      }
       target.notes = data.notes;
       target.updatedAt = new Date(target.updatedAt.getTime() + 1);
       return { count: 1 };
@@ -473,6 +523,17 @@ it("aborts without cap_reached or restart when noteStopped or noteSpent throws, 
           spentRows.map(({ id, status, notes, updatedAt }) => ({ id, status, notes, updatedAt })),
         ),
         updateMany,
+      },
+      async $transaction<T>(
+        work: (tx: { scratchpadItem: { updateMany: typeof updateMany } }) => Promise<T>,
+      ): Promise<T> {
+        const snapshots = spentRows.map((row) => ({ ...row }));
+        try {
+          return await work({ scratchpadItem: { updateMany } });
+        } catch (error) {
+          spentRows.splice(0, spentRows.length, ...snapshots);
+          throw error;
+        }
       },
     },
     events: {
@@ -493,15 +554,38 @@ it("aborts without cap_reached or restart when noteStopped or noteSpent throws, 
     scratchpadOffered: true,
   });
 
-  // Partial write on pad-a commits and signals, pad-b throws: no restart, no retry, only spent_failed.
+  // pad-a (spent=8, paused) writes first, pad-b throws: transaction rolls back so pad-a keeps spent=8 and stop=run_cap, no signal, no restart.
   expect(
     await spentRunner({ text: "Done.", toolNames: [], aborted: false, pausePending: false }),
   ).toBeNull();
   expect(updateMany).toHaveBeenCalledTimes(2);
-  expect(spentRows[0]!.notes).toContain("spent=2");
-  expect(spentRows[1]!.notes).toContain("spent=1");
-  expect(published).toEqual([{ spaceId: "space-1", kind: "scratchpad" }]);
+  expect(updateMany.mock.calls.map(([arg]) => arg.where.id)).toEqual(["pad-a", "pad-b"]);
+  expect(spentRows[0]!.notes).toBe(
+    'work-continuity: phase=in_progress thread="thread-1" spent=8 stop=run_cap\nA',
+  );
+  expect(spentRows[1]!.notes).toBe(
+    'work-continuity: phase=in_progress thread="thread-1" spent=1\nB',
+  );
+  expect(spentRows[2]!.notes).toBe(
+    'work-continuity: phase=in_progress thread="thread-1" spent=9 stop=item_cap\nExhausted',
+  );
+  expect(published).toEqual([]);
   expect(sink.events.map((event) => event.message)).toEqual(["work_continuity.spent_failed"]);
+
+  // Once the database succeeds, the next explicit turn commits atomically, signals once, and schedules the follow-up.
+  expect(
+    await spentRunner({ text: "Done.", toolNames: [], aborted: false, pausePending: false }),
+  ).toContain("The work is still open");
+  expect(spentRows[0]!.notes).toBe(
+    'work-continuity: phase=in_progress thread="thread-1" spent=9\nA',
+  );
+  expect(spentRows[1]!.notes).toBe(
+    'work-continuity: phase=in_progress thread="thread-1" spent=2\nB',
+  );
+  expect(spentRows[2]!.notes).toBe(
+    'work-continuity: phase=in_progress thread="thread-1" spent=9 stop=item_cap\nExhausted',
+  );
+  expect(published).toEqual([{ spaceId: "space-1", kind: "scratchpad" }]);
 });
 
 it("ignores exhausted items in a mixed batch and only wakes when an available item updates", async () => {
@@ -568,6 +652,17 @@ it("ignores exhausted items in a mixed batch and only wakes when an available it
             .map(({ id, status, notes, updatedAt }) => ({ id, status, notes, updatedAt })),
         ),
         updateMany,
+      },
+      async $transaction<T>(
+        work: (tx: { scratchpadItem: { updateMany: typeof updateMany } }) => Promise<T>,
+      ): Promise<T> {
+        const snapshots = rows.map((row) => ({ ...row }));
+        try {
+          return await work({ scratchpadItem: { updateMany } });
+        } catch (error) {
+          rows.splice(0, rows.length, ...snapshots);
+          throw error;
+        }
       },
     },
     events: {
