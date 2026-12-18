@@ -1,7 +1,7 @@
 import type { ComputerStatus } from "@rakazo/contracts";
 import { isRetryableError } from "@rakazo/core";
 import { SCREEN_URL_RENEW_MS, screenRenewReadAt } from "./computer";
-import { createScreenBusyBackoff, isComputerReadRefusal } from "./koala-screen-retry"; // KOALA: agent-desktop
+import { createScreenReadBackoff, isComputerReadRefusal } from "./koala-screen-retry"; // KOALA: agent-desktop
 
 export { SCREEN_URL_RENEW_MS };
 
@@ -49,7 +49,7 @@ export function createComputerRefresh(options: {
   let screenLoaded = false;
   let screenStatus: string | undefined;
   let screenReadAt = 0;
-  const screenBusy = createScreenBusyBackoff(); // KOALA: agent-desktop
+  const screenBackoff = createScreenReadBackoff(); // KOALA: agent-desktop
 
   function screenStale(status: ComputerStatus, force: boolean) {
     return (
@@ -83,12 +83,12 @@ export function createComputerRefresh(options: {
       const status = await options.readStatus();
       if (!current()) return;
       options.onStatus(status);
-      if (screenStale(status, !poll) && (!poll || !screenBusy.waiting())) {
+      if (screenStale(status, !poll) && (!poll || !screenBackoff.waiting())) {
         // KOALA: agent-desktop
         try {
           const url = await options.readScreen(screenAttempts);
           if (!current()) return;
-          screenBusy.reset(); // KOALA: agent-desktop
+          screenBackoff.reset(); // KOALA: agent-desktop
           screenLoaded = true;
           screenStatus = screenKey(status);
           screenReadAt = screenRenewReadAt(url, Date.now());
@@ -96,7 +96,7 @@ export function createComputerRefresh(options: {
         } catch (error) {
           // KOALA: agent-desktop
           if (!current()) return;
-          if (!screenBusy.defer(error) && !isRetryableError(error)) throw error;
+          if (!screenBackoff.defer(error) && !isRetryableError(error)) throw error;
         }
       }
       if (!current()) return;
@@ -109,7 +109,7 @@ export function createComputerRefresh(options: {
       // An API refusal is not a WebView navigation failure.
       if (isComputerReadRefusal(error)) {
         screenLoaded = false;
-        screenBusy.reset();
+        screenBackoff.reset();
         options.onScreen(null);
       }
       if (initial || !isRetryableError(error)) options.onReadError(error);
@@ -172,7 +172,7 @@ export function createComputerRefresh(options: {
       activeActions = 0;
       screenLoaded = false;
       screenStatus = undefined;
-      screenBusy.reset(); // KOALA: agent-desktop
+      screenBackoff.reset(); // KOALA: agent-desktop
       invalidate();
     },
   };
