@@ -36,6 +36,7 @@ export default function KoalaWindowWatch() {
   const outcomes: Record<WindowWatchOutcome, string> = {
     applied: t`Done on your computer.`,
     declined: t`Declined on your computer.`,
+    cancelled: t`Proposal cancelled.`,
     superseded: t`Replaced by your newer proposal.`,
     stopped: t`Watching has stopped.`,
   };

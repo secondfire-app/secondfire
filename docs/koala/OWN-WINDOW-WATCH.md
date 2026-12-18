@@ -22,6 +22,8 @@ The computer must have screen control set up and must be allowed to run requests
 
 ## Still to test on devices
 
+The run is planned in [OWN-WINDOW-WATCH-TEST-PLAN.md](OWN-WINDOW-WATCH-TEST-PLAN.md).
+
 - Mac with the real screen driver: the frame and observation image sizes agree, so a tap lands where it was made; the lock signal fires on `lock-screen`; the question shows over the main window and closes when the phone stops.
 - iPhone: frames render, the tap point, header Stop on iOS 26 and on earlier releases, reconnect after the app returns to the foreground.
 - Android: the same flow; the Mac list shows only connected computers.
@@ -30,7 +32,7 @@ The computer must have screen control set up and must be allowed to run requests
 ## Platform APIs checked on 18 December 2026
 
 - **macOS.** ScreenCaptureKit offers a system window picker (`SCContentSharingPicker`, `singleWindow` mode, macOS 14 and later). The system draws the picker, so the app needs no Screen Recording permission for the chosen window. Without the picker, a content filter can include a single window, but that needs Screen Recording permission. The current helper uses Screen Recording permission. Moving to the system picker is a later choice.
-- **iOS.** Capturing other apps needs a ReplayKit Broadcast Upload Extension. Starting a broadcast always needs the system picker; the app cannot start one in code. The extension can end it in code with [`finishBroadcastWithError(_:)`](https://developer.apple.com/documentation/replaykit/rpbroadcastsamplehandler/finishbroadcastwitherror(_:)), and the person can end it from the status bar. Apple marks [`RPSystemBroadcastPickerView`](https://developer.apple.com/documentation/replaykit/rpsystembroadcastpickerview) deprecated from iOS 12.0 through 27.0 and [`RPBroadcastSampleHandler`](https://developer.apple.com/documentation/replaykit/rpbroadcastsamplehandler) deprecated from iOS 10.0 through 27.0; both pages point to `SCContentSharingPicker`. iOS has no public API to control other apps. Guidance on the iPhone screen can only observe it and show instructions.
+- **iOS.** Capturing other apps needs a ReplayKit Broadcast Upload Extension. Starting a broadcast always needs the system picker; the app cannot start one in code. The extension can end it in code with [`finishBroadcastWithError(_:)`](https://developer.apple.com/documentation/replaykit/rpbroadcastsamplehandler/finishbroadcastwitherror(_:)), and the person can end it from the status bar. Apple marks [`RPSystemBroadcastPickerView`](https://developer.apple.com/documentation/replaykit/rpsystembroadcastpickerview) deprecated from iOS 12.0 through 27.0 and [`RPBroadcastSampleHandler`](https://developer.apple.com/documentation/replaykit/rpbroadcastsamplehandler) deprecated from iOS 10.0 through 27.0. The picker page points to `SCContentSharingPicker`; the sample handler page only says it is no longer supported. iOS has no public API to control other apps. Guidance on the iPhone screen can only observe it and show instructions.
 - **Android.** MediaProjection asks for consent at every session (Android 14 and later) and requires a `mediaProjection` foreground service. Sharing a single app starts with Android 14 QPR2, not with every Android 14 release. Android 15 adds a status bar Stop chip and stops capture when the screen locks. Controlling other apps would need an accessibility service, which the product does not use for this.
 - **Watching the Mac from the phone** uses none of these phone capture APIs, because the phone only displays images.
 

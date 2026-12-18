@@ -19,7 +19,13 @@ export const WindowWatchProposalSchema = z.discriminatedUnion("kind", [
 ]);
 export type WindowWatchProposal = z.infer<typeof WindowWatchProposalSchema>;
 
-export const WindowWatchOutcomeSchema = z.enum(["applied", "declined", "superseded", "stopped"]);
+export const WindowWatchOutcomeSchema = z.enum([
+  "applied",
+  "declined",
+  "cancelled",
+  "superseded",
+  "stopped",
+]);
 export type WindowWatchOutcome = z.infer<typeof WindowWatchOutcomeSchema>;
 
 export const WindowWatchEventSchema = z.discriminatedUnion("type", [

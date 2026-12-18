@@ -22,6 +22,10 @@
       "message": "Declined on your computer.",
       "translation": "Declined on your computer."
     },
+    "K0aTjL": {
+      "message": "Proposal cancelled.",
+      "translation": "Proposal cancelled."
+    },
     "ApCzFK": {
       "message": "Replaced by your newer proposal.",
       "translation": "Replaced by your newer proposal."
@@ -519,6 +523,10 @@
     "9iTqeR": {
       "message": "Declined on your computer.",
       "translation": "Rifiutato sul computer."
+    },
+    "K0aTjL": {
+      "message": "Proposal cancelled.",
+      "translation": "Proposta annullata."
     },
     "ApCzFK": {
       "message": "Replaced by your newer proposal.",

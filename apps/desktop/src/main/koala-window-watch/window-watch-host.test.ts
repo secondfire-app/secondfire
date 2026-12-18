@@ -136,7 +136,7 @@ describe("desktop window watch", () => {
     const outcome = mac.host.propose("space-a", click, request.signal);
     await vi.waitFor(() => expect(question).toBeDefined());
     request.abort();
-    expect(await outcome).not.toBe("applied");
+    expect(await outcome).toBe("cancelled");
     expect(question?.aborted).toBe(true);
     expect(mac.acted).toEqual([]);
   });

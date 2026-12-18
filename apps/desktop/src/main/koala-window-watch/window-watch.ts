@@ -94,6 +94,7 @@ export function createWindowWatch<P>(
       const yes = await deps.confirm(share.app, proposal, signal).catch(() => false);
       if (mine.signal.aborted) return "superseded";
       if (!current()) return "stopped";
+      if (request?.aborted) return "cancelled";
       if (!yes) return "declined";
       const previous = acting;
       const run = previous.then(() => {
@@ -105,6 +106,7 @@ export function createWindowWatch<P>(
         await run;
       } catch (error) {
         if (mine.signal.aborted) return "superseded";
+        if (request?.aborted) return "cancelled";
         if (signal.aborted) return "stopped";
         throw error;
       }
