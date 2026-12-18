@@ -1,6 +1,7 @@
 import type { DesktopReachability } from "@rakazo/contracts";
 import { desktop } from "../desktop-state.js";
 import { t, withDetail } from "../i18n.js";
+import { desktopDocumentUrl } from "../koala-document-url.js"; // KOALA: distribution
 import { PROBE_TIMEOUT_MS, ServerUnavailable, serverProbeSession } from "../windows/app-window.js";
 import {
   isRakazoHealth,
@@ -69,7 +70,8 @@ export async function probeDocument(
   if (!url.startsWith("http://") && !url.startsWith("https://")) return null;
   const requestHeaders = headers ?? serverHeadersFor(url, desktop.currentSetup);
   try {
-    const response = await serverProbeSession().fetch(url, {
+    // KOALA: distribution
+    const response = await serverProbeSession().fetch(desktopDocumentUrl(url), {
       method: "GET",
       ...(Object.keys(requestHeaders).length > 0 ? { headers: requestHeaders } : {}),
       redirect: "manual",

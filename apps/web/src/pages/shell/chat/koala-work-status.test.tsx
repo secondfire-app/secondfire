@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { ScratchpadItem } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
+import { deferred } from "@rakazo/core/test-async";
 import { act, createRef } from "react";
 import { expect, it, vi } from "vitest";
 import { createQueryRoot } from "../../../lib/query/query-root.test-support";
@@ -68,6 +68,15 @@ it("keeps a live region after the composer while work loads, changes and clears"
     rpcMock.scratchpad.list.mockResolvedValue([
       {
         ...workItem(),
+        notes: 'work-continuity: phase=in_progress thread="shared" spent=9 stop=item_cap',
+      },
+    ]);
+    render("shared", "paused");
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(region?.textContent).toContain("Paused at limit: Invoice");
+    rpcMock.scratchpad.list.mockResolvedValue([
+      {
+        ...workItem(),
         notes: 'work-continuity: phase=waiting_bot peer="Accounting" thread="shared"',
       },
     ]);
@@ -82,33 +91,6 @@ it("keeps a live region after the composer while work loads, changes and clears"
     root.queryClient.clear();
     container.remove();
     vi.useRealTimers();
-    vi.unstubAllGlobals();
-  }
-});
-
-it("renders paused-at-limit copy when a continuation cap stopped open work", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  rpcMock.scratchpad.list.mockResolvedValue([
-    {
-      ...workItem(),
-      notes: 'work-continuity: phase=in_progress thread="thread-1" spent=9 stop=item_cap\nbody',
-    },
-  ]);
-  const container = document.createElement("div");
-  document.body.append(container);
-  const root = createQueryRoot(container);
-  try {
-    await act(async () =>
-      root.render(<KoalaWorkStatus botId="bot-fixture" revision="1" threadId="thread-1" />),
-    );
-    await act(flush);
-    const line = container.querySelector('[data-testid="work-status"]');
-    expect(line?.textContent).toContain("Paused at limit:");
-    expect(line?.textContent).toContain("Invoice");
-  } finally {
-    act(() => root.unmount());
-    root.queryClient.clear();
-    container.remove();
     vi.unstubAllGlobals();
   }
 });

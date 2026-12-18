@@ -1136,7 +1136,7 @@ Whoever mentions Johnny can report a problem, receive a confirmation and follow 
 
 Whoever installs Koala receives packages with the icons, permissions, updates and addresses of their own distribution.
 
-**Activation.** `EXPO_PUBLIC_KOALA_PILOT=1` for Expo, `KOALA_PILOT=1` for Electron and web. `EXPO_PUBLIC_KOALA_UPDATE_URL` and `EXPO_PUBLIC_KOALA_SUPPORT_URL` set updates and support. Electron packages default to `https://app.koalamanager.com`. Set `KOALA_DESKTOP_CLOUD_URL` in the operator's local build configuration to use a different server origin. Electron also uses `KOALA_DESKTOP_UPDATE_URL`, `KOALA_DESKTOP_STACK_DIR`, `RAKAZO_COMPUTER_IMAGE` and, for the native stack, `RAKAZO_SERVER_BUNDLE`. The preset turns updates or the local stack off when the matching configuration is missing.
+**Activation.** `EXPO_PUBLIC_KOALA_PILOT=1` for Expo, `KOALA_PILOT=1` for Electron and web. `EXPO_PUBLIC_KOALA_UPDATE_URL` and `EXPO_PUBLIC_KOALA_SUPPORT_URL` set updates and support. On first launch Electron opens `https://secondfire.app/app` directly. The public website stays at `/`. Setup pre-fills the origin `https://secondfire.app` when no profile is saved. Saved profiles take precedence. Set `KOALA_DESKTOP_CLOUD_URL` in the operator's local build configuration to use a different server origin. Electron also uses `KOALA_DESKTOP_UPDATE_URL`, `KOALA_DESKTOP_STACK_DIR`, `RAKAZO_COMPUTER_IMAGE` and, for the native stack, `RAKAZO_SERVER_BUNDLE`. The preset turns updates or the local stack off when the matching configuration is missing.
 
 **Migrations.** None.
 
@@ -1148,6 +1148,8 @@ When both the feed and signing are configured, macOS packages use the generic El
 
 On Mac, Restart checks whether the downloaded ZIP still exists. If it disappeared, the app checks the feed again and downloads the current release before restarting. A normal quit skips the missing ZIP. The menu reports late staging failures. Run `pnpm exec vitest run apps/desktop/src/main/updates/koala-desktop-update.test.ts apps/desktop/src/main/updates/auto-update.test.ts apps/desktop/src/main/windows/app-menu.test.ts`.
 
+To check normal startup, use the packaged app in a disposable OS account with synthetic profiles, no startup overrides and a local HTTPS fixture for the configured domain. Keep external traffic blocked. Start with no profile and verify the first document is `/app` while a browser at `/` sees the public site. Open setup, check the suggested origin, switch to a second test origin and relaunch. Check that the selected server and its test headers survive. Switch back, disconnect and reconnect the fixture and verify recovery at `/app`. In both themes check that the status below the composer wraps and clears without covering the last message. Leave updates off when no test feed exists.
+
 After building the desktop bundle, run `node apps/koala-pilot/package-mac.mjs` to package the arm64 DMG and ZIP. For local Apple Development builds set only `KOALA_MAC_APPLE_DEVELOPMENT_SHA1` to the certificate's 40-digit hexadecimal fingerprint. The app and DMG use the login keychain. The wrapper leaves it unlocked or locked as the user configured it. For self-signed builds set `KOALA_MAC_SIGNING_KEYCHAIN` to the absolute path of the dedicated keychain and `KOALA_MAC_SIGNING_IDENTITY` to the signing identity. Only this mode reads `keychain-password` beside the keychain, sends it to the unlock command on stdin and locks the keychain when packaging ends. Mixed settings or a blank Apple Development fingerprint fail the build. Without these settings and without a feed, the preset signs ad hoc. Run `node --test apps/koala-pilot/mac-signing.test.mjs`.
 
 The update feed contains the ZIP, its blockmap and the manifest. The DMG is for first installs and for switching from the self-signed certificate to Apple Development or Developer ID. Successive updates must meet the installed app's signing requirement. Apple Development is for local testing. The pilot skips notarization. The visible copyright in the About window is `Copyright © 2026 Secondfire`.
@@ -1158,7 +1160,7 @@ Before distribution, test signed old and new builds in a disposable macOS accoun
 
 For a change of signing identity, install the new DMG over the trial copy in that isolated account. At first launch macOS may request access to `Koala Team Safe Storage`. Confirm the expected signer and verify that the dummy value still decrypts after allowing access and restarting. Test denial separately on a disposable snapshot. Denial may make existing encrypted data unreadable. Never reset the item to work around a failed read. Record the result before handing off a differently signed build.
 
-The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site block. The pinned Caddy image validates the base config with a warning when the glob has no match. The desktop downloads Compose overlay mounts the matching route fragment and a read-only release directory. The route strips `/downloads/desktop/` and serves the files on that origin before the web catch-all. It sets `Cache-Control: no-cache` on `latest-mac.yml` and `Koala-Team.dmg`. Set `KOALA_DESKTOP_DOWNLOADS_DIR` to an absolute path on the server and `KOALA_DESKTOP_UPDATE_URL` to the corresponding HTTPS directory at package build time.
+The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site block. The pinned Caddy image validates the base config with a warning when the glob has no match. The desktop downloads Compose overlay mounts the matching route fragment and a read-only release directory. The route strips `/downloads/desktop/` and serves the files on that origin before the web catch-all. It sets `Cache-Control: no-cache` on `latest-mac.yml` and `Koala-Team.dmg`. Set `KOALA_DESKTOP_DOWNLOADS_DIR` to an absolute path on the server and `KOALA_DESKTOP_UPDATE_URL` to the corresponding HTTPS directory at package build time. Use `https://secondfire.app/downloads/desktop/` only if that overlay serves the signed release there.
 
 **Decision.** Wiki `decisioni.md`, 8 December 2026, the pilot and the Apple account, and 9 December 2026 on a separate yes for the install.
 
@@ -1169,6 +1171,8 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 - `apps/desktop/scripts/koala-build.mjs`
 - `apps/desktop/scripts/koala-build.test.mjs`
 - `apps/desktop/src/main/koala-desktop.ts`
+- `apps/desktop/src/main/koala-document-url.ts`
+- `apps/desktop/src/main/koala-document-url.test.ts`
 - `apps/desktop/src/main/updates/koala-desktop-update.ts`
 - `apps/desktop/src/main/updates/koala-desktop-update.test.ts`
 - `apps/desktop/src/main/page-apps/koala-page-app-names.ts` clears the parent app’s localized names when cloning a page.
@@ -1198,6 +1202,7 @@ The production Caddyfile imports an optional glob inside the `RAKAZO_HOST` site 
 
 ### Upstream hooks
 
+- `apps/desktop/src/main/setup/probe-server.ts` and `apps/desktop/src/main/windows/app-window.ts` — Probe and load `/app` on Secondfire, including reconnects. Profiles and health checks keep the origin.
 - `apps/desktop/scripts/build.mjs` — Wraps the two Electron bundles with the desktop preset and keeps only the Italian catalog in a Koala package.
 - `apps/desktop/scripts/build-helpers.mjs` — Links Secondfire permission prompts into the dictation and Mac apps helpers in the preset. The Electron builder includes all three helpers and verifies their architectures.
 - `apps/desktop/scripts/copy-static.mjs` — Leaves the original setup page out of the pilot package.
@@ -1455,10 +1460,10 @@ A bot with open work in this chat does not stop on a plain text reply. The scrat
 - `apps/api/src/routes/memory.ts` — Signals a scratchpad change after a note is created, updated, or removed.
 - `apps/mobile/components/bots/bot-context-cards.tsx` — Hides the machine line when a note is shown.
 - `apps/mobile/components/thread/thread-composer-dock.tsx` — Leaves the bottom safe area to the footer while it is visible.
-- `apps/mobile/components/thread/thread-screen.tsx` — Passes the account capability so guests skip the work read and see no cached status. Places the status below the dock, includes its height for overlays and preserves the native list origin.
+- `apps/mobile/components/thread/thread-screen.tsx` — Passes the account capability so guests skip the work read and see no cached status. Places the status below the dock, includes its height for overlays, preserves the native list origin and leaves bottom spacing to the call controls during a call.
 - `apps/mobile/lib/api/roster-signals.ts` — Re-reads the scratchpad when its signal arrives.
 - `apps/web/src/lib/query/space-changes.ts` — Re-reads the scratchpad when its signal arrives.
-- `apps/web/src/pages/Shell.tsx` — Supplies work status for the current direct chat and skips the read for guests.
+- `apps/web/src/pages/Shell.tsx` — Supplies work status for the current direct chat and skips the read for guests and restricted aliases.
 - `apps/web/src/pages/shell/chat/chat-column.tsx` — Renders the status after the composer and confines search to the chat width.
 - `apps/web/src/pages/shell/chat/chat-find-bar.tsx` — Allows a long match count to wrap beside the search input.
 - `apps/web/src/pages/shell/chat/transcript.tsx` — Reuses the existing scroll and reply anchors when the footer changes the available height.

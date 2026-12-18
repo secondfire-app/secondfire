@@ -184,7 +184,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const [dockHeight, setDockHeight] = useState(0);
   // KOALA: work-continuity
   const [statusHeight, setStatusHeight] = useState(0);
-  const statusInset = Math.max(contentBottomInset, 8);
+  const statusInset = rootAvoidsKeyboard ? 0 : Math.max(contentBottomInset, 8);
   const controlsHeight = dockHeight + (statusHeight ? statusHeight + statusInset : 0);
   const activeDockHeight = useContext(ThreadDockHeightContext);
   useLayoutEffect(() => {
