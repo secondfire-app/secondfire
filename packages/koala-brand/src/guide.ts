@@ -113,7 +113,7 @@ Se in quel selettore, o nella scheda dell’agente, compare un programma già su
 ## Dettare o chiamare l’agente
 Usa il microfono nel campo del messaggio per dettare. Su web e nell’app per computer, nella chat di un agente, **Avvia chat vocale** avvia una chiamata con lui. Se le chiamate non sono ancora pronte, lo stesso pulsante apre le impostazioni **Voce**. Se la chiamata con quell’agente è già aperta, **Apri chiamata** la riporta in vista.
 
-Nella chat diretta puoi anche rispondere dal vivo a una chiamata dell’agente, sul computer o sul telefono, se il servizio lo consente. Se parli mentre l’agente parla, la sua voce si ferma. Se il servizio invia la trascrizione in tempo reale, vedi le parole mentre parlate. Il testo può cambiare fino alla fine della frase.
+Nella chat diretta puoi anche rispondere dal vivo a una chiamata dell’agente sul web, nell’app per computer o sul telefono, se il servizio lo consente. Se parli mentre l’agente parla, la sua voce si ferma. Se il servizio invia la trascrizione in tempo reale, vedi le parole mentre parlate. Il testo può cambiare fino alla fine della frase.
 
 Quando avvii una chiamata dal vivo, l’agente può riprendere il filo dagli ultimi due messaggi di testo visibili tra te e lui nella chat corrente. Riceve al massimo i primi 800 caratteri di ciascuno, senza allegati.
 
@@ -188,6 +188,18 @@ Il pulsante non parte da solo. Secondfire mostra sempre una conferma con il nome
 Una routine che usa il tuo computer non parte da quel pulsante. Avviala da **Routine**.`,
   ],
   [
+    "routine",
+    "Routine",
+    `## Avviare più routine con un evento
+Chiedi a un tuo agente di inviare un evento quando termina un controllo. Chiedi agli altri di avviare le loro routine quando ricevono quell’evento. Per esempio, un agente può registrare ogni esito e un altro avvisarti solo se il controllo fallisce.
+
+Gli agenti devono essere tuoi, nello stesso spazio e con la stessa modalità di privacy della chat. Un agente può inviare eventi solo dalla chat diretta con te o da una routine periodica. Un evento non può generarne un altro. Ogni routine può ascoltare fino a 10 eventi.
+
+Sul web, nell’app per computer e sul telefono trovi **Evento del bot** nell’elenco delle routine. Apri la routine per vedere l’elenco degli eventi e i filtri. Puoi rimuovere un evento alla volta. Per salvare, lascia almeno una condizione di avvio.
+
+Per controllare le istruzioni di una routine lunga, chiedi all’agente che la esegue di leggerle per intero.`,
+  ],
+  [
     "squadre",
     "Squadre",
     `Apri **Squadre** e scegli un coordinatore e almeno un altro agente. Dai un nome alla squadra, per esempio «Acero». Apri **Assegna un ruolo** per indicare che cosa fa un agente.
@@ -253,15 +265,6 @@ In **Impostazioni → Utilizzo**, un **+** dopo il costo indica che il totale è
 
 ## Dare e ritirare una concessione
 Apri **Nuova concessione**, scegli modello, persona e agente e premi **Concedi modello**. Per ritirare il diritto a una persona o a un agente, apri **Gestisci revoche**. La revoca ha effetto sui turni successivi. Se il modello è assegnato a una pratica, controlla l’assegnazione prima di cambiare il collegamento.
-
-## Avviare più routine con un evento
-Chiedi a un tuo agente di inviare un evento quando termina un controllo. Chiedi agli altri di avviare le loro routine quando ricevono quell’evento. Per esempio, un agente può registrare ogni esito e un altro avvisarti solo se il controllo fallisce.
-
-Gli agenti devono essere tuoi, nello stesso spazio e con la stessa modalità di privacy della chat. Un agente può inviare eventi solo dalla chat diretta con te o da una routine periodica. Un evento non può generarne un altro. Ogni routine può ascoltare fino a 10 eventi.
-
-Sul web e nell’app per computer trovi **Evento del bot** nell’elenco delle routine. Apri la routine per vedere gli eventi e i filtri. Puoi rimuovere un evento alla volta, anche sul telefono. Per salvare, lascia almeno una condizione di avvio.
-
-Per controllare le istruzioni di una routine lunga, chiedi all’agente che la esegue di leggerle per intero.
 
 ## Modelli degli agenti e delle routine
 In **Impostazioni → Modelli**, sul web e nell’app desktop, apri **Modelli dei bot**. Vedi gli agenti e, sotto ciascuno, le routine che puoi cambiare. Premi il nome del modello per cambiarlo. I modelli specializzati sono raccolti sotto **Altri modelli**.
