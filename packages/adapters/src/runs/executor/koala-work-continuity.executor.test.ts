@@ -262,10 +262,40 @@ async function runLoop(
         const found = storedItems.find((item) => !where?.id || item.id === where.id);
         return found ? { ...found } : null;
       },
-      update: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
-        const found = storedItems.find((item) => item.id === where.id);
-        if (found) Object.assign(found, data);
-        return found ? { ...found } : null;
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: {
+          id?: string;
+          spaceId?: string;
+          botId?: string;
+          memberUserId?: string | null;
+          status?: string;
+          notes?: string;
+          updatedAt?: Date;
+        };
+        data: Record<string, unknown>;
+      }) => {
+        let count = 0;
+        for (const item of storedItems) {
+          if (where.id !== undefined && item.id !== where.id) continue;
+          if (where.spaceId !== undefined && item.spaceId !== where.spaceId) continue;
+          if (where.botId !== undefined && item.botId !== where.botId) continue;
+          if (where.memberUserId !== undefined && item.memberUserId !== where.memberUserId)
+            continue;
+          if (where.status !== undefined && item.status !== where.status) continue;
+          if (where.notes !== undefined && item.notes !== where.notes) continue;
+          if (
+            where.updatedAt !== undefined &&
+            item.updatedAt.getTime() !== where.updatedAt.getTime()
+          ) {
+            continue;
+          }
+          Object.assign(item, data, { updatedAt: new Date(item.updatedAt.getTime() + 1) });
+          count += 1;
+        }
+        return { count };
       },
       updateManyAndReturn: async ({
         where,

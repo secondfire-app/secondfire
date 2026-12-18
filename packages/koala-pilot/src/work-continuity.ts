@@ -55,6 +55,7 @@ export type WorkContinuationItem = {
   id?: string;
   status: string;
   notes: string | null;
+  updatedAt?: Date;
 };
 
 export function conversationalWorkTrigger(trigger: string): boolean {
