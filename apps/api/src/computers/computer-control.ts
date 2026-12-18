@@ -242,6 +242,7 @@ export async function releaseComputerControl(
     return false;
   }
   if (expectedLeaseId !== undefined && expectedLeaseId !== leaseId) return false;
+  if (isConfirmedCommandLease(leaseId)) return false; // KOALA: command-lab
   if (!holdsUserControl(computer, actor.userId)) return false;
   const released = await releaseComputerControlLease(
     deps,

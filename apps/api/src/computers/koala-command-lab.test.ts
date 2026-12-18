@@ -406,4 +406,34 @@ it("keeps screenUrl view-only, refuses input, and omits cmd_ lease from status d
   expect(inputRes.status).toBe(403);
   expect(act).not.toHaveBeenCalled();
   expect(sendInput).not.toHaveBeenCalled();
+
+  // Neither release without a leaseId nor Take control by the confirming user can end a cmd_ claim.
+  const releaseUserControlSpy = vi.fn(async () => true);
+  deps.events.releaseUserControl = releaseUserControlSpy;
+  deps.prisma.computer.updateMany = vi.fn(async () => ({ count: 0 })) as never;
+  deps.prisma.computer.findUniqueOrThrow = vi.fn(async () => computer) as never;
+
+  const releaseRes = await handle(
+    handler,
+    new Request("http://127.0.0.1/rpc/computer/release", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ json: { botId: "bot-1" } }),
+    }),
+    { prefix: "/rpc", context: { actor } },
+  );
+  expect(releaseRes.status).toBe(200);
+  expect(releaseUserControlSpy).not.toHaveBeenCalled();
+
+  const takeoverRes = await handle(
+    handler,
+    new Request("http://127.0.0.1/rpc/computer/takeover", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ json: { botId: "bot-1" } }),
+    }),
+    { prefix: "/rpc", context: { actor } },
+  );
+  expect(takeoverRes.status).toBe(409);
+  expect(releaseUserControlSpy).not.toHaveBeenCalled();
 });
