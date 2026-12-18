@@ -284,6 +284,24 @@ describe("default-deny HTTP and explicit RPC allowlist on the alias", () => {
         ALIAS_CONFIG,
       ),
     ).toThrow(/not available/);
+
+    const canonical = { ...ALIAS_CONFIG, isCanonicalOrigin: true as const };
+    const activeOther = { spaceId: "space_other_test", organizationId: "org_other_test" };
+    expect(() =>
+      assertWebAliasRpcInputAllowed({ spaceId: "space_other_test" }, canonical),
+    ).toThrow(/not available/);
+    expect(() =>
+      assertWebAliasRpcInputAllowed({ spaceId: "space_other_test" }, canonical, activeOther),
+    ).not.toThrow();
+    expect(() =>
+      assertWebAliasRpcInputAllowed({ organizationId: "org_other_test" }, canonical, activeOther),
+    ).not.toThrow();
+    expect(() =>
+      assertWebAliasRpcInputAllowed({ organizationId: "org_alias_test" }, canonical, activeOther),
+    ).toThrow(/not available/);
+    expect(() =>
+      assertWebAliasRpcInputAllowed({ spaceId: "space_third_test" }, canonical, activeOther),
+    ).toThrow(/not available/);
   });
 
   it("strips non-password auth capabilities with contract-valid nativePasskeys and routes reserved invitation URLs", () => {

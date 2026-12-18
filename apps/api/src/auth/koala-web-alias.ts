@@ -105,8 +105,10 @@ export function createWebAliasAuthPolicy(prisma: PrismaClient): WebAliasAuthPoli
 /**
  * Resolves a signed-in session under the active web-alias policy:
  * - Rejects Bearer auth and any user outside `allowedUserIds`
- * - Rejects any explicit `spaceId` other than `alias.spaceId`
- * - Binds membership strictly to `alias.spaceId` in `alias.organizationId`
+ * - On a secondary alias, rejects any explicit Space other than `alias.spaceId`
+ *   and binds that designated Space
+ * - On the canonical apex, binds the requested live membership, or the designated
+ *   Space when the account belongs to it, otherwise the account's opened membership
  * - Reuses `pilotCanEnterSpace` when pilot mode is active
  */
 export async function resolveWebAliasSession(
@@ -126,7 +128,8 @@ export async function resolveWebAliasSession(
     return null;
   }
   if (!alias.allowedUserIds.has(session.user.id)) return null;
-  if (requestedSpaceId && requestedSpaceId !== alias.spaceId) return null;
+  const canonical = alias.isCanonicalOrigin === true;
+  if (!canonical && requestedSpaceId && requestedSpaceId !== alias.spaceId) return null;
 
   const marker = await prisma.verification.findFirst({
     where: {
@@ -138,18 +141,57 @@ export async function resolveWebAliasSession(
   });
   if (!marker) return null;
 
+  let boundSpaceId: string | null | undefined = alias.spaceId;
+  if (canonical) {
+    if (requestedSpaceId) {
+      boundSpaceId = requestedSpaceId;
+    } else {
+      const designated = await prisma.spaceMember.findFirst({
+        where: {
+          userId: session.user.id,
+          spaceId: alias.spaceId,
+          organizationId: alias.organizationId,
+          space: { deletingAt: null },
+        },
+        select: { id: true },
+      });
+      if (designated) {
+        boundSpaceId = alias.spaceId;
+      } else {
+        const opened = await prisma.spaceMember.findFirst({
+          where: { userId: session.user.id, space: { deletingAt: null } },
+          orderBy: [
+            { space: { pausedAt: { sort: "asc", nulls: "first" } } },
+            { space: { isDefault: "desc" } },
+            { createdAt: "asc" },
+            { id: "asc" },
+          ],
+          select: { spaceId: true },
+        });
+        if (!opened?.spaceId) return null;
+        boundSpaceId = opened.spaceId;
+      }
+    }
+  }
+
   const membership = await actorFromMembership(
-    requireMembershipStatus(prisma, session.user, alias.spaceId, session.session),
+    requireMembershipStatus(prisma, session.user, boundSpaceId, session.session),
   );
   if (!membership) return null;
 
   const bound = await prisma.spaceMember.findFirst({
-    where: {
-      userId: session.user.id,
-      spaceId: alias.spaceId,
-      organizationId: alias.organizationId,
-      space: { deletingAt: null },
-    },
+    where: canonical
+      ? {
+          userId: session.user.id,
+          spaceId: membership.actor.spaceId,
+          space: { deletingAt: null },
+        }
+      : {
+          userId: session.user.id,
+          spaceId: alias.spaceId,
+          organizationId: alias.organizationId,
+          space: { deletingAt: null },
+        },
     select: { id: true },
   });
   if (!bound) return null;

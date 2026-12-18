@@ -726,7 +726,24 @@ export function createRouterContext(deps: RouterDeps) {
     if (!actor) throw new ORPCError("UNAUTHORIZED");
     // KOALA: web-alias-access
     const webAlias = currentWebAliasAccess();
-    if (webAlias) assertWebAliasRpcInputAllowed(input, webAlias);
+    if (webAlias?.isCanonicalOrigin) {
+      const membership = await deps.prisma.spaceMember.findFirst({
+        where: {
+          userId: actor.userId,
+          spaceId: actor.spaceId,
+          space: { deletingAt: null },
+        },
+        select: { spaceId: true, organizationId: true },
+      });
+      if (!membership) {
+        throw new ORPCError("FORBIDDEN", {
+          message: "This Space is not available on this address.",
+        });
+      }
+      assertWebAliasRpcInputAllowed(input, webAlias, membership);
+    } else if (webAlias) {
+      assertWebAliasRpcInputAllowed(input, webAlias);
+    }
     const route = path.join(".");
     if (route === "spaces.list" || route === "organizations.list")
       return asTenant(actor, () => next({ context: { ...context, actor } }));

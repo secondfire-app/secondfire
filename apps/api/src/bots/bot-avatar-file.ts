@@ -5,7 +5,10 @@ import { isSpaceOwner, runAsTenant, visibleBotWhere } from "@rakazo/db";
 // KOALA: web-alias-access
 import { pilotCanEnterSpace } from "@rakazo/koala-pilot/data-levels";
 import { pilotEnabled } from "@rakazo/koala-pilot/runtime";
-import { currentWebAliasAccess } from "@rakazo/koala-pilot/web-alias-access";
+import {
+  currentWebAliasAccess,
+  webAliasConfinesToDesignatedSpace,
+} from "@rakazo/koala-pilot/web-alias-access";
 import type { Hono } from "hono";
 import { matchesIfNoneMatch } from "../http/conditional-request.js";
 
@@ -38,9 +41,10 @@ export function mountBotAvatarFiles(
       });
     // KOALA: web-alias-access
     const webAlias = currentWebAliasAccess();
+    const confined = webAliasConfinesToDesignatedSpace(webAlias);
     if (
       webAlias &&
-      (spaceId !== webAlias.spaceId ||
+      ((confined && spaceId !== webAlias.spaceId) ||
         !webAlias.allowedUserIds.has(userId) ||
         (pilotEnabled() && !(await pilotCanEnterSpace(prisma, { spaceId, userId }))))
     ) {
@@ -55,7 +59,7 @@ export function mountBotAvatarFiles(
           space: {
             pausedAt: null,
             // KOALA: web-alias-access
-            ...(webAlias ? { organizationId: webAlias.organizationId } : {}),
+            ...(confined ? { organizationId: webAlias.organizationId } : {}),
             memberships: { some: { userId } },
           },
           AND: [visibleBotWhere(userId, spaceOwner)],

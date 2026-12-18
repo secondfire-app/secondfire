@@ -8,6 +8,7 @@ import {
   isWebAliasPendingInviteProcedure,
   isWebAliasRpcProcedureAllowed,
   runWithWebAliasAccess,
+  webAliasConfinesToDesignatedSpace, // KOALA: web-alias-access
 } from "@rakazo/koala-pilot/web-alias-access";
 import { enrichLogContext } from "@rakazo/logging";
 import type { Hono } from "hono";
@@ -80,9 +81,10 @@ export function mountRpcRoute(
     }
     // KOALA: web-alias-access
     const webAlias = currentWebAliasAccess();
+    const confined = webAliasConfinesToDesignatedSpace(webAlias);
     const procedure = c.req.path.slice("/rpc/".length);
     const requestedSpaceHeader = c.req.header("x-rakazo-space-id") ?? "";
-    if (webAlias && requestedSpaceHeader && requestedSpaceHeader !== webAlias.spaceId) {
+    if (confined && requestedSpaceHeader && requestedSpaceHeader !== webAlias.spaceId) {
       return c.json({ error: "This Space is not available on this address." }, 403);
     }
     const session = await requestSession(c.req.raw);
@@ -105,7 +107,7 @@ export function mountRpcRoute(
     if (actor) {
       enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
     }
-    const effectiveRequestedSpace = webAlias ? webAlias.spaceId : requestedSpaceHeader; // KOALA: web-alias-access
+    const effectiveRequestedSpace = confined ? webAlias.spaceId : requestedSpaceHeader; // KOALA: web-alias-access
     const recheckKey =
       actor && session?.sessionId
         ? `${session.sessionId}:${effectiveRequestedSpace}:${actor.spaceId}:${session.spacePaused}`

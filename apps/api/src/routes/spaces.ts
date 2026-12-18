@@ -39,7 +39,10 @@ import {
   teamComputerUserId,
 } from "@rakazo/db";
 import { hasChatHistory } from "../account/first-bot.js";
-import { currentWebAliasAccess } from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
+import {
+  currentWebAliasAccess,
+  webAliasConfinesToDesignatedSpace,
+} from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
 import { rosterAvatarFile } from "../bots/bot-avatar-file.js";
 import { otherSpaceOfBot, otherSpaceOfGroup } from "../bots/bot-space.js";
 import { invitationRecipientKey, sendInvitationEmail } from "../email/invitation-email.js";
@@ -447,12 +450,13 @@ export function spacesRoutes(ctx: RouterContext) {
       const requested = bots.find((bot) => bot.id === input.botId);
       // KOALA: web-alias-access
       const webAlias = currentWebAliasAccess();
+      const confined = webAliasConfinesToDesignatedSpace(webAlias);
       const botSpaceId =
-        !webAlias && input.botId && !requested
+        !confined && input.botId && !requested
           ? await otherSpaceOfBot(deps.prisma, actor, input.botId)
           : undefined;
       const groupSpaceId =
-        !webAlias && input.groupId && !groups.some((group) => group.id === input.groupId)
+        !confined && input.groupId && !groups.some((group) => group.id === input.groupId)
           ? await otherSpaceOfGroup(deps.prisma, actor, input.groupId)
           : undefined; // KOALA: web-alias-access
       const active = requested ?? bots[0];
@@ -570,16 +574,17 @@ async function memberSpaceNavigation(
 ): Promise<SpaceNavigation> {
   // KOALA: web-alias-access
   const webAlias = currentWebAliasAccess();
-  const organizationId = webAlias
+  const confined = webAliasConfinesToDesignatedSpace(webAlias);
+  const organizationId = confined
     ? webAlias.organizationId
     : await homeOrganizationId(deps.prisma, actor);
   const organizations =
-    !webAlias && inbox
+    !confined && inbox
       ? await inboxOrganizations(deps.prisma, actor.userId, organizationId)
       : undefined;
   const memberships = await deps.prisma.spaceMember.findMany({
     // KOALA: web-alias-access
-    where: webAlias
+    where: confined
       ? { userId: actor.userId, spaceId: webAlias.spaceId, organizationId: webAlias.organizationId }
       : {
           userId: actor.userId,

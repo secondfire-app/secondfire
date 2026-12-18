@@ -5,7 +5,7 @@ import * as z from "zod";
 import type { PilotActor } from "../data-levels.js";
 import { PilotPermissionError } from "../data-levels.js";
 import { isJohnnyAccount } from "../runtime.js";
-import { currentWebAliasAccess } from "../web-alias-access.js";
+import { currentWebAliasAccess, webAliasConfinesToDesignatedSpace } from "../web-alias-access.js";
 import type { WorkspaceChanges } from "../workspace-changes.js";
 import { pilotWorkspaceChanged } from "../workspace-changes.js";
 
@@ -51,15 +51,18 @@ export function chatRequest(deps: ChatDependencies, access: boolean | "bridge" =
     if (isJohnnyAccount(user.id) !== (access === "bridge")) found(undefined);
     const requestedSpace = resourceId.safeParse(c.req.header("x-rakazo-space-id"));
     if (webAlias) {
-      if (requestedSpace.success && requestedSpace.data !== webAlias.spaceId) {
+      const confined = webAliasConfinesToDesignatedSpace(webAlias);
+      if (confined && requestedSpace.success && requestedSpace.data !== webAlias.spaceId) {
         return c.json({ error: "Spazio non ammesso su questo indirizzo." }, 403);
       }
       const actor = await deps.sessionActor(c.req.raw);
-      if (
-        !actor ||
-        actor.spaceId !== webAlias.spaceId ||
-        !webAlias.allowedUserIds.has(actor.userId)
-      ) {
+      if (!actor || !webAlias.allowedUserIds.has(actor.userId)) {
+        return c.json({ error: "Accedi per continuare." }, 401);
+      }
+      if (confined && actor.spaceId !== webAlias.spaceId) {
+        return c.json({ error: "Accedi per continuare." }, 401);
+      }
+      if (!confined && requestedSpace.success && actor.spaceId !== requestedSpace.data) {
         return c.json({ error: "Accedi per continuare." }, 401);
       }
       const response = await runAsTenant(actor, async () => {

@@ -30,6 +30,7 @@ import {
   acceptWebAliasOrganizationInvitation,
   currentWebAliasAccess,
   previewWebAliasOrganizationInvitation,
+  webAliasConfinesToDesignatedSpace, // KOALA: web-alias-access
   webAliasInvitationUrl,
 } from "@rakazo/koala-pilot/web-alias-access";
 import { deleteOrganization } from "../account/account-deletion.js";
@@ -98,7 +99,7 @@ export function organizationsRoutes(ctx: RouterContext) {
           const listed = await listMemberOrganizations(deps.prisma, context.actor);
           // KOALA: web-alias-access
           const webAlias = currentWebAliasAccess();
-          if (!webAlias) return listed;
+          if (!webAliasConfinesToDesignatedSpace(webAlias)) return listed;
           return {
             activeOrganizationId: webAlias.organizationId,
             organizations: listed.organizations

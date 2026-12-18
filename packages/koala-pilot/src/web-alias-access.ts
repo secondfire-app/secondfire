@@ -59,6 +59,13 @@ export function currentWebAliasTransitionOrigin(): string | null {
   return transitionOriginScope.getStore() ?? null;
 }
 
+/** Secondary alias pins one Space. The canonical apex uses the caller's memberships. */
+export function webAliasConfinesToDesignatedSpace(
+  config: WebAliasAccessConfig | null | undefined,
+): config is WebAliasAccessConfig {
+  return config != null && config.isCanonicalOrigin !== true;
+}
+
 /** Verification identifier binding a session created on the restricted alias. */
 export function webAliasSessionMarkerId(sessionId: string): string {
   return `web-alias-session:${sessionId}`;
@@ -805,9 +812,18 @@ export function isWebAliasRpcProcedureAllowed(
 
 /**
  * Recursively rejects any RPC input parameter naming a Space or Organization
- * other than the alias's designated target.
+ * outside the caller's reachable perimeter. A secondary alias allows only the
+ * designated target. On the canonical apex, `active` is the membership this
+ * request already resolved; without it the designated target still applies.
  */
-export function assertWebAliasRpcInputAllowed(input: unknown, config: WebAliasAccessConfig): void {
+export function assertWebAliasRpcInputAllowed(
+  input: unknown,
+  config: WebAliasAccessConfig,
+  active?: { spaceId: string; organizationId: string },
+): void {
+  const allowedSpace = config.isCanonicalOrigin && active ? active.spaceId : config.spaceId;
+  const allowedOrganization =
+    config.isCanonicalOrigin && active ? active.organizationId : config.organizationId;
   const visit = (value: unknown, depth: number) => {
     if (depth > 8 || value === null || typeof value !== "object") return;
     if (Array.isArray(value)) {
@@ -819,7 +835,7 @@ export function assertWebAliasRpcInputAllowed(input: unknown, config: WebAliasAc
         key === "spaceId" &&
         typeof entry === "string" &&
         entry.length > 0 &&
-        entry !== config.spaceId
+        entry !== allowedSpace
       ) {
         throw new ClientError("FORBIDDEN", "This Space is not available on this address.");
       }
@@ -827,13 +843,13 @@ export function assertWebAliasRpcInputAllowed(input: unknown, config: WebAliasAc
         key === "organizationId" &&
         typeof entry === "string" &&
         entry.length > 0 &&
-        entry !== config.organizationId
+        entry !== allowedOrganization
       ) {
         throw new ClientError("FORBIDDEN", "This organization is not available on this address.");
       }
       if (key === "spaceIds" && Array.isArray(entry)) {
         for (const id of entry) {
-          if (typeof id === "string" && id.length > 0 && id !== config.spaceId) {
+          if (typeof id === "string" && id.length > 0 && id !== allowedSpace) {
             throw new ClientError("FORBIDDEN", "This Space is not available on this address.");
           }
         }
@@ -910,11 +926,13 @@ export type WebAliasAdmissionPrisma = Pick<
 /**
  * Checks whether an account may create or continue a session on the restricted web alias.
  * Admits only explicitly listed user IDs who either:
- * 1. Hold active membership in the designated Space (passing `pilotCanEnterSpace` when enabled), OR
+ * 1. Hold a live Space membership that passes `pilotCanEnterSpace` when enabled
+ *    (the designated Space on a secondary alias; any of their Spaces on the canonical apex), OR
  * 2. Hold a pending, unexpired invitation to the designated Organization matching their verified email.
  *
  * Organization membership alone never grants admission, so revoking Space membership
- * immediately blocks re-entry, `get-session`, and session renewal.
+ * immediately blocks re-entry, `get-session`, and session renewal. A pending invitation
+ * to any other organization does not admit on the apex.
  */
 export async function hasWebAliasAdmission(
   prisma: WebAliasAdmissionPrisma,
@@ -927,21 +945,30 @@ export async function hasWebAliasAdmission(
 ): Promise<boolean> {
   if (!config.allowedUserIds.has(user.id)) return false;
 
+  const canonical = config.isCanonicalOrigin === true;
   const spaceMembership = await prisma.spaceMember.findFirst({
-    where: {
-      userId: user.id,
-      spaceId: config.spaceId,
-      organizationId: config.organizationId,
-      space: { deletingAt: null },
-    },
-    select: { id: true },
+    where: canonical
+      ? {
+          userId: user.id,
+          space: { deletingAt: null },
+        }
+      : {
+          userId: user.id,
+          spaceId: config.spaceId,
+          organizationId: config.organizationId,
+          space: { deletingAt: null },
+        },
+    select: { id: true, spaceId: true },
   });
   if (spaceMembership) {
     const canEnter =
       options.canEnterSpace ??
       ((actor: { userId: string; spaceId: string }) =>
         pilotEnabled() ? pilotCanEnterSpace(prisma as PrismaClient, actor) : Promise.resolve(true));
-    return canEnter({ userId: user.id, spaceId: config.spaceId });
+    return canEnter({
+      userId: user.id,
+      spaceId: canonical ? spaceMembership.spaceId : config.spaceId,
+    });
   }
 
   if (!user.emailVerified) return false;

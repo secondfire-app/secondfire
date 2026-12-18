@@ -745,7 +745,17 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
         )
         .handler(({ context, input }) => {
           const restricted = currentWebAliasAccess();
-          if (restricted) assertWebAliasRpcInputAllowed(input, restricted);
+          if (restricted?.isCanonicalOrigin && context.actor) {
+            assertWebAliasRpcInputAllowed(input, restricted, {
+              spaceId: context.actor.spaceId,
+              organizationId:
+                context.actor.spaceId === "space_other_test"
+                  ? "org_other_test"
+                  : restricted.organizationId,
+            });
+          } else if (restricted) {
+            assertWebAliasRpcInputAllowed(input, restricted);
+          }
           if (!context.actor) throw new ORPCError("UNAUTHORIZED");
           return { userId: context.actor.userId, spaceId: context.actor.spaceId };
         }),
@@ -780,7 +790,20 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
       "content-type": "application/json",
     };
 
-    // 1. Canonical apex confines multi-org owner to designated Space; transition origin keeps other org accessible
+    const admit = (userId: string, spaces: string[]) => {
+      (canonicalConfig.allowedUserIds as Set<string>).add(userId);
+      fixture.memberships.set(userId, new Set(spaces));
+      fixture.aliasSessionMarkers.set(webAliasSessionMarkerId(`sess_${userId}`), {
+        value: webAliasSessionMarkerValue(canonicalConfig, userId),
+        expiresAt: new Date(Date.now() + 3_600_000),
+      });
+    };
+    admit("user_designated_only", ["space_alias_test"]);
+    admit("user_other_only", ["space_other_test"]);
+    admit("user_other_invitee", []);
+
+    // 1. Canonical apex keeps the designated Space as the default and also opens the other membership.
+    //    Transition origin keeps a pre-existing session and refuses an apex session.
     const ownerApex = await app.request("/rpc/bootstrap", {
       method: "POST",
       headers: { ...apexHeaders, cookie: "uid=user_owner_test" },
@@ -791,7 +814,72 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
       json: { userId: "user_owner_test", spaceId: "space_alias_test" },
     });
 
-    const ownerForeignSpace = await app.request("/rpc/bootstrap", {
+    const ownerOtherSpace = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: {
+        ...apexHeaders,
+        cookie: "uid=user_owner_test",
+        "x-rakazo-space-id": "space_other_test",
+      },
+      body: JSON.stringify({
+        json: { spaceId: "space_other_test", organizationId: "org_other_test" },
+      }),
+    });
+    expect(ownerOtherSpace.status).toBe(200);
+    await expect(ownerOtherSpace.json()).resolves.toEqual({
+      json: { userId: "user_owner_test", spaceId: "space_other_test" },
+    });
+
+    const ownerMissingSpace = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: {
+        ...apexHeaders,
+        cookie: "uid=user_owner_test",
+        "x-rakazo-space-id": "space_missing_test",
+      },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(ownerMissingSpace.status).toBe(401);
+
+    const designatedOnly = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: { ...apexHeaders, cookie: "uid=user_designated_only" },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(designatedOnly.status).toBe(200);
+    await expect(designatedOnly.json()).resolves.toEqual({
+      json: { userId: "user_designated_only", spaceId: "space_alias_test" },
+    });
+    const designatedOnlyOther = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: {
+        ...apexHeaders,
+        cookie: "uid=user_designated_only",
+        "x-rakazo-space-id": "space_other_test",
+      },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(designatedOnlyOther.status).toBe(401);
+
+    const otherOnly = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: { ...apexHeaders, cookie: "uid=user_other_only" },
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(otherOnly.status).toBe(200);
+    await expect(otherOnly.json()).resolves.toEqual({
+      json: { userId: "user_other_only", spaceId: "space_other_test" },
+    });
+
+    const anonymous = await app.request("/rpc/bootstrap", {
+      method: "POST",
+      headers: apexHeaders,
+      body: JSON.stringify({ json: {} }),
+    });
+    expect(anonymous.status).toBe(401);
+
+    fixture.memberships.get("user_owner_test")!.delete("space_other_test");
+    const revokedOther = await app.request("/rpc/bootstrap", {
       method: "POST",
       headers: {
         ...apexHeaders,
@@ -800,7 +888,8 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
       },
       body: JSON.stringify({ json: {} }),
     });
-    expect(ownerForeignSpace.status).toBe(403);
+    expect(revokedOther.status).toBe(401);
+    fixture.memberships.get("user_owner_test")!.add("space_other_test");
 
     const preExistingOnApex = await app.request("/rpc/bootstrap", {
       method: "POST",
@@ -848,6 +937,22 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
         canonicalConfig,
       ),
     ).resolves.toBe(false);
+    await expect(
+      authPolicy.isUserAdmitted(
+        { id: "user_other_only", email: "user_other_only@example.test", emailVerified: true },
+        canonicalConfig,
+      ),
+    ).resolves.toBe(true);
+    await expect(
+      authPolicy.isUserAdmitted(
+        {
+          id: "user_other_invitee",
+          email: "user_other_invitee@example.test",
+          emailVerified: true,
+        },
+        canonicalConfig,
+      ),
+    ).resolves.toBe(false);
 
     const inviteePreview = await app.request("/rpc/organizations/invitations/preview", {
       method: "POST",
@@ -860,7 +965,7 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
     });
 
     // 2b. Supported native mobile flow (Origin: rakazo:// + Bearer) on canonical apex:
-    //     same single-Space confinement, cross-host token isolation, and anti-spoofing guards
+    //     same membership resolution, cross-host token isolation, and anti-spoofing guards
     const mobileApexHeaders = {
       "x-forwarded-host": "apex.example.test",
       host: "api:3001",
@@ -877,8 +982,8 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
       json: { userId: "user_owner_test", spaceId: "space_alias_test" },
     });
 
-    // Foreign Space header on native mobile -> 403
-    const mobileForeignSpace = await app.request("/rpc/bootstrap", {
+    // A membership the account already holds is reachable from native mobile too.
+    const mobileOtherSpace = await app.request("/rpc/bootstrap", {
       method: "POST",
       headers: {
         ...mobileApexHeaders,
@@ -887,7 +992,10 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
       },
       body: JSON.stringify({ json: {} }),
     });
-    expect(mobileForeignSpace.status).toBe(403);
+    expect(mobileOtherSpace.status).toBe(200);
+    await expect(mobileOtherSpace.json()).resolves.toEqual({
+      json: { userId: "user_owner_test", spaceId: "space_other_test" },
+    });
 
     // Pre-existing legacy Bearer token (without apex marker) -> 401 on canonical apex
     const mobileLegacyTokenOnApex = await app.request("/rpc/bootstrap", {
