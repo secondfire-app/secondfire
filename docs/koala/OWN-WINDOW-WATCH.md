@@ -1,6 +1,6 @@
 # Watch a shared Mac window from the phone
 
-Item 459. The person watches, from their phone, one window they shared on their own Mac. Watching the Mac from the phone is a separate feature from guidance on the phone's own screen. Each has its own permissions and its own Stop.
+Item 459. The person watches, from their phone, one window they shared on their own Mac. Watching the Mac from the phone is a separate feature from [sharing the phone's own screen](PHONE-SCREEN-SHARE.md). Each has its own permissions and its own Stop.
 
 ## What already exists
 
@@ -8,14 +8,24 @@ Item 459. The person watches, from their phone, one window they shared on their 
 - With that grant the desktop sends base64 JPEG frames of that window only (`screenWatch` in `packages/adapters/src/computers/host/host-computer-protocol.ts`). The server reads them through the user device gateway. Today only the live voice call uses them (`packages/adapters/src/calls/live-screen.ts`).
 - `apps/desktop/src/main/koala-window-watch/window-watch.ts` adds the rules for a watcher on another device: frames only while the grant lives, proposals confirmed on the Mac, one proposal acting at a time, and Stop or a locked screen that ends frames, questions and running input. Each watch carries the Space it started in. The account is the one the computer is paired with, because device requests reach only the requesting person's own computers.
 
-## First supported phone path
+## How it works
 
-1. On the Mac, the person shares a window with Point and Ask live and then chooses to watch it from the phone. A separate confirmation names the window and the phone.
-2. The API relays the frames that `screenWatch` already produces, only to the same account's signed-in phone and only within the Space the watch started in, for as long as the grant lives. Frames stay in memory and are never stored.
-3. The phone shows the frames in the existing read-only computer viewer, marked as a preview. Stop is available on both devices.
-4. A phone proposal travels to the Mac and waits for the person there to confirm it. The phone never sends raw input.
+1. On the Mac, the person shares a window with Point and Ask live (Indica e chiedi).
+2. On the phone, Settings › Computers › Watch a shared window lists the person's own connected Mac and Windows computers (`windowWatch/computers`). Choosing one opens the frame stream (`windowWatch/frames`).
+3. The API sends `windowWatch` to that computer through the user device gateway, which reaches only the signed-in person's own devices. The request carries the caller's Space; the computer pins the watch to it and refuses frames, proposals and Stop from any other Space.
+4. The Mac asks "Let your phone watch {app}?" with a parent window. Only after a yes does it send JPEG frames of that one window, read again whenever the window changes. The API relays only JPEG frames within the live-call limit and stores nothing.
+5. A tap on the frame proposes a click at that point; two buttons propose scrolling. Each proposal is a fraction of the window, so the Mac maps it to its own pixels. The Mac asks for every proposal; only a yes acts, one proposal at a time.
+6. Stop on the phone (header item) ends the watch on the Mac. Stop in Point and Ask, a new selection, or a locked screen ends frames, questions and running input on the Mac. Leaving the screen only disconnects, so the phone can come back to the same watch.
+7. Starting, stopping and every answered proposal publish the content-free `windowWatch` signal on the person's preferences topic; the phone and web re-read the computer list on it.
 
-Still to build: the API relay and its narrow notification topic, the Mac confirmation and wiring in `main.ts`, and the phone viewer screen. Each needs a test on its own surface.
+The computer must have screen control set up and must be allowed to run requests for the account (the same switch as running bots on this computer); otherwise the phone sees an error.
+
+## Still to test on devices
+
+- Mac with the real screen driver: the frame and observation image sizes agree, so a tap lands where it was made; the lock signal fires on `lock-screen`; the question shows over the main window and closes when the phone stops.
+- iPhone: frames render, the tap point, header Stop on iOS 26 and on earlier releases, reconnect after the app returns to the foreground.
+- Android: the same flow; the Mac list shows only connected computers.
+- A second API process: frames and proposals forwarded through the device gateway.
 
 ## Platform APIs checked on 18 December 2026
 

@@ -14,6 +14,70 @@
     }
   },
   "en": {
+    "H18HXd": {
+      "message": "Done on your computer.",
+      "translation": "Done on your computer."
+    },
+    "9iTqeR": {
+      "message": "Declined on your computer.",
+      "translation": "Declined on your computer."
+    },
+    "ApCzFK": {
+      "message": "Replaced by your newer proposal.",
+      "translation": "Replaced by your newer proposal."
+    },
+    "JyLH/b": {
+      "message": "Watching has stopped.",
+      "translation": "Watching has stopped."
+    },
+    "ogar81": {
+      "message": "Could not watch this window.",
+      "translation": "Could not watch this window."
+    },
+    "EA3fqx": {
+      "message": "Waiting for a yes on your computer…",
+      "translation": "Waiting for a yes on your computer…"
+    },
+    "WEbNLL": {
+      "message": "Could not send that proposal.",
+      "translation": "Could not send that proposal."
+    },
+    "CG5oPl": {
+      "message": "Watch your computer",
+      "translation": "Watch your computer"
+    },
+    "qevw46": {
+      "message": "No computer is connected. Open the app on your computer first.",
+      "translation": "No computer is connected. Open the app on your computer first."
+    },
+    "s1CDLv": {
+      "message": "Your computers",
+      "translation": "Your computers"
+    },
+    "S24d1v": {
+      "message": "Confirm on your computer to start watching.",
+      "translation": "Confirm on your computer to start watching."
+    },
+    "pZTp7Y": {
+      "message": "Shared window",
+      "translation": "Shared window"
+    },
+    "Z43TDT": {
+      "message": "Tap to propose a click there. Your computer asks before doing it.",
+      "translation": "Tap to propose a click there. Your computer asks before doing it."
+    },
+    "2AejyA": {
+      "message": "Scroll up",
+      "translation": "Scroll up"
+    },
+    "vbkWQs": {
+      "message": "Scroll down",
+      "translation": "Scroll down"
+    },
+    "978Vfm": {
+      "message": "Watch a shared window",
+      "translation": "Watch a shared window"
+    },
     "6Qf1x4": {
       "message": "Preview only",
       "translation": "Preview only"
@@ -448,6 +512,70 @@
     }
   },
   "it": {
+    "H18HXd": {
+      "message": "Done on your computer.",
+      "translation": "Fatto sul computer."
+    },
+    "9iTqeR": {
+      "message": "Declined on your computer.",
+      "translation": "Rifiutato sul computer."
+    },
+    "ApCzFK": {
+      "message": "Replaced by your newer proposal.",
+      "translation": "Sostituita dalla tua proposta più recente."
+    },
+    "JyLH/b": {
+      "message": "Watching has stopped.",
+      "translation": "Visione terminata."
+    },
+    "ogar81": {
+      "message": "Could not watch this window.",
+      "translation": "Impossibile guardare questa finestra."
+    },
+    "EA3fqx": {
+      "message": "Waiting for a yes on your computer…",
+      "translation": "In attesa del sì sul computer…"
+    },
+    "WEbNLL": {
+      "message": "Could not send that proposal.",
+      "translation": "Impossibile inviare la proposta."
+    },
+    "CG5oPl": {
+      "message": "Watch your computer",
+      "translation": "Guarda il computer"
+    },
+    "qevw46": {
+      "message": "No computer is connected. Open the app on your computer first.",
+      "translation": "Nessun computer collegato. Apri prima l’app sul computer."
+    },
+    "s1CDLv": {
+      "message": "Your computers",
+      "translation": "I tuoi computer"
+    },
+    "S24d1v": {
+      "message": "Confirm on your computer to start watching.",
+      "translation": "Conferma sul computer per iniziare a guardare."
+    },
+    "pZTp7Y": {
+      "message": "Shared window",
+      "translation": "Finestra condivisa"
+    },
+    "Z43TDT": {
+      "message": "Tap to propose a click there. Your computer asks before doing it.",
+      "translation": "Tocca per proporre un clic in quel punto. Il computer chiede conferma prima di farlo."
+    },
+    "2AejyA": {
+      "message": "Scroll up",
+      "translation": "Scorri in alto"
+    },
+    "vbkWQs": {
+      "message": "Scroll down",
+      "translation": "Scorri in basso"
+    },
+    "978Vfm": {
+      "message": "Watch a shared window",
+      "translation": "Guarda una finestra condivisa"
+    },
     "6Qf1x4": {
       "message": "Preview only",
       "translation": "Solo anteprima"

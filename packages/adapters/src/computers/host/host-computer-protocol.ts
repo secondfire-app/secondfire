@@ -6,6 +6,7 @@ import {
 import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { z } from "zod";
 import { hostScreenMethods } from "../screens/host-screen.js";
+import { windowWatchRequests } from "./koala-window-watch-host.js"; // KOALA: own-window-watch
 
 export const HOST_COMPUTER_MAX_BYTES = 12 * 1024 * 1024;
 export const HOST_COMPUTER_MAX_FILE_BYTES = 8 * 1024 * 1024;
@@ -97,6 +98,7 @@ export const hostComputerRequest = z.discriminatedUnion("method", [
     approvedHosts: BrowserEgressHosts,
     consent: BrowserEgressConsentProof,
   }),
+  ...windowWatchRequests, // KOALA: own-window-watch
 ]);
 export type HostComputerRequest = z.infer<typeof hostComputerRequest>;
 

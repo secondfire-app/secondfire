@@ -695,6 +695,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     organizationLoginBrowser: await organizationLoginBrowser(env.encryptionKey),
     // The server's own screen is independent of a routine's paired-computer approval.
     userDevices: userDevicesOverride ?? userDevices,
+    windowWatchDevices: userDevicesOverride ?? userDevices, // KOALA: own-window-watch
     browserEgressEnabled,
     mediaGeneration,
     pageRevisions,

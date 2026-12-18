@@ -42,7 +42,14 @@ import { acceptHit } from "./point-target.js";
 const MAX_BOTS = 50;
 
 // Only the active Point and Ask panel can issue a grant. A remote screen request cannot.
-let sharing: { target: LiveWindowTarget; grant: string; controller: AbortController } | undefined;
+let sharing:
+  | { target: LiveWindowTarget; grant: string; controller: AbortController; app: string } // KOALA: own-window-watch
+  | undefined;
+
+// KOALA: own-window-watch
+export function koalaLiveShare() {
+  return sharing && { grant: sharing.grant, app: sharing.app };
+}
 
 export function liveWindowTarget(grant: string): LiveWindowTarget | undefined {
   if (sharing?.grant === grant) return sharing.target;
@@ -722,6 +729,7 @@ export function createPointController(host: PointHost) {
         },
         grant: randomUUID(),
         controller,
+        app: pick.source.app, // KOALA: own-window-watch
       };
       return sharing.grant;
     },

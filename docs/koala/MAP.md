@@ -1489,26 +1489,54 @@ The API binds each batch to the recording and its current driver lease. A commit
 
 ## `own-window-watch` — Watch a shared Mac window
 
-Item 459, first step. Another of the person's devices, starting with their phone, watches the one Mac window shared with Point and Ask live. The watcher only proposes input. The person at the Mac confirms each proposal, and only the newest one can run. Stop, the end of the share or a locked screen drops frames and pending proposals. This is separate from guidance on the phone's own screen.
+Item 459. The person watches, from their phone, the one window they shared on their own Mac or Windows computer with Point and Ask live. The phone only proposes a click or a scroll. The computer asks before watching starts and before every proposal; only the newest proposal can act, one at a time. Stop on either side, the end of the share or a locked screen ends frames, questions and running input. The watch stays inside the account the computer is paired with and the Space it started in. Sharing the phone's own screen is a separate guide.
 
-**Activation.** Not wired yet. The module takes the existing Point and Ask grant, the window frames the desktop already produces for `screenWatch`, a confirmation on the Mac and the host screen's `act`. The phone route and its relay are described in [OWN-WINDOW-WATCH.md](OWN-WINDOW-WATCH.md).
+**Activation.** Settings › Computers › Watch a shared window on the phone, shown while one of the person's computers is connected. The computer needs screen control and must allow requests for the account. Details in [OWN-WINDOW-WATCH.md](OWN-WINDOW-WATCH.md); the phone-screen guide is [PHONE-SCREEN-SHARE.md](PHONE-SCREEN-SHARE.md).
 
-**Migrations.** None.
+**Migrations.** None. No rows are stored; the `windowWatch` change kind is new.
 
-**Tests.** `pnpm exec vitest run --root . apps/desktop/src/main/koala-window-watch` uses a fake test window and no real capture.
+**Tests.** `pnpm exec vitest run --root . apps/desktop/src/main/koala-window-watch apps/api/src/computers/koala-window-watch-relay.test.ts apps/mobile/lib/computers/koala-window-point.test.ts` with a fake window, fake screen lock and fake phone; no real capture. `node --test scripts/checks/koala-translation-overrides.test.mjs` for the phone copy, which lives in `packages/i18n/koala/messages.json`; the Mac questions add their Italian to `apps/desktop/src/main/locales/koala-catalog.ts`.
 
-**Decision.** Reuse the single-window share, its grant, Stop and the JPEG frame limit of the live call. Keep input on the Mac behind an explicit confirmation instead of trusting the remote device. One proposal acts at a time: a newer one dismisses the older question and aborts its input. A locked screen ends frames and running input at once. The phone only displays frames, so it needs no capture permission of its own.
+**Decision.** Reuse the single-window share, its grant, Stop and the JPEG frame limit of the live call, and the user device gateway that already reaches only the person's own computers. Keep input on the computer behind an explicit confirmation instead of trusting the remote device. One proposal acts at a time: a newer one dismisses the older question and aborts its input. A locked screen ends frames and running input at once. Proposals are fractions of the window, so the phone never needs the computer's pixel sizes. On macOS the questions use the main window as parent, because Electron can dismiss only those and a parentless box blocks the main process.
 
 ### Koala files
 
+- `apps/api/src/computers/koala-window-watch-relay.ts`
+- `apps/api/src/computers/koala-window-watch-relay.test.ts`
+- `apps/api/src/computers/koala-window-watch-routes.ts`
 - `apps/desktop/src/main/koala-window-watch/window-watch.ts`
 - `apps/desktop/src/main/koala-window-watch/window-watch.test.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch-dialogs.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch-electron.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch-host.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch-host.test.ts`
+- `apps/mobile/app/(settings)/(koala)/koala-window-watch.tsx`
+- `apps/mobile/components/computers/koala-window-watch-row.tsx`
+- `apps/mobile/lib/computers/koala-window-point.ts`
+- `apps/mobile/lib/computers/koala-window-point.test.ts`
+- `apps/mobile/lib/computers/koala-window-watch.ts`
 - `docs/koala/OWN-WINDOW-WATCH.md`
+- `docs/koala/PHONE-SCREEN-SHARE.md`
+- `packages/adapters/src/computers/host/koala-window-watch-host.ts`
 - `packages/contracts/src/computers/koala-window-watch.ts`
 
 ### Upstream hooks
 
+- `apps/api/src/app.ts` and `apps/api/src/router.ts` — Pass the device gateway to the watch routes.
+- `apps/api/src/routes/account.ts` — Delivers the `windowWatch` signal on the preferences topic.
+- `apps/api/src/routes/computer.ts` — Mounts the watch routes.
+- `apps/desktop/src/main/main.ts` — Starts the computer side once the screen driver exists.
+- `apps/desktop/src/main/point-ask/point-controller.ts` — Keeps the shared app's name and exposes the current share.
+- `apps/mobile/app/(settings)/computers.tsx` — Shows the entry row.
+- `apps/mobile/lib/api/api-live.ts` — Exports the event stream reader.
+- `apps/mobile/lib/settings/settings-sheet.ts` — Opens the screen inside settings.
+- `apps/web/src/lib/query/space-changes.ts` — Re-reads the computer list on the signal.
+- `packages/adapters/src/computers/host/host-computer-protocol.ts` — Accepts the three watch requests.
+- `packages/adapters/src/computers/host/host-computer-runner.ts` — Dispatches them to the computer side.
+- `packages/adapters/src/devices/transport/user-device-client.ts` — Exports the computer-side registry to the desktop app.
+- `packages/contracts/src/computers/computers-rpc.ts` — Mounts the watch contract.
 - `packages/contracts/src/index.ts` — Exposes the window watch contract.
+- `packages/contracts/src/spaces/space.ts` — Adds the `windowWatch` change kind.
 
 ## `web-alias-access` — Restricted web alias access
 

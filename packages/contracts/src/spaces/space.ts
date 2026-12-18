@@ -156,6 +156,7 @@ export const SpaceChangeKind = z.enum([
   "computerUpdates",
   "computerDefaults", // KOALA: bot-computer-defaults
   "chatQueue", // KOALA: chat-send-queue
+  "windowWatch", // KOALA: own-window-watch
   "browserRouting",
   "capabilities",
   "deploymentModel",
