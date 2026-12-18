@@ -452,7 +452,7 @@ export function spacesRoutes(ctx: RouterContext) {
       const webAlias = currentWebAliasAccess();
       const confined = webAliasConfinesToDesignatedSpace(webAlias);
       const botSpaceId =
-        !confined && input.botId && !requested
+        !confined && input.botId && !requested // KOALA: web-alias-access
           ? await otherSpaceOfBot(deps.prisma, actor, input.botId)
           : undefined;
       const groupSpaceId =
