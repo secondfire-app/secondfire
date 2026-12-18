@@ -3,6 +3,7 @@ import { currentDbContext } from "@rakazo/db";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatRequest } from "./chat/http.js";
+import { PilotPermissionError } from "./data-levels.js";
 import type { WebAliasAccessConfig } from "./web-alias-access.js";
 import {
   acceptWebAliasOrganizationInvitation,
@@ -423,6 +424,76 @@ describe("default-deny HTTP and explicit RPC allowlist on the alias", () => {
     ).toBe(false);
     expect(isWebAliasHttpPathAllowed("GET", "/api/account/export", canonical)).toBe(false);
     expect(isWebAliasHttpPathAllowed("GET", CHAT_QUEUE_PATH, canonical)).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/voice/speak", canonical)).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/voice/transcribe", canonical)).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/devices/pair", canonical)).toBe(false);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/bots/export", canonical)).toBe(false);
+    expect(isWebAliasHttpPathAllowed("GET", "/api/audit-events/export", canonical)).toBe(false);
+    expect(isWebAliasHttpPathAllowed("POST", "/api/auth/phone-pairing/exchange", canonical)).toBe(
+      true,
+    );
+    expect(isWebAliasHttpPathAllowed("POST", "/api/auth/phone-pairing/exchange", secondary)).toBe(
+      false,
+    );
+    expect(isWebAliasHttpPathAllowed("POST", "/api/auth/phone-pairing/create", canonical)).toBe(
+      false,
+    );
+    expect(isWebAliasAuthPathAllowed("/phone-pairing/exchange", canonical)).toBe(true);
+    expect(isWebAliasAuthPathAllowed("/phone-pairing/exchange", secondary)).toBe(false);
+    expect(isWebAliasAuthPathAllowed("/phone-pairing/create", canonical)).toBe(false);
+    expect(isWebAliasAuthPathAllowed("/phone-pairing/create", canonical, "user_owner_test")).toBe(
+      true,
+    );
+    expect(isWebAliasAuthPathAllowed("/phone-pairing/create", canonical, "user_secondfire")).toBe(
+      false,
+    );
+    expect(isWebAliasAuthPathAllowed("/phone-pairing/create", secondary, "user_owner_test")).toBe(
+      false,
+    );
+    expect(
+      isWebAliasAuthPathAllowed("/account-switching/switch", canonical, "user_owner_test"),
+    ).toBe(true);
+    expect(
+      isWebAliasAuthPathAllowed("/account-switching/switch", canonical, "user_secondfire"),
+    ).toBe(false);
+    expect(isWebAliasAuthPathAllowed("/sign-up/email", canonical, "user_owner_test")).toBe(false);
+    expect(isWebAliasAuthPathAllowed("/delete-user", canonical, "user_owner_test")).toBe(false);
+    for (const [method, path] of [
+      ["POST", "/api/voice/speak"],
+      ["POST", "/api/voice/transcribe"],
+      ["POST", "/api/devices/pair"],
+      ["GET", "/api/devices"],
+      ["GET", "/api/bots/export"],
+      ["POST", "/api/bots/export"],
+      ["GET", "/api/audit-events/export"],
+      ["GET", "/api/v1/pages/shared/tok_1"],
+      ["POST", "/api/auth/phone-pairing/create"],
+      ["GET", "/api/auth/phone-pairing/list"],
+      ["POST", "/api/auth/account-switching/switch"],
+    ] as const) {
+      expect(webAliasFullAccessHttpAllowed(canonical, method, path, "user_owner_test")).toBe(true);
+      expect(webAliasFullAccessHttpAllowed(canonical, method, path, "user_secondfire")).toBe(false);
+      expect(webAliasFullAccessHttpAllowed(secondary, method, path, "user_owner_test")).toBe(false);
+    }
+    expect(
+      webAliasFullAccessHttpAllowed(
+        canonical,
+        "POST",
+        "/api/auth/sign-up/email",
+        "user_owner_test",
+      ),
+    ).toBe(false);
+    expect(
+      webAliasFullAccessHttpAllowed(canonical, "POST", "/api/auth/delete-user", "user_owner_test"),
+    ).toBe(false);
+    expect(
+      webAliasFullAccessHttpAllowed(
+        canonical,
+        "POST",
+        "/api/auth/first-account",
+        "user_owner_test",
+      ),
+    ).toBe(false);
   });
 
   it("omits the workspace restriction only for a canonical full-access account", async () => {
@@ -1483,6 +1554,80 @@ describe("chatRequest confinement on the restricted web alias", () => {
         { trustedProxy: true, peer: "172.18.0.2" },
       ),
     ).toEqual({ decision: "transition", transitionOrigin: "https://legacy.example.test" });
+  });
+
+  it("opens the chat bridge only for a listed canonical account", async () => {
+    const canonical = {
+      ...ALIAS_CONFIG,
+      origin: "https://apex.example.test",
+      host: "apex.example.test",
+      isCanonicalOrigin: true as const,
+      fullAccessUserIds: new Set(["user_owner_test"]),
+    };
+    const secondary = { ...ALIAS_CONFIG, fullAccessUserIds: new Set(["user_owner_test"]) };
+    const sessionActor = vi.fn(async () => null);
+    const app = new Hono();
+    app.onError((error) => {
+      if (error instanceof PilotPermissionError) {
+        return new Response(JSON.stringify({ code: error.code }), { status: 404 });
+      }
+      return new Response(error.message, { status: 500 });
+    });
+    const bridge = chatRequest(
+      {
+        prisma: { $queryRaw: async () => [] } as never,
+        origin: "https://apex.example.test",
+        sessionUser: async () => ({ id: "user_owner_test", name: "Ada" }),
+        sessionActor,
+      },
+      "bridge",
+    );
+    app.post(
+      "/api/koala-pilot/chats/:chat/messages",
+      bridge(async (c) => c.json({ ok: true })),
+    );
+    const call = (config: WebAliasAccessConfig, origin: string) =>
+      runWithWebAliasAccess(config, () =>
+        app.request("/api/koala-pilot/chats/11111111-1111-4111-8111-111111111111/messages", {
+          method: "POST",
+          headers: { origin, cookie: "s=1" },
+        }),
+      );
+    const listed = await call(canonical, "https://apex.example.test");
+    expect(listed.status).toBe(404);
+    expect(await listed.json()).toEqual({ code: "KOALA_PERMISSION_REFUSED" });
+    expect(sessionActor).not.toHaveBeenCalled();
+
+    const unlistedBridge = chatRequest(
+      {
+        prisma: { $queryRaw: async () => [] } as never,
+        origin: "https://apex.example.test",
+        sessionUser: async () => ({ id: "user_secondfire", name: "Guest" }),
+        sessionActor,
+      },
+      "bridge",
+    );
+    const guestApp = new Hono();
+    guestApp.post(
+      "/api/koala-pilot/chats/:chat/messages",
+      unlistedBridge(async (c) => c.json({ ok: true })),
+    );
+    const guest = await runWithWebAliasAccess(canonical, () =>
+      guestApp.request("/api/koala-pilot/chats/11111111-1111-4111-8111-111111111111/messages", {
+        method: "POST",
+        headers: { origin: "https://apex.example.test", cookie: "s=1" },
+      }),
+    );
+    expect(guest.status).toBe(403);
+
+    const pinned = await runWithWebAliasAccess(secondary, () =>
+      app.request("/api/koala-pilot/chats/11111111-1111-4111-8111-111111111111/messages", {
+        method: "POST",
+        headers: { origin: "https://alias.example.test", cookie: "s=1" },
+      }),
+    );
+    expect(pinned.status).toBe(403);
+    expect(sessionActor).not.toHaveBeenCalled();
   });
 });
 

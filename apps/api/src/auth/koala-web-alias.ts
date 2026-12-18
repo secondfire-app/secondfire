@@ -109,7 +109,8 @@ export function createWebAliasAuthPolicy(prisma: PrismaClient): WebAliasAuthPoli
   return {
     current: () => currentWebAliasAccess(),
     currentTransitionOrigin: () => currentWebAliasTransitionOrigin(),
-    isAuthPathAllowed: (path, config) => isWebAliasAuthPathAllowed(path, config),
+    isAuthPathAllowed: (path, config, userId) => isWebAliasAuthPathAllowed(path, config, userId),
+    admitsListedAccount: (userId) => webAliasCanonicalFullAccess(currentWebAliasAccess(), userId),
     sessionMarkerId: webAliasSessionMarkerId,
     sessionMarkerValue: (config, userId) => webAliasSessionMarkerValue(config, userId),
     isUserAdmitted: (user, config) => hasWebAliasAdmission(prisma, user, config),

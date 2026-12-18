@@ -62,7 +62,7 @@ const phonePairingDisabled = () =>
  */
 export function phonePairing(
   prisma: PrismaClient,
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; accountAdmitted?: (userId: string) => boolean } = {},
 ): BetterAuthPlugin {
   const enabled = options.enabled !== false;
   const revokedAtIdentifier = (userId: string) => `${REVOKED_AT_PREFIX}${userId}`;
@@ -191,6 +191,13 @@ export function phonePairing(
           });
           if (!user || user.deactivatedAt) {
             throw invalidPairingCode();
+          }
+          // KOALA: web-alias-access
+          if (options.accountAdmitted && !options.accountAdmitted(user.id)) {
+            throw new APIError("FORBIDDEN", {
+              code: "WEB_ALIAS_ROUTE_FORBIDDEN",
+              message: "This sign-in method is not available on this address.",
+            });
           }
           const session = await ctx.context.internalAdapter.createSession(user.id, false, {
             userAgent: formatPairedPhoneUserAgent(deviceName),

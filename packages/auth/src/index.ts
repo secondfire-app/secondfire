@@ -134,12 +134,18 @@ export interface WebAliasAuthPolicy {
     spaceId: string;
     allowedUserIds: ReadonlySet<string>;
     isCanonicalOrigin?: boolean;
+    // KOALA: web-alias-access
+    fullAccessUserIds?: ReadonlySet<string>;
   } | null;
   currentTransitionOrigin?: () => string | null;
+  // KOALA: web-alias-access
   isAuthPathAllowed(
     path: string,
     config?: NonNullable<ReturnType<WebAliasAuthPolicy["current"]>> | null,
+    userId?: string | null,
   ): boolean;
+  // KOALA: web-alias-access
+  admitsListedAccount?: (userId: string) => boolean;
   sessionMarkerId(sessionId: string): string;
   sessionMarkerValue(
     config: NonNullable<ReturnType<WebAliasAuthPolicy["current"]>>,
@@ -435,8 +441,9 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             // Keep the response timing generic. Production providers track and retry the promise,
             // while the composition root drains accepted delivery during graceful shutdown.
             void emailLocaleOf({ id: user.id }, request?.headers)
-              .then(async (locale) =>
-                env.email?.send(await passwordResetEmail(user, resetLink, locale)), // KOALA: web-alias-access
+              .then(
+                async (locale) =>
+                  env.email?.send(await passwordResetEmail(user, resetLink, locale)), // KOALA: web-alias-access
               )
               .catch((error) => env.onEmailError?.(error));
           }
@@ -594,7 +601,16 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       expo(),
       // SSO-only deployments keep the identity provider as the only way in.
       ...(env.passwordAuth !== false
-        ? [phonePairing(prisma, { enabled: env.phonePairingEnabled === true })]
+        ? [
+            phonePairing(prisma, {
+              enabled: env.phonePairingEnabled === true,
+              accountAdmitted: (userId) => {
+                const active = env.webAliasAccess?.current();
+                if (!active) return true;
+                return env.webAliasAccess?.admitsListedAccount?.(userId) === true;
+              },
+            }), // KOALA: web-alias-access
+          ]
         : []),
       accountSwitching(),
       // After account switching, so an app's return carries the cookies it changed as well.
@@ -661,11 +677,15 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       before: createAuthMiddleware(async (ctx) => {
         // KOALA: web-alias-access
         const webAlias = env.webAliasAccess?.current();
-        if (webAlias && !env.webAliasAccess!.isAuthPathAllowed(ctx.path, webAlias)) {
-          throw new APIError("FORBIDDEN", {
-            code: "WEB_ALIAS_ROUTE_FORBIDDEN",
-            message: "This sign-in method is not available on this address.",
-          });
+        if (webAlias) {
+          const allowed = env.webAliasAccess!.isAuthPathAllowed(ctx.path, webAlias);
+          const userId = allowed ? null : ((await sessionForAuthHook(ctx))?.user.id ?? null);
+          if (!allowed && !env.webAliasAccess!.isAuthPathAllowed(ctx.path, webAlias, userId)) {
+            throw new APIError("FORBIDDEN", {
+              code: "WEB_ALIAS_ROUTE_FORBIDDEN",
+              message: "This sign-in method is not available on this address.",
+            });
+          }
         }
         const providerId = requestProviderId(ctx);
         if (

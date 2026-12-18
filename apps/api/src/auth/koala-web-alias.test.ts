@@ -1861,6 +1861,24 @@ describe("canonical full access", () => {
     app.post("/api/account/import", (c) => c.json({ ok: true }));
     app.post("/api/koala-pilot/sources", (c) => c.json({ ok: true }));
     app.get("/api/koala-pilot/chats/:chat/invites", (c) => c.json({ ok: true }));
+    app.post("/api/voice/speak", (c) => c.json({ ok: true }));
+    app.post("/api/voice/transcribe", (c) => c.json({ ok: true }));
+    app.all("/api/devices", (c) => c.json({ ok: true }));
+    app.all("/api/devices/*", (c) => c.json({ ok: true }));
+    app.get("/api/bots/export", (c) => c.json({ ok: true }));
+    app.post("/api/bots/export", (c) => c.json({ ok: true }));
+    app.get("/api/audit-events/export", (c) => c.json({ ok: true }));
+    app.get("/api/v1/pages/shared/:token", (c) => c.json({ ok: true }));
+    app.post("/api/auth/phone-pairing/create", (c) => c.json({ ok: true }));
+    app.post("/api/auth/phone-pairing/exchange", (c) => c.json({ ok: true }));
+    app.get("/api/auth/phone-pairing/list", (c) => c.json({ ok: true }));
+    app.post("/api/auth/phone-pairing/revoke", (c) => c.json({ ok: true }));
+    app.get("/api/auth/account-switching/accounts", (c) => c.json({ ok: true }));
+    app.post("/api/auth/account-switching/switch", (c) => c.json({ ok: true }));
+    app.post("/api/auth/account-switching/remember", (c) => c.json({ ok: true }));
+    app.post("/api/auth/sign-up/email", (c) => c.json({ ok: true }));
+    app.post("/api/auth/delete-user", (c) => c.json({ ok: true }));
+    app.post("/api/auth/first-account", (c) => c.json({ ok: true }));
     const requestSession = async (request: Request) => {
       const userId = await readUserId(request);
       if (!userId) return null;
@@ -1930,6 +1948,95 @@ describe("canonical full access", () => {
       headers: headers(secondary, owner),
     });
     expect(pinnedExport.status).toBe(403);
+  });
+
+  it("opens the remaining owner surfaces for a listed account and keeps sign-up closed", async () => {
+    const { deps } = screenDeps();
+    const opened = appFor(apex, deps);
+    const ownerHeaders = headers(apex, owner);
+    const openedPaths = [
+      ["POST", "/api/voice/speak"],
+      ["POST", "/api/voice/transcribe"],
+      ["POST", "/api/devices/pair"],
+      ["GET", "/api/devices"],
+      ["GET", "/api/bots/export"],
+      ["POST", "/api/bots/export"],
+      ["GET", "/api/audit-events/export"],
+      ["GET", "/api/v1/pages/shared/tok_1"],
+      ["POST", "/api/auth/phone-pairing/create"],
+      ["POST", "/api/auth/phone-pairing/exchange"],
+      ["GET", "/api/auth/phone-pairing/list"],
+      ["POST", "/api/auth/phone-pairing/revoke"],
+      ["GET", "/api/auth/account-switching/accounts"],
+      ["POST", "/api/auth/account-switching/switch"],
+      ["POST", "/api/auth/account-switching/remember"],
+    ] as const;
+    for (const [method, path] of openedPaths) {
+      const response = await opened.request(path, { method, headers: ownerHeaders });
+      expect(response.status, `${method} ${path}`).toBe(200);
+    }
+    for (const [method, path] of [
+      ["POST", "/api/auth/sign-up/email"],
+      ["POST", "/api/auth/delete-user"],
+      ["POST", "/api/auth/first-account"],
+    ] as const) {
+      const response = await opened.request(path, { method, headers: ownerHeaders });
+      expect(response.status, `${method} ${path}`).toBe(403);
+    }
+    const bearer = await opened.request("/api/voice/speak", {
+      method: "POST",
+      headers: { ...ownerHeaders, authorization: "Bearer owner-token" },
+    });
+    expect(bearer.status).toBe(403);
+
+    const guestHeaders = headers(apex, secondfire);
+    for (const [method, path] of openedPaths) {
+      if (path === "/api/auth/phone-pairing/exchange") continue;
+      const response = await opened.request(path, { method, headers: guestHeaders });
+      expect(response.status, `guest ${method} ${path}`).toBe(403);
+    }
+
+    let lookups = 0;
+    const counting = new Hono();
+    counting.use(
+      "*",
+      webAliasAccessMiddleware(
+        apex,
+        async () => true,
+        async () => {
+          lookups += 1;
+          return owner;
+        },
+      ),
+    );
+    counting.post("/api/voice/speak", (c) => c.json({ ok: true }));
+    counting.post("/api/auth/phone-pairing/exchange", (c) => c.json({ ok: true }));
+    const anonymousVoice = await counting.request("/api/voice/speak", {
+      method: "POST",
+      headers: { "x-forwarded-host": apex.host, host: "api:3001", origin: apex.origin },
+    });
+    expect(anonymousVoice.status).toBe(403);
+    expect(lookups).toBe(0);
+    const anonymousExchange = await counting.request("/api/auth/phone-pairing/exchange", {
+      method: "POST",
+      headers: { "x-forwarded-host": apex.host, host: "api:3001", origin: apex.origin },
+    });
+    expect(anonymousExchange.status).toBe(200);
+    expect(lookups).toBe(0);
+
+    const secondary: WebAliasAccessConfig = {
+      ...ALIAS_CONFIG,
+      allowedUserIds: new Set([owner, secondfire]),
+      fullAccessUserIds: new Set([owner]),
+    };
+    const pinned = appFor(secondary, deps);
+    for (const [method, path] of openedPaths) {
+      const response = await pinned.request(path, {
+        method,
+        headers: headers(secondary, owner),
+      });
+      expect(response.status, `secondary ${method} ${path}`).toBe(403);
+    }
   });
 
   it("mints a computer screen ticket only for a canonical full-access account", async () => {

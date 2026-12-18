@@ -5,7 +5,11 @@ import * as z from "zod";
 import type { PilotActor } from "../data-levels.js";
 import { PilotPermissionError } from "../data-levels.js";
 import { isJohnnyAccount } from "../runtime.js";
-import { currentWebAliasAccess, webAliasConfinesToDesignatedSpace } from "../web-alias-access.js";
+import {
+  currentWebAliasAccess,
+  webAliasCanonicalFullAccess,
+  webAliasConfinesToDesignatedSpace,
+} from "../web-alias-access.js";
 import type { WorkspaceChanges } from "../workspace-changes.js";
 import { pilotWorkspaceChanged } from "../workspace-changes.js";
 
@@ -44,9 +48,12 @@ export function chatRequest(deps: ChatDependencies, access: boolean | "bridge" =
   return (handler: (c: Context, actor: ChatActor) => Promise<Response>) => async (c: Context) => {
     const webAlias = currentWebAliasAccess();
     const expectedOrigin = webAlias ? webAlias.origin : deps.origin;
-    if (!pilotOriginAllowed(c, expectedOrigin)) return c.json({ error: "Origine non ammessa." }, 403);
-    if (webAlias && access === "bridge") return c.json({ error: "Origine non ammessa." }, 403);
+    if (!pilotOriginAllowed(c, expectedOrigin))
+      return c.json({ error: "Origine non ammessa." }, 403);
     const user = await deps.sessionUser(c.req.raw);
+    if (webAlias && access === "bridge" && !webAliasCanonicalFullAccess(webAlias, user?.id)) {
+      return c.json({ error: "Origine non ammessa." }, 403);
+    }
     if (!user) return c.json({ error: "Accedi per continuare." }, 401);
     if (isJohnnyAccount(user.id) !== (access === "bridge")) found(undefined);
     const requestedSpace = resourceId.safeParse(c.req.header("x-rakazo-space-id"));

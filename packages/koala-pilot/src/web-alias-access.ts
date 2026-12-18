@@ -651,10 +651,17 @@ const ALLOWED_CANONICAL_ACCOUNT_AUTH_PATHS = new Set([
 
 export function isWebAliasAuthPathAllowed(
   path: string,
-  config?: Pick<WebAliasAccessConfig, "isCanonicalOrigin"> | null,
+  config?: Pick<WebAliasAccessConfig, "isCanonicalOrigin" | "fullAccessUserIds"> | null,
+  userId?: string | null,
 ): boolean {
   if (ALLOWED_ALIAS_AUTH_PATHS.has(path)) return true;
-  return config?.isCanonicalOrigin === true && ALLOWED_CANONICAL_ACCOUNT_AUTH_PATHS.has(path);
+  if (config?.isCanonicalOrigin === true && ALLOWED_CANONICAL_ACCOUNT_AUTH_PATHS.has(path)) {
+    return true;
+  }
+  // Exchange has no session yet. Canonical only; the handler checks the code's account.
+  if (path === "/phone-pairing/exchange") return config?.isCanonicalOrigin === true;
+  if (!FULL_ACCESS_AUTH_PATHS.has(path)) return false;
+  return webAliasCanonicalFullAccess(config as WebAliasAccessConfig, userId);
 }
 
 /**
@@ -689,6 +696,9 @@ export function isWebAliasHttpPathAllowed(
       ) {
         return true;
       }
+      // A phone redeems a code before it has a session. The exchange handler
+      // still refuses a code whose account is not on the full-access list.
+      if (upper === "POST" && sub === "/phone-pairing/exchange") return true;
     }
     return false;
   }
@@ -731,17 +741,42 @@ export function isWebAliasHttpPathAllowed(
   return false;
 }
 
+const FULL_ACCESS_AUTH_PATHS = new Set([
+  "/phone-pairing/create",
+  "/phone-pairing/list",
+  "/phone-pairing/revoke",
+  "/account-switching/accounts",
+  "/account-switching/switch",
+  "/account-switching/remember",
+]);
+
 /**
  * HTTP paths the restricted alias refuses, which a canonical full-access
- * account may call. Sign-up and account deletion are not in this set.
- * WebSocket upgrades are decided on the upgrade listener, not here.
+ * account may call. Sign-up, first-account, and account deletion are not in
+ * this set. WebSocket upgrades are decided on the upgrade listener, not here.
+ * `/theme.js`, `/computer-screen/`, and `/downloads/desktop/` are static files
+ * on the web origin; this gate never sees them.
  */
 export function webAliasFullAccessHttpPath(method: string, pathname: string): boolean {
   const upper = method.toUpperCase();
   if (upper === "GET" && pathname === "/api/account/export") return true;
   if (upper === "POST" && pathname === "/api/account/import") return true;
   if (pathname === "/api/v1" || pathname.startsWith("/api/v1/")) return true;
-  return pathname === "/api/koala-pilot" || pathname.startsWith("/api/koala-pilot/");
+  if (pathname === "/api/koala-pilot" || pathname.startsWith("/api/koala-pilot/")) return true;
+  if (upper === "POST" && (pathname === "/api/voice/speak" || pathname === "/api/voice/transcribe"))
+    return true;
+  if (pathname === "/api/devices" || pathname.startsWith("/api/devices/")) return true;
+  if ((upper === "GET" || upper === "POST") && pathname === "/api/bots/export") return true;
+  if (upper === "GET" && pathname === "/api/audit-events/export") return true;
+  if (!pathname.startsWith("/api/auth/")) return false;
+  const sub = pathname.slice("/api/auth".length);
+  if (sub === "/phone-pairing/exchange") return upper === "POST";
+  if (sub === "/phone-pairing/create" || sub === "/phone-pairing/revoke") return upper === "POST";
+  if (sub === "/phone-pairing/list" || sub === "/account-switching/accounts")
+    return upper === "GET";
+  if (sub === "/account-switching/switch" || sub === "/account-switching/remember")
+    return upper === "POST";
+  return false;
 }
 
 export function webAliasFullAccessHttpAllowed(
