@@ -49,7 +49,10 @@ export function KoalaWorkStatusLine({
 }) {
   const tokens = useMobileTokens();
   const inset = useAnimatedStyle(() => ({
-    paddingBottom: label ? interpolate(keyboardProgress.value, [0, 1], [restingInset, 8]) : 0,
+    paddingBottom:
+      label && restingInset > 0
+        ? interpolate(keyboardProgress.value, [0, 1], [restingInset, 8])
+        : 0,
   }));
   useEffect(() => {
     if (focused && label && Platform.OS === "ios") {
