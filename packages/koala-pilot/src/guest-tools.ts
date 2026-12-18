@@ -2,6 +2,8 @@ import type { BuiltinToolName } from "@rakazo/contracts";
 
 const GUEST_DISABLED_TOOLS: readonly BuiltinToolName[] = [
   "remember",
+  "recall_memory",
+  "reflect_memory",
   "delete_shared_memory",
   "read_memory_archive",
   "suggest_team_learning",

@@ -79,6 +79,7 @@ import {
   RunOriginUnauthorizedError,
 } from "../lifecycle/run-origin.js";
 import { runReplaysToolHistory } from "../turn/tool-step-calls.js";
+import { turnSemanticMemory } from "./koala-guest-memory.js"; // KOALA: guests
 import type { OrganizationMemoryTurn } from "./koala-memory-turn.js"; // KOALA: memory
 import type { HistoryReach } from "./run-instructions.prompt.js";
 
@@ -562,15 +563,12 @@ export async function connectRun(
   const memoryScope = configuredMemory
     ? effectiveMemoryScope(bot.memoryScope, configuredMemory.defaultScope)
     : null;
+  // A member's private chat sends nothing to the Space's outside memory connection.
   // KOALA: guests
-  // A member's private chat or a guest's turn sends nothing to the Space's outside memory connection.
-  const semanticMemory: SemanticMemoryProvider | null = parts.memoryTurn // KOALA: memory
-    ? parts.memoryTurn.hideSemanticMemory
-      ? null
-      : (configuredMemory?.provider ?? null)
-    : privateMemberUserId || parts.records.spaceInsider === false
-      ? null
-      : (configuredMemory?.provider ?? null);
+  const semanticMemory: SemanticMemoryProvider | null = turnSemanticMemory(
+    configuredMemory?.provider,
+    { memoryTurn: parts.memoryTurn, privateMemberUserId, spaceInsider: parts.records.spaceInsider },
+  );
 
   await deps.events.append({
     spaceId: run.spaceId,
