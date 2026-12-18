@@ -270,3 +270,140 @@ it("fully releases an expired cmd_ command claim without provider revoke or take
   expect(createEvent).not.toHaveBeenCalled();
   expect(cancelJob).toHaveBeenCalledOnce();
 });
+
+it("keeps screenUrl view-only, refuses input, and omits cmd_ lease from status during a command claim", async () => {
+  const actor: Actor = {
+    userId: "user-1",
+    spaceId: "space-1",
+    email: "user@example.test",
+    isDeploymentOwner: false,
+  };
+  const leaseId = "cmd_12345678-1234-4234-8234-1234567890ab";
+  const computer = {
+    id: "computer-1",
+    homeKey: "home-1",
+    kind: "docker",
+    state: "running",
+    scope: "team",
+    providerRef: "container-1",
+    maintenanceId: null,
+    userId: "user-1",
+    memberBotId: null,
+    controlHolder: "user",
+    controlBotId: "bot-1",
+    controlUserId: "user-1",
+    controlLeaseId: leaseId,
+    controlLeaseExpiresAt: new Date(Date.now() + 15_000),
+    spaceId: "space-1",
+    homeRevision: "rev-1",
+    updatedAt: new Date(),
+  };
+
+  // Status never exposes the cmd_ lease or adopts interactive control.
+  const status = ComputerStatusSchema.parse(
+    toComputerStatus(
+      "bot-1",
+      computer,
+      { busyBotName: null, takeoverRequested: false },
+      false,
+      actor.userId,
+    ),
+  );
+  expect(status.controlLeaseId).toBeUndefined();
+  expect(status.controlHolder).toBe("none");
+  expect(status.controlBotId).toBeNull();
+
+  const bot = {
+    id: "bot-1",
+    name: "Chief",
+    spaceId: "space-1",
+    userId: "user-1",
+    visibility: "space",
+    archivedAt: null,
+    screenGeneration: 1,
+    computerId: computer.id,
+    computer,
+    thread: { id: "thread-1" },
+  };
+  const connectScreen = vi.fn(async () => ({ url: "https://screen.example/vnc.html" }));
+  const act = vi.fn(async () => ({ completed: 1 }));
+  const sendInput = vi.fn(async () => undefined);
+  const deps = {
+    env: {
+      defaultProvider: "fake",
+      defaultModel: "fake-model",
+      webOrigin: "http://127.0.0.1:5173",
+      screenProxySecret: "fake-test-secret",
+      sandboxProvider: "docker",
+    },
+    dataDir: "/tmp/rakazo-command-lab-test",
+    prisma: {
+      bot: {
+        findFirst: vi.fn(async () => bot),
+        findUnique: vi.fn(async () => bot),
+      },
+      computer: {
+        findUnique: vi.fn(async () => null),
+        updateMany: vi.fn(async () => ({ count: 1 })),
+      },
+      computerExecutionLease: {
+        findUnique: vi.fn(async () => null),
+      },
+      run: {
+        findFirst: vi.fn(async () => null),
+      },
+      spaceMember: {
+        findFirst: vi.fn(async () => ({ role: "owner" })),
+        findUnique: vi.fn(async () => ({ role: "owner" })),
+      },
+    },
+    sandbox: {
+      describe: () => ({ id: "docker" }),
+      connectScreen,
+      act,
+      sendInput,
+    },
+    events: {
+      append: vi.fn(async () => undefined),
+    },
+    jobs: {
+      enqueue: vi.fn(async () => undefined),
+      cancel: vi.fn(async () => undefined),
+    },
+  } as unknown as RouterDeps;
+
+  const handler = appHandler(deps);
+
+  // screenUrl without viewOnly stays view-only (never grants interactive screen with cmd_ token).
+  const screenRes = await handle(
+    handler,
+    new Request("http://127.0.0.1/rpc/computer/screenUrl", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ json: { botId: "bot-1" } }),
+    }),
+    { prefix: "/rpc", context: { actor } },
+  );
+  expect(screenRes.status).toBe(200);
+  expect(connectScreen).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ interactive: false, controlToken: undefined }),
+    expect.anything(),
+  );
+
+  // input route refuses the confirming user while only a cmd_ claim is held.
+  const inputRes = await handle(
+    handler,
+    new Request("http://127.0.0.1/rpc/computer/input", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        json: { botId: "bot-1", kind: "scroll", payload: { direction: "down", amount: 3 } },
+      }),
+    }),
+    { prefix: "/rpc", context: { actor } },
+  );
+  expect(inputRes.status).toBe(403);
+  expect(act).not.toHaveBeenCalled();
+  expect(sendInput).not.toHaveBeenCalled();
+});

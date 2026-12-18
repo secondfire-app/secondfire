@@ -34,6 +34,7 @@ import {
   ACTIVE_RUN_STATUSES,
   ClientError,
   controlAfterPause,
+  isConfirmedCommandLease, // KOALA: command-lab
   RELEASED_CONTROL,
   stoppedComputer,
 } from "@rakazo/core";
@@ -187,6 +188,7 @@ export function holdsComputerControl(
 ): boolean {
   return (
     hasActiveComputerControl(computer) &&
+    !isConfirmedCommandLease(computer.controlLeaseId) && // KOALA: command-lab
     computer.controlBotId === botId &&
     holdsUserControl(computer, actor.userId)
   );
