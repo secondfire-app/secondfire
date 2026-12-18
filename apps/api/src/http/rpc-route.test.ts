@@ -2,7 +2,7 @@ import { os } from "@orpc/server";
 import { isRetryableError } from "@rakazo/core";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
-import { requestSessions } from "../auth/request-session.js";
+import { requestSessions } from "../auth/request-session.js"; // KOALA: web-alias-access
 import {
   crossSiteCookieGet,
   crossSiteCookieRequest,
@@ -130,6 +130,7 @@ describe("streamStillAuthorized", () => {
     },
   );
 
+  // KOALA: web-alias-access
   it("reads a fresh session on every recheck and stops after sign-out, revocation, removal, and pause", async () => {
     type Phase = "live" | "signed-out" | "revoked" | "removed" | "paused";
     let phase: Phase = "live";
