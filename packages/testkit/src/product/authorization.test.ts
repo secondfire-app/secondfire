@@ -730,6 +730,13 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["computerProvider/account/signIn/complete", { state: "fake-state", code: "fake-code" }],
       ["computerDefaults/get", { scope: "space" }], // KOALA: bot-computer-defaults
       ["computerDefaults/set", { scope: "space", mode: null }], // KOALA: bot-computer-defaults
+      ["windowWatch/computers"], // KOALA: own-window-watch
+      ["windowWatch/frames", { deviceId: "missing-device" }], // KOALA: own-window-watch
+      [
+        "windowWatch/propose",
+        { deviceId: "missing-device", proposal: { kind: "click", x: 0.5, y: 0.5 } },
+      ], // KOALA: own-window-watch
+      ["windowWatch/stop", { deviceId: "missing-device" }], // KOALA: own-window-watch
       ["memory/list", {}],
       ["memory/budget", { botId: "missing-bot" }],
       ["memory/update", { documentId: "missing-memory", content: "Nope" }],
