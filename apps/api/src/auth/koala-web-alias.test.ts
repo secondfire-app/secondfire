@@ -966,6 +966,17 @@ describe("web-alias-access HTTP middleware, auth policy, RPC, SSE stillAuthorize
       providers: [],
     });
 
+    // Transition origin capabilities point password recovery to the validated transition origin
+    const transitionCap = await app.request("/api/auth/capabilities", {
+      headers: { "x-forwarded-host": "legacy.example.test", host: "api:3001" },
+    });
+    expect(transitionCap.status).toBe(200);
+    await expect(transitionCap.json()).resolves.toMatchObject({
+      passwordAuth: true,
+      passwordReset: true,
+      resetUrl: "https://legacy.example.test/reset-password",
+    });
+
     for (const [label, method, path, headers] of [
       ["account-security on apex", "GET", "/api/auth/account-security", apexHeaders],
       ["confirm-identity on apex", "POST", "/api/auth/confirm-identity", apexHeaders],

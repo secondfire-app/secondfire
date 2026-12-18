@@ -42,6 +42,7 @@ const BASE_URL = "https://auth.example.test";
 const WEB_ORIGIN = "https://app.example.test";
 const ALIAS_ORIGIN = "https://alias.example.test";
 const CANONICAL_APEX_ORIGIN = "https://apex.example.test";
+const TRANSITION_ORIGIN = "https://legacy.example.test";
 
 const CANONICAL_ACCOUNT_PATHS = new Set([
   "/sign-in/email",
@@ -78,6 +79,7 @@ function createFixture({
   const members = new Set<string>();
   const admittedUserIds = new Set<string>();
   let currentAliasActive = aliasActive;
+  let currentTransitionOrigin: string | null = null;
   const activeBaseUrl = canonicalRestricted ? CANONICAL_APEX_ORIGIN : BASE_URL;
   const activeWebOrigin = canonicalRestricted ? CANONICAL_APEX_ORIGIN : WEB_ORIGIN;
 
@@ -128,6 +130,7 @@ function createFixture({
               allowedUserIds: new Set(data.user!.map((u) => String(u.id))),
             }
         : null,
+    currentTransitionOrigin: () => currentTransitionOrigin,
     isAuthPathAllowed: (path, cfg) =>
       cfg?.isCanonicalOrigin === true
         ? CANONICAL_ACCOUNT_PATHS.has(path)
@@ -143,7 +146,7 @@ function createFixture({
     secret: AUTH_SECRET,
     baseURL: activeBaseUrl,
     webOrigin: activeWebOrigin,
-    extraOrigins: canonicalRestricted ? [] : [ALIAS_ORIGIN],
+    extraOrigins: canonicalRestricted ? [TRANSITION_ORIGIN] : [ALIAS_ORIGIN],
     signupsEnabled: "true",
     signupAllowlist: "",
     emailChangeEnabled,
@@ -238,6 +241,9 @@ function createFixture({
     extractVerifyLink,
     setAliasActive: (value: boolean) => {
       currentAliasActive = value;
+    },
+    setTransitionOrigin: (value: string | null) => {
+      currentTransitionOrigin = value;
     },
   };
 }
@@ -756,5 +762,110 @@ describe("koala change-email flow", () => {
     });
     expect(resetComplete.status).toBe(200);
     expect(fx.data.user!.find((u) => u.id === alice.userId)?.id).toBe(alice.userId);
+  });
+
+  it("emits and completes password recovery and email change on validated transition origin without leaking apex links or accepting foreign origins", async () => {
+    const fx = createFixture({ canonicalRestricted: true, aliasActive: false });
+    const bob = await fx.createAccount("bob-other@example.test");
+    // Simulate traffic arriving on the validated transition entry (non-Secondfire org)
+    fx.setAliasActive(false);
+    fx.setTransitionOrigin(TRANSITION_ORIGIN);
+
+    // 1. Foreign redirectTo is rejected on transition origin
+    const foreignRedirect = await fx.request("/request-password-reset", {
+      body: { email: "bob-other@example.test", redirectTo: "https://evil.example.test/reset" },
+      origin: TRANSITION_ORIGIN,
+    });
+    expect(foreignRedirect.status).toBe(403);
+    expect(fx.messages).toHaveLength(0);
+
+    // 2. Recovery on transition origin emits link strictly on transition origin (never apex)
+    const resetReq = await fx.request("/request-password-reset", {
+      body: {
+        email: "bob-other@example.test",
+        redirectTo: `${TRANSITION_ORIGIN}/reset-password`,
+      },
+      origin: TRANSITION_ORIGIN,
+    });
+    expect(resetReq.status).toBe(200);
+    await vi.waitFor(() => expect(fx.messages).toHaveLength(1));
+    const resetMatch = fx.messages[0]!.text.match(
+      /https:\/\/legacy\.example\.test\/api\/auth\/reset-password\/([^?\s]+)\?[^\s]+/,
+    );
+    expect(resetMatch).toBeTruthy();
+    const resetLink = new URL(resetMatch![0]!);
+    const resetToken = resetMatch![1]!;
+    expect(resetLink.origin).toBe(TRANSITION_ORIGIN);
+    expect(resetLink.searchParams.get("callbackURL")).toBe(`${TRANSITION_ORIGIN}/reset-password`);
+
+    // 3. Tampered foreign callbackURL on GET /reset-password/:token is rejected on transition origin
+    const tamperedReset = await fx.request(
+      `/reset-password/${resetToken}?callbackURL=${encodeURIComponent("https://evil.example.test/pwn")}`,
+      { origin: TRANSITION_ORIGIN },
+    );
+    expect(tamperedReset.status).toBe(403);
+
+    // 4. Completing GET /reset-password/:token + POST /reset-password succeeds on transition origin (not 403)
+    const resetRedirect = await fx.request(`/reset-password/${resetToken}${resetLink.search}`, {
+      origin: TRANSITION_ORIGIN,
+    });
+    expect(resetRedirect.status).toBe(302);
+    expect(resetRedirect.headers.get("location")).toBe(
+      `${TRANSITION_ORIGIN}/reset-password?token=${resetToken}`,
+    );
+
+    const resetDone = await fx.request("/reset-password", {
+      body: { token: resetToken, newPassword: "TransitionPassword789!" },
+      origin: TRANSITION_ORIGIN,
+    });
+    expect(resetDone.status).toBe(200);
+    expect(fx.data.user!.find((u) => u.id === bob.userId)?.id).toBe(bob.userId);
+
+    // 5. Email change on transition origin also emits and completes strictly on transition origin
+    const signInTransition = await fx.request("/sign-in/email", {
+      body: { email: "bob-other@example.test", password: "TransitionPassword789!" },
+      origin: TRANSITION_ORIGIN,
+    });
+    expect(signInTransition.status).toBe(200);
+    const transitionCookie = fx.cookieFrom(signInTransition);
+
+    const confirmRes = await fx.request("/confirm-identity", {
+      body: { password: "TransitionPassword789!" },
+      cookie: transitionCookie,
+      origin: TRANSITION_ORIGIN,
+    });
+    expect(confirmRes.status).toBe(200);
+
+    const badEmailChangeCb = await fx.request("/change-email", {
+      body: { newEmail: "bob-next@example.test", callbackURL: "https://evil.example.test/steal" },
+      cookie: transitionCookie,
+      origin: TRANSITION_ORIGIN,
+    });
+    expect(badEmailChangeCb.status).toBe(403);
+
+    const emailChangeRes = await fx.request("/change-email", {
+      body: { newEmail: "bob-next@example.test" },
+      cookie: transitionCookie,
+      origin: TRANSITION_ORIGIN,
+    });
+    expect(emailChangeRes.status).toBe(200);
+    expect(fx.messages).toHaveLength(2);
+    const verifyMatch = fx.messages[1]!.text.match(
+      /https:\/\/legacy\.example\.test\/api\/auth\/verify-email[^\s]+/,
+    );
+    expect(verifyMatch).toBeTruthy();
+    const verifyUrl = new URL(verifyMatch![0]!);
+    expect(verifyUrl.origin).toBe(TRANSITION_ORIGIN);
+    expect(verifyUrl.searchParams.get("callbackURL")).toBe(
+      `${TRANSITION_ORIGIN}/app?settings=general`,
+    );
+
+    const verifyDone = await fx.request(`/verify-email${verifyUrl.search}`, {
+      cookie: transitionCookie,
+      origin: TRANSITION_ORIGIN,
+    });
+    expect(verifyDone.status).toBe(302);
+    expect(verifyDone.headers.get("location")).toBe(`${TRANSITION_ORIGIN}/app?settings=general`);
+    expect(fx.data.user!.find((u) => u.id === bob.userId)?.email).toBe("bob-next@example.test");
   });
 });

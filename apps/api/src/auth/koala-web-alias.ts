@@ -10,13 +10,16 @@ import type { WebAliasAccessConfig } from "@rakazo/koala-pilot/web-alias-access"
 import {
   classifyWebAliasRequest,
   currentWebAliasAccess,
+  currentWebAliasTransitionOrigin,
   hasWebAliasAdmission,
   isCanonicalNativeMobileRequest,
   isWebAliasAuthPathAllowed,
   isWebAliasHttpPathAllowed,
   isWebAliasOriginAllowed,
   loadWebAliasAccessConfig,
+  resolveWebAliasRequest,
   runWithWebAliasAccess,
+  runWithWebAliasTransitionOrigin,
   webAliasSessionMarkerId,
   webAliasSessionMarkerValue,
 } from "@rakazo/koala-pilot/web-alias-access";
@@ -51,12 +54,19 @@ export function webAliasAccessMiddleware(
     const peer = socketPeer(c);
     // In-process test requests have no socket peer; real sockets must be in TRUSTED_PROXIES.
     const trustedProxy = peer === undefined ? true : await isTrustedProxy(peer);
-    const decision = classifyWebAliasRequest(c.req.method, c.req.path, c.req.raw.headers, config, {
-      trustedProxy,
-      peer,
-    });
+    const { decision, transitionOrigin } = resolveWebAliasRequest(
+      c.req.method,
+      c.req.path,
+      c.req.raw.headers,
+      config,
+      { trustedProxy, peer },
+    );
     if (decision === "deny") {
       return c.json({ error: "Request host or origin is not allowed." }, 403);
+    }
+    if (decision === "transition") {
+      await runWithWebAliasTransitionOrigin(transitionOrigin ?? null, () => next());
+      return;
     }
     if (decision !== "restricted") {
       await next();
@@ -84,6 +94,7 @@ export function webAliasAccessMiddleware(
 export function createWebAliasAuthPolicy(prisma: PrismaClient): WebAliasAuthPolicy {
   return {
     current: () => currentWebAliasAccess(),
+    currentTransitionOrigin: () => currentWebAliasTransitionOrigin(),
     isAuthPathAllowed: (path, config) => isWebAliasAuthPathAllowed(path, config),
     sessionMarkerId: webAliasSessionMarkerId,
     sessionMarkerValue: (config, userId) => webAliasSessionMarkerValue(config, userId),

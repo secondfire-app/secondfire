@@ -17,7 +17,9 @@ import {
   isWebAliasRpcProcedureAllowed,
   loadWebAliasAccessConfig,
   previewWebAliasOrganizationInvitation,
+  resolveWebAliasRequest,
   runWithWebAliasAccess,
+  runWithWebAliasTransitionOrigin,
   webAliasAuthCapabilities,
   webAliasInvitationUrl,
   webAliasSessionMarkerId,
@@ -1170,7 +1172,7 @@ describe("chatRequest confinement on the restricted web alias", () => {
       ),
     ).toBe("deny");
 
-    // Invitations for the designated organization point to the canonical apex
+    // Invitations: designated org always emits on canonical apex; other orgs emit on validated transition origin
     expect(
       webAliasInvitationUrl(
         "org_sf_fake",
@@ -1179,5 +1181,50 @@ describe("chatRequest confinement on the restricted web alias", () => {
         canonicalConfig,
       ),
     ).toBe("https://apex.example.test/join/inv_canonical_1");
+    expect(
+      runWithWebAliasTransitionOrigin("https://legacy.example.test", () =>
+        webAliasInvitationUrl(
+          "org_sf_fake",
+          "inv_canonical_2",
+          "https://apex.example.test",
+          canonicalConfig,
+        ),
+      ),
+    ).toBe("https://apex.example.test/join/inv_canonical_2");
+    expect(
+      runWithWebAliasTransitionOrigin("https://legacy.example.test", () =>
+        webAliasInvitationUrl(
+          "org_other_fake",
+          "inv_other_1",
+          "https://apex.example.test",
+          canonicalConfig,
+        ),
+      ),
+    ).toBe("https://legacy.example.test/join/inv_other_1");
+    // Unconfigured/foreign transition origin is never trusted for invitation URLs
+    expect(
+      webAliasInvitationUrl(
+        "org_other_fake",
+        "inv_other_2",
+        "https://apex.example.test",
+        canonicalWithoutTransition,
+        "https://evil.example.test",
+      ),
+    ).toBe("https://apex.example.test/join/inv_other_2");
+
+    // resolveWebAliasRequest returns exact server-configured transitionOrigin only for trusted transition traffic
+    expect(
+      resolveWebAliasRequest(
+        "POST",
+        "/api/auth/request-password-reset",
+        {
+          host: "api:3001",
+          "x-forwarded-host": "legacy.example.test",
+          origin: "https://legacy.example.test",
+        },
+        canonicalConfig,
+        { trustedProxy: true, peer: "172.18.0.2" },
+      ),
+    ).toEqual({ decision: "transition", transitionOrigin: "https://legacy.example.test" });
   });
 });

@@ -207,14 +207,33 @@ function isDeactivatedUser(user: object): boolean {
 }
 
 /**
+ * Rewrites only the origin of a Better Auth emailed link when serving a validated
+ * transition entry (`transitionOrigin` from server configuration), keeping path and query intact.
+ */
+export function rewriteKoalaTransitionAuthUrl(
+  url: string,
+  transitionOrigin?: string | null,
+): string {
+  if (!transitionOrigin) return url;
+  const parsed = URL.parse(url);
+  const target = URL.parse(transitionOrigin);
+  if (!parsed || !target || (target.protocol !== "http:" && target.protocol !== "https:")) {
+    return url;
+  }
+  return new URL(`${parsed.pathname}${parsed.search}`, target.origin).href;
+}
+
+/**
  * Intercepts `sendVerificationEmail` for `change-email-verification` tokens:
- * records a single-use verification marker, ensures the callback URL targets the canonical
- * web origin, and sends the dedicated email-change verification template to the new address.
+ * records a single-use verification marker, ensures the callback URL targets the active
+ * validated origin (canonical or transition), and sends the dedicated email-change
+ * verification template to the new address.
  * Returns `false` for non-change-email verification messages so upstream signup verification runs untouched.
  */
 export async function sendKoalaEmailChangeVerification({
   secret,
   webOrigin,
+  transitionOrigin,
   email,
   token,
   url,
@@ -225,6 +244,7 @@ export async function sendKoalaEmailChangeVerification({
 }: {
   secret: string;
   webOrigin: string;
+  transitionOrigin?: string | null;
   email: TransactionalEmailProvider;
   token: string;
   url: string;
@@ -244,13 +264,14 @@ export async function sendKoalaEmailChangeVerification({
   const payload = parseChangeEmailPayload(verified.payload);
   if (!payload) return false;
 
-  const verificationUrl = new URL(url);
+  const targetOrigin = transitionOrigin ?? webOrigin;
+  const verificationUrl = new URL(rewriteKoalaTransitionAuthUrl(url, transitionOrigin));
   const safeCallback =
     resolveCanonicalAccountCallbackUrl(
       verificationUrl.searchParams.get("callbackURL") ?? undefined,
-      webOrigin,
+      targetOrigin,
       DEFAULT_CALLBACK_PATH,
-    ) ?? new URL(DEFAULT_CALLBACK_PATH, new URL(webOrigin).origin).href;
+    ) ?? new URL(DEFAULT_CALLBACK_PATH, new URL(targetOrigin).origin).href;
   verificationUrl.searchParams.set("callbackURL", safeCallback);
 
   const expiresAt = payload.exp ? new Date(payload.exp * 1000) : new Date(Date.now() + 3600 * 1000);
@@ -277,6 +298,7 @@ type EmailChangeWebAliasScope = {
 
 type EmailChangeWebAliasPolicy = {
   current(): EmailChangeWebAliasScope | null;
+  currentTransitionOrigin?: () => string | null;
   isUserAdmitted?: (
     user: { id: string; email: string; emailVerified?: boolean | null },
     config: EmailChangeWebAliasScope,
@@ -355,10 +377,14 @@ export function koalaEmailChange({
               });
             }
 
+            const transitionOrigin = activeAlias
+              ? null
+              : (webAliasAccess?.currentTransitionOrigin?.() ?? null);
+            const targetOrigin = transitionOrigin ?? webOrigin;
             const body = (ctx.body ?? {}) as { newEmail?: unknown; callbackURL?: unknown };
             const safeCallback = resolveCanonicalAccountCallbackUrl(
               body.callbackURL,
-              webOrigin,
+              targetOrigin,
               DEFAULT_CALLBACK_PATH,
             );
             if (!safeCallback) {
@@ -420,13 +446,17 @@ export function koalaEmailChange({
               return;
             }
 
+            const transitionOrigin = activeAlias
+              ? null
+              : (webAliasAccess?.currentTransitionOrigin?.() ?? null);
+            const targetOrigin = transitionOrigin ?? webOrigin;
             const verified = verifyHs256Jwt(token, secret);
             if (verified.status === "expired") {
               const decoded = parseChangeEmailPayload(verified.payload);
               if (decoded && ctx.query?.callbackURL !== undefined) {
                 const safe = resolveCanonicalAccountCallbackUrl(
                   ctx.query.callbackURL,
-                  webOrigin,
+                  targetOrigin,
                   DEFAULT_CALLBACK_PATH,
                 );
                 if (!safe) {
@@ -474,7 +504,11 @@ export function koalaEmailChange({
             const rawCallback = ctx.query?.callbackURL;
             const safeCallback =
               rawCallback !== undefined
-                ? resolveCanonicalAccountCallbackUrl(rawCallback, webOrigin, DEFAULT_CALLBACK_PATH)
+                ? resolveCanonicalAccountCallbackUrl(
+                    rawCallback,
+                    targetOrigin,
+                    DEFAULT_CALLBACK_PATH,
+                  )
                 : null;
             if (rawCallback !== undefined && !safeCallback) {
               throw new APIError("FORBIDDEN", {
@@ -543,12 +577,16 @@ export function koalaEmailChange({
           matcher: (ctx) => ctx.path === "/request-password-reset",
           handler: createAuthMiddleware(async (ctx) => {
             const activeAlias = webAliasAccess?.current() ?? null;
-            if (!activeAlias?.isCanonicalOrigin) return;
+            const transitionOrigin = activeAlias
+              ? null
+              : (webAliasAccess?.currentTransitionOrigin?.() ?? null);
+            if (!activeAlias?.isCanonicalOrigin && !transitionOrigin) return;
 
+            const targetOrigin = transitionOrigin ?? webOrigin;
             const body = (ctx.body ?? {}) as { email?: unknown; redirectTo?: unknown };
             const safeRedirect = resolveCanonicalAccountCallbackUrl(
               body.redirectTo,
-              webOrigin,
+              targetOrigin,
               DEFAULT_RESET_PASSWORD_PATH,
             );
             if (!safeRedirect) {
@@ -558,25 +596,36 @@ export function koalaEmailChange({
               });
             }
 
-            const rawEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-            if (!rawEmail) {
-              return ctx.json({ status: true });
-            }
-            const found = await ctx.context.internalAdapter.findUserByEmail(rawEmail);
-            if (
-              !found ||
-              isDeactivatedUser(found.user) ||
-              !(await isAdmittedOnCanonicalScope(found.user, activeAlias, webAliasAccess))
-            ) {
-              // Generic reply without issuing a token or sending email for out-of-scope identities.
-              return ctx.json({ status: true });
+            if (activeAlias?.isCanonicalOrigin) {
+              const rawEmail =
+                typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+              if (!rawEmail) {
+                return ctx.json({ status: true });
+              }
+              const found = await ctx.context.internalAdapter.findUserByEmail(rawEmail);
+              if (
+                !found ||
+                isDeactivatedUser(found.user) ||
+                !(await isAdmittedOnCanonicalScope(found.user, activeAlias, webAliasAccess))
+              ) {
+                // Generic reply without issuing a token or sending email for out-of-scope identities.
+                return ctx.json({ status: true });
+              }
+              return {
+                context: {
+                  body: {
+                    ...body,
+                    email: rawEmail,
+                    redirectTo: safeRedirect,
+                  },
+                },
+              };
             }
 
             return {
               context: {
                 body: {
                   ...body,
-                  email: rawEmail,
                   redirectTo: safeRedirect,
                 },
               },
@@ -587,13 +636,17 @@ export function koalaEmailChange({
           matcher: (ctx) => ctx.path === "/reset-password/:token",
           handler: createAuthMiddleware(async (ctx) => {
             const activeAlias = webAliasAccess?.current() ?? null;
-            if (!activeAlias?.isCanonicalOrigin) return;
+            const transitionOrigin = activeAlias
+              ? null
+              : (webAliasAccess?.currentTransitionOrigin?.() ?? null);
+            if (!activeAlias?.isCanonicalOrigin && !transitionOrigin) return;
 
+            const targetOrigin = transitionOrigin ?? webOrigin;
             const rawCallback = ctx.query?.callbackURL;
             if (rawCallback !== undefined) {
               const safe = resolveCanonicalAccountCallbackUrl(
                 rawCallback,
-                webOrigin,
+                targetOrigin,
                 DEFAULT_RESET_PASSWORD_PATH,
               );
               if (!safe) {
@@ -603,6 +656,8 @@ export function koalaEmailChange({
                 });
               }
             }
+
+            if (!activeAlias?.isCanonicalOrigin) return;
 
             const token = typeof ctx.params?.token === "string" ? ctx.params.token : "";
             if (!token) return;

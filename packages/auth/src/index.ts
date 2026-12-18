@@ -68,6 +68,7 @@ import { koalaDesktopSsoReturn } from "./koala-desktop-sso.js"; // KOALA: distri
 import {
   isEmailChangeEnabled,
   koalaEmailChange,
+  rewriteKoalaTransitionAuthUrl,
   sendKoalaEmailChangeVerification,
 } from "./koala-email-change.js";
 import type { mcpOAuthPlugins } from "./mcp-oauth.js";
@@ -134,6 +135,7 @@ export interface WebAliasAuthPolicy {
     allowedUserIds: ReadonlySet<string>;
     isCanonicalOrigin?: boolean;
   } | null;
+  currentTransitionOrigin?: () => string | null;
   isAuthPathAllowed(
     path: string,
     config?: NonNullable<ReturnType<WebAliasAuthPolicy["current"]>> | null,
@@ -425,10 +427,17 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       resetPasswordTokenExpiresIn: 60 * 60,
       sendResetPassword: env.email
         ? async ({ user, url }, request) => {
+            // KOALA: web-alias-access
+            const resetLink = rewriteKoalaTransitionAuthUrl(
+              url,
+              env.webAliasAccess?.currentTransitionOrigin?.(),
+            );
             // Keep the response timing generic. Production providers track and retry the promise,
             // while the composition root drains accepted delivery during graceful shutdown.
             void emailLocaleOf({ id: user.id }, request?.headers)
-              .then(async (locale) => env.email?.send(await passwordResetEmail(user, url, locale)))
+              .then(async (locale) =>
+                env.email?.send(await passwordResetEmail(user, resetLink, locale)), // KOALA: web-alias-access
+              )
               .catch((error) => env.onEmailError?.(error));
           }
         : undefined,
@@ -445,6 +454,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
               await sendKoalaEmailChangeVerification({
                 secret: env.secret,
                 webOrigin: env.webOrigin,
+                transitionOrigin: env.webAliasAccess?.currentTransitionOrigin?.() ?? null,
                 email: env.email!,
                 token,
                 url,

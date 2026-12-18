@@ -41,6 +41,7 @@ export interface WebAliasAccessConfig {
 }
 
 const aliasScope = new AsyncLocalStorage<WebAliasAccessConfig | null>();
+const transitionOriginScope = new AsyncLocalStorage<string | null>();
 
 export function runWithWebAliasAccess<T>(config: WebAliasAccessConfig | null, fn: () => T): T {
   return aliasScope.run(config, fn);
@@ -48,6 +49,14 @@ export function runWithWebAliasAccess<T>(config: WebAliasAccessConfig | null, fn
 
 export function currentWebAliasAccess(): WebAliasAccessConfig | null {
   return aliasScope.getStore() ?? null;
+}
+
+export function runWithWebAliasTransitionOrigin<T>(origin: string | null, fn: () => T): T {
+  return transitionOriginScope.run(origin, fn);
+}
+
+export function currentWebAliasTransitionOrigin(): string | null {
+  return transitionOriginScope.getStore() ?? null;
 }
 
 /** Verification identifier binding a session created on the restricted alias. */
@@ -341,24 +350,39 @@ export type WebAliasRequestDecision =
   | "unrestricted"
   | "deny";
 
+export interface WebAliasRequestClassification {
+  decision: WebAliasRequestDecision;
+  /** Validated transition origin from `config.transitionOrigins` when `decision === "transition"`. */
+  transitionOrigin?: string;
+}
+
+function findConfiguredTransitionOrigin(
+  host: string,
+  config: WebAliasAccessConfig,
+): string | undefined {
+  if (!config.transitionOrigins) return undefined;
+  for (const origin of config.transitionOrigins) {
+    const parsed = URL.parse(origin);
+    if (parsed && parsed.host.toLowerCase() === host) return origin;
+  }
+  return undefined;
+}
+
 /**
- * Classifies an incoming request against the restricted-domain policy:
- * - `"unrestricted"`: policy disabled, or non-restricted canonical traffic in alias mode.
- * - `"internal-probe"`: verified direct private-network health/readiness probe.
- * - `"restricted"`: traffic targeting the restricted domain (enforces org/Space/identity scope).
- * - `"transition"`: traffic targeting an explicitly configured transition origin via a trusted proxy.
- * - `"deny"`: fail-closed refusal for unknown/ambiguous host or origin, or invalid/untrusted proxy metadata.
+ * Classifies an incoming request against the restricted-domain policy and, for
+ * `"transition"` decisions, returns the exact server-configured transition origin
+ * (never derived from raw client text).
  */
-export function classifyWebAliasRequest(
+export function resolveWebAliasRequest(
   method: string,
   pathname: string,
   headers: HeaderReader,
   config: WebAliasAccessConfig | null,
   options: { trustedProxy: boolean; peer?: string },
-): WebAliasRequestDecision {
-  if (!config) return "unrestricted";
+): WebAliasRequestClassification {
+  if (!config) return { decision: "unrestricted" };
   if (isInternalHealthProbe(method, pathname, headers, config, options.peer)) {
-    return "internal-probe";
+    return { decision: "internal-probe" };
   }
 
   const rawHost = readHeader(headers, "host");
@@ -402,70 +426,96 @@ export function classifyWebAliasRequest(
     forwarded && !forwardedInvalid && forwarded.hosts.size === 1 ? [...forwarded.hosts][0]! : null;
 
   if (config.isCanonicalOrigin) {
-    if (hasHost && validHost === null) return "deny";
-    if (rawOrigin !== null && !isNativeMobileOrigin && parsedOrigin === null) return "deny";
-    if (xfhInvalid || xfhAmbiguous || forwardedInvalid) return "deny";
-    if (!options.trustedProxy && (rawXfh !== null || rawForwarded !== null)) return "deny";
-    if (xfhHost && forwardedHost && xfhHost !== forwardedHost) return "deny";
+    if (hasHost && validHost === null) return { decision: "deny" };
+    if (rawOrigin !== null && !isNativeMobileOrigin && parsedOrigin === null) {
+      return { decision: "deny" };
+    }
+    if (xfhInvalid || xfhAmbiguous || forwardedInvalid) return { decision: "deny" };
+    if (!options.trustedProxy && (rawXfh !== null || rawForwarded !== null)) {
+      return { decision: "deny" };
+    }
+    if (xfhHost && forwardedHost && xfhHost !== forwardedHost) return { decision: "deny" };
 
     const proxyHost = xfhHost ?? forwardedHost;
     if (proxyHost) {
       if (proxyHost === config.host) {
         if (!isNativeMobileOrigin && parsedOrigin && parsedOrigin.origin !== config.origin) {
-          return "deny";
+          return { decision: "deny" };
         }
-        return "restricted";
+        return { decision: "restricted" };
       }
       if (config.transitionHosts?.has(proxyHost)) {
+        const transitionOrigin = findConfiguredTransitionOrigin(proxyHost, config);
+        if (!transitionOrigin) return { decision: "deny" };
         if (
           !isNativeMobileOrigin &&
           parsedOrigin &&
-          (!config.transitionOrigins?.has(parsedOrigin.origin) || parsedOrigin.host !== proxyHost)
+          (parsedOrigin.origin !== transitionOrigin || parsedOrigin.host !== proxyHost)
         ) {
-          return "deny";
+          return { decision: "deny" };
         }
-        return "transition";
+        return { decision: "transition", transitionOrigin };
       }
-      return "deny";
+      return { decision: "deny" };
     }
 
     if (validHost === config.host) {
       if (!isNativeMobileOrigin && parsedOrigin && parsedOrigin.origin !== config.origin) {
-        return "deny";
+        return { decision: "deny" };
       }
-      return "restricted";
+      return { decision: "restricted" };
     }
     if (validHost && config.transitionHosts?.has(validHost)) {
-      if (!options.trustedProxy) return "deny";
+      if (!options.trustedProxy) return { decision: "deny" };
+      const transitionOrigin = findConfiguredTransitionOrigin(validHost, config);
+      if (!transitionOrigin) return { decision: "deny" };
       if (
         !isNativeMobileOrigin &&
         parsedOrigin &&
-        (!config.transitionOrigins?.has(parsedOrigin.origin) || parsedOrigin.host !== validHost)
+        (parsedOrigin.origin !== transitionOrigin || parsedOrigin.host !== validHost)
       ) {
-        return "deny";
+        return { decision: "deny" };
       }
-      return "transition";
+      return { decision: "transition", transitionOrigin };
     }
-    return "deny";
+    return { decision: "deny" };
   }
 
   // Secondary alias mode (`config.origin !== WEB_ORIGIN`)
-  if (validHost === config.host) return "restricted";
+  if (validHost === config.host) return { decision: "restricted" };
   if (
     parsedOrigin &&
     (parsedOrigin.origin === config.origin || parsedOrigin.host === config.host)
   ) {
-    return "restricted";
+    return { decision: "restricted" };
   }
   if (rawXfh !== null) {
     const mentionsAlias = rawXfh
       .split(",")
       .some((entry) => normalizeHostHeader(entry) === config.host);
     if (mentionsAlias && (options.trustedProxy || rawOrigin === null)) {
-      return xfhInvalid || xfhAmbiguous ? "deny" : "restricted";
+      return { decision: xfhInvalid || xfhAmbiguous ? "deny" : "restricted" };
     }
   }
-  return "unrestricted";
+  return { decision: "unrestricted" };
+}
+
+/**
+ * Classifies an incoming request against the restricted-domain policy:
+ * - `"unrestricted"`: policy disabled, or non-restricted canonical traffic in alias mode.
+ * - `"internal-probe"`: verified direct private-network health/readiness probe.
+ * - `"restricted"`: traffic targeting the restricted domain (enforces org/Space/identity scope).
+ * - `"transition"`: traffic targeting an explicitly configured transition origin via a trusted proxy.
+ * - `"deny"`: fail-closed refusal for unknown/ambiguous host or origin, or invalid/untrusted proxy metadata.
+ */
+export function classifyWebAliasRequest(
+  method: string,
+  pathname: string,
+  headers: HeaderReader,
+  config: WebAliasAccessConfig | null,
+  options: { trustedProxy: boolean; peer?: string },
+): WebAliasRequestDecision {
+  return resolveWebAliasRequest(method, pathname, headers, config, options).decision;
 }
 
 /**
@@ -823,17 +873,28 @@ export function webAliasAuthCapabilities(
 }
 
 /**
- * Uses the configured alias origin for invitations to the reserved organization,
- * keeping the canonical `webOrigin` as default for every other organization.
+ * Selects the public origin for an organization invitation using only server-configured origins:
+ * - Invitations to the reserved organization always emit on `config.origin` (e.g. `https://secondfire.app`).
+ * - Invitations to other organizations emit on the validated transition origin when the restricted
+ *   domain is canonical and a configured transition origin applies, keeping `canonicalWebOrigin` otherwise.
  */
 export function webAliasInvitationUrl(
   organizationId: string,
   invitationId: string,
   canonicalWebOrigin: string,
-  config: WebAliasAccessConfig | null = loadWebAliasAccessConfig(),
+  config: WebAliasAccessConfig | null = loadWebAliasAccessConfig(process.env, canonicalWebOrigin),
+  transitionOrigin: string | null = currentWebAliasTransitionOrigin(),
 ): string {
-  const base =
-    config && organizationId === config.organizationId ? config.origin : canonicalWebOrigin;
+  if (config && organizationId === config.organizationId) {
+    return new URL(`/join/${invitationId}`, config.origin).toString();
+  }
+  const validatedTransition =
+    config?.isCanonicalOrigin && transitionOrigin && config.transitionOrigins?.has(transitionOrigin)
+      ? transitionOrigin
+      : config?.isCanonicalOrigin && config.transitionOrigins?.size === 1
+        ? [...config.transitionOrigins][0]!
+        : null;
+  const base = validatedTransition ?? canonicalWebOrigin;
   return new URL(`/join/${invitationId}`, base).toString();
 }
 

@@ -5,6 +5,7 @@ import type { AuthCapabilities } from "@rakazo/contracts";
 import type { Db } from "@rakazo/db";
 import {
   currentWebAliasAccess,
+  currentWebAliasTransitionOrigin,
   webAliasAuthCapabilities,
 } from "@rakazo/koala-pilot/web-alias-access"; // KOALA: web-alias-access
 import type { Hono } from "hono";
@@ -35,6 +36,8 @@ export function mountAuthCapabilities(
   app.get("/api/auth/capabilities", async (c) => {
     const registrationOpen = !env.firstAccountSetup && auth.registrationOpen(c.req.raw.headers);
     // KOALA: web-alias-access
+    const webAlias = currentWebAliasAccess();
+    const resetOrigin = webAlias ? webAlias.origin : (currentWebAliasTransitionOrigin() ?? env.webOrigin);
     const capabilities: AuthCapabilities = {
       sso: env.oidc
         ? { name: env.oidc.name, availability: auth.ssoAvailability() ?? "checking" }
@@ -43,7 +46,9 @@ export function mountAuthCapabilities(
       passwordAuth: env.passwordAuth !== false,
       passwordReset: env.passwordAuth !== false && Boolean(email),
       resetUrl:
-        env.passwordAuth !== false && email ? new URL("/reset-password", env.webOrigin).href : null,
+        env.passwordAuth !== false && email
+          ? new URL("/reset-password", resetOrigin).href
+          : null, // KOALA: web-alias-access
       emailCode: auth.emailCodeSignIn,
       // Desktop admission can vary by request. Other deployments only need to signal closure.
       registrationOpen: env.desktopStackToken || !registrationOpen ? registrationOpen : undefined,
@@ -58,7 +63,6 @@ export function mountAuthCapabilities(
       demoAccount: env.demoAccount ?? null,
     };
     // KOALA: web-alias-access
-    const webAlias = currentWebAliasAccess();
     return c.json(webAlias ? webAliasAuthCapabilities(capabilities, webAlias) : capabilities);
   });
   mountFirstAccount(app, { env, auth, prisma, onSetupClosed: setupAvailability.close });
