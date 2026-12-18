@@ -1,36 +1,37 @@
-import type { HostScreenAction } from "@rakazo/adapters/host-screen";
+import type { WindowWatchOutcome } from "@rakazo/contracts";
+import { WINDOW_WATCH_MAX_FRAME_LENGTH } from "@rakazo/contracts";
 import type { LiveWindowTarget } from "../this-computer/host-screen.js";
 
-/** Same JPEG limit the live call applies to window frames. */
-const MAX_FRAME_LENGTH = 700_000;
-
-export type ProposalOutcome = "applied" | "declined" | "superseded" | "stopped";
-
-export type WindowWatchDeps = {
+export type WindowWatchDeps<P> = {
   /** The window the person shared from Point and Ask, while that share lasts. */
   target: (grant: string) => LiveWindowTarget | undefined;
   /** Base64 JPEG frames of that one window. */
   frames: (target: LiveWindowTarget, signal: AbortSignal) => AsyncIterable<string>;
-  /** Asks the person at the Mac. Input never runs without a yes here. */
-  confirm: (app: string, actions: readonly HostScreenAction[]) => Promise<boolean>;
-  act: (
-    target: LiveWindowTarget,
-    actions: readonly HostScreenAction[],
-    signal: AbortSignal,
-  ) => Promise<unknown>;
-  locked: () => boolean;
+  /** Asks the person at the Mac. Input never runs without a yes here; `signal` dismisses it. */
+  confirm: (app: string, proposal: P, signal: AbortSignal) => Promise<boolean>;
+  act: (target: LiveWindowTarget, proposal: P, signal: AbortSignal) => Promise<unknown>;
+  /** Aborts when the screen locks, or already aborted while it is locked. Released on `until`. */
+  lockSignal: (until: AbortSignal) => AbortSignal;
 };
 
 /**
  * Lets another device watch the one window shared on this Mac. The watcher can only propose
- * input: the person at the Mac confirms each proposal, and Stop ends frames and proposals.
+ * input: the person at the Mac confirms each proposal, and Stop, the end of the share or a
+ * locked screen ends frames, questions and any input still running.
  */
-export function createWindowWatch(deps: WindowWatchDeps, share: { grant: string; app: string }) {
+export function createWindowWatch<P>(
+  deps: WindowWatchDeps<P>,
+  share: { grant: string; app: string; spaceId: string },
+) {
   const stopped = new AbortController();
-  let latest = 0;
+  const halted = AbortSignal.any([stopped.signal, deps.lockSignal(stopped.signal)]);
+  halted.addEventListener("abort", () => stopped.abort(), { once: true });
+  let latest: AbortController | undefined;
+  /** Settles when the previous confirmed proposal has finished acting. */
+  let acting: Promise<unknown> = Promise.resolve();
 
   function current() {
-    if (stopped.signal.aborted || deps.locked()) return undefined;
+    if (halted.aborted) return undefined;
     const target = deps.target(share.grant);
     if (!target || target.signal.aborted) return undefined;
     return target;
@@ -42,36 +43,68 @@ export function createWindowWatch(deps: WindowWatchDeps, share: { grant: string;
 
   return {
     stop,
+    spaceId: share.spaceId,
     get stopped() {
-      return stopped.signal.aborted;
+      return !current();
     },
 
-    /** Forwards frames until Stop, the share ending, or a locked screen. */
-    async watch(onFrame: (jpeg: string) => void) {
+    /**
+     * Frames until Stop, the share ending, a locked screen or the watcher leaving (`signal`).
+     * Only a watcher leaving keeps the watch, so the same phone can reconnect.
+     */
+    async *frames(signal: AbortSignal): AsyncGenerator<string> {
       const target = current();
       if (!target) return stop();
-      const signal = AbortSignal.any([stopped.signal, target.signal]);
-      for await (const frame of deps.frames(target, signal)) {
-        if (signal.aborted || !current()) break;
-        if (frame.length > MAX_FRAME_LENGTH || !frame.startsWith("/9j/")) break;
-        onFrame(frame);
+      const linked = AbortSignal.any([signal, halted, target.signal]);
+      try {
+        for await (const frame of deps.frames(target, linked)) {
+          if (linked.aborted) return;
+          if (
+            !current() ||
+            frame.length > WINDOW_WATCH_MAX_FRAME_LENGTH ||
+            !frame.startsWith("/9j/")
+          )
+            break;
+          yield frame;
+        }
+      } catch (error) {
+        stop();
+        throw error;
       }
-      stop();
+      if (!signal.aborted) stop();
     },
 
-    /** Only the newest proposal can run; an older one waiting for its answer is dropped. */
-    async propose(actions: readonly HostScreenAction[]): Promise<ProposalOutcome> {
-      const id = ++latest;
-      if (!actions.length || !current()) return "stopped";
-      const yes = await deps.confirm(share.app, actions);
-      if (id !== latest) return "superseded";
+    /**
+     * Only the newest proposal can run. A newer one dismisses the older question, aborts its
+     * input if it is acting, and acts only after it has finished.
+     */
+    async propose(proposal: P): Promise<WindowWatchOutcome> {
       const target = current();
       if (!target) return "stopped";
+      latest?.abort();
+      const mine = new AbortController();
+      latest = mine;
+      const signal = AbortSignal.any([mine.signal, halted, target.signal]);
+      const yes = await deps.confirm(share.app, proposal, signal).catch(() => false);
+      if (mine.signal.aborted) return "superseded";
+      if (!current()) return "stopped";
       if (!yes) return "declined";
-      await deps.act(target, actions, AbortSignal.any([stopped.signal, target.signal]));
+      const previous = acting;
+      const run = previous.then(() => {
+        signal.throwIfAborted();
+        return deps.act(target, proposal, signal);
+      });
+      acting = run.catch(() => undefined);
+      try {
+        await run;
+      } catch (error) {
+        if (mine.signal.aborted) return "superseded";
+        if (signal.aborted) return "stopped";
+        throw error;
+      }
       return "applied";
     },
   };
 }
 
-export type WindowWatch = ReturnType<typeof createWindowWatch>;
+export type WindowWatch<P> = ReturnType<typeof createWindowWatch<P>>;

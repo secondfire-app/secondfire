@@ -1497,13 +1497,18 @@ Item 459, first step. Another of the person's devices, starting with their phone
 
 **Tests.** `pnpm exec vitest run --root . apps/desktop/src/main/koala-window-watch` uses a fake test window and no real capture.
 
-**Decision.** Reuse the single-window share, its grant, Stop and the JPEG frame limit of the live call. Keep input on the Mac behind an explicit confirmation instead of trusting the remote device. The phone only displays frames, so it needs no capture permission of its own.
+**Decision.** Reuse the single-window share, its grant, Stop and the JPEG frame limit of the live call. Keep input on the Mac behind an explicit confirmation instead of trusting the remote device. One proposal acts at a time: a newer one dismisses the older question and aborts its input. A locked screen ends frames and running input at once. The phone only displays frames, so it needs no capture permission of its own.
 
 ### Koala files
 
 - `apps/desktop/src/main/koala-window-watch/window-watch.ts`
 - `apps/desktop/src/main/koala-window-watch/window-watch.test.ts`
 - `docs/koala/OWN-WINDOW-WATCH.md`
+- `packages/contracts/src/computers/koala-window-watch.ts`
+
+### Upstream hooks
+
+- `packages/contracts/src/index.ts` — Exposes the window watch contract.
 
 ## `web-alias-access` — Restricted web alias access
 

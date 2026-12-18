@@ -55,6 +55,7 @@ export * from "./computers/computer.js";
 export * from "./computers/computer-command.js";
 export * from "./computers/koala-computer-defaults.js"; // KOALA: bot-computer-defaults
 export * from "./computers/koala-teaching-input.js"; // KOALA: teach-fast-input
+export * from "./computers/koala-window-watch.js"; // KOALA: own-window-watch
 export * from "./computers/terminal.js";
 export * from "./devices/device-actions.js";
 export * from "./devices/devices-rpc.js";
