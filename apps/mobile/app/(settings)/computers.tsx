@@ -5,6 +5,7 @@ import { Alert, RefreshControl, StyleSheet, Text } from "react-native";
 import { ComputerSizeRow, computerSizeRead } from "../../components/computers/computer-size-row";
 // KOALA: bot-computer-defaults
 import { KoalaComputerDefaults } from "../../components/computers/koala-computer-defaults";
+import { KoalaWindowWatchRow } from "../../components/computers/koala-window-watch-row"; // KOALA: own-window-watch
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
 import { SettingsScreen } from "../../components/settings/settings-screen";
 import { LoadFailure } from "../../components/ui/load-failure";
@@ -99,6 +100,8 @@ export default function ComputersSettings() {
           })}
         </SettingsGroup>
       ) : null}
+      {/* KOALA: own-window-watch */}
+      {devices ? <KoalaWindowWatchRow devices={devices} /> : null}
       {removal.error ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}

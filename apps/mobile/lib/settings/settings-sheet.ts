@@ -27,6 +27,7 @@ const settingsScreens = new Set([
   "koala-approvals",
   "koala-info",
   "koala-workspace",
+  "koala-window-watch", // KOALA: own-window-watch
   "messaging",
   "language",
   "mcp-server",

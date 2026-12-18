@@ -18,11 +18,13 @@ import {
 import { ComputerCommandSchema } from "./computer-command.js";
 // KOALA: bot-computer-defaults
 import { koalaComputerDefaultsRpc } from "./koala-computer-defaults.js";
+import { koalaWindowWatchRpc } from "./koala-window-watch.js"; // KOALA: own-window-watch
 
 const repairTarget = botId.extend({ expectedComputerId: Id.optional() });
 
 export const computersRpc = {
   computerDefaults: koalaComputerDefaultsRpc, // KOALA: bot-computer-defaults
+  windowWatch: koalaWindowWatchRpc, // KOALA: own-window-watch
   /** Admin choice of where new computers run, with that provider's connection settings. */
   computerProvider: {
     get: oc.output(ComputerProviderSettingsSchema),

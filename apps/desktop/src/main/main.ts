@@ -61,6 +61,7 @@ import {
 } from "./setup/setup-window.js";
 import { createClipboardHandler } from "./system/clipboard.js";
 import "./system/desktop-push-install.js";
+import { startWindowWatch } from "./koala-window-watch/window-watch-electron.js"; // KOALA: own-window-watch
 import { liveWindowFrames } from "./point-ask/point-backend.js";
 import { liveWindowTarget } from "./point-ask/point-controller.js";
 import {
@@ -694,6 +695,7 @@ app.whenReady().then(async () => {
     },
   });
   hostScreen = createScreen(path.join(userDataDir, "screen-driver", "home"));
+  startWindowWatch(() => hostScreen); // KOALA: own-window-watch
   windowDevices = createWindowDevices({
     isActive: () => !isSetupSaveInProgress(),
     userDataDir,

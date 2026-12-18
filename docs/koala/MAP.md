@@ -32,7 +32,7 @@ The December 2026 integrations move the base from `786438628641ba954340ba7cb51dd
 
 - Access and data: [guests](#guests--guests-and-internal-members), [data-levels](#data-levels--data-levels-and-approvals), [program-keys](#program-keys--keys-for-other-programs), [web-alias-access](#web-alias-access--restricted-web-alias-access), [change-email](#change-email--account-email-change).
 - Agents and work: [model-grants](#model-grants--company-models-and-usage), [bot-computer-defaults](#bot-computer-defaults--private-or-team-computer), [practices](#practices--practices-and-invites), [projects](#projects--projects-and-documents), [teams](#teams--teams-and-roles), [memory](#memory--notes-and-memory), [johnny](#johnny--johnny-and-the-workshop), [work-continuity](#work-continuity--open-work-keeps-going).
-- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [work-files](#work-files--work-attachments).
+- Interface: [agent-desktop](#agent-desktop--linux-agent-desktop), [command-lab](#command-lab--computer-command-preview), [local-voice](#local-voice--voice-and-dictation), [own-window-watch](#own-window-watch--watch-a-shared-mac-window), [brand](#brand--brand-and-appearance), [flames](#flames--secondfire-avatars), [translations](#translations--italian), [guide-news](#guide-news--guide-and-news), [pages](#pages--opening-panels), [chat-send-queue](#chat-send-queue--queued-chat-messages), [work-files](#work-files--work-attachments).
 - Upkeep: [install](#install--install-and-services), [distribution](#distribution--phone-and-computer-packages), [tests](#tests--product-tests), [map](#map--map-and-check), [exceptions](#exceptions).
 
 ## `command-lab` — Computer command preview
@@ -1569,6 +1569,57 @@ The API binds each batch to the recording and its current driver lease. A commit
 - `packages/contracts/src/skills/taught-skills.ts` — Preserves modifiers in recorded steps.
 - `packages/core/src/skills/teach-playbook.ts` — Includes recorded modifiers in the playbook.
 - `packages/db/prisma/schema.prisma` — Declares sequence receipts beside the recording.
+
+## `own-window-watch` — Watch a shared Mac window
+
+Item 459. The person watches, from their phone, the one window they shared on their own Mac or Windows computer with Point and Ask live. The phone only proposes a click or a scroll. The computer asks before watching starts and before every proposal; only the newest proposal can act, one at a time. Stop on either side, the end of the share or a locked screen ends frames, questions and running input. The watch stays inside the account the computer is paired with and the Space it started in. Sharing the phone's own screen is a separate guide.
+
+**Activation.** Settings › Computers › Watch a shared window on the phone, shown while one of the person's computers is connected. The computer needs screen control and must allow requests for the account. Details in [OWN-WINDOW-WATCH.md](OWN-WINDOW-WATCH.md); the phone-screen guide is [PHONE-SCREEN-SHARE.md](PHONE-SCREEN-SHARE.md); the device test plan is [OWN-WINDOW-WATCH-TEST-PLAN.md](OWN-WINDOW-WATCH-TEST-PLAN.md).
+
+**Migrations.** None. No rows are stored; the `windowWatch` change kind is new.
+
+**Tests.** `pnpm exec vitest run --root . apps/desktop/src/main/koala-window-watch apps/api/src/computers/koala-window-watch-relay.test.ts apps/mobile/lib/computers/koala-window-point.test.ts` with a fake window, fake screen lock and fake phone; no real capture. `node --test scripts/checks/koala-translation-overrides.test.mjs` for the phone copy, which lives in `packages/i18n/koala/messages.json`; the Mac questions add their Italian to `apps/desktop/src/main/locales/koala-catalog.ts`.
+
+**Decision.** Reuse the single-window share, its grant, Stop and the JPEG frame limit of the live call, and the user device gateway that already reaches only the person's own computers. Keep input on the computer behind an explicit confirmation instead of trusting the remote device. One proposal acts at a time: a newer one dismisses the older question and aborts its input. A locked screen ends frames and running input at once. Proposals are fractions of the window, so the phone never needs the computer's pixel sizes; a tap on the bars around the contained frame proposes nothing. Cancelling a proposal request dismisses its question on the computer and reports it as cancelled, not declined. On macOS the questions use the main window as parent, because Electron can dismiss only those and a parentless box blocks the main process.
+
+### Koala files
+
+- `apps/api/src/computers/koala-window-watch-relay.ts`
+- `apps/api/src/computers/koala-window-watch-relay.test.ts`
+- `apps/api/src/computers/koala-window-watch-routes.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch.test.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch-dialogs.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch-electron.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch-host.ts`
+- `apps/desktop/src/main/koala-window-watch/window-watch-host.test.ts`
+- `apps/mobile/app/(settings)/(koala)/koala-window-watch.tsx`
+- `apps/mobile/components/computers/koala-window-watch-row.tsx`
+- `apps/mobile/lib/computers/koala-window-point.ts`
+- `apps/mobile/lib/computers/koala-window-point.test.ts`
+- `apps/mobile/lib/computers/koala-window-watch.ts`
+- `docs/koala/OWN-WINDOW-WATCH.md`
+- `docs/koala/PHONE-SCREEN-SHARE.md`
+- `packages/adapters/src/computers/host/koala-window-watch-host.ts`
+- `packages/contracts/src/computers/koala-window-watch.ts`
+
+### Upstream hooks
+
+- `apps/api/src/app.ts` and `apps/api/src/router.ts` — Pass the device gateway to the watch routes.
+- `apps/api/src/routes/account.ts` — Delivers the `windowWatch` signal on the preferences topic.
+- `apps/api/src/routes/computer.ts` — Mounts the watch routes.
+- `apps/desktop/src/main/main.ts` — Starts the computer side once the screen driver exists.
+- `apps/desktop/src/main/point-ask/point-controller.ts` — Keeps the shared app's name and exposes the current share.
+- `apps/mobile/app/(settings)/computers.tsx` — Shows the entry row.
+- `apps/mobile/lib/api/api-live.ts` — Exports the event stream reader.
+- `apps/mobile/lib/settings/settings-sheet.ts` — Opens the screen inside settings.
+- `apps/web/src/lib/query/space-changes.ts` — Re-reads the computer list on the signal.
+- `packages/adapters/src/computers/host/host-computer-protocol.ts` — Accepts the three watch requests.
+- `packages/adapters/src/computers/host/host-computer-runner.ts` — Dispatches them to the computer side.
+- `packages/adapters/src/devices/transport/user-device-client.ts` — Exports the computer-side registry to the desktop app.
+- `packages/contracts/src/computers/computers-rpc.ts` — Mounts the watch contract.
+- `packages/contracts/src/index.ts` — Exposes the window watch contract.
+- `packages/contracts/src/spaces/space.ts` — Adds the `windowWatch` change kind.
 
 ## `web-alias-access` — Restricted web alias access
 

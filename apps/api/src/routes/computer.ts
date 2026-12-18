@@ -99,6 +99,7 @@ import { executeConfirmedComputerCommand } from "../computers/koala-command-prev
 // KOALA: bot-computer-defaults
 import { koalaComputerDefaultRoutes } from "../computers/koala-computer-default-routes.js";
 import { recordTeachingInputBatch } from "../computers/koala-teaching-input.js"; // KOALA: teach-fast-input
+import { koalaWindowWatchRoutes } from "../computers/koala-window-watch-routes.js"; // KOALA: own-window-watch
 import type { RouterContext } from "./context.js";
 import { computerContext } from "./shared.js";
 
@@ -200,6 +201,7 @@ export function computerRoutes(ctx: RouterContext) {
   }
   return {
     computerDefaults: koalaComputerDefaultRoutes(ctx), // KOALA: bot-computer-defaults
+    windowWatch: koalaWindowWatchRoutes(ctx), // KOALA: own-window-watch
     computer: {
       status: authed.computer.status.handler(async ({ context, input }) =>
         computerStatus(deps, context.actor, input.botId),

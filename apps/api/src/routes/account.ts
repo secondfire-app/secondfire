@@ -575,6 +575,7 @@ export function accountRoutes(ctx: RouterContext) {
                   ? spaceChange === special ||
                     (special === "preferences" && spaceChange === "memory") ||
                     (special === "preferences" && spaceChange === "chatQueue") || // KOALA: chat-send-queue
+                    (special === "preferences" && spaceChange === "windowWatch") || // KOALA: own-window-watch
                     (special === "deploymentModel" && spaceChange === "botTemplates")
                   : spaceChange !== "meetingCalendar" &&
                     spaceChange !== "nativeCalendar" &&
